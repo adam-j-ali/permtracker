@@ -32,14 +32,16 @@ export const HOME_FAQS: HomeFaqItem[] = [
   {
     question: "What exactly does PERM Tracker do?",
     answer:
-      "Two things, both free. Anyone waiting on a case can look up a PERM, prevailing wage or H-1B LCA number, pending ones included. They see the federal record and where DOL's queue stands, and they can get an email when the status changes. They can also search every filing by employer, law firm, state or occupation, with no account. For attorneys, paralegals and HR teams, there's a case-management app that computes every deadline per case, with reminders, calendar sync, import and encrypted client data.",
+      "Two things, both free. Anyone waiting on a case can look up a PERM, prevailing wage or H-1B LCA number, pending ones included. They see the federal record and where DOL's queue stands, and they can get an email when the status changes. They can also search every filing by employer, law firm, state or occupation, with no account. Past PERM, a USCIS receipt number shows the last status our sample saw for it, with an email when it changes. For attorneys, paralegals and HR teams, there's a case-management app that computes every deadline per case, with reminders, calendar sync, import and encrypted client data.",
     rich: (
       <>
         Two things, both free. Anyone waiting on a case can{" "}
         <Link href="/perm-case-status" className="link"><KeepWhole>{"look up a PERM, prevailing wage or H-1B LCA number"}</KeepWhole></Link>,
         pending ones included. They see the federal record and where DOL&apos;s queue
         stands, and they can get an email when the status changes. They can also search every filing by
-        employer, law firm, state or occupation, with no account. For attorneys,
+        employer, law firm, state or occupation, with no account. Past PERM,{" "}
+        <Link href="/uscis-case-status" className="link">a USCIS receipt number</Link>{" "}
+        shows the last status our sample saw for it, with an email when it changes. For attorneys,
         paralegals and HR teams, there&apos;s{" "}
         <Link href="/for-attorneys" className="link">a case-management app</Link>{" "}
         that computes every deadline per case, with reminders, calendar sync,
