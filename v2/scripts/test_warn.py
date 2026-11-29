@@ -310,6 +310,25 @@ def main() -> int:
         check(calls[-1][0] == (walk - dt.date.fromisoformat(ws.SINCE)).days, "its walk day: the whole history again", f)
     finally:
         iw.fetch_washington, ws.HELD["lookup"] = real_fetch, real_held
+    # New York switched its dashboard's download off on Nov 27 2026: the CSV answers 404 and the workbook's own
+    # record says allowDataAccess is false. That is the publisher's choice, a refusal; any other 404 is a failure.
+    import urllib.error
+    import ingest_warn as iw2
+    real_fetch = iw2.fetch
+
+    def fake(allowed):
+        def go(url):
+            if url == iw2.NY_CSV:
+                raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)  # type: ignore[arg-type]
+            return ('{"allowDataAccess": %s}' % ("true" if allowed else "false")).encode()
+        return go
+    try:
+        iw2.fetch = fake(False)
+        check(iw2.load_state("ny", None)[1] == "down", "New York's download switched off reads as a refusal, not a failure", f)
+        iw2.fetch = fake(True)
+        check(iw2.load_state("ny", None)[1] == "failed", "a 404 while downloads are allowed is still a failure", f)
+    finally:
+        iw2.fetch = real_fetch
     print("\nALL PASS" if not f else f"\n{len(f)} FAILURE(S)")
     return 1 if f else 0
 

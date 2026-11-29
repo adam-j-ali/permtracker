@@ -45,6 +45,7 @@ import re
 import os
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
@@ -56,7 +57,7 @@ from lib_db import (  # noqa: E402
     Database, add_missing_columns, query_rows, record_run, stamp_freshness,
 )
 from lib_gov_data import robots_allowed  # noqa: E402
-from lib_warn import NoneSince, as_of_date, assign_ids, get, is_unreachable  # noqa: E402
+from lib_warn import DownloadsOff, NoneSince, as_of_date, assign_ids, get, is_unreachable  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 CA_URL = "https://edd.ca.gov/siteassets/files/jobs_and_training/warn/warn_report1.xlsx"
@@ -83,6 +84,9 @@ TX_DATA_PAGE = "https://data.texas.gov/d/8w53-c4f6"
 # not read.
 NY_CSV = "https://public.tableau.com/views/WorkerAdjustmentRetrainingNotificationWARN/WARN.csv?:showVizHome=no"
 NY_PAGE = "https://dol.ny.gov/warn-dashboard"
+# Tableau Public's own record of the workbook, which says whether its owner allows downloads ("allowDataAccess").
+# New York switched it off when it republished the dashboard on Nov 27 2026, and the CSV has answered 404 since.
+NY_WORKBOOK = "https://public.tableau.com/profile/api/workbook/WorkerAdjustmentRetrainingNotificationWARN"
 # Washington: an ASP.NET grid of 15 rows a page, newest received first, paged
 # by WebForms postback (`__EVENTTARGET=ucPSW$gvMain`, `__EVENTARGUMENT=Page$N`).
 # Each page's hidden fields sign the next request, so the walk is sequential.
@@ -670,6 +674,26 @@ def fetch(url: str) -> bytes:
     return get(url)
 
 
+def load_new_york(from_file: str | None) -> list[dict]:
+    """The dashboard's CSV, or the file handed in. A 404 while the workbook's own record says its owner switched
+    downloads off is that choice, named as such (DownloadsOff reads as a refusal); any other 404 is ours to fix."""
+    if from_file:
+        return parse_new_york(open(from_file, "rb").read())
+    try:
+        body = fetch(NY_CSV)
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        try:
+            allowed = json.loads(fetch(NY_WORKBOOK)).get("allowDataAccess")
+        except Exception:  # noqa: BLE001
+            raise e from None
+        if allowed is False:
+            raise DownloadsOff("New York has switched its dashboard's download off (Tableau allowDataAccess is false)") from None
+        raise
+    return parse_new_york(body)
+
+
 def load_texas(from_file: str | None) -> list[dict]:
     """The spreadsheet when handed one; otherwise the open data portal, topped
     up with the Archive's newest copies of this year's and last year's
@@ -750,7 +774,7 @@ STATES: dict[str, dict] = {
     # "Date Posted": it posts notices about two months after their notice
     # date, so a notice-date stamp would never read fresh.
     "ny": {"name": "New York", "page": NY_PAGE, "days": 21, "snapshot": True, "stamp": "posted_date",
-           "load": lambda f: parse_new_york(open(f, "rb").read() if f else fetch(NY_CSV))},
+           "load": lambda f: load_new_york(f)},
     "wa": {"name": "Washington", "page": WA_PAGE, "days": 21, "load": lambda f: load_washington(f)},
     # Every other state that publishes its notices for a script to read.
     **warn_states.STATES,
