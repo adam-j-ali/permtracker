@@ -8,6 +8,7 @@ import {
   formPage,
   formTotals,
   lineSeries,
+  medianSentence,
   quarterSlots,
   slotShort,
   type FormQuarterRow,
@@ -57,6 +58,23 @@ describe("one page per USCIS form", () => {
     for (const p of FORM_PAGES) {
       expect(p.form).not.toBe("I-821D");
       for (const l of p.lines) expect(l.titles.join(" "), p.form).not.toMatch(/DACA/);
+    }
+  });
+
+  it("says each line's cases in a sentence by its own phrase, never its row label", () => {
+    // Nov 28 2026: the I-765 page read "USCIS decided half its with a pending i-485 I-765s within 6.4 months".
+    const i765 = formPage("i-765")!;
+    expect(medianSentence(i765.lines[0]!, "6.4 months", "FY2026 Q3")).toBe(
+      "USCIS decided half its I-765s filed with a pending I-485 within 6.4 months in FY2026 Q3, its median.",
+    );
+    for (const p of FORM_PAGES) {
+      for (const l of p.lines) {
+        const said = medianSentence(l, "6 months", "FY2026 Q3");
+        // The form, as USCIS writes it, in plural; no form name lowercased; no row label starting the phrase.
+        expect(l.inSentence, `${p.form} ${l.key}`).toContain(`${p.form}s`);
+        expect(said, `${p.form} ${l.key}`).not.toMatch(/\b[in]-\d{2,3}[a-z]?\b/);
+        expect(said, `${p.form} ${l.key}`).not.toMatch(/\bits (?:with|every|based|filed|parole|advance|travel|immediate|standalone)\b/);
+      }
     }
   });
 

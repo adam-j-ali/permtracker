@@ -22,6 +22,12 @@ export interface FormLine {
   key: string;
   /** What the line counts, in plain words. */
   label: string;
+  /**
+   * The same cases said inside a sentence ("USCIS decided half its ___ within 6 months"): a plural noun phrase that
+   * names the form as USCIS writes it. A row's label can't stand there: "With a pending I-485" lowercased into that
+   * sentence read "half its with a pending i-485 I-765s" (Nov 28 2026).
+   */
+  inSentence: string;
   /** Every title USCIS has printed for this row, newest first. */
   titles: readonly string[];
   /** The FY2016 to FY2024 factsheet's row for the same cases, by its basis, when it has one. */
@@ -51,7 +57,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     form: "I-140",
     name: "Immigrant Petition for Alien Workers",
     who: "An employer files it to sponsor a worker for a green card, usually after DOL certifies the PERM.",
-    lines: [{ key: "all", label: "Every I-140", titles: ["Immigrant Petition for Alien Workers"] }],
+    lines: [{ key: "all", label: "Every I-140", inSentence: "I-140s", titles: ["Immigrant Petition for Alien Workers"] }],
     links: [
       { href: "/tools/i140-calculator", label: "When to file the I-140, and its deadline" },
       { href: "/i140-awaiting-visa", label: "Approved I-140s waiting for a visa number" },
@@ -68,29 +74,33 @@ export const FORM_PAGES: readonly FormPage[] = [
       {
         key: "employment",
         label: "Employment-based",
+        inSentence: "employment-based I-485s",
         titles: ["Application to Register Permanent Residence or Adjust Status (Employment)"],
         factsheet: "Employment-based adjustment applications",
       },
       {
         key: "family",
         label: "Family-based",
+        inSentence: "family-based I-485s",
         titles: ["Application to Register Permanent Residence or Adjust Status (Family)"],
         factsheet: "Family-based adjustment applications",
       },
       {
         key: "asylum",
         label: "Based on asylum",
+        inSentence: "I-485s based on asylum",
         titles: ["Application to Register Permanent Residence or Adjust Status (Asylum)"],
         factsheet: "Based on grant of asylum more than 1 year ago",
       },
       {
         key: "refugee",
         label: "Based on refugee admission",
+        inSentence: "I-485s based on refugee admission",
         titles: ["Application to Register Permanent Residence or Adjust Status (Refugee)"],
         factsheet: "Based on refugee admission more than 1 year ago",
       },
-      { key: "cuban", label: "Cuban Adjustment Act", titles: ["Application to Register Permanent Residence or Adjust Status (Cuban)"] },
-      { key: "other", label: "Every other basis", titles: ["Application to Register Permanent Residence or Adjust Status (Other)"] },
+      { key: "cuban", label: "Cuban Adjustment Act", inSentence: "I-485s under the Cuban Adjustment Act", titles: ["Application to Register Permanent Residence or Adjust Status (Cuban)"] },
+      { key: "other", label: "Every other basis", inSentence: "I-485s on every other basis", titles: ["Application to Register Permanent Residence or Adjust Status (Other)"] },
     ],
     links: [
       { href: "/i485-by-field-office", label: "The I-485 at each field office" },
@@ -108,18 +118,21 @@ export const FORM_PAGES: readonly FormPage[] = [
       {
         key: "adjustment",
         label: "With a pending I-485",
+        inSentence: "I-765s filed with a pending I-485",
         titles: ["Application for Employment Authorization (Adjustment Of Status)"],
         factsheet: "Based on a pending I-485 adjustment application",
       },
       {
         key: "other",
         label: "Every other basis (H-4, L-2 and others)",
+        inSentence: "I-765s on every other basis (H-4, L-2 and others)",
         titles: ["Application for Employment Authorization (All Other)"],
         factsheet: "All other applications for employment authorization",
       },
       {
         key: "asylum",
         label: "With a pending asylum application",
+        inSentence: "I-765s filed with a pending asylum application",
         titles: ["Application for Employment Authorization (Asylum)"],
         factsheet: "Based on a pending asylum application",
       },
@@ -136,6 +149,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       {
         key: "advance-parole",
         label: "Advance parole, from inside the U.S.",
+        inSentence: "I-131s for advance parole from inside the U.S.",
         titles: [
           "Application for Advance Parole Document for Aliens Inside the United States",
           "Application for Travel Document (Advance Parole)",
@@ -145,6 +159,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       {
         key: "parole-in-place",
         label: "Parole in place",
+        inSentence: "I-131s for parole in place",
         titles: [
           "Application for Travel Document, Parole Documents, and Arrival/Departure Records (Parole in Place)",
           "Application for Travel Document (Parole-in-Place)",
@@ -154,11 +169,12 @@ export const FORM_PAGES: readonly FormPage[] = [
       {
         key: "travel",
         label: "Travel documents and parole records",
+        inSentence: "I-131s for travel documents and parole records",
         titles: ["Application for Travel Documents, Parole Documents, and Arrival/Departure Records"],
       },
-      { key: "outside", label: "Parole, from outside the U.S.", titles: ["Application for Initial Parole Document for Aliens Outside the United States"] },
-      { key: "travel-old", label: "Travel documents (until FY2025)", titles: ["Application for Travel Document"], factsheet: "Travel Documents" },
-      { key: "humanitarian-old", label: "Humanitarian parole (until FY2025)", titles: ["Application for Travel Document (Humanitarian Parole)"] },
+      { key: "outside", label: "Parole, from outside the U.S.", inSentence: "I-131s for parole from outside the U.S.", titles: ["Application for Initial Parole Document for Aliens Outside the United States"] },
+      { key: "travel-old", label: "Travel documents (until FY2025)", inSentence: "I-131s for travel documents (until FY2025)", titles: ["Application for Travel Document"], factsheet: "Travel Documents" },
+      { key: "humanitarian-old", label: "Humanitarian parole (until FY2025)", inSentence: "I-131s for humanitarian parole (until FY2025)", titles: ["Application for Travel Document (Humanitarian Parole)"] },
     ],
     links: [{ href: "/guides/ead-and-advance-parole-timelines", label: "The work permit and advance parole, step by step" }, TIMELINE],
     terms: "i-131 i131 advance parole travel document reentry permit ap processing time",
@@ -172,6 +188,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       {
         key: "all",
         label: "Every I-129",
+        inSentence: "I-129s",
         titles: ["Petition for a Nonimmigrant Worker"],
         factsheet: "Nonimmigrant Petition (non Premium filed)",
       },
@@ -187,7 +204,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     form: "I-539",
     name: "Application to Extend or Change Nonimmigrant Status",
     who: "Filed to extend a stay or change to another status, often by an H-4 or L-2 spouse beside the worker's I-129.",
-    lines: [{ key: "all", label: "Every I-539", titles: ["Application To Extend/Change Nonimmigrant Status"] }],
+    lines: [{ key: "all", label: "Every I-539", inSentence: "I-539s", titles: ["Application To Extend/Change Nonimmigrant Status"] }],
     links: [{ href: "/uscis-processing-times", label: "Every form's median, side by side" }],
     terms: "i-539 i539 extend change status h-4 extension processing time",
   },
@@ -200,11 +217,12 @@ export const FORM_PAGES: readonly FormPage[] = [
       {
         key: "immediate",
         label: "Immediate relatives of citizens",
+        inSentence: "I-130s for immediate relatives of citizens",
         titles: ["Petition for Alien Relative (Immediate Relative)"],
         factsheet: "Immediate Relative",
       },
-      { key: "other", label: "Every other relative", titles: ["Petition for Alien Relative (All Other Relative)"] },
-      { key: "all-old", label: "Every relative (one row until FY2024)", titles: ["Petition for Alien Relative"] },
+      { key: "other", label: "Every other relative", inSentence: "I-130s for every other relative", titles: ["Petition for Alien Relative (All Other Relative)"] },
+      { key: "all-old", label: "Every relative (one row until FY2024)", inSentence: "I-130s", titles: ["Petition for Alien Relative"] },
     ],
     links: [{ href: "/visa-bulletin/family", label: "The family visa bulletin" }, HUB],
     terms: "i-130 i130 family petition relative spouse parent processing time",
@@ -214,7 +232,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     form: "I-360",
     name: "Petition for Amerasian, Widow(er), or Special Immigrant",
     who: "Filed for special immigrants: religious workers, VAWA self-petitioners, special immigrant juveniles and others.",
-    lines: [{ key: "all", label: "Every I-360", titles: ["Petition for Amerasian, Widow(er), or Special Immigrant"] }],
+    lines: [{ key: "all", label: "Every I-360", inSentence: "I-360s", titles: ["Petition for Amerasian, Widow(er), or Special Immigrant"] }],
     links: [{ href: "/i140-awaiting-visa", label: "Approved petitions waiting for a visa number" }, HUB],
     terms: "i-360 i360 special immigrant religious worker sij vawa processing time",
   },
@@ -224,8 +242,8 @@ export const FORM_PAGES: readonly FormPage[] = [
     name: "Immigrant Petition by Alien Investor",
     who: "An investor files it for an EB-5 green card, standalone or through a regional center (the I-526E).",
     lines: [
-      { key: "standalone", label: "Standalone investor", titles: ["Immigrant Petition by Standalone Investor"] },
-      { key: "legacy", label: "Filed before the 2022 EB-5 law", titles: ["Immigrant Petition by Alien Investor (Legacy)"] },
+      { key: "standalone", label: "Standalone investor", inSentence: "I-526s by standalone investors", titles: ["Immigrant Petition by Standalone Investor"] },
+      { key: "legacy", label: "Filed before the 2022 EB-5 law", inSentence: "I-526s filed before the 2022 EB-5 law", titles: ["Immigrant Petition by Alien Investor (Legacy)"] },
     ],
     links: [HUB],
     terms: "i-526 i526 eb-5 investor petition processing time",
@@ -235,7 +253,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     form: "I-824",
     name: "Application for Action on an Approved Application or Petition",
     who: "Filed to ask USCIS to send an approval to a consulate, or to notify the consulate for a family member following to join.",
-    lines: [{ key: "all", label: "Every I-824", titles: ["Application for Action on an Approved Application or Petition"] }],
+    lines: [{ key: "all", label: "Every I-824", inSentence: "I-824s", titles: ["Application for Action on an Approved Application or Petition"] }],
     links: [HUB],
     terms: "i-824 i824 action on approved petition follow to join processing time",
   },
@@ -244,7 +262,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     form: "I-290B",
     name: "Notice of Appeal or Motion",
     who: "Filed to appeal a USCIS denial or to ask USCIS to reopen or reconsider its decision.",
-    lines: [{ key: "all", label: "Every I-290B", titles: ["Notice of Appeal or Motion"] }],
+    lines: [{ key: "all", label: "Every I-290B", inSentence: "I-290Bs", titles: ["Notice of Appeal or Motion"] }],
     links: [HUB],
     terms: "i-290b i290b appeal motion reopen reconsider processing time",
   },
@@ -253,7 +271,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     form: "I-751",
     name: "Petition to Remove Conditions on Residence",
     who: "Filed by a conditional resident through marriage, in the 90 days before the two-year card expires.",
-    lines: [{ key: "all", label: "Every I-751", titles: ["Petition to Remove Conditions on Residence"] }],
+    lines: [{ key: "all", label: "Every I-751", inSentence: "I-751s", titles: ["Petition to Remove Conditions on Residence"] }],
     links: [HUB],
     terms: "i-751 i751 remove conditions conditional green card processing time",
   },
@@ -266,6 +284,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       {
         key: "all",
         label: "Every I-90",
+        inSentence: "I-90s",
         titles: ["Application to Replace Permanent Resident Card"],
         factsheet: "Initial issuance, replacement or renewal",
       },
@@ -278,7 +297,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     form: "I-129F",
     name: "Petition for Alien Fiancé(e)",
     who: "A U.S. citizen files it for a fiancé(e) to come to marry (the K-1 visa).",
-    lines: [{ key: "all", label: "Every I-129F", titles: ["Petition for Alien Fiancé(e)"] }],
+    lines: [{ key: "all", label: "Every I-129F", inSentence: "I-129Fs", titles: ["Petition for Alien Fiancé(e)"] }],
     links: [HUB],
     terms: "i-129f i129f fiance k-1 visa processing time",
   },
@@ -288,13 +307,21 @@ export const FORM_PAGES: readonly FormPage[] = [
     name: "Application for Naturalization",
     who: "A permanent resident files it to become a U.S. citizen, usually after three or five years.",
     lines: [
-      { key: "civilian", label: "Every N-400 but military", titles: ["Application for Naturalization"], factsheet: "Application for Naturalization" },
-      { key: "military", label: "Military", titles: ["Application for Naturalization (Military)"] },
+      { key: "civilian", label: "Every N-400 but military", inSentence: "civilian N-400s", titles: ["Application for Naturalization"], factsheet: "Application for Naturalization" },
+      { key: "military", label: "Military", inSentence: "military N-400s", titles: ["Application for Naturalization (Military)"] },
     ],
     links: [HUB],
     terms: "n-400 n400 naturalization citizenship processing time",
   },
 ];
+
+/**
+ * The form page's first figure in words: "USCIS decided half its I-765s filed with a pending I-485 within 6.4 months
+ * in FY2026 Q3, its median." Built from the line's own phrase, never its label.
+ */
+export function medianSentence(line: Pick<FormLine, "inSentence">, months: string, quarter: string): string {
+  return `USCIS decided half its ${line.inSentence} within ${months} in ${quarter}, its median.`;
+}
 
 export function formPage(slug: string): FormPage | null {
   return FORM_PAGES.find((p) => p.slug === slug) ?? null;
