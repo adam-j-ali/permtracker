@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""No tracked file names the private machinery: the community-source readers, the USCIS kit and the private repos.
+"""No tracked file names the private machinery: the community-source readers, the USCIS sample's checker and the private repos.
 
 The repository is public; how those readers work lives on the owner's machine and the server's private git. The terms
 that would give them away are a private list too (one per line, `#` for a note), so this audit reads them from

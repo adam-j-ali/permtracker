@@ -109,7 +109,7 @@ describe("typed receipt numbers", () => {
     expect((await rowsOf(t)).map((r) => r.receipt)).toEqual(["IOE0000000001"]);
   });
 
-  it("gives the kit new numbers oldest first, from its cursor, behind its secret", async () => {
+  it("gives the checker new numbers oldest first, from its cursor, behind its secret", async () => {
     const t = createTestContext();
     expect((await pull(t, 0, "wrong")).status).toBe(401);
     await send(t, { receipt: "IOE0000000001" });

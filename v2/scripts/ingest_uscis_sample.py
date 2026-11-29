@@ -179,7 +179,7 @@ def read_cases(path: str) -> dict[str, Case]:
 
 
 def iter_cases(path: str):
-    """Each case in the file as (receipt, Case), checked as read_cases checks it, and in receipt order: the kit writes
+    """Each case in the file as (receipt, Case), checked as read_cases checks it, and in receipt order: the checker writes
     the file sorted, which lets two nights' files be compared as streams (merge_diff)."""
     with open(path, newline="", encoding="utf-8") as f:
         reader = csv.reader(f)

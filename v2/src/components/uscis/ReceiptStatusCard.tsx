@@ -11,7 +11,7 @@ import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 /**
  * A typed receipt's answer, first on /uscis-case-status: the last status our sample saw for this exact number, as a
  * badge in the site's one status code, with USCIS's own words, the form and the days. A number the sample hasn't read
- * yet gets the same card marked queued: it says the number was added and when it shows (the kit reads typed numbers
+ * yet gets the same card marked queued: it says the number was added and when it shows (typed numbers are read
  * first and the site takes their answers within minutes), and the page asks again by itself until it's in.
  */
 export function ReceiptStatusCard({

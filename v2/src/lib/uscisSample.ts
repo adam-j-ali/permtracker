@@ -397,7 +397,7 @@ export function blockStatusMix(rows: readonly { grp: string; status: string; n: 
   const groups: BlockMixGroup[] = [];
   for (const g of BLOCK_MIX_GROUPS) {
     const from: string[] = [...g.from];
-    // A group the kit adds later is counted with the rarer decisions, so the total always adds up.
+    // A group the checker adds later is counted with the rarer decisions, so the total always adds up.
     if (g.key === "other") from.push(...[...byGrp.keys()].filter((k) => !known.has(k)));
     const parts = from.flatMap((k): [string, number][] => (byGrp.get(k) ? [[SAMPLE_GROUP_WORD[k] ?? k, byGrp.get(k) ?? 0]] : []));
     const n = parts.reduce((s, [, k]) => s + k, 0);
@@ -421,7 +421,7 @@ const BLOCK_NUMBERS = 100_000;
 export interface BlockCoverage {
   every: boolean;
   walkedShare: number;
-  /** Numbers of the block with an answer, when the kit counted them. */
+  /** Numbers of the block with an answer, when the checker counted them. */
   checked?: number;
   /** The days its cases were received, from USCIS's own words (the middle 90% of the dated ones). */
   received?: { from: string; to: string };
