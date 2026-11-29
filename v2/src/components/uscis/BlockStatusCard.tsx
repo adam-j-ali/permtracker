@@ -6,7 +6,7 @@ import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
-import { receivedSpan, type BlockMix } from "@/lib/uscisSample";
+import { NOT_UPDATED_LABEL, receivedSpan, type BlockMix } from "@/lib/uscisSample";
 
 /**
  * One receipt block's cases by status, as one bar: what people pass around in group chats as a picture, drawn from
@@ -33,6 +33,8 @@ export function BlockStatusCard({
   form,
   received,
   blockCases,
+  blockNumbers = 100_000,
+  estimated = true,
   note,
 }: {
   block: string;
@@ -46,19 +48,25 @@ export function BlockStatusCard({
   received?: { from: string; to: string };
   /** The block's cases of every form, for the numbers that hold none. */
   blockCases?: number;
+  /** How many receipt numbers the block spans (100,000 online, 10,000 on paper: `blockSize`). */
+  blockNumbers?: number;
+  /** The page shows each form's estimated share below the card (the sample's estimate reaches this block). */
+  estimated?: boolean;
   /** A word on how to read this form's figures, inside the frame so a screenshot carries it. */
   note?: ReactNode;
 }) {
   const when = formatAsOf(asOf) ?? asOf;
   const waitingTotal = mix.waiting.reduce((s, w) => s + w.n, 0);
+  // A form whose receipt USCIS's page never moves names its waiting cases for what they are (NOT_UPDATED_LABEL).
+  const notUpdated = mix.groups.some((g) => g.key === "waiting" && g.label === NOT_UPDATED_LABEL);
   return (
     <FigurePlate
       title={form ? `Every ${form} case's status in ${block}` : `Every case's status in ${block}`}
       subject={every ? `Every number checked, ${when}` : `The cases checked so far, ${when}`}
       caption={
         every
-          ? `Each of the block's 100,000 receipt numbers was checked on USCIS's case status page; ${formatInt(mix.total)} of them hold ${form ? `${articleFor(form)} ${form} case` : "a case"}${form && blockCases ? ` and ${formatInt(blockCases)} hold a case of any form` : ""}.${blockCases && blockCases < 100_000 ? ` For nearly all of the other ${formatInt(100_000 - blockCases)}, USCIS's page answers "Invalid number", and it doesn't say why.` : ""} Each case is counted once, at its newest status.`
-          : `The cases checked in this block so far, each counted once at its newest status. Not every number in the block has been checked yet, so the share approved for each form below is an estimate with its margin.`
+          ? `Each of the block's ${formatInt(blockNumbers)} receipt numbers was checked on USCIS's case status page; ${formatInt(mix.total)} of them hold ${form ? `${articleFor(form)} ${form} case` : "a case"}${form && blockCases ? ` and ${formatInt(blockCases)} hold a case of any form` : ""}.${blockCases && blockCases < blockNumbers ? ` For nearly all of the other ${formatInt(blockNumbers - blockCases)}, USCIS's page answers "Invalid number", and it doesn't say why.` : ""} Each case is counted once, at its newest status.`
+          : `The cases checked in this block so far, each counted once at its newest status. ${estimated ? "Not every number in the block has been checked yet, so the share approved for each form below is an estimate with its margin." : "Not every number in the block has been checked yet, so these are the cases found so far."}`
       }
       source={`PERM Tracker's check of USCIS's case status page. permtracker.app/uscis-receipt-blocks/${block}${form ? `#form=${form}` : ""}`}
     >
@@ -85,7 +93,11 @@ export function BlockStatusCard({
       </ul>{" "}
       {mix.waiting.length > 1 ? (
         <div className="mt-6">
-          <p className="text-base font-bold">Where the {formatInt(waitingTotal)} waiting cases are</p>{" "}
+          <p className="text-base font-bold">
+            {notUpdated
+              ? `What USCIS's page says for the ${formatInt(waitingTotal)} cases it hasn't updated`
+              : `Where the ${formatInt(waitingTotal)} waiting cases are`}
+          </p>{" "}
           {/* Each step's bar is its share of all the block's cases, the same scale as the figure beside it. On a phone
               the bar takes its own line under the step's name. */}
           <ul className="mt-2 space-y-3 sm:space-y-2">

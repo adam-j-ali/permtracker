@@ -461,6 +461,9 @@ export function blockRange(block: string, n: number): string[] {
   return out;
 }
 
+/** A group's word inside a sentence: "evidence request", "not updated by USCIS" (the agency's name keeps its capitals). */
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
 /**
  * The block in one line to paste into a chat: its cases (one form's, when one is chosen), each group's share, and the
  * page's address typed out, opening on that form.
@@ -477,7 +480,7 @@ export function blockShareLine(
   const head = `${got}${coverage.every ? `every number checked by ${when}` : `the cases checked by ${when}`}`;
   const words = form ? BLOCK_FORM_WORDS[form.key] : undefined;
   const which = form && form.key !== "all" ? `${form.key}${words ? ` (${words})` : ""} cases, ` : "";
-  const parts = mix.groups.map((g, i) => `${i === 0 ? g.label : g.label.toLowerCase()} ${formatShareOf(g.n, mix.total)}`);
+  const parts = mix.groups.map((g, i) => `${i === 0 ? g.label : lowerFirst(g.label)} ${formatShareOf(g.n, mix.total)}`);
   const hash = form && form.key !== "all" ? `#form=${form.key}` : "";
   return `${block}, ${which}${head}: ${mix.total.toLocaleString("en-US")} cases. ${parts.join(", ")}. permtracker.app/uscis-receipt-blocks/${block}${hash}`;
 }
@@ -515,13 +518,90 @@ export interface BlockFormChoice {
   mix: BlockMix;
 }
 
+/**
+ * The word for a form's waiting cases when USCIS's page never moves its receipt (decidedOn): its cases aren't waiting
+ * on that receipt, the page just isn't updated (Nov 27 2026, after "Waiting" on the I-485J card read as green cards
+ * stuck). Said on the card, its tooltip and the line people paste.
+ */
+export const NOT_UPDATED_LABEL = "Not updated by USCIS";
+
+/** A form's mix with its waiting group named for what it is on a form decided on another form's receipt. */
+function mixForForm(form: string, mix: BlockMix): BlockMix {
+  if (!decidedOn(form)) return mix;
+  return { ...mix, groups: mix.groups.map((g) => (g.key === "waiting" ? { ...g, label: NOT_UPDATED_LABEL } : g)) };
+}
+
 /** A block's choices for its card: every form together first, then each form with BLOCK_FORM_MIN cases, most first. */
 export function blockFormChoices(byForm: Record<string, readonly { grp: string; status: string; n: number }[]>): BlockFormChoice[] {
   const all = blockStatusMix(Object.values(byForm).flat());
   const forms = Object.entries(byForm)
     .filter(([form]) => form !== "")
-    .map(([form, rows]) => ({ key: form, label: BLOCK_FORM_WORDS[form] ? `${form}, ${BLOCK_FORM_WORDS[form]}` : form, mix: blockStatusMix(rows) }))
+    .map(([form, rows]) => ({
+      key: form,
+      label: BLOCK_FORM_WORDS[form] ? `${form}, ${BLOCK_FORM_WORDS[form]}` : form,
+      mix: mixForForm(form, blockStatusMix(rows)),
+    }))
     .filter((c) => c.mix.total >= BLOCK_FORM_MIN)
     .sort((a, b) => b.mix.total - a.mix.total || a.key.localeCompare(b.key));
   return [{ key: "all", label: "All forms", mix: all }, ...forms];
+}
+
+/** A form's number as the sample writes it (I-765, I-485J, N-400, I-129F): what a pick in the address may name. */
+const PICK_FORM = /^[A-Z]{1,3}-\d{1,4}[A-Z]{0,2}$/;
+
+/** A link's text decoded (a chat app may send "I-485%2CI-765"), or as it came when it isn't valid escaping. */
+function decodeURIComponentSafe(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/**
+ * The forms a block's card shows, from the address (#form=I-485,I-765), in the order they were picked: several at
+ * once, one bar each, never summed (an approved work permit isn't a green card). A picked form the block holds too
+ * few cases of is named in `missing`, so the card can say so; with none held it opens on every form.
+ */
+export function readFormPicks(hash: string, choices: readonly BlockFormChoice[]): { picks: string[]; missing: string[] } {
+  const m = /(?:^|[#&])form=([^&]*)/.exec(hash);
+  const named = [...new Set(decodeURIComponentSafe(m?.[1] ?? "").toUpperCase().split(",").filter((f) => PICK_FORM.test(f)))];
+  const held = new Set(choices.map((c) => c.key));
+  const picks = named.filter((f) => held.has(f));
+  return { picks: picks.length ? picks : ["all"], missing: named.filter((f) => !held.has(f)) };
+}
+
+/** The picks after a tap: every form resets; a form is added after the others, or taken off (none left is every form). */
+export function togglePick(picks: readonly string[], key: string): string[] {
+  if (key === "all") return ["all"];
+  const forms = picks.filter((p) => p !== "all");
+  const next = forms.includes(key) ? forms.filter((p) => p !== key) : [...forms, key];
+  return next.length ? next : ["all"];
+}
+
+/** The address's part for the picks: "#form=I-485,I-765", nothing for every form. */
+export function formPicksHash(picks: readonly string[]): string {
+  const forms = picks.filter((p) => p !== "all");
+  return forms.length ? `#form=${forms.join(",")}` : "";
+}
+
+/**
+ * Several forms of a block in one line to paste into a chat: each form's own cases and shares, in the order picked,
+ * and the page's address opening on the same picks. Never one total across forms.
+ */
+export function blockShareLineMany(
+  block: string,
+  asOf: string,
+  picks: readonly BlockFormChoice[],
+  coverage: { every: boolean; received?: { from: string; to: string } },
+): string {
+  const when = formatAsOf(asOf) ?? asOf;
+  const got = coverage.received ? `received about ${receivedSpan(coverage.received)}, ` : "";
+  const head = `${got}${coverage.every ? `every number checked by ${when}` : `the cases checked by ${when}`}`;
+  const each = picks.map((c) => {
+    const words = BLOCK_FORM_WORDS[c.key];
+    const shares = c.mix.groups.map((g) => `${lowerFirst(g.label)} ${formatShareOf(g.n, c.mix.total)}`);
+    return `${c.key}${words ? ` (${words})` : ""} cases: ${c.mix.total.toLocaleString("en-US")}, ${shares.join(", ")}`;
+  });
+  return `${block}, ${head}. ${each.join(". ")}. permtracker.app/uscis-receipt-blocks/${block}${formPicksHash(picks.map((c) => c.key))}`;
 }

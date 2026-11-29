@@ -36,4 +36,25 @@ describe("BlockNeighbours", () => {
     const link = screen.getAllByRole("link")[0];
     expect(link?.getAttribute("href")).toBe("/uscis-receipt-blocks/IOE09374#form=I-765");
   });
+
+  it("follows the first of several forms picked, read from a shared link", () => {
+    window.history.replaceState(null, "", "/uscis-receipt-blocks/IOE09375#form=I-765,I-485");
+    render(<BlockNeighbours block="IOE09375" rows={rows} />);
+    expect(screen.getAllByText("1,000 I-765 cases, every number checked").length).toBe(2);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("names the I-485J's waiting cases as the card does, in the colour key too", () => {
+    const withJ = [
+      { block: "IOE09358", every: true, choices: blockFormChoices({ "I-485J": [{ grp: "waiting", status: "", n: 90 }] }) },
+      { block: "IOE09359", every: true, choices: blockFormChoices({ "I-485J": [{ grp: "waiting", status: "", n: 80 }] }) },
+    ];
+    render(<BlockNeighbours block="IOE09358" rows={withJ} />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(BLOCK_FORM_EVENT, { detail: "I-485J" }));
+    });
+    const key = screen.getByRole("list", { name: "What the colours mean" });
+    expect(key.textContent).toContain("Not updated by USCIS");
+    expect(key.textContent).not.toContain("Waiting");
+  });
 });

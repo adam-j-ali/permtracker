@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { BLOCK_FORM_EVENT } from "@/components/uscis/BlockStatusChooser";
 import { formatInt } from "@/lib/format";
-import { BLOCK_MIX_GROUPS, type BlockFormChoice } from "@/lib/uscisSample";
+import { BLOCK_MIX_GROUPS, NOT_UPDATED_LABEL, decidedOn, type BlockFormChoice } from "@/lib/uscisSample";
 
 export interface NeighbourBlock {
   block: string;
@@ -69,7 +69,7 @@ export function BlockNeighbours({ block, rows }: { block: string; rows: Neighbou
           <li key={g.key} className="flex items-center gap-2">
             {" "}
             <span aria-hidden="true" className={`inline-block size-4 border-2 border-border ${g.fill}`} />
-            {g.label}
+            {g.key === "waiting" && decidedOn(form) ? NOT_UPDATED_LABEL : g.label}
           </li>
         ))}
       </ul>
