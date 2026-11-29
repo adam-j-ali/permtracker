@@ -1,7 +1,62 @@
 import { describe, expect, it } from "vitest";
 
-import { blockOfReceipt, formName, receiptBlockView, receiptFigures, receiptReachedView, type ReceiptSources } from "@/lib/myReceipts";
+import {
+  blockOfReceipt,
+  formName,
+  receiptBlockView,
+  receiptFigures,
+  receiptReachedView,
+  shownStatus,
+  type ReceiptSources,
+} from "@/lib/myReceipts";
 import type { SampleReachedDoc } from "@/lib/uscisSample";
+
+describe("shownStatus", () => {
+  // 2026-11-28 15:00 UTC is 10 AM Eastern on the 28th; 2026-11-29 03:00 UTC is still the 28th in Eastern time.
+  const MS_28TH = Date.UTC(2026, 10, 28, 15);
+  const LATE_28TH = Date.UTC(2026, 10, 29, 3);
+  const seen = { form: "I-485", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-27", since_on: "2026-11-02" };
+  const watch = { status: "Case Was Approved", group: "approved", checkedAt: MS_28TH, changedAt: Date.UTC(2026, 10, 20, 15), notFound: false };
+
+  it("shows the alert's newer reading, dated by Eastern days", () => {
+    expect(shownStatus(watch, seen)).toEqual({
+      status: "Case Was Approved",
+      grp: "approved",
+      checkedDay: "2026-11-28",
+      sinceDay: "2026-11-20",
+      from: "alert",
+    });
+  });
+
+  it("dates an evening check by the Eastern day it fell on", () => {
+    expect(shownStatus({ ...watch, checkedAt: LATE_28TH }, null)?.checkedDay).toBe("2026-11-28");
+  });
+
+  it("shows the sample's reading when it's newer or the alert has none", () => {
+    expect(shownStatus({ ...watch, checkedAt: Date.UTC(2026, 10, 20, 15) }, seen)?.from).toBe("sample");
+    expect(shownStatus(null, seen)).toEqual({
+      status: "Case Was Received",
+      grp: "waiting",
+      checkedDay: "2026-11-27",
+      sinceDay: "2026-11-02",
+      from: "sample",
+    });
+    expect(shownStatus({ status: null, group: null, checkedAt: null, changedAt: null, notFound: false }, seen)?.from).toBe("sample");
+  });
+
+  it("prefers the alert on the same day: it checks every 4 hours", () => {
+    expect(shownStatus({ ...watch, checkedAt: Date.UTC(2026, 10, 27, 15) }, seen)?.from).toBe("alert");
+  });
+
+  it("files an alert status the checker gave no group under other", () => {
+    expect(shownStatus({ ...watch, group: null }, null)?.grp).toBe("other");
+  });
+
+  it("leaves out a reading of no case under the number, and is null with nothing read", () => {
+    expect(shownStatus({ ...watch, notFound: true }, seen)?.from).toBe("sample");
+    expect(shownStatus(null, null)).toBeNull();
+  });
+});
 
 const rows = (approved: number, waiting: number) => [
   { grp: "approved", status: "", n: approved },

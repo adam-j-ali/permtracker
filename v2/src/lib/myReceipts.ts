@@ -6,6 +6,7 @@
  * can't tell a receipt two ways.
  */
 
+import { easternDay } from "@/lib/time";
 import {
   BLOCK_FORM_WORDS,
   blockCoverage,
@@ -68,6 +69,50 @@ export interface MyReceiptsPayload {
   figures: Record<string, ReceiptFigures>;
   /** The sources that couldn't be read just now: their parts say so, never "not checked". */
   unreadable: ("sample" | "blocks" | "reached")[];
+}
+
+/** What the receipt alert's checker last read for a watched receipt (caseReceipts' `watch`). */
+export interface ReceiptWatchReading {
+  status: string | null;
+  group: string | null;
+  checkedAt: number | null;
+  changedAt: number | null;
+  notFound: boolean;
+}
+
+/** The status a receipt shows in the app, from whichever reading is newer. */
+export interface ShownStatus {
+  status: string;
+  /** The sample's group (approved, waiting, ...), for the badge's word and colour. */
+  grp: string;
+  /** The Eastern day of the reading. */
+  checkedDay: string;
+  /** The Eastern day the status was first seen, when known. */
+  sinceDay: string | null;
+  from: "alert" | "sample";
+}
+
+/**
+ * The newer of the two readings a receipt can have: the receipt alert's (every 4 hours, for a watched receipt) or the
+ * sample's (its weekly pass). On the same day the alert's wins, since it checks more often. A check that found no case
+ * under the number isn't a status, so the sample's reading stands then.
+ */
+export function shownStatus(watch: ReceiptWatchReading | null, seen: ReceiptSeen | null): ShownStatus | null {
+  const alert: ShownStatus | null =
+    watch && watch.status && watch.checkedAt !== null && !watch.notFound
+      ? {
+          status: watch.status,
+          grp: watch.group || "other",
+          checkedDay: easternDay(watch.checkedAt),
+          sinceDay: watch.changedAt !== null ? easternDay(watch.changedAt) : null,
+          from: "alert",
+        }
+      : null;
+  const sample: ShownStatus | null = seen
+    ? { status: seen.status, grp: seen.grp, checkedDay: seen.checked_on, sinceDay: seen.since_on || null, from: "sample" }
+    : null;
+  if (alert && sample) return sample.checkedDay > alert.checkedDay ? sample : alert;
+  return alert ?? sample;
 }
 
 /** An online receipt's block (IOE09351 for IOE0935123456); null for a paper receipt, which has no block page yet. */

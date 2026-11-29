@@ -1,0 +1,123 @@
+"use client";
+
+/**
+ * "Your receipts" on the dashboard: every USCIS receipt on every saved case, each with its status as a badge, its
+ * block's bar and share approved for its form, and its email alert, so someone past PERM sees where every filing
+ * stands without opening each case. The row's case name opens that case's green card tab, where the receipt has its
+ * block card, the receipt month and the block's follow. The parts are the case page's (ReceiptParts).
+ *
+ * Nothing shows while it loads or for an account with no receipt: most PERM-only accounts have none.
+ */
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { useQuery } from "convex/react";
+
+import { api } from "@convex/_generated/api";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { BlockMixBar } from "@/components/uscis/BlockMixBar";
+import {
+  ReceiptAlertControl,
+  ReceiptStatusBadge,
+  type AppReceipt,
+  type FiguresState,
+} from "@/components/receipts/ReceiptParts";
+import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatShareOf } from "@/lib/format";
+import { formName, shownStatus, type ReceiptFigures } from "@/lib/myReceipts";
+import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
+
+const caseHref = (r: AppReceipt) => `/cases/${r.caseId}?tab=greenCard`;
+
+/** One receipt's row: the form and number, the case, the status, the block's share, the alert. */
+export function MyReceiptRow({
+  item,
+  figures,
+  state,
+  sampleUnreadable,
+  canWatch,
+}: {
+  item: AppReceipt;
+  figures: ReceiptFigures | undefined;
+  state: FiguresState;
+  sampleUnreadable: boolean;
+  canWatch: boolean;
+}): ReactNode {
+  const shown = shownStatus(item.watch.state === "on" ? item.watch : null, figures?.seen ?? null);
+  const block = figures?.block ?? null;
+  const approved = block?.mix.groups.find((g) => g.key === "approved")?.n ?? 0;
+  const statusWords = shown
+    ? `${shown.status}, checked ${formatAsOf(shown.checkedDay) ?? shown.checkedDay}`
+    : state === "failed" || sampleUnreadable
+      ? "Status couldn’t be read just now"
+      : state === "loading"
+        ? "Reading the status…"
+        : "Not checked by our sample yet";
+  return (
+    <li className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] sm:items-center [&>*]:min-w-0">
+      <div>
+        <p className="font-semibold">
+          <KeepWhole>{formName(figures?.form ?? item.form)}</KeepWhole>{" "}
+          <span className="font-mono font-normal">{item.receipt}</span>
+        </p>{" "}
+        <p className="text-sm text-muted-foreground">
+          <Link href={caseHref(item)} className="link inline-flex min-h-11 items-center">
+            {item.caseLabel}
+          </Link>
+        </p>{" "}
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          {shown ? <ReceiptStatusBadge grp={shown.grp} /> : null}{" "}
+          <span className={state === "failed" || sampleUnreadable ? "text-data-warn-ink" : ""}>{statusWords}</span>
+        </p>
+      </div>{" "}
+      {block ? (
+        <div>
+          <BlockMixBar mix={block.mix} size="sm" label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block} by status`} />{" "}
+          <p className="mt-1 text-sm text-muted-foreground">
+            <Link href={`/uscis-receipt-blocks/${block.block}${block.form ? `#form=${block.form}` : ""}`} className="link">
+              {`${block.block}: ${formatShareOf(approved, block.mix.total)} approved`}
+            </Link>
+          </p>
+        </div>
+      ) : (
+        <div className="hidden sm:block" aria-hidden="true" />
+      )}{" "}
+      <div>
+        <ReceiptAlertControl item={item} canWatch={canWatch} compact />
+      </div>
+    </li>
+  );
+}
+
+export default function MyReceiptsWidget(): ReactNode {
+  const list = useQuery(api.caseReceipts.mine);
+  const receipts: AppReceipt[] = list?.receipts ?? [];
+  const key = receipts.map((r) => r.receipt).join(",");
+  const { data, failed } = useReceiptFigures(null, key);
+  if (!list || receipts.length === 0) return null;
+  const state: FiguresState = failed ? "failed" : data ? "ready" : "loading";
+  const sampleUnreadable = data?.unreadable.includes("sample") ?? false;
+  return (
+    <section id="my-receipts" aria-labelledby="my-receipts-title" className={WIDGET_CONTAINER_CLASSES}>
+      <WidgetHeader
+        id="my-receipts-title"
+        title="Your receipts"
+        count={receipts.length}
+        action={<WidgetLink href="/uscis-case-status">Check another receipt</WidgetLink>}
+      />
+      <ul className="divide-y divide-border px-5">
+        {receipts.map((item) => (
+          <MyReceiptRow
+            key={`${item.caseId}:${item.receipt}`}
+            item={item}
+            figures={data?.figures[item.receipt]}
+            state={state}
+            sampleUnreadable={sampleUnreadable}
+            canWatch={list.canWatch}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}

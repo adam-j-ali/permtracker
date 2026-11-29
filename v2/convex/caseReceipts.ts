@@ -62,6 +62,8 @@ const listValidator = v.object({
   verified: v.boolean(),
   /** The account has an address the alert can go to. */
   canWatch: v.boolean(),
+  /** That address, for the block follow form to fill in; null when there's none. */
+  email: v.union(v.string(), v.null()),
   receipts: v.array(receiptValidator),
 });
 
@@ -124,6 +126,7 @@ export const forCase = query({
     return {
       verified: email !== null && (await isEmailVerified(ctx, userId)),
       canWatch: email !== null,
+      email,
       receipts: await rowsFor(ctx, email, [c]),
     };
   },
@@ -144,6 +147,7 @@ export const mine = query({
     return {
       verified: email !== null && (await isEmailVerified(ctx, userId)),
       canWatch: email !== null,
+      email,
       receipts: await rowsFor(ctx, email, cases),
     };
   },
@@ -203,7 +207,7 @@ export const watch = mutation({
     if (existing) await ctx.db.patch(existing._id, confirmed);
     else await ctx.db.insert("uscisWatches", { email, receipt, createdAt: now, source: "case", ...confirmed });
     await recordConsentAtConfirm(ctx, email);
-    return { state: "on", message: `We'll email ${email} when USCIS changes ${receipt}'s status.` };
+    return { state: "on", message: `We'll email ${email} when USCIS changes the status of ${receipt}.` };
   },
 });
 

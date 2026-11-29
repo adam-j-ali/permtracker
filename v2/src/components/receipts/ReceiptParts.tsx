@@ -1,0 +1,266 @@
+"use client";
+
+/**
+ * One USCIS receipt in the signed-in app, in parts the case page and the dashboard share: its status as a badge in
+ * the site's one status code with the day it was read, its email alert (Watch it, Stop), its block's bar with the
+ * block's full card a tap away, and the receipt month USCIS has reached for its form. Every figure is drawn by the
+ * part the public pages draw it with (BlockMixBar, BlockStatusCard, ReachedMonthCard), from /api/my-receipts.
+ */
+
+import { useState } from "react";
+import Link from "next/link";
+import { useMutation } from "convex/react";
+import { BellRingingIcon, ClockIcon } from "@phosphor-icons/react";
+
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import { Button } from "@/components/ui/button";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { BlockMixBar } from "@/components/uscis/BlockMixBar";
+import { BlockStatusCard } from "@/components/uscis/BlockStatusCard";
+import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
+import { receiptPageHref } from "@/lib/cases/publicLinks";
+import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatInt, formatShareOf } from "@/lib/format";
+import { formName, shownStatus, type ReceiptBlockView, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
+import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import { toast } from "@/lib/toast";
+
+export type ReceiptWatchState = "off" | "on" | "pending";
+
+/** One receipt as caseReceipts.forCase and caseReceipts.mine list it. */
+export interface AppReceipt {
+  caseId: Id<"cases">;
+  caseLabel: string;
+  field: "i140ReceiptNumber" | "i485ReceiptNumber" | "eadReceiptNumber" | "apReceiptNumber";
+  form: string;
+  receipt: string;
+  watch: ReceiptWatchReading & { state: ReceiptWatchState };
+}
+
+/** Where the sample's figures stand for the list: still reading, read, or the read failed. */
+export type FiguresState = "loading" | "ready" | "failed";
+
+const day = (iso: string | null) => (iso ? (formatAsOf(iso) ?? iso) : null);
+
+/** The badge alone, for a row with little room: the word and the colour, never colour alone. */
+export function ReceiptStatusBadge({ grp, className = "" }: { grp: string; className?: string }) {
+  const tint = SAMPLE_GROUP_TINT[grp] ?? "flat";
+  return (
+    <span className={`inline-flex items-center border-2 border-foreground px-2 py-0.5 text-sm font-bold ${CASE_STATUS_FILL[tint]} ${className}`}>
+      {SAMPLE_GROUP_WORD[grp] ?? grp}
+    </span>
+  );
+}
+
+/** The receipt's status: the badge, USCIS's own words and the days, or why there's none to show. */
+export function ReceiptStatusLine({
+  item,
+  figures,
+  state,
+  sampleUnreadable,
+}: {
+  item: AppReceipt;
+  figures: ReceiptFigures | undefined;
+  state: FiguresState;
+  sampleUnreadable: boolean;
+}) {
+  const shown = shownStatus(item.watch.state === "on" ? item.watch : null, figures?.seen ?? null);
+  const lookup = receiptPageHref(item.receipt);
+  if (shown) {
+    return (
+      <div>
+        <ReceiptStatusBadge grp={shown.grp} className="text-base" />{" "}
+        <p className="mt-2 font-heading text-xl font-bold leading-snug">{shown.status}</p>{" "}
+        <p className="mt-1 text-sm text-muted-foreground">
+          {`Checked ${day(shown.checkedDay)} by ${shown.from === "alert" ? "your email alert" : "our sample"}`}
+          {shown.sinceDay ? `, showing this since ${day(shown.sinceDay)}` : ""}.{" "}
+          <Link href="/uscis-case-statuses" className="link">
+            What it means
+          </Link>
+        </p>
+      </div>
+    );
+  }
+  if (item.watch.state === "on" && item.watch.checkedAt === null && state !== "failed" && !sampleUnreadable) {
+    return <p className="text-base">Your alert checks it within 4 hours. Its status shows here once it has.</p>;
+  }
+  if (state === "failed" || sampleUnreadable) {
+    return <p className="text-base text-data-warn-ink">The status couldn&rsquo;t be read just now. Try again in a minute.</p>;
+  }
+  if (state === "loading") return <p className="text-base text-muted-foreground">Reading the status&hellip;</p>;
+  return (
+    <div className="flex items-start gap-2">
+      <ClockIcon className="mt-1 size-4 shrink-0" weight="bold" aria-hidden="true" />{" "}
+      <p className="text-base">
+        Our sample hasn&rsquo;t checked this number yet.{" "}
+        {lookup ? (
+          <Link href={lookup} className="link font-bold">
+            Look it up
+          </Link>
+        ) : null}{" "}
+        and we&rsquo;ll add it to our checks. Its status usually shows within about 20 minutes.
+      </p>
+    </div>
+  );
+}
+
+/** The receipt's email alert: "Email me changes" when off, the stop when on or waiting for its confirmation. */
+export function ReceiptAlertControl({
+  item,
+  canWatch,
+  compact = false,
+}: {
+  item: AppReceipt;
+  canWatch: boolean;
+  compact?: boolean;
+}) {
+  const watch = useMutation(api.caseReceipts.watch);
+  const stop = useMutation(api.caseReceipts.stop);
+  const [busy, setBusy] = useState(false);
+  const run = async (act: () => Promise<{ message: string }>) => {
+    setBusy(true);
+    try {
+      const r = await act();
+      toast.success(r.message);
+    } catch (error) {
+      toast.error(caseWriteErrorMessage(error, "The alert couldn't be changed. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const state = item.watch.state;
+  const label = `${formName(item.form)} receipt ${item.receipt}`;
+  if (state === "off") {
+    if (!canWatch) return compact ? null : <p className="text-sm text-muted-foreground">Add an email address to your account to get alerts.</p>;
+    return (
+      <Button
+        size="sm"
+        className="min-h-11"
+        loading={busy}
+        aria-label={`Email me when USCIS changes the ${label}`}
+        onClick={() => run(() => watch({ caseId: item.caseId, field: item.field }))}
+      >
+        <BellRingingIcon aria-hidden="true" className="size-4" />
+        Email me changes
+      </Button>
+    );
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {compact ? null : (
+        <span className="text-sm font-semibold">
+          {state === "on" ? "We email you when USCIS changes it." : "Check your inbox to confirm the alert."}
+        </span>
+      )}{" "}
+      <Button
+        variant="outline"
+        size="sm"
+        className="min-h-11"
+        loading={busy}
+        aria-label={`Stop the email alert for the ${label}`}
+        onClick={() => run(() => stop({ receipt: item.receipt }))}
+      >
+        Stop
+      </Button>
+    </span>
+  );
+}
+
+/** "62% of the 1,234 I-485 cases in IOE09351 are approved": the block in a sentence beside its bar. */
+export function blockSentence(b: ReceiptBlockView): string {
+  const approved = b.mix.groups.find((g) => g.key === "approved")?.n ?? 0;
+  const which = b.form ? `${b.form} cases` : "cases";
+  const scope = b.every ? `the ${formatInt(b.mix.total)} ${which} in ${b.block}` : `the ${formatInt(b.mix.total)} ${which} checked so far in ${b.block}`;
+  return `Of ${scope}, ${formatShareOf(approved, b.mix.total)} are approved.`;
+}
+
+/** The receipt's block: its bar and a sentence, the block's full card a tap away, and its page. */
+export function ReceiptBlockSummary({ block }: { block: ReceiptBlockView }) {
+  const href = `/uscis-receipt-blocks/${block.block}${block.form ? `#form=${block.form}` : ""}`;
+  return (
+    <div>
+      <p className="text-sm font-bold text-muted-foreground">
+        {`Your block, ${block.block}, ${day(block.asOf)}`}
+      </p>{" "}
+      <div className="mt-2">
+        <BlockMixBar mix={block.mix} size="sm" label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block} by status`} />
+      </div>{" "}
+      <p className="mt-2 text-base">{keepWhole(blockSentence(block))}</p>{" "}
+      <details className="group mt-2">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center font-semibold underline underline-offset-4 [&::-webkit-details-marker]:hidden">
+          The block&rsquo;s full card
+        </summary>
+        <div className="mt-2">
+          <BlockStatusCard
+            block={block.block}
+            asOf={block.asOf}
+            mix={block.mix}
+            every={block.every}
+            form={block.form}
+            received={block.received}
+            blockCases={block.blockCases}
+          />
+        </div>
+      </details>{" "}
+      <Link href={href} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+        Every case in {block.block}
+      </Link>
+    </div>
+  );
+}
+
+/** The receipt month USCIS has reached for the receipt's form. */
+export function ReceiptReached({ reached }: { reached: NonNullable<ReceiptFigures["reached"]> }) {
+  return (
+    <div>
+      <p className="text-sm font-bold text-muted-foreground">
+        {keepWhole(`Which receipt month USCIS has reached for the ${reached.form}, ${day(reached.asOf)}`)}
+      </p>{" "}
+      <div className="mt-2">
+        <ReachedMonthCard form={reached.form} name={reached.name} reached={reached.reached} next={reached.next} blocks={reached.blocks} />
+      </div>
+    </div>
+  );
+}
+
+/** One receipt in full: its form and number, status, alert, block and receipt month. */
+export function ReceiptPanel({
+  item,
+  figures,
+  state,
+  sampleUnreadable,
+  canWatch,
+}: {
+  item: AppReceipt;
+  figures: ReceiptFigures | undefined;
+  state: FiguresState;
+  sampleUnreadable: boolean;
+  canWatch: boolean;
+}) {
+  const lookup = receiptPageHref(item.receipt);
+  return (
+    <article className="border-2 border-border bg-card" aria-label={`${formName(figures?.form ?? item.form)} receipt ${item.receipt}`}>
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b-2 border-border px-4 py-3">
+        <h3 className="font-heading text-lg font-bold">
+          <KeepWhole>{formName(figures?.form ?? item.form)}</KeepWhole>
+        </h3>{" "}
+        {lookup ? (
+          <Link href={lookup} className="inline-flex min-h-11 items-center font-mono text-base underline underline-offset-4">
+            {item.receipt}
+          </Link>
+        ) : (
+          <span className="font-mono text-base">{item.receipt}</span>
+        )}
+      </header>
+      <div className="space-y-5 p-4">
+        <ReceiptStatusLine item={item} figures={figures} state={state} sampleUnreadable={sampleUnreadable} />{" "}
+        <ReceiptAlertControl item={item} canWatch={canWatch} />{" "}
+        {figures?.block ? <ReceiptBlockSummary block={figures.block} /> : null}{" "}
+        {figures?.reached ? <ReceiptReached reached={figures.reached} /> : null}
+      </div>
+    </article>
+  );
+}

@@ -56,8 +56,19 @@ export function standingWords(s: Standing): string {
   return "";
 }
 
-/** `again`: every number is already checked; the box offers a new pass once the last is a week old. */
-export function BlockCheckRequest({ block, again = false }: { block: string; again?: boolean }) {
+/**
+ * `again`: every number is already checked; the box offers a new pass once the last is a week old. `heading`: the
+ * box's heading level where it sits under another (the app's receipt cards); a block's page leaves it an h2.
+ */
+export function BlockCheckRequest({
+  block,
+  again = false,
+  heading: Heading = "h2",
+}: {
+  block: string;
+  again?: boolean;
+  heading?: "h2" | "h3" | "h4";
+}) {
   const noteId = useId();
   const [standing, setStanding] = useState<Standing | null>(null);
   // When the line was read: "a week since the last check" is judged against it, never the clock during render.
@@ -133,7 +144,7 @@ export function BlockCheckRequest({ block, again = false }: { block: string; aga
   const done = recent;
   return (
     <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5 print:hidden">
-      <h2 className="font-heading text-xl font-bold">{again ? `Check ${block} again` : `Check every number in ${block}`}</h2>{" "}
+      <Heading className="font-heading text-xl font-bold">{again ? `Check ${block} again` : `Check every number in ${block}`}</Heading>{" "}
       <p className="mt-2 text-base leading-relaxed">
         {again
           ? "Every number here has been checked. Ask for a new check to see what has moved since, a week or more after the last one."
