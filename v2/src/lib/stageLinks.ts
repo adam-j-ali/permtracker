@@ -91,7 +91,7 @@ const ENTRIES: Record<Stage, Entry> = {
   recruitment: { name: "Recruitment", box: "perm", before: "/pwd-cases", next: ["/perm-processing-times"], tool: "/tools/perm-deadline-calculator", alert: ALERT.perm },
   perm: { name: "PERM", box: "perm", before: "/perm-recruitment", next: ["/uscis-processing-times/i-140"], tool: "/tools/perm-timeline-calculator", alert: ALERT.perm, also: ["/perm-queue"] },
   employers: { name: "Sponsors and firms", box: "perm", before: null, next: ["/perm-processing-times"], tool: "/sponsor-finder", alert: ALERT.employer },
-  wages: { name: "Wages", box: "wage", before: null, next: ["/pwd-cases"], tool: "/tools/compare-my-offer", alert: ALERT.wage, also: ["/tools/wage-levels"] },
+  wages: { name: "Wages", box: "wage", before: null, next: ["/pwd-cases"], tool: "/tools/compare-my-offer", alert: ALERT.wage, also: ["/tools/wage-levels", "/perm-recruitment"] },
   i140: { name: "I-140", box: "receipt", before: null, next: ["/visa-bulletin"], tool: "/tools/uscis-case-inquiry", alert: ALERT.receipt, also: ["/uscis-case-status"] },
   visa: { name: "Green card line", box: "bulletin", before: "/uscis-processing-times/i-140", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/priority-date-calculator", alert: ALERT.bulletin, also: ["/green-card-timelines"] },
   i485: { name: "I-485", box: "receipt", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/tools/i485-queue-position", alert: ALERT.receipt, also: ["/uscis-case-status", "/i485-by-field-office", "/green-card-timelines"] },
