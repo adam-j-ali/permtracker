@@ -99,6 +99,7 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   // Nov 3 2026: the consulate pages are new. Nov 5 2026: each gained the work visas it issued and every nonimmigrant class.
   "/consular-posts/[post]": "2026-11-05",
   "/uscis-receipt-blocks/[block]": "2026-11-25",
+  "/uscis-receipt-blocks/[block]/numbers": "2026-11-26",
   "/visa-bulletin/categories/[line]": "2026-10-16",
 };
 
@@ -190,6 +191,7 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   // Nov 26 2026: a block page said "Updated November 25" over figures loaded on the 26th.
   "/uscis-receipt-blocks": "uscisSample",
   "/uscis-receipt-blocks/[block]": "uscisSample",
+  "/uscis-receipt-blocks/[block]/numbers": "uscisSample",
   "/consular-posts/[post]": "consular",
 
   "/visa-refusals": "refusals",
