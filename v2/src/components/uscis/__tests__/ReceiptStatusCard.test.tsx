@@ -38,7 +38,7 @@ describe("ReceiptStatusCard", () => {
     const text = container.textContent ?? "";
     expect(text).toContain("Queued");
     expect(getByRole("heading", { level: 2 }).textContent).toBe("We haven't checked this number yet");
-    expect(text).toContain("within about 10 minutes");
+    expect(text).toContain("within about 20 minutes");
     expect(getByRole("link", { name: "Email me when it's in" }).getAttribute("href")).toBe("#watch");
     expect(getByRole("link", { name: /Today's status on USCIS's site/ }).getAttribute("href")).toBe(URL);
     expect(container.querySelector("[aria-live='polite']")).not.toBeNull();
