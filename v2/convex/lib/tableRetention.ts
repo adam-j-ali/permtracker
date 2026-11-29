@@ -93,6 +93,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   turnstilePasses: { kind: "pruned", rule: "one-time passes, deleted when used or expired" },
   apiAccounts: { kind: "account", rule: "deleted with the account" },
   apiKeys: { kind: "account", rule: "deleted when revoked and with the account" },
+  extensionSessions: { kind: "account", rule: "one row per browser signed in to the extension; deleted with the account" },
   webhookEndpoints: { kind: "account", rule: "deleted when removed and with the account" },
   webhookWatches: { kind: "account", rule: "deleted when removed and with the account" },
   webhookEvents: { kind: "pruned", rule: "deleted after KEEP_DAYS (30, convex/webhookDelivery.ts)" },

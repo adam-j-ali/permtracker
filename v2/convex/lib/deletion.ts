@@ -290,6 +290,15 @@ export async function purgeAllUserData(
     await ctx.db.delete(acct._id);
   }
 
+  // Browsers signed in to the Chrome extension: their token hashes go with the account.
+  const extensionSessions = await ctx.db
+    .query("extensionSessions")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  for (const session of extensionSessions) {
+    await ctx.db.delete(session._id);
+  }
+
   // Delete user profile (use collect to handle any duplicates)
   const profiles = await ctx.db
     .query("userProfiles")

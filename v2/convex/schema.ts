@@ -2948,6 +2948,23 @@ export default defineSchema({
     .index("by_user", ["userId"]),
 
   /**
+   * Browsers signed in to the Chrome extension (convex/extensionLink.ts). Only the SHA-256 of a session token is
+   * kept; the token itself goes once to the extension that asked, through Chrome's own redirect. Signing out deletes
+   * the row, and the next sign-in clears the account's expired ones.
+   */
+  extensionSessions: defineTable({
+    userId: v.id("users"),
+    tokenHash: v.string(),
+    /** The Chrome extension id the token went to (one of Convex's EXTENSION_IDS). */
+    extensionId: v.string(),
+    createdAt: v.number(),
+    /** When it stops on its own; the site compares it with its own clock. */
+    expiresAt: v.number(),
+  })
+    .index("by_hash", ["tokenHash"])
+    .index("by_user", ["userId"]),
+
+  /**
    * Webhook endpoints an API account registers (convex/webhooks.ts). The
    * signing secret is shown once and kept encrypted (convex/lib/crypto.ts),
    * because signing needs it back; `secretHint` is its last four characters.

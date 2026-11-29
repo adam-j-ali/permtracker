@@ -357,7 +357,7 @@ export const sendLink = internalAction({
 // State for the page, and the switches (off only)
 // ============================================================================
 
-const stateValidator = v.object({
+export const stateValidator = v.object({
   email: v.string(),
   queueAlerts: v.array(
     v.object({
@@ -436,7 +436,7 @@ async function holdsAnything(ctx: QueryCtx, email: string): Promise<boolean> {
   return user !== null && !user.deletedAt;
 }
 
-async function stateForEmail(ctx: QueryCtx, email: string) {
+export async function stateForEmail(ctx: QueryCtx, email: string) {
   const queueRows = await ctx.db
     .query("dolQueueAlerts")
     .withIndex("by_email", (q) => q.eq("email", email))
@@ -542,7 +542,7 @@ export const stateByToken = internalMutation({
   },
 });
 
-const disableKind = v.union(
+export const disableKind = v.union(
   v.literal("queue"),
   v.literal("case"),
   v.literal("uscis"),
@@ -556,7 +556,7 @@ const disableKind = v.union(
   v.literal("alerts"),
 );
 
-type DisableKind = typeof disableKind.type;
+export type DisableKind = typeof disableKind.type;
 
 /**
  * Turn ONE thing off for an address. Off only - see the module docstring for
@@ -567,7 +567,7 @@ type DisableKind = typeof disableKind.type;
  * else's alert. Shared by the emailed link (address from the token) and
  * Settings (address from the signed-in account).
  */
-async function disableForEmail(
+export async function disableForEmail(
   ctx: MutationCtx,
   email: string,
   kind: DisableKind,

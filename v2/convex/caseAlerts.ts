@@ -780,8 +780,23 @@ export const watchMyCase = mutation({
   }),
   // Annotated: the handler calls back into this module through `internal`,
   // and an inferred return type there types the whole generated API as any.
-  handler: async (ctx, args): Promise<WatchResult> => {
-    const userId = await getCurrentUserId(ctx);
+  handler: async (ctx, args): Promise<WatchResult> =>
+    watchCaseForUser(ctx, await getCurrentUserId(ctx), args.caseNumber, "onboarding"),
+});
+
+/**
+ * The one rule behind a signed-in person's watch on a DOL case number, wherever they ask from: onboarding
+ * (`watchMyCase`) and the browser extension (convex/extensionLink.ts). The alert goes only to the account's own
+ * address, confirmed at once when sign-in already proved it.
+ */
+export async function watchCaseForUser(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  typedCaseNumber: string,
+  source: string,
+): Promise<WatchResult> {
+  const args = { caseNumber: typedCaseNumber };
+  {
     const user = await ctx.db.get(userId);
     const email = user?.email?.trim().toLowerCase();
     if (!user || user.deletedAt || !email || !isPlausibleEmail(email)) {
@@ -801,7 +816,7 @@ export const watchMyCase = mutation({
       const sent: { ok: boolean; message: string } = await ctx.runMutation(internal.caseAlerts.subscribe, {
         email,
         caseNumber,
-        source: "onboarding",
+        source,
       });
       return { ok: sent.ok, message: sent.message, caseNumber, confirmationSent: sent.ok };
     }
@@ -842,7 +857,7 @@ export const watchMyCase = mutation({
         email,
         caseNumber,
         createdAt: now,
-        source: "onboarding",
+        source,
         confirmedAt: now,
       });
     }
@@ -854,8 +869,8 @@ export const watchMyCase = mutation({
       message: `Watching it. We'll email ${email} when DOL's status changes.`,
       caseNumber,
     };
-  },
-});
+  }
+}
 
 /**
  * Clear the cooldown stamp after a send that did not go out.
