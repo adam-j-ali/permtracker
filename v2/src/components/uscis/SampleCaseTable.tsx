@@ -11,9 +11,45 @@ import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
  * checked. A row named in `mark` (the reader's own number) is drawn in ink. Server-rendered, a table that scrolls
  * sideways on a phone.
  */
-export function SampleCaseTable({ rows, label, mark }: { rows: readonly SampleCaseRow[]; label: string; mark?: string }) {
+export function SampleCaseTable({
+  rows,
+  label,
+  mark,
+  phoneRows,
+}: {
+  rows: readonly SampleCaseRow[];
+  label: string;
+  mark?: string;
+  /** The rows a phone shows as cards, when fewer than the table's (a short list); all of `rows` otherwise. */
+  phoneRows?: readonly SampleCaseRow[];
+}) {
   return (
-    <ScrollBox className="mt-4" label={label}>
+    <>
+      {/* On a phone, a card a number: the table's five columns didn't fit and its status sat off screen (Nov 29 2026). */}
+      <ul className="mt-4 space-y-2 sm:hidden" aria-label={label}>
+        {(phoneRows ?? rows).map((r) => {
+          const tint = SAMPLE_GROUP_TINT[r.grp] ?? "flat";
+          const own = r.receipt === mark;
+          return (
+            <li key={r.receipt} className={`border-2 border-border p-3 ${own ? "bg-foreground text-background" : "bg-card"}`}>
+              <p className="font-mono font-semibold">
+                {r.receipt}
+                {own ? <span className="ml-2 font-sans text-sm font-semibold">(yours)</span> : null}
+              </p>{" "}
+              <p className="text-sm">{r.form ? keepWhole(r.form) : "Form not shown"}</p>{" "}
+              <p className="mt-1 inline-flex items-center gap-2 font-semibold">
+                <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_FILL[tint]}`} />
+                {SAMPLE_GROUP_WORD[r.grp] ?? r.grp}
+              </p>{" "}
+              <p className={`text-sm ${own ? "" : "text-muted-foreground"}`}>{r.status}</p>{" "}
+              <p className={`mt-1 text-sm ${own ? "" : "text-muted-foreground"}`}>
+                First seen {formatAsOf(r.since_on) ?? r.since_on}, last checked {formatAsOf(r.checked_on) ?? r.checked_on}
+              </p>{" "}
+            </li>
+          );
+        })}
+      </ul>{" "}
+    <ScrollBox className="mt-4 hidden sm:block" label={label}>
       <table className="w-full min-w-[640px] border-collapse text-left text-base">
         <caption className="sr-only">{label}</caption>
         <thead>
@@ -61,5 +97,6 @@ export function SampleCaseTable({ rows, label, mark }: { rows: readonly SampleCa
         </tbody>
       </table>
     </ScrollBox>
+    </>
   );
 }

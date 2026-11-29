@@ -1,0 +1,106 @@
+import Link from "next/link";
+import { ArrowSquareOutIcon, ClockIcon } from "@phosphor-icons/react/ssr";
+
+import { keepWhole } from "@/components/ui/keep-whole";
+import { ReceiptQueuedRefresh } from "@/components/uscis/ReceiptQueuedRefresh";
+import type { ReceiptLastStatus } from "@/lib/db/uscisSample";
+import { formatAsOf } from "@/lib/dolFormat";
+import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+
+/**
+ * A typed receipt's answer, first on /uscis-case-status: the last status our sample saw for this exact number, as a
+ * badge in the site's one status code, with USCIS's own words, the form and the days. A number the sample hasn't read
+ * yet gets the same card marked queued: it says the number was added and when it shows (the kit reads typed numbers
+ * first and the site takes their answers within minutes), and the page asks again by itself until it's in.
+ */
+export function ReceiptStatusCard({
+  receipt,
+  seen,
+  uscisUrl,
+}: {
+  receipt: string;
+  seen: ReceiptLastStatus | null;
+  uscisUrl: string;
+}) {
+  const external = (
+    <a
+      href={uscisUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-[44px] items-center gap-1 font-bold underline underline-offset-2 hover:text-primary"
+    >
+      Today&apos;s status on USCIS&apos;s site
+      <ArrowSquareOutIcon className="h-4 w-4" aria-hidden="true" />
+    </a>
+  );
+
+  if (!seen) {
+    return (
+      <section aria-labelledby="status-card-title" aria-live="polite" className="object mt-8 p-5 sm:p-6">
+        <p className="inline-flex items-center gap-2 border-2 border-foreground bg-muted px-3 py-1 text-sm font-bold">
+          <ClockIcon className="h-4 w-4" weight="bold" aria-hidden="true" />
+          Queued
+        </p>{" "}
+        <h2 id="status-card-title" className="mt-3 font-heading text-2xl font-bold sm:text-3xl">
+          We haven&apos;t checked this number yet
+        </h2>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed">
+          It&apos;s in our queue now, ahead of the rest of our sample. Its status usually shows here within about 10
+          minutes, and this page checks again by itself. The page&apos;s address holds the number, so you can bookmark
+          it and come back.
+        </p>{" "}
+        <p className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
+          <Link
+            href="#watch"
+            className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
+          >
+            Email me when it&apos;s in
+          </Link>{" "}
+          {external}
+        </p>
+        <ReceiptQueuedRefresh />
+      </section>
+    );
+  }
+
+  const tint = SAMPLE_GROUP_TINT[seen.grp] ?? "flat";
+  const checked = formatAsOf(seen.checked_on) ?? seen.checked_on;
+  const since = formatAsOf(seen.since_on) ?? seen.since_on;
+  return (
+    <section aria-labelledby="status-card-title" aria-live="polite" className="object mt-8 p-5 sm:p-6">
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-muted-foreground">
+        <span className="font-mono">{receipt}</span>{" "}
+        {seen.form ? <span>{keepWhole(seen.form)}</span> : null}
+      </p>{" "}
+      <p className={`mt-3 inline-flex items-center gap-2 border-2 border-foreground px-3 py-1 text-base font-bold ${CASE_STATUS_FILL[tint]}`}>
+        {SAMPLE_GROUP_WORD[seen.grp] ?? seen.grp}
+      </p>{" "}
+      <h2 id="status-card-title" className="mt-3 font-heading text-2xl font-bold sm:text-3xl">
+        {seen.status}
+      </h2>{" "}
+      <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 [&>*]:min-w-0">
+        <div>
+          <dt className="text-sm font-semibold text-muted-foreground">Last checked by our sample</dt>{" "}
+          <dd className="mt-1 font-mono text-base font-bold">{checked}</dd>
+        </div>{" "}
+        <div>
+          <dt className="text-sm font-semibold text-muted-foreground">Status first seen by our sample</dt>{" "}
+          <dd className="mt-1 font-mono text-base font-bold">{since}</dd>
+        </div>
+      </dl>{" "}
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        USCIS may have shown this status before our sample first saw it, and its own page has today&apos;s.
+      </p>{" "}
+      <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
+        <Link
+          href="/uscis-case-statuses"
+          className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
+        >
+          What this status means
+        </Link>{" "}
+        {external}
+      </p>
+    </section>
+  );
+}

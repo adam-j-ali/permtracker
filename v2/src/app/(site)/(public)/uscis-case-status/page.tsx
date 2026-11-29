@@ -10,6 +10,10 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { SavedReceipts } from "@/components/tools/SavedReceipts";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { ReceiptSampleNote } from "@/components/uscis/ReceiptSampleNote";
+import { ReceiptStatusCard } from "@/components/uscis/ReceiptStatusCard";
+import { getReceiptLastStatus } from "@/lib/db/uscisSample";
+import { softFail } from "@/lib/softRead";
+import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { TypedReceiptBeacon } from "@/components/uscis/TypedReceiptBeacon";
 import { UscisStatusResult } from "@/components/tools/UscisStatusResult";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
@@ -165,22 +169,17 @@ export default async function UscisCaseStatusPage({
   const watchable = receipt ? watchableReceipt(receipt) : null;
   const decoded = receipt ? decodeReceipt(receipt) : null;
   const malformed = trimmed.length > 0 && !dolNumber && receipt === null;
+  // The answer first (Nov 29 2026): our sample's last status for this exact number, or the card that says it's queued.
+  const showSample = !enabled && watchable !== null && RECEIPT_LAST_STATUS_SHOWN;
+  const seen = showSample && watchable ? await getReceiptLastStatus(watchable).catch(softFail("getReceiptLastStatus", null)) : null;
 
   const faqs = faqsFor(enabled);
   const faqSchema = getFAQPageSchema(faqs);
 
   const prefixes = Object.entries(RECEIPT_PREFIXES);
-
-  return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={faqSchema} />
-
-      <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
-          Check your USCIS case status
-        </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
+  // With a number typed, its answer comes first and this line follows it (first things first on a phone).
+  const intro = (
+    <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
           <KeepWhole>
             {"The number at the top of an I-797 notice. See which office issued it, what the digits mean, and"}
           </KeepWhole>{" "}
@@ -193,13 +192,23 @@ export default async function UscisCaseStatusPage({
           </Link>
           .
         </p>
+  );
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={faqSchema} />
+
+      <header>
+        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+          Check your USCIS case status
+        </h1>{" "}
+        {receipt ? null : intro}
       </header>
 
       <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
         <UscisReceiptForm defaultValue={typed} live={enabled} />
       </div>
-
-      <SavedReceipts current={receipt} />
 
       {malformed ? (
         <p className="mt-6 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-4 py-3 text-base leading-relaxed text-soft">
@@ -228,6 +237,20 @@ export default async function UscisCaseStatusPage({
         </div>
       ) : null}
 
+      {showSample && watchable ? <ReceiptStatusCard receipt={watchable} seen={seen} uscisUrl={USCIS_STATUS_URL} /> : null}
+      {enabled && receipt ? (
+        <div className="mt-8">
+          <UscisStatusResult receipt={receipt} />
+        </div>
+      ) : null}
+      {watchable ? (
+        <section id="watch" aria-label="Email alerts for this receipt" className="object mt-8 scroll-mt-28 p-5 sm:p-6">
+          <UscisWatchForm receipt={watchable} source="uscis-case-status" />
+        </section>
+      ) : null}
+
+      {receipt ? <div className="mt-8">{intro}</div> : null}
+
       {decoded ? (
         <section className="mt-8" aria-labelledby="decoded-heading">
           <h2 id="decoded-heading" className="font-heading text-2xl font-bold">
@@ -254,23 +277,13 @@ export default async function UscisCaseStatusPage({
       {receipt ? <ReceiptSampleNote receipt={receipt} /> : null}
       {receipt ? <TypedReceiptBeacon receipt={receipt} /> : null}
 
-      {enabled ? (
-        receipt ? (
-          <div className="mt-8">
-            <UscisStatusResult receipt={receipt} />
-          </div>
-        ) : null
-      ) : (
+      <SavedReceipts current={receipt} />
+
+      {enabled ? null : (
         <div className="mt-8">
           <CheckWithUscis />
         </div>
       )}
-
-      {watchable ? (
-        <section id="watch" aria-label="Email alerts for this receipt" className="object mt-8 scroll-mt-28 p-5 sm:p-6">
-          <UscisWatchForm receipt={watchable} source="uscis-case-status" />
-        </section>
-      ) : null}
 
       <section className="mt-14">
         <h2 className="font-heading text-2xl font-bold">The three letters</h2>{" "}
