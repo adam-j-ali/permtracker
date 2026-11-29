@@ -1,35 +1,37 @@
 import Link from "next/link";
 
-import { CaseNextStep } from "@/components/tools/CaseNextStep";
+import { StageClosingBox, StageRoad } from "@/components/tools/StageNextStep";
+import { PAST_PERM, type Stage } from "@/lib/stageLinks";
 
 /**
  * The end of every article: the next step for the two people who read them.
  *
- * Most readers are waiting on a case (47 of the 53 guides are written for
- * them), so the case lookup leads: status, an estimated date and an email
- * when it moves. People who file cases get a second, smaller door to the
- * attorney page, which explains the app before asking for an account.
+ * Most readers are waiting on a case, so the box for the article's step leads (src/lib/stageLinks.ts): a PERM case's
+ * status, an estimated date and an email when it moves; a USCIS receipt past PERM; the bulletin's alert on the green
+ * card line; the consulates abroad. Then the road around the step: the step before, the next and the step's tool.
+ * People who file cases get a second, smaller door to the attorney page, which explains the app before asking for an
+ * account; it's left off past PERM, where the deadline tracker isn't the reader's next step.
  *
  * It used to be one "Get Started Free" button to /signup under a sentence
  * about checking a case number, which sent people waiting on their own case
  * into a caseload manager built for attorneys.
  */
-export default function ContentCTA() {
+export default function ContentCTA({ stage = "perm", url = "" }: { stage?: Stage; url?: string }) {
   return (
     // On the page's own ground: the box's foot is the tint, and on a tinted band the box looked open at the bottom.
     <section className="border-y-2 border-border bg-background">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-8 sm:py-12">
-        <CaseNextStep question="Waiting on a PERM case?" numberKind="DOL" source="article-end" />{" "}
-        <p className="mt-6 text-base text-soft">
-          File PERM cases for clients or your company?{" "}
-          <Link
-            href="/for-attorneys"
-            className="link"
-          >
-            See the free deadline tracker
-          </Link>
-          .
-        </p>
+        <StageClosingBox stage={stage} source="article-end" />{" "}
+        <StageRoad stage={stage} pathname={url} className="mt-10" />{" "}
+        {PAST_PERM.has(stage) ? null : (
+          <p className="mt-6 text-base text-soft">
+            File PERM cases for clients or your company?{" "}
+            <Link href="/for-attorneys" className="link">
+              See the free deadline tracker
+            </Link>
+            .
+          </p>
+        )}
       </div>
     </section>
   );

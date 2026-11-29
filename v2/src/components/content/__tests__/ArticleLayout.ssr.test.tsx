@@ -22,9 +22,9 @@ const meta: PostMeta = {
   published: true,
 };
 
-const page = (type: ContentType) =>
+const page = (type: ContentType, slug = "how-long", over: Partial<PostMeta> = {}) =>
   renderToStaticMarkup(
-    <ArticleLayout meta={meta} type={type} slug="how-long" related={[]}>
+    <ArticleLayout meta={{ ...meta, ...over }} type={type} slug={slug} related={[]}>
       <p>The first paragraph of the article.</p>
     </ArticleLayout>,
   );
@@ -52,5 +52,28 @@ describe("the case box on an article", () => {
 
   it("leaves a release note without the top box", () => {
     expect(page("changelog")).not.toContain('aria-label="Check a case"');
+  });
+
+  it("asks a reader past PERM for a USCIS receipt, never a PERM case number (Nov 29 2026)", () => {
+    const html = page("guides", "i485-timeline-each-step", { category: "green-card" });
+    const box = html.indexOf('aria-label="Check a case"');
+    const body = html.indexOf("The first paragraph of the article.");
+    expect(box).toBeGreaterThan(-1);
+    expect(html.slice(box, body)).toContain('action="/uscis-case-status"');
+    // Nowhere on the page, top or end, does it ask for a PERM case.
+    expect(html).not.toContain('action="/perm-case-status"');
+    expect(html).not.toContain("free deadline tracker");
+    // The end names where the step leads: the I-485's next step.
+    expect(html).toContain('aria-label="Where this step leads"');
+    expect(html).toContain('href="/tools/n400-early-filing"');
+  });
+
+  it("gives a visa bulletin article the bulletin's tools, and a consulate article the consulates", () => {
+    const bulletin = page("guides", "how-the-visa-bulletin-works", { category: "green-card" });
+    expect(bulletin).toContain('href="/tools/priority-date-calculator"');
+    expect(bulletin).not.toContain('action="/perm-case-status"');
+    const consulate = page("guides", "nvc-and-ds-260-after-an-approved-i140", { category: "green-card" });
+    expect(consulate).toContain('href="/consular-posts"');
+    expect(consulate).not.toContain('action="/perm-case-status"');
   });
 });
