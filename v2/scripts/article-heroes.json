@@ -1856,5 +1856,14 @@
     "credit": "Photo: Lawrence Ruiz / Wikimedia Commons, CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:US_Embassy_Manila.jpg",
     "alt": "The US Embassy compound in Manila on the shore of Manila Bay, seen from above, with Roxas Boulevard running past it"
+  },
+  "changelog/follow-a-receipt-block": {
+    "capture": {
+      "url": "/uscis-receipt-blocks",
+      "clip": "sel:section[aria-labelledby='reached-title']",
+      "maxHeight": 650
+    },
+    "credit": "Screenshot of permtracker.app, November 29, 2026",
+    "alt": "Which receipt month USCIS has reached, for cases filed online on November 29, 2026: March 2026 for the I-485, May 2026 for the I-765, February 2026 for the I-131 and March 2025 for the I-130, each with the share decided and the cases checked"
   }
 }
