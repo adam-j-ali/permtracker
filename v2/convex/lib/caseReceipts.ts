@@ -1,0 +1,48 @@
+/**
+ * The USCIS receipt numbers a saved case holds, each with the form it belongs to: the one list the case page's
+ * receipts, the dashboard's "Your receipts" card and the one-click receipt alert read (convex/caseReceipts.ts).
+ *
+ * A receipt typed into the case form may carry spaces, dashes or lower case; it's read here the way the receipt
+ * alert reads one (`watchableReceipt`), so a number the alert can't watch (too short, masked) isn't listed as one.
+ * The same number in two fields is listed once, under the first.
+ */
+import { watchableReceipt } from "./uscisWatch";
+
+/** Each receipt field on a case, in the order a case moves through them, with the form USCIS files it under. */
+export const CASE_RECEIPT_FIELDS = [
+  { field: "i140ReceiptNumber", form: "I-140" },
+  { field: "i485ReceiptNumber", form: "I-485" },
+  { field: "eadReceiptNumber", form: "I-765" },
+  { field: "apReceiptNumber", form: "I-131" },
+] as const;
+
+export type CaseReceiptField = (typeof CASE_RECEIPT_FIELDS)[number]["field"];
+
+export interface CaseReceipt {
+  field: CaseReceiptField;
+  /** The form the field holds a receipt for ("I-485"). */
+  form: string;
+  /** Upper-cased, three letters and ten digits. */
+  receipt: string;
+}
+
+export type CaseReceiptSource = Partial<Record<CaseReceiptField, string | null | undefined>>;
+
+/** The receipts a case holds that can be looked up and watched, in field order, each number once. */
+export function receiptsOfCase(c: CaseReceiptSource): CaseReceipt[] {
+  const out: CaseReceipt[] = [];
+  const seen = new Set<string>();
+  for (const { field, form } of CASE_RECEIPT_FIELDS) {
+    const raw = c[field];
+    const receipt = typeof raw === "string" ? watchableReceipt(raw) : null;
+    if (!receipt || seen.has(receipt)) continue;
+    seen.add(receipt);
+    out.push({ field, form, receipt });
+  }
+  return out;
+}
+
+/** The form a receipt field holds, or null for a field that isn't one. */
+export function formOfReceiptField(field: string): string | null {
+  return CASE_RECEIPT_FIELDS.find((f) => f.field === field)?.form ?? null;
+}

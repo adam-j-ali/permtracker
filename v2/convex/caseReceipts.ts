@@ -1,0 +1,231 @@
+/**
+ * The USCIS receipts on a person's saved cases, in the signed-in app: each one's alert state and the newest status
+ * the receipt alert's checker read, for the case page's green card tab and the dashboard's "Your receipts" card.
+ * The receipt sample's own figures (the last status the sample saw, the block, the receipt month) come from the
+ * public-data database through /api/my-receipts, which asks `mine` or `forCase` first so it reads only the receipts
+ * on this account's own cases.
+ *
+ * The alert is the receipt alert the public lookup signs up (convex/uscisAlerts.ts): the same table, the same
+ * checker, the same email and its one-click way out. It goes to the account's own address and nowhere else. When
+ * sign-in already proved that address the watch is confirmed here, the way caseBulletinAlert.set confirms a case's
+ * bulletin line; an address never verified takes the ordinary double opt-in through uscisAlerts.subscribe.
+ *
+ * @module
+ */
+
+import { ConvexError, v } from "convex/values";
+
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
+import { dropQueued } from "./lib/alertOutboxStore";
+import { caseTitle } from "./lib/caseLabel";
+import { CASE_RECEIPT_FIELDS, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
+import { isPlausibleEmail } from "./lib/emailShape";
+import { recordConsentAtConfirm } from "./lib/policyConsentStore";
+import { MAX_RECEIPTS_PER_ADDRESS, watchableReceipt } from "./lib/uscisWatch";
+import { addWatcher, deleteWatch, receiptRow, watchesFor } from "./lib/uscisWatchStore";
+import { rateLimiter } from "./rateLimitConfig";
+
+/** The cases one account's list reads at most: a firm's whole caseload, bounded. */
+const CASES_READ_MAX = 1000;
+
+const fieldValidator = v.union(...CASE_RECEIPT_FIELDS.map((f) => v.literal(f.field)));
+const stateValidator = v.union(v.literal("off"), v.literal("on"), v.literal("pending"));
+type WatchState = "off" | "on" | "pending";
+
+const watchValidator = v.object({
+  state: stateValidator,
+  /** USCIS's status as the alert's checker last read it; null before its first check or for an unwatched receipt. */
+  status: v.union(v.string(), v.null()),
+  group: v.union(v.string(), v.null()),
+  /** When the checker last asked USCIS, whatever the answer. */
+  checkedAt: v.union(v.number(), v.null()),
+  /** When the checker first saw the current status. */
+  changedAt: v.union(v.number(), v.null()),
+  notFound: v.boolean(),
+});
+
+const receiptValidator = v.object({
+  caseId: v.id("cases"),
+  /** The case's heading, as the app names it everywhere (convex/lib/caseLabel.ts). */
+  caseLabel: v.string(),
+  field: fieldValidator,
+  form: v.string(),
+  receipt: v.string(),
+  watch: watchValidator,
+});
+
+const listValidator = v.object({
+  /** The account's address was proved at sign-in, so "Watch it" is one click. */
+  verified: v.boolean(),
+  /** The account has an address the alert can go to. */
+  canWatch: v.boolean(),
+  receipts: v.array(receiptValidator),
+});
+
+type ReceiptRow = typeof receiptValidator.type;
+
+/** The account's own address as the alert table keys it, or null when it has none fit to send to. */
+async function accountEmail(ctx: QueryCtx, userId: Id<"users">): Promise<string | null> {
+  const user = await ctx.db.get(userId);
+  const email = user?.email?.trim().toLowerCase();
+  return user && !user.deletedAt && email && isPlausibleEmail(email) ? email : null;
+}
+
+
+const OFF = { state: "off" as const, status: null, group: null, checkedAt: null, changedAt: null, notFound: false };
+
+async function watchOf(ctx: QueryCtx, email: string | null, receipt: string): Promise<ReceiptRow["watch"]> {
+  if (!email) return OFF;
+  const row = await ctx.db
+    .query("uscisWatches")
+    .withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt))
+    .first();
+  if (!row) return OFF;
+  if (row.confirmedAt === undefined) return { ...OFF, state: "pending" };
+  const held = await receiptRow(ctx, receipt);
+  return {
+    state: "on",
+    status: held?.status ?? null,
+    group: held?.group ?? null,
+    checkedAt: held?.checkedAt ?? null,
+    changedAt: held?.changedAt ?? null,
+    notFound: held?.notFound === true,
+  };
+}
+
+async function rowsFor(ctx: QueryCtx, email: string | null, cases: readonly Doc<"cases">[]): Promise<ReceiptRow[]> {
+  const out: ReceiptRow[] = [];
+  for (const c of cases) {
+    for (const r of receiptsOfCase(c)) {
+      out.push({ caseId: c._id, caseLabel: caseTitle(c), ...r, watch: await watchOf(ctx, email, r.receipt) });
+    }
+  }
+  return out;
+}
+
+async function ownCase(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases"> | null> {
+  const c = await ctx.db.get(caseId);
+  return c && c.userId === userId && c.deletedAt === undefined ? c : null;
+}
+
+/** One case's receipts, for its green card tab. Null for a case this account can't see. */
+export const forCase = query({
+  args: { caseId: v.id("cases") },
+  returns: v.union(listValidator, v.null()),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (userId === null) return null;
+    const c = await ownCase(ctx, userId, args.caseId);
+    if (!c) return null;
+    const email = await accountEmail(ctx, userId);
+    return {
+      verified: email !== null && (await isEmailVerified(ctx, userId)),
+      canWatch: email !== null,
+      receipts: await rowsFor(ctx, email, [c]),
+    };
+  },
+});
+
+/** Every receipt on every live case of the account, for the dashboard. Null when signed out. */
+export const mine = query({
+  args: {},
+  returns: v.union(listValidator, v.null()),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (userId === null) return null;
+    const cases = await ctx.db
+      .query("cases")
+      .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+      .take(CASES_READ_MAX);
+    const email = await accountEmail(ctx, userId);
+    return {
+      verified: email !== null && (await isEmailVerified(ctx, userId)),
+      canWatch: email !== null,
+      receipts: await rowsFor(ctx, email, cases),
+    };
+  },
+});
+
+const replyValidator = v.object({ state: stateValidator, message: v.string() });
+type Reply = { state: WatchState; message: string };
+
+/** Watch one receipt on one of the account's cases, by email to the account's own address. */
+export const watch = mutation({
+  args: { caseId: v.id("cases"), field: fieldValidator },
+  returns: replyValidator,
+  handler: async (ctx, args): Promise<Reply> => {
+    const userId = await getCurrentUserId(ctx);
+    const c = await ownCase(ctx, userId, args.caseId);
+    if (!c) throw new ConvexError("That case wasn't found.");
+    await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+
+    const receipt = watchableReceipt(String(c[args.field as CaseReceiptField] ?? ""));
+    if (!receipt) throw new ConvexError("That receipt number isn't three letters and ten digits, so it can't be watched.");
+    const email = await accountEmail(ctx, userId);
+    if (!email) throw new ConvexError("Your account has no email address we can send alerts to.");
+
+    if (!(await isEmailVerified(ctx, userId))) {
+      const sent: { ok: boolean; message: string } = await ctx.runMutation(internal.uscisAlerts.subscribe, {
+        email,
+        receipt,
+        source: "case",
+      });
+      return { state: sent.ok ? "pending" : "off", message: sent.message };
+    }
+
+    const existing = await ctx.db
+      .query("uscisWatches")
+      .withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt))
+      .first();
+    if (existing?.confirmedAt !== undefined) {
+      return { state: "on", message: `We already email ${email} when ${receipt} changes.` };
+    }
+    if (!existing && (await watchesFor(ctx, email)).length >= MAX_RECEIPTS_PER_ADDRESS) {
+      return {
+        state: "off",
+        message: `Your address already watches ${MAX_RECEIPTS_PER_ADDRESS} receipts, the most one address can. Stop one to watch this.`,
+      };
+    }
+    // The receipt's row first: a full beta writes nothing, the way a confirm click on a full beta does.
+    const held = await addWatcher(ctx, receipt);
+    if (!held) {
+      return {
+        state: existing ? "pending" : "off",
+        message: "The beta is watching as many receipts as it can right now. Try again in a few days, when we've made room.",
+      };
+    }
+    const now = Date.now();
+    // The status the receipt shows now, when the checker has read it, is the baseline: the first email is a change.
+    const confirmed = { confirmedAt: now, confirmationOwed: undefined, lastAlertedStatus: held.status, alertDue: undefined };
+    if (existing) await ctx.db.patch(existing._id, confirmed);
+    else await ctx.db.insert("uscisWatches", { email, receipt, createdAt: now, source: "case", ...confirmed });
+    await recordConsentAtConfirm(ctx, email);
+    return { state: "on", message: `We'll email ${email} when USCIS changes ${receipt}'s status.` };
+  },
+});
+
+/** Stop the account's own alert for one receipt, confirmed or still waiting for its confirmation. */
+export const stop = mutation({
+  args: { receipt: v.string() },
+  returns: replyValidator,
+  handler: async (ctx, args): Promise<Reply> => {
+    const userId = await getCurrentUserId(ctx);
+    await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    const receipt = watchableReceipt(args.receipt);
+    const email = await accountEmail(ctx, userId);
+    if (!receipt || !email) return { state: "off", message: "That receipt isn't watched." };
+    const row = await ctx.db
+      .query("uscisWatches")
+      .withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt))
+      .first();
+    // The same stop the preference page makes (emailPrefs.turnOffMine): deleted, with what was queued for it.
+    if (row) {
+      await deleteWatch(ctx, row);
+      await dropQueued(ctx, email, `uscis:${row._id}`);
+    }
+    return { state: "off", message: `We've stopped the emails about ${receipt}.` };
+  },
+});

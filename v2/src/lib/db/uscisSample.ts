@@ -5,7 +5,7 @@ import { cache } from "react";
 import type { EbSplit } from "@/lib/uscisEbSplit";
 import { isBlock, receiptBlock } from "@convex/lib/receiptBlocks";
 import type { IssuedRun } from "@/lib/uscisIssued";
-import type { SampleBlocksDoc, SampleMonthsDoc, SampleReachedDoc } from "@/lib/uscisSample";
+import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc, SampleReachedDoc } from "@/lib/uscisSample";
 import type { RoadVisit, StepTimesDoc } from "@/lib/uscisSteps";
 
 import { one, rows } from "./client";
@@ -290,4 +290,65 @@ export const getMixBlockTotals = cache(async (head?: string): Promise<Record<str
     out[String(r.block)] = Object.values(forms).reduce((n, list) => n + list.reduce((k, row) => k + row.n, 0), 0);
   }
   return out;
+});
+
+/** Receipts one signed-in read of the app's own receipts asks about at most (`getReceiptsLastStatus`). */
+export const OWN_RECEIPTS_MAX = 200;
+
+/**
+ * The newest status the sample saw for each of a signed-in person's own receipts (/api/my-receipts, which asks Convex
+ * which receipts are on the account's cases first): the row the lookup shows for a typed number, many at once. A
+ * receipt the sample hasn't read is absent.
+ */
+export async function getReceiptsLastStatus(receipts: readonly string[]): Promise<Record<string, ReceiptLastStatus>> {
+  const wanted = [...new Set(receipts.filter((r) => /^[A-Z]{3}\d{10}$/.test(r)))].slice(0, OWN_RECEIPTS_MAX);
+  if (!wanted.length) return {};
+  const got = await rows<Record<string, unknown>>(
+    `SELECT receipt, form, grp, status, checked_on, since_on FROM uscis_sample_cases
+      WHERE receipt IN (${wanted.map(() => "?").join(", ")})`,
+    [...wanted],
+  );
+  const out: Record<string, ReceiptLastStatus> = {};
+  for (const r of got) {
+    const { receipt, ...seen } = caseRow(r);
+    out[receipt] = seen;
+  }
+  return out;
+}
+
+/** Several blocks' own figures from 'uscis_sample_blocks' (coverage, the received days), each block's part only. */
+export const getBlockFiguresFor = cache(async (blocks: readonly string[]): Promise<Record<string, BlockFigures>> => {
+  const wanted = blocks.filter((b) => /^IOE\d{5}$/.test(b));
+  if (!wanted.length) return {};
+  const got = await rows<{ block: string; figures: string }>(
+    `SELECT j.key AS block, j.value AS figures FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j
+      WHERE perm_docs.key = 'uscis_sample_blocks' AND j.key IN (${wanted.map(() => "?").join(", ")})`,
+    [...wanted],
+  );
+  return Object.fromEntries(got.map((r) => [String(r.block), JSON.parse(String(r.figures)) as BlockFigures]));
+});
+
+/**
+ * Every block's received days and nothing else, for `blocksInMonth` (the blocks a receipt month's cases fell in),
+ * without carrying the whole 4 MB document into the request.
+ */
+export const getBlockReceivedSpans = cache(async (): Promise<Record<string, BlockFigures>> => {
+  const got = await rows<{ block: string; from_day: string | null; to_day: string | null }>(
+    `SELECT j.key AS block, json_extract(j.value, '$._received_from') AS from_day, json_extract(j.value, '$._received_to') AS to_day
+      FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j WHERE perm_docs.key = 'uscis_sample_blocks'`,
+  );
+  const out: Record<string, BlockFigures> = {};
+  for (const r of got) {
+    if (r.from_day === null || r.to_day === null) continue;
+    out[String(r.block)] = { _received_from: String(r.from_day), _received_to: String(r.to_day) };
+  }
+  return out;
+});
+
+/** The day the block counts were made ('uscis_sample_block_mix'), for the card's frame; null before the first load. */
+export const getBlockMixAsOf = cache(async (): Promise<string | null> => {
+  const row = await one<{ as_of: string | null }>(
+    "SELECT json_extract(json, '$.as_of') AS as_of FROM perm_docs WHERE key = 'uscis_sample_block_mix'",
+  );
+  return row?.as_of ? String(row.as_of) : null;
 });

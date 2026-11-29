@@ -1,0 +1,154 @@
+/**
+ * What the signed-in app shows beside each of a person's own receipts, worked out from the receipt sample's figures
+ * (/api/my-receipts builds it; the case page's green card tab and the dashboard's "Your receipts" card draw it):
+ * the last status the sample saw for that number, its block's card for its form, and the receipt month USCIS has
+ * reached for the form. The same helpers the public lookup, block pages and blocks page use, so the app and the site
+ * can't tell a receipt two ways.
+ */
+
+import {
+  BLOCK_FORM_WORDS,
+  blockCoverage,
+  blockFormChoices,
+  blockShareLine,
+  blocksInMonth,
+  decidedThrough,
+  type BlockFigures,
+  type BlockMix,
+  type DecidedMonth,
+  type SampleReachedDoc,
+} from "@/lib/uscisSample";
+
+/** The newest status the sample saw for one number (the lookup's own row). */
+export interface ReceiptSeen {
+  form: string | null;
+  grp: string;
+  status: string;
+  checked_on: string;
+  since_on: string;
+}
+
+/** A receipt's block on its card: the block, its day, and the mix of its cases for the receipt's form. */
+export interface ReceiptBlockView {
+  block: string;
+  asOf: string;
+  every: boolean;
+  received?: { from: string; to: string };
+  /** The block's cases of every form, when every number was checked. */
+  blockCases?: number;
+  /** The form whose cases the card shows; absent when the block holds too few of it and the card shows every form. */
+  form?: string;
+  mix: BlockMix;
+  /** The block in one line to paste into a chat, opening on the same form. */
+  line: string;
+}
+
+/** How far USCIS has got with the receipt's form, by the month its cases were received (`decidedThrough`). */
+export interface ReceiptReachedView {
+  form: string;
+  name: string;
+  asOf: string;
+  reached: DecidedMonth;
+  next: DecidedMonth | null;
+  blocks: [string, string] | null;
+}
+
+export interface ReceiptFigures {
+  receipt: string;
+  /** The form the figures are for: the sample's reading of the number when it has one, else the case field's. */
+  form: string;
+  seen: ReceiptSeen | null;
+  block: ReceiptBlockView | null;
+  reached: ReceiptReachedView | null;
+}
+
+/** What /api/my-receipts answers. */
+export interface MyReceiptsPayload {
+  ok: true;
+  figures: Record<string, ReceiptFigures>;
+  /** The sources that couldn't be read just now: their parts say so, never "not checked". */
+  unreadable: ("sample" | "blocks" | "reached")[];
+}
+
+/** An online receipt's block (IOE09351 for IOE0935123456); null for a paper receipt, which has no block page yet. */
+export function blockOfReceipt(receipt: string): string | null {
+  return /^IOE\d{10}$/.test(receipt) ? receipt.slice(0, 8) : null;
+}
+
+/** The form as people say it: "I-485, green card"; the bare number for a form without a common name. */
+export function formName(form: string): string {
+  const words = BLOCK_FORM_WORDS[form];
+  return words ? `${form}, ${words}` : form;
+}
+
+/**
+ * A receipt's block card: the receipt's form when the block holds enough of it for a card of its own
+ * (BLOCK_FORM_MIN, the block page's rule), every form together otherwise. Null when the block holds no case.
+ */
+export function receiptBlockView(
+  block: string,
+  form: string,
+  asOf: string | null,
+  byForm: Record<string, readonly { grp: string; status: string; n: number }[]> | undefined,
+  figures: BlockFigures | undefined,
+): ReceiptBlockView | null {
+  if (!asOf || !byForm) return null;
+  const choices = blockFormChoices(byForm);
+  const chosen = choices.find((c) => c.key === form) ?? choices[0];
+  if (!chosen || chosen.mix.total === 0) return null;
+  const coverage = blockCoverage(figures);
+  const all = choices[0]!;
+  const one = chosen.key !== "all";
+  return {
+    block,
+    asOf,
+    every: coverage.every,
+    ...(coverage.received ? { received: coverage.received } : {}),
+    ...(coverage.every ? { blockCases: all.mix.total } : {}),
+    ...(one ? { form: chosen.key } : {}),
+    mix: chosen.mix,
+    line: blockShareLine(block, asOf, chosen.mix, coverage, chosen),
+  };
+}
+
+/** The receipt month USCIS has reached for a form, with the blocks that month's online cases fell in. */
+export function receiptReachedView(
+  form: string,
+  doc: SampleReachedDoc | null,
+  spans: Record<string, BlockFigures> | null,
+): ReceiptReachedView | null {
+  if (!doc) return null;
+  const r = decidedThrough(doc, form);
+  if (!r) return null;
+  return {
+    form,
+    name: formName(form),
+    asOf: doc.as_of,
+    reached: r.reached,
+    next: r.next,
+    blocks: spans ? blocksInMonth({ by_block: spans }, r.reached.month) : null,
+  };
+}
+
+export interface ReceiptSources {
+  seen: Record<string, ReceiptSeen>;
+  mixAsOf: string | null;
+  mixes: Record<string, Record<string, readonly { grp: string; status: string; n: number }[]>>;
+  blockFigures: Record<string, BlockFigures>;
+  reached: SampleReachedDoc | null;
+  spans: Record<string, BlockFigures> | null;
+}
+
+/** One receipt's figures from what was read; `fieldForm` is the form of the case field that holds it. */
+export function receiptFigures(receipt: string, fieldForm: string, src: ReceiptSources): ReceiptFigures {
+  const seen = src.seen[receipt] ?? null;
+  const form = seen?.form || fieldForm;
+  const block = blockOfReceipt(receipt);
+  return {
+    receipt,
+    form,
+    seen,
+    block: block ? receiptBlockView(block, form, src.mixAsOf, src.mixes[block], src.blockFigures[block]) : null,
+    reached: receiptReachedView(form, src.reached, src.spans),
+  };
+}

@@ -26,6 +26,7 @@ import { formatAsOf, formatMonthDay } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
+import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
 import { issuedWeek } from "@/lib/uscisIssued";
 import {
   PAPER_BLOCK_INDEX_MIN,
@@ -165,27 +166,7 @@ export default async function UscisReceiptBlocksPage() {
               </p>{" "}
               <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-4">
                 {reachedForms.map((r) => (
-                  <div key={r.form} className="border-2 border-border bg-card p-5">
-                    <p className="text-sm font-bold text-muted-foreground">
-                      <KeepWhole>{r.name}</KeepWhole>
-                    </p>{" "}
-                    <p className="mt-2 font-heading text-3xl font-bold leading-none">{monthYear(r.reached.month)}</p>{" "}
-                    <p className="mt-2 text-base">
-                      {`${pct(r.reached.decided)} decided (${pct(r.reached.low)} to ${pct(r.reached.high)}), of ${int(r.reached.counted)} cases checked.`}
-                    </p>{" "}
-                    {r.next ? (
-                      <p className="mt-1 text-base text-muted-foreground">
-                        {`${monthYear(r.next.month)}: ${pct(r.next.decided)} decided, of ${int(r.next.counted)}.`}
-                      </p>
-                    ) : null}{" "}
-                    {r.blocks ? (
-                      <p className="mt-2 text-base">
-                        <Link href={`/uscis-receipt-blocks/${r.blocks[0]}#form=${r.form}`} className="link font-bold">
-                          {r.blocks[0] === r.blocks[1] ? `Its block, ${r.blocks[0]}` : `Its blocks, ${r.blocks[0]} to ${r.blocks[1]}`}
-                        </Link>
-                      </p>
-                    ) : null}
-                  </div>
+                  <ReachedMonthCard key={r.form} form={r.form} name={r.name} reached={r.reached} next={r.next} blocks={r.blocks} />
                 ))}
               </div>
             </section>
