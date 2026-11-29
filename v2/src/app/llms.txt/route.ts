@@ -63,13 +63,13 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/uscis-receipt-blocks",
     label: "USCIS receipt blocks: where approvals are now",
     blurb:
-      "Type an online (IOE) receipt or block to see how cases filed near it are moving: the share of each block's sampled cases USCIS shows as approved, per form, with a 95% margin, and the newest block where approvals appear. From receipt numbers checked daily on USCIS's own Case Status page, and each block's page lists the numbers checked. Anyone can follow a block by email: when every number is checked, when its approved share passes a quarter, a half and three quarters, and each Monday.",
+      "Type an online (IOE) receipt or block to see how cases filed near it are moving: the share of each block's sampled cases USCIS shows as approved, per form, with a 95% margin, and the newest block where approvals appear. It opens with the receipt month USCIS has reached for each form and counts the receipts USCIS issues a day. Each block's page has a card for one form at a time (every case's status as one bar with its counts, made to screenshot), the blocks either side, when its cases were received, and the receipt numbers checked with the last status seen for each (that list is kept out of search engines). From receipt numbers checked daily on USCIS's own Case Status page. Anyone can follow a block by email: when every number is checked, when its approved share passes a quarter, a half and three quarters, and each Monday. A block can be asked for a whole check, and a fully checked one for a new check a week later.",
   },
   {
     path: "/uscis-case-status",
-    label: "USCIS receipt numbers decoded",
+    label: "USCIS case status by receipt number",
     blurb:
-      "Decode a USCIS receipt number (three letters and ten digits, like EAC3512345678): the office behind the prefix and the conventional reading of the digits, with links to USCIS's own Case Status Online and Emma for the status itself. USCIS's record of the I-140 or I-485, distinct from the DOL PERM lookup.",
+      "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our sample of USCIS's own Case Status page saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows: a typed number joins the numbers the sample checks each week, with the 1,000 numbers around it. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert, in beta, checks the receipt with USCIS every 4 hours and writes when its status changes. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
   },
   {
     path: "/tools",
@@ -542,7 +542,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/green-card-timelines",
     label: "Reported green card timelines",
     blurb:
-      "How long the I-140, I-485, biometrics, work permit, Supplement J, interview and green card took for the people who report them, by step, by USCIS office and service center, with the account updates and codes (FTA0, IAF, FJ and others) people saw: the PERM dates checked against DOL's record, everything after self-reported and labelled as such. Anyone can add their own dates with no account and no case number; each timeline is checked before it counts, and no case number or employer is shown.",
+      "How long the I-140, I-485, biometrics, work permit, Supplement J, interview and green card took for the people who report them (family-based cases from the I-130 on, kept apart from every employment-based figure), by step, by USCIS office and service center, with the account updates and codes (FTA0, IAF, FJ and others) people saw: the PERM dates checked against DOL's record, everything after self-reported and labelled as such. Anyone can add their own dates with no account and no case number; each timeline is checked before it counts, and no case number or employer is shown.",
   },
   {
     path: "/uscis-processing-times",
@@ -560,7 +560,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/i485-by-field-office",
     label: "The I-485 by USCIS field office",
     blurb:
-      "Employment-based I-485 applications received, approved, denied and pending at every USCIS field office and service center per quarter, the busiest offices, and quarters of work at each office's pace. From USCIS's quarterly count. Withheld cells stay withheld.",
+      "I-485 applications received, approved, denied and pending at every USCIS field office and service center per quarter, employment-based and family-based apart, the busiest offices, the offices holding the most family-based cases, and quarters of work at each office's pace. From USCIS's quarterly count. Withheld cells stay withheld.",
   },
   {
     path: "/i485-by-field-office/hartford-connecticut",
@@ -637,7 +637,7 @@ export async function GET() {
   const lines: string[] = [
     "# PERM Tracker",
     "",
-    "> PERM Tracker (permtracker.app) is a free web app for the US Department of Labor PERM (Program Electronic Review Management) labor certification process, for both the person waiting on a case and the attorney managing one. Without an account, you can look a case up by NUMBER for its live DOL status and a stage-aware decision estimate, with email alerts on changes. The lookup takes every DOL program: PERM (G-), prevailing wage request (P-), labor condition application for H-1B, H-1B1 or E-3 (I-200 to I-203) and H-2A, H-2B and CW-1 (H-300/H-400/C-500). With no case number at all, you can find a case by employer name and filing date (the finder under every case-number box lists what that employer filed that day), or by law firm, worksite state or occupation. Timeline calculators cover every green-card stage (PWD, PERM, I-140, I-485), and DOL's own disclosure and queue data can be browsed as searchable datasets. With a free account: case-management software that computes every interdependent PERM deadline per case.",
+    "> PERM Tracker (permtracker.app) is a free web app for the US Department of Labor PERM (Program Electronic Review Management) labor certification process, for both the person waiting on a case and the attorney managing one. Without an account, you can look a case up by NUMBER for its live DOL status and a stage-aware decision estimate, with email alerts on changes. The lookup takes every DOL program: PERM (G-), prevailing wage request (P-), labor condition application for H-1B, H-1B1 or E-3 (I-200 to I-203) and H-2A, H-2B and CW-1 (H-300/H-400/C-500). With no case number at all, you can find a case by employer name and filing date (the finder under every case-number box lists what that employer filed that day), or by law firm, worksite state or occupation. Past PERM, a USCIS receipt number (an I-140, I-485 or I-765) shows the last status our daily sample of USCIS's Case Status page saw for it, and an email alert follows its changes. Each online receipt block shows how the cases filed with it are moving. Timeline calculators cover every green-card stage (PWD, PERM, I-140, I-485), the visa bulletin and each consulate's line are tracked, and DOL's own disclosure and queue data can be browsed as searchable datasets. With a free account: case-management software that computes every interdependent PERM deadline per case.",
     "",
     DISAMBIGUATION,
     "",
@@ -654,8 +654,8 @@ export async function GET() {
     `- Run by: PERM Tracker. The person named on the site is ${SABRINA.name}, an ${SABRINA.jobTitle.toLowerCase()}.`,
     `- Online since: ${monthYear(LIVE_SINCE)}.`,
     "- Cost: free. A case lookup, the calculators and the data pages need no account. The attorney deadline app needs a free one.",
-    "- Source of every case status: the Department of Labor's own FLAG case-status service, read every night for every pending case and every 15 minutes on weekdays from 7 AM to 7 PM Eastern for the cases DOL is deciding, plus DOL's quarterly OFLC disclosure files for decided cases.",
-    "- Programs covered: PERM, prevailing wage requests, H-1B, H-1B1 and E-3 labor condition applications, and H-2A, H-2B and CW-1 applications.",
+    "- Source of every case status: the Department of Labor's own FLAG case-status service, read every night for every pending case and every 15 minutes on weekdays from 7 AM to 7 PM Eastern for the cases DOL is deciding, plus DOL's quarterly OFLC disclosure files for decided cases. A USCIS receipt's status is the one USCIS's public Case Status page showed our sample, with the day it was read.",
+    "- Programs covered: PERM, prevailing wage requests, H-1B, H-1B1 and E-3 labor condition applications, and H-2A, H-2B and CW-1 applications. Past PERM: USCIS receipts (I-140, I-485, I-765, I-131 and the other forms on USCIS's Case Status page), the visa bulletin and the consulates.",
     `- Not legal advice: ${NOT_LEGAL_SERVICES}`,
     `- Contact: ${PRESS_EMAIL} for the press, and corrections through ${BASE_URL}/contact.`,
     "",

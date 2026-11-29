@@ -18,7 +18,7 @@ import { watchableReceipt } from "./lib/uscisWatch";
  * goes 12 months after its last typing (pruneTyped).
  */
 
-/** New numbers a day, all callers together: far above real demand, small enough that a flood can't fill the kit's day. */
+/** New numbers a day, all callers together: far above real demand, small enough that a flood can't fill the checker's day. */
 export const TYPED_DAILY_MAX = 3000;
 /** New numbers an hour from one address. */
 export const TYPED_PER_ADDRESS_HOUR = 60;

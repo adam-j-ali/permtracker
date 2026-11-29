@@ -114,7 +114,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "visa-annual-limits":
     official("The State Department's annual numerical limits and the prior year's usage."),
   "uscis-sample":
-    measured("A spread of USCIS receipt numbers we check on USCIS's own Case Status page each day, and the share in each status estimated from them, with a 95% margin. A sample, not a count of every case: small groups carry wide margins, and receipt numbers aren't decided strictly in order."),
+    measured("A spread of USCIS receipt numbers we check on USCIS's own Case Status page each day, and the share in each status estimated from them, with a 95% margin. A sample, not a count of every case: small groups carry wide margins, and receipt numbers aren't decided strictly in order. A block whose every number we checked is a count, and the receipts issued a day come from checking each online block up to the newest number. A number typed into the lookup, and the numbers around it, are checked too and counted apart from the random draw."),
   "uscis-case-status":
     official("USCIS's own case status text and dated history for a receipt number, read from its Case Status API at lookup time and kept twelve months after the last lookup. Nothing is estimated."),
   "i485-inventory":
@@ -197,7 +197,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "community-posts-telegram":
     community("People's own case dates from public Telegram groups about PERM and green cards, read every hour: only the dates, categories and offices, never a name, a username or a message's words. Read by a parser and a small model, every date checked against what the post itself writes. Unchecked, and only as complete as what people posted."),
   "community-posts-whatsapp":
-    community("People's own case dates from WhatsApp groups about green cards, read every hour: only the dates, categories and offices, never a name, a phone number or a message's words. Read by the same parser and small model as the Telegram posts. Unchecked, and only as complete as what people posted."),
+    community("People's own case dates from WhatsApp groups about green cards, read every hour: only the dates, categories and offices are kept, never a name, a phone number or a message's words. Read by the same parser and small model as the Telegram posts. Unchecked, and only as complete as what people posted."),
   "community-posts-facebook":
     community("People's own case dates from public Facebook groups about H-1B visas and green cards, typed in by hand from posts shared with us: only the dates, categories, offices and country, never a name, a username, a link or a post's words. No script reads Facebook. Unchecked, and only as complete as the posts shared."),
   "warn-notices-ak": official("Alaska WARN notices from the Department of Labor's list, since 2019."),

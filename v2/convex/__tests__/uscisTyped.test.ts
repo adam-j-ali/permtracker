@@ -1,7 +1,7 @@
 /**
- * Typed receipt numbers for the sample (convex/uscisTyped.ts), through the routes a page and the kit touch: the shape
- * check, a repeat that only moves the last-typed time, the per-address limits (an hour and a day), the day's global budget charged before
- * the write, the kit's pull behind its secret, and the 12-month cleanup.
+ * Typed receipt numbers for the sample (convex/uscisTyped.ts), through the routes a page and the sample's checker touch: the
+ * shape check, a repeat that only moves the last-typed time, the per-address limits (an hour and a day), the day's global
+ * budget charged before the write, the checker's pull behind its secret, and the 12-month cleanup.
  *
  * @module
  */

@@ -47,7 +47,7 @@ export const getSampleIssued = cache(async (): Promise<IssuedRun[]> => {
 export interface BlockMove {
   on_day: string;
   form: string | null;
-  /** The kit's group: the estimate's seven, or rejected, decided (unnamed) or other. */
+  /** The checker's group: the estimate's seven, or rejected, decided (unnamed) or other. */
   to_grp: string;
   n: number;
 }

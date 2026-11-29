@@ -57,7 +57,7 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
   {
     dataset: "uscis-sample",
     href: "/uscis-receipt-blocks",
-    what: "The share of online (IOE) filings USCIS shows as approved, waiting or asked for more evidence, by receipt month and by block of 100,000 numbers. Each share has its 95% margin and the number of cases behind it.",
+    what: "The share of online (IOE) filings USCIS shows as approved, waiting or asked for more evidence, by receipt month and by block of 100,000 numbers. It also gives the receipt month USCIS has reached for each form and the receipts it issues a day. Each share has its 95% margin and the number of cases behind it.",
   },
   {
     dataset: "uscis-posted-times",
@@ -72,7 +72,7 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
   {
     dataset: "uscis-i485-offices",
     href: "/i485-by-field-office",
-    what: "I-485s received, approved, denied and pending at each USCIS field office and service center, each quarter.",
+    what: "I-485s received, approved, denied and pending at each USCIS field office and service center, each quarter, with employment-based and family-based cases apart.",
   },
   {
     dataset: "uscis-eb-awaiting-visa",

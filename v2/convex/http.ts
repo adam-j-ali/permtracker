@@ -3109,7 +3109,7 @@ http.route({
   }),
 });
 
-/** The kit's pull of typed numbers, behind the checker's secret: ?after=<ms>&limit=<n>, oldest first. */
+/** The sample checker's pull of typed numbers, behind its secret: ?after=<ms>&limit=<n>, oldest first. */
 http.route({
   path: "/uscis-typed",
   method: "GET",
