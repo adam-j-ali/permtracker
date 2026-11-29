@@ -7,7 +7,8 @@
  * results come back by receipt number, and the answer is a count.
  *
  *   GET  /uscis-watched           -> 200 {"receipts": ["IOE...", ...], "capped": boolean}
- *   POST /uscis-watched/results   {"results": [{"receipt", "status", "group", "form", "checkedAt"}]} -> 200 {"recorded": n}
+ *   POST /uscis-watched/results   {"results": [{"receipt", "status", "group", "form", "checkedAt", "uscisOn"?}]} -> 200 {"recorded": n}
+ *   ("uscisOn", optional: the day USCIS's own words give for the status, "YYYY-MM-DD"; the receipt's history keeps it.)
  *
  * Both take `Authorization: Bearer <WATCHED_CASES_SECRET>`, the secret and the check the /watched-cases routes use.
  */
@@ -112,6 +113,8 @@ export interface UscisResult {
   form: string | null;
   /** `checkedAt` as milliseconds. */
   checkedAt: number;
+  /** The day USCIS's own words give for the status, when the checker sends one. */
+  uscisOn?: string;
 }
 
 const STATUS_MAX = 200;
@@ -190,7 +193,17 @@ export function parseResults(
     if (!Number.isFinite(checkedAt) || checkedAt < EARLIEST_CHECK) return { ok: false, message: `${at}.checkedAt isn't a real time.` };
     if (checkedAt > now + FUTURE_SLACK_MS) return { ok: false, message: `${at}.checkedAt is in the future.` };
 
-    out.push({ receipt, status, group, form, checkedAt });
+    // Optional (plan N27 E): the day USCIS's own words give for the status, which the receipt's history keeps.
+    let uscisOn: string | undefined;
+    if (r.uscisOn !== null && r.uscisOn !== undefined) {
+      if (typeof r.uscisOn !== "string" || r.uscisOn.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(r.uscisOn)) {
+        return { ok: false, message: `${at}.uscisOn must be a day, YYYY-MM-DD, or null.` };
+      }
+      if (Date.parse(`${r.uscisOn}T00:00:00Z`) > now + MS_PER_DAY) return { ok: false, message: `${at}.uscisOn is in the future.` };
+      uscisOn = r.uscisOn;
+    }
+
+    out.push({ receipt, status, group, form, checkedAt, ...(uscisOn ? { uscisOn } : {}) });
   }
   return { ok: true, results: out };
 }

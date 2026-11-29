@@ -665,3 +665,75 @@ describe("the alerts", () => {
     expect(page).not.toMatch(/no change/i);
   });
 });
+
+// ============================================================================
+// Each watched receipt's history (plan N27 E): off until its Privacy Policy line ships
+// ============================================================================
+
+describe("the history of a watched receipt", () => {
+  beforeEach(() => vi.useFakeTimers());
+
+  const steps = (t: T) => t.run(async (ctx) => await ctx.db.query("uscisReceiptSteps").collect());
+  const T0 = Date.UTC(2026, 10, 20, 14, 0); // Nov 20, 9 AM Eastern
+  const T1 = Date.UTC(2026, 10, 24, 9, 12); // Nov 24, 4:12 AM Eastern
+  const withDay = (r: ReturnType<typeof result>, uscisOn: string) => ({ ...r, uscisOn });
+
+  it("keeps nothing while the setting is off", async () => {
+    vi.setSystemTime(T0);
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A);
+    await post(t, [result(A, "Case Was Received", "waiting", T0)]);
+    vi.setSystemTime(T1);
+    await post(t, [result(A, "Biometrics Appointment Was Scheduled", "waiting", T1)]);
+    await drain(t);
+    expect(await steps(t)).toEqual([]);
+    expect(String(alerts()[0]?.text)).not.toContain("So far:");
+  });
+
+  it("keeps each status once, with USCIS's day, and the change email says the road so far", async () => {
+    vi.stubEnv("USCIS_RECEIPT_HISTORY", "on");
+    vi.setSystemTime(T0);
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A);
+    await post(t, [withDay(result(A, "Case Was Received", "waiting", T0), "2026-11-03")]);
+    vi.setSystemTime(T0 + 4 * HOUR);
+    await post(t, [result(A, "Case Was Received", "waiting", T0 + 4 * HOUR)]);
+    expect((await steps(t)).map((s) => [s.status, s.uscisOn, s.lastSeenAt])).toEqual([["Case Was Received", "2026-11-03", undefined]]);
+
+    vi.setSystemTime(T1);
+    await post(t, [withDay(result(A, "Biometrics Appointment Was Scheduled", "waiting", T1), "2026-11-22")]);
+    await drain(t);
+    const kept = await steps(t);
+    expect(kept.map((s) => s.status)).toEqual(["Case Was Received", "Biometrics Appointment Was Scheduled"]);
+    expect(kept[0]?.lastSeenAt).toBe(T0 + 4 * HOUR);
+    const text = String(alerts()[0]?.text);
+    expect(text).toContain("So far: Received Nov 3, biometrics 19 days later, waiting 2 days since.");
+    expect(String(alerts()[0]?.html)).toContain("So far: Received Nov 3, biometrics 19 days later");
+  });
+
+  it("goes with the receipt's last watch, and stays while another address still watches it", async () => {
+    vi.stubEnv("USCIS_RECEIPT_HISTORY", "on");
+    vi.setSystemTime(T0);
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A);
+    await seedWatch(t, OTHER, A);
+    await post(t, [result(A, "Case Was Received", "waiting", T0)]);
+    expect(await steps(t)).toHaveLength(1);
+    const stop = async (email: string) =>
+      await t.fetch(`/uscis-alert/unsubscribe?token=${encodeURIComponent(await stopToken(email))}`, { method: "POST" });
+    await stop(PERSON);
+    expect(await steps(t)).toHaveLength(1);
+    await stop(OTHER);
+    expect(await steps(t)).toEqual([]);
+    expect(await receipts(t)).toEqual([]);
+  });
+
+  it("refuses a USCIS day that isn't a day, and takes a result without one", async () => {
+    vi.setSystemTime(T0);
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A);
+    expect((await post(t, [withDay(result(A, "Case Was Received", "waiting", T0), "Nov 3")])).status).toBe(400);
+    expect((await post(t, [withDay(result(A, "Case Was Received", "waiting", T0), "2027-06-01")])).status).toBe(400);
+    expect((await post(t, [{ ...result(A, "Case Was Received", "waiting", T0), uscisOn: null }])).status).toBe(200);
+  });
+});

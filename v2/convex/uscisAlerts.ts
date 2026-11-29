@@ -87,6 +87,7 @@ import {
 import { addWatcher, betaFull, deleteWatch, deleteWatchesFor, metaRow, receiptRow, watchesFor } from "./lib/uscisWatchStore";
 import { pushOwed, retirePushRows } from "./lib/uscisPushStore";
 import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { receiptHistoryOn, recordStep, roadLineFor } from "./lib/uscisReceiptHistory";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { RECEIPT_PREFIXES } from "../src/lib/uscis/receipt";
 
@@ -536,6 +537,8 @@ export const recordResults = internalMutation({
         group: uscisGroupValidator,
         form: v.union(v.string(), v.null()),
         checkedAt: v.number(),
+        /** The day USCIS's own words give for the status ("YYYY-MM-DD"), when the checker reads one: the history keeps it. */
+        uscisOn: v.optional(v.string()),
       }),
     ),
   },
@@ -566,6 +569,8 @@ export const recordResults = internalMutation({
 
       const moved = held.status !== r.status;
       const final = isFinalGroup(r.group);
+      // Its history (plan N27 E), before the row takes the new status: off until its Privacy Policy line ships.
+      if (moved && receiptHistoryOn()) await recordStep(ctx, held, r);
       await ctx.db.patch(held._id, {
         status: r.status,
         group: r.group,
@@ -697,6 +702,8 @@ const itemValidator = v.object({
   form: v.union(v.string(), v.null()),
   checkedAt: v.number(),
   dolCaseNumber: v.union(v.string(), v.null()),
+  /** The receipt's road in one line (convex/lib/uscisReceiptHistory.ts), or null while the history is off. */
+  road: v.union(v.string(), v.null()),
 });
 
 /**
@@ -741,13 +748,16 @@ export const claimDue = internalMutation({
     await recordRateLimitAttempt(ctx, "all", BUDGETS.uscisAlert.key);
 
     const ref = `uscis:${picked[0]!.row._id}`;
+    const roads = new Map<string, string | null>();
     for (const { row, held } of picked) {
       await ctx.db.patch(row._id, { sendingAt: now, sendingStatus: held.status, sendingRef: ref });
+      roads.set(row.receipt, await roadLineFor(ctx, held, now));
     }
     return {
       ref,
       items: picked
         .map(({ row, held }) => ({
+          road: roads.get(row.receipt) ?? null,
           id: row._id,
           receipt: row.receipt,
           fromStatus: row.lastAlertedStatus!,
@@ -834,6 +844,7 @@ export const sendForAddress = internalAction({
         blockUrl: receiptBlockUrl(i.receipt),
         dolCaseNumber: i.dolCaseNumber,
         dolCaseUrl: i.dolCaseNumber ? `${SITE_URL}/perm-case-status?case=${encodeURIComponent(i.dolCaseNumber)}` : null,
+        road: i.road,
       }));
       const one = items.length === 1 ? items[0]! : null;
       // What comes next, from each receipt's form and status group (convex/lib/alertNextSteps.ts).
@@ -867,6 +878,7 @@ export const sendForAddress = internalAction({
             `Was: ${i.fromStatus}`,
             `Now: ${i.toStatus}`,
             `USCIS showed this when we checked, at ${i.checkedAt}.`,
+            ...(i.road ? [`So far: ${i.road}.`] : []),
             ...(i.isFinal ? ["We'll keep watching it for a year in case anything follows, and email you only if it moves."] : []),
             `See it: ${i.statusUrl}`,
             `Its receipt block: ${i.blockUrl}`,

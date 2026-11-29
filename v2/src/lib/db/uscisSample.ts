@@ -2,8 +2,10 @@ import "server-only";
 
 import { cache } from "react";
 
+import type { EbSplit } from "@/lib/uscisEbSplit";
 import type { IssuedRun } from "@/lib/uscisIssued";
 import type { SampleBlocksDoc, SampleMonthsDoc, SampleReachedDoc } from "@/lib/uscisSample";
+import type { RoadVisit, StepTimesDoc } from "@/lib/uscisSteps";
 
 import { one, rows } from "./client";
 
@@ -83,6 +85,87 @@ export async function getReceiptLastStatus(receipt: string): Promise<ReceiptLast
     ? { form: r.form, grp: String(r.grp), status: String(r.status), checked_on: String(r.checked_on), since_on: String(r.since_on) }
     : null;
 }
+
+/** How long each step takes, from the receipts the sample watched move ('uscis_sample_steps'); null before the first. */
+export const getSampleSteps = cache(async (): Promise<StepTimesDoc | null> => doc<StepTimesDoc>("uscis_sample_steps"));
+
+/** Whether each receipt's history has loaded yet ('uscis_sample_history_load'): until then the moves stand in. */
+const historyLoaded = cache(async (): Promise<boolean> => (await doc<{ rows?: number }>("uscis_sample_history_load")) !== null);
+
+export interface ReceiptVisits {
+  /** "history": every status the sample saw, with USCIS's own days; "moves": the changes the nightly load recorded. */
+  source: "history" | "moves";
+  visits: RoadVisit[];
+}
+
+const dayOrNull = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+
+/**
+ * One receipt's statuses in order, for that receipt's own lookup only (as getReceiptLastStatus): its history once that
+ * has loaded, else the moves the nightly load recorded, ended by the newest status the sample holds. Null when the
+ * sample has seen it hold one status only: the status card already says that.
+ */
+export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatus | null): Promise<ReceiptVisits | null> {
+  if (!/^[A-Z]{3}\d{10}$/.test(receipt)) return null;
+  if (await historyLoaded()) {
+    const got = await rows<Record<string, unknown>>(
+      `SELECT status, grp, usc_on, first_seen, last_seen FROM uscis_sample_history
+        WHERE receipt = ? ORDER BY first_seen, status LIMIT 60`,
+      [receipt],
+    );
+    if (got.length > 1) {
+      return {
+        source: "history",
+        visits: got.map((r) => ({
+          status: String(r.status),
+          grp: String(r.grp),
+          firstSeen: dayOrNull(r.first_seen),
+          lastSeen: dayOrNull(r.last_seen),
+          uscOn: dayOrNull(r.usc_on),
+        })),
+      };
+    }
+    if (got.length === 1) return null;
+  }
+  // SELECT *: the days the old status was seen (from_first, from_last) are on moves recorded since Nov 29 2026 only.
+  const moves = await rows<Record<string, unknown>>(
+    "SELECT * FROM uscis_sample_events WHERE receipt = ? ORDER BY on_day, to_status LIMIT 60",
+    [receipt],
+  );
+  const first = moves[0];
+  if (!first) return null;
+  const visits: RoadVisit[] = [
+    {
+      status: String(first.from_status ?? ""),
+      grp: String(first.from_grp ?? "other"),
+      firstSeen: dayOrNull(first.from_first),
+      lastSeen: dayOrNull(first.from_last),
+      uscOn: null,
+    },
+  ];
+  moves.forEach((m, i) => {
+    const next = moves[i + 1];
+    visits.push({
+      status: String(m.to_status),
+      grp: String(m.to_grp),
+      firstSeen: dayOrNull(m.on_day),
+      lastSeen: next ? dayOrNull(next.from_last) : newest && newest.status === String(m.to_status) ? newest.checked_on : null,
+      uscOn: null,
+    });
+  });
+  return { source: "moves", visits: visits.filter((v) => v.status !== "") };
+}
+
+/** One block's I-485s filed with an I-485J, inferred from the receipt numbers ('uscis_sample_eb_split'). */
+export const getEbSplit = cache(async (block: string): Promise<{ as_of: string; split: EbSplit | null } | null> => {
+  if (!/^IOE\d{5}$/.test(block)) return null;
+  const row = await one<{ as_of: string | null; split: string | null }>(
+    "SELECT json_extract(json, '$.as_of') AS as_of, json_extract(json, ?) AS split FROM perm_docs WHERE key = 'uscis_sample_eb_split'",
+    [`$.by_block.${block}`],
+  );
+  if (!row || !row.as_of) return null;
+  return { as_of: String(row.as_of), split: row.split ? (JSON.parse(String(row.split)) as EbSplit) : null };
+});
 
 export interface SampleCaseRow {
   receipt: string;

@@ -1724,6 +1724,26 @@ export default defineSchema({
     notFound: v.optional(v.boolean()),
   }).index("by_receipt", ["receipt"]),
 
+  /**
+   * Each status a watched receipt held, in order (plan N27 E): the road the change emails and the signed-in app show.
+   * Written by `recordResults` only while the Convex setting USCIS_RECEIPT_HISTORY is "on", which waits for its line in
+   * the Privacy Policy's receipt-alerts section; deleted with the receipt's `uscisReceipts` row when its last watch
+   * goes (convex/lib/uscisWatchStore.ts), so a receipt nobody watches keeps no history.
+   */
+  uscisReceiptSteps: defineTable({
+    receipt: v.string(),
+    /** USCIS's status title, as the checker read it. */
+    status: v.string(),
+    group: v.string(),
+    form: v.optional(v.string()),
+    /** When the checker first saw it. */
+    seenAt: v.number(),
+    /** When the checker last saw it before the next status; unset while it's the newest (`uscisReceipts.checkedAt`). */
+    lastSeenAt: v.optional(v.number()),
+    /** The day USCIS's own words give for it ("YYYY-MM-DD"), when the checker or USCIS's case status API sends one. */
+    uscisOn: v.optional(v.string()),
+  }).index("by_receipt_and_seenAt", ["receipt", "seenAt"]),
+
   /** The tracking beta's one counter: how many receipts are watched, against the beta's cap. */
   uscisWatchMeta: defineTable({
     key: v.literal("main"),

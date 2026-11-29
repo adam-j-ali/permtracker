@@ -1,0 +1,134 @@
+import Link from "next/link";
+
+import { keepWhole } from "@/components/ui/keep-whole";
+import { formatAsOf } from "@/lib/dolFormat";
+import { formatInt } from "@/lib/format";
+import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { SAMPLE_GROUP_TINT } from "@/lib/uscisSample";
+import { daysBetween } from "@convex/lib/time";
+import {
+  FINAL_STEPS,
+  isYoung,
+  nextSteps,
+  stepTarget,
+  type Road,
+  type RoadStep,
+  type StepTimesDoc,
+} from "@/lib/uscisSteps";
+
+const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
+
+/** When a step began, in words: USCIS's own day, the stretch between our two looks, or the days we saw it. */
+function whenLine(s: RoadStep, before: RoadStep | undefined): string {
+  if (s.on && s.exact) return `${formatAsOf(s.on)}, the day USCIS gives`;
+  if (s.on && before?.lastSeen && s.firstSeen) {
+    return `Between our checks on ${formatAsOf(before.lastSeen)} and ${formatAsOf(s.firstSeen)}`;
+  }
+  if (s.firstSeen && s.lastSeen && s.firstSeen !== s.lastSeen) {
+    return `Seen from ${formatAsOf(s.firstSeen)} to ${formatAsOf(s.lastSeen)}`;
+  }
+  if (s.firstSeen) return `First seen ${formatAsOf(s.firstSeen)}`;
+  if (s.lastSeen) return `Seen until ${formatAsOf(s.lastSeen)}`;
+  return "Before the change below";
+}
+
+/**
+ * A receipt's road on its lookup (plan N27 E, G's "your road"): each status our sample saw it hold, in order, as a
+ * line of dots in the status colours, each with its day and how long after USCIS received the case; then, dimmed, how
+ * long the next step usually takes for this form, from the receipts the sample watched move, with its count and range.
+ * One part for every place a receipt is shown; nothing here says more than the sample saw.
+ */
+export function ReceiptRoad({
+  road,
+  form,
+  source,
+  steps,
+}: {
+  road: Road;
+  form: string | null;
+  source: "history" | "moves" | "account";
+  steps: StepTimesDoc | null;
+}) {
+  const last = road.steps[road.steps.length - 1];
+  const open = last && !FINAL_STEPS.has(last.step);
+  const at = open ? (road.steps.some((s) => s.step !== "received" && s.step !== "processing" && s.step !== "other") ? last.step : "received") : null;
+  const coming = at ? nextSteps(steps, form, at).slice(0, 2) : [];
+  const lasted = open && last.on && road.lastSeen ? daysBetween(last.on, road.lastSeen) : null;
+
+  return (
+    <section aria-labelledby="road-title" className="object mt-8 p-5 sm:p-6">
+      <h2 id="road-title" className="font-heading text-2xl font-bold">
+        This receipt&apos;s road
+      </h2>{" "}
+      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        {source === "account"
+          ? "The updates from your USCIS account, in order. They stay in this browser."
+          : source === "history"
+            ? "Every status our sample saw this receipt hold, in order."
+            : "Each change our sample saw, in order. We look again every week, so a change shows within a week."}
+      </p>{" "}
+      <ol className="mt-5 grid grid-cols-1">
+        {road.steps.map((s, i) => {
+          const tint = SAMPLE_GROUP_TINT[s.grp] ?? "flat";
+          const more = i < road.steps.length - 1 || coming.length > 0;
+          return (
+            <li key={`${s.status}-${i}`} className="grid grid-cols-[1.75rem_1fr] gap-3 [&>*]:min-w-0">
+              <span aria-hidden="true" className="flex flex-col items-center">
+                <span className={`mt-1 h-5 w-5 shrink-0 rounded-full border-2 border-foreground ${CASE_STATUS_FILL[tint]}`} />
+                {more ? <span className="w-0.5 flex-1 bg-foreground" /> : null}
+              </span>
+              <div className="pb-5">
+                <p className="text-base font-bold">{s.label}</p>{" "}
+                <p className="text-sm leading-relaxed">{keepWhole(s.status)}</p>{" "}
+                <p className="mt-1 text-sm text-muted-foreground">{whenLine(s, road.steps[i - 1])}</p>{" "}
+                {s.afterDays !== null && s.afterDays > 0 ? (
+                  <p className="mt-1 inline-block border-2 border-foreground bg-tint px-2 py-0.5 text-sm font-bold">
+                    {s.exact ? "" : "About "}
+                    {days(s.afterDays)} after USCIS received it
+                  </p>
+                ) : null}
+                {i === road.steps.length - 1 && lasted !== null && lasted > 0 ? (
+                  <p className="mt-1 text-sm font-semibold">
+                    {`At this step for ${s.exact ? "" : "about "}${days(lasted)} by our last check`}
+                  </p>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+        {coming.map((f) => (
+          <li key={f.id} className="grid grid-cols-[1.75rem_1fr] gap-3 [&>*]:min-w-0">
+            <span aria-hidden="true" className="flex flex-col items-center">
+              <span className="mt-1 h-5 w-5 shrink-0 rounded-full border-2 border-dashed border-foreground bg-background" />
+            </span>
+            <div className="pb-5">
+              <p className="text-base font-bold text-muted-foreground">
+                Next, usually: {stepTarget(f.to)}
+              </p>{" "}
+              <p className="text-sm leading-relaxed">
+                {"Half of the "}
+                {keepWhole(f.form)}
+                {` cases we watched reached ${stepTarget(f.to)} within ${days(f.median ?? 0)}`}
+                {f.from === "received" ? " of being received" : ` of ${stepTarget(f.from)}`}
+                {f.medianLow !== null && f.medianHigh !== null && f.medianLow !== f.medianHigh
+                  ? ` (likely ${formatInt(f.medianLow)} to ${formatInt(f.medianHigh)} days)`
+                  : ""}
+                {`, from ${formatInt(f.entered)} cases.`}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>{" "}
+      {steps && isYoung(steps) ? (
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          {`We began looking at each case every week on ${formatAsOf(steps.since)}, so the step times are measured over ${days(steps.days)} so far. A long step shows once enough weeks pass.`}
+        </p>
+      ) : null}{" "}
+      <p className="mt-2 text-sm">
+        <Link href="/uscis-case-statuses" className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary">
+          What each status means
+        </Link>
+      </p>
+    </section>
+  );
+}

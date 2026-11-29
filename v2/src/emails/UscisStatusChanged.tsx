@@ -41,6 +41,8 @@ export interface UscisChangedItem {
   blockUrl: string;
   dolCaseNumber: string | null;
   dolCaseUrl: string | null;
+  /** The receipt's road in one line ("Received Nov 3, biometrics 24 days later, waiting 41 days since"), when kept. */
+  road?: string | null;
 }
 
 export interface UscisStatusChangedProps {
@@ -95,6 +97,11 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
             toStatus={item.toStatus}
             tone={item.isFinal && item.tone !== "good" ? "closed" : "live"}
           />
+          {item.road ? (
+            <Text className="em-text" style={styles.caveat}>
+              {`So far: ${item.road}.`}
+            </Text>
+          ) : null}
           <Text className="em-text-secondary" style={styles.caveat}>
             {`USCIS showed this when we checked, at ${item.checkedAt}.${
               item.isFinal ? " We’ll keep watching it for a year in case anything follows, and email you only if it moves." : ""
