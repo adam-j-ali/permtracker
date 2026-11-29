@@ -46,7 +46,7 @@ export function ReceiptStatusCard({
           We haven&apos;t checked this number yet
         </h2>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed">
-          It&apos;s in our queue now, ahead of the rest of our sample. Its status usually shows here within about 10
+          It&apos;s in our queue now, ahead of the rest of our sample. Its status usually shows here within about 20
           minutes, and this page checks again by itself. The page&apos;s address holds the number, so you can bookmark
           it and come back.
         </p>{" "}
