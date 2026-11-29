@@ -72,6 +72,7 @@ import { checkedLabel, MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import {
   groupTone,
+  HISTORY_ENTRIES_MAX,
   isFinalGroup,
   MAX_RECEIPTS_PER_ADDRESS,
   RECEIPT_ALERT_COOLDOWN_MS,
@@ -87,7 +88,7 @@ import {
 import { addWatcher, betaFull, deleteWatch, deleteWatchesFor, metaRow, receiptRow, watchesFor } from "./lib/uscisWatchStore";
 import { pushOwed, retirePushRows } from "./lib/uscisPushStore";
 import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
-import { receiptHistoryOn, recordStep, roadLineFor } from "./lib/uscisReceiptHistory";
+import { fillFromApi, receiptHistoryOn, recordStep, roadLineFor } from "./lib/uscisReceiptHistory";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { RECEIPT_PREFIXES } from "../src/lib/uscis/receipt";
 
@@ -614,6 +615,21 @@ export const recordResults = internalMutation({
     // A notification is per receipt, so it goes at once; one run sends every receipt's.
     if (pushes.size > 0) await ctx.scheduler.runAfter(0, internal.alertPushSend.sendForReceipts, { receipts: [...pushes] });
     return { recorded };
+  },
+});
+
+/**
+ * USCIS's dated history for one watched receipt, from its case status API, for POST /uscis-watched/history (plan N27,
+ * "E and L, from USCIS's official API"): merged into the statuses the receipt keeps. Writes nothing while the history
+ * setting is off or nobody watches the receipt. Returns how many rows it wrote.
+ */
+export const fillHistory = internalMutation({
+  args: { receipt: v.string(), entries: v.array(v.object({ date: v.string(), text: v.string() })) },
+  returns: v.object({ kept: v.number() }),
+  handler: async (ctx, args) => {
+    const receipt = watchableReceipt(args.receipt);
+    if (!receipt) return { kept: 0 };
+    return { kept: await fillFromApi(ctx, receipt, args.entries.slice(0, HISTORY_ENTRIES_MAX)) };
   },
 });
 

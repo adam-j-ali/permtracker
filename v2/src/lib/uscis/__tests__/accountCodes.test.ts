@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ACCOUNT_CODES } from "@/lib/communityTimeline";
-import { ACCOUNT_CODE_INFO, EVIDENCE_WORDS } from "@/lib/uscis/accountCodes";
+import { ACCOUNT_CODE_INFO, ACCOUNT_CODE_STEP, EVIDENCE_WORDS } from "@/lib/uscis/accountCodes";
 
 /**
  * What's known about each account code: one entry for every code the timeline form lists, in the form's order, each
@@ -31,5 +31,14 @@ describe("the account codes' readings", () => {
 
   it("never calls a code a decision", () => {
     for (const c of ACCOUNT_CODE_INFO) expect(`${c.filers} ${c.caution ?? ""}`, c.code).not.toMatch(/\bmeans (you|your case) (is|was|will be) approved\b/i);
+  });
+
+  it("gives a step on the road only to a listed code with a settled reading, and an approval only to the notice", () => {
+    const info = new Map(ACCOUNT_CODE_INFO.map((c) => [c.code, c]));
+    for (const [code, step] of Object.entries(ACCOUNT_CODE_STEP)) {
+      expect(info.get(code), code).toBeDefined();
+      expect(info.get(code)?.evidence, code).not.toBe("unknown");
+      if (step === "approved") expect(info.get(code)?.evidence, code).toBe("documented");
+    }
   });
 });

@@ -673,7 +673,8 @@ describe("the alerts", () => {
 describe("the history of a watched receipt", () => {
   beforeEach(() => vi.useFakeTimers());
 
-  const steps = (t: T) => t.run(async (ctx) => await ctx.db.query("uscisReceiptSteps").collect());
+  const steps = (t: T) =>
+    t.run(async (ctx) => (await ctx.db.query("uscisReceiptSteps").collect()).sort((a, b) => a.seenAt - b.seenAt));
   const T0 = Date.UTC(2026, 10, 20, 14, 0); // Nov 20, 9 AM Eastern
   const T1 = Date.UTC(2026, 10, 24, 9, 12); // Nov 24, 4:12 AM Eastern
   const withDay = (r: ReturnType<typeof result>, uscisOn: string) => ({ ...r, uscisOn });
@@ -735,5 +736,47 @@ describe("the history of a watched receipt", () => {
     expect((await post(t, [withDay(result(A, "Case Was Received", "waiting", T0), "Nov 3")])).status).toBe(400);
     expect((await post(t, [withDay(result(A, "Case Was Received", "waiting", T0), "2027-06-01")])).status).toBe(400);
     expect((await post(t, [{ ...result(A, "Case Was Received", "waiting", T0), uscisOn: null }])).status).toBe(200);
+  });
+
+  // USCIS's case status API, once production access exists: the dated history of a receipt someone watches.
+  const postHistory = async (t: T, body: unknown, secret = CHECKER) =>
+    await t.fetch("/uscis-watched/history", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  it("merges the API's dated history into a watched receipt's statuses: a day for one kept, a row for one not", async () => {
+    vi.stubEnv("USCIS_RECEIPT_HISTORY", "on");
+    vi.setSystemTime(T1);
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A);
+    await post(t, [result(A, "Biometrics Appointment Was Scheduled", "waiting", T1)]);
+    const history = [
+      { date: "2026-11-03", text: "Case Was Received" },
+      { date: "2026-11-22", text: "Biometrics Appointment Was Scheduled" },
+    ];
+    const res = await postHistory(t, { receipt: A.toLowerCase(), history });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ kept: 2 });
+    expect((await steps(t)).map((s) => [s.status, s.uscisOn, s.group])).toEqual([
+      ["Case Was Received", "2026-11-03", "waiting"],
+      ["Biometrics Appointment Was Scheduled", "2026-11-22", "waiting"],
+    ]);
+    expect(await (await postHistory(t, { receipt: A, history })).json()).toEqual({ kept: 0 });
+  });
+
+  it("writes nothing while the setting is off or nobody watches the receipt, and refuses a bad body or secret", async () => {
+    vi.setSystemTime(T1);
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A);
+    const history = [{ date: "2026-11-03", text: "Case Was Received" }];
+    expect(await (await postHistory(t, { receipt: A, history })).json()).toEqual({ kept: 0 });
+    vi.stubEnv("USCIS_RECEIPT_HISTORY", "on");
+    expect(await (await postHistory(t, { receipt: B, history })).json()).toEqual({ kept: 0 });
+    expect(await steps(t)).toEqual([]);
+    expect((await postHistory(t, { receipt: A, history: [{ date: "11/03/2026", text: "x" }] })).status).toBe(400);
+    expect((await postHistory(t, { receipt: A, history: "no" })).status).toBe(400);
+    expect((await postHistory(t, { receipt: A, history }, "wrong-secret")).status).toBe(401);
   });
 });

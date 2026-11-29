@@ -26,6 +26,8 @@ export const MAX_RECEIPTS_PER_ADDRESS = 25;
 export const RESULTS_PER_CALL_MAX = 500;
 /** A results body longer than this is refused before it's parsed. 500 results run to about 100 KB. */
 export const RESULTS_BODY_MAX_CHARS = 400_000;
+/** A history body longer than this is refused before it's parsed: 60 statuses run to about 15 KB. */
+export const HISTORY_BODY_MAX_CHARS = 40_000;
 /** A sign-up nobody confirmed is deleted after this many days. */
 export const UNCONFIRMED_WATCH_DAYS = 30;
 /** How long a receipt is watched after a final status with nothing new, as DOL's case alerts are. */
@@ -131,6 +133,49 @@ const CONTROL = /[\u0000-\u001f\u007f]/;
 const FUTURE_SLACK_MS = 10 * MS_PER_MINUTE;
 /** Nothing the beta holds was checked before it existed. */
 const EARLIEST_CHECK = Date.UTC(2026, 0, 1);
+
+/** One dated status from USCIS's case status API's history (`hist_case_status`), as the history route takes it. */
+export interface HistoryEntry {
+  date: string;
+  text: string;
+}
+
+/** The most dated statuses one history post may carry; a case rarely passes ten. */
+export const HISTORY_ENTRIES_MAX = 60;
+
+/**
+ * Read a history body for POST /uscis-watched/history (plan N27, "E and L, from USCIS's official API"): one watched
+ * receipt and the dated statuses USCIS's case status API gave for it, each checked with its cap first.
+ */
+export function parseHistory(
+  body: unknown,
+  now: number,
+): { ok: true; receipt: string; entries: HistoryEntry[] } | { ok: false; message: string } {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return { ok: false, message: "The body must be an object." };
+  const b = body as Record<string, unknown>;
+  if (typeof b.receipt !== "string" || b.receipt.length > 20) return { ok: false, message: "receipt must be a receipt number." };
+  const receipt = b.receipt.trim().toUpperCase();
+  if (!/^[A-Z]{3}\d{10}$/.test(receipt)) return { ok: false, message: "receipt must be three letters and ten digits." };
+  if (!Array.isArray(b.history)) return { ok: false, message: "history must be an array." };
+  if (b.history.length > HISTORY_ENTRIES_MAX) return { ok: false, message: `At most ${HISTORY_ENTRIES_MAX} statuses a receipt.` };
+  const entries: HistoryEntry[] = [];
+  for (let i = 0; i < b.history.length; i++) {
+    const at = `history[${i}]`;
+    const h = b.history[i] as Record<string, unknown> | null;
+    if (typeof h !== "object" || h === null || Array.isArray(h)) return { ok: false, message: `${at} must be an object.` };
+    if (typeof h.date !== "string" || h.date.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(h.date)) {
+      return { ok: false, message: `${at}.date must be a day, YYYY-MM-DD.` };
+    }
+    if (Date.parse(`${h.date}T00:00:00Z`) > now + MS_PER_DAY) return { ok: false, message: `${at}.date is in the future.` };
+    if (typeof h.text !== "string" || h.text.length > STATUS_MAX) {
+      return { ok: false, message: `${at}.text must be text of at most ${STATUS_MAX} characters.` };
+    }
+    if (CONTROL.test(h.text.replace(/[\t\n\r]/g, " "))) return { ok: false, message: `${at}.text carries a control character.` };
+    const text = h.text.trim().replace(/\s+/g, " ");
+    if (text) entries.push({ date: h.date, text });
+  }
+  return { ok: true, receipt, entries };
+}
 
 /**
  * Read a results body, every field checked with its length cap first. One bad result refuses the whole post,

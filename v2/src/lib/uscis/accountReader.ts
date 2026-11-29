@@ -17,7 +17,9 @@ import {
   type EventFormId,
   type TimelineInput,
 } from "@/lib/communityTimeline";
+import { ACCOUNT_CODE_INFO, ACCOUNT_CODE_STEP } from "@/lib/uscis/accountCodes";
 import { RECEIPT_PREFIXES, decodeReceipt } from "@/lib/uscis/receipt";
+import { receiptRoad, type Road, type RoadVisit, type StepKey } from "@convex/lib/uscisRoad";
 
 export interface ReadUpdate {
   /** The Eastern day the update shows. */
@@ -215,6 +217,36 @@ export function readAccount(text: string): ReadResult {
 
 /** Whether a code is one the form lists. */
 export const isListed = (code: string): boolean => LISTED.has(code);
+
+const SHORT = new Map(ACCOUNT_CODE_INFO.map((c) => [c.code, c.short]));
+const STEP_GROUP: Partial<Record<StepKey, string>> = { approved: "approved", card: "approved", evidence: "rfe" };
+
+/**
+ * One case's updates as a receipt's road (plan N27 E.5): each update a step on the same road the lookup draws, dated
+ * by the account itself, marked as the person's own. It stays in the browser like the rest of the reading, and never
+ * joins the sample's figures. The step comes from the code (ACCOUNT_CODE_STEP); a code that names none stays an update.
+ */
+export function accountRoad(c: ReadCase): Road {
+  const updates: RoadVisit[] = [...c.updates]
+    .sort((a, b) => a.on.localeCompare(b.on))
+    .map((u) => {
+      let step = (u.code ? ACCOUNT_CODE_STEP[u.code] : undefined) ?? "other";
+      // With the day USCIS received the case in the data, that day is the received step; the receipt letter is an update.
+      if (step === "received" && c.receivedOn) step = "other";
+      return {
+        status: (u.code ? SHORT.get(u.code) : undefined) ?? (u.code ? `Code ${u.code}` : "An update with no code"),
+        grp: STEP_GROUP[step] ?? "waiting",
+        firstSeen: u.on,
+        lastSeen: u.on,
+        uscOn: u.on,
+        step,
+      };
+    });
+  const received: RoadVisit[] = c.receivedOn
+    ? [{ status: "Received by USCIS", grp: "waiting", firstSeen: c.receivedOn, lastSeen: c.receivedOn, uscOn: c.receivedOn, step: "received" }]
+    : [];
+  return receiptRoad([...received, ...updates]);
+}
 
 /**
  * What the timeline form takes from a reading: every update (on its form when the timeline records that form), the

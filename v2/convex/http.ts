@@ -45,7 +45,7 @@ import { SITE_URL } from "./lib/links";
 import { QUEUE_CANCEL_ASK, QUEUE_CONFIRM_ASK, queueConfirmedWords } from "./lib/queueAlertPages";
 import { createLogger } from "./lib/logging";
 import { watchedSecretOk, sharedSecretOk } from "./watchedCases";
-import { bearerToken, parseResults, RESULTS_BODY_MAX_CHARS, watchableReceipt } from "./lib/uscisWatch";
+import { bearerToken, HISTORY_BODY_MAX_CHARS, parseHistory, parseResults, RESULTS_BODY_MAX_CHARS, watchableReceipt } from "./lib/uscisWatch";
 import { checkTurnstile } from "./lib/turnstileVerify";
 import { callerIp } from "./lib/callerIp";
 import { ipHash as hashIp } from "./lib/ipHash";
@@ -3286,6 +3286,32 @@ http.route({
     if (!parsed.ok) return serverJson({ ok: false, message: parsed.message }, 400);
     const { recorded } = await ctx.runMutation(internal.uscisAlerts.recordResults, { results: parsed.results });
     return serverJson({ recorded }, 200);
+  }),
+});
+
+/**
+ * One watched receipt's dated history from USCIS's case status API (plan N27, "E and L, from USCIS's official API"),
+ * behind the checker's secret: {"receipt", "history": [{"date": "YYYY-MM-DD", "text"}]} -> 200 {"kept": n}. Merged into
+ * the statuses the receipt keeps; nothing is written while the history setting is off or nobody watches it.
+ */
+http.route({
+  path: "/uscis-watched/history",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const refused = await uscisCheckerGate(req);
+    if (refused) return refused;
+    const raw = await req.text();
+    if (raw.length > HISTORY_BODY_MAX_CHARS) return serverJson({ ok: false, message: "The body is too long." }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return serverJson({ ok: false, message: "Bad JSON." }, 400);
+    }
+    const parsed = parseHistory(body, Date.now());
+    if (!parsed.ok) return serverJson({ ok: false, message: parsed.message }, 400);
+    const { kept } = await ctx.runMutation(internal.uscisAlerts.fillHistory, { receipt: parsed.receipt, entries: parsed.entries });
+    return serverJson({ kept }, 200);
   }),
 });
 
