@@ -29,7 +29,7 @@ forms ask. The upload is `extension/permtracker-extension-<version>.zip`, made b
 >
 > Private by design: the only thing sent is the employer's name, to permtracker.app. No cookies, no account, no tracking and no analytics. Nothing about the pages you visit is sent. The details are at permtracker.app/extension#privacy.
 >
-> PERM Tracker is a free site that publishes DOL's PERM, prevailing wage and H-1B records. It's not affiliated with the U.S. government, and nothing here is legal advice.
+> PERM Tracker is a free site that publishes DOL's PERM, prevailing wage and H-1B records, and follows the green card past PERM: USCIS receipts, the visa bulletin and the consulates. It's not affiliated with the U.S. government, and nothing here is legal advice.
 
 **Category:** Productivity
 
@@ -46,14 +46,14 @@ forms ask. The upload is `extension/permtracker-extension-<version>.zip`, made b
 Made by `node extension/store/build.mjs` (add `--fetch` to ask the live lookup again first, `--site` for the
 Product Hunt pages of the site). The panel in each screenshot is the extension's own code (`src/panel.ts`,
 `src/model.ts`, `src/api.ts`, bundled into the page) showing a real answer from
-`GET https://permtracker.app/v1/lookup/employer`, saved in `extension/store/data/` (fetched Nov 10 2026, 5:08 PM
+`GET https://permtracker.app/v1/lookup/employer`, saved in `extension/store/data/` (fetched Nov 29 2026, 6:25 PM
 EST). The posting beneath is a plain page made for the picture, labelled "Example job posting", copying no job
 site's layout or branding. Remake them when the panel or the numbers change.
 
 | File | Size | Shows |
 |---|---|---|
-| `store/cws-screenshot-1-record.png` | 1280x800 | The panel on an example posting for Microsoft Corporation: 6,875 PERM cases published, 99% certified, 598 waiting at DOL, newest filing Sep 16 2026, 58,652 H-1B LCAs |
-| `store/cws-screenshot-2-possible-match.png` | 1280x800 | A posting that says "Amazon": the panel says "Possible match: Amazon.com Services LLC" and asks the reader to check it's the same company (2,271 PERM cases published, 215 waiting at DOL, newest filing Nov 10 2026) |
+| `store/cws-screenshot-1-record.png` | 1280x800 | The panel on an example posting for Microsoft Corporation: 6,914 PERM cases published, 99% certified, 598 waiting at DOL, newest filing Sep 16 2026, 110,880 H-1B LCAs (DOL's files back to FY2008) |
+| `store/cws-screenshot-2-possible-match.png` | 1280x800 | A posting that says "Amazon": the panel says "Possible match: Amazon.com Services LLC" and asks the reader to check it's the same company (2,558 PERM cases published, 150 waiting at DOL, newest filing Nov 25 2026) |
 | `store/cws-screenshot-3-no-record.png` | 1280x800 | A posting for a made-up company: no PERM or H-1B record, and that a company may file under its legal name |
 | `store/cws-promo-small-440x280.png` | 440x280 | Small promo tile: the name, one line from the description, and the drawing below |
 | `store/cws-promo-marquee-1400x560.png` | 1400x560 | Marquee promo tile, the same at a larger size |

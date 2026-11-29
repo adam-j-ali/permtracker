@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-10T22:08:43.981Z",
+  "fetchedAt": "2026-11-29T23:26:10.900Z",
   "answer": {
     "data": {
       "query": "Microsoft Corporation",
@@ -10,22 +10,22 @@
         "url": "https://permtracker.app/perm-employers/microsoft-corporation",
         "page": "perm",
         "perm": {
-          "published": 6875,
-          "certified": 6260,
-          "denied": 45,
+          "published": 6914,
+          "certified": 6294,
+          "denied": 46,
           "certifiedShare": 0.993,
           "pending": 598,
           "newestFiling": "2026-09-16",
           "filingsLast12Months": 616
         },
-        "h1bLcas": 58652,
+        "h1bLcas": 110880,
         "wageRequests": null
       },
       "shareFloor": 30
     },
     "meta": {
       "source": "U.S. Department of Labor, OFLC PERM and LCA disclosure files (decided cases) and FLAG case status (pending)",
-      "asOf": "2026-06-30",
+      "asOf": "2026-09-30",
       "url": "https://permtracker.app/perm-employers/microsoft-corporation"
     }
   }
