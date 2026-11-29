@@ -19,7 +19,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { CaveatBox } from "@/components/ui/note";
 import { andList } from "@/lib/describe";
-import { getBlockMixes, getSampleBlocks, getSampleIssued, getSampleMeta, getSampleReached } from "@/lib/db/uscisSample";
+import { getBlockMixes, getMixBlockTotals, getSampleBlocks, getSampleIssued, getSampleMeta, getSampleReached } from "@/lib/db/uscisSample";
 import { formatShareOf } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
 import { formatAsOf, formatMonthDay } from "@/lib/dolFormat";
@@ -27,12 +27,24 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
 import { issuedWeek } from "@/lib/uscisIssued";
-import { blockCoverage, blockForms, blockStatusMix, blocksInMonth, chartSeries, decidedThrough, topForms, type SampleReachedDoc } from "@/lib/uscisSample";
+import {
+  PAPER_BLOCK_INDEX_MIN,
+  blockCoverage,
+  blockForms,
+  blockStatusMix,
+  blocksInMonth,
+  chartSeries,
+  decidedThrough,
+  parseBlock,
+  topForms,
+  type SampleReachedDoc,
+} from "@/lib/uscisSample";
+import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
 import { monthYear } from "@convex/lib/months";
 
 const TITLE = "USCIS Receipt Blocks: Where Approvals Are Now";
 const DESCRIPTION =
-  "Type your IOE receipt or block to see how cases near yours are moving: the share approved in each block, from receipt numbers checked on USCIS's page.";
+  "Type your receipt number or block to see how cases near yours are moving: the share approved in each block, from receipt numbers checked on USCIS's page.";
 const PATH = "/uscis-receipt-blocks";
 
 export const metadata: Metadata = withSocialCard(
@@ -76,6 +88,16 @@ export default async function UscisReceiptBlocksPage() {
         .filter((b) => b.forms.length > 0)
     : [];
   const i485 = series.find((s) => s.form === "I-485");
+  // Paper filings' blocks (Nov 29 2026), by center and newest first, once enough of a block's cases are checked that
+  // its page goes to search engines. A failed read leaves the list out.
+  const paperTotals = await getMixBlockTotals().catch(softFail<Record<string, number>>("getMixBlockTotals", {}));
+  const paperBlocks = Object.keys(paperTotals)
+    .filter((b) => {
+      const series = parseBlock(b)?.series;
+      return series !== undefined && series !== "online" && (paperTotals[b] ?? 0) >= PAPER_BLOCK_INDEX_MIN;
+    })
+    .sort((a, b) => a.slice(0, 3).localeCompare(b.slice(0, 3)) || b.localeCompare(a))
+    .map((block) => ({ block, total: paperTotals[block] ?? 0, office: RECEIPT_PREFIXES[block.slice(0, 3)]?.name ?? block.slice(0, 3) }));
   const reachedDoc = await getSampleReached().catch(softFail<SampleReachedDoc | null>("getSampleReached", null));
   // By the month cases were filed (scripts/ingest_uscis_sample.py reached_by_month), newest first: every case counted,
   // decided or not, placed by where its receipt number falls among the received dates around it.
@@ -310,6 +332,33 @@ export default async function UscisReceiptBlocksPage() {
             </ul>{" "}
             <ListPages listId="blocks" total={held.length} perPage={60} phonePerPage={25} noun="blocks" />
           </section>
+
+          {paperBlocks.length ? (
+            <section className="mt-12" aria-labelledby="paper-title">
+              <h2 id="paper-title" className="font-heading text-2xl font-bold">
+                Paper filings&apos; blocks
+              </h2>{" "}
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+                A paper receipt&apos;s block is 10,000 numbers from one service center&apos;s count for a fiscal year.
+                Each shows the cases we&apos;ve checked in it so far.
+              </p>{" "}
+              <ul id="paper-blocks" className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+                {paperBlocks.map(({ block, total, office }) => (
+                  <li key={block}>
+                    {" "}
+                    <Link
+                      href={`/uscis-receipt-blocks/${block}`}
+                      className="flex min-h-11 items-baseline justify-between gap-3 border-2 border-border bg-card px-4 py-2 hover:bg-tint"
+                    >
+                      <span className="font-mono font-bold">{block}</span>{" "}
+                      <span className="text-right text-sm text-muted-foreground">{`${office}, ${int(total)} cases checked`}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>{" "}
+              <ListPages listId="paper-blocks" total={paperBlocks.length} perPage={60} phonePerPage={25} noun="blocks" />
+            </section>
+          ) : null}
         </>
       )}
 
@@ -320,8 +369,10 @@ export default async function UscisReceiptBlocksPage() {
         <CaveatBox className="mt-4">
           <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed">
             <li>
-              A block is 100,000 online receipt numbers in a row, named by its first eight characters (IOE09366). Paper
-              filings carry other letters and have no blocks.
+              An online block is 100,000 receipt numbers in a row, named by its first eight characters (IOE09366). A
+              paper filing&apos;s block is 10,000 numbers from one service center&apos;s count for a fiscal year, named by
+              its first nine (EAC359021). USCIS doesn&apos;t say what a paper receipt&apos;s digits mean, so that&apos;s our
+              reading of the numbers we&apos;ve checked.
             </li>{" "}
             <li>
               These are samples. A block with 20 sampled cases of a form can be off by 20 points, which is why every share

@@ -16,9 +16,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { clampPage } from "@/lib/pageItems";
 import { withSocialCard } from "@/lib/socialCard";
-import { BLOCK_NUMBERS_PER, groupCounts, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
-
-const BLOCK = /^IOE\d{5}$/;
+import { BLOCK_NUMBERS_PER, groupCounts, isBlock, receiptBlock, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 
 // Rendered per request: its pager reads ?page= and ?per=. Declaring static params as well failed every request with
 // DYNAMIC_SERVER_USAGE in production (query-pages-render-per-request.test.ts). Kept out of search engines, so a fresh
@@ -46,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 export default async function BlockNumbersPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Search> }) {
   const { block } = await params;
-  if (!BLOCK.test(block)) notFound();
+  if (!isBlock(block)) notFound();
   const q = await searchParams;
   const per = BLOCK_NUMBERS_PER.find((n) => String(n) === q.per) ?? BLOCK_NUMBERS_PER[0];
   const asked = Number(q.page ?? "1");
@@ -56,7 +54,7 @@ export default async function BlockNumbersPage({ params, searchParams }: { param
   const { total, rows } = page === 1 ? first : await getBlockCases(block, page, per);
   const href = (p: number, n: number) =>
     `/uscis-receipt-blocks/${block}/numbers${p > 1 || n !== BLOCK_NUMBERS_PER[0] ? `?${new URLSearchParams({ ...(p > 1 ? { page: String(p) } : {}), ...(n !== BLOCK_NUMBERS_PER[0] ? { per: String(n) } : {}) })}` : ""}`;
-  const mark = q.at && /^IOE\d{10}$/.test(q.at) && q.at.startsWith(block) ? q.at : undefined;
+  const mark = q.at && receiptBlock(q.at) === block ? q.at : undefined;
   const counts = groupCounts(rows);
 
   return (

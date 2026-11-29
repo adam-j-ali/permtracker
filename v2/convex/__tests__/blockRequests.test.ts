@@ -74,6 +74,13 @@ describe("voting for a block", () => {
     const ok = await t.fetch("/block-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ block: "ioe09361" }) });
     expect(ok.status).toBe(200);
   });
+
+  it("refuses a paper block until the checker walks paper numbers by the same blocks", async () => {
+    const t = createTestContext();
+    expect((await ask(t, "EAC359021")).ok).toBe(false);
+    const res = await t.fetch("/block-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ block: "EAC359021" }) });
+    expect(res.status).toBe(400);
+  });
 });
 
 describe("the checker's side", () => {

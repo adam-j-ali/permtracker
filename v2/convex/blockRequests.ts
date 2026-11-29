@@ -14,7 +14,7 @@
 
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { BLOCK_RE } from "./lib/blockUpdate";
+import { WALK_BLOCK_RE } from "./lib/blockUpdate";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { connectionThrottleReply, siteThrottleReply } from "./lib/throttleReply";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
@@ -41,7 +41,7 @@ export const vote = internalMutation({
   args: { block: v.string(), ip: v.optional(v.string()) },
   returns: voteReply,
   handler: async (ctx, args) => {
-    if (!BLOCK_RE.test(args.block)) return { ok: false as const, message: "That isn't a receipt block." };
+    if (!WALK_BLOCK_RE.test(args.block)) return { ok: false as const, message: "That isn't a receipt block." };
     const row = await ctx.db
       .query("blockRequests")
       .withIndex("by_block", (q) => q.eq("block", args.block))

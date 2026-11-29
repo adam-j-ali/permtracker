@@ -1,0 +1,32 @@
+{
+  "about": "Shared answers for the one receipt-block rule. convex/lib/receiptBlocks.ts and scripts/ingest_uscis_sample.py (block_of) both test against this file. A null block means the number has no block page. Every receipt here is a test number: an online number at zero, or a fiscal year USCIS hasn't reached.",
+  "receipts": [
+    {"receipt": "IOE0000000012", "block": "IOE00000", "series": "online", "size": 100000},
+    {"receipt": "IOE0999912345", "block": "IOE09999", "series": "online", "size": 100000},
+    {"receipt": "EAC3590212345", "block": "EAC359021", "series": "lockbox", "size": 10000},
+    {"receipt": "LIN5590000001", "block": "LIN559000", "series": "lockbox", "size": 10000},
+    {"receipt": "MSC4599999999", "block": "MSC459999", "series": "lockbox", "size": 10000},
+    {"receipt": "YSC3590049005", "block": "YSC359004", "series": "lockbox", "size": 10000},
+    {"receipt": "NBC3590100000", "block": "NBC359010", "series": "lockbox", "size": 10000},
+    {"receipt": "SRC3530450001", "block": "SRC35304", "series": "day", "size": 100000},
+    {"receipt": "WAC3500112345", "block": "WAC35001", "series": "day", "size": 100000},
+    {"receipt": "WAC3536612345", "block": "WAC35366", "series": "day", "size": 100000},
+    {"receipt": "WAC3536712345", "block": null},
+    {"receipt": "WAC3500012345", "block": null},
+    {"receipt": "ABC3590212345", "block": null},
+    {"receipt": "EAC*359021234", "block": null},
+    {"receipt": "EAC359021234", "block": null}
+  ],
+  "blocks": [
+    {"block": "IOE09366", "ok": true},
+    {"block": "EAC359021", "ok": true},
+    {"block": "SRC35304", "ok": true},
+    {"block": "IOE0936", "ok": false},
+    {"block": "IOE093661", "ok": false},
+    {"block": "EAC35902", "ok": false},
+    {"block": "EAC35000", "ok": false},
+    {"block": "EAC35367", "ok": false},
+    {"block": "ABC359021", "ok": false},
+    {"block": "eac359021", "ok": false}
+  ]
+}

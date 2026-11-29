@@ -1,0 +1,104 @@
+/**
+ * /uscis-receipt-blocks/<block> for a paper receipt's block (Nov 29 2026: "only those? not all?"): the card from the
+ * cases checked there, how its digits are read, the follow, and no estimate or check request it can't back yet.
+ */
+import { render } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  notFound: () => {
+    throw new Error("NEXT_NOT_FOUND");
+  },
+}));
+vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
+vi.mock("@/components/uscis/BlockSearch", () => ({ BlockSearch: () => null }));
+vi.mock("@/components/uscis/BlockApprovalChart", () => ({ BlockApprovalChart: () => <p>approval chart</p> }));
+vi.mock("@/components/uscis/BlockCheckRequest", () => ({ BlockCheckRequest: () => <p>ask us to check</p> }));
+vi.mock("@/components/uscis/BlockFollowForm", () => ({ BlockFollowForm: () => <p>follow form</p> }));
+
+type MixRows = Record<string, { grp: string; status: string; n: number }[]>;
+const getBlockMix = vi.fn(async (): Promise<{ as_of: string; byForm: MixRows } | null> => null);
+const getMixBlockTotals = vi.fn(async () => ({}) as Record<string, number>);
+const getSampleBlocks = vi.fn(async () => ({ as_of: "2026-11-29", groups: [] as string[], by_block: {} as Record<string, unknown> }));
+vi.mock("@/lib/db/uscisSample", () => ({
+  getSampleMeta: async () => ({ as_of: "2026-11-29", cases: 52_000 }),
+  getSampleBlocks,
+  getBlockMoves: async () => [],
+  getBlockMix,
+  getBlockMixes: async () => ({}),
+  getMixBlockTotals,
+}));
+
+const { default: Page, generateMetadata } = await import("../page");
+const params = (block: string) => ({ params: Promise.resolve({ block }) });
+
+const PAPER: MixRows = {
+  "I-485": [{ grp: "approved", status: "", n: 300 }, { grp: "waiting", status: "Case Was Received", n: 200 }],
+  "I-765": [{ grp: "approved", status: "", n: 250 }, { grp: "waiting", status: "", n: 50 }],
+};
+
+describe("a paper receipt's block page", () => {
+  beforeEach(() => {
+    getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: PAPER });
+    getMixBlockTotals.mockResolvedValue({ EAC359019: 40, EAC359021: 800, EAC359024: 90 });
+  });
+
+  it("draws the card from the cases checked, and says whose receipts they are and how the digits are read", async () => {
+    const { container } = render(await Page(params("EAC359021")));
+    const text = container.textContent?.replace(/\s+/g, " ") ?? "";
+    expect(text).toContain("the 10,000 paper receipt numbers that start EAC359021");
+    expect(text).toContain("They're Vermont Service Center receipts from fiscal year 2035.");
+    expect(text).toContain("USCIS doesn't say what a paper receipt's digits mean");
+    expect(text).toContain("Every case's status in EAC359021");
+    expect(text).toContain("Cases checked so far");
+    expect(text).toContain("Across 2 forms, each case counted at its newest status.");
+    expect(text).toContain("these are the cases found so far");
+    expect(text).toContain("follow form");
+    expect(text).not.toContain("The sample has no cases in this block yet");
+    expect(container.querySelector('a[href="/uscis-receipt-blocks/EAC359021/numbers"]')).not.toBeNull();
+  });
+
+  it("offers no estimate, no approval chart and no check request it can't back yet", async () => {
+    const { container } = render(await Page(params("EAC359021")));
+    const text = container.textContent ?? "";
+    expect(text).not.toContain("ask us to check");
+    expect(text).not.toContain("approval chart");
+    expect(text).not.toContain("likely between");
+    expect(text).not.toContain("an estimate with its margin");
+  });
+
+  it("points to the nearest paper blocks with cases in its own center and year", async () => {
+    const { container } = render(await Page(params("EAC359021")));
+    const hrefs = [...container.querySelectorAll('a[href^="/uscis-receipt-blocks/EAC"]')].map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/uscis-receipt-blocks/EAC359019");
+    expect(hrefs).toContain("/uscis-receipt-blocks/EAC359024");
+  });
+
+  it("says a block with no cases yet has none, and still points to its neighbours", async () => {
+    getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: {} });
+    const { container } = render(await Page(params("EAC359022")));
+    expect(container.textContent).toContain("The sample has no cases in this block yet");
+    expect(container.querySelector('a[href="/uscis-receipt-blocks/EAC359021"]')).not.toBeNull();
+  });
+
+  it("goes to search engines only once enough of its cases are checked", async () => {
+    expect((await generateMetadata(params("EAC359021"))).robots).toBeUndefined();
+    getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: { "I-485": [{ grp: "approved", status: "", n: 29 }] } });
+    expect((await generateMetadata(params("EAC359021"))).robots).toEqual({ index: false, follow: true });
+  });
+
+  it("is a 404 for a name that isn't a block", async () => {
+    await expect(Page(params("EAC35902"))).rejects.toThrow("NEXT_NOT_FOUND");
+  });
+});
+
+describe("an online block's page", () => {
+  it("keeps the check request beside the card", async () => {
+    getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: PAPER });
+    const { container } = render(await Page(params("IOE09366")));
+    expect(container.textContent).toContain("ask us to check");
+    expect(container.textContent).toContain("100,000 online receipt numbers that start IOE09366");
+  });
+});

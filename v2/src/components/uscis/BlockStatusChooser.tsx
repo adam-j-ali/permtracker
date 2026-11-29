@@ -38,6 +38,7 @@ export function BlockStatusChooser({
   received,
   blockCases,
   blockNumbers,
+  estimated,
 }: {
   block: string;
   asOf: string;
@@ -50,6 +51,8 @@ export function BlockStatusChooser({
   blockCases?: number;
   /** How many receipt numbers the block spans (100,000 online, 10,000 on paper). */
   blockNumbers?: number;
+  /** The page shows each form's estimated share below the card; false for a block the estimate doesn't reach yet. */
+  estimated?: boolean;
 }) {
   const [picks, setPicks] = useState<string[]>(["all"]);
   const [missing, setMissing] = useState<string[]>([]);
@@ -157,6 +160,7 @@ export function BlockStatusChooser({
           received={received}
           blockCases={blockCases}
           blockNumbers={blockNumbers}
+          estimated={estimated}
           note={noteFor(first.key)}
         />
       )}{" "}

@@ -18,14 +18,18 @@ import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { BlockPushAlert } from "@/components/tools/UscisPushAlerts";
+import { blockFromInput as anyBlockFromInput } from "@/lib/uscisSample";
 
-/** "9366", "09366", "IOE09366" or a whole receipt number, read as its block; null when it isn't one. */
+/**
+ * "9366", "09366", "IOE09366", a paper block ("EAC359021") or a whole receipt number, online or paper, read as its
+ * block; null when it isn't one. Bare digits are read as an online block, the way people name them in groups.
+ */
 export function blockFromInput(raw: string): string | null {
   const s = raw.trim().toUpperCase().replace(/[\s-]/g, "");
   const m = /^(?:IOE)?(\d{4,5})(\d{5})?$/.exec(s);
-  if (!m?.[1]) return null;
-  const head = m[1].padStart(5, "0");
-  return /^09\d{3}$/.test(head) ? `IOE${head}` : null;
+  const head = m?.[1]?.padStart(5, "0");
+  if (head && /^09\d{3}$/.test(head)) return `IOE${head}`;
+  return anyBlockFromInput(raw);
 }
 
 export function BlockFollowForm({ block, source }: { block?: string; source: string }) {

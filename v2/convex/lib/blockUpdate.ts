@@ -3,7 +3,13 @@
  * form after a USCIS sample load. Anything misshapen is refused whole, never stored in part.
  */
 
-export const BLOCK_RE = /^IOE\d{5}$/;
+import { isBlock } from "./receiptBlocks";
+
+/**
+ * A block the checker walks on request (convex/blockRequests.ts, the queue it reports): online ones only, until the
+ * checker walks paper numbers by the same blocks. A paper block's request button stays off till then.
+ */
+export const WALK_BLOCK_RE = /^IOE\d{5}$/;
 /** A USCIS form's number as the sample writes it (I-765, I-485, N-400, I-129F). */
 export const FORM_RE = /^[A-Z]{1,3}-\d{1,4}[A-Z]{0,2}$/;
 const MAX_BLOCKS = 2000;
@@ -33,7 +39,7 @@ export function parseBlockUpdate(body: unknown): BlockUpdate | null {
     if (typeof b !== "object" || b === null) return null;
     const { block, every, checked, byForm } = b as Record<string, unknown>;
     const n = count(checked);
-    if (typeof block !== "string" || !BLOCK_RE.test(block) || typeof every !== "boolean" || n === null) return null;
+    if (typeof block !== "string" || !isBlock(block) || typeof every !== "boolean" || n === null) return null;
     if (typeof byForm !== "object" || byForm === null) return null;
     const entries = Object.entries(byForm as Record<string, unknown>);
     if (entries.length > MAX_FORMS) return null;

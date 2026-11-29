@@ -88,7 +88,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/h1b-employers": "h-1b h1b top employers sponsors biggest largest busiest companies ranking lca uscis data hub approvals by state",
   "/lca-wage-sources": "prevailing wage source survey oes radford aon mercer willis towers watson cba union h-1b lca",
   "/uscis-case-statuses": "uscis case status meaning what does my status mean case was received actively reviewed approved rfe denied rejected card produced",
-  "/uscis-receipt-blocks": "receipt block blocks ioe uscis processing which block approvals i-485 i485 i-765 ead i-131 sample case status",
+  "/uscis-receipt-blocks": "receipt block blocks ioe paper eac wac lin src msc nbc ysc lockbox service center uscis processing which block approvals i-485 i485 i-765 ead i-131 sample case status",
   "/uscis-rfe-rates": "rfe request for evidence rate rates h-1b h1b l-1 l1 o-1 tn h-2a h-2b i-129 uscis denial",
   "/visa-wait-times": "visa appointment interview wait time times consulate embassy stamping h-1b h1b l-1 f-1 b1 b2 visitor student india hyderabad chennai mumbai new delhi kolkata",
   "/visa-refusals": "visa refusal refusals refused denied denial ineligible ineligibility grounds public charge 212(a)(4) 221(g) 214(b) administrative processing statistics overcome waiver consulate",

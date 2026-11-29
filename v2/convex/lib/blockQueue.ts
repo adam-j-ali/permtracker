@@ -5,7 +5,7 @@
  * @module
  */
 
-import { BLOCK_RE } from "./blockUpdate";
+import { WALK_BLOCK_RE } from "./blockUpdate";
 
 export type BlockQueueItem = { block: string; position: number; status: "walking" | "waiting"; handed: number; votes: number };
 export type BlockQueueState = {
@@ -32,7 +32,7 @@ export function parseBlockQueue(body: unknown): BlockQueueState | null {
   for (const raw of b.items) {
     if (typeof raw !== "object" || raw === null) return null;
     const i = raw as Record<string, unknown>;
-    if (typeof i.block !== "string" || !BLOCK_RE.test(i.block)) return null;
+    if (typeof i.block !== "string" || !WALK_BLOCK_RE.test(i.block)) return null;
     if (!isInt(i.position, 1, MAX_ITEMS) || !isInt(i.handed, 0, 100_000) || !isInt(i.votes, 0, 1_000_000)) return null;
     if (i.status !== "walking" && i.status !== "waiting") return null;
     items.push({ block: i.block, position: i.position, status: i.status, handed: i.handed, votes: i.votes });
@@ -41,7 +41,7 @@ export function parseBlockQueue(body: unknown): BlockQueueState | null {
   for (const raw of b.walked) {
     if (typeof raw !== "object" || raw === null) return null;
     const w = raw as Record<string, unknown>;
-    if (typeof w.block !== "string" || !BLOCK_RE.test(w.block) || !isTime(w.at)) return null;
+    if (typeof w.block !== "string" || !WALK_BLOCK_RE.test(w.block) || !isTime(w.at)) return null;
     walked.push({ block: w.block, at: w.at });
   }
   return { at: b.at, running: b.running, perMinute: typeof per === "number" ? per : undefined, items, walked };

@@ -5,7 +5,8 @@ import type { Doc } from "./_generated/dataModel";
 import { earnedKeys } from "./blockAlerts";
 import { parseSubscription } from "./casePushAlerts";
 import { BLOCKS_PER_BROWSER, PUSH_BUDGETS, PUSH_SUBSCRIBE_IP_LIMIT, pushWindowFor } from "./lib/alertBudgets";
-import { BLOCK_RE, FORM_RE } from "./lib/blockUpdate";
+import { FORM_RE } from "./lib/blockUpdate";
+import { isBlock } from "./lib/receiptBlocks";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
 
@@ -51,7 +52,7 @@ export const subscribe = internalMutation({
   returns: result,
   handler: async (ctx, a) => {
     if (!USCIS_PUSH_ON) return { ok: false, message: OFF_REPLY };
-    if (!BLOCK_RE.test(a.block)) return { ok: false, message: "That isn't a receipt block." };
+    if (!isBlock(a.block)) return { ok: false, message: "That isn't a receipt block." };
     const form = a.form && FORM_RE.test(a.form) ? a.form : undefined;
     if (!parseSubscription(a.subscription)) return { ok: false, message: "The browser didn't hand back a usable subscription." };
     if (a.endpointHash.length !== 64 || a.ipHash.length !== 64) return { ok: false, message: "Malformed request." };

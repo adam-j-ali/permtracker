@@ -99,9 +99,10 @@ describe("the rest", () => {
     expect(bearerToken(`Bearer ${"a".repeat(700)}`)).toBeNull();
   });
 
-  it("links a receipt's page, and an online receipt's own block", () => {
+  it("links a receipt's page, and the receipt's own block, a paper receipt's too", () => {
     expect(receiptPageUrl("IOE0000000001")).toBe("https://permtracker.app/uscis-case-status?receipt=IOE0000000001");
     expect(receiptBlockUrl("IOE0000000001")).toBe("https://permtracker.app/uscis-receipt-blocks/IOE00000");
+    expect(receiptBlockUrl("EAC3590212345")).toBe("https://permtracker.app/uscis-receipt-blocks/EAC359021");
     expect(receiptBlockUrl("EAC3500000303")).toBe("https://permtracker.app/uscis-receipt-blocks");
   });
 
