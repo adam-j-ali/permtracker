@@ -25,6 +25,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { getFAQPageSchema } from "@/lib/structuredData";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { StepFigures } from "@/components/community/StepFigures";
@@ -66,6 +67,8 @@ import {
 } from "@/lib/uscisForms";
 import { changeWords, i140ReadIsNewer, isCurrent, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory } from "@/lib/uscisPosted";
 import { PostedI140History } from "@/components/uscis/PostedI140History";
+import { WaitAnswers } from "@/components/uscis/WaitAnswers";
+import { waitFaqs } from "@/lib/uscisWaits";
 import { monthsLabel, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
@@ -323,6 +326,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
       <JsonLdScript schema={breadcrumbSchema(path, `${page.form} processing time`)} />
+      {waitFaqs(page.form).length > 0 ? <JsonLdScript schema={getFAQPageSchema(waitFaqs(page.form))} /> : null}
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{page.form} processing time</h1>{" "}
         <p className="mt-3 text-lg font-semibold">{page.name}</p>{" "}
@@ -456,6 +460,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </p>
             </PageSection>
           ) : null}{" "}
+          <WaitAnswers form={page.form} />{" "}
           {reported}{" "}
           {sampleSection}{" "}
           <PageSection

@@ -1,0 +1,125 @@
+/**
+ * "Does X wait for Y": the questions people ask about two USCIS filings at once, answered on the form pages where they
+ * ask them (N27 section Q.1, Nov 29 2026, after a PERM group asked whether an H-4 work permit waits for the H-4
+ * extension). Each answer rests on USCIS's own page, quoted in under 15 words, linked and dated with the day USCIS last
+ * updated it and the day we read it. Plain module: the page and its FAQ markup read the same words.
+ */
+
+export interface WaitSource {
+  /** The page's title on USCIS's site. */
+  name: string;
+  href: string;
+  /** USCIS's own "Last Reviewed/Updated" date on the page. */
+  updated: string;
+  /** The day we read the page. */
+  read: string;
+}
+
+export const WAIT_SOURCES = {
+  h4Ead: {
+    name: "Employment Authorization for Certain H-4 Dependent Spouses",
+    href: "https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/employment-authorization-for-certain-h-4-dependent-spouses",
+    updated: "2024-08-02",
+    read: "2026-11-29",
+  },
+  i765WithOthers: {
+    name: "Filing Form I-765 with Other Forms",
+    href: "https://www.uscis.gov/forms/all-forms/filing-form-i-765-with-other-forms",
+    updated: "2024-04-01",
+    read: "2026-11-29",
+  },
+  i485j: {
+    name: "I-485 Supplement J",
+    href: "https://www.uscis.gov/i-485supj",
+    updated: "2026-09-18",
+    read: "2026-11-29",
+  },
+} as const satisfies Record<string, WaitSource>;
+
+export type WaitSourceKey = keyof typeof WAIT_SOURCES;
+
+export interface WaitAnswer {
+  /** The answer's anchor on the page. */
+  id: string;
+  question: string;
+  /** The whole answer, the quote inside it in quotation marks. */
+  answer: string;
+  /** USCIS's own words the answer quotes, under 15 of them. */
+  quote: string | null;
+  source: WaitSourceKey;
+}
+
+const H4_EAD: WaitAnswer = {
+  id: "h4-ead-and-extension",
+  question: "Does an H-4 work permit wait for the H-4 extension?",
+  answer:
+    'Filed together with the I-539, yes. USCIS says it "will not make a decision on your Form I-765 until after" it ' +
+    "decides the I-539 and whether you qualify for H-4 status, your spouse for H-1B status, or both. Filed on its own, " +
+    "because you're already in H-4 status and don't need an extension, there's nothing for it to wait on: you show your " +
+    "status with your I-94 or the approval notice of your last I-539.",
+  quote: "will not make a decision on your Form I-765 until after",
+  source: "h4Ead",
+};
+
+const H4_AND_H1B: WaitAnswer = {
+  id: "h4-and-h1b-extension",
+  question: "Does the H-4 work permit wait for the H-1B extension?",
+  answer:
+    "When the three are filed together (the H-1B petition, the spouse's I-539 and the I-765), it can. USCIS decides the " +
+    'work permit only after the I-539 and, where it applies, after deciding "whether your spouse is eligible for the ' +
+    'underlying H-1B" status. A spouse already in H-4 status who doesn\'t need an extension can file the work permit on ' +
+    "its own instead.",
+  quote: "whether your spouse is eligible for the underlying H-1B",
+  source: "h4Ead",
+};
+
+const WORK_PERMIT_AND_I485: WaitAnswer = {
+  id: "work-permit-and-i485",
+  question: "Does the work permit wait for the I-485 to be decided?",
+  answer:
+    'No. USCIS\'s chart names category (c)(9) "Pending adjustment applicants": people whose I-485 is still open. So ' +
+    "the work permit is decided on its own receipt while the I-485 waits. You can file it with the I-485 or later. Its " +
+    "time is the (c)(9) row of USCIS's posted times on this page, and the I-485's is on the I-485 page.",
+  quote: "Pending adjustment applicants",
+  source: "i765WithOthers",
+};
+
+const TRAVEL_DOCUMENT_AND_I485: WaitAnswer = {
+  id: "travel-document-and-i485",
+  question: "Does the travel document wait for the I-485 to be decided?",
+  answer:
+    "No. Advance parole on a pending I-485 is for travel while the I-485 is still open, and it's decided on its own " +
+    "receipt. Filed with the (c)(9) work permit, the two can come on one card, which USCIS's chart lists as category " +
+    '(c)(9)(P): "Pending adjustment applicants requesting a combo card".',
+  quote: "Pending adjustment applicants requesting a combo card",
+  source: "i765WithOthers",
+};
+
+const I485J_AND_I485: WaitAnswer = {
+  id: "i485j-and-i485",
+  question: "Does the I-485J get a decision of its own?",
+  answer:
+    "Not one you'll see on its receipt. It's a supplement confirming the job offer USCIS relies on " +
+    '"when we approve your Form I-485". Of the 24,493 I-485J receipts our sample had checked by Nov 27 2026, none ' +
+    "showed an approval and 99.6% still read Case Was Received. Follow the I-485's own receipt for the decision.",
+  quote: "when we approve your Form I-485",
+  source: "i485j",
+};
+
+const BY_FORM: Readonly<Record<string, readonly WaitAnswer[]>> = {
+  "I-765": [H4_EAD, WORK_PERMIT_AND_I485],
+  "I-131": [TRAVEL_DOCUMENT_AND_I485],
+  "I-485": [I485J_AND_I485],
+  "I-129": [H4_AND_H1B],
+  "I-539": [H4_EAD],
+};
+
+/** The questions a form's page answers, the one asked most first. */
+export function waitAnswers(form: string): readonly WaitAnswer[] {
+  return BY_FORM[form] ?? [];
+}
+
+/** The same answers for the page's FAQ markup. */
+export function waitFaqs(form: string): { q: string; a: string }[] {
+  return waitAnswers(form).map((w) => ({ q: w.question, a: w.answer }));
+}
