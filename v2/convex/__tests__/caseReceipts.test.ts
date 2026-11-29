@@ -1,0 +1,192 @@
+/**
+ * The receipts on a saved case in the signed-in app: each one's alert state, the one-click alert for a proved
+ * address, the double opt-in for an unproved one, and the stop, all on the receipt alert's own table.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  createAuthenticatedContext,
+  createTestContext,
+  finishScheduledFunctions,
+  setupSchedulerTests,
+} from "../../test-utils/convex";
+import { api } from "../_generated/api";
+import { MAX_RECEIPTS_PER_ADDRESS } from "../lib/uscisWatch";
+
+setupSchedulerTests();
+
+const CASE = {
+  employerName: "Acme",
+  positionTitle: "Engineer",
+  i140FilingDate: "2024-06-01",
+  i140ApprovalDate: "2024-09-01",
+  i140ReceiptNumber: "LIN5590000001",
+  greenCardPath: "adjustment" as const,
+  i485FilingDate: "2025-01-10",
+  i485ReceiptNumber: "ioe 0935 1234 56",
+  eadReceiptNumber: "IOE0935123457",
+};
+
+async function owner(verified: boolean, name = "Owner") {
+  const t = createTestContext();
+  const user = await createAuthenticatedContext(t, name);
+  const email = await t.run(async (ctx) => {
+    const u = (await ctx.db.get(user.userId))!;
+    if (verified) {
+      await ctx.db.insert("authAccounts", { userId: user.userId, provider: "google", providerAccountId: u.email! });
+    }
+    return u.email!.toLowerCase();
+  });
+  return { t, user, email };
+}
+
+const watches = (t: ReturnType<typeof createTestContext>) => t.run((ctx) => ctx.db.query("uscisWatches").collect());
+const held = (t: ReturnType<typeof createTestContext>) => t.run((ctx) => ctx.db.query("uscisReceipts").collect());
+
+describe("a case's receipts in the app", () => {
+  it("lists each receipt on the case with its form, read as the alert reads it, none watched yet", async () => {
+    const { t, user } = await owner(true);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+
+    const got = await user.query(api.caseReceipts.forCase, { caseId });
+    expect(got).toMatchObject({ verified: true, canWatch: true });
+    expect(got!.receipts.map((r) => [r.field, r.form, r.receipt, r.watch.state])).toEqual([
+      ["i140ReceiptNumber", "I-140", "LIN5590000001", "off"],
+      ["i485ReceiptNumber", "I-485", "IOE0935123456", "off"],
+      ["eadReceiptNumber", "I-765", "IOE0935123457", "off"],
+    ]);
+    expect(got!.receipts[0]!.caseLabel).toBe("Acme");
+  });
+
+  it("watches a receipt at once for a proved address, on the receipt alert's own table", async () => {
+    const { t, user, email } = await owner(true);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+
+    const reply = await user.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" });
+    expect(reply.state).toBe("on");
+    const [row] = await watches(t);
+    expect(row).toMatchObject({ email, receipt: "IOE0935123456", source: "case" });
+    expect(row!.confirmedAt).toBeTypeOf("number");
+    expect(await held(t)).toEqual([expect.objectContaining({ receipt: "IOE0935123456", watchers: 1 })]);
+
+    const after = await user.query(api.caseReceipts.forCase, { caseId });
+    expect(after!.receipts.find((r) => r.field === "i485ReceiptNumber")!.watch.state).toBe("on");
+  });
+
+  it("shows the status the alert's checker last read for a watched receipt", async () => {
+    const { t, user } = await owner(true);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+    await user.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" });
+    await t.run(async (ctx) => {
+      const r = (await ctx.db.query("uscisReceipts").first())!;
+      await ctx.db.patch(r._id, { status: "Case Was Approved", group: "approved", form: "I-485", checkedAt: 1_000, changedAt: 900 });
+    });
+    const got = await user.query(api.caseReceipts.forCase, { caseId });
+    expect(got!.receipts.find((r) => r.field === "i485ReceiptNumber")!.watch).toEqual({
+      state: "on",
+      status: "Case Was Approved",
+      group: "approved",
+      checkedAt: 1_000,
+      changedAt: 900,
+      notFound: false,
+    });
+  });
+
+  it("sends an unproved address the ordinary confirmation, and waits for its click", async () => {
+    const { t, user, email } = await owner(false);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+
+    const reply = await user.mutation(api.caseReceipts.watch, { caseId, field: "eadReceiptNumber" });
+    expect(reply.state).toBe("pending");
+    const [row] = await watches(t);
+    expect(row).toMatchObject({ email, receipt: "IOE0935123457" });
+    expect(row!.confirmedAt).toBeUndefined();
+    expect(await held(t)).toEqual([]);
+    const got = await user.query(api.caseReceipts.forCase, { caseId });
+    expect(got!.receipts.find((r) => r.field === "eadReceiptNumber")!.watch.state).toBe("pending");
+  });
+
+  it("stops a watch: the row goes, and the receipt with its last watcher", async () => {
+    const { t, user } = await owner(true);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+    await user.mutation(api.caseReceipts.watch, { caseId, field: "i140ReceiptNumber" });
+
+    const reply = await user.mutation(api.caseReceipts.stop, { receipt: "lin5590000001" });
+    expect(reply.state).toBe("off");
+    expect(await watches(t)).toEqual([]);
+    expect(await held(t)).toEqual([]);
+  });
+
+  it("never touches another address's watch of the same receipt", async () => {
+    const { t, user } = await owner(true);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+    await user.mutation(api.caseReceipts.watch, { caseId, field: "i140ReceiptNumber" });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("uscisWatches", { email: "someone@example.com", receipt: "LIN5590000001", createdAt: 1, confirmedAt: 1 });
+      const r = (await ctx.db.query("uscisReceipts").first())!;
+      await ctx.db.patch(r._id, { watchers: 2 });
+    });
+    await user.mutation(api.caseReceipts.stop, { receipt: "LIN5590000001" });
+    expect((await watches(t)).map((w) => w.email)).toEqual(["someone@example.com"]);
+    expect(await held(t)).toEqual([expect.objectContaining({ watchers: 1 })]);
+  });
+
+  it("refuses a new watch past the address's ceiling, and says so plainly to its own account", async () => {
+    const { t, user, email } = await owner(true);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+    await t.run(async (ctx) => {
+      for (let i = 0; i < MAX_RECEIPTS_PER_ADDRESS; i++) {
+        await ctx.db.insert("uscisWatches", { email, receipt: `EAC35${String(i).padStart(8, "0")}`, createdAt: 1 });
+      }
+    });
+    const reply = await user.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" });
+    expect(reply.state).toBe("off");
+    expect(reply.message).toContain(String(MAX_RECEIPTS_PER_ADDRESS));
+    expect((await watches(t)).some((w) => w.receipt === "IOE0935123456")).toBe(false);
+  });
+
+  it("can't read or watch a receipt on someone else's case", async () => {
+    const { t, user } = await owner(true);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+    const other = await createAuthenticatedContext(t, "Other");
+    expect(await other.query(api.caseReceipts.forCase, { caseId })).toBeNull();
+    await expect(other.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" })).rejects.toThrow();
+    expect(await watches(t)).toEqual([]);
+  });
+
+  it("lists every receipt on every live case for the dashboard, and none from a deleted one", async () => {
+    const { t, user } = await owner(true);
+    const first = await user.mutation(api.cases.create, CASE);
+    const second = await user.mutation(api.cases.create, {
+      employerName: "Beta",
+      positionTitle: "Analyst",
+      i140ReceiptNumber: "SRC6012345678",
+    });
+    const gone = await user.mutation(api.cases.create, { employerName: "Gone", positionTitle: "X", i140ReceiptNumber: "WAC7012345678" });
+    await finishScheduledFunctions(t);
+    await t.run((ctx) => ctx.db.patch(gone, { deletedAt: Date.now() }));
+
+    const got = await user.query(api.caseReceipts.mine, {});
+    expect(got!.receipts.map((r) => [r.caseId, r.receipt])).toEqual(
+      expect.arrayContaining([
+        [first, "LIN5590000001"],
+        [first, "IOE0935123456"],
+        [first, "IOE0935123457"],
+        [second, "SRC6012345678"],
+      ]),
+    );
+    expect(got!.receipts.some((r) => r.receipt === "WAC7012345678")).toBe(false);
+  });
+
+  it("answers nothing when signed out", async () => {
+    const t = createTestContext();
+    expect(await t.query(api.caseReceipts.mine, {})).toBeNull();
+  });
+});
