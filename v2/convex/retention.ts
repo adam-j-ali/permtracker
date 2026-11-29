@@ -161,7 +161,7 @@ export const pruneOperationalLogs = internalMutation({
     // Stopped browser notifications, STOPPED_PUSH_DAYS after they stopped. An open row's closedAt is
     // undefined, which sorts before every number, so the range reads stopped rows only.
     const stoppedBefore = now - STOPPED_PUSH_DAYS * MS_PER_DAY;
-    for (const table of ["caseStatusPushAlerts", "bulletinPushAlerts"] as const) {
+    for (const table of ["caseStatusPushAlerts", "bulletinPushAlerts", "uscisPushAlerts", "blockPushAlerts"] as const) {
       const old = await ctx.db
         .query(table)
         .withIndex("by_closed", (q) => q.gte("closedAt", 0).lt("closedAt", stoppedBefore))

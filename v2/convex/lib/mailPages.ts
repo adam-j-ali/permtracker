@@ -286,6 +286,13 @@ function section(title: string, rows: SubscriptionRow[], token: string, focused:
   return `<h2>${escapeHtml(title)}</h2>${rows.map((r) => rowHtml(r, token, focused)).join("")}${after}`;
 }
 
+/**
+ * Browser notifications from the site's pages go to a browser, not an address, so this page can't list them. It
+ * says where they stop instead.
+ */
+export const BROWSER_ALERTS_LINE =
+  "Browser notifications aren't tied to an email address, so they aren't listed here. Stop one on the page where you turned it on, all of them in Settings, or any of them in your browser's settings.";
+
 export function prefsPage(state: PrefsState, token: string, focus?: string | null): Response {
   const focused = focus && isFocus(focus) ? focus : null;
   const t = encodeURIComponent(token);
@@ -308,6 +315,7 @@ export function prefsPage(state: PrefsState, token: string, focus?: string | nul
   return htmlPage(
     "Email preferences",
     `<h1>Your email</h1><p class="muted">Everything PERM Tracker sends to <strong>${escapeHtml(state.email)}</strong>.</p>${body}
-<p class="rules">${escapeHtml(MAIL_RULES[2].body)} Turning something on happens on the site, and asks you to confirm first. <a href="${PREFERENCES_URL}">See everything you can get</a></p>`,
+<p class="rules">${escapeHtml(MAIL_RULES[2].body)} Turning something on happens on the site, and asks you to confirm first. <a href="${PREFERENCES_URL}">See everything you can get</a></p>
+<p class="detail">${escapeHtml(BROWSER_ALERTS_LINE)}</p>`,
   );
 }

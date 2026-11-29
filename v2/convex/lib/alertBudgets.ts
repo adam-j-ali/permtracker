@@ -119,6 +119,25 @@ export const LIST_MAIL_POOLS = [
 ] as const satisfies readonly (keyof typeof BUDGETS)[];
 
 /**
+ * Browser notifications for a USCIS receipt or a receipt block (convex/uscisPushAlerts.ts, convex/blockPushAlerts.ts).
+ * A push costs nothing to send and spends no email, so these bound the tables and a flood, never Resend: new
+ * subscriptions a day across every browser (the global key nobody can rotate around), each connection's hourly
+ * share, what one browser may follow, and how many notifications one run sends.
+ */
+export const PUSH_BUDGETS = {
+  receiptSubscribe: { key: "uscis-push-subscribe-global", limit: 1000, label: "Browser notifications for receipts" },
+  blockSubscribe: { key: "block-push-subscribe-global", limit: 1000, label: "Browser notifications for receipt blocks" },
+} as const;
+export const PUSH_SUBSCRIBE_IP_LIMIT = { limit: 20, windowMs: MS_PER_HOUR };
+export const RECEIPTS_PER_BROWSER = 25;
+export const BLOCKS_PER_BROWSER = 25;
+export const PUSH_SEND_CAP = 500;
+
+export function pushWindowFor(name: keyof typeof PUSH_BUDGETS): { limit: number; windowMs: number } {
+  return { limit: PUSH_BUDGETS[name].limit, windowMs: MS_PER_DAY };
+}
+
+/**
  * Invitations one account may send a day, for every case together: enough to set up a few cases, too few to use the
  * form to mail strangers. The global pool above bounds the day whatever the accounts do.
  */

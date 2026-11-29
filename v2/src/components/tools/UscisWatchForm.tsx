@@ -12,9 +12,12 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { formText } from "@/lib/forms/formText";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
+import { normaliseReceipt } from "@/lib/uscis/receipt";
+import { ReceiptPushAlert } from "@/components/tools/UscisPushAlerts";
 
 /**
- * Sign up a USCIS receipt for the tracking beta (convex/uscisAlerts.ts): an email when USCIS changes its status.
+ * Sign up a USCIS receipt for the tracking beta (convex/uscisAlerts.ts): an email when USCIS changes its status, or,
+ * folded under it, a browser notification (ReceiptPushAlert) once a whole receipt is in hand.
  *
  * Two places use it. Under a lookup on /uscis-case-status the receipt is the one just typed, so the form asks for
  * the email only; on /perm-case-alerts it asks for the receipt too. The DOL case number is optional and folded away.
@@ -100,6 +103,9 @@ export function UscisWatchForm({
   }
 
   const refused = state.kind === "refused";
+  // The browser choice needs a whole receipt: the page's, or one typed in full.
+  const typedWhole = normaliseReceipt(typedReceipt);
+  const pushReceipt = receipt ?? (typedWhole && /^[A-Z]{3}\d{10}$/.test(typedWhole) ? typedWhole : null);
   return (
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={submit} className={cn("print:hidden", className)}>
       <p className="font-heading text-lg font-bold leading-snug text-foreground">
@@ -184,7 +190,8 @@ export function UscisWatchForm({
           />
         </div>
       </details>{" "}
-      <OptInFold id={newsId} news={news} newsletter={newsletter} onNews={setNews} onNewsletter={setNewsletter} />
+      <OptInFold id={newsId} news={news} newsletter={newsletter} onNews={setNews} onNewsletter={setNewsletter} />{" "}
+      {pushReceipt ? <ReceiptPushAlert receipt={pushReceipt} /> : null}
     </form>
   );
 }
