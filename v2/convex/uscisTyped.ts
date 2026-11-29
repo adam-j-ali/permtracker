@@ -8,18 +8,26 @@ import { watchableReceipt } from "./lib/uscisWatch";
 /**
  * Receipt numbers typed into the USCIS lookup, for the sample to check (the Privacy Policy, "Our sample of USCIS
  * cases": a typed number joins the numbers the sample checks each week, with the numbers around it, counted apart
- * from the random draw). The page sends a number once it reads as a receipt; the kit pulls new ones every 15 minutes
- * (private sender) and reads them on USCIS's public page. Nothing else is kept: no email, no address, no account.
+ * from the random draw). The page sends a number once it reads as a receipt; the sample pulls new ones within minutes
+ * (typedSince, behind the checker's secret) and reads them on USCIS's public page. Nothing else is kept: no email, no
+ * address, no account.
  *
- * Guards, cheapest first: the shape (three letters, ten digits) in the route; then a per-address limit, then one
- * global budget of new numbers a day, charged before the row is written, so a refusal leaves no trace. A number
- * already held only moves its last-typed time. A row goes 12 months after its last typing (pruneTyped).
+ * Guards, cheapest first: the shape (three letters, ten digits) in the route; then per-address limits, an hour's and
+ * a day's (one record each new number, read over both windows), then one global budget of new numbers a day, charged
+ * before the row is written, so a refusal leaves no trace. A number already held only moves its last-typed time. A row
+ * goes 12 months after its last typing (pruneTyped).
  */
 
 /** New numbers a day, all callers together: far above real demand, small enough that a flood can't fill the kit's day. */
 export const TYPED_DAILY_MAX = 3000;
 /** New numbers an hour from one address. */
 export const TYPED_PER_ADDRESS_HOUR = 60;
+/**
+ * New numbers a day (the last 24 hours) from one address: a person or an office looks up a handful; at the hourly
+ * limit alone one address could take nearly half the site's day. The attempts it counts are kept a day
+ * (scheduledJobs.cleanupRateLimits), so the window always sees them.
+ */
+export const TYPED_PER_ADDRESS_DAY = 100;
 export const TYPED_KEEP_MS = 365 * MS_PER_DAY;
 
 export const record = internalMutation({
@@ -41,8 +49,10 @@ export const record = internalMutation({
       return { ok: true as const, new: false };
     }
     if (ip) {
-      const limit = await checkRateLimit(ctx, ip, "uscis_typed", { limit: TYPED_PER_ADDRESS_HOUR, windowMs: MS_PER_HOUR });
-      if (!limit.allowed) return { ok: false as const, why: "busy" as const };
+      const perHour = await checkRateLimit(ctx, ip, "uscis_typed", { limit: TYPED_PER_ADDRESS_HOUR, windowMs: MS_PER_HOUR });
+      if (!perHour.allowed) return { ok: false as const, why: "busy" as const };
+      const perDay = await checkRateLimit(ctx, ip, "uscis_typed", { limit: TYPED_PER_ADDRESS_DAY, windowMs: MS_PER_DAY });
+      if (!perDay.allowed) return { ok: false as const, why: "busy" as const };
     }
     const day = easternDay(now);
     const count = await ctx.db
