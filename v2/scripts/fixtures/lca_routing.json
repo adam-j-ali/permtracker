@@ -3,6 +3,8 @@
   "cases": [
     { "sql": "SELECT COUNT(*) AS n FROM lca_cases INDEXED BY lca_cases_emp WHERE employer_slug = ?", "home": "lca", "joins": [] },
     { "sql": "PRAGMA table_info(lca_cases)", "home": "lca", "joins": [] },
+    { "sql": "SELECT SUM(filings) AS filings FROM lca_cases_profile WHERE employer_slug IN (?, ?)", "home": "lca", "joins": [] },
+    { "sql": "SELECT n FROM lca_cases_profiles", "home": "main", "joins": [] },
     { "sql": "SELECT * FROM lca_cases LIMIT 1", "home": "lca", "joins": [] },
     { "sql": "WITH f AS (SELECT wage FROM lca_cases WHERE x = 1),\n c AS (SELECT COUNT(*) AS n FROM f),\n o AS (SELECT wage, ROW_NUMBER() OVER (ORDER BY wage) AS rn FROM f)\nSELECT (SELECT n FROM c) AS n, (SELECT AVG(wage) FROM f) AS avg FROM o LIMIT 1", "home": "lca", "joins": [] },
     { "sql": "INSERT INTO lca_cases (case_number) VALUES (?) ON CONFLICT(case_number) DO UPDATE SET naics = excluded.naics", "home": "lca", "joins": [] },
