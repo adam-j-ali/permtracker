@@ -360,9 +360,16 @@ def get_with(opener: urllib.request.OpenerDirector, url: str, referer: str | Non
 TRANSIENT_STATUS = {403, 408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524}
 
 
+class DownloadsOff(Exception):
+    """The publisher switched its dashboard's download off: a choice of theirs, never worked around. The state is
+    named in the run's note like a site that refuses scripts, and its freshness row is the alarm."""
+
+
 def is_unreachable(exc: BaseException) -> bool:
     import http.client
     import ssl
+    if isinstance(exc, DownloadsOff):
+        return True
     if isinstance(exc, urllib.error.HTTPError):
         return exc.code in TRANSIENT_STATUS
     return isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError, ssl.SSLError,
