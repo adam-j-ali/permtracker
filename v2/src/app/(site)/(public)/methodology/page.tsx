@@ -503,7 +503,10 @@ export default async function MethodologyPage() {
           </p>{" "}
           <p>
             Each month&apos;s range of online (IOE) receipt numbers is found from the receipt dates USCIS prints.
-            Numbers in it are drawn at random, with extra draws in the blocks people ask us about. The newest stretch is
+            Numbers in it are drawn at random, with extra draws in the blocks people ask us about. A receipt number
+            typed into the lookup joins the numbers our sample checks each week, with the numbers around it, and is
+            counted apart from the sample&apos;s random draw. A block someone asks us to check is read number by number,
+            and its figures are then counts, with no margin. The newest stretch is
             also checked number by number, and that count gives the receipts USCIS issues a day. A pending case from the
             random draw is checked again each week. A number in the newest stretch is read once, so it keeps the status it
             had that day. Each case counts once, at the newest status the sample has for it.
@@ -520,7 +523,9 @@ export default async function MethodologyPage() {
             the agency&apos;s own count.
           </p>{" "}
           <p>
-            We publish totals only. A receipt number is never listed, shared or sold. The figures are on{" "}
+            We publish totals from this sample and, on each receipt block&apos;s page, the receipt numbers we checked,
+            with the last status we saw for each and the day we saw it. Those pages are kept out of search engines. A
+            receipt number is never sold. The figures are on{" "}
             <Link href="/uscis-receipt-blocks" className="link">
               the USCIS receipt blocks page
             </Link>
