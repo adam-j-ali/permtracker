@@ -38,13 +38,13 @@ const row = (n: number, grp: string) => ({
 });
 
 describe("a typed receipt's note from the sample", () => {
-  it("dates the status by when the sample first saw it", async () => {
+  it("leaves the number's own status to the card above it, and says nothing of numbers around it when there are none", async () => {
     around.rows = [];
     const { container } = render(await ReceiptSampleNote({ receipt: "IOE0000000012" }));
     const text = container.textContent ?? "";
-    expect(text).toContain("on November 24, 2026, USCIS showed Case Was Approved for an I-485.");
-    expect(text).toContain("Our sample first saw that status on November 20, 2026. USCIS may have shown it earlier, and its own page has today's.");
-    expect(text).not.toContain("Cases around yours");
+    expect(text).not.toContain("USCIS showed");
+    expect(text).not.toContain("our sample checked");
+    expect(text).toContain("See how cases in block IOE00000 are moving");
   });
 
   it("counts the numbers around it, lists the nearest ten each side, and links the block's list at this number's page", async () => {
@@ -54,7 +54,9 @@ describe("a typed receipt's note from the sample", () => {
     ];
     const { container } = render(await ReceiptSampleNote({ receipt: "IOE0000000030" }));
     const text = container.textContent ?? "";
-    expect(text).toContain("our sample checked 30: 5 approved, 25 waiting. The nearest 20 are below.");
+    expect(text).toContain("our sample checked 30: 5 approved, 25 waiting. The nearest are listed below.");
+    // A phone shows the nearest three each side as cards, a short list; the table keeps the twenty.
+    expect(container.querySelectorAll("ul li")).toHaveLength(6);
     const listed = [...container.querySelectorAll("tbody th")].map((th) => th.textContent?.trim());
     expect(listed).toHaveLength(20);
     expect(listed[0]).toBe("IOE0000000015");

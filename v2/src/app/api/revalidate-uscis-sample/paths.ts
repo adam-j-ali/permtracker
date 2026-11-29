@@ -1,5 +1,5 @@
 /** The pages that print the USCIS sample's figures, expired after each load (`permtracker-uscis uscis-sample`). */
-export const USCIS_SAMPLE_PAGES = ["/uscis-receipt-blocks"] as const;
+export const USCIS_SAMPLE_PAGES = ["/uscis-case-status", "/uscis-receipt-blocks"] as const;
 
 export const USCIS_SAMPLE_PAGE_FAMILIES = [
   "/(site)/(public)/uscis-receipt-blocks/[block]",
