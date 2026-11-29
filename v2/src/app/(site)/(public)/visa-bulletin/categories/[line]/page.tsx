@@ -228,6 +228,29 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           .
         </p>
       </section>{" "}
+      {/* The step after the line (N27 B.3): once a date is current, the I-485 inside the U.S. or the consulate abroad. */}
+      <section aria-labelledby="once-current" className="mt-8 border-l-4 border-primary bg-tint px-4 py-4 sm:px-5">
+        <h2 id="once-current" className="font-heading text-xl font-bold leading-tight">
+          {fa.latest.kind === "current" ? "This line is current: the next step" : "Once your date is current: the next step"}
+        </h2>{" "}
+        <ul className="mt-2 flex flex-col gap-x-6 sm:flex-row sm:flex-wrap">
+          <li>
+            <Link href="/uscis-processing-times/i-485" className="link inline-flex min-h-[44px] items-center font-bold">
+              <KeepWhole>{"The I-485 and how long it takes"}</KeepWhole>
+            </Link>{" "}
+          </li>
+          <li>
+            <Link href="/i485-by-field-office" className="link inline-flex min-h-[44px] items-center font-bold">
+              <KeepWhole>{"The I-485 at your field office"}</KeepWhole>
+            </Link>{" "}
+          </li>
+          <li>
+            <Link href="/consular-posts" className="link inline-flex min-h-[44px] items-center font-bold">
+              Outside the U.S.: your consulate
+            </Link>{" "}
+          </li>
+        </ul>
+      </section>{" "}
       <UscisChartNote charts={uscisCharts} month={fa.latestMonth} only="employment" className="mt-8" />
       <ConsularPauseNote className="mt-6" />{" "}
 

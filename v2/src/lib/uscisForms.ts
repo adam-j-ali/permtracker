@@ -50,6 +50,9 @@ export interface FormPage {
 
 const TIMELINE = { href: "/tools/green-card-timeline", label: "Plan the whole green card, step by step" };
 const HUB = { href: "/uscis-processing-times", label: "Every form's median, side by side" };
+// A form our USCIS sample reads: your own receipt, and the receipt month USCIS has reached for the form (N27 B.3).
+const LOOKUP = { href: "/uscis-case-status", label: "Check your own receipt, and get an email when it changes" };
+const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which receipt month USCIS has reached" };
 
 export const FORM_PAGES: readonly FormPage[] = [
   {
@@ -61,6 +64,8 @@ export const FORM_PAGES: readonly FormPage[] = [
     links: [
       { href: "/tools/i140-calculator", label: "When to file the I-140, and its deadline" },
       { href: "/i140-awaiting-visa", label: "Approved I-140s waiting for a visa number" },
+      LOOKUP,
+      REACHED,
       TIMELINE,
     ],
     terms: "i-140 i140 immigrant petition employer green card petition processing time",
@@ -105,6 +110,8 @@ export const FORM_PAGES: readonly FormPage[] = [
     links: [
       { href: "/i485-by-field-office", label: "The I-485 at each field office" },
       { href: "/tools/green-card-line", label: "How many people are ahead of you in line" },
+      LOOKUP,
+      REACHED,
       TIMELINE,
     ],
     terms: "i-485 i485 adjustment of status green card application aos processing time",
@@ -137,7 +144,7 @@ export const FORM_PAGES: readonly FormPage[] = [
         factsheet: "Based on a pending asylum application",
       },
     ],
-    links: [{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, TIMELINE],
+    links: [{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, LOOKUP, REACHED, TIMELINE],
     terms: "i-765 i765 ead work permit employment authorization h-4 ead processing time",
   },
   {
@@ -176,7 +183,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { key: "travel-old", label: "Travel documents (until FY2025)", inSentence: "I-131s for travel documents (until FY2025)", titles: ["Application for Travel Document"], factsheet: "Travel Documents" },
       { key: "humanitarian-old", label: "Humanitarian parole (until FY2025)", inSentence: "I-131s for humanitarian parole (until FY2025)", titles: ["Application for Travel Document (Humanitarian Parole)"] },
     ],
-    links: [{ href: "/guides/ead-and-advance-parole-timelines", label: "The work permit and advance parole, step by step" }, TIMELINE],
+    links: [{ href: "/guides/ead-and-advance-parole-timelines", label: "The work permit and advance parole, step by step" }, LOOKUP, REACHED, TIMELINE],
     terms: "i-131 i131 advance parole travel document reentry permit ap processing time",
   },
   {

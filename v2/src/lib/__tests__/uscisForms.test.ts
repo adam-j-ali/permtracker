@@ -46,9 +46,10 @@ describe("one page per USCIS form", () => {
     const app = join(process.cwd(), "src/app/(site)/(public)");
     for (const p of FORM_PAGES) {
       for (const l of p.links) {
-        const page = l.href.startsWith("/guides/")
-          ? join(process.cwd(), "content/guides", `${l.href.slice("/guides/".length)}.mdx`)
-          : join(app, l.href, "page.tsx");
+        const href = l.href.split("#")[0]!;
+        const page = href.startsWith("/guides/")
+          ? join(process.cwd(), "content/guides", `${href.slice("/guides/".length)}.mdx`)
+          : join(app, href, "page.tsx");
         expect(existsSync(page), `${p.form} -> ${l.href}`).toBe(true);
       }
     }

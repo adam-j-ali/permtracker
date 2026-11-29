@@ -713,6 +713,17 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
               <KeepWhole>{"Your place in USCIS's I-485 inventory by priority date"}</KeepWhole>
             </Link>
           </li>{" "}
+          {/* The office's cases come from every receipt block, so its block months are the I-485's (N27 B.3). */}
+          <li>
+            <Link href="/uscis-receipt-blocks#reached-title" className="link">
+              <KeepWhole>{"Which receipt month USCIS has reached for the I-485"}</KeepWhole>
+            </Link>
+          </li>{" "}
+          <li>
+            <Link href="/uscis-case-status" className="link">
+              <KeepWhole>{"Check your own I-485 receipt, and get an email when it changes"}</KeepWhole>
+            </Link>
+          </li>{" "}
           <li>
             <Link href="/visa-bulletin" className="link">
               Whether your priority date is current this month
