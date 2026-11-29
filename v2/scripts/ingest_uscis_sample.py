@@ -178,6 +178,78 @@ def read_cases(path: str) -> dict[str, Case]:
         return out
 
 
+def iter_cases(path: str):
+    """Each case in the file as (receipt, Case), checked as read_cases checks it, and in receipt order: the kit writes
+    the file sorted, which lets two nights' files be compared as streams (merge_diff)."""
+    with open(path, newline="", encoding="utf-8") as f:
+        reader = csv.reader(f)
+        head = tuple(next(reader, ()))
+        if head != CASE_FIELDS:
+            raise SampleError(f"sample-cases.csv has the columns {list(head)}, not {list(CASE_FIELDS)}")
+        before = ""
+        for i, cells in enumerate(reader, start=2):
+            if len(cells) != len(CASE_FIELDS):
+                raise SampleError(f"line {i}: {len(cells)} columns, not {len(CASE_FIELDS)}")
+            receipt, form, grp, status, checked_on, since_on, month, kind = cells
+            if not RECEIPT.match(receipt or ""):
+                raise SampleError(f"line {i}: a malformed receipt")
+            if grp not in GROUPS:
+                raise SampleError(f"line {i}: the group '{grp}' isn't one the site knows")
+            if not (DAY.match(checked_on or "") and DAY.match(since_on or "")):
+                raise SampleError(f"line {i}: a day that isn't YYYY-MM-DD")
+            if receipt <= before:
+                raise SampleError(f"line {i}: out of receipt order")
+            before = receipt
+            yield receipt, Case((receipt, form, grp, status, checked_on, since_on, month, kind))
+
+
+class CaseFile:
+    """A night's cases read as a stream, again on each pass, so the 9.6 million of Nov 29 2026 never sit in memory: held
+    twice (the last load's and the new one) they reached 3.2 GB and 1.6 GB of swap, and the load ran out of its 30
+    minutes. items() and len() are all the figures and the diff need; the first len() checks the whole file."""
+
+    def __init__(self, path: str):
+        self.path = path
+        self._n: int | None = None
+
+    def items(self):
+        return iter_cases(self.path)
+
+    def __len__(self) -> int:
+        if self._n is None:
+            self._n = sum(1 for _ in iter_cases(self.path))
+        return self._n
+
+
+def merge_diff(prev_items, new_items):
+    """diff_cases over two streams in receipt order: ("put", row) for a new or changed case, ("delete", receipt) for one
+    gone, ("move", event) for a changed status, in receipt order."""
+    prev_items, new_items = iter(prev_items), iter(new_items)
+    p, n = next(prev_items, None), next(new_items, None)
+    while p is not None or n is not None:
+        if n is None or (p is not None and p[0] < n[0]):
+            yield "delete", p[0]
+            p = next(prev_items, None)
+        elif p is None or n[0] < p[0]:
+            yield "put", n[1]
+            n = next(new_items, None)
+        else:
+            old, row = p[1], n[1]
+            if old != row:
+                yield "put", row
+                if old["status"] != row["status"]:
+                    yield "move", {"receipt": n[0], "on_day": row["since_on"], "from_grp": old["grp"], "to_grp": row["grp"],
+                                   "from_status": old["status"], "to_status": row["status"], "form": row["form"]}
+            p, n = next(prev_items, None), next(new_items, None)
+
+
+def merge_statements(changes, counts: dict):
+    """The writes for merge_diff's changes, counted by kind as they're drawn."""
+    for kind, v in changes:
+        counts[kind] = counts.get(kind, 0) + 1
+        yield from case_statements([v] if kind == "put" else [], [v] if kind == "delete" else [], [v] if kind == "move" else [])
+
+
 def case_statements(upserts, deletes, events):
     """The load's writes, made one at a time as run_stmts sends them, so the night's statements never sit in memory."""
     from lib_db import stmt
@@ -290,7 +362,7 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
     db = Database()
     cases_path = os.path.join(folder, "sample-cases.csv")
     figures = json.load(open(os.path.join(folder, "sample-figures.json"), encoding="utf-8"))
-    new = read_cases(cases_path)
+    new = CaseFile(cases_path)
     last = read_doc(db, "uscis_sample" if figures_only else "uscis_sample_load")
     verdict = check_figures(figures, last=last, cases_read=len(new))
     if verdict == "repeat":
@@ -303,23 +375,31 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
             record_run(db, SCRIPT, status="ok", rows_written=3, note=f"{figures['as_of']}: figures only", started_at=started)
         return 0
     prev_path = os.path.join(folder, LOADED, "sample-cases.csv")
-    prev = read_cases(prev_path) if os.path.exists(prev_path) and last else {}
-    upserts, deletes, events = diff_cases(prev, new)
-    print(f"{figures['as_of']}: {len(new):,} cases, {len(upserts):,} to write, {len(deletes):,} to delete, "
-          f"{len(events):,} moves")
+    prev = CaseFile(prev_path) if os.path.exists(prev_path) and last else None
+    if prev is not None:
+        len(prev)  # the whole last file checked, in order, before anything is written
+    changes = lambda: merge_diff(prev.items() if prev is not None else iter(()), new.items())  # noqa: E731
+    counts: dict[str, int] = {}
+    if dry_run:
+        for kind, _ in changes():
+            counts[kind] = counts.get(kind, 0) + 1
+    else:
+        db.script(DDL)
+        # One transaction a request: each case committed alone ran about 150 a second on the server, so the first full
+        # load (1.47 million cases) stopped at its 30 minutes with 275,000 written (Nov 26 2026); in one, about 5,000 a second.
+        run_stmts(db, merge_statements(changes(), counts), per_request=500, one_commit=True)
+    upserts, deletes, events = counts.get("put", 0), counts.get("delete", 0), counts.get("move", 0)
+    print(f"{figures['as_of']}: {len(new):,} cases, {upserts:,} {'to write' if dry_run else 'written'}, "
+          f"{deletes:,} {'to delete' if dry_run else 'deleted'}, {events:,} moves")
     if dry_run:
         return 0
-    db.script(DDL)
-    # One transaction a request: each case committed alone ran about 150 a second on the server, so the first full load
-    # (1.47 million cases) stopped at its 30 minutes with 275,000 written (Nov 26 2026); in one, about 5,000 a second.
-    run_stmts(db, case_statements(upserts, deletes, events), per_request=500, one_commit=True)
     write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]))
     write_doc(db, "uscis_sample_load", {"as_of": figures["as_of"], "cases": len(new), "loaded_at": int(time.time() * 1000)})
     os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
     shutil.copyfile(cases_path, prev_path + ".tmp")
     os.replace(prev_path + ".tmp", prev_path)
-    note = f"{figures['as_of']}: {len(new):,} cases, {len(upserts):,} written, {len(deletes):,} deleted, {len(events):,} moves"
-    landed = record_run(db, SCRIPT, status="ok", rows_written=len(upserts) + len(deletes) + len(events), note=note,
+    note = f"{figures['as_of']}: {len(new):,} cases, {upserts:,} written, {deletes:,} deleted, {events:,} moves"
+    landed = record_run(db, SCRIPT, status="ok", rows_written=upserts + deletes + events, note=note,
                         started_at=started)
     return 0 if landed else 1
 
