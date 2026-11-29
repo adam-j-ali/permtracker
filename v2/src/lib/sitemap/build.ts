@@ -36,7 +36,7 @@ import {
 import { MIRROR_COMPLETE } from "@/lib/liveQueueGate";
 import { lineSlugs } from "@/lib/bulletinLines";
 import { categoriesIn } from "@/lib/db/bulletin";
-import { bulletinDay } from "@/lib/db/dateSources";
+import { bulletinDay, getDateSources } from "@/lib/db/dateSources";
 import type { BulletinMonth } from "@/lib/perm";
 import { SITE_URL } from "@/lib/constants/site";
 import { bulletinMonthDate, employerOwnDate, pageDate, type DateSources } from "@/lib/pageDates";
@@ -287,7 +287,10 @@ export async function pagesEntries(): Promise<Entry[]> {
   // day its "Updated" line and WebPage date show. /login and /signup stay
   // out - their metadata sets robots:{index:false} and advertising them here
   // would contradict that.
+  // The layout's own reads first (the receipt sample, the consulates, the refusals and every source added later), so a
+  // page's entry carries the day the page prints; the sitemap's reads below override only the sources it reads itself.
   const sources: DateSources = {
+    ...(await getDateSources()),
     dol,
     posts: allPosts.length > 0 ? latest : null,
     sweep: queueAsOf,

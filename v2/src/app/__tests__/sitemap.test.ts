@@ -145,6 +145,12 @@ vi.mock("@/lib/db/backlog", () => ({
 vi.mock("@/lib/db/sweepCoverage", () => ({
   getSweepCoverage: vi.fn(async () => ({ finishedOn: "2026-09-15" })),
 }));
+// The days the pages' figures last moved, the same reads the public layout makes: a page and its sitemap entry
+// must carry one day, or the deploy's page check refuses the release.
+vi.mock("@/lib/db/dateSources", () => ({
+  bulletinDay: vi.fn(async () => null),
+  getDateSources: vi.fn(async () => ({})),
+}));
 // The A-Z letter pages are listed from the same per-bucket counts the pages
 // themselves render, so a letter with nothing in it is omitted here and
 // noindexed there. Mocked at that module rather than at the database client,
@@ -191,6 +197,7 @@ import { countEntityRanks, countLiveOnlyRanks, getEntitySlugWindow, getLiveOnlyS
 import { browseCounts } from "@/lib/db/entityBrowse";
 import { countOtherEmployerRanks, getOtherEmployerSlugWindow } from "@/lib/db/otherEmployers";
 import { getBacklogCensus } from "@/lib/db/backlog";
+import { getDateSources } from "@/lib/db/dateSources";
 import { readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { BROWSE_BUCKETS, type BrowseBucket } from "@/lib/entityBrowse";
@@ -313,6 +320,28 @@ describe("sitemap.ts", () => {
     const { lcaOnlyCities } = await import("@/lib/db/lcaCities");
     vi.mocked(lcaOnlyCities).mockRejectedValueOnce(new Error("fetch failed"));
     await expect(groupEntries()).rejects.toThrow(/fetch failed/);
+  });
+
+  it("dates a data-dated page by the same day the page prints: receipt blocks, consulates and refusals", async () => {
+    vi.mocked(getAllPosts).mockReturnValue([mkPost("a", "blog", "2026-01-01")]);
+    // A day after every code date, so only the data can produce it.
+    const day = "2099-01-02";
+    vi.mocked(getDateSources).mockResolvedValue({ uscisSample: day, consular: day, refusals: day });
+    try {
+      const entries = await sitemap();
+      const byUrl = new Map(entries.map((e) => [e.url, e.lastModified]));
+      for (const path of [
+        "/uscis-receipt-blocks/IOE09366",
+        "/uscis-receipt-blocks",
+        "/consular-posts",
+        "/consular-posts/manila",
+        "/visa-refusals",
+      ]) {
+        expect(byUrl.get(`https://permtracker.app${path}`), path).toBe(day);
+      }
+    } finally {
+      vi.mocked(getDateSources).mockResolvedValue({});
+    }
   });
 
   it("lists every /perm-queue month holding a case, from the census, and OMITS an empty month (that page 404s)", async () => {
