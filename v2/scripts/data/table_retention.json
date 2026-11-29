@@ -461,6 +461,11 @@
    "rule": "kept: the record, one row per filing or status change DOL published; it grows with the source's own activity",
    "by": "scripts/build_employer_map.py"
   },
+  "main:seasonal_cases_profile": {
+   "kind": "derived",
+   "rule": "rebuilt from the H-2A, H-2B and CW-1 files after each load, one row per spelling",
+   "by": "scripts/build_seasonal_profile.py"
+  },
   "main:seasonal_employer_index": {
    "kind": "derived",
    "rule": "rebuilt from other tables on each run",

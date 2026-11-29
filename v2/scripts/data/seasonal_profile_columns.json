@@ -1,0 +1,13 @@
+{
+ "_note": "The employer page's seasonal line (H-2A, H-2B and CW-1), one list for its live read (src/lib/db/seasonalProfile.ts, held equal by its test) and the precomputed table (scripts/build_seasonal_profile.py). `hourly` is the wage the median reads: an hourly wage outside min to max is a typo or another unit. `{hourly}` in an expression stands for that condition.",
+ "hourly": {
+  "units": ["HOUR", "HOURLY"],
+  "min": 5,
+  "max": 200
+ },
+ "counts": [
+  ["applications", "COUNT(*)"],
+  ["wage_n", "SUM(CASE WHEN {hourly} THEN 1 ELSE 0 END)"],
+  ["certified", "SUM(workers_certified)"]
+ ]
+}

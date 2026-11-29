@@ -128,7 +128,12 @@ describe("reads a page can live without", () => {
   it("an employer's open cases drop out alone: the published counts still print", async () => {
     one.mockImplementation(async (sql: string) => {
       if (sql.includes("is_final = 0")) throw LOCKED();
-      return { n: 3, wage_n: 0, certified: 0 };
+      return { n: 3, applications: 3, wage_n: 0, certified: 0 };
+    });
+    // The seasonal line's spelling counts, and its precomputed table not built yet, so it adds its rows up live.
+    rows.mockImplementation(async (sql: string) => {
+      if (sql.includes("seasonal_cases_profile")) throw NO_TABLE("seasonal_cases_profile");
+      return [{ employer_slug: "acme", applications: "3" }];
     });
     const programs = await getEmployerPrograms("acme");
     expect(programs?.pwd.published).toBe(3);
