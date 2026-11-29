@@ -127,6 +127,12 @@ export default function ProfileSection({
   const [role, setRole] = useState(profile.jobTitle ?? "");
   const [isSaving, setIsSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+  // The "saved" mark clears after 1.5 s; the timer is cleared with the component, so it never sets state after unmount.
+  useEffect(() => {
+    if (!justSaved) return;
+    const id = window.setTimeout(() => setJustSaved(false), 1500);
+    return () => window.clearTimeout(id);
+  }, [justSaved]);
 
   // Update local state when profile changes
   useEffect(() => {
@@ -172,7 +178,6 @@ export default function ProfileSection({
       toast.success("Profile updated");
       // Show success animation briefly
       setJustSaved(true);
-      setTimeout(() => setJustSaved(false), 1500);
     } catch (error) {
       handleOperationError(error, {
         userMessage: "Couldn’t save your profile. Try again.",
