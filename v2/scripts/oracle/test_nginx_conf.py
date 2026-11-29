@@ -133,6 +133,11 @@ def run(conf_text: str) -> None:
     locs = locations(server)
     # The case lookup's location (an exact match again since the site went English only, Oct 31 2026).
     LOOKUP = "= /perm-case-status"
+    # Every location that carries the lookup limits: the PERM lookup, its embed, and since Nov 29 2026 the USCIS
+    # receipt lookup and each receipt block's list of checked numbers.
+    USCIS_LOOKUP = "= /uscis-case-status"
+    BLOCK_NUMBERS = "~ ^/uscis-receipt-blocks/[^/]+/numbers/?$"
+    LOOKUPS = (LOOKUP, "= /embed/case-status", USCIS_LOOKUP, BLOCK_NUMBERS)
     # A shared recruitment record's pages (Nov 20 2026).
     SHARE = "^~ /share/recruitment/"
 
@@ -215,12 +220,12 @@ def run(conf_text: str) -> None:
     check("assets go to the assets host", ph_map is not None and "us-assets.i.posthog.com" in ph_map.group(1))
 
     # Lookups from everyone together hold at most a share of the app's slots.
-    for sel in (LOOKUP, "= /embed/case-status"):
+    for sel in LOOKUPS:
         m = re.search(r"limit_conn\s+pt_lookup_conn\s+(\d+);", locs.get(sel, ""))
         check(f"{sel}: lookups-together cap below the whole-app cap", m is not None and int(m.group(1)) < 64)
     # The frozen Chrome 151 label that walked case numbers on Oct 6 2026 gets a
     # small allowance of lookups together, on both lookup pages.
-    for sel in (LOOKUP, "= /embed/case-status"):
+    for sel in LOOKUPS:
         check(f"{sel}: the frozen label's lookups are limited together",
               "pt_stale_label" in zones_in(locs.get(sel, ""), "limit_req"))
     stale = re.search(r"\$pt_stale_label\s*\{([^}]*)\}", head)
@@ -230,6 +235,49 @@ def run(conf_text: str) -> None:
     lookup_all = re.search(r"\$pt_lookup_all\s*\{([^}]*)\}", head)
     check("pre-loads are not counted as lookups together",
           lookup_all is not None and '"1:1"   "";' in lookup_all.group(1))
+
+    # What counts as a lookup, as nginx would read each request (Nov 29 2026): the per-address key, the
+    # lookups-together label and the frozen label's key, for each kind of request.
+    stale_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
+    person_ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1"
+
+    def lookup_vars(uri: str, args: str, prefetch: str = "", ua: str = person_ua) -> tuple[bool, str, str]:
+        case = next((v for k, _, v in (a.partition("=") for a in args.split("&")) if k == "case"), "")
+        env = {"uri": uri, "is_args": "?" if args else "", "arg_case": case, "args": args,
+               "http_next_router_prefetch": prefetch, "http_user_agent": ua,
+               "http_x_pt_verified_bot": "", "pt_audit": ""}
+        return (eval_map(head, "pt_lookup_key", env) != "", eval_map(head, "pt_lookup_all", env),
+                eval_map(head, "pt_stale_label", env))
+
+    # (request, counted per address, counted together)
+    lookup_cases = [
+        ("a PERM case lookup", ("/perm-case-status", "case=G-100-26125-868956"), True, True),
+        ("the embedded PERM lookup", ("/embed/case-status", "case=G-100-26125-868956"), True, True),
+        ("the bare PERM lookup page", ("/perm-case-status", ""), False, False),
+        ("a USCIS receipt lookup", ("/uscis-case-status", "receipt=EAC3512345678"), True, True),
+        ("a receipt lookup under an encoded name", ("/uscis-case-status", "%72eceipt=EAC3512345678"), True, True),
+        ("the bare receipt lookup page", ("/uscis-case-status", ""), False, False),
+        ("a block's list of checked numbers", ("/uscis-receipt-blocks/IOE09123/numbers", ""), True, True),
+        ("a later page of a block's list", ("/uscis-receipt-blocks/IOE09123/numbers", "page=7&per=100"), True, True),
+        ("a block's own page", ("/uscis-receipt-blocks/IOE09123", ""), False, False),
+        ("the blocks list", ("/uscis-receipt-blocks", ""), False, False),
+        ("an employer page with a receipt-looking query", ("/perm-employers/acme-inc", "receipt=EAC3512345678"), False, False),
+    ]
+    wrong = []
+    for name, (uri, args), per_address, together in lookup_cases:
+        got = lookup_vars(uri, args)
+        if got[0] != per_address or (got[1] == "lookups") != together:
+            wrong.append(f"{name}: per address {got[0]}, together {got[1]!r}")
+    check("lookups: every kind counts as a lookup, and nothing else does", not wrong, "; ".join(wrong))
+    check("lookups: a pre-load of a receipt lookup or a block's list is not one",
+          lookup_vars("/uscis-case-status", "receipt=EAC3512345678", "1")[:2] == (False, "")
+          and lookup_vars("/uscis-receipt-blocks/IOE09123/numbers", "", "1")[:2] == (False, ""))
+    check("lookups: the frozen label's receipt lookups and list pages share its small allowance",
+          lookup_vars("/uscis-case-status", "receipt=EAC3512345678", ua=stale_ua)[2] == "stale"
+          and lookup_vars("/uscis-receipt-blocks/IOE09123/numbers", "", ua=stale_ua)[2] == "stale"
+          and lookup_vars("/uscis-receipt-blocks/IOE09123", "", ua=stale_ua)[2] == "")
+    check("lookups: the USCIS lookup and the block lists have locations of their own",
+          USCIS_LOOKUP in locs and BLOCK_NUMBERS in locs, str([s for s in locs if "uscis" in s]))
 
     # Refresh calls reach both copies.
     rev = locs.get("~ ^/api/revalidate-", "")
@@ -319,10 +367,10 @@ def run(conf_text: str) -> None:
 
     # Case lookups carry the lookup limit, pages carry the page and pre-load
     # limits, and the API its own.
-    for sel in (LOOKUP, "= /embed/case-status"):
+    for sel in LOOKUPS:
         b = locs.get(sel, "")
         check(f"{sel}: lookup limit", "pt_lookup" in zones_in(b, "limit_req"))
-    for sel in ("/", LOOKUP, "= /embed/case-status"):
+    for sel in ("/", *LOOKUPS):
         req = zones_in(locs.get(sel, ""), "limit_req")
         check(f"{sel}: page and pre-load limits", {"pt_page", "pt_prefetch"} <= set(req))
         m = re.search(r"limit_conn\s+pt_prefetch_conn\s+(\d+);", locs.get(sel, ""))
@@ -632,6 +680,21 @@ def probe() -> None:
             "proxy_set_header X-Forwarded-For $remote_addr;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-Host $host;\n        proxy_set_header Cookie",
             "proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-Host $host;\n        proxy_set_header Cookie", 1),
         "lookups-together cap removed": good.replace("        limit_conn pt_lookup_conn 24;\n", "", 1),
+        "receipt lookups no longer counted": good.replace('    "~^[01]:\\?:/uscis-case-status$"                      1;\n', "", 1),
+        "block lists no longer counted": good.replace('    "~^[01]:[^:]*:/uscis-receipt-blocks/[^/]+/numbers/?$" 1;\n', "", 1),
+        "every block page counted as a lookup": good.replace("/uscis-receipt-blocks/[^/]+/numbers/?$\" 1;", "/uscis-receipt-blocks/\" 1;", 1),
+        "receipt lookups counted only under the plain name": good.replace(
+            'map "$pt_has_case:$is_args:$uri" $pt_is_lookup', 'map "$pt_has_case:$arg_receipt:$uri" $pt_is_lookup', 1),
+        "the receipt lookup back under location /": good.replace("    location = /uscis-case-status {", "    location = /uscis-case-status-off {", 1),
+        "the block lists back under location /": good.replace(
+            "    location ~ ^/uscis-receipt-blocks/[^/]+/numbers/?$ {", "    location ~ ^/uscis-receipt-blocks-off/[^/]+/numbers/?$ {", 1),
+        "the receipt lookup drops its lookup limit": re.sub(
+            r"(location = /uscis-case-status \{[^}]*?)\n\s*limit_req zone=pt_lookup burst=100 delay=60;", r"\1", good, count=1),
+        "the block lists drop the frozen label's limit": re.sub(
+            r"(location ~ \^/uscis-receipt-blocks/\[\^/\]\+/numbers/\?\$ \{[^}]*?)\n\s*limit_req zone=pt_stale_label burst=10 nodelay;",
+            r"\1", good, count=1),
+        "the block lists drop the lookups-together cap": re.sub(
+            r"(location ~ \^/uscis-receipt-blocks/\[\^/\]\+/numbers/\?\$ \{[^}]*?)\n\s*limit_conn pt_lookup_conn 24;", r"\1", good, count=1),
         "frozen-label limit dropped from a lookup page": good.replace(
             "        limit_req zone=pt_stale_label burst=10 nodelay;\n", "", 1),
         "frozen-label limit catches every page": good.replace('    "~^lookups:Mozilla', '    "~:Mozilla', 1),
