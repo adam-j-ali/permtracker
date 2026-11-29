@@ -238,7 +238,8 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             </ScrollBox>
           </section>
 
-          {forms.some((f) => f.form === "I-485") ? (
+          {/* Only once the night's split exists: before its first load, "the numbers don't settle it" would be untrue. */}
+          {eb && forms.some((f) => f.form === "I-485") ? (
             <BlockEbSplit
               block={block}
               split={eb?.split ?? null}
