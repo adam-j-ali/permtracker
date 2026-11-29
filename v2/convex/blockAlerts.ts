@@ -44,6 +44,7 @@ import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { FORM_RE, type BlockCounts } from "./lib/blockUpdate";
 import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { blockSize, isBlock } from "./lib/receiptBlocks";
+import { notifyBlockNews } from "./lib/receiptNotifications";
 
 const log = createLogger("BlockAlerts");
 
@@ -516,13 +517,22 @@ export const claimAlertBudget = internalMutation({
 });
 
 export const recordTold = internalMutation({
-  args: { id: v.id("blockAlerts"), keys: v.array(v.string()) },
+  args: {
+    id: v.id("blockAlerts"),
+    keys: v.array(v.string()),
+    /** The email's subject and first line: the same news in the signed-in app's notifications. */
+    title: v.optional(v.string()),
+    line: v.optional(v.string()),
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     const row = await ctx.db.get(args.id);
     if (!row) return null;
     const told = [...(row.toldKeys ?? []), ...args.keys].slice(-TOLD_CAP);
     await ctx.db.patch(args.id, { toldKeys: told, lastAlertSentAt: Date.now(), alertCount: (row.alertCount ?? 0) + 1 });
+    if (args.title) {
+      await notifyBlockNews(ctx, { email: row.email, block: row.block, title: args.title, message: args.line ?? args.title });
+    }
     return null;
   },
 });
@@ -566,7 +576,7 @@ export const sendForBlock = internalAction({
         summary: { title: args.block, line: news.lines[0] ?? news.subject, url: blockUrl(args.block, f.form), tone: "neutral" },
       });
       if (result.status === "sent" || result.status === "queued") {
-        await ctx.runMutation(internal.blockAlerts.recordTold, { id: f.id, keys });
+        await ctx.runMutation(internal.blockAlerts.recordTold, { id: f.id, keys, title: news.subject, line: news.lines[0] });
         sent++;
       }
     }
