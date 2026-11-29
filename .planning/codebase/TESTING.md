@@ -1,12 +1,12 @@
 # Testing Patterns
 
 **Analysis Date:** 2026-02-21
-**Last Updated:** 2026-05-24 (version + count refresh)
+**Last Updated:** 2026-11-29 (versions and counts; the per-file inventory is still the Feb 21 snapshot)
 
 ## Test Framework
 
 **Runner:**
-- Vitest 4.1.7 (unit/component/integration)
+- Vitest 5.1.1 (unit/component/integration)
 - Playwright 1.60.0 (E2E)
 - Config: `v2/vitest.config.ts`, `v2/playwright.config.ts`
 
@@ -26,7 +26,7 @@
 **Run Commands:**
 ```bash
 pnpm test              # Watch mode (re-tests on save)
-pnpm test:run          # Full suite (~9 min, 4313 tests passing, 1 skipped)
+pnpm test:run          # Full suite, 5 projects (about a minute on the new Mac; the baseline is in v2/CLAUDE.md)
 pnpm test:fast         # Unit + PERM tests (~40s, ~1300 tests; runs unit + unit-isolated)
 pnpm test:unit         # src/lib and src/hooks tests (unit + unit-isolated)
 pnpm test:components   # Component tests only
@@ -258,7 +258,7 @@ v2/
 │       └── connection.spec.ts                # E2E: Convex connection verify
 ```
 
-**Total test files:** **166 test files** (4313 tests passing, 1 skipped)
+**Total test files:** 1,438 vitest files and 181 Python data-script tests on Nov 29 2026 (counted by file name). The file-by-file list below is the Feb 21 snapshot; v2/CLAUDE.md's Commands table holds the current test count (15,803 on Nov 24 2026).
 
 ## Vitest Project Structure
 
@@ -749,7 +749,7 @@ async function createTestTemplate(
 graph TB
     subgraph "Test Commands"
         Fast["pnpm test:fast<br/>(~40s, ~1300 tests)"]
-        Full["pnpm test:run<br/>(~9min, 4313 passing)"]
+        Full["pnpm test:run<br/>(5 projects, the whole suite)"]
         E2E["pnpm test:e2e<br/>(Playwright)"]
     end
 
