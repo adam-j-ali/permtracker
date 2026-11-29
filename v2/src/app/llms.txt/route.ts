@@ -727,7 +727,7 @@ export async function GET() {
     "",
     `- [Home](${BASE_URL}/): What the product does, for the person waiting and the person managing cases`,
     `- [About](${BASE_URL}/about): Who runs PERM Tracker (an immigration attorney), since when, and what it isn't`,
-    `- [Press](${BASE_URL}/press): What DOL's records on this site can tell a reporter, how to credit PERM Tracker, and the press contact`,
+    `- [Press](${BASE_URL}/press): What DOL's and USCIS's records and people's own reports on this site can tell a reporter, how to credit PERM Tracker, and the press contact`,
     `- [Reviews](${BASE_URL}/reviews): Every review left by someone outside the team, newest first, with the average rating`,
     `- [PERM trackers compared](${BASE_URL}/compare): ${RIVALS.length} other PERM case trackers and green card sites checked beside this one on their own pages (${checkedPhrase(RIVALS.map((t) => t.checkedOn))}): what each looks up, where its data comes from, how fresh it is and what it costs, each mark quoted and linked`,
     `- [For professionals](${BASE_URL}/for-attorneys): The case-management side for attorneys, paralegals and HR teams, with every deadline computed per case, reminders and calendar sync`,

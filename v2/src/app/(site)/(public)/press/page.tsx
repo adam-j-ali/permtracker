@@ -31,7 +31,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 
 const TITLE = "Press and Data for Journalists";
 const DESCRIPTION =
-  "What PERM Tracker can tell a reporter from DOL's records, how to credit it, and who to write to. Free to quote with credit and a link.";
+  "What PERM Tracker can tell a reporter from DOL's and USCIS's records and people's own reports, how to credit it, and who to write to.";
 
 export const metadata: Metadata = withSocialCard(
   {
