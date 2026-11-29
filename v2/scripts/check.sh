@@ -43,7 +43,7 @@ echo "$n script tests, $failed failed"
 [ "$failed" -eq 0 ]
 took
 
-echo "== 4/6 source audits (articles, contrast, every page registered, passed deadlines, private terms, every test file run)"
+echo "== 4/6 source audits (articles, contrast, every page registered, passed deadlines, private terms, commit messages, every test file run)"
 # audit_passed_deadlines.py reads today's date: an article that said "comments close" on a day now behind us
 # fails here until the sentence says what happened (Nov 12 2026: seven articles had gone wrong by themselves).
 # audit_private_terms.py reads a private list of the machinery's terms on the owner's machine (where no list exists,
@@ -51,6 +51,10 @@ echo "== 4/6 source audits (articles, contrast, every page registered, passed de
 for a in audit_articles.py audit_contrast.py audit_page_registration.py audit_passed_deadlines.py audit_private_terms.py; do
   "$PY" "scripts/$a" > /dev/null 2>&1 || { echo "FAILED $a"; "$PY" "scripts/$a" 2>&1 | tail -20; exit 1; }
 done
+# A commit message is public once pushed, and the audit above reads files only: each commit since the base has its
+# message read against the same private list, plus "kit" and every tracker /compare names (Nov 29 2026).
+"$PY" scripts/audit_commit_messages.py --range "$base..HEAD" > /dev/null 2>&1 \
+  || { echo "FAILED audit_commit_messages.py"; "$PY" scripts/audit_commit_messages.py --range "$base..HEAD" 2>&1 | tail -20; exit 1; }
 node scripts/every_test_file_runs.mjs
 # The placeholder audit measures text in the built Inter file, which a build or the dev server leaves in
 # .next. The deploy's workflow runs it after its build; with a font on disk it runs here first, so a

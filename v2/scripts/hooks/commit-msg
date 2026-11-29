@@ -1,0 +1,11 @@
+#!/bin/sh
+# Refuses a commit whose message names the private machinery or another tracker (scripts/audit_commit_messages.py):
+# the repository is public and a message is public the moment it's pushed.
+# Install once, from any checkout (every worktree shares the hooks folder):
+#   cp v2/scripts/hooks/commit-msg "$(git rev-parse --git-common-dir)/hooks/commit-msg" && chmod +x "$(git rev-parse --git-common-dir)/hooks/commit-msg"
+# A branch made before the audit existed has no script to run, and commits as before.
+script="$(git rev-parse --show-toplevel)/v2/scripts/audit_commit_messages.py"
+[ -f "$script" ] || exit 0
+PY=python3
+[ -x /opt/homebrew/Caskroom/miniconda/base/bin/python3 ] && PY=/opt/homebrew/Caskroom/miniconda/base/bin/python3
+exec "$PY" "$script" --message-file "$1"
