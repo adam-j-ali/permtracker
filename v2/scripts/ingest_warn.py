@@ -86,7 +86,7 @@ NY_CSV = "https://public.tableau.com/views/WorkerAdjustmentRetrainingNotificatio
 NY_PAGE = "https://dol.ny.gov/warn-dashboard"
 # Tableau Public's own record of the workbook, which says whether its owner allows downloads ("allowDataAccess").
 # New York switched it off when it republished the dashboard on Nov 27 2026, and the CSV has answered 404 since.
-NY_WORKBOOK = "https://public.tableau.com/profile/api/workbook/WorkerAdjustmentRetrainingNotificationWARN"
+NY_WORKBOOK = "https://public.tableau.com/profile/api/single_workbook/WorkerAdjustmentRetrainingNotificationWARN"
 # Washington: an ASP.NET grid of 15 rows a page, newest received first, paged
 # by WebForms postback (`__EVENTTARGET=ucPSW$gvMain`, `__EVENTARGUMENT=Page$N`).
 # Each page's hidden fields sign the next request, so the walk is sequential.
