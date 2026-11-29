@@ -8,6 +8,7 @@
  */
 
 import type { PostMeta, ContentType, PostSummary } from "@/lib/content/types";
+import { articleStage } from "@/lib/stageLinks";
 import { ArticleCaseBox } from "./ArticleCaseBox";
 import ArticleHeader from "./ArticleHeader";
 import ArticleBody from "./ArticleBody";
@@ -31,6 +32,8 @@ export default function ArticleLayout({
   children,
 }: ArticleLayoutProps) {
   const url = `/${type}/${slug}`;
+  // The step the article is about: its top box and its end follow it (an I-485 guide never asks for a PERM case).
+  const stage = articleStage(slug, meta.category);
 
   return (
     <article>
@@ -38,13 +41,13 @@ export default function ArticleLayout({
       <ReadingProgress />
       <ArticleHeader meta={meta} type={type} />
       {/* Guides and posts open with the case box, like every other page. A release note is for a different reader. */}
-      {type === "changelog" ? null : <ArticleCaseBox />}
+      {type === "changelog" ? null : <ArticleCaseBox stage={stage} />}
 
       <ArticleBody title={meta.title} url={url}>
         {children}
       </ArticleBody>{" "}
 
-      <ContentCTA />
+      <ContentCTA stage={stage} url={url} />
       {related.length > 0 && <RelatedPosts posts={related} />}
     </article>
   );

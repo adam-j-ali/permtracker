@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closingBoxFor } from "../DataShell";
+import { closingBoxFor } from "@/lib/stageLinks";
 
 describe("the box each data page ends with", () => {
   it("asks for what the page's reader has at that step", () => {

@@ -1,0 +1,250 @@
+import { pageName, sectionForPath, type DataGroup, type SitePage } from "@/lib/siteMap";
+
+/**
+ * Where every page leads, by the step of the green card road it's about: written once (N27 section B, Nov 29 2026).
+ *
+ * Each step's pages link to the step before, the step after, the tool that answers the step's question and the
+ * step's email alert, and end with the box that asks for what the reader holds at that step (a PERM case number, a
+ * wage request, a USCIS receipt, their priority date, their consulate). The data pages' closing box (DataShell) and
+ * every guide and blog post (ArticleCaseBox, ContentCTA) read it, so a page added tomorrow gets its links by living
+ * at its address.
+ *
+ * Two rules every entry keeps, held by stageLinks.test.ts:
+ *   - never back to PERM from past it (Nov 26 2026): a reader at the I-140 or later has finished PERM, so no link,
+ *     box or alert on those steps asks for a PERM case or sends them to a PERM page;
+ *   - never a dead end: every step has a next step, a tool and an alert.
+ */
+
+export type Stage =
+  /** The whole road at once: which green card fits, the planner, the calculators index. */
+  | "road"
+  | "pwd"
+  | "recruitment"
+  | "perm"
+  /** Researching a sponsor or a law firm, and PERM's breakdowns. */
+  | "employers"
+  | "wages"
+  | "i140"
+  /** The green card line: the visa bulletin and the priority date. */
+  | "visa"
+  | "i485"
+  | "consular"
+  | "after"
+  /** Any USCIS receipt: the lookup, its block, people's timelines, every form's times. */
+  | "uscis"
+  /** A family petition (the I-130, the fiancé petition). */
+  | "family"
+  /** Temporary work at USCIS: the I-129 and the I-539 beside it. */
+  | "nonimmigrant"
+  /** DOL's other programs: the H-1B LCA, H-2A, H-2B and CW-1. */
+  | "dol"
+  | "students";
+
+/** What the box at the end of a page asks for. */
+export type ClosingBox = "perm" | "dol" | "wage" | "receipt" | "bulletin" | "consulate";
+
+/** An email alert: where it's signed up for, and what it does, in the reader's words. */
+export interface AlertLink {
+  href: string;
+  label: string;
+}
+
+export interface StageLinks {
+  stage: Stage;
+  /** The step's name, as the road strip shows it. */
+  name: string;
+  box: ClosingBox;
+  /** The step before, for a reader who landed a step early; null at a start, and past PERM where that step is PERM. */
+  before: SitePage | null;
+  /** The step after: one, or two where the road forks (the I-485 or the consulate). */
+  next: readonly SitePage[];
+  /** The tool that answers the step's question. */
+  tool: SitePage;
+  alert: AlertLink;
+  /** Pages one step over that a reader at this step asks for next (N27 B.3). */
+  also: readonly SitePage[];
+}
+
+/** A page by its address, named by the site map; an address the map doesn't name is a mistake the tests catch. */
+function page(href: string): SitePage {
+  return { href, name: pageName(href) ?? href };
+}
+
+const ALERT = {
+  perm: { href: "/perm-case-alerts#case", label: "Email me when DOL changes my case" },
+  wage: { href: "/perm-case-alerts#wage", label: "Email me when DOL reaches my wage request" },
+  employer: { href: "/perm-case-alerts#employer", label: "Email me when an employer's cases change" },
+  receipt: { href: "/uscis-case-status", label: "Email me when my USCIS receipt changes" },
+  bulletin: { href: "/visa-bulletin#bulletin-alert", label: "Email me when my cutoff moves" },
+} as const satisfies Record<string, AlertLink>;
+
+type Entry = Omit<StageLinks, "stage" | "before" | "next" | "tool" | "also"> & {
+  before: string | null;
+  next: readonly string[];
+  tool: string;
+  also?: readonly string[];
+};
+
+const ENTRIES: Record<Stage, Entry> = {
+  road: { name: "Your whole road", box: "perm", before: null, next: ["/pwd-cases"], tool: "/tools/green-card-timeline", alert: ALERT.perm, also: ["/tools/which-green-card"] },
+  pwd: { name: "Wage request", box: "wage", before: null, next: ["/perm-recruitment"], tool: "/tools/pwd-calculator", alert: ALERT.wage, also: ["/tools/wage-levels"] },
+  recruitment: { name: "Recruitment", box: "perm", before: "/pwd-cases", next: ["/perm-processing-times"], tool: "/tools/perm-deadline-calculator", alert: ALERT.perm },
+  perm: { name: "PERM", box: "perm", before: "/perm-recruitment", next: ["/uscis-processing-times/i-140"], tool: "/tools/perm-timeline-calculator", alert: ALERT.perm, also: ["/perm-queue"] },
+  employers: { name: "Sponsors and firms", box: "perm", before: null, next: ["/perm-processing-times"], tool: "/sponsor-finder", alert: ALERT.employer },
+  wages: { name: "Wages", box: "wage", before: null, next: ["/pwd-cases"], tool: "/tools/compare-my-offer", alert: ALERT.wage, also: ["/tools/wage-levels"] },
+  i140: { name: "I-140", box: "receipt", before: null, next: ["/visa-bulletin"], tool: "/tools/uscis-case-inquiry", alert: ALERT.receipt, also: ["/uscis-case-status"] },
+  visa: { name: "Green card line", box: "bulletin", before: "/uscis-processing-times/i-140", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/priority-date-calculator", alert: ALERT.bulletin, also: ["/green-card-timelines"] },
+  i485: { name: "I-485", box: "receipt", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/tools/i485-queue-position", alert: ALERT.receipt, also: ["/uscis-case-status", "/i485-by-field-office", "/green-card-timelines"] },
+  consular: { name: "Consulate", box: "consulate", before: "/visa-bulletin", next: ["/tools/n400-early-filing"], tool: "/visa-wait-times", alert: ALERT.bulletin, also: ["/nvc-waiting-list", "/consular-posts"] },
+  after: { name: "After the green card", box: "receipt", before: "/uscis-processing-times/i-485", next: ["/uscis-processing-times/n-400"], tool: "/tools/n400-early-filing", alert: ALERT.receipt, also: ["/tools/i751-filing-window"] },
+  uscis: { name: "USCIS", box: "receipt", before: null, next: ["/i485-by-field-office"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/uscis-receipt-blocks", "/uscis-processing-times", "/green-card-timelines"] },
+  family: { name: "Family petition", box: "receipt", before: null, next: ["/visa-bulletin/family"], tool: "/tools/priority-date-calculator", alert: ALERT.receipt, also: ["/uscis-case-status"] },
+  nonimmigrant: { name: "Work visa at USCIS", box: "receipt", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.receipt, also: ["/uscis-case-status"] },
+  dol: { name: "Other DOL filings", box: "dol", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.perm, also: ["/lca-wages"] },
+  students: { name: "Students and OPT", box: "receipt", before: null, next: ["/h1b-lottery-odds"], tool: "/tools/cap-gap-calculator", alert: ALERT.receipt },
+};
+
+function build(stage: Stage): StageLinks {
+  const e = ENTRIES[stage];
+  return {
+    ...e,
+    stage,
+    before: e.before ? page(e.before) : null,
+    next: e.next.map(page),
+    tool: page(e.tool),
+    also: (e.also ?? []).map(page),
+  };
+}
+
+export const STAGE_LINKS: Readonly<Record<Stage, StageLinks>> = {
+  road: build("road"),
+  pwd: build("pwd"),
+  recruitment: build("recruitment"),
+  perm: build("perm"),
+  employers: build("employers"),
+  wages: build("wages"),
+  i140: build("i140"),
+  visa: build("visa"),
+  i485: build("i485"),
+  consular: build("consular"),
+  after: build("after"),
+  uscis: build("uscis"),
+  family: build("family"),
+  nonimmigrant: build("nonimmigrant"),
+  dol: build("dol"),
+  students: build("students"),
+};
+
+/** The steps past PERM: nothing on them leads back to it. */
+export const PAST_PERM: ReadonlySet<Stage> = new Set<Stage>(["i140", "visa", "i485", "consular", "after", "uscis", "family"]);
+
+/** Pages read by their address before their menu group, first match wins. */
+const BY_ADDRESS: readonly [RegExp, Stage][] = [
+  [/^\/uscis-processing-times\/(n-400|i-751|i-90)$/, "after"],
+  [/^\/uscis-processing-times\/(i-130|i-129f)$/, "family"],
+  [/^\/uscis-processing-times\/(i-129|i-539)$/, "nonimmigrant"],
+  [/^\/uscis-processing-times\/i-824$/, "consular"],
+  [/^\/uscis-processing-times\/(i-360|i-526)$/, "i140"],
+  [/^\/uscis-processing-times(\/i-290b)?$/, "uscis"],
+  [/^\/(uscis-rfe-rates|uscis-case-status|uscis-receipt-blocks|green-card-timelines|tools\/green-card-fees|tools\/rfe-response-deadline)(\/|$)/, "uscis"],
+  [/^\/(visa-refusals|visa-wait-times)(\/|$)/, "consular"],
+  [/^\/tools\/ead-extension$/, "i485"],
+  [/^\/tools\/(green-card-timeline|which-green-card)$/, "road"],
+  [/^\/(perm-case-status|perm-case-alerts|case-search)(\/|$)/, "perm"],
+];
+
+const BY_GROUP: Record<DataGroup | "Calculators", Stage> = {
+  // "Your case" pages are each read by their address above; one that isn't is a PERM case page.
+  "Your case": "perm",
+  "Wage request": "pwd",
+  Recruitment: "recruitment",
+  PERM: "perm",
+  "I-140": "i140",
+  "Green card line": "visa",
+  "I-485": "i485",
+  Consulate: "consular",
+  "After the green card": "after",
+  "Employers and firms": "employers",
+  Breakdowns: "employers",
+  Wages: "wages",
+  "Other visas": "dol",
+  "Students and OPT": "students",
+  Calculators: "road",
+};
+
+/** The step a public page is about, or null off the data pages (the Data hub is the whole road). */
+export function stageForPath(pathname: string): Stage | null {
+  const path = pathname.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
+  if (path === "/tools") return "road";
+  for (const [re, stage] of BY_ADDRESS) if (re.test(path)) return stage;
+  const section = sectionForPath(path);
+  return section ? BY_GROUP[section.group] : null;
+}
+
+/** The box a page ends with: its step's, or the PERM case box off the data pages. */
+export function closingBoxFor(pathname: string): ClosingBox {
+  const stage = stageForPath(pathname);
+  return stage ? STAGE_LINKS[stage].box : "perm";
+}
+
+/**
+ * The step a guide or blog post is about, from its address and topic: the box at its top and the next step at its
+ * end follow it, so an article on the I-485 never ends asking for a PERM case number.
+ */
+export function articleStage(slug: string, category: string | undefined): Stage {
+  // Whole words of the address only: "read-the-denial-rates" holds "ead" and isn't about a work permit.
+  const has = (...words: string[]) => words.some((w) => new RegExp(`(^|-)${w}(-|$)`).test(slug.toLowerCase()));
+  if (has("visa-bulletin", "priority-date", "eb2-india", "retrogressed", "green-card-line")) return "visa";
+  if (has("nvc", "ds-260", "immigrant-visa", "consulate", "consular")) return "consular";
+  if (has("i485", "i-485", "ead", "advance-parole", "i693", "i-693", "waiting-on-your-green-card")) return "i485";
+  if (has("i140", "i-140")) return "i140";
+  if (has("uscis", "receipt-number")) return "uscis";
+  if (has("opt")) return "students";
+  if (has("lca", "h2a", "h2b", "cw1", "weighted-lottery")) return "dol";
+  if (has("prevailing-wage", "soc-code", "perm-wages", "wage-data")) return "pwd";
+  if (category === "seasonal") return "dol";
+  if (category === "green-card") return "uscis";
+  if (category === "wages") return "pwd";
+  return "perm";
+}
+
+/** An address on the PERM side of the road: a reader past PERM is never sent to one. */
+const PERM_SIDE = /^\/(perm-|pwd-|case-search|tools\/(perm-|pwd-|rfi-deadline))/;
+
+/**
+ * What's wrong with a step's entry, in words, or nothing: the gate over every step (stageLinks.test.ts), written here
+ * so the test can plant a wrong entry and see it caught.
+ */
+export function stageProblems(links: StageLinks, pastPerm: boolean): string[] {
+  const out: string[] = [];
+  if (links.next.length === 0) out.push(`${links.stage}: no next step`);
+  const named = [links.before, ...links.next, links.tool, ...links.also].filter((p): p is SitePage => p !== null);
+  for (const p of named) if (p.name === p.href) out.push(`${links.stage}: ${p.href} has no name in the site map`);
+  if (pastPerm) {
+    if (links.box === "perm" || links.box === "dol" || links.box === "wage") out.push(`${links.stage}: past PERM, but ends with the ${links.box} box`);
+    for (const href of [...named.map((p) => p.href), links.alert.href]) {
+      if (PERM_SIDE.test(href)) out.push(`${links.stage}: past PERM, but links ${href}`);
+    }
+  }
+  return out;
+}
+
+/**
+ * The links a page shows for its step: the step before, the next, the tool and the pages one step over, less the
+ * page itself and any link twice.
+ */
+export function linksFor(stage: Stage, pathname: string): { before: SitePage | null; next: SitePage[]; tool: SitePage | null; also: SitePage[] } {
+  const here = pathname.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
+  const links = STAGE_LINKS[stage];
+  const seen = new Set<string>([here]);
+  const keep = (p: SitePage | null): SitePage | null => {
+    if (!p || seen.has(p.href)) return null;
+    seen.add(p.href);
+    return p;
+  };
+  const next = links.next.map(keep).filter((p): p is SitePage => p !== null);
+  const before = keep(links.before);
+  const tool = keep(links.tool);
+  const also = links.also.map(keep).filter((p): p is SitePage => p !== null);
+  return { before, next, tool, also };
+}
