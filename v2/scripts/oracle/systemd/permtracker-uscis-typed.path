@@ -1,0 +1,9 @@
+[Unit]
+Description=PERM Tracker: load the typed numbers' answers as they arrive from the kit
+
+[Path]
+PathChanged=/srv/permtracker/inbox/uscis-sample-typed/typed-cases.csv
+Unit=permtracker-uscis@uscis-typed.service
+
+[Install]
+WantedBy=multi-user.target

@@ -157,6 +157,38 @@ def test_load_one_commit():
             lib_db.Database = was
 
 
+def test_typed_load():
+    """A typed number's answer reaches the site in minutes (Nov 29 2026): typed-cases.csv holds the typed numbers and the
+    numbers around them whose answers changed. Each row is put in place as it reads; nothing is deleted and no move is
+    recorded (the night's load does both), and a file with any other kind of number is refused whole."""
+    import lib_db
+    import ingest_uscis_sample
+    from lib_sqlite_shim import SqliteTurso
+    with tempfile.TemporaryDirectory() as folder:
+        db = SqliteTurso()
+        db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+        db.script(ingest_uscis_sample.DDL)
+        db.execute("INSERT INTO uscis_sample_cases (receipt, prefix, block, form, grp, status, checked_on, since_on, month, kind) "
+                   "VALUES ('LIN5590000001', 'LIN', 'LIN55900', 'I-131', 'waiting', 'Case Was Received', '2026-11-20', '2026-11-20', NULL, 'around')")
+        with open(os.path.join(folder, "typed-cases.csv"), "w") as f:
+            f.write(HEAD + "LIN5590000001,I-131,approved,Case Was Approved,2026-11-29,2026-11-29,,around\n"
+                    "LIN5590000002,I-765,waiting,Case Was Received,2026-11-29,2026-11-29,,typed\n")
+        was = lib_db.Database
+        lib_db.Database = lambda: db
+        try:
+            code = ingest_uscis_sample.load_typed(folder)
+            rows = {r: int(db.scalar(f"SELECT count(*) FROM uscis_sample_cases WHERE receipt = '{r}' AND status = '{st}'"))
+                    for r, st in (("LIN5590000001", "Case Was Approved"), ("LIN5590000002", "Case Was Received"))}
+            check(code == 0 and rows == {"LIN5590000001": 1, "LIN5590000002": 1}, f"each typed or around row is put in place: {rows}")
+            check(int(db.scalar("SELECT count(*) FROM sqlite_master WHERE name = 'uscis_sample_events'")) == 0 or
+                  int(db.scalar("SELECT count(*) FROM uscis_sample_events")) == 0, "no move is recorded: the night's load does that")
+            with open(os.path.join(folder, "typed-cases.csv"), "a") as f:
+                f.write("IOE0000000003,I-485,waiting,Case Was Received,2026-11-29,2026-11-29,,daily\n")
+            check(ingest_uscis_sample.load_typed(folder) == 1, "a file with a number of another kind is refused whole")
+        finally:
+            lib_db.Database = was
+
+
 def test_rows_stay_small():
     """A night's file holds about 1.75 million cases (Nov 26 2026): read as dicts with their statements built in one
     list, the load reached 2.97 GB under its unit's 3 GB ceiling and crawled. Each row is a small tuple read by field
@@ -232,7 +264,7 @@ def test_reached_by_month():
 
 
 def main() -> int:
-    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit):
+    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
