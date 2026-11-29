@@ -1,3 +1,5 @@
+import { programNameRuns } from "@/lib/programNames";
+
 /**
  * Where a moving drawing sits in an article, shared by every figure under src/components/figures.
  *
@@ -18,3 +20,20 @@ export const CAPTION_CLASS = "mt-1 text-sm text-muted-foreground";
 
 export const SUMMARY_CLASS =
   "inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-soft underline decoration-1 underline-offset-4 hover:decoration-2";
+
+/**
+ * Writes a readout the drawing updates as it moves, with each program or form name (I-140, H-1B) in a no-wrap span,
+ * as `KeepWhole` draws it on the server. Setting `textContent` let a narrow readout end a line on "I-" (the phone
+ * sweep's split check, Nov 29 2026).
+ */
+export function writeKeptWhole(el: HTMLElement, text: string): void {
+  el.replaceChildren(
+    ...programNameRuns(text).map((r) => {
+      if (!r.name) return document.createTextNode(r.text);
+      const span = document.createElement("span");
+      span.className = "whitespace-nowrap";
+      span.textContent = r.text;
+      return span;
+    }),
+  );
+}

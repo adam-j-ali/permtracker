@@ -726,6 +726,19 @@
   "from": "How the cutoff has moved"
  },
  {
+  "slug": "job-change-check",
+  "path": "/tools/job-change-check",
+  "title": "Changing jobs or laid off?",
+  "label": "What a new employer or a layoff does to your priority date, I-140, PERM and I-485, from the rules' own text.",
+  "shot": "job-change-check.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   526
+  ]
+ },
+ {
   "slug": "priority-date-retention",
   "path": "/tools/priority-date-retention",
   "title": "Priority date retention",

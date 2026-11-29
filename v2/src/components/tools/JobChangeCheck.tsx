@@ -245,7 +245,7 @@ export function JobChangeCheck({ className }: { className?: string }) {
       </div>
 
       <div className="grid grid-cols-1 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <form className="grid grid-cols-1 gap-7 p-6 [&>*]:min-w-0 sm:p-8" onSubmit={(e) => e.preventDefault()} aria-label="Your case">
+        <form className="grid grid-cols-1 content-start gap-7 p-6 [&>*]:min-w-0 sm:p-8" onSubmit={(e) => e.preventDefault()} aria-label="Your case">
           <Choice legend="How far has your green card case gone with this employer?" name={`${uid}-stage`} options={STAGES} value={stage} onChange={setStage} />{" "}
           {stage === "i140-approved" ? (
             <div className="min-w-0">
