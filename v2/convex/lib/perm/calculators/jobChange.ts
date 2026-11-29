@@ -413,6 +413,12 @@ export function checkJobChange(input: JobChangeInput): JobChangeResult {
         ? `If you can, change jobs on or after ${longDate(c485.from)}. From then, your I-485 can move with you.`
         : "If you can, change jobs once your I-485 has been pending 180 days. From then, it can move with you." });
     }
+    if (reason === "laid-off" && i485Pending && c485.runs === false && basis !== "none" && newJob !== "different") {
+      out.push({ text: c485.from
+        ? `From ${longDate(c485.from)}, file Form I-485 Supplement J with a same or similar job offer, if USCIS hasn't decided the I-485 first.`
+        : "Once your I-485 has been pending 180 days, file Form I-485 Supplement J with a same or similar job offer, if USCIS hasn't decided it first.",
+        href: USCIS_SUPP_J, linkText: "USCIS's Supplement J page" });
+    }
     if (reason === "laid-off" && approved && !withdrawn && c140.runs !== true && !i485Ran) {
       out.push({ text: "Ask the employer whether it plans to withdraw the I-140, and when." });
     }

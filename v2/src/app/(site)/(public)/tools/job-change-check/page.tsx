@@ -97,8 +97,7 @@ export default function JobChangeCheckPage() {
                 </span>
               </li>
             ))}
-          </ul>{" "}
-          <p className="mt-4 text-base text-soft">Answer the questions below for your own case.</p>
+          </ul>
         </div>{" "}
         <I140ClocksFigure example="an example case" />
       </section>{" "}
@@ -135,9 +134,10 @@ export default function JobChangeCheckPage() {
               <a href={r.url} target="_blank" rel="noopener noreferrer" className="link font-bold">
                 <KeepWhole>{r.cite}</KeepWhole>
                 <span className="sr-only"> (opens in a new tab)</span>
-              </a>{" "}
+              </a>
+              {": "}
               <span className="text-soft">
-                <KeepWhole>{`: ${r.short}.`}</KeepWhole>
+                <KeepWhole>{`${r.short}.`}</KeepWhole>
               </span>{" "}
               <span className="mt-1 block text-sm text-muted-foreground">
                 {r.source}. Read {longDate(r.read)}.

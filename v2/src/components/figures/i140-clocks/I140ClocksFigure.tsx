@@ -19,7 +19,7 @@ import { longDate } from "@convex/lib/months";
 import { BACK, DAY_ON_SCREEN, GANTRY, HEIGHT, LANES, LOCK_DAY, WIDTH, fillAt, gantryAt, lockAt } from "./geometry";
 import { APPROVED, I485_FILED, LEAVE_MAX, LEAVE_MIN, PORTABLE_FROM, SAFE_FROM, readClocks } from "./model";
 import { MotionToggle } from "../MotionToggle";
-import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS } from "../frame";
+import { CAPTION_CLASS, FIGURE_CLASS, READOUT_CLASS, SUMMARY_CLASS, writeKeptWhole } from "../frame";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
 const LABEL =
@@ -97,7 +97,7 @@ export default function I140ClocksFigure({ example = "the worked example above" 
       if (rounded !== shownDay) {
         shownDay = rounded;
         const r = readClocks(rounded);
-        out.textContent = r.sentence;
+        writeKeptWhole(out, r.sentence);
         [r.i140Holds, r.portable].forEach((now, i) => {
           if (now === done[i]) return;
           done[i] = now;
@@ -263,7 +263,7 @@ export default function I140ClocksFigure({ example = "the worked example above" 
         </div>
         <div className={READOUT_CLASS}>
           <p ref={readout} className="min-h-12 flex-1 py-1 text-base tabular-nums sm:min-h-0">
-            {start.sentence}
+            <KeepWhole>{start.sentence}</KeepWhole>
           </p>
           <MotionToggle paused={paused} onToggle={toggle} what="sweep" />
         </div>

@@ -276,6 +276,12 @@ describe("the next steps", () => {
     expect(steps(r)).toMatch(/March 30, 2027/);
   });
 
+  it("tells a laid-off worker the day Supplement J can go in, while the I-485 counts toward 180 days", () => {
+    const r = run({ i485: "pending", i485Filed: { on: "2026-07-01" } });
+    expect(steps(r)).toMatch(/From December 28, 2026, file Form I-485 Supplement J/);
+    expect(steps(run({ i485: "pending", i485Filed: { on: "2026-07-01" }, newJob: "different" }))).not.toMatch(/Supplement J/);
+  });
+
   it("asks a laid-off worker to ask whether the employer will withdraw a young I-140", () => {
     expect(steps(run({ i140Approved: { band: "under-180" } }))).toMatch(/withdraw/);
     expect(steps(run({ i140Approved: { band: "under-180" }, reason: "choice" }))).not.toMatch(/Ask the employer/);
