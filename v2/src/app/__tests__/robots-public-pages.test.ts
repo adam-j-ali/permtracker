@@ -32,9 +32,16 @@ function list(v: string | string[] | undefined): string[] {
   return v === undefined ? [] : Array.isArray(v) ? v : [v];
 }
 
+/** A rule matches from the start of the path; `*` is any run of characters and a final `$` ends the path (RFC 9309). */
+function matches(rule: string, p: string): boolean {
+  const anchored = rule.endsWith("$");
+  const body = (anchored ? rule.slice(0, -1) : rule).split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`^${body.join(".*")}${anchored ? "$" : ""}`).test(p);
+}
+
 /** RFC 9309: the longest matching rule decides; a tie goes to allow. */
 function allowed(p: string, allow: string[], disallow: string[]): boolean {
-  const longest = (rules: string[]) => Math.max(-1, ...rules.filter((r) => r && p.startsWith(r)).map((r) => r.length));
+  const longest = (rules: string[]) => Math.max(-1, ...rules.filter((r) => r && matches(r, p)).map((r) => r.length));
   return longest(allow) >= longest(disallow);
 }
 
@@ -80,5 +87,24 @@ describe("robots.txt", () => {
     expect(allowed("/uscis-case-status", list(rules.allow), list(rules.disallow))).toBe(true);
     expect(allowed("/uscis-case-status?receipt=EAC3512312345", list(rules.allow), list(rules.disallow))).toBe(false);
     expect(allowed("/uscis-account-reader", list(rules.allow), list(rules.disallow))).toBe(true);
+  });
+
+  it("keeps crawlers off each block's list of checked receipt numbers, and the block pages open (Nov 29 2026)", () => {
+    const [allow, disallow] = [list(rules.allow), list(rules.disallow)];
+    for (const page of ["/uscis-receipt-blocks", "/uscis-receipt-blocks/IOE09123", "/embed/uscis-receipt-blocks"]) {
+      expect(allowed(page, allow, disallow), page).toBe(true);
+    }
+    for (const page of ["/uscis-receipt-blocks/IOE09123/numbers", "/uscis-receipt-blocks/IOE09123/numbers?page=4&per=100"]) {
+      expect(allowed(page, allow, disallow), page).toBe(false);
+    }
+  });
+
+  it("reads a wildcard rule the way crawlers do", () => {
+    expect(matches("/perm-queue/*/", "/perm-queue/2026-01/15")).toBe(true);
+    expect(matches("/perm-queue/*/", "/perm-queue/2026-01")).toBe(false);
+    expect(matches("/*?source=", "/perm-queue?source=dol")).toBe(true);
+    expect(matches("/*?source=", "/perm-queue")).toBe(false);
+    expect(matches("/api", "/api-terms")).toBe(true);
+    expect(matches("/api$", "/api-terms")).toBe(false);
   });
 });

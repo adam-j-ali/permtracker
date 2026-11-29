@@ -40,6 +40,11 @@ export default function robots(): MetadataRoute.Robots {
     // A USCIS receipt in the address is one person's number. Its page is noindex already; a crawler following a shared
     // link must not set off a status lookup with a number nobody typed (USCIS's API terms ask for the person's consent).
     '/uscis-case-status?',
+    // Each receipt block's list of checked numbers (Nov 29 2026): every number the sample checked with its last status,
+    // a hundred to a page, the whole sample in a few thousand pages. Each is noindex already (the Privacy Policy keeps
+    // them out of search engines), and a crawler reading them all copies the sample number by number. The blocks list
+    // and each block's own page, which carry the figures, stay open.
+    '/uscis-receipt-blocks/*/numbers',
     // The sources switch's views (SourceSwitch.tsx): the same page with fewer figures showing, its canonical the bare
     // page. Google and Bing read * in a path.
     '/*?source=',
