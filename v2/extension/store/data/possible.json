@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-10T22:08:44.558Z",
+  "fetchedAt": "2026-11-29T23:26:11.387Z",
   "answer": {
     "data": {
       "query": "Amazon",
@@ -10,22 +10,22 @@
         "url": "https://permtracker.app/perm-employers/amazon-com-services-llc",
         "page": "perm",
         "perm": {
-          "published": 2271,
-          "certified": 2186,
+          "published": 2558,
+          "certified": 2455,
           "denied": 8,
-          "certifiedShare": 0.996,
-          "pending": 215,
-          "newestFiling": "2026-11-10",
-          "filingsLast12Months": 1214
+          "certifiedShare": 0.997,
+          "pending": 150,
+          "newestFiling": "2026-11-25",
+          "filingsLast12Months": 1167
         },
-        "h1bLcas": 94258,
+        "h1bLcas": 107296,
         "wageRequests": null
       },
       "shareFloor": 30
     },
     "meta": {
       "source": "U.S. Department of Labor, OFLC PERM and LCA disclosure files (decided cases) and FLAG case status (pending)",
-      "asOf": "2026-06-30",
+      "asOf": "2026-09-30",
       "url": "https://permtracker.app/perm-employers/amazon-com-services-llc"
     }
   }

@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-10T22:08:44.778Z",
+  "fetchedAt": "2026-11-29T23:26:11.680Z",
   "answer": {
     "data": {
       "query": "Acme Robotics Studio",
@@ -9,7 +9,7 @@
     },
     "meta": {
       "source": "U.S. Department of Labor, OFLC PERM and LCA disclosure files (decided cases) and FLAG case status (pending)",
-      "asOf": "2026-06-30",
+      "asOf": "2026-09-30",
       "url": "https://permtracker.app/perm-employers?q=Acme%20Robotics%20Studio"
     }
   }
