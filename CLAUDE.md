@@ -21,10 +21,9 @@ either CLAUDE.md passes its limit):
 - a standing decision of the owner's: one line under "Standing decisions" below, dated, with the reasons in the notes;
 - a rule every change must follow: one line in v2/CLAUDE.md's "Rules every change follows".
 
-> The codebase-map table below is a dated snapshot (2026-02-21) and its counts
-> have drifted: the suite is now **634 files / 9,026 tests across 5 vitest
-> projects** (2026-10-08), not the 151 files / 3 projects TESTING.md records. Treat those
-> docs as orientation, and `v2/CLAUDE.md` plus `pnpm test:run` as current.
+> The codebase-map table below is a dated snapshot (2026-02-21). STACK.md's versions and TESTING.md's counts were
+> read again on 2026-11-29; the rest is orientation. The suite's current counts are in `v2/CLAUDE.md`'s Commands table
+> (`pnpm test:run`).
 
 ## Production URLs
 
@@ -50,16 +49,16 @@ either CLAUDE.md passes its limit):
 
 ## Codebase Map
 
-Deep-dive documentation in `.planning/codebase/` (3,856 lines, last updated 2026-02-21). **Read these before making significant changes.**
+Deep-dive documentation in `.planning/codebase/` (3,946 lines, written 2026-02-21; versions and counts 2026-11-29). **Read these before making significant changes.**
 
 | Document | Lines | What It Covers | When To Read |
 |----------|-------|----------------|--------------|
-| [STACK.md](.planning/codebase/STACK.md) | 279 | All dependencies with versions, config files inventory, runtime details, CI/CD, pnpm overrides, version compatibility notes | Adding/upgrading dependencies, debugging build issues |
+| [STACK.md](.planning/codebase/STACK.md) | 317 | All dependencies with versions, config files inventory, runtime details, CI/CD, pnpm overrides, version compatibility notes | Adding/upgrading dependencies, debugging build issues |
 | [INTEGRATIONS.md](.planning/codebase/INTEGRATIONS.md) | 459 | Every external API (AI, email, push, calendar, search, Sentry), env vars inventory, webhook flows, auth providers, sequence diagrams | Working with external services, adding integrations, env var questions |
 | [ARCHITECTURE.md](.planning/codebase/ARCHITECTURE.md) | 595 | System architecture with Mermaid diagrams, data flows (case CRUD, auth, AI chat, notifications), state management, API layer, database tables, dependency graph | Understanding how systems connect, planning new features, debugging data flow |
 | [STRUCTURE.md](.planning/codebase/STRUCTURE.md) | 720 | Every directory and file with descriptions, naming conventions, import patterns, barrel exports, module boundaries, where to add new code | Finding files, understanding organization, adding new features |
 | [CONVENTIONS.md](.planning/codebase/CONVENTIONS.md) | 580 | TypeScript patterns, React patterns, Convex patterns, error handling, date protocol, form patterns, CSS/styling, naming rules, anti-patterns with examples | Writing new code, code review, understanding project patterns |
-| [TESTING.md](.planning/codebase/TESTING.md) | 800 | All 151 test files listed, Vitest config (3 projects), test utilities inventory, mocking patterns, coverage setup, flaky tests, factory patterns | Writing tests, debugging test failures, understanding test infrastructure |
+| [TESTING.md](.planning/codebase/TESTING.md) | 806 | The Feb 21 test inventory, Vitest config (5 projects), test utilities inventory, mocking patterns, coverage setup, flaky tests, factory patterns | Writing tests, debugging test failures, understanding test infrastructure |
 | [CONCERNS.md](.planning/codebase/CONCERNS.md) | 423 | Risk matrix, tech debt (SWC bug, disabled React Compiler), dead code audit, security concerns, performance bottlenecks, dependency vulnerabilities, prioritized recommendations | Before refactoring, sprint planning, addressing tech debt |
 
 ---
