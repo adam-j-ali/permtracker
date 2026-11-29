@@ -8,6 +8,7 @@ import { employerMatch } from "./employerSlugs";
 import { employerOlderFiles } from "./olderFiles";
 import { tableColumns } from "./tableColumns";
 import { softFail } from "@/lib/softRead";
+import COLUMNS from "../../../scripts/data/lca_profile_columns.json";
 
 /**
  * One employer's LCA profile, read over the same spellings as its program
@@ -82,18 +83,57 @@ export function lcaNewestFlagsSql(where: string): string {
   );
 }
 
+/** Every column the profile reads, in the one list the precomputed table is built from. */
+export const PROFILE_ALIASES: readonly string[] = [...COLUMNS.base, ...COLUMNS.detail, ...COLUMNS.visa].map(([alias]) => alias!);
+
+/**
+ * The profile summed over the employer's spellings from `lca_cases_profile` (scripts/build_lca_profile.py, after each
+ * LCA load): a point read per spelling. Added up live, Amazon's 95,349 LCAs took 10.4 s, and two such reads held the
+ * page's LCA readers until every other LCA read on the pages passed its deadline (Nov 28 2026).
+ */
+export function lcaStoredProfileSql(where: string): string {
+  const cols = PROFILE_ALIASES.map((a) => (a === "fy_from" ? "MIN(fy_from) AS fy_from" : `SUM(${a}) AS ${a}`));
+  return `SELECT ${cols.join(", ")} FROM lca_cases_profile WHERE ${where}`;
+}
+
+export function lcaStoredNewestSql(where: string): string {
+  return (
+    "SELECT newest_dependent AS h1b_dependent, newest_violator AS willful_violator, newest_filed AS filed " +
+    `FROM lca_cases_profile WHERE ${where} AND (newest_dependent IS NOT NULL OR newest_violator IS NOT NULL) ` +
+    "ORDER BY newest_filed DESC LIMIT 1"
+  );
+}
+
+/** The stored profile, or undefined while the table isn't built (the live read stands in). A sum over no rows is null. */
+async function storedProfile(where: string, args: unknown[]): Promise<[LcaProfileRow | null, LcaNewestRow | null] | undefined> {
+  try {
+    return await Promise.all([
+      one<LcaProfileRow>(lcaStoredProfileSql(where), args),
+      one<LcaNewestRow>(lcaStoredNewestSql(where), args),
+    ]);
+  } catch (e) {
+    if (/no such table/i.test(String(e))) return undefined;
+    throw e;
+  }
+}
+
 export const getLcaProfile = cache(async (slug: string): Promise<LcaProfile | null> => {
   const match = await employerMatch(slug);
   if (!match) return null;
   const args = match.args;
+  const [stored, older] = await Promise.all([
+    storedProfile(match.where, args),
+    // DOL's FY2008 to FY2019 files, counted at their load: the same read the program ledger makes, once a render.
+    employerOlderFiles(slug),
+  ]);
+  // No stored row for these spellings (a table part way through its build, or a spelling newer than it): the live read.
+  if (stored && stored[0]?.filings != null) return shapeLcaProfile(stored[0], stored[1], older?.lcaRow ?? null);
   const hasDetail = (await tableColumns("lca_cases")).has(DETAIL_SENTINEL);
-  const [row, newest, older] = await Promise.all([
+  const [row, newest] = await Promise.all([
     // Columns the reduced query doesn't name come back undefined, which shapes to 0.
     one<LcaProfileRow>(lcaProfileSql(hasDetail, match.where), args),
     // The declarations are a nicety on top of the counts; a failed read drops them, not the panel, and is recorded.
     hasDetail ? one<LcaNewestRow>(lcaNewestFlagsSql(match.where), args).catch(softFail("lcaProfile.newestFlags", null)) : Promise.resolve(null),
-    // DOL's FY2008 to FY2019 files, counted at their load: the same read the program ledger makes, once a render.
-    employerOlderFiles(slug),
   ]);
   return shapeLcaProfile(row, newest, older?.lcaRow ?? null);
 });

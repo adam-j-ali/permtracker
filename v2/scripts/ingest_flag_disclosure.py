@@ -580,6 +580,10 @@ def index_ddl(table: str) -> list[str]:
         # With all five columns in the index it opens none. Created on production by hand that day (7.0 s).
         f"CREATE INDEX IF NOT EXISTS {table}_emp_kind ON {table} "
         "(employer_slug, visa_class, received_date, case_number, soc_code)",
+        # A wage request's candidate filings, the same job title at the same employer (`src/lib/db/employerWageRequests.ts`,
+        # `upper(trim(job_title)) = upper(?)`): the employer index opened every row in the date range to test the
+        # title, 5.0 s for Amazon on Nov 29 2026. The expression is the read's own text, so SQLite seeks it.
+        f"CREATE INDEX IF NOT EXISTS {table}_emp_title_key ON {table} (employer_slug, upper(trim(job_title)), received_date)",
         # The seasonal programs' wage requests (P-400 H-2B, P-500 CW-1: 94,546 of the file's rows on Nov 20 2026),
         # for the decision activity feed (`ownRows` in src/lib/db/decidedDays.ts). Its reads keep to them by a
         # literal `case_number >= 'P-400-'`, which no full index carries, so a job or state filter walked that

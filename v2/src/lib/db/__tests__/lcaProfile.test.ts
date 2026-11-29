@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const one = vi.fn<(sql: string, args?: unknown[]) => Promise<unknown>>();
-vi.mock("../client", () => ({ one, rows: vi.fn(), exec: vi.fn() }));
+// The precomputed table's reads go to `stored`, which answers "no such table" unless a test builds it, so the live
+// read's tests below see only the live read.
+const stored = vi.fn<(sql: string, args?: unknown[]) => Promise<unknown>>();
+vi.mock("../client", () => ({
+  one: (sql: string, args?: unknown[]) => (sql.includes("lca_cases_profile") ? stored(sql, args) : one(sql, args)),
+  rows: vi.fn(),
+  exec: vi.fn(),
+}));
 const tableColumns = vi.fn<(t: string) => Promise<Set<string>>>();
 vi.mock("../tableColumns", () => ({ tableColumns }));
 const W = "employer_slug IN (?, ?)";
@@ -15,7 +22,8 @@ vi.mock("../employerSlugs", () => ({
 const employerOlderFiles = vi.fn<(slug: string) => Promise<unknown>>(async () => null);
 vi.mock("../olderFiles", () => ({ employerOlderFiles }));
 
-const { getLcaProfile, lcaProfileSql, lcaNewestFlagsSql } = await import("../lcaProfile");
+const { getLcaProfile, lcaProfileSql, lcaNewestFlagsSql, lcaStoredProfileSql, PROFILE_ALIASES } = await import("../lcaProfile");
+const COLUMNS = (await import("../../../../scripts/data/lca_profile_columns.json")).default;
 const { shapeLcaProfile } = await import("../../lcaProfile");
 const { forgetSoftReads } = await import("@/lib/softRead");
 
@@ -28,6 +36,8 @@ const { forgetSoftReads } = await import("@/lib/softRead");
 describe("getLcaProfile", () => {
   beforeEach(() => {
     one.mockReset();
+    stored.mockReset();
+    stored.mockRejectedValue(new Error("SQLITE_ERROR: no such table: lca_cases_profile"));
     tableColumns.mockReset();
     // A failed read is recorded once per ten minutes, so each test starts with nothing recorded.
     forgetSoftReads();
@@ -85,6 +95,41 @@ describe("getLcaProfile", () => {
       throw new Error("database query deadline");
     });
     await expect(getLcaProfile("acme")).rejects.toThrow("database query deadline");
+  });
+
+  it("reads the precomputed table once it's built, summed over the spellings, and never adds up the LCAs live", async () => {
+    stored.mockImplementation(async (sql: string) =>
+      sql.includes("ORDER BY newest_filed") ? { h1b_dependent: 1, willful_violator: 0, filed: "2026-05-01" } : { filings: 7, visa_h1b: 7, fy_from: 2020 },
+    );
+    const p = await getLcaProfile("acme");
+    expect(one).not.toHaveBeenCalled();
+    expect(stored.mock.calls[0]![0]).toContain(`FROM lca_cases_profile WHERE ${W}`);
+    expect(stored.mock.calls[0]![1]).toEqual(["acme", "acme-inc"]);
+    expect(p?.filings).toBe(7);
+    expect(p?.newest).toEqual({ dependent: true, violator: false, filed: "2026-05-01" });
+  });
+
+  it("reads live when the table holds no row for these spellings, so a table part way through its build drops nothing", async () => {
+    stored.mockResolvedValue({ filings: null, visa_h1b: null });
+    tableColumns.mockResolvedValue(new Set(["case_number", "visa_class"]));
+    one.mockResolvedValue({ filings: 4, visa_h1b: 4 });
+    const p = await getLcaProfile("acme");
+    expect(one).toHaveBeenCalledTimes(1);
+    expect(p?.filings).toBe(4);
+  });
+
+  it("throws when the precomputed table exists but can't be read, so a page keeps its last good render", async () => {
+    stored.mockRejectedValue(new Error("database query deadline (20000ms, local read)"));
+    await expect(getLcaProfile("acme")).rejects.toThrow("database query deadline");
+    expect(one).not.toHaveBeenCalled();
+  });
+
+  it("holds the live read and the precomputed table to one column list", () => {
+    const pairs = [...COLUMNS.base, ...COLUMNS.detail, ...COLUMNS.visa];
+    const fromList = "SELECT " + pairs.map(([a, e]) => `${e} AS ${a}`).join(", ") + ` FROM lca_cases INDEXED BY lca_cases_emp WHERE ${W}`;
+    expect(lcaProfileSql(true, W).replace(/\s+/g, " ").replace(/, FROM/, " FROM")).toBe(fromList);
+    expect(PROFILE_ALIASES).toEqual(pairs.map(([a]) => a));
+    expect(lcaStoredProfileSql(W)).toContain("MIN(fy_from) AS fy_from");
   });
 
   it("names exactly the columns the pure half reads", () => {

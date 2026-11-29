@@ -1,0 +1,101 @@
+{
+ "_note": "The LCA profile's columns, one list for the page's live read (src/lib/db/lcaProfile.ts, held equal by its test) and the precomputed table (scripts/build_lca_profile.py).",
+ "base": [
+  [
+   "filings",
+   "COUNT(*)"
+  ],
+  [
+   "fy_from",
+   "MIN(fiscal_year)"
+  ]
+ ],
+ "detail": [
+  [
+   "detail_rows",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' AND workers IS NOT NULL THEN 1 ELSE 0 END)"
+  ],
+  [
+   "positions",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' THEN workers END)"
+  ],
+  [
+   "new_employment",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' THEN new_employment END)"
+  ],
+  [
+   "change_employer",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' THEN change_employer END)"
+  ],
+  [
+   "continued_employment",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' THEN continued_employment END)"
+  ],
+  [
+   "change_previous_employment",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' THEN change_previous_employment END)"
+  ],
+  [
+   "new_concurrent_employment",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' THEN new_concurrent_employment END)"
+  ],
+  [
+   "amended_petition",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' THEN amended_petition END)"
+  ],
+  [
+   "level_1",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' AND wage_level = 'I' THEN 1 ELSE 0 END)"
+  ],
+  [
+   "level_2",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' AND wage_level = 'II' THEN 1 ELSE 0 END)"
+  ],
+  [
+   "level_3",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' AND wage_level = 'III' THEN 1 ELSE 0 END)"
+  ],
+  [
+   "level_4",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' AND wage_level = 'IV' THEN 1 ELSE 0 END)"
+  ],
+  [
+   "level_blank",
+   "SUM(CASE WHEN case_status = 'CERTIFIED' AND workers IS NOT NULL AND wage_level IS NULL THEN 1 ELSE 0 END)"
+  ],
+  [
+   "dependent_rows",
+   "SUM(CASE WHEN h1b_dependent IS NOT NULL THEN 1 ELSE 0 END)"
+  ],
+  [
+   "dependent_yes",
+   "SUM(CASE WHEN h1b_dependent = 1 THEN 1 ELSE 0 END)"
+  ],
+  [
+   "violator_rows",
+   "SUM(CASE WHEN willful_violator IS NOT NULL THEN 1 ELSE 0 END)"
+  ],
+  [
+   "violator_yes",
+   "SUM(CASE WHEN willful_violator = 1 THEN 1 ELSE 0 END)"
+  ]
+ ],
+ "visa": [
+  [
+   "visa_h1b",
+   "SUM(CASE WHEN visa_class = 'H-1B' THEN 1 ELSE 0 END)"
+  ],
+  [
+   "visa_e3",
+   "SUM(CASE WHEN visa_class = 'E-3 Australian' THEN 1 ELSE 0 END)"
+  ],
+  [
+   "visa_h1b1_chile",
+   "SUM(CASE WHEN visa_class = 'H-1B1 Chile' THEN 1 ELSE 0 END)"
+  ],
+  [
+   "visa_h1b1_singapore",
+   "SUM(CASE WHEN visa_class = 'H-1B1 Singapore' THEN 1 ELSE 0 END)"
+  ]
+ ]
+}

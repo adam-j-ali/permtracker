@@ -11,6 +11,11 @@
    "rule": "kept: the record, one row per filing or status change DOL published; it grows with the source's own activity",
    "by": "scripts/build_h1b_ranks.py"
   },
+  "lca:lca_cases_profile": {
+   "kind": "derived",
+   "rule": "rebuilt from the LCA files after each load, one row per spelling",
+   "by": "scripts/build_lca_profile.py"
+  },
   "lca:lca_cases_years": {
    "kind": "derived",
    "rule": "rebuilt from the LCA files by year",
