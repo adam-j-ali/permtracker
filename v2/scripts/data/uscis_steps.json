@@ -1,0 +1,136 @@
+{
+  "about": "Each USCIS status title as a step on a receipt's road, in the order a case goes. The one list: scripts/lib_step_times.py and src/lib/uscisSteps.ts both read it. A title is tried against every step's patterns in order (case ignored), so a card mailed after an approval is the card step; a title that matches none takes the step its group names. A 'final' step ends a case's clock (a card means the approval came first); after it, only a card step following an approval ('card_after') is still read, so a reopened case is timed to its first decision.",
+  "steps": [
+    {
+      "key": "received",
+      "label": "Received",
+      "patterns": [
+        "^case was received",
+        "receipt notice was (sent|emailed)",
+        "^fees? (was|were) waived"
+      ]
+    },
+    {
+      "key": "biometrics",
+      "label": "Biometrics",
+      "patterns": [
+        "biometrics appointment",
+        "fingerprints were taken"
+      ]
+    },
+    {
+      "key": "evidence",
+      "label": "Evidence request",
+      "patterns": [
+        "request for (initial |additional )?evidence was sent",
+        "notice of intent to deny"
+      ],
+      "groups": [
+        "rfe"
+      ]
+    },
+    {
+      "key": "evidence-answered",
+      "label": "Evidence sent back",
+      "patterns": [
+        "response to uscis' request for evidence",
+        "request for evidence response"
+      ]
+    },
+    {
+      "key": "transfer",
+      "label": "Moved to another office",
+      "patterns": [
+        "transferred"
+      ]
+    },
+    {
+      "key": "interview-ready",
+      "label": "Ready for an interview",
+      "patterns": [
+        "ready to be scheduled for an interview"
+      ]
+    },
+    {
+      "key": "interview",
+      "label": "Interview",
+      "patterns": [
+        "interview was (scheduled|rescheduled)"
+      ]
+    },
+    {
+      "key": "interview-done",
+      "label": "Interview held",
+      "patterns": [
+        "interview was completed"
+      ]
+    },
+    {
+      "key": "processing",
+      "label": "Being processed",
+      "patterns": [
+        "currently processing",
+        "actively reviewed"
+      ]
+    },
+    {
+      "key": "card",
+      "label": "Card or document",
+      "patterns": [
+        "^(new )?card (was|is)",
+        "document (was|is being) (produced|mailed)",
+        "^card was",
+        "picked up by the united states postal service"
+      ]
+    },
+    {
+      "key": "approved",
+      "label": "Approved",
+      "groups": [
+        "approved"
+      ]
+    },
+    {
+      "key": "denied",
+      "label": "Denied",
+      "groups": [
+        "denied"
+      ]
+    },
+    {
+      "key": "closed",
+      "label": "Closed",
+      "groups": [
+        "withdrawn",
+        "closed",
+        "rejected",
+        "revoked"
+      ]
+    },
+    {
+      "key": "decided",
+      "label": "Decided",
+      "groups": [
+        "decided"
+      ]
+    },
+    {
+      "key": "other",
+      "label": "Other update",
+      "groups": [
+        "waiting",
+        "other"
+      ]
+    }
+  ],
+  "final": [
+    "approved",
+    "card",
+    "denied",
+    "closed",
+    "decided"
+  ],
+  "card_after": [
+    "approved"
+  ]
+}
