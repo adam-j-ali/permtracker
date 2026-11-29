@@ -14,7 +14,8 @@ Free PERM case status and DOL data for people waiting on a green card, and case 
 - Search by employer, law firm, state, job or city
 - DOL's queue and processing times
 - Visa bulletin history
-- USCIS processing times, I-140 and I-485 figures, and approvals by receipt block
+- A USCIS receipt's last status from our daily sample of USCIS's case pages, with an email when it changes
+- USCIS processing times, I-140 and I-485 figures, and approvals by receipt block, with blocks you can follow by email
 - Each consulate's interview line and the visas it issued
 - Green card timelines people reported, each person counted once
 - An estimate scorecard: how close our dates land
@@ -31,7 +32,7 @@ Free PERM case status and DOL data for people waiting on a green card, and case 
 - Google Calendar sync
 - An AI assistant for your cases
 
-Every figure comes from the agency that publishes it. Sources: [permtracker.app/methodology](https://permtracker.app/methodology).
+Every figure names its source: the agency that publishes it, our own daily sample of USCIS's case pages, or people's own reports. Sources: [permtracker.app/methodology](https://permtracker.app/methodology).
 
 ## Run it locally
 
