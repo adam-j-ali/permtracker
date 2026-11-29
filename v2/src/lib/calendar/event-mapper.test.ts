@@ -2,6 +2,45 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { caseToCalendarEvents, calculateUrgency } from "./event-mapper";
 import type { CalendarCaseData } from "./types";
 
+describe("the green card appointments on the calendar", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-29T12:00:00"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const gc = (extra: Partial<CalendarCaseData>): CalendarCaseData => ({
+    _id: "gc-case" as CalendarCaseData["_id"],
+    employerName: "Acme Corp",
+    caseStatus: "i485",
+    progressStatus: "filed",
+    ...extra,
+  });
+
+  it("puts the I-485 biometrics and interview on the calendar, counting down while ahead", () => {
+    const events = caseToCalendarEvents(gc({ greenCardPath: "adjustment", i485BiometricsDate: "2026-12-03", i485InterviewDate: "2027-02-10" }));
+    const bio = events.find((e) => e.deadlineType === "i485Biometrics");
+    const interview = events.find((e) => e.deadlineType === "i485Interview");
+    expect(bio).toMatchObject({ title: "Biometrics: Acme Corp", stage: "i485", urgency: "urgent" });
+    expect(interview).toMatchObject({ title: "I-485 interview: Acme Corp", stage: "i485", urgency: "normal" });
+  });
+
+  it("marks a past appointment done, never overdue", () => {
+    const events = caseToCalendarEvents(gc({ greenCardPath: "adjustment", i485BiometricsDate: "2026-10-01" }));
+    expect(events.find((e) => e.deadlineType === "i485Biometrics")?.urgency).toBe("done");
+  });
+
+  it("puts the consular interview on the calendar too", () => {
+    const events = caseToCalendarEvents(gc({ greenCardPath: "consular", consularInterviewDate: "2027-01-15" }));
+    expect(events.find((e) => e.deadlineType === "consularInterview")).toMatchObject({
+      title: "Consular interview: Acme Corp",
+      stage: "consular",
+    });
+  });
+});
+
 // ============================================================================
 // Test Helpers
 // ============================================================================

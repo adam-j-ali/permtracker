@@ -39,7 +39,7 @@ import {
   type CaseForSelection,
 } from "@/components/timeline";
 import { TimelineLegendCompact } from "@/components/timeline";
-import type { DeadlineType } from "@/lib/calendar/types";
+import { STAGE_COLORS, type DeadlineType } from "@/lib/calendar/types";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
@@ -124,6 +124,15 @@ const DEADLINE_TYPE_GROUPS: {
     types: [
       { value: "i140Filed", label: "I-140 filed" },
       { value: "i140Approved", label: "I-140 approved" },
+    ],
+  },
+  {
+    stage: "Green card",
+    color: STAGE_COLORS.i485,
+    types: [
+      { value: "i485Biometrics", label: "Biometrics" },
+      { value: "i485Interview", label: "I-485 interview" },
+      { value: "consularInterview", label: "Consular interview" },
     ],
   },
   {

@@ -91,6 +91,10 @@ export type DeadlineType =
   // I-140 milestones
   | "i140Filed"
   | "i140Approved"
+  // Past the I-140: the appointments USCIS and the consulate set
+  | "i485Biometrics"
+  | "i485Interview"
+  | "consularInterview"
   // Filing window (calculated)
   | "filingWindowOpens"
   | "filingWindowCloses"
@@ -128,6 +132,9 @@ export const FIELD_TO_DEADLINE_TYPE = {
   eta9089ExpirationDate: "eta9089Expires",
   i140FilingDate: "i140Filed",
   i140ApprovalDate: "i140Approved",
+  i485BiometricsDate: "i485Biometrics",
+  i485InterviewDate: "i485Interview",
+  consularInterviewDate: "consularInterview",
   readyToFile: "filingWindowOpens",
   recruitmentExpires: "filingWindowCloses",
 } as const satisfies Record<string, DeadlineType>;
@@ -153,6 +160,9 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   eta9089Expires: "I-140 deadline",
   i140Filed: "I-140 filed",
   i140Approved: "I-140 approved",
+  i485Biometrics: "Biometrics",
+  i485Interview: "I-485 interview",
+  consularInterview: "Consular interview",
   filingWindowOpens: "ETA window opens",
   filingWindowCloses: "ETA window closes",
   recruitmentWindowCloses: "Recruitment closes",
@@ -168,8 +178,10 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
 
 /**
  * Dates the user recorded because they happened (a form filed, an ad run, a
- * notice posted). Expirations, windows and "due" dates are deadlines and are
- * not in this set.
+ * notice posted), and the appointments they were given (biometrics, an
+ * interview): ahead, an appointment counts down like any date; once past, it's
+ * done, never overdue. Expirations, windows and "due" dates are deadlines and
+ * are not in this set.
  */
 export const RECORDED_EVENT_TYPES: ReadonlySet<DeadlineType> = new Set<DeadlineType>([
   "pwdFiled",
@@ -187,6 +199,9 @@ export const RECORDED_EVENT_TYPES: ReadonlySet<DeadlineType> = new Set<DeadlineT
   "eta9089Certified",
   "i140Filed",
   "i140Approved",
+  "i485Biometrics",
+  "i485Interview",
+  "consularInterview",
 ]);
 
 // ============================================================================

@@ -245,6 +245,7 @@ import type * as lib_rag_index from "../lib/rag/index.js";
 import type * as lib_rag_ingest from "../lib/rag/ingest.js";
 import type * as lib_rag_permKnowledge from "../lib/rag/permKnowledge.js";
 import type * as lib_rateLimit from "../lib/rateLimit.js";
+import type * as lib_receiptNotifications from "../lib/receiptNotifications.js";
 import type * as lib_redactEmails from "../lib/redactEmails.js";
 import type * as lib_reminderDigest from "../lib/reminderDigest.js";
 import type * as lib_reminderRecipientStore from "../lib/reminderRecipientStore.js";
@@ -570,6 +571,7 @@ declare const fullApi: ApiFromModules<{
   "lib/rag/ingest": typeof lib_rag_ingest;
   "lib/rag/permKnowledge": typeof lib_rag_permKnowledge;
   "lib/rateLimit": typeof lib_rateLimit;
+  "lib/receiptNotifications": typeof lib_receiptNotifications;
   "lib/redactEmails": typeof lib_redactEmails;
   "lib/reminderDigest": typeof lib_reminderDigest;
   "lib/reminderRecipientStore": typeof lib_reminderRecipientStore;
