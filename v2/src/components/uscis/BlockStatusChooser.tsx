@@ -5,19 +5,29 @@ import { Fragment, useEffect, useState } from "react";
 import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ShareLine } from "@/components/updates/ShareLine";
+import { BlockFormsCard } from "@/components/uscis/BlockFormsCard";
 import { BlockStatusCard } from "@/components/uscis/BlockStatusCard";
-import { BLOCK_FORM_WORDS, decidedOn, type BlockFormChoice } from "@/lib/uscisSample";
+import {
+  BLOCK_FORM_WORDS,
+  blockShareLineMany,
+  decidedOn,
+  formPicksHash,
+  readFormPicks,
+  togglePick,
+  type BlockFormChoice,
+} from "@/lib/uscisSample";
 
-/** The event a form choice sends, so other parts of the page follow it. */
+/** The event a form choice sends, so other parts of the page follow it: its detail is the first form picked. */
 export const BLOCK_FORM_EVENT = "pt-block-form";
 
 /** The commonest forms that get a button of their own beside every form together. */
 const QUICK = 5;
 
 /**
- * A receipt block's card with a choice of form: every form together, or one (people pass around one form's picture,
- * a block's work permits, Nov 26 2026). The chosen form goes in the address (#form=I-765), so a shared link opens on
- * it, and the share line under the card names it.
+ * A receipt block's card with a choice of forms: every form together, one form (people pass around one form's picture,
+ * a block's work permits, Nov 26 2026), or several at once, one bar each in the same frame (Nov 27 2026: "can u mix
+ * and match?"). Each form's button turns it on or off. The picks go in the address (#form=I-485,I-765), so a shared
+ * link opens on them, and the share line under the card names each form's own figures.
  */
 export function BlockStatusChooser({
   block,
@@ -27,6 +37,7 @@ export function BlockStatusChooser({
   lines,
   received,
   blockCases,
+  blockNumbers,
 }: {
   block: string;
   asOf: string;
@@ -37,41 +48,60 @@ export function BlockStatusChooser({
   received?: { from: string; to: string };
   /** The block's cases of every form. */
   blockCases?: number;
+  /** How many receipt numbers the block spans (100,000 online, 10,000 on paper). */
+  blockNumbers?: number;
 }) {
-  const [key, setKey] = useState("all");
+  const [picks, setPicks] = useState<string[]>(["all"]);
+  const [missing, setMissing] = useState<string[]>([]);
   useEffect(() => {
-    const m = /(?:^|[#&])form=([A-Za-z0-9-]+)/.exec(window.location.hash);
-    const want = m?.[1]?.toUpperCase();
-    if (want && choices.some((c) => c.key === want)) setKey(want);
+    const read = readFormPicks(window.location.hash, choices);
+    setPicks(read.picks);
+    setMissing(read.missing);
   }, [choices]);
   const choose = (k: string) => {
-    setKey(k);
-    const url = `${window.location.pathname}${window.location.search}${k === "all" ? "" : `#form=${k}`}`;
-    window.history.replaceState(window.history.state, "", url);
-    // The blocks-either-side chart lower on the page follows the same form.
-    window.dispatchEvent(new CustomEvent(BLOCK_FORM_EVENT, { detail: k }));
+    const next = togglePick(picks, k);
+    setPicks(next);
+    setMissing([]);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}${formPicksHash(next)}`);
+    // The blocks-either-side chart and the follow form lower on the page follow the first form picked.
+    window.dispatchEvent(new CustomEvent(BLOCK_FORM_EVENT, { detail: next[0] ?? "all" }));
   };
-  const shown = choices.find((c) => c.key === key) ?? choices[0];
-  if (!shown) return null;
-  const parent = decidedOn(shown.key);
+  const shown = picks.map((k) => choices.find((c) => c.key === k)).filter((c): c is BlockFormChoice => Boolean(c));
+  const first = shown[0] ?? choices[0];
+  if (!first) return null;
+  const on = new Set(shown.map((c) => c.key));
   // Every form together and the commonest few as buttons, the rest in one list: a block can hold 20 forms, and a
-  // button each pushed the card a screen down on a phone. On a phone a button shows the form's number and count.
+  // button each pushed the card a screen down on a phone. A form picked from the list joins the buttons, so it can be
+  // taken off again. On a phone a button shows the form's number and count.
   const quick = choices.slice(0, QUICK + 1);
   const more = choices.slice(QUICK + 1);
-  const inMore = more.some((c) => c.key === shown.key);
+  const buttons = [...quick, ...more.filter((c) => on.has(c.key))];
+  const offList = more.filter((c) => !on.has(c.key));
+  const noteFor = (form: string) => {
+    const parent = decidedOn(form);
+    if (!parent) return undefined;
+    return (
+      <DecidedOnNote
+        form={form}
+        parent={parent}
+        onShowParent={choices.some((c) => c.key === parent) && !on.has(parent) ? () => choose(parent) : undefined}
+      />
+    );
+  };
+  const line = shown.length > 1 ? blockShareLineMany(block, asOf, shown, { every, received }) : (lines[first.key] ?? "");
   return (
     <div>
       {choices.length > 1 ? (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label={`Which form in ${block}`}>
-            {quick.map((c) => (
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label={`Which forms in ${block}`}>
+            {buttons.map((c) => (
               <Fragment key={c.key}>
                 <li>
                   <button
                     type="button"
-                    aria-pressed={c.key === shown.key}
+                    aria-pressed={on.has(c.key)}
                     onClick={() => choose(c.key)}
-                    className={choiceVariants({ on: c.key === shown.key })}
+                    className={choiceVariants({ on: on.has(c.key) })}
                   >
                     {c.key === "all" ? "All forms" : c.key}
                     {c.key !== "all" && BLOCK_FORM_WORDS[c.key] ? (
@@ -83,16 +113,16 @@ export function BlockStatusChooser({
               </Fragment>
             ))}
           </ul>{" "}
-          {more.length ? (
+          {offList.length ? (
             <label className="flex w-full min-w-0 items-center gap-2 text-sm font-bold sm:w-auto">
               <span className="shrink-0">More forms</span>{" "}
               <select
-                value={inMore ? shown.key : ""}
+                value=""
                 onChange={(e) => e.target.value && choose(e.target.value)}
-                className={`min-h-11 w-full min-w-0 max-w-full flex-1 border-2 bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary sm:w-auto sm:flex-none ${inMore ? "border-foreground" : "border-input"}`}
+                className="min-h-11 w-full min-w-0 max-w-full flex-1 border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary sm:w-auto sm:flex-none"
               >
-                <option value="">Pick one</option>
-                {more.map((c) => (
+                <option value="">{on.has("all") ? "Pick one" : "Add one"}</option>
+                {offList.map((c) => (
                   <option key={c.key} value={c.key}>
                     {c.label} ({c.mix.total.toLocaleString("en-US")})
                   </option>
@@ -102,28 +132,58 @@ export function BlockStatusChooser({
           ) : null}
         </div>
       ) : null}{" "}
-      <BlockStatusCard
-        block={block}
-        asOf={asOf}
-        mix={shown.mix}
-        every={every}
-        form={shown.key === "all" ? undefined : shown.key}
-        received={received}
-        blockCases={blockCases}
-        note={parent ? (
-          <>
-            <p>
-              {keepWhole(`An ${shown.key} is sent in with an ${parent}, and USCIS's page doesn't move its receipt on its own. Across every block we've checked, nearly every ${shown.key} receipt still reads "Case Was Received", and none shows an approval. The decision comes on the receipt of the ${parent} filed with it.`)}
-            </p>{" "}
-            {choices.some((c) => c.key === parent) ? (
-              <button type="button" className="link mt-2 min-h-11 text-left font-bold" onClick={() => choose(parent)}>
-                {`Show the ${parent} figures`}
-              </button>
-            ) : null}
-          </>
-        ) : undefined}
-      />{" "}
-      <ShareLine className="mt-5" line={lines[shown.key] ?? ""} day={asOf} event="block_line_shared" />
+      {missing.length ? (
+        <p className="mb-4 text-base text-muted-foreground" role="status">
+          {keepWhole(missing.map((f) => `Too few ${f} cases checked in ${block} to show.`).join(" "))}
+        </p>
+      ) : null}{" "}
+      {shown.length > 1 ? (
+        <BlockFormsCard
+          block={block}
+          asOf={asOf}
+          picks={shown}
+          every={every}
+          received={received}
+          blockNumbers={blockNumbers}
+          notes={Object.fromEntries(shown.flatMap((c) => (decidedOn(c.key) ? [[c.key, noteFor(c.key)]] : [])))}
+        />
+      ) : (
+        <BlockStatusCard
+          block={block}
+          asOf={asOf}
+          mix={first.mix}
+          every={every}
+          form={first.key === "all" ? undefined : first.key}
+          received={received}
+          blockCases={blockCases}
+          blockNumbers={blockNumbers}
+          note={noteFor(first.key)}
+        />
+      )}{" "}
+      <ShareLine className="mt-5" line={line} day={asOf} event="block_line_shared" />
     </div>
+  );
+}
+
+/**
+ * How to read a form whose own receipt USCIS's page doesn't move (the I-485J): its decision comes on the receipt filed
+ * with it, and a person's own account may show it closed, which says nothing of which way it went (Nov 27 2026: a PERM
+ * group member's account read "Case closed" while the public page still read "Case Was Received").
+ */
+function DecidedOnNote({ form, parent, onShowParent }: { form: string; parent: string; onShowParent?: () => void }) {
+  return (
+    <>
+      <p>
+        {keepWhole(`An ${form} is sent in with an ${parent}, and USCIS's page doesn't move its receipt on its own. Across every block we've checked, nearly every ${form} receipt still reads "Case Was Received", and none shows an approval. The decision comes on the receipt of the ${parent} filed with it.`)}
+      </p>{" "}
+      <p className="mt-2">
+        {keepWhole(`Your own USCIS account may show it as "Case closed". Closed doesn't say which way it went, so check the ${parent} receipt.`)}
+      </p>{" "}
+      {onShowParent ? (
+        <button type="button" className="link mt-2 min-h-11 text-left font-bold" onClick={onShowParent}>
+          {`Show the ${parent} figures`}
+        </button>
+      ) : null}
+    </>
   );
 }
