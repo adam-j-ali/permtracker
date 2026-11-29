@@ -42,6 +42,8 @@ import { stepTrend, windowText, type ReportedSummary } from "@/lib/reportedSumma
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
+import { getSampleSteps } from "@/lib/db/uscisSample";
 
 /**
  * Green card timelines, as the people waiting report them.
@@ -158,7 +160,7 @@ function Headline({ summary }: { summary: ReportedSummary }) {
 }
 
 export default async function GreenCardTimelinesPage() {
-  const [board, posted, reported, summary] = await Promise.all([
+  const [board, posted, reported, summary, stepTimes] = await Promise.all([
     fetchBoard().catch(softFail<Board | null>("green-card-timelines/page.fetchBoard", null)),
     // USCIS's own posted times for the work permit and advance parole, beside people's reports. A failed read loses only that line.
     getUscisPosted().catch(softFail("green-card-timelines/page.getUscisPosted", null)),
@@ -166,6 +168,8 @@ export default async function GreenCardTimelinesPage() {
     getReportedOverview().catch(softFail("green-card-timelines/page.getReportedOverview", null)),
     // Every figure over every source (the hourly build's summary). Without it the page falls back to the shared timelines'.
     getReportedSummary().catch(softFail<ReportedSummary | null>("green-card-timelines/page.getReportedSummary", null)),
+    // How long each step takes from the receipts our sample watches move, shown beside the reports (plan N27 E).
+    getSampleSteps().catch(softFail("green-card-timelines/page.getSampleSteps", null)),
   ]);
   // The agencies' own line under a step nobody has reported yet (the H-1B and its LCA, Nov 25 2026).
   const agencyNotes = agencyStepNotes(posted ? { published: posted.published, newest: posted.newest } : null);
@@ -299,6 +303,8 @@ export default async function GreenCardTimelinesPage() {
               </p>
             ) : null}
           </section>
+
+          <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />
 
           <section className="mt-12" aria-labelledby="waiting-h">
             <h2 id="waiting-h" className="font-heading text-2xl font-bold sm:text-3xl">

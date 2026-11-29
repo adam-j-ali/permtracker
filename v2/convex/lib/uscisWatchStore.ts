@@ -10,6 +10,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { dropQueued } from "./alertOutboxStore";
+import { deleteSteps } from "./uscisReceiptHistory";
 import { MAX_RECEIPTS_PER_ADDRESS, WATCHED_RECEIPTS_CAP } from "./uscisWatch";
 
 type Reader = Pick<QueryCtx, "db">;
@@ -65,6 +66,8 @@ export async function dropWatcher(ctx: MutationCtx, receipt: string): Promise<vo
   if (!held) return;
   if (held.watchers <= 1) {
     await ctx.db.delete(held._id);
+    // Its history goes with it (plan N27 E): a receipt nobody watches keeps nothing.
+    await deleteSteps(ctx, receipt);
     await bumpReceipts(ctx, -1);
   } else {
     await ctx.db.patch(held._id, { watchers: held.watchers - 1 });

@@ -19,7 +19,8 @@ import { BlockStatusChooser } from "@/components/uscis/BlockStatusChooser";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { getBlockMix, getBlockMixes, getBlockMoves, getSampleBlocks, getSampleMeta } from "@/lib/db/uscisSample";
+import { BlockEbSplit } from "@/components/uscis/BlockEbSplit";
+import { getBlockMix, getBlockMixes, getBlockMoves, getEbSplit, getSampleBlocks, getSampleMeta } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
@@ -85,12 +86,14 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const { block } = await params;
   if (!BLOCK.test(block)) notFound();
   const around = blockRange(block, 2);
-  const [meta, doc, moves, mixRows, aroundMixes] = await Promise.all([
+  const [meta, doc, moves, mixRows, aroundMixes, eb] = await Promise.all([
     getSampleMeta(),
     getSampleBlocks(),
     getBlockMoves(block).catch(softFail("getBlockMoves", [])),
     getBlockMix(block).catch(softFail("getBlockMix", null)),
     getBlockMixes(around).catch(softFail("getBlockMixes", {} as Awaited<ReturnType<typeof getBlockMixes>>)),
+    // The block's I-485s filed with an I-485J (plan N27 L). A failed read loses only that section.
+    getEbSplit(block).catch(softFail("getEbSplit", null)),
   ]);
   const choices = mixRows ? blockFormChoices(mixRows.byForm) : [];
   const mix = choices[0]?.mix ?? null;
@@ -234,6 +237,14 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
               </table>
             </ScrollBox>
           </section>
+
+          {forms.some((f) => f.form === "I-485") ? (
+            <BlockEbSplit
+              block={block}
+              split={eb?.split ?? null}
+              allApproved={forms.find((f) => f.form === "I-485")?.approved.share ?? null}
+            />
+          ) : null}
 
           <section className="mt-10" aria-labelledby="moves-title">
             <h2 id="moves-title" className="font-heading text-2xl font-bold">

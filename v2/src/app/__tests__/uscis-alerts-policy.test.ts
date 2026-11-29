@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { MS_PER_DAY } from "@convex/lib/time";
+import { receiptHistoryOn } from "@convex/lib/uscisReceiptHistory";
 import { UNCONFIRMED_WATCH_DAYS, WATCH_AFTER_FINAL_MS } from "@convex/lib/uscisWatch";
 
 /**
@@ -62,6 +63,15 @@ describe("the receipt-alerts section of the Privacy Policy", () => {
     const fields = fieldsOf("uscisReceipts");
     expect(fields.sort()).toEqual(["changedAt", "checkedAt", "finalSince", "form", "group", "notFound", "receipt", "status", "watchers"].sort());
     expect(section).toContain("USCIS&apos;s newest status, when we last checked it");
+  });
+
+  it("keeps a receipt's history only behind its own setting, until the policy names it, and only these fields", () => {
+    // Plan N27 E: each status a watched receipt held. The setting stays off until the receipt-alerts section names the
+    // history (the owner's wording first); turning it on before that would keep something the policy doesn't say.
+    expect(fieldsOf("uscisReceiptSteps").sort()).toEqual(["form", "group", "lastSeenAt", "receipt", "seenAt", "status", "uscisOn"].sort());
+    expect(receiptHistoryOn(undefined)).toBe(false);
+    expect(receiptHistoryOn("")).toBe(false);
+    expect(receiptHistoryOn("on")).toBe(true);
   });
 
   it("states the numbers the code keeps", () => {

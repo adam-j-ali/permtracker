@@ -7,8 +7,10 @@ vi.mock("@/lib/convexStatic", () => ({ queryStatic: vi.fn() }));
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: vi.fn(async () => null) }));
 vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary: vi.fn(async () => null) }));
 vi.mock("@/lib/db/communityReports", () => ({ getReportedOverview: vi.fn(async () => null) }));
+vi.mock("@/lib/db/uscisSample", () => ({ getSampleSteps: vi.fn(async () => null) }));
 
 import { queryStatic } from "@/lib/convexStatic";
+import { getSampleSteps } from "@/lib/db/uscisSample";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import type { ReportedSummary, StepFigure } from "@/lib/reportedSummary";
@@ -65,6 +67,28 @@ beforeEach(() => {
 });
 
 describe("/green-card-timelines", () => {
+  it("shows how long each step takes from the receipts we watch, beside the reports, and how young that is", async () => {
+    vi.mocked(queryStatic).mockResolvedValue(boardOf(Array.from({ length: 6 }, (_, i) => rec(i))) as never);
+    expect(htmlText(await html())).not.toContain("from the receipts we watch");
+    vi.mocked(getSampleSteps).mockResolvedValueOnce({
+      as_of: "2026-12-20",
+      since: "2026-11-25",
+      days: 25,
+      figures: [
+        {
+          form: "I-485", office: null, id: "received-biometrics", from: "received", to: "biometrics", reported: "i485-bio",
+          entered: 300, reached: 200, skipped: 4, observedDays: 25, p25: 15, median: 21, medianLow: 19, medianHigh: 23, p75: null,
+          curve: [],
+        },
+      ],
+    });
+    const text = htmlText(await html());
+    expect(text).toContain("How long each step takes, from the receipts we watch");
+    expect(text).toContain("Received to biometrics");
+    expect(text).toContain("likely 19 to 23 days, from 300 cases we watched (4 more were decided without this step)");
+    expect(text).toContain("measured over 25 days so far");
+  });
+
   it("keeps the board shut below the threshold and says how many are shared", async () => {
     vi.mocked(queryStatic).mockResolvedValue(boardOf(Array.from({ length: 6 }, (_, i) => rec(i))) as never);
     const out = await html();

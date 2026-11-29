@@ -1,0 +1,55 @@
+{
+  "about": "A receipt's road, worked out the same way by scripts/lib_step_times.py (receipt_road) and src/lib/uscisSteps.ts (receiptRoad): each case's visits in, its received day and each step's step, day, whether that day is USCIS's own, and the days after received out. Both tests read this file.",
+  "cases": [
+    {
+      "name": "USCIS gives every day",
+      "visits": [
+        { "status": "Case Was Received and A Receipt Notice Was Sent", "grp": "waiting", "first_seen": "2026-11-04", "last_seen": "2026-12-02", "usc_on": "2026-11-03" },
+        { "status": "Biometrics Appointment Was Scheduled", "grp": "waiting", "first_seen": "2026-12-09", "last_seen": "2026-12-23", "usc_on": "2026-12-05" },
+        { "status": "Case Was Approved", "grp": "approved", "first_seen": "2026-12-30", "last_seen": "2027-01-06", "usc_on": "2026-12-28" }
+      ],
+      "received_on": "2026-11-03",
+      "steps": [
+        { "step": "received", "on": "2026-11-03", "exact": true, "after_days": 0 },
+        { "step": "biometrics", "on": "2026-12-05", "exact": true, "after_days": 32 },
+        { "step": "approved", "on": "2026-12-28", "exact": true, "after_days": 55 }
+      ]
+    },
+    {
+      "name": "No day of USCIS's: dated between our two looks",
+      "visits": [
+        { "status": "Case Was Received", "grp": "waiting", "first_seen": "2026-11-25", "last_seen": "2026-11-25", "usc_on": null },
+        { "status": "Biometrics Appointment Was Scheduled", "grp": "waiting", "first_seen": "2026-12-09", "last_seen": "2026-12-09", "usc_on": null }
+      ],
+      "received_on": null,
+      "steps": [
+        { "step": "received", "on": null, "exact": false, "after_days": null },
+        { "step": "biometrics", "on": "2026-12-02", "exact": false, "after_days": null }
+      ]
+    },
+    {
+      "name": "A day of USCIS's outside our window gives way",
+      "visits": [
+        { "status": "Case Was Received", "grp": "waiting", "first_seen": "2026-10-31", "last_seen": "2026-11-07", "usc_on": "2026-10-30" },
+        { "status": "Card Was Mailed To Me", "grp": "approved", "first_seen": "2026-11-14", "last_seen": "2026-11-14", "usc_on": "2026-11-20" }
+      ],
+      "received_on": "2026-10-30",
+      "steps": [
+        { "step": "received", "on": "2026-10-30", "exact": true, "after_days": 0 },
+        { "step": "card", "on": "2026-11-10", "exact": false, "after_days": 11 }
+      ]
+    },
+    {
+      "name": "First read mid-way with USCIS's day, an evidence request after",
+      "visits": [
+        { "status": "Request for Additional Evidence Was Sent", "grp": "rfe", "first_seen": "2026-11-25", "last_seen": "2026-12-02", "usc_on": "2026-11-20" },
+        { "status": "Response To USCIS' Request For Evidence Was Received", "grp": "waiting", "first_seen": "2026-12-09", "last_seen": "2026-12-09", "usc_on": "2026-12-04" }
+      ],
+      "received_on": null,
+      "steps": [
+        { "step": "evidence", "on": "2026-11-20", "exact": true, "after_days": null },
+        { "step": "evidence-answered", "on": "2026-12-04", "exact": true, "after_days": null }
+      ]
+    }
+  ]
+}

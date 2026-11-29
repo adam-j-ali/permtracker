@@ -207,6 +207,14 @@ check(len(hs) == 2 and hs[0]["form"] == "I-485" and hs[0]["office"] == "NBC" and
       "two receipts, the first with its office and two statuses")
 check("receipt" not in hs[0], "a history carries no receipt number into the figures")
 
+# ---- the road's shared cases: src/lib/uscisSteps.ts reads the same file and must agree ----
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "road_cases.json"), encoding="utf-8") as f:
+    shared = json.load(f)["cases"]
+for c in shared:
+    got = receipt_road([Visit(x["status"], x["grp"], x["first_seen"], x["last_seen"], x["usc_on"]) for x in c["visits"]])
+    want = [{k: s[k] for k in ("step", "on", "exact", "after_days")} for s in got["steps"]]
+    check(got["received_on"] == c["received_on"] and want == c["steps"], f"road case: {c['name']}")
+
 if fails:
     print(f"\n{len(fails)} failed")
     sys.exit(1)
