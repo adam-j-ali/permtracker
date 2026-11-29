@@ -1,0 +1,12 @@
+#!/bin/sh
+# Refuses a push carrying a commit whose message names the private machinery or another tracker
+# (scripts/audit_commit_messages.py). Reads git's pre-push lines on stdin, as the other pre-push checks do.
+# Install once, from any checkout, beside the repository's pre-push-private:
+#   cp v2/scripts/hooks/pre-push-messages "$(git rev-parse --git-common-dir)/hooks/pre-push-messages" && chmod +x "$(git rev-parse --git-common-dir)/hooks/pre-push-messages"
+# then add this line to the pre-push hook, after its pre-push-private line:
+#   printf '%s\n' "$input" | "$(git rev-parse --git-common-dir)/hooks/pre-push-messages" || exit 1
+script="$(git rev-parse --show-toplevel)/v2/scripts/audit_commit_messages.py"
+[ -f "$script" ] || exit 0
+PY=python3
+[ -x /opt/homebrew/Caskroom/miniconda/base/bin/python3 ] && PY=/opt/homebrew/Caskroom/miniconda/base/bin/python3
+exec "$PY" "$script" --pre-push
