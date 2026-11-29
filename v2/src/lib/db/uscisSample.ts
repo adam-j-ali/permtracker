@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import type { EbSplit } from "@/lib/uscisEbSplit";
+import { isBlock, receiptBlock } from "@convex/lib/receiptBlocks";
 import type { IssuedRun } from "@/lib/uscisIssued";
 import type { SampleBlocksDoc, SampleMonthsDoc, SampleReachedDoc } from "@/lib/uscisSample";
 import type { RoadVisit, StepTimesDoc } from "@/lib/uscisSteps";
@@ -56,7 +57,7 @@ export interface BlockMove {
 
 /** The newest status changes the sample saw in a block, counted by day, form and new group (no receipt numbers). */
 export const getBlockMoves = cache(async (block: string, limit = 8): Promise<BlockMove[]> => {
-  if (!/^IOE\d{5}$/.test(block)) return [];
+  if (!isBlock(block)) return [];
   const got = await rows<{ on_day: string; form: string | null; to_grp: string; n: number | string }>(
     `SELECT on_day, form, to_grp, COUNT(*) AS n FROM uscis_sample_events
       WHERE receipt >= ? AND receipt < ?
@@ -187,7 +188,7 @@ const caseRow = (r: Record<string, unknown>): SampleCaseRow => ({
 
 /** One page of the numbers the sample checked in a block, in number order, and how many there are in all. */
 export async function getBlockCases(block: string, page: number, per: number): Promise<{ total: number; rows: SampleCaseRow[] }> {
-  if (!/^IOE\d{5}$/.test(block)) return { total: 0, rows: [] };
+  if (!isBlock(block)) return { total: 0, rows: [] };
   const [count, got] = await Promise.all([
     one<{ n: number | string }>("SELECT COUNT(*) AS n FROM uscis_sample_cases WHERE receipt >= ? AND receipt < ?", [block, `${block}~`]),
     rows<Record<string, unknown>>(
@@ -201,10 +202,11 @@ export async function getBlockCases(block: string, page: number, per: number): P
 
 /** Where a number falls in its block's list: how many checked numbers come before it. */
 export async function blockPlace(receipt: string): Promise<number> {
-  if (!/^IOE\d{10}$/.test(receipt)) return 0;
+  const block = receiptBlock(receipt);
+  if (!block) return 0;
   const r = await one<{ n: number | string }>(
     "SELECT COUNT(*) AS n FROM uscis_sample_cases WHERE receipt >= ? AND receipt < ?",
-    [receipt.slice(0, 8), receipt],
+    [block, receipt],
   );
   return Number(r?.n) || 0;
 }
@@ -249,7 +251,7 @@ const byFormOf = (raw: unknown): Record<string, MixRow[]> =>
  * block's part of the document is read. Null before the first load; a block the sample holds no case in reads as none.
  */
 export const getBlockMix = cache(async (block: string): Promise<BlockMixRows | null> => {
-  if (!/^IOE\d{5}$/.test(block)) return null;
+  if (!isBlock(block)) return null;
   const row = await one<{ as_of: string | null; mix: string | null }>(
     "SELECT json_extract(json, '$.as_of') AS as_of, json_extract(json, ?) AS mix FROM perm_docs WHERE key = 'uscis_sample_block_mix'",
     [`$.by_block.${block}`],
@@ -260,7 +262,7 @@ export const getBlockMix = cache(async (block: string): Promise<BlockMixRows | n
 
 /** Several blocks' counts in one read (the list of blocks counted in full): each block's part of the document only. */
 export const getBlockMixes = cache(async (blocks: readonly string[]): Promise<Record<string, Record<string, MixRow[]>>> => {
-  const wanted = blocks.filter((b) => /^IOE\d{5}$/.test(b));
+  const wanted = blocks.filter((b) => isBlock(b));
   if (!wanted.length) return {};
   const got = await rows<{ block: string; mix: string }>(
     `SELECT j.key AS block, j.value AS mix FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j
@@ -268,4 +270,24 @@ export const getBlockMixes = cache(async (blocks: readonly string[]): Promise<Re
     [...wanted],
   );
   return Object.fromEntries(got.map((r) => [String(r.block), byFormOf(JSON.parse(String(r.mix)))]));
+});
+
+/**
+ * Every block the stored counts hold and its cases of every form ('uscis_sample_block_mix'), for the blocks the
+ * estimate doesn't cover yet: paper receipts' (Nov 29 2026). `head` narrows to one run of numbers ("EAC359"); left
+ * out, every block. One read of the document; a failed read throws.
+ */
+export const getMixBlockTotals = cache(async (head?: string): Promise<Record<string, number>> => {
+  const where = head ? " AND j.key >= ? AND j.key < ?" : "";
+  const got = await rows<{ block: string; mix: string }>(
+    `SELECT j.key AS block, j.value AS mix FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j
+      WHERE perm_docs.key = 'uscis_sample_block_mix'${where}`,
+    head ? [head, `${head}~`] : [],
+  );
+  const out: Record<string, number> = {};
+  for (const r of got) {
+    const forms = byFormOf(JSON.parse(String(r.mix)));
+    out[String(r.block)] = Object.values(forms).reduce((n, list) => n + list.reduce((k, row) => k + row.n, 0), 0);
+  }
+  return out;
 });

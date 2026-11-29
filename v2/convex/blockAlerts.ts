@@ -41,8 +41,9 @@ import { MS_PER_HOUR, daysBetween, easternDay } from "./lib/time";
 import { longDate } from "./lib/months";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { BLOCK_RE, FORM_RE, type BlockCounts } from "./lib/blockUpdate";
+import { FORM_RE, type BlockCounts } from "./lib/blockUpdate";
 import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { blockSize, isBlock } from "./lib/receiptBlocks";
 
 const log = createLogger("BlockAlerts");
 
@@ -131,7 +132,7 @@ export function blockNews(
   const pct = (c: BlockCounts) => `${Math.round(share(c))}%`;
   if (keys.includes("every") && now) {
     subject = `${block}: every number checked`;
-    lines.push(`All 100,000 receipt numbers in ${block} have now been checked: ${n(now.total)} ${cases}, ${pct(now)} approved.`);
+    lines.push(`All ${n(blockSize(block))} receipt numbers in ${block} have now been checked: ${n(now.total)} ${cases}, ${pct(now)} approved.`);
   }
   const top = [...keys].filter((k) => /^m\d/.test(k)).sort((a, b) => Number(a.slice(1).split(":")[0]) - Number(b.slice(1).split(":")[0])).pop();
   if (top && now) {
@@ -183,7 +184,7 @@ export const subscribe = internalMutation({
   handler: async (ctx, args) => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) return { ok: false, message: "That email address doesn't look right." };
-    if (!BLOCK_RE.test(args.block)) return { ok: false, message: "That isn't a receipt block." };
+    if (!isBlock(args.block)) return { ok: false, message: "That isn't a receipt block." };
     const form = args.form && FORM_RE.test(args.form) ? args.form : undefined;
 
     const ip = args.ip?.trim();
@@ -434,7 +435,7 @@ export const recordUpdate = internalMutation({
     let stored = 0;
     let scheduled = 0;
     for (const b of args.blocks) {
-      if (!BLOCK_RE.test(b.block)) continue;
+      if (!isBlock(b.block)) continue;
       const snap = await ctx.db.query("blockSnapshots").withIndex("by_block", (q) => q.eq("block", b.block)).first();
       const kept = {
         weekOf: snap?.weekOf,

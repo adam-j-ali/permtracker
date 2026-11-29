@@ -65,9 +65,35 @@ class SampleError(ValueError):
     """A file the loader refuses; the last good load stays."""
 
 
+# The service centers' letters; a paper number from any other letters has no block (convex/lib/receiptBlocks.ts).
+PAPER_PREFIXES = frozenset({"EAC", "WAC", "LIN", "SRC", "NBC", "MSC", "YSC"})
+
+
 def block_of(receipt: str) -> str | None:
-    """An online (IOE) number's 100,000-number block, the way people name it ("IOE09366"); others have none."""
-    return receipt[:8] if receipt.startswith("IOE") else None
+    """The block a receipt falls in, by the site's one rule (convex/lib/receiptBlocks.ts; both held to
+    scripts/data/receipt_block_cases.json): an online (IOE) number's first eight characters, 100,000 numbers
+    ("IOE09366"); a paper lockbox number's first nine (the center, the fiscal year, 9, then three digits), 10,000
+    numbers; a paper day-series number's first eight, one day's numbers. Anything else has none."""
+    if not RECEIPT.match(receipt):
+        return None
+    if receipt.startswith("IOE"):
+        return receipt[:8]
+    if receipt[:3] not in PAPER_PREFIXES:
+        return None
+    if receipt[5] == "9":
+        return receipt[:9]
+    return receipt[:8] if 1 <= int(receipt[5:8]) <= 366 else None
+
+
+def is_block(name: str) -> bool:
+    """Whether a name is a block by the same rule ("IOE09366", "EAC359021", "SRC35304")."""
+    pad = {8: "00000", 9: "0000"}.get(len(name))
+    return bool(pad) and block_of(name + pad) == name
+
+
+def block_size(name: str) -> int:
+    """How many receipt numbers a block spans: 10,000 for a paper lockbox block, 100,000 for the rest."""
+    return 10_000 if len(name) == 9 else 100_000
 
 
 # A block's commonest waiting steps keep their words, form by form; the rest are counted together (status ""), so the

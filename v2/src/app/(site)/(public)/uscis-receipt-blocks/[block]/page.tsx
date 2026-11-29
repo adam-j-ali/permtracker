@@ -2,6 +2,11 @@
  * /uscis-receipt-blocks/IOE09366: one block's answer first (its forms, the share approved with its margin, the newest
  * moves the sample saw, the blocks either side), then where it sits on the chart. A block name that isn't one is a 404;
  * a real block the sample hasn't reached says so, points to its neighbours and stays out of search.
+ *
+ * Paper receipts have blocks too (Nov 29 2026: "a request"): /uscis-receipt-blocks/EAC359021 is 10,000 of
+ * a center's lockbox numbers, /uscis-receipt-blocks/SRC35304 one day's (convex/lib/receiptBlocks.ts). Until the
+ * sample's estimate reaches paper numbers, a paper block's page draws the card from the cases checked there, with no
+ * estimated share, and says how its digits are read.
  */
 
 import type { Metadata } from "next";
@@ -20,12 +25,21 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { CaveatBox } from "@/components/ui/note";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { BlockEbSplit } from "@/components/uscis/BlockEbSplit";
-import { getBlockMix, getBlockMixes, getBlockMoves, getEbSplit, getSampleBlocks, getSampleMeta } from "@/lib/db/uscisSample";
+import {
+  getBlockMix,
+  getBlockMixes,
+  getBlockMoves,
+  getEbSplit,
+  getMixBlockTotals,
+  getSampleBlocks,
+  getSampleMeta,
+} from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
 import {
+  PAPER_BLOCK_INDEX_MIN,
   blockCoverage,
   blockFormChoices,
   blockForms,
@@ -34,12 +48,14 @@ import {
   chartSeries,
   countedExactly,
   neighbours,
+  neighboursIn,
+  paperBlockWords,
+  parseBlock,
   topForms,
 } from "@/lib/uscisSample";
 
 export const revalidate = 3600;
 
-const BLOCK = /^IOE\d{5}$/;
 const int = (n: number) => n.toLocaleString("en-US");
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const MOVED: Record<string, string> = {
@@ -56,19 +72,36 @@ const MOVED: Record<string, string> = {
 };
 
 export async function generateStaticParams(): Promise<{ block: string }[]> {
+  // The online blocks the estimate holds are built ahead; a paper block's page is built on its first visit.
   const doc = await getSampleBlocks().catch(softFail("uscis-receipt-blocks params", null));
   if (!doc) return [];
   return Object.keys(doc.by_block)
-    .filter((b) => BLOCK.test(b) && blockForms(doc.by_block[b] ?? {}).length > 0)
+    .filter((b) => parseBlock(b)?.series === "online" && blockForms(doc.by_block[b] ?? {}).length > 0)
     .map((block) => ({ block }));
+}
+
+/** Whether a block's page goes to search engines: the estimate holds its cases, or (on paper) enough were checked. */
+async function heldForSearch(block: string): Promise<boolean> {
+  const parsed = parseBlock(block);
+  if (!parsed) return false;
+  if (parsed.series === "online") {
+    const doc = await getSampleBlocks();
+    return doc ? blockForms(doc.by_block[block] ?? {}).length > 0 : false;
+  }
+  const mix = await getBlockMix(block);
+  const total = mix ? Object.values(mix.byForm).reduce((n, rows) => n + rows.reduce((k, r) => k + r.n, 0), 0) : 0;
+  return total >= PAPER_BLOCK_INDEX_MIN;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ block: string }> }): Promise<Metadata> {
   const { block } = await params;
-  const doc = BLOCK.test(block) ? await getSampleBlocks() : null;
-  const held = doc ? blockForms(doc.by_block[block] ?? {}).length > 0 : false;
+  const parsed = parseBlock(block);
+  const held = parsed ? await heldForSearch(block) : false;
   const title = `USCIS Receipt Block ${block}: Case Statuses`;
-  const description = `Every case's status in USCIS receipt block ${block}: how many are approved, denied or waiting, and the share approved for each form.`;
+  const description =
+    parsed && parsed.series !== "online"
+      ? `Every case we've checked in USCIS receipt block ${block}, paper filings: how many are approved, denied or waiting, form by form.`
+      : `Every case's status in USCIS receipt block ${block}: how many are approved, denied or waiting, and the share approved for each form.`;
   const path = `/uscis-receipt-blocks/${block}`;
   return withSocialCard(
     {
@@ -84,9 +117,12 @@ export async function generateMetadata({ params }: { params: Promise<{ block: st
 
 export default async function UscisReceiptBlockPage({ params }: { params: Promise<{ block: string }> }) {
   const { block } = await params;
-  if (!BLOCK.test(block)) notFound();
+  const parsed = parseBlock(block);
+  if (!parsed) notFound();
+  const online = parsed.series === "online";
+  const paper = online ? null : paperBlockWords(block);
   const around = blockRange(block, 2);
-  const [meta, doc, moves, mixRows, aroundMixes, eb] = await Promise.all([
+  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals] = await Promise.all([
     getSampleMeta(),
     getSampleBlocks(),
     getBlockMoves(block).catch(softFail("getBlockMoves", [])),
@@ -94,20 +130,29 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
     getBlockMixes(around).catch(softFail("getBlockMixes", {} as Awaited<ReturnType<typeof getBlockMixes>>)),
     // The block's I-485s filed with an I-485J (plan N27 L). A failed read loses only that section.
     getEbSplit(block).catch(softFail("getEbSplit", null)),
+    // A paper block's neighbours come from the stored counts: the estimate doesn't hold paper blocks yet.
+    online ? Promise.resolve({} as Record<string, number>) : getMixBlockTotals(parsed.head).catch(softFail("getMixBlockTotals", {} as Record<string, number>)),
   ]);
   const choices = mixRows ? blockFormChoices(mixRows.byForm) : [];
   const mix = choices[0]?.mix ?? null;
-  const coverage = blockCoverage(doc?.by_block[block]);
+  const coverage = blockCoverage(doc?.by_block[block], block);
   const forms = doc ? blockForms(doc.by_block[block] ?? {}) : [];
-  const near = doc ? neighbours(doc, block) : { before: null, after: null };
+  const near = online
+    ? doc
+      ? neighbours(doc, block)
+      : { before: null, after: null }
+    : neighboursIn(Object.keys(runTotals).filter((b) => (runTotals[b] ?? 0) > 0), block);
   // This block and the two either side, each as its status bar (the blocks the sample holds cases in).
   const besideRows = around
     .filter((b) => aroundMixes[b])
-    .map((b) => ({ block: b, every: blockCoverage(doc?.by_block[b]).every, choices: blockFormChoices(aroundMixes[b] ?? {}) }))
+    .map((b) => ({ block: b, every: blockCoverage(doc?.by_block[b], b).every, choices: blockFormChoices(aroundMixes[b] ?? {}) }))
     .filter((r) => r.choices.length > 0);
   const lead = forms.find((f) => f.form === "I-485") ?? forms[0];
   const total = forms.reduce((n, f) => n + f.counted, 0);
   const series = doc && forms.length ? chartSeries(doc, topForms(doc, 5)) : [];
+  const hasMix = Boolean(mix && mix.total > 0);
+  const formCount = mixRows ? Object.entries(mixRows.byForm).filter(([f, rows]) => f !== "" && rows.some((r) => r.n > 0)).length : 0;
+  const hasCases = Boolean(lead) || hasMix;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -122,10 +167,16 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
           USCIS receipt block <span className="font-mono">{block}</span>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          How the cases among the 100,000 online receipt numbers that start {block} are moving
-          {meta ? `, ${formatAsOf(meta.as_of)}` : ""}.
+          {paper
+            ? `How the cases among the ${int(parsed.size)} paper receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}. They're ${paper.where}.`
+            : `How the cases among the 100,000 online receipt numbers that start ${block} are moving${meta ? `, ${formatAsOf(meta.as_of)}` : ""}.`}
         </p>
       </header>{" "}
+      {paper ? (
+        <div className="mt-6 max-w-3xl border-l-4 border-chart-blue bg-card p-4 text-base leading-relaxed">
+          <p>{paper.reading}</p>
+        </div>
+      ) : null}{" "}
       <div className="mt-6 max-w-3xl border-2 border-border bg-tint p-4 sm:p-5">
         <BlockSearch />
       </div>
@@ -143,8 +194,10 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             lines={Object.fromEntries(choices.map((c) => [c.key, blockShareLine(block, mixRows.as_of, c.mix, coverage, c)]))}
             received={coverage.received}
             blockCases={coverage.every ? mix.total : undefined}
+            blockNumbers={parsed.size}
+            estimated={forms.length > 0}
           />{" "}
-          <BlockCheckRequest block={block} again={coverage.every} />{" "}
+          {online ? <BlockCheckRequest block={block} again={coverage.every} /> : null}{" "}
           <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5">
             <h2 className="font-heading text-xl font-bold">{`Email me when ${block} moves`}</h2>{" "}
             <div className="mt-2">
@@ -154,16 +207,18 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </section>
       ) : null}
 
-      {!lead ? (
+      {!hasCases ? (
         <div className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base leading-relaxed">
           <p>
-            {doc
+            {doc || !online
               ? "The sample has no cases in this block yet. The nearest blocks with cases:"
               : "The sample's first figures load overnight."}
           </p>{" "}
           <NeighbourLinks near={near} />
         </div>
-      ) : (
+      ) : null}
+
+      {lead ? (
         <>
           <section className="mt-8" aria-labelledby="answer-title">
             <h2 id="answer-title" className="sr-only">
@@ -246,58 +301,86 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
               allApproved={forms.find((f) => f.form === "I-485")?.approved.share ?? null}
             />
           ) : null}
-
-          <section className="mt-10" aria-labelledby="moves-title">
-            <h2 id="moves-title" className="font-heading text-2xl font-bold">
-              The newest moves the sample saw
-            </h2>{" "}
-            <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-              Each is dated by the day the sample first saw it. USCIS may have made the change a few days before.
-            </p>{" "}
-            {moves.length ? (
-              <ul className="mt-4 max-w-2xl space-y-2 text-base">
-                {moves.map((m) => (
-                  <li key={`${m.on_day}-${m.form}-${m.to_grp}`} className="border-l-4 border-border pl-3">
-                    <span className="font-bold">{formatAsOf(m.on_day)}:</span>{" "}
-                    {int(m.n)} {keepWhole(m.form ?? "case")}
-                    {m.n === 1 ? "" : "s"} {MOVED[m.to_grp] ?? "changed status"}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-                No status changes seen here yet. The sample checks the pending cases it drew at random again each week, so moves
-                appear as it does.
-              </p>
-            )}
-          </section>
-
-          <section className="mt-10" aria-label="Where this block sits">
-            <FigurePlate
-              title={`Where ${block} sits among the blocks`}
-              subject={meta ? `Share approved in each block, ${formatAsOf(meta.as_of)}` : "Share approved in each block"}
-              caption="The ringed dot is this block. Each line is that block's 95% margin."
-              source="Receipt numbers we check on USCIS's Case Status page, each counted at its newest status."
-            >
-              <BlockApprovalChart series={series} highlight={block} />
-            </FigurePlate>
-          </section>
-
-          <section className="mt-10" aria-labelledby="near-title">
-            <h2 id="near-title" className="font-heading text-2xl font-bold">
-              The blocks either side
-            </h2>{" "}
-            {besideRows.length > 1 ? <BlockNeighbours block={block} rows={besideRows} /> : <NeighbourLinks near={near} />}
-          </section>
         </>
-      )}
+      ) : hasMix && mix ? (
+        <section className="mt-8" aria-labelledby="checked-title">
+          <h2 id="checked-title" className="sr-only">
+            The cases checked in {block}
+          </h2>{" "}
+          <div className="max-w-2xl border-2 border-border bg-card p-5">
+            <p className="text-sm font-bold text-muted-foreground">Cases checked so far</p>{" "}
+            <p className="mt-2 font-heading text-5xl font-bold leading-none tabular-nums">{int(mix.total)}</p>{" "}
+            <p className="mt-2 text-base">
+              {formCount
+                ? `Across ${formCount} ${formCount === 1 ? "form" : "forms"}, each case counted at its newest status.`
+                : "Each case counted at its newest status."}
+            </p>{" "}
+            <p className="mt-3 text-base">
+              <Link href={`/uscis-receipt-blocks/${block}/numbers`} className="link">
+                See each number checked in {block}
+              </Link>
+            </p>
+          </div>
+        </section>
+      ) : null}
+
+      {hasCases ? (
+        <section className="mt-10" aria-labelledby="moves-title">
+          <h2 id="moves-title" className="font-heading text-2xl font-bold">
+            The newest moves the sample saw
+          </h2>{" "}
+          <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+            Each is dated by the day the sample first saw it. USCIS may have made the change a few days before.
+          </p>{" "}
+          {moves.length ? (
+            <ul className="mt-4 max-w-2xl space-y-2 text-base">
+              {moves.map((m) => (
+                <li key={`${m.on_day}-${m.form}-${m.to_grp}`} className="border-l-4 border-border pl-3">
+                  <span className="font-bold">{formatAsOf(m.on_day)}:</span>{" "}
+                  {int(m.n)} {keepWhole(m.form ?? "case")}
+                  {m.n === 1 ? "" : "s"} {MOVED[m.to_grp] ?? "changed status"}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 max-w-2xl text-base text-muted-foreground">
+              No status changes seen here yet. The sample checks the pending cases it drew at random again each week, so moves
+              appear as it does.
+            </p>
+          )}
+        </section>
+      ) : null}
+
+      {lead ? (
+        <section className="mt-10" aria-label="Where this block sits">
+          <FigurePlate
+            title={`Where ${block} sits among the blocks`}
+            subject={meta ? `Share approved in each block, ${formatAsOf(meta.as_of)}` : "Share approved in each block"}
+            caption="The ringed dot is this block. Each line is that block's 95% margin."
+            source="Receipt numbers we check on USCIS's Case Status page, each counted at its newest status."
+          >
+            <BlockApprovalChart series={series} highlight={block} />
+          </FigurePlate>
+        </section>
+      ) : null}
+
+      {hasCases ? (
+        <section className="mt-10" aria-labelledby="near-title">
+          <h2 id="near-title" className="font-heading text-2xl font-bold">
+            The blocks either side
+          </h2>{" "}
+          {besideRows.length > 1 ? <BlockNeighbours block={block} rows={besideRows} /> : <NeighbourLinks near={near} />}
+        </section>
+      ) : null}
 
       <section className="mt-10 max-w-3xl" aria-label="About these figures">
         <CaveatBox>
           <p className="text-base leading-relaxed">
             {coverage.every
               ? "Every number in this block was checked, so these are counts of its cases, not estimates from a sample. "
-              : "These are samples, so a share from few cases can be well off: its margin says how far. "}
+              : lead
+                ? "These are samples, so a share from few cases can be well off: its margin says how far. "
+                : "Not every number in this block has been checked, and the ones that were aren't a random draw from it, so these counts describe the cases checked so far. "}
             USCIS doesn&apos;t decide strictly in receipt order. For your own case, use{" "}
             <Link href="/uscis-case-status" className="link">
               the USCIS case status page

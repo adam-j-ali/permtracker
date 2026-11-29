@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { blockFromInput } from "@/lib/uscisSample";
 
 /**
- * A receipt number or block name in, that block's page out. Only online (IOE) numbers come in blocks; anything else
+ * A receipt number or block name in, that block's page out, online and paper numbers alike (Nov 29 2026); anything else
  * gets a plain line saying so, and the lookup page for its own status.
  */
 export function BlockSearch({ defaultValue = "" }: { defaultValue?: string }) {
@@ -24,7 +24,7 @@ export function BlockSearch({ defaultValue = "" }: { defaultValue?: string }) {
         const block = blockFromInput(value);
         if (!block) {
           setProblem(
-            "Blocks are for online (IOE) numbers. Type one like IOE0000000000, or a block like IOE09366. A paper filing's number (EAC, WAC, LIN, SRC, NBC, MSC) has no block.",
+            "That isn't a receipt number or a block. Type a whole receipt number, like EAC3512345678, or a block, like IOE09366.",
           );
           return;
         }

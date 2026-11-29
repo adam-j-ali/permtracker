@@ -16,6 +16,7 @@ import { v, type Infer } from "convex/values";
 
 import { normaliseReceipt } from "../../src/lib/uscis/receipt";
 import { SITE_URL } from "./links";
+import { receiptBlock } from "./receiptBlocks";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./time";
 
 /** Receipts the beta watches at most, in all; the list the checker reads stops here. */
@@ -91,13 +92,12 @@ export function receiptPageUrl(receipt: string): string {
 }
 
 /**
- * The receipt's block on the receipt-blocks pages: an online (IOE) number's block of 100,000, or the index for a
- * paper number, whose blocks the pages don't draw.
+ * The receipt's block on the receipt-blocks pages (receiptBlocks.ts: online and paper numbers alike), or the index for
+ * a number with no block.
  */
 export function receiptBlockUrl(receipt: string): string {
-  return /^IOE\d{10}$/.test(receipt)
-    ? `${SITE_URL}/uscis-receipt-blocks/${receipt.slice(0, 8)}`
-    : `${SITE_URL}/uscis-receipt-blocks`;
+  const block = receiptBlock(receipt);
+  return block ? `${SITE_URL}/uscis-receipt-blocks/${block}` : `${SITE_URL}/uscis-receipt-blocks`;
 }
 
 /** The token from `Authorization: Bearer <token>`, or null. */

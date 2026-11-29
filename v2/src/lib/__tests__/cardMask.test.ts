@@ -36,7 +36,9 @@ describe("what a social card masks", () => {
 
   it("masks a receipt block's code, which moves with the data, and never a whole receipt number (Nov 25 2026)", () => {
     expect(figureRuns("I-485 approvals seen up to block IOE09382")).toEqual(["IOE09382"]);
+    expect(figureRuns("Paper blocks EAC359021 and SRC35304")).toEqual(["EAC359021", "SRC35304"]);
     expect(figureRuns("A receipt like IOE0000000000")).toEqual([]);
+    expect(figureRuns("A receipt like EAC3590212345")).toEqual([]);
   });
 
   it("leaves codes, form names and fixed wording alone", () => {

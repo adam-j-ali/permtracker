@@ -1,7 +1,8 @@
 import { MONTH_NAMES } from "@convex/lib/months";
+import { blockOfInput, blockSize as sizeOfBlock, parseBlock, sameSeries } from "@convex/lib/receiptBlocks";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
-import { normaliseReceipt } from "@/lib/uscis/receipt";
+import { decodeReceipt, normaliseReceipt } from "@/lib/uscis/receipt";
 import type { CaseStatusTint } from "@/lib/statusTone";
 
 /**
@@ -41,14 +42,38 @@ export interface SampleBlocksDoc {
   by_block: Record<string, BlockFigures>;
 }
 
-const BLOCK = /^IOE\d{5}$/;
-
-/** The block a typed block name ("IOE09366") or online receipt means, the way people name blocks; null for anything else. */
+/**
+ * The block a typed block name ("IOE09366", "EAC359021") or a receipt number means, online or paper, by the one rule
+ * (convex/lib/receiptBlocks.ts); null for anything else.
+ */
 export function blockFromInput(input: string): string | null {
-  const squeezed = input.toUpperCase().replace(/[\s\-‐-―.]+/g, "");
-  if (BLOCK.test(squeezed)) return squeezed;
   const receipt = normaliseReceipt(input);
-  return receipt && receipt.startsWith("IOE") && !receipt.includes("*") ? receipt.slice(0, 8) : null;
+  return blockOfInput(receipt ?? input);
+}
+
+export { blockRange, blockSize, isBlock, parseBlock, receiptBlock } from "@convex/lib/receiptBlocks";
+
+/**
+ * A paper block in words: whose receipts they are, and how its digits are read, each reading named for what it is
+ * (USCIS documents neither series). Null for an online block or a name that isn't a block.
+ */
+export function paperBlockWords(block: string): { where: string; reading: string } | null {
+  const p = parseBlock(block);
+  if (!p || p.series === "online") return null;
+  const decoded = decodeReceipt(block.padEnd(13, "0"));
+  const office = decoded?.office?.name ?? `${block.slice(0, 3)} receipts`;
+  const fy = decoded && "fiscalYear" in decoded.digits ? decoded.digits.fiscalYear : null;
+  const where = `${office} receipts${fy ? ` from fiscal year ${fy}` : ""}`;
+  if (p.series === "day") {
+    return {
+      where,
+      reading: `Practitioners read the three digits after the year as the day of the fiscal year a case was received, so this block would hold the receipts of day ${p.index}. USCIS doesn't say so itself.`,
+    };
+  }
+  return {
+    where,
+    reading: `USCIS doesn't say what a paper receipt's digits mean. In the numbers we've checked, each center's receipts for a fiscal year run as one count, so we read a block of ${p.size.toLocaleString("en-US")} numbers as cases received close together. We don't have the days they were received yet.`,
+  };
 }
 
 const isForm = (key: string, v: FormFigure | number | string | undefined): v is FormFigure =>
@@ -114,11 +139,17 @@ export function approvalsStopAfter(series: readonly SeriesPoint[]): string | nul
   return null;
 }
 
-/** The blocks either side of `block` that hold cases. */
+/** The blocks either side of `block` that hold cases, in its own run of numbers (an online block's never a paper one). */
 export function neighbours(doc: SampleBlocksDoc, block: string): { before: string | null; after: string | null } {
-  const held = Object.keys(doc.by_block)
-    .filter((b) => blockForms(doc.by_block[b] ?? {}).length > 0)
-    .sort();
+  return neighboursIn(
+    Object.keys(doc.by_block).filter((b) => blockForms(doc.by_block[b] ?? {}).length > 0),
+    block,
+  );
+}
+
+/** The nearest of `blocks` either side of `block`, in its own run of numbers. */
+export function neighboursIn(blocks: readonly string[], block: string): { before: string | null; after: string | null } {
+  const held = blocks.filter((b) => sameSeries(b, block)).sort();
   const at = held.indexOf(block);
   if (at < 0) {
     const after = held.find((b) => b > block) ?? null;
@@ -411,9 +442,6 @@ export function blockStatusMix(rows: readonly { grp: string; status: string; n: 
   return { total, groups, waiting };
 }
 
-/** A receipt block's numbers, 00000 to 99999. */
-const BLOCK_NUMBERS = 100_000;
-
 /**
  * Whether every number in a block was checked, or how much of it: the larger of the census's walked share (from the
  * estimate) and the block's own count of numbers with an answer, so a block walked out of the census's order counts.
@@ -427,10 +455,12 @@ export interface BlockCoverage {
   received?: { from: string; to: string };
 }
 
-export function blockCoverage(figures: BlockFigures | undefined): BlockCoverage {
+/** `block` names the block, for its size (100,000 numbers online, 10,000 on paper: blockSize); online when left out. */
+export function blockCoverage(figures: BlockFigures | undefined, block?: string): BlockCoverage {
+  const numbers = (block && sizeOfBlock(block)) || 100_000;
   const walked = figures && typeof figures._walked_share === "number" ? figures._walked_share : 0;
   const count = figures && typeof figures._checked === "number" ? figures._checked : undefined;
-  const checked = count !== undefined ? Math.min(1, count / BLOCK_NUMBERS) : 0;
+  const checked = count !== undefined ? Math.min(1, count / numbers) : 0;
   const w = Math.max(walked, checked);
   const from = figures?._received_from;
   const to = figures?._received_to;
@@ -451,14 +481,6 @@ export function receivedSpan(r: { from: string; to: string }): string {
   if (fy !== ty) return `${month(fm)} ${fd}, ${fy} to ${month(tm)} ${td}, ${ty}`;
   if (fm !== tm) return `${month(fm)} ${fd} to ${month(tm)} ${td}, ${ty}`;
   return `${month(fm)} ${fd} to ${td}, ${ty}`;
-}
-
-/** A block and the n blocks either side of it, in order (none below IOE00000). */
-export function blockRange(block: string, n: number): string[] {
-  const k = Number(block.slice(3));
-  const out: string[] = [];
-  for (let i = Math.max(0, k - n); i <= k + n; i++) out.push(`${block.slice(0, 3)}${String(i).padStart(5, "0")}`);
-  return out;
 }
 
 /** A group's word inside a sentence: "evidence request", "not updated by USCIS" (the agency's name keeps its capitals). */
@@ -510,6 +532,12 @@ export const BLOCK_FORM_WORDS: Record<string, string> = {
 
 /** A form needs this many cases in a block for its own choice; fewer stay inside every form together. */
 export const BLOCK_FORM_MIN = 30;
+
+/**
+ * A paper block's page goes to search engines (and the sitemap) once this many of its cases are checked, the floor a
+ * form needs for its own choice; below it the page still works and stays out of search.
+ */
+export const PAPER_BLOCK_INDEX_MIN = BLOCK_FORM_MIN;
 
 export interface BlockFormChoice {
   /** "all", or the form's number ("I-765"). */

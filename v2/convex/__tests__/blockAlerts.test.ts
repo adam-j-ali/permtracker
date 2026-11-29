@@ -106,7 +106,9 @@ describe("the server's update body", () => {
   it("is refused whole when anything in it is misshapen", () => {
     const good = { block: "IOE09366", every: false, checked: 5, byForm: { "I-765": counts(5, 1) } };
     expect(parseBlockUpdate({ asOf: "2026-11-26", blocks: [good] })).not.toBeNull();
-    expect(parseBlockUpdate({ asOf: "2026-11-26", blocks: [{ ...good, block: "LIN09366" }] })).toBeNull();
+    expect(parseBlockUpdate({ asOf: "2026-11-26", blocks: [{ ...good, block: "LIN09999" }] })).toBeNull();
+    // A paper block (Nov 29 2026) is a block like any other: 10,000 lockbox numbers, or one day's.
+    expect(parseBlockUpdate({ asOf: "2026-11-26", blocks: [{ ...good, block: "EAC359021" }, { ...good, block: "SRC35304" }] })).not.toBeNull();
     expect(parseBlockUpdate({ asOf: "2026-11-26", blocks: [{ ...good, byForm: { "<b>": counts(5, 1) } }] })).toBeNull();
     expect(parseBlockUpdate({ asOf: "2026-11-26", blocks: [{ ...good, byForm: { "I-765": { ...counts(5, 1), total: -1 } } }] })).toBeNull();
     expect(parseBlockUpdate({ asOf: "yesterday", blocks: [] })).toBeNull();
@@ -135,6 +137,20 @@ describe("signing up", () => {
     expect(rows[0]).toMatchObject({ email: "a@example.com", pendingBlock: "IOE09366", pendingForm: "I-765" });
     expect(rows[0]!.confirmedAt).toBeUndefined();
     expect(sends.filter((s) => s.subject.startsWith("Confirm:"))).toHaveLength(1);
+  });
+
+  it("takes a paper receipt's block too", async () => {
+    const t = createTestContext();
+    stub();
+    const ok = await t.fetch("/block-alert/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "p@example.com", block: "eac359021", form: "I-485" }),
+    });
+    expect(ok.status).toBe(200);
+    await finishScheduledNow(t);
+    const rows = await t.run(async (ctx) => ctx.db.query("blockAlerts").collect());
+    expect(rows[0]).toMatchObject({ email: "p@example.com", pendingBlock: "EAC359021", pendingForm: "I-485" });
   });
 
   it("goes live only on the confirm page's POST, and a GET changes nothing", async () => {

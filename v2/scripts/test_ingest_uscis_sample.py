@@ -11,7 +11,8 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ingest_uscis_sample import (  # noqa: E402
-    CASE_FIELDS, SampleError, block_mix, block_of, check_figures, diff_cases, reached_by_month, read_cases,
+    CASE_FIELDS, SampleError, block_mix, block_of, block_size, check_figures, diff_cases, is_block, reached_by_month,
+    read_cases,
 )
 
 fails: list[str] = []
@@ -59,8 +60,19 @@ def test_read_cases():
 
 
 def test_block_of():
+    """The one block rule, held to the same answers as convex/lib/receiptBlocks.ts (Nov 29 2026: paper receipts get
+    block pages too)."""
+    import json
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "receipt_block_cases.json")) as f:
+        fixture = json.load(f)
+    for c in fixture["receipts"]:
+        check(block_of(c["receipt"]) == c["block"], f"{c['receipt']} is in {c['block']}")
+    for c in fixture["blocks"]:
+        check(is_block(c["block"]) == c["ok"], f"{c['block']} {'is' if c['ok'] else 'is not'} a block")
     check(block_of("IOE0000000000") == "IOE00000", "an online number's block is its first eight characters")
-    check(block_of("EAC3512345678") is None, "a service-center number has no block")
+    check(block_of("EAC3590212345") == "EAC359021", "a paper lockbox number's block is its first nine characters")
+    check(block_size("EAC359021") == 10_000 and block_size("IOE09366") == 100_000 and block_size("SRC35304") == 100_000,
+          "a paper lockbox block spans 10,000 numbers, the others 100,000")
 
 
 def test_check_figures():
@@ -262,11 +274,18 @@ def test_block_mix():
         case("IOE0000000004", "waiting", "Case Was Received and A Receipt Notice Was Sent"),
         case("IOE0000000005", "waiting", "Interview Was Scheduled"),
         case("IOE0000000006", "denied", "Case Was Denied"),
-        case("EAC3512345678", "approved", "Case Was Approved"),
+        case("EAC3590212345", "approved", "Case Was Approved"),
+        case("EAC3590219999", "waiting", "Case Was Received and A Receipt Notice Was Sent"),
+        case("EAC3590220000", "approved", "Case Was Approved"),
+        case("ABC3590212345", "approved", "Case Was Approved"),
     ]}
     cases["IOE0000000007"] = {**case("IOE0000000007", "approved", "Case Was Approved"), "form": "I-765"}
     mix = block_mix(cases)
-    check(set(mix) == {"IOE00000"}, f"one entry per online block, none for a paper number: {sorted(mix)}")
+    check(set(mix) == {"IOE00000", "EAC359021", "EAC359022"},
+          f"one entry per block, paper ones too (10,000 numbers each), none for letters no center uses: {sorted(mix)}")
+    check(sorted(map(tuple, mix["EAC359021"]["I-485"])) == [("approved", "", 1),
+                                                           ("waiting", "Case Was Received and A Receipt Notice Was Sent", 1)],
+          f"a paper block's cases stop at its edge: {mix['EAC359021']}")
     check(set(mix["IOE00000"]) == {"I-485", "I-765"}, f"each block's cases form by form: {sorted(mix['IOE00000'])}")
     check(sorted(map(tuple, mix["IOE00000"]["I-485"])) == [("approved", "", 2), ("denied", "", 1),
                                                           ("waiting", "Case Was Received and A Receipt Notice Was Sent", 2),

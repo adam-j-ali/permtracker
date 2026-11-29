@@ -46,8 +46,8 @@ import { FORM_PAGES } from "@/lib/uscisForms";
 import { USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex } from "@/lib/db/consularPosts";
-import { getSampleBlocks } from "@/lib/db/uscisSample";
-import { blockForms } from "@/lib/uscisSample";
+import { getMixBlockTotals, getSampleBlocks } from "@/lib/db/uscisSample";
+import { PAPER_BLOCK_INDEX_MIN, blockForms, parseBlock } from "@/lib/uscisSample";
 import { getSocTitlePages } from "@/lib/db/socTitles";
 import { SOC_TITLES_BASE, titleBucketCounts } from "@/lib/socTitleBrowse";
 
@@ -185,10 +185,22 @@ export async function pagesEntries(): Promise<Entry[]> {
   try {
     const doc = await getSampleBlocks();
     sampleBlocks = doc
-      ? Object.keys(doc.by_block).filter((b) => /^IOE\d{5}$/.test(b) && blockForms(doc.by_block[b] ?? {}).length > 0).sort()
+      ? Object.keys(doc.by_block).filter((b) => parseBlock(b)?.series === "online" && blockForms(doc.by_block[b] ?? {}).length > 0).sort()
       : [];
   } catch {
     sampleBlocks = [];
+  }
+  // Paper receipts' blocks (Nov 29 2026), from the counts their pages draw, once enough cases are checked that a page
+  // goes to search engines (the page's own rule); a failed read lists none of them and keeps the rest.
+  try {
+    const totals = await getMixBlockTotals();
+    const paper = Object.keys(totals).filter((b) => {
+      const series = parseBlock(b)?.series;
+      return series !== undefined && series !== "online" && (totals[b] ?? 0) >= PAPER_BLOCK_INDEX_MIN;
+    });
+    sampleBlocks = [...sampleBlocks, ...paper.sort()];
+  } catch {
+    // keep the online blocks
   }
   // One URL per filing month holding at least one case, read from the SAME
   // census `/perm-queue` builds its month strip from and the month route

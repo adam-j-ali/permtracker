@@ -3,7 +3,19 @@
  * name means, each block's forms and approval share with its margin, the series a chart draws, and where approvals stop.
  */
 import { describe, expect, it } from "vitest";
-import { approvalsStopAfter, blockForms, blockFromInput, countedExactly, blockSeries, blocksInMonth, decidedThrough, neighbours, type SampleBlocksDoc } from "../uscisSample";
+import {
+  approvalsStopAfter,
+  blockForms,
+  blockFromInput,
+  countedExactly,
+  blockSeries,
+  blocksInMonth,
+  decidedThrough,
+  neighbours,
+  neighboursIn,
+  paperBlockWords,
+  type SampleBlocksDoc,
+} from "../uscisSample";
 
 const g = (count: number, share: number, low: number, high: number) => ({ count, estimated: count, share, low, high });
 const form = (counted: number, approved: number) => ({
@@ -33,10 +45,41 @@ describe("blockFromInput", () => {
     expect(blockFromInput("IOE0000000000")).toBe("IOE00000");
     expect(blockFromInput("ioe-0000-000000")).toBe("IOE00000");
   });
-  it("gives no block for a service-center number or anything else", () => {
-    expect(blockFromInput("EAC3512345678")).toBeNull();
+  it("reads a paper receipt's block too (Nov 29 2026), and a typed paper block name", () => {
+    expect(blockFromInput("EAC3590212345")).toBe("EAC359021");
+    expect(blockFromInput("Receipt number: EAC-35-902-12345")).toBe("EAC359021");
+    expect(blockFromInput("eac 359021")).toBe("EAC359021");
+    expect(blockFromInput("SRC3530450001")).toBe("SRC35304");
+  });
+  it("gives no block for a number in no series, a masked number, or anything else", () => {
+    expect(blockFromInput("EAC3500012345")).toBeNull();
+    expect(blockFromInput("EAC*359021234")).toBeNull();
     expect(blockFromInput("IOE093")).toBeNull();
     expect(blockFromInput("hello")).toBeNull();
+  });
+});
+
+describe("paperBlockWords", () => {
+  it("says whose receipts a paper block holds, and labels how its digits are read", () => {
+    const lockbox = paperBlockWords("EAC359021");
+    expect(lockbox?.where).toBe("Vermont Service Center receipts from fiscal year 2035");
+    expect(lockbox?.reading).toContain("USCIS doesn't say what a paper receipt's digits mean");
+    expect(lockbox?.reading).toContain("a block of 10,000 numbers");
+    const day = paperBlockWords("SRC35304");
+    expect(day?.where).toBe("Texas Service Center receipts from fiscal year 2035");
+    expect(day?.reading).toContain("the receipts of day 304. USCIS doesn't say so itself.");
+  });
+  it("is nothing for an online block", () => {
+    expect(paperBlockWords("IOE09366")).toBeNull();
+    expect(paperBlockWords("EAC35902")).toBeNull();
+  });
+});
+
+describe("neighboursIn", () => {
+  it("keeps a paper block's neighbours in its own center and year", () => {
+    const keys = ["EAC359019", "EAC359023", "EAC369022", "LIN359022", "IOE09366", "EAC35304"];
+    expect(neighboursIn(keys, "EAC359021")).toEqual({ before: "EAC359019", after: "EAC359023" });
+    expect(neighboursIn(keys, "EAC359030")).toEqual({ before: "EAC359023", after: null });
   });
 });
 

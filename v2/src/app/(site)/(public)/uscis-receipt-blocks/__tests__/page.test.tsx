@@ -16,6 +16,7 @@ vi.mock("@/components/uscis/BlockApprovalChart", () => ({ BlockApprovalChart: ()
 const getSampleIssued = vi.fn(async () => [] as IssuedRun[]);
 const getSampleBlocks = vi.fn(async () => ({ as_of: "2026-11-29", groups: [] as string[], by_block: {} as Record<string, Record<string, number>> }));
 const getBlockMixes = vi.fn(async () => ({}) as Record<string, Record<string, { grp: string; status: string; n: number }[]>>);
+const getMixBlockTotals = vi.fn(async () => ({}) as Record<string, number>);
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleMeta: async () => ({ as_of: "2026-11-29", cases: 52_000 }),
   getSampleBlocks,
@@ -32,6 +33,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
   }),
   getSampleIssued,
   getBlockMixes,
+  getMixBlockTotals,
 }));
 
 const { default: UscisReceiptBlocksPage } = await import("../page");
@@ -120,5 +122,36 @@ describe("/uscis-receipt-blocks: what the method says about the receipt numbers"
       "on each receipt block's page, the receipt numbers we checked, with the last status we saw for each and the day we saw it. Those pages are kept out of search engines.",
     );
     expect(text).not.toMatch(/never shown here or shared/);
+  });
+});
+
+describe("/uscis-receipt-blocks: paper filings' blocks (Nov 29 2026)", () => {
+  beforeEach(() => {
+    getSampleIssued.mockReset();
+    getSampleIssued.mockResolvedValue([]);
+    getSampleBlocks.mockResolvedValue({ as_of: "2026-11-29", groups: [], by_block: { IOE09360: { _walked_share: 0.2 } } });
+  });
+
+  it("lists each paper block with enough cases checked, by center and newest first, each linking to its page", async () => {
+    getMixBlockTotals.mockResolvedValue({ EAC359021: 800, EAC359022: 900, LIN359000: 31, LIN359001: 29, IOE09360: 5000, SRC35304: 120 });
+    const { container } = render(await UscisReceiptBlocksPage());
+    const list = container.querySelector("#paper-blocks");
+    const links = [...(list?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"));
+    expect(links).toEqual([
+      "/uscis-receipt-blocks/EAC359022",
+      "/uscis-receipt-blocks/EAC359021",
+      "/uscis-receipt-blocks/LIN359000",
+      "/uscis-receipt-blocks/SRC35304",
+    ]);
+    expect(list?.textContent).toContain("Vermont Service Center, 900 cases checked");
+  });
+
+  it("leaves the section out when no paper block has enough cases, and when the read fails", async () => {
+    getMixBlockTotals.mockResolvedValue({ LIN359001: 29 });
+    const { container } = render(await UscisReceiptBlocksPage());
+    expect(container.querySelector("#paper-blocks")).toBeNull();
+    getMixBlockTotals.mockRejectedValue(new Error("down"));
+    const again = render(await UscisReceiptBlocksPage());
+    expect(again.container.querySelector("#paper-blocks")).toBeNull();
   });
 });
