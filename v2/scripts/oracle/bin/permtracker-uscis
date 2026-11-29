@@ -450,7 +450,7 @@ case "$job" in
   # last good load and records why.
   #   sudo -u permtracker permtracker-uscis uscis-sample [/srv/permtracker/inbox/uscis-sample]
   uscis-typed)
-    # A typed number's answer in minutes (Nov 29 2026): the kit's beta_sync.py sends typed-cases.csv each time typed or
+    # A typed number's answer in minutes (Nov 29 2026): the sample sends typed-cases.csv each time typed or
     # nearby numbers have new answers, and permtracker-uscis-typed.path starts this. The lookup reads the table on each
     # request, so no page needs expiring.
     timeout 5m nice -n 10 python3 scripts/ingest_uscis_sample.py typed "${2:-/srv/permtracker/inbox/uscis-sample-typed}" \

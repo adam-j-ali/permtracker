@@ -408,9 +408,9 @@ TYPED_KINDS = frozenset({"typed", "around"})
 
 
 def load_typed(folder: str) -> int:
-    """The typed numbers' answers, minutes after the kit reads them (Nov 29 2026; until then a typed number waited for
-    the morning's load). typed-cases.csv, from the kit's beta_sync.py, holds only numbers typed into the lookup and the
-    numbers around them whose newest answer changed. Each row is put in place; nothing is deleted and no move is
+    """The typed numbers' answers, minutes after the sample reads them (Nov 29 2026; until then a typed number waited
+    for the morning's load). typed-cases.csv, sent by the sample as it reads, holds only numbers typed into the lookup
+    and the numbers around them whose newest answer changed. Each row is put in place; nothing is deleted and no move is
     recorded, so the night's load still does both from its own files. Any row of another kind refuses the file."""
     from lib_db import Database, record_run, run_stmts
 
