@@ -57,6 +57,7 @@ import {
   formPage,
   formTotals,
   lineSeries,
+  medianSentence,
   quarterSlots,
   slotShort,
   type FormPage,
@@ -328,9 +329,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(page.who)}</p>{" "}
         {lead && leadNow?.row?.medianMonths != null ? (
           <p className="mt-4 text-lg leading-relaxed">
-            USCIS decided half its {lines.length > 1 ? `${lead.line.label.toLowerCase()} ` : ""}
-            {keepWhole(`${page.form}s`)} within {monthsPhrase(leadNow.row.medianMonths)} in {quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)},
-            its median.
+            {keepWhole(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)))}
           </p>
         ) : null}{" "}
         {key && fresh ? (

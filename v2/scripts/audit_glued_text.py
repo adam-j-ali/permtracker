@@ -167,6 +167,26 @@ def glued_pairs(markup: str) -> list[str]:
     return found
 
 
+# Garbled sentences: a template that drops a row's label where a noun belongs. Nov 28 2026, the I-765 page:
+# "USCIS decided half its with a pending i-485 I-765s within 6.4 months". Two tells, either one enough:
+#   a form name lowercased in the text a reader sees ("i-485"; a form is always written "I-485"), never inside an
+#   address ("/uscis-processing-times/i-485") or a file name;
+#   "its" straight before a label's opening words ("its with a", "its every other", "its based on").
+LOWER_FORM = re.compile(r"(?<![\w/.#=?&-])[in]-\d{2,3}[a-z]?s?(?![\w/.-])")
+LABEL_AFTER_ITS = re.compile(r"\bits (?:with a|every other|based on|filed before|from (?:inside|outside))\b", re.I)
+
+
+def garbled_phrases(markup: str) -> list[str]:
+    """Sentences a template garbled, with context, from the text a reader sees."""
+    text = html.unescape(TAG.sub(" ", markup))
+    text = re.sub(r"\s+", " ", text)
+    found = []
+    for pattern in (LOWER_FORM, LABEL_AFTER_ITS):
+        for m in pattern.finditer(text):
+            found.append(text[max(0, m.start() - 40):m.end() + 40].strip())
+    return found
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--base", default="http://127.0.0.1:3100")
@@ -193,7 +213,7 @@ def main() -> int:
         pages, sizes = all_pages, {}
         print(f"sampled     : no; fetching all {len(all_pages):,} URLs")
 
-    total, scanned, blind = 0, 0, []
+    total, garbled, scanned, blind = 0, 0, 0, []
     for path in pages:
         url = f"{args.base}{path}"
         try:
@@ -212,6 +232,12 @@ def main() -> int:
             print(f"\n{path}: {len(hits)}")
             for h in hits[:10]:
                 print(f"    {h}")
+        bad = garbled_phrases(stripped)
+        if bad:
+            garbled += len(bad)
+            print(f"\n{path}: {len(bad)} garbled")
+            for b in bad[:10]:
+                print(f"    {b}")
 
     # Counts before the verdict, so a run that saw nothing cannot read as a pass.
     print(f"\npages scanned   : {scanned}/{len(pages)}")
@@ -220,10 +246,11 @@ def main() -> int:
     verdict = "n/a, nothing was scanned" if scanned == 0 else (blind or "none, the sweep is not blind")
     print(f"control missing : {verdict}")
     print(f"glued pairs     : {total}")
+    print(f"garbled phrases : {garbled}")
     if scanned == 0 or blind:
         print("FAILED: the sweep could not see its subject.")
         return 1
-    return 1 if total else 0
+    return 1 if total or garbled else 0
 
 
 if __name__ == "__main__":
