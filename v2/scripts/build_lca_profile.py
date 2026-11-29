@@ -11,8 +11,8 @@ declaration; a page sums its own spellings (src/lib/db/lcaProfile.ts) and reads 
 
 The columns are one list, scripts/data/lca_profile_columns.json, which the page's live read is held equal to by its
 test. `lca_cases` is read a slug window at a time on its employer index (SLUG_WINDOWS), compared with what the table
-holds, and only changed rows are written, 200 to a write, then spellings no longer held are removed: a run that stops
-part way leaves the old rows, never an empty table. A rerun writes nothing.
+holds, and only changed rows are written, 200 to a write, then spellings no longer held are removed
+(lib_profile_table.py): a run that stops part way leaves the old rows, never an empty table. A rerun writes nothing.
 
 Run by the FLAG disclosure workflow after every LCA load, after build_lca_years.py.
 """
@@ -26,7 +26,8 @@ import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from lib_db import SLUG_WINDOWS, Database, record_run, rows_of, slug_window, stmt  # noqa: E402
+from lib_db import SLUG_WINDOWS, Database, record_run, rows_of, slug_window  # noqa: E402
+from lib_profile_table import changed_writes, norm as _value  # noqa: E402
 
 SCRIPT = "build_lca_profile.py"
 TABLE = "lca_cases_profile"
@@ -54,16 +55,6 @@ def ddl() -> list[str]:
 
 def has_detail_columns(db) -> bool:
     return any(str(r[1]) == DETAIL_SENTINEL for r in rows_of(db.execute("PRAGMA table_info(lca_cases)")))
-
-
-def _value(v):
-    """libSQL may hand integers back as text: one normaliser for both sides of the comparison."""
-    if v is None or v == "":
-        return None
-    try:
-        return int(v)
-    except (TypeError, ValueError):
-        return str(v)
 
 
 def window_profiles(db, lo: str, hi: str | None, has_detail: bool) -> dict[str, tuple]:
@@ -96,22 +87,8 @@ def held_profiles(db, lo: str, hi: str | None) -> dict[str, tuple]:
 
 
 def writes(want: dict, held: dict) -> list[list[dict]]:
-    """Changed rows upserted 200 to a statement, then spellings no longer held removed, 200 at a time."""
-    aliases = all_aliases()
-    changed = [(slug, *vals) for slug, vals in sorted(want.items()) if held.get(slug) != vals]
-    gone = sorted(set(held) - set(want))
-    out: list[list[dict]] = []
-    marks = "(" + ",".join("?" * (len(aliases) + 1)) + ")"
-    updates = ", ".join(f"{a} = excluded.{a}" for a in aliases)
-    for i in range(0, len(changed), BATCH):
-        part = changed[i:i + BATCH]
-        out.append([stmt(
-            f"INSERT INTO {TABLE} (employer_slug, {', '.join(aliases)}) VALUES " + ",".join([marks] * len(part))
-            + f" ON CONFLICT (employer_slug) DO UPDATE SET {updates}", [v for row in part for v in row])])
-    for i in range(0, len(gone), BATCH):
-        part = gone[i:i + BATCH]
-        out.append([stmt(f"DELETE FROM {TABLE} WHERE employer_slug IN ({','.join('?' * len(part))})", part)])
-    return out
+    """Changed rows upserted 200 to a statement, then spellings no longer held removed (lib_profile_table.py)."""
+    return changed_writes(TABLE, "employer_slug", all_aliases(), want, held, BATCH)
 
 
 def build(db) -> int:

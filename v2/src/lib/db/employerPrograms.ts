@@ -7,6 +7,7 @@ import { NEWER_FROM_FY, medianOffset, type ProgramLine } from "../employerProgra
 import { one } from "./client";
 import { employerMatch, type EmployerMatch } from "./employerSlugs";
 import { employerOlderFiles } from "./olderFiles";
+import { getSeasonalTotals } from "./seasonalProfile";
 import { ANNUAL_WAGE_SQL, YEARLY_BAND } from "@/lib/wageFormat";
 import { PWD_VISA_CLASS } from "@/lib/changeProgram";
 import { softFail } from "@/lib/softRead";
@@ -92,53 +93,33 @@ async function programLine(program: "perm" | "pwd" | "lca", match: EmployerMatch
   };
 }
 
-/** An hourly wage outside this range is a typo or another unit, not a seasonal wage. */
-const MIN_HOURLY = 5;
-const MAX_HOURLY = 200;
-
 /**
  * One employer's H-2A, H-2B and CW-1 record: the applications DOL published
  * (`seasonal_cases`), those still open in the live record, the workers DOL
  * certified, and the median hourly wage offered. Null when it has none, so
  * the page shows no empty seasonal line for the many employers that never
- * file one.
+ * file one. The published figures come from each spelling's stored profile
+ * when it's current (`getSeasonalTotals`, seasonalProfile.ts), else live.
  */
 async function seasonalLine(match: EmployerMatch): Promise<ProgramLine | null> {
-  const where = match.where;
-  const hourly = "wage_unit IN ('HOUR', 'HOURLY') AND wage BETWEEN ? AND ?";
-  const [counts, live] = await Promise.all([
-    one<{ n: number | string; wage_n: number | string; certified: number | string | null }>(
-      `SELECT COUNT(*) AS n, SUM(CASE WHEN ${hourly} THEN 1 ELSE 0 END) AS wage_n, ` +
-        `SUM(workers_certified) AS certified FROM seasonal_cases INDEXED BY seasonal_cases_emp WHERE ${where}`,
-      [MIN_HOURLY, MAX_HOURLY, ...match.args],
-    ),
+  const [totals, live] = await Promise.all([
+    getSeasonalTotals(match),
     one<{ n: number | string }>(
       // Applications only, as `seasonal_cases` holds: the H-2B and CW-1 wage requests are left to their own pages.
-      `SELECT COUNT(*) AS n FROM seasonal_case_status INDEXED BY seasonal_case_status_emp WHERE ${where} AND is_final = 0 AND ${seasonalApplicationSql()}`,
+      `SELECT COUNT(*) AS n FROM seasonal_case_status INDEXED BY seasonal_case_status_emp WHERE ${match.where} AND is_final = 0 AND ${seasonalApplicationSql()}`,
       match.args,
     ).catch(softFail("employerPrograms.seasonalPending", null)),
   ]);
-  const published = Number(counts?.n ?? 0);
   const pending = live ? Number(live.n) : null;
-  if (published === 0 && !pending) return null;
-  const wageN = Number(counts?.wage_n ?? 0);
-  let median: number | null = null;
-  if (wageN > 0) {
-    const mid = await one<{ wage: number | string }>(
-      `SELECT wage FROM seasonal_cases INDEXED BY seasonal_cases_emp WHERE ${where} AND ${hourly} ` +
-        "ORDER BY wage LIMIT 1 OFFSET ?",
-      [...match.args, MIN_HOURLY, MAX_HOURLY, medianOffset(wageN)],
-    );
-    median = mid ? Number(mid.wage) : null;
-  }
+  if (totals.published === 0 && !pending) return null;
   return {
     program: "seasonal",
-    published,
+    published: totals.published,
     pending,
     medianAnnualWage: null,
-    wageN,
-    medianHourlyWage: median,
-    workersCertified: counts?.certified === null || counts?.certified === undefined ? null : Number(counts.certified),
+    wageN: totals.wageN,
+    medianHourlyWage: totals.medianHourlyWage,
+    workersCertified: totals.certified,
   };
 }
 

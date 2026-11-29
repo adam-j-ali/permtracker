@@ -333,6 +333,19 @@ jobs:
         working-directory: v2
         run: timeout 10m python3 scripts/build_seasonal_timing.py
 
+      # Each spelling's H-2A, H-2B and CW-1 counts and hourly wages (the employer pages' seasonal line), added up once
+      # instead of at every render. Before the expiry below, so the regenerated pages read it. A page whose spellings
+      # the table doesn't match adds its rows up live, so a failed build is a slower page, never a wrong one.
+      - name: Rebuild each spelling's seasonal profile
+        if: success() && (matrix.program == 'h2a' || matrix.program == 'h2b' || matrix.program == 'cw1') && inputs.dry_run != true && inputs.dump_header != true && inputs.list_only != true
+        working-directory: v2
+        run: |
+          timeout 15m python3 scripts/build_seasonal_profile.py || {
+            python3 scripts/record_ingest_failure.py --script build_seasonal_profile.py \
+              --note "after the seasonal load: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            exit 1
+          }
+
       # Each decided PERM joined to the wage request it names, after a wage-request load
       # (the PERM load runs it too): the employer, firm and job pages' timing figures.
       - name: Rebuild the PERM to wage-request timing
