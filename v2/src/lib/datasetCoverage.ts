@@ -197,7 +197,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "community-posts-telegram":
     community("People's own case dates from public Telegram groups about PERM and green cards, read every hour: only the dates, categories and offices, never a name, a username or a message's words. Read by a parser and a small model, every date checked against what the post itself writes. Unchecked, and only as complete as what people posted."),
   "community-posts-whatsapp":
-    community("People's own case dates from WhatsApp groups about green cards, from chats exported with WhatsApp's own Export Chat button: only the dates, categories and offices are kept, never a name, a phone number or a message's words. Read by the same parser and small model as the Telegram posts. Unchecked, and only as complete as the chats exported."),
+    community("People's own case dates from WhatsApp groups about green cards, read every hour: only the dates, categories and offices, never a name, a phone number or a message's words. Read by the same parser and small model as the Telegram posts. Unchecked, and only as complete as what people posted."),
   "community-posts-facebook":
     community("People's own case dates from public Facebook groups about H-1B visas and green cards, typed in by hand from posts shared with us: only the dates, categories, offices and country, never a name, a username, a link or a post's words. No script reads Facebook. Unchecked, and only as complete as the posts shared."),
   "warn-notices-ak": official("Alaska WARN notices from the Department of Labor's list, since 2019."),
@@ -410,7 +410,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "community-posts-reddit": "Reddit posts and comments",
   "community-posts-telegram": "Telegram groups' posts",
   "community-posts-facebook": "Facebook groups' posts, typed in by hand",
-  "community-posts-whatsapp": "WhatsApp groups' posts, exported by hand",
+  "community-posts-whatsapp": "WhatsApp groups' posts",
   "warn-notices-ak": "Alaska WARN notices",
   "warn-notices-az": "Arizona WARN notices",
   "warn-notices-co": "Colorado WARN notices",
