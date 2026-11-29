@@ -304,8 +304,114 @@ def test_reached_by_month():
           f"each month's approved, denied or closed and still-waiting shares: {mar}")
 
 
+def test_move_windows():
+    """A move keeps the days the old status was first and last seen (Nov 29 2026), so a receipt's road can say the change
+    came between those two looks; both the stream and the in-memory diff carry them."""
+    import ingest_uscis_sample as m
+    a = cases_file(HEAD + B)
+    b = cases_file(HEAD + B.replace(",rfe,Request for Evidence Was Sent,2026-11-24,2026-11-20,",
+                                    ",approved,Case Was Approved,2026-12-01,2026-12-01,"))
+    moves = [v for k, v in m.merge_diff(m.CaseFile(a).items(), m.CaseFile(b).items()) if k == "move"]
+    check(len(moves) == 1 and moves[0]["from_first"] == "2026-11-20" and moves[0]["from_last"] == "2026-11-24",
+          f"the move says the old status was seen from Nov 20 to Nov 24: {moves}")
+    _, _, ev = diff_cases(read_cases(a), read_cases(b))
+    check(ev[0]["from_first"] == "2026-11-20" and ev[0]["from_last"] == "2026-11-24", "the in-memory diff too")
+    sql = next(iter(m.case_statements([], [], moves)))["stmt"]["sql"]
+    check("from_first" in sql and "from_last" in sql, "and the statement writes both")
+    check(set(m.EVENT_COLUMNS) == {"from_first", "from_last"}, "the live table gets both columns before the first write")
+
+
+def _shim_db():
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    db.execute("CREATE TABLE IF NOT EXISTS ingest_runs (id INTEGER PRIMARY KEY, script TEXT, status TEXT, rows_written "
+               "INTEGER, note TEXT, started_at INTEGER, finished_at INTEGER, host TEXT, duration_ms INTEGER, details TEXT)")
+    return db
+
+
+def test_eb_split_doc():
+    """The night's figures carry each block's I-485s filed with an I-485J (scripts/lib_eb_split.py): counts only."""
+    import json
+    import lib_db
+    import ingest_uscis_sample
+    with tempfile.TemporaryDirectory() as folder:
+        rows = []
+        for i in range(40):
+            n = 10 + i * 6
+            rows += [f"IOE00001{n:05d},I-485,{'approved' if i % 2 else 'waiting'},Case Was Approved,2026-11-25,2026-11-25,2026-10,daily\n",
+                     f"IOE00001{n + 1:05d},I-765,waiting,Case Was Received,2026-11-25,2026-11-25,2026-10,daily\n",
+                     f"IOE00001{n + 2:05d},I-485J,waiting,Case Was Received,2026-11-25,2026-11-25,2026-10,daily\n"]
+        with open(os.path.join(folder, "sample-cases.csv"), "w") as f:
+            f.write(HEAD + "".join(rows))
+        with open(os.path.join(folder, "sample-figures.json"), "w") as f:
+            json.dump({"as_of": "2026-11-25", "cases": len(rows), "by_month": {}, "by_block": {}}, f)
+        db = _shim_db()
+        was = lib_db.Database
+        lib_db.Database = lambda: db
+        try:
+            check(ingest_uscis_sample.load(folder, dry_run=False) == 0, "the load runs")
+            doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_eb_split'") or "{}")
+            blk = doc.get("by_block", {}).get("IOE00001", {})
+            check(blk.get("filedWithJ") == 40 and blk.get("paired") == 40 and blk.get("holds") is True,
+                  f"the block's 40 I-485Js each pair with their I-485: {str(blk)[:160]}")
+            check("IOE00001" not in json.dumps(doc).replace('"IOE00001"', ""), "no receipt number in the doc, only the block")
+        finally:
+            lib_db.Database = was
+
+
+HHEAD = "receipt,form,status,grp,usc_on,first_seen,last_seen,office\n"
+
+
+def test_history_load():
+    """sample-history.csv (plan N27 E): each receipt's statuses go to uscis_sample_history, what changed on a later
+    load, and the step times to perm_docs 'uscis_sample_steps'. No file is nothing to do; a file out of order is refused
+    before anything is written."""
+    import json
+    import lib_db
+    import ingest_uscis_sample as m
+    with tempfile.TemporaryDirectory() as folder:
+        db = _shim_db()
+        was = lib_db.Database
+        lib_db.Database = lambda: db
+        try:
+            check(m.load_history(folder) == 0, "no history file yet: nothing to do")
+            rows = ("EAC3512345678,I-485,Case Was Received,waiting,2026-11-03,2026-11-04,2026-12-02,\n"
+                    "EAC3512345678,I-485,Biometrics Appointment Was Scheduled,waiting,2026-12-05,2026-12-09,2026-12-23,National Benefits Center\n"
+                    "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,\n")
+            path = os.path.join(folder, "sample-history.csv")
+            with open(path, "w") as f:
+                f.write(HHEAD + rows)
+            check(m.load_history(folder) == 0, "the first load runs")
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_history")) == 3, "every row is written")
+            check(db.scalar("SELECT office FROM uscis_sample_history WHERE status LIKE 'Biometrics%'") == "National Benefits Center",
+                  "with the office the words name")
+            doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'") or "{}")
+            check(doc.get("as_of") == "2026-12-23" and doc.get("since") == m.HISTORY_FROM and isinstance(doc.get("figures"), list),
+                  f"the step times say their day and since when: {str(doc)[:120]}")
+            with open(path, "w") as f:
+                f.write(HHEAD + rows.replace("2026-12-23,National", "2026-12-30,National").replace(
+                    "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,\n", ""))
+            # Shrinks past 5% are refused; this one drops a third, so it's refused and nothing changes.
+            check(m.load_history(folder) == 1 and int(db.scalar("SELECT count(*) FROM uscis_sample_history")) == 3,
+                  "a file a third smaller is refused and the last load stands")
+            with open(path, "w") as f:
+                f.write(HHEAD + rows.replace("2026-12-23,National", "2026-12-30,National"))
+            check(m.load_history(folder) == 0 and
+                  db.scalar("SELECT last_seen FROM uscis_sample_history WHERE status LIKE 'Biometrics%'") == "2026-12-30",
+                  "a later load writes what changed")
+            with open(path, "w") as f:
+                f.write(HHEAD + rows.splitlines()[1] + "\n" + rows.splitlines()[0] + "\n" + rows.splitlines()[2] + "\n")
+            check(m.load_history(folder) == 1, "a file out of order is refused")
+            with open(path, "w") as f:
+                f.write(HHEAD + rows.replace("National Benefits Center", "EAC3512345678"))
+            check(m.load_history(folder) == 1, "an office that isn't a name (a receipt number) is refused")
+        finally:
+            lib_db.Database = was
+
+
 def main() -> int:
-    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff):
+    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

@@ -4,6 +4,8 @@
     python3 scripts/ingest_uscis_sample.py load <dir>            # sample-cases.csv and sample-figures.json
     python3 scripts/ingest_uscis_sample.py load <dir> --dry-run  # check and count, write nothing
     python3 scripts/ingest_uscis_sample.py load <dir> --figures-only  # the figures now, the cases table at night
+    python3 scripts/ingest_uscis_sample.py typed <dir>           # typed-cases.csv, the typed numbers in minutes
+    python3 scripts/ingest_uscis_sample.py history <dir>         # sample-history.csv and the step times (plan N27 E)
 
 The sample is a spread of USCIS receipt numbers checked on USCIS's public Case Status page. Its files are prepared off
 this server and copied into <dir>:
@@ -13,7 +15,8 @@ this server and copied into <dir>:
 
 Each load writes only what changed since the last one (the last loaded file is kept beside the new one): a changed row
 is upserted into uscis_sample_cases, a number gone from the file deleted, and a status that changed recorded in
-uscis_sample_events (a first sighting isn't a move). The figures go to perm_docs 'uscis_sample_months' and
+uscis_sample_events (a first sighting isn't a move), with the days the old status was first and last seen. Each block's
+I-485s filed with an I-485J go to 'uscis_sample_eb_split' (scripts/lib_eb_split.py). The figures go to perm_docs 'uscis_sample_months' and
 'uscis_sample_blocks', and 'uscis_sample' holds the day, the count and when it loaded; 'uscis_sample_load' records the
 last load of the cases table, which --figures-only (a few small documents, safe in the day) leaves alone. A repeat of
 the last day is skipped; an older day, a file under 95% of the last load's cases, figures that disagree with the cases file, and
@@ -50,9 +53,12 @@ DDL = [
     "CREATE INDEX IF NOT EXISTS uscis_sample_cases_block ON uscis_sample_cases (block, grp)",
     """CREATE TABLE IF NOT EXISTS uscis_sample_events (
         receipt TEXT NOT NULL, on_day TEXT NOT NULL, from_grp TEXT, to_grp TEXT NOT NULL, from_status TEXT,
-        to_status TEXT NOT NULL, form TEXT, PRIMARY KEY (receipt, on_day, to_status))""",
+        to_status TEXT NOT NULL, form TEXT, from_first TEXT, from_last TEXT, PRIMARY KEY (receipt, on_day, to_status))""",
     "CREATE INDEX IF NOT EXISTS uscis_sample_events_day ON uscis_sample_events (on_day, to_grp)",
 ]
+# A move keeps the days the sample first and last saw the status before it (Nov 29 2026), so a receipt's road can say
+# the change came between those two looks. Added to the live table by add_missing_columns before the first write.
+EVENT_COLUMNS = {"from_first": "TEXT", "from_last": "TEXT"}
 
 
 class SampleError(ValueError):
@@ -239,7 +245,8 @@ def merge_diff(prev_items, new_items):
                 yield "put", row
                 if old["status"] != row["status"]:
                     yield "move", {"receipt": n[0], "on_day": row["since_on"], "from_grp": old["grp"], "to_grp": row["grp"],
-                                   "from_status": old["status"], "to_status": row["status"], "form": row["form"]}
+                                   "from_status": old["status"], "to_status": row["status"], "form": row["form"],
+                                   "from_first": old["since_on"], "from_last": old["checked_on"]}
             p, n = next(prev_items, None), next(new_items, None)
 
 
@@ -262,9 +269,9 @@ def case_statements(upserts, deletes, events):
         yield stmt("DELETE FROM uscis_sample_cases WHERE receipt = ?", [r])
     for e in events:
         yield stmt("INSERT OR IGNORE INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, from_status, "
-                   "to_status, form) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                   "to_status, form, from_first, from_last) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                    [e["receipt"], e["on_day"], e["from_grp"], e["to_grp"], e["from_status"], e["to_status"],
-                    e["form"] or None])
+                    e["form"] or None, e.get("from_first"), e.get("from_last")])
 
 
 def made_after(made_at, loaded_at) -> bool:
@@ -329,15 +336,25 @@ def diff_cases(prev: dict[str, dict], new: dict[str, dict]) -> tuple[list[dict],
         upserts.append(row)
         if old and old["status"] != row["status"]:
             events.append({"receipt": r, "on_day": row["since_on"], "from_grp": old["grp"], "to_grp": row["grp"],
-                           "from_status": old["status"], "to_status": row["status"], "form": row["form"]})
+                           "from_status": old["status"], "to_status": row["status"], "form": row["form"],
+                           "from_first": old["since_on"], "from_last": old["checked_on"]})
     deletes = sorted(set(prev) - set(new))
     return upserts, deletes, events
 
 
+def eb_split_of(cases) -> dict[str, dict]:
+    """Each online block's I-485s filed with an I-485J, inferred from the receipt numbers (scripts/lib_eb_split.py)."""
+    from lib_eb_split import eb_split
+
+    return eb_split((r, row["form"], row["grp"]) for r, row in cases.items())
+
+
 def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | None = None,
-                  reached: dict[str, list[dict]] | None = None) -> None:
+                  reached: dict[str, list[dict]] | None = None, eb: dict[str, dict] | None = None) -> None:
     from lib_db import stamp_freshness, write_doc
 
+    if eb is not None:
+        write_doc(db, "uscis_sample_eb_split", {"as_of": figures["as_of"], "by_block": eb})
     if mix is not None:
         write_doc(db, "uscis_sample_block_mix", {"as_of": figures["as_of"], "by_block": mix})
     if reached is not None:
@@ -356,7 +373,7 @@ def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | No
 
 
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
-    from lib_db import Database, read_doc, record_run, run_stmts, write_doc
+    from lib_db import Database, add_missing_columns, read_doc, record_run, run_stmts, write_doc
 
     started = time.time()
     db = Database()
@@ -371,7 +388,7 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
     if figures_only:
         print(f"{figures['as_of']}: the figures for {len(new):,} cases" + (" (dry run)" if dry_run else ""))
         if not dry_run:
-            write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]))
+            write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]), eb_split_of(new))
             record_run(db, SCRIPT, status="ok", rows_written=3, note=f"{figures['as_of']}: figures only", started_at=started)
         return 0
     prev_path = os.path.join(folder, LOADED, "sample-cases.csv")
@@ -385,6 +402,7 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
             counts[kind] = counts.get(kind, 0) + 1
     else:
         db.script(DDL)
+        add_missing_columns(db, "uscis_sample_events", EVENT_COLUMNS)
         # One transaction a request: each case committed alone ran about 150 a second on the server, so the first full
         # load (1.47 million cases) stopped at its 30 minutes with 275,000 written (Nov 26 2026); in one, about 5,000 a second.
         run_stmts(db, merge_statements(changes(), counts), per_request=500, one_commit=True)
@@ -393,7 +411,7 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
           f"{deletes:,} {'to delete' if dry_run else 'deleted'}, {events:,} moves")
     if dry_run:
         return 0
-    write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]))
+    write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]), eb_split_of(new))
     write_doc(db, "uscis_sample_load", {"as_of": figures["as_of"], "cases": len(new), "loaded_at": int(time.time() * 1000)})
     os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
     shutil.copyfile(cases_path, prev_path + ".tmp")
@@ -434,6 +452,126 @@ def load_typed(folder: str) -> int:
                            note=f"{len(rows):,} typed and nearby cases", started_at=started) else 1
 
 
+# ---- Each receipt's history, and how long each step takes (plan N27 E, Nov 29 2026) ----
+# sample-history.csv, prepared off this server with the other files: one row a status a receipt held, in receipt order and then the day the sample first
+# saw it. usc_on is the day USCIS's own words give for that status ("On November 3, 2026, we received ..."), empty when
+# they give none; office is the office or center the words name, empty when they name none. A status that comes back is
+# a new row. It holds every receipt the sample has checked more than once, and every receipt whose received day it knows.
+HISTORY_FIELDS = ("receipt", "form", "status", "grp", "usc_on", "first_seen", "last_seen", "office")
+HISTORY_FROM = "2026-11-25"  # the day the sample began looking again each week at every pending case it had read
+HISTORY_DDL = [
+    """CREATE TABLE IF NOT EXISTS uscis_sample_history (
+        receipt TEXT NOT NULL, first_seen TEXT NOT NULL, status TEXT NOT NULL, form TEXT, grp TEXT NOT NULL,
+        usc_on TEXT, last_seen TEXT NOT NULL, office TEXT, PRIMARY KEY (receipt, first_seen, status))""",
+]
+OFFICE = re.compile(r"^[A-Za-z .,'&()-]{0,80}$")
+
+
+def iter_history(path: str):
+    """Each history row as ((receipt, first_seen, status), row), checked and in order; raises SampleError."""
+    with open(path, newline="", encoding="utf-8") as f:
+        reader = csv.reader(f)
+        head = tuple(next(reader, ()))
+        if head != HISTORY_FIELDS:
+            raise SampleError(f"sample-history.csv has the columns {list(head)}, not {list(HISTORY_FIELDS)}")
+        before: tuple = ()
+        for i, cells in enumerate(reader, start=2):
+            if len(cells) != len(HISTORY_FIELDS):
+                raise SampleError(f"history line {i}: {len(cells)} columns, not {len(HISTORY_FIELDS)}")
+            receipt, form, status, grp, usc_on, first, last, office = cells
+            if not RECEIPT.match(receipt or ""):
+                raise SampleError(f"history line {i}: a malformed receipt")
+            if grp not in GROUPS:
+                raise SampleError(f"history line {i}: the group '{grp}' isn't one the site knows")
+            if not (DAY.match(first or "") and DAY.match(last or "") and (usc_on == "" or DAY.match(usc_on))):
+                raise SampleError(f"history line {i}: a day that isn't YYYY-MM-DD")
+            if last < first:
+                raise SampleError(f"history line {i}: last seen before first seen")
+            if not OFFICE.match(office or ""):
+                raise SampleError(f"history line {i}: an office that isn't a name")
+            key = (receipt, first, status)
+            if key <= before:
+                raise SampleError(f"history line {i}: out of receipt and day order")
+            before = key
+            yield key, (receipt, form, status, grp, usc_on, first, last, office)
+
+
+def merge_keyed(prev_items, new_items):
+    """("put", row) for a new or changed row and ("delete", key) for one gone, over two keyed streams in key order."""
+    prev_items, new_items = iter(prev_items), iter(new_items)
+    p, n = next(prev_items, None), next(new_items, None)
+    while p is not None or n is not None:
+        if n is None or (p is not None and p[0] < n[0]):
+            yield "delete", p[0]
+            p = next(prev_items, None)
+        elif p is None or n[0] < p[0]:
+            yield "put", n[1]
+            n = next(new_items, None)
+        else:
+            if p[1] != n[1]:
+                yield "put", n[1]
+            p, n = next(prev_items, None), next(new_items, None)
+
+
+def history_statements(changes, counts: dict):
+    from lib_db import stmt
+    put = ("INSERT OR REPLACE INTO uscis_sample_history (receipt, form, status, grp, usc_on, first_seen, last_seen, "
+           "office) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    for kind, v in changes:
+        counts[kind] = counts.get(kind, 0) + 1
+        if kind == "put":
+            r, form, status, grp, usc_on, first, last, office = v
+            yield stmt(put, [r, form or None, status, grp, usc_on or None, first, last, office or None])
+        else:
+            yield stmt("DELETE FROM uscis_sample_history WHERE receipt = ? AND first_seen = ? AND status = ?", list(v))
+
+
+def load_history(folder: str) -> int:
+    """Load sample-history.csv: what changed since the last load into uscis_sample_history, then the step times worked
+    out from every history (scripts/lib_step_times.py) into perm_docs 'uscis_sample_steps'. The whole file is checked
+    first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
+    arrives before its export is built) is nothing to do."""
+    from lib_db import Database, read_doc, record_run, run_stmts, write_doc
+    from lib_step_times import history_from_rows, step_figures
+
+    started = time.time()
+    path = os.path.join(folder, "sample-history.csv")
+    if not os.path.exists(path):
+        print("no sample-history.csv yet; nothing to do")
+        return 0
+    db = Database()
+    try:
+        count, as_of = 0, ""
+        for _, row in iter_history(path):
+            count += 1
+            as_of = max(as_of, row[6])
+        last = read_doc(db, "uscis_sample_history_load")
+        if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
+            raise SampleError(f"{count:,} history rows against the last load's {last.get('rows'):,}: a shrink past 5%")
+        figs = step_figures(history_from_rows(row for _, row in iter_history(path)), as_of=as_of, since=HISTORY_FROM)
+        if ANY_RECEIPT.search(json.dumps(figs)):
+            raise SampleError("the step figures hold a receipt number")
+    except SampleError as exc:
+        record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
+        print(f"refused: {exc}", file=sys.stderr)
+        return 1
+    prev_path = os.path.join(folder, LOADED, "sample-history.csv")
+    prev = iter_history(prev_path) if os.path.exists(prev_path) and last else iter(())
+    db.script(HISTORY_DDL)
+    counts: dict[str, int] = {}
+    run_stmts(db, history_statements(merge_keyed(prev, iter_history(path)), counts), per_request=500, one_commit=True)
+    write_doc(db, "uscis_sample_steps", figs)
+    write_doc(db, "uscis_sample_history_load", {"as_of": as_of, "rows": count, "loaded_at": int(time.time() * 1000)})
+    os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
+    shutil.copyfile(path, prev_path + ".tmp")
+    os.replace(prev_path + ".tmp", prev_path)
+    note = (f"{as_of}: {count:,} history rows, {counts.get('put', 0):,} written, {counts.get('delete', 0):,} deleted, "
+            f"{len(figs['figures'])} step figures")
+    print(note)
+    return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=counts.get("put", 0) + counts.get("delete", 0),
+                           note=note, started_at=started) else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -443,9 +581,13 @@ def main() -> int:
     p.add_argument("--figures-only", action="store_true", help="write the figures, leave the cases table for the night")
     t = sub.add_parser("typed", help="the typed numbers' answers (typed-cases.csv), put in place in minutes")
     t.add_argument("folder")
+    h = sub.add_parser("history", help="each receipt's statuses (sample-history.csv) and the step times worked out from them")
+    h.add_argument("folder")
     args = ap.parse_args()
     if args.cmd == "typed":
         return load_typed(args.folder)
+    if args.cmd == "history":
+        return load_history(args.folder)
     try:
         return load(args.folder, args.dry_run, args.figures_only)
     except SampleError as exc:
