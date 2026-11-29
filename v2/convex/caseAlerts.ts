@@ -118,6 +118,14 @@
  * case's status change goes at once (IMMEDIATE_KINDS), and everything else
  * waits so one person gets at most one bundled alert email a day.
  *
+ * Browser notifications claim no line above: a push spends no email. A
+ * receipt's (convex/uscisPushAlerts.ts) and a receipt block's
+ * (convex/blockPushAlerts.ts) leave through one sender (convex/alertPushSend.ts
+ * and convex/lib/pushDelivery.ts), and their own bounds sit in PUSH_BUDGETS:
+ *
+ *   new receipt notifications      1000 a day, across every browser
+ *   new block notifications        1000 a day, across every browser
+ *
  * The weekly digest (convex/newsletter.ts) has its own cap,
  * NEWSLETTER_DAILY_CAP (default 30), and goes through `sendOrQueue` like the
  * rest, so on a heavy day the digests past 85 wait for the next UTC day.

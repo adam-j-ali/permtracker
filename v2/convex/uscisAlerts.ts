@@ -38,6 +38,11 @@
  * (one receipt, or all), account deletion (convex/lib/listMailOff.ts), a year after a final status with nothing new,
  * and 30 days after a sign-up nobody confirmed. The receipt's status goes with its last watch.
  *
+ * ## Browser notifications
+ *
+ * A browser can watch a receipt too, with no email (convex/uscisPushAlerts.ts). Its row holds the receipt like a
+ * confirmed watch, `recordResults` notes each move for it, and a year after a final status it retires with the rest.
+ *
  * @module convex/uscisAlerts
  */
 
@@ -80,6 +85,8 @@ import {
   watchableReceipt,
 } from "./lib/uscisWatch";
 import { addWatcher, betaFull, deleteWatch, deleteWatchesFor, metaRow, receiptRow, watchesFor } from "./lib/uscisWatchStore";
+import { pushOwed, retirePushRows } from "./lib/uscisPushStore";
+import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { RECEIPT_PREFIXES } from "../src/lib/uscis/receipt";
 
@@ -537,6 +544,8 @@ export const recordResults = internalMutation({
     const now = Date.now();
     let recorded = 0;
     const owed = new Set<string>();
+    /** Receipts a browser notification is owed for (convex/uscisPushAlerts.ts). */
+    const pushes = new Set<string>();
 
     for (const r of args.results) {
       // Checked again here: the route checked the shape, and this is the one place a status is written.
@@ -587,6 +596,7 @@ export const recordResults = internalMutation({
         if (due !== (w.alertDue === true)) await ctx.db.patch(w._id, { alertDue: due ? true : undefined });
         if (due) owed.add(w.email);
       }
+      if (USCIS_PUSH_ON && (await pushOwed(ctx, receipt, r.status))) pushes.add(receipt);
     }
 
     const meta = await metaRow(ctx);
@@ -596,6 +606,8 @@ export const recordResults = internalMutation({
     for (const email of owed) {
       await ctx.scheduler.runAfter(SEND_SETTLE_MS, internal.uscisAlerts.sendForAddress, { email });
     }
+    // A notification is per receipt, so it goes at once; one run sends every receipt's.
+    if (pushes.size > 0) await ctx.scheduler.runAfter(0, internal.alertPushSend.sendForReceipts, { receipts: [...pushes] });
     return { recorded };
   },
 });
@@ -618,6 +630,8 @@ async function retireReceipt(ctx: MutationCtx, receipt: string): Promise<void> {
     // Said once, so nobody stops hearing without knowing why (Nov 26 2026).
     await ctx.scheduler.runAfter(0, internal.uscisAlerts.sendWatchEnded, { email: w.email, receipt });
   }
+  // Its browser notifications end with it.
+  await retirePushRows(ctx, receipt);
 }
 
 /** The ended note's unit from the receipt alerts' own pool, charged before the send. */

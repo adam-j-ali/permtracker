@@ -1702,12 +1702,13 @@ export default defineSchema({
 
   /**
    * The one home of each watched receipt's newest USCIS status (convex/uscisAlerts.ts), written by the private
-   * checker through POST /uscis-watched/results. A row exists only while at least one confirmed watch holds the
-   * receipt (`watchers`), and goes with the last one, so a receipt nobody watches is never kept.
+   * checker through POST /uscis-watched/results. A row exists only while at least one confirmed watch or open
+   * browser notification (`uscisPushAlerts`) holds the receipt (`watchers`), and goes with the last one, so a
+   * receipt nobody watches is never kept.
    */
   uscisReceipts: defineTable({
     receipt: v.string(),
-    /** Confirmed watches holding this receipt. */
+    /** Confirmed email watches and open browser notifications holding this receipt. */
     watchers: v.number(),
     /** USCIS's status title, as the checker read it. Unset until the first check that found the case. */
     status: v.optional(v.string()),
@@ -2244,6 +2245,52 @@ export default defineSchema({
     .index("by_closed", ["closedAt"])
     .index("by_endpoint", ["endpointHash"])
     .index("by_endpoint_line", ["endpointHash", "category", "country"]),
+
+  /**
+   * Browser push when USCIS changes a receipt's status (convex/uscisPushAlerts.ts), beside the email watch. No
+   * account and no email: the browser's subscription is the only address. An open row holds its receipt in
+   * `uscisReceipts` like a confirmed email watch, so the checker asks USCIS about it.
+   */
+  uscisPushAlerts: defineTable({
+    /** Upper-cased, three letters and ten digits (`watchableReceipt`). */
+    receipt: v.string(),
+    subscription: v.string(),
+    endpointHash: v.string(),
+    /** The status this browser was last told about, or the status held when it subscribed (told nothing). */
+    lastSeenStatus: v.optional(v.string()),
+    createdAt: v.number(),
+    lastCheckedAt: v.optional(v.number()),
+    /** Set when the person stopped it, the browser revoked it, deliveries kept failing, or the watch retired. */
+    closedAt: v.optional(v.number()),
+    failures: v.number(),
+  })
+    .index("by_closed", ["closedAt"])
+    .index("by_endpoint", ["endpointHash"])
+    .index("by_endpoint_receipt", ["endpointHash", "receipt"])
+    .index("by_receipt_closed", ["receipt", "closedAt"]),
+
+  /**
+   * Browser push for a USCIS receipt block's news (convex/blockPushAlerts.ts), beside the email follow
+   * (`blockAlerts`): the same news, told once each through `toldKeys`.
+   */
+  blockPushAlerts: defineTable({
+    /** The block, IOE09366. */
+    block: v.string(),
+    /** One form's cases ("I-765"), or every form's when absent. */
+    form: v.optional(v.string()),
+    subscription: v.string(),
+    endpointHash: v.string(),
+    /** The news already told, or earned before it subscribed: "every", "m50:I-765", "week:2026-11-30". */
+    toldKeys: v.array(v.string()),
+    createdAt: v.number(),
+    lastCheckedAt: v.optional(v.number()),
+    closedAt: v.optional(v.number()),
+    failures: v.number(),
+  })
+    .index("by_closed", ["closedAt"])
+    .index("by_endpoint", ["endpointHash"])
+    .index("by_endpoint_block", ["endpointHash", "block"])
+    .index("by_block_closed", ["block", "closedAt"]),
 
   /**
    * Contact-form submissions. Stored first, THEN forwarded by a scheduled

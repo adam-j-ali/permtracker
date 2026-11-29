@@ -2,9 +2,9 @@
  * Mutation-side helpers for the USCIS receipt tracking beta, shared by its own module (convex/uscisAlerts.ts), the
  * preference page (convex/emailPrefs.ts) and every stop (convex/lib/listMailOff.ts, which account deletion runs).
  *
- * The one rule they keep: a receipt is held in `uscisReceipts` exactly while a confirmed watch holds it. Every
- * confirmed watch adds one to its receipt's `watchers`, every deleted one takes one off, and the receipt's row and
- * its status go with the last. The beta's counter (`uscisWatchMeta.receipts`) moves with the rows, so the cap is a
+ * The one rule they keep: a receipt is held in `uscisReceipts` exactly while a confirmed watch or an open browser
+ * notification holds it. Every one adds one to its receipt's `watchers`, every one that goes takes one off, and the
+ * receipt's row and its status go with the last. The beta's counter (`uscisWatchMeta.receipts`) moves with the rows, so the cap is a
  * read of one document.
  */
 import type { Doc, Id } from "../_generated/dataModel";
@@ -56,8 +56,11 @@ export async function addWatcher(ctx: MutationCtx, receipt: string): Promise<Doc
   return await ctx.db.get(id);
 }
 
-/** One confirmed watch fewer on `receipt`; the last one takes the receipt's row and status with it. */
-async function dropWatcher(ctx: MutationCtx, receipt: string): Promise<void> {
+/**
+ * One holder fewer on `receipt` (a confirmed watch, or an open browser notification: convex/lib/uscisPushStore.ts);
+ * the last one takes the receipt's row and status with it.
+ */
+export async function dropWatcher(ctx: MutationCtx, receipt: string): Promise<void> {
   const held = await receiptRow(ctx, receipt);
   if (!held) return;
   if (held.watchers <= 1) {

@@ -60,6 +60,8 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   consularReports: { kind: "record", rule: "kept: the consulate reports people posted; removed on moderation" },
   caseStatusPushAlerts: { kind: "subscription", rule: "deleted STOPPED_PUSH_DAYS (90) after it stops" },
   bulletinPushAlerts: { kind: "subscription", rule: "deleted STOPPED_PUSH_DAYS (90) after it stops" },
+  uscisPushAlerts: { kind: "subscription", rule: "deleted STOPPED_PUSH_DAYS (90) after it stops" },
+  blockPushAlerts: { kind: "subscription", rule: "deleted STOPPED_PUSH_DAYS (90) after it stops" },
   contactMessages: { kind: "record", rule: "kept, a deleted account's too (owner, Nov 4 2026)" },
   siteReviews: { kind: "record", rule: "kept, a deleted account's too (owner, Nov 4 2026); spam declined" },
   siteReviewTally: { kind: "bounded", rule: "one row, the count by stars" },

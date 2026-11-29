@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
+import { USCIS_PUSH_ON } from "@/lib/alertChannels";
 
 /**
  * A switch that starts a new use of information is on only while the Privacy Policy describes that use. Turning one on
@@ -30,6 +31,18 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: true,
     heading: "Our sample of USCIS cases",
     says: /on each receipt\s+block&apos;s page, the receipt numbers we checked[\s\S]{0,120}Those pages are kept out of search engines/,
+  },
+  {
+    name: "USCIS_PUSH_ON (browser notifications for receipts and blocks)",
+    on: USCIS_PUSH_ON,
+    heading: "Without an Account",
+    says: /USCIS\s+changes\s+one\s+receipt(?:&apos;|'|’)s\s+status[\s\S]{0,120}news\s+about\s+one\s+USCIS\s+receipt\s+block[\s\S]{0,300}receipt\s+number,\s+receipt\s+block\s+and\s+form/,
+  },
+  {
+    name: "USCIS_PUSH_ON (the receipt alerts section)",
+    on: USCIS_PUSH_ON,
+    heading: "Receipt alerts (beta)",
+    says: /have\s+your\s+browser\s+notified\s+of\s+a\s+receipt(?:&apos;|'|’)s\s+changes\s+with\s+no\s+email\s+address/,
   },
   {
     name: "RECEIPT_LAST_STATUS_SHOWN",

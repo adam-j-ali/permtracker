@@ -49,6 +49,9 @@ import { bearerToken, parseResults, RESULTS_BODY_MAX_CHARS, watchableReceipt } f
 import { checkTurnstile } from "./lib/turnstileVerify";
 import { callerIp } from "./lib/callerIp";
 import { ipHash as hashIp } from "./lib/ipHash";
+import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { OFF_REPLY as USCIS_PUSH_OFF_REPLY } from "./uscisPushAlerts";
+import { OFF_REPLY as BLOCK_PUSH_OFF_REPLY } from "./blockPushAlerts";
 
 const http = httpRouter();
 
@@ -2898,6 +2901,132 @@ http.route({
     }
     const result = await ctx.runMutation(internal.bulletinPushAlerts.stop, { endpointHash: await sha256Hex(endpoint) });
     return json(result, 200);
+  }),
+});
+
+/**
+ * Browser push for a USCIS receipt (uscisPushAlerts.ts) and a receipt block (blockPushAlerts.ts), beside their email
+ * forms. The same shape as the case and bulletin routes above, with the body read once by `pushSubscribeBody`.
+ * Under /uscis-alert and /block-alert, so nginx's forms relay, next.config's rewrite and the defense's
+ * SECTION_NEVER already cover them. Off (USCIS_PUSH_ON), the subscribe routes answer 404 before reading anything;
+ * the stop routes always work.
+ */
+type PushBody = { fields: Record<string, unknown>; subscription: string; endpointHash: string; ipHash: string };
+
+async function pushSubscribeBody(req: Request, caps: Record<string, number>): Promise<PushBody | { error: string; status: number }> {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return { error: "Malformed request.", status: 400 };
+  }
+  if (typeof body !== "object" || body === null) return { error: "Malformed request.", status: 400 };
+  const fields = body as Record<string, unknown>;
+  const subscription = fields.subscription;
+  if (typeof subscription !== "string" || subscription.length > 2000) return { error: "The browser didn't hand back a usable subscription.", status: 400 };
+  for (const [name, cap] of Object.entries(caps)) {
+    const value = fields[name];
+    if (value !== undefined && (typeof value !== "string" || value.length > cap)) return { error: "Malformed request.", status: 400 };
+  }
+  let endpoint: string | null = null;
+  try {
+    const parsed = JSON.parse(subscription) as { endpoint?: unknown };
+    endpoint = typeof parsed.endpoint === "string" && parsed.endpoint.length <= 1000 ? parsed.endpoint : null;
+  } catch {
+    endpoint = null;
+  }
+  if (!endpoint) return { error: "The browser didn't hand back a usable subscription.", status: 400 };
+  const [endpointHash, ipHash] = await Promise.all([sha256Hex(endpoint), hashIp("push", callerIp(req))]);
+  return { fields, subscription, endpointHash, ipHash };
+}
+
+async function pushStopHash(req: Request): Promise<string | null> {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return null;
+  }
+  const endpoint = typeof body === "object" && body !== null ? (body as Record<string, unknown>).endpoint : null;
+  if (typeof endpoint !== "string" || endpoint.length === 0 || endpoint.length > 1000) return null;
+  return await sha256Hex(endpoint);
+}
+
+for (const path of ["/uscis-alert/push", "/uscis-alert/push/stop", "/block-alert/push", "/block-alert/push/stop"]) {
+  http.route({
+    path,
+    method: "OPTIONS",
+    handler: httpAction(async (_ctx, req) => new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) })),
+  });
+}
+
+http.route({
+  path: "/uscis-alert/push",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    if (!USCIS_PUSH_ON) return json({ ok: false, message: USCIS_PUSH_OFF_REPLY }, 404);
+    const parsed = await pushSubscribeBody(req, { receipt: 40 });
+    if ("error" in parsed) return json({ ok: false, message: parsed.error }, parsed.status);
+    if (typeof parsed.fields.receipt !== "string") return json({ ok: false, message: "A receipt number and a browser subscription are both required." }, 400);
+    const result = await ctx.runMutation(internal.uscisPushAlerts.subscribe, {
+      receipt: parsed.fields.receipt,
+      subscription: parsed.subscription,
+      endpointHash: parsed.endpointHash,
+      ipHash: parsed.ipHash,
+    });
+    return json(result, result.ok ? 200 : result.throttled ? 429 : result.full ? 503 : 400);
+  }),
+});
+
+http.route({
+  path: "/uscis-alert/push/stop",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    const endpointHash = await pushStopHash(req);
+    if (!endpointHash) return json({ ok: false, message: "Malformed request." }, 400);
+    return json(await ctx.runMutation(internal.uscisPushAlerts.stop, { endpointHash }), 200);
+  }),
+});
+
+http.route({
+  path: "/block-alert/push",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    if (!USCIS_PUSH_ON) return json({ ok: false, message: BLOCK_PUSH_OFF_REPLY }, 404);
+    const parsed = await pushSubscribeBody(req, { block: 16, form: 16 });
+    if ("error" in parsed) return json({ ok: false, message: parsed.error }, parsed.status);
+    const { block, form } = parsed.fields;
+    if (typeof block !== "string") return json({ ok: false, message: "A receipt block and a browser subscription are both required." }, 400);
+    const result = await ctx.runMutation(internal.blockPushAlerts.subscribe, {
+      block,
+      form: typeof form === "string" && form !== "" ? form : undefined,
+      subscription: parsed.subscription,
+      endpointHash: parsed.endpointHash,
+      ipHash: parsed.ipHash,
+    });
+    return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
+  }),
+});
+
+http.route({
+  path: "/block-alert/push/stop",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    const endpointHash = await pushStopHash(req);
+    if (!endpointHash) return json({ ok: false, message: "Malformed request." }, 400);
+    return json(await ctx.runMutation(internal.blockPushAlerts.stop, { endpointHash }), 200);
   }),
 });
 

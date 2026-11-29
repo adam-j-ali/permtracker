@@ -9,10 +9,11 @@ import { Button } from "@/components/ui/button";
 import { convexSiteUrl } from "@/lib/convexSite";
 
 /**
- * A browser notification with no account and no email: a DOL case's status (CasePushAlert) or a new visa
- * bulletin for one line (BulletinPushAlert). The subscription object the browser hands back is the only thing
+ * A browser notification with no account and no email: a DOL case's status (CasePushAlert), a new visa
+ * bulletin for one line (BulletinPushAlert), or a USCIS receipt's status or a receipt block's news
+ * (ReceiptPushAlert, BlockPushAlert). The subscription object the browser hands back is the only thing
  * stored; it identifies a browser, not a person, and it can be revoked here or in the browser's own settings
- * at any time. One component, so the two can't drift.
+ * at any time. One component, so the kinds can't drift.
  *
  * Rendered only where it can work: the push API exists, and the VAPID public key was built in. iOS needs the
  * site installed to the home screen first, and the message says so rather than failing quietly.
@@ -26,8 +27,37 @@ import { convexSiteUrl } from "@/lib/convexSite";
  */
 const LEGACY_KEY = "pt-push-endpoint";
 const keyFor = (stopPath: string) => `${LEGACY_KEY}:${stopPath}`;
-/** Every kind's stop route, for handing a shared endpoint on. */
-const STOP_PATHS = ["/case-alert/push/stop", "/bulletin-alert/push/stop"] as const;
+/** Every kind's stop route, for handing a shared endpoint on, and for stopping them all at once. */
+export const STOP_PATHS = ["/case-alert/push/stop", "/bulletin-alert/push/stop", "/uscis-alert/push/stop", "/block-alert/push/stop"] as const;
+
+/**
+ * Stop every alert this browser gets from the site's pages, whichever box turned it on: the endpoint comes from the
+ * browser itself, so it works when the page's saved copy is gone. Each kind's stop route closes its own rows. The
+ * signed-in app's own notifications are untouched (they're switched in Settings). Returns how many alerts stopped,
+ * or null when the browser has no subscription or a stop didn't go through.
+ */
+export async function stopEveryBrowserAlert(): Promise<number | null> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  if (!sub) return null;
+  let closed = 0;
+  for (const path of STOP_PATHS) {
+    const url = convexSiteUrl(path);
+    if (!url) return null;
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+    if (!res.ok) return null;
+    const body = (await res.json().catch(() => null)) as { closed?: number } | null;
+    closed += body?.closed ?? 0;
+  }
+  try {
+    for (const path of STOP_PATHS) window.localStorage.removeItem(keyFor(path));
+    window.localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    // Storage unavailable: the server side is what matters.
+  }
+  return closed;
+}
 
 type State =
   | { kind: "idle" }

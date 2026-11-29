@@ -17,6 +17,7 @@ import { SettingsCard } from "./SettingsCard";
 import { ToneBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { MailSubscriptionsCard } from "./MailSubscriptionsCard";
+import { PageBrowserAlertsRow } from "./PageBrowserAlertsRow";
 import { captureError } from "@/lib/sentry";
 import {
   isPushSupported,
@@ -646,6 +647,12 @@ export default function NotificationPreferencesSection({
             />
           </div>
         </div>
+
+        {pushStatus?.supported ? (
+          <div className="border-t border-border pt-5">
+            <PageBrowserAlertsRow />
+          </div>
+        ) : null}
       </SettingsCard>
 
       {/* Reminder Settings Section */}

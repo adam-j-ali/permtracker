@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Follow a USCIS receipt block by email (convex/blockAlerts.ts): one field, or two where no block is given.
+ * Follow a USCIS receipt block by email (convex/blockAlerts.ts): one field, or two where no block is given. Folded
+ * under it, a browser notification for the same block and form (BlockPushAlert).
  *
  * On a block's page it follows the form chosen on the card above (the chooser's BLOCK_FORM_EVENT and the address's
  * #form=), so someone reading the I-765 cases hears about the I-765 cases. Same posture as the other alert forms: a
@@ -16,6 +17,7 @@ import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { BlockPushAlert } from "@/components/tools/UscisPushAlerts";
 
 /** "9366", "09366", "IOE09366" or a whole receipt number, read as its block; null when it isn't one. */
 export function blockFromInput(raw: string): string | null {
@@ -81,6 +83,8 @@ export function BlockFollowForm({ block, source }: { block?: string; source: str
   if (status === "done") return <AlertDone message={message} />;
 
   const what = block ? (form === "all" ? `every form's cases in ${block}` : `the ${form} cases in ${block}`) : "the block you type";
+  // The browser choice follows the same block and form: the page's, or a block typed in full.
+  const pushBlock = block ?? blockFromInput(typed);
   return (
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className="print:hidden">
       <p className="text-base leading-relaxed">
@@ -119,7 +123,8 @@ export function BlockFollowForm({ block, source }: { block?: string; source: str
         </p>
       ) : (
         <AlertNote id={noteId} className="mt-2" />
-      )}
+      )}{" "}
+      {pushBlock ? <BlockPushAlert block={pushBlock} form={block && form !== "all" ? form : undefined} /> : null}
     </form>
   );
 }
