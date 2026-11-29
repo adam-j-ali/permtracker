@@ -324,6 +324,36 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
     return 0 if landed else 1
 
 
+TYPED_KINDS = frozenset({"typed", "around"})
+
+
+def load_typed(folder: str) -> int:
+    """The typed numbers' answers, minutes after the kit reads them (Nov 29 2026; until then a typed number waited for
+    the morning's load). typed-cases.csv, from the kit's private sender, holds only numbers typed into the lookup and the
+    numbers around them whose newest answer changed. Each row is put in place; nothing is deleted and no move is
+    recorded, so the night's load still does both from its own files. Any row of another kind refuses the file."""
+    from lib_db import Database, record_run, run_stmts
+
+    started = time.time()
+    path = os.path.join(folder, "typed-cases.csv")
+    if not os.path.exists(path):
+        print("no typed-cases.csv; nothing to do")
+        return 0
+    rows = read_cases(path)
+    other = sorted({r["kind"] for r in rows.values()} - TYPED_KINDS)
+    db = Database()
+    if other:
+        record_run(db, f"{SCRIPT}:typed", status="failed", rows_written=0,
+                   note=f"refused: rows of kind {other[:3]}, not typed or around", started_at=started)
+        print(f"refused: rows of kind {other[:3]}", file=sys.stderr)
+        return 1
+    db.script(DDL)
+    run_stmts(db, case_statements(list(rows.values()), [], []), per_request=500, one_commit=True)
+    print(f"{len(rows):,} typed and nearby cases put in place")
+    return 0 if record_run(db, f"{SCRIPT}:typed", status="ok", rows_written=len(rows),
+                           note=f"{len(rows):,} typed and nearby cases", started_at=started) else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -331,7 +361,11 @@ def main() -> int:
     p.add_argument("folder")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--figures-only", action="store_true", help="write the figures, leave the cases table for the night")
+    t = sub.add_parser("typed", help="the typed numbers' answers (typed-cases.csv), put in place in minutes")
+    t.add_argument("folder")
     args = ap.parse_args()
+    if args.cmd == "typed":
+        return load_typed(args.folder)
     try:
         return load(args.folder, args.dry_run, args.figures_only)
     except SampleError as exc:
