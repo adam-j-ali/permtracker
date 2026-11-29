@@ -1,5 +1,5 @@
 [Unit]
-Description=PERM Tracker: load the typed numbers' answers as they arrive from the kit
+Description=PERM Tracker: load the typed numbers' answers as they arrive from the sample's checker
 
 [Path]
 PathChanged=/srv/permtracker/inbox/uscis-sample-typed/typed-cases.csv

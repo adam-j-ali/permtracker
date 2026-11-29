@@ -154,7 +154,7 @@ describe("blockShareLine for one form", () => {
 });
 
 describe("a block's received dates", () => {
-  it("carries the range the kit sends, and the count of numbers checked", () => {
+  it("carries the range the sample's checker sends, and the count of numbers checked", () => {
     expect(blockCoverage({ _checked: 100000, _received_from: "2026-04-03", _received_to: "2026-04-10" })).toEqual({
       every: true, walkedShare: 1, checked: 100000, received: { from: "2026-04-03", to: "2026-04-10" },
     });

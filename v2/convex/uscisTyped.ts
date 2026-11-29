@@ -69,7 +69,7 @@ export const record = internalMutation({
   },
 });
 
-/** The numbers first typed after `after` (ms), oldest first, for the kit: at most `limit`, with the cursor to ask from next. */
+/** The numbers first typed after `after` (ms), oldest first, for the sample's checker: at most `limit`, with the cursor to ask from next. */
 export const typedSince = internalQuery({
   args: { after: v.number(), limit: v.number() },
   returns: v.object({ receipts: v.array(v.string()), next: v.number() }),
