@@ -32,12 +32,21 @@ export function blockFromInput(raw: string): string | null {
   return anyBlockFromInput(raw);
 }
 
-export function BlockFollowForm({ block, source }: { block?: string; source: string }) {
+export function BlockFollowForm({
+  block,
+  source,
+  defaultEmail = "",
+}: {
+  block?: string;
+  source: string;
+  /** The signed-in account's own address, filled in for it; still confirmed by email like any follow. */
+  defaultEmail?: string;
+}) {
   const { observe, onFocusCapture } = useAlertFormTelemetry("block", source);
   const emailId = useId();
   const blockId = useId();
   const noteId = useId();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(defaultEmail);
   const [typed, setTyped] = useState("");
   const [form, setForm] = useState("all");
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle");

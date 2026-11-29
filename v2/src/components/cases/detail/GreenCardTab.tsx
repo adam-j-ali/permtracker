@@ -40,6 +40,7 @@ import { fmtISODate } from "./case-detail-utils";
 import { PublicNumber } from "./PublicNumber";
 import { BulletinAlertSwitch } from "./BulletinAlertSwitch";
 import { StepEstimatesCard } from "./StepEstimatesCard";
+import { CaseReceiptsCard } from "./CaseReceiptsCard";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 
 interface GreenCardTabProps {
@@ -289,6 +290,11 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
             </div>
           )}
       </div>
+
+      {/* A server a release behind has no receipts query: the tab keeps its rows without the card. */}
+      <ErrorBoundary fallback={<></>}>
+        <CaseReceiptsCard caseId={caseData._id} />
+      </ErrorBoundary>
 
       {path === "adjustment" ? <StepEstimatesCard caseData={caseData} /> : null}
 

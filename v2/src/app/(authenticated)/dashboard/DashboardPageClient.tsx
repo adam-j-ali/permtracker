@@ -10,6 +10,8 @@ import SummaryTilesGrid from "@/components/dashboard/SummaryTilesGrid";
 import DeadlineHeroWidget from "@/components/dashboard/DeadlineHeroWidget";
 import RecentActivityWidget from "@/components/dashboard/RecentActivityWidget";
 import MyWatchesWidget from "@/components/dashboard/MyWatchesWidget";
+import MyReceiptsWidget from "@/components/dashboard/MyReceiptsWidget";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { DashboardHeading } from "@/components/dashboard/DashboardShell";
 import AutoClosureAlertBanner from "@/components/dashboard/AutoClosureAlertBanner";
 import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist";
@@ -79,6 +81,10 @@ export function DashboardPageClient() {
       <CaseCapNotice />
       <AutoClosureAlertBanner />
       <DeadlineHeroWidget />
+      {/* A server a release behind has no receipts query: the dashboard keeps everything else. */}
+      <ErrorBoundary fallback={<></>}>
+        <MyReceiptsWidget />
+      </ErrorBoundary>
       <MyWatchesWidget />
       <OnboardingChecklist />
       <SummaryTilesGrid />

@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+
+import MyReceiptsWidget from "../MyReceiptsWidget";
+
+const useQuery = vi.fn();
+vi.mock("convex/react", () => ({
+  useQuery: (...a: unknown[]) => useQuery(...a),
+  useMutation: () => vi.fn(),
+}));
+vi.mock("@convex/_generated/api", () => ({
+  api: { caseReceipts: { mine: "caseReceipts:mine", watch: "caseReceipts:watch", stop: "caseReceipts:stop" } },
+}));
+vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const off = { state: "off", status: null, group: null, checkedAt: null, changedAt: null, notFound: false };
+const LIST = {
+  verified: true,
+  canWatch: true,
+  email: "owner@example.com",
+  receipts: [
+    { caseId: "case1", caseLabel: "Acme", field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0935123456", watch: off },
+    { caseId: "case2", caseLabel: "Beta", field: "i140ReceiptNumber", form: "I-140", receipt: "LIN5590000001", watch: { ...off, state: "on" } },
+  ],
+};
+const MIX = {
+  total: 60,
+  groups: [
+    { key: "approved", label: "Approved", fill: "bg-chart-green", n: 30, share: 0.5, parts: [] },
+    { key: "waiting", label: "Waiting", fill: "bg-chart-yellow", n: 30, share: 0.5, parts: [] },
+  ],
+  waiting: [],
+};
+const FIGURES = {
+  ok: true,
+  unreadable: [],
+  figures: {
+    IOE0935123456: {
+      receipt: "IOE0935123456",
+      form: "I-485",
+      seen: { form: "I-485", grp: "waiting", status: "Case Is Being Actively Reviewed By USCIS", checked_on: "2026-11-28", since_on: "2026-11-01" },
+      block: { block: "IOE09351", asOf: "2026-11-29", every: false, form: "I-485", mix: MIX, line: "" },
+      reached: null,
+    },
+    LIN5590000001: { receipt: "LIN5590000001", form: "I-140", seen: null, block: null, reached: null },
+  },
+};
+
+const fetchMock = vi.fn();
+beforeEach(() => {
+  useQuery.mockReset().mockReturnValue(LIST);
+  fetchMock.mockReset().mockImplementation(async () => new Response(JSON.stringify(FIGURES), { status: 200 }));
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("MyReceiptsWidget", () => {
+  it("shows nothing while it loads or for an account with no receipt", () => {
+    useQuery.mockReturnValue(undefined);
+    const { container, rerender } = render(<MyReceiptsWidget />);
+    expect(container).toBeEmptyDOMElement();
+    useQuery.mockReturnValue({ ...LIST, receipts: [] });
+    rerender(<MyReceiptsWidget />);
+    expect(container).toBeEmptyDOMElement();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("lists every receipt on every case with its status, block share and alert", async () => {
+    render(<MyReceiptsWidget />);
+    expect(screen.getByRole("heading", { name: "Your receipts 2" })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("/api/my-receipts", expect.anything());
+    expect(await screen.findByText("Case Is Being Actively Reviewed By USCIS, checked November 28, 2026")).toBeInTheDocument();
+    expect(screen.getByText("Waiting")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "IOE09351: 50% approved" })).toHaveAttribute("href", "/uscis-receipt-blocks/IOE09351#form=I-485");
+    expect(screen.getByText("Not checked by our sample yet")).toBeInTheDocument();
+    // Each row opens its case's green card tab.
+    expect(screen.getByRole("link", { name: "Acme" })).toHaveAttribute("href", "/cases/case1?tab=greenCard");
+    // Off offers the alert; on offers the stop.
+    expect(screen.getByRole("button", { name: /Email me when USCIS changes the I-485, green card receipt IOE0935123456/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Stop the email alert for the I-140, worker petition receipt LIN5590000001/ })).toBeInTheDocument();
+  });
+});
