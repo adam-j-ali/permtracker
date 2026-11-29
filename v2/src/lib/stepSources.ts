@@ -70,6 +70,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/uscis-rfe-rates": { groups: ["i140"], reported: true },
   "/tools/rfe-response-deadline": { exempt: "a deadline from the date on USCIS's notice" },
   "/tools/priority-date-retention": { exempt: "a rule about keeping a priority date, not a wait" },
+  "/tools/job-change-check": { exempt: "the rules for changing jobs or a layoff, not a wait" },
   "/tools/cspa-age-calculator": { exempt: "a child's age under CSPA, from the case's own dates" },
   // The green card line
   "/visa-bulletin": { groups: ["i485", "consular"], reported: true },

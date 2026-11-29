@@ -1,9 +1,11 @@
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
 
+import { ruleLine } from "./jobChangeRules";
+
 /**
  * Priority date retention and I-485 portability, from the dates on the record.
  *
- * Three rules, each a primary source:
+ * Three rules, each a primary source (the citations themselves live in ./jobChangeRules, read Nov 29 2026):
  *
  *  - 8 CFR 204.5(e)(1): the priority date of an approved I-140 is retained
  *    for any later EB-1, EB-2 or EB-3 petition, UNLESS the approval was
@@ -50,14 +52,19 @@ export interface RetentionResult {
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
 
+/** The day a 180-day clock that starts on `day` has run: `day` plus 180, the first day the rules treat as "180 days or more". */
+export function retentionDayFrom(day: string): string {
+  if (!DATE_RE.test(day)) throw new Error("day must be YYYY-MM-DD");
+  return iso(addDays(parseISO(day), RETENTION_DAYS));
+}
+
 export function calculatePriorityDateRetention(input: RetentionInput): RetentionResult {
   if (!DATE_RE.test(input.i140Approved)) throw new Error("i140Approved must be YYYY-MM-DD");
   const approved = parseISO(input.i140Approved);
-  const safe = addDays(approved, RETENTION_DAYS);
   let portableFrom: string | null = null;
   if (input.i485Filed) {
     if (!DATE_RE.test(input.i485Filed)) throw new Error("i485Filed must be YYYY-MM-DD");
-    portableFrom = iso(addDays(parseISO(input.i485Filed), RETENTION_DAYS));
+    portableFrom = retentionDayFrom(input.i485Filed);
   }
   let withdrawal: RetentionResult["withdrawal"] = null;
   if (input.employerWithdrew) {
@@ -73,14 +80,10 @@ export function calculatePriorityDateRetention(input: RetentionInput): Retention
   // inside 180 days is not a for-cause revocation, so the date survives it
   // too under the 2017 rule; what it costs is the I-140's own validity.
   return {
-    withdrawalSafeFrom: iso(safe),
+    withdrawalSafeFrom: retentionDayFrom(input.i140Approved),
     portableFrom,
     withdrawal,
     priorityDateRetained: true,
-    citations: [
-      "8 CFR 204.5(e)(1): priority date retained from an approved I-140 unless revoked for fraud, willful misrepresentation, material error, or an invalidated labor certification",
-      "8 CFR 205.1(a)(3)(iii)(C) and (D): an employer's withdrawal, or its closure, 180 days or more after approval does not revoke the I-140",
-      "INA 204(j); 8 CFR 245.25: an I-485 pending 180 days or more may move to a same-or-similar job",
-    ],
+    citations: (["priority-date-kept", "withdrawal-180", "closure-180", "portability", "supplement-j"] as const).map(ruleLine),
   };
 }

@@ -10,6 +10,7 @@ import { PAST_FILINGS_NOTE } from "@/lib/pastFilingsNote";
  * page header, under the answer line, so no employer page is without it.
  */
 const PAGE = readFileSync(join(process.cwd(), "src/app/(site)/(public)/perm-employers/[slug]/page.tsx"), "utf8");
+const NOTE = readFileSync(join(process.cwd(), "src/components/entities/PastFilingsNote.tsx"), "utf8");
 
 describe("the employer page's past-filings note", () => {
   it("says both halves in plain words", () => {
@@ -17,8 +18,10 @@ describe("the employer page's past-filings note", () => {
     expect(PAST_FILINGS_NOTE).toMatch(/depends on the job and (on )?the employer/i);
   });
 
-  it("is passed to the employer page's header", () => {
-    expect(PAGE).toMatch(/<ProfileHeader[\s\S]*?note=\{PAST_FILINGS_NOTE\}/);
+  it("is passed to the employer page's header, with the job change check for someone leaving", () => {
+    expect(PAGE).toMatch(/<ProfileHeader[\s\S]*?note=\{<PastFilingsNote \/>\}/);
+    expect(NOTE).toContain("{PAST_FILINGS_NOTE}");
+    expect(NOTE).toContain('href="/tools/job-change-check"');
   });
 
   it("names the peers as filing for the same work, never hiring", () => {

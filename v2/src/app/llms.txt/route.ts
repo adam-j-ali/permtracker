@@ -430,6 +430,11 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     blurb: "From a form, an office and a receipt date: the day half of such cases were decided by (USCIS's quarterly median), the day eight in ten were (its posted processing time), and the day USCIS will take a case inquiry (its 93% rule, or six months where it posts no time). Then the steps after: an e-Request, a congressional inquiry, the CIS Ombudsman and mandamus, with a note for a congressional office drafted in the browser.",
   },
   {
+    path: "/tools/job-change-check",
+    label: "Changing jobs or laid off?",
+    blurb: "A few answers about where a green card case stands (wage request, PERM, I-140, I-485, status) and what changing employers or a layoff does to each part: the priority date under 8 CFR 204.5(e), the I-140 under 205.1(a)(3)(iii)(C) and (D), AC21 portability under INA 204(j) and 8 CFR 245.25 (Supplement J), the PERM and wage request, and the 60-day grace period under 8 CFR 214.1(l)(2), each cited with the day it was read.",
+  },
+  {
     path: "/tools/priority-date-retention",
     label: "Priority date retention and I-485 portability",
     blurb: "From an I-140 approval date: when an employer's withdrawal stops revoking it, when a pending I-485 becomes portable under INA 204(j), and whether the priority date is kept.",

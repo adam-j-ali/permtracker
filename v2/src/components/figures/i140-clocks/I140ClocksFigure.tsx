@@ -41,7 +41,8 @@ function phaseAt(day: number, dir: 1 | -1): number {
   return dir > 0 ? base : 2 * Math.PI - base;
 }
 
-export default function I140ClocksFigure() {
+/** `example` names the case the dates come from, as the page around the drawing calls it. */
+export default function I140ClocksFigure({ example = "the worked example above" }: { example?: string }) {
   const stage = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const fills = useRef<(SVGGElement | null)[]>([]);
@@ -271,7 +272,7 @@ export default function I140ClocksFigure() {
         <details>
           <summary className={SUMMARY_CLASS}>What this shows</summary>{" "}
           <p className="mt-1 leading-relaxed">
-        <KeepWhole>{`An illustration on the worked example above: an I-140 approved ${longDate(APPROVED)} and an I-485 received ${longDate(I485_FILED)}. From ${longDate(SAFE_FROM)}, an employer's withdrawal no longer revokes the I-140. From ${longDate(PORTABLE_FROM)}, the I-485 can move to a new job in the same or a similar occupation, on Supplement J. The first clock, the certification's, stopped mattering once the I-140 was filed. The priority date stays either way, unless USCIS revokes the approval for cause. Drag the gantry, or scroll, to move the day you leave. The dates come from the same rule as the retention calculator.`}</KeepWhole>
+        <KeepWhole>{`An illustration on ${example}: an I-140 approved ${longDate(APPROVED)} and an I-485 received ${longDate(I485_FILED)}. From ${longDate(SAFE_FROM)}, an employer's withdrawal no longer revokes the I-140. From ${longDate(PORTABLE_FROM)}, the I-485 can move to a new job in the same or a similar occupation, on Supplement J. The first clock, the certification's, stopped mattering once the I-140 was filed. The priority date stays either way, unless USCIS revokes the approval for cause. Drag the gantry, or scroll, to move the day you leave. The dates come from the same rule as the retention calculator.`}</KeepWhole>
       </p>
         </details>
       </figcaption>

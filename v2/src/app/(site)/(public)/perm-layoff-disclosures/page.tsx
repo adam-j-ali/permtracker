@@ -29,7 +29,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { softFail } from "@/lib/softRead";
-import { keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -153,6 +153,13 @@ export default async function Page() {
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Every PERM application asks whether the employer laid off workers in the job&apos;s occupation, in the area, in the
           six months before filing. DOL publishes each answer once the case is decided.
+        </p>{" "}
+        <p className="mt-3 text-base leading-relaxed">
+          Laid off yourself?{" "}
+          <Link href="/tools/job-change-check" className="link">
+            <KeepWhole>{"See what a layoff does to your priority date, I-140 and I-485"}</KeepWhole>
+          </Link>
+          .
         </p>
       </header>{" "}
       {doc && y ? (
