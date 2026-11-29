@@ -41,10 +41,36 @@ export {
 } from './h1bMaxOut';
 export {
   calculatePriorityDateRetention,
+  retentionDayFrom,
   RETENTION_DAYS,
   type RetentionInput,
   type RetentionResult,
 } from './priorityDateRetention';
+export {
+  JOB_CHANGE_RULES,
+  GRACE_PERIOD_DAYS,
+  ruleLine,
+  type JobChangeRule,
+  type JobChangeRuleId,
+} from './jobChangeRules';
+export {
+  checkJobChange,
+  type Answer as JobChangeAnswer,
+  type CaseStage,
+  type ClockBand,
+  type ClockStart,
+  type Finding,
+  type FindingKey,
+  type I485State,
+  type JobChangeInput,
+  type JobChangeResult,
+  type KeyDate,
+  type LeavingReason,
+  type NewJob,
+  type NextStep,
+  type Tone as JobChangeTone,
+  type WorkStatus,
+} from './jobChange';
 export {
   COHORT_SHAPE,
   estimateQueueDecision,

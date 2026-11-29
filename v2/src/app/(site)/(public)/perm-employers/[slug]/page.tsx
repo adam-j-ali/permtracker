@@ -142,7 +142,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { WageAndLcaFilings } from "@/components/entities/WageAndLcaFilings";
 import { FromDolLive } from "@/components/entities/FromDolLive";
 import { ProfileHeader, type ProfileFact, type ProfileTag } from "@/components/entities/ProfileHeader";
-import { PAST_FILINGS_NOTE } from "@/lib/pastFilingsNote";
+import { PastFilingsNote } from "@/components/entities/PastFilingsNote";
 import { Chapter } from "@/components/entities/Chapter";
 import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { groupIndustries } from "@/components/entities/FilingMakeup";
@@ -1002,7 +1002,7 @@ export default async function EmployerPage({
         eyebrow="PERM sponsor"
         name={row.name}
         answer={profileLine(row.recent12m, newestOf(newestFiled(recentLive), starts?.newestPerm ?? null), pending, easternDay())}
-        note={PAST_FILINGS_NOTE}
+        note={<PastFilingsNote />}
         facts={facts}
         tags={tags}
         aside={
