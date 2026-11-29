@@ -19,8 +19,8 @@ import {
 const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
 
 /** When a step began, in words: USCIS's own day, the stretch between our two looks, or the days we saw it. */
-function whenLine(s: RoadStep, before: RoadStep | undefined): string {
-  if (s.on && s.exact) return `${formatAsOf(s.on)}, the day USCIS gives`;
+function whenLine(s: RoadStep, before: RoadStep | undefined, account: boolean): string {
+  if (s.on && s.exact) return account ? `${formatAsOf(s.on)}, from your account` : `${formatAsOf(s.on)}, the day USCIS gives`;
   if (s.on && before?.lastSeen && s.firstSeen) {
     return `Between our checks on ${formatAsOf(before.lastSeen)} and ${formatAsOf(s.firstSeen)}`;
   }
@@ -43,11 +43,16 @@ export function ReceiptRoad({
   form,
   source,
   steps,
+  title = "This receipt's road",
+  headingAs: H = "h2",
 }: {
   road: Road;
   form: string | null;
   source: "history" | "moves" | "account";
   steps: StepTimesDoc | null;
+  title?: string;
+  /** The heading's level where the road sits inside another section (the account reader's cases). */
+  headingAs?: "h2" | "h3" | "h4";
 }) {
   const last = road.steps[road.steps.length - 1];
   const open = last && !FINAL_STEPS.has(last.step);
@@ -56,10 +61,8 @@ export function ReceiptRoad({
   const lasted = open && last.on && road.lastSeen ? daysBetween(last.on, road.lastSeen) : null;
 
   return (
-    <section aria-labelledby="road-title" className="object mt-8 p-5 sm:p-6">
-      <h2 id="road-title" className="font-heading text-2xl font-bold">
-        This receipt&apos;s road
-      </h2>{" "}
+    <section aria-label={title} className={H === "h2" ? "object mt-8 p-5 sm:p-6" : "mt-3 border-2 border-border p-4"}>
+      <H className={H === "h2" ? "font-heading text-2xl font-bold" : "font-heading text-lg font-bold"}>{title}</H>{" "}
       <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">
         {source === "account"
           ? "The updates from your USCIS account, in order. They stay in this browser."
@@ -80,7 +83,7 @@ export function ReceiptRoad({
               <div className="pb-5">
                 <p className="text-base font-bold">{s.label}</p>{" "}
                 <p className="text-sm leading-relaxed">{keepWhole(s.status)}</p>{" "}
-                <p className="mt-1 text-sm text-muted-foreground">{whenLine(s, road.steps[i - 1])}</p>{" "}
+                <p className="mt-1 text-sm text-muted-foreground">{whenLine(s, road.steps[i - 1], source === "account")}</p>{" "}
                 {s.afterDays !== null && s.afterDays > 0 ? (
                   <p className="mt-1 inline-block border-2 border-foreground bg-tint px-2 py-0.5 text-sm font-bold">
                     {s.exact ? "" : "About "}
@@ -124,11 +127,13 @@ export function ReceiptRoad({
           {`We began looking at each case every week on ${formatAsOf(steps.since)}, so the step times are measured over ${days(steps.days)} so far. A long step shows once enough weeks pass.`}
         </p>
       ) : null}{" "}
-      <p className="mt-2 text-sm">
-        <Link href="/uscis-case-statuses" className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary">
-          What each status means
-        </Link>
-      </p>
+      {source === "account" ? null : (
+        <p className="mt-2 text-sm">
+          <Link href="/uscis-case-statuses" className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary">
+            What each status means
+          </Link>
+        </p>
+      )}
     </section>
   );
 }

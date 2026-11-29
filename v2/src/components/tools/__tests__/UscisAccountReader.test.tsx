@@ -60,6 +60,18 @@ describe("the USCIS account reader", () => {
     expect(screen.getByLabelText("Paste what your USCIS account shows").className).toContain("ph-no-capture");
   });
 
+  it("draws the person's own steps as the lookup's road, marked as theirs, from the day USCIS received it", () => {
+    render(<UscisAccountReader />);
+    fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: PASTE } });
+    const road = screen.getByRole("region", { name: "Your steps, from your account" });
+    expect(road.textContent).toContain("Received by USCIS");
+    expect(road.textContent).toContain("March 2, 2026, from your account");
+    expect(road.textContent).toContain("91 days after USCIS received it");
+    expect(road.textContent).toContain("They stay in this browser.");
+    expect(road.textContent).not.toContain("What each status means");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("says it found nothing rather than guessing", () => {
     render(<UscisAccountReader />);
     fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: "still waiting, no news" } });

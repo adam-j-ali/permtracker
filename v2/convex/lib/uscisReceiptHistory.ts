@@ -8,10 +8,12 @@
  * `uscisReceiptSteps`, written when the checker first finds a status and when it changes, never on a check that finds
  * the same one; the rows go with the receipt's last watch.
  */
+import { USCIS_STATUS_GROUPS } from "../../src/lib/uscis/statusGroups";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { easternDay } from "./time";
 import { receiptRoad, roadLine, type RoadVisit } from "./uscisRoad";
+import type { HistoryEntry } from "./uscisWatch";
 
 /** The most statuses one receipt keeps; a case rarely passes ten. */
 export const MAX_RECEIPT_STEPS = 60;
@@ -74,6 +76,46 @@ export function visitsOf(steps: readonly Doc<"uscisReceiptSteps">[], checkedAt: 
       s.lastSeenAt !== undefined ? easternDay(s.lastSeenAt) : i === steps.length - 1 && checkedAt !== undefined ? easternDay(checkedAt) : null,
     uscOn: s.uscisOn ?? null,
   }));
+}
+
+// A title's group, from the status groups the site lists (src/lib/uscis/statusGroups.ts): the road's colour for it.
+const GROUP_OF = new Map(
+  USCIS_STATUS_GROUPS.flatMap((g) => g.titles.map((t) => [t.toLowerCase(), g.key === "no-reading" ? "other" : g.key] as const)),
+);
+export const groupOfTitle = (title: string): string => GROUP_OF.get(title.trim().toLowerCase()) ?? "other";
+
+/**
+ * Merge the dated history USCIS's case status API gave for a watched receipt into its kept statuses (plan N27, "E and
+ * L, from USCIS's official API": consented numbers only, never the sample). A status already kept without USCIS's day
+ * takes the API's; one not kept is added at its day (`seenAt` its day's noon, Eastern, so the order holds). Off, or
+ * for a receipt nobody watches, nothing is written. Returns how many rows it wrote.
+ */
+export async function fillFromApi(ctx: MutationCtx, receipt: string, entries: readonly HistoryEntry[]): Promise<number> {
+  if (!receiptHistoryOn()) return 0;
+  const held = await ctx.db
+    .query("uscisReceipts")
+    .withIndex("by_receipt", (q) => q.eq("receipt", receipt))
+    .first();
+  if (!held || held.watchers <= 0) return 0;
+  const kept = await receiptSteps(ctx, receipt);
+  let wrote = 0;
+  for (const e of [...entries].sort((a, b) => a.date.localeCompare(b.date))) {
+    const same = kept.filter((s) => s.status.toLowerCase() === e.text.toLowerCase());
+    if (same.some((s) => s.uscisOn === e.date)) continue;
+    const undated = same.find((s) => s.uscisOn === undefined);
+    if (undated) {
+      await ctx.db.patch(undated._id, { uscisOn: e.date });
+      kept[kept.indexOf(undated)] = { ...undated, uscisOn: e.date };
+      wrote += 1;
+      continue;
+    }
+    if (kept.length >= MAX_RECEIPT_STEPS) break;
+    const row = { receipt, status: e.text, group: groupOfTitle(e.text), seenAt: Date.parse(`${e.date}T17:00:00Z`), uscisOn: e.date };
+    const id = await ctx.db.insert("uscisReceiptSteps", row);
+    kept.push({ _id: id, _creationTime: Date.now(), ...row });
+    wrote += 1;
+  }
+  return wrote;
 }
 
 /** A receipt's road in one line for its change email, or null when it's off or nothing is dated. */

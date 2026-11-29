@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { TimelineInput } from "@/lib/communityTimeline";
 import { ACCOUNT_CODE_INFO, EVIDENCE_WORDS } from "@/lib/uscis/accountCodes";
-import { readAccount, timelineFrom, type ReadCase } from "@/lib/uscis/accountReader";
+import { accountRoad, readAccount, timelineFrom, type ReadCase } from "@/lib/uscis/accountReader";
+import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { longDate } from "@convex/lib/months";
 import { officeByCode } from "@/lib/uscisOffices";
 
@@ -101,6 +102,10 @@ export function UscisAccountReader() {
                   {caseName(c)}
                 </h3>{" "}
                 {c.receivedOn ? <p className="text-sm text-muted-foreground">Received {longDate(c.receivedOn)} </p> : null}
+                {/* The road the receipt lookup draws (plan N27 E.5): the person's own steps, marked as theirs, in this tab only. */}
+                {c.updates.length > 1 ? (
+                  <ReceiptRoad road={accountRoad(c)} form={c.formLabel} source="account" steps={null} title="Your steps, from your account" headingAs="h4" />
+                ) : null}
                 {/* One line an update: the day, the code and a few words. Each code's full reading follows once. */}
                 <ol className="mt-3 border-t-2 border-border" aria-label={`Updates on ${caseName(c)}, by date`}>
                   {c.updates.map((u) => {

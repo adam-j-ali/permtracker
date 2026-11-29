@@ -12,6 +12,7 @@
  * From research of Nov 11 2026 (posts counted over 200,582 posts in 18 forums; the manual and NIEM read line by
  * line). A code is never a decision: USCIS decides a case in a notice.
  */
+import type { StepKey } from "@convex/lib/uscisRoad";
 
 export type CodeEvidence = "documented" | "reported" | "unknown";
 
@@ -162,6 +163,25 @@ export const ACCOUNT_CODE_INFO: readonly AccountCodeInfo[] = [
     filers: "A travel document was produced.",
   },
 ];
+
+/**
+ * The step on a receipt's road each code stands for (plan N27 E.5), where its reading names one: the person's own
+ * steps, from their own account, shown on their road and never in the sample's figures. A code with no settled reading,
+ * or one that names no step (database checks), stays an update on the road with no step of its own.
+ */
+export const ACCOUNT_CODE_STEP: Readonly<Record<string, StepKey>> = {
+  IAF: "received",
+  IMAG: "biometrics",
+  IK: "evidence",
+  IKA: "evidence",
+  HA: "evidence-answered",
+  IP: "transfer",
+  BB: "transfer",
+  FJ: "interview",
+  IEA: "approved",
+  LDA: "card",
+  MBC: "card",
+};
 
 /** How each kind of evidence is introduced beside a code. */
 export const EVIDENCE_WORDS: Record<CodeEvidence, string> = {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { validateTimeline } from "@/lib/communityTimeline";
-import { easternDay, formIdOf, readAccount, timelineFrom } from "@/lib/uscis/accountReader";
+import { accountRoad, easternDay, formIdOf, readAccount, timelineFrom } from "@/lib/uscis/accountReader";
 
 /**
  * Reading what a person pastes from their own USCIS account, in the browser only. The JSON below is invented in the
@@ -70,6 +70,33 @@ describe("reading a pasted account", () => {
     expect(formIdOf("I130")).toBeNull();
     expect(easternDay("2026-01-01T03:00:00Z")).toBe("2025-12-31");
     expect(easternDay("not a date")).toBeNull();
+  });
+});
+
+describe("a case's updates as its road (plan N27 E.5)", () => {
+  it("draws the person's own steps from the codes, dated by the account, from the day USCIS received it", () => {
+    const road = accountRoad(readAccount(ACCOUNT).cases[0]!);
+    expect(road.receivedOn).toBe("2026-03-02");
+    expect(road.steps.map((s) => [s.step, s.on, s.exact, s.afterDays])).toEqual([
+      ["received", "2026-03-02", true, 0],
+      ["other", "2026-03-04", true, 2],
+      ["other", "2026-06-01", true, 91],
+      ["other", "2026-08-01", true, 152],
+    ]);
+    expect(road.steps.map((s) => s.status)).toEqual(["Received by USCIS", "Receipt letter emailed", "Database checks received", "Code XQ7"]);
+  });
+
+  it("takes the step each code names, and a receipt letter as received when the data gives no received day", () => {
+    const road = accountRoad({
+      receipt: null, formLabel: "I-485", form: "i485", center: null, receivedOn: null,
+      updates: [
+        { on: "2026-04-10", code: "IMAG" },
+        { on: "2026-03-04", code: "IAF" },
+        { on: "2026-09-01", code: "IEA" },
+      ],
+    });
+    expect(road.steps.map((s) => [s.step, s.grp])).toEqual([["received", "waiting"], ["biometrics", "waiting"], ["approved", "approved"]]);
+    expect(road.steps[1]?.afterDays).toBe(37);
   });
 });
 
