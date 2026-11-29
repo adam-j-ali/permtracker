@@ -157,6 +157,47 @@ def test_load_one_commit():
             lib_db.Database = was
 
 
+def test_stream_diff():
+    """The night's load compares the two files as streams (Nov 29 2026: 9.6 million cases held twice reached 3.2 GB and
+    1.6 GB of swap, and the load ran out of its 30 minutes). The stream finds exactly what the in-memory diff finds, and a
+    file out of receipt order is refused before anything is written."""
+    import random
+    import ingest_uscis_sample as m
+    rnd = random.Random(7)
+    statuses = [("waiting", "Case Was Received"), ("approved", "Case Was Approved"), ("rfe", "Request for Evidence Was Sent")]
+
+    def rows(n, drop, change):
+        out = []
+        for i in range(n):
+            if i in drop:
+                continue
+            g, st = statuses[(i + (1 if i in change else 0)) % 3]
+            out.append(f"IOE00000{i:05d},I-765,{g},{st},2026-11-25,2026-11-20,2026-10,daily\n")
+        return out
+    with tempfile.TemporaryDirectory() as folder:
+        a, b = os.path.join(folder, "a.csv"), os.path.join(folder, "b.csv")
+        with open(a, "w") as f:
+            f.write(HEAD + "".join(rows(400, set(rnd.sample(range(400), 30)), set())))
+        with open(b, "w") as f:
+            f.write(HEAD + "".join(rows(420, set(rnd.sample(range(420), 40)), set(rnd.sample(range(420), 50)))))
+        up, de, ev = m.diff_cases(m.read_cases(a), m.read_cases(b))
+        changes = list(m.merge_diff(m.CaseFile(a).items(), m.CaseFile(b).items()))
+        got_up = [v for k, v in changes if k == "put"]
+        got_de = [v for k, v in changes if k == "delete"]
+        got_ev = [v for k, v in changes if k == "move"]
+        check(sorted(map(tuple, got_up)) == sorted(map(tuple, up)) and sorted(got_de) == sorted(de) and
+              sorted(e["receipt"] for e in got_ev) == sorted(e["receipt"] for e in ev),
+              f"the stream finds what the in-memory diff finds ({len(up)} written, {len(de)} gone, {len(ev)} moves)")
+        check(len(m.CaseFile(b)) == len(m.read_cases(b)), "the stream counts the file's cases")
+        with open(b, "a") as f:
+            f.write("IOE0000000001,I-765,waiting,Case Was Received,2026-11-25,2026-11-20,2026-10,daily\n")
+        try:
+            len(m.CaseFile(b))
+            check(False, "a file out of receipt order is refused")
+        except m.SampleError as exc:
+            check("order" in str(exc), f"a file out of receipt order is refused: {exc}")
+
+
 def test_typed_load():
     """A typed number's answer reaches the site in minutes (Nov 29 2026): typed-cases.csv holds the typed numbers and the
     numbers around them whose answers changed. Each row is put in place as it reads; nothing is deleted and no move is
@@ -264,7 +305,7 @@ def test_reached_by_month():
 
 
 def main() -> int:
-    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load):
+    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
