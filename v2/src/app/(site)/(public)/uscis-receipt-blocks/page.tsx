@@ -349,7 +349,9 @@ export default async function UscisReceiptBlocksPage() {
           about, and a pending case from that draw is checked again each week to see it move. The newest numbers are also
           checked one by one, and those keep the status they had on the day they were read. A number counts once, at its
           newest status. Shares are weighted to the size of each range, and each comes with a 95% margin from the number of
-          cases behind it. The receipt numbers themselves are never shown here or shared.
+          cases behind it. We publish totals from this sample and, on each receipt block&apos;s page, the receipt numbers
+          we checked, with the last status we saw for each and the day we saw it. Those pages are kept out of search
+          engines.
         </p>{" "}
         <p className="mt-3 text-base leading-relaxed">
           Every day we also check each online block up to the newest number USCIS has given out. The cases found between

@@ -109,3 +109,16 @@ describe("/uscis-receipt-blocks: blocks with every number checked", () => {
     expect(container.textContent).not.toContain("Blocks with every number checked");
   });
 });
+
+describe("/uscis-receipt-blocks: what the method says about the receipt numbers", () => {
+  // Each block's list of checked numbers shows them since Nov 25 2026, so the method says so, in the Privacy Policy's
+  // own words, and never that they aren't shown.
+  it("says the numbers are listed on each block's page and kept out of search engines", async () => {
+    const { container } = render(await UscisReceiptBlocksPage());
+    const text = (container.textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain(
+      "on each receipt block's page, the receipt numbers we checked, with the last status we saw for each and the day we saw it. Those pages are kept out of search engines.",
+    );
+    expect(text).not.toMatch(/never shown here or shared/);
+  });
+});
