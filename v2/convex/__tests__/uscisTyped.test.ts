@@ -1,6 +1,6 @@
 /**
  * Typed receipt numbers for the sample (convex/uscisTyped.ts), through the routes a page and the kit touch: the shape
- * check, a repeat that only moves the last-typed time, the per-address limit, the day's global budget charged before
+ * check, a repeat that only moves the last-typed time, the per-address limits (an hour and a day), the day's global budget charged before
  * the write, the kit's pull behind its secret, and the 12-month cleanup.
  *
  * @module
@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
 import { internal } from "../_generated/api";
-import { easternDay } from "../lib/time";
-import { TYPED_DAILY_MAX, TYPED_KEEP_MS, TYPED_PER_ADDRESS_HOUR } from "../uscisTyped";
+import { easternDay, MS_PER_DAY, MS_PER_HOUR } from "../lib/time";
+import { TYPED_DAILY_MAX, TYPED_KEEP_MS, TYPED_PER_ADDRESS_DAY, TYPED_PER_ADDRESS_HOUR } from "../uscisTyped";
 
 const CHECKER = "checker-secret-0123456789abcdef";
 
@@ -59,6 +59,42 @@ describe("typed receipt numbers", () => {
     expect((await send(t, { receipt: "IOE0000000099" })).status).toBe(429);
     expect((await send(t, { receipt: "IOE0000000099" }, "198.51.100.9")).status).toBe(200);
     expect(await rowsOf(t)).toHaveLength(TYPED_PER_ADDRESS_HOUR + 1);
+  });
+
+  it("refuses an address past its daily limit though each hour stayed under its own, with no trace", async () => {
+    const t = createTestContext();
+    const now = Date.now();
+    // The day's new numbers from one address, spread over the last 23 hours so no hour holds more than its limit.
+    await t.run(async (ctx) => {
+      for (let i = 0; i < TYPED_PER_ADDRESS_DAY; i++) {
+        const at = now - MS_PER_HOUR - Math.floor((i * 22 * MS_PER_HOUR) / TYPED_PER_ADDRESS_DAY);
+        await ctx.db.insert("rateLimits", { key: "uscis_typed:203.0.113.7", timestamp: at, identifier: "203.0.113.7", action: "uscis_typed" });
+      }
+    });
+    expect((await send(t, { receipt: "IOE0000000099" })).status).toBe(429);
+    expect(await rowsOf(t)).toHaveLength(0);
+    // Another address is untouched, and a number already held still only moves its last-typed time.
+    expect((await send(t, { receipt: "IOE0000000099" }, "198.51.100.9")).status).toBe(200);
+    expect((await send(t, { receipt: "IOE0000000099" })).status).toBe(200);
+    expect(await rowsOf(t)).toHaveLength(1);
+  });
+
+  it("counts a day's numbers from one address afresh once they're a day old", async () => {
+    const t = createTestContext();
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      for (let i = 0; i < TYPED_PER_ADDRESS_DAY; i++) {
+        await ctx.db.insert("rateLimits", {
+          key: "uscis_typed:203.0.113.7", timestamp: now - MS_PER_DAY - MS_PER_HOUR - i, identifier: "203.0.113.7", action: "uscis_typed",
+        });
+      }
+    });
+    expect((await send(t, { receipt: "IOE0000000099" })).status).toBe(200);
+  });
+
+  it("keeps the daily limit for one address far below the site's daily budget, and above its hourly one", () => {
+    expect(TYPED_PER_ADDRESS_DAY).toBeGreaterThan(TYPED_PER_ADDRESS_HOUR);
+    expect(TYPED_PER_ADDRESS_DAY * 10).toBeLessThanOrEqual(TYPED_DAILY_MAX);
   });
 
   it("refuses a new number once the day's budget is spent, and still moves a held one", async () => {
