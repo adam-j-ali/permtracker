@@ -10,8 +10,8 @@ import { RECEIPT_PREFIXES } from '../receipt';
 import { EXAMPLE_RECEIPTS } from '../exampleReceipts';
 
 const ROOT = process.cwd();
-const COPY = /\.(tsx?|mdx|md|json|txt)$/;
-const TEST = /(^|\/)(__tests__|__mocks__|node_modules|_generated|fixtures)(\/|$)|\.(test|spec)\.tsx?$/;
+const COPY = /\.(tsx?|mdx|md|json|txt|html|mjs)$/;
+const TEST = /(^|\/)(__tests__|__mocks__|node_modules|_generated|fixtures|dist)(\/|$)|\.(test|spec)\.tsx?$/;
 
 function files(dir: string): string[] {
   const out: string[] = [];
@@ -36,7 +36,8 @@ export function receiptsOutsideExamples(text: string): string[] {
 
 describe('receipt numbers in copy are only the examples', () => {
   it('finds none outside exampleReceipts.ts', () => {
-    const hits = [...files('src'), ...files('content'), ...files('convex'), 'scripts/article-shots.json']
+    // The extension too: its popup, its store listing and the store pictures' sample account.
+    const hits = [...files('src'), ...files('content'), ...files('convex'), ...files('extension'), 'scripts/article-shots.json']
       .flatMap((f) => receiptsOutsideExamples(readFileSync(join(ROOT, f), 'utf8')).map((r) => `${f}: ${r}`));
     expect(hits).toEqual([]);
   });

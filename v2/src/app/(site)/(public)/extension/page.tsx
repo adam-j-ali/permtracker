@@ -1,6 +1,7 @@
 /**
- * The browser extension: what it shows, where it works, and exactly what it
- * sends. The store listing's privacy link points at #privacy here.
+ * The browser extension: what its toolbar popup looks up, what it shows on a
+ * job posting, where it works, and exactly what it sends. The store listing's
+ * privacy link points at #privacy here.
  *
  * The example panel is real: the extension's own wording (extension/src/
  * model.ts) applied to today's answer for one employer, so this page can't
@@ -10,7 +11,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BriefcaseIcon, CursorClickIcon, PuzzlePieceIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import { BriefcaseIcon, CursorClickIcon, MagnifyingGlassIcon, PuzzlePieceIcon, ShieldCheckIcon, UserCircleIcon } from "@phosphor-icons/react/ssr";
 
 import { lookupEmployer } from "@/lib/api/employerLookup";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -27,9 +28,9 @@ const CHROME_STORE_URL: string | null = null;
 /** The employer the example panel shows. */
 const EXAMPLE = "Google";
 
-const TITLE = "PERM Tracker for Chrome: Visa Sponsor Check";
+const TITLE = "PERM Tracker for Chrome: Cases and Sponsors";
 const DESCRIPTION =
-  "A free Chrome extension that shows an employer's PERM green card and H-1B record from DOL's files on the job posting. It sends only the employer's name.";
+  "A free Chrome extension: look up a PERM, wage, H-1B or USCIS receipt case and the visa bulletin from the toolbar, follow your saved cases, and see a job posting's sponsor record.";
 
 // The card pictures this page with "On the Chrome Web Store soon": render it again when CHROME_STORE_URL is set.
 export const metadata: Metadata = withSocialCard({
@@ -93,18 +94,35 @@ function ExamplePanel({ model }: { model: PanelModel }) {
 }
 
 const SENT: Array<[string, string]> = [
-  ["What's sent", "The employer's name as the posting prints it, to permtracker.app. With it, the extension's version number."],
-  ["What isn't", "The page's address, the job's title or text, anything you type, your browsing, and cookies: the request carries none, signed in or not."],
-  ["What's kept", "Each answer, in your browser's session storage for six hours, so going back to a posting doesn't ask again. It's cleared when the browser closes."],
-  ["On our side", "A daily count of lookups. Like any site, our web server keeps a request log for 14 days, and each line holds your connection's address and the name asked about. Nothing ties a lookup to an account, and nothing else is kept. Requests reach us through Cloudflare, like every visit to this site."],
+  ["What's sent", "What you type in the popup, or the employer's name as a posting prints it, to permtracker.app, with the extension's version number. Once you sign in, your account's requests also carry this browser's sign-in token. Never your password."],
+  ["What isn't", "The page's address, the job's title or text, your browsing, and cookies. A posting's text is read on the page for what it says about sponsorship, and never sent."],
+  ["What's kept here", "Each employer answer, in your browser's session storage for six hours, cleared when the browser closes. Once you sign in, this browser's token, in the extension's own storage until you sign out."],
+  ["On our side", "A daily count of lookups. Like any site, our web server keeps a request log for 14 days, and each line holds your connection's address and what was asked. A lookup carries no account. Signed in, we keep the token's fingerprint (its SHA-256 hash), the extension it went to and when it stops, 180 days on; signing out in the extension, or at permtracker.app/settings/extension, deletes it. Requests reach us through Cloudflare, like every visit to this site."],
+  ["A typed receipt", "Answered from the number itself and its block's figures. Unlike one typed on the receipt lookup page, it isn't added to our sample's checks."],
+  ["Your USCIS account", "Never opened or read. USCIS's account terms don't allow outside tools there."],
   ["Tracking", "None. There are no analytics, no ads and no third parties."],
 ];
 
 const PERMISSIONS: Array<[string, string]> = [
-  ["Read the five job sites", "To read the employer's name on a posting. On LinkedIn the whole site is matched, since it opens a posting from the feed without a new page. Anywhere that isn't a posting, nothing is read."],
-  ["Active tab, and scripting", "Only when you click the toolbar button on another job page: it reads that one page's posting, once."],
-  ["Storage", "The six-hour session cache above."],
+  ["Read the six job sites", "To read the employer's name on a posting, and what the posting says about sponsorship. On LinkedIn the whole site is matched, since it opens a posting from the feed without a new page. Anywhere that isn't a posting, nothing is read."],
+  ["Active tab, and scripting", "Only when you choose Check the employer on this page in the popup: it reads that one page's posting, once."],
+  ["Identity", "Opens Chrome's own sign-in window for permtracker.app when you choose Sign in. It reads nothing from your Google account or your browser's profile."],
+  ["Storage", "The six-hour session cache, and a signed-in browser's token."],
   ["permtracker.app", "The one server it asks."],
+];
+
+/** The popup, drawn by its own code (extension/store/build.mjs): a lookup, and a sample account signed in. */
+const POPUP: Array<{ src: string; alt: string; caption: string }> = [
+  {
+    src: "/images/extension/popup-lookup.webp",
+    alt: "The extension's toolbar popup with Microsoft Corporation typed in the box: 6,914 PERM cases published, 99% certified of decided cases, 598 waiting at DOL, the newest PERM filing on September 16, 2026, 110,880 H-1B applications, and a link to the full record.",
+    caption: "A lookup from the toolbar: a case number, a receipt, a receipt block or an employer.",
+  },
+  {
+    src: "/images/extension/popup-cases.webp",
+    alt: "The popup signed in to a sample account with made-up employers: an I-485 with an evidence request due in 5 days, its receipt's last status in our sample, and its EB-2 India bulletin line; below it, an I-140 with its filing deadline.",
+    caption: "Signed in: each case's next deadline, its receipts and its bulletin line (a sample account).",
+  },
 ];
 
 export default async function ExtensionPage() {
@@ -119,8 +137,9 @@ export default async function ExtensionPage() {
           <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM Tracker for Chrome</h1>{" "}
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-soft">
             <KeepWhole>
-              {"Open a job posting and see whether that employer sponsors green cards and H-1Bs, from the Labor " +
-                "Department’s own files, without leaving the page. Free, and it sends only the employer’s name."}
+              {"Look up a PERM case, a wage request, an H-1B filing, a USCIS receipt or the visa bulletin from your " +
+                "toolbar, follow your saved cases once you sign in, and see on a job posting whether that employer " +
+                "sponsors green cards and H-1Bs. Free."}
             </KeepWhole>
           </p>{" "}
           <div className="mt-6">
@@ -148,6 +167,49 @@ export default async function ExtensionPage() {
       <ExtensionTour />
     </div>{" "}
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
+      <section className="mt-14" aria-labelledby="toolbar">
+        <h2 id="toolbar" className="font-heading text-2xl font-bold">
+          From the toolbar
+        </h2>{" "}
+        <div className="mt-5 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
+          {POPUP.map((p) => (
+            <figure key={p.src}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a fixed picture of the extension, sized here */}
+              <img src={p.src} alt={p.alt} width={1280} height={800} loading="lazy" className="h-auto w-full border-2 border-border" />{" "}
+              <figcaption className="mt-2 text-base text-soft">{keepWhole(p.caption)}</figcaption>
+            </figure>
+          ))}
+        </div>{" "}
+        <ul className="mt-6 grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
+          <li className="flex gap-4 bg-tint p-5 border-2 border-border">
+            <MagnifyingGlassIcon weight="bold" className="size-7 shrink-0 text-primary-text" aria-hidden="true" />{" "}
+            <div>
+              <p className="font-heading text-lg font-bold">Look it up</p>{" "}
+              <p className="mt-1 text-base leading-relaxed text-soft">
+                <KeepWhole>
+                  {"A PERM case, a wage request, an LCA or H-1B filing or an H-2A, H-2B or CW-1 case by its DOL number; a " +
+                    "USCIS receipt, read from its number with its block's figures; a receipt block; an employer's sponsor " +
+                    "record; and a visa bulletin line. Each answer says when it's from and links to its page here."}
+                </KeepWhole>
+              </p>
+            </div>
+          </li>{" "}
+          <li className="flex gap-4 bg-tint p-5 border-2 border-border">
+            <UserCircleIcon weight="bold" className="size-7 shrink-0 text-primary-text" aria-hidden="true" />{" "}
+            <div>
+              <p className="font-heading text-lg font-bold">Signed in</p>{" "}
+              <p className="mt-1 text-base leading-relaxed text-soft">
+                <KeepWhole>
+                  {"Sign in the way you sign in here: Google, a password or an emailed code. Waiting on your own case? See its " +
+                    "status, receipts and next step. Managing cases? See each one's next deadline. Watch a case or a receipt " +
+                    "by email, and stop any alert, from there."}
+                </KeepWhole>
+              </p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
       <section className="mt-14" aria-labelledby="where">
         <h2 id="where" className="font-heading text-2xl font-bold">
           Where it works
@@ -158,7 +220,8 @@ export default async function ExtensionPage() {
             <div>
               <p className="font-heading text-lg font-bold">On its own</p>{" "}
               <p className="mt-1 text-base leading-relaxed text-soft">
-                {sites.slice(0, -1).join(", ")} and {sites.at(-1)}. The panel opens at the bottom right of a posting.
+                {sites.slice(0, -1).join(", ")} and {sites.at(-1)}. The panel opens at the bottom right of a posting, and
+                quotes the posting when it says it won&rsquo;t sponsor or wants U.S. citizens.
               </p>
             </div>
           </li>{" "}
@@ -168,7 +231,8 @@ export default async function ExtensionPage() {
               <p className="font-heading text-lg font-bold">With a click</p>{" "}
               <p className="mt-1 text-base leading-relaxed text-soft">
                 Any other job page that names its employer for search engines, which covers Greenhouse, Lever, Ashby,
-                Workday and most company career sites. Click PERM Tracker in the toolbar.
+                Workday and most company career sites. Click PERM Tracker in the toolbar, then Check the employer on this
+                page.
               </p>
             </div>
           </li>
@@ -213,8 +277,8 @@ export default async function ExtensionPage() {
       <section className="mt-14 border-2 shadow-hard p-5 sm:p-6 bg-card border-border">
         <h2 className="font-heading text-xl font-bold">Building your own?</h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-          The extension asks one endpoint, <code className="font-mono">/v1/lookup/employer</code>, and it needs no key.
-          It&rsquo;s documented with the rest of the{" "}
+          The job-posting panel asks one endpoint, <code className="font-mono">/v1/lookup/employer</code>, and it needs
+          no key. It&rsquo;s documented with the rest of the{" "}
           <Link href="/developers" className="font-bold link">
             API
           </Link>

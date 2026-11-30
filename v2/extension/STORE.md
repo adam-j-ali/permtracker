@@ -1,4 +1,4 @@
-# Chrome Web Store listing: PERM Tracker: Visa Sponsor Check
+# Chrome Web Store listing: PERM Tracker: Case Status and Visa Sponsor Check
 
 Everything the Chrome Web Store's developer console asks for, in the order its
 forms ask. The upload is `extension/permtracker-extension-<version>.zip`, made by
@@ -6,28 +6,35 @@ forms ask. The upload is `extension/permtracker-extension-<version>.zip`, made b
 
 ## Store listing
 
-**Name** (from the manifest): PERM Tracker: Visa Sponsor Check
+**Name** (from the manifest): PERM Tracker: Case Status and Visa Sponsor Check
 
-**Short description** (from the manifest, 126 of 132 characters):
+**Short description** (from the manifest, 130 of 132 characters):
 
-> See an employer's green card (PERM) and H-1B sponsorship record from U.S. Department of Labor files, right on the job posting.
+> Look up PERM, wage, H-1B and USCIS receipt cases and the visa bulletin, follow your cases, and see a job posting's sponsor record.
 
 **Detailed description:**
 
-> Thinking about a job and need a sponsor? Open the posting and PERM Tracker shows that employer's record from the U.S. Department of Labor's own files, without leaving the page.
+> PERM Tracker in your toolbar. Look up a green card or work visa case, follow your own, and check a job posting's sponsor without leaving the page.
 >
-> What you'll see, for the company on the posting:
-> - PERM green card cases in DOL's published files, and the share certified (shown once a company has 30 or more decided cases)
-> - Cases waiting at DOL right now, from its live case status
-> - The newest PERM filing on record
-> - H-1B labor condition applications (LCAs) in DOL's published files
-> - A link to the company's full record on permtracker.app
+> Look it up from the toolbar:
+> - A PERM case, a prevailing wage request, an LCA or H-1B filing, or an H-2A, H-2B or CW-1 case, by its DOL case number
+> - A USCIS receipt: what the number itself says, how cases in its receipt block are moving, and a link to its last status in PERM Tracker's sample
+> - A receipt block, such as IOE09123
+> - An employer's PERM and H-1B sponsorship record
+> - A visa bulletin line, such as EB-2 for India: this month's dates and how they moved
 >
-> It works on LinkedIn, Indeed, Glassdoor, Handshake and Wellfound. On any other job page (Greenhouse, Lever, Ashby, Workday and most company career sites), click the PERM Tracker button in your toolbar and it reads the posting there.
+> Each answer says when it's from and links to its page on permtracker.app.
 >
-> When a posting's name doesn't match a company exactly, the panel says "possible match" and shows the name it matched, so you can tell. When there's no record, it says so plainly. A company can file under a different legal name, so no record doesn't always mean no sponsorship.
+> Sign in with your PERM Tracker account, the way you sign in on the site (Google, a password or an emailed code):
+> - Waiting on your own case? See its status, your USCIS receipts with their last status in our sample, your visa bulletin line and your next step.
+> - An attorney, paralegal or employer? See your cases with each one's next deadline.
+> - Watch a case or a receipt by email, turn a saved case's DOL watch on or off, and stop any alert.
 >
-> Private by design: the only thing sent is the employer's name, to permtracker.app. No cookies, no account, no tracking and no analytics. Nothing about the pages you visit is sent. The details are at permtracker.app/extension#privacy.
+> On a job posting at LinkedIn, Indeed, Glassdoor, Handshake, Wellfound or Dice, a panel shows the employer's record from the U.S. Department of Labor's files: PERM cases and the share certified, cases waiting at DOL now, the newest PERM filing and H-1B applications. When the posting says it won't sponsor, or asks for U.S. citizens, the panel quotes it. On any other job page (Greenhouse, Lever, Ashby, Workday and most company career sites), open the popup and choose Check the employer on this page.
+>
+> When a posting's name doesn't match a company exactly, the panel says "possible match" and shows the name it matched. When there's no record, it says so plainly. A company can file under a different legal name, so no record doesn't always mean no sponsorship.
+>
+> Private by design: only what you type, and a posting's employer when you ask, goes to permtracker.app. No analytics, no ads, no third parties. It never opens or reads your USCIS account. The details are at permtracker.app/extension#privacy.
 >
 > PERM Tracker is a free site that publishes DOL's PERM, prevailing wage and H-1B records, and follows the green card past PERM: USCIS receipts, the visa bulletin and the consulates. It's not affiliated with the U.S. government, and nothing here is legal advice.
 
@@ -39,24 +46,31 @@ forms ask. The upload is `extension/permtracker-extension-<version>.zip`, made b
 
 **Support URL:** https://permtracker.app/contact
 
-**Screenshots:** the three `extension/store/cws-screenshot-*.png` files below, 1280x800, in that order.
+**Screenshots:** the five `extension/store/cws-screenshot-*.png` files below, 1280x800, in that order.
 
 ## Images
 
 Made by `node extension/store/build.mjs` (add `--fetch` to ask the live lookup again first, `--site` for the
-Product Hunt pages of the site). The panel in each screenshot is the extension's own code (`src/panel.ts`,
-`src/model.ts`, `src/api.ts`, bundled into the page) showing a real answer from
-`GET https://permtracker.app/v1/lookup/employer`, saved in `extension/store/data/` (fetched Nov 29 2026, 6:25 PM
-EST). The posting beneath is a plain page made for the picture, labelled "Example job posting", copying no job
-site's layout or branding. Remake them when the panel or the numbers change.
+Product Hunt pages of the site), run through `~/.claude/skills/site-forge/scripts/solo-headless.sh`. The panel in
+screenshots 1 to 3 is the extension's own code (`src/panel.ts`, `src/model.ts`, `src/api.ts`, bundled into the page)
+showing a real answer from `GET https://permtracker.app/v1/lookup/employer`, saved in `extension/store/data/`
+(fetched Nov 29 2026, 6:25 PM EST). The posting beneath is a plain page made for the picture, labelled "Example job
+posting", copying no job site's layout or branding. Screenshots 4 and 5 are the popup's own page (`src/popup.html`,
+`popup.css`) drawn by its own code (`src/view.ts`, `src/answers.ts`, `src/account.ts`), cut where Chrome cuts a popup,
+at 600 pixels: the first shows the same saved employer answer, the second a sample account with made-up employers and
+the site's own example receipt number (IOE0000000000, never a real case), and the picture says it's a sample. Remake them when the panel,
+the popup or the numbers change. The site's /extension page shows screenshots 4 and 5 as
+`public/images/extension/popup-lookup.webp` and `popup-cases.webp`.
 
 | File | Size | Shows |
 |---|---|---|
 | `store/cws-screenshot-1-record.png` | 1280x800 | The panel on an example posting for Microsoft Corporation: 6,914 PERM cases published, 99% certified, 598 waiting at DOL, newest filing Sep 16 2026, 110,880 H-1B LCAs (DOL's files back to FY2008) |
 | `store/cws-screenshot-2-possible-match.png` | 1280x800 | A posting that says "Amazon": the panel says "Possible match: Amazon.com Services LLC" and asks the reader to check it's the same company (2,558 PERM cases published, 150 waiting at DOL, newest filing Nov 25 2026) |
 | `store/cws-screenshot-3-no-record.png` | 1280x800 | A posting for a made-up company: no PERM or H-1B record, and that a company may file under its legal name |
-| `store/cws-promo-small-440x280.png` | 440x280 | Small promo tile: the name, one line from the description, and the drawing below |
-| `store/cws-promo-marquee-1400x560.png` | 1400x560 | Marquee promo tile, the same at a larger size |
+| `store/cws-screenshot-4-popup-lookup.png` | 1280x800 | The toolbar popup, "Every lookup, from your toolbar": Microsoft Corporation typed in the box and its record |
+| `store/cws-screenshot-5-popup-cases.png` | 1280x800 | The popup signed in, "Your cases, signed in": a sample account's I-485 with an evidence request due in 5 days, its receipt's status and its EB-2 India line, then an I-140 with its filing deadline |
+| `store/cws-promo-small-440x280.png` | 440x280 | Small promo tile: the name and the drawing below |
+| `store/cws-promo-marquee-1400x560.png` | 1400x560 | Marquee promo tile: the name, one line ("Look up any case or receipt, follow your own, and see a posting's sponsor record.") and the drawing |
 
 The drawing in both tiles is a job posting on a clipboard with a green record card lifted beside it, in the site's
 own isometric family (grey with the site's lime, `scripts/spot-pictures/kit`).
@@ -77,31 +91,32 @@ The listing (producthunt.com/products/perm-tracker) takes a 240x240 thumbnail an
 
 **Single purpose:**
 
-> Show the U.S. Department of Labor's visa sponsorship record (PERM green card and H-1B filings) for the employer on the job posting the user is viewing.
+> Show PERM Tracker's U.S. green card and work visa case records: lookups from the toolbar, the user's own saved cases on PERM Tracker, and the sponsorship record of the employer on a job posting the user is viewing.
 
 **Permission justifications:**
 
 | Permission | Justification |
 |---|---|
-| `storage` | Keeps each answer in session storage for six hours, so going back to a posting doesn't ask again. Cleared when the browser closes. |
-| `activeTab` | When the user clicks the toolbar button on a job page outside the listed sites, lets the extension read that one page's posting, once. |
-| `scripting` | Injects the panel's script into that page after the click. Nothing runs on other sites without a click. |
-| Host permission `https://permtracker.app/*` | The one server the extension asks, for the employer's record. |
-| Content script matches (LinkedIn, Indeed, Glassdoor, Handshake, Wellfound) | Reads the employer's name on job postings on these five job sites. LinkedIn is matched whole because it opens a posting from the feed without loading a new page. On any LinkedIn page that isn't a posting the script reads nothing. |
+| `storage` | Keeps each employer answer in session storage for six hours, so going back to a posting doesn't ask again. It's cleared when the browser closes. Once the user signs in, keeps this browser's PERM Tracker sign-in token in the extension's own storage until they sign out. |
+| `activeTab` | When the user chooses "Check the employer on this page" in the popup, lets the extension read that one page's posting, once. |
+| `scripting` | Injects the panel's script into that page after the click. Nothing runs on other sites without it. |
+| `identity` | Opens Chrome's own sign-in window (`chrome.identity.launchWebAuthFlow`) at permtracker.app when the user chooses Sign in, so they sign in to PERM Tracker the way they do on the site. It reads nothing from the user's Google account or Chrome profile. |
+| Host permission `https://permtracker.app/*` | The one server the extension asks, for every lookup and for the signed-in user's own cases. |
+| Content script matches (LinkedIn, Indeed, Glassdoor, Handshake, Wellfound, Dice) | Reads the employer's name on job postings on these six job sites, and what the posting's text says about visa sponsorship (read on the page, never sent). LinkedIn is matched whole because it opens a posting from the feed without loading a new page. On any page of these sites that isn't a posting the script reads nothing. |
 
 **Remote code:** No. Every script the extension runs is in the package.
 
 **Data usage** (the form's checkboxes):
 
-- Personally identifiable information: No
+- **Personally identifiable information: Yes.** Signed in, the popup shows the account's email address and its saved cases (employer, job title, the firm's own name for the person, case and receipt numbers), read from permtracker.app and shown only to that user.
 - Health information: No
 - Financial and payment information: No
-- Authentication information: No
+- **Authentication information: Yes.** A sign-in token for the user's PERM Tracker account, made when they sign in on permtracker.app, kept in the extension's storage and sent only to permtracker.app. Never a password.
 - Personal communications: No
 - Location: No
 - Web history: No
 - User activity: No
-- **Website content: Yes.** The employer's name printed on the job posting, sent to permtracker.app to look up its record. Nothing else from the page.
+- **Website content: Yes.** The employer's name printed on the job posting, sent to permtracker.app to look up its record. The posting's text is read on the page for what it says about sponsorship and never sent.
 
 Certifications (all true):
 
@@ -113,12 +128,22 @@ Certifications (all true):
 
 ## Notes for the reviewer
 
-> To test: install, then open any LinkedIn job posting (for example https://www.linkedin.com/jobs/view/ followed by any job id) or an Indeed posting. A panel appears at the bottom right with the employer's record. On a Greenhouse or Lever posting, click the toolbar button. The lookup is GET https://permtracker.app/v1/lookup/employer?name=<employer>, documented at https://permtracker.app/developers; it needs no account.
+> To test the lookups: install, click the PERM Tracker button in the toolbar, and type a PERM case number (for example G-100-26226-170644), a USCIS receipt (for example EAC3512345678), an employer (for example Google) or choose a visa bulletin line. They need no account.
+>
+> To test the job-posting panel: open any LinkedIn, Indeed or Dice job posting. A panel appears at the bottom right with the employer's record. On a Greenhouse or Lever posting, open the popup and choose Check the employer on this page.
+>
+> To test sign-in: open the popup, choose My cases, then Sign in with PERM Tracker, and sign in with the test account below. Chrome's sign-in window opens permtracker.app, which asks for a yes before connecting the extension.
+>
+> Test account: (the owner fills this in: an account with a sample case, never a real person's)
 
 ## Before the first upload (the owner)
 
 1. A Chrome Web Store developer account: https://chrome.google.com/webstore/devconsole, a one-time US$5 registration fee, signed in with the Google account that should own the listing.
 2. Publisher name: **PERM Tracker**, never a person's name.
 3. The trader question (EU Digital Services Act): Asolys LLC, doing business as PERM Tracker, offers this free, but the form still asks whether you act as a trader. That answer, and the contact details a trader must show, are yours to give.
-4. Upload the zip, paste the fields above, add the screenshots, submit for review.
-5. Once it's published, put the listing's URL in `CHROME_STORE_URL` in `src/app/(site)/(public)/extension/page.tsx`.
+4. Upload the zip as a draft (no submit yet) and copy the item's ID from the dashboard: 32 letters, a to p.
+5. Add that ID to Convex's `EXTENSION_IDS` on the production deployment, comma separated. A developer's unpacked copy can sit beside it on the dev deployment. Until it's there, Sign in answers "This isn't the PERM Tracker extension" and nothing else changes.
+6. The site's side must be live first: Convex's `extensionLink` functions and the site's `/api/extension/` routes and `/settings/extension` page.
+7. Make the reviewer's test account (a sample case, no real person's data) and put it in the notes above.
+8. Paste the fields above, add the five screenshots, submit for review.
+9. Once it's published, put the listing's URL in `CHROME_STORE_URL` in `src/app/(site)/(public)/extension/page.tsx`.

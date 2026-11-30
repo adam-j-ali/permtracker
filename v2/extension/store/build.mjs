@@ -214,7 +214,7 @@ const mark = (size, rx = 24) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 192 192" aria-hidden="true"><rect width="192" height="192" rx="${rx}" fill="${LIME}"/><path fill="#fff" fill-rule="evenodd" d="${markP}"/><path fill="#fff" d="${markT}"/></svg>`;
 
 const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Space+Grotesk:wght@700&display=block" rel="stylesheet">`;
-const LINE = "An employer's green card and H-1B record, right on the job posting.";
+const LINE = "Look up any case or receipt, follow your own, and see a posting's sponsor record.";
 
 function tilePage({ width, height, art, big, line }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>tile</title>${FONTS}<style>
@@ -224,7 +224,126 @@ function tilePage({ width, height, art, big, line }) {
 h1{margin:${big ? 22 : 12}px 0 0;font:700 ${big ? 76 : 32}px/1.02 "Space Grotesk",sans-serif;color:${INK};letter-spacing:-0.01em}
 p{margin:${big ? 22 : 10}px 0 0;max-width:${big ? 560 : 210}px;font:500 ${big ? 27 : 15}px/1.3 Inter,sans-serif;color:#2b2b2b}
 .art svg{display:block}
-</style></head><body><div class="tile"><div><div class="brand">${mark(big ? 44 : 26)}PERM Tracker</div><h1>Visa Sponsor Check</h1>${line ? `<p>${LINE}</p>` : ""}</div><div class="art">${art}</div></div></body></html>`;
+</style></head><body><div class="tile"><div><div class="brand">${mark(big ? 44 : 26)}PERM Tracker</div><h1>Case Status and Visa Sponsor Check</h1>${line ? `<p>${LINE}</p>` : ""}</div><div class="art">${art}</div></div></body></html>`;
+}
+
+// ---------- 4b. the toolbar popup, drawn by its own code ----------
+// src/view.ts, src/answers.ts and src/account.ts bundled into the popup's own page (src/popup.html and popup.css),
+// fed the same saved employer answer as the first screenshot, and for "My cases" a sample account with made-up
+// employers and the site's own example receipt number (src/lib/uscis/exampleReceipts.ts, never a real case),
+// labelled as a sample on the picture.
+const popupBundle = await build({
+  stdin: {
+    contents:
+      'import { viewEl, accountEl } from "./src/view.ts"; import { fromPanel } from "./src/lookups.ts"; import { panelFor } from "./src/model.ts";' +
+      ' import { parseLookup } from "./src/api.ts"; import { accountView, parseAccount } from "./src/account.ts";' +
+      " window.__pp = { viewEl, accountEl, fromPanel, panelFor, parseLookup, accountView, parseAccount };",
+    resolveDir: EXT,
+    loader: "ts",
+  },
+  bundle: true,
+  format: "iife",
+  target: "chrome120",
+  write: false,
+});
+const POPUP_JS = popupBundle.outputFiles[0].text;
+const POPUP_CSS = readFileSync(join(EXT, "src", "popup.css"), "utf8");
+const POPUP_BODY = /<body>([\s\S]*?)<script src="popup.js"><\/script>/.exec(readFileSync(join(EXT, "src", "popup.html"), "utf8"))[1];
+
+const SAMPLE_ACCOUNT = {
+  email: "sample@example.com",
+  audience: "practice",
+  totalCases: 2,
+  truncated: false,
+  cases: [
+    {
+      id: "sample2", employer: "Northwind Analytics Inc.", position: "Data scientist", beneficiary: "Client B", caseNumber: null,
+      stage: "I-485", progress: "Filed", open: true, sample: false, dolStatus: null, dolStatusFinal: false,
+      watching: false, watchable: false, nextDeadline: { label: "RFE response due", date: "2026-12-04", daysUntil: 5 },
+      receipts: [{ form: "I-485", receipt: "IOE0000000000" }], bulletinLine: { category: "EB2", country: "india" },
+    },
+    {
+      id: "sample1", employer: "Example Robotics LLC", position: "Controls engineer", beneficiary: "Client A", caseNumber: null,
+      stage: "I-140", progress: "Working", open: true, sample: false, dolStatus: "CERTIFIED", dolStatusFinal: true,
+      watching: false, watchable: false, nextDeadline: { label: "I-140 filing deadline", date: "2027-01-12", daysUntil: 44 },
+      receipts: [], bulletinLine: null,
+    },
+  ],
+  receipts: [
+    {
+      receipt: "IOE0000000000", url: "https://permtracker.app/uscis-case-status?receipt=IOE0000000000", form: "I-485",
+      seen: { status: "Request for Evidence Was Sent", group: "rfe", word: "Evidence request", tint: "wait", since: "2026-11-02", checked: "2026-11-28" },
+      block: null, month: null,
+    },
+  ],
+  bulletin: { "EB2:india": { category: "EB2", country: "india", name: "EB-2, India", month: "2026-12", finalAction: "01FEB13", datesForFiling: "01MAY13", previous: null } },
+  alerts: { email: "sample@example.com", caseAlerts: [], uscisAlerts: [{ id: "u1", receipt: "IOE0000000000", confirmed: true, active: true, status: null, checkedAt: null, notFound: false }], bulletinAlerts: [], employerAlerts: [], blockAlerts: [], queueAlerts: [] },
+};
+
+/** The popup alone, at its own width, on one of its tabs. */
+function popupPage(tab) {
+  const data = JSON.stringify({ lookup: answer("exact"), account: SAMPLE_ACCOUNT }).replace(/</g, "\\u003c");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>PERM Tracker</title><style>${POPUP_CSS}</style></head>
+<body>${POPUP_BODY}<script>${POPUP_JS}</script><script>
+const D = ${data};
+const tab = ${JSON.stringify(tab)};
+for (const t of document.querySelectorAll('[role="tab"]')) {
+  const on = t.id === "tab-" + tab;
+  t.setAttribute("aria-selected", String(on));
+  document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+}
+for (const o of document.querySelectorAll("#cat, #country")) o.append(new Option(o.id === "cat" ? "EB-2" : "India"));
+if (tab === "lookup") {
+  document.getElementById("q").value = "Microsoft Corporation";
+  const ans = __pp.parseLookup(D.lookup);
+  if (!ans) throw new Error("the saved answer doesn't parse");
+  document.getElementById("lookup-out").append(__pp.viewEl(document, __pp.fromPanel(__pp.panelFor({ kind: "answer", answer: ans })), { signedIn: true, onWatch(){}, onSignIn(){} }));
+  document.querySelector(".page-check").remove();
+} else {
+  const acct = __pp.parseAccount(D.account);
+  if (!acct) throw new Error("the sample account doesn't parse");
+  document.getElementById("who").textContent = acct.email;
+  document.getElementById("account-out").append(__pp.accountEl(document, __pp.accountView(acct), acct.email, { onSavedWatch(){}, onStop(){}, onSignOut(){} }));
+}
+document.body.dataset.ready = "1";
+</script></body></html>`;
+}
+
+/** A store screenshot: the popup's picture beside two lines that say what it shows. */
+function popupShot(png, heading, line, note) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1280px;height:800px;background:${PAPER};color:${INK};font:18px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{display:flex;align-items:center;justify-content:center;gap:72px;height:800px;padding:0 64px;box-sizing:border-box}
+.lede{max-width:520px} h1{margin:0;font-size:42px;line-height:1.12;font-weight:800} p{margin:18px 0 0;font-size:20px;color:#3a3a3a}
+.note{font-size:16px;color:#5e5e5e} img{display:block;border:2px solid ${INK};box-shadow:8px 8px 0 #000;max-height:740px}
+.mark{display:inline-block;width:14px;height:14px;background:${LIME};border:2px solid ${INK};margin-right:10px;vertical-align:-1px}
+</style></head><body><div class="wrap"><div class="lede"><h1>${heading}</h1><p><span class="mark"></span>${line}</p>${note ? `<p class="note">${note}</p>` : ""}</div>
+<img alt="" src="data:image/png;base64,${png.toString("base64")}"></div></body></html>`;
+}
+
+/** Chrome draws a popup at most 600 pixels tall and scrolls the rest. */
+const POPUP_MAX_HEIGHT = 600;
+
+/** The popup's picture as Chrome shows it: at most 600 pixels, cut at the bottom of the last part that fits whole. */
+async function popupPng(tab) {
+  const p = await b.newPage({ viewport: { width: 400, height: 760 }, deviceScaleFactor: 1, colorScheme: "light" });
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(String(e)));
+  await p.setContent(popupPage(tab), { waitUntil: "networkidle" });
+  await p.waitForSelector("body[data-ready]", { timeout: 10000 });
+  const height = await p.evaluate((max) => {
+    const whole = document.documentElement.scrollHeight;
+    if (whole <= max) return whole;
+    const rects = [...document.querySelectorAll(".card, .card > *, .receipts li, .alerts li, .tabs, form")].map((e) => e.getBoundingClientRect());
+    const cut = Math.max(...rects.map((r) => r.bottom).filter((y) => y <= max - 12));
+    // Stop short of the next part's first line, so nothing shows half cut.
+    const next = Math.min(max, ...rects.map((r) => r.top).filter((y) => y > cut));
+    return Math.floor(Math.min(cut + 12, next - 1));
+  }, POPUP_MAX_HEIGHT);
+  const png = await p.screenshot({ clip: { x: 0, y: 0, width: 400, height } });
+  if (errors.length) throw new Error(`popup ${tab}: ${errors.join("; ")}`);
+  await p.close();
+  return png;
 }
 
 // ---------- 5. render ----------
@@ -251,8 +370,17 @@ try {
   await shoot(postingPage({ company: "Microsoft Corporation", title: "Software engineer, storage systems", location: "Redmond, WA", key: "exact", width: 1280 }), "cws-screenshot-1-record.png", 1280, 800);
   await shoot(postingPage({ company: "Amazon", title: "Data engineer, logistics", location: "Seattle, WA", key: "possible", width: 1280 }), "cws-screenshot-2-possible-match.png", 1280, 800);
   await shoot(postingPage({ company: "Acme Robotics Studio", title: "Robotics engineer", location: "Austin, TX", key: "none", width: 1280 }), "cws-screenshot-3-no-record.png", 1280, 800);
+  // the toolbar popup: a lookup, and a signed-in account's cases (a sample with made-up employers)
+  await shoot(
+    popupShot(await popupPng("lookup"), "Every lookup, from your toolbar", "A PERM case, a wage request, an H-1B filing, a USCIS receipt, an employer or the visa bulletin.", "Each answer says when it's from and links to its page."),
+    "cws-screenshot-4-popup-lookup.png", 1280, 800, "none",
+  );
+  await shoot(
+    popupShot(await popupPng("account"), "Your cases, signed in", "Each case's next deadline, DOL's status, its USCIS receipts and its bulletin line.", "A sample account with made-up employers and receipt numbers."),
+    "cws-screenshot-5-popup-cases.png", 1280, 800, "none",
+  );
   // promo tiles
-  await shoot(tilePage({ width: 440, height: 280, art: drawingSvg(170, 150, "promo-small-art"), big: false, line: true }), "cws-promo-small-440x280.png", 440, 280, "none");
+  await shoot(tilePage({ width: 440, height: 280, art: drawingSvg(170, 150, "promo-small-art"), big: false, line: false }), "cws-promo-small-440x280.png", 440, 280, "none");
   await shoot(tilePage({ width: 1400, height: 560, art: drawingSvg(560, 460, "promo-marquee-art"), big: true, line: true }), "cws-promo-marquee-1400x560.png", 1400, 560, "none");
   // Product Hunt: the extension panel on a posting, at the gallery's size, and the thumbnail
   await shoot(postingPage({ company: "Microsoft Corporation", title: "Software engineer, storage systems", location: "Redmond, WA", key: "exact", width: 1270 }), "ph-gallery-3-extension.png", 1270, 760);
