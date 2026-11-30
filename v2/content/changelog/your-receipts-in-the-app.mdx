@@ -1,0 +1,53 @@
+---
+title: "Your USCIS receipts in the app, and people with your priority date"
+seoTitle: "USCIS receipts in the app and priority dates"
+description: "Your saved cases now hold their USCIS receipts with one-click alerts, and a new view shows how far people with your priority date have got."
+date: "2026-11-30"
+author: "PERM Tracker team"
+image: "/images/content/heroes/changelog/your-receipts-in-the-app.webp"
+imageAlt: "People with your priority date, for EB-3 charged to the rest of the world with a May 2023 priority date: 40 people reported a case, all 40 have filed an I-485, 8 have a work permit, 2 an interview and 23 a green card, half of them within 219 days of filing; below, the newest reports by month"
+imageCredit: "Screenshot of permtracker.app, November 30, 2026"
+category: "Release"
+tags: ["changelog", "release", "uscis", "i-485", "green-card"]
+---
+
+A saved case now follows you past PERM. Its USCIS receipts sit beside its deadlines, with an alert one click away, and a new view shows where people with your priority date have got to.
+
+## In the app
+
+- Each saved case lists its USCIS receipts, with each one's status, block and receipt month. A signed-in alert on a receipt takes one click.
+- Receipt changes and news about the blocks you follow come into the app's notifications, and your browser can show them too if you allow it.
+- Biometrics and interview appointments go on the calendar. They can sync to Google Calendar, and anyone who already syncs deadlines turns appointments on in Settings.
+- A family-based case runs from the relative's I-130 to the card, and its overview shows the I-130 in place of a wage request.
+- A case's green card tab makes a picture of its timeline, one per form, to save or share. Nothing is shared until you choose to.
+
+## On the site
+
+- [People with your priority date](/green-card-timelines) shows how far reported cases have got, by category, country and month.
+- Step times come from the receipts our sample watched move, beside the timelines people reported. Each block's page counts employment-based I-485s apart from the rest.
+- Paper receipts have block pages too. A paper block shows the sample's estimate once its random draw reaches it, kept apart from the online blocks.
+- A block's card can show several forms at once.
+- The USCIS form pages say what waits for what, in USCIS's own words.
+- Every data page ends with the step that comes next for its reader.
+- A new job change and layoff check gives each rule with the law's own text.
+- Each employer page answers the searches people type about it.
+- The [comparison](/compare) adds six more USCIS trackers to its green card list.
+
+## For developers
+
+- The [API](/developers) reaches 1.3.0. Receipt alerts and block follows are on /v1/watches, with paper blocks, the block card, step times and family-based timelines.
+- Confirmed receipt alerts and block follows can go to an account's own webhook endpoints.
+
+## Lists and downloads
+
+- Long lists now load one page at a time from our server, at most 100 rows a request. Sorting, filters, search and the pager work as before.
+- Each Download CSV holds the first 1,000 rows in the order shown, and says so when a list has more. The [free API](/developers) and the [open data](/open-data) downloads are unchanged.
+- The [Terms](/terms) now say not to get around the limits that protect our data, and not to train AI models on the compiled dataset. Assistants that read a page to answer someone, and link to it, are welcome.
+
+## Corrected
+
+- 1,751 family-based cases were counted in the overall employment-based figures on the [green card timelines](/green-card-timelines). They're now kept apart and have their own section. These figures moved:
+  - I-485 filed to interview: 153 days to 214 days (460 cases to 173). Family-based cases were interviewed sooner.
+  - Interview to green card: 17 days to 11 days (507 cases to 147).
+  - I-485 filed to green card: 170 days to 172 days (1,540 cases to 1,228).
+  - I-485 filed to biometrics: 39 days to 40 days. To travel document: 164 to 162. To the move to a field office: 120 to 121. Green card approved to the card in the mail: 7 to 8. The work permit (85 days) and the move to a field office to green card (63 days) held.

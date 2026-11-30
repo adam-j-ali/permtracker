@@ -1865,5 +1865,14 @@
     },
     "credit": "Screenshot of permtracker.app, November 29, 2026",
     "alt": "Which receipt month USCIS has reached, for cases filed online on November 29, 2026: March 2026 for the I-485, May 2026 for the I-765, February 2026 for the I-131 and March 2025 for the I-130, each with the share decided and the cases checked"
+  },
+  "changelog/your-receipts-in-the-app": {
+    "capture": {
+      "url": "/green-card-timelines?category=EB-3&country=Rest+of+world&month=2023-05",
+      "clip": "sel:section#your-date",
+      "maxHeight": 900
+    },
+    "credit": "Screenshot of permtracker.app, November 30, 2026",
+    "alt": "People with your priority date, for EB-3 charged to the rest of the world with a May 2023 priority date: 40 people reported a case, all 40 have filed an I-485, 8 have a work permit, 2 an interview and 23 a green card, half of them within 219 days of filing; below, the newest reports by month"
   }
 }
