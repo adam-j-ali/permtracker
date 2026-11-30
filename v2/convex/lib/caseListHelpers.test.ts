@@ -509,6 +509,25 @@ describe("sortCases", () => {
     return projectCaseForCard(base, "2025-01-15");
   };
 
+  describe("sort by stage", () => {
+    it("orders every stage by how far along it is, the I-130 at the petition's place and closed last", () => {
+      const statuses = ["closed", "complete", "i485", "i140", "i130", "eta9089", "pwd", "consular", "recruitment"] as const;
+      const cases = statuses.map((caseStatus, i) => createCardData({ _id: `case${i}`, caseStatus }));
+      const sorted = sortCases(cases, "status", "asc");
+      expect(sorted.map((c) => c.caseStatus)).toEqual([
+        "pwd",
+        "recruitment",
+        "eta9089",
+        "i130",
+        "i140",
+        "i485",
+        "consular",
+        "complete",
+        "closed",
+      ]);
+    });
+  });
+
   describe("sort by deadline", () => {
     it("sorts by deadline ascending (soonest first)", () => {
       const cases = [

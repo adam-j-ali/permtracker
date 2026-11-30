@@ -662,6 +662,11 @@ describe("checkDeadlineViolations - Edge Cases", () => {
     },
   );
 
+  it("skips a family case at its I-130: it has no PERM deadline to miss", () => {
+    const caseData = createMinimalCase({ caseStatus: "i130", pwdExpirationDate: daysFromToday(-300) });
+    expect(checkDeadlineViolations(caseData, TODAY_ISO)).toBeNull();
+  });
+
   it("skips deleted cases", () => {
     const caseData = createMinimalCase({
       caseStatus: "pwd",
