@@ -91,6 +91,7 @@ import type * as lib_alertKinds from "../lib/alertKinds.js";
 import type * as lib_alertNextSteps from "../lib/alertNextSteps.js";
 import type * as lib_alertOutboxStore from "../lib/alertOutboxStore.js";
 import type * as lib_alertRoutes from "../lib/alertRoutes.js";
+import type * as lib_alertWebhooks from "../lib/alertWebhooks.js";
 import type * as lib_apiKeyFormat from "../lib/apiKeyFormat.js";
 import type * as lib_apiKeyStats from "../lib/apiKeyStats.js";
 import type * as lib_apiPlans from "../lib/apiPlans.js";
@@ -439,6 +440,7 @@ declare const fullApi: ApiFromModules<{
   "lib/alertNextSteps": typeof lib_alertNextSteps;
   "lib/alertOutboxStore": typeof lib_alertOutboxStore;
   "lib/alertRoutes": typeof lib_alertRoutes;
+  "lib/alertWebhooks": typeof lib_alertWebhooks;
   "lib/apiKeyFormat": typeof lib_apiKeyFormat;
   "lib/apiKeyStats": typeof lib_apiKeyStats;
   "lib/apiPlans": typeof lib_apiPlans;
