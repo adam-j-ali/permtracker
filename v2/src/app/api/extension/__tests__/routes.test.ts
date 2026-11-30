@@ -1,0 +1,203 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// The Chrome extension's own routes. A signed-in browser's token is checked for shape before Convex is asked, an
+// expired session is refused by this server's clock, the account answer carries each saved receipt's status and each
+// bulletin line, and a typed receipt's status is never answered here (that stays on the page Cloudflare guards).
+
+const fetchQuery = vi.fn();
+const fetchMutation = vi.fn();
+const readCase = vi.fn();
+vi.mock("server-only", () => ({}));
+vi.mock("convex/nextjs", () => ({
+  fetchQuery: (...a: unknown[]) => fetchQuery(...a),
+  fetchMutation: (...a: unknown[]) => fetchMutation(...a),
+}));
+vi.mock("@/lib/db/client", () => ({ exec: vi.fn(), rows: vi.fn(), one: vi.fn() }));
+vi.mock("@/lib/api/reads", () => ({ readCase: (...a: unknown[]) => readCase(...a) }));
+vi.mock("@/lib/db/uscisSample", () => ({
+  getReceiptLastStatus: async (r: string) =>
+    r === "IOE0912345678"
+      ? { form: "I-485", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-28", since_on: "2026-06-02", month: "2026-05" }
+      : null,
+  getSampleMonths: async () => ({
+    as_of: "2026-11-28",
+    groups: [],
+    by_month: {
+      "2026-05": {
+        "I-485": {
+          counted: 812,
+          walked_cases: 0,
+          drawn_cases: 812,
+          rest_unknown: false,
+          rest_share: null,
+          groups: {
+            approved: { count: 100, estimated: 0, share: 0.12, low: 0.1, high: 0.14 },
+            waiting: { count: 600, estimated: 0, share: 0.74, low: 0.7, high: 0.78 },
+          },
+        },
+      },
+    },
+  }),
+}));
+vi.mock("@/lib/db/publicData", () => ({
+  getVisaBulletinSeries: async () => [
+    { bulletinMonth: "2026-11", finalAction: { EB2: { india: "15JAN13" } }, datesForFiling: { EB2: { india: "01MAY13" } } },
+    { bulletinMonth: "2026-12", finalAction: { EB2: { india: "01FEB13" } }, datesForFiling: { EB2: { india: "01MAY13" } } },
+  ],
+}));
+
+import { resetUsageMemoryForTests } from "@/lib/api/usage";
+import { GET as account, DELETE as signOut } from "../account/route";
+import { POST as alerts } from "../alerts/route";
+import { GET as caseLookup } from "../case/route";
+import { GET as bulletin } from "../bulletin/route";
+
+const TOKEN = `pt_ext_${"a".repeat(40)}`;
+const EXT = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
+
+function req(url: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}): Request {
+  const lower = Object.fromEntries(Object.entries(init.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]));
+  return {
+    url,
+    method: init.method ?? "GET",
+    headers: { get: (n: string) => lower[n.toLowerCase()] ?? null },
+    text: async () => init.body ?? "",
+  } as unknown as Request;
+}
+
+const signedIn = { authorization: `Bearer ${TOKEN}`, origin: EXT, "x-real-ip": "203.0.113.9" };
+
+const ACCOUNT = {
+  email: "a@example.com",
+  audience: "own-case",
+  expiresAt: Date.now() + 86_400_000,
+  totalCases: 1,
+  truncated: false,
+  alerts: null,
+  cases: [
+    {
+      id: "c1",
+      employer: "Acme Corp",
+      position: "Engineer",
+      beneficiary: null,
+      caseNumber: "G-100-26001-123456",
+      stage: "I-485",
+      progress: "Filed",
+      open: true,
+      sample: false,
+      dolStatus: "CERTIFIED",
+      dolStatusSeenAt: 1,
+      dolStatusFinal: true,
+      watching: true,
+      watchable: true,
+      nextDeadline: null,
+      receipts: [{ form: "I-485", receipt: "IOE0912345678" }],
+      bulletinLine: { category: "EB2", country: "india" },
+    },
+  ],
+};
+
+beforeEach(() => {
+  resetUsageMemoryForTests();
+  fetchQuery.mockReset().mockResolvedValue(ACCOUNT);
+  fetchMutation.mockReset().mockResolvedValue({ ok: true, message: "Done." });
+  readCase.mockReset();
+});
+
+describe("GET /api/extension/account", () => {
+  it("refuses a missing or malformed token without asking Convex", async () => {
+    for (const authorization of [undefined, "Bearer pt_live_x", `Bearer ${TOKEN}x`, TOKEN]) {
+      const res = await account(req("https://permtracker.app/api/extension/account", { headers: authorization ? { authorization } : {} }));
+      expect(res.status).toBe(401);
+    }
+    expect(fetchQuery).not.toHaveBeenCalled();
+  });
+
+  it("answers the account with each saved receipt's status, month and block, and its bulletin line", async () => {
+    const res = await account(req("https://permtracker.app/api/extension/account", { headers: signedIn }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("access-control-allow-origin")).toBe(EXT);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const body = (await res.json()) as { data: Record<string, unknown> };
+    expect(body.data.receipts).toEqual([
+      {
+        receipt: "IOE0912345678",
+        url: "https://permtracker.app/uscis-case-status?receipt=IOE0912345678",
+        form: "I-485",
+        seen: { status: "Case Was Received", group: "waiting", word: "Waiting", tint: "wait", since: "2026-06-02", checked: "2026-11-28" },
+        block: { block: "IOE09123", url: "https://permtracker.app/uscis-receipt-blocks/IOE09123" },
+        month: { month: "2026-05", counted: 812, approved: 0.12, waiting: 0.74 },
+      },
+    ]);
+    expect(body.data.bulletin).toEqual({
+      "EB2:india": {
+        category: "EB2",
+        country: "india",
+        name: "EB-2, India",
+        month: "2026-12",
+        finalAction: "01FEB13",
+        datesForFiling: "01MAY13",
+        previous: { month: "2026-11", finalAction: "15JAN13", datesForFiling: "01MAY13" },
+      },
+    });
+  });
+
+  it("calls a session past its day signed out, by this server's clock", async () => {
+    fetchQuery.mockResolvedValue({ ...ACCOUNT, expiresAt: Date.now() - 1 });
+    expect((await account(req("https://permtracker.app/api/extension/account", { headers: signedIn }))).status).toBe(401);
+    fetchQuery.mockResolvedValue(null);
+    expect((await account(req("https://permtracker.app/api/extension/account", { headers: signedIn }))).status).toBe(401);
+  });
+
+  it("signs this browser out", async () => {
+    const res = await signOut(req("https://permtracker.app/api/extension/account", { method: "DELETE", headers: signedIn }));
+    expect(res.status).toBe(204);
+    expect(fetchMutation).toHaveBeenCalledOnce();
+  });
+});
+
+describe("POST /api/extension/alerts", () => {
+  const post = (body: string) => alerts(req("https://permtracker.app/api/extension/alerts", { method: "POST", headers: signedIn, body }));
+
+  it("reads the body before asking Convex, and refuses a stop of everything at once", async () => {
+    expect((await post("not json")).status).toBe(400);
+    expect((await post(JSON.stringify({ do: "stop", kind: "alerts", id: "x" }))).status).toBe(400);
+    expect((await post(JSON.stringify({ do: "watch", kind: "employer", number: "G-100-26001-123456" }))).status).toBe(400);
+    expect(fetchMutation).not.toHaveBeenCalled();
+  });
+
+  it("watches a receipt and turns a saved case's watch off, each through its own Convex function", async () => {
+    const watched = await post(JSON.stringify({ do: "watch", kind: "receipt", number: "IOE0912345678" }));
+    expect(watched.status).toBe(200);
+    expect(fetchMutation.mock.calls[0]![1]).toMatchObject({ kind: "receipt", number: "IOE0912345678" });
+    await post(JSON.stringify({ do: "saved", caseId: "c1", enabled: false }));
+    expect(fetchMutation.mock.calls[1]![1]).toMatchObject({ caseId: "c1", enabled: false });
+  });
+
+  it("says a refusal as 422 with Convex's own words", async () => {
+    fetchMutation.mockResolvedValue({ ok: false, message: "That case isn't in this account." });
+    const res = await post(JSON.stringify({ do: "saved", caseId: "c9", enabled: true }));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({ data: { ok: false, message: "That case isn't in this account." } });
+  });
+});
+
+describe("the keyless lookups", () => {
+  it("looks up a case by number, refusing anything that isn't one before reading", async () => {
+    readCase.mockResolvedValue({ ok: true, data: { caseNumber: "G-100-26001-123456" }, meta: { source: "DOL", asOf: null, url: "https://permtracker.app/x" } });
+    expect((await caseLookup(req("https://permtracker.app/api/extension/case?number=IOE0912345678"))).status).toBe(400);
+    expect(readCase).not.toHaveBeenCalled();
+    const res = await caseLookup(req("https://permtracker.app/api/extension/case?number=g-100-26001-123456", { headers: { origin: EXT } }));
+    expect(res.status).toBe(200);
+    expect(readCase).toHaveBeenCalledExactlyOnceWith("G-100-26001-123456");
+  });
+
+  it("answers a bulletin line with this month and last, and its page", async () => {
+    const res = await bulletin(req("https://permtracker.app/api/extension/bulletin?category=eb2&country=india"));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { data: { finalAction: string }; meta: { url: string } };
+    expect(body.data.finalAction).toBe("01FEB13");
+    expect(body.meta.url).toBe("https://permtracker.app/visa-bulletin/categories/eb2-india");
+    expect((await bulletin(req("https://permtracker.app/api/extension/bulletin?category=EB2&country=brazil"))).status).toBe(400);
+  });
+});

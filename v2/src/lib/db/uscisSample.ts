@@ -73,17 +73,26 @@ export interface ReceiptLastStatus {
   status: string;
   checked_on: string;
   since_on: string;
+  /** The month USCIS received the case ("2026-04"), when the sample read one. */
+  month?: string | null;
 }
 
 /** The newest status the sample saw for one receipt, for that receipt's own lookup only; null when it wasn't sampled. */
 export async function getReceiptLastStatus(receipt: string): Promise<ReceiptLastStatus | null> {
   if (!/^[A-Z]{3}\d{10}$/.test(receipt)) return null;
-  const r = await one<{ form: string | null; grp: string; status: string; checked_on: string; since_on: string }>(
-    "SELECT form, grp, status, checked_on, since_on FROM uscis_sample_cases WHERE receipt = ?",
+  const r = await one<{ form: string | null; grp: string; status: string; checked_on: string; since_on: string; month: string | null }>(
+    "SELECT form, grp, status, checked_on, since_on, month FROM uscis_sample_cases WHERE receipt = ?",
     [receipt],
   );
   return r
-    ? { form: r.form, grp: String(r.grp), status: String(r.status), checked_on: String(r.checked_on), since_on: String(r.since_on) }
+    ? {
+        form: r.form,
+        grp: String(r.grp),
+        status: String(r.status),
+        checked_on: String(r.checked_on),
+        since_on: String(r.since_on),
+        month: r.month ? String(r.month) : null,
+      }
     : null;
 }
 

@@ -18,7 +18,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { action, internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { watchCaseForUser } from "./caseAlerts";
-import { disableForEmail, disableKind, stateForEmail, stateValidator } from "./emailPrefs";
+import { disableForEmail, stateForEmail, stateValidator } from "./emailPrefs";
 import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
 import { audienceOf } from "./lib/audience";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
@@ -260,9 +260,19 @@ export const watch = mutation({
   },
 });
 
+/** The alerts one row stands for; news, digests and "everything" stay with Settings and the emailed links. */
+const stopKind = v.union(
+  v.literal("case"),
+  v.literal("uscis"),
+  v.literal("bulletin"),
+  v.literal("employer"),
+  v.literal("block"),
+  v.literal("queue"),
+);
+
 /** Stop one alert sent to the account's address: the preference page's own switch. */
 export const stop = mutation({
-  args: { tokenHash: v.string(), kind: disableKind, id: v.string() },
+  args: { tokenHash: v.string(), kind: stopKind, id: v.string() },
   returns: result,
   handler: async (ctx, args): Promise<Result> => {
     const session = await sessionNow(ctx, args.tokenHash);

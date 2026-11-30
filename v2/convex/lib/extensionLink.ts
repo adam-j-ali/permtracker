@@ -25,13 +25,9 @@ import { isCaseOpen } from "./perm/statusTypes";
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 import type { CaseStatus } from "./perm/statusTypes";
 
-/** A session token: this prefix, then 40 random letters and digits (about 238 bits). */
-export const SESSION_TOKEN_PREFIX = "pt_ext_";
-export const SESSION_TOKEN_BODY = 40;
-export const SESSION_TOKEN_RE = /^pt_ext_[0-9A-Za-z]{40}$/;
+import { EXTENSION_ID_RE } from "./extensionIds";
 
-/** A Chrome extension's id: 32 letters, a to p. */
-export const EXTENSION_ID_RE = /^[a-p]{32}$/;
+export { EXTENSION_ID_RE, SESSION_TOKEN_BODY, SESSION_TOKEN_PREFIX, SESSION_TOKEN_RE, redirectFor } from "./extensionIds";
 
 /** How long a browser stays signed in before the extension asks again. */
 export const SESSION_DAYS = 180;
@@ -48,11 +44,6 @@ export function allowedExtensionIds(env: string | undefined): string[] {
     .split(",")
     .map((s) => s.trim())
     .filter((s) => EXTENSION_ID_RE.test(s));
-}
-
-/** The address Chrome hands back to the extension that asked, and only to it. */
-export function redirectFor(extensionId: string): string {
-  return `https://${extensionId}.chromiumapp.org/connected`;
 }
 
 /** The USCIS receipts a saved case holds, named by form. */
