@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { caseChecksPerDay } from "@/lib/sweepSchedule";
 
 /**
  * The FAQs block: plain-English grounding at the bottom of a data page.
@@ -41,16 +42,16 @@ const link =
  * How the live list is built, and why a case can be missing from it: the two
  * questions every FLAG search page answers. They were a "How this works"
  * section above the FAQs (round 3, Oct 15 2026: moved in). The walk runs on
- * the 4:10 AM, the weekday 10:40 AM and the 3:40 PM passes, so "two or three
- * times a day" is the schedule as it stands.
+ * every full and pending pass, so the count comes from CASE_CHECKS, which
+ * sweepSchedule.test.ts holds to the server's timers.
  */
 function howItWorks(each: string): BasicsEntry {
   return {
     q: "How does this work?",
     a: (
       <>
-        DOL numbers every filing from one running counter. This site walks it
-        two or three times a day for new filings, then re-checks each {each}{" "}
+        DOL numbers every filing from one running counter. This site walks it{" "}
+        {caseChecksPerDay()} for new filings, then re-checks each {each}{" "}
         until DOL decides.
       </>
     ),
