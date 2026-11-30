@@ -63,13 +63,9 @@ import {
 } from "../src/lib/flagCaseNumber";
 import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
 import { placeholders, query, type Row, type Statement } from "./lib/publicMirror";
-import {
-  buildUserNotificationPrefs,
-  shouldSendEmail,
-} from "./lib/notificationHelpers";
-import { emailStamp } from "./lib/time";
 import { dayDolActed } from "./lib/alertNextSteps";
 import { recordError } from "./lib/errorRecording";
+import { raiseCaseNotice } from "./lib/caseChangeNotice";
 import { createLogger } from "./lib/logging";
 
 const log = createLogger("appCaseWatch");
@@ -443,50 +439,18 @@ export const recordLiveChange = internalMutation({
       updatedAt: now,
     });
 
-    const who = caseDoc.beneficiaryIdentifier ?? "";
-    const notificationId = await ctx.db.insert("notifications", {
-      userId: caseDoc.userId,
-      caseId: args.caseId,
-      type: "status_change",
+    const ownerEmail = (await ctx.db.get(caseDoc.userId))?.email;
+    const { emailed } = await raiseCaseNotice(ctx, caseDoc, {
       title: "DOL updated this case",
       message: `DOL's live status for ${caseDoc.employerName.trim() || "your case"} moved from ${args.previousStatus} to ${args.status}.`,
-      priority: args.isFinal ? "high" : "normal",
-      isRead: false,
-      emailSent: false,
-      createdAt: now,
-      updatedAt: now,
+      previousStatus: args.previousStatus,
+      newStatus: args.status,
+      isFinal: args.isFinal,
+      changeType: "stage",
+      // A public alert on the same number already mails this change.
+      email: !ownerEmail || !(await hasPublicSubscription(ctx, ownerEmail, caseDoc.caseNumber)),
+      ...(args.isFinal ? { dolDecision: { decidedOn: dayDolActed(now) } } : {}),
     });
-
-    // Email by preference, unless the owner is already a confirmed public
-    // subscriber on this number (that path sends the email).
-    let emailed = false;
-    const user = await ctx.db.get(caseDoc.userId);
-    const ownerEmail = user?.email;
-    if (ownerEmail) {
-      const profile = await ctx.db
-        .query("userProfiles")
-        .withIndex("by_user_id", (q) => q.eq("userId", caseDoc.userId))
-        .unique();
-      const prefs = buildUserNotificationPrefs(profile);
-      const wantsEmail = shouldSendEmail("status_change", "normal", prefs);
-      if (wantsEmail && !(await hasPublicSubscription(ctx, ownerEmail, caseDoc.caseNumber))) {
-        await ctx.scheduler.runAfter(0, internal.notificationActions.sendStatusChangeEmail, {
-          notificationId,
-          to: ownerEmail,
-          beneficiaryName: who,
-          companyName: caseDoc.employerName,
-          previousStatus: args.previousStatus,
-          newStatus: args.status,
-          changeType: "stage",
-          changedAt: emailStamp(),
-          caseId: args.caseId.toString(),
-          caseNumber: caseDoc.caseNumber,
-          // A decision says what comes next, counted from the day DOL's record moved.
-          ...(args.isFinal ? { dolDecision: { decidedOn: dayDolActed(now) } } : {}),
-        });
-        emailed = true;
-      }
-    }
 
     return { changed: true, notified: true, emailed };
   },

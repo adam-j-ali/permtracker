@@ -16,13 +16,14 @@ import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { action, internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { action, internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { watchCaseForUser } from "./caseAlerts";
 import { disableForEmail, stateForEmail, stateValidator } from "./emailPrefs";
 import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
 import { audienceOf } from "./lib/audience";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { dateToISODate } from "./lib/dateTypes";
+import { liveSession, sessionNow } from "./lib/extensionSession";
 import { isPlausibleEmail } from "./lib/emailShape";
 import {
   CASES_SHOWN,
@@ -38,6 +39,7 @@ import {
 } from "./lib/extensionLink";
 import { MS_PER_DAY } from "./lib/time";
 import { readUserCases } from "./lib/userCases";
+import { readingFor, readsValidator } from "./uscisAccountReads";
 import { watchableReceipt } from "./lib/uscisWatch";
 
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
@@ -45,22 +47,8 @@ const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 /** The most saved cases read to find the soonest deadlines. */
 const CASES_READ = 1_000;
 
-const HASH_RE = /^[0-9a-f]{64}$/;
-
 const result = v.object({ ok: v.boolean(), message: v.string() });
 type Result = typeof result.type;
-
-async function liveSession(ctx: QueryCtx, tokenHash: string): Promise<Doc<"extensionSessions"> | null> {
-  if (!HASH_RE.test(tokenHash)) return null;
-  const row = await ctx.db
-    .query("extensionSessions")
-    .withIndex("by_hash", (q) => q.eq("tokenHash", tokenHash))
-    .first();
-  if (!row) return null;
-  const user = await ctx.db.get(row.userId);
-  if (!user || user.deletedAt) return null;
-  return row;
-}
 
 /**
  * One account's sessions. Bounded: a sign-in clears the expired ones and keeps MAX_SESSIONS live, so an account
@@ -73,11 +61,6 @@ async function sessionsOf(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"exte
     .take(MAX_SESSIONS * 20);
 }
 
-/** In a mutation the clock can be read, so an expired token stops here too, not only at the site. */
-async function sessionNow(ctx: MutationCtx, tokenHash: string): Promise<Doc<"extensionSessions"> | null> {
-  const row = await liveSession(ctx, tokenHash);
-  return row && row.expiresAt > Date.now() ? row : null;
-}
 
 /** The account's address, only once it's proved: what's sent there is the account's own. */
 async function provedEmail(ctx: QueryCtx, userId: Id<"users">): Promise<string | null> {
@@ -176,6 +159,8 @@ const accountValidator = v.object({
   truncated: v.boolean(),
   /** What's sent to the account's proved address; null until the address is proved. */
   alerts: v.union(stateValidator, v.null()),
+  /** Reading the person's own USCIS account: whether it's open and on, and what it saved (convex/uscisAccountReads.ts). */
+  uscisReading: readsValidator,
 });
 
 /** The account behind a token, as the extension shows it. Null for a token that's unknown or signed out. */
@@ -205,6 +190,7 @@ export const account = query({
       totalCases: all.length,
       truncated: read.truncated,
       alerts: email ? await stateForEmail(ctx, email) : null,
+      uscisReading: await readingFor(ctx, userId),
     };
   },
 });
