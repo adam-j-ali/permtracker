@@ -1,7 +1,7 @@
 """NAICS codes as DOL prints them, and their titles from the Census Bureau.
 
 `scripts/data/naics_titles.json` is built by `build_naics_titles.py` from the
-Census Bureau's 2022 and 2017 code lists (code -> [title, vintage]).
+Census Bureau's code lists, 2022 back to 2002 (code -> [title, the edition it's from]).
 """
 from __future__ import annotations
 

@@ -12,16 +12,25 @@ export function industryName(label: string): string {
 }
 
 /**
- * The two forms of an industry title around its name, for `fitTitle` (lib/pageTitle.ts): "PERM in <industry>,
- * NAICS <code>", and the code first for a name too long for that. People search these pages by code ("naics code
- * 238340"), so the code is the key term the fitter never cuts.
+ * The name a title holds: the industry's, or "PERM Filings" for a code the Census Bureau never listed (its label is
+ * then "NAICS <code>", and the code would read twice).
  */
-export function industryFrames(code: string): Array<(name: string) => string> {
-  return [(n) => `PERM in ${n}, NAICS ${code}`, (n) => `NAICS ${code} PERM Filings: ${n}`];
+export function industryTitleName(label: string, code: string): string {
+  const name = industryName(label);
+  return name === `NAICS ${code}` ? "PERM Filings" : name;
 }
 
-/** The whole title, uncut, for a share card: "PERM in <industry>, NAICS <code>" when it fits 60; the code first when it doesn't. */
+/**
+ * The form of an industry title around its name, for `fitTitle` (lib/pageTitle.ts): "NAICS Code <code>: <industry>",
+ * the way people search these pages (Search Console, three months to Nov 30 2026: "naics code 541710",
+ * "naics code 722110"). The code is the key term the fitter never cuts; the brand template adds "PERM Tracker" when
+ * it fits.
+ */
+export function industryFrames(code: string): Array<(name: string) => string> {
+  return [(n) => `NAICS Code ${code}: ${n}`];
+}
+
+/** The whole title, uncut, for a share card. */
 export function industryTitle(label: string, code: string): string {
-  const [plain, codeFirst] = industryFrames(code).map((f) => f(industryName(label)));
-  return plain!.length <= 60 ? plain! : codeFirst!;
+  return industryFrames(code)[0]!(industryTitleName(label, code));
 }

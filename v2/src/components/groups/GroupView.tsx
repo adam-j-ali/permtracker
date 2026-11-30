@@ -9,6 +9,7 @@ import { Chapter } from "@/components/entities/Chapter";
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { yearTrend, type StatCard } from "@/components/entities/EntityPageParts";
 import { YearBars, type YearCount } from "@/components/entities/YearBars";
+import { GROUP_FLOOR } from "@/lib/groupFloor";
 import { GROUP_PATH, type GroupDetail, type GroupKind, type GroupSummary } from "@/lib/db/groups";
 import { stateName } from "@/lib/usStateNames";
 import { formatInt } from "@/lib/format";
@@ -23,7 +24,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * link here 404s.
  */
 
-const FLOOR = 20;
+const FLOOR = GROUP_FLOOR;
 
 /** A ranked list in the house's box: a 2px ink edge and a hard offset, on the card. */
 function Box({ title, children }: { title: string; children: ReactNode }) {
@@ -151,7 +152,7 @@ export const KIND_NOUN: Record<GroupKind, string> = {
 };
 
 /** "FY2016 to FY2025", or the one year. */
-function span(from: number | null, to: number | null): string | null {
+export function fySpan(from: number | null, to: number | null): string | null {
   if (from == null || to == null) return null;
   return from === to ? `FY${from}` : `FY${from} to FY${to}`;
 }
@@ -169,7 +170,7 @@ export function groupFigures(group: GroupSummary, years: readonly YearCount[], p
     {
       k: "Decisions",
       v: formatInt(group.total),
-      sub: span(group.fyFrom, group.fyTo) ?? "",
+      sub: fySpan(group.fyFrom, group.fyTo) ?? "",
       icon: "filings",
       trend: yearTrend(years, partialFy),
     },
@@ -193,7 +194,7 @@ const ANSWER_SUBJECT: Record<GroupKind, (label: string) => string> = {
 
 /** The one line under the name: how many decisions, over which years, and who filed the most. */
 export function groupAnswer(kind: GroupKind, group: GroupSummary & { detail: GroupDetail }): string {
-  const years = span(group.fyFrom, group.fyTo);
+  const years = fySpan(group.fyFrom, group.fyTo);
   const when = years ? (group.fyFrom === group.fyTo ? ` in ${years}` : ` from ${years}`) : "";
   const noun = group.total === 1 ? "decision" : "decisions";
   const lead = `${formatInt(group.total)} PERM ${noun}${when} ${ANSWER_SUBJECT[kind](group.label)}.`;
