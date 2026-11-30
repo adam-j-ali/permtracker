@@ -28,6 +28,8 @@ import {
   type PushSubscriptionStatus,
 } from "@/lib/pushSubscription";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { InstallPanel } from "@/components/pwa/InstallPanel";
+import { useInstallPrompt } from "@/components/pwa/InstallPrompt";
 
 // ============================================================================
 // CONSTANTS
@@ -215,6 +217,10 @@ export default function NotificationPreferencesSection({
     emailDeadlineReminderRfi: profile.emailDeadlineReminderRfi ?? true,
     emailDeadlineReminderRfe: profile.emailDeadlineReminderRfe ?? true,
   });
+
+  // An iPhone or iPad delivers push only to a site opened from the home screen, so its Safari has no push at all.
+  const { view: installView } = useInstallPrompt("settings");
+  const needsHomeScreen = installView?.kind === "steps" && installView.guide.startsWith("iphone");
 
   // Push notification state
   const [pushEnabled, setPushEnabled] = useState(profile.pushNotificationsEnabled ?? false);
@@ -595,6 +601,12 @@ export default function NotificationPreferencesSection({
 
       <MailSubscriptionsCard email={userEmail} />
 
+      {/* The app on this device: the browser's own install prompt or its steps (the /app page's box). On an
+          iPhone it comes before push, which iOS delivers only to a site on the home screen. */}
+      <SettingsCard title="On your home screen" description="Add PERM Tracker to this device, so it opens like an app">
+        <InstallPanel where="settings" />
+      </SettingsCard>
+
       {/* Push Notifications Section */}
       <SettingsCard
         title="Push notifications"
@@ -629,7 +641,9 @@ export default function NotificationPreferencesSection({
           </WarningBanner>
 
           <WarningBanner visible={pushStatus?.supported === false} variant="muted">
-            Push notifications aren’t supported in this browser. Try using Chrome, Firefox, or Edge.
+            {needsHomeScreen
+              ? "On an iPhone or iPad, notifications work only once PERM Tracker is on your home screen. Add it above, then open it from there."
+              : "Push notifications aren’t supported in this browser. Try using Chrome, Firefox, or Edge."}
           </WarningBanner>
         </div>
 

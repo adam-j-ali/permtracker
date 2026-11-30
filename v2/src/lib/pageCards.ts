@@ -128,6 +128,7 @@ export const PAGE_CARD_ALT = {
   "tools": "Live PERM data and free calculators: DOL's figures with their dates, and every data field.",
   "extension": "PERM Tracker for Chrome. A free extension that shows an employer's PERM green card and H-1B record from DOL's files on the job posting.",
   "opt-employers": "Top OPT and CPT employers. The employers with the most F-1 students on OPT, STEM OPT and CPT, from ICE's own top-200 lists.",
+  "app": "The PERM Tracker app. How to add it to the home screen of an iPhone or Android phone, or install it on a computer. Each step is drawn.",
 } as const;
 
 export type PageCardSlug = keyof typeof PAGE_CARD_ALT;
