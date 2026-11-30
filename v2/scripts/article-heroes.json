@@ -51,13 +51,6 @@
     "credit": "Screenshot of permtracker.app, October 15, 2026",
     "alt": "The data overview on permtracker.app: DOL's oldest month in review, its average days to decide and the wage requests waiting, each dated"
   },
-  "guides/check-perm-case-status": {
-    "capture": {
-      "url": "/perm-case-status?case=G-100-26251-220642"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "A PERM case looked up on permtracker.app: DOL's status in plain English and the estimated decision date"
-  },
   "guides/perm-application-on-hold-meaning": {
     "photo": {
       "file": "perm-application-on-hold-meaning.jpg",

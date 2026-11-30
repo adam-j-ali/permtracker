@@ -1,8 +1,8 @@
 ---
 title: "How to find your PERM, PWD or LCA case number"
-description: "Your lawyer filed it and you don't have the number. What each DOL prefix means, and how to find your PERM, PWD or LCA case number from the employer's name."
+description: "No case number from your lawyer? What each DOL prefix means, how to find a PERM, PWD or LCA number by employer, and what the number gets you."
 date: "2026-09-02"
-updated: "2026-11-10"
+updated: "2026-11-30"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/find-your-dol-case-number.webp"
 imageAlt: "The foot of a Form ETA-9089 page, where DOL prints the PERM case number once the form is filed"
@@ -21,11 +21,16 @@ Your employer's lawyer said the PERM is in, or the wage request, or the LCA, and
 
 The Department of Labor gives every filing a case number in its FLAG system, and the prefix says which form it belongs to:
 
-- **PERM (ETA-9089)** numbers start with `G-100-`, like `G-100-26125-868956`.
-- **Prevailing wage requests (ETA-9141)** start with `P-100-`.
-- **H-1B labor condition applications (ETA-9035)** start with `I-200-`, or `I-203-` for some.
+- **PERM (ETA-9089)** numbers start with `G-100-`, like `G-100-26125-868956`. The number is on the ETA-9089 filing receipt and on every status notice DOL sends the employer.
+- **Prevailing wage requests (ETA-9141)** start with `P-100-`, on the ETA-9141 receipt the employer gets.
+- **H-1B labor condition applications (ETA-9035)** start with `I-200-`, or `I-203-` for some, on the certified LCA the employer has to give the worker.
 
-The number is on the receipt DOL sends whoever filed, so the employer or its attorney has it. Asking is the quickest route, and it's an ordinary request.
+The number is on the receipt DOL sends whoever filed, so the employer or its attorney has it. That's the employer's immigration attorney, or the HR or global-mobility contact at the company. Asking is the quickest route, and it's an ordinary request.
+
+PERM case numbers come in two shapes, and only one of them carries a date:
+
+- **The current four-part form**, like `G-100-26125-868956`. The middle block encodes the day the case entered DOL's system: `26` is the year and `125` is the 125th day of it, so that case was filed on May 5, 2026. Measured against 20,000 cases in DOL's own records, that decoding matches DOL's recorded receipt date exactly about 89% of the time and runs a day or two late otherwise.
+- **The older three-part form** used for cases filed in 2022 and 2023, like `A-23043-00641`. PERM Tracker looks these up but won't read a filing date out of one. The same decoding lands 13% of the time on this format, so a queue position built on it would be a guess wearing a number.
 
 ## If you can't get it from them
 
@@ -39,10 +44,15 @@ Search for it yourself: open the search that matches the filing, search the empl
 
 If you know roughly when it was filed, there's a shorter route. Under every case-number box on the site, "Find it by employer and filing date" opens a small finder. Fill in what you know: the employer's name, the job title, the law firm, one filing date or two. One box is enough. Two dates look at every day between them, up to three months apart. Each case it lists links to its status page. It reads PERM cases, wage requests, LCAs and the seasonal programs.
 
+If you only need to know whether DOL has the case at all, you can [check whether DOL received it](/guides/check-perm-received-without-receipt) from the employer's name.
+
 ## What the number gets you
 
-The status, the filing date and the employer's own record are public and keyed on the number. The file stays private: the recruitment record, an audit letter, an RFI and the correspondence all go to the employer and its attorney. [How to check your PERM case status](/guides/check-perm-case-status) explains each status word and what it means for your wait.
+You can check a pending case yourself, today, without going through anyone. Plenty of law-firm pages say only the employer or the attorney can check a pending PERM. That holds for the case file. It doesn't hold for the status, which is public, keyed on the case number, and answerable in about a second.
 
+The status, the filing date and the employer's own record across its decided cases are public and keyed on the number. The file stays private. Under [20 CFR 656.17(a)(1)](https://www.ecfr.gov/current/title-20/chapter-V/part-656/subpart-C/section-656.17), the employer is the one who applies, so the documents go to the employer and its attorney: the recruitment file, the audit letter, the RFI, the denial letter and all correspondence with DOL. Every deadline in them is theirs to meet, and asking the attorney is the only route to what's in the file. [What DOL actually publishes about PERM](/blog/what-dol-publishes-about-perm) lists its three sources and what each leaves out.
+
+DOL shows each case one status word in capitals and explains none of them. [What each case status means](/perm-case-statuses) explains every one, with the rule behind it, who acts next and how many cases carry it today.
 
 ## When the employer's name doesn't match
 
@@ -77,10 +87,23 @@ queue.
 
 
 If the site doesn't already hold the number, it asks DOL for it at that moment,
-so a filing from this week still resolves.
+so a filing from this week still resolves. If your number comes back with nothing
+attached, the likeliest explanation is a mistyped digit in the serial, which still
+produces a well-formed case number.
 
-You can also leave an email address there and hear when the status changes,
-which saves checking. One message goes out per change, and you don't need an account.
+### Getting told when the status changes
+
+On a case that hasn't been decided, [case status](/perm-case-status) takes an email address and sends an email each time the status changes, so you don't have to keep checking. You don't need an account. The same alert works on a prevailing wage request or an LCA number. It's double opt-in, so nothing is sent until you confirm the address. Once DOL decides, it keeps watching for a year, because a decision can still be appealed or reversed.
+
+On November 1, 2026, 87,429 of the PERM cases PERM Tracker tracks this way were still pending. It re-checks the undecided ones against DOL's own case-status search <CaseChecksNow /> A case someone has asked to be emailed about is checked every 5 minutes on weekdays from 7 AM to 9 PM Eastern, and every half hour at other times. That's still a sweep rather than a live reading. A case decided minutes ago shows at DOL first, and DOL is the authority for any single case.
+
+### Where your case sits in the queue
+
+The status says what's happening. It doesn't say how far off a decision is, and two DOL figures answer that better. <DolNow /> Both come from [OFLC's own processing times page](https://flag.dol.gov/processingtimes) and both move, so the [live processing times](/perm-processing-times) page carries each one with the date DOL published it.
+
+Subtract your own filing month from the month DOL is working and you have a rough distance in queue terms. [The backlog page](/perm-queue) shows how many cases are still undecided in each filing month, which DOL's quarterly files can't show because they contain no pending rows at all. [The timeline calculator](/tools/perm-timeline-calculator) puts several models of the same question side by side and lets them disagree.
+
+None of them will give you odds. PERM Tracker records when DOL changes a status, but it publishes no transition rate. A number of that shape printed next to a real case number would be read as a forecast for that specific case.
 
 ## What this can't do
 
@@ -103,9 +126,11 @@ Search when that hasn't worked.
 ## Related
 
 - [PERM case status](/perm-case-status): the lookup itself
-- [How to check your PERM case status](/guides/check-perm-case-status): what each DOL status means
+- [What each case status means](/perm-case-statuses): every status DOL shows, with who acts next
+- [PERM RFI, audits and appeals](/perm-rfi-audit): what happens at each review stage, and how many cases are standing at each one
 - [PWD calculator](/tools/pwd-calculator): where a wage request sits in DOL's queue
 - [How to read the PERM data](/guides/reading-the-perm-data): which page answers which question
+- [What is PERM labor certification](/blog/what-is-perm-labor-certification): the process the status words belong to
 
 <ProductCTA
   title="Find the number, then check it"
