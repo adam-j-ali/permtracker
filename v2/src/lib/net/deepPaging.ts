@@ -36,7 +36,16 @@ export const DEEP_FROM_ROW = 2_000;
  * answer a page at a time: the entity indexes, a review stage's cases, the change feed, the decided feed and the case
  * search.
  */
-export type PagedList = "live" | "decided" | "flag" | "entities" | "stage" | "changes" | "decidedFeed" | "caseSearch";
+export type PagedList =
+  | "live"
+  | "decided"
+  | "flag"
+  | "entities"
+  | "entityNames"
+  | "stage"
+  | "changes"
+  | "decidedFeed"
+  | "caseSearch";
 
 /**
  * Pages past DEEP_FROM_ROW one address may ask for, per list. The busiest browser measured (Nov 16 to 29 2026), in
@@ -51,6 +60,8 @@ export const DEEP_PAGES: Record<PagedList, { hour: number; day: number }> = {
   // took the whole list in one request. Each allowance lets a reader take the biggest of its list whole once an
   // hour, 100 rows a page (the "All" a table offers), and no more.
   entities: { hour: 120, day: 400 },
+  // A name search has no depth: every answer starts at its first row.
+  entityNames: { hour: 120, day: 400 },
   stage: { hour: 40, day: 150 },
   changes: { hour: 40, day: 150 },
   decidedFeed: { hour: 40, day: 150 },
@@ -70,6 +81,10 @@ export const LIST_ROWS: Record<PagedList, { hour: number; day: number }> = {
   // list), 2,489 cases at the biggest listed review stage, 5,000 changes a day at most, 1,000 decided cases a
   // program (three programs), 1,000 cases a search. A CSV (1,000 rows at most) counts here too.
   entities: { hour: 15_000, day: 40_000 },
+  // The name search hands over up to 200 names an answer, so walking it letter by letter would copy every employer.
+  // The busiest person in the logs made 312 data requests in an hour, each palette search asking five names a kind;
+  // this is three times that, and charged by the names actually handed over.
+  entityNames: { hour: 10_000, day: 25_000 },
   stage: { hour: 10_000, day: 25_000 },
   changes: { hour: 10_000, day: 25_000 },
   decidedFeed: { hour: 10_000, day: 25_000 },
