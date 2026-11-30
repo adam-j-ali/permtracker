@@ -3,11 +3,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   DEEP_FROM_ROW,
   DEEP_PAGES,
+  LIST_ROWS,
   MAX_TRACKED,
   cursorRow,
-  deepPagingRefusal,
-  resetDeepPagingForTests,
-  takeDeepPage,
+  listPagingRefusal,
+  pageRows,
+  resetListPagingForTests,
+  takeListPage,
   trackedForTests,
 } from "./deepPaging";
 
@@ -21,7 +23,7 @@ function req(ip: string | null, headers: Record<string, string> = {}): Request {
   });
 }
 
-beforeEach(() => resetDeepPagingForTests());
+beforeEach(() => resetListPagingForTests());
 
 describe("cursorRow: how far into a list a cursor points", () => {
   it("reads the three cursor spellings the lists hand out", () => {
@@ -39,19 +41,28 @@ describe("cursorRow: how far into a list a cursor points", () => {
   });
 });
 
-describe("takeDeepPage: pages past the first rows are counted per address", () => {
-  it("never counts a page inside the first rows, however many", () => {
-    for (let i = 0; i < 1_000; i++) {
-      expect(takeDeepPage("live", req("203.0.113.9"), DEEP_FROM_ROW - 100, T0).ok).toBe(true);
+describe("pageRows: the rows a page will hold", () => {
+  it("clamps what the request asks for the way the list will", () => {
+    expect(pageRows(Number.NaN, 50, 100)).toBe(50);
+    expect(pageRows(0, 50, 100)).toBe(1);
+    expect(pageRows(25.7, 50, 100)).toBe(25);
+    expect(pageRows(10_000, 50, 100)).toBe(100);
+  });
+});
+
+describe("takeListPage: pages past the first rows are counted per address", () => {
+  it("never counts a page inside the first rows as a deep page", () => {
+    for (let i = 0; i < DEEP_PAGES.live.hour * 3; i++) {
+      expect(takeListPage("live", req("203.0.113.9"), DEEP_FROM_ROW - 100, 25, T0).ok).toBe(true);
     }
   });
 
-  it("lets a person page deep, then refuses an address past the hour's pages", () => {
+  it("lets a person page deep, then refuses an address past the hour's deep pages", () => {
     const { hour } = DEEP_PAGES.live;
     for (let i = 0; i < hour; i++) {
-      expect(takeDeepPage("live", req("203.0.113.9"), DEEP_FROM_ROW + i * 100, T0 + i).ok).toBe(true);
+      expect(takeListPage("live", req("203.0.113.9"), DEEP_FROM_ROW + i * 100, 100, T0 + i).ok).toBe(true);
     }
-    const refused = takeDeepPage("live", req("203.0.113.9"), DEEP_FROM_ROW, T0 + hour);
+    const refused = takeListPage("live", req("203.0.113.9"), DEEP_FROM_ROW, 100, T0 + hour);
     expect(refused.ok).toBe(false);
     if (!refused.ok) {
       expect(refused.retryAfter).toBeGreaterThan(0);
@@ -61,64 +72,113 @@ describe("takeDeepPage: pages past the first rows are counted per address", () =
 
   it("counts each address on its own", () => {
     const { hour } = DEEP_PAGES.live;
-    for (let i = 0; i < hour; i++) takeDeepPage("live", req("203.0.113.9"), DEEP_FROM_ROW, T0);
-    expect(takeDeepPage("live", req("203.0.113.9"), DEEP_FROM_ROW, T0).ok).toBe(false);
-    expect(takeDeepPage("live", req("198.51.100.4"), DEEP_FROM_ROW, T0).ok).toBe(true);
+    for (let i = 0; i < hour; i++) takeListPage("live", req("203.0.113.9"), DEEP_FROM_ROW, 10, T0);
+    expect(takeListPage("live", req("203.0.113.9"), DEEP_FROM_ROW, 10, T0).ok).toBe(false);
+    expect(takeListPage("live", req("198.51.100.4"), DEEP_FROM_ROW, 10, T0).ok).toBe(true);
   });
 
   it("counts each list on its own", () => {
     const { hour } = DEEP_PAGES.live;
-    for (let i = 0; i < hour; i++) takeDeepPage("live", req("203.0.113.9"), DEEP_FROM_ROW, T0);
-    expect(takeDeepPage("live", req("203.0.113.9"), DEEP_FROM_ROW, T0).ok).toBe(false);
-    expect(takeDeepPage("flag", req("203.0.113.9"), DEEP_FROM_ROW, T0).ok).toBe(true);
+    for (let i = 0; i < hour; i++) takeListPage("live", req("203.0.113.9"), DEEP_FROM_ROW, 10, T0);
+    expect(takeListPage("live", req("203.0.113.9"), DEEP_FROM_ROW, 10, T0).ok).toBe(false);
+    expect(takeListPage("flag", req("203.0.113.9"), DEEP_FROM_ROW, 10, T0).ok).toBe(true);
   });
 
-  it("opens again in the next hour, until the day's pages are spent", () => {
+  it("opens again in the next hour, until the day's deep pages are spent", () => {
     const { hour, day } = DEEP_PAGES.live;
     let taken = 0;
     let t = T0;
     while (taken < day) {
       for (let i = 0; i < hour && taken < day; i++, taken++) {
-        expect(takeDeepPage("live", req("203.0.113.9"), DEEP_FROM_ROW, t).ok).toBe(true);
+        expect(takeListPage("live", req("203.0.113.9"), DEEP_FROM_ROW, 10, t).ok).toBe(true);
       }
       t += HOUR;
     }
-    const refused = takeDeepPage("live", req("203.0.113.9"), DEEP_FROM_ROW, t);
+    const refused = takeListPage("live", req("203.0.113.9"), DEEP_FROM_ROW, 10, t);
     expect(refused.ok).toBe(false);
     if (!refused.ok) expect(refused.retryAfter).toBeGreaterThan(3600);
   });
+});
 
-  it("holds every list's allowance above the busiest person measured (Nov 16 to 29 2026)", () => {
-    // The busiest address-hour a browser paged past the first 2,000 rows, from the server's access logs:
-    // the PERM live list 14, the decided list 133, the wage-request list 143, the LCA list 33.
+describe("takeListPage: rows are counted per address, so slicing a list thin doesn't get round the deep count", () => {
+  it("refuses an address past the hour's rows even on first pages, without counting the refused page", () => {
+    const { hour } = LIST_ROWS.live;
+    const pages = Math.floor(hour / 100);
+    let t = T0;
+    for (let i = 0; i < pages; i++, t++) expect(takeListPage("live", req("203.0.113.9"), 0, 100, t).ok).toBe(true);
+    const refused = takeListPage("live", req("203.0.113.9"), 0, 100, t);
+    expect(refused.ok).toBe(false);
+    // A small page that still fits goes through: the refused one wasn't charged.
+    expect(takeListPage("live", req("203.0.113.9"), 0, hour - pages * 100 || 1, t).ok).toBe(hour - pages * 100 > 0);
+  });
+
+  it("opens again in the next hour, until the day's rows are spent", () => {
+    const { hour, day } = LIST_ROWS.flag;
+    let taken = 0;
+    let t = T0;
+    while (taken + 100 <= day) {
+      let inHour = 0;
+      while (inHour + 100 <= hour && taken + 100 <= day) {
+        expect(takeListPage("flag", req("203.0.113.9"), 0, 100, t).ok).toBe(true);
+        inHour += 100;
+        taken += 100;
+      }
+      t += HOUR;
+    }
+    const refused = takeListPage("flag", req("203.0.113.9"), 0, 100, t);
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.retryAfter).toBeGreaterThan(3600);
+  });
+});
+
+describe("the allowances sit above the busiest person measured (server access logs, Nov 16 to 29 2026)", () => {
+  it("deep pages: live 14 an hour, decided 133, wage requests 143, LCA 33", () => {
     expect(DEEP_PAGES.live.hour).toBeGreaterThanOrEqual(14 * 2);
     expect(DEEP_PAGES.decided.hour).toBeGreaterThanOrEqual(133);
     expect(DEEP_PAGES.flag.hour).toBeGreaterThanOrEqual(143);
     for (const list of Object.values(DEEP_PAGES)) expect(list.day).toBeGreaterThanOrEqual(list.hour * 3);
   });
 
-  it("lets a request with no address through (local runs)", () => {
-    for (let i = 0; i < 1_000; i++) expect(takeDeepPage("live", req(null), DEEP_FROM_ROW, T0).ok).toBe(true);
+  it("rows: the busiest browser address took 18,575 live rows in an hour and a day, 32,550 decided, 18,375 and 20,580 of the FLAG lists", () => {
+    // Those maxima include a browser tab reloading the case list for hours, so a reader sits far under them.
+    expect(LIST_ROWS.live.hour).toBeGreaterThanOrEqual(18_575);
+    expect(LIST_ROWS.live.day).toBeGreaterThanOrEqual(18_575 * 2);
+    expect(LIST_ROWS.decided.hour).toBeGreaterThanOrEqual(32_550);
+    expect(LIST_ROWS.decided.day).toBeGreaterThanOrEqual(32_550 * 2);
+    expect(LIST_ROWS.flag.hour).toBeGreaterThanOrEqual(18_375);
+    expect(LIST_ROWS.flag.day).toBeGreaterThanOrEqual(20_580 * 2);
   });
 
-  it("lets a crawler Cloudflare has verified through", () => {
+  it("and under what the copying script took: 261,000 live rows in a day", () => {
+    expect(LIST_ROWS.live.day * 2).toBeLessThan(261_000 / 2);
+  });
+});
+
+describe("who is never counted", () => {
+  it("a request with no address (local runs)", () => {
+    for (let i = 0; i < 1_000; i++) expect(takeListPage("live", req(null), DEEP_FROM_ROW, 100, T0).ok).toBe(true);
+  });
+
+  it("a crawler Cloudflare has verified", () => {
     for (let i = 0; i < 1_000; i++) {
-      expect(takeDeepPage("live", req("66.249.66.1", { "x-pt-verified-bot": "true" }), DEEP_FROM_ROW, T0).ok).toBe(true);
+      expect(takeListPage("live", req("66.249.66.1", { "x-pt-verified-bot": "true" }), DEEP_FROM_ROW, 100, T0).ok).toBe(true);
     }
   });
+});
 
-  it("keeps a bounded record of addresses and forgets yesterday's", () => {
-    for (let i = 0; i < 30_000; i++) takeDeepPage("flag", req(`10.${i >> 16}.${(i >> 8) & 255}.${i & 255}`), DEEP_FROM_ROW, T0);
+describe("the record of addresses", () => {
+  it("stays bounded and forgets yesterday's", () => {
+    for (let i = 0; i < 30_000; i++) takeListPage("flag", req(`10.${i >> 16}.${(i >> 8) & 255}.${i & 255}`), DEEP_FROM_ROW, 10, T0);
     expect(trackedForTests()).toBeLessThanOrEqual(MAX_TRACKED);
-    // A day later the next deep page sweeps out every address whose day is over.
-    takeDeepPage("flag", req("203.0.113.9"), DEEP_FROM_ROW, T0 + 25 * HOUR);
+    // A day later the next page sweeps out every address whose day is over.
+    takeListPage("flag", req("203.0.113.9"), DEEP_FROM_ROW, 10, T0 + 25 * HOUR);
     expect(trackedForTests()).toBe(1);
   });
 });
 
-describe("deepPagingRefusal: what a refused reader is told", () => {
+describe("listPagingRefusal: what a refused reader is told", () => {
   it("is a 429 with the wait, never stored, in words the table shows", async () => {
-    const res = deepPagingRefusal(1200);
+    const res = listPagingRefusal(1200);
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("1200");
     expect(res.headers.get("cache-control")).toBe("no-store");
@@ -126,6 +186,12 @@ describe("deepPagingRefusal: what a refused reader is told", () => {
     expect(body.error).toBe("rate_limited");
     expect(body.retryAfter).toBe(1200);
     expect(body.message).toMatch(/narrow/i);
+    expect(body.message).toMatch(/20 minutes/);
     expect(body.message).not.toMatch(/—/);
+  });
+
+  it("says hours for a wait past an hour and a half", async () => {
+    const body = (await listPagingRefusal(5 * 3600).json()) as { message: string };
+    expect(body.message).toMatch(/about 5 hours/);
   });
 });

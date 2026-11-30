@@ -12,7 +12,7 @@ const keepLinkableSlugs = vi.fn(async <T extends { employerSlug?: string | null 
 vi.mock("@/lib/db/entityLinks", () => ({ keepLinkableSlugs }));
 
 const { makeFlagCasesHandler } = await import("../flagCasesApi");
-const { DEEP_FROM_ROW, DEEP_PAGES, resetDeepPagingForTests } = await import("@/lib/net/deepPaging");
+const { DEEP_FROM_ROW, DEEP_PAGES, resetListPagingForTests } = await import("@/lib/net/deepPaging");
 
 const row = (caseNumber: string, employerSlug: string) => ({ caseNumber, employerName: "Acme", employerSlug });
 
@@ -57,7 +57,7 @@ describe("FLAG case lists count deep pages per address", () => {
     get(new Request(`https://permtracker.app/api/pwd-cases?action=list&cursor=${cursor}`, { headers: { "x-real-ip": ip } }));
 
   beforeEach(() => {
-    resetDeepPagingForTests();
+    resetListPagingForTests();
     program.list.mockClear();
   });
 
