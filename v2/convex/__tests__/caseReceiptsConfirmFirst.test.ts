@@ -1,6 +1,8 @@
 /**
- * Until the Privacy Policy names it, the app's receipt alert starts the way the lookup's does: a confirmation email
- * first, even for an account whose address sign-in proved (RECEIPT_ALERT_ONE_CLICK off).
+ * With its switches off (RECEIPT_ALERT_ONE_CLICK, ALERT_NEWS_IN_APP), the app's receipt alert starts the way the
+ * lookup's does: a confirmation email first, even for an account whose address sign-in proved, and no receipt or block
+ * news reaches the notifications. Both are on while the Privacy Policy names them (policy-covers-switches.test.ts);
+ * this holds the way back should either be turned off.
  */
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -13,10 +15,19 @@ import { api, internal } from "../_generated/api";
 import { RECEIPT_ALERT_ONE_CLICK } from "../lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "../lib/receiptNotifications";
 
+vi.mock("../lib/caseReceipts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/caseReceipts")>()),
+  RECEIPT_ALERT_ONE_CLICK: false,
+}));
+vi.mock("../lib/receiptNotifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/receiptNotifications")>()),
+  ALERT_NEWS_IN_APP: false,
+}));
+
 setupSchedulerTests();
 
-describe("the app's receipt alert before its policy line", () => {
-  it("is held off in the code, with the notices", () => {
+describe("the app's receipt alert with its switches off", () => {
+  it("reads the switches as off here", () => {
     expect(RECEIPT_ALERT_ONE_CLICK).toBe(false);
     expect(ALERT_NEWS_IN_APP).toBe(false);
   });

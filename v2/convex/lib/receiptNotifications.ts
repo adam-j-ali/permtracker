@@ -10,8 +10,8 @@
  * a stop deletes the watched number (the Privacy Policy), and a notice must not keep it. A block's notice links the
  * case with a receipt in the block when there is one.
  *
- * Off until the Privacy Policy names it (ALERT_NEWS_IN_APP): its receipt alerts section says the alert's data is
- * used only to email and to show what's held on the preferences page.
+ * On only while the Privacy Policy names it (ALERT_NEWS_IN_APP): its receipt alerts part's "Why:" line and its email
+ * alerts list say so (since Nov 29 2026; held by src/lib/__tests__/policy-covers-switches.test.ts).
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -26,10 +26,9 @@ const CASES_SCANNED = 200;
 
 /**
  * Whether receipt and block news reach the app's notifications. Read where a notice is scheduled and where it's made
- * (convex/uscisAlerts.ts, convex/blockAlerts.ts, convex/caseReceipts.ts). Turn on in the change that adds the policy's
- * line.
+ * (convex/uscisAlerts.ts, convex/blockAlerts.ts, convex/caseReceipts.ts). It and the policy's lines change together.
  */
-export const ALERT_NEWS_IN_APP = false;
+export const ALERT_NEWS_IN_APP = true;
 
 async function provedAccount(ctx: MutationCtx, email: string): Promise<Doc<"users"> | null> {
   const user = await getUserByEmail(ctx, email);
