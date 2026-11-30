@@ -10,6 +10,9 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { APPOINTMENT_SYNC_OPEN } from "@convex/lib/calendarTypes";
+import { SESSION_DAYS } from "@convex/lib/extensionLink";
+import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
+import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
 
 /**
  * A switch that starts a new use of information is on only while the Privacy Policy describes that use. Turning one on
@@ -128,6 +131,32 @@ describe("a switch is on only while the Privacy Policy describes it", () => {
   it("the search words the policy names match the code's cap", async () => {
     const { SEARCH_MISS_MAX } = await import("@/lib/funnelEvents");
     expect(POLICY).toContain(`(up to ${SEARCH_MISS_MAX} characters)`);
+  });
+});
+
+describe("the Chrome extension's lines, printed from one place", () => {
+  const EXTENSION_PAGE = readFileSync(join(process.cwd(), "src/app/(site)/(public)/extension/page.tsx"), "utf8");
+  const part = POLICY.slice(POLICY.indexOf('id="chrome-extension"'), POLICY.indexOf('id="how-we-use-your-information"'));
+
+  it("has its own part in section 2, printing both lines", () => {
+    expect(POLICY.indexOf('id="chrome-extension"')).toBeGreaterThan(POLICY.indexOf('id="information-we-collect"'));
+    expect(part).toContain("{EXTENSION_TOKEN_PRIVACY_LINE}");
+    expect(part).toContain("{USCIS_READING_PRIVACY_LINE}");
+    expect(part).toContain('href="/extension#privacy"');
+  });
+
+  it("USCIS_READING_ENABLED is on only while the policy and /extension#privacy carry the reading line", () => {
+    if (!USCIS_READING_ENABLED) return;
+    expect(USCIS_READING_PRIVACY_LINE).toMatch(/^If you turn on USCIS account reading in our Chrome extension, it reads the case information/);
+    expect(USCIS_READING_PRIVACY_LINE).toContain("It never sees or stores your password, and it never signs in for you.");
+    expect(USCIS_READING_PRIVACY_LINE).toContain("removes your name, A-Number, date of birth and address");
+    expect(EXTENSION_PAGE).toContain('["Your USCIS account", USCIS_READING_PRIVACY_LINE]');
+  });
+
+  it("/extension#privacy carries the sign-in token line, with the lifetime the code keeps", () => {
+    expect(EXTENSION_TOKEN_PRIVACY_LINE).toContain(`until you sign out or ${SESSION_DAYS} days pass.`);
+    expect(EXTENSION_TOKEN_PRIVACY_LINE).toMatch(/its SHA-256 hash\), the extension it went to and when it stops, until you sign out or 180 days pass\.$/);
+    expect(EXTENSION_PAGE).toContain("${EXTENSION_TOKEN_PRIVACY_LINE}");
   });
 });
 

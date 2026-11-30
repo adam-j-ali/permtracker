@@ -29,12 +29,13 @@ forms ask. The upload is `extension/permtracker-extension-<version>.zip`, made b
 > - Waiting on your own case? See its status, your USCIS receipts with their last status in our sample, your visa bulletin line and your next step.
 > - An attorney, paralegal or employer? See your cases with each one's next deadline.
 > - Watch a case or a receipt by email, turn a saved case's DOL watch on or off, and stop any alert.
+> - Choose to have the extension read your own USCIS account. When you open your account in this browser, it reads the case information your account page already received, takes out your name, A-Number, date of birth and address in your browser, and saves your receipt numbers, forms, statuses and their dates to your PERM Tracker cases, so you get an email when USCIS changes one. It never sees your password, never signs in for you, and you can turn it off or delete what it saved at any time. USCIS's account terms say you won't use a third-party tool to reach your account, so it's your choice, and it's off until you turn it on.
 >
 > On a job posting at LinkedIn, Indeed, Glassdoor, Handshake, Wellfound or Dice, a panel shows the employer's record from the U.S. Department of Labor's files: PERM cases and the share certified, cases waiting at DOL now, the newest PERM filing and H-1B applications. When the posting says it won't sponsor, or asks for U.S. citizens, the panel quotes it. On any other job page (Greenhouse, Lever, Ashby, Workday and most company career sites), open the popup and choose Check the employer on this page. It reads a job open in Google's job results the same way, only on that click, and never while you search.
 >
 > When a posting's name doesn't match a company exactly, the panel says "possible match" and shows the name it matched. When there's no record, it says so plainly. A company can file under a different legal name, so no record doesn't always mean no sponsorship.
 >
-> Private by design: only what you type, and a posting's employer when you ask, goes to permtracker.app. No analytics, no ads, no third parties. It never opens or reads your USCIS account. The details are at permtracker.app/extension#privacy.
+> Private by design: only what you type, a posting's employer when you ask, and your own USCIS account's case information once you turn reading on, goes to permtracker.app. No analytics, no ads, no third parties. The details are at permtracker.app/extension#privacy.
 >
 > PERM Tracker is a free site that publishes DOL's PERM, prevailing wage and H-1B records, and follows the green card past PERM: USCIS receipts, the visa bulletin and the consulates. It's not affiliated with the U.S. government, and nothing here is legal advice.
 
@@ -91,7 +92,7 @@ The listing (producthunt.com/products/perm-tracker) takes a 240x240 thumbnail an
 
 **Single purpose:**
 
-> Show PERM Tracker's U.S. green card and work visa case records: lookups from the toolbar, the user's own saved cases on PERM Tracker, and the sponsorship record of the employer on a job posting the user is viewing.
+> Show PERM Tracker's U.S. green card and work visa case records: lookups from the toolbar, the user's own saved cases on PERM Tracker, what the user's own USCIS online account shows when they choose to have it read, and the sponsorship record of the employer on a job posting the user is viewing.
 
 **Permission justifications:**
 
@@ -102,21 +103,23 @@ The listing (producthunt.com/products/perm-tracker) takes a 240x240 thumbnail an
 | `scripting` | Injects the panel's script into that page after the click. Nothing runs on other sites without it. |
 | `identity` | Opens Chrome's own sign-in window (`chrome.identity.launchWebAuthFlow`) at permtracker.app when the user chooses Sign in, so they sign in to PERM Tracker the way they do on the site. It reads nothing from the user's Google account or Chrome profile. |
 | Host permission `https://permtracker.app/*` | The one server the extension asks, for every lookup and for the signed-in user's own cases. |
+| Optional host permission `https://my.uscis.gov/*` | Asked for only when the user ticks the consent line and chooses Turn on, never at install. Lets the extension read the case information the user's own USCIS account page receives, and repeat that page's own requests when the user opens their account, or within two hours of their own visit, no more than once every four hours. It never signs in, never sees a password or a sign-in code, and stops at any sign-in page or check. Turning reading off removes it. |
+| `alarms` | Wakes the extension every six hours to see whether the user's saved USCIS details are over a week old, for a reminder on the toolbar badge that the user can turn off. Never a system notification. |
 | Content script matches (LinkedIn, Indeed, Glassdoor, Handshake, Wellfound, Dice) | Reads the employer's name on job postings on these six job sites, and what the posting's text says about visa sponsorship (read on the page, never sent). LinkedIn is matched whole because it opens a posting from the feed without loading a new page. On any page of these sites that isn't a posting the script reads nothing. |
 
 **Remote code:** No. Every script the extension runs is in the package.
 
 **Data usage** (the form's checkboxes):
 
-- **Personally identifiable information: Yes.** Signed in, the popup shows the account's email address and its saved cases (employer, job title, the firm's own name for the person, case and receipt numbers), read from permtracker.app and shown only to that user.
+- **Personally identifiable information: Yes.** Signed in, the popup shows the account's email address and its saved cases (employer, job title, the firm's own name for the person, case and receipt numbers), read from permtracker.app and shown only to that user. With USCIS account reading turned on, the receipt numbers from the user's own USCIS account too. The user's name, A-Number, date of birth, address, email, phone and other identifying numbers are removed in the browser before anything is sent.
 - Health information: No
 - Financial and payment information: No
-- **Authentication information: Yes.** A sign-in token for the user's PERM Tracker account, made when they sign in on permtracker.app, kept in the extension's storage and sent only to permtracker.app. Never a password.
+- **Authentication information: Yes.** A sign-in token for the user's PERM Tracker account, made when they sign in on permtracker.app, kept in the extension's storage and sent only to permtracker.app. permtracker.app keeps only its fingerprint (its SHA-256 hash), the extension it went to and when it stops, until the user signs out or 180 days pass. Never a password. The extension never reads, stores or sends a USCIS password, a Login.gov code or USCIS's own session.
 - Personal communications: No
 - Location: No
 - Web history: No
 - User activity: No
-- **Website content: Yes.** The employer's name printed on the job posting, sent to permtracker.app to look up its record. The posting's text is read on the page for what it says about sponsorship and never sent.
+- **Website content: Yes.** The employer's name printed on the job posting, sent to permtracker.app to look up its record. The posting's text is read on the page for what it says about sponsorship and never sent. With USCIS account reading turned on, the case information the user's own USCIS account page receives (receipt numbers, forms, statuses and the dates of their updates), sent to permtracker.app only after the user turns reading on.
 
 Certifications (all true):
 
@@ -126,34 +129,12 @@ Certifications (all true):
 
 **Privacy policy URL:** https://permtracker.app/extension#privacy
 
-## When USCIS account reading is switched on
+## USCIS account reading
 
-Reading a person's own USCIS account ships switched off (`extension/src/uscis/flags.ts` `USCIS_READING_ENABLED`,
-and Convex's `USCIS_ACCOUNT_READING`). It stays off until the owner approves the Privacy Policy's line. Nothing in
-this section applies to a package built while it's off. Once it's on, these answers change before the next upload.
-
-**Single purpose** (add one clause):
-
-> Show PERM Tracker's U.S. green card and work visa case records: lookups from the toolbar, the user's own saved cases on PERM Tracker, what the user's own USCIS online account shows when they choose to have it read, and the sponsorship record of the employer on a job posting the user is viewing.
-
-**Detailed description** (add after the signed-in list):
-
-> Choose to have the extension read your own USCIS account. When you open your account in this browser, it reads the case information your account page already received, takes out your name, A-Number, date of birth and address in your browser, and saves your receipt numbers, forms, statuses and their dates to your PERM Tracker cases. Each receipt then gets a receipt alert by email from our daily check of USCIS's public case status page. It never sees your password, never signs in for you, and you can turn it off or delete what it saved at any time. USCIS's account terms say you won't use a third-party tool to reach your account, so it's your choice, and it's off until you turn it on.
-
-**Permission justifications** (two more rows):
-
-| Permission | Justification |
-|---|---|
-| Optional host permission `https://my.uscis.gov/*` | Asked for only when the user ticks the consent line and chooses Turn on, never at install. Lets the extension read the case information the user's own USCIS account page receives, and repeat that page's own requests at most once every few hours while the user's own session is plainly live. It never signs in, never sees a password or a sign-in code, and stops at any sign-in page or check. Turning reading off removes it. |
-| `alarms` | Wakes the extension every six hours to see whether the user's saved USCIS details are over a week old, for a reminder on the toolbar badge that the user can turn off. Never a system notification. |
-
-**Data usage** (the answers that change):
-
-- **Personally identifiable information: Yes.** As above, and the receipt numbers from the user's own USCIS account. The user's name, A-Number, date of birth, address, email, phone and other identifying numbers are removed in the browser before anything is sent.
-- **Website content: Yes.** As above, and the case information the user's own USCIS account page receives (receipt numbers, forms, statuses and the dates of their updates), sent to permtracker.app only after the user turns reading on.
-- Authentication information: still only the PERM Tracker sign-in token. The extension never reads, stores or sends a USCIS password, a Login.gov code or USCIS's own session.
-
-**Reviewer notes** (add): "USCIS account reading is off until the user turns it on in the popup's My cases tab. Testing it needs a USCIS online account."
+Reading a person's own USCIS account is in the package (`extension/src/uscis/flags.ts` `USCIS_READING_ENABLED`, on
+since the Privacy Policy carried its line on Nov 29 2026). Convex's `USCIS_ACCOUNT_READING` must be "on" too, or
+every save is refused, and each person turns it on themselves in the popup. The answers above include it. There's no
+keep-alive (`USCIS_KEEP_ALIVE` stays off).
 
 ## When a typed receipt's status is switched on
 
@@ -180,6 +161,8 @@ out, the popup links to the receipt page instead."
 > To test the job-posting panel: open any LinkedIn, Indeed or Dice job posting. A panel appears at the bottom right with the employer's record. On a Greenhouse or Lever posting, or a job open in Google's job results (search "software engineer jobs" on google.com and open one), open the popup and choose Check the employer on this page.
 >
 > To test sign-in: open the popup, choose My cases, then Sign in with PERM Tracker, and sign in with the test account below. Chrome's sign-in window opens permtracker.app, which asks for a yes before connecting the extension.
+>
+> USCIS account reading is off until the user turns it on in the popup's My cases tab. Testing it needs a USCIS online account.
 >
 > Test account: (the owner fills this in: an account with a sample case, never a real person's)
 
