@@ -141,41 +141,6 @@ describe("monthRows", () => {
   });
 });
 
-describe("newestCompleteMonths", () => {
-  const doc = {
-    as_of: "2026-11-25",
-    groups: [],
-    by_month: {
-      "2026-06": { "I-485": form(40, 30) },
-      "2026-07": { "I-485": form(25, 10) },
-      "2026-08": { "I-485": form(19, 9) },
-      "2026-09": { "I-485": form(60, 6) },
-      "2026-10": { "I-485": form(4000, 0), "I-765": form(500, 90) },
-      "2026-11": { "I-485": form(40000, 0) },
-    },
-  };
-
-  it("leaves out the month the sample is dated in, which is still filling, and gives the newest three after it", async () => {
-    const { newestCompleteMonths } = await import("../uscisSample");
-    expect(newestCompleteMonths(doc, "I-485").map((m) => m.month)).toEqual(["2026-10", "2026-09", "2026-08"]);
-  });
-
-  it("keeps a month with few cases, with its count and margin, and carries each month's figures", async () => {
-    const { newestCompleteMonths } = await import("../uscisSample");
-    const [oct, sep, aug] = newestCompleteMonths(doc, "I-485");
-    expect(oct).toMatchObject({ month: "2026-10", counted: 4000, approved: { count: 0, share: 0 } });
-    expect(aug).toMatchObject({ month: "2026-08", counted: 19, approved: { count: 9 } });
-    expect(sep!.approved.low).toBeLessThan(sep!.approved.share);
-    expect(newestCompleteMonths(doc, "I-485", 5).map((m) => m.month)).toEqual(["2026-10", "2026-09", "2026-08", "2026-07", "2026-06"]);
-  });
-
-  it("gives nothing for a form the sample doesn't hold", async () => {
-    const { newestCompleteMonths } = await import("../uscisSample");
-    expect(newestCompleteMonths(doc, "I-129F")).toEqual([]);
-    expect(newestCompleteMonths(doc, "I-765").map((m) => m.month)).toEqual(["2026-10"]);
-  });
-});
-
 describe("pendingEstimate (Batch 3: pending by month, Nov 25 2026)", () => {
   const g = (estimated: number, share: number, low: number, high: number) => ({ count: 0, estimated, share, low, high });
   const figure = {
@@ -239,5 +204,68 @@ describe("countedExactly", () => {
   });
   it("a share estimated from draws keeps its range", () => {
     expect(countedExactly(g(0.04, 0.09), false)).toBe(false);
+  });
+});
+
+describe("monthProgress and monthReached", () => {
+  // A month's form figure from counts by group; drawn: false is a month the walk checked number by number (an exact
+  // count, so its range is the share itself).
+  const fig = (c: Partial<Record<string, number>>, drawn = true) => {
+    const counted = Object.values(c).reduce((a, b) => a + (b ?? 0), 0);
+    const gr = (k: number) => ({ count: k, estimated: k, share: k / counted, low: drawn ? Math.max(0, k / counted - 0.1) : k / counted,
+                                 high: drawn ? Math.min(1, k / counted + 0.1) : k / counted });
+    return {
+      counted, walked_cases: drawn ? 0 : counted, drawn_cases: drawn ? counted : 0, rest_unknown: false, rest_share: drawn ? 1 : null,
+      groups: { approved: gr(c.approved ?? 0), denied: gr(c.denied ?? 0), withdrawn: gr(c.withdrawn ?? 0), closed: gr(c.closed ?? 0),
+                revoked: gr(c.revoked ?? 0), rfe: gr(c.rfe ?? 0), waiting: gr(c.waiting ?? 0) },
+    };
+  };
+  const doc = {
+    as_of: "2026-11-30",
+    groups: [],
+    by_month: {
+      "2026-06": { "I-140": fig({ approved: 52, denied: 6, withdrawn: 2, waiting: 40 }) },
+      "2026-07": { "I-140": fig({ approved: 51, denied: 4, rfe: 1, waiting: 44 }) },
+      "2026-08": { "I-140": fig({ approved: 45, denied: 3, rfe: 4, waiting: 48 }) },
+      "2026-09": { "I-140": fig({ approved: 40, denied: 1, rfe: 6, waiting: 53 }) },
+      "2026-10": { _walked_share: 1, "I-140": fig({ approved: 8111, denied: 30, withdrawn: 4, rfe: 1001, waiting: 16884 }, false) },
+      "2026-11": { "I-140": fig({ approved: 2363, waiting: 15657 }) },
+    },
+  };
+
+  it("gives each month that has ended, newest first, with approved, denied or closed, withdrawn and still open shares", async () => {
+    const { monthProgress } = await import("../uscisSample");
+    const rows = monthProgress(doc, "I-140");
+    expect(rows.map((r) => r.month)).toEqual(["2026-10", "2026-09", "2026-08", "2026-07", "2026-06"]);
+    const oct = rows[0]!;
+    expect(oct.counted).toBe(26030);
+    expect(oct.approved).toBeCloseTo(8111 / 26030, 9);
+    expect(oct.closed).toBeCloseTo(30 / 26030, 9);
+    expect(oct.withdrawn).toBeCloseTo(4 / 26030, 9);
+    expect(oct.open).toBeCloseTo((1001 + 16884) / 26030, 9);
+    for (const r of rows) expect(r.approved + r.closed + r.withdrawn + r.open).toBeCloseTo(1, 9);
+    expect(monthProgress(doc, "I-140", 2).map((r) => r.month)).toEqual(["2026-10", "2026-09"]);
+    expect(monthProgress(doc, "I-129F")).toEqual([]);
+  });
+
+  it("marks a month checked number by number as a full count, and keeps a sampled month's margin", async () => {
+    const { monthProgress } = await import("../uscisSample");
+    const [oct, sep] = monthProgress(doc, "I-140");
+    expect(oct!.full).toBe(true);
+    expect(sep!.full).toBe(false);
+    expect(sep!.approvedLow).toBeLessThan(sep!.approved);
+    expect(sep!.approvedHigh).toBeGreaterThan(sep!.approved);
+    // No draws but no mark that every number was walked either: never called a full count.
+    const unmarked = { ...doc, by_month: { "2026-10": { "I-140": doc.by_month["2026-10"]["I-140"] } } };
+    expect(monthProgress(unmarked, "I-140")[0]!.full).toBe(false);
+  });
+
+  it("names the newest month at least half decided, by the one reached rule, with the month after it", async () => {
+    const { monthProgress, monthReached } = await import("../uscisSample");
+    const got = monthReached(monthProgress(doc, "I-140"));
+    expect(got?.reached.month).toBe("2026-07");
+    expect(got?.next?.month).toBe("2026-08");
+    expect(got?.reached.decided).toBeCloseTo(0.55, 9);
+    expect(monthReached([])).toBeNull();
   });
 });

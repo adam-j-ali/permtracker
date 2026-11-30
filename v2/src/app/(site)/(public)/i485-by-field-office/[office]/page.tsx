@@ -39,9 +39,9 @@ import { getI485OfficeQuarters } from "@/lib/db/uscisQuarterly";
 import { getPostedHistory, getUscisPosted } from "@/lib/db/uscisPosted";
 import { changeWords, officeStanding, waitPapers, yearChange } from "@/lib/uscisPosted";
 import { PostedI140History } from "@/components/uscis/PostedI140History";
-import { SampleMonthFigures } from "@/components/uscis/SampleMonthFigures";
+import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { getSampleMonths } from "@/lib/db/uscisSample";
-import { newestCompleteMonths, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
 import {
   officeYear,
@@ -186,7 +186,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
     softFail<PlaceSummary | null>("i485-by-field-office/[office].famSummary", null),
   );
   const famStepsMeasured = !!famSummary && famSummary.steps.some((st) => st.median !== null);
-  const sampleShown = sample !== null && newestCompleteMonths(sample, "I-485").length > 0;
+  const sampleShown = sample !== null && monthProgress(sample, "I-485").length > 0;
   const stepsMeasured = !!summary && summary.steps.some((st) => st.median !== null);
   const waiting = summary?.waiting?.open ? summary.waiting : null;
   const waitingBody = (w: NonNullable<typeof waiting>) => (
@@ -618,7 +618,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
       {sample && sampleShown ? (
         <section id="sample" className="mt-12 scroll-mt-24" aria-labelledby="sample-h">
           <h2 id="sample-h" className="font-heading text-2xl font-bold">
-            <KeepWhole>{"Online I-485s approved so far, by the month filed"}</KeepWhole>
+            <KeepWhole>{"How far USCIS has got with online I-485s"}</KeepWhole>
           </h2>{" "}
           <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
             <KeepWhole>
@@ -626,7 +626,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
             </KeepWhole>
           </p>{" "}
           <div className="mt-5">
-            <SampleMonthFigures
+            <SampleMonthProgress
               doc={sample}
               form="I-485"
               note="The sample can't tell which office holds a case, so these are every office's online I-485s together, not this center's alone."

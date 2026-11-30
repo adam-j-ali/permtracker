@@ -1,5 +1,6 @@
 import { MONTH_NAMES } from "@convex/lib/months";
 import { blockOfInput, blockSize as sizeOfBlock, parseBlock, sameSeries } from "@convex/lib/receiptBlocks";
+import { wilsonInterval } from "@convex/lib/wilson";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
 import { decodeReceipt, normaliseReceipt } from "@/lib/uscis/receipt";
@@ -304,23 +305,72 @@ export function blocksInMonth(doc: { by_block: Record<string, BlockFigures> }, m
   return hits.length ? [hits[0]!, hits[hits.length - 1]!] : null;
 }
 
-export interface SampleMonth {
+/** One receipt month's progress for a form: where its cases stand, as shares of the cases the sample holds. */
+export interface MonthProgress {
   month: string;
   counted: number;
-  approved: GroupFigure;
+  approved: number;
+  /** Denied, revoked or closed. */
+  closed: number;
+  withdrawn: number;
+  /** Still waiting, or waiting on an evidence request. */
+  open: number;
+  approvedLow: number;
+  approvedHigh: number;
+  /** Every number in the month was checked, so the shares are a count, with no margin. */
+  full: boolean;
 }
 
 /**
- * A form's newest months that have ended, newest first, each with the cases the sample holds of it: the small figure
- * the form and center pages show (Batch 8). The month the sample is dated in is still filling, so it's left out. A
- * month with few cases still shows, its margin and count beside it, never hidden (the owner's call, Nov 25 2026).
+ * Where a form's cases stand in each receipt month that has ended, newest first (Nov 30 2026: the newest month alone
+ * always reads low, its cases barely started, so a reader sees which months USCIS is deciding instead). The month the
+ * sample is dated in is still filling and is left out.
  */
-export function newestCompleteMonths(doc: SampleMonthsDoc, form: string, n = 3): SampleMonth[] {
+export function monthProgress(doc: SampleMonthsDoc, form: string, n = 12): MonthProgress[] {
   const filling = doc.as_of.slice(0, 7);
-  return monthRows(doc, form)
-    .filter((r) => r.month < filling)
+  return monthFigures(doc, form)
+    .filter(({ month }) => month < filling)
     .slice(0, n)
-    .map((r) => ({ month: r.month, counted: r.counted, approved: r.approved }));
+    .map(({ month, figure: f }) => {
+      const share = (g: SampleGroup) => f.groups[g]?.share ?? 0;
+      const walkedShare = doc.by_month[month]?._walked_share;
+      return {
+        month,
+        counted: f.counted,
+        approved: share("approved"),
+        closed: share("denied") + share("revoked") + share("closed"),
+        withdrawn: share("withdrawn"),
+        open: share("waiting") + share("rfe"),
+        approvedLow: f.groups.approved?.low ?? 0,
+        approvedHigh: f.groups.approved?.high ?? 0,
+        full: f.drawn_cases === 0 && typeof walkedShare === "number" && walkedShare >= 0.999,
+      };
+    });
+}
+
+/**
+ * The newest month at least half decided, by the one reached rule (`decidedThrough`), from `monthProgress`'s rows. The
+ * decided range is Wilson's on the cases counted, as scripts/ingest_uscis_sample.py reached_by_month makes it, or the
+ * share itself for a month counted in full.
+ */
+export function monthReached(rows: readonly MonthProgress[], min = 30): { reached: DecidedMonth; next: DecidedMonth | null } | null {
+  const months: DecidedMonth[] = rows.map((r) => {
+    const decided = 1 - r.open;
+    const range = r.full ? null : wilsonInterval(decided * r.counted, r.counted);
+    return {
+      month: r.month,
+      counted: r.counted,
+      decided,
+      low: range ? range.lo / 100 : decided,
+      high: range ? range.hi / 100 : decided,
+      approved: r.approved,
+      approved_low: r.approvedLow,
+      approved_high: r.approvedHigh,
+      closed: r.closed + r.withdrawn,
+      waiting: r.open,
+    };
+  });
+  return decidedThrough({ as_of: "", forms: { _: months } }, "_", min);
 }
 
 /**
