@@ -11,6 +11,7 @@
  */
 import table from "../../scripts/data/uscis_steps.json";
 import { daysBetween } from "./time";
+import { MONTH_ABBR } from "./months";
 
 export type StepKey =
   | "received"
@@ -141,8 +142,7 @@ export function receiptRoad(visits: readonly RoadVisit[], receivedOn: string | n
   };
 }
 
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const short = (day: string) => `${SHORT_MONTHS[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
+const short = (day: string) => `${MONTH_ABBR[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 /**
