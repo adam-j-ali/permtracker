@@ -14,7 +14,7 @@ import { MAX_RECEIPTS_PER_ADDRESS } from "../lib/uscisWatch";
 
 setupSchedulerTests();
 
-// The one-click start, as it runs once its Privacy Policy line ships (caseReceiptsConfirmFirst.test.ts holds it off).
+// The one-click start and the in-app news, as they run with their Privacy Policy lines (caseReceiptsConfirmFirst.test.ts holds the off path).
 vi.mock("../lib/caseReceipts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/caseReceipts")>()),
   RECEIPT_ALERT_ONE_CLICK: true,

@@ -345,6 +345,10 @@ export default function PrivacyPage() {
                 attorney, an applicant or an employer
               </li>{" "}
               <li>
+                If you&apos;re signed in, the news about a receipt block you follow also shows in your account&apos;s
+                notifications
+              </li>{" "}
+              <li>
                 You can also ask for our weekly digest (DOL’s queue, visa
                 bulletin moves, USCIS times and new rules, in one email). It
                 needs the same confirming click, and we keep your email address
@@ -1951,7 +1955,9 @@ export default function PrivacyPage() {
             <h3 id="uscis-receipt-alerts" className="font-heading text-lg font-bold mt-6 mb-3">Receipt alerts (beta)</h3>{" "}
             <p className="text-soft leading-relaxed">
               You can ask us to email you when USCIS changes the status of a receipt. Nothing is sent until you
-              confirm from the email we send you, and you can stop at any time.
+              confirm from the email we send you, and you can stop at any time. If you&apos;re signed in with a
+              confirmed address and choose &quot;Email me changes&quot; on a receipt saved on your case, that alert
+              starts at once, with the same link to stop it in every email.
             </p>{" "}
             <p className="text-soft leading-relaxed">
               You can also have your browser notified of a receipt&apos;s changes with no email address. We check that
@@ -1961,7 +1967,7 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
               <li>What we keep: your email address, the receipt numbers you ask us to watch, and a DOL case number if you add one. For each receipt we keep USCIS&apos;s newest status, when we last checked it, and the status we last emailed you about. We also keep when you signed up and when you confirmed, which is when you agreed to this policy.</li>{" "}
               <li>While you watch a receipt, we also keep each status USCIS has shown for it and the day we first saw each one, so your emails can show how long each step took. They&apos;re deleted with the receipt when the last person watching it stops.</li>{" "}
-              <li>Why: only to email you when a status changes, and to show you what we hold on your email preferences page.</li>{" "}
+              <li>Why: only to email you when a status changes and to show you what we hold on your email preferences page. When the receipt is saved on one of your cases, the change also shows in your account&apos;s notifications.</li>{" "}
               <li>How often: we check each watched receipt with USCIS every 4 hours, and again after USCIS&apos;s overnight updates. Only the receipt number goes to USCIS, never your email address. Each email says when we checked.</li>{" "}
               <li>How to stop: every email has a one-click link that stops the alerts, and your email preferences page turns off any one receipt. Stopping deletes the receipts you were watching, and deleting your account does the same for its email address. A watch also ends, and is deleted, a year after a final decision with nothing new.</li>{" "}
               <li>A sign-up nobody confirms is deleted after 30 days.</li>{" "}

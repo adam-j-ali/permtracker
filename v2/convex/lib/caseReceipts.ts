@@ -10,12 +10,11 @@ import { watchableReceipt } from "./uscisWatch";
 
 /**
  * Whether a signed-in account with a proved address turns a saved receipt's alert on in one click, with no
- * confirmation email. Off until the Privacy Policy says so: its receipt alerts section promises nothing is sent
- * before the emailed confirmation, and names only the case alert and the case's bulletin line as starting at once.
- * Off, every account takes that confirmation, the way a sign-up on the lookup page does. Turn it on in the same change
- * that adds the policy's line.
+ * confirmation email. On only while the Privacy Policy's receipt alerts part says so (since Nov 29 2026; held by
+ * src/lib/__tests__/policy-covers-switches.test.ts). Off, every account takes that confirmation, the way a sign-up on
+ * the lookup page does.
  */
-export const RECEIPT_ALERT_ONE_CLICK = false;
+export const RECEIPT_ALERT_ONE_CLICK = true;
 
 /** Each receipt field on a case, in the order a case moves through them, with the form USCIS files it under. */
 export const CASE_RECEIPT_FIELDS = [

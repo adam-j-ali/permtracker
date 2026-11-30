@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
+import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
+import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 
 /**
  * A switch that starts a new use of information is on only while the Privacy Policy describes that use. Turning one on
@@ -49,6 +51,24 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: USCIS_PUSH_ON,
     heading: "Without an Account",
     says: /receipt\s+notification\s+stops\s+a\s+year\s+after\s+USCIS\s+decides\s+the\s+case\s+with\s+nothing\s+new/,
+  },
+  {
+    name: "RECEIPT_ALERT_ONE_CLICK (a saved receipt's alert starts at once)",
+    on: RECEIPT_ALERT_ONE_CLICK,
+    heading: "Receipt alerts (beta)",
+    says: /signed\s+in\s+with\s+a\s+confirmed\s+address\s+and\s+choose\s+&quot;Email\s+me\s+changes&quot;\s+on\s+a\s+receipt\s+saved\s+on\s+your\s+case,\s+that\s+alert\s+starts\s+at\s+once/,
+  },
+  {
+    name: "ALERT_NEWS_IN_APP (a receipt's change in the app's notifications)",
+    on: ALERT_NEWS_IN_APP,
+    heading: "Receipt alerts (beta)",
+    says: /When\s+the\s+receipt\s+is\s+saved\s+on\s+one\s+of\s+your\s+cases,\s+the\s+change\s+also\s+shows\s+in\s+your\s+account(?:&apos;|'|’)s\s+notifications/,
+  },
+  {
+    name: "ALERT_NEWS_IN_APP (a followed block's news in the app's notifications)",
+    on: ALERT_NEWS_IN_APP,
+    heading: "Email Alerts Without an Account",
+    says: /If\s+you(?:&apos;|'|’)re\s+signed\s+in,\s+the\s+news\s+about\s+a\s+receipt\s+block\s+you\s+follow\s+also\s+shows\s+in\s+your\s+account(?:&apos;|'|’)s\s+notifications/,
   },
   {
     name: "TELEGRAM_ON (alerts as Telegram messages)",

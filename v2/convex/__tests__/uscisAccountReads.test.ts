@@ -84,10 +84,10 @@ describe("reading a USCIS account", () => {
     expect((await t.mutation(api.uscisAccountReads.saveFromExtension, { tokenHash: hash, reads: [read(R1, "Case Was Received")] })).ok).toBe(true);
     let c = await t.run((ctx) => ctx.db.get(caseId));
     expect([c?.i485ReceiptNumber, c?.i485ReceiptDate]).toEqual([R1, "2026-03-01"]);
-    // A receipt seen for the first time starts its receipt alert, by the account's address, confirmed by email
-    // while RECEIPT_ALERT_ONE_CLICK is off.
+    // A receipt seen for the first time starts its receipt alert, by the account's address. With RECEIPT_ALERT_ONE_CLICK
+    // on, an address the account proved starts it at once, with no confirmation email.
     const watches = await t.run((ctx) => ctx.db.query("uscisWatches").collect());
-    expect(watches.map((w) => [w.email, w.receipt, w.source, w.confirmedAt ?? null])).toEqual([["a@example.com", R1, "account", null]]);
+    expect(watches.map((w) => [w.email, w.receipt, w.source, w.confirmedAt ?? null])).toEqual([["a@example.com", R1, "account", expect.any(Number)]]);
 
     const r = await t.mutation(api.uscisAccountReads.saveFromExtension, {
       tokenHash: hash,
