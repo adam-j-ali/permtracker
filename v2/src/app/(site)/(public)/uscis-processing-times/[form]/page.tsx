@@ -73,8 +73,8 @@ import { monthsLabel, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
 import { getSampleMonths } from "@/lib/db/uscisSample";
-import { newestCompleteMonths, type SampleMonthsDoc } from "@/lib/uscisSample";
-import { SampleMonthFigures } from "@/components/uscis/SampleMonthFigures";
+import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -229,16 +229,16 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     // Our USCIS sample's share approved by receipt month. A failed read loses only its section.
     getSampleMonths().catch(softFail<SampleMonthsDoc | null>("uscis-processing-times/[form]/page.sample", null)),
   ]);
-  // The sample's figure shows where it holds this form's cases in a month that has ended.
-  const sampleShown = sample !== null && newestCompleteMonths(sample, page.form).length > 0;
+  // The sample's section shows where it holds this form's cases in a month that has ended.
+  const sampleShown = sample !== null && monthProgress(sample, page.form).length > 0;
   const sampleSection =
     sample && sampleShown ? (
       <PageSection
         id="sample"
-        title={`Online ${page.form}s approved so far, by the month filed`}
+        title={`How far USCIS has got with online ${page.form}s`}
         lede="Our own daily sample of USCIS's Case Status page, beside USCIS's figures."
       >
-        <SampleMonthFigures doc={sample} form={page.form} />
+        <SampleMonthProgress doc={sample} form={page.form} />
       </PageSection>
     ) : null;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);

@@ -271,16 +271,17 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     getSampleMonths.mockResolvedValue(SAMPLE);
   });
 
-  it("shows the newest ended months with margin and count, online filings only, and links the blocks", async () => {
+  it("answers how far USCIS has got first, then each ended month's bar with its count and range, and links the blocks", async () => {
     const { container } = render(await UscisFormPage({ params: Promise.resolve({ form: "i-129" }) }));
     const section = container.querySelector("#sample")!;
     const text = (section.textContent ?? "").replace(/\s+/g, " ");
-    expect(section.querySelector("h2")?.textContent).toBe("Online I-129s approved so far, by the month filed");
-    expect(text).toContain("Filed in October 2026");
-    expect(text).toContain("71%");
-    expect(text).toContain("Margin 61% to 81%, from 913 cases checked.");
-    expect(text).toContain("Filed in September 2026");
+    expect(section.querySelector("h2")?.textContent).toBe("How far USCIS has got with online I-129s");
+    expect(text).toContain("USCIS has decided most online I-129s filed through October 2026");
+    expect(text).toContain("71% approved");
+    expect(text).toContain("of 913 cases checked. Approved: likely 61% to 81%.");
+    expect(text).toContain("September 2026");
     expect(text).not.toContain("November 2026");
+    expect([...section.querySelectorAll("[data-source-kind]")].map((f) => f.getAttribute("data-source-kind"))).toEqual(["measured", "measured"]);
     expect(text).toContain("Online (IOE) I-129s only: paper filings aren't in the sample.");
     expect(text).toContain("as of November 25, 2026");
     expect(section.querySelector('a[href="/uscis-receipt-blocks"]')).not.toBeNull();
@@ -289,9 +290,10 @@ describe("our USCIS sample's share approved, on the form pages", () => {
   it("shows a form's few cases with their margin and count, never hiding them", async () => {
     const { container } = render(await UscisFormPage({ params: Promise.resolve({ form: "i-824" }) }));
     const text = (container.querySelector("#sample")?.textContent ?? "").replace(/\s+/g, " ");
-    expect(text).toContain("Margin 0% to 10%, from 9 cases checked.");
-    expect(text).toContain("from 4 cases checked.");
-    expect(text).toContain("Margin 0% to 10%, from 1 case checked.");
+    expect(text).toContain("of 9 cases checked. Approved: likely 0% to 10%.");
+    expect(text).toContain("of 4 cases checked.");
+    expect(text).toContain("of 1 case checked. Approved: likely 0% to 10%.");
+    expect(text).toContain("No month has half its online I-824s decided yet, among months with 30 or more cases in our sample.");
   });
 
   it("shows nothing on a form the sample doesn't hold", async () => {
