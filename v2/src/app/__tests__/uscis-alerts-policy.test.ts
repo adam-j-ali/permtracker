@@ -65,13 +65,15 @@ describe("the receipt-alerts section of the Privacy Policy", () => {
     expect(section).toContain("USCIS&apos;s newest status, when we last checked it");
   });
 
-  it("keeps a receipt's history only behind its own setting, until the policy names it, and only these fields", () => {
-    // Plan N27 E: each status a watched receipt held. The setting stays off until the receipt-alerts section names the
-    // history (the owner's wording first); turning it on before that would keep something the policy doesn't say.
+  it("keeps a receipt's history only behind its own setting, the policy names it, and only these fields", () => {
+    // Plan N27 E: each status a watched receipt held, behind the Convex setting USCIS_RECEIPT_HISTORY. The receipt-alerts
+    // section names the history and when it goes, so the setting may be turned on.
     expect(fieldsOf("uscisReceiptSteps").sort()).toEqual(["form", "group", "lastSeenAt", "receipt", "seenAt", "status", "uscisOn"].sort());
     expect(receiptHistoryOn(undefined)).toBe(false);
     expect(receiptHistoryOn("")).toBe(false);
     expect(receiptHistoryOn("on")).toBe(true);
+    expect(section).toContain("we also keep each status USCIS has shown for it and the day we first saw each one");
+    expect(section).toContain("deleted with the receipt when the last person watching it stops");
   });
 
   it("states the numbers the code keeps", () => {
