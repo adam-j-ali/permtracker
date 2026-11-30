@@ -36,6 +36,7 @@ import { guardDomAgainstTranslators } from "@/lib/translateSafeDom";
 import { guardStorage } from "@/lib/storageGuard";
 import { isLocalDevHost } from "@/lib/localHost";
 import { inOwnFrame } from "@/lib/ownFrame";
+import { listenForInstallPrompt } from "@/lib/pwa/installPrompt";
 
 // The live site's security policy has no 'unsafe-eval', so zod must not
 // compile parsers with new Function: its probe would be refused and log a
@@ -59,6 +60,13 @@ if (typeof Node === "function") {
     counted = true;
     analytics.capture("dom_guard_stepped_in", { op, lang: navigator.language || null });
   });
+}
+
+// The browser's install prompt fires once per page load and can come before React hydrates: it's held from here
+// for the "PERM Tracker app" page and Settings (src/lib/pwa/installPrompt.ts). An install, from our button or the
+// browser's own menu, is counted once.
+if (typeof window !== "undefined") {
+  listenForInstallPrompt(window, () => analytics.capture("app_installed", {}));
 }
 
 // ---------------------------------------------------------------------------

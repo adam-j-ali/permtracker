@@ -1,12 +1,10 @@
 /**
- * PWA Components
- *
- * Progressive Web App components for PERM Tracker:
- * - ServiceWorkerRegistration: Registers the main SW for caching
- * - InstallPromptProvider: Captures install prompt event
- * - useInstallPrompt: Hook for triggering install from settings
+ * The installed app:
+ * - ServiceWorkerRegistration: the signed-in app's push repair and the old worker's clean-up (Serwist registers
+ *   the worker itself, on every page);
+ * - useInstallPrompt: what this browser can do to add PERM Tracker to its home screen (the /app page, Settings).
  */
 
 export { ServiceWorkerRegistration } from "./ServiceWorkerRegistration";
 
-export { InstallPromptProvider, useInstallPrompt } from "./InstallPrompt";
+export { useInstallPrompt } from "./InstallPrompt";
