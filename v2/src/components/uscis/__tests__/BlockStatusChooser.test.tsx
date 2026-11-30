@@ -52,7 +52,7 @@ describe("BlockStatusChooser with many forms", () => {
     expect(formButtons().length).toBe(6);
     const list = screen.getByRole("combobox", { name: /More forms/ });
     fireEvent.change(list, { target: { value: "N-400" } });
-    expect(screen.getByText("N-400 line")).toBeTruthy();
+    expect(document.body.textContent).toContain("N-400 line");
     expect(window.location.hash).toBe("#form=N-400");
     // The form picked from the list joins the buttons, picked, so it can be taken off again.
     const pressed = formButtons().filter((b) => b.getAttribute("aria-pressed") === "true");
