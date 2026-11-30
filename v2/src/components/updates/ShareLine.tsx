@@ -5,6 +5,7 @@ import { ShareNetworkIcon } from "@phosphor-icons/react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 
 /**
@@ -43,7 +44,8 @@ export function ShareLine({
 
   return (
     <div className={className}>
-      <p className="max-w-3xl border-l-4 border-foreground bg-tint px-4 py-3 text-base leading-relaxed text-foreground">{line}</p>{" "}
+      {/* A form's number in the line (I-485, I-765) never splits at its hyphen; the copied text stays the plain line. */}
+      <p className="max-w-3xl border-l-4 border-foreground bg-tint px-4 py-3 text-base leading-relaxed text-foreground">{keepWhole(line)}</p>{" "}
       <div className="mt-3 flex flex-wrap gap-2">
         {canShare ? (
           <button type="button" onClick={share} className={buttonVariants({ variant: "default", size: "default" })}>

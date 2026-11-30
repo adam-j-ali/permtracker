@@ -48,7 +48,7 @@ export function BlockFormsCard({
       title={`Every ${joinAnd(forms)} case's status in ${block}`}
       subject={every ? `Every number checked, ${when}` : `The cases checked so far, ${when}`}
       caption={`${every ? `Each of the block's ${formatInt(blockNumbers)} receipt numbers was checked on USCIS's case status page. ` : "The cases checked in this block so far. "}Each form has its own bar, and each case counts once, at its newest status. The forms are kept apart, because each one decides something different.`}
-      source={`PERM Tracker's check of USCIS's case status page. permtracker.app/uscis-receipt-blocks/${block}${formPicksHash(forms)}`}
+      source={keepWhole(`PERM Tracker's check of USCIS's case status page. permtracker.app/uscis-receipt-blocks/${block}${formPicksHash(forms)}`)}
     >
       {received ? <p className="text-base text-muted-foreground">Received about {receivedSpan(received)}</p> : null}{" "}
       <ul className="m-0 list-none space-y-6 p-0" aria-label={`The ${joinAnd(forms)} cases in ${block}`}>
