@@ -134,7 +134,9 @@ describe("BlockStatusChooser with several forms at once", () => {
 
 describe("BlockStatusChooser on a form decided on another form's receipt", () => {
   // Nov 27 2026: a group read IOE09358's I-485J card (over 99% waiting) as the block's green cards stuck for 9 months.
-  // Of 24,493 I-485J receipts checked, none showed an approval; the decision comes on the I-485's receipt.
+  // USCIS decides an I-485J on its own (Policy Manual Vol 7 Part E Ch 5), but its public page almost never moves the
+  // receipt: on Nov 30 2026 every one of 1,252 sampled J's whose I-485 was approved still read "Case Was Received", and
+  // people who filed online report the J closed in their own account with an approval notice under Documents.
   const withJ = blockFormChoices({
     "I-485": [{ grp: "approved", status: "", n: 500 }, { grp: "waiting", status: "", n: 500 }],
     "I-485J": [{ grp: "waiting", status: "", n: 90 }],
@@ -142,15 +144,15 @@ describe("BlockStatusChooser on a form decided on another form's receipt", () =>
   it("says so on the I-485J card, and its button shows the I-485 figures beside it", () => {
     render(<BlockStatusChooser block="IOE09358" asOf="2026-11-27" every choices={withJ} lines={{}} />);
     fireEvent.click(screen.getByRole("button", { name: /^I-485J/ }));
-    expect(document.body.textContent).toContain("decision comes on the receipt of the I-485 filed with it");
+    expect(document.body.textContent).toContain("even after the I-485 filed with it was approved");
     fireEvent.click(screen.getByRole("button", { name: "Show the I-485 figures" }));
     expect(screen.getByRole("button", { name: /^I-485 / }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: /^I-485J/ }).getAttribute("aria-pressed")).toBe("true");
     // A mixed card keeps the I-485J's note, and the button is gone once the I-485 is showing.
-    expect(document.body.textContent).toContain("decision comes on the receipt of the I-485 filed with it");
+    expect(document.body.textContent).toContain("even after the I-485 filed with it was approved");
     expect(screen.queryByRole("button", { name: "Show the I-485 figures" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^I-485J/ }));
-    expect(document.body.textContent).not.toContain("decision comes on the receipt of the I-485 filed with it");
+    expect(document.body.textContent).not.toContain("even after the I-485 filed with it was approved");
   });
 
   it("reads 'Not updated by USCIS' for the I-485J's cases, and says what a person's own account may show", () => {
@@ -159,8 +161,10 @@ describe("BlockStatusChooser on a form decided on another form's receipt", () =>
     const text = document.body.textContent ?? "";
     expect(screen.getByRole("img", { name: /Not updated by USCIS 100%/ })).toBeTruthy();
     expect(text).not.toMatch(/\bWaiting\b/);
-    expect(text).toContain('Your own USCIS account may show it as "Case closed"');
-    expect(text).toContain("Closed doesn't say which way it went, so check the I-485 receipt.");
+    expect(text).toContain("USCIS does decide an I-485J on its own, sometimes months before the I-485");
+    expect(text).toContain('report theirs shown as "Case closed", with an approval notice under Documents');
+    expect(text).toContain('So "Case Was Received" here doesn\'t mean it\'s still pending.');
+    expect(text).not.toMatch(/none shows an approval|which way it went/);
   });
 
   it("keeps the note and the word on the I-485J's bar when it shares a card with another form", () => {
@@ -169,11 +173,11 @@ describe("BlockStatusChooser on a form decided on another form's receipt", () =>
     fireEvent.click(screen.getByRole("button", { name: /^I-485J/ }));
     expect(screen.getByRole("img", { name: /^The I-485J cases in IOE09358 by status: Not updated by USCIS 100%/ })).toBeTruthy();
     expect(screen.getByRole("img", { name: /^The I-485 cases in IOE09358 by status: Approved 50%, Waiting 50%/ })).toBeTruthy();
-    expect(document.body.textContent).toContain("decision comes on the receipt of the I-485 filed with it");
+    expect(document.body.textContent).toContain("even after the I-485 filed with it was approved");
   });
   it("says nothing of the kind on a form decided on its own receipt", () => {
     render(<BlockStatusChooser block="IOE09358" asOf="2026-11-27" every choices={withJ} lines={{}} />);
     fireEvent.click(screen.getByRole("button", { name: /^I-485 / }));
-    expect(document.body.textContent).not.toContain("The decision comes on the receipt");
+    expect(document.body.textContent).not.toContain("USCIS does decide");
   });
 });

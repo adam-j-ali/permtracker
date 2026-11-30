@@ -169,18 +169,20 @@ export function BlockStatusChooser({
 }
 
 /**
- * How to read a form whose own receipt USCIS's page doesn't move (the I-485J): its decision comes on the receipt filed
- * with it, and a person's own account may show it closed, which says nothing of which way it went (Nov 27 2026: a PERM
- * group member's account read "Case closed" while the public page still read "Case Was Received").
+ * How to read a form whose own receipt USCIS's public page almost never moves (the I-485J). USCIS decides it on its own
+ * (Policy Manual Vol 7 Part E Ch 5), often before the I-485, and the decision shows in the person's account: people who
+ * filed online report the J closed there with an approval notice under Documents, while the public page keeps "Case Was
+ * Received" (on Nov 30 2026, every one of 1,252 sampled J's whose I-485 was approved still read it). So the note says
+ * that "Received" here isn't "pending", and offers the I-485's own figures.
  */
 function DecidedOnNote({ form, parent, onShowParent }: { form: string; parent: string; onShowParent?: () => void }) {
   return (
     <>
       <p>
-        {keepWhole(`An ${form} is sent in with an ${parent}, and USCIS's page doesn't move its receipt on its own. Across every block we've checked, nearly every ${form} receipt still reads "Case Was Received", and none shows an approval. The decision comes on the receipt of the ${parent} filed with it.`)}
+        {keepWhole(`An ${form} is sent in with an ${parent}, and USCIS's public page almost never moves its receipt. Across every block we've checked, nearly every ${form} receipt still reads "Case Was Received", even after the ${parent} filed with it was approved.`)}
       </p>{" "}
       <p className="mt-2">
-        {keepWhole(`Your own USCIS account may show it as "Case closed". Closed doesn't say which way it went, so check the ${parent} receipt.`)}
+        {keepWhole(`USCIS does decide an ${form} on its own, sometimes months before the ${parent}, and the answer shows in your own USCIS account. People who filed online report theirs shown as "Case closed", with an approval notice under Documents. So "Case Was Received" here doesn't mean it's still pending.`)}
       </p>{" "}
       {onShowParent ? (
         <button type="button" className="link mt-2 min-h-11 text-left font-bold" onClick={onShowParent}>
