@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { registerClearanceHost, resetClearanceForTests, type ClearanceRun } from "./clearance";
-import { dataFetch, isChallenge } from "./dataFetch";
+import { BUILD_RELOAD_KEY, dataFetch, isChallenge, setReloadForTests } from "./dataFetch";
 
 /**
  * Every data request the site's pages make goes through `dataFetch`. A request to a route behind Cloudflare's
@@ -120,5 +120,66 @@ describe("dataFetch", () => {
     pass("cleared");
     const res = await asked;
     expect(res.status).toBe(200);
+  });
+});
+
+// Nov 30 2026: a tab open since the Nov 18 build asked the decided feed after its answer changed shape, and its old
+// script read `.length` of a list the new answer no longer carries. Every data answer now names the build that made
+// it (`x-pt-build`); a page from another build reloads into the live one, once, before its script reads the answer.
+describe("dataFetch and the live build", () => {
+  const stamped = (build: string) =>
+    new Response(JSON.stringify({ rows: [] }), { status: 200, headers: { "content-type": "application/json", "x-pt-build": build } });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    setReloadForTests(null);
+    try {
+      sessionStorage.removeItem(BUILD_RELOAD_KEY);
+    } catch {
+      /* no storage */
+    }
+  });
+
+  it("hands back an answer from the page's own build, or one with no stamp, as it came", async () => {
+    vi.stubEnv("NEXT_DEPLOYMENT_ID", "abc-1");
+    const reload = vi.fn();
+    setReloadForTests(reload);
+    vi.stubGlobal("fetch", vi.fn(async () => stamped("abc-1")));
+    expect((await dataFetch("/api/case-search?q=acme")).status).toBe(200);
+    vi.stubGlobal("fetch", vi.fn(async () => ok()));
+    expect((await dataFetch("/api/case-search?q=acme")).status).toBe(200);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("reloads a page from an older build into the live one, and never hands its old script the new answer", async () => {
+    vi.stubEnv("NEXT_DEPLOYMENT_ID", "old-1");
+    const reload = vi.fn();
+    setReloadForTests(reload);
+    vi.stubGlobal("fetch", vi.fn(async () => stamped("new-2")));
+    const settled = await Promise.race([
+      dataFetch("/api/decided-cases?from=2026-11-01").then(() => "answered"),
+      new Promise((r) => setTimeout(() => r("held"), 50)),
+    ]);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(settled).toBe("held");
+  });
+
+  it("reloads once per live build: still behind after that, it hands the answer back rather than loop", async () => {
+    vi.stubEnv("NEXT_DEPLOYMENT_ID", "old-1");
+    const reload = vi.fn();
+    setReloadForTests(reload);
+    sessionStorage.setItem(BUILD_RELOAD_KEY, "new-2");
+    vi.stubGlobal("fetch", vi.fn(async () => stamped("new-2")));
+    expect((await dataFetch("/api/decided-cases?from=2026-11-01")).status).toBe(200);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("never reloads a page that knows no build of its own (the dev server)", async () => {
+    vi.stubEnv("NEXT_DEPLOYMENT_ID", "");
+    const reload = vi.fn();
+    setReloadForTests(reload);
+    vi.stubGlobal("fetch", vi.fn(async () => stamped("new-2")));
+    expect((await dataFetch("/api/decided-cases?from=2026-11-01")).status).toBe(200);
+    expect(reload).not.toHaveBeenCalled();
   });
 });

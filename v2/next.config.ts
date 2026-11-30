@@ -369,6 +369,11 @@ const nextConfig: NextConfig = {
   // Security headers (SOC 2 CC6/CC9)
   async headers() {
     return [
+      // The build that made each data answer (src/lib/net/dataFetch.ts): a page from an older build, a tab left open
+      // across a release, reloads into the live one before its old script reads an answer whose shape changed.
+      ...(process.env.DEPLOYMENT_ID
+        ? [{ source: "/api/:path*", headers: [{ key: "x-pt-build", value: process.env.DEPLOYMENT_ID }] }]
+        : []),
       {
         // Next.js turns every opengraph-image.tsx into a real, crawlable route.
         // Google crawls them as if they were pages: five of them sat in Search

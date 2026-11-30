@@ -71,3 +71,53 @@ export function socTitleDescription({ title, total, codes, pay }: SocTitleFacts)
   }
   return firstThatFits(byLead.flat().sort((a, b) => b.length - a.length));
 }
+
+/**
+ * The code a title's page names in its `<title>` (Nov 30 2026: its searches are "software engineer soc code" and
+ * "15-1252 soc code", and the title never said the code). The code it's filed under most, when that's at least half
+ * its filings; the two it's filed under most otherwise, so the title never claims one code where employers split; none
+ * when nothing was filed.
+ */
+export function titleCodes(codes: SocTitleFacts["codes"], total: number): string | null {
+  const [top, second] = codes;
+  if (!top || total <= 0) return null;
+  if (top.filings * 2 >= total || !second) return top.soc;
+  return `${top.soc} or ${second.soc}`;
+}
+
+/** The page's title frame: the searched phrase, then the code, which stays when the brand or the name has to give way. */
+export function socTitleFrame(codes: string | null): (name: string) => string {
+  return codes ? (n) => `SOC Code for ${n}: ${codes}` : (n) => `SOC Code for ${n}`;
+}
+
+/** "an" before a vowel sound as written ("an Accountant", "an HR Manager"), else "a". */
+export function titleArticle(title: string): string {
+  return /^(?:[aeiou]|hr\b|mba\b|rn\b|it\b|sap\b|fp|x-?ray)/i.test(title) && !/^(?:u[nks]i|use|eu|one\b)/i.test(title) ? "an" : "a";
+}
+
+/**
+ * Whether a job title names a group ("Software Developers", O*NET's plural code titles) rather than one job: its last
+ * word ends in s, but not in ss, us, is, ics or ys (Actress, Bus, Analysis, Logistics, Analyst Systems stay singular).
+ */
+export function isPluralTitle(title: string): boolean {
+  const last = title.trim().split(/\s+/).pop() ?? "";
+  return /[a-z]s$/i.test(last) && !/(?:ss|us|is|ics|ys)$/i.test(last);
+}
+
+/** The SOC page's three questions about a title, worded for one job or a group of them (Nov 30 2026: "What does a
+ * Software Developers do?" on every page with a plural title). */
+export function titleQuestions(title: string): { does: string; code: string; tasks: string } {
+  if (isPluralTitle(title)) {
+    return {
+      does: `What do ${title} do?`,
+      code: `Which code should a job titled ${title} use?`,
+      tasks: `Can I use O*NET's tasks for a job titled ${title} to describe my past experience?`,
+    };
+  }
+  const a = titleArticle(title);
+  return {
+    does: `What does ${a} ${title} do?`,
+    code: `Which code should ${a} ${title} job use?`,
+    tasks: `Can I use O*NET's tasks for ${a} ${title} job to describe my past experience?`,
+  };
+}

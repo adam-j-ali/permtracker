@@ -255,6 +255,11 @@ describe("monthProgress and monthReached", () => {
     expect(sep!.full).toBe(false);
     expect(sep!.approvedLow).toBeLessThan(sep!.approved);
     expect(sep!.approvedHigh).toBeGreaterThan(sep!.approved);
+    // The kit's own mark wins: a month it says isn't whole (the walk covered part of it) is never a full count.
+    const partial = { ...doc, by_month: { ...doc.by_month, "2026-10": { ...doc.by_month["2026-10"], _whole: 0 } } };
+    expect(monthProgress(partial, "I-140")[0]!.full).toBe(false);
+    const marked = { ...doc, by_month: { ...doc.by_month, "2026-10": { ...doc.by_month["2026-10"], _walked_share: 0.5, _whole: 1 } } };
+    expect(monthProgress(marked, "I-140")[0]!.full).toBe(true);
     // No draws but no mark that every number was walked either: never called a full count.
     const unmarked = { ...doc, by_month: { "2026-10": { "I-140": doc.by_month["2026-10"]["I-140"] } } };
     expect(monthProgress(unmarked, "I-140")[0]!.full).toBe(false);

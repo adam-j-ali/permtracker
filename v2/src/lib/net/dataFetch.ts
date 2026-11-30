@@ -54,6 +54,10 @@ function send(input: string | URL, init: RequestInit | undefined, timeoutMs?: nu
 }
 
 export async function dataFetch(input: string | URL, init?: DataFetchInit): Promise<Response> {
+  return liveBuild(await ask(input, init));
+}
+
+async function ask(input: string | URL, init?: DataFetchInit): Promise<Response> {
   const { timeoutMs, ...options } = init ?? {};
   const rest = init ? options : undefined;
   const checked = typeof window !== "undefined" && isCheckedRequest(input, window.location.origin);
@@ -63,4 +67,36 @@ export async function dataFetch(input: string | URL, init?: DataFetchInit): Prom
   // A body that's a stream can't be sent twice; the data routes are GETs, so in practice every one can.
   if (!isChallenge(first) || (typeof ReadableStream !== "undefined" && rest?.body instanceof ReadableStream)) return first;
   return (await afterChallenge(rest?.signal)) ? send(input, rest, timeoutMs) : first;
+}
+
+// ---------------------------------------------------------------- the live build
+// Every data answer names the build that made it (`x-pt-build`, next.config.ts headers()). A page from another build
+// (a tab left open across a release) reloads into the live one before its old script reads an answer whose shape may
+// have changed (Nov 30 2026: a tab from the Nov 18 build read `.length` of a list the decided feed no longer sends).
+// Once per live build, so a page still behind after its reload (a cache between) is handed the answer, never looped.
+
+/** The session key holding the live build a reload was made for. */
+export const BUILD_RELOAD_KEY = "pt-build-reload";
+
+let reloadPage: () => void = () => window.location.reload();
+
+/** Tests watch the reload instead of making it. */
+export function setReloadForTests(fn: (() => void) | null): void {
+  reloadPage = fn ?? (() => window.location.reload());
+}
+
+function liveBuild(res: Response): Response | Promise<Response> {
+  const mine = process.env.NEXT_DEPLOYMENT_ID || "";
+  const live = typeof res.headers?.get === "function" ? res.headers.get("x-pt-build") || "" : "";
+  if (!mine || !live || live === mine || typeof window === "undefined") return res;
+  try {
+    if (sessionStorage.getItem(BUILD_RELOAD_KEY) === live) return res;
+    sessionStorage.setItem(BUILD_RELOAD_KEY, live);
+  } catch {
+    // No session storage (a private window, storage blocked): no way to know it reloaded once, so it doesn't.
+    return res;
+  }
+  reloadPage();
+  // The page is going: its old script never gets the answer.
+  return new Promise<Response>(() => undefined);
 }
