@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { SITES, cleanName, employerFromJsonLd, extractEmployer, siteFor, sponsorshipSays } from "../src/extract";
+import { SITES, cleanName, employerFromJsonLd, extractEmployer, isGoogleSearch, siteFor, sponsorshipSays } from "../src/extract";
 
 // One fixture per job site, written from each site's public markup. The
 // selectors WILL break when a site redesigns; when one does, its fixture
@@ -66,6 +66,80 @@ describe("any page with a JobPosting, on a click", () => {
     });
     // Glassdoor's markup on a site we don't list is just markup.
     expect(extractEmployer(page("glassdoor.html"), new URL("https://example.com/copy"))).toBeNull();
+  });
+});
+
+describe("Google's jobs panel, read only on a click", () => {
+  const DOC_INTEL = "SW50ZWxIYXJkd2FyZQAAAA%3D%3D";
+  const open = (docid = DOC_INTEL) =>
+    new URL(`https://www.google.com/search?q=hardware+engineer&udm=8#vhid=vt%3D20/docid%3D${docid}&vssid=jobs-detail-viewer`);
+  const pane = (doc: Document, title: string) => doc.querySelector<HTMLElement>(`[aria-label="Job details for ${title}"]`)!;
+
+  it("reads the open listing's employer from the line under its title, and what its description says about sponsorship", () => {
+    expect(extractEmployer(page("google-jobs.html"), open())).toEqual({
+      name: "Intel Corporation",
+      source: "google",
+      sponsorship: { says: "no", quote: "Visa sponsorship is not available for this position." },
+    });
+  });
+
+  it("finds the open listing with no listing named in the address, past a hidden neighbour", () => {
+    const url = new URL("https://www.google.com/search?q=hardware+engineer&udm=8");
+    expect(extractEmployer(page("google-jobs.html"), url)?.name).toBe("Intel Corporation");
+  });
+
+  it("takes the listing the address names when two panes are shown", () => {
+    const doc = page("google-jobs.html");
+    const neighbour = pane(doc, "Firmware Engineer");
+    neighbour.dataset.isPreview = "false";
+    neighbour.removeAttribute("style");
+    expect(extractEmployer(doc, open())?.name).toBe("Intel Corporation");
+    expect(extractEmployer(doc, open("QkRvYmxkcGFyYWRlAAAAAA%3D%3D"))?.name).toBe("Example Robotics Inc");
+  });
+
+  it("still reads the line under the title when Google renames its classes", () => {
+    const doc = page("google-jobs.html");
+    for (const el of Array.from(doc.querySelectorAll("[class]"))) el.removeAttribute("class");
+    expect(extractEmployer(doc, open())?.name).toBe("Intel Corporation");
+  });
+
+  it("falls back to the pane's top bar, then the open listing's card, and skips a date where a name should be", () => {
+    const doc = page("google-jobs.html");
+    pane(doc, "Hardware Validation Engineer").querySelector(".aW97bd")!.remove();
+    expect(extractEmployer(doc, open())?.name).toBe("Intel Corporation");
+    pane(doc, "Hardware Validation Engineer").querySelector(".knLYHc")!.textContent = "3 days ago";
+    expect(extractEmployer(doc, open())?.name).toBe("Intel Corporation");
+    doc.querySelector('[data-vhid$="SW50ZWxIYXJkd2FyZQAAAA=="] .a3jPc')!.textContent = "";
+    expect(extractEmployer(doc, open())).toBeNull();
+  });
+
+  it("finds nothing when no listing is open, and on an ordinary search", () => {
+    const doc = page("google-jobs.html");
+    pane(doc, "Hardware Validation Engineer").remove();
+    expect(extractEmployer(doc, new URL("https://www.google.com/search?q=hardware+engineer&udm=8"))).toBeNull();
+    const web = new DOMParser().parseFromString("<p>Ten blue links</p>", "text/html");
+    expect(extractEmployer(web, new URL("https://www.google.com/search?q=intel"))).toBeNull();
+  });
+
+  it("reads the older jobs layout's open listing", () => {
+    const doc = new DOMParser().parseFromString(
+      '<div id="tl_ditc"><div class="pE8vnd avtvi"><h2 class="KLsYvd">Data Analyst</h2><div class="nJlQNd sMzDkb">Mayo Clinic</div><div class="sMzDkb">Rochester, MN</div></div></div>',
+      "text/html",
+    );
+    expect(extractEmployer(doc, new URL("https://www.google.com/search?q=analyst&ibp=htl;jobs#htivrt=jobs"))?.name).toBe("Mayo Clinic");
+  });
+
+  it("knows Google by its own hosts only, and its search page only", () => {
+    expect(isGoogleSearch(new URL("https://www.google.com/search?q=x&udm=8"))).toBe(true);
+    expect(isGoogleSearch(new URL("https://www.google.co.uk/search?q=x&udm=8"))).toBe(true);
+    expect(isGoogleSearch(new URL("https://www.google.com.au/search?q=x"))).toBe(true);
+    expect(isGoogleSearch(new URL("https://www.google.com.evil.example/search?q=x"))).toBe(false);
+    expect(isGoogleSearch(new URL("https://notgoogle.com/search?q=x"))).toBe(false);
+    expect(isGoogleSearch(new URL("https://www.google.com/maps"))).toBe(false);
+    expect(isGoogleSearch(new URL("http://www.google.com/search?q=x"))).toBe(false);
+    // Google is read on a click only: it's never one of the listed sites the content script runs on.
+    expect(siteFor(new URL("https://www.google.com/search?q=x&udm=8"))).toBeNull();
+    expect(JSON.stringify(SITES)).not.toMatch(/google/i);
   });
 });
 

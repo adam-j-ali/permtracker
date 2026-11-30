@@ -104,6 +104,108 @@ export function siteFor(url: URL): SiteRule | null {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Google's jobs panel, read only on a click                           */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Google's jobs results (google.com/search?...&udm=8, and the older ...&ibp=htl;jobs) are read ONLY when the person
+ * asks. Google isn't in SITES, so the content script never runs there by itself and the manifest holds no access to
+ * it: the popup's "Check the employer on this page" injects the script once, with the access Chrome grants for that
+ * one click (activeTab). Nothing is read while someone searches, and only the open listing's employer name is sent.
+ *
+ * The panel publishes no structured data about the employer, so this reads the open listing's visible employer line,
+ * as a person would. Google's class names are generated and change, so roles and labels come first: the open
+ * listing's pane is a role="group" labelled "Job details for <title>" with data-is-preview="false" (neighbouring
+ * listings stay in the page as hidden previews), the address's hash names it (#vhid=vt=20/docid=<id>), and its
+ * employer is the first part of the line under the level-1 heading ("Company · Place · via Site"). The classes are
+ * the fallbacks. __tests__/fixtures/google-jobs.html says where the markup came from; when Google changes it, update
+ * the fixture first.
+ */
+
+/** Google's own search hosts: google.com and its country domains (google.co.uk, google.com.au, google.de). */
+const GOOGLE_HOST = /^(?:www\.)?google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+
+/** A Google search results page, where the jobs panel lives. */
+export function isGoogleSearch(url: URL): boolean {
+  return url.protocol === "https:" && GOOGLE_HOST.test(url.hostname.toLowerCase()) && url.pathname === "/search";
+}
+
+/** The open listing's id, from the address: the hash's vhid ("vt=20/docid=<id>") or htidocid, else the query's. */
+function googleDocId(url: URL): string | null {
+  const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
+  const vhid = hash.get("vhid");
+  const fromVhid = vhid ? /(?:^|\/)docid=([^/&]+)/.exec(vhid)?.[1] : undefined;
+  return fromVhid ?? hash.get("htidocid") ?? url.searchParams.get("htidocid");
+}
+
+const PANES = '[role="group"][aria-label^="Job details for "]';
+const HIDDEN = '[hidden], [aria-hidden="true"], [style*="display:none"], [style*="display: none"]';
+/** "Company · Place · via Site": the employer line's separators, a middle dot or a bullet. */
+const SEPARATED = /\s[·•]\s/;
+/** A posting's age where a name should be ("3 days ago", "Just posted"). */
+const AGE = /\b(?:ago|today|yesterday|just posted)\b|^\d+\+?\s*(?:hours?|days?|weeks?|months?)\b/i;
+
+/** The open listing's pane: the one the address names if it's shown, else the shown one, else the named one. */
+function openPane(doc: Document, docid: string | null): Element | null {
+  const panes = Array.from(doc.querySelectorAll(PANES)).slice(0, 200);
+  const shown = (p: Element) => p.getAttribute("data-is-preview") !== "true" && !p.closest(HIDDEN);
+  const named = (p: Element) => docid !== null && p.getAttribute("data-encoded-docid") === docid;
+  return panes.find((p) => named(p) && shown(p)) ?? panes.find(shown) ?? panes.find(named) ?? null;
+}
+
+function nameIn(el: Element | null | undefined): string | null {
+  const name = el ? cleanName(el.textContent) : null;
+  return name && !AGE.test(name) ? name : null;
+}
+
+/** The line under the title, only when it reads like "Company · Place": its first part. */
+function lineName(line: Element | null | undefined): string | null {
+  if (!line || !SEPARATED.test((line.textContent ?? "").replace(/\s+/g, " "))) return null;
+  return nameIn(line.querySelector("span")) ?? nameIn(line);
+}
+
+function employerInPane(pane: Element): string | null {
+  const heading = pane.querySelector('[role="heading"][aria-level="1"]');
+  return lineName(heading?.nextElementSibling) ?? nameIn(pane.querySelector(".aW97bd span")) ?? nameIn(pane.querySelector(".knLYHc"));
+}
+
+/** A shown element's text, with line breaks kept as breaks so sentences stay apart. */
+function textWithBreaks(el: Element): string {
+  let out = "";
+  for (const node of Array.from(el.childNodes)) {
+    if (node.nodeType === 3) out += node.textContent ?? "";
+    else if (node.nodeName === "BR") out += "\n";
+    else if (node.nodeType === 1 && !(node as Element).matches(HIDDEN)) out += textWithBreaks(node as Element);
+  }
+  return out;
+}
+
+/** The open listing's description, read on the page for what it says about sponsorship; never sent. */
+function descriptionIn(pane: Element): string | null {
+  const head = Array.from(pane.querySelectorAll("h2, h3")).find((h) => /^job description$/i.test((h.textContent ?? "").trim()));
+  let text = "";
+  for (let el = head?.nextElementSibling; el && text.length < 200_000; el = el.nextElementSibling) {
+    if (!el.matches(HIDDEN)) text += `${textWithBreaks(el)}\n`;
+  }
+  return text.trim() || null;
+}
+
+/** The open listing on a Google search page, or null when none is open. */
+function googleListing(doc: Document, url: URL): Extracted | null {
+  const docid = googleDocId(url);
+  const pane = openPane(doc, docid);
+  const card = docid ? Array.from(doc.querySelectorAll("[data-vhid]")).find((c) => c.getAttribute("data-vhid")?.endsWith(`docid=${docid}`)) : undefined;
+  const name =
+    (pane ? employerInPane(pane) : null) ??
+    // The older layout's open listing.
+    nameIn(doc.querySelector("#tl_ditc .nJlQNd")) ??
+    // The card of the listing the address names.
+    nameIn(card?.querySelector(".a3jPc"));
+  if (!name) return null;
+  return { name, source: "google", sponsorship: sponsorshipSays((pane ? descriptionIn(pane) : null) ?? "") };
+}
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
 /** A printed name, tidied; null when it can't be an employer's name. */
@@ -192,13 +294,15 @@ export function jobPostingFromJsonLd(doc: Document): { name: string; description
 
 export interface Extracted {
   name: string;
-  source: "json-ld" | SiteId;
+  source: "json-ld" | SiteId | "google";
   /** What the posting's own words say about sponsorship, when they say anything. */
   sponsorship: SponsorshipSays | null;
 }
 
 /** The employer of the posting on this page, or null when there isn't one to read. */
 export function extractEmployer(doc: Document, url: URL): Extracted | null {
+  // Google's results carry no posting's structured data; only the open listing counts there.
+  if (isGoogleSearch(url)) return googleListing(doc, url);
   const site = siteFor(url);
   const onPosting = !!site && site.jobPage.test(url.pathname);
   const fromSite = () => {

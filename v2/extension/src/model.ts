@@ -13,7 +13,8 @@ export type PanelState =
   | { kind: "loading"; name: string }
   | { kind: "answer"; answer: LookupAnswer; sponsorship?: SponsorshipSays | null }
   | { kind: "error"; name: string; message: string }
-  | { kind: "nothing" };
+  /** `google`: clicked on a Google search page with no job open in its results. */
+  | { kind: "nothing"; where?: "google" };
 
 export interface PanelRow {
   label: string;
@@ -71,6 +72,14 @@ export function saysLine(s: SponsorshipSays | null | undefined): PanelModel["say
 }
 
 export function panelFor(state: PanelState): PanelModel {
+  if (state.kind === "nothing" && state.where === "google") {
+    return {
+      title: "No job open in Google's results",
+      tone: "plain",
+      notice: "Open a job in Google's results so its details show beside the list. Then choose Check the employer on this page again.",
+      rows: [],
+    };
+  }
   if (state.kind === "nothing") {
     return {
       title: "No job posting here",

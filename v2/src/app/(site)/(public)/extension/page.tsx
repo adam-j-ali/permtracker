@@ -259,7 +259,8 @@ export default async function ExtensionPage() {
               <p className="mt-1 text-base leading-relaxed text-soft">
                 Any other job page that names its employer for search engines, which covers Greenhouse, Lever, Ashby,
                 Workday and most company career sites. Click PERM Tracker in the toolbar, then Check the employer on this
-                page.
+                page. It reads a job open in Google&rsquo;s results the same way, and only on that click, never while you
+                search.
               </p>
             </div>
           </li>

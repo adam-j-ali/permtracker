@@ -1,0 +1,71 @@
+<!doctype html>
+<!--
+  Google's jobs results (google.com/search?...&udm=8) with one listing open, cut down to the parts the extension
+  reads. Written from saved copies of Google's own markup published in open-source scrapers (detail panes saved
+  Nov 23 2026, a results card from Nov 2024); never fetched from Google by us. The classes are Google's and rotate:
+  the reader leans on the roles, the aria label and the line after the heading first, the classes second.
+
+  - Each listing's detail pane is a role="group" labelled "Job details for <title>". The open one has
+    data-is-preview="false"; Google keeps neighbouring listings' panes in the page as hidden previews.
+  - The employer is the first span of the line after the level-1 heading: "Company · Place · via Site", with
+    no-break spaces around a middle dot.
+  - The open listing's id is in the address's hash: #vhid=vt%3D20/docid%3D<docid>&vssid=jobs-detail-viewer.
+-->
+<html lang="en">
+<head><meta charset="utf-8"><title>hardware engineer jobs - Google Search</title></head>
+<body>
+<div id="search">
+  <div class="EimVGf" data-share-url="https://www.google.com/search?ibp=htl;jobs&amp;q=hardware+engineer&amp;htidocid=QkRvYmxkcGFyYWRlAAAAAA%3D%3D">
+    <div jsname="y1Aese" role="button" tabindex="0" data-vhid="vt=20/docid=QkRvYmxkcGFyYWRlAAAAAA==">
+      <a class="MQUd2b" href="/search?q=hardware+engineer&amp;udm=8#vhid=vt%3D20/docid%3DQkRvYmxkcGFyYWRlAAAAAA%3D%3D&amp;vssid=jobs-detail-viewer">
+        <div class="GoEOPd">
+          <div class="tNxQIb PUpOsf">Firmware Engineer</div>
+          <div class="wHYlTd MKCbgd a3jPc">Example Robotics Inc</div>
+          <div class="wHYlTd FqK3wc MKCbgd">Boston, MA • via Example Board</div>
+        </div>
+      </a>
+    </div>
+  </div>
+  <div class="EimVGf" data-share-url="https://www.google.com/search?ibp=htl;jobs&amp;q=hardware+engineer&amp;htidocid=SW50ZWxIYXJkd2FyZQAAAA%3D%3D">
+    <div jsname="y1Aese" role="button" tabindex="0" data-vhid="vt=20/docid=SW50ZWxIYXJkd2FyZQAAAA==">
+      <a class="MQUd2b" href="/search?q=hardware+engineer&amp;udm=8#vhid=vt%3D20/docid%3DSW50ZWxIYXJkd2FyZQAAAA%3D%3D&amp;vssid=jobs-detail-viewer">
+        <div class="GoEOPd">
+          <div class="tNxQIb PUpOsf">Hardware Validation Engineer</div>
+          <div class="wHYlTd MKCbgd a3jPc">Intel Corporation</div>
+          <div class="wHYlTd FqK3wc MKCbgd">Hillsboro, OR • via Intel Careers</div>
+        </div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div id="viewer">
+  <!-- A neighbouring listing, kept in the page as a hidden preview. -->
+  <div jscontroller="leJiCf" data-encoded-docid="QkRvYmxkcGFyYWRlAAAAAA==" data-is-preview="true" data-result-index="0" data-title="Firmware Engineer" role="group" aria-label="Job details for Firmware Engineer" style="display:none">
+    <div class="vapqw"><div class="LbKnXb J0EDnf"><span class="o5Cyzc"><div class="knLYHc">Example Robotics Inc</div></span></div></div>
+    <div class="djzbkf">
+      <div class="IFnjPb" aria-level="1" id="eMkTUe" role="heading">Firmware Engineer</div>
+      <div class="aW97bd wHYlTd"><span>Example Robotics Inc</span>&nbsp;·&nbsp;<span>Boston, MA</span>&nbsp;·&nbsp;via Example Board</div>
+    </div>
+    <div class="XFOJCe"><h2 class="HKvozf IFnjPb">Job description</h2><span jsname="QAWWu" class="OOyDTc">We sponsor visas for strong candidates.</span></div>
+  </div>
+
+  <!-- The open listing. -->
+  <div jscontroller="leJiCf" data-encoded-docid="SW50ZWxIYXJkd2FyZQAAAA==" data-is-preview="false" data-result-index="1" data-title="Hardware Validation Engineer" role="group" aria-label="Job details for Hardware Validation Engineer">
+    <div class="vapqw">
+      <div class="LbKnXb J0EDnf"><div class="R8BTeb q8U8x LJEGod i0Rdmd"><span class="o5Cyzc"><div class="knLYHc">Intel Corporation</div></span></div></div>
+    </div>
+    <div class="djzbkf">
+      <div class="IFnjPb" aria-level="1" id="eMkTUe" role="heading">Hardware Validation Engineer</div>
+      <div class="aW97bd wHYlTd"><span>Intel Corporation</span>&nbsp;·&nbsp;<span>Hillsboro, OR</span>&nbsp;·&nbsp;via Intel Careers</div>
+      <div><div class="fpMzBb"><div class="gm8wac"><span class="fLsjxc">Full-time</span></div></div></div>
+    </div>
+    <div class="XFOJCe">
+      <h2 class="HKvozf IFnjPb">Job description</h2>
+      <span jsname="QAWWu" class="OOyDTc">Intel's validation team in Hillsboro, OR seeks an engineer to bring up new silicon in the lab.<br><br>Visa sponsorship is not available for this position.</span>
+      <span jsname="pqRzIf" style="display: none;">...</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>
