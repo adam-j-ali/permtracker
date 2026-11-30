@@ -155,6 +155,24 @@ this section applies to a package built while it's off. Once it's on, these answ
 
 **Reviewer notes** (add): "USCIS account reading is off until the user turns it on in the popup's My cases tab. Testing it needs a USCIS online account."
 
+## When a typed receipt's status is switched on
+
+A signed-in popup answering a typed receipt's last status from PERM Tracker's sample ships switched off
+(`extension/src/typedReceipt.ts` `TYPED_RECEIPT_STATUS_ENABLED`), until the owner approves its line on
+/extension#privacy. None of this applies to a package built while it's off. Once it's on, these change before the
+next upload.
+
+**Detailed description** (the receipt line in "Look it up from the toolbar" becomes):
+
+> - A USCIS receipt: what the number itself says, how cases in its receipt block are moving, and, once you sign in, its last status in PERM Tracker's sample
+
+**Data usage:** no answer changes. The receipt number was already sent when typed, and the sign-in token already
+rides on a signed-in browser's requests. The site counts each account's receipt lookups for 24 hours, to hold it to
+50 a day.
+
+**Reviewer notes** (add): "Signed in, type a USCIS receipt in the popup to see its last status in our sample. Signed
+out, the popup links to the receipt page instead."
+
 ## Notes for the reviewer
 
 > To test the lookups: install, click the PERM Tracker button in the toolbar, and type a PERM case number (for example G-100-26226-170644), a USCIS receipt (for example EAC3512345678), an employer (for example Google) or choose a visa bulletin line. They need no account.

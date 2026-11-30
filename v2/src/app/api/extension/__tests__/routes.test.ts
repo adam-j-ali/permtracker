@@ -2,23 +2,35 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // The Chrome extension's own routes. A signed-in browser's token is checked for shape before Convex is asked, an
 // expired session is refused by this server's clock, the account answer carries each saved receipt's status and each
-// bulletin line, and a typed receipt's status is never answered here (that stays on the page Cloudflare guards).
+// bulletin line, and a typed receipt's status is answered only to a signed-in browser, after Convex has charged the
+// lookup, and only while its switch is on.
 
 const fetchQuery = vi.fn();
 const fetchMutation = vi.fn();
 const readCase = vi.fn();
+const typedSwitch = vi.hoisted(() => ({ on: false }));
+const sampleReads = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("convex/nextjs", () => ({
   fetchQuery: (...a: unknown[]) => fetchQuery(...a),
   fetchMutation: (...a: unknown[]) => fetchMutation(...a),
 }));
+vi.mock("../../../../../extension/src/typedReceipt", () => ({
+  get TYPED_RECEIPT_STATUS_ENABLED() {
+    return typedSwitch.on;
+  },
+}));
 vi.mock("@/lib/db/client", () => ({ exec: vi.fn(), rows: vi.fn(), one: vi.fn() }));
 vi.mock("@/lib/api/reads", () => ({ readCase: (...a: unknown[]) => readCase(...a) }));
 vi.mock("@/lib/db/uscisSample", () => ({
-  getReceiptLastStatus: async (r: string) =>
-    r === "IOE0000000012"
+  getReceiptLastStatus: async (r: string) => {
+    sampleReads(r);
+    // A read that fails: the database couldn't be reached.
+    if (r === "IOE0000000099") throw new Error("sqld unreachable");
+    return r === "IOE0000000012"
       ? { form: "I-485", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-28", since_on: "2026-06-02", month: "2026-05" }
-      : null,
+      : null;
+  },
   getSampleMonths: async () => ({
     as_of: "2026-11-28",
     groups: [],
@@ -50,6 +62,7 @@ import { resetUsageMemoryForTests } from "@/lib/api/usage";
 import { GET as account, DELETE as signOut } from "../account/route";
 import { POST as alerts } from "../alerts/route";
 import { POST as uscis } from "../uscis/route";
+import { POST as receipt } from "../receipt/route";
 import { GET as caseLookup } from "../case/route";
 import { GET as bulletin } from "../bulletin/route";
 
@@ -103,6 +116,8 @@ beforeEach(() => {
   fetchQuery.mockReset().mockResolvedValue(ACCOUNT);
   fetchMutation.mockReset().mockResolvedValue({ ok: true, message: "Done." });
   readCase.mockReset();
+  sampleReads.mockReset();
+  typedSwitch.on = false;
 });
 
 describe("GET /api/extension/account", () => {
@@ -219,5 +234,76 @@ describe("POST /api/extension/uscis", () => {
     fetchMutation.mockResolvedValue({ ok: false, message: "Reading your USCIS account isn't open yet." });
     const res = await post(JSON.stringify({ do: "consent", version: "2026-11-29" }));
     expect(res.status).toBe(422);
+  });
+});
+
+describe("POST /api/extension/receipt", () => {
+  const post = (body: string, headers: Record<string, string> = signedIn) =>
+    receipt(req("https://permtracker.app/api/extension/receipt", { method: "POST", headers, body }));
+  const charged = { ok: true, left: 49, joined: "added" };
+
+  beforeEach(() => {
+    typedSwitch.on = true;
+    fetchMutation.mockResolvedValue(charged);
+  });
+
+  it("answers a typed receipt the sample has read with the site's word and colour, USCIS's words and the days", async () => {
+    const res = await post(JSON.stringify({ receipt: "ioe-0000000012" }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const body = (await res.json()) as { data: Record<string, unknown>; meta: Record<string, unknown> };
+    expect(body.data).toMatchObject({
+      receipt: "IOE0000000012",
+      url: "https://permtracker.app/uscis-case-status?receipt=IOE0000000012",
+      form: "I-485",
+      seen: { status: "Case Was Received", group: "waiting", word: "Waiting", tint: "wait", since: "2026-06-02", checked: "2026-11-28" },
+      block: { block: "IOE00000" },
+      month: { month: "2026-05", counted: 812 },
+      joined: "added",
+      left: 49,
+    });
+    expect(body.meta).toMatchObject({ asOf: "2026-11-28", url: "https://permtracker.app/uscis-case-status?receipt=IOE0000000012" });
+    expect(fetchMutation.mock.calls[0]![1]).toEqual({ tokenHash: expect.stringMatching(/^[0-9a-f]{64}$/), receipt: "IOE0000000012" });
+  });
+
+  it("says a number the sample hasn't read is queued, never a status", async () => {
+    const res = await post(JSON.stringify({ receipt: "IOE0000000034" }));
+    const body = (await res.json()) as { data: Record<string, unknown> };
+    expect(body.data).toMatchObject({ receipt: "IOE0000000034", seen: null, joined: "added" });
+  });
+
+  it("asks nothing of Convex or the sample without a signed-in browser and a receipt in shape", async () => {
+    expect((await post(JSON.stringify({ receipt: "IOE0000000012" }), { origin: EXT })).status).toBe(401);
+    expect((await post(JSON.stringify({ receipt: "IOE000000001" }))).status).toBe(400);
+    expect((await post("not json")).status).toBe(400);
+    expect(fetchMutation).not.toHaveBeenCalled();
+    expect(sampleReads).not.toHaveBeenCalled();
+  });
+
+  it("reads the sample only after Convex has charged the lookup, and says each refusal plainly", async () => {
+    fetchMutation.mockResolvedValueOnce({ ok: false, why: "account", resetInMs: 3_600_000 });
+    const a = await post(JSON.stringify({ receipt: "IOE0000000012" }));
+    expect(a.status).toBe(429);
+    expect(a.headers.get("retry-after")).toBe("3600");
+    expect(((await a.json()) as { error: { message: string } }).error.message).toContain("50 receipts in the last 24 hours");
+
+    fetchMutation.mockResolvedValueOnce({ ok: false, why: "day", resetInMs: 0 });
+    expect((await post(JSON.stringify({ receipt: "IOE0000000012" }))).status).toBe(429);
+    fetchMutation.mockResolvedValueOnce({ ok: false, why: "signed_out", resetInMs: 0 });
+    expect((await post(JSON.stringify({ receipt: "IOE0000000012" }))).status).toBe(401);
+    fetchMutation.mockRejectedValueOnce(new Error("convex down"));
+    expect((await post(JSON.stringify({ receipt: "IOE0000000012" }))).status).toBe(503);
+    expect(sampleReads).not.toHaveBeenCalled();
+  });
+
+  it("never calls a failed read of the sample 'not checked yet'", async () => {
+    const res = await post(JSON.stringify({ receipt: "IOE0000000099" }));
+    expect(res.status).toBe(503);
+  });
+
+  it("answers nothing while its switch is off", async () => {
+    typedSwitch.on = false;
+    expect((await post(JSON.stringify({ receipt: "IOE0000000012" }))).status).toBe(404);
+    expect(fetchMutation).not.toHaveBeenCalled();
   });
 });

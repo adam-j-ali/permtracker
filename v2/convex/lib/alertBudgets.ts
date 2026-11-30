@@ -159,6 +159,25 @@ export function telegramWindowFor(name: keyof typeof TELEGRAM_BUDGETS): { limit:
 }
 
 /**
+ * A typed receipt's last status in the Chrome extension's popup (convex/extensionLink.ts `lookUpReceipt`,
+ * src/app/api/extension/receipt/route.ts). The receipt page answers the same question behind Cloudflare's check and
+ * nginx's limits, so the sample can't be read out number by number (plan section H); the popup has neither, so it
+ * answers only a signed-in account, under two limits charged before the sample is read:
+ *
+ * - 50 a day for each account (the last 24 hours, in the rate-limit table, whose rows go after a day). A person
+ *   checks their own few receipts, and their saved ones come with the account and cost nothing here; an office
+ *   checking a morning's clients stays well inside it. Reading out one block of 10,000 numbers would take an account
+ *   200 days.
+ * - 5,000 a day across every account (one counter per Eastern day): 100 accounts at their full day, far above what a
+ *   popup that isn't in the Chrome Web Store yet will see, and a ceiling no number of fresh accounts can rotate
+ *   around.
+ */
+export const EXTENSION_RECEIPTS_PER_ACCOUNT = { limit: 50, windowMs: MS_PER_DAY };
+export const EXTENSION_RECEIPTS_DAILY_MAX = 5000;
+/** The rate-limit table's action for the per-account share. */
+export const EXTENSION_RECEIPTS_ACTION = "extension_receipt";
+
+/**
  * Invitations one account may send a day, for every case together: enough to set up a few cases, too few to use the
  * form to mail strangers. The global pool above bounds the day whatever the accounts do.
  */

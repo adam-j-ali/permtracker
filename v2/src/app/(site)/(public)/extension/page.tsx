@@ -19,6 +19,11 @@ import { withSocialCard } from "@/lib/socialCard";
 import { SITES } from "../../../../../extension/src/extract";
 import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
 import { USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
+import {
+  TYPED_RECEIPT_PRIVACY_LINE,
+  TYPED_RECEIPT_PRIVACY_LINE_OFF,
+  TYPED_RECEIPT_STATUS_ENABLED,
+} from "../../../../../extension/src/typedReceipt";
 import { panelFor, type PanelModel } from "../../../../../extension/src/model";
 import type { LookupAnswer } from "../../../../../extension/src/api";
 import { buttonVariants } from "@/components/ui/button";
@@ -99,8 +104,15 @@ const SENT: Array<[string, string]> = [
   ["What's sent", "What you type in the popup, or the employer's name as a posting prints it, to permtracker.app, with the extension's version number. Once you sign in, your account's requests also carry this browser's sign-in token. Never your password."],
   ["What isn't", "The page's address, the job's title or text, your browsing, and cookies. A posting's text is read on the page for what it says about sponsorship, and never sent."],
   ["What's kept here", "Each employer answer, in your browser's session storage for six hours, cleared when the browser closes. Once you sign in, this browser's token, in the extension's own storage until you sign out."],
-  ["On our side", "A daily count of lookups. Like any site, our web server keeps a request log for 14 days, and each line holds your connection's address and what was asked. A lookup carries no account. Signed in, we keep the token's fingerprint (its SHA-256 hash), the extension it went to and when it stops, 180 days on; signing out in the extension, or at permtracker.app/settings/extension, deletes it. Requests reach us through Cloudflare, like every visit to this site."],
-  ["A typed receipt", "Answered from the number itself and its block's figures. Unlike one typed on the receipt lookup page, it isn't added to our sample's checks."],
+  [
+    "On our side",
+    `A daily count of lookups. Like any site, our web server keeps a request log for 14 days, and each line holds your connection's address and what was asked. ${
+      TYPED_RECEIPT_STATUS_ENABLED ? "A lookup carries no account, apart from a signed-in receipt's status (below)." : "A lookup carries no account."
+    } Signed in, we keep the token's fingerprint (its SHA-256 hash), the extension it went to and when it stops, 180 days on; signing out in the extension, or at permtracker.app/settings/extension, deletes it. Requests reach us through Cloudflare, like every visit to this site.`,
+  ],
+  // A typed receipt's status for a signed-in browser ships behind its switch (extension/src/typedReceipt.ts); until the
+  // owner approves its line, this says what ships.
+  ["A typed receipt", TYPED_RECEIPT_STATUS_ENABLED ? TYPED_RECEIPT_PRIVACY_LINE : TYPED_RECEIPT_PRIVACY_LINE_OFF],
   // Reading the person's own USCIS account ships behind its switch (extension/src/uscis/flags.ts); until the owner
   // approves the Privacy Policy's line it's off, and this says what ships.
   USCIS_READING_ENABLED
@@ -200,8 +212,11 @@ export default async function ExtensionPage() {
               <p className="mt-1 text-base leading-relaxed text-soft">
                 <KeepWhole>
                   {"A PERM case, a wage request, an LCA or H-1B filing or an H-2A, H-2B or CW-1 case by its DOL number; a " +
-                    "USCIS receipt, read from its number with its block's figures; a receipt block; an employer's sponsor " +
-                    "record; and a visa bulletin line. Each answer says when it's from and links to its page here."}
+                    (TYPED_RECEIPT_STATUS_ENABLED
+                      ? "USCIS receipt, read from its number with its block's figures and, once you sign in, its last status in our sample; "
+                      : "USCIS receipt, read from its number with its block's figures; ") +
+                    "a receipt block; an employer's sponsor record; and a visa bulletin line. Each answer says when it's " +
+                    "from and links to its page here."}
                 </KeepWhole>
               </p>
             </div>

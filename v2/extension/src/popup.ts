@@ -30,9 +30,10 @@ const doc = document;
 const $ = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
 
 const deps: AccountDeps = { fetch: (input, init) => fetch(input, init), version: EXTENSION_VERSION };
-const lookups = createLookups({ fetch: deps.fetch, store: chrome.storage.session, version: EXTENSION_VERSION });
 
 let token: string | null = null;
+
+const lookups = createLookups({ fetch: deps.fetch, store: chrome.storage.session, version: EXTENSION_VERSION, token: () => token });
 
 /* ---------------- tabs: arrow keys move between them, as a tab list does ---------------- */
 
@@ -86,7 +87,11 @@ $("lookup-form").addEventListener("submit", (e) => {
   const out = $("lookup-out");
   const routed = routeQuery($<HTMLInputElement>("q").value);
   show(out, el(doc, "p", "hint", "Looking it up…"));
-  void lookups.ask(routed).then((a) => show(out, a.ok ? viewEl(doc, a.view, watcher()) : errorEl(doc, a.message)));
+  void lookups.ask(routed).then(async (a) => {
+    // The site called this browser's token signed out: forget it before drawing, so the card offers to sign in.
+    if (a.ok && a.signedOut) await signedOut("This browser was signed out. Sign in again.");
+    show(out, a.ok ? viewEl(doc, a.view, watcher()) : errorEl(doc, a.message));
+  });
 });
 
 /* ---------------- the employer on this tab's job posting ---------------- */

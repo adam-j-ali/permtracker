@@ -96,6 +96,10 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   apiAccounts: { kind: "account", rule: "deleted with the account" },
   apiKeys: { kind: "account", rule: "deleted when revoked and with the account" },
   extensionSessions: { kind: "account", rule: "one row per browser signed in to the extension; deleted with the account" },
+  extensionReceiptDays: {
+    kind: "pruned",
+    rule: "a week of day counters, the older ones deleted as a new day's row is made (extensionLink.lookUpReceipt)",
+  },
   uscisAccountReads: { kind: "account", rule: "deleted by the person's own Delete what it saved, and with the account" },
   uscisReadingConsents: { kind: "account", rule: "the record of each yes to USCIS account reading; deleted with the account" },
   webhookEndpoints: { kind: "account", rule: "deleted when removed and with the account" },

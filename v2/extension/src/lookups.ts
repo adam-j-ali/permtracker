@@ -4,17 +4,32 @@
  *
  * - a DOL case: GET /api/extension/case, the record the API's /v1/cases holds;
  * - a receipt block: GET /api/extension/block, the block page's figures;
- * - a receipt: read from the number itself, plus its block's figures; its own last status is on the receipt page;
+ * - a receipt: read from the number itself, plus its block's figures; signed in (and once its switch is on,
+ *   typedReceipt.ts), its own last status too, from POST /api/extension/receipt, which the site charges against the
+ *   account's daily share; otherwise that status is on the receipt page;
  * - an employer: GET /v1/lookup/employer, the job-posting panel's lookup, cached for six hours (lookup.ts);
  * - a bulletin line: GET /api/extension/bulletin.
  */
-import { blockView, bulletinView, caseView, parseBlock, parseBulletin, parseCase, receiptView, type View } from "./answers";
-import { getJson, type Fetch } from "./client";
+import {
+  blockView,
+  bulletinView,
+  caseView,
+  parseBlock,
+  parseBulletin,
+  parseCase,
+  parseTypedReceipt,
+  receiptView,
+  typedReceiptView,
+  type View,
+} from "./answers";
+import { getJson, postJson, type Fetch } from "./client";
 import { createLookup, type SessionStore } from "./lookup";
 import { panelFor, type PanelModel } from "./model";
 import type { Routed } from "./route";
+import { TYPED_RECEIPT_STATUS_ENABLED } from "./typedReceipt";
 
-export type Answer = { ok: true; view: View } | { ok: false; message: string };
+/** `signedOut`: the site called this browser's token signed out, so the popup forgets it. */
+export type Answer = { ok: true; view: View; signedOut?: true } | { ok: false; message: string };
 
 /** The job-posting panel's model as a popup card. */
 export function fromPanel(m: PanelModel): View {
@@ -28,12 +43,44 @@ export function fromPanel(m: PanelModel): View {
   };
 }
 
-export function createLookups(deps: { fetch: Fetch; store: SessionStore; version: string }) {
+export function createLookups(deps: {
+  fetch: Fetch;
+  store: SessionStore;
+  version: string;
+  /** This browser's sign-in token, read when a receipt is asked about; null when signed out. */
+  token?: () => string | null;
+  /** Whether a signed-in browser asks for a typed receipt's status (typedReceipt.ts); tests turn it on. */
+  typedStatus?: boolean;
+}) {
   const opts = { version: deps.version };
   const employer = createLookup({ fetch: deps.fetch, store: deps.store, version: deps.version });
+  const typedOn = deps.typedStatus ?? TYPED_RECEIPT_STATUS_ENABLED;
 
   async function block(b: string) {
     return getJson(deps.fetch, `/api/extension/block?${new URLSearchParams({ block: b })}`, parseBlock, opts);
+  }
+
+  async function receipt(routed: Extract<Routed, { kind: "receipt" }>): Promise<Answer> {
+    const token = typedOn ? (deps.token?.() ?? null) : null;
+    const [b, typed] = await Promise.all([
+      routed.block ? block(routed.block) : Promise.resolve(null),
+      token
+        ? postJson(deps.fetch, "/api/extension/receipt", { receipt: routed.receipt }, parseTypedReceipt, { version: deps.version, token })
+        : Promise.resolve(null),
+    ]);
+    // The block's figures are extra: a block the sample hasn't reached still gets the receipt's own reading.
+    const blk = b && b.ok ? { data: b.data, meta: b.meta } : null;
+    if (!typed) return { ok: true, view: receiptView(routed.decoded, blk, { signIn: typedOn }) };
+    if (typed.ok) return { ok: true, view: typedReceiptView(routed.decoded, typed.data, blk) };
+    if (typed.status === 401) {
+      return {
+        ok: true,
+        view: receiptView(routed.decoded, blk, { notice: "This browser was signed out. Sign in again to see this number's status here." }),
+        signedOut: true,
+      };
+    }
+    // Refused or unreachable: the receipt's own reading, with the refusal's words.
+    return { ok: true, view: receiptView(routed.decoded, blk, { notice: typed.message }) };
   }
 
   async function ask(routed: Routed): Promise<Answer> {
@@ -50,11 +97,8 @@ export function createLookups(deps: { fetch: Fetch; store: SessionStore; version
         const r = await block(routed.block);
         return r.ok ? { ok: true, view: blockView(r.data, r.meta) } : { ok: false, message: r.message };
       }
-      case "receipt": {
-        // The block's figures are extra: a block the sample hasn't reached still gets the receipt's own reading.
-        const b = routed.block ? await block(routed.block) : null;
-        return { ok: true, view: receiptView(routed.decoded, b && b.ok ? { data: b.data, meta: b.meta } : null) };
-      }
+      case "receipt":
+        return receipt(routed);
       case "employer": {
         const r = await employer(routed.name);
         return r.ok ? { ok: true, view: fromPanel(panelFor({ kind: "answer", answer: r.answer })) } : { ok: false, message: r.message };

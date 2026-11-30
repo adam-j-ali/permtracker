@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { easternDay, MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 import { watchableReceipt } from "./lib/uscisWatch";
@@ -30,43 +30,54 @@ export const TYPED_PER_ADDRESS_HOUR = 60;
 export const TYPED_PER_ADDRESS_DAY = 100;
 export const TYPED_KEEP_MS = 365 * MS_PER_DAY;
 
+export type TypedOutcome = { ok: true; new: boolean } | { ok: false; why: "shape" | "busy" | "full" };
+
+/**
+ * Add a typed number to the sample's list: the one rule for the lookup page's beacon (`record`, by the caller's
+ * address) and the Chrome extension's signed-in popup (convex/extensionLink.ts `lookUpReceipt`, by the account). `who`
+ * is what the per-caller limits count against; without one only the day's global budget applies.
+ */
+export async function recordTyped(ctx: MutationCtx, receipt: string, who?: string): Promise<TypedOutcome> {
+  const r = watchableReceipt(receipt.slice(0, 40));
+  if (!r) return { ok: false, why: "shape" };
+  const now = Date.now();
+  const held = await ctx.db
+    .query("uscisTypedReceipts")
+    .withIndex("by_receipt", (q) => q.eq("receipt", r))
+    .unique();
+  if (held) {
+    await ctx.db.patch(held._id, { lastAt: now, times: held.times + 1 });
+    return { ok: true, new: false };
+  }
+  if (who) {
+    const perHour = await checkRateLimit(ctx, who, "uscis_typed", { limit: TYPED_PER_ADDRESS_HOUR, windowMs: MS_PER_HOUR });
+    if (!perHour.allowed) return { ok: false, why: "busy" };
+    const perDay = await checkRateLimit(ctx, who, "uscis_typed", { limit: TYPED_PER_ADDRESS_DAY, windowMs: MS_PER_DAY });
+    if (!perDay.allowed) return { ok: false, why: "busy" };
+  }
+  const day = easternDay(now);
+  const count = await ctx.db
+    .query("uscisTypedDays")
+    .withIndex("by_day", (q) => q.eq("day", day))
+    .unique();
+  if ((count?.n ?? 0) >= TYPED_DAILY_MAX) return { ok: false, why: "full" };
+  // The budget first, then the row.
+  if (count) await ctx.db.patch(count._id, { n: count.n + 1 });
+  else await ctx.db.insert("uscisTypedDays", { day, n: 1 });
+  if (who) await recordRateLimitAttempt(ctx, who, "uscis_typed");
+  await ctx.db.insert("uscisTypedReceipts", { receipt: r, firstAt: now, lastAt: now, times: 1 });
+  return { ok: true, new: true };
+}
+
+export const typedOutcome = v.union(
+  v.object({ ok: v.literal(true), new: v.boolean() }),
+  v.object({ ok: v.literal(false), why: v.union(v.literal("shape"), v.literal("busy"), v.literal("full")) }),
+);
+
 export const record = internalMutation({
   args: { receipt: v.string(), ip: v.optional(v.string()) },
-  returns: v.union(
-    v.object({ ok: v.literal(true), new: v.boolean() }),
-    v.object({ ok: v.literal(false), why: v.union(v.literal("shape"), v.literal("busy"), v.literal("full")) }),
-  ),
-  handler: async (ctx, { receipt, ip }) => {
-    const r = watchableReceipt(receipt.slice(0, 40));
-    if (!r) return { ok: false as const, why: "shape" as const };
-    const now = Date.now();
-    const held = await ctx.db
-      .query("uscisTypedReceipts")
-      .withIndex("by_receipt", (q) => q.eq("receipt", r))
-      .unique();
-    if (held) {
-      await ctx.db.patch(held._id, { lastAt: now, times: held.times + 1 });
-      return { ok: true as const, new: false };
-    }
-    if (ip) {
-      const perHour = await checkRateLimit(ctx, ip, "uscis_typed", { limit: TYPED_PER_ADDRESS_HOUR, windowMs: MS_PER_HOUR });
-      if (!perHour.allowed) return { ok: false as const, why: "busy" as const };
-      const perDay = await checkRateLimit(ctx, ip, "uscis_typed", { limit: TYPED_PER_ADDRESS_DAY, windowMs: MS_PER_DAY });
-      if (!perDay.allowed) return { ok: false as const, why: "busy" as const };
-    }
-    const day = easternDay(now);
-    const count = await ctx.db
-      .query("uscisTypedDays")
-      .withIndex("by_day", (q) => q.eq("day", day))
-      .unique();
-    if ((count?.n ?? 0) >= TYPED_DAILY_MAX) return { ok: false as const, why: "full" as const };
-    // The budget first, then the row.
-    if (count) await ctx.db.patch(count._id, { n: count.n + 1 });
-    else await ctx.db.insert("uscisTypedDays", { day, n: 1 });
-    if (ip) await recordRateLimitAttempt(ctx, ip, "uscis_typed");
-    await ctx.db.insert("uscisTypedReceipts", { receipt: r, firstAt: now, lastAt: now, times: 1 });
-    return { ok: true as const, new: true };
-  },
+  returns: typedOutcome,
+  handler: async (ctx, { receipt, ip }) => await recordTyped(ctx, receipt, ip),
 });
 
 /** The numbers first typed after `after` (ms), oldest first, for the sample's checker: at most `limit`, with the cursor to ask from next. */

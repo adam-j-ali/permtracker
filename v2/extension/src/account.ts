@@ -20,7 +20,7 @@ import { canonicalStatus } from "../../src/lib/caseStatusVocabulary";
 import { isProgramApproval, normaliseRecordCaseNumber } from "../../src/lib/flagCaseNumber";
 import { caseStatusTint, prettyStatus } from "../../src/lib/statusTone";
 import { API_ORIGIN } from "./api";
-import { cutoffLabel, monthWords, parseBulletin, type BulletinData, type Link, type Tint } from "./answers";
+import { asTint, cutoffLabel, monthWords, parseBulletin, type BulletinData, type Link, type Tint } from "./answers";
 import { getJson, isNum, isObj, isStr, ours, sendJson, strOrNull, type Fetch, type Reply } from "./client";
 import type { UscisReading } from "./uscis/view";
 
@@ -269,9 +269,6 @@ export interface AccountView {
   alerts: AlertRow[] | null;
   alertsNote: string | null;
 }
-
-const TINTS: readonly Tint[] = ["wait", "good", "withdrawn", "bad", "aside", "flat"];
-const asTint = (t: string): Tint => ((TINTS as readonly string[]).includes(t) ? (t as Tint) : "flat");
 
 /** "in 12 days", "today", "3 days overdue". */
 export function whenWords(daysUntil: number): string {

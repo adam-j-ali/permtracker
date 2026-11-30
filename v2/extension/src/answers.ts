@@ -21,6 +21,10 @@ import { API_ORIGIN } from "./api";
 
 export type Tint = CaseStatusTint;
 
+const TINTS: readonly Tint[] = ["wait", "good", "withdrawn", "bad", "aside", "flat"];
+/** A tint the site sent, held to the site's own six; anything else draws as plain. */
+export const asTint = (t: string): Tint => ((TINTS as readonly string[]).includes(t) ? (t as Tint) : "flat");
+
 export interface Link {
   href: string;
   text: string;
@@ -189,37 +193,129 @@ export function blockView(b: BlockData, meta: Meta): View {
 /* A typed receipt                                                     */
 /* ------------------------------------------------------------------ */
 
-/**
- * A receipt typed into the box: what the number itself says, its block's figures when it has one, and the receipt
- * page, where its own last status from our sample is shown (that page alone answers it: see src/lib/extension/
- * server.ts on the site).
- */
-export function receiptView(r: DecodedReceipt, block: { data: BlockData; meta: Meta } | null): View {
-  const rows: View["rows"] = [{ label: "Receipt", value: r.receipt }];
+/** What the number itself says: its office, and when it was received or its fiscal year. */
+function numberRows(r: DecodedReceipt): View["rows"] {
+  const rows: View["rows"] = [];
   if (r.office) rows.push({ label: "Office", value: r.office.name });
   if (r.digits.series === "day") {
     rows.push({ label: "Received", value: `Fiscal year ${r.digits.fiscalYear}, day ${r.digits.day}` });
   } else if (r.digits.series === "lockbox") {
     rows.push({ label: "Fiscal year", value: String(r.digits.fiscalYear) });
   }
-  const links: Link[] = [{ href: `${API_ORIGIN}/uscis-case-status?receipt=${encodeURIComponent(r.receipt)}`, text: "See its last status" }];
+  return rows;
+}
+
+const inBlock = (block: { data: BlockData }) => blockRows(block.data).map((row) => ({ ...row, label: `${row.label} in ${block.data.block}` }));
+const blockLink = (block: { data: BlockData; meta: Meta }): Link => ({ href: block.meta.url, text: `See how block ${block.data.block} is moving` });
+
+/**
+ * A receipt typed into the box without its status here: signed out, the switch off (typedReceipt.ts), or the status
+ * refused. What the number itself says, its block's figures when it has one, and the receipt page, which shows its
+ * last status from our sample. `notice` replaces the usual sentence (a refusal's own words); `signIn` adds that
+ * signing in shows the status here.
+ */
+export function receiptView(
+  r: DecodedReceipt,
+  block: { data: BlockData; meta: Meta } | null,
+  opts: { notice?: string; signIn?: boolean } = {},
+): View {
+  const rows: View["rows"] = [{ label: "Receipt", value: r.receipt }, ...numberRows(r)];
+  const links: Link[] = [{ href: receiptPage(r.receipt), text: "See its last status" }];
   if (block) {
-    rows.push(...blockRows(block.data).map((row) => ({ ...row, label: `${row.label} in ${block.data.block}` })));
-    links.push({ href: block.meta.url, text: `See how block ${block.data.block} is moving` });
+    rows.push(...inBlock(block));
+    links.push(blockLink(block));
   }
+  const said = opts.signIn
+    ? "The receipt page shows this number's last status in our sample, or sign in to see it here."
+    : "The receipt page shows this number's last status in our sample.";
   return {
     kicker: "USCIS receipt",
     title: r.receipt,
     rows,
-    notice: {
-      text: block
-        ? "The receipt page shows this number's last status in our sample. Below, how cases in its block are moving."
-        : "The receipt page shows this number's last status in our sample.",
-      tone: "plain",
-    },
+    notice: opts.notice
+      ? { text: opts.notice, tone: "caution" }
+      : { text: block ? `${said} Below, how cases in its block are moving.` : said, tone: "plain" },
     links,
     ...(block ? { asOf: asOfWords(block.meta.asOf, "Our sample") } : {}),
     watch: { kind: "receipt", number: r.receipt },
+  };
+}
+
+const receiptPage = (receipt: string) => `${API_ORIGIN}/uscis-case-status?receipt=${encodeURIComponent(receipt)}`;
+
+/** A typed receipt's status as POST /api/extension/receipt sends it (src/lib/extension/server.ts on the site). */
+export interface TypedReceiptData {
+  receipt: string;
+  url: string;
+  form: string | null;
+  /** The last status our sample saw: USCIS's words, the site's word and colour, and the days. Null: not checked yet. */
+  seen: { status: string; word: string; tint: Tint; since: string; checked: string } | null;
+  /** The sample's list of typed numbers: added now, already on it, or refused for today. */
+  joined: "added" | "held" | "busy" | "full";
+  /** The account's receipt lookups left after this one. */
+  left: number;
+}
+
+const JOINED = ["added", "held", "busy", "full"] as const;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export function parseTypedReceipt(d: unknown): TypedReceiptData | null {
+  if (!isObj(d) || !isStr(d.receipt) || !ours(d.url) || !isNum(d.left) || !JOINED.includes(d.joined as TypedReceiptData["joined"])) return null;
+  let seen: TypedReceiptData["seen"] = null;
+  if (d.seen !== null) {
+    const s = d.seen;
+    if (!isObj(s) || !isStr(s.status) || !isStr(s.word) || !isStr(s.tint) || !isStr(s.since) || !isStr(s.checked)) return null;
+    if (!DAY.test(s.since) || !DAY.test(s.checked)) return null;
+    seen = { status: s.status, word: s.word, tint: asTint(s.tint), since: s.since, checked: s.checked };
+  }
+  return { receipt: d.receipt, url: d.url, form: strOrNull(d.form), seen, joined: d.joined as TypedReceiptData["joined"], left: d.left };
+}
+
+/** Lookups left at which the answer starts saying how many remain. */
+export const LEFT_SHOWN_AT = 10;
+
+/**
+ * A typed receipt with its status, for a signed-in browser: as the receipt page's card says it, the site's word in
+ * the site's colour, USCIS's own words, and the days our sample first saw that status and last checked it. A number
+ * the sample hasn't read says it's queued and when it usually shows, as the receipt page does.
+ */
+export function typedReceiptView(r: DecodedReceipt, t: TypedReceiptData, block: { data: BlockData; meta: Meta } | null): View {
+  const links: Link[] = [{ href: t.url, text: "See this receipt's page" }];
+  if (block) links.push(blockLink(block));
+  const left = t.left <= LEFT_SHOWN_AT ? `${formatInt(t.left)} receipt ${t.left === 1 ? "lookup" : "lookups"} left today.` : null;
+  const asOf = (first: string | null) => [first, left].filter((s): s is string => !!s).join(first && left ? ". " : "");
+  const base = { kicker: "USCIS receipt", title: r.receipt, links, watch: { kind: "receipt" as const, number: r.receipt } };
+
+  if (t.seen) {
+    const rows: View["rows"] = [{ label: "USCIS says", value: t.seen.status }];
+    if (t.form) rows.push({ label: "Form", value: t.form });
+    rows.push({ label: "Status first seen", value: shortDate(t.seen.since) ?? t.seen.since });
+    rows.push(...numberRows(r));
+    if (block) rows.push(...inBlock(block));
+    return {
+      ...base,
+      status: { text: t.seen.word, tint: t.seen.tint },
+      rows,
+      notice: { text: "USCIS may have shown this status before our sample first saw it. USCIS's own page has today's.", tone: "plain" },
+      asOf: asOf(`Last checked by our sample on ${shortDate(t.seen.checked) ?? t.seen.checked}`),
+    };
+  }
+
+  const queued = t.joined === "added" || t.joined === "held";
+  return {
+    ...base,
+    status: { text: "Queued", tint: "flat" },
+    rows: [...numberRows(r), ...(block ? inBlock(block) : [])],
+    notice: queued
+      ? {
+          text: "We haven't checked this number yet. It's in our queue now, ahead of the rest of our sample, and its status usually shows within about 20 minutes. Look it up here again then.",
+          tone: "plain",
+        }
+      : {
+          text: "We haven't checked this number yet, and our list of numbers to check is full for today. Look it up again tomorrow to add it.",
+          tone: "caution",
+        },
+    ...(block || left ? { asOf: asOf(block ? asOfWords(block.meta.asOf, "Our sample") : null) } : {}),
   };
 }
 

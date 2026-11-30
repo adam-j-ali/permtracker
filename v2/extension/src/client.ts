@@ -51,13 +51,36 @@ export async function getJson<T>(
   parse: (data: unknown) => T | null,
   opts: { version: string; token?: string | null } = { version: "0" },
 ): Promise<Reply<T>> {
+  return askJson(fetchImpl, path, parse, {
+    method: "GET",
+    credentials: "omit",
+    headers: { "X-PT-Extension": opts.version, ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) },
+  });
+}
+
+/**
+ * POST for a signed-in browser when the answer is data with its meta, like a GET's (a typed receipt's status): the
+ * number rides in the body, never in an address.
+ */
+export async function postJson<T>(
+  fetchImpl: Fetch,
+  path: string,
+  body: unknown,
+  parse: (data: unknown) => T | null,
+  opts: { version: string; token: string },
+): Promise<Reply<T>> {
+  return askJson(fetchImpl, path, parse, {
+    method: "POST",
+    credentials: "omit",
+    headers: { "X-PT-Extension": opts.version, Authorization: `Bearer ${opts.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+async function askJson<T>(fetchImpl: Fetch, path: string, parse: (data: unknown) => T | null, init: RequestInit): Promise<Reply<T>> {
   let res: Response;
   try {
-    res = await fetchImpl(`${API_ORIGIN}${path}`, {
-      method: "GET",
-      credentials: "omit",
-      headers: { "X-PT-Extension": opts.version, ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) },
-    });
+    res = await fetchImpl(`${API_ORIGIN}${path}`, init);
   } catch {
     return { ok: false, message: UNREACHABLE, status: 0 };
   }
