@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  caseChecksSentence,
   CASE_CHECKS,
   DAYTIME_CHECKS,
   WAGE_CHECKS,
@@ -117,5 +118,17 @@ describe("the daytime reads", () => {
     expect(daytimeChecksRunning(est("2026-11-19", "20:00"))).toBe(false);
     expect(daytimeChecksRunning(est("2026-11-19", "06:59"))).toBe(false);
     expect(daytimeChecksRunning(est("2026-11-21", "12:00"))).toBe(false);
+  });
+});
+
+describe("the schedule in words, for the articles", () => {
+  it("names every full read in order, the weekday one apart, and the daytime reads", () => {
+    // Arrange, act: the sentence the articles print.
+    const text = caseChecksSentence();
+    // Assert: the server's four reads, then the quarter-hour reads of the cases DOL is deciding now.
+    expect(text).toBe(
+      "up to four times a day: at 4:10 AM, 3:40 PM and 8:10 PM every day, and at 10:40 AM on weekdays, Eastern time. " +
+        "On weekdays it also reads the cases DOL is deciding now every 15 minutes from 7 AM to 7:45 PM.",
+    );
   });
 });
