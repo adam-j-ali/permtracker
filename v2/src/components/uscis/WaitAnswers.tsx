@@ -26,7 +26,7 @@ export function WaitAnswers({ form }: { form: string }) {
               <p className="mt-2 text-base leading-relaxed">{keepWhole(a.answer)}</p>{" "}
               <p className="mt-2 text-sm leading-relaxed text-soft">
                 From USCIS&apos;s page{" "}
-                <a href={source.href} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1">
+                <a href={source.href} target="_blank" rel="noopener noreferrer" className="link inline-flex min-h-[44px] items-center gap-1">
                   {keepWhole(source.name)}{" "}
                   <ArrowSquareOutIcon className="size-4 shrink-0" aria-hidden="true" />
                   <span className="sr-only">(opens in a new tab)</span>

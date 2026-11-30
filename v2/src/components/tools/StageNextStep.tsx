@@ -67,7 +67,7 @@ function Arrow() {
 
 function PageLink({ page }: { page: SitePage }) {
   return (
-    <Link href={page.href} className="link font-bold">
+    <Link href={page.href} className="link inline-flex min-h-[44px] items-center font-bold">
       <KeepWhole>{page.name}</KeepWhole>
     </Link>
   );
