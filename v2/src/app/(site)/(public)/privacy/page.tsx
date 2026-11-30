@@ -691,7 +691,9 @@ export default function PrivacyPage() {
               <li>
                 If you register a webhook, its address, the events it receives
                 and its signing secret, stored encrypted. We keep a log of
-                deliveries for 30 days
+                deliveries for 30 days. If you use API webhooks, the receipt
+                alerts and block follows you confirm can also be sent to your
+                webhook addresses
               </li>
             </ul>{" "}
 
