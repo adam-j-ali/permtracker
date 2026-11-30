@@ -681,11 +681,13 @@ describe("getDefaultCalendarPreferences", () => {
     expect(prefs.calendarSyncRfe).toBe(true);
   });
 
-  it("returns all 8 preference fields", () => {
+  it("returns all 10 preference fields, the two appointment types included", () => {
     const prefs = getDefaultCalendarPreferences();
     const keys = Object.keys(prefs);
 
-    expect(keys).toHaveLength(8);
+    expect(keys).toHaveLength(10);
+    expect(keys).toContain("calendarSyncBiometrics");
+    expect(keys).toContain("calendarSyncInterviews");
     expect(keys).toContain("calendarSyncEnabled");
     expect(keys).toContain("calendarSyncPwd");
     expect(keys).toContain("calendarSyncEta9089");

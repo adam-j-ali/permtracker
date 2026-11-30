@@ -12,6 +12,14 @@
 
 import type { Id } from "../_generated/dataModel";
 import type { CaseDataForDeadlines } from "./perm/deadlines/types";
+import type { CaseBasis } from "./perm/greenCard";
+
+/**
+ * Whether the green card's appointments (the I-485 biometrics and interview, the consular interview) go to Google
+ * Calendar, and Settings shows their two switches. Off until the Privacy Policy's Google Calendar section names them
+ * among the data synced (it names deadlines only). Turn it on in the same change that adds that line.
+ */
+export const APPOINTMENT_SYNC_OPEN = false;
 
 // ============================================================================
 // CALENDAR EVENT TYPE
@@ -37,7 +45,11 @@ export type CalendarEventType =
   | "rfi_due"
   | "rfe_due"
   | "denial_review_due"
-  | "balca_request_due";
+  | "balca_request_due"
+  // The green card's appointments: dates USCIS or the consulate sets, never a deadline
+  | "biometrics_appointment"
+  | "i485_interview"
+  | "consular_interview";
 
 /**
  * Human-readable labels for each calendar event type.
@@ -57,6 +69,9 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   rfe_due: "RFE response due",
   denial_review_due: "Reconsideration or BALCA request due",
   balca_request_due: "BALCA request due",
+  biometrics_appointment: "Biometrics appointment",
+  i485_interview: "I-485 interview",
+  consular_interview: "Consular interview",
 };
 
 // ============================================================================
@@ -72,6 +87,9 @@ export const CALENDAR_SYNC_PREFERENCES = [
   "calendarSyncI140",
   "calendarSyncRfi",
   "calendarSyncRfe",
+  // The green card's appointments (optional on the profile: unset is on, as the others default)
+  "calendarSyncBiometrics",
+  "calendarSyncInterviews",
 ] as const;
 export type CalendarSyncPreference = (typeof CALENDAR_SYNC_PREFERENCES)[number];
 
@@ -96,6 +114,9 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   rfe_due: "calendarSyncRfe",
   denial_review_due: "calendarSyncEta9089",
   balca_request_due: "calendarSyncEta9089",
+  biometrics_appointment: "calendarSyncBiometrics",
+  i485_interview: "calendarSyncInterviews",
+  consular_interview: "calendarSyncInterviews",
 };
 
 /**
@@ -118,6 +139,9 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   rfe_due: "rfe_due",
   denial_review_due: "denial_review_due",
   balca_request_due: "balca_request_due",
+  biometrics_appointment: "biometrics_appointment",
+  i485_interview: "i485_interview",
+  consular_interview: "consular_interview",
 };
 
 /**
@@ -149,6 +173,9 @@ export const CALENDAR_EVENT_SLOTS = [
   "second_sunday_ad_deadline",
   "denial_review_due",
   "balca_request_due",
+  "biometrics_appointment",
+  "i485_interview",
+  "consular_interview",
 ] as const;
 export type CalendarEventSlot = (typeof CALENDAR_EVENT_SLOTS)[number];
 
@@ -302,6 +329,18 @@ export interface CaseDataForCalendar {
   // I-140 dates
   i140FilingDate?: string;
 
+  /** Employment or family (perm/greenCard.ts): a family case has no PERM or I-140 deadline. */
+  caseBasis?: CaseBasis;
+
+  // The green card's appointments, and the decisions that end them
+  i485BiometricsDate?: string;
+  i485InterviewDate?: string;
+  i485ApprovalDate?: string;
+  i485DenialDate?: string;
+  consularInterviewDate?: string;
+  cardProducedDate?: string;
+  cardReceivedDate?: string;
+
   // RFI/RFE entries
   rfiEntries?: CalendarRfiEntry[];
   rfeEntries?: CalendarRfeEntry[];
@@ -325,4 +364,25 @@ export interface UserCalendarPreferences {
   calendarSyncI140: boolean;
   calendarSyncRfi: boolean;
   calendarSyncRfe: boolean;
+  /** The appointment types: unset is on, the default every other type has. */
+  calendarSyncBiometrics?: boolean;
+  calendarSyncInterviews?: boolean;
+}
+
+/** A profile's switches as the sync reads them: each type's own, an unset one on (the default a new profile has). */
+export function calendarPreferencesOf(
+  p: Partial<Record<"calendarSyncEnabled" | CalendarSyncPreference, boolean | undefined>>,
+): Required<UserCalendarPreferences> {
+  return {
+    calendarSyncEnabled: p.calendarSyncEnabled !== false,
+    calendarSyncPwd: p.calendarSyncPwd !== false,
+    calendarSyncEta9089: p.calendarSyncEta9089 !== false,
+    calendarSyncFilingWindow: p.calendarSyncFilingWindow !== false,
+    calendarSyncRecruitment: p.calendarSyncRecruitment !== false,
+    calendarSyncI140: p.calendarSyncI140 !== false,
+    calendarSyncRfi: p.calendarSyncRfi !== false,
+    calendarSyncRfe: p.calendarSyncRfe !== false,
+    calendarSyncBiometrics: p.calendarSyncBiometrics !== false,
+    calendarSyncInterviews: p.calendarSyncInterviews !== false,
+  };
 }

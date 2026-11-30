@@ -17,6 +17,7 @@ import { getActiveRfeEntry, getActiveRfiEntry } from "./perm/deadlines/isDeadlin
 import type { DeadlineType } from "./perm/deadlines/types";
 import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
 import {
+  APPOINTMENT_SYNC_OPEN,
   EVENT_TYPE_TO_PREF,
 } from "./calendarTypes";
 import type {
@@ -67,9 +68,9 @@ function isEventTypeEnabled(
     return false;
   }
 
-  // Check specific event type preference
+  // Check specific event type preference: an unset one is on, the default
   const prefKey = EVENT_TYPE_TO_PREF[eventType];
-  return preferences[prefKey] === true;
+  return preferences[prefKey] !== false;
 }
 
 /**
@@ -103,9 +104,16 @@ function createEventInput(
  * are skipped. The one date that is not a deadline is the ETA 9089 filing
  * date when it is still ahead (a planned filing).
  *
+ * The green card's appointments come after the deadlines, each by its own
+ * switch: the I-485 biometrics and interview until the I-485 is decided, and
+ * the consular interview until the card is made. Like the deadlines, only
+ * those still ahead. `options.appointments` is APPOINTMENT_SYNC_OPEN unless a
+ * test says otherwise.
+ *
  * @param caseData - Case data to extract events from
  * @param preferences - User's calendar sync preferences
  * @param todayISO - Optional today's date for testing (YYYY-MM-DD)
+ * @param options - Whether the appointments are synced at all
  * @returns Extraction result with events and metadata
  *
  * @example
@@ -115,7 +123,8 @@ function createEventInput(
 export function extractCalendarEvents(
   caseData: CaseDataForCalendar,
   preferences: UserCalendarPreferences,
-  todayISO?: string
+  todayISO?: string,
+  options: { appointments: boolean } = { appointments: APPOINTMENT_SYNC_OPEN }
 ): ExtractionResult {
   const events: CalendarEventInput[] = [];
   const skippedByPreference: CalendarEventType[] = [];
@@ -186,6 +195,18 @@ export function extractCalendarEvents(
     tryAddEvent(CENTRAL_TO_EVENT[d.type], d.date, entryId);
   }
 
+  // The green card's appointments, while the step they belong to is open.
+  if (options.appointments) {
+    const i485Open = !caseData.i485ApprovalDate && !caseData.i485DenialDate && !caseData.cardReceivedDate;
+    if (i485Open) {
+      tryAddEvent("biometrics_appointment", caseData.i485BiometricsDate);
+      tryAddEvent("i485_interview", caseData.i485InterviewDate);
+    }
+    if (!caseData.cardProducedDate && !caseData.cardReceivedDate) {
+      tryAddEvent("consular_interview", caseData.consularInterviewDate);
+    }
+  }
+
   return {
     events,
     skippedByPreference,
@@ -208,5 +229,7 @@ export function getDefaultCalendarPreferences(): UserCalendarPreferences {
     calendarSyncI140: true,
     calendarSyncRfi: true,
     calendarSyncRfe: true,
+    calendarSyncBiometrics: true,
+    calendarSyncInterviews: true,
   };
 }

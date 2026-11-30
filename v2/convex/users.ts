@@ -416,6 +416,8 @@ export const updateUserProfile = mutation({
     calendarSyncRfi: v.optional(v.boolean()),
     calendarSyncRecruitment: v.optional(v.boolean()),
     calendarSyncFilingWindow: v.optional(v.boolean()),
+    calendarSyncBiometrics: v.optional(v.boolean()),
+    calendarSyncInterviews: v.optional(v.boolean()),
     // Google OAuth
     googleEmail: v.optional(v.string()),
     googleRefreshToken: v.optional(v.string()),

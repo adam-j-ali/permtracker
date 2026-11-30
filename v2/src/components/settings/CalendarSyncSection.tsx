@@ -48,7 +48,9 @@ import { cn } from "@/lib/utils";
 import { SettingsCard } from "./SettingsCard";
 import { ArrowsClockwiseIcon as RefreshCw, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "@/lib/toast";
+import { APPOINTMENT_SYNC_OPEN } from "@convex/lib/calendarTypes";
 import { captureError } from "@/lib/sentry";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
 // TYPES
@@ -64,6 +66,8 @@ export interface CalendarSyncSectionProps {
     calendarSyncRfi?: boolean;
     calendarSyncRecruitment?: boolean;
     calendarSyncFilingWindow?: boolean;
+    calendarSyncBiometrics?: boolean;
+    calendarSyncInterviews?: boolean;
     googleCalendarConnected?: boolean;
     googleEmail?: string;
   };
@@ -194,7 +198,21 @@ const DEADLINE_TYPES = [
   },
 ] as const;
 
-type DeadlineTypeField = (typeof DEADLINE_TYPES)[number]["id"];
+/** The green card's appointments, each type with its own switch (lib/calendarTypes.ts). */
+const APPOINTMENT_TYPES = [
+  {
+    id: "calendarSyncBiometrics",
+    label: "Biometrics appointments",
+    description: "The I-485 fingerprint appointment",
+  },
+  {
+    id: "calendarSyncInterviews",
+    label: "Interviews",
+    description: "The I-485 interview and the consular interview",
+  },
+] as const;
+
+type DeadlineTypeField = (typeof DEADLINE_TYPES)[number]["id"] | (typeof APPOINTMENT_TYPES)[number]["id"];
 
 // ============================================================================
 // MAIN COMPONENT
@@ -218,6 +236,8 @@ export default function CalendarSyncSection({
     calendarSyncRfi: profile.calendarSyncRfi ?? true,
     calendarSyncRecruitment: profile.calendarSyncRecruitment ?? true,
     calendarSyncFilingWindow: profile.calendarSyncFilingWindow ?? true,
+    calendarSyncBiometrics: profile.calendarSyncBiometrics ?? true,
+    calendarSyncInterviews: profile.calendarSyncInterviews ?? true,
   });
 
   // Loading states for toggles
@@ -308,6 +328,8 @@ export default function CalendarSyncSection({
       calendarSyncRfi: profile.calendarSyncRfi ?? true,
       calendarSyncRecruitment: profile.calendarSyncRecruitment ?? true,
       calendarSyncFilingWindow: profile.calendarSyncFilingWindow ?? true,
+      calendarSyncBiometrics: profile.calendarSyncBiometrics ?? true,
+      calendarSyncInterviews: profile.calendarSyncInterviews ?? true,
     });
   }, [
     profile.calendarSyncEnabled,
@@ -318,6 +340,8 @@ export default function CalendarSyncSection({
     profile.calendarSyncRfi,
     profile.calendarSyncRecruitment,
     profile.calendarSyncFilingWindow,
+    profile.calendarSyncBiometrics,
+    profile.calendarSyncInterviews,
   ]);
 
   // Mutation for saving profile
@@ -678,6 +702,32 @@ export default function CalendarSyncSection({
             ))}
           </div>
         </div>
+
+        {/* The green card's appointments, beside the deadlines: shown once they sync (APPOINTMENT_SYNC_OPEN). */}
+        {APPOINTMENT_SYNC_OPEN ? (
+          <div className="space-y-4">
+            <p className="text-sm font-medium text-foreground">Appointments to sync</p>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0 md:grid-cols-2">
+              {APPOINTMENT_TYPES.map((type) => (
+                <ToggleRow
+                  key={type.id}
+                  id={type.id}
+                  label={type.label}
+                  description={type.description}
+                  checked={deadlineToggles[type.id]}
+                  onCheckedChange={(checked) => handleDeadlineToggle(type.id, checked)}
+                  disabled={subTogglesDisabled || updatingDeadlineId === type.id}
+                />
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              <KeepWhole>
+                {"Each appointment goes on your calendar while it's ahead, and comes off once the I-485 is " +
+                  "decided or the card is made."}
+              </KeepWhole>
+            </p>
+          </div>
+        ) : null}
       </div>
     </SettingsCard>
   );

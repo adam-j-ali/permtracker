@@ -76,6 +76,8 @@ export function buildDefaultProfile(
     calendarSyncRfi: true,
     calendarSyncRecruitment: true,
     calendarSyncFilingWindow: true,
+    calendarSyncBiometrics: true,
+    calendarSyncInterviews: true,
     googleCalendarConnected: false,
     gmailConnected: false,
     casesSortBy: "updatedAt",

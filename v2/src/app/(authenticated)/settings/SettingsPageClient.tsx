@@ -171,6 +171,8 @@ export function SettingsPageClient() {
               calendarSyncRfi: profile?.calendarSyncRfi,
               calendarSyncRecruitment: profile?.calendarSyncRecruitment,
               calendarSyncFilingWindow: profile?.calendarSyncFilingWindow,
+              calendarSyncBiometrics: profile?.calendarSyncBiometrics,
+              calendarSyncInterviews: profile?.calendarSyncInterviews,
               googleCalendarConnected: profile?.googleCalendarConnected,
               googleEmail: profile?.googleEmail,
             }}

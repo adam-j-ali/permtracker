@@ -171,6 +171,10 @@ export default defineSchema({
     calendarSyncRfi: v.boolean(),
     calendarSyncRecruitment: v.boolean(),
     calendarSyncFilingWindow: v.boolean(),
+    // The green card's appointments (lib/calendarTypes.ts). Optional, so every profile saved before them validates;
+    // unset is on, the default the other types have.
+    calendarSyncBiometrics: v.optional(v.boolean()),
+    calendarSyncInterviews: v.optional(v.boolean()),
 
     // Google OAuth
     googleEmail: v.optional(v.string()),
@@ -606,6 +610,10 @@ export default defineSchema({
         second_sunday_ad_deadline: v.optional(v.string()),
         denial_review_due: v.optional(v.string()),
         balca_request_due: v.optional(v.string()),
+        // The green card's appointments
+        biometrics_appointment: v.optional(v.string()),
+        i485_interview: v.optional(v.string()),
+        consular_interview: v.optional(v.string()),
       })
     ),
     calendarSyncEnabled: v.boolean(),
