@@ -173,7 +173,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
       a: (
         <>
           A case DOL has received and not yet decided, counted from the
-          per-case status feed PERM Tracker reads from DOL at least twice a day. The
+          per-case status feed PERM Tracker reads from DOL {caseChecksPerDay()}. The
           front of the queue, the filing month DOL is working now, is found the
           same way: DOL stopped printing that month on October 31, 2026. DOL&apos;s
           own figures, the average days to a decision, are on the{" "}

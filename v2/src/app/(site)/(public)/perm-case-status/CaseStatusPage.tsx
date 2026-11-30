@@ -58,6 +58,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "@/lib/search/limits";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { caseChecksPerDay } from "@/lib/sweepSchedule";
 
 /**
  * One PERM case number in, everything we can honestly say about it out.
@@ -301,7 +302,7 @@ export async function CaseStatusPage({ raw }: { raw: string | undefined }) {
       <DataProvenance datasets={["perm-case-status", "perm-cases", "processing-times"]} />
       <MoreText gist="Read from DOL's own case-status search, every case daily. DOL is the authority." className="mt-2">
         <p className="text-sm text-muted-foreground">
-          These statuses come straight from DOL&apos;s FLAG case-status search, which answers a batch lookup. We run it against every case once a day, against every undecided case at least twice a day (three times on weekdays), and against cases with an alert on them every 5 minutes on weekdays (every half hour at night and at weekends). DOL publishes no documented or supported API for this, so we read the same endpoint its own search page uses. Each case shows the date our check saw it, so its status is a snapshot from then. DOL is the authority for any case, and this page never stands in for its determination letter.{" "}
+          These statuses come straight from DOL&apos;s FLAG case-status search, which answers a batch lookup. We run it against every case once a day, against every undecided PERM case {caseChecksPerDay()}, and against cases with an alert on them every 5 minutes on weekdays from 7 AM to 9 PM Eastern (every half hour at other times). DOL publishes no documented or supported API for this, so we read the same endpoint its own search page uses. Each case shows the date our check saw it, so its status is a snapshot from then. DOL is the authority for any case, and this page never stands in for its determination letter.{" "}
           <a href="https://flag.dol.gov" rel="noopener noreferrer" className="link">
             Check it yourself at flag.dol.gov
           </a>
