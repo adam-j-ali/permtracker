@@ -35,6 +35,7 @@ import {
   UscisI485Schema,
 } from "./figureSchemas";
 import { sandboxAnswer } from "./sandbox";
+import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import {
   CaseSchema,
   CaseSearchSchema,
@@ -166,7 +167,7 @@ const WATCH_LIST_EXAMPLE = {
   ],
   watches: [{ id: "jh7abc123def456ghi789", kind: "case", target: "G-100-26045-123456", createdAt: 1764000000000, lastSeenStatus: "Analyst Review" }],
   events: [...WEBHOOK_EVENTS],
-  receipts: [{ id: "k57abc123def456ghi789", receipt: "LIN5590000001", state: "on", status: "Case Was Received", checkedAt: 1764000000000, notFound: false }],
+  receipts: [{ id: "k57abc123def456ghi789", receipt: EXAMPLE_RECEIPT, state: "on", status: "Case Was Received", checkedAt: 1764000000000, notFound: false }],
   blocks: [{ id: "k97abc123def456ghi789", block: "IOE00001", form: "I-485", state: "pending" }],
 };
 
