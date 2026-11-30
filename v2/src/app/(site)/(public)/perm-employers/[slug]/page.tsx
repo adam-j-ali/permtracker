@@ -155,6 +155,17 @@ import { ROW_LINK } from "@/components/entities/caseRows";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { softFail } from "@/lib/softRead";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { EmployerAnswers } from "@/components/entities/EmployerAnswers";
+import {
+  EMPLOYER_TITLE_QUALIFIERS,
+  employerAnswers,
+  employerTitleQualifiers,
+  lcaFacts,
+  uscisFacts,
+  type EmployerAnswerId,
+} from "@/lib/employerAnswers";
+import { CURRENT_FIRST_FY } from "@/lib/permEras";
+import { getFAQPageSchema } from "@/lib/structuredData";
 
 /**
  * THIRTY DAYS, AND THE REASON IS THE SOURCE'S CADENCE.
@@ -342,16 +353,28 @@ async function OtherEmployerPage({ slug, record }: { slug: string; record: Other
   const lines = programs ? [programs.pwd, programs.lca, programs.seasonal] : [];
   const open = lines.filter((l) => l && l.pending !== null);
   const pending = open.length ? open.reduce((n, l) => n + (l?.pending ?? 0), 0) : null;
+  // With no PERM record, the questions it answers are the H-1B ones: whether it files them, and what they pay.
+  const answers = employerAnswers({
+    name: record.name,
+    perm: null,
+    permWage: null,
+    lca: record.lca ? lcaFacts(programs?.lca) : null,
+    uscis: uscisFacts(uscisH1b, fresh["uscis-h1b-hub"]?.asOf ?? null),
+    currentFy: fiscalYearOf(easternDay()),
+    wait: null,
+  });
   const updated = employerOwnDate(record.lastChanged, await getDateSources());
   return (
     <>
       <SiteBreadcrumbs date={updated} />
       {/* The breadcrumb bar ends at "Employers", so the trail ending in this
           page's own name is emitted here, as the published page does. */}
-      <JsonLdScript schema={breadcrumbSchema(`${BASE}/${slug}`, record.name)} />
+      <JsonLdScript schema={breadcrumbSchema(`${BASE}/${slug}`, record.name)} />{" "}
+      {answers.length > 0 ? <JsonLdScript schema={getFAQPageSchema(answers)} /> : null}
       <OtherEmployer
         record={record}
         pending={pending}
+        answers={<EmployerAnswers name={record.name} answers={answers} links={{}} className="mt-8" />}
         notices={
           <>
             <EnforcementNotice slug={slug} />{" "}
@@ -467,11 +490,7 @@ export async function generateMetadata({
     // green card sponsorship" (Search Console, Oct 2026). Filing a PERM is the
     // employer's first step in sponsoring a green card, so both words are true
     // of every page in this branch.
-    const { title, absolute } = entityTitle(
-      record.name,
-      ["PERM and Green Card Sponsorship", "PERM Sponsorship", "PERM Filings", "PERM"],
-      { dropBrandFirst: true },
-    );
+    const { title, absolute } = entityTitle(record.name, [...EMPLOYER_TITLE_QUALIFIERS], { dropBrandFirst: true });
     // No rate, no median, no rank - not even as a phrase. A snippet is where
     // a caveat cannot follow a number, so the description states only what
     // the page states: a count, and the absence of everything else.
@@ -522,12 +541,22 @@ export async function generateMetadata({
   // falls back through the rest, so a long name simply keeps the short form.
   // Named the way people search a sponsor ("<company> perm", "<company> green
   // card sponsorship"); the count moves to the description, which leads with
-  // the cases still waiting when there are any (Oct 6 2026).
-  const { title, absolute } = entityTitle(
-    row.name,
-    ["PERM and Green Card Sponsorship", "PERM Sponsorship", "PERM Filings", "PERM"],
-    { dropBrandFirst: true },
-  );
+  // the cases still waiting when there are any (Oct 6 2026). "H-1B" joins the
+  // phrase when the page holds the employer's LCAs ("does <company> sponsor
+  // h1b", Search Console, Nov 2026). The programs read is the page's own,
+  // memoised for the request (React cache), so it adds no query; it and the
+  // pending read below run together.
+  const [pending, programs] = await Promise.all([
+    // Cases still waiting come first in the description: a search like "adobe
+    // perm on hold" is from someone whose case is one of them
+    // (lib/pendingSnippet). One indexed point read, the same one the page
+    // makes for its live band.
+    entityPending(KIND, found.canonicalSlug).catch(softFail("perm-employers/[slug]/page.entityPending", null)),
+    getEmployerPrograms(found.canonicalSlug).catch(softFail("perm-employers/[slug]/page.getEmployerPrograms", null)),
+  ]);
+  const { title, absolute } = entityTitle(row.name, employerTitleQualifiers((programs?.lca.published ?? 0) > 0), {
+    dropBrandFirst: true,
+  });
   // The rate is left out of the description whenever the page itself is
   // withholding it. A SERP snippet reading "100.0% approved" over three cases
   // is the same claim the page refuses to make, made somewhere nobody can see
@@ -551,10 +580,6 @@ export async function generateMetadata({
     row.medianAnnualWage != null && row.medianAnnualWage > 0
       ? `, median offered wage ${formatDollars(row.medianAnnualWage)}`
       : "";
-  // Cases still waiting come first: a search like "adobe perm on hold" is
-  // from someone whose case is one of them (lib/pendingSnippet). One indexed
-  // point read, the same one the page makes for its live band.
-  const pending = await entityPending(KIND, found.canonicalSlug).catch(softFail("perm-employers/[slug]/page.entityPending", null));
   const waiting = pendingSentence(row.name, pending);
   // What every page in this branch shows, most useful first. The jobs and
   // places come from the nightly facets, which start at 3 filings
@@ -987,12 +1012,46 @@ export default async function EmployerPage({
     ...(hasHistory ? [{ id: "history", label: "History" }] : []),
   ];
 
+  // The questions people search about a sponsor, answered from the figures read above (no read of its own): shown
+  // under the figures, and carried in the page's FAQPage node word for word.
+  const permWageFromPrograms = programs?.perm.medianAnnualWage != null;
+  const heldNow = stageRow?.byStatus[HOLD_STATUS] ?? 0;
+  const answers = employerAnswers({
+    name: row.name,
+    perm: { decided: row.total, recent12m: row.recent12m, ratePct: reliability.ratePct },
+    permWage:
+      medianWage != null
+        ? {
+            median: medianWage,
+            n: permWageFromPrograms && programs ? programs.perm.wageN : row.certified + row.denied,
+            sinceFy: (permWageFromPrograms && programs?.perm.medianFromFy) || CURRENT_FIRST_FY,
+          }
+        : null,
+    lca: lcaFacts(programs?.lca),
+    uscis: uscisFacts(uscisH1b, freshness["uscis-h1b-hub"]?.asOf ?? null),
+    currentFy: fiscalYearOf(easternDay()),
+    wait: {
+      medianDays: row.medianDays,
+      decided: reliability.decided,
+      recent: { n: empWait.n, p50: empWait.p50 },
+      field: fieldWait ? { p50: fieldWait.p50, windowDays: fieldWait.windowDays } : null,
+      onHold: heldNow > 0 ? { n: heldNow, since: stageRow?.holdSince ? recentDay(stageRow.holdSince) : null } : null,
+    },
+  });
+  const answerLinks: Partial<Record<EmployerAnswerId, { href: string; text: string }>> = {
+    "green-card": { href: "#programs", text: "Its filings in every program" },
+    wait: { href: "#wait", text: "More on how long it takes" },
+    pay: hasWork ? { href: "#work", text: "The jobs it files for" } : { href: "#programs", text: "Wages in every program" },
+    h1b: { href: "#programs", text: "Its H-1B record" },
+  };
+
   const updated = pageDate("/perm-employers/[slug]", await getDateSources());
   return (
     <>
     <SiteBreadcrumbs date={updated} />
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <JsonLdScript schema={schema} />
+      <JsonLdScript schema={schema} />{" "}
+      {answers.length > 0 ? <JsonLdScript schema={getFAQPageSchema(answers)} /> : null}
 
       {/* Most people who land here work for this sponsor and came for their
           own case, so the way to it comes straight after the name, before the
@@ -1039,7 +1098,10 @@ export default async function EmployerPage({
                 medianDaysCard(row.medianDays, standing),
               ]}
             />
-            </section>
+            </section>{" "}
+            {/* The questions people search, answered from the figures above and below: after the case box and the
+                overview, before the chapters. */}
+            <EmployerAnswers name={row.name} answers={answers} links={answerLinks} className="mt-8" />
           </>
         }
       />

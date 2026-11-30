@@ -21,6 +21,7 @@ import {
   type PeerEntity,
 } from "../EntityContext";
 import { MIN_DECIDED_FOR_RATE } from "@/lib/entityPayload";
+import { employerTitleQualifiers } from "@/lib/employerAnswers";
 import { Z_95 } from "@convex/lib/wilson";
 
 /** DOL's measured denial rate over 248,158 decided cases in this window. */
@@ -175,6 +176,31 @@ describe("entityTitle", () => {
     });
     // Without the option the family keeps its old order (brand before qualifier).
     expect(entityTitle("Microsoft Corporation", q).title).toBe("Microsoft Corporation PERM Sponsorship");
+  });
+
+  it("names H-1B on an employer page that holds its LCAs, within 60 characters, and never cuts the name", () => {
+    const withH1b = employerTitleQualifiers(true);
+    expect(entityTitle("Adobe Inc.", withH1b, { dropBrandFirst: true })).toEqual({
+      title: "Adobe Inc. PERM, Green Card and H-1B Sponsorship",
+      absolute: true,
+    });
+    // Too long for the H-1B phrase: the old one, so the title loses H-1B before it loses green card.
+    expect(entityTitle("Microsoft Corporation", withH1b, { dropBrandFirst: true })).toEqual({
+      title: "Microsoft Corporation PERM, Green Card and H-1B Sponsorship",
+      absolute: true,
+    });
+    const mid = "Amazon Development Center";
+    expect(entityTitle(mid, withH1b, { dropBrandFirst: true })).toEqual({
+      title: `${mid} PERM and Green Card Sponsorship`,
+      absolute: true,
+    });
+    for (const name of ["Adobe Inc.", "Microsoft Corporation", mid, "Cognizant Technology Solutions US Corporation"]) {
+      const t = entityTitle(name, withH1b, { dropBrandFirst: true });
+      expect(t.title.length + (t.absolute ? 0 : TITLE_SUFFIX.length)).toBeLessThanOrEqual(TITLE_LIMIT);
+      expect(t.title.startsWith(name)).toBe(true);
+    }
+    // A page without LCAs keeps the title it had.
+    expect(employerTitleQualifiers(false)).toEqual(["PERM and Green Card Sponsorship", "PERM Sponsorship", "PERM Filings", "PERM"]);
   });
 
   it("falls back to the bare name and never cuts it", () => {

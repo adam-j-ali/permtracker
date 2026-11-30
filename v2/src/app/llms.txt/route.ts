@@ -153,7 +153,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/perm-employers",
     label: "PERM employers",
     blurb:
-      "Every company that filed a PERM case, ranked by volume, with approval rate and median processing days. Each employer's page adds the federal records matched to it by name: DOL debarments, WARN layoff notices, Wage and Hour cases and OSHA inspections.",
+      "Every company that filed a PERM case, ranked by volume, with approval rate and median processing days. Each employer's page answers what people search about it. Does it sponsor green cards (its PERM filings) or H-1B visas (its LCAs and USCIS approvals)? What does it pay sponsored workers? How long do its PERM cases take, and are any on hold? Every answer comes from DOL's and USCIS's own files, and these are past filings: whether it sponsors someone now depends on the job and the employer. Each page also adds the federal records matched to it by name: DOL debarments, WARN layoff notices, Wage and Hour cases and OSHA inspections.",
   },
   {
     path: "/perm-attorneys",

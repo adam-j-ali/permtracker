@@ -24,6 +24,14 @@ describe("the employer page's past-filings note", () => {
     expect(NOTE).toContain('href="/tools/job-change-check"');
   });
 
+  it("is in the header of the two other employer pages too: the live-only one and the one with no PERM record", () => {
+    for (const file of ["src/components/entities/UnpublishedEmployer.tsx", "src/components/entities/OtherEmployer.tsx"]) {
+      const src = readFileSync(join(process.cwd(), file), "utf8");
+      const header = src.slice(src.indexOf("<header"), src.indexOf("</header>"));
+      expect(header, file).toContain("<PastFilingsNote />");
+    }
+  });
+
   it("names the peers as filing for the same work, never hiring", () => {
     expect(PAGE).not.toMatch(/Sponsors hiring for the same work/);
     expect(PAGE).toMatch(/Sponsors filing for the same work/);

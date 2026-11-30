@@ -11,6 +11,7 @@ import type { SeasonalEmployerCase } from "@/lib/db/seasonalEmployers";
 import { longDate } from "@convex/lib/months";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PastFilingsNote } from "@/components/entities/PastFilingsNote";
 
 /**
  * An employer's page when it has no PERM record: its filings are H-1B LCAs,
@@ -117,6 +118,7 @@ export function OtherEmployer({
   h1b,
   nextStep,
   notices,
+  answers,
 }: {
   record: OtherEmployerRecord;
   /** The case-number box for someone waiting on one of its filings (CaseNextStep). */
@@ -135,6 +137,8 @@ export function OtherEmployer({
   seasonalAsOf: string | null;
   /** What its LCAs were for, what USCIS decided, the lottery: the PERM page's own sections. */
   h1b: ReactNode;
+  /** The questions people search about it, answered (EmployerAnswers): after the figures, before the ledger. */
+  answers?: ReactNode;
 }) {
   const first = longDate(record.firstFiled);
   const last = longDate(record.lastChanged);
@@ -164,6 +168,10 @@ export function OtherEmployer({
             ? `It also filed ${formatInt(record.perm)} PERM ${record.perm === 1 ? "case" : "cases"} in DOL's ${HISTORY_SPAN} files, and none since.`
             : "No PERM green-card case under this name is in DOL's files or its live record."}{" "}
           Name as DOL prints it on the forms.
+        </p>{" "}
+        {/* Every employer page says it near the top (owner, Nov 23 2026), this one too. */}
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          <PastFilingsNote />
         </p>
       </header>{" "}
       {notices}{" "}
@@ -183,6 +191,7 @@ export function OtherEmployer({
           ))}
         </div>
       </section>{" "}
+      {answers}{" "}
 
       {ledger}{" "}
       {filings}{" "}

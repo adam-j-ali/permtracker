@@ -8,6 +8,7 @@ import type { LiveEmployerRecord } from "@/lib/db/liveEmployers";
 import { formatInt } from "@/lib/format";
 import { longDate } from "@convex/lib/months";
 import { FilingRows } from "@/components/entities/FilingRows";
+import { PastFilingsNote } from "@/components/entities/PastFilingsNote";
 import { shareMark } from "@/components/ui/share-mark";
 
 /**
@@ -94,6 +95,10 @@ export function UnpublishedEmployer({
           sponsor{first ? `, filed from ${first}` : ""}
           {last && last !== first ? ` to ${last}` : ""}. Name as DOL prints it
           on the application.
+        </p>{" "}
+        {/* Every employer page says it near the top (owner, Nov 23 2026), this one too. */}
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          <PastFilingsNote />
         </p>
       </header>
 
