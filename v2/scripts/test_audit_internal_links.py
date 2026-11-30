@@ -36,9 +36,9 @@ class Server(http.server.ThreadingHTTPServer):
     request_queue_size = 64
 
 
-def site(missing: str | None, busy: str | None) -> http.server.ThreadingHTTPServer:
-    """Three source pages linking 25 good pages, plus one missing and one busy page."""
-    extra = "".join(f'<a href="{p}">Other page</a>' for p in (missing, busy) if p)
+def site(missing: str | None, busy: str | None, gated: str | None = None) -> http.server.ThreadingHTTPServer:
+    """Three source pages linking 25 good pages, plus one missing, one busy and one behind Cloudflare's browser check."""
+    extra = "".join(f'<a href="{p}">Other page</a>' for p in (missing, busy, gated) if p)
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_args) -> None:
@@ -58,6 +58,13 @@ def site(missing: str | None, busy: str | None) -> http.server.ThreadingHTTPServ
                 self.send_response(429)
                 self.end_headers()
                 return
+            elif self.path == gated:
+                # Cloudflare's managed challenge: a 403 page with cf-mitigated: challenge.
+                self.send_response(403)
+                self.send_header("cf-mitigated", "challenge")
+                self.end_headers()
+                self.wfile.write(b"<html><title>Just a moment...</title></html>")
+                return
             else:
                 body = f"<html><title>Page</title><h1>Page {self.path[2:]}</h1></html>"
             self.send_response(200)
@@ -69,9 +76,10 @@ def site(missing: str | None, busy: str | None) -> http.server.ThreadingHTTPServ
     return srv
 
 
-def run(missing: str | None = None, busy: str | None = None) -> tuple[int, str]:
-    srv = site(missing, busy)
+def run(missing: str | None = None, busy: str | None = None, gated: str | None = None) -> tuple[int, str]:
+    srv = site(missing, busy, gated)
     ail.REFUSED.clear()
+    ail.GATED.clear()
     sys.argv = ["audit_internal_links.py", "--base", f"http://127.0.0.1:{srv.server_address[1]}"]
     out = io.StringIO()
     try:
@@ -92,6 +100,14 @@ code, text = run(busy="/busy")
 check(code == 1 and "DEAD  /busy" not in text, "a 429 still fails the run, but isn't called dead")
 check("REFUSED  1 pages answered [429]" in text and "429  /busy" in text,
       "the refusal is named as the rate limit, with the page")
+
+# Nov 30 2026: each receipt block's numbers page sits behind Cloudflare's browser check for every script, and the
+# morning crawl called it dead. A challenge is a page behind the check: named, never dead, and it fails nothing.
+code, text = run(gated="/numbers")
+check(code == 0 and "DEAD  /numbers" not in text, "a page behind Cloudflare's browser check isn't dead and fails nothing")
+check("behind Cloudflare's browser check: 1" in text and "/numbers" in text, "it's named as behind the check, with the page")
+code, text = run(missing="/gone", gated="/numbers")
+check(code == 1 and "DEAD  /gone" in text, "a dead link beside it still fails")
 
 print(f"\n{len(FAILS)} failure(s)")
 sys.exit(1 if FAILS else 0)
