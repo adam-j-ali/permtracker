@@ -61,6 +61,10 @@ async function signedUp(
     } else if (kind === "employer") {
       const id = ctx.db.normalizeId("employerAlerts", raw);
       row = id ? await ctx.db.get(id) : null;
+    } else if (kind === "block") {
+      // A block's ref is `block:<follow id>:<the news keys>`: the follow is the row.
+      const id = ctx.db.normalizeId("blockAlerts", raw);
+      row = id ? await ctx.db.get(id) : null;
     } else if (kind === "uscis") {
       // One email per address names every receipt that moved; its ref is the first watch's.
       const id = ctx.db.normalizeId("uscisWatches", raw);

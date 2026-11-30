@@ -88,6 +88,40 @@ describe("what counts as news", () => {
     expect(missed.subject).toBe("IOE09366 since November 16, 2026: 120 more approved");
   });
 
+  it("sends no week summary when nothing in the block moved", () => {
+    // Nov 30 2026: three Monday emails said "0 more approved" for blocks whose every count matched Nov 26's, so no case
+    // in them had been checked again: that's no news, and the follow promised email when the block's cases move.
+    const same = { ...snap, summaryOf: "2026-11-30", summaryFrom: "2026-11-26", summaryByForm: { "I-765": counts(1000, 520), "I-485": counts(800, 100) } };
+    expect(dueKeys(same, "I-765", ["every", "m25:I-765", "m50:I-765"], "2026-11-30")).toEqual([]);
+    expect(dueKeys(same, undefined, ["every", "m25:all"], "2026-11-30")).toEqual([]);
+  });
+
+  it("never counts cases checked for the first time as newly approved", () => {
+    // Nov 30 2026: IOE09362's I-485s were 190 checked on Nov 26 and 13,344 by Monday, and the email said "5,176 more
+    // approved". Those were first readings of cases already decided, not a week's decisions.
+    const grew = {
+      every: true,
+      byForm: { "I-485": counts(13344, 5253, 379, 99) },
+      summaryOf: "2026-11-30",
+      summaryFrom: "2026-11-26",
+      summaryByForm: { "I-485": counts(190, 77, 4, 0) },
+    };
+    expect(dueKeys(grew, "I-485", ["every", "m25:I-485"], "2026-11-30")).toEqual(["week:2026-11-30"]);
+    const news = blockNews("IOE09362", "I-485", ["week:2026-11-30"], grew);
+    expect(news.subject).toBe("IOE09362 since November 26, 2026: 13,344 I-485 cases checked, 39% approved");
+    expect(news.lines.join(" ")).not.toMatch(/more approved|more denied/);
+    expect(news.lines[0]).toBe(
+      "Since November 26, 2026, we've checked 13,154 more of the block's I-485 cases, 13,344 in all: 39% approved, " +
+        "379 denied, 99 evidence requests open, 7,613 still waiting. These are first readings of where the block stands, " +
+        "so they don't say how many cases moved.",
+    );
+  });
+
+  it("still counts what moved when the same cases were checked at both points", () => {
+    const moved = { ...snap, summaryOf: "2026-11-30", summaryFrom: "2026-11-23", summaryByForm: { "I-765": counts(1002, 400) } };
+    expect(blockNews("IOE09366", "I-765", ["week:2026-11-30"], moved).subject).toBe("IOE09366 this week: 120 more approved");
+  });
+
   it("leads with the biggest news, and the highest milestone", () => {
     expect(blockNews("IOE09366", "I-765", ["m25:I-765", "m50:I-765"], snap).subject).toBe("IOE09366 passed 50% approved");
     expect(blockNews("IOE09366", "I-765", ["every", "m50:I-765"], snap).subject).toBe("IOE09366: every number checked");

@@ -104,6 +104,20 @@ const share = (c: BlockCounts) => (c.total > 0 ? (100 * c.approved) / c.total : 
  * The news one follow has earned from a block's snapshot and hasn't been told: its keys, newest state only. A week's
  * summary is due on the Monday it was made for, and only when an earlier Monday's counts are there to compare with.
  */
+/**
+ * How a block's counts now compare with the week's starting point. "same": every count matches, so no case in it was
+ * checked again and there's nothing to tell. "grew": many more cases were read than at the starting point, so a rise
+ * in approvals is mostly first readings of cases already decided (Nov 30 2026: IOE09362's I-485s went from 190 checked
+ * to 13,344, and the email said "5,176 more approved"). "moved": the same cases at both points, so the differences are
+ * what changed.
+ */
+export function weekChange(base: BlockCounts | null, now: BlockCounts | null): "none" | "same" | "grew" | "moved" {
+  if (!base || !now) return "none";
+  const keys = ["total", "approved", "denied", "rfe", "waiting"] as const;
+  if (keys.every((k) => now[k] === base[k])) return "same";
+  return Math.abs(now.total - base.total) > Math.max(5, Math.round(now.total * 0.005)) ? "grew" : "moved";
+}
+
 export function dueKeys(
   snap: { every: boolean; byForm: Record<string, BlockCounts>; summaryOf?: string; summaryFrom?: string; summaryByForm?: Record<string, BlockCounts> },
   form: string | undefined,
@@ -118,7 +132,10 @@ export function dueKeys(
   if (now && now.total > 0) {
     for (const m of MILESTONES) if (share(now) >= m && !has.has(`m${m}:${key}`)) out.push(`m${m}:${key}`);
   }
-  if (monday && snap.summaryOf === monday && snap.summaryByForm && !has.has(`week:${monday}`)) out.push(`week:${monday}`);
+  const change = snap.summaryByForm ? weekChange(countsFor(snap.summaryByForm, form), now) : "none";
+  if (monday && snap.summaryOf === monday && (change === "grew" || change === "moved") && !has.has(`week:${monday}`)) {
+    out.push(`week:${monday}`);
+  }
   return out;
 }
 
@@ -160,6 +177,16 @@ export function blockNews(
       snap.summaryFrom && snap.summaryOf && daysBetween(snap.summaryFrom, snap.summaryOf) === 7
         ? "this week"
         : `since ${longDate(snap.summaryFrom) ?? "the last summary"}`;
+    const Span = `${span.charAt(0).toUpperCase()}${span.slice(1)}`;
+    if (weekChange(base, now) === "grew") {
+      if (!keys.includes("every") && !top) subject = `${block} ${span}: ${n(now.total)} ${cases} checked, ${pct(now)} approved`;
+      lines.push(
+        `${Span}, we've checked ${n(Math.max(0, now.total - base.total))} more of the block's ${cases}, ${n(now.total)} in all: ` +
+          `${pct(now)} approved, ${n(now.denied)} denied, ${n(now.rfe)} evidence requests open, ${n(now.waiting)} still waiting. ` +
+          "These are first readings of where the block stands, so they don't say how many cases moved.",
+      );
+      return { subject: subject.slice(0, 78), lines };
+    }
     if (!keys.includes("every") && !top) subject = `${block} ${span}: ${n(more)} more approved`;
     lines.push(
       `${span.charAt(0).toUpperCase()}${span.slice(1)}: ${n(more)} more approved, ${n(Math.max(0, now.denied - base.denied))} more denied, ${n(now.rfe)} evidence requests open, ${n(now.waiting)} still waiting.`,
