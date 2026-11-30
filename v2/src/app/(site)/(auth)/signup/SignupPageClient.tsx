@@ -34,6 +34,7 @@ import {
   isSecurityCheckExpired,
   blockedResponseMessage,
   signupRefusal,
+  isInvalidEmailError,
   SIGNUP_REFUSED_TEXT,
 } from "@/lib/auth/auth-errors";
 import {
@@ -256,7 +257,7 @@ export function SignupPageClient() {
         toast.error(message);
         return;
       }
-      if (lower.includes("invalid email") || lower.includes("email format")) {
+      if (isInvalidEmailError(message)) {
         setEmailTouched(true);
         toast.error("Please enter a valid email address.");
         return;

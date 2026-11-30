@@ -50,6 +50,42 @@ describe("the sign-up form's server checks", () => {
     });
   });
 
+  it("refuses an address that isn't one with a ConvexError that says so, before it can become an account id", () => {
+    // Nov 30 2026: the hook trimmed and lowercased whatever came, so "" became an account id and a missing address
+    // threw a plain TypeError, which production masks as "Server Error" and the page reads as "already has an account".
+    // Every password flow runs this hook, so all 101 password accounts were read first: none fails the shape.
+    for (const email of ["", "   ", "not-an-address", "a@b", "two words@example.test", undefined, 42]) {
+      let thrown: unknown;
+      try {
+        profile({ email, name: "Jane Doe" });
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown, String(email)).toBeInstanceOf(ConvexError);
+      expect(String((thrown as ConvexError<string>).data)).toBe("Enter a valid email address");
+    }
+  });
+
+  it("refuses a huge address at once, without running the shape test over it", () => {
+    const started = Date.now();
+    expect(() => profile({ email: "a@" + ".".repeat(80_000) + "@", name: "Jane Doe" })).toThrow(ConvexError);
+    expect(() => profile({ email: "x".repeat(250) + "@example.test", name: "Jane Doe" })).toThrow(ConvexError);
+    expect(Date.now() - started).toBeLessThan(200);
+  });
+
+  it("refuses an emoji name and a 5,000-word one with their reasons", () => {
+    for (const name of ["Jane 🚀 Doe", "word ".repeat(5000)]) {
+      let thrown: unknown;
+      try {
+        profile({ email: "jane@example.test", name });
+      } catch (e) {
+        thrown = e;
+      }
+      expect(thrown).toBeInstanceOf(ConvexError);
+      expect(String((thrown as ConvexError<string>).data)).not.toBe("");
+    }
+  });
+
   it("refuses a short password with a ConvexError too", () => {
     expect(() => passwordRules("short")).toThrow(ConvexError);
     // Eight spaces made an account until Nov 26 2026; a passphrase keeps its spaces.

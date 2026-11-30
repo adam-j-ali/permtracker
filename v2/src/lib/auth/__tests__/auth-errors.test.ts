@@ -4,6 +4,7 @@ import {
   blockedResponseMessage,
   isBlockedResponseError,
   isInvalidCodeError,
+  isInvalidEmailError,
   isMaskedServerError,
   isRateLimitError,
   SIGNUP_REFUSED_TEXT,
@@ -54,5 +55,19 @@ describe("auth error classification", () => {
   it("words the refusal so it says nothing about whether the address has an account", () => {
     expect(SIGNUP_REFUSED_TEXT).toBe("We couldn't create that account. If you already have one,");
     expect(SIGNUP_REFUSED_TEXT).not.toMatch(/already has an account|exists/i);
+  });
+});
+
+describe("isInvalidEmailError", () => {
+  it("knows the server's refusal of an address, as production wraps it", () => {
+    // convex/auth.ts throws ConvexError("Enter a valid email address") for a blank, missing or malformed address.
+    expect(isInvalidEmailError("[CONVEX A(auth:signIn)] [Request ID: 1a2b3c] Server Error Uncaught ConvexError: Enter a valid email address")).toBe(true);
+    expect(isInvalidEmailError("Invalid email")).toBe(true);
+    expect(isInvalidEmailError("Bad email format")).toBe(true);
+  });
+  it("leaves every other refusal to its own check", () => {
+    expect(isInvalidEmailError("Account jane@example.test already exists")).toBe(false);
+    expect(isInvalidEmailError("[Request ID: 1a2b3c] Server Error")).toBe(false);
+    expect(isInvalidEmailError("Password must be at least 8 characters")).toBe(false);
   });
 });
