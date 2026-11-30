@@ -89,6 +89,7 @@ import { addWatcher, betaFull, deleteWatch, deleteWatchesFor, metaRow, receiptRo
 import { pushOwed, retirePushRows } from "./lib/uscisPushStore";
 import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { fillFromApi, receiptHistoryOn, recordStep, roadLineFor } from "./lib/uscisReceiptHistory";
+import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { RECEIPT_PREFIXES } from "../src/lib/uscis/receipt";
 
@@ -603,7 +604,7 @@ export const recordResults = internalMutation({
         if (due) owed.add(w.email);
         // The same move in the signed-in app's notifications, once per move, for an account that proved the address.
         // Scheduled, never inline: its case lookup runs in its own transaction, so it can't fail this write.
-        if (due && moved) {
+        if (due && moved && ALERT_NEWS_IN_APP) {
           await ctx.scheduler.runAfter(0, internal.caseReceipts.noticeReceiptChange, {
             email: w.email,
             receipt,

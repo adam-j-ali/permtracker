@@ -6,9 +6,9 @@
  * on this account's own cases.
  *
  * The alert is the receipt alert the public lookup signs up (convex/uscisAlerts.ts): the same table, the same
- * checker, the same email and its one-click way out. It goes to the account's own address and nowhere else. When
- * sign-in already proved that address the watch is confirmed here, the way caseBulletinAlert.set confirms a case's
- * bulletin line; an address never verified takes the ordinary double opt-in through uscisAlerts.subscribe.
+ * checker, the same email and its one-click way out. It goes to the account's own address and nowhere else, through
+ * the ordinary double opt-in (uscisAlerts.subscribe). Once RECEIPT_ALERT_ONE_CLICK is on, with its Privacy Policy
+ * line, an address sign-in already proved is confirmed here, the way caseBulletinAlert.set confirms a case's line.
  *
  * @module
  */
@@ -21,12 +21,12 @@ import { internalMutation, mutation, query, type QueryCtx } from "./_generated/s
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { caseTitle } from "./lib/caseLabel";
-import { CASE_RECEIPT_FIELDS, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
+import { CASE_RECEIPT_FIELDS, RECEIPT_ALERT_ONE_CLICK, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { MAX_RECEIPTS_PER_ADDRESS, watchableReceipt } from "./lib/uscisWatch";
 import { addWatcher, deleteWatch, receiptRow, watchesFor } from "./lib/uscisWatchStore";
-import { notifyBlockNews, notifyReceiptChange } from "./lib/receiptNotifications";
+import { ALERT_NEWS_IN_APP, notifyBlockNews, notifyReceiptChange } from "./lib/receiptNotifications";
 import { readUserCases } from "./lib/userCases";
 import { rateLimiter } from "./rateLimitConfig";
 
@@ -180,7 +180,8 @@ export const watch = mutation({
     const email = await accountEmail(ctx, userId);
     if (!email) throw new ConvexError("Your account has no email address we can send alerts to.");
 
-    if (!(await isEmailVerified(ctx, userId))) {
+    // The one-click start waits for its Privacy Policy line (RECEIPT_ALERT_ONE_CLICK); until then every account confirms.
+    if (!RECEIPT_ALERT_ONE_CLICK || !(await isEmailVerified(ctx, userId))) {
       const sent: { ok: boolean; message: string } = await ctx.runMutation(internal.uscisAlerts.subscribe, {
         email,
         receipt,
@@ -248,7 +249,7 @@ export const noticeReceiptChange = internalMutation({
   args: { email: v.string(), receipt: v.string(), status: v.string(), group: v.string(), form: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await notifyReceiptChange(ctx, args);
+    if (ALERT_NEWS_IN_APP) await notifyReceiptChange(ctx, args);
     return null;
   },
 });
@@ -258,7 +259,7 @@ export const noticeBlockNews = internalMutation({
   args: { email: v.string(), block: v.string(), title: v.string(), message: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await notifyBlockNews(ctx, args);
+    if (ALERT_NEWS_IN_APP) await notifyBlockNews(ctx, args);
     return null;
   },
 });

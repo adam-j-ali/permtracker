@@ -5,12 +5,18 @@
  * whose address it went to.
  *
  * Only an account that proved the address gets it, the rule emailPrefs.mine keeps: an account whose code was never
- * entered may hold someone else's address, and what's watched there is theirs. The notice links the account's own
- * case that holds the receipt (or a receipt in the block) when there is one.
+ * entered may hold someone else's address, and what's watched there is theirs. A receipt's notice goes only for a
+ * receipt saved on one of the account's cases, names the form and the case and never the number, and links the case:
+ * a stop deletes the watched number (the Privacy Policy), and a notice must not keep it. A block's notice links the
+ * case with a receipt in the block when there is one.
+ *
+ * Off until the Privacy Policy names it (ALERT_NEWS_IN_APP): its receipt alerts section says the alert's data is
+ * used only to email and to show what's held on the preferences page.
  */
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { getUserByEmail, isEmailVerified } from "./auth";
+import { caseInSentence } from "./caseLabel";
 import { receiptsOfCase } from "./caseReceipts";
 import { readUserCases } from "./userCases";
 import { isFinalGroup } from "./uscisWatch";
@@ -18,20 +24,31 @@ import { isFinalGroup } from "./uscisWatch";
 /** The cases one notice looks through for the receipt it's about: a firm's caseload, bounded. */
 const CASES_SCANNED = 200;
 
+/**
+ * Whether receipt and block news reach the app's notifications. Read where a notice is scheduled and where it's made
+ * (convex/uscisAlerts.ts, convex/blockAlerts.ts, convex/caseReceipts.ts). Turn on in the change that adds the policy's
+ * line.
+ */
+export const ALERT_NEWS_IN_APP = false;
+
 async function provedAccount(ctx: MutationCtx, email: string): Promise<Doc<"users"> | null> {
   const user = await getUserByEmail(ctx, email);
   if (!user || user.deletedAt) return null;
   return (await isEmailVerified(ctx, user._id)) ? user : null;
 }
 
-/** The account's first live case holding a receipt that `match` accepts. */
+/** The account's first live case holding a receipt that `match` accepts, with that receipt's form. */
 async function caseHolding(
   ctx: MutationCtx,
   userId: Id<"users">,
   match: (receipt: string) => boolean,
-): Promise<Id<"cases"> | undefined> {
+): Promise<{ c: Doc<"cases">; form: string } | undefined> {
   const { cases } = await readUserCases(ctx, userId, CASES_SCANNED);
-  return cases.find((c) => receiptsOfCase(c).some((r) => match(r.receipt)))?._id;
+  for (const c of cases) {
+    const hit = receiptsOfCase(c).find((r) => match(r.receipt));
+    if (hit) return { c, form: hit.form };
+  }
+  return undefined;
 }
 
 async function insert(
@@ -53,21 +70,25 @@ async function insert(
   });
 }
 
-/** A watched receipt's new status, in the bell of the account behind `email`. Null when no proved account holds it. */
+/**
+ * A watched receipt's new status, in the bell of the account behind `email`, for a receipt on one of its cases. Null
+ * when no proved account holds it on a case.
+ */
 export async function notifyReceiptChange(
   ctx: MutationCtx,
   args: { email: string; receipt: string; status: string; group: string; form?: string | null },
 ): Promise<Id<"notifications"> | null> {
   const user = await provedAccount(ctx, args.email);
   if (!user) return null;
-  const caseId = await caseHolding(ctx, user._id, (r) => r === args.receipt);
-  const which = args.form ? `your ${args.form} receipt ${args.receipt}` : `receipt ${args.receipt}`;
+  const held = await caseHolding(ctx, user._id, (r) => r === args.receipt);
+  if (!held) return null;
+  const form = args.form || held.form;
   return await insert(ctx, {
     userId: user._id,
-    caseId,
+    caseId: held.c._id,
     type: "status_change",
-    title: "USCIS updated a receipt",
-    message: `USCIS now shows “${args.status}” for ${which}.`,
+    title: `USCIS updated the ${form}`,
+    message: `USCIS now shows “${args.status}” for the ${form} on the case for ${caseInSentence(held.c, "your case")}.`,
     high: isFinalGroup(args.group),
   });
 }
@@ -79,6 +100,6 @@ export async function notifyBlockNews(
 ): Promise<Id<"notifications"> | null> {
   const user = await provedAccount(ctx, args.email);
   if (!user) return null;
-  const caseId = await caseHolding(ctx, user._id, (r) => r.startsWith(args.block));
+  const caseId = (await caseHolding(ctx, user._id, (r) => r.startsWith(args.block)))?.c._id;
   return await insert(ctx, { userId: user._id, caseId, type: "system", title: args.title, message: args.message, high: false });
 }

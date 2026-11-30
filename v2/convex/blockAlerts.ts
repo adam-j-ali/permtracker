@@ -44,6 +44,7 @@ import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { FORM_RE, type BlockCounts } from "./lib/blockUpdate";
 import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { blockSize, isBlock } from "./lib/receiptBlocks";
+import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
 
 const log = createLogger("BlockAlerts");
 
@@ -530,7 +531,7 @@ export const recordTold = internalMutation({
     const told = [...(row.toldKeys ?? []), ...args.keys].slice(-TOLD_CAP);
     await ctx.db.patch(args.id, { toldKeys: told, lastAlertSentAt: Date.now(), alertCount: (row.alertCount ?? 0) + 1 });
     // Scheduled, never inline: its case lookup runs in its own transaction, so it can't undo the told record.
-    if (args.title) {
+    if (args.title && ALERT_NEWS_IN_APP) {
       await ctx.scheduler.runAfter(0, internal.caseReceipts.noticeBlockNews, {
         email: row.email,
         block: row.block,
