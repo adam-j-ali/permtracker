@@ -9,6 +9,7 @@
  * speak this shape, and STATUS_RANK must match RANK in the Python script.
  */
 
+import { signupVerdict, type SignupMethods } from "./signupMethods";
 import { channelOf } from "./alertRoutes";
 import type { KeyCounts } from "./apiKeyStats";
 import { audienceLine, type AudienceCounts } from "./audience";
@@ -177,6 +178,8 @@ export interface Facts {
   };
   /** How password resets ended over the last week (convex/lib/authOutcomes.ts); absent in older reports. */
   resets?: ResetCounts;
+  /** The week's sign-ups by method (convex/lib/signupMethods.ts); absent in older reports. */
+  signupMethods?: SignupMethods;
   /** Single database misses the outside watch saw in the last day, each followed by an answer (convex/lib/serverWatch.ts). */
   serverBlips?: number[];
   /** Working API keys by scope (convex/lib/apiKeyStats.ts) and webhook health; absent in older reports. */
@@ -223,6 +226,15 @@ export function convexSections(f: Facts, resend: ResendDay | string, now: number
       `Confirmed subscriptions: ${subsLine}`,
     ],
   };
+  // One way of signing up with none while the other goes on is that way broken (Nov 8 to 30 2026, password sign-up).
+  if (f.signupMethods) {
+    const signups = signupVerdict(f.signupMethods);
+    app.lines.push(signups.line);
+    if (signups.warn) {
+      app.status = "warn";
+      app.summary = `${signups.line.split(". ")[0]}; ${app.summary}`;
+    }
+  }
   // Codes that go out while no reset completes is a reset that doesn't work: nothing else in the report would show it.
   if (f.resets) {
     const resets = resetVerdict(f.resets);

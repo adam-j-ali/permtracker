@@ -11,6 +11,7 @@
  * The workflow is public, so the report travels as the `send` argument and
  * never through the Actions log; `send` returns only the verdict.
  */
+import { readSignupMethods } from "./lib/signupMethods";
 import { render } from "react-email";
 import { v } from "convex/values";
 
@@ -182,6 +183,8 @@ export const facts = internalQuery({
       ratings: await ratingsSince(ctx, now - 7 * MS_PER_DAY),
       // How password resets ended, the last week: codes sent, completed, refused. Counts only.
       resets: await readResetCounts(ctx, now),
+      // Sign-ups by method, the last week: counts only.
+      signupMethods: await readSignupMethods(ctx, now),
       // Single database misses the outside watch held back from email (convex/lib/serverWatch.ts): times only.
       serverBlips: (
         (await ctx.db.query("serverWatch").withIndex("by_key", (q) => q.eq("key", "server")).unique())?.blips ?? []
