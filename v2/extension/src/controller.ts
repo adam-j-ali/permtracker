@@ -3,13 +3,16 @@
  *
  * On a listed job site it watches the page (they're single-page apps: the
  * posting changes without a page load) and looks up each new employer once.
- * Injected by a click on any other site, it reads the posting once and shows
- * the panel either way, saying so when there's no posting to read.
+ * Injected by a click on any other site, Google's jobs results included, it
+ * reads the posting once and shows the panel either way, saying so when
+ * there's no posting to read (on Google: no job open in the results). It
+ * never watches a page it was injected into: another listing is read on the
+ * next click.
  *
  * Closing the panel keeps it closed on this page until the toolbar button is
  * clicked: it shouldn't come back on every posting someone scrolls past.
  */
-import { extractEmployer } from "./extract";
+import { extractEmployer, isGoogleSearch } from "./extract";
 import type { LookupReply } from "./lookup";
 import { panelFor, type PanelModel } from "./model";
 
@@ -41,9 +44,10 @@ export function createController(deps: {
   let asked = 0;
 
   async function run(force: boolean): Promise<void> {
-    const found = extractEmployer(deps.doc(), deps.url());
+    const url = deps.url();
+    const found = extractEmployer(deps.doc(), url);
     if (!found) {
-      if (force || deps.manual) deps.panel.show(panelFor({ kind: "nothing" }));
+      if (force || deps.manual) deps.panel.show(panelFor(isGoogleSearch(url) ? { kind: "nothing", where: "google" } : { kind: "nothing" }));
       else if (current) {
         deps.panel.hide();
         current = null;

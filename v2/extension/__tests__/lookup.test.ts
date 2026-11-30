@@ -146,4 +146,15 @@ describe("the page controller", () => {
     await c.check();
     expect(panel.shown.at(-1)?.title).toBe("No job posting here");
   });
+
+  it("on Google, says plainly to open a job in the results first", async () => {
+    const panel = fakePanel();
+    const lookup = vi.fn();
+    const url = () => new URL("https://www.google.com/search?q=hardware+engineer&udm=8");
+    const c = createController({ doc: () => docWith(null), url, lookup, panel, manual: true });
+    await c.check();
+    expect(panel.shown.at(-1)?.title).toBe("No job open in Google's results");
+    expect(panel.shown.at(-1)?.notice).toContain("Open a job in Google's results");
+    expect(lookup).not.toHaveBeenCalled();
+  });
 });

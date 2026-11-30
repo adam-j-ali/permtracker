@@ -45,6 +45,10 @@ describe("the manifest", () => {
     expect(JSON.stringify(manifest)).not.toContain("<all_urls>");
   });
 
+  it("never runs on Google or holds access there: its jobs panel is read only on a click, through activeTab", () => {
+    expect(JSON.stringify(manifest)).not.toMatch(/google/i);
+  });
+
   it("keeps the store's short description under 133 characters", () => {
     expect(EXTENSION_SUMMARY.length).toBeLessThanOrEqual(132);
     expect(manifest.description).toBe(EXTENSION_SUMMARY);

@@ -30,7 +30,7 @@ forms ask. The upload is `extension/permtracker-extension-<version>.zip`, made b
 > - An attorney, paralegal or employer? See your cases with each one's next deadline.
 > - Watch a case or a receipt by email, turn a saved case's DOL watch on or off, and stop any alert.
 >
-> On a job posting at LinkedIn, Indeed, Glassdoor, Handshake, Wellfound or Dice, a panel shows the employer's record from the U.S. Department of Labor's files: PERM cases and the share certified, cases waiting at DOL now, the newest PERM filing and H-1B applications. When the posting says it won't sponsor, or asks for U.S. citizens, the panel quotes it. On any other job page (Greenhouse, Lever, Ashby, Workday and most company career sites), open the popup and choose Check the employer on this page.
+> On a job posting at LinkedIn, Indeed, Glassdoor, Handshake, Wellfound or Dice, a panel shows the employer's record from the U.S. Department of Labor's files: PERM cases and the share certified, cases waiting at DOL now, the newest PERM filing and H-1B applications. When the posting says it won't sponsor, or asks for U.S. citizens, the panel quotes it. On any other job page (Greenhouse, Lever, Ashby, Workday and most company career sites), open the popup and choose Check the employer on this page. It reads a job open in Google's job results the same way, only on that click, and never while you search.
 >
 > When a posting's name doesn't match a company exactly, the panel says "possible match" and shows the name it matched. When there's no record, it says so plainly. A company can file under a different legal name, so no record doesn't always mean no sponsorship.
 >
@@ -98,7 +98,7 @@ The listing (producthunt.com/products/perm-tracker) takes a 240x240 thumbnail an
 | Permission | Justification |
 |---|---|
 | `storage` | Keeps each employer answer in session storage for six hours, so going back to a posting doesn't ask again. It's cleared when the browser closes. Once the user signs in, keeps this browser's PERM Tracker sign-in token in the extension's own storage until they sign out. |
-| `activeTab` | When the user chooses "Check the employer on this page" in the popup, lets the extension read that one page's posting, once. |
+| `activeTab` | When the user chooses "Check the employer on this page" in the popup, lets the extension read that one page's posting, once. On a Google search page it reads only the employer line of the job open in Google's job results. The extension has no access to Google otherwise and never runs there while the user searches. |
 | `scripting` | Injects the panel's script into that page after the click. Nothing runs on other sites without it. |
 | `identity` | Opens Chrome's own sign-in window (`chrome.identity.launchWebAuthFlow`) at permtracker.app when the user chooses Sign in, so they sign in to PERM Tracker the way they do on the site. It reads nothing from the user's Google account or Chrome profile. |
 | Host permission `https://permtracker.app/*` | The one server the extension asks, for every lookup and for the signed-in user's own cases. |
@@ -177,7 +177,7 @@ out, the popup links to the receipt page instead."
 
 > To test the lookups: install, click the PERM Tracker button in the toolbar, and type a PERM case number (for example G-100-26226-170644), a USCIS receipt (for example EAC3512345678), an employer (for example Google) or choose a visa bulletin line. They need no account.
 >
-> To test the job-posting panel: open any LinkedIn, Indeed or Dice job posting. A panel appears at the bottom right with the employer's record. On a Greenhouse or Lever posting, open the popup and choose Check the employer on this page.
+> To test the job-posting panel: open any LinkedIn, Indeed or Dice job posting. A panel appears at the bottom right with the employer's record. On a Greenhouse or Lever posting, or a job open in Google's job results (search "software engineer jobs" on google.com and open one), open the popup and choose Check the employer on this page.
 >
 > To test sign-in: open the popup, choose My cases, then Sign in with PERM Tracker, and sign in with the test account below. Chrome's sign-in window opens permtracker.app, which asks for a yes before connecting the extension.
 >
