@@ -68,9 +68,13 @@ async function refusalsDay(): Promise<string | null> {
   return r?.d ? String(r.d) : null;
 }
 
-/** The day the USCIS sample's newest load is for, from its figures doc (a point read). */
+/**
+ * The day the USCIS sample's newest load is for, from the load's own small document (a point read). Every page render
+ * asks it: the 4.5 MB blocks document holds the same day, but SQLite parses it whole for one field (19 ms against
+ * 5 ms, 716 times an hour; the server's readings, Nov 30 2026). The load writes both with the same day.
+ */
 async function uscisSampleDay(): Promise<string | null> {
-  const r = await one<{ d: string | null }>("SELECT json_extract(json, '$.as_of') AS d FROM perm_docs WHERE key = 'uscis_sample_blocks'");
+  const r = await one<{ d: string | null }>("SELECT json_extract(json, '$.as_of') AS d FROM perm_docs WHERE key = 'uscis_sample'");
   return r?.d ? String(r.d) : null;
 }
 
