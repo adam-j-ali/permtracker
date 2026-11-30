@@ -82,11 +82,19 @@ describe("the receipt-alerts section of the Privacy Policy", () => {
     expect(section).toContain("every 4 hours");
   });
 
-  it("says how to stop, and that a receipt is never published or shared", () => {
+  it("says how to stop, and that a watched receipt is never published or shared as anyone's", () => {
     expect(section).toContain("one-click link that stops the alerts");
     expect(section).toContain("Stopping deletes the receipts");
-    expect(section).toContain("A receipt number is never published or shared");
+    expect(section).toContain("We never publish or share the receipts you watch as yours");
+    expect(section).toContain("nothing we publish ties a receipt to you or your email address");
+    expect(section).toContain("receipt alerts aren&apos;t counted in any figure we publish");
+    expect(section).not.toContain("A receipt number is never published or shared");
     expect(section).toContain("never your email address");
+  });
+
+  it("says a typed receipt joins the sample, and points at the sample's own part", () => {
+    expect(section).toMatch(/A receipt typed into the lookup joins our sample, as\{" "\}<a href="#uscis-sample"/);
+    expect(policy).toContain('id="uscis-sample"');
   });
 
   it("no longer promises alerts that don't exist yet", () => {

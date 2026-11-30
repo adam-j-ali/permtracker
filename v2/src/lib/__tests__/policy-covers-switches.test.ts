@@ -45,6 +45,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: /have\s+your\s+browser\s+notified\s+of\s+a\s+receipt(?:&apos;|'|’)s\s+changes\s+with\s+no\s+email\s+address/,
   },
   {
+    name: "USCIS_PUSH_ON (how a receipt's browser notification stops)",
+    on: USCIS_PUSH_ON,
+    heading: "Without an Account",
+    says: /receipt\s+notification\s+stops\s+a\s+year\s+after\s+USCIS\s+decides\s+the\s+case\s+with\s+nothing\s+new/,
+  },
+  {
     name: "TELEGRAM_ON (alerts as Telegram messages)",
     on: TELEGRAM_ON,
     heading: "Telegram Messages",
