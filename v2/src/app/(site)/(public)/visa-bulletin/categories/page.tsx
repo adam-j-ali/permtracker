@@ -11,7 +11,7 @@ import Link from "next/link";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { bulletinMonthLabel, cutoffLabel } from "@/lib/bulletinNext";
-import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES, lineSlug } from "@/lib/bulletinLines";
+import { CATEGORY_SLUG, LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT, LINE_PAGE_COUNTRIES, lineSlug } from "@/lib/bulletinLines";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import type { BulletinMonth } from "@/lib/perm";
@@ -147,26 +147,37 @@ export default async function BulletinCategoriesPage() {
 
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">Each line&apos;s page</h2>{" "}
+        {/* A category's block names it the way people search it ("eb3 visa bulletin" names no country: Search
+            Console, Nov 30 2026), with an anchor and each country's final action date in words beside its link. */}
         <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat) => (
-            <div key={cat}>
+            <div key={cat} id={CATEGORY_SLUG[cat]} className="scroll-mt-28">
               <h3 className="font-heading text-lg font-bold" translate="no">
-                {LINE_CATEGORY_SHORT[cat]}
+                {keepWhole(`${LINE_CATEGORY_SHORT[cat]} visa bulletin`)}
               </h3>{" "}
+              {board ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {`Final action dates in the ${bulletinMonthLabel(board.lastMonth)} bulletin`}
+                </p>
+              ) : null}{" "}
               <ul className="mt-2 space-y-1">
-                {LINE_PAGE_COUNTRIES.map((country) => (
-                  <Fragment key={country}>
-                    {" "}
-                    <li>
-                      <Link
-                        href={`/visa-bulletin/categories/${lineSlug(cat, country)}`}
-                        className="link inline-flex min-h-[44px] items-center"
-                      >
-                        {LINE_CATEGORY_SHORT[cat]} {LINE_COUNTRY_SHORT[country]}
-                      </Link>
-                    </li>
-                  </Fragment>
-                ))}
+                {LINE_PAGE_COUNTRIES.map((country) => {
+                  const fa = board ? cell(board.finalAction, cat, country) : null;
+                  return (
+                    <Fragment key={country}>
+                      {" "}
+                      <li className="flex flex-wrap items-center gap-x-2">
+                        <Link
+                          href={`/visa-bulletin/categories/${lineSlug(cat, country)}`}
+                          className="link inline-flex min-h-[44px] items-center"
+                        >
+                          {keepWhole(`${LINE_CATEGORY_SHORT[cat]} ${LINE_COUNTRY_SHORT[country]}`)}
+                        </Link>{" "}
+                        {fa ? <span className="tabular-nums">{cutoffLabel(fa.latest)}</span> : null}
+                      </li>
+                    </Fragment>
+                  );
+                })}
               </ul>
             </div>
           ))}
