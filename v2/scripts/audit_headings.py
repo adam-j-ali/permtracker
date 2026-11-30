@@ -53,7 +53,11 @@ TEMPLATED = ("/perm-employers/", "/perm-attorneys/", "/perm-wages/",
              "/changelog/", "/perm-cities/", "/perm-industries/", "/perm-countries/",
              "/visa-bulletin/categories/", "/embed/", "/soc-codes/")
 # Families whose pages share a prefix with static pages, told apart by shape.
-TEMPLATED_RE = ((re.compile(r"^/visa-bulletin/\d{4}-\d{2}$"), "/visa-bulletin/<month>"),)
+TEMPLATED_RE = ((re.compile(r"^/visa-bulletin/\d{4}-\d{2}$"), "/visa-bulletin/<month>"),
+                # A receipt block's page, online or paper: 954 in the sitemap by Nov 30 2026, which pushed this check
+                # to 584 s of the deploy's 600 when each was read. The index page (/uscis-receipt-blocks) stays.
+                (re.compile(r"^/uscis-receipt-blocks/IOE\d+$"), "/uscis-receipt-blocks/<online block>"),
+                (re.compile(r"^/uscis-receipt-blocks/[A-Z]{3}\d+$"), "/uscis-receipt-blocks/<paper block>"))
 SAMPLE_PER_TEMPLATE = 2
 
 # Some repetition is the CONTENT, not a defect. A policy feed legitimately
