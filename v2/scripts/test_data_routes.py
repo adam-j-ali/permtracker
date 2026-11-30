@@ -53,7 +53,8 @@ def resolve(spec: str, origin: pathlib.Path) -> pathlib.Path | None:
     else:
         return None
     for cand in (base, pathlib.Path(f"{base}.ts"), pathlib.Path(f"{base}.tsx"), base / "index.ts", base / "index.tsx"):
-        if cand.is_file():
+        # Code only: a data file (this list itself, imported by the browser's reader of it) names routes, it asks none.
+        if cand.is_file() and cand.suffix in (".ts", ".tsx", ".js", ".mjs"):
             return cand
     return None
 
