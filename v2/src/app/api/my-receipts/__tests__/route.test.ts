@@ -33,7 +33,7 @@ const LIST = {
   verified: true,
   canWatch: true,
   receipts: [
-    { caseId: "c1", caseLabel: "Acme", field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0935123456", watch: { state: "off" } },
+    { caseId: "c1", caseLabel: "Acme", field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0000000001", watch: { state: "off" } },
     { caseId: "c1", caseLabel: "Acme", field: "i140ReceiptNumber", form: "I-140", receipt: "LIN5590000001", watch: { state: "off" } },
   ],
 };
@@ -45,13 +45,13 @@ describe("GET /api/my-receipts", () => {
     token.mockReset().mockResolvedValue("session-token");
     fetchQuery.mockReset().mockResolvedValue(LIST);
     getReceiptsLastStatus.mockReset().mockResolvedValue({
-      IOE0935123456: { form: "I-485", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-28", since_on: "2026-11-02" },
+      IOE0000000001: { form: "I-485", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-28", since_on: "2026-11-02" },
     });
     getBlockMixAsOf.mockReset().mockResolvedValue("2026-11-29");
     getBlockMixes.mockReset().mockResolvedValue({
-      IOE09351: { "I-485": [{ grp: "approved", status: "", n: 40 }, { grp: "waiting", status: "Case Was Received", n: 20 }] },
+      IOE00000: { "I-485": [{ grp: "approved", status: "", n: 40 }, { grp: "waiting", status: "Case Was Received", n: 20 }] },
     });
-    getBlockFiguresFor.mockReset().mockResolvedValue({ IOE09351: { _walked_share: 1 } });
+    getBlockFiguresFor.mockReset().mockResolvedValue({ IOE00000: { _walked_share: 1 } });
     getSampleReached.mockReset().mockResolvedValue(null);
     getBlockReceivedSpans.mockReset().mockResolvedValue({});
   });
@@ -61,14 +61,14 @@ describe("GET /api/my-receipts", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     const body = await res.json();
-    expect(Object.keys(body.figures).sort()).toEqual(["IOE0935123456", "LIN5590000001"]);
-    expect(body.figures.IOE0935123456.seen.status).toBe("Case Was Received");
-    expect(body.figures.IOE0935123456.block).toMatchObject({ block: "IOE09351", form: "I-485" });
+    expect(Object.keys(body.figures).sort()).toEqual(["IOE0000000001", "LIN5590000001"]);
+    expect(body.figures.IOE0000000001.seen.status).toBe("Case Was Received");
+    expect(body.figures.IOE0000000001.block).toMatchObject({ block: "IOE00000", form: "I-485" });
     expect(body.figures.LIN5590000001).toMatchObject({ seen: null, block: null, form: "I-140" });
     expect(body.unreadable).toEqual([]);
     // Only the receipts Convex named for this session were read, and only the online one's block.
-    expect(getReceiptsLastStatus).toHaveBeenCalledWith(["IOE0935123456", "LIN5590000001"]);
-    expect(getBlockMixes).toHaveBeenCalledWith(["IOE09351"]);
+    expect(getReceiptsLastStatus).toHaveBeenCalledWith(["IOE0000000001", "LIN5590000001"]);
+    expect(getBlockMixes).toHaveBeenCalledWith(["IOE00000"]);
   });
 
   it("asks Convex for one case's receipts when a case is named, with the session's own token", async () => {
@@ -93,6 +93,6 @@ describe("GET /api/my-receipts", () => {
     getReceiptsLastStatus.mockRejectedValue(new Error("db down"));
     const body = await (await GET(req())).json();
     expect(body.unreadable).toEqual(["sample"]);
-    expect(body.figures.IOE0935123456.block).not.toBeNull();
+    expect(body.figures.IOE0000000001.block).not.toBeNull();
   });
 });

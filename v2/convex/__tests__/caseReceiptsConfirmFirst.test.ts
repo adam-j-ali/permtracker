@@ -29,17 +29,17 @@ describe("the app's receipt alert before its policy line", () => {
       await ctx.db.insert("authAccounts", { userId: user.userId, provider: "google", providerAccountId: u.email! });
       return u.email!.toLowerCase();
     });
-    await user.mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer", i485ReceiptNumber: "IOE0935123456" });
+    await user.mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer", i485ReceiptNumber: "IOE0000000001" });
     await finishScheduledFunctions(t);
     const follow = await t.run(async (ctx) => {
-      await ctx.db.insert("uscisWatches", { email, receipt: "IOE0935123456", createdAt: 1, confirmedAt: 1, lastAlertedStatus: "Case Was Received" });
-      await ctx.db.insert("uscisReceipts", { receipt: "IOE0935123456", watchers: 1, status: "Case Was Received", group: "waiting", checkedAt: 1 });
-      return await ctx.db.insert("blockAlerts", { email, block: "IOE09351", confirmedAt: 1, createdAt: 1 });
+      await ctx.db.insert("uscisWatches", { email, receipt: "IOE0000000001", createdAt: 1, confirmedAt: 1, lastAlertedStatus: "Case Was Received" });
+      await ctx.db.insert("uscisReceipts", { receipt: "IOE0000000001", watchers: 1, status: "Case Was Received", group: "waiting", checkedAt: 1 });
+      return await ctx.db.insert("blockAlerts", { email, block: "IOE00000", confirmedAt: 1, createdAt: 1 });
     });
     await t.mutation(internal.uscisAlerts.recordResults, {
-      results: [{ receipt: "IOE0935123456", status: "Case Was Approved", group: "approved", form: "I-485", checkedAt: 2 }],
+      results: [{ receipt: "IOE0000000001", status: "Case Was Approved", group: "approved", form: "I-485", checkedAt: 2 }],
     });
-    await t.mutation(internal.blockAlerts.recordTold, { id: follow, keys: ["every"], title: "Every number in IOE09351 has been checked" });
+    await t.mutation(internal.blockAlerts.recordTold, { id: follow, keys: ["every"], title: "Every number in IOE00000 has been checked" });
     vi.advanceTimersByTime(1);
     await t.finishInProgressScheduledFunctions();
     expect(await t.run((ctx) => ctx.db.query("notifications").take(5))).toEqual([]);
