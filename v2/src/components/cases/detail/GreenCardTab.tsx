@@ -41,6 +41,7 @@ import { PublicNumber } from "./PublicNumber";
 import { BulletinAlertSwitch } from "./BulletinAlertSwitch";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { CaseReceiptsCard } from "./CaseReceiptsCard";
+import { CaseTimelineShare } from "./CaseTimelineShare";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 
 interface GreenCardTabProps {
@@ -299,6 +300,8 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
       {path === "adjustment" ? <StepEstimatesCard caseData={caseData} /> : null}
 
       <BulletinLineCard caseData={caseData} />
+
+      <CaseTimelineShare caseData={caseData} />
     </div>
   );
 }
