@@ -17,6 +17,7 @@ import {
 } from "./dashboardHelpers";
 import { createCaseCardData } from "./caseListTypes";
 import {
+  CASE_STATUS_ORDER,
   isRecruitmentComplete,
   calculateAutoStatus,
   calculateGreenCardStatus,
@@ -284,16 +285,10 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
 // ============================================================================
 
 /**
- * Case status order for sorting.
- * Order: pwd → recruitment → eta9089 → i140 → closed
+ * Case status order for sorting: the central order (lib/perm/statusTypes.ts), each stage by how far along it is, a
+ * family case's I-130 at the petition's place and closed last. A local copy left out every stage past the I-140,
+ * which sorted after closed.
  */
-const CASE_STATUS_ORDER = {
-  pwd: 0,
-  recruitment: 1,
-  eta9089: 2,
-  i140: 3,
-  closed: 4,
-} as const;
 
 /**
  * Compare function for case status.
