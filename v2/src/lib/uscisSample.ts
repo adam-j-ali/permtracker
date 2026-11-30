@@ -333,7 +333,9 @@ export function monthProgress(doc: SampleMonthsDoc, form: string, n = 12): Month
     .slice(0, n)
     .map(({ month, figure: f }) => {
       const share = (g: SampleGroup) => f.groups[g]?.share ?? 0;
-      const walkedShare = doc.by_month[month]?._walked_share;
+      const m = doc.by_month[month];
+      const walkedShare = m?._walked_share;
+      const whole = m?._whole;
       return {
         month,
         counted: f.counted,
@@ -343,7 +345,10 @@ export function monthProgress(doc: SampleMonthsDoc, form: string, n = 12): Month
         open: share("waiting") + share("rfe"),
         approvedLow: f.groups.approved?.low ?? 0,
         approvedHigh: f.groups.approved?.high ?? 0,
-        full: f.drawn_cases === 0 && typeof walkedShare === "number" && walkedShare >= 0.999,
+        // The kit says a month is a count (its whole range read, nothing drawn: _whole, since Nov 30 2026); a file
+        // from before says only that every counted case was walked, which is all an older export can show.
+        full: typeof whole === "number" ? whole === 1 && f.drawn_cases === 0
+          : f.drawn_cases === 0 && typeof walkedShare === "number" && walkedShare >= 0.999,
       };
     });
 }

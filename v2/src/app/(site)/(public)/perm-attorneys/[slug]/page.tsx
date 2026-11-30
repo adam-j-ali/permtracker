@@ -19,7 +19,10 @@ import type { Metadata } from "next";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import Link from "next/link";
 import { BIGGEST_CLIENT_MIN_CASES, hasOwnPage, MIN_DECIDED_FOR_RATE, ENTITY_BASE, entityHref } from "@/lib/entityPayload";
-import { neutralPageEntry } from "@/lib/privacy/withheld";
+import { neutralPageEntry, scrubWithheldText } from "@/lib/privacy/withheld";
+import { firmAnswers } from "@/lib/firmAnswers";
+import { getFAQPageSchema } from "@/lib/structuredData";
+import { EntityAnswers } from "@/components/entities/EmployerAnswers";
 import { notFound, permanentRedirect } from "next/navigation";
 import { firstThatFits, seeCandidates } from "@/lib/describe";
 import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
@@ -361,6 +364,24 @@ export default async function AttorneyPage({
   if (programs?.pwd) tags.push({ text: `${formatInt(programs.pwd.filings)} wage requests`, href: "#programs", tone: "ink" });
   if (firmProfile) tags.push({ text: "In the firm's own words", href: "#firm", tone: "ink" });
 
+  // The questions people type about a firm (src/lib/firmAnswers.ts), from the figures above; a withheld name never
+  // reaches the text, the FAQPage node or the comparable firms' list.
+  const answers = firmAnswers({
+    name: row.name,
+    total: row.total,
+    rank: row.rank,
+    firms: kindTotal,
+    certified: row.certified,
+    denied: row.denied,
+    ratePct: reliability.ratePct,
+    medianDays: row.medianDays,
+    thinMedian: Boolean(thinMedian),
+    topClient: topClient ? { label: topClient.label, n: topClient.n } : null,
+    peers,
+    peersArea: peersAreLocal ? where : null,
+  }).map((a) => ({ ...a, question: scrubWithheldText(a.question), answer: scrubWithheldText(a.answer) }));
+  const faqSchema = answers.length ? getFAQPageSchema(answers.map((a) => ({ q: a.question, a: a.answer }))) : null;
+
   const hasPractice = Boolean(facets.employer || facets.occupation || facets.state || facets.newspaper || facets.recruit_lead);
   // Where its clients' jobs are: the state map once the nightly build says the facet holds every state, each era
   // with two or more states, and the firm's own filing address outlined. A state leads to that state's law-firm
@@ -401,6 +422,7 @@ export default async function AttorneyPage({
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={schema} />
+      {faqSchema ? <JsonLdScript schema={faqSchema} /> : null}
 
       {/* Many who land here are a client of this firm waiting on their own
           case. DOL names the firm only once a case is published, so a pending
@@ -446,6 +468,8 @@ export default async function AttorneyPage({
           </>
         }
       />
+
+      <EntityAnswers name={row.name} answers={answers} headingId="firm-answers-h" className="mt-8" />{" "}
 
       <ChapterNav items={chapters} className="mt-10" />
 

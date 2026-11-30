@@ -6,7 +6,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cache, Fragment } from "react";
 import { ChartPieSliceIcon, CurrencyDollarIcon, HashIcon } from "@phosphor-icons/react/ssr";
 
@@ -34,8 +34,9 @@ import { codeHref, zoneLabelOf, type TitleAnswer, type TitleCode } from "@/lib/s
 import { keyOfSlug } from "@/lib/socTitleKey";
 import { finderHref, DEFAULT_FILTERS } from "@/lib/sponsorFinder";
 import { withSocialCard } from "@/lib/socialCard";
+import { socGroup } from "@/lib/socCode";
 import { softFail } from "@/lib/softRead";
-import { socTitleDescription } from "@/lib/socTitleDescription";
+import { socTitleDescription, socTitleFrame, titleCodes, titleQuestions } from "@/lib/socTitleDescription";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 // The titles move with the quarterly loads.
@@ -62,11 +63,6 @@ const answerFor = cache(async (slug: string): Promise<TitleAnswer | null> => {
 
 const filedCodes = (a: TitleAnswer) => a.codes.filter((c) => c.filings > 0);
 
-/** "an" before a vowel sound as written ("an Accountant", "an HR Manager"), else "a". */
-function article(title: string): string {
-  return /^(?:[aeiou]|hr\b|mba\b|rn\b|it\b|sap\b|fp|x-?ray)/i.test(title) && !/^(?:u[nks]i|use|eu|one\b)/i.test(title) ? "an" : "a";
-}
-
 function describe(a: TitleAnswer): string {
   const [top, ...rest] = filedCodes(a);
   if (!top) return `The SOC codes O*NET lists for ${a.title}.`;
@@ -74,13 +70,28 @@ function describe(a: TitleAnswer): string {
   return `Employers filed ${a.title} under ${top.soc} ${top.codeTitle} in ${formatShareOf(top.filings, a.total)} of ${formatInt(a.total)} filings in DOL's files${others}.`;
 }
 
+/**
+ * A code typed where a title goes (/soc-codes/15-1252: its searches are "15-1252 soc code" and "soc code 15-1252")
+ * goes to that code's own page, dotted or not; a code with no page is not found.
+ */
+async function codeAddress(slug: string): Promise<void> {
+  if (!/^\d{2}-\d{4}(?:\.\d{2})?$/.test(slug)) return;
+  const group = socGroup(slug);
+  const codes = await getSocCodes().catch(softFail("soc-codes/[title].codeAddress", null));
+  const entry = group ? codes?.codes.get(group) : undefined;
+  if (entry?.slug) permanentRedirect(codeHref(group ?? slug, entry.slug));
+  notFound();
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ title: string }> }): Promise<Metadata> {
   const slug = (await params).title;
+  await codeAddress(slug);
   const a = await answerFor(slug);
   if (!a) notFound();
   const path = `/soc-codes/${slug}`;
-  const title = `SOC Code for ${a.title}`;
   const filed = filedCodes(a);
+  const frame = socTitleFrame(titleCodes(filed, a.total));
+  const title = frame(a.title);
   const top = filed[0];
   // The same cached read the page makes, so the pay is printed in the description only when the page shows it.
   const market = top ? await marketPayNational(top.soc).catch(softFail("soc-codes/[title]/metadata.marketPayNational", null)) : null;
@@ -88,7 +99,7 @@ export async function generateMetadata({ params }: { params: Promise<{ title: st
   return withSocialCard(
     {
       // The title is the searched phrase: the brand gives way first, then the name is cut at a word.
-      title: metadataTitle(fitTitle(a.title, [(n) => `SOC Code for ${n}`])),
+      title: metadataTitle(fitTitle(a.title, [frame])),
       description,
       alternates: { canonical: path },
       openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description, url: path },
@@ -124,6 +135,7 @@ function codeRow(c: TitleCode, total: number, pay: number | null): BarRow {
 
 export default async function SocTitlePage({ params }: { params: Promise<{ title: string }> }) {
   const slug = (await params).title;
+  await codeAddress(slug);
   const [a, codes] = await Promise.all([answerFor(slug), getSocCodes()]);
   if (!a) notFound();
   const path = `/soc-codes/${slug}`;
@@ -138,19 +150,20 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
   const payOf = new Map(filed.slice(0, 8).map((c, i) => [c.soc, pays[i]?.median ?? null]));
   const spellings = top?.spellings ?? [];
   const topSummary = top ? summaries.get(top.soc) : undefined;
+  const asks = titleQuestions(a.title);
   const faqs = [
     { q: `What is the SOC code for ${a.title}?`, a: describe(a) },
     ...(top && topSummary
-      ? [{ q: `What does ${article(a.title)} ${a.title} do?`, a: `O*NET describes ${top.soc} ${top.codeTitle}, the code it's filed under most, this way: ${topSummary.description}` }]
+      ? [{ q: asks.does, a: `O*NET describes ${top.soc} ${top.codeTitle}, the code it's filed under most, this way: ${topSummary.description}` }]
       : []),
     {
-      q: `Which code should ${article(a.title)} ${a.title} job use?`,
+      q: asks.code,
       a: "The code follows the job's duties and requirements, whatever title the employer gives it. DOL's National Prevailing Wage Center decides it on the wage request. When employers split a title between codes, the work decides.",
     },
     // For the worker: describing past jobs in terms that match the PERM position, so the experience qualifies.
     // 8 CFR 204.5(g)(1), read on eCFR's Oct 19 2026 edition.
     {
-      q: `Can I use O*NET's tasks for ${article(a.title)} ${a.title} job to describe my past experience?`,
+      q: asks.tasks,
       a: "Use them to see which of your past duties match the job. The letter itself still describes what you did: USCIS asks for letters from current or former employers with \"a specific description of the duties performed\" (8 CFR 204.5(g)(1)), so each one is written from your own work there.",
     },
   ];
