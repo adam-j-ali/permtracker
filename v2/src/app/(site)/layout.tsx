@@ -1,5 +1,6 @@
 import SiteHeader from "@/components/layout/SiteHeader";
 import Footer from "@/components/layout/Footer";
+import { DataClearance } from "@/components/security/DataClearance";
 
 /**
  * The shell shared by every logged-out page: the marketing and data pages in
@@ -31,6 +32,9 @@ export default function SiteLayout({
       {children}
 
       <Footer />
+
+      {/* Turnstile for the data routes behind Cloudflare's browser check: nothing until a list or search needs it. */}
+      <DataClearance />
     </div>
   );
 }

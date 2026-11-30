@@ -313,7 +313,7 @@ export function ChangeFeedBrowser({
     failed: decidedFailed,
     failure: decidedFailure,
     retry: retryDecided,
-  } = usePublicQuery<DecidedPageReply>(decidedQuery);
+  } = usePublicQuery<DecidedPageReply>(decidedQuery, { clearFor: "/api/decided-cases" });
   // Only paint a response that answers the range currently on screen: a slow
   // reply for a range the reader has already moved off must not land. While the
   // next page of the same range is on its way, the one in hand stays, dimmed.
@@ -369,7 +369,7 @@ export function ChangeFeedBrowser({
     const s = slotsAsked[i];
     return daysEndpoint && s ? listPageUrl(daysEndpoint, observedAsk, s.offset, s.limit) : "skip";
   };
-  const o0 = usePublicQuery<ChangePageReply>(slotUrl(0));
+  const o0 = usePublicQuery<ChangePageReply>(slotUrl(0), { clearFor: "/api/case-changes" });
   const o1 = usePublicQuery<ChangePageReply>(slotUrl(1));
   const o2 = usePublicQuery<ChangePageReply>(slotUrl(2));
   const slots = [o0, o1, o2].slice(0, Math.max(1, slotsAsked.length));

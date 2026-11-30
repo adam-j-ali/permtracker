@@ -88,7 +88,7 @@ export function FiledOnDay({
   }
 
   const lazy = kind === "lca" || kind === "seasonal";
-  const remote = usePublicQuery<Remote>(day && lazy ? `/api/filed-on?day=${day}&program=${kind}` : "skip");
+  const remote = usePublicQuery<Remote>(day && lazy ? `/api/filed-on?day=${day}&program=${kind}` : "skip", { clearFor: "/api/filed-on" });
   const loaded = lazy ? remote.data : undefined;
   const cases = kind === "perm" ? perm : kind === "pwd" ? pwd : (loaded?.cases ?? []);
   const rowsPer = usePerPage({ wide: DAY_PAGE_SIZE, address: { raw: params.get("per") ?? "", update: patch } });

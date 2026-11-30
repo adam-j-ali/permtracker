@@ -401,7 +401,7 @@ export function CaseBrowser({
     return `/api/perm-cases?${p.toString()}`;
   }, [filter, order, pageSize, cursors, pageIndex, awaitingValue, listSubmit]);
 
-  const { data: page, failed: pageFailed, failure: pageFailure } = usePublicQuery<CasePage>(listUrl);
+  const { data: page, failed: pageFailed, failure: pageFailure } = usePublicQuery<CasePage>(listUrl, { clearFor: "/api/perm-cases" });
 
   const { data: lookupData, failed: caseFailed, failure: caseFailure } = usePublicQuery<{
     disclosed: CaseRow | null;

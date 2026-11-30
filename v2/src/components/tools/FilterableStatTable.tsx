@@ -19,6 +19,7 @@ import { NARROW_HIDDEN, Pagination, useNarrowScreen } from "@/components/ui/pagi
 import { cn } from "@/lib/utils";
 import { SortMark } from "@/components/ui/sort-mark";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { useClearanceFor } from "@/hooks/useClearanceFor";
 
 /**
  * The searchable, filterable, paged table every entity index stands on.
@@ -223,6 +224,8 @@ export function FilterableStatTable<T>({
   // each change of search, filter, sort, page or rows a page asks the route for that page, and the newest answer
   // wins. Only the endpoint is a dependency: a caller passing a fresh object each render mustn't refetch.
   const serverEndpoint = serverList?.endpoint ?? null;
+  // A route behind Cloudflare's browser check gets Turnstile's clearance before the reader sorts, pages or searches.
+  useClearanceFor(serverEndpoint);
   const decodeRef = useRef(serverList?.decode);
   useEffect(() => {
     decodeRef.current = serverList?.decode;

@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { analytics } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { cardDay } from "@/lib/reviews/cardDay";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * "Show older reviews": the way past the newest reviews the page was built with, a hundred at a time from
@@ -26,7 +27,7 @@ export function OlderReviews({ before: firstBefore }: { before: number }) {
     setLoading(true);
     setProblem(null);
     try {
-      const res = await fetch(`/api/reviews/older?before=${before}`);
+      const res = await dataFetch(`/api/reviews/older?before=${before}`);
       const body = (await res.json().catch(() => null)) as {
         reviews?: { id: string; rating: number; text: string; name: string; createdAt: number; viaAlert?: boolean }[];
         more?: boolean;

@@ -69,7 +69,7 @@ export function FilingsExplorer({ asOf, windowFrom, programs }: { asOf: string; 
 
   // A period older than the page's own window is asked for; everything else is already here.
   const older = from < windowFrom;
-  const remote = usePublicQuery<Range>(older ? `/api/filings-by-day?from=${from}&to=${to}` : "skip");
+  const remote = usePublicQuery<Range>(older ? `/api/filings-by-day?from=${from}&to=${to}` : "skip", { clearFor: "/api/filings-by-day" });
   const source = older ? remote.data?.programs : programs;
   const days = source?.[program] ?? [];
 

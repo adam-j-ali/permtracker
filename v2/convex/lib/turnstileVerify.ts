@@ -16,6 +16,13 @@ const TEST_SECRET_ALWAYS_PASS = "1x0000000000000000000000000000000AA";
 
 export type TurnstileResult = "pass" | "fail" | "missing" | "unreachable";
 
+/**
+ * The action the data routes' clearance widget runs under (src/components/security/ClearanceWidget.tsx), checked by
+ * the /turnstile/clearance route so a token from the sign-up or contact form can't stand in for it. Cloudflare allows
+ * up to 32 letters, digits, `_` and `-`.
+ */
+export const DATA_CLEARANCE_ACTION = "data-clearance";
+
 export async function checkTurnstile(
   token: unknown,
   opts: { action?: string; remoteIp?: string; fetchImpl?: typeof fetch } = {},

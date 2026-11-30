@@ -9,6 +9,7 @@ import { SOC_CODE_RE, socGroup } from "@/lib/socCode";
 import type { CodeAnswer, TitleAnswer } from "@/lib/socFinder";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * A box that takes a SOC code or a job title and hands back a code: type "data scientist" and pick
@@ -128,7 +129,7 @@ export function SocPicker({
     setAnswered(false);
     setFailed(false);
     setOpen(true);
-    fetch(`/api/soc?q=${encodeURIComponent(q)}`)
+    dataFetch(`/api/soc?q=${encodeURIComponent(q)}`)
       .then((r) => (r.ok ? (r.json() as Promise<Found>) : Promise.reject(new Error(String(r.status)))))
       .then((found) => {
         if (asked.current !== q) return;

@@ -52,8 +52,18 @@ function wait(sec: number | null, fallback: number): string {
   return s >= 120 ? `${Math.round(s / 60)} minutes` : `${s} seconds`;
 }
 
+/**
+ * What a list says when Cloudflare answered a data request with its browser check and the check couldn't be passed
+ * (src/lib/net/dataFetch.ts asks the person first, and sends the request once more if they pass).
+ */
+export const CHECK_DIDNT_FINISH =
+  "This didn't load because the check that you're a person didn't finish. Try again and finish the check.";
+
 /** The failure a non-OK response describes. Reads the body without consuming the caller's. */
 export async function failureFromResponse(res: Response): Promise<FetchFailure> {
+  if (res.headers.get("cf-mitigated") === "challenge") {
+    return { kind: "server", status: res.status, retryAfterSec: null, message: CHECK_DIDNT_FINISH };
+  }
   let body: Record<string, unknown> | null = null;
   try {
     const parsed: unknown = await res.clone().json();

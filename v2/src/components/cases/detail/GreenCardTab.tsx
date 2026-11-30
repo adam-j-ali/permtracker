@@ -45,6 +45,7 @@ import { StepEstimatesCard } from "./StepEstimatesCard";
 import { CaseReceiptsCard } from "./CaseReceiptsCard";
 import { CaseTimelineShare } from "./CaseTimelineShare";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 interface GreenCardTabProps {
   caseData: CaseDetailData;
@@ -171,7 +172,7 @@ function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
     if (!set || !category || !column) return;
     let live = true;
     setFailed(false);
-    fetch(`/api/bulletin-line?set=${set}&category=${category}&country=${column}`)
+    dataFetch(`/api/bulletin-line?set=${set}&category=${category}&country=${column}`)
       .then(async (r) => {
         if (!r.ok) throw new Error(`bulletin line ${r.status}`);
         const body = (await r.json()) as { ok: boolean; line?: BulletinLine };

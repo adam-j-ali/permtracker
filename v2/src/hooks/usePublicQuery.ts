@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { failureFromError, failureFromResponse, FetchFailureError, type FetchFailure } from "@/lib/fetchFailure";
+import { useClearanceFor } from "@/hooks/useClearanceFor";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * `useQuery` for a public page, over a JSON route.
@@ -44,6 +46,11 @@ import { failureFromError, failureFromResponse, FetchFailureError, type FetchFai
  * collapses to a one-line "Loading…" on every filter or page change and
  * grows back when the answer lands. A caller that renders `data ?? previous`
  * keeps the old rows on screen (dimmed, marked busy) until the new ones land.
+ *
+ * AND CLOUDFLARE'S CHECK. Every request goes through `dataFetch`, so a route behind
+ * the browser check gets Turnstile's clearance first. While the hook is
+ * mounted it holds clearance for the route it reads (`clearFor` names it while
+ * the url is still "skip"), so the check runs out of sight before the first ask.
  */
 
 /** Deadline for one request. Hot-path Database reads are &lt;550ms; live case
@@ -68,9 +75,10 @@ type State<T> = Pick<PublicQueryResult<T>, "data" | "failed" | "failure" | "prev
 
 export function usePublicQuery<T>(
   url: string | "skip",
-  options?: { timeoutMs?: number },
+  options?: { timeoutMs?: number; clearFor?: string },
 ): PublicQueryResult<T> {
   const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  useClearanceFor(url === "skip" ? options?.clearFor : url);
   const [state, setState] = useState<State<T>>({
     data: undefined,
     failed: false,
@@ -90,21 +98,16 @@ export function usePublicQuery<T>(
       return;
     }
     const id = ++latest.current;
-    const controller = new AbortController();
-    // One controller aborts on WHICHEVER comes first: a newer url superseding
-    // this one, the component unmounting, or the deadline. The flag, not the
-    // abort reason, tells a timeout (a real failure to report) from a
-    // supersede (ignore), because older browsers reject an aborted fetch with
-    // a plain AbortError whatever reason was given. No AbortSignal.any or
+    // One controller calls the request off when a newer url supersedes it or
+    // the component unmounts. The deadline is dataFetch's, per send: it
+    // rejects with a TimeoutError (a real failure to report), a supersede
+    // with an AbortError (ignore), and the time a person spends on
+    // Cloudflare's check doesn't count against it. No AbortSignal.any or
     // AbortSignal.timeout: Chrome 109, the last release for Windows 7 and 8.1,
     // has neither, and the search pages crashed there (Oct 3 2026).
-    let timedOut = false;
-    const deadline = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, timeoutMs);
+    const controller = new AbortController();
     setState((s) => ({ data: undefined, failed: false, failure: null, previous: s.previous }));
-    fetch(url, { signal: controller.signal })
+    dataFetch(url, { signal: controller.signal, timeoutMs })
       .then(async (r) => {
         if (!r.ok) throw new FetchFailureError(await failureFromResponse(r));
         return r.json() as Promise<T>;
@@ -117,20 +120,17 @@ export function usePublicQuery<T>(
         // an error on every keystroke. A TimeoutError IS a failure - the
         // request never came back. Everything else (HTTP status, JSON, network)
         // is a failure too.
-        const reason = timedOut ? new DOMException("The request timed out.", "TimeoutError") : error;
-        if (!timedOut && error instanceof DOMException && error.name === "AbortError") return;
+        if (error instanceof DOMException && error.name === "AbortError") return;
         if (latest.current === id) {
           setState((s) => ({
             data: undefined,
             failed: true,
-            failure: failureFromError(reason, timeoutMs),
+            failure: failureFromError(error, timeoutMs),
             previous: s.previous,
           }));
         }
-      })
-      .finally(() => clearTimeout(deadline));
+      });
     return () => {
-      clearTimeout(deadline);
       controller.abort();
     };
   }, [url, timeoutMs, attempt]);

@@ -11,6 +11,7 @@ import { easternDay } from "@/lib/time";
 import type { Premium } from "@/lib/reportedI140";
 import { windowText, type I140Summary } from "@/lib/reportedSummary";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * "How I-140s like this one are going", on a saved case's I-140 tab: the I-140s people reported in the same category
@@ -78,7 +79,7 @@ export function ReportedI140ForCase({
   useEffect(() => {
     if (!category || !CATEGORY[category]) return;
     let live = true;
-    fetch("/api/reported-i140")
+    dataFetch("/api/reported-i140")
       .then(async (r) => {
         const j = (await r.json().catch(() => null)) as { ok?: boolean; i140?: I140Summary[] } | null;
         if (!live) return;

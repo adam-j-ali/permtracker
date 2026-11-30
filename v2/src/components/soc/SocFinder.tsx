@@ -11,6 +11,7 @@ import { codeHref, zoneLabelOf, type CodeAnswer, type TitleAnswer } from "@/lib/
 import { formText } from "@/lib/forms/formText";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * The job code finder: a job title or a code in, the codes employers filed it under out, each with
@@ -49,7 +50,7 @@ export function SocFinder({ examples }: { examples: { slug: string; title: strin
     asked.current = q;
     setState((s) => ({ kind: "loading", previous: s.kind === "done" ? s.found : s.kind === "loading" ? s.previous : null }));
     try {
-      const res = await fetch(`/api/soc?q=${encodeURIComponent(q)}`);
+      const res = await dataFetch(`/api/soc?q=${encodeURIComponent(q)}`);
       const j = (await res.json().catch(() => null)) as (Found & { error?: string }) | null;
       if (asked.current !== q) return;
       if (!res.ok || !j || j.error) {

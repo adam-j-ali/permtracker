@@ -8,6 +8,7 @@ import { formatInt } from "@/lib/format";
 import { PD_ANCHOR, parsePdPartial, pdSearch, showsFigure, type PdCohort, type PdIndex, type PdPick, type PdStepId } from "@/lib/priorityDateCohorts";
 import { monthYear } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * People with your priority date (N27 section Q.2, Nov 29 2026): pick a category, a country and a priority date month,
@@ -43,7 +44,7 @@ export function PriorityDateCohorts() {
     // A shared view names all three; a link from a bulletin line names its category and country.
     setPick(parsePdPartial(window.location.search));
     let live = true;
-    fetch(API)
+    dataFetch(API)
       .then(async (r) => ({ ok: r.ok, body: (await r.json()) as { ok: boolean; index?: PdIndex; message?: string } }))
       .then(({ ok, body }) => {
         if (!live) return;
@@ -79,7 +80,7 @@ export function PriorityDateCohorts() {
     window.history.replaceState(null, "", `${window.location.pathname}${search}#${ANCHOR}`);
     let live = true;
     setLine({ state: "loading" });
-    fetch(`${API}${search}`)
+    dataFetch(`${API}${search}`)
       .then(async (r) => ({ ok: r.ok, body: (await r.json()) as { ok: boolean; floor?: number; steps?: PdIndex["steps"]; cohort?: PdCohort | null; message?: string } }))
       .then(({ ok, body }) => {
         if (!live) return;

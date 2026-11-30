@@ -21,6 +21,7 @@ import { LevelEstimator } from "@/components/tools/LevelEstimator";
 import { cn } from "@/lib/utils";
 import { WageProposalTable, type WageRuleStage } from "@/components/tools/WageProposalTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * The four prevailing wage levels for one occupation in one area, read live
@@ -209,7 +210,7 @@ export function WageLevelsTool({
     historyAsk.current = ask;
     setHistory(null);
     setHistoryState("loading");
-    fetch(`/api/wage-levels/history?soc=${encodeURIComponent(code)}&area=${areaCode}`)
+    dataFetch(`/api/wage-levels/history?soc=${encodeURIComponent(code)}&area=${areaCode}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j: ({ ok?: boolean } & History) | null) => {
         if (historyAsk.current !== ask) return;
@@ -234,7 +235,7 @@ export function WageLevelsTool({
     setResult({ kind: "loading" });
     loadHistory(soc.trim(), area);
     try {
-      const res = await fetch(`/api/wage-levels?soc=${encodeURIComponent(soc.trim())}&area=${area}&year=${seriesYear}`);
+      const res = await dataFetch(`/api/wage-levels?soc=${encodeURIComponent(soc.trim())}&area=${area}&year=${seriesYear}`);
       const j = (await res.json().catch(() => null)) as { ok?: boolean; levels?: WageLevel[] | null; message?: string; soc?: string; seriesYear?: number; source?: string; from?: string } | null;
       if (!res.ok || !j?.ok) {
         setResult({ kind: "error", message: j?.message ?? "DOL couldn't be reached. Try again in a moment." });

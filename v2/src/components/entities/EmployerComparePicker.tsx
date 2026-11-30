@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { EntityRow } from "@/lib/entityPayload";
 import { DidYouMean, useNameSuggestions } from "@/components/search/DidYouMean";
 import { searchEntities } from "@/lib/fetchEntities";
+import { useClearanceFor } from "@/hooks/useClearanceFor";
 import { buttonVariants } from "@/components/ui/button";
 
 /**
@@ -149,6 +150,8 @@ function Picker({
 
 export function EmployerComparePicker({ a, b }: { a: Chosen | null; b: Chosen | null }) {
   const router = useRouter();
+  // The pickers ask the employer search, which sits behind Cloudflare's browser check.
+  useClearanceFor("/api/perm-entities/employer");
   const [left, setLeft] = useState<Chosen | null>(a);
   const [right, setRight] = useState<Chosen | null>(b);
   const ready = Boolean(left && right && left.slug !== right.slug);

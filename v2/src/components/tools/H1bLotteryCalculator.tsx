@@ -31,6 +31,7 @@ import { SocPicker } from "@/components/soc/SocPicker";
 import { AreaLoadFailure, areaPlaceholder, useWageAreas } from "@/components/tools/WageAreas";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * The weighted H-1B lottery for one job: the OEWS level an offer meets in
@@ -208,7 +209,7 @@ export function H1bLotteryCalculator() {
     try {
       const answers = await Promise.all(
         sites.map(async (s) => {
-          const res = await fetch(`/api/wage-levels?soc=${encodeURIComponent(soc.trim())}&area=${s.area}&year=${seriesYear}`);
+          const res = await dataFetch(`/api/wage-levels?soc=${encodeURIComponent(soc.trim())}&area=${s.area}&year=${seriesYear}`);
           const j = (await res.json().catch(() => null)) as { ok?: boolean; levels?: WageLevel[] | null; message?: string } | null;
           if (!res.ok || !j?.ok) throw new Error(j?.message ?? "DOL couldn't be reached. Try again in a moment.");
           return { label: s.areaLabel || s.area, levels: j.levels ?? null };

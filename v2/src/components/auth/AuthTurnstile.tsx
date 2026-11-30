@@ -8,7 +8,7 @@
  * validation (see convex/lib/nameValidation.ts) and the server-side token
  * verification in convex/turnstile.ts.
  *
- * Three callsites:
+ * Four callsites:
  *   - signup         → appearance="interaction-only" since Oct 26 2026 (the owner's call, for
  *                      less friction); the check is still required, it just shows
  *                      itself only when Cloudflare wants a click
@@ -16,6 +16,10 @@
  *   - login          → appearance="interaction-only" (invisible for most
  *                      real users; shows only when Cloudflare's risk
  *                      analysis flags the attempt)
+ *   - data clearance → appearance="interaction-only", action "data-clearance"
+ *                      (components/security/ClearanceWidget.tsx): run before the
+ *                      data routes Cloudflare's browser check guards, with
+ *                      pre-clearance on, so a pass sets Cloudflare's cookie
  *
  * Design:
  *   - Auto theme follows document.documentElement.classList ("dark")
@@ -27,7 +31,7 @@
  */
 
 import { Turnstile } from "@marsidev/react-turnstile";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 // .trim() guards against stray whitespace (e.g., a trailing newline pasted
 // into an env file) that Cloudflare rejects with "Invalid input for parameter
@@ -47,6 +51,16 @@ interface AuthTurnstileProps {
   action?: string;
   /** Widget visibility. Default "always" (visible). */
   appearance?: TurnstileAppearance;
+  /** Cloudflare's widget size. Default "flexible" (300px or wider); "compact" fits a 320px phone. */
+  size?: "flexible" | "compact";
+  /** The group's accessible name. Default "Anti-spam verification". */
+  label?: string;
+  /** Cloudflare is about to ask for a click (interaction-only widgets show themselves now). */
+  onBeforeInteractive?: () => void;
+  /** The browser can't run Turnstile. */
+  onUnsupported?: () => void;
+  /** Cloudflare's script didn't load (blocked, or an outage). */
+  onScriptError?: () => void;
 }
 
 export function AuthTurnstile({
@@ -56,6 +70,11 @@ export function AuthTurnstile({
   disabled,
   action = "signup",
   appearance = "always",
+  label = "Anti-spam verification",
+  size = "flexible",
+  onBeforeInteractive,
+  onUnsupported,
+  onScriptError,
 }: AuthTurnstileProps) {
   const siteKey = LIVE_SITE_KEY || TEST_SITE_KEY;
 
@@ -80,6 +99,9 @@ export function AuthTurnstile({
     return () => observer.disconnect();
   }, []);
 
+  // One object for the widget's life: the library re-runs its script loader when this changes.
+  const scriptOptions = useMemo(() => (onScriptError ? { onError: onScriptError } : undefined), [onScriptError]);
+
   if (!LIVE_SITE_KEY && process.env.NODE_ENV === "production") {
     // Prod MUST have a real key — log loud error but don’t block the user
     console.error(
@@ -100,13 +122,13 @@ export function AuthTurnstile({
       data-testid="turnstile-widget"
       // A name needs a role to carry it: a plain div can't take aria-label.
       role="group"
-      aria-label="Anti-spam verification"
+      aria-label={label}
     >
       <Turnstile
         siteKey={siteKey}
         options={{
           theme,
-          size: "flexible",
+          size,
           appearance,
           retry: "auto",
           refreshExpired: "auto",
@@ -123,6 +145,9 @@ export function AuthTurnstile({
           console.warn("[Turnstile] token expired");
           onExpire?.();
         }}
+        onBeforeInteractive={onBeforeInteractive}
+        onUnsupported={onUnsupported}
+        scriptOptions={scriptOptions}
       />
     </div>
   );

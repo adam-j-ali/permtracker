@@ -144,7 +144,7 @@ export function LiveCaseBrowser({
     return `/api/perm-cases?${p.toString()}`;
   }, [kind, month, q, letter, sort, cursors, withheld, pristine, list.size]);
 
-  const fetched = usePublicQuery<LiveListPage>(url);
+  const fetched = usePublicQuery<LiveListPage>(url, { clearFor: "/api/perm-cases" });
   const page = pristine ? seed ?? undefined : fetched.data;
   // What the table draws: the current page, or while the next one is on its
   // way, the last one that arrived (or the server's first page). Dropping to a
