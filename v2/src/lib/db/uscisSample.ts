@@ -166,9 +166,31 @@ export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatu
   return { source: "moves", visits: visits.filter((v) => v.status !== "") };
 }
 
+/**
+ * Blocks' rows of one kind ("online", "paper", "mix") from uscis_sample_block_rows, which the sample's load writes
+ * beside its documents (Nov 30 2026): a block page's part of a 2.5 to 4.7 MB document cost SQLite a parse of the
+ * whole of it, about 600 times an hour each. Null while the table isn't there (the documents are read then); any
+ * other failure throws, so a page keeps its last good render.
+ */
+async function blockRows(kind: "online" | "paper" | "mix", where: string, args: readonly unknown[]): Promise<{ block: string; as_of: string; json: string }[] | null> {
+  try {
+    return await rows<{ block: string; as_of: string; json: string }>(
+      `SELECT block, as_of, json FROM uscis_sample_block_rows WHERE kind = ? AND ${where}`,
+      [kind, ...args],
+    );
+  } catch (error) {
+    if (/no such table/i.test(String(error instanceof Error ? error.message : error))) return null;
+    throw error;
+  }
+}
+
+const inList = (n: number) => `block IN (${Array.from({ length: n }, () => "?").join(", ")})`;
+
 /** One paper lockbox block's estimate ('uscis_sample_paper_blocks'), or null before the kit's first paper figures. */
 export const getPaperBlockFigures = cache(async (block: string): Promise<BlockFigures | null> => {
   if (parseBlock(block)?.series !== "lockbox") return null;
+  const own = await blockRows("paper", "block = ?", [block]);
+  if (own?.length) return JSON.parse(own[0]!.json) as BlockFigures;
   const row = await one<{ figures: string | null }>(
     "SELECT json_extract(json, ?) AS figures FROM perm_docs WHERE key = 'uscis_sample_paper_blocks'",
     [`$.by_block.${block}`],
@@ -271,6 +293,8 @@ const byFormOf = (raw: unknown): Record<string, MixRow[]> =>
  */
 export const getBlockMix = cache(async (block: string): Promise<BlockMixRows | null> => {
   if (!isBlock(block)) return null;
+  const own = await blockRows("mix", "block = ?", [block]);
+  if (own?.length) return { as_of: own[0]!.as_of, byForm: byFormOf(JSON.parse(own[0]!.json)) };
   const row = await one<{ as_of: string | null; mix: string | null }>(
     "SELECT json_extract(json, '$.as_of') AS as_of, json_extract(json, ?) AS mix FROM perm_docs WHERE key = 'uscis_sample_block_mix'",
     [`$.by_block.${block}`],
@@ -283,6 +307,8 @@ export const getBlockMix = cache(async (block: string): Promise<BlockMixRows | n
 export const getBlockMixes = cache(async (blocks: readonly string[]): Promise<Record<string, Record<string, MixRow[]>>> => {
   const wanted = blocks.filter((b) => isBlock(b));
   if (!wanted.length) return {};
+  const own = await blockRows("mix", inList(wanted.length), wanted);
+  if (own?.length) return Object.fromEntries(own.map((r) => [r.block, byFormOf(JSON.parse(r.json))]));
   const got = await rows<{ block: string; mix: string }>(
     `SELECT j.key AS block, j.value AS mix FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j
       WHERE perm_docs.key = 'uscis_sample_block_mix' AND j.key IN (${wanted.map(() => "?").join(", ")})`,
@@ -297,6 +323,15 @@ export const getBlockMixes = cache(async (blocks: readonly string[]): Promise<Re
  * out, every block. One read of the document; a failed read throws.
  */
 export const getMixBlockTotals = cache(async (head?: string): Promise<Record<string, number>> => {
+  const own = await blockRows("mix", head ? "block >= ? AND block < ?" : "1 = 1", head ? [head, `${head}~`] : []);
+  if (own?.length) {
+    const out: Record<string, number> = {};
+    for (const r of own) {
+      const forms = byFormOf(JSON.parse(r.json));
+      out[r.block] = Object.values(forms).reduce((n, list) => n + list.reduce((k, row) => k + row.n, 0), 0);
+    }
+    return out;
+  }
   const where = head ? " AND j.key >= ? AND j.key < ?" : "";
   const got = await rows<{ block: string; mix: string }>(
     `SELECT j.key AS block, j.value AS mix FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j
@@ -339,6 +374,8 @@ export async function getReceiptsLastStatus(receipts: readonly string[]): Promis
 export const getBlockFiguresFor = cache(async (blocks: readonly string[]): Promise<Record<string, BlockFigures>> => {
   const wanted = blocks.filter((b) => /^IOE\d{5}$/.test(b));
   if (!wanted.length) return {};
+  const own = await blockRows("online", inList(wanted.length), wanted);
+  if (own?.length) return Object.fromEntries(own.map((r) => [r.block, JSON.parse(r.json) as BlockFigures]));
   const got = await rows<{ block: string; figures: string }>(
     `SELECT j.key AS block, j.value AS figures FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j
       WHERE perm_docs.key = 'uscis_sample_blocks' AND j.key IN (${wanted.map(() => "?").join(", ")})`,

@@ -445,8 +445,43 @@ def test_history_load():
             lib_db.Database = was
 
 
+def test_block_rows():
+    """Each block's figures in a row of its own (Nov 30 2026): a block page read its part of a 2.5 to 4.7 MB document,
+    which SQLite parses whole for one field (19 ms against 5 ms, about 600 times an hour each). A later load replaces
+    the rows, and a block gone from the figures leaves."""
+    import json
+    import lib_db
+    import ingest_uscis_sample
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    was = lib_db.Database
+    lib_db.Database = lambda: db
+    try:
+        figures = {"as_of": "2026-11-29", "by_month": {}, "by_block": {"IOE09366": {"_draws": 5}, "IOE09367": {"_draws": 7}},
+                   "by_paper_block": {"EAC359021": {"_draws": 40}}}
+        mix = {"IOE09366": {"I-485": [["waiting", "Case Was Received", 3]]}, "EAC359021": {"I-130": [["approved", "Case Approved", 2]]}}
+        ingest_uscis_sample.write_figures(db, figures, cases=10, mix=mix)
+        got = {(k, b): (d, json.loads(j)) for k, b, d, j in
+               lib_db.query_rows(db, "SELECT kind, block, as_of, json FROM uscis_sample_block_rows ORDER BY kind, block")}
+        check(got.get(("online", "IOE09366")) == ("2026-11-29", {"_draws": 5}) and ("online", "IOE09367") in got,
+              f"each online block's figures in its own row: {sorted(got)}")
+        check(got.get(("paper", "EAC359021")) == ("2026-11-29", {"_draws": 40}), "each paper block's figures too")
+        check(got.get(("mix", "IOE09366")) == ("2026-11-29", {"I-485": [["waiting", "Case Was Received", 3]]})
+              and ("mix", "EAC359021") in got, "and each block's counts for its card")
+        figures2 = {**figures, "as_of": "2026-11-30", "by_block": {"IOE09366": {"_draws": 9}}}
+        ingest_uscis_sample.write_figures(db, figures2, cases=10, mix={"IOE09366": {"I-485": [["approved", "Case Approved", 4]]}})
+        rows2 = {(k, b): d for k, b, d in lib_db.query_rows(db, "SELECT kind, block, as_of FROM uscis_sample_block_rows")}
+        check(("online", "IOE09367") not in rows2 and rows2.get(("online", "IOE09366")) == "2026-11-30",
+              f"a later load replaces each row and drops a block gone from the figures: {sorted(rows2)}")
+        check(("mix", "EAC359021") not in rows2 and rows2.get(("paper", "EAC359021")) == "2026-11-30",
+              "every kind follows the newest load")
+    finally:
+        lib_db.Database = was
+
+
 def main() -> int:
-    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load):
+    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_block_rows):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

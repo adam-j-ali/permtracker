@@ -606,6 +606,11 @@
    "rule": "loaded from the sample's history file each morning, one row per status run of a receipt; a load writes only what changed",
    "by": "scripts/ingest_uscis_sample.py"
   },
+  "main:uscis_sample_block_rows": {
+   "kind": "derived",
+   "rule": "rewritten by each morning load from the sample's figures, one row per block and kind; a block gone from the figures leaves",
+   "by": "scripts/ingest_uscis_sample.py"
+  },
   "main:uscis_sample_events": {
    "kind": "record",
    "rule": "kept: one row per status change the sample saw",

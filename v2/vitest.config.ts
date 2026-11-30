@@ -46,6 +46,9 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // Added 2026-11-30: the sample's day and its block rows mock ../client.
+  "src/lib/db/__tests__/dateSourcesSampleDay.test.ts",
+  "src/lib/db/__tests__/uscisSampleBlockRows.test.ts",
   "src/lib/db/__tests__/seasonalWageRequests.test.ts",
   "src/lib/db/__tests__/permCaseDetail.test.ts",
   // Added 2026-11-21: the wage bands by year mock ../client.

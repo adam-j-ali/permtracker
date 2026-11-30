@@ -393,6 +393,27 @@ def eb_split_of(cases) -> dict[str, dict]:
     return eb_split((r, row["form"], row["grp"]) for r, row in cases.items())
 
 
+BLOCK_ROWS_DDL = ("CREATE TABLE IF NOT EXISTS uscis_sample_block_rows (kind TEXT NOT NULL, block TEXT NOT NULL, "
+                  "as_of TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (kind, block))")
+
+
+def write_block_rows(db, as_of: str, kinds: dict[str, dict]) -> None:
+    """Each block's part of the figures in a row of its own, by kind ("online", "paper", "mix"), so a block page reads
+    one row by its key: its part of a 2.5 to 4.7 MB document cost SQLite a parse of the whole of it, 19 ms against 5 ms,
+    about 600 times an hour each (Nov 30 2026). A kind's new rows go in first, then the rows its older loads left, so a
+    page always finds one; a page that finds none reads the document."""
+    from lib_db import run_stmts, stmt
+
+    db.execute(BLOCK_ROWS_DDL)
+    for kind, by_block in kinds.items():
+        if not isinstance(by_block, dict):
+            continue
+        run_stmts(db, (stmt("INSERT OR REPLACE INTO uscis_sample_block_rows (kind, block, as_of, json) VALUES (?, ?, ?, ?)",
+                            [kind, block, as_of, json.dumps(part, separators=(",", ":"))])
+                       for block, part in by_block.items()), one_commit=True)
+        db.execute("DELETE FROM uscis_sample_block_rows WHERE kind = ? AND as_of <> ?", [kind, as_of])
+
+
 def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | None = None,
                   reached: dict[str, list[dict]] | None = None, eb: dict[str, dict] | None = None) -> None:
     from lib_db import stamp_freshness, write_doc
@@ -415,6 +436,8 @@ def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | No
                                                     "by_block": paper})
     if figures.get("issued"):
         write_doc(db, "uscis_sample_issued", {"as_of": figures["as_of"], "runs": figures["issued"]})
+    write_block_rows(db, figures["as_of"], {"online": figures["by_block"], "paper": paper if isinstance(paper, dict) else None,
+                                            **({"mix": mix} if mix is not None else {})})
     write_doc(db, "uscis_sample", {"as_of": figures["as_of"], "cases": cases, "made_at": figures.get("made_at"),
                                    "loaded_at": int(time.time() * 1000)})
     stamp_freshness(db, DATASET, as_of=figures["as_of"], source="USCIS Case Status Online, a spread of receipt numbers",
