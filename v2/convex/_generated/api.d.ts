@@ -145,6 +145,7 @@ import type * as lib_emailLimits from "../lib/emailLimits.js";
 import type * as lib_emailShape from "../lib/emailShape.js";
 import type * as lib_entityKey from "../lib/entityKey.js";
 import type * as lib_errorRecording from "../lib/errorRecording.js";
+import type * as lib_extensionIds from "../lib/extensionIds.js";
 import type * as lib_extensionLink from "../lib/extensionLink.js";
 import type * as lib_expiringToken from "../lib/expiringToken.js";
 import type * as lib_firmClaimPages from "../lib/firmClaimPages.js";
@@ -473,6 +474,7 @@ declare const fullApi: ApiFromModules<{
   "lib/emailShape": typeof lib_emailShape;
   "lib/entityKey": typeof lib_entityKey;
   "lib/errorRecording": typeof lib_errorRecording;
+  "lib/extensionIds": typeof lib_extensionIds;
   "lib/extensionLink": typeof lib_extensionLink;
   "lib/expiringToken": typeof lib_expiringToken;
   "lib/firmClaimPages": typeof lib_firmClaimPages;
