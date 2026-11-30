@@ -338,7 +338,8 @@ export interface FlagListPage {
 }
 
 export const FLAG_DEFAULT_ITEMS = 50;
-export const FLAG_MAX_ITEMS = 200;
+/** The largest page: what the tables' rows-per-page choice offers at most (LIST_SIZE_OPTIONS, 100); it was 200. */
+export const FLAG_MAX_ITEMS = 100;
 
 export interface FlagMonth {
   month: string;

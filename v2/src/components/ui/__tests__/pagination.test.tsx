@@ -204,6 +204,9 @@ describe("useListSize and RowsPerPage, for a list read a page at a time", () => 
     screenIs(true);
     render(<Probe />);
     expect(LIST_SIZE_OPTIONS).toEqual([10, 25, 50, 100]);
+    // The live and wage-request lists cut a page at 100 on the server (LIVE_MAX_ITEMS, FLAG_MAX_ITEMS), so no choice
+    // here may be larger, or a reader would pick 250 and quietly get 100.
+    expect(Math.max(...LIST_SIZE_OPTIONS)).toBeLessThanOrEqual(100);
     for (const n of LIST_SIZE_OPTIONS) expect(screen.getByRole("button", { name: `${n} rows per page` })).toBeDefined();
     expect(screen.getByRole("button", { name: "10 rows per page" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "25 rows per page" }));

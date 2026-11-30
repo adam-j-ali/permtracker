@@ -109,6 +109,12 @@ describe("listLiveCases: the SQL it issues", () => {
     expect(sql).toMatch(/ORDER BY filing_date ASC, case_number ASC/);
   });
 
+  it("holds a page to the largest the site's tables offer, so a script can't ask for more (Nov 29 2026)", () => {
+    // The live table's rows-per-page choice tops out at 100 (LIST_SIZE_OPTIONS in src/components/ui/pagination.tsx),
+    // and the server's logs show no browser ever asked for more; a copying script asked for 200 a page.
+    expect(LIVE_MAX_ITEMS).toBe(100);
+  });
+
   it("clamps the page size and defaults it", async () => {
     await listLiveCases({ kind: "all", numItems: 10_000 });
     expect(rows.mock.calls[0]![1]).toEqual([LIVE_MAX_ITEMS + 1, 0]);
