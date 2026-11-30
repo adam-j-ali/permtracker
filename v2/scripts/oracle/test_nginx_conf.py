@@ -36,8 +36,10 @@ def strip_comments(text: str) -> str:
 
 
 def locations(server: str) -> dict[str, str]:
-    """location selector -> body (the file's locations hold no nested blocks)."""
-    return {m.group(1).strip(): m.group(2) for m in re.finditer(r"location\s+([^{]+)\{([^}]*)\}", server)}
+    """location selector -> body. A location may hold one level of nested block (the data routes' `if`); braces
+    inside a single-quoted string (a JSON body) are text."""
+    return {m.group(1).strip(): m.group(2)
+            for m in re.finditer(r"location\s+([^{]+)\{((?:'[^']*'|[^{}']|\{[^{}]*\})*)\}", server)}
 
 
 def zones_in(body: str, directive: str) -> list[str]:
@@ -278,6 +280,103 @@ def run(conf_text: str) -> None:
           and lookup_vars("/uscis-receipt-blocks/IOE09123", "", ua=stale_ua)[2] == "")
     check("lookups: the USCIS lookup and the block lists have locations of their own",
           USCIS_LOOKUP in locs and BLOCK_NUMBERS in locs, str([s for s in locs if "uscis" in s]))
+
+    # THE SITE'S OWN DATA ROUTES ARE FOR ITS PAGES (Nov 29 2026). A script that says it's one, or a browser label that
+    # leaves out the request headers every current browser sends, is refused with a JSON 403 that points at the free
+    # API; verified crawlers, the audit key and the server itself never are. They also share a per-address rate.
+    data_sel = next((sel for sel in locs if sel.startswith("~ ^/api/(") and "perm-entities" in sel), "")
+    data = locs.get(data_sel, "")
+    check("data routes: their own location", bool(data), str([sel for sel in locs if "/api" in sel]))
+    data_rx = re.compile(data_sel[2:]) if data_sel else re.compile(r"(?!)")
+    data_paths = ("/api/perm-cases", "/api/lca-cases", "/api/pwd-cases", "/api/seasonal-cases", "/api/decided-cases",
+                  "/api/case-changes", "/api/stage-cases", "/api/case-search", "/api/find-case", "/api/filed-on",
+                  "/api/filings-by-day", "/api/queue-day", "/api/perm-entities/employer", "/api/perm-entities/attorney",
+                  "/api/perm-wages", "/api/lca-wages", "/api/h1b-employers", "/api/warn-notices", "/api/suggest",
+                  "/api/soc", "/api/soc/15-1252", "/api/reported-i140", "/api/priority-date-cohorts",
+                  "/api/step-estimates", "/api/bulletin-line", "/api/occupation-basis", "/api/visa-refusals",
+                  "/api/wage-levels", "/api/wage-levels/areas", "/api/wage-levels/history", "/api/wage-areas",
+                  "/api/reviews/older", "/api/plan", "/api/uscis-case-status")
+    other_paths = ("/api/revalidate-sweep", "/api/cron/dispatch/case-status", "/api/cron/scorecard", "/api/health",
+                   "/api/client-error", "/api/chat", "/api/chat/execute-tool", "/api/auth", "/api/extension/case",
+                   "/api/google/callback", "/api/my-receipts", "/api/sweep-stamp", "/api/flag-notice",
+                   "/api/developer/usage", "/api/review-prefill", "/api/perm-casesx", "/api/soc/a/b")
+    check("data routes: every one the site's pages read for data is in it",
+          all(data_rx.fullmatch(x) for x in data_paths), str([x for x in data_paths if not data_rx.fullmatch(x)]))
+    check("data routes: nothing else is (refreshes, timers, health, sign-in, the chat, the extension, beacons)",
+          not any(data_rx.fullmatch(x) for x in other_paths), str([x for x in other_paths if data_rx.fullmatch(x)]))
+    api = locs.get("/api/", "")
+    check("data routes: every limit /api/ has, and the data rate on top",
+          set(zones_in(data, "limit_req")) == set(zones_in(api, "limit_req")) | {"pt_data"}
+          and set(zones_in(data, "limit_conn")) == set(zones_in(api, "limit_conn")),
+          f"{zones_in(data, 'limit_req')} {zones_in(data, 'limit_conn')}")
+    check("data routes: refusals answer JSON",
+          "error_page 429 @pt_slow_down_api;" in data and "error_page 503 @pt_busy_api;" in data
+          and "error_page 403 @pt_not_for_scripts;" in data)
+    check("data routes: a script is refused before the app",
+          re.search(r"if \(\$pt_api_refuse\) \{\s*return 403;\s*\}", data) is not None)
+    check("data routes: their rate is per address, so crawlers and the audit key skip it",
+          re.search(r"limit_req_zone\s+\$pt_key\s+zone=pt_data:\S+\s+rate=\d+r/m;", head) is not None)
+    nfs = locs.get("@pt_not_for_scripts", "")
+    m = re.search(r"location @pt_not_for_scripts \{[^']*return 403 '([^']+)';", server)
+    try:
+        doc = json.loads(m.group(1)) if m else {}
+    except ValueError:
+        doc = {}
+    check("data routes: a refused script reads JSON that points at the free API, never stored",
+          "default_type application/json;" in nfs and 'Cache-Control "no-store" always' in nfs
+          and doc.get("error") == "forbidden" and "permtracker.app/developers" in str(doc.get("message", "")))
+
+    chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+    mac_chrome = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+    firefox = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+    old_safari = ("Mozilla/5.0 (iPhone; CPU iPhone OS 15_8 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+                  "Version/15.6 Mobile/15E148 Safari/604.1")
+    mac_safari = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.1 Safari/605.1.15"
+    ios_chrome = ("Mozilla/5.0 (iPhone; CPU iPhone OS 16_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+                  "CriOS/120.0.6099.119 Mobile/15E148 Safari/604.1")
+    fb_app = ("Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+              "Mobile/15E148 [FBAN/FBIOS;FBAV/400.0]")
+    headless = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    googlebot = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+
+    def refuse(ua: str, site: str = "", mode: str = "", verified: str = "", audit: str = "", addr: str = "203.0.113.9") -> str:
+        env = {"http_user_agent": ua, "http_sec_fetch_site": site, "http_sec_fetch_mode": mode,
+               "http_x_pt_verified_bot": verified, "pt_audit": audit, "remote_addr": addr}
+        return eval_map(head, "pt_api_refuse", env)
+
+    # (who, what the gate gives, what it should: "" lets it through)
+    gate_cases = [
+        ("Chrome on the site's own page", refuse(chrome, "same-origin", "cors"), ""),
+        ("Firefox on the site's own page", refuse(firefox, "same-origin", "cors"), ""),
+        ("a reader opening a download link from the page", refuse(mac_chrome, "same-origin", "navigate"), ""),
+        ("a reader opening a pasted link", refuse(chrome, "none", "navigate"), ""),
+        ("a reader following a link from another site", refuse(chrome, "cross-site", "navigate"), ""),
+        ("Safari before 16.4, which sends no fetch headers", refuse(old_safari), ""),
+        ("Safari on a Mac before 16.4", refuse(mac_safari), ""),
+        ("Chrome on an older iPhone (WebKit, no fetch headers)", refuse(ios_chrome), ""),
+        ("Facebook's in-app browser on an older iPhone", refuse(fb_app), ""),
+        ("a verified crawler", refuse(googlebot, verified="true"), ""),
+        ("the site's own audit script", refuse("python-httpx/0.28.1", audit="1"), ""),
+        ("the server's own check", refuse("curl/8.5.0", addr="127.0.0.1"), ""),
+        ("the server's own check over IPv6", refuse("curl/8.5.0", addr="::1"), ""),
+        ("curl", refuse("curl/8.7.1"), "script"),
+        ("Python", refuse("Python-urllib/3.14"), "script"),
+        ("the script that copied the live list", refuse("PERM-Watch personal dashboard; public summaries"), "script"),
+        ("a bare Mozilla/5.0", refuse("Mozilla/5.0"), "script"),
+        ("no user agent at all", refuse(""), "script"),
+        ("a headless browser running the page (the morning checks are)", refuse(headless, "same-origin", "cors"), ""),
+        ("a headless browser label without the fetch headers", refuse(headless), "nometa"),
+        ("a CUBOT phone is a person", refuse("Mozilla/5.0 (Linux; Android 11; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) "
+                                             "Chrome/158.0.0.0 Mobile Safari/537.36", "same-origin", "cors"), ""),
+        ("node's own fetch", refuse("node"), "script"),
+        ("an unverified Googlebot look-alike", refuse(googlebot, "same-origin", "cors"), "script"),
+        ("a Chrome label without the headers Chrome always sends", refuse(chrome), "nometa"),
+        ("a Firefox label without them", refuse(firefox), "nometa"),
+        ("another site's page reading our data in a visitor's browser", refuse(chrome, "cross-site", "cors"), "cross"),
+        ("an address ending in .127 isn't the server", refuse("curl/8.7.1", addr="203.0.113.127"), "script"),
+    ]
+    wrong = [f"{who}: {got!r}" for who, got, want in gate_cases if got != want]
+    check("data routes: who is let through and who is refused", not wrong, "; ".join(wrong))
 
     # Refresh calls reach both copies.
     rev = locs.get("~ ^/api/revalidate-", "")
@@ -698,6 +797,17 @@ def probe() -> None:
         "frozen-label limit dropped from a lookup page": good.replace(
             "        limit_req zone=pt_stale_label burst=10 nodelay;\n", "", 1),
         "frozen-label limit catches every page": good.replace('    "~^lookups:Mozilla', '    "~:Mozilla', 1),
+        "data routes lose the script gate": re.sub(r"\n\s*if \(\$pt_api_refuse\) \{ return 403; \}", "", good, count=1),
+        "data routes lose their rate": good.replace("        limit_req zone=pt_data burst=120 delay=60;\n", "", 1),
+        "a data route left out": good.replace("(perm-cases|", "(", 1),
+        "a Chrome label without fetch headers let through": good.replace(
+            '    default                                     nometa;', '    default                                     "";', 1),
+        "a script label with fetch headers let through": good.replace(
+            '    "~^[^:]*:[^:]*:script:"', '    "~^[^:]*:[^:]*:scriptx:"', 1),
+        "the server's own calls refused": good.replace('"~:(127\\.0\\.0\\.1|::1)$"', '"~:(127\\.0\\.0\\.2)$"', 1),
+        "verified crawlers refused": good.replace('    "~^true:"                                   "";', '    "~^tru:"                                    "";', 1),
+        "old Safari refused": good.replace('"~^[^:]*:[^:]*:oldsafari::"', '"~^[^:]*:[^:]*:oldsafarix::"', 1),
+        "refusal no longer JSON": good.replace("        error_page 403 @pt_not_for_scripts;\n", "", 1),
         "API share of the app's slots removed": good.replace("        limit_conn pt_apiall 24;\n", "", 1),
         "/v1 refusals back to the short form": good.replace(
             "error_page 429 @pt_slow_down_v1;\n        error_page 503 @pt_busy_v1;", "error_page 429 @pt_slow_down_api;\n        error_page 503 @pt_busy_api;", 1),

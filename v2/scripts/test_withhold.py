@@ -330,6 +330,40 @@ def main() -> int:
             check("Zzyx" not in said, "and never prints the name", f)
     w.fetch = real_fetch
 
+    # The front door refuses a script on the site's data routes unless it carries the audit key (Nov 29 2026), so the
+    # live check sends the key with every request when one is configured, and its own label either way.
+    sent: list[dict[str, str]] = []
+
+    class _Answer:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self) -> bytes:
+            return b"{}"
+
+    def fake_open(req, timeout=0):
+        sent.append({k.lower(): v for k, v in req.header_items()})
+        return _Answer()
+
+    real_open, real_key = w.urllib.request.urlopen, os.environ.get("PERMTRACKER_AUDIT_KEY")
+    try:
+        w.urllib.request.urlopen = fake_open
+        os.environ["PERMTRACKER_AUDIT_KEY"] = "made-up-key"
+        w.fetch("/api/find-case?employer=Zzyx")
+    finally:
+        w.urllib.request.urlopen = real_open
+        if real_key is None:
+            os.environ.pop("PERMTRACKER_AUDIT_KEY", None)
+        else:
+            os.environ["PERMTRACKER_AUDIT_KEY"] = real_key
+    check(bool(sent) and sent[0].get("x-permtracker-audit") == "made-up-key" and sent[0].get("user-agent") == w.UA,
+          "the live check carries the audit key and its own label past the front door's script gate", f)
+
     print("\nALL PASS" if not f else f"\n{len(f)} FAILURE(S)")
     return 1 if f else 0
 
