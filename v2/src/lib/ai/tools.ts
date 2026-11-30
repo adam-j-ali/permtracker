@@ -2155,7 +2155,11 @@ export const UscisFiguresInputSchema = z.object({
   form: z.enum(['I-140', 'I-485']).describe('I-140 or I-485'),
 });
 export const ReceiptSampleInputSchema = z.object({
-  block: z.string().max(12).optional().describe('A receipt block, IOE and five digits (IOE09366). Never a whole receipt number.'),
+  block: z
+    .string()
+    .max(12)
+    .optional()
+    .describe('A receipt block: IOE and five digits online (IOE09366), or a paper one (EAC359021, SRC25304). Never a whole receipt number.'),
   form: z.string().max(12).optional().describe('A USCIS form, like I-485 or I-765. I-485 when left out.'),
   byMonth: z.boolean().optional().describe('True for the shares by the month USCIS received the cases instead of by block.'),
 });
@@ -2165,6 +2169,14 @@ export const ConsulatesInputSchema = z.object({
 export const ReportedTimelinesInputSchema = z.object({
   office: z.string().max(3).optional().describe("A USCIS office's three-letter code, like SFV."),
   consulate: z.string().max(120).optional().describe("A consulate's slug, from the consulates tool."),
+  basis: z
+    .enum(['employment', 'family'])
+    .optional()
+    .describe("With office only: family for that office's family-based cases, kept apart from its employment-based ones."),
+});
+export const UscisStepTimesInputSchema = z.object({
+  form: z.string().max(12).optional().describe('A USCIS form, like I-485 or I-765. Every form when left out.'),
+  office: z.string().max(3).optional().describe("A USCIS office's three-letter code, like NBC. Every office together when left out."),
 });
 export const EstimateAccuracyInputSchema = z.object({});
 
@@ -2211,16 +2223,21 @@ Use for: USCIS backlogs and processing times. Prefer this over searchWeb.`,
   inputSchema: UscisFiguresInputSchema,
 });
 export const receiptSampleTool = tool({
-  description: `The share of sampled USCIS cases approved, in an evidence request or waiting, by online receipt block (IOE09366) or by receipt month, each with a 95% margin. From receipt numbers PERM Tracker checks on USCIS's Case Status page: an estimate.
-Use for: "is USCIS approving cases near my receipt number?". Ask for the block (the first eight characters), never the whole receipt number.`,
+  description: `The share of sampled USCIS cases approved, in an evidence request or waiting, by online receipt block (IOE09366) or by receipt month, each with a 95% margin. From receipt numbers PERM Tracker checks on USCIS's Case Status page: an estimate. One block also gives every case checked there by status, and a paper block (EAC359021) gives those counts with no estimate.
+Use for: "is USCIS approving cases near my receipt number?". Ask for the block (the first eight or nine characters), never the whole receipt number.`,
   inputSchema: ReceiptSampleInputSchema,
+});
+export const uscisStepTimesTool = tool({
+  description: `How long each USCIS step takes (received to biometrics, to an interview, to a decision), from the receipts PERM Tracker's sample watched move each week: the median days with its range, by form and by office.
+Use for: "how long after biometrics does a decision take?". It sits beside reportedTimelines, which is self-reported.`,
+  inputSchema: UscisStepTimesInputSchema,
 });
 export const consulatesTool = tool({
   description: `Each consulate's immigrant visa interview line (the month of documentarily complete cases it's scheduling, from State's tool) and the visas it issued. One consulate's history with its slug.`,
   inputSchema: ConsulatesInputSchema,
 });
 export const reportedTimelinesTool = tool({
-  description: `How long each green card step took for the people who reported their own cases, counted once each, and who's still waiting. For everyone, one USCIS office or one consulate. Self-reported: say so.`,
+  description: `How long each green card step took for the people who reported their own cases, counted once each, and who's still waiting. For everyone, one USCIS office (its family-based cases apart with basis family) or one consulate. Self-reported: say so.`,
   inputSchema: ReportedTimelinesInputSchema,
 });
 export const estimateAccuracyTool = tool({
@@ -2245,6 +2262,7 @@ export const chatTools = {
   findSocCode: findSocCodeTool,
   uscisFigures: uscisFiguresTool,
   receiptSample: receiptSampleTool,
+  uscisStepTimes: uscisStepTimesTool,
   consulates: consulatesTool,
   reportedTimelines: reportedTimelinesTool,
   estimateAccuracy: estimateAccuracyTool,

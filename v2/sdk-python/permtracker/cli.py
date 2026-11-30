@@ -29,8 +29,8 @@ COMMANDS = {
     "lookup": "the employer page a printed name belongs to (no key)",
     "soc": "a job title's SOC codes, or one code's record (no key)",
     "export": "a whole search, CSV by default: cases (the case search's name=value parameters), employers, law-firms or occupations (q=...)",
-    "watch": "watch a case for your webhooks (--employer <slug> for an employer); nothing after it lists your watches",
-    "unwatch": "stop watching a case (--employer <slug> for an employer)",
+    "watch": "watch a case for your webhooks (--employer <slug> for an employer); --receipt <number> or --block <block> [--form <form>] for email alerts after you confirm by email; nothing after it lists your watches",
+    "unwatch": "stop watching a case (--employer <slug>, --receipt <id> or --block <block>)",
     "webhooks": "your webhook endpoints; webhooks add <url> <event ...>; webhooks remove <id>",
     "me": "your key, your plan and what you've used",
     "login": "save your key", "logout": "forget it",
@@ -94,6 +94,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--to", dest="date_to", help="find: the last filing day of a range, YYYY-MM-DD")
     p.add_argument("--live", action="store_true", help="case: ask DOL now when our records don't hold the number yet")
     p.add_argument("--employer", help="watch or unwatch an employer by slug")
+    p.add_argument("--receipt", help="watch or unwatch a USCIS receipt by email (unwatch takes its id from the list)")
+    p.add_argument("--block", help="follow or unfollow a receipt block by email")
+    p.add_argument("--form", help="watch --block: one form's cases, like I-485")
     p.add_argument("--format", choices=["csv", "json"], help="export: csv (the default) or json")
     p.add_argument("--out", help="export: write to this file instead of the screen")
     p.add_argument("--version", action="version", version=f"permtracker {__version__}")
@@ -146,12 +149,17 @@ def run(argv: list) -> int:
     elif c == "soc": ans = pt.lookup_soc(need("a job title or a SOC code"))
     elif c == "watch":
         if a.employer: ans = pt.watch(employer=a.employer)
+        elif a.receipt: ans = pt.watch(receipt=a.receipt)
+        elif a.block: ans = pt.watch(block=a.block, form=a.form)
         elif text: ans = pt.watch(case_number=text)
         else:
             ans = pt.watches()
             ans.data = ans.data.get("watches")
     elif c == "unwatch":
-        ans = pt.unwatch(a.employer, kind="employer") if a.employer else pt.unwatch(need("a case number, or --employer <slug>"))
+        if a.employer: ans = pt.unwatch(a.employer, kind="employer")
+        elif a.receipt: ans = pt.unwatch(a.receipt, kind="receipt")
+        elif a.block: ans = pt.unwatch(a.block, kind="block")
+        else: ans = pt.unwatch(need("a case number, or --employer <slug>, --receipt <id> or --block <block>"))
     elif c == "webhooks":
         sub, rest = (a.args[0], a.args[1:]) if a.args else (None, [])
         if sub == "add":

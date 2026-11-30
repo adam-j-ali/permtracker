@@ -47,6 +47,15 @@ keys, webhooks and the rest each live in their own modules and aren't described 
 > in `src/lib/api/reads.ts` and `src/lib/api/figureReads.ts`. Their Convex halves are `convex/apiKeys.ts` (keys,
 > scopes, plans) and `convex/webhooks.ts` (endpoints and watches), and the paywall switch is `PAYWALL_ENFORCED`, read
 > in `convex/lib/apiPlans.ts`. Alerts, support mail and the morning report are in `v2/CLAUDE.md`.
+>
+> **Receipt alerts and block follows through the API (1.3.0).** `/v1/watches` also lists, asks for and stops the
+> account's USCIS receipt alerts and receipt block follows: `apiList`, `apiAddAlert` and `apiRemoveAlert` in
+> `convex/webhooks.ts`. They're the site's own email alerts, sent to the key's account's proved address only, through
+> the same `uscisAlerts.subscribe` and `blockAlerts.subscribe` (so the same confirmation email, cooldown, pools and
+> per-address ceilings) and the preference page's own stop (`emailPrefs.disableForEmail`). Nothing goes out until the
+> click in the confirmation email. The one-click start the app holds behind `RECEIPT_ALERT_ONE_CLICK` doesn't apply to
+> the API. The block endpoint reads paper blocks by `convex/lib/receiptBlocks.ts`, `/v1/uscis/step-times` reads
+> perm_docs `uscis_sample_steps`, and `/v1/timelines?office=&basis=family` reads the build's `office-family:<code>`.
 
 ### Function Summary
 

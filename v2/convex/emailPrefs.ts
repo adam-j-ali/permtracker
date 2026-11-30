@@ -564,8 +564,9 @@ export type DisableKind = typeof disableKind.type;
  *
  * The id names the row and the ADDRESS wins: a row that doesn't belong to
  * `email` is never touched, so a guessed or leaked id can't cancel someone
- * else's alert. Shared by the emailed link (address from the token) and
- * Settings (address from the signed-in account).
+ * else's alert. Shared by the emailed link (address from the token),
+ * Settings and the extension (address from the signed-in account), and the
+ * API's watches (address from the key's account, convex/webhooks.ts).
  */
 export async function disableForEmail(
   ctx: MutationCtx,

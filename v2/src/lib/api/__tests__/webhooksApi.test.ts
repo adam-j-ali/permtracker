@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getFunctionName } from "convex/server";
+
 import { API_PLANS } from "@convex/lib/apiPlans";
 
 vi.mock("server-only", () => ({}));
@@ -128,5 +130,84 @@ describe("the webhook doors", () => {
 
   it("refuses an id that can't be an endpoint's", async () => {
     expect((await deleteWebhook(new Request("https://permtracker.app/v1/webhooks/x", { method: "DELETE" }), "../x")).status).toBe(400);
+  });
+});
+
+describe("receipt alerts and block follows on /v1/watches", () => {
+  const req = (b: unknown) => new Request("https://permtracker.app/v1/watches", { method: "POST", body: JSON.stringify(b) });
+  const del = (target: string, kind: string) =>
+    removeWatch(new Request(`https://permtracker.app/v1/watches/${target}?kind=${kind}`, { method: "DELETE" }), target);
+
+  it("asks Convex's own sign-up for a receipt alert, and answers that it's waiting for the emailed click", async () => {
+    fetchMutation.mockResolvedValue({
+      ok: true,
+      kind: "receipt",
+      target: "LIN5590000001",
+      form: null,
+      id: "w1",
+      state: "pending",
+      already: false,
+      message: "We've sent a confirmation email to your account's address. Nothing is sent until you click the link in it.",
+    });
+    const res = await addWatch(req({ receipt: "LIN5590000001" }));
+    expect(res.status).toBe(201);
+    expect(fetchMutation.mock.calls[0]![1]).toEqual({
+      keyHash: caller.keyHash,
+      serverSecret: "server-secret-for-tests",
+      kind: "receipt",
+      target: "LIN5590000001",
+    });
+    expect((await res.json()).data).toMatchObject({ id: "w1", kind: "receipt", receipt: "LIN5590000001", state: "pending", delivery: "email" });
+    expect(fetchAction, "a receipt alert never goes through the webhook watch").not.toHaveBeenCalled();
+    expect(getFunctionName(fetchMutation.mock.calls[0]![0])).toBe("webhooks:apiAddAlert");
+    expect(countCall).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes a block follow's form, and refuses a form on anything else", async () => {
+    fetchMutation.mockResolvedValue({ ok: true, kind: "block", target: "IOE09366", form: "I-485", id: "b1", state: "on", already: true, message: "x" });
+    const res = await addWatch(req({ block: "IOE09366", form: "I-485" }));
+    expect(res.status, "already on: nothing new was asked").toBe(200);
+    expect(fetchMutation.mock.calls[0]![1]).toMatchObject({ kind: "block", target: "IOE09366", form: "I-485" });
+    expect((await res.json()).data).toMatchObject({ block: "IOE09366", form: "I-485", state: "on" });
+    fetchMutation.mockClear();
+    expect((await addWatch(req({ receipt: "LIN5590000001", form: "I-485" }))).status).toBe(400);
+    expect((await addWatch(req({ receipt: "LIN5590000001", block: "IOE09366" }))).status).toBe(400);
+    expect(fetchMutation).not.toHaveBeenCalled();
+  });
+
+  it("answers a full beta as unavailable with a wait, counting nothing", async () => {
+    fetchMutation.mockResolvedValue({ ok: false, message: "The beta is watching as many receipts as it can right now.", code: "busy" });
+    const res = await addWatch(req({ receipt: "LIN5590000001" }));
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Retry-After")).toBe("86400");
+    expect((await res.json()).error.code).toBe("unavailable");
+    expect(countCall).not.toHaveBeenCalled();
+  });
+
+  it("stops a receipt alert or a block follow through Convex's alert stop, and 404s one the address doesn't have", async () => {
+    fetchMutation.mockResolvedValue({ ok: true, removed: true });
+    const res = await del("jd7abc0000", "receipt");
+    expect(res.status).toBe(200);
+    expect(getFunctionName(fetchMutation.mock.calls[0]![0])).toBe("webhooks:apiRemoveAlert");
+    expect(fetchMutation.mock.calls[0]![1]).toMatchObject({ kind: "receipt", target: "jd7abc0000" });
+    fetchMutation.mockResolvedValue({ ok: true, removed: false });
+    const missing = await del("IOE09366", "block");
+    expect(missing.status).toBe(404);
+    expect((await missing.json()).error.message).toMatch(/block follow/);
+    expect((await del("x", "everything")).status).toBe(400);
+  });
+
+  it("lists the alerts beside the watches, and says why they're null rather than sending an empty list", async () => {
+    fetchMutation.mockResolvedValue({ ok: true, endpoints: [], watches: [], receipts: [{ id: "w1", receipt: "LIN5590000001", state: "on" }], blocks: [] });
+    let data = (await (await listWebhooks(new Request("https://permtracker.app/v1/watches"))).json()).data;
+    expect(data).toMatchObject({ receipts: [{ receipt: "LIN5590000001" }], blocks: [] });
+    expect(data.alertsNote).toBeUndefined();
+    fetchMutation.mockResolvedValue({ ok: true, endpoints: [], watches: [], receipts: null, blocks: null });
+    data = (await (await listWebhooks(new Request("https://permtracker.app/v1/watches"))).json()).data;
+    expect(data).toMatchObject({ receipts: null, blocks: null, alertsNote: expect.stringMatching(/confirmed address/) });
+    // A Convex older than this server sends neither list: unread, never "none".
+    fetchMutation.mockResolvedValue({ ok: true, endpoints: [], watches: [] });
+    data = (await (await listWebhooks(new Request("https://permtracker.app/v1/watches"))).json()).data;
+    expect(data).toMatchObject({ receipts: null, blocks: null, alertsNote: expect.stringMatching(/can't be listed just now/) });
   });
 });

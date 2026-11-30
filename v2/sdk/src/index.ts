@@ -18,7 +18,7 @@
  */
 
 export const DEFAULT_BASE_URL = "https://permtracker.app/v1";
-export const VERSION = "0.5.0";
+export const VERSION = "0.6.0";
 
 /** What `health()` answers. */
 export interface Health {
@@ -270,6 +270,54 @@ export interface WebhookWatch {
   [field: string]: unknown;
 }
 
+/** A USCIS receipt alert: an email to the account's own address when USCIS changes the receipt's status. */
+export interface ReceiptAlert {
+  /** Name it to `unwatch` without putting the receipt number in an address. */
+  id: string;
+  receipt: string;
+  /** on: confirmed. pending: waiting for the click in the confirmation email. */
+  state: "on" | "pending";
+  status: string | null;
+  checkedAt: number | null;
+  notFound: boolean;
+  [field: string]: unknown;
+}
+
+/** A receipt block follow: an email to the account's own address when the block's cases move. */
+export interface BlockFollow {
+  id: string;
+  block: string;
+  /** One form's cases, or null for every form's. */
+  form: string | null;
+  state: "on" | "pending";
+  [field: string]: unknown;
+}
+
+/** The watches list: webhook endpoints and watches, and the account's receipt alerts and block follows. */
+export interface WatchList {
+  endpoints: WebhookEndpoint[];
+  watches: WebhookWatch[];
+  events: string[];
+  /** Null when the account has no confirmed address (alertsNote says why). */
+  receipts: ReceiptAlert[] | null;
+  blocks: BlockFollow[] | null;
+  alertsNote?: string;
+}
+
+/** What asking for a receipt alert or a block follow answers. */
+export interface AlertAsked {
+  id: string | null;
+  kind: "receipt" | "block";
+  state: "on" | "pending";
+  already: boolean;
+  delivery: "email";
+  message: string;
+  [field: string]: unknown;
+}
+
+/** What `watch` takes: a case, an employer, a USCIS receipt, or a receipt block (one form's cases with `form`). */
+export type WatchTarget = { caseNumber: string } | { employer: string } | { receipt: string } | { block: string; form?: string };
+
 type Query = Record<string, string | number | undefined>;
 
 interface RequestOptions {
@@ -464,9 +512,18 @@ export class PermTracker {
     return this.get("/uscis/receipt-blocks", { form, near });
   }
 
-  /** One receipt block (IOE09366): each form's shares, the blocks either side and the newest moves, as counts. */
+  /**
+   * One receipt block, online (IOE09366) or paper (EAC359021, SRC25304): the estimate's shares where it covers the
+   * block, every case checked there by status, the employment-based I-485s, the blocks either side and the newest
+   * moves, as counts. A paper block has counts and no estimate, and `countsNote` says so.
+   */
   receiptBlock(block: string): Promise<Answer<Record<string, unknown>>> {
     return this.get(`/uscis/receipt-blocks/${encodeURIComponent(block.trim().toUpperCase())}`);
+  }
+
+  /** How long each USCIS step takes, from the receipts the sample watched move: every form unless `form`, every office unless `office`. */
+  stepTimes(by: { form?: string; office?: string } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/uscis/step-times", { form: by.form, office: by.office });
   }
 
   /** One USCIS form's approval shares by the month USCIS received the cases, newest first. I-485 unless `form` says. */
@@ -494,9 +551,12 @@ export class PermTracker {
     return this.get(`/consulates/${encodeURIComponent(slug)}`);
   }
 
-  /** The timelines people reported, for everyone or for one USCIS office (three letters) or consulate (its slug). Self-reported. */
-  timelines(by: { office?: string; consulate?: string } = {}): Promise<Answer<Record<string, unknown>>> {
-    return this.get("/timelines", { office: by.office, consulate: by.consulate });
+  /**
+   * The timelines people reported, for everyone or for one USCIS office (three letters) or consulate (its slug).
+   * An office's figures are employment-based; `basis: "family"` gives its family-based cases instead. Self-reported.
+   */
+  timelines(by: { office?: string; consulate?: string; basis?: "employment" | "family" } = {}): Promise<Answer<Record<string, unknown>>> {
+    return this.get("/timelines", { office: by.office, consulate: by.consulate, basis: by.basis });
   }
 
   /** How close PERM Tracker's own estimates land, graded against what DOL and the State Department did. */
@@ -537,8 +597,8 @@ export class PermTracker {
     };
   }
 
-  /** The account's webhook endpoints and watches. Needs the webhooks scope. */
-  webhooks(): Promise<Answer<{ endpoints: WebhookEndpoint[]; watches: WebhookWatch[]; events: string[] }>> {
+  /** The account's webhook endpoints and watches, with its receipt alerts and block follows. Needs the webhooks scope. */
+  webhooks(): Promise<Answer<WatchList>> {
     return this.get("/webhooks");
   }
 
@@ -551,17 +611,24 @@ export class PermTracker {
     return this.request(`/webhooks/${encodeURIComponent(id)}`, { method: "DELETE" });
   }
 
-  /** The account's watches (the same list `webhooks()` returns). */
-  watches(): Promise<Answer<{ endpoints: WebhookEndpoint[]; watches: WebhookWatch[]; events: string[] }>> {
+  /** The account's watches, receipt alerts and block follows (the same list `webhooks()` returns). */
+  watches(): Promise<Answer<WatchList>> {
     return this.get("/watches");
   }
 
-  /** Watch a case number or an employer's slug for case.status_changed and employer.moved. */
-  watch(target: { caseNumber: string } | { employer: string }): Promise<Answer<{ id: string; already: boolean }>> {
+  /**
+   * Watch a case number or an employer's slug for case.status_changed and employer.moved. Or ask for a USCIS receipt
+   * alert ({ receipt }) or a block follow ({ block, form? }): emails to the account's own address, which we first ask
+   * to confirm, so the answer's state is "pending" until the link in that email is clicked.
+   */
+  watch(target: { caseNumber: string } | { employer: string }): Promise<Answer<{ id: string; already: boolean }>>;
+  watch(target: { receipt: string } | { block: string; form?: string }): Promise<Answer<AlertAsked>>;
+  watch(target: WatchTarget): Promise<Answer<{ id: string; already: boolean } | AlertAsked>> {
     return this.request("/watches", { method: "POST", body: target });
   }
 
-  unwatch(target: string, kind: "case" | "employer" = "case"): Promise<Answer<{ removed: string }>> {
+  /** Stop a watch, a receipt alert or a block follow. For an alert, the id from `watches()` keeps the receipt out of the address. */
+  unwatch(target: string, kind: "case" | "employer" | "receipt" | "block" = "case"): Promise<Answer<{ removed: string }>> {
     return this.request(`/watches/${encodeURIComponent(target)}`, { method: "DELETE", query: { kind } });
   }
 }

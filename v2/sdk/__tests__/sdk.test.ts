@@ -150,6 +150,9 @@ describe("PermTracker", () => {
     await pt.consulates();
     await pt.consulate("mumbai");
     await pt.timelines({ office: "SFV" });
+    await pt.timelines({ office: "SFV", basis: "family" });
+    await pt.stepTimes({ form: "I-485" });
+    await pt.receiptBlock("eac359021");
     await pt.accuracy();
     expect(f.mock.calls.map(([url]) => String(url).replace("https://permtracker.app/v1", ""))).toEqual([
       "/uscis/receipt-blocks",
@@ -161,6 +164,9 @@ describe("PermTracker", () => {
       "/consulates",
       "/consulates/mumbai",
       "/timelines?office=SFV",
+      "/timelines?office=SFV&basis=family",
+      "/uscis/step-times?form=I-485",
+      "/uscis/receipt-blocks/EAC359021",
       "/accuracy",
     ]);
     for (const [, init] of f.mock.calls) expect((init!.headers as Record<string, string>).Authorization).toBe(`Bearer ${KEY}`);
@@ -215,6 +221,19 @@ describe("live lookups, exports and webhooks", () => {
     expect(f.mock.calls[2]![1]!.method).toBe("DELETE");
     await pt.deleteWebhook("abc123def456");
     expect(f.mock.calls[3]![1]!.method).toBe("DELETE");
+  });
+
+  it("asks for a receipt alert or a block follow on the watches list, and stops one by its id", async () => {
+    const f = fakeFetch(201, { data: { id: "k57abc", kind: "receipt", state: "pending", already: false, delivery: "email", message: "x" } });
+    const pt = new PermTracker({ apiKey: KEY, fetch: f as unknown as typeof fetch });
+    const asked = await pt.watch({ receipt: "LIN5590000001" });
+    expect(asked.data.state).toBe("pending");
+    expect(JSON.parse(String(f.mock.calls[0]![1]!.body))).toEqual({ receipt: "LIN5590000001" });
+    await pt.watch({ block: "IOE09366", form: "I-485" });
+    expect(JSON.parse(String(f.mock.calls[1]![1]!.body))).toEqual({ block: "IOE09366", form: "I-485" });
+    await pt.unwatch("k57abc", "receipt");
+    expect(String(f.mock.calls[2]![0])).toBe("https://permtracker.app/v1/watches/k57abc?kind=receipt");
+    expect(f.mock.calls[2]![1]!.method).toBe("DELETE");
   });
 
   it("checks a delivery signed by an independent Standard Webhooks library", async () => {

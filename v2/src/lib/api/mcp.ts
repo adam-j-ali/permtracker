@@ -28,6 +28,7 @@ import {
   readReceiptBlock,
   readReceiptBlocks,
   readReceiptMonths,
+  readStepTimes,
   readTimelines,
   readUscisI140,
   readUscisI485,
@@ -140,7 +141,8 @@ const RUNNERS: Record<string, (a: ToolArgs) => Promise<ReadResult<unknown>>> = {
   getUscisAdjustments: () => readUscisI485(),
   listConsulates: () => readConsulates(),
   getConsulate: (a) => readConsulate(String(a.slug ?? "")),
-  getTimelines: (a) => readTimelines({ office: str(a.office), consulate: str(a.consulate) }),
+  getUscisStepTimes: (a) => readStepTimes({ form: str(a.form), office: str(a.office) }),
+  getTimelines: (a) => readTimelines({ office: str(a.office), consulate: str(a.consulate), basis: str(a.basis) }),
   getAccuracy: () => readAccuracy(),
 };
 

@@ -22,11 +22,20 @@ import { getReportedOverview } from "@/lib/db/communityReports";
 import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
 import { getI140Trends, getI485Trend } from "@/lib/db/publicData";
-import { getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
+import { getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getEbAwaitingVisa, getI485Offices, getUscisFormMedian, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
-import { getBlockMoves, getSampleBlocks, getSampleMeta, getSampleMonths } from "@/lib/db/uscisSample";
+import {
+  getBlockMix,
+  getBlockMoves,
+  getEbSplit,
+  getMixBlockTotals,
+  getSampleBlocks,
+  getSampleMeta,
+  getSampleMonths,
+  getSampleSteps,
+} from "@/lib/db/uscisSample";
 import { shortSourceName } from "@/lib/reportedCases";
 import type { PlaceSummary, ReportedSummary, StepFigure, WaitingSummary } from "@/lib/reportedSummary";
 import type { Cell } from "@/lib/scorecard/score";
@@ -34,14 +43,21 @@ import { softFail } from "@/lib/softRead";
 import { officeHref } from "@/lib/uscisOffices";
 import type { UscisPosted } from "@/lib/uscisPosted";
 import type { OfficeRow } from "@/lib/uscisQuarterlyShape";
+import { ebSplitShown, type EbSplit } from "@/lib/uscisEbSplit";
+import { STEP_FORMS, STEP_LABEL, isYoung } from "@/lib/uscisSteps";
 import {
   approvalsStopAfter,
+  blockCoverage,
+  blockFormChoices,
   blockForms,
   blockSeries,
   monthFigures,
   neighbours,
+  neighboursIn,
+  parseBlock,
   topForms,
   topFormsIn,
+  type BlockFormChoice,
   type FormFigure,
 } from "@/lib/uscisSample";
 
@@ -117,8 +133,10 @@ function partsReader(where: string) {
 
 const SAMPLE_SOURCE =
   "PERM Tracker's sample of USCIS receipt numbers, each checked on USCIS's Case Status page. Shares are estimates with a 95% margin.";
-const BLOCK_RE = /^IOE\d{5}$/;
 const FORM_RE = /^[A-Z]{1,3}-?\d{1,4}[A-Z]{0,3}$/;
+/** What a block is, for a refusal: the one block rule's three runs (convex/lib/receiptBlocks.ts). Never echoes the input. */
+const BLOCK_WORDS =
+  "A block is the start of a receipt number: IOE and five digits online (IOE09366), a center's letters and six digits for paper lockbox numbers (EAC359021), or a center's letters, the year and a day for paper day numbers (SRC25304). Never send a whole receipt number.";
 
 /** "i485" or "I-485" as "I-485"; null for anything that isn't shaped like a USCIS form. */
 export function formName(input: string | null | undefined): string | null {
@@ -147,7 +165,12 @@ export async function readReceiptBlocks(formInput?: string | null, nearInput?: s
   const asked = formInput ? formName(formInput) : null;
   if (formInput && !asked) return bad("form must be a USCIS form, like I-485 or I-765.");
   const near = nearInput ? nearInput.slice(0, 12).trim().toUpperCase() : null;
-  if (near && !BLOCK_RE.test(near)) return bad("near must be a block, IOE and five digits, like IOE09366.");
+  const nearSeries = near ? parseBlock(near)?.series : null;
+  if (near && !nearSeries) return bad(`near must be a block. ${BLOCK_WORDS}`);
+  // The estimate covers online numbers only; a paper block's own counts are its one-block answer.
+  if (near && nearSeries !== "online") {
+    return bad(`The estimate this list draws from covers online blocks only, so near must be IOE and five digits. ${near}'s cases checked so far are at /v1/uscis/receipt-blocks/${near}.`);
+  }
   return keep(`blocks:${asked ?? ""}:${near ?? ""}`, async () => {
     const [doc, meta] = await Promise.all([getSampleBlocks(), getSampleMeta().catch(softFail("api/figureReads.sampleMeta", null))]);
     if (!doc) return notLoaded("The sample's figures");
@@ -176,19 +199,97 @@ export async function readReceiptBlocks(formInput?: string | null, nearInput?: s
   });
 }
 
+/** The block card's choices (every form together, then each form with enough cases), as counts and shares. */
+const choiceOut = (c: BlockFormChoice) => ({
+  form: c.key === "all" ? null : c.key,
+  label: c.label,
+  cases: c.mix.total,
+  groups: c.mix.groups.map((g) => ({ group: g.key, label: g.label, cases: g.n, share: g.share, parts: g.parts.map(([label, n]) => ({ label, cases: n })) })),
+  waiting: c.mix.waiting.map((w) => ({ step: w.label, cases: w.n, share: w.share })),
+});
+
+/** The block's employment-based I-485s as stored, with what the numbers do and don't settle in words. */
+function ebOut(eb: { as_of: string; split: EbSplit | null }) {
+  const s = eb.split;
+  if (!ebSplitShown(s)) {
+    return {
+      asOf: eb.as_of,
+      settled: false,
+      i485: s?.i485 ?? null,
+      filedWithJ: s?.filedWithJ ?? null,
+      paired: s?.paired ?? null,
+      chance: s?.chance ?? null,
+      approved: null,
+      waiting: null,
+      deniedOrClosed: null,
+      note: "USCIS's status page doesn't say whether an I-485 is employment-based or family-based, and in this block the receipt numbers don't settle it. USCIS's own figures by field office split the two, quarter by quarter (/v1/uscis/i485).",
+    };
+  }
+  return {
+    asOf: eb.as_of,
+    settled: true,
+    i485: s.i485,
+    filedWithJ: s.filedWithJ,
+    paired: s.paired,
+    chance: s.chance,
+    approved: s.approved,
+    waiting: s.waiting,
+    deniedOrClosed: s.closed,
+    note: "An inference from the receipt numbers: an I-485J (the job offer supplement) filed right after its own I-485 marks that I-485 as employment-based. Shares are corrected for pairs that would line up by chance, each with its 95% range. It describes the block, never one case.",
+  };
+}
+
+/** Plain words for a block with counts but no estimate: what the counts are, and what they aren't. */
+function countsNote(series: string, every: boolean, estimated: boolean): string | null {
+  if (estimated) return null;
+  if (every) return "Every number in this block was checked, so these are counts of its cases, not estimates from a sample.";
+  const why =
+    series === "online"
+      ? "The estimate holds no form in this block yet"
+      : "PERM Tracker's estimate doesn't cover paper receipt numbers yet";
+  return `${why}, so there's no estimated share and no margin. These are counts of the cases checked so far. They aren't a random draw from the block, so they describe those cases only.`;
+}
+
+/**
+ * One block, online or paper, by the one block rule (convex/lib/receiptBlocks.ts): the estimate's forms with their
+ * margins (online blocks the estimate holds), every case checked there by status (the card: every form together and
+ * each form with enough cases, never summed), the employment-based I-485s (online), the newest moves and the blocks
+ * either side. A paper block has counts and no estimate, and the answer says so in `countsNote`.
+ */
 export async function readReceiptBlock(blockInput: string): Promise<ReadResult<Record<string, unknown>>> {
   // The answer never repeats what was sent: a whole receipt number sent here stays out of every message.
   const block = blockInput.slice(0, 12).trim().toUpperCase();
-  if (!BLOCK_RE.test(block)) return bad("A block is IOE and five digits, like IOE09366: the first eight characters of an online receipt number.");
+  const parsed = parseBlock(block);
+  if (!parsed) return bad(BLOCK_WORDS);
   return keep(`block:${block}`, async () => {
-    // The moves are a part the figures can go without: before the cases table's first load there's none to read.
+    const online = parsed.series === "online";
+    // The estimate is an online block's answer, so its failure throws there; on paper the counts are the answer.
+    // The rest are parts the answer can go without, each named in `unreadable` when it can't be read.
     const { unreadable, soft } = partsReader("block");
-    const [doc, moves] = await Promise.all([getSampleBlocks(), soft("recentMoves", getBlockMoves(block))]);
-    if (!doc) return notLoaded("The sample's figures");
-    const forms = blockForms(doc.by_block[block] ?? {});
-    const near = neighbours(doc, block);
+    const [doc, moves, mixRows, eb, runTotals] = await Promise.all([
+      online ? getSampleBlocks() : soft("forms", getSampleBlocks()),
+      soft("recentMoves", getBlockMoves(block)),
+      online ? soft("checked", getBlockMix(block)) : getBlockMix(block),
+      online ? soft("employmentBasedI485", getEbSplit(block)) : Promise.resolve(null),
+      // A paper block's neighbours come from the stored counts: the estimate holds no paper block yet.
+      online ? Promise.resolve(null) : soft("neighbours", getMixBlockTotals(parsed.head)),
+    ]);
+    if (online && !doc) return notLoaded("The sample's figures");
+    // Null before the counts' first load (a block with none reads as an empty set): on paper they're the answer.
+    if (!online && !mixRows) return notLoaded("The sample's block counts");
+    const forms = doc ? blockForms(doc.by_block[block] ?? {}) : [];
+    const coverage = blockCoverage(doc?.by_block[block], block);
+    const choices = mixRows ? blockFormChoices(mixRows.byForm) : [];
+    const checkedCases = choices[0]?.mix.total ?? 0;
+    const near = online
+      ? doc
+        ? neighbours(doc, block)
+        : { before: null, after: null }
+      : neighboursIn(Object.keys(runTotals ?? {}).filter((b) => (runTotals?.[b] ?? 0) > 0), block);
     const url = `${SITE_URL}/uscis-receipt-blocks/${block}`;
-    if (forms.length === 0) {
+    if (forms.length === 0 && checkedCases === 0) {
+      // Nothing to show because a part couldn't be read is never "no cases": asked again, never kept as a 404.
+      if (unreadable.includes("forms") || unreadable.includes("checked")) return notLoaded("The block's figures");
       const around = [near.before, near.after].filter(Boolean).join(" and ");
       return {
         ok: false,
@@ -198,17 +299,100 @@ export async function readReceiptBlock(blockInput: string): Promise<ReadResult<R
         url: `${SITE_URL}/uscis-receipt-blocks`,
       };
     }
+    const estimated = forms.length > 0;
     return noReceipts({
       ok: true,
       data: {
         block,
-        forms: forms.map((f) => figureOut(f.form, f.figure)),
+        series: parsed.series,
+        numbers: parsed.size,
+        estimated,
+        forms: unreadable.includes("forms") ? null : forms.map((f) => figureOut(f.form, f.figure)),
+        countsNote: checkedCases > 0 ? countsNote(parsed.series, coverage.every, estimated) : null,
+        checked:
+          mixRows && checkedCases > 0
+            ? {
+                asOf: mixRows.as_of,
+                every: coverage.every,
+                numbersChecked: coverage.checked ?? null,
+                received: coverage.received ?? null,
+                cases: checkedCases,
+                choices: choices.map(choiceOut),
+              }
+            : null,
+        // Only once the night's split exists, and only beside the estimate's I-485s, as the page shows it.
+        employmentBasedI485: eb && forms.some((f) => f.form === "I-485") ? ebOut(eb) : null,
         before: near.before,
         after: near.after,
         recentMoves: moves ? moves.map((m) => ({ day: m.on_day, form: m.form, movedTo: m.to_grp, cases: m.n })) : null,
         unreadable,
       },
-      meta: { source: SAMPLE_SOURCE, asOf: doc.as_of, url },
+      meta: { source: SAMPLE_SOURCE, asOf: doc?.as_of ?? mixRows?.as_of ?? null, url },
+    });
+  });
+}
+
+const STEPS_SOURCE =
+  "PERM Tracker's sample of USCIS receipt numbers, each pending case looked at again every week: how long each step took for the cases the sample watched begin it. Each median carries a 95% range.";
+
+/**
+ * How long each USCIS step takes, from the receipts the sample watched move (perm_docs 'uscis_sample_steps', worked out
+ * each night by scripts/lib_step_times.py), for one form or every form, every office together or one office. Counts
+ * and days only: no receipt number.
+ */
+export async function readStepTimes(args: { form?: string | null; office?: string | null } = {}): Promise<ReadResult<Record<string, unknown>>> {
+  const asked = args.form ? formName(args.form) : null;
+  if (args.form && !asked) return bad("form must be a USCIS form, like I-485 or I-765.");
+  const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
+  if (office && !/^[A-Z]{3}$/.test(office)) return bad("office must be USCIS's three-letter office code, like NBC.");
+  return keep(`steps:${asked ?? ""}:${office}`, async () => {
+    const doc = await getSampleSteps();
+    if (!doc) return notLoaded("The step times");
+    const held = [...new Set(doc.figures.map((f) => f.form))];
+    const forms = [...STEP_FORMS.filter((f) => held.includes(f)), ...held.filter((f) => !(STEP_FORMS as readonly string[]).includes(f)).sort()];
+    const figures = doc.figures.filter((f) => (!asked || f.form === asked) && (office ? f.office === office : f.office === null));
+    if (figures.length === 0) {
+      return {
+        ok: false,
+        status: 404,
+        code: "not_found",
+        message: `The sample has no step times ${asked ? `for ${asked} ` : ""}${office ? `at ${office} ` : ""}yet. Its forms: ${forms.join(", ") || "none yet"}.`,
+        url: `${SITE_URL}/green-card-timelines`,
+      };
+    }
+    const young = isYoung(doc);
+    return noReceipts({
+      ok: true,
+      data: {
+        form: asked,
+        office: office || null,
+        forms,
+        watchingSince: doc.since,
+        watchingDays: doc.days,
+        note: young
+          ? `The sample has watched cases move for ${doc.days} days, so no step can show longer than that yet, and a long step reads short until the watching passes it.`
+          : null,
+        steps: figures.map((f) => ({
+          form: f.form,
+          office: f.office,
+          id: f.id,
+          from: f.from,
+          fromLabel: STEP_LABEL[f.from] ?? f.from,
+          to: f.to,
+          toLabel: f.to === "decided" ? "A decision" : (STEP_LABEL[f.to] ?? f.to),
+          reported: f.reported,
+          entered: f.entered,
+          reached: f.reached,
+          skipped: f.skipped,
+          observedDays: f.observedDays,
+          p25Days: f.p25,
+          medianDays: f.median,
+          medianLowDays: f.medianLow,
+          medianHighDays: f.medianHigh,
+          p75Days: f.p75,
+        })),
+      },
+      meta: { source: STEPS_SOURCE, asOf: doc.as_of, url: `${SITE_URL}/green-card-timelines` },
     });
   });
 }
@@ -449,22 +633,43 @@ const stepOut = (s: StepFigure) => ({
 const waitingOut = (w: WaitingSummary | undefined) =>
   w ? { heardFromDays: w.heardDays, heard: w.heard, byStage: w.byStage, lines: w.lines, unlisted: w.unlisted } : null;
 
-export async function readTimelines(args: { office?: string | null; consulate?: string | null } = {}): Promise<ReadResult<Record<string, unknown>>> {
+/** An office's reported cases come in two sets the build keeps apart: employment-based, and family-based (Nov 26 2026). */
+export const TIMELINE_BASES = ["employment", "family"] as const;
+
+/**
+ * The timelines people reported: every case together, one consulate, or one USCIS office. An office's figures are its
+ * employment-based cases by default, or its family-based cases with basis=family, never mixed, exactly as the hourly
+ * build stores them (scripts/lib_reported_summary.py office_summaries: "office:<code>" and "office-family:<code>").
+ */
+export async function readTimelines(
+  args: { office?: string | null; consulate?: string | null; basis?: string | null } = {},
+): Promise<ReadResult<Record<string, unknown>>> {
   const office = (args.office ?? "").slice(0, 8).trim().toUpperCase();
   const consulate = (args.consulate ?? "").slice(0, 121).trim().toLowerCase();
+  const basisAsked = (args.basis ?? "").slice(0, 20).trim().toLowerCase();
   if (office && consulate) return bad("Give office or consulate, not both.");
   if (office && !/^[A-Z]{3}$/.test(office)) return bad("office must be USCIS's three-letter office code, like SFV.");
   if (consulate && !SLUG_RE.test(consulate)) return bad("consulate must be a consulate's slug, from the consulates list.");
-  return keep(`timelines:${office}:${consulate}`, async () => {
+  if (basisAsked && !(TIMELINE_BASES as readonly string[]).includes(basisAsked)) return bad("basis must be employment or family.");
+  // The build keeps family-based cases apart by office only; there's no family-only set for everyone or a consulate.
+  if (basisAsked && !office) return bad("basis goes with office: each USCIS office's employment-based and family-based cases are kept apart.");
+  const family = office !== "" && basisAsked === "family";
+  return keep(`timelines:${office}:${consulate}:${family ? "family" : ""}`, async () => {
     if (office || consulate) {
-      const place: PlaceSummary | null = office ? await getOfficeSummary(office) : await getPostSummary(consulate);
+      const place: PlaceSummary | null = office
+        ? family
+          ? await getOfficeFamilySummary(office)
+          : await getOfficeSummary(office)
+        : await getPostSummary(consulate);
       const page = office ? officeHref(office) : `/consular-posts/${consulate}`;
       if (!place) {
         return {
           ok: false,
           status: 404,
           code: "not_found",
-          message: `Too few reported cases ${office ? "at that office" : "at that consulate"} for figures, or no such ${office ? "office" : "consulate"}.`,
+          message: office
+            ? `Too few ${family ? "family-based" : "employment-based"} cases reported at that office for figures, or no such office.`
+            : "Too few reported cases at that consulate for figures, or no such consulate.",
           url: `${SITE_URL}/green-card-timelines`,
         };
       }
@@ -473,6 +678,7 @@ export async function readTimelines(args: { office?: string | null; consulate?: 
         data: {
           scope: office ? "office" : "consulate",
           place: office || consulate,
+          basis: office ? (family ? "family" : "employment") : null,
           asOf: place.today,
           cases: place.cases,
           steps: place.steps.map(stepOut),
@@ -497,6 +703,7 @@ export async function readTimelines(args: { office?: string | null; consulate?: 
       data: {
         scope: "all",
         place: null,
+        basis: null,
         asOf: summary.today,
         cases: summary.headline.cases,
         steps: summary.steps.map(stepOut),

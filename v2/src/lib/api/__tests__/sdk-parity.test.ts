@@ -38,6 +38,7 @@ const METHODS: Record<string, { js: string; py: string }> = {
   listConsulates: { js: "consulates", py: "consulates" },
   getConsulate: { js: "consulate", py: "consulate" },
   getTimelines: { js: "timelines", py: "timelines" },
+  getUscisStepTimes: { js: "stepTimes", py: "step_times" },
   getAccuracy: { js: "accuracy", py: "accuracy" },
   exportRecords: { js: "export", py: "export" },
   listWebhooks: { js: "webhooks", py: "webhooks" },

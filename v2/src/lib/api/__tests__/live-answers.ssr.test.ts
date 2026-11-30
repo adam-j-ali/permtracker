@@ -39,13 +39,19 @@ const problems: string[] = [];
 const asked = new Set<string>();
 
 /** One real call: its answer's data, or null for a refusal or a not-found. A shape that misses its schema is recorded. */
-async function check(name: string, args: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+async function check(name: string, args: Record<string, unknown>, opts: { notLoadedYet?: boolean } = {}): Promise<Record<string, unknown> | null> {
   asked.add(name);
   const r = await call(name, args);
   const data = r.structuredContent?.data;
   const where = `${name} ${JSON.stringify(args)}`;
   if (r.isError || !data) {
-    problems.push(`${where}: refused: ${r.content?.[0]?.text?.slice(0, 160)}`);
+    const text = r.content?.[0]?.text ?? "";
+    // A read whose data hasn't had its first load says so; that's the truth, never a missed shape.
+    if (opts.notLoadedYet && /aren't loaded right now/.test(text)) {
+      console.warn(`${where}: not loaded yet, so its shape isn't checked`);
+      return null;
+    }
+    problems.push(`${where}: refused: ${text.slice(0, 160)}`);
     return null;
   }
   if (data.found === false) return null;
@@ -97,7 +103,12 @@ describe.skipIf(!BASE)("real answers fit the published schemas", () => {
       const block = blocks?.blocks?.[blocks.blocks.length - 1]?.block;
       expect(block, "get_receipt_blocks listed no block").toBeTruthy();
       await check("get_receipt_block", { block });
+      // A paper block by the one block rule: its counts once the night's load holds paper blocks, else a not-found.
+      await check("get_receipt_block", { block: "EAC359021" });
       await check("get_receipt_months", {});
+      // Before their first night the step times answer "not loaded", which is true and fits no schema.
+      await check("get_uscis_step_times", {}, { notLoadedYet: true });
+      await check("get_uscis_step_times", { form: "I-485" }, { notLoadedYet: true });
       await check("get_uscis_petitions", {});
       await check("get_uscis_adjustments", {});
       const posts = (await check("list_consulates", {})) as { posts?: { slug: string }[] } | null;
@@ -105,6 +116,7 @@ describe.skipIf(!BASE)("real answers fit the published schemas", () => {
       expect(slug, "list_consulates listed no consulate").toBeTruthy();
       await check("get_consulate", { slug });
       await check("get_timelines", {});
+      await check("get_timelines", { office: "ATL", basis: "family" });
       await check("get_accuracy", {});
       await check("find_cases", { job: "software engineer", filed: "2026-09-15" });
       await check("find_cases", { firm: "fragomen", from: "2026-01-01", to: "2026-03-31" });

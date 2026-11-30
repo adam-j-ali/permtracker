@@ -398,8 +398,36 @@ export const WebhookListSchema = z
     endpoints: z.array(webhookEndpoint).describe("This account's endpoints, each with its url, events, whether it's paused and the last four characters of its secret."),
     watches: z.array(z.record(z.string(), z.unknown())).describe("The cases and employers this account's webhooks watch."),
     events: z.array(z.string()).describe("Every event an endpoint can ask for."),
+    receipts: z
+      .array(
+        z
+          .looseObject({
+            id: z.string().describe("The alert's id: name it to stop the alert without putting the receipt number in an address."),
+            receipt: z.string().describe("The receipt number, as you added it."),
+            state: z.enum(["on", "pending"]).describe("on: confirmed and watched. pending: waiting for the click in the confirmation email."),
+            status: z.string().nullable().describe("USCIS's newest status as our checker last read it. Null before its first check, and while pending."),
+            checkedAt: z.number().nullable().describe("When the checker last asked USCIS, in milliseconds since 1970, or null."),
+            notFound: z.boolean().describe("True when the newest check found no case under the receipt."),
+          })
+          .describe("One receipt alert."),
+      )
+      .nullable()
+      .describe("The account's USCIS receipt alerts: emails to the account's own address when USCIS changes a receipt's status. Null when the account has no confirmed address (alertsNote says why)."),
+    blocks: z
+      .array(
+        z
+          .looseObject({
+            id: z.string().describe("The follow's id."),
+            block: z.string().describe("The receipt block."),
+            form: z.string().nullable().describe("One form's cases, or null for every form's."),
+            state: z.enum(["on", "pending"]).describe("on: confirmed. pending: waiting for the click in the confirmation email."),
+          })
+          .describe("One block follow."),
+      )
+      .nullable()
+      .describe("The account's receipt block follows: emails to the account's own address when a block's cases move. Null when the account has no confirmed address."),
   })
-  .describe("An account's webhook endpoints and watches.");
+  .describe("An account's webhook endpoints and watches, with its receipt alerts and block follows.");
 
 export const WebhookCreatedSchema = z
   .looseObject({

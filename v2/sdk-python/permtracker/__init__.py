@@ -29,7 +29,7 @@ from typing import Any, Callable, Optional
 
 __all__ = ["PermTracker", "PermTrackerError", "Answer", "CsvExport", "Usage", "verify_webhook", "WEBHOOK_EVENTS",
            "EXPORT_KINDS", "DEFAULT_BASE_URL", "__version__"]
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 WEBHOOK_EVENTS = ("case.status_changed", "employer.moved", "bulletin.published", "queue.moved", "processing_times.updated")
 EXPORT_KINDS = ("cases", "employers", "law-firms", "occupations")
 DEFAULT_BASE_URL = "https://permtracker.app/v1"
@@ -250,8 +250,15 @@ class PermTracker:
         return self.get("/uscis/receipt-blocks", {"form": form, "near": near})
 
     def receipt_block(self, block: str) -> Answer:
-        """One receipt block (IOE09366): each form's shares, the blocks either side and the newest moves, as counts."""
+        """One receipt block, online (IOE09366) or paper (EAC359021, SRC25304): the estimate's shares where it covers
+        the block, every case checked there by status, the employment-based I-485s, the blocks either side and the
+        newest moves, as counts. A paper block has counts and no estimate, and countsNote says so."""
         return self.get("/uscis/receipt-blocks/" + urllib.parse.quote(block.strip().upper(), safe=""))
+
+    def step_times(self, form: Optional[str] = None, office: Optional[str] = None) -> Answer:
+        """How long each USCIS step takes, from the receipts the sample watched move: every form unless form, every
+        office unless office."""
+        return self.get("/uscis/step-times", {"form": form, "office": office})
 
     def receipt_months(self, form: Optional[str] = None) -> Answer:
         """One USCIS form's approval shares by the month USCIS received the cases, newest first. I-485 unless form says."""
@@ -273,9 +280,10 @@ class PermTracker:
         """One consulate by its slug: its line over time and its issuances each month."""
         return self.get("/consulates/" + urllib.parse.quote(slug, safe=""))
 
-    def timelines(self, office: Optional[str] = None, consulate: Optional[str] = None) -> Answer:
-        """The timelines people reported, for everyone or for one USCIS office (three letters) or consulate (its slug). Self-reported."""
-        return self.get("/timelines", {"office": office, "consulate": consulate})
+    def timelines(self, office: Optional[str] = None, consulate: Optional[str] = None, basis: Optional[str] = None) -> Answer:
+        """The timelines people reported, for everyone or for one USCIS office (three letters) or consulate (its slug).
+        An office's figures are employment-based; basis="family" gives its family-based cases instead. Self-reported."""
+        return self.get("/timelines", {"office": office, "consulate": consulate, "basis": basis})
 
     def accuracy(self) -> Answer:
         """How close PERM Tracker's own estimates land, graded against what DOL and the State Department did."""
@@ -310,7 +318,7 @@ class PermTracker:
                          truncated=str(res_headers.get("X-Export-Truncated") or "") == "true", usage=usage_from(res_headers))
 
     def webhooks(self) -> Answer:
-        """The account's webhook endpoints and watches. Needs the webhooks scope."""
+        """The account's webhook endpoints and watches, with its receipt alerts and block follows. Needs the webhooks scope."""
         return self.get("/webhooks")
 
     def create_webhook(self, url: str, events: "list[str]") -> Answer:
@@ -321,16 +329,30 @@ class PermTracker:
         return self.request("/webhooks/" + urllib.parse.quote(endpoint_id, safe=""), method="DELETE")
 
     def watches(self) -> Answer:
-        """The account's watches (the same list webhooks() returns)."""
+        """The account's watches, receipt alerts and block follows (the same list webhooks() returns)."""
         return self.get("/watches")
 
-    def watch(self, case_number: Optional[str] = None, employer: Optional[str] = None) -> Answer:
-        """Watch a case number or an employer's slug for case.status_changed and employer.moved."""
-        if (case_number is None) == (employer is None):
-            raise PermTrackerError(400, "missing_argument", "Give a case number or an employer, one of them.")
-        return self.request("/watches", method="POST", payload={"caseNumber": case_number} if case_number else {"employer": employer})
+    def watch(
+        self,
+        case_number: Optional[str] = None,
+        employer: Optional[str] = None,
+        receipt: Optional[str] = None,
+        block: Optional[str] = None,
+        form: Optional[str] = None,
+    ) -> Answer:
+        """Watch a case number or an employer's slug for case.status_changed and employer.moved. Or ask for a USCIS
+        receipt alert (receipt) or a block follow (block, and form for one form's cases): emails to the account's own
+        address, which we first ask to confirm, so the answer's state is "pending" until that email's link is clicked."""
+        named = {k: v for k, v in (("caseNumber", case_number), ("employer", employer), ("receipt", receipt), ("block", block)) if v is not None}
+        if len(named) != 1:
+            raise PermTrackerError(400, "missing_argument", "Give one of a case number, an employer, a receipt or a block.")
+        if form is not None and block is None:
+            raise PermTrackerError(400, "bad_argument", "form goes with a block follow only.")
+        return self.request("/watches", method="POST", payload={**named, **({"form": form} if form is not None else {})})
 
     def unwatch(self, target: str, kind: str = "case") -> Answer:
+        """Stop a watch (kind case or employer), a receipt alert (kind receipt) or a block follow (kind block). For an
+        alert, the id from watches() keeps the receipt number out of the address."""
         return self.request("/watches/" + urllib.parse.quote(target, safe=""), {"kind": kind}, method="DELETE")
 
 

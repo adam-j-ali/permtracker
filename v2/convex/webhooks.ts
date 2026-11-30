@@ -20,6 +20,16 @@
  * SHA-256, the same proof of possession `apiKeys.verify` takes. Each one
  * checks the hash again (revoked, expired, rotated past its day, sandbox,
  * scope), so a direct caller gets no further than the site would let it.
+ *
+ * RECEIPT ALERTS AND BLOCK FOLLOWS. /v1/watches also lists, adds and stops
+ * the account's USCIS receipt alerts and receipt block follows. Those are the
+ * email alerts the site's own forms sign up (convex/uscisAlerts.ts,
+ * convex/blockAlerts.ts), sent to the account's own proved address and to no
+ * other: the API calls the same `subscribe` (so the same confirmation email,
+ * cooldown, pools and per-address ceilings) and the same stop the preference
+ * page makes (emailPrefs.disableForEmail). Nothing goes out until the click
+ * in the confirmation email. They aren't webhook watches and don't count in
+ * the plan's watches.
  */
 import { ConvexError, v } from "convex/values";
 
@@ -44,6 +54,13 @@ import { easternDay, MS_PER_HOUR } from "./lib/time";
 import { enqueueEvent } from "./lib/webhookQueue";
 import { buildWebhookSecret, checkWebhookUrl, normaliseEvents, secretHint } from "./lib/webhookSign";
 import { SLUG_RE as EMPLOYER_SLUG_RE, employerNameFor } from "./employerAlerts";
+import { MAX_BLOCKS_PER_ADDRESS } from "./blockAlerts";
+import { disableForEmail } from "./emailPrefs";
+import { FORM_RE } from "./lib/blockUpdate";
+import { isPlausibleEmail } from "./lib/emailShape";
+import { blockOfInput } from "./lib/receiptBlocks";
+import { MAX_RECEIPTS_PER_ADDRESS, watchableReceipt } from "./lib/uscisWatch";
+import { watchesFor, watchStateFor } from "./lib/uscisWatchStore";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
@@ -57,13 +74,21 @@ export const RESUMES_PER_HOUR = 10;
  * the message's wording, our own misconfiguration (the door) answered 400 and
  * a missing endpoint 400 instead of 404. A refusal with no code is a bad input.
  */
-export type FailureCode = "plan_feature" | "plan_room" | "refused" | "not_found" | "misconfigured";
+export type FailureCode = "plan_feature" | "plan_room" | "refused" | "not_found" | "misconfigured" | "busy";
 type Failure = { ok: false; message: string; code?: FailureCode };
 const failure = v.object({
   ok: v.literal(false),
   message: v.string(),
   code: v.optional(
-    v.union(v.literal("plan_feature"), v.literal("plan_room"), v.literal("refused"), v.literal("not_found"), v.literal("misconfigured")),
+    v.union(
+      v.literal("plan_feature"),
+      v.literal("plan_room"),
+      v.literal("refused"),
+      v.literal("not_found"),
+      v.literal("misconfigured"),
+      /** The receipt alert beta is watching all it can: try again later. */
+      v.literal("busy"),
+    ),
   ),
 });
 
@@ -579,7 +604,87 @@ export const removeWatch = mutation({
 /* The API's door                                                      */
 /* ------------------------------------------------------------------ */
 
-const listed = v.object({ ok: v.literal(true), endpoints: v.array(endpointRow), watches: v.array(watchRow) });
+/* Receipt alerts and block follows: the email alerts, by the account's own address. */
+
+const alertState = v.union(v.literal("on"), v.literal("pending"));
+const receiptAlertRow = v.object({
+  id: v.string(),
+  receipt: v.string(),
+  /** on: confirmed and watched. pending: waiting for the click in the confirmation email. */
+  state: alertState,
+  /** USCIS's newest status as the checker last read it; null before its first check or while pending. */
+  status: v.union(v.string(), v.null()),
+  checkedAt: v.union(v.number(), v.null()),
+  notFound: v.boolean(),
+});
+const blockFollowRow = v.object({
+  id: v.string(),
+  block: v.string(),
+  /** One form's cases, or null for every form's. */
+  form: v.union(v.string(), v.null()),
+  state: alertState,
+});
+type ReceiptAlertRow = typeof receiptAlertRow.type;
+type BlockFollowRow = typeof blockFollowRow.type;
+
+/**
+ * The address the key's account proved at sign-in, the only one its alerts go to; null when it has none. Same rule
+ * as Settings' list (emailPrefs.accountEmail): an address never proved may be someone else's.
+ */
+async function provedEmail(ctx: MutationCtx, userId: Id<"users">): Promise<string | null> {
+  const user = await ctx.db.get(userId);
+  const email = user?.email?.trim().toLowerCase();
+  if (!user || user.deletedAt || !email || !isPlausibleEmail(email)) return null;
+  return (await isEmailVerified(ctx, userId)) ? email : null;
+}
+
+const NO_ADDRESS: Failure = {
+  ok: false,
+  message:
+    "Receipt alerts and block follows go by email to your account's address, and it isn't confirmed. Sign out and back in with the code we send, then try again.",
+  code: "refused",
+};
+
+const RECEIPT_SHAPE_MESSAGE = "That isn't a USCIS receipt number: three letters and ten digits, from the top of an I-797 notice.";
+const BLOCK_SHAPE_MESSAGE =
+  "That isn't a receipt block. A block is the start of a receipt number: IOE and five digits online, like IOE09366, or a center's letters and six digits on paper, like EAC359021.";
+
+async function blockRowsOf(ctx: MutationCtx, email: string): Promise<Doc<"blockAlerts">[]> {
+  // An address holds MAX_BLOCKS_PER_ADDRESS rows at most, its stopped follows included (blockAlerts.subscribe).
+  return await ctx.db
+    .query("blockAlerts")
+    .withIndex("by_email", (q) => q.eq("email", email))
+    .take(MAX_BLOCKS_PER_ADDRESS * 2);
+}
+
+/** A follow as the API lists it: what a click would make live while one is staged, else the live follow. A stopped one: null. */
+function toBlockFollow(r: Doc<"blockAlerts">): BlockFollowRow | null {
+  if (r.pendingBlock !== undefined) return { id: r._id as string, block: r.pendingBlock, form: r.pendingForm ?? null, state: "pending" };
+  if (r.confirmedAt !== undefined && r.unsubscribedAt === undefined) return { id: r._id as string, block: r.block, form: r.form ?? null, state: "on" };
+  return null;
+}
+
+async function alertsOf(ctx: MutationCtx, email: string): Promise<{ receipts: ReceiptAlertRow[]; blocks: BlockFollowRow[] }> {
+  const receipts = (await watchStateFor(ctx, email)).map((r) => ({
+    id: r.id as string,
+    receipt: r.receipt,
+    state: r.confirmed ? ("on" as const) : ("pending" as const),
+    status: r.status,
+    checkedAt: r.checkedAt,
+    notFound: r.notFound,
+  }));
+  const blocks = (await blockRowsOf(ctx, email)).flatMap((r) => toBlockFollow(r) ?? []);
+  return { receipts, blocks };
+}
+
+const listed = v.object({
+  ok: v.literal(true),
+  endpoints: v.array(endpointRow),
+  watches: v.array(watchRow),
+  /** Null when the account has no proved address, so no alert can go to it. */
+  receipts: v.union(v.array(receiptAlertRow), v.null()),
+  blocks: v.union(v.array(blockFollowRow), v.null()),
+});
 
 export const apiList = mutation({
   args: { keyHash: v.string(), serverSecret: v.string() },
@@ -589,7 +694,160 @@ export const apiList = mutation({
     const k = await keyAccount(ctx, args.keyHash);
     if ("ok" in k) return k;
     const [endpoints, watches] = await Promise.all([endpointsOf(ctx, k.account.account), watchesOf(ctx, k.account.account)]);
-    return { ok: true as const, endpoints: endpoints.map(toEndpointRow), watches: watches.map(toWatchRow) };
+    const email = await provedEmail(ctx, k.userId);
+    const alerts = email ? await alertsOf(ctx, email) : null;
+    return {
+      ok: true as const,
+      endpoints: endpoints.map(toEndpointRow),
+      watches: watches.map(toWatchRow),
+      receipts: alerts ? alerts.receipts : null,
+      blocks: alerts ? alerts.blocks : null,
+    };
+  },
+});
+
+const alertAdded = v.object({
+  ok: v.literal(true),
+  kind: v.union(v.literal("receipt"), v.literal("block")),
+  /** The receipt or block as stored. */
+  target: v.string(),
+  form: v.union(v.string(), v.null()),
+  /** The row's id, for a stop that keeps the receipt number out of the address; null while a full email pool holds the ask. */
+  id: v.union(v.string(), v.null()),
+  state: alertState,
+  /** True when it was already on, so nothing was sent. */
+  already: v.boolean(),
+  message: v.string(),
+});
+type AlertAdded = typeof alertAdded.type;
+
+const CONFIRM_MESSAGE = "We've sent a confirmation email to your account's address. Nothing is sent until you click the link in it.";
+
+/**
+ * Ask for a receipt alert or a block follow by email to the key's account's own address, through the site's own
+ * sign-up (`subscribe`): the confirmation email, its ten-minute cooldown, the email pools and the per-address
+ * ceilings all hold. An ask for one already on sends nothing.
+ */
+export const apiAddAlert = mutation({
+  args: { keyHash: v.string(), serverSecret: v.string(), kind: v.string(), target: v.string(), form: v.optional(v.string()) },
+  returns: v.union(alertAdded, failure),
+  handler: async (ctx, args): Promise<AlertAdded | Failure> => {
+    if (!serverDoorOpen(args.serverSecret)) return DOOR_SHUT;
+    const k = await keyAccount(ctx, args.keyHash);
+    if ("ok" in k) return k;
+    if (args.kind !== "receipt" && args.kind !== "block") return { ok: false, message: 'An alert is on a "receipt" or a "block".' };
+    const email = await provedEmail(ctx, k.userId);
+    if (!email) return NO_ADDRESS;
+
+    if (args.kind === "receipt") {
+      const receipt = watchableReceipt(args.target);
+      if (!receipt) return { ok: false, message: RECEIPT_SHAPE_MESSAGE };
+      const rowOf = () =>
+        ctx.db
+          .query("uscisWatches")
+          .withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt))
+          .first();
+      const before = await rowOf();
+      if (before?.confirmedAt !== undefined) {
+        const message = `We already email your account's address when ${receipt} changes.`;
+        return { ok: true, kind: "receipt", target: receipt, form: null, id: before._id as string, state: "on", already: true, message };
+      }
+      // subscribe answers the address's ceiling with the reply every request gets; the account's own key is told.
+      if (!before && (await watchesFor(ctx, email)).length >= MAX_RECEIPTS_PER_ADDRESS) {
+        const message = `Your account's address already watches ${MAX_RECEIPTS_PER_ADDRESS} receipts, the most one address can. Stop one to watch this.`;
+        return { ok: false, message, code: "plan_room" };
+      }
+      const r: { ok: boolean; message: string; full?: boolean } = await ctx.runMutation(internal.uscisAlerts.subscribe, {
+        email,
+        receipt,
+        source: "api",
+      });
+      if (!r.ok) return r.full ? { ok: false, message: r.message, code: "busy" } : { ok: false, message: r.message };
+      const after = await rowOf();
+      const id = after ? (after._id as string) : null;
+      return { ok: true, kind: "receipt", target: receipt, form: null, id, state: "pending", already: false, message: CONFIRM_MESSAGE };
+    }
+
+    const block = blockOfInput(args.target.slice(0, 40));
+    if (!block) return { ok: false, message: BLOCK_SHAPE_MESSAGE };
+    const typedForm = (args.form ?? "").trim().toUpperCase().slice(0, 12);
+    if (typedForm && !FORM_RE.test(typedForm)) return { ok: false, message: "form must be a USCIS form, like I-485 or I-765, or left out for every form." };
+    const form = typedForm || undefined;
+    const rowOf = () =>
+      ctx.db
+        .query("blockAlerts")
+        .withIndex("by_email_block", (q) => q.eq("email", email).eq("block", block))
+        .first();
+    const before = await rowOf();
+    const live = before !== null && before.pendingBlock === undefined && before.confirmedAt !== undefined && before.unsubscribedAt === undefined;
+    // Asked again for the follow already on: nothing to confirm. A new ask would stage it, and pause it until the click.
+    if (before && live && before.form === form) {
+      const message = `We already email your account's address when ${block} moves.`;
+      return { ok: true, kind: "block", target: block, form: form ?? null, id: before._id as string, state: "on", already: true, message };
+    }
+    if (!before && (await blockRowsOf(ctx, email)).length >= MAX_BLOCKS_PER_ADDRESS) {
+      const message = `Your account's address already follows ${MAX_BLOCKS_PER_ADDRESS} blocks, the most one address can. Stop one to follow this.`;
+      return { ok: false, message, code: "plan_room" };
+    }
+    const r: { ok: boolean; message: string } = await ctx.runMutation(internal.blockAlerts.subscribe, { email, block, form, source: "api" });
+    if (!r.ok) return { ok: false, message: r.message };
+    const after = await rowOf();
+    const id = after ? (after._id as string) : null;
+    return { ok: true, kind: "block", target: block, form: form ?? null, id, state: "pending", already: false, message: CONFIRM_MESSAGE };
+  },
+});
+
+/**
+ * Stop a receipt alert or a block follow of the key's account's address, confirmed or still waiting for its click:
+ * the preference page's own stop (a receipt's watch deleted, a follow tombstoned, what was queued for it dropped).
+ * The target is the receipt or the block, or the id the list gave.
+ */
+export const apiRemoveAlert = mutation({
+  args: { keyHash: v.string(), serverSecret: v.string(), kind: v.string(), target: v.string() },
+  returns: v.union(v.object({ ok: v.literal(true), removed: v.boolean() }), failure),
+  handler: async (ctx, args) => {
+    if (!serverDoorOpen(args.serverSecret)) return DOOR_SHUT;
+    const k = await keyAccount(ctx, args.keyHash);
+    if ("ok" in k) return k;
+    if (args.kind !== "receipt" && args.kind !== "block") return { ok: false as const, message: 'An alert is on a "receipt" or a "block".' };
+    const email = await provedEmail(ctx, k.userId);
+    if (!email) return NO_ADDRESS;
+    const text = args.target.trim().slice(0, 64);
+
+    if (args.kind === "receipt") {
+      const receipt = watchableReceipt(text);
+      const byId = receipt ? null : ctx.db.normalizeId("uscisWatches", text);
+      const row = receipt
+        ? await ctx.db
+            .query("uscisWatches")
+            .withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt))
+            .first()
+        : byId
+          ? await ctx.db.get(byId)
+          : null;
+      // The address wins: an id from another address's list is never touched.
+      if (!row || row.email !== email) return { ok: true as const, removed: false };
+      await disableForEmail(ctx, email, "uscis", row._id);
+      return { ok: true as const, removed: true };
+    }
+
+    const block = blockOfInput(text);
+    const byId = block ? null : ctx.db.normalizeId("blockAlerts", text);
+    const row = block
+      ? await ctx.db
+          .query("blockAlerts")
+          .withIndex("by_email_block", (q) => q.eq("email", email).eq("block", block))
+          .first()
+      : byId
+        ? await ctx.db.get(byId)
+        : null;
+    if (!row || row.email !== email || toBlockFollow(row) === null) return { ok: true as const, removed: false };
+    await disableForEmail(ctx, email, "block", row._id);
+    // A stopped follow asked for again and not yet confirmed: the stop above leaves a tombstone alone, so clear the ask.
+    if (row.unsubscribedAt !== undefined) {
+      await ctx.db.patch(row._id, { pendingBlock: undefined, pendingForm: undefined, confirmationOwed: undefined });
+    }
+    return { ok: true as const, removed: true };
   },
 });
 

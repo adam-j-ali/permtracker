@@ -56,6 +56,9 @@ for call, want in [
     (lambda: figures.consulates(), "/v1/consulates"),
     (lambda: figures.consulate("mumbai"), "/v1/consulates/mumbai"),
     (lambda: figures.timelines(office="SFV"), "/v1/timelines?office=SFV"),
+    (lambda: figures.timelines(office="SFV", basis="family"), "/v1/timelines?office=SFV&basis=family"),
+    (lambda: figures.step_times("I-485"), "/v1/uscis/step-times?form=I-485"),
+    (lambda: figures.receipt_block("eac359021"), "/v1/uscis/receipt-blocks/EAC359021"),
     (lambda: figures.accuracy(), "/v1/accuracy"),
 ]:
     call()
@@ -109,6 +112,17 @@ hooks.watch(case_number="G-100-26045-123456")
 check(json.loads(sent[-1][1]) == {"caseNumber": "G-100-26045-123456"}, "watching a case posts its number")
 hooks.unwatch("google-llc", kind="employer")
 check(sent[-1][0] == "DELETE" and calls[-1][0] == "https://permtracker.app/v1/watches/google-llc?kind=employer", "unwatching is a DELETE")
+hooks.watch(receipt="LIN5590000001")
+check(json.loads(sent[-1][1]) == {"receipt": "LIN5590000001"}, "a receipt alert posts its number")
+hooks.watch(block="IOE09366", form="I-485")
+check(json.loads(sent[-1][1]) == {"block": "IOE09366", "form": "I-485"}, "a block follow posts its block and form")
+hooks.unwatch("k57abc", kind="receipt")
+check(sent[-1][0] == "DELETE" and calls[-1][0] == "https://permtracker.app/v1/watches/k57abc?kind=receipt", "a receipt alert stops by its id")
+for bad_watch in ({}, {"receipt": "LIN5590000001", "block": "IOE09366"}, {"receipt": "LIN5590000001", "form": "I-485"}):
+    try:
+        hooks.watch(**bad_watch); check(False, f"watch({bad_watch}) raises")
+    except PermTrackerError as e:
+        check(e.status == 400, f"watch({bad_watch}) is refused before any call")
 hooks.delete_webhook("abc123def456")
 check(sent[-1][0] == "DELETE" and calls[-1][0].endswith("/webhooks/abc123def456"), "deleting an endpoint is a DELETE by id")
 
