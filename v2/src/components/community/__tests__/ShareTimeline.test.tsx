@@ -201,4 +201,22 @@ describe("ShareTimeline", () => {
     expect(screen.queryByLabelText("Biometrics appointment")).toBeNull();
     expect(screen.getByLabelText("Interview")).toBeInTheDocument();
   });
+
+  it("offers a picture of a saved timeline, drawn from its dates, and leaves it out where the page makes its own", async () => {
+    window.localStorage.setItem("pt-timeline-key", "a".repeat(64));
+    mineReply = { input: { fieldOffice: "BOS", i485FiledOn: "2025-05-01", public: true }, caseNumber: null, status: "approved", permFiledOn: null, permCertifiedOn: null };
+    const { unmount } = render(el());
+    fireEvent.click(await screen.findByRole("button", { name: "Make a picture" }));
+    expect(await screen.findByRole("img", { name: /^Picture of the I-485 timeline\. \S+ days since it was filed on May 1, 2025\. At the Boston, Massachusetts field office/ })).toBeInTheDocument();
+    unmount();
+    render(<ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" picture={false} />);
+    expect(await screen.findByText("Your timeline")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Make a picture" })).toBeNull();
+  });
+
+  it("offers no picture before anything is saved", async () => {
+    render(el());
+    await screen.findByText("Add your dates");
+    expect(screen.queryByRole("button", { name: "Make a picture" })).toBeNull();
+  });
 });

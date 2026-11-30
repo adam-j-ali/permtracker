@@ -6,6 +6,7 @@ import { ArrowSquareOutIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import { FaqList } from "@/components/tools/FaqList";
+import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { SavedReceipts } from "@/components/tools/SavedReceipts";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
@@ -332,6 +333,8 @@ export default async function UscisCaseStatusPage({
           </dl>
         </details>
       </section>
+
+      <TimelinePictureLink className="mt-14" />
 
       <section className="mt-14">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>{" "}

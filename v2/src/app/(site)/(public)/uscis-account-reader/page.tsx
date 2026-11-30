@@ -56,6 +56,10 @@ const FAQS: { q: string; a: string }[] = [
     a: "USCIS publishes no meanings for these codes. Where a code is in USCIS's CLAIMS 3 user manual or the Department of Homeland Security's NIEM data standard, we quote that wording. Otherwise we say what filers consistently report, or that there's no settled reading.",
   },
   {
+    q: "Can I share my timeline as a picture?",
+    a: "Yes. Once you paste your updates, a picture of each form shows under them: the days in process, each update with what its code means, and the longest stretch with no visible movement. It's made in your browser and never shows your receipt number or your name. Share picture opens your phone's share sheet, and Save picture keeps it as an image.",
+  },
+  {
     q: "What happens when I add these updates to my timeline?",
     a: "They fill the timeline form on this page: the day, the form and the code of each. Nothing is sent until you press Save, a receipt number is never sent, and each timeline is checked before it shows. Once five timelines report a code, the green card timelines page shows how many saw it.",
   },

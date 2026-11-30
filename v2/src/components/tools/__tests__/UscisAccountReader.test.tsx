@@ -77,4 +77,17 @@ describe("the USCIS account reader", () => {
     fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: "still waiting, no news" } });
     expect(screen.getByText(/No updates found in that/)).toBeTruthy();
   });
+
+  it("shows the example picture until a paste, then a picture of each form with no receipt number, made without a request", async () => {
+    render(<UscisAccountReader />);
+    expect(screen.getByRole("img", { name: /^An example picture of the I-485 timeline/ })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: PASTE } });
+    const picture = screen.getByRole("img", { name: /^Picture of the I-485 timeline\. \S+ days since USCIS received it on March 2, 2026\. At the National Benefits Center\. 2 updates/ });
+    expect(picture.textContent).not.toMatch(/MSC|2345|••/);
+    expect(picture.textContent).toContain("permtracker.app");
+    expect(screen.queryByRole("img", { name: /^An example picture/ })).toBeNull();
+    await screen.findByText(/can't make the picture file|Save picture/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(beaconSpy).not.toHaveBeenCalled();
+  });
 });
