@@ -3,21 +3,30 @@
 /**
  * "Share your timeline" on a case's green card tab: the public timeline form (ShareTimeline, the one the timelines
  * pages use) with this case's own answers filled in (src/lib/caseTimelinePrefill.ts). The form opens on a tap, and
- * nothing leaves until the person presses Save; a shared timeline waits for review like any other. Nothing shows for a
+ * nothing leaves until the person presses Save; a shared timeline waits for review like any other. "Make a picture"
+ * draws the case's own dates as a picture per form at once, with nothing shared (Nov 29 2026). Nothing shows for a
  * case with no date past PERM.
  */
 
 import { useMemo, useState } from "react";
-import { UsersThreeIcon } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
+import { ImageSquareIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { Button } from "@/components/ui/button";
 import { timelineFromCase, type CaseForTimeline } from "@/lib/caseTimelinePrefill";
 import { easternDay } from "@/lib/time";
 
+// Loaded only when asked for, like the share form's own picture, so the tab doesn't carry the picture code.
+const TimelinePicturePanel = dynamic(
+  () => import("@/components/community/TimelinePicturePanel").then((m) => m.TimelinePicturePanel),
+  { ssr: false, loading: () => <p className="text-base">Drawing your timeline&hellip;</p> },
+);
+
 export function CaseTimelineShare({ caseData }: { caseData: CaseForTimeline }) {
   const prefill = useMemo(() => timelineFromCase(caseData, easternDay()), [caseData]);
   const [open, setOpen] = useState(false);
+  const [picture, setPicture] = useState(false);
   const dated = Object.keys(prefill).some((k) => k.endsWith("On"));
   if (!dated) return null;
   return (
@@ -33,12 +42,20 @@ export function CaseTimelineShare({ caseData }: { caseData: CaseForTimeline }) {
           Add this case&rsquo;s steps to the green card timelines people compare their waits with. We&rsquo;ve filled
           in its dates. Nothing is sent until you press Save, and a person reads each timeline before it counts.
         </p>{" "}
+        {picture ? <TimelinePicturePanel form={prefill} /> : null}{" "}
         {open ? (
           <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" prefill={prefill} />
         ) : (
-          <Button variant="outline" className="min-h-11" onClick={() => setOpen(true)}>
-            Share this case&rsquo;s timeline
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" className="min-h-11" onClick={() => setOpen(true)}>
+              Share this case&rsquo;s timeline
+            </Button>{" "}
+            {picture ? null : (
+              <Button variant="outline" className="min-h-11" onClick={() => setPicture(true)}>
+                <ImageSquareIcon size={18} weight="bold" aria-hidden="true" /> Make a picture
+              </Button>
+            )}
+          </div>
         )}
       </div>
     </section>
