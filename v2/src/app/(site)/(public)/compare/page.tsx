@@ -17,7 +17,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 
 import { SiteImage } from "@/components/ui/site-image";
-import { TrackerMatrix, MARK_WORD, MarkIcon } from "@/components/compare/TrackerMatrix";
+import { TrackerMatrix, MARK_WORD, MarkIcon, MarkSprite } from "@/components/compare/TrackerMatrix";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
@@ -122,6 +122,8 @@ export default async function ComparePage() {
     // Wider than most pages: the grid is the page's picture, and every site needs its column.
     <div className="mx-auto w-full max-w-[1320px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
       <JsonLdScript schema={faqSchema} />
+      {/* Each mark's icon, once: every mark on the page points to it. */}
+      <MarkSprite />
       {/* The side box's finder opens in the dock's panel, under both columns, at the page's width. */}
       <FinderDock>
       <header className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end [&>*]:min-w-0">

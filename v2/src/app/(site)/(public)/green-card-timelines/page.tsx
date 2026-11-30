@@ -36,7 +36,7 @@ import { agencyStepNotes } from "@/lib/agencyStepNotes";
 import { waitPapers } from "@/lib/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
-import { StepsByStage } from "@/components/community/StepFigures";
+import { STAGE_GROUPS, StepsByStage } from "@/components/community/StepFigures";
 import { getFamilySummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
@@ -160,6 +160,9 @@ function Headline({ summary }: { summary: ReportedSummary }) {
     </FigureRow>
   );
 }
+
+// The family section's stages, named for it: the employment-based ones above use the same steps.
+const FAMILY_STAGES = STAGE_GROUPS.map((s) => ({ ...s, title: `${s.title}, family-based` }));
 
 export default async function GreenCardTimelinesPage() {
   const [board, posted, reported, summary, stepTimes, family] = await Promise.all([
@@ -321,7 +324,8 @@ export default async function GreenCardTimelinesPage() {
                 the employment-based figures above.
               </p>{" "}
               <div className="mt-5">
-                <StepsByStage steps={familySteps} agency={agencyNotes} />
+                {/* Its stages named apart, so the page never holds two headings with the same words. */}
+                <StepsByStage steps={familySteps} agency={agencyNotes} stages={FAMILY_STAGES} />
               </div>
             </section>
           ) : null}

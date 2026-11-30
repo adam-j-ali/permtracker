@@ -227,6 +227,9 @@ describe("/green-card-timelines", () => {
       expect(raw).toContain('id="family-h"');
       expect(out).toContain("Family-based cases have their own figures below.");
       expect(out).toContain("never in the employment-based figures above");
+      // The build's heading audit refuses two headings with the same words on one page.
+      const heads = [...raw.matchAll(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/g)].map((m) => htmlText(m[1] ?? "").trim().toLowerCase());
+      expect(heads.filter((h, i) => heads.indexOf(h) !== i)).toEqual([]);
     });
 
     it("puts the way to add your dates right under the lede, before the figures", async () => {
