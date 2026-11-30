@@ -5,6 +5,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { ReceiptQueuedRefresh } from "@/components/uscis/ReceiptQueuedRefresh";
 import type { ReceiptLastStatus } from "@/lib/db/uscisSample";
 import { formatAsOf } from "@/lib/dolFormat";
+import { pdHref } from "@/lib/priorityDateCohorts";
 import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 
@@ -14,6 +15,9 @@ import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
  * yet gets the same card marked queued: it says the number was added and when it shows (typed numbers are read
  * first and the site takes their answers within minutes), and the page asks again by itself until it's in.
  */
+// The forms of a green card case past PERM, whose readers ask how far people with their priority date have got.
+const GREEN_CARD_FORMS = new Set(["I-140", "I-485", "I-485J", "I-765", "I-131"]);
+
 export function ReceiptStatusCard({
   receipt,
   seen,
@@ -99,6 +103,14 @@ export function ReceiptStatusCard({
         >
           What this status means
         </Link>{" "}
+        {seen.form && GREEN_CARD_FORMS.has(seen.form) ? (
+          <Link
+            href={pdHref()}
+            className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 hover:text-primary"
+          >
+            How far people with your priority date have got
+          </Link>
+        ) : null}{" "}
         {external}
       </p>
     </section>
