@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { SITES } from "../src/extract";
 import { ICONS } from "../src/icons";
 import { EXTENSION_SUMMARY, buildManifest } from "../src/manifest";
+import { USCIS_READING_ENABLED } from "../src/uscis/flags";
 
 // Store review weighs every permission, and a broad one is the usual reason
 // an extension is held. These hold the manifest to the fewest that work.
@@ -13,18 +14,21 @@ import { EXTENSION_SUMMARY, buildManifest } from "../src/manifest";
 const manifest = buildManifest() as {
   permissions: string[];
   host_permissions: string[];
+  optional_host_permissions?: string[];
   content_scripts: { matches: string[] }[];
   description: string;
 };
 
 describe("the manifest", () => {
-  it("asks for storage, activeTab, scripting and identity only", () => {
-    expect(manifest.permissions.sort()).toEqual(["activeTab", "identity", "scripting", "storage"]);
+  it("asks for storage, activeTab, scripting and identity, and alarms only with USCIS account reading", () => {
+    const reading = USCIS_READING_ENABLED ? ["alarms"] : [];
+    expect([...manifest.permissions].sort()).toEqual(["activeTab", "identity", "scripting", "storage", ...reading].sort());
   });
 
-  it("asks nothing of the USCIS account's site while reading is switched off", () => {
-    expect(JSON.stringify(manifest)).not.toContain("uscis.gov");
-    expect(manifest.permissions).not.toContain("alarms");
+  it("asks for the USCIS account's site only as an optional host, never at install, and only with reading on", () => {
+    expect(manifest.host_permissions.join(" ")).not.toContain("uscis.gov");
+    expect(manifest.optional_host_permissions).toEqual(USCIS_READING_ENABLED ? ["https://my.uscis.gov/*"] : undefined);
+    expect(manifest.content_scripts.flatMap((c) => c.matches).join(" ")).not.toContain("uscis.gov");
   });
 
   it("opens the popup from the toolbar", () => {

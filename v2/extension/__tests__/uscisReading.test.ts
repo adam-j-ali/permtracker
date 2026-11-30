@@ -20,6 +20,7 @@ import {
   type ReadingState,
 } from "../src/uscis/reading";
 import { USCIS_KEEP_ALIVE, USCIS_READING_ENABLED } from "../src/uscis/flags";
+import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../src/uscis/policy";
 
 // Made-up account data: every person, number and place is invented, and the receipts are the site's own examples.
 const ACCOUNT = {
@@ -54,9 +55,26 @@ function deps(store: ReturnType<typeof memory>, fetch: (url: string, init?: Requ
 }
 
 describe("the switches", () => {
-  it("ship off: reading waits for the Privacy Policy line, and there is no keep-alive", () => {
-    expect(USCIS_READING_ENABLED).toBe(false);
+  it("reading is on with its Privacy Policy line, and there is no keep-alive", () => {
+    expect(USCIS_READING_ENABLED).toBe(true);
     expect(USCIS_KEEP_ALIVE).toBe(false);
+  });
+});
+
+describe("the policy's words and the build agree", () => {
+  it("names the refresh the build does: a visit, or two hours after one, at most once every four hours", () => {
+    expect(LIVE_WINDOW).toBe(2 * HOUR);
+    expect(REFRESH_EVERY).toBe(4 * HOUR);
+    expect(USCIS_READING_PRIVACY_LINE).toContain(
+      "reads it again when you open your account, or within two hours of your own visit, no more than once every four hours",
+    );
+    expect(USCIS_READING_PRIVACY_LINE).not.toMatch(/once a day/);
+  });
+
+  it("names the sign-in token's fingerprint and its lifetime", () => {
+    expect(EXTENSION_TOKEN_PRIVACY_LINE).toBe(
+      "If you sign in to our Chrome extension, we keep a fingerprint of that browser's sign-in token (its SHA-256 hash), the extension it went to and when it stops, until you sign out or 180 days pass.",
+    );
   });
 });
 

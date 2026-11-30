@@ -22,6 +22,8 @@ import { REMINDER_INVITES_PER_ACCOUNT } from "@convex/lib/alertBudgets";
 import { RECENT_SEARCHES_KEPT } from "@/lib/search/recentSearches";
 import { openGraphBase } from "@/lib/openGraphBase";
 import Link from "next/link";
+import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
+import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
 // Force static generation for instant loading
@@ -733,6 +735,22 @@ export default function PrivacyPage() {
               the firm, of which we keep only the domains, never the addresses.
               We may remove a profile at any time. Ask us to delete a claim and
               its profile at the address below.
+            </p>{" "}
+
+            <h3 id="chrome-extension" className="font-heading text-lg font-bold mt-6 mb-3">
+              Our Chrome Extension
+            </h3>{" "}
+            <ul className="list-disc list-inside text-soft space-y-2 ml-4">
+              <li>{EXTENSION_TOKEN_PRIVACY_LINE}</li>{" "}
+              {USCIS_READING_ENABLED ? (
+                <li>
+                  <KeepWhole>{USCIS_READING_PRIVACY_LINE}</KeepWhole>
+                </li>
+              ) : null}
+            </ul>{" "}
+            <p className="text-soft leading-relaxed mt-4">
+              What the extension sends, and what it keeps in your browser, is on{" "}
+              <Link href="/extension#privacy" className="link">the extension&apos;s page</Link>.
             </p>
           </details>{" "}
 

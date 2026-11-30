@@ -18,7 +18,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { SITES } from "../../../../../extension/src/extract";
 import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
-import { USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
+import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
 import {
   TYPED_RECEIPT_PRIVACY_LINE,
   TYPED_RECEIPT_PRIVACY_LINE_OFF,
@@ -108,13 +108,13 @@ const SENT: Array<[string, string]> = [
     "On our side",
     `A daily count of lookups. Like any site, our web server keeps a request log for 14 days, and each line holds your connection's address and what was asked. ${
       TYPED_RECEIPT_STATUS_ENABLED ? "A lookup carries no account, apart from a signed-in receipt's status (below)." : "A lookup carries no account."
-    } Signed in, we keep the token's fingerprint (its SHA-256 hash), the extension it went to and when it stops, 180 days on; signing out in the extension, or at permtracker.app/settings/extension, deletes it. Requests reach us through Cloudflare, like every visit to this site.`,
+    } ${EXTENSION_TOKEN_PRIVACY_LINE} Signing out in the extension, or at permtracker.app/settings/extension, deletes it. Requests reach us through Cloudflare, like every visit to this site.`,
   ],
   // A typed receipt's status for a signed-in browser ships behind its switch (extension/src/typedReceipt.ts); until the
   // owner approves its line, this says what ships.
   ["A typed receipt", TYPED_RECEIPT_STATUS_ENABLED ? TYPED_RECEIPT_PRIVACY_LINE : TYPED_RECEIPT_PRIVACY_LINE_OFF],
-  // Reading the person's own USCIS account ships behind its switch (extension/src/uscis/flags.ts); until the owner
-  // approves the Privacy Policy's line it's off, and this says what ships.
+  // Reading the person's own USCIS account ships behind its switch (extension/src/uscis/flags.ts), on while the
+  // Privacy Policy carries its line; off, this says what ships.
   USCIS_READING_ENABLED
     ? ["Your USCIS account", USCIS_READING_PRIVACY_LINE]
     : ["Your USCIS account", "Never opened or read. USCIS's account terms don't allow outside tools there."],
