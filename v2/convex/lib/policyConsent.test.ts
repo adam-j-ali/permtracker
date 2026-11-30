@@ -1,16 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import { POLICY_BASELINE_VERSION, POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION, isPolicyVersion, needsConsent, policyAcceptPurpose } from "./policyConsent";
+import {
+  POLICY_BASELINE_VERSION,
+  POLICY_CHANGE_SUMMARIES,
+  POLICY_CONSENT_VERSION,
+  RECEIPT_NEWS_VERSION,
+  isPolicyVersion,
+  needsConsent,
+  policyAcceptPurpose,
+} from "./policyConsent";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./unsubscribeToken";
 
 /** Active consent to a policy change: who must accept, and which link accepts what. */
 const SECRET = "test-secret";
 
 describe("who must accept a policy change", () => {
-  it("asks nobody today: an absent acceptance is the baseline, and the baseline is current", () => {
-    expect(POLICY_CONSENT_VERSION).toBe(POLICY_BASELINE_VERSION);
-    expect(needsConsent(undefined)).toBe(false);
-    expect(needsConsent(null)).toBe(false);
+  it("asks an account still on the baseline to accept the receipt news change (Nov 29 2026), and nobody who accepted it", () => {
+    expect(POLICY_CONSENT_VERSION).toBe(RECEIPT_NEWS_VERSION);
+    expect(POLICY_CONSENT_VERSION > POLICY_BASELINE_VERSION).toBe(true);
+    expect(needsConsent(undefined)).toBe(true);
+    expect(needsConsent(null)).toBe(true);
+    expect(needsConsent(POLICY_BASELINE_VERSION)).toBe(true);
+    expect(needsConsent(RECEIPT_NEWS_VERSION)).toBe(false);
+  });
+
+  it("tells them what changed: the app's notifications and the receipt's kept statuses", () => {
+    const said = POLICY_CHANGE_SUMMARIES[POLICY_CONSENT_VERSION] ?? "";
+    expect(said).toMatch(/account's notifications/);
+    expect(said).toMatch(/each status a watched receipt has shown/);
   });
 
   it("asks everyone who hasn't accepted a later version, the baseline holders included", () => {

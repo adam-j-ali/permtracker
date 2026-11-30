@@ -1,23 +1,35 @@
 /**
- * Active consent today, at the baseline: nobody is asked, and the change email can't be started. The behaviour
- * after a version bump is held in policyConsentBumped.test.ts.
+ * Active consent today: the receipt news change (RECEIPT_NEWS_VERSION, Nov 29 2026) is above the baseline, so an
+ * account that hasn't accepted it is asked, with the change's one sentence, and one that has isn't; the change email
+ * can't be started for the baseline. The rest of the behaviour after a bump is held in policyConsentBumped.test.ts.
  */
 import { afterEach, describe, expect, it } from "vitest";
 
 import { settleScheduled, trackedTestContext } from "../../test-utils/convexSettle";
 import { createAuthenticatedContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
-import { POLICY_BASELINE_VERSION, POLICY_CONSENT_VERSION } from "../lib/policyConsent";
+import { POLICY_BASELINE_VERSION, POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "../lib/policyConsent";
 
 afterEach(async () => {
   await settleScheduled();
 });
 
-describe("active consent at the baseline", () => {
-  it("asks no account anything, so no banner shows", async () => {
+describe("active consent today", () => {
+  it("asks an account that hasn't accepted the current version, telling it what changed", async () => {
     const t = trackedTestContext();
     const user = await createAuthenticatedContext(t);
-    expect(await user.query(api.policyConsent.myStatus, {})).toEqual({ needed: false, version: POLICY_CONSENT_VERSION, summary: null });
+    expect(await user.query(api.policyConsent.myStatus, {})).toEqual({
+      needed: true,
+      version: POLICY_CONSENT_VERSION,
+      summary: POLICY_CHANGE_SUMMARIES[POLICY_CONSENT_VERSION],
+    });
+  });
+
+  it("asks nothing of an account that accepted it, so no banner shows", async () => {
+    const t = trackedTestContext();
+    const user = await createAuthenticatedContext(t);
+    await t.run((ctx) => ctx.db.patch(user.userId, { policyAcceptedVersion: POLICY_CONSENT_VERSION, policyAcceptedAt: 1 }));
+    expect(await user.query(api.policyConsent.myStatus, {})).toMatchObject({ needed: false, version: POLICY_CONSENT_VERSION });
   });
 
   it("won't start the change email for the baseline", async () => {

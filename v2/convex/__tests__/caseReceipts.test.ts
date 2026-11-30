@@ -10,6 +10,7 @@ import {
   setupSchedulerTests,
 } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
+import { RECEIPT_NEWS_VERSION } from "../lib/policyConsent";
 import { MAX_RECEIPTS_PER_ADDRESS } from "../lib/uscisWatch";
 
 setupSchedulerTests();
@@ -44,6 +45,8 @@ async function owner(verified: boolean, name = "Owner") {
     if (verified) {
       await ctx.db.insert("authAccounts", { userId: user.userId, provider: "google", providerAccountId: u.email! });
     }
+    // An account opened today holds the current policy version from sign-up (convex/auth.ts), so the news reaches it.
+    await ctx.db.patch(user.userId, { policyAcceptedVersion: RECEIPT_NEWS_VERSION, policyAcceptedAt: 1 });
     return u.email!.toLowerCase();
   });
   return { t, user, email };

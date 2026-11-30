@@ -16,15 +16,25 @@ import { MS_PER_HOUR } from "./time";
 /** The version every account and subscriber holds without doing anything: the policy as of Nov 18 2026. */
 export const POLICY_BASELINE_VERSION = "2026-11-18";
 
+/**
+ * The version that first used a watched receipt's changes beyond its email: its news in the app's notifications
+ * (convex/lib/receiptNotifications.ts reads it, so an account sees that news only once it has accepted) and each
+ * status kept while it's watched (convex/lib/uscisReceiptHistory.ts).
+ */
+export const RECEIPT_NEWS_VERSION = "2026-11-29";
+
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
-export const POLICY_CONSENT_VERSION = "2026-11-18";
+export const POLICY_CONSENT_VERSION = RECEIPT_NEWS_VERSION;
 
 /**
  * What each version above the baseline changes, in one plain sentence. The banner, the accept page and the change
  * email all print it, so a person accepts something they were told. A test fails any version above the baseline
  * that has none. The baseline needs none: nobody is asked to accept it.
  */
-export const POLICY_CHANGE_SUMMARIES: Readonly<Record<string, string>> = {};
+export const POLICY_CHANGE_SUMMARIES: Readonly<Record<string, string>> = {
+  [RECEIPT_NEWS_VERSION]:
+    "Changes to the USCIS receipts you watch and news about the receipt blocks you follow now also show in your account's notifications, and we keep each status a watched receipt has shown.",
+};
 
 const VERSION_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 

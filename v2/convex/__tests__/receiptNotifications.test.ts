@@ -1,6 +1,7 @@
 /**
  * A watched receipt's new status and a followed block's news reach the signed-in app's notifications for the account
- * that proved the address, linked to its case holding the receipt; never for an address no account proved.
+ * that proved the address and accepted the policy that names them (RECEIPT_NEWS_VERSION), linked to its case holding
+ * the receipt; never for an address no account proved, nor for an account that hasn't accepted.
  */
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -10,10 +11,11 @@ import {
   setupSchedulerTests,
 } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
+import { POLICY_BASELINE_VERSION, RECEIPT_NEWS_VERSION } from "../lib/policyConsent";
 
 setupSchedulerTests();
 
-// The notices as they run once their Privacy Policy line ships (caseReceiptsConfirmFirst.test.ts holds them off).
+// The notices as they run with their Privacy Policy line (caseReceiptsConfirmFirst.test.ts holds the off path).
 vi.mock("../lib/receiptNotifications", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/receiptNotifications")>()),
   ALERT_NEWS_IN_APP: true,
@@ -21,12 +23,14 @@ vi.mock("../lib/receiptNotifications", async (importOriginal) => ({
 
 const RECEIPT = "IOE0000000001";
 
-async function account(verified: boolean) {
+async function account(verified: boolean, accepted: string | null = RECEIPT_NEWS_VERSION) {
   const t = createTestContext();
   const user = await createAuthenticatedContext(t, "Owner");
   const email = await t.run(async (ctx) => {
     const u = (await ctx.db.get(user.userId))!;
     if (verified) await ctx.db.insert("authAccounts", { userId: user.userId, provider: "google", providerAccountId: u.email! });
+    // null: an account that never accepted anything, as every account opened before the consent versions began.
+    if (accepted !== null) await ctx.db.patch(user.userId, { policyAcceptedVersion: accepted, policyAcceptedAt: 1 });
     return u.email!.toLowerCase();
   });
   const caseId = await user.mutation(api.cases.create, {
@@ -138,5 +142,23 @@ describe("the receipt alert's news in the app's notifications", () => {
     await t.mutation(internal.blockAlerts.recordTold, { id, keys: ["every"] });
     expect(await notices(t)).toEqual([]);
     expect((await t.run((ctx) => ctx.db.get(id)))!.toldKeys).toEqual(["every"]);
+  });
+
+  it("adds nothing for an account that hasn't accepted the policy naming the notices, until it does", async () => {
+    for (const accepted of [null, POLICY_BASELINE_VERSION]) {
+      const { t, user, email } = await account(true, accepted);
+      await t.mutation(internal.uscisAlerts.recordResults, {
+        results: [{ receipt: RECEIPT, status: "Case Was Approved", group: "approved", form: "I-485", checkedAt: 2 }],
+      });
+      const id = await t.run((ctx) => ctx.db.insert("blockAlerts", { email, block: "IOE00000", confirmedAt: 1, createdAt: 1 }));
+      await t.mutation(internal.blockAlerts.recordTold, { id, keys: ["every"], title: "Every number in IOE00000 has been checked" });
+      expect(await notices(t)).toEqual([]);
+
+      await t.run((ctx) => ctx.db.patch(user.userId, { policyAcceptedVersion: RECEIPT_NEWS_VERSION, policyAcceptedAt: 3 }));
+      await t.mutation(internal.uscisAlerts.recordResults, {
+        results: [{ receipt: RECEIPT, status: "Card Was Mailed To Me", group: "approved", form: "I-485", checkedAt: 4 }],
+      });
+      expect((await notices(t)).map((n) => n.title)).toEqual(["USCIS updated the I-485"]);
+    }
   });
 });
