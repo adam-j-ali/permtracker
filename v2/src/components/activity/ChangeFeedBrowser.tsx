@@ -154,7 +154,8 @@ interface DecidedPageReply {
   all: number;
   suggestions: string[];
   feed: Omit<DecidedFeed, "cases">;
-  decidedOptions: Record<string, { value: string; n: number }[]>;
+  /** On a feed's first page only: the same on every page. */
+  decidedOptions?: Record<string, { value: string; n: number }[]>;
 }
 
 /** Transition chips shown before "Show all": the busiest kinds of change. */
@@ -326,6 +327,14 @@ export function ChangeFeedBrowser({
   const decidedMatched = decidedReply?.matched ?? 0;
   const decidedRows = decidedReply?.rows ?? [];
   const decidedPageCount = Math.max(1, Math.ceil(decidedMatched / decidedList.size));
+  // What the filter panel offers comes with a feed's first page and holds for its others.
+  const windowKey = `${decidedWindow?.from}|${decidedWindow?.to}`;
+  const [heldOptions, setHeldOptions] = useState<{ key: string; options: Record<string, { value: string; n: number }[]> } | null>(null);
+  const sentOptions = decidedReply?.decidedOptions;
+  if (sentOptions && (heldOptions?.key !== windowKey || heldOptions.options !== sentOptions)) {
+    setHeldOptions({ key: windowKey, options: sentOptions });
+  }
+  const decidedOptions = sentOptions ?? (heldOptions?.key === windowKey ? heldOptions.options : undefined);
 
   // WHICH DAYS TO LOAD. One day is the common case. A range over days DOL hasn't
   // published loads each day in it that holds a change, newest first, up to
@@ -891,9 +900,9 @@ export function ChangeFeedBrowser({
                   </>
                 ) : null}
               </p>
-              {decidedReply && decidedReply.all > 0 ? (
+              {decidedReply && decidedReply.all > 0 && decidedOptions ? (
                 <DecidedFilters
-                  options={decidedReply.decidedOptions}
+                  options={decidedOptions}
                   value={decidedFilters}
                   onChange={setDecidedFilters}
                 />
