@@ -17,7 +17,7 @@ import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { caseTitle } from "./lib/caseLabel";
@@ -72,7 +72,7 @@ const listValidator = v.object({
 type ReceiptRow = typeof receiptValidator.type;
 
 /** The account's own address as the alert table keys it, or null when it has none fit to send to. */
-async function accountEmail(ctx: QueryCtx, userId: Id<"users">): Promise<string | null> {
+export async function accountEmail(ctx: QueryCtx, userId: Id<"users">): Promise<string | null> {
   const user = await ctx.db.get(userId);
   const email = user?.email?.trim().toLowerCase();
   return user && !user.deletedAt && email && isPlausibleEmail(email) ? email : null;
@@ -179,13 +179,29 @@ export const watch = mutation({
     if (!receipt) throw new ConvexError("That receipt number isn't three letters and ten digits, so it can't be watched.");
     const email = await accountEmail(ctx, userId);
     if (!email) throw new ConvexError("Your account has no email address we can send alerts to.");
+    return await startReceiptAlert(ctx, userId, email, receipt, "case");
+  },
+});
 
-    // The one-click start waits for its Privacy Policy line (RECEIPT_ALERT_ONE_CLICK); until then every account confirms.
+/**
+ * Start the account's own receipt alert for one receipt: the one way a signed-in account starts one, from a saved
+ * case's receipt (`watch`) or from what the Chrome extension read in the person's USCIS account
+ * (convex/uscisAccountReads.ts). The one-click start waits for its Privacy Policy line (RECEIPT_ALERT_ONE_CLICK); until
+ * then every account confirms by email, the way a sign-up on the lookup page does.
+ */
+export async function startReceiptAlert(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  email: string,
+  receipt: string,
+  source: string,
+): Promise<Reply> {
+  {
     if (!RECEIPT_ALERT_ONE_CLICK || !(await isEmailVerified(ctx, userId))) {
       const sent: { ok: boolean; message: string } = await ctx.runMutation(internal.uscisAlerts.subscribe, {
         email,
         receipt,
-        source: "case",
+        source,
       });
       return { state: sent.ok ? "pending" : "off", message: sent.message };
     }
@@ -215,11 +231,11 @@ export const watch = mutation({
     // The status the receipt shows now, when the checker has read it, is the baseline: the first email is a change.
     const confirmed = { confirmedAt: now, confirmationOwed: undefined, lastAlertedStatus: held.status, alertDue: undefined };
     if (existing) await ctx.db.patch(existing._id, confirmed);
-    else await ctx.db.insert("uscisWatches", { email, receipt, createdAt: now, source: "case", ...confirmed });
+    else await ctx.db.insert("uscisWatches", { email, receipt, createdAt: now, source, ...confirmed });
     await recordConsentAtConfirm(ctx, email);
     return { state: "on", message: `We'll email ${email} when USCIS changes the status of ${receipt}.` };
-  },
-});
+  }
+}
 
 /** Stop the account's own alert for one receipt, confirmed or still waiting for its confirmation. */
 export const stop = mutation({

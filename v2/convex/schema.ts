@@ -2965,6 +2965,40 @@ export default defineSchema({
     .index("by_user", ["userId"]),
 
   /**
+   * What the Chrome extension read from a person's own USCIS account, after their browser took out every identifier
+   * (convex/lib/uscisAccountReads.ts): one row per receipt, its form, status and updates. `filled` names the saved
+   * case's fields the read filled, so "Delete what it saved" takes back exactly those.
+   */
+  uscisAccountReads: defineTable({
+    userId: v.id("users"),
+    receipt: v.string(),
+    form: v.optional(v.string()),
+    status: v.optional(v.string()),
+    /** The status before the newest change, and when the change was seen. */
+    previousStatus: v.optional(v.string()),
+    changedAt: v.optional(v.number()),
+    receivedOn: v.optional(v.string()),
+    updates: v.array(v.object({ on: v.string(), code: v.optional(v.string()) })),
+    caseId: v.optional(v.id("cases")),
+    filled: v.optional(v.array(v.string())),
+    firstReadAt: v.number(),
+    readAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_receipt", ["userId", "receipt"]),
+
+  /**
+   * Each time a person turned USCIS account reading on: the consent's version and when, and when they turned it off.
+   * Kept as the record of the yes; deleted with the account.
+   */
+  uscisReadingConsents: defineTable({
+    userId: v.id("users"),
+    version: v.string(),
+    consentedAt: v.number(),
+    offAt: v.optional(v.number()),
+  }).index("by_user", ["userId"]),
+
+  /**
    * Webhook endpoints an API account registers (convex/webhooks.ts). The
    * signing secret is shown once and kept encrypted (convex/lib/crypto.ts),
    * because signing needs it back; `secretHint` is its last four characters.

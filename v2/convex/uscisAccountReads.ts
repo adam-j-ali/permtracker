@@ -1,0 +1,312 @@
+/**
+ * A person's own USCIS account, saved to their PERM Tracker account: the one save path (`saveReads`), the consent
+ * that must come first, and the switches that turn it off and delete what it saved. The rules are in
+ * convex/lib/uscisAccountReads.ts.
+ *
+ * Two doors to the same path: the Chrome extension, by its session token's hash (convex/extensionLink.ts), and a
+ * signed-in page on the site (`saveMine`), for the account reader when it saves. Neither has a second way in.
+ *
+ * Everything here refuses while Convex's `USCIS_ACCOUNT_READING` isn't "on".
+ */
+import { v } from "convex/values";
+
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { accountEmail, startReceiptAlert } from "./caseReceipts";
+import { sessionNow } from "./lib/extensionSession";
+import { getCurrentUserIdOrNull } from "./lib/auth";
+import { raiseCaseNotice } from "./lib/caseChangeNotice";
+import {
+  MAX_READS,
+  USCIS_READING_CONSENT_VERSION,
+  cleanRead,
+  maskedReceipt,
+  mergeUpdates,
+  placeRead,
+  readingEnabled,
+} from "./lib/uscisAccountReads";
+import { readUserCases } from "./lib/userCases";
+
+const result = v.object({ ok: v.boolean(), message: v.string() });
+type Result = typeof result.type;
+
+const NOT_OPEN: Result = { ok: false, message: "Reading your USCIS account isn't open yet." };
+const SIGNED_OUT: Result = { ok: false, message: "This browser is signed out. Sign in again from the extension." };
+
+const readArg = v.object({
+  receipt: v.string(),
+  form: v.optional(v.union(v.string(), v.null())),
+  status: v.optional(v.union(v.string(), v.null())),
+  receivedOn: v.optional(v.union(v.string(), v.null())),
+  updates: v.array(v.object({ on: v.string(), code: v.optional(v.union(v.string(), v.null())) })),
+});
+type ReadArg = typeof readArg.type;
+
+const open = () => readingEnabled(process.env.USCIS_ACCOUNT_READING);
+
+async function activeConsent(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"uscisReadingConsents"> | null> {
+  const rows = await ctx.db
+    .query("uscisReadingConsents")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .order("desc")
+    .take(1);
+  const row = rows[0];
+  return row && row.offAt === undefined && row.version === USCIS_READING_CONSENT_VERSION ? row : null;
+}
+
+async function readsOf(ctx: QueryCtx, userId: Id<"users">): Promise<Doc<"uscisAccountReads">[]> {
+  return await ctx.db
+    .query("uscisAccountReads")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .take(MAX_READS * 5);
+}
+
+// ============================================================================
+// The one save path
+// ============================================================================
+
+async function receiptAlertOn(ctx: QueryCtx, email: string, receipt: string): Promise<boolean> {
+  const row = await ctx.db
+    .query("uscisWatches")
+    .withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt))
+    .first();
+  return row?.confirmedAt !== undefined;
+}
+
+/** Save what was read; a status that changed on a saved case raises that case's alert. */
+export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: readonly ReadArg[]): Promise<Result> {
+  if (!open()) return NOT_OPEN;
+  if (!(await activeConsent(ctx, userId))) return { ok: false, message: "Turn on reading your USCIS account first." };
+  if (raw.length > MAX_READS) return { ok: false, message: `One save carries ${MAX_READS} receipts at most.` };
+  if (raw.some((r) => r.receipt.length > 20 || r.updates.length > 400 || (r.status?.length ?? 0) > 400)) {
+    return { ok: false, message: "That's more than a USCIS account sends." };
+  }
+  const reads = raw.flatMap((r) => {
+    const c = cleanRead(r);
+    return c ? [c] : [];
+  });
+  const { cases } = await readUserCases(ctx, userId, 1_000);
+  const email = await accountEmail(ctx, userId);
+  const live = cases.map((c) => ({ ...c, _id: c._id as string })) as Array<Doc<"cases"> & Record<string, unknown>>;
+  const now = Date.now();
+  let changed = 0;
+
+  for (const read of reads) {
+    const existing = await ctx.db
+      .query("uscisAccountReads")
+      .withIndex("by_user_receipt", (q) => q.eq("userId", userId).eq("receipt", read.receipt))
+      .first();
+    const place = placeRead(read, live);
+    let caseId = existing?.caseId;
+    let filled = existing?.filled ?? [];
+    if (place.kind !== "none") caseId = place.caseId as Id<"cases">;
+    if (place.kind === "fill") {
+      await ctx.db.patch(caseId!, { ...place.fields, updatedAt: now });
+      filled = [...new Set([...filled, ...Object.keys(place.fields)])];
+      // A second receipt in the same save sees what this one filled.
+      Object.assign(live.find((c) => c._id === place.caseId)!, place.fields);
+    }
+
+    const statusChanged = !!existing?.status && !!read.status && existing.status !== read.status;
+    const updates = mergeUpdates(
+      (existing?.updates ?? []).map((u) => ({ on: u.on, code: u.code ?? null })),
+      read.updates,
+    ).map((u) => ({ on: u.on, ...(u.code ? { code: u.code } : {}) }));
+    const row = {
+      ...(read.form ? { form: read.form } : existing?.form ? { form: existing.form } : {}),
+      ...(read.status ? { status: read.status } : existing?.status ? { status: existing.status } : {}),
+      ...(read.receivedOn ? { receivedOn: read.receivedOn } : existing?.receivedOn ? { receivedOn: existing.receivedOn } : {}),
+      updates,
+      ...(caseId ? { caseId } : {}),
+      ...(filled.length > 0 ? { filled } : {}),
+      readAt: now,
+      ...(statusChanged ? { previousStatus: existing!.status, changedAt: now } : {}),
+    };
+    if (existing) await ctx.db.patch(existing._id, row);
+    else await ctx.db.insert("uscisAccountReads", { userId, receipt: read.receipt, firstReadAt: now, ...row });
+    // A receipt seen for the first time starts its receipt alert, the way a saved case's "Watch it" does: from then
+    // on its changes come from our own checks of USCIS's public status page, with no account involved.
+    if (!existing && email) await startReceiptAlert(ctx, userId, email, read.receipt, "account");
+
+    if (statusChanged && caseId) {
+      const caseDoc = await ctx.db.get(caseId);
+      if (caseDoc && caseDoc.deletedAt === undefined && caseDoc.isSample !== true) {
+        await raiseCaseNotice(ctx, caseDoc, {
+          title: "Your USCIS account shows a change",
+          message: `Your USCIS account shows ${read.form ?? "the case"} ${maskedReceipt(read.receipt)} moved from ${existing!.status} to ${read.status}.`,
+          previousStatus: existing!.status!,
+          newStatus: read.status!,
+          isFinal: false,
+          changeType: "progress",
+          // A receipt alert already emails this receipt's changes; the account's word then shows in the app only.
+          email: !(email && (await receiptAlertOn(ctx, email, read.receipt))),
+        });
+      }
+      changed++;
+    }
+  }
+  const saved = reads.length === 1 ? "Saved 1 receipt to your account." : `Saved ${reads.length} receipts to your account.`;
+  return { ok: true, message: changed === 0 ? saved : `${saved} ${changed === 1 ? "1 status" : `${changed} statuses`} changed.` };
+}
+
+/** Take back what reading saved: its rows, and each saved-case field it filled that still holds what it put there. */
+async function deleteReads(ctx: MutationCtx, userId: Id<"users">): Promise<number> {
+  const rows = await readsOf(ctx, userId);
+  for (const r of rows) {
+    if (r.caseId && r.filled && r.filled.length > 0) {
+      const c = await ctx.db.get(r.caseId);
+      if (c && c.userId === userId) {
+        const back: Record<string, undefined> = {};
+        for (const f of r.filled) {
+          const now = (c as Record<string, unknown>)[f];
+          // A receipt field goes back only while it still holds this receipt; a date only alongside it.
+          if (f.endsWith("ReceiptNumber") ? now === r.receipt : now === r.receivedOn) back[f] = undefined;
+        }
+        if (Object.keys(back).length > 0) await ctx.db.patch(c._id, back);
+      }
+    }
+    await ctx.db.delete(r._id);
+  }
+  return rows.length;
+}
+
+async function turnOff(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
+  const rows = await ctx.db
+    .query("uscisReadingConsents")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .take(50);
+  const now = Date.now();
+  for (const r of rows) if (r.offAt === undefined) await ctx.db.patch(r._id, { offAt: now });
+}
+
+// ============================================================================
+// What a person sees of it
+// ============================================================================
+
+export const readsValidator = v.object({
+  open: v.boolean(),
+  on: v.boolean(),
+  consentVersion: v.string(),
+  consentedAt: v.union(v.number(), v.null()),
+  reads: v.array(
+    v.object({
+      receipt: v.string(),
+      form: v.union(v.string(), v.null()),
+      status: v.union(v.string(), v.null()),
+      previousStatus: v.union(v.string(), v.null()),
+      lastUpdate: v.union(v.object({ on: v.string(), code: v.union(v.string(), v.null()) }), v.null()),
+      updates: v.number(),
+      readAt: v.number(),
+      onCase: v.boolean(),
+    }),
+  ),
+});
+
+/** The person's reading state and what it saved, for the extension's popup and Settings. */
+export async function readingFor(ctx: QueryCtx, userId: Id<"users">): Promise<typeof readsValidator.type> {
+  const [consent, rows] = await Promise.all([activeConsent(ctx, userId), readsOf(ctx, userId)]);
+  return {
+    open: open(),
+    on: open() && consent !== null,
+    consentVersion: USCIS_READING_CONSENT_VERSION,
+    consentedAt: consent?.consentedAt ?? null,
+    reads: rows
+      .sort((a, b) => b.readAt - a.readAt)
+      .map((r) => {
+        const last = r.updates[r.updates.length - 1];
+        return {
+          receipt: r.receipt,
+          form: r.form ?? null,
+          status: r.status ?? null,
+          previousStatus: r.previousStatus ?? null,
+          lastUpdate: last ? { on: last.on, code: last.code ?? null } : null,
+          updates: r.updates.length,
+          readAt: r.readAt,
+          onCase: r.caseId !== undefined,
+        };
+      }),
+  };
+}
+
+// ============================================================================
+// The extension's door, by its session token's hash
+// ============================================================================
+
+/** The yes: the consent line ticked in the extension, recorded with its version. */
+export const consentFromExtension = mutation({
+  args: { tokenHash: v.string(), version: v.string() },
+  returns: result,
+  handler: async (ctx, args): Promise<Result> => {
+    if (!open()) return NOT_OPEN;
+    const session = await sessionNow(ctx, args.tokenHash);
+    if (!session) return SIGNED_OUT;
+    if (args.version !== USCIS_READING_CONSENT_VERSION) {
+      return { ok: false, message: "This extension asks with old wording. Update it and try again." };
+    }
+    if (!(await activeConsent(ctx, session.userId))) {
+      await turnOff(ctx, session.userId);
+      await ctx.db.insert("uscisReadingConsents", { userId: session.userId, version: args.version, consentedAt: Date.now() });
+    }
+    return { ok: true, message: "Reading your USCIS account is on in this browser." };
+  },
+});
+
+export const saveFromExtension = mutation({
+  args: { tokenHash: v.string(), reads: v.array(readArg) },
+  returns: result,
+  handler: async (ctx, args): Promise<Result> => {
+    if (!open()) return NOT_OPEN;
+    const session = await sessionNow(ctx, args.tokenHash);
+    if (!session) return SIGNED_OUT;
+    return await saveReads(ctx, session.userId, args.reads);
+  },
+});
+
+export const turnOffFromExtension = mutation({
+  args: { tokenHash: v.string(), deleteSaved: v.boolean() },
+  returns: result,
+  handler: async (ctx, args): Promise<Result> => {
+    const session = await sessionNow(ctx, args.tokenHash);
+    if (!session) return SIGNED_OUT;
+    await turnOff(ctx, session.userId);
+    const n = args.deleteSaved ? await deleteReads(ctx, session.userId) : 0;
+    return { ok: true, message: args.deleteSaved ? `Turned off, and deleted ${n === 1 ? "1 receipt" : `${n} receipts`} it saved.` : "Turned off." };
+  },
+});
+
+// ============================================================================
+// The site's door, signed in: Settings, and the account reader when it saves
+// ============================================================================
+
+export const mine = query({
+  args: {},
+  returns: v.union(readsValidator, v.null()),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    return userId ? await readingFor(ctx, userId) : null;
+  },
+});
+
+/** The account reader's save, signed in: the same path the extension takes. */
+export const saveMine = mutation({
+  args: { reads: v.array(readArg) },
+  returns: result,
+  handler: async (ctx, args): Promise<Result> => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return { ok: false, message: "Sign in to save to your account." };
+    return await saveReads(ctx, userId, args.reads);
+  },
+});
+
+/** Settings: turn it off, and delete what it saved when asked. */
+export const turnOffMine = mutation({
+  args: { deleteSaved: v.boolean() },
+  returns: result,
+  handler: async (ctx, args): Promise<Result> => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return { ok: false, message: "Sign in first." };
+    await turnOff(ctx, userId);
+    const n = args.deleteSaved ? await deleteReads(ctx, userId) : 0;
+    return { ok: true, message: args.deleteSaved ? `Turned off, and deleted ${n === 1 ? "1 receipt" : `${n} receipts`} it saved.` : "Turned off." };
+  },
+});

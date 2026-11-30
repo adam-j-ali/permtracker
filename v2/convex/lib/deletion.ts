@@ -299,6 +299,15 @@ export async function purgeAllUserData(
     await ctx.db.delete(session._id);
   }
 
+  // What the extension read from the person's USCIS account, and the record of their yes to it.
+  for (const table of ["uscisAccountReads", "uscisReadingConsents"] as const) {
+    const rows = await ctx.db
+      .query(table)
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    for (const row of rows) await ctx.db.delete(row._id);
+  }
+
   // Delete user profile (use collect to handle any duplicates)
   const profiles = await ctx.db
     .query("userProfiles")
