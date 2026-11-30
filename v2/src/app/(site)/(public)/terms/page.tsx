@@ -62,7 +62,7 @@ export default function TermsPage() {
       <div>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Terms of service</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: November 25, 2026
+          Effective Date: February 17, 2026 | Last Updated: November 30, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -221,6 +221,18 @@ export default function TermsPage() {
                 </Link>{" "}
                 are the exception: those you may download and reuse under
                 their licence.
+              </li>{" "}
+              <li>
+                Get around a limit or check that protects the Service or its
+                data. Sending a browser&apos;s identity from a script counts, and
+                so do spreading requests over many addresses or accounts and
+                using another person&apos;s API key
+              </li>{" "}
+              <li>
+                Use the compiled dataset, or a substantial part of it, to train
+                or tune an artificial intelligence model. Search engines and
+                assistants that read a page to answer a person&apos;s question,
+                and link to it, are welcome
               </li>{" "}
               <li>Interfere with or disrupt the Service or servers</li>{" "}
               <li>Transmit viruses, malware, or other harmful code</li>{" "}
