@@ -37,6 +37,8 @@ const fileName = (card: TimelineCard) => `permtracker-${card.form.toLowerCase().
 function OnePicture({ card, event }: { card: TimelineCard; event?: string }) {
   const layout = useMemo(() => layoutPicture(card), [card]);
   const alt = useMemo(() => pictureAlt(card), [card]);
+  // Each button names its form, so two pictures on one page never share a button name (WCAG 2.4.6).
+  const what = card.form === "Your case" ? "your case" : `the ${card.form}`;
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [state, setState] = useState<"making" | "ready" | "failed">("making");
@@ -101,11 +103,11 @@ function OnePicture({ card, event }: { card: TimelineCard; event?: string }) {
       ) : (
         <div className="mt-4 flex flex-wrap gap-3">
           {shareable ? (
-            <Button type="button" onClick={share}>
+            <Button type="button" onClick={share} aria-label={`Share picture of ${what}`}>
               <ShareNetworkIcon size={18} weight="bold" aria-hidden="true" /> Share picture
             </Button>
           ) : null}{" "}
-          <Button type="button" variant={shareable ? "outline" : "default"} onClick={save} loading={state === "making"}>
+          <Button type="button" variant={shareable ? "outline" : "default"} onClick={save} loading={state === "making"} aria-label={`Save picture of ${what}`}>
             <DownloadSimpleIcon size={18} weight="bold" aria-hidden="true" /> Save picture
           </Button>
         </div>

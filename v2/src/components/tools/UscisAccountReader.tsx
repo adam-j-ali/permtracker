@@ -20,12 +20,13 @@ import { exampleCard, pictureAlt, picturesFromAccount } from "@/lib/timelinePict
 import { layoutPicture } from "@/lib/timelinePictureLayout";
 
 /**
- * Paste what your own USCIS account shows; see each update by date with what its code is known to mean, and add them
- * to your timeline if you want to.
+ * Paste what your own USCIS account shows; see each update by date with what its code is known to mean, share it as a
+ * picture per form, and add them to your timeline if you want to.
  *
- * NOTHING LEAVES THE BROWSER. The paste is read by src/lib/uscis/accountReader.ts in this tab: no request is made,
- * nothing is stored, and the box and the results are marked so analytics never records them (`ph-no-capture`).
- * The timeline form below only sends what the person sees in it, and only when they press Save.
+ * NOTHING LEAVES THE BROWSER. The paste is read by src/lib/uscis/accountReader.ts in this tab: no request carries any
+ * of it, nothing is stored, and the box and the results are marked so analytics never records them (`ph-no-capture`).
+ * The pictures (TimelinePictures) are drawn in this tab too, record no analytics event here, and fetch only the site's
+ * own font files. The timeline form below only sends what the person sees in it, and only when they press Save.
  */
 
 const INFO = new Map(ACCOUNT_CODE_INFO.map((c) => [c.code, c]));

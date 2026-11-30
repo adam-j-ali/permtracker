@@ -187,8 +187,8 @@ describe("the picture's words and layout", () => {
     expect(formName("I-129F")).toBe("Fiance petition");
   });
 
-  it("keeps every word inside the card and grows with the updates", () => {
-    const { width, height, ops } = layoutPicture(card);
+  const inside = (c: TimelineCard) => {
+    const { width, height, ops } = layoutPicture(c);
     expect(width).toBe(PICTURE_WIDTH);
     for (const o of ops) {
       if (o.op !== "text") continue;
@@ -198,8 +198,22 @@ describe("the picture's words and layout", () => {
       expect(left + w, o.text).toBeLessThanOrEqual(PICTURE_WIDTH - 48);
       expect(o.y, o.text).toBeLessThanOrEqual(height);
     }
+    return height;
+  };
+
+  it("keeps every word inside the card and grows with the updates", () => {
+    const height = inside(card);
     const longer = { ...card, marks: [...card.marks, ...card.marks.map((m) => ({ ...m, on: "2026-10-01" }))] };
     expect(layoutPicture(longer).height).toBeGreaterThan(height);
+  });
+
+  it("keeps the longest wording inside too: a stretch of years still going, a long form name, a decided timeline", () => {
+    const [long] = picturesFromAccount([{ receipt: null, formLabel: "I-485J", form: "i485j", center: null, receivedOn: "2020-01-01", updates: [{ on: "2020-01-05", code: "IAF" }] }], TODAY);
+    expect(long!.quiet).toMatchObject({ days: 2520, ongoing: true });
+    expect(words(long!)).toContain("2,520 days and counting with no visible movement");
+    inside(long!);
+    const consular = picturesFromTimeline(fields({ route: "consular", category: "eb2", interviewOn: "2026-03-01", greenCardOn: "2026-03-08" }), TODAY);
+    inside(consular[0]!);
   });
 
   it("lists the newest rows when there are too many, and counts the rest", () => {
