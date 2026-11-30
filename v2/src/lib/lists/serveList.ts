@@ -73,6 +73,11 @@ function facetsOf<T>(base: readonly T[], spec: ListSpec<T>): Record<string, stri
   return out;
 }
 
+/** The matching rows in order, for a route that writes its own file (the case search's CSV has its own columns). */
+export function sortedListView<T>(key: string, base: readonly T[], spec: ListSpec<T>, ask: ListAsk, now: number = Date.now()): T[] {
+  return sortedView(key, base, spec, ask, now);
+}
+
 export function resetListViewsForTests(): void {
   views.clear();
 }

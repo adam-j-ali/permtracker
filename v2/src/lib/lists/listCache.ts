@@ -40,6 +40,11 @@ export class ListCache<V> {
     return value;
   }
 
+  /** Forget one entry: a read that came back incomplete mustn't be kept for the window. */
+  delete(key: string): void {
+    this.entries.delete(key);
+  }
+
   /** How many entries are held, for tests. */
   get size(): number {
     return this.entries.size;

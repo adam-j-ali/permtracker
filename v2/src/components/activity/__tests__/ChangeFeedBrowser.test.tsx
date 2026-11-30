@@ -18,9 +18,12 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import type { CaseChange, ChangeCalendar, ChangeDayFeed } from "@/lib/db/changes";
+import { mergeChangeDays } from "@/lib/changeFeedRange";
+import { CHANGE_SPEC } from "@/lib/lists/activityList";
+import { filterSortList, readListAsk, suggestionsFor } from "@/lib/lists/serverList";
 
 const usePublicQuery = vi.fn();
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
@@ -99,13 +102,46 @@ function day(over: Partial<ChangeDayFeed> = {}): ChangeDayFeed {
   };
 }
 
-/** The state before the whole-day fetch lands, and with the script broken. */
+/**
+ * The route, as /api/case-changes answers since Nov 29 2026: the asked days added up, then one page of them by the
+ * same rules the route uses. A day can be held back ("wait") or fail.
+ */
+function route(feeds: Record<string, ChangeDayFeed | "fail" | "wait">, retry = vi.fn()) {
+  return (url: string) => {
+    const u = new URL(url, "https://permtracker.app");
+    if (u.pathname !== "/api/case-changes") return { data: undefined, failed: false, failure: null, retry };
+    const dates = (u.searchParams.get("dates") ?? "").split(",");
+    const got = dates.map((d) => feeds[d]);
+    if (got.includes("fail")) return { data: undefined, failed: true, failure: { message: "The server didn't answer." }, retry };
+    if (got.some((f) => f === "wait" || f === undefined)) return { data: undefined, failed: false, failure: null, retry };
+    const merged = mergeChangeDays(got as ChangeDayFeed[])!;
+    const { changes, ...dayFigures } = merged;
+    const ask = readListAsk(u.searchParams, CHANGE_SPEC, { sort: "employer", desc: false, limit: 25 });
+    const sorted = filterSortList(changes, CHANGE_SPEC, ask);
+    return {
+      data: {
+        rows: sorted.slice(ask.offset, ask.offset + ask.limit),
+        offset: ask.offset,
+        matched: sorted.length,
+        all: changes.length,
+        suggestions: suggestionsFor(changes, CHANGE_SPEC, ask, sorted.length),
+        day: dayFigures,
+      },
+      failed: false,
+      failure: null,
+      retry,
+    };
+  };
+}
+
+/** The state before the first page lands, and with the script broken. */
 function pending() {
   usePublicQuery.mockReturnValue({ data: undefined, failed: false });
 }
-/** The state once it has. */
+/** The state once it has: the route answers each page the browser asks for. */
 function loaded(over: Partial<ChangeDayFeed> = {}) {
-  usePublicQuery.mockReturnValue({ data: { day: day(over) }, failed: false });
+  const d = day(over);
+  usePublicQuery.mockImplementation(route({ [d.date]: d }));
 }
 
 function caseNumbers(): string[] {
@@ -195,19 +231,20 @@ describe("before the whole day has loaded", () => {
 });
 
 describe("searching, filtering and sorting one day", () => {
-  it("searches the case number, the employer and the job title", () => {
+  // The search asks the route once typing settles (a quarter second), so each look waits for the page.
+  it("searches the case number, the employer and the job title", async () => {
     loaded();
     render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day()} windows={WINDOWS} />);
     const box = screen.getByLabelText("Search these dates");
 
     fireEvent.change(box, { target: { value: "flextronics" } });
-    expect(caseNumbers()).toEqual(["G-100-25308-370619"]);
+    await waitFor(() => expect(caseNumbers()).toEqual(["G-100-25308-370619"]));
 
     fireEvent.change(box, { target: { value: "Data Scientist" } });
-    expect(caseNumbers()).toEqual(["P-100-26100-222222"]);
+    await waitFor(() => expect(caseNumbers()).toEqual(["P-100-26100-222222"]));
 
     fireEvent.change(box, { target: { value: "25200" } });
-    expect(caseNumbers()).toEqual(["G-100-25200-111111"]);
+    await waitFor(() => expect(caseNumbers()).toEqual(["G-100-25200-111111"]));
   });
 
   it("filters on each end of the transition independently", () => {
@@ -261,21 +298,21 @@ describe("searching, filtering and sorting one day", () => {
     expect(caseNumbers()[0]).toBe("G-100-25308-370619"); // CERTIFIED
   });
 
-  it("reports how many matched, and offers a way back when nothing does", () => {
+  it("reports how many matched, and offers a way back when nothing does", async () => {
     loaded();
     render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day()} windows={WINDOWS} />);
 
     fireEvent.change(screen.getByLabelText("Search these dates"), {
       target: { value: "no such employer" },
     });
-    expect(screen.queryByRole("table")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
     // The empty state names the day's real size, so "no results" cannot be
     // mistaken for "DOL did nothing".
     const empty = screen.getByText(/Nothing on .* matches that/);
     expect(empty.textContent).toContain("587");
 
     fireEvent.click(screen.getByRole("button", { name: /Clear filters/i }));
-    expect(caseNumbers()).toHaveLength(3);
+    await waitFor(() => expect(caseNumbers()).toHaveLength(3));
   });
 });
 
@@ -353,11 +390,11 @@ describe("a day with nothing in it", () => {
     expect(fold.open).toBe(false);
   });
 
-  it("still names the day's size when a filter is what emptied it", () => {
+  it("still names the day's size when a filter is what emptied it", async () => {
     loaded();
     render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day()} windows={WINDOWS} />);
     fireEvent.change(screen.getByLabelText("Search these dates"), { target: { value: "no such employer" } });
-    expect(screen.getByText(/Nothing on .* matches that/).textContent).toContain("587");
+    await waitFor(() => expect(screen.getByText(/Nothing on .* matches that/).textContent).toContain("587"));
   });
 });
 
@@ -464,22 +501,20 @@ describe("a range of days DOL hasn't published yet", () => {
   });
   const SEP3 = day();
 
-  /** Answer each day's own request, and nothing for a slot that skips. */
+  /** Answer the range's one request from each day's fixture. */
   function byDay(feeds: Record<string, ChangeDayFeed | "fail" | "wait">, retry = vi.fn()) {
-    usePublicQuery.mockImplementation((url: string) => {
-      const m = /case-changes\?date=(\d{4}-\d{2}-\d{2})/.exec(url);
-      if (!m) return { data: undefined, failed: false, failure: null, retry };
-      const f = feeds[m[1]!];
-      if (f === "fail") return { data: undefined, failed: true, failure: { message: "The server didn't answer." }, retry };
-      if (f === "wait" || f === undefined) return { data: undefined, failed: false, failure: null, retry };
-      return { data: { day: f }, failed: false, failure: null, retry };
-    });
+    usePublicQuery.mockImplementation(route(feeds, retry));
     return retry;
   }
-  const asked = () =>
-    [...new Set(usePublicQuery.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("case-changes")))].map(
-      (u) => /date=([\d-]+)/.exec(u)![1],
-    );
+  /** Every day any request asked for. */
+  const asked = () => [
+    ...new Set(
+      usePublicQuery.mock.calls
+        .map((c) => String(c[0]))
+        .filter((u) => u.includes("case-changes"))
+        .flatMap((u) => (new URL(u, "https://permtracker.app").searchParams.get("dates") ?? "").split(",")),
+    ),
+  ];
 
   /** Moving From on a single day moves To with it, so a range is From first, then To back out. */
   function widenTo(from: string, to = "2026-09-03") {
@@ -523,7 +558,7 @@ describe("a range of days DOL hasn't published yet", () => {
     expect(screen.getAllByRole("option").filter((o) => /\(0\)/.test(o.textContent ?? ""))).toHaveLength(0);
   });
 
-  it("names a day that didn't come back, and tries only that day again", () => {
+  it("names a range that didn't come back, and asks again", () => {
     const retry = byDay({ "2026-09-03": SEP3, "2026-09-02": "fail" });
     render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day()} windows={WINDOWS} />);
     widenTo("2026-09-02");
@@ -563,7 +598,7 @@ describe("a range of days DOL hasn't published yet", () => {
     expect(screen.getByText(/These are the newest 7 days of the range that hold a change/)).toHaveTextContent("2 earlier days aren't loaded");
   });
 
-  it("keeps a single day exactly as it was: one request, no day column", () => {
+  it("keeps a single day exactly as it was: one day asked, no day column", () => {
     byDay({ "2026-09-03": SEP3 });
     render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day()} windows={WINDOWS} />);
     expect(asked()).toEqual(["2026-09-03"]);

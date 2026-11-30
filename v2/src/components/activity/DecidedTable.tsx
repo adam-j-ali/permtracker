@@ -5,14 +5,14 @@ import { IntentLink } from "@/components/ui/intent-link";
 import { PendingLink } from "@/components/ui/pending-link";
 
 import { SortableHeader } from "@/components/tools/SortableHeader";
-import type { SortColumn, SortState } from "@/lib/tableSort";
+import type { SortState } from "@/lib/tableSort";
+import { DECIDED_COLUMNS } from "@/lib/lists/activityList";
 import { PROGRAM_LABEL } from "@/lib/changeProgram";
 // One line, deliberately: no-server-only-in-client.test.ts checks each import
 // line on its own, so a type import wrapped over several lines reads as a
 // runtime import of a "server-only" module.
 import type { DecidedCase } from "@/lib/db/decidedDays";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
-import { comparableWage } from "@/lib/wageFormat";
 import { CaseStatusChip } from "@/components/ui/badge";
 import { entityHref } from "@/lib/entityPayload";
 import { Pagination, usePagedRows } from "@/components/ui/pagination";
@@ -36,32 +36,8 @@ function wageText(c: DecidedCase): string {
   return c.wageUnit ? `${n} / ${c.wageUnit.toLowerCase()}` : n;
 }
 
-/**
- * Every column this table sorts on.
- *
- * SORTING IS NOT FILTERING, AND THEY FAIL DIFFERENTLY. A filter on a wage
- * cannot evaluate a row whose wage is unknown, so it has to drop it. A SORT
- * just puts the unknowns last, which `sortRows` already does in both
- * directions. So every column here stays sortable even when the corresponding
- * filter is unavailable - the two were previously switched off together, which
- * disabled sorting for a reason that only ever applied to filtering.
- */
-export const DECIDED_COLUMNS: SortColumn<DecidedCase>[] = [
-  { key: "case", label: "Case", get: (r) => r.caseNumber },
-  { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program] },
-  { key: "decided", label: "Decided", descFirst: true, get: (r) => r.decidedOn },
-  { key: "employer", label: "Employer", get: (r) => r.employerName },
-  { key: "title", label: "Job title", get: (r) => r.jobTitle },
-  { key: "soc", label: "Occupation", get: (r) => r.socTitle ?? r.socCode },
-  { key: "state", label: "State", get: (r) => r.state },
-  { key: "city", label: "City", get: (r) => r.worksiteCity },
-  { key: "wage", label: "Wage", descFirst: true, get: (r) => comparableWage(r.wage, r.wageUnit) },
-  { key: "firm", label: "Law firm", get: (r) => r.attorneyName },
-  { key: "citizenship", label: "Citizenship", get: (r) => r.citizenship },
-  { key: "visa", label: "Visa", get: (r) => r.visaClass },
-  { key: "education", label: "Education", get: (r) => r.education },
-  { key: "status", label: "Outcome", get: (r) => r.status },
-];
+// The columns live with the list's rules, because the route sorts by them too (src/lib/lists/activityList.ts).
+export { DECIDED_COLUMNS };
 
 /**
  * The cases DOL decided on the chosen dates, from the quarterly files.
@@ -83,7 +59,19 @@ export const DECIDED_COLUMNS: SortColumn<DecidedCase>[] = [
  * Rows a page in the decided table: fifty on a wide screen (the owner's call, Oct 21 2026) and ten on a phone, where
  * fifty of these rows ran six screens, until the reader picks a size.
  */
-const DECIDED_PAGE = { wide: 50, narrow: 10 } as const;
+export const DECIDED_PAGE = { wide: 50, narrow: 10 } as const;
+
+/** A page the route cut (/api/decided-cases): which page it is, how many there are, and the size choice. */
+export interface DecidedPaging {
+  page: number;
+  pageCount: number;
+  onPage: (page: number) => void;
+  total: number;
+  perPage: number;
+  per: { per: number; options: readonly number[]; setPer: (n: number) => void };
+  /** The next page is on its way: the rows in hand stay, dimmed. */
+  busy?: boolean;
+}
 
 export function DecidedTable({
   rows,
@@ -91,20 +79,27 @@ export function DecidedTable({
   onSort,
   caption,
   sortable = true,
+  paging,
 }: {
   rows: DecidedCase[];
   sort: SortState;
   onSort: (key: string) => void;
   caption: string;
   sortable?: boolean;
+  /** The route paged the list and `rows` is the page; without it the table pages `rows` itself. */
+  paging?: DecidedPaging;
 }) {
   // A page for the screen; a new day or a new order starts at page 1.
-  const paged = usePagedRows(rows, DECIDED_PAGE);
+  const local = usePagedRows(rows, DECIDED_PAGE);
   const [seen, setSeen] = useState(rows);
-  if (seen !== rows) {
+  if (!paging && seen !== rows) {
     setSeen(rows);
-    paged.setPage(1);
+    local.setPage(1);
   }
+  const paged = paging
+    ? { page: paging.page, pageCount: paging.pageCount, setPage: paging.onPage, shown: rows, perPage: paging.perPage, per: paging.per }
+    : local;
+  const total = paging ? paging.total : rows.length;
   const top = useRef<HTMLDivElement>(null);
   return (
     <>
@@ -118,7 +113,11 @@ export function DecidedTable({
           onSort={onSort}
           disabled={!sortable}
         />
-        <tbody translate="no" className="bg-card">
+        <tbody
+          translate="no"
+          aria-busy={paging?.busy ? true : undefined}
+          className={paging?.busy ? "bg-card opacity-60" : "bg-card"}
+        >
           {paged.shown.map((c) => (
             <tr
               key={`${c.program}:${c.caseNumber}`}
@@ -194,7 +193,7 @@ export function DecidedTable({
       page={paged.page}
       pageCount={paged.pageCount}
       onPage={paged.setPage}
-      total={rows.length}
+      total={total}
       perPage={paged.perPage}
       per={paged.per}
       noun="decided cases"

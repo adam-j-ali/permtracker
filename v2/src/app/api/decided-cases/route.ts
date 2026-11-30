@@ -9,8 +9,14 @@ import {
   DECIDED_ROW_CAP,
   getDecidedFeed,
   isIsoDate,
+  type DecidedCase,
   type DecidedNarrow,
 } from "@/lib/db/decidedDays";
+import { DECIDED_FILTER_FIELDS, facetOptions } from "@/lib/decidedFilter";
+import { DECIDED_SPEC } from "@/lib/lists/activityList";
+import { serveListPage } from "@/lib/lists/serveList";
+import { readListAsk } from "@/lib/lists/serverList";
+import { wholeDecidedFeed } from "@/lib/lists/wholeLists";
 import { MS_PER_DAY } from "@/lib/time";
 import { isWithheldQuery } from "@/lib/privacy/withheld";
 
@@ -39,7 +45,9 @@ import { isWithheldQuery } from "@/lib/privacy/withheld";
  *      arbitrary dates and mint a cache entry plus an indexed miss for each;
  *   3. every filter is length-capped BEFORE it reaches SQL;
  *   4. the row cap is enforced here rather than trusted from the caller, and
- *      `getDecidedFeed` refuses a wide range whose filter cannot ride an index.
+ *      `getDecidedFeed` refuses a wide range whose filter cannot ride an index;
+ *   5. a page holds 100 rows at most and is counted against the address (Nov 29 2026: this answered the whole
+ *      feed, up to 1,000 rows a program, and the browser filtered and paged it).
  *
  * A valid range holding nothing answers 200 with an empty list. "We hold
  * nothing for that day" is a real answer and the page says it in words; a 404
@@ -128,24 +136,35 @@ export async function GET(request: Request): Promise<NextResponse> {
     education: clean(p.get("education")),
   };
 
-  const raw = Number(p.get("limit") ?? DECIDED_ROW_CAP);
-  const cap = Number.isFinite(raw)
-    ? Math.min(Math.max(1, Math.floor(raw)), DECIDED_ROW_CAP)
-    : DECIDED_ROW_CAP;
-
   // A name withheld at its owner's request filters to nothing, and its counts
   // with it: the day's totals by that name would say the name had filings.
   if (isWithheldQuery("attorney", narrow.attorney) || isWithheldQuery("employer", narrow.employer)) {
     const none = Object.fromEntries(programs.map((pr) => [pr, 0])) as Record<ChangeProgram, number>;
     return NextResponse.json(
-      { feed: { range: { from, to }, cases: [], totals: none, capped: false, refused: null, partial: null }, noMatch: true },
+      {
+        feed: { range: { from, to }, totals: none, capped: false, refused: null, partial: null },
+        rows: [],
+        offset: 0,
+        matched: 0,
+        all: 0,
+        facetOptions: {},
+        csvNote: null,
+        suggestions: [],
+        decidedOptions: {},
+        noMatch: true,
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
 
+  // The feed is read whole (DECIDED_ROW_CAP a program, as the page always asked) and kept an hour per server copy;
+  // `limit` is the page's size now, never the read's.
+  const feedKey = JSON.stringify([from, to, [...programs].sort(), narrow]);
   let feed: Awaited<ReturnType<typeof getDecidedFeed>>;
   try {
-    feed = await getDecidedFeed({ range: { from, to }, programs, narrow, cap });
+    feed = await wholeDecidedFeed(feedKey, () =>
+      getDecidedFeed({ range: { from, to }, programs, narrow, cap: DECIDED_ROW_CAP }),
+    );
   } catch (err) {
     // A read that failed is not a day DOL decided nothing: say so, and let the page offer a retry.
     console.error("[decidedCases] failed", err);
@@ -163,18 +182,36 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: feed.refused }, { status: 400 });
   }
 
-  return NextResponse.json(
-    { feed },
-    {
-      headers: {
-        // The published files are immutable until the next quarterly load, so
-        // a settled range can be cached hard. A range touching the last 30
-        // days is kept short because a new file can extend it.
-        "Cache-Control":
-          to < new Date(Date.now() - 30 * MS_PER_DAY).toISOString().slice(0, 10)
-            ? "public, s-maxage=86400, stale-while-revalidate=604800"
-            : "public, s-maxage=3600, stale-while-revalidate=86400",
-      },
+  // One page of the feed, searched, filtered and sorted here with the table's columns and the filter panel's rule
+  // (src/lib/lists/activityList.ts), at most 100 rows, counted against the reader's address. The answer carries the
+  // feed's figures (`feed`, without its rows) and what the filter panel offers (`decidedOptions`, over every row).
+  const { cases, ...meta } = feed;
+  return serveListPage(request, {
+    list: "decidedFeed",
+    ask: readListAsk(p, DECIDED_SPEC, { sort: "decided", desc: true, limit: 50 }),
+    key: `decided:${feedKey}`,
+    load: async () => cases,
+    spec: DECIDED_SPEC,
+    headers: {
+      // The published files are immutable until the next quarterly load, so
+      // a settled range can be cached hard. A range touching the last 30
+      // days is kept short because a new file can extend it.
+      "Cache-Control":
+        to < new Date(Date.now() - 30 * MS_PER_DAY).toISOString().slice(0, 10)
+          ? "public, s-maxage=86400, stale-while-revalidate=604800"
+          : "public, s-maxage=3600, stale-while-revalidate=86400",
     },
-  );
+    extra: { feed: meta, decidedOptions: decidedOptionsOf(cases) },
+  });
+}
+
+const optionsCache = new WeakMap<readonly DecidedCase[], Record<string, { value: string; n: number }[]>>();
+
+/** Each panel filter's values over every row of the feed, busiest first: what the panel offers, whatever is shown. */
+function decidedOptionsOf(cases: readonly DecidedCase[]): Record<string, { value: string; n: number }[]> {
+  const hit = optionsCache.get(cases);
+  if (hit) return hit;
+  const out = Object.fromEntries(DECIDED_FILTER_FIELDS.map((f) => [f.key, facetOptions(cases, f)]));
+  optionsCache.set(cases, out);
+  return out;
 }

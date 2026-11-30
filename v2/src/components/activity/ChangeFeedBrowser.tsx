@@ -1,13 +1,12 @@
 "use client";
 
-import { Fragment, useId, useMemo, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react";
 
 import { DidYouMean } from "@/components/search/DidYouMean";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import { rankFuzzy } from "@/lib/fuzzy";
 import { nextSort, sortRows, type SortState } from "@/lib/tableSort";
 import { CHANGE_PROGRAMS, PROGRAM_LABEL, type ChangeProgram } from "@/lib/changeProgram";
 import { formatInt } from "@/lib/format";
@@ -15,16 +14,18 @@ import { easternDay } from "@/lib/time";
 import { longDate as monthsLongDate, weekdayName } from "@convex/lib/months";
 import { federalHolidayName } from "@/lib/perm";
 import { CHANGE_COLUMNS, CHANGE_COLUMNS_WITH_DAY, ChangeTable } from "./ChangeTable";
-import { DECIDED_COLUMNS, DecidedTable } from "./DecidedTable";
+import { DECIDED_COLUMNS, DECIDED_PAGE, DecidedTable } from "./DecidedTable";
 import { DecidedFilters } from "./DecidedFilters";
-import { applyDecidedFilters, anyDecidedFilter, type DecidedFilters as DecidedFilterState } from "@/lib/decidedFilter";
+import { anyDecidedFilter, type DecidedFilters as DecidedFilterState } from "@/lib/decidedFilter";
 import { coverageFor, daysInRange, type CoverageWindows } from "@/lib/dateCoverage";
-import { mergeChangeDays, observedDaysIn } from "@/lib/changeFeedRange";
+import { observedDaysIn, type ChangeRangeFeed } from "@/lib/changeFeedRange";
+import { decidedFilterParams } from "@/lib/lists/activityList";
+import { listPageUrl, pageSlots } from "@/lib/lists/fetchListSlice";
 // One line, deliberately: no-server-only-in-client.test.ts checks each import
 // line on its own, so a type import wrapped over several lines reads as a
 // runtime import of a "server-only" module.
-import type { ChangeCalendar, ChangeDayFeed } from "@/lib/db/changes";
-import type { DecidedFeed } from "@/lib/db/decidedDays";
+import type { CaseChange, ChangeCalendar, ChangeDayFeed } from "@/lib/db/changes";
+import type { DecidedCase, DecidedFeed } from "@/lib/db/decidedDays";
 import { RequestFailed } from "@/components/tools/RequestFailed";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { cn } from "@/lib/utils";
@@ -40,23 +41,24 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
  * page would make `/perm-decision-activity` dynamic, and a dynamic page is a
  * server render on every visit. That is precisely the cost that took Turso to
  * 11.6 billion rows read in two days in August. The page stays static, ships
- * the newest day's first rows in its HTML, and everything else is one JSON
- * request per day, cached at the edge for a settled day.
+ * the newest day's first rows in its HTML, and everything else is a JSON
+ * request for the page on screen.
  *
  * SO THE FIRST ROWS ARE ALWAYS IN THE PRERENDERED HTML. `initialDay` is the
  * server-rendered feed and it renders before any effect runs, which means the
  * content is readable with JavaScript broken and is visible to an extractor.
  *
- * AND THE WHOLE DAY IS FETCHED ONCE, NOT PER KEYSTROKE. Search, filtering,
- * sorting and paging all run over an array already in memory, so no control on
- * this page costs a database read. The busiest day on record is 1,090 rows,
- * 24 KB gzipped. Filtering on the server instead would mint a fresh, uncached
- * query for every keystroke, which is the shape of the August incident.
+ * A PAGE PER REQUEST, NEVER THE DAY (Nov 29 2026). Until then the whole day (up
+ * to 5,000 rows) and the whole decided feed came in one request each, and a
+ * script took them whole. Now each control asks the route for the page on
+ * screen, at most 100 rows, counted against the reader's address. The route
+ * keeps each day it read (src/lib/lists/wholeLists.ts), so a control costs no
+ * database read; the search waits for typing to settle before it asks.
  *
  * A TRUNCATED LIST MUST NOT BE SORTABLE. The prerendered slice is the first
  * rows of the day by employer, so ordering it by wage or by status would put a
  * confident-looking answer over a sample. The controls stay disabled, and say
- * why, until the whole day has landed.
+ * why, until the route has answered for the days on screen.
  *
  * THE DAY LIST COMES FROM THE CALENDAR, NOT FROM A DATE INPUT. Only days
  * carrying at least one adjudication event exist, and the record began
@@ -133,12 +135,34 @@ function longDate(iso: string): string {
   return day ? `${weekdayName(iso)}, ${day}` : iso;
 }
 
+/** The days' figures without their rows: what the controls read, whatever the filters. */
+type DayFigures = Omit<ChangeDayFeed, "changes">;
+
+/** A page of observed changes (/api/case-changes), with the days' figures. */
+interface ChangePageReply {
+  rows: CaseChange[];
+  matched: number;
+  all: number;
+  suggestions: string[];
+  day: Omit<ChangeRangeFeed, "changes">;
+}
+
+/** A page of decided cases (/api/decided-cases), with the feed's figures and what the filter panel offers. */
+interface DecidedPageReply {
+  rows: DecidedCase[];
+  matched: number;
+  all: number;
+  suggestions: string[];
+  feed: Omit<DecidedFeed, "cases">;
+  decidedOptions: Record<string, { value: string; n: number }[]>;
+}
+
 /** Transition chips shown before "Show all": the busiest kinds of change. */
 const CHIPS_SHOWN = 6;
 
 /** Distinct values of one end of a transition, busiest first. */
 function ends(
-  feed: ChangeDayFeed | null,
+  feed: Pick<ChangeDayFeed, "transitions"> | null,
   side: "fromStatus" | "toStatus",
 ): { status: string; n: number }[] {
   const totals = new Map<string, number>();
@@ -243,21 +267,65 @@ export function ChangeFeedBrowser({
   const hasDecided = decidedWindow !== null;
   const hasObserved = cov.observed !== null;
 
+  // EVERY CONTROL ASKS FOR ONE PAGE (Nov 29 2026). Both halves used to load whole (a day up to 5,000 rows, the
+  // decided feed up to 1,000 a program) and search, filter, sort and page in the browser; a script took the lot in
+  // one request. Now each change of a control asks the route for the one page on screen, at most 100 rows, counted
+  // against the reader's address, and the route answers with the same rules (src/lib/lists/activityList.ts). A
+  // keystroke waits a quarter second before it asks.
+  const [settledSearch, setSettledSearch] = useState(search.trim());
+  useEffect(() => {
+    const t = setTimeout(() => setSettledSearch(search.trim()), 250);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  // The decided half: its own page and rows-per-page choice, as its table had them.
+  const decidedList = useListSize(DECIDED_PAGE);
+  const [decidedPage, setDecidedPage] = useState(1);
+  const decidedAsk = useMemo(
+    () => ({
+      q: settledSearch,
+      sort: decidedSort.key,
+      desc: decidedSort.dir === -1,
+      facets: { program, status: toStatus },
+      extra: decidedFilterParams(decidedFilters),
+    }),
+    [settledSearch, decidedSort, program, toStatus, decidedFilters],
+  );
+  // A new question starts at page 1, as the table's own pager did.
+  const decidedQuestion = `${decidedWindow?.from}|${decidedWindow?.to}|${JSON.stringify(decidedAsk)}|${decidedList.size}`;
+  const [seenDecidedQuestion, setSeenDecidedQuestion] = useState(decidedQuestion);
+  if (seenDecidedQuestion !== decidedQuestion) {
+    setSeenDecidedQuestion(decidedQuestion);
+    setDecidedPage(1);
+  }
   const decidedQuery = decidedWindow
-    ? `/api/decided-cases?from=${decidedWindow.from}&to=${decidedWindow.to}&limit=1000`
+    ? listPageUrl(
+        `/api/decided-cases?from=${decidedWindow.from}&to=${decidedWindow.to}`,
+        decidedAsk,
+        (decidedPage - 1) * decidedList.size,
+        decidedList.size,
+      )
     : "skip";
-  const { data: decidedData, failed: decidedFailed, failure: decidedFailure, retry: retryDecided } = usePublicQuery<{
-    feed: DecidedFeed | null;
-  }>(decidedQuery);
+  const {
+    data: decidedData,
+    previous: decidedPrevious,
+    failed: decidedFailed,
+    failure: decidedFailure,
+    retry: retryDecided,
+  } = usePublicQuery<DecidedPageReply>(decidedQuery);
   // Only paint a response that answers the range currently on screen: a slow
-  // reply for a range the reader has already moved off must not land.
-  const decided =
-    decidedData?.feed &&
-    decidedWindow &&
-    decidedData.feed.range.from === decidedWindow.from &&
-    decidedData.feed.range.to === decidedWindow.to
-      ? decidedData.feed
+  // reply for a range the reader has already moved off must not land. While the
+  // next page of the same range is on its way, the one in hand stays, dimmed.
+  const forWindow = (r: DecidedPageReply | undefined) =>
+    r?.feed && decidedWindow && r.feed.range.from === decidedWindow.from && r.feed.range.to === decidedWindow.to
+      ? r
       : null;
+  const decidedReply = forWindow(decidedData) ?? (decidedFailed ? null : forWindow(decidedPrevious));
+  const decided = decidedReply?.feed ?? null;
+  const decidedBusy = decidedReply !== null && forWindow(decidedData) === null && !decidedFailed;
+  const decidedMatched = decidedReply?.matched ?? 0;
+  const decidedRows = decidedReply?.rows ?? [];
+  const decidedPageCount = Math.max(1, Math.ceil(decidedMatched / decidedList.size));
 
   // WHICH DAYS TO LOAD. One day is the common case. A range over days DOL hasn't
   // published loads each day in it that holds a change, newest first, up to
@@ -274,55 +342,57 @@ export function ChangeFeedBrowser({
           : observedDaysIn(observedRange, calendar),
     [observedRange, single, date, calendar],
   );
-  const dayUrl = (i: number) => {
-    const d = plan.dates[i];
-    return d ? `/api/case-changes?date=${d}&limit=5000` : "skip";
+  // THE OBSERVED HALF: ONE REQUEST FOR THE PAGE, NOT ONE PER DAY. The route reads the plan's days (each kept on
+  // the server), adds them up and answers the page with the days' figures. A page of 250 is three requests of 100,
+  // in fixed slots, because hooks can't sit in a loop; an unused slot skips.
+  const daysEndpoint = plan.dates.length > 0 ? `/api/case-changes?dates=${plan.dates.join(",")}` : null;
+  const observedAsk = useMemo(
+    () => ({
+      q: settledSearch,
+      sort: sort.key,
+      desc: sort.dir === -1,
+      facets: { program, from: fromStatus, to: toStatus },
+    }),
+    [settledSearch, sort, program, fromStatus, toStatus],
+  );
+  const slotsAsked = pageSlots(page * pageSize, pageSize);
+  const slotUrl = (i: number) => {
+    const s = slotsAsked[i];
+    return daysEndpoint && s ? listPageUrl(daysEndpoint, observedAsk, s.offset, s.limit) : "skip";
   };
-  // ONE REQUEST A DAY, IN A FIXED NUMBER OF SLOTS. Hooks can't sit in a loop
-  // whose length changes, so there is one slot for each day a plan can hold
-  // (RANGE_DAYS_MAX, held by a test) and an unused slot skips. Each day keeps
-  // its own cache entry, the same one a single-day view reads.
-  type DayReply = { day: ChangeDayFeed | null };
-  const s0 = usePublicQuery<DayReply>(dayUrl(0));
-  const s1 = usePublicQuery<DayReply>(dayUrl(1));
-  const s2 = usePublicQuery<DayReply>(dayUrl(2));
-  const s3 = usePublicQuery<DayReply>(dayUrl(3));
-  const s4 = usePublicQuery<DayReply>(dayUrl(4));
-  const s5 = usePublicQuery<DayReply>(dayUrl(5));
-  const s6 = usePublicQuery<DayReply>(dayUrl(6));
-  const slots = [s0, s1, s2, s3, s4, s5, s6];
-  const failedSlot = slots.find((s, i) => i < plan.dates.length && s.failed);
+  const o0 = usePublicQuery<ChangePageReply>(slotUrl(0));
+  const o1 = usePublicQuery<ChangePageReply>(slotUrl(1));
+  const o2 = usePublicQuery<ChangePageReply>(slotUrl(2));
+  const slots = [o0, o1, o2].slice(0, Math.max(1, slotsAsked.length));
+  const failedSlot = daysEndpoint ? slots.find((s) => s.failed) : undefined;
   const failed = failedSlot !== undefined;
   const failure = failedSlot?.failure ?? null;
   const retry = () => {
-    slots.forEach((s, i) => {
-      if (i < plan.dates.length && s.failed) s.retry();
-    });
+    for (const s of slots) if (s.failed) s.retry();
   };
 
-  // A day counts only when it is the day asked for: a slow response for a day
-  // the reader has just navigated away from must not paint.
-  const first = s0.data?.day;
-  const full = single && first && first.date === date ? first : null;
+  // An answer counts only for the days on screen: a slow response for days the
+  // reader has just navigated away from must not paint. A range paints once its
+  // answer is in, so no total is ever a part of the answer.
+  const newest = plan.dates[0];
+  const oldest = plan.dates[plan.dates.length - 1];
+  const forDays = (r: ChangePageReply | undefined) =>
+    r?.day && r.day.date === newest && r.day.since === oldest ? r : null;
+  const fresh = slots.every((s) => forDays(s.data) !== null) ? slots.map((s) => forDays(s.data)!) : null;
+  // While the next page of the same days is on its way, the one in hand stays, dimmed.
+  const held = fresh ? null : failed ? null : forDays(o0.data) ?? forDays(o0.previous);
+  const answer = fresh?.[0] ?? held;
   const preview = single && date === initialDay.date ? initialDay : null;
-  // A range paints once every one of its days is in, so no total is ever a part of the answer.
-  const merged = useMemo(() => {
-    if (single || plan.dates.length === 0) return null;
-    const replies = [s0.data, s1.data, s2.data, s3.data, s4.data, s5.data, s6.data];
-    const days: ChangeDayFeed[] = [];
-    for (const [i, d] of plan.dates.entries()) {
-      const got = replies[i]?.day;
-      if (!got || got.date !== d) return null;
-      days.push(got);
-    }
-    return mergeChangeDays(days);
-  }, [single, plan, s0.data, s1.data, s2.data, s3.data, s4.data, s5.data, s6.data]);
-  const feed = single ? (full ?? preview) : merged;
-  const ready = single ? full !== null : merged !== null;
+  const ready = answer !== null;
+  const observedBusy = ready && fresh === null;
+  /** The days' figures: the route's, once it answered; the prerendered day's before. */
+  const feed: DayFigures | null = answer ? answer.day : preview;
+  /** Rows the route holds for these days (the day's cap can leave it under the total). */
+  const loaded = answer ? answer.all : (preview?.changes.length ?? 0);
   /** "on November 11, 2026", or "from November 10 to November 11, 2026" for a range. */
   const when =
-    feed && !single && merged && merged.since !== merged.date
-      ? `from ${longDate(merged.since)} to ${longDate(merged.date)}`
+    feed && !single && answer && answer.day.since !== answer.day.date
+      ? `from ${longDate(answer.day.since)} to ${longDate(answer.day.date)}`
       : feed
         ? `on ${longDate(feed.date)}`
         : "";
@@ -330,72 +400,40 @@ export function ChangeFeedBrowser({
 
   const reset = () => setPage(0);
 
+  // A few dozen kinds of change: worked out each render, which costs less than keeping it.
+  const fromEnds = ends(feed, "fromStatus");
+  const toEnds = ends(feed, "toStatus");
 
-  const fromEnds = useMemo(() => ends(feed, "fromStatus"), [feed]);
-  const toEnds = useMemo(() => ends(feed, "toStatus"), [feed]);
+  // Before the route answers, the prerendered day's first rows, in the order they were drawn: every control that
+  // would reorder or narrow them is off until then.
+  const previewRows = useMemo(() => sortRows(preview?.changes ?? [], columns, sort), [preview, columns, sort]);
+  /** Changes that match the search and filters. */
+  const matchedCount = answer ? answer.matched : previewRows.length;
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return (feed?.changes ?? []).filter((c) => {
-      if (program !== "" && c.program !== program) return false;
-      if (fromStatus !== "" && c.fromStatus !== fromStatus) return false;
-      if (toStatus !== "" && c.toStatus !== toStatus) return false;
-      if (q === "") return true;
-      return (
-        c.caseNumber.toLowerCase().includes(q) ||
-        (c.employerName ?? "").toLowerCase().includes(q) ||
-        (c.jobTitle ?? "").toLowerCase().includes(q)
-      );
-    });
-  }, [feed, search, program, fromStatus, toStatus]);
+  // An employer name the days hold, close to a search that matched nothing: DOL
+  // prints each employer its own way, and a typo would otherwise read as "DOL did
+  // nothing for them". Each route ranks its own names; the two lists are joined.
+  const nameSuggestions =
+    search.trim().length < 3 || (matchedCount > 0 && decidedMatched > 0)
+      ? []
+      : [...new Set([...(answer?.suggestions ?? []), ...(decidedReply?.suggestions ?? [])])]
+          .slice(0, 5)
+          .map((n) => ({ label: n, onPick: () => setSearch(n) }));
 
-  const ordered = useMemo(
-    () => sortRows(filtered, columns, sort),
-    [filtered, sort, columns],
-  );
-
-  // The same free-text needle over the decided half. Program and status filter
-  // too; the from/to status pair does not, because a decided row has one
-  // status rather than a transition.
-  const decidedRows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const kept = applyDecidedFilters(decided?.cases ?? [], decidedFilters).filter((c) => {
-      if (program !== "" && c.program !== program) return false;
-      if (toStatus !== "" && c.status !== toStatus) return false;
-      if (q === "") return true;
-      return (
-        c.caseNumber.toLowerCase().includes(q) ||
-        (c.employerName ?? "").toLowerCase().includes(q) ||
-        (c.jobTitle ?? "").toLowerCase().includes(q) ||
-        (c.socTitle ?? "").toLowerCase().includes(q) ||
-        (c.state ?? "").toLowerCase().includes(q)
-      );
-    });
-    return sortRows(kept, DECIDED_COLUMNS, decidedSort);
-  }, [decided, search, program, toStatus, decidedSort, decidedFilters]);
-
-  // An employer name the day holds, close to a search that matched nothing:
-  // DOL prints each employer its own way, and a typo would otherwise read as
-  // "DOL did nothing for them".
-  const nameSuggestions = useMemo(() => {
-    const q = search.trim();
-    if (q.length < 3 || (ordered.length > 0 && decidedRows.length > 0)) return [];
-    const names = new Set<string>();
-    for (const c of feed?.changes ?? []) if (c.employerName) names.add(c.employerName);
-    for (const c of decided?.cases ?? []) if (c.employerName) names.add(c.employerName);
-    return rankFuzzy(q, [...names], (n) => n, { limit: 5 }).map((r) => ({
-      label: r.item,
-      onPick: () => setSearch(r.item),
-    }));
-  }, [search, ordered.length, decidedRows.length, feed, decided, setSearch]);
-
-  const pages = Math.max(1, Math.ceil(ordered.length / pageSize));
+  const pages = Math.max(1, Math.ceil(matchedCount / pageSize));
   // Clamped rather than reset by an effect: a filter that shrinks the result
   // below the current page would otherwise render an empty table with a pager
-  // insisting there are rows.
+  // insisting there are rows. The clamp then asks for the page it shows.
   const current = Math.min(page, pages - 1);
+  useEffect(() => {
+    if (ready && page > current) setPage(current);
+  }, [ready, page, current]);
   const start = current * pageSize;
-  const rows = ordered.slice(start, start + pageSize);
+  const rows = fresh
+    ? fresh.flatMap((r) => r.rows)
+    : held
+      ? held.rows
+      : previewRows.slice(start, start + pageSize);
 
   /**
    * Move the selection one calendar day.
@@ -417,7 +455,7 @@ export function ChangeFeedBrowser({
 
   const filtering =
     search.trim() !== "" || program !== "" || fromStatus !== "" || toStatus !== "";
-  const capped = feed !== null && ready && feed.changes.length < feed.total;
+  const capped = feed !== null && ready && loaded < feed.total;
 
   return (
     <div>
@@ -840,7 +878,7 @@ export function ChangeFeedBrowser({
                   </>
                 ) : (
                   <>
-                    Showing {formatInt(decidedRows.length)} of the decisions in this
+                    Showing {formatInt(decidedMatched)} of the decisions in this
                     range. An exact total isn&apos;t counted across a range, because
                     counting one walks every row in it.
                   </>
@@ -853,24 +891,24 @@ export function ChangeFeedBrowser({
                   </>
                 ) : null}
               </p>
-              {decided.cases.length > 0 ? (
+              {decidedReply && decidedReply.all > 0 ? (
                 <DecidedFilters
-                  rows={decided.cases}
+                  options={decidedReply.decidedOptions}
                   value={decidedFilters}
                   onChange={setDecidedFilters}
                 />
               ) : null}
-              {decidedRows.length === 0 && decided.cases.length > 0 ? (
+              {decidedMatched === 0 && decidedReply && decidedReply.all > 0 ? (
                 <div className="mt-4 bg-tint p-4 text-base border-2 border-border">
                   <p>
-                    None of the {formatInt(decided.cases.length)} decisions loaded for
+                    None of the {formatInt(decidedReply.all)} decisions loaded for
                     these dates match
                     {anyDecidedFilter(decidedFilters) ? " those filters" : " that search"}.
                     Clearing them brings the rows back.
                   </p>{" "}
                   <DidYouMean className="mt-3" suggestions={nameSuggestions} />
                 </div>
-              ) : decidedRows.length === 0 ? (
+              ) : decidedMatched === 0 ? (
                 <p className="mt-4 bg-tint p-4 text-base border-2 border-border">
                   DOL published no decisions for these dates. That&apos;s a real
                   answer. Nothing is missing.
@@ -878,6 +916,22 @@ export function ChangeFeedBrowser({
               ) : (
                 <DecidedTable
                   rows={decidedRows}
+                  paging={{
+                    page: Math.min(decidedPage, decidedPageCount),
+                    pageCount: decidedPageCount,
+                    onPage: setDecidedPage,
+                    total: decidedMatched,
+                    perPage: decidedList.size,
+                    per: {
+                      per: decidedList.size,
+                      options: decidedList.options,
+                      setPer: (n: number) => {
+                        decidedList.setSize(n);
+                        setDecidedPage(1);
+                      },
+                    },
+                    busy: decidedBusy,
+                  }}
                   sort={decidedSort}
                   onSort={(k) =>
                     setDecidedSort((cur) => nextSort(cur, k, DECIDED_COLUMNS))
@@ -952,7 +1006,7 @@ export function ChangeFeedBrowser({
                 may never happen. */}
             {!ready ? (
               <>
-                Showing the first {formatInt(feed.changes.length)} of{" "}
+                Showing the first {formatInt(loaded)} of{" "}
                 {formatInt(feed.total)} changes observed {when}.
                 Search, filters and sorting read the whole day, so they switch on
                 once the rest of it has loaded.
@@ -967,10 +1021,10 @@ export function ChangeFeedBrowser({
               </>
             ) : (
               <>
-                {formatInt(ordered.length)}{" "}
-                {ordered.length === 1 ? "change" : "changes"}
+                {formatInt(matchedCount)}{" "}
+                {matchedCount === 1 ? "change" : "changes"}
                 {filtering ? ` of ${formatInt(feed.total)}` : ""} {when}
-                {ordered.length > pageSize
+                {matchedCount > pageSize
                   ? `. Rows ${formatInt(start + 1)} to ${formatInt(start + rows.length)}.`
                   : "."}
               </>
@@ -986,7 +1040,7 @@ export function ChangeFeedBrowser({
           {capped ? (
             <p className="mt-2 text-sm leading-relaxed text-soft">
               {single ? "This day holds" : "These days hold"} {formatInt(feed.total)} changes and the feed
-              carries the first {formatInt(feed.changes.length)} of them
+              carries the first {formatInt(loaded)} of them
               {single ? "" : " (up to 5,000 a day)"}, ordered by employer.
               Search and sorting cover the loaded rows.
             </p>
@@ -1014,7 +1068,7 @@ export function ChangeFeedBrowser({
               .
             </p>
           ) : null}
-          {ordered.length === 0 && ready ? (
+          {matchedCount === 0 && ready ? (
             <div className="mt-4 bg-tint p-4 text-base border-2 border-border">
               {feed.total === 0 ? (
                 // Nothing to filter: the days themselves hold no change. Saying "clear the filters" here told a
@@ -1029,17 +1083,20 @@ export function ChangeFeedBrowser({
               <DidYouMean className="mt-3" suggestions={nameSuggestions} />
             </div>
           ) : (
-            <ChangeTable
-              rows={rows}
-              sortable={ready}
-              showDay={!single}
-              sort={sort}
-              onSort={(k) => {
-                setSort((cur) => nextSort(cur, k, columns));
-                reset();
-              }}
-              caption={`Cases DOL moved ${when}, with the status each moved from and to`}
-            />
+            // The next page on its way: the rows in hand stay, dimmed, until it lands.
+            <div aria-busy={observedBusy ? true : undefined} className={observedBusy ? "opacity-60" : undefined}>
+              <ChangeTable
+                rows={rows}
+                sortable={ready}
+                showDay={!single}
+                sort={sort}
+                onSort={(k) => {
+                  setSort((cur) => nextSort(cur, k, columns));
+                  reset();
+                }}
+                caption={`Cases DOL moved ${when}, with the status each moved from and to`}
+              />
+            </div>
           )}
           {pages > 1 ? (
             <div className="mt-4 flex flex-wrap items-center gap-3">

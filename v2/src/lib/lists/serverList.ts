@@ -1,9 +1,9 @@
 /**
  * One page of a list, sorted, searched and filtered on the server.
  *
- * WHY (owner, Nov 29 2026: "our data is most important"). Five lists answered a script with the whole list in one
- * request, because the shared table sorted, filtered and paged in the browser: the entity indexes, a review stage's
- * cases, a day of status changes, the decided feed and the case search. Each now answers one page of at most
+ * WHY (Nov 29 2026): the data must not be copyable in bulk by a script. Five lists answered a script with the whole
+ * list in one request, because the shared table sorted, filtered and paged in the browser: the entity indexes, a
+ * review stage's cases, a day of status changes, the decided feed and the case search. Each now answers one page of at most
  * `LIST_PAGE_MAX` rows, in the order and with the filters the reader picked, and every page is counted against the
  * reader's address (src/lib/net/deepPaging.ts). The tables still offer every sort, filter, search and page they did.
  *
@@ -37,8 +37,19 @@ export interface ListSpec<T> {
   facets?: Record<string, (row: T) => string | null>;
   /** What the search box reads; a list without one ignores `q`. */
   searchText?: (row: T) => string;
+  /**
+   * Fields the search box reads one at a time, in place of `searchText`: a row matches when any one holds the words,
+   * never a run across two (the change feed's rule).
+   */
+  searchFields?: (row: T) => (string | null)[];
   /** The name a row goes by, for "did you mean" when a search finds nothing; the search text when unset. */
-  suggestText?: (row: T) => string;
+  suggestText?: (row: T) => string | null;
+  /** Offer "did you mean" with a filter set too (the change feed does; the shared table doesn't). */
+  suggestWithFilters?: boolean;
+  /** The list's own parameters beyond the shared ones (a wage bound), read as strings into `ask.extra`. */
+  extraParams?: readonly string[];
+  /** Narrow the rows by `ask.extra`, after the search and the facets. */
+  refine?: (rows: T[], extra: Readonly<Record<string, string>>) => T[];
 }
 
 /** The shortest search worth a "did you mean", and how many names one offers: the table's own numbers. */
@@ -46,22 +57,19 @@ const SUGGEST_FROM = 3;
 const SUGGESTIONS = 5;
 
 /**
- * Names in the whole list close to a search that found nothing, for the table's "did you mean". The table used to
- * rank its whole list in the browser; the route has the list now, so it ranks it.
+ * Names in the whole list close to a search that found nothing, for "did you mean". The table used to rank its
+ * whole list in the browser; the route has the list now, so it ranks it, each name once.
  */
 export function suggestionsFor<T>(all: readonly T[], spec: ListSpec<T>, ask: ListAsk, matched: number): string[] {
   const label = spec.suggestText ?? spec.searchText;
-  if (!label || matched > 0 || ask.q.length < SUGGEST_FROM || Object.keys(ask.facets).length > 0) return [];
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const r of rankFuzzy(ask.q, all, (row) => label(row), { limit: 12 })) {
-    const l = label(r.item).trim();
-    if (!l || seen.has(l)) continue;
-    seen.add(l);
-    out.push(l);
-    if (out.length === SUGGESTIONS) break;
+  if (!label || matched > 0 || ask.q.length < SUGGEST_FROM) return [];
+  if (!spec.suggestWithFilters && Object.keys(ask.facets).length > 0) return [];
+  const names = new Set<string>();
+  for (const r of all) {
+    const l = (label(r) ?? "").trim();
+    if (l) names.add(l);
   }
-  return out;
+  return rankFuzzy(ask.q, [...names], (n) => n, { limit: SUGGESTIONS }).map((r) => r.item);
 }
 
 export interface ListAsk {
@@ -71,6 +79,8 @@ export interface ListAsk {
   offset: number;
   limit: number;
   facets: Record<string, string>;
+  /** The list's own parameters (`ListSpec.extraParams`). */
+  extra: Record<string, string>;
   /** The Download CSV: the first `CSV_ROW_CAP` rows in this order, as a file. */
   csv: boolean;
 }
@@ -99,25 +109,36 @@ export function readListAsk<T>(p: URLSearchParams, spec: ListSpec<T>, defaults: 
     const v = (p.get(`${FACET_PREFIX}${key}`) ?? "").trim();
     if (v && v.length <= FACET_VALUE_MAX) facets[key] = v;
   }
+  const extra: Record<string, string> = {};
+  for (const key of spec.extraParams ?? []) {
+    const v = (p.get(key) ?? "").trim();
+    if (v && v.length <= FACET_VALUE_MAX) extra[key] = v;
+  }
   return {
-    q: spec.searchText ? (p.get("q") ?? "").slice(0, SEARCH_TEXT_MAX).trim() : "",
+    q: spec.searchText || spec.searchFields ? (p.get("q") ?? "").slice(0, SEARCH_TEXT_MAX).trim() : "",
     sort,
     desc,
     offset: whole(p.get("offset"), 0, OFFSET_MAX),
     limit: Math.max(1, whole(p.get("limit"), defaults.limit, LIST_PAGE_MAX)),
     facets,
+    extra,
     csv: p.get("format") === "csv",
   };
 }
 
 /** The request for one page, in the names `readListAsk` reads. */
-export function listAskParams(ask: Omit<ListAsk, "csv"> & { csv?: boolean }): URLSearchParams {
+export function listAskParams(
+  ask: Omit<ListAsk, "csv" | "extra"> & { csv?: boolean; extra?: Record<string, string> },
+): URLSearchParams {
   const s = new URLSearchParams();
   if (ask.q.trim()) s.set("q", ask.q.trim().slice(0, SEARCH_TEXT_MAX));
   s.set("sort", ask.sort);
   s.set("dir", ask.desc ? "desc" : "asc");
   for (const [k, v] of Object.entries(ask.facets).sort(([a], [b]) => a.localeCompare(b))) {
     if (v) s.set(`${FACET_PREFIX}${k}`, v);
+  }
+  for (const [k, v] of Object.entries(ask.extra ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
+    if (v) s.set(k, v);
   }
   if (ask.csv) {
     s.set("format", "csv");
@@ -134,17 +155,28 @@ export function viewKey(ask: ListAsk): string {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([k, v]) => `${k}=${v}`)
     .join("&");
-  return `${ask.q.toLowerCase()}|${ask.sort}|${ask.desc ? "d" : "a"}|${f}`;
+  const x = Object.entries(ask.extra)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
+    .join("&");
+  return `${ask.q.toLowerCase()}|${ask.sort}|${ask.desc ? "d" : "a"}|${f}|${x}`;
+}
+
+/** Whether a row holds the search's words, by the list's own rule. */
+function matchesSearch<T>(spec: ListSpec<T>, row: T, q: string): boolean {
+  if (spec.searchFields) return spec.searchFields(row).some((v) => (v ?? "").toLowerCase().includes(q));
+  return spec.searchText ? spec.searchText(row).toLowerCase().includes(q) : true;
 }
 
 /** Every row that matches the search and the facets, in the asked order. A stable sort, so ties keep the list's order. */
 export function filterSortList<T>(all: readonly T[], spec: ListSpec<T>, ask: ListAsk): T[] {
   const q = ask.q.toLowerCase();
-  let out = q && spec.searchText ? all.filter((r) => spec.searchText!(r).toLowerCase().includes(q)) : [...all];
+  let out = q ? all.filter((r) => matchesSearch(spec, r, q)) : [...all];
   for (const [key, want] of Object.entries(ask.facets)) {
     const get = spec.facets?.[key];
     if (get) out = out.filter((r) => get(r) === want);
   }
+  if (spec.refine && Object.keys(ask.extra).length > 0) out = spec.refine(out, ask.extra);
   const get = spec.sorts[ask.sort];
   if (get) {
     const dir = ask.desc ? -1 : 1;
