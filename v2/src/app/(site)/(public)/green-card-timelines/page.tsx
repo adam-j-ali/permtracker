@@ -3,6 +3,7 @@ import Link from "next/link";
 import { queryStatic } from "@/lib/convexStatic";
 
 import { api } from "@convex/_generated/api";
+import { PriorityDateCohorts } from "@/components/community/PriorityDateCohorts";
 import { ShareTimeline } from "@/components/community/ShareTimeline";
 import {
   AccountCodes,
@@ -304,7 +305,9 @@ export default async function GreenCardTimelinesPage() {
             ) : null}
           </section>
 
-          <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />
+          <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />{" "}
+          {/* People with your priority date (N27 Q.2): asked in the groups as "PD Nov 2024, has anyone got their EAD?" */}
+          <PriorityDateCohorts />{" "}
 
           <section className="mt-12" aria-labelledby="waiting-h">
             <h2 id="waiting-h" className="font-heading text-2xl font-bold sm:text-3xl">
