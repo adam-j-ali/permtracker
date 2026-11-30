@@ -246,8 +246,8 @@ function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
   );
 }
 
-/** A family case's petition: its category and the I-130's dates and receipt. */
-function I130Card({ caseData }: { caseData: CaseDetailData }) {
+/** A family case's petition: its category and the I-130's dates and receipt. The Overview shows it too. */
+export function I130Card({ caseData }: { caseData: CaseDetailData }) {
   const decided = caseData.i130ApprovalDate ? "Approved" : caseData.i130DenialDate ? "Denied" : caseData.i130FilingDate ? "Filed" : "Not filed";
   return (
     <div className="detail-card">

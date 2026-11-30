@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CheckIcon, CircleIcon, ClockIcon } from "@phosphor-icons/react";
 import { parseISO, format } from "date-fns";
 import { extractMilestones } from "@/lib/timeline/milestones";
-import { isRecruitmentComplete } from "@/lib/perm";
+import { isFamilyBased, isRecruitmentComplete } from "@/lib/perm";
 import { getEditFieldForTimelineStep, buildEditUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -22,6 +22,12 @@ const ALL_STAGES: { field: string; label: string }[] = [
   { field: "eta9089CertificationDate", label: "ETA 9089 certified" },
   { field: "i140FilingDate", label: "I-140 filed" },
   { field: "i140ApprovalDate", label: "I-140 approved" },
+];
+
+// A family case's petition: the relative's I-130
+const FAMILY_STAGES: { field: string; label: string }[] = [
+  { field: "i130FilingDate", label: "I-130 filed" },
+  { field: "i130ApprovalDate", label: "I-130 approved" },
 ];
 
 interface VerticalTimelineProps {
@@ -82,7 +88,7 @@ export function VerticalTimeline({ caseData }: VerticalTimelineProps) {
     const combined: { field: string; label: string; date: string; status: "done" | "current" | "pending"; isCalculated?: boolean }[] = [];
     let foundCurrent = false;
 
-    for (const stage of ALL_STAGES) {
+    for (const stage of isFamilyBased(caseData) ? FAMILY_STAGES : ALL_STAGES) {
       const m = milestoneByField.get(stage.field);
       if (m && m.date && m.date <= today && !m.isCalculated) {
         combined.push({ ...m, label: m.label || stage.label, status: "done" });
