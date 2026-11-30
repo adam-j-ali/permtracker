@@ -30,6 +30,7 @@ const figures = {
   readConsulates: vi.fn(),
   readConsulate: vi.fn(),
   readTimelines: vi.fn(),
+  readStepTimes: vi.fn(),
   readAccuracy: vi.fn(),
 };
 vi.mock("@/lib/api/figureReads", () => figures);

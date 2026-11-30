@@ -70,6 +70,7 @@ import {
   ReceiptSampleInputSchema,
   ConsulatesInputSchema,
   ReportedTimelinesInputSchema,
+  UscisStepTimesInputSchema,
   EstimateAccuracyInputSchema,
 } from '@/lib/ai/tools';
 import { findCases, readBulletin, readCase, readEntity, readEstimate, readQueue, searchEntities, type ReadResult } from '@/lib/api/reads';
@@ -81,6 +82,7 @@ import {
   readReceiptBlock,
   readReceiptBlocks,
   readReceiptMonths,
+  readStepTimes,
   readTimelines,
   readUscisI140,
   readUscisI485,
@@ -183,6 +185,7 @@ export const PUBLIC_RECORD_TOOLS = {
   get_receipt_blocks: 'receiptSample',
   get_receipt_block: 'receiptSample',
   get_receipt_months: 'receiptSample',
+  get_uscis_step_times: 'uscisStepTimes',
   list_consulates: 'consulates',
   get_consulate: 'consulates',
   get_timelines: 'reportedTimelines',
@@ -707,6 +710,13 @@ AUTONOMOUS: No confirmation needed.`,
         publicRecord(() => (block ? readReceiptBlock(block) : byMonth ? readReceiptMonths(form ?? null) : readReceiptBlocks(form ?? null))),
     },
 
+    uscisStepTimes: {
+      description: 'How long each USCIS step takes, from the receipts the sample watched move, by form and by office.',
+      inputSchema: UscisStepTimesInputSchema,
+      execute: async ({ form, office }: { form?: string; office?: string }) =>
+        publicRecord(() => readStepTimes({ form: form ?? null, office: office ?? null })),
+    },
+
     consulates: {
       description: "Each consulate's immigrant visa interview line and issuances. Send a slug for one consulate's history.",
       inputSchema: ConsulatesInputSchema,
@@ -716,8 +726,8 @@ AUTONOMOUS: No confirmation needed.`,
     reportedTimelines: {
       description: 'How long each step took for the people who reported their cases, for everyone, one USCIS office or one consulate.',
       inputSchema: ReportedTimelinesInputSchema,
-      execute: async ({ office, consulate }: { office?: string; consulate?: string }) =>
-        publicRecord(() => readTimelines({ office: office ?? null, consulate: consulate ?? null })),
+      execute: async ({ office, consulate, basis }: { office?: string; consulate?: string; basis?: 'employment' | 'family' }) =>
+        publicRecord(() => readTimelines({ office: office ?? null, consulate: consulate ?? null, basis: basis ?? null })),
     },
 
     estimateAccuracy: {

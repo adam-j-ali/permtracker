@@ -4,6 +4,11 @@
  * Convex (convex/webhooks.ts), which takes the key's hash as proof of
  * possession and checks it again. A sandbox key can't change webhooks.
  *
+ * /v1/watches also carries the account's USCIS receipt alerts and receipt
+ * block follows: the site's own email alerts, sent to the account's own proved
+ * address after the click in a confirmation email, never to an endpoint
+ * (convex/webhooks.ts, apiAddAlert).
+ *
  * Each call that did its work counts as one call. A request body is JSON of
  * at most 4 KB, read before anything else so a large one costs nothing.
  */
@@ -62,7 +67,10 @@ function answer(admitted: Admitted, status: number, data: unknown): NextResponse
 }
 
 /** Convex's refusal codes (convex/webhooks.ts, FailureCode) as status codes. A refusal with none is bad input. */
-const REFUSAL_STATUS = { plan_feature: 403, plan_room: 403, refused: 403, not_found: 404, misconfigured: 503 } as const;
+const REFUSAL_STATUS = { plan_feature: 403, plan_room: 403, refused: 403, not_found: 404, misconfigured: 503, busy: 503 } as const;
+
+/** How long a full receipt alert beta asks a caller to wait: it makes room as watches end, over days. */
+const BUSY_RETRY_SECONDS = 86_400;
 
 function refused(admitted: Admitted, message: string, code?: keyof typeof REFUSAL_STATUS): NextResponse {
   // Convex's own refusals: a plan without webhooks, a plan's room, a bad
@@ -72,6 +80,7 @@ function refused(admitted: Admitted, message: string, code?: keyof typeof REFUSA
     console.error("[api] webhooks: Convex refused this server's secret (API_SERVER_SECRET differs)");
     return apiError(503, "unavailable", "Webhooks can't be managed through the API right now. Try again later, or use Settings.", { headers });
   }
+  if (code === "busy") return apiError(503, "unavailable", message, { headers, retryAfter: BUSY_RETRY_SECONDS });
   if (code) return apiError(REFUSAL_STATUS[code], code === "not_found" ? "not_found" : code === "plan_feature" ? "plan_feature" : "refused", message, { headers });
   if (message === NO_WEBHOOKS_MESSAGE) return apiError(403, "plan_feature", message, { headers });
   // A refusal from a Convex deployed before the codes (the deploy-skew
@@ -98,9 +107,26 @@ export async function listWebhooks(request: Request): Promise<NextResponse> {
   return guarded(admitted, async () => {
     const r = await fetchMutation(api.webhooks.apiList, { keyHash: admitted.caller.keyHash, serverSecret: serverSecret() ?? "" });
     if (!r.ok) return refused(admitted, r.message, r.code);
-    return answer(admitted, 200, { endpoints: r.endpoints, watches: r.watches, events: WEBHOOK_EVENTS });
+    // Null when the account has no proved address, so no alert can go to it (and, for a moment after a deploy, when
+    // Convex is older than this server): never an empty list that reads as "none".
+    const skew = r.receipts === undefined;
+    const receipts = skew ? null : r.receipts;
+    const blocks = skew ? null : r.blocks;
+    return answer(admitted, 200, {
+      endpoints: r.endpoints,
+      watches: r.watches,
+      events: WEBHOOK_EVENTS,
+      receipts,
+      blocks,
+      ...(receipts === null ? { alertsNote: skew ? ALERTS_UNREAD : ALERTS_NO_ADDRESS } : {}),
+    });
   });
 }
+
+/** Why the receipt and block lists are null. */
+const ALERTS_NO_ADDRESS =
+  "Receipt alerts and block follows go by email to your account's confirmed address, and this account has none confirmed. Sign out and back in with the code we send.";
+const ALERTS_UNREAD = "Receipt alerts and block follows can't be listed just now. Try again in a few minutes.";
 
 /** POST /v1/webhooks {url, events}: a new endpoint, its secret shown once. */
 export async function createWebhook(request: Request): Promise<NextResponse> {
@@ -145,14 +171,32 @@ export async function deleteWebhook(request: Request, id: string): Promise<NextR
   });
 }
 
-/** POST /v1/watches {caseNumber} or {employer}: watch a case or an employer for the account's webhooks. */
+const WATCH_SHAPES =
+  'Send JSON with one of {"caseNumber": "G-100-26045-123456"}, {"employer": "google-llc"}, {"receipt": "IOE0123456789"} or {"block": "IOE09366", "form": "I-485"}.';
+
+/** The one thing a watch body names, or null when it names none or several. */
+function watchAsked(body: Record<string, unknown> | null): { kind: "case" | "employer" | "receipt" | "block"; target: string } | null {
+  if (!body) return null;
+  const named = (["caseNumber", "employer", "receipt", "block"] as const).filter((k) => typeof body[k] === "string");
+  if (named.length !== 1) return null;
+  const key = named[0]!;
+  return { kind: key === "caseNumber" ? "case" : key, target: (body[key] as string).slice(0, 130) };
+}
+
+/**
+ * POST /v1/watches. {caseNumber} or {employer}: watch a case or an employer for the account's webhooks.
+ * {receipt} or {block, form?}: a receipt alert or a block follow by email to the account's own address, after the
+ * click in a confirmation email.
+ */
 export async function addWatch(request: Request): Promise<NextResponse> {
   const body = await readBody(request);
-  const caseNumber = typeof body?.caseNumber === "string" ? body.caseNumber : null;
-  const employer = typeof body?.employer === "string" ? body.employer : null;
-  if (!body || (caseNumber === null) === (employer === null)) {
-    return apiError(400, "bad_request", 'Send JSON with one of {"caseNumber": "G-100-26045-123456"} or {"employer": "google-llc"}.');
-  }
+  const asked = watchAsked(body);
+  if (!asked) return apiError(400, "bad_request", WATCH_SHAPES);
+  const form = typeof body?.form === "string" ? body.form.slice(0, 12) : undefined;
+  if (form !== undefined && asked.kind !== "block") return apiError(400, "bad_request", "form goes with a block follow only.");
+  if (asked.kind === "receipt" || asked.kind === "block") return addAlert(request, asked.kind, asked.target, form);
+  const caseNumber = asked.kind === "case" ? asked.target : null;
+  const employer = asked.kind === "employer" ? asked.target : null;
   const admitted = await admitWebhooks(request);
   if (admitted instanceof NextResponse) return admitted;
   return guarded(admitted, async () => {
@@ -167,19 +211,68 @@ export async function addWatch(request: Request): Promise<NextResponse> {
   });
 }
 
-/** DELETE /v1/watches/{target}?kind=case|employer (case by default). */
+/** A receipt alert or a block follow: Convex's own sign-up, by email to the account's address. */
+async function addAlert(request: Request, kind: "receipt" | "block", target: string, form: string | undefined): Promise<NextResponse> {
+  const admitted = await admitWebhooks(request);
+  if (admitted instanceof NextResponse) return admitted;
+  return guarded(admitted, async () => {
+    const r = await fetchMutation(api.webhooks.apiAddAlert, {
+      keyHash: admitted.caller.keyHash,
+      serverSecret: serverSecret() ?? "",
+      kind,
+      target: target.slice(0, 40),
+      ...(form !== undefined ? { form } : {}),
+    });
+    if (!r.ok) return refused(admitted, r.message, r.code);
+    // 201 as a new case watch answers, with state "pending": on only once the confirmation email's link is clicked.
+    // 200: it was already on, and nothing was sent.
+    return answer(admitted, r.already ? 200 : 201, {
+      id: r.id,
+      kind: r.kind,
+      [r.kind]: r.target,
+      ...(r.kind === "block" ? { form: r.form } : {}),
+      state: r.state,
+      already: r.already,
+      delivery: "email",
+      message: r.message,
+    });
+  });
+}
+
+const WATCH_KINDS = ["case", "employer", "receipt", "block"] as const;
+type WatchKind = (typeof WATCH_KINDS)[number];
+const isWatchKind = (k: string): k is WatchKind => (WATCH_KINDS as readonly string[]).includes(k);
+
+/**
+ * DELETE /v1/watches/{target}?kind=case|employer|receipt|block (case by default). A receipt alert or a block follow
+ * may be named by the id the list gives, which keeps a receipt number out of the address.
+ */
 export async function removeWatch(request: Request, target: string): Promise<NextResponse> {
   const kind = new URL(request.url).searchParams.get("kind") ?? "case";
-  if (kind !== "case" && kind !== "employer") return apiError(400, "bad_request", "kind must be case or employer.");
-  if (target.length === 0 || target.length > 130) return apiError(400, "bad_request", "Name the case number or employer to stop watching.");
+  if (!isWatchKind(kind)) return apiError(400, "bad_request", "kind must be case, employer, receipt or block.");
+  if (target.length === 0 || target.length > 130) return apiError(400, "bad_request", "Name the case number, employer, receipt or block to stop watching.");
   let decoded: string;
   try {
     decoded = decodeURIComponent(target);
   } catch {
-    return apiError(400, "bad_request", "That watch name isn't valid in an address. Name a case number or an employer page's name.");
+    return apiError(400, "bad_request", "That watch name isn't valid in an address. Name a case number, an employer page's name, a receipt, a block or a watch's id.");
   }
   const admitted = await admitWebhooks(request);
   if (admitted instanceof NextResponse) return admitted;
+  if (kind === "receipt" || kind === "block") {
+    return guarded(admitted, async () => {
+      const r = await fetchMutation(api.webhooks.apiRemoveAlert, {
+        keyHash: admitted.caller.keyHash,
+        serverSecret: serverSecret() ?? "",
+        kind,
+        target: decoded.slice(0, 64),
+      });
+      if (!r.ok) return refused(admitted, r.message, r.code);
+      const what = kind === "receipt" ? "a receipt alert" : "a block follow";
+      if (!r.removed) return apiError(404, "not_found", `This account's address has no ${what} by that name.`, { headers: settle(admitted, true) });
+      return answer(admitted, 200, { removed: target, kind });
+    });
+  }
   return guarded(admitted, async () => {
     const r = await fetchMutation(api.webhooks.apiRemoveWatch, {
       keyHash: admitted.caller.keyHash,

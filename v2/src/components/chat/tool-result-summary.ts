@@ -82,6 +82,7 @@ export function summarizeToolResult(tool: string, result?: string): string {
       case 'findSocCode':
       case 'uscisFigures':
       case 'receiptSample':
+      case 'uscisStepTimes':
       case 'consulates':
       case 'reportedTimelines':
       case 'estimateAccuracy': {

@@ -42,6 +42,7 @@ const figures = vi.hoisted(() => ({
   readConsulates: vi.fn(),
   readConsulate: vi.fn(),
   readTimelines: vi.fn(),
+  readStepTimes: vi.fn(),
   readAccuracy: vi.fn(),
 }));
 vi.mock("../figureReads", () =>
@@ -142,7 +143,11 @@ describe("the MCP server at /mcp", () => {
     await rpc("tools/call", { name: "get_receipt_months", arguments: { form: "I-765" } });
     expect(figures.readReceiptMonths).toHaveBeenCalledExactlyOnceWith("I-765");
     await rpc("tools/call", { name: "get_timelines", arguments: { office: "SFV" } });
-    expect(figures.readTimelines).toHaveBeenCalledExactlyOnceWith({ office: "SFV", consulate: null });
+    expect(figures.readTimelines).toHaveBeenCalledExactlyOnceWith({ office: "SFV", consulate: null, basis: null });
+    await rpc("tools/call", { name: "get_timelines", arguments: { office: "SFV", basis: "family" } });
+    expect(figures.readTimelines).toHaveBeenLastCalledWith({ office: "SFV", consulate: null, basis: "family" });
+    await rpc("tools/call", { name: "get_uscis_step_times", arguments: { form: "I-485" } });
+    expect(figures.readStepTimes).toHaveBeenCalledExactlyOnceWith({ form: "I-485", office: null });
     await rpc("tools/call", { name: "get_consulate", arguments: { slug: "mumbai" } });
     expect(figures.readConsulate).toHaveBeenCalledExactlyOnceWith("mumbai");
     for (const [tool, read] of [

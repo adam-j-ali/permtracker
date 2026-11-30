@@ -330,13 +330,83 @@ const SAMPLE_RECEIPT_BLOCKS = {
   casesInSample: 2_000,
 };
 
+const mixGroup = (group: string, label: string, cases: number, total: number) => ({ group, label, cases, share: cases / total, parts: [{ label, cases }] });
 const SAMPLE_RECEIPT_BLOCK = {
   block: "IOE00001",
+  series: "online",
+  numbers: 100_000,
+  estimated: true,
   forms: [{ form: "I-485", counted: 30, groups: SAMPLE_GROUPS_I485 }],
+  countsNote: null,
+  checked: {
+    asOf: AS_OF,
+    every: false,
+    numbersChecked: 4_000,
+    received: { from: "2026-02-02", to: "2026-02-09" },
+    cases: 80,
+    choices: [
+      {
+        form: null,
+        label: "All forms",
+        cases: 80,
+        groups: [mixGroup("approved", "Approved", 30, 80), mixGroup("rfe", "Evidence request", 10, 80), mixGroup("waiting", "Waiting", 40, 80)],
+        waiting: [{ step: "Being processed", cases: 40, share: 0.5 }],
+      },
+      {
+        form: "I-485",
+        label: "I-485, green card",
+        cases: 40,
+        groups: [mixGroup("approved", "Approved", 16, 40), mixGroup("rfe", "Evidence request", 4, 40), mixGroup("waiting", "Waiting", 20, 40)],
+        waiting: [{ step: "Being processed", cases: 20, share: 0.5 }],
+      },
+    ],
+  },
+  employmentBasedI485: {
+    asOf: AS_OF,
+    settled: true,
+    i485: 40,
+    filedWithJ: 20,
+    paired: 18,
+    chance: 0.02,
+    approved: { count: 8, share: 0.45, low: 0.3, high: 0.6 },
+    waiting: { count: 9, share: 0.5, low: 0.35, high: 0.65 },
+    deniedOrClosed: { count: 1, share: 0.05, low: 0.01, high: 0.2 },
+    note: "Sample data: the sandbox's split never changes.",
+  },
   before: null,
   after: "IOE00002",
   recentMoves: [{ day: AS_OF, form: "I-485", movedTo: "approved", cases: 2 }],
   unreadable: [],
+};
+
+const SAMPLE_STEP_TIMES = {
+  form: null,
+  office: null,
+  forms: ["I-485", "I-765"],
+  watchingSince: "2026-11-01",
+  watchingDays: 28,
+  note: "The sample has watched cases move for 28 days, so no step can show longer than that yet, and a long step reads short until the watching passes it.",
+  steps: [
+    {
+      form: "I-485",
+      office: null,
+      id: "received-biometrics",
+      from: "received",
+      fromLabel: "Received",
+      to: "biometrics",
+      toLabel: "Biometrics",
+      reported: "i485-bio",
+      entered: 120,
+      reached: 80,
+      skipped: 5,
+      observedDays: 28,
+      p25Days: 14,
+      medianDays: 21,
+      medianLowDays: 19,
+      medianHighDays: 24,
+      p75Days: null,
+    },
+  ],
 };
 
 const SAMPLE_RECEIPT_MONTHS = {
@@ -409,6 +479,7 @@ const SAMPLE_POST = {
 const SAMPLE_TIMELINES = {
   scope: "all",
   place: null,
+  basis: null,
   asOf: AS_OF,
   cases: 1_000,
   steps: [
@@ -450,6 +521,7 @@ function sandboxFigures(head: string | undefined, second: string | undefined, pa
       : notInSandbox(`The sandbox's sample block is ${SAMPLE_RECEIPT_BLOCK.block}.`);
   }
   if (head === "uscis" && second === "receipt-months") return { ok: true, data: SAMPLE_RECEIPT_MONTHS, meta: meta("/uscis-receipt-blocks") };
+  if (head === "uscis" && second === "step-times") return { ok: true, data: SAMPLE_STEP_TIMES, meta: meta("/green-card-timelines") };
   if (head === "uscis" && second === "i140") return { ok: true, data: SAMPLE_I140, meta: meta("/tools/i140-trends", null) };
   if (head === "uscis" && second === "i485") return { ok: true, data: SAMPLE_I485, meta: meta("/i485-by-field-office", null) };
   if (head === "consulates" && !params.slug) {

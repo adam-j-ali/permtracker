@@ -73,10 +73,84 @@ export const ReceiptBlocksSchema = z
   })
   .describe("The share of one form's sampled cases approved, block by block, from receipt numbers checked on USCIS's Case Status page. Estimates with a 95% margin.");
 
+const mixGroup = z
+  .looseObject({
+    group: z.string().describe("approved, denied, rfe (an evidence request), withdrawn, other (the rarer outcomes) or waiting."),
+    label: z.string().describe("The group in words, as the page shows it. Waiting reads Not updated by USCIS for a form decided on another form's receipt."),
+    cases: count("Cases checked in this group."),
+    share: share("Their share of the choice's cases"),
+    parts: z
+      .array(z.looseObject({ label: z.string().describe("A status group the sample keeps, in words."), cases: count("Its cases.") }).describe("One part."))
+      .describe("What the group holds, each with its count."),
+  })
+  .describe("One outcome group of a block's checked cases.");
+
+const blockChoice = z
+  .looseObject({
+    form: z.string().nullable().describe("The form, e.g. I-765, or null for every form together."),
+    label: z.string().describe("The choice in words, e.g. I-765, work permit."),
+    cases: count("Cases checked for this choice."),
+    groups: z.array(mixGroup).describe("Each outcome group with cases, in the site's order."),
+    waiting: z
+      .array(
+        z
+          .looseObject({ step: z.string().describe("The waiting step USCIS's page names."), cases: count("Its cases."), share: share("Their share of the choice's cases") })
+          .describe("One waiting step."),
+      )
+      .describe("The waiting cases by step, largest first, the rarer steps together last."),
+  })
+  .describe("Every form together, or one form with at least 30 cases checked. Forms are never summed into one another.");
+
+const ebShare = z
+  .looseObject({
+    count: z.number().describe("The I-485s this share counts, corrected for chance pairs."),
+    share: share("The share"),
+    low: share("The low end of its 95% range"),
+    high: share("The high end of its 95% range"),
+  })
+  .nullable()
+  .describe("One status's share of the block's employment-based I-485s, or null where the numbers don't settle it.");
+
 export const ReceiptBlockSchema = z
   .looseObject({
-    block: z.string().describe("The block: IOE and five digits."),
-    forms: z.array(formFigure).describe("Each form the sample counted in the block, most counted first."),
+    block: z.string().describe("The block: IOE and five digits online, a center's letters and six digits for paper lockbox numbers, or a center's letters, the year and a day for paper day numbers."),
+    series: z.enum(["online", "lockbox", "day"]).describe("Which run of numbers the block is in: online (IOE), paper lockbox numbers, or paper day numbers."),
+    numbers: count("How many receipt numbers the block spans: 100,000 online and for a paper day, 10,000 for paper lockbox numbers."),
+    estimated: z.boolean().describe("True when the sample's estimate covers the block, so forms has shares with margins. Paper blocks aren't estimated yet."),
+    forms: z.array(formFigure).nullable().describe("The estimate: each form counted in the block, most counted first, with margins. Empty when the estimate doesn't cover the block. Null when it couldn't be read."),
+    countsNote: z
+      .string()
+      .nullable()
+      .describe("Plain words for a block with counts and no estimate (every paper block for now): what the counts in checked are, and what they aren't. Null when the estimate covers the block."),
+    checked: z
+      .looseObject({
+        asOf: day("The day the counts were made"),
+        every: z.boolean().describe("True when every number in the block was checked, so these are counts of all its cases."),
+        numbersChecked: z.number().int().nullable().describe("Numbers in the block with an answer, when counted."),
+        received: z
+          .looseObject({ from: day("The first day"), to: day("The last day") })
+          .nullable()
+          .describe("When USCIS received the block's cases, from USCIS's own words: the middle 90% of the dated ones."),
+        cases: count("Every case checked in the block, each at its newest status."),
+        choices: z.array(blockChoice).describe("Every form together first, then each form with at least 30 cases, most first."),
+      })
+      .nullable()
+      .describe("Every case the sample checked in the block, by status: the block page's card. Null when none was checked."),
+    employmentBasedI485: z
+      .looseObject({
+        asOf: day("The day it was worked out"),
+        settled: z.boolean().describe("True when the receipt numbers settle which I-485s are employment-based in this block."),
+        i485: z.number().int().nullable().describe("Every I-485 the sample holds in the block."),
+        filedWithJ: z.number().int().nullable().describe("The block's I-485J filings (the job offer supplement): each an employment-based applicant."),
+        paired: z.number().int().nullable().describe("Those sitting right after their own I-485."),
+        chance: z.number().nullable().describe("The share that would look paired by chance."),
+        approved: ebShare,
+        waiting: ebShare,
+        deniedOrClosed: ebShare,
+        note: z.string().describe("A plain note on what the figures show and don't."),
+      })
+      .nullable()
+      .describe("Online blocks the estimate holds I-485s in: the employment-based I-485s apart from the rest, inferred from the receipt numbers. Null otherwise."),
     before: z.string().nullable().describe("The nearest earlier block where the sample holds cases, or null."),
     after: z.string().nullable().describe("The nearest later block where the sample holds cases, or null."),
     recentMoves: z
@@ -94,7 +168,45 @@ export const ReceiptBlockSchema = z
       .describe("The newest status changes the sample saw in the block, as counts. No receipt number is ever listed. Null when they couldn't be read."),
     unreadable,
   })
-  .describe("One receipt block: each form's share in each status group with its margin, the blocks either side, and the newest moves the sample saw.");
+  .describe(
+    "One receipt block, online or paper: the estimate's share for each form with its margin where the estimate covers it, every case checked there by status, the employment-based I-485s, the blocks either side, and the newest moves the sample saw.",
+  );
+
+export const StepTimesSchema = z
+  .looseObject({
+    form: z.string().nullable().describe("The form asked for, or null for every form."),
+    office: z.string().nullable().describe("The office asked for, or null for every office together."),
+    forms: z.array(z.string()).describe("Every form with step times, in the order a green card case files them."),
+    watchingSince: day("The day the sample began looking at its pending cases again each week"),
+    watchingDays: count("How many days that is. No step can show longer than this."),
+    note: z.string().nullable().describe("While the watching is under a year: why a long step reads short for now. Null after."),
+    steps: z
+      .array(
+        z
+          .looseObject({
+            form: z.string().describe("The form, e.g. I-485."),
+            office: z.string().nullable().describe("USCIS's office code, or null for every office together."),
+            id: z.string().describe("The measure, from step to step, e.g. received-biometrics."),
+            from: z.string().describe("The step the clock starts at, e.g. received."),
+            fromLabel: z.string().describe("That step in words."),
+            to: z.string().describe("The step the clock stops at, or decided for any decision."),
+            toLabel: z.string().describe("That step in words."),
+            reported: z.string().nullable().describe("The reported timeline step this sits beside (the timelines endpoint's step id), or null."),
+            entered: count("Cases the sample watched begin the step."),
+            reached: count("Of those, cases that reached the end step."),
+            skipped: count("Cases decided without the step (an I-140 has no biometrics), counted apart, never as a wait."),
+            observedDays: count("The longest any of them has been watched."),
+            p25Days: z.number().nullable().describe("A quarter of cases took this many days or fewer. Null until enough cases."),
+            medianDays: z.number().nullable().describe("The median days. Null until enough cases."),
+            medianLowDays: z.number().nullable().describe("The low end of the median's 95% range."),
+            medianHighDays: z.number().nullable().describe("The high end of the median's 95% range."),
+            p75Days: z.number().nullable().describe("Three quarters took this many days or fewer."),
+          })
+          .describe("How long one step took."),
+      )
+      .describe("Each measure for the form and office asked for."),
+  })
+  .describe("How long each USCIS step takes, from the receipts PERM Tracker's sample watched move each week: counts and days, never a receipt number.");
 
 export const ReceiptMonthsSchema = z
   .looseObject({
@@ -377,6 +489,10 @@ export const TimelinesSchema = z
   .looseObject({
     scope: z.enum(["all", "office", "consulate"]).describe("all: every reported case. office: one USCIS office. consulate: one consulate."),
     place: z.string().nullable().describe("The office code or consulate slug asked for, or null for all."),
+    basis: z
+      .enum(["employment", "family"])
+      .nullable()
+      .describe("An office's figures only: employment-based cases, or family-based cases (basis=family), never mixed. Null for all and for a consulate."),
     asOf: day("The day the figures were worked out"),
     cases: count("Reported cases behind the figures, each person once."),
     steps: z.array(step).describe("Each step with enough cases for a figure."),

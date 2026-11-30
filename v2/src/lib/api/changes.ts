@@ -11,6 +11,16 @@ export interface ApiChange {
 
 export const API_CHANGES: readonly ApiChange[] = [
   {
+    version: "1.3.0",
+    date: "2026-11-30",
+    changes: [
+      "Receipt alerts and block follows on /watches: send receipt (a USCIS receipt number) or block (a receipt block, with form for one form's cases) to ask for the site's own email alerts, sent to your account's confirmed address once you click the link we email it. The watches list carries them as receipts and blocks, each on or pending, and DELETE /watches/{id}?kind=receipt or kind=block stops one.",
+      "/uscis/receipt-blocks/{block} takes paper receipt blocks too (EAC359021, SRC25304) by the site's one block rule. Every block now carries every case checked there by status (checked: every form together, then each form with at least 30 cases), and online blocks the employment-based I-485s apart from the rest (employmentBasedI485). A block with counts and no estimate says so in countsNote. Every field 1.2 sent is still there.",
+      "A new endpoint, /uscis/step-times: how long each USCIS step takes, from the receipts the sample watched move, by form and by office. Assistants get it as get_uscis_step_times.",
+      "/timelines takes basis=family with office, for an office's family-based cases, kept apart from its employment-based ones. Each answer names its basis.",
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-11-25",
     changes: [

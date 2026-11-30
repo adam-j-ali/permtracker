@@ -29,6 +29,7 @@ import {
   ReceiptBlockSchema,
   ReceiptBlocksSchema,
   ReceiptMonthsSchema,
+  StepTimesSchema,
   TimelinesSchema,
   UscisI140Schema,
   UscisI485Schema,
@@ -56,7 +57,7 @@ import {
 } from "./schemas";
 
 /** The description's own version. Additions raise the middle number; nothing is removed inside version 1. */
-export const API_VERSION = "1.2.0";
+export const API_VERSION = "1.3.0";
 
 export { API_BASE, DEVELOPERS_URL, MCP_URL };
 
@@ -66,13 +67,13 @@ export const TAGS = [
   { name: "Timing", description: "DOL's processing times, the pending PERM queue by filing month, and an estimate of when a pending PERM case is likely to be decided." },
   { name: "Visa bulletin", description: "The State Department's monthly visa bulletin charts, as printed, back to June 2005." },
   { name: "Employers, law firms and occupations", description: "Each one's PERM record from DOL's published files, and its cases pending at DOL now. Search by name, then get one by its slug." },
-  { name: "USCIS", description: "USCIS's own I-140 and I-485 figures, and PERM Tracker's sample of receipt numbers checked on USCIS's Case Status page: the share approved by receipt block and by month, each with its margin. Counts and shares only: no receipt number is ever sent." },
+  { name: "USCIS", description: "USCIS's own I-140 and I-485 figures, and PERM Tracker's sample of receipt numbers checked on USCIS's Case Status page: the share approved by receipt block and by month, each with its margin, every case checked in a block (online or paper) by status, and how long each step takes. Counts and shares only: no receipt number is ever sent." },
   { name: "Consulates", description: "Each consulate's immigrant visa interview line, from the State Department's IV Scheduling Status Tool, and the immigrant visas it issued each month." },
   { name: "Reported timelines", description: "How long each step took for people who reported their own cases, merged across sources and counted once each. Also who's still waiting. Self-reported, and counts only." },
   { name: "Accuracy", description: "How close PERM Tracker's own estimates land, graded against what DOL and the State Department actually did." },
   { name: "Lookups", description: "Two lookups that need no key, under shared limits: a printed employer name to its page, and a job title to its SOC codes." },
   { name: "Exports", description: "A search's whole answer, past one page, as CSV or JSON. Needs the export scope." },
-  { name: "Webhooks", description: "Signed deliveries when a watched case changes status, DOL moves an employer's cases, a visa bulletin is published or the queue moves. Needs the webhooks scope." },
+  { name: "Webhooks", description: "Signed deliveries when a watched case changes status, DOL moves an employer's cases, a visa bulletin is published or the queue moves. The watches list also carries your USCIS receipt alerts and receipt block follows, which go by email to your account's own address once you confirm. Needs the webhooks scope." },
   { name: "Account", description: "Your key's plan and usage, and whether the API is up." },
 ] as const;
 
@@ -147,6 +148,27 @@ const LIMIT: ParamDoc = { name: "limit", in: "query", required: false, descripti
 const SLUG = (example: string): ParamDoc => ({ name: "slug", in: "path", required: true, description: "The name in its page's address, as search returns it.", example, maxLength: 120 });
 
 const FORM: ParamDoc = { name: "form", in: "query", required: false, description: "A USCIS form, like I-485, I-765 or I-130. I-485 when left out.", example: "I-485", minLength: 4, maxLength: 12 };
+
+/** The watches list as the API answers it (convex/webhooks.ts apiList), a receipt number USCIS hasn't issued. */
+const WATCH_LIST_EXAMPLE = {
+  endpoints: [
+    {
+      id: "jd7abc123def456ghi789",
+      url: "https://example.com/hooks/perm",
+      events: ["case.status_changed"],
+      secretHint: "9f2c",
+      createdAt: 1764000000000,
+      pausedAt: null,
+      pauseReason: null,
+      lastDeliveryAt: null,
+      lastStatusCode: null,
+    },
+  ],
+  watches: [{ id: "jh7abc123def456ghi789", kind: "case", target: "G-100-26045-123456", createdAt: 1764000000000, lastSeenStatus: "Analyst Review" }],
+  events: [...WEBHOOK_EVENTS],
+  receipts: [{ id: "k57abc123def456ghi789", receipt: "LIN5590000001", state: "on", status: "Case Was Received", checkedAt: 1764000000000, notFound: false }],
+  blocks: [{ id: "k97abc123def456ghi789", block: "IOE00001", form: "I-485", state: "pending" }],
+};
 
 const SAMPLE_ENTITY_SEARCH = (segment: string, q: string) => sample(`/${segment}?q=${q}`);
 const SAMPLE_ENTITY = (segment: string, slug: string) => sample(`/${segment}/${slug}`, { slug });
@@ -325,11 +347,11 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/receipt-blocks",
     summary: "Get the sample's approval shares by receipt block",
     description:
-      "For one USCIS form (I-485 unless asked), the share of the sample's cases approved in every online receipt block (IOE and five digits, 100,000 numbers each), with a 95% margin, and the newest block where the sample saw an approval. Send near for the 10 blocks either side of one. From receipt numbers PERM Tracker checks on USCIS's Case Status page: an estimate, never a receipt number. One block's every status group is in the block endpoint.",
+      "For one USCIS form (I-485 unless asked), the share of the sample's cases approved in every online receipt block (IOE and five digits, 100,000 numbers each), with a 95% margin, and the newest block where the sample saw an approval. Send near for the 10 blocks either side of one. From receipt numbers PERM Tracker checks on USCIS's Case Status page: an estimate, never a receipt number. The estimate covers online numbers only. A paper block's cases checked so far, and one block's every status group, are in the block endpoint.",
     example: "/uscis/receipt-blocks?form=I-485&near=IOE09366",
     params: [
       FORM,
-      { name: "near", in: "query", required: false, description: "A block, IOE and five digits: only the 10 blocks either side of it that hold the form.", example: "IOE09366", minLength: 8, maxLength: 8 },
+      { name: "near", in: "query", required: false, description: "An online block, IOE and five digits: only the 10 blocks either side of it that hold the form.", example: "IOE09366", minLength: 8, maxLength: 8 },
     ],
     counted: true,
     response: { schema: ReceiptBlocksSchema, schemaName: "ReceiptBlocks", ...sample("/uscis/receipt-blocks") },
@@ -341,12 +363,38 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/receipt-blocks/{block}",
     summary: "Get one receipt block's figures",
     description:
-      "One online receipt block. For each form the sample counted there, the share in each status group with its 95% margin. Also the nearest blocks either side that hold cases, and the newest status changes the sample saw, as counts. Send the block, never a whole receipt number.",
+      "One receipt block, online or paper. Where the sample's estimate covers it (online blocks), each form's share in each status group with its 95% margin. For every block, every case the sample checked there by status: every form together, then each form with at least 30 cases, never summed. Paper blocks have those counts and no estimate yet, and countsNote says so in words. Online blocks with I-485s add the employment-based I-485s apart from the rest, inferred from the receipt numbers. Also the nearest blocks either side that hold cases, and the newest status changes the sample saw, as counts. Send the block, never a whole receipt number.",
     example: "/uscis/receipt-blocks/IOE09366",
-    params: [{ name: "block", in: "path", required: true, description: "IOE and five digits: the first eight characters of an online receipt number.", example: "IOE09366", minLength: 8, maxLength: 8 }],
+    params: [
+      {
+        name: "block",
+        in: "path",
+        required: true,
+        description: "The start of a receipt number: IOE and five digits online (IOE09366), a center's letters and six digits for paper lockbox numbers (EAC359021), or a center's letters, the year and a day for paper day numbers (SRC25304).",
+        example: "IOE09366",
+        minLength: 8,
+        maxLength: 9,
+      },
+    ],
     counted: true,
     response: { schema: ReceiptBlockSchema, schemaName: "ReceiptBlock", ...sample("/uscis/receipt-blocks/IOE00001", { block: "IOE00001" }) },
     tool: { title: "Get one USCIS receipt block" },
+  },
+  {
+    id: "getUscisStepTimes",
+    tag: "USCIS",
+    path: "/uscis/step-times",
+    summary: "Get how long each USCIS step takes",
+    description:
+      "How long each step of a USCIS case takes, from the receipts PERM Tracker's sample watched move: received to biometrics, to an interview, to a decision, an evidence request to its answer, and more. Each measure gives the cases watched, the median days with its 95% range, and the quarter and three-quarter days. Only cases the sample watched begin a step are timed, and a case decided without a step is counted apart. Send form for one form and office for one USCIS office. While the watching is under a year, note says why a long step reads short.",
+    example: "/uscis/step-times?form=I-485",
+    params: [
+      { name: "form", in: "query", required: false, description: "A USCIS form, like I-485, I-765, I-131, I-140 or I-130. Every form when left out.", example: "I-485", minLength: 4, maxLength: 12 },
+      { name: "office", in: "query", required: false, description: "A USCIS office's three-letter code, for that office's measures alone. Every office together when left out.", example: "NBC", minLength: 3, maxLength: 3 },
+    ],
+    counted: true,
+    response: { schema: StepTimesSchema, schemaName: "StepTimes", ...sample("/uscis/step-times") },
+    tool: { title: "Get how long each USCIS step takes" },
   },
   {
     id: "getReceiptMonths",
@@ -416,11 +464,20 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/timelines",
     summary: "Get the timelines people reported",
     description:
-      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. Self-reported: say so when quoting it.",
+      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, every reported case counts, family-based ones included. Self-reported: say so when quoting it.",
     example: "/timelines?office=SFV",
     params: [
       { name: "office", in: "query", required: false, description: "A USCIS office's three-letter code, for that office's figures alone.", example: "SFV", minLength: 3, maxLength: 3 },
       { name: "consulate", in: "query", required: false, description: "A consulate's slug, from the consulates list, for that consulate's figures alone.", example: "mumbai", maxLength: 120 },
+      {
+        name: "basis",
+        in: "query",
+        required: false,
+        description: "With office only: employment for the office's employment-based cases, family for its family-based cases. Employment when left out.",
+        example: "family",
+        enum: ["employment", "family"],
+        default: "employment",
+      },
     ],
     counted: true,
     response: { schema: TimelinesSchema, schemaName: "Timelines", ...sample("/timelines") },
@@ -543,20 +600,12 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/webhooks",
     summary: "List webhook endpoints",
     description:
-      "This account's webhook endpoints (url, events, whether paused, the secret's last four characters) and its watches, with every event an endpoint can ask for. Needs the webhooks scope.",
+      "This account's webhook endpoints (url, events, whether paused, the secret's last four characters) and its watches, with every event an endpoint can ask for, and its receipt alerts and block follows. Needs the webhooks scope.",
     example: "/webhooks",
     counted: true,
     scope: "webhooks",
     sandboxOwn: true,
-    response: {
-      schema: WebhookListSchema,
-      schemaName: "WebhookList",
-      example: {
-        endpoints: [{ id: "jd7abc123def456ghi789", url: "https://example.com/hooks/perm", events: ["case.status_changed"], paused: false, secretLast4: "9f2c" }],
-        watches: [{ kind: "case", caseNumber: "G-100-26045-123456" }],
-        events: [...WEBHOOK_EVENTS],
-      },
-    },
+    response: { schema: WebhookListSchema, schemaName: "WebhookList", example: WATCH_LIST_EXAMPLE },
   },
   {
     id: "createWebhook",
@@ -602,55 +651,61 @@ export const ENDPOINTS: EndpointDoc[] = [
     id: "listWatches",
     tag: "Webhooks",
     path: "/watches",
-    summary: "List watched cases and employers",
-    description: "The case numbers and employers this account's webhooks watch, with its endpoints. Needs the webhooks scope.",
+    summary: "List your watches, receipt alerts and block follows",
+    description:
+      "The case numbers and employers this account's webhooks watch, with its endpoints. Also its USCIS receipt alerts and receipt block follows, each on or waiting for the click in its confirmation email: those go by email to the account's own address, never to an endpoint. Needs the webhooks scope.",
     example: "/watches",
     counted: true,
     scope: "webhooks",
     sandboxOwn: true,
-    response: {
-      schema: WebhookListSchema,
-      schemaName: "WebhookList",
-      example: {
-        endpoints: [{ id: "jd7abc123def456ghi789", url: "https://example.com/hooks/perm", events: ["case.status_changed"], paused: false, secretLast4: "9f2c" }],
-        watches: [{ kind: "case", caseNumber: "G-100-26045-123456" }],
-        events: [...WEBHOOK_EVENTS],
-      },
-    },
+    response: { schema: WebhookListSchema, schemaName: "WebhookList", example: WATCH_LIST_EXAMPLE },
   },
   {
     id: "createWatch",
     tag: "Webhooks",
     path: "/watches",
     method: "POST",
-    summary: "Watch a case or an employer",
+    summary: "Watch a case, an employer, a receipt or a receipt block",
     description:
-      "Watch a case number (case.status_changed fires when DOL's status for it changes) or an employer's page (employer.moved fires when DOL moves its cases as a group). Plus watches 100. Needs the webhooks scope.",
+      "Watch a case number (case.status_changed fires when DOL's status for it changes) or an employer's page (employer.moved fires when DOL moves its cases as a group). Plus watches 100. " +
+      "Or ask for a USCIS receipt alert (receipt) or a receipt block follow (block, and form for one form's cases): the site's own email alerts, sent to your account's confirmed address and nowhere else. We first email that address a confirmation link, and nothing is sent or watched until it's clicked, so the answer's state is pending. One address watches up to 25 receipts and follows up to 50 blocks, apart from the plan's watches. Asking again for one already on sends nothing. Needs the webhooks scope.",
     example: "/watches",
     counted: true,
     scope: "webhooks",
     sandboxOwn: true,
     body: {
-      description: "One of caseNumber (as DOL prints it) or employer (its page's slug, from the employer search).",
+      description:
+        "One of caseNumber (as DOL prints it), employer (its page's slug, from the employer search), receipt (a USCIS receipt number) or block (a receipt block, with form if you like).",
       schema: z.object({
         caseNumber: z.string().optional().describe("A case number as DOL prints it."),
         employer: z.string().optional().describe("An employer's slug, from the employer search."),
+        receipt: z.string().optional().describe("A USCIS receipt number: three letters and ten digits. Emailed alerts, after you confirm."),
+        block: z.string().optional().describe("A receipt block, like IOE09366 or EAC359021. Emailed news, after you confirm."),
+        form: z.string().optional().describe("With block only: one form's cases, like I-485. Every form when left out."),
       }),
       example: { caseNumber: "G-100-26045-123456" },
     },
-    response: { schema: DoneSchema, schemaName: "Done", example: { watching: "G-100-26045-123456", kind: "case" } },
+    response: { schema: DoneSchema, schemaName: "Done", example: { id: "jh7abc123def456ghi789", already: false } },
   },
   {
     id: "deleteWatch",
     tag: "Webhooks",
     path: "/watches/{target}",
     method: "DELETE",
-    summary: "Stop watching a case or an employer",
-    description: "Stop watching a case number, or an employer with kind=employer. Needs the webhooks scope.",
+    summary: "Stop a watch, a receipt alert or a block follow",
+    description:
+      "Stop watching a case number, or an employer with kind=employer. Stop a receipt alert with kind=receipt or a block follow with kind=block, confirmed or still waiting for its click. Name it by the id the list gives to keep a receipt number out of the address. Needs the webhooks scope.",
     example: "/watches/G-100-26045-123456",
     params: [
-      { name: "target", in: "path", required: true, description: "The case number, or the employer's slug.", example: "G-100-26045-123456", maxLength: 120 },
-      { name: "kind", in: "query", required: false, description: "What the target is.", example: "case", enum: ["case", "employer"], default: "case" },
+      {
+        name: "target",
+        in: "path",
+        required: true,
+        description: "The case number or the employer's slug. For a receipt alert or a block follow, its id from the list, or the receipt or block.",
+        example: "G-100-26045-123456",
+        maxLength: 120,
+      },
+      { name: "kind", in: "query", required: false, description: "What the target is.", example: "case", enum: ["case", "employer", "receipt", "block"], default: "case" },
     ],
     counted: true,
     scope: "webhooks",

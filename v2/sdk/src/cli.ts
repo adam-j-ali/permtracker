@@ -45,7 +45,9 @@ Usage: permtracker <command> [arguments] [--json] [--key <key>]
                            employers, law-firms or occupations (q=...); CSV by default
   watch <number>           watch a case for your webhooks; --employer <slug> for an employer;
                            with nothing after it, list what you watch
-  unwatch <number>         stop watching; --employer <slug> for an employer
+  watch --receipt <number> email alerts for a USCIS receipt, after you confirm by email;
+                           --block <block> [--form <form>] to follow a receipt block
+  unwatch <number>         stop watching; --employer <slug>, --receipt <id> or --block <block>
   webhooks                 your webhook endpoints
   webhooks add <url> <event ...>   a new endpoint (its secret is shown once)
   webhooks remove <id>     delete an endpoint
@@ -85,10 +87,13 @@ export interface Parsed {
   job: string | undefined;
   format: string | undefined;
   out: string | undefined;
+  receipt: string | undefined;
+  block: string | undefined;
+  form: string | undefined;
   help: boolean;
 }
 
-const VALUE_FLAGS = ["key", "filed", "from", "to", "firm", "employer", "program", "job", "format", "out"] as const;
+const VALUE_FLAGS = ["key", "filed", "from", "to", "firm", "employer", "program", "job", "format", "out", "receipt", "block", "form"] as const;
 type ValueFlag = (typeof VALUE_FLAGS)[number];
 
 export function parseArgs(argv: string[]): Parsed {
@@ -107,6 +112,9 @@ export function parseArgs(argv: string[]): Parsed {
     job: undefined,
     format: undefined,
     out: undefined,
+    receipt: undefined,
+    block: undefined,
+    form: undefined,
     help: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -238,6 +246,8 @@ export async function run(argv: string[]): Promise<number> {
     case "export": return await runExport(pt, p);
     case "watch":
       if (p.employer) answer = await pt.watch({ employer: p.employer });
+      else if (p.receipt) answer = await pt.watch({ receipt: p.receipt });
+      else if (p.block) answer = await pt.watch(p.form ? { block: p.block, form: p.form } : { block: p.block });
       else if (a.length > 0) answer = await pt.watch({ caseNumber: need(a, "a case number") });
       else {
         const list = await pt.watches();
@@ -245,7 +255,10 @@ export async function run(argv: string[]): Promise<number> {
       }
       break;
     case "unwatch":
-      answer = p.employer ? await pt.unwatch(p.employer, "employer") : await pt.unwatch(need(a, "a case number, or --employer <slug>"), "case");
+      if (p.employer) answer = await pt.unwatch(p.employer, "employer");
+      else if (p.receipt) answer = await pt.unwatch(p.receipt, "receipt");
+      else if (p.block) answer = await pt.unwatch(p.block, "block");
+      else answer = await pt.unwatch(need(a, "a case number, or --employer <slug>, --receipt <id> or --block <block>"), "case");
       break;
     case "webhooks": {
       const [sub, ...rest] = a;

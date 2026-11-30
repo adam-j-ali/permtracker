@@ -9,11 +9,19 @@ const getSampleBlocks = vi.fn();
 const getSampleMeta = vi.fn();
 const getSampleMonths = vi.fn();
 const getBlockMoves = vi.fn();
+const getBlockMix = vi.fn();
+const getEbSplit = vi.fn();
+const getMixBlockTotals = vi.fn();
+const getSampleSteps = vi.fn();
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleBlocks: () => getSampleBlocks(),
   getSampleMeta: () => getSampleMeta(),
   getSampleMonths: () => getSampleMonths(),
   getBlockMoves: (...a: unknown[]) => getBlockMoves(...a),
+  getBlockMix: (...a: unknown[]) => getBlockMix(...a),
+  getEbSplit: (...a: unknown[]) => getEbSplit(...a),
+  getMixBlockTotals: (...a: unknown[]) => getMixBlockTotals(...a),
+  getSampleSteps: () => getSampleSteps(),
 }));
 const getI140Snapshot = vi.fn();
 vi.mock("@/lib/db/uscisI140", () => ({ getI140Snapshot: (...a: unknown[]) => getI140Snapshot(...a) }));
@@ -38,10 +46,12 @@ vi.mock("@/lib/db/consularPosts", () => ({
 }));
 const getReportedSummary = vi.fn();
 const getOfficeSummary = vi.fn();
+const getOfficeFamilySummary = vi.fn();
 const getPostSummary = vi.fn();
 vi.mock("@/lib/db/reportedSummary", () => ({
   getReportedSummary: () => getReportedSummary(),
   getOfficeSummary: (...a: unknown[]) => getOfficeSummary(...a),
+  getOfficeFamilySummary: (...a: unknown[]) => getOfficeFamilySummary(...a),
   getPostSummary: (...a: unknown[]) => getPostSummary(...a),
 }));
 const getReportedOverview = vi.fn();
@@ -67,6 +77,7 @@ import {
   readReceiptBlock,
   readReceiptBlocks,
   readReceiptMonths,
+  readStepTimes,
   readTimelines,
   readUscisI140,
   readUscisI485,
@@ -111,6 +122,47 @@ const MONTHS = {
   },
 };
 const MOVES = [{ on_day: "2026-11-24", form: "I-485", to_grp: "approved", n: 2 }];
+/** A block's stored counts (perm_docs 'uscis_sample_block_mix'), as getBlockMix reads them: form by form, by status. */
+const mixRow = (grp: string, status: string, n: number) => ({ grp, status, n });
+const MIX = {
+  as_of: "2026-11-25",
+  byForm: {
+    "I-485": [mixRow("approved", "Case Was Approved", 20), mixRow("waiting", "Case Is Being Actively Reviewed By USCIS", 25)],
+    "I-765": [mixRow("approved", "Card Was Mailed To Me", 31)],
+    "I-131": [mixRow("waiting", "Case Was Received", 4)],
+  },
+};
+const EB = {
+  as_of: "2026-11-25",
+  split: {
+    i485: 45, filedWithJ: 20, paired: 18, chance: 0.02, holds: true, estPaired: 17,
+    approved: { count: 8, share: 0.45, low: 0.3, high: 0.6 },
+    waiting: { count: 9, share: 0.5, low: 0.35, high: 0.65 },
+    closed: { count: 1, share: 0.05, low: 0.01, high: 0.2 },
+  },
+};
+const STEPS_DOC = {
+  as_of: "2026-11-25",
+  since: "2026-11-01",
+  days: 24,
+  figures: [
+    {
+      form: "I-485", office: null, id: "received-biometrics", from: "received", to: "biometrics", reported: "i485-bio",
+      entered: 120, reached: 80, skipped: 5, observedDays: 24, p25: 14, median: 21, medianLow: 19, medianHigh: 23, p75: null,
+      curve: [[7, 120, 10]],
+    },
+    {
+      form: "I-485", office: "NBC", id: "received-decided", from: "received", to: "decided", reported: "i485-gc",
+      entered: 40, reached: 3, skipped: 0, observedDays: 24, p25: null, median: null, medianLow: null, medianHigh: null, p75: null,
+      curve: [],
+    },
+    {
+      form: "I-765", office: null, id: "received-decided", from: "received", to: "decided", reported: "i485-ead",
+      entered: 60, reached: 40, skipped: 0, observedDays: 24, p25: 10, median: 18, medianLow: 15, medianHigh: 21, p75: 22,
+      curve: [],
+    },
+  ],
+};
 
 const office = (code: string, empPending: number | null) => ({
   state: "California", office: "San Fernando Valley", code, suppressed: empPending === null ? 1 : 0,
@@ -188,6 +240,11 @@ beforeEach(() => {
   getSampleMeta.mockReset().mockResolvedValue({ as_of: "2026-11-25", cases: 2000 });
   getSampleMonths.mockReset().mockResolvedValue(MONTHS);
   getBlockMoves.mockReset().mockResolvedValue(MOVES);
+  getBlockMix.mockReset().mockResolvedValue({ as_of: "2026-11-25", byForm: {} });
+  getEbSplit.mockReset().mockResolvedValue(null);
+  getMixBlockTotals.mockReset().mockResolvedValue({});
+  getSampleSteps.mockReset().mockResolvedValue(STEPS_DOC);
+  getOfficeFamilySummary.mockReset().mockImplementation(async (code: string) => (code === "SFV" ? { today: "2026-11-25", cases: 12, steps: [STEP] } : null));
   getI140Snapshot.mockReset().mockResolvedValue({
     sourceFile: "i140_fy2026_q3.xlsx", asOfQuarter: "FY2026 Q3", computedAt: 1,
     subtypes: [{ code: "E21", label: "Professionals with Advanced Degrees", received: 10, approved: 9, denied: 1, pending: 40 }],
@@ -276,6 +333,94 @@ describe("the receipt-number sample", () => {
     const r = await readReceiptBlock("IOE09367");
     expect(r).toMatchObject({ ok: false, status: 404 });
     expect(r.ok ? "" : r.message).toContain("IOE09366");
+  });
+
+  it("carries the block card: every form together, then each form with 30 cases or more, never summed", async () => {
+    getBlockMix.mockResolvedValue(MIX);
+    const r = await readReceiptBlock("IOE09364");
+    fits("getReceiptBlock", r);
+    if (!r.ok) return;
+    expect(r.data).toMatchObject({ block: "IOE09364", series: "online", numbers: 100_000, estimated: true, countsNote: null });
+    const checked = r.data.checked as { cases: number; choices: { form: string | null; cases: number; groups: { group: string; cases: number }[] }[] };
+    expect(checked.cases).toBe(80);
+    // The I-131's 4 cases stay inside every form together; no form's count is added to another's.
+    expect(checked.choices.map((c) => [c.form, c.cases])).toEqual([[null, 80], ["I-485", 45], ["I-765", 31]]);
+    expect(checked.choices[1]!.groups.map((g) => [g.group, g.cases])).toEqual([["approved", 20], ["waiting", 25]]);
+    expect(getBlockMix).toHaveBeenCalledWith("IOE09364");
+  });
+
+  it("answers a paper block from its counts, saying plainly that it has no estimate", async () => {
+    getBlockMix.mockResolvedValue(MIX);
+    getMixBlockTotals.mockResolvedValue({ EAC359020: 12, EAC359021: 80, EAC359023: 0, EAC359024: 7 });
+    const r = await readReceiptBlock("eac359021");
+    fits("getReceiptBlock", r);
+    if (!r.ok) return;
+    expect(r.data).toMatchObject({ block: "EAC359021", series: "lockbox", numbers: 10_000, estimated: false, forms: [], employmentBasedI485: null });
+    expect(r.data.countsNote).toMatch(/doesn't cover paper receipt numbers yet/);
+    expect(r.data.countsNote).toMatch(/no estimated share/);
+    // The neighbours come from the stored counts of the same run: a block with none is passed over.
+    expect(r.data).toMatchObject({ before: "EAC359020", after: "EAC359024" });
+    expect(getMixBlockTotals).toHaveBeenCalledWith("EAC359");
+    // The employment-based split is read for online blocks only.
+    expect(getEbSplit).not.toHaveBeenCalled();
+    expect(JSON.stringify(r)).not.toMatch(RECEIPT_SHAPE);
+  });
+
+  it("calls a paper block's counts exact once every number in it was checked", async () => {
+    getBlockMix.mockResolvedValue(MIX);
+    getSampleBlocks.mockResolvedValue({ ...BLOCKS, by_block: { ...BLOCKS.by_block, SRC25304: { _checked: 100_000 } } });
+    const r = await readReceiptBlock("SRC25304");
+    expect(r.ok && r.data).toMatchObject({ series: "day", estimated: false, checked: { every: true } });
+    expect(r.ok && r.data.countsNote).toMatch(/Every number in this block was checked/);
+  });
+
+  it("says a paper block's counts aren't loaded, never that it holds nothing, before their first load", async () => {
+    getBlockMix.mockResolvedValue(null);
+    expect(await readReceiptBlock("EAC359021")).toMatchObject({ ok: false, status: 503, code: "unavailable" });
+  });
+
+  it("says nothing was found in a paper block only when its counts were read and hold none", async () => {
+    getMixBlockTotals.mockResolvedValue({ EAC359030: 40 });
+    const r = await readReceiptBlock("EAC359021");
+    expect(r).toMatchObject({ ok: false, status: 404 });
+    expect(r.ok ? "" : r.message).toContain("EAC359030");
+  });
+
+  it("asks again, never answers 'no cases', when an online block's counts can't be read and the estimate holds none", async () => {
+    getBlockMix.mockRejectedValue(new Error("network"));
+    expect(await readReceiptBlock("IOE09367")).toMatchObject({ ok: false, status: 503 });
+  });
+
+  it("adds the employment-based I-485s beside the estimate's I-485s, with what the numbers settle", async () => {
+    getEbSplit.mockResolvedValue(EB);
+    const r = await readReceiptBlock("IOE09364");
+    fits("getReceiptBlock", r);
+    expect(r.ok && r.data.employmentBasedI485).toMatchObject({
+      asOf: "2026-11-25",
+      settled: true,
+      filedWithJ: 20,
+      approved: { share: 0.45 },
+      deniedOrClosed: { share: 0.05 },
+    });
+    forgetKeptFigures();
+    getEbSplit.mockResolvedValue({ as_of: "2026-11-25", split: { i485: 45, filedWithJ: 3, paired: 1, chance: 0.2, holds: false } });
+    const unsettled = await readReceiptBlock("IOE09364");
+    fits("getReceiptBlock", unsettled);
+    expect(unsettled.ok && unsettled.data.employmentBasedI485).toMatchObject({ settled: false, approved: null, note: expect.stringMatching(/don't settle it/) });
+  });
+
+  it("refuses a block name no rule reads, without repeating a whole receipt number", async () => {
+    expect(await readReceiptBlock("XYZ12345")).toMatchObject({ ok: false, status: 400 });
+    const whole = await readReceiptBlock("EAC3512345678");
+    expect(whole).toMatchObject({ ok: false, status: 400 });
+    expect(JSON.stringify(whole)).not.toMatch(RECEIPT_SHAPE);
+    expect(getBlockMix).not.toHaveBeenCalled();
+  });
+
+  it("keeps the block list to the online estimate, and points a paper near to its own block", async () => {
+    const r = await readReceiptBlocks("I-485", "EAC359021");
+    expect(r).toMatchObject({ ok: false, status: 400 });
+    expect(r.ok ? "" : r.message).toContain("/v1/uscis/receipt-blocks/EAC359021");
   });
 
   it("gives the shares by receipt month, newest first, saying which months were partly walked", async () => {
@@ -390,6 +535,64 @@ describe("the timelines people reported", () => {
     const r = await readTimelines();
     expect(r.ok && r.data).toMatchObject({ overview: null, unreadable: ["overview"] });
   });
+
+  it("gives an office's family-based cases apart from its employment-based ones, each naming its basis", async () => {
+    const family = await readTimelines({ office: "SFV", basis: "Family" });
+    fits("getTimelines", family);
+    expect(family.ok && family.data).toMatchObject({ scope: "office", place: "SFV", basis: "family", cases: 12 });
+    expect(getOfficeFamilySummary).toHaveBeenCalledWith("SFV");
+    const employment = await readTimelines({ office: "SFV" });
+    expect(employment.ok && employment.data).toMatchObject({ basis: "employment", cases: 276 });
+    // Kept apart in the answers kept a few minutes too: asking again reuses each set's own, never the other's.
+    const again = await readTimelines({ office: "SFV", basis: "family" });
+    expect(again.ok && again.data.basis).toBe("family");
+    expect(getOfficeFamilySummary).toHaveBeenCalledTimes(1);
+    expect(getOfficeSummary).toHaveBeenCalledTimes(1);
+    const all = await readTimelines();
+    expect(all.ok && all.data.basis).toBeNull();
+  });
+
+  it("takes basis only with an office, since the build keeps family cases apart by office alone", async () => {
+    expect(await readTimelines({ basis: "family" })).toMatchObject({ ok: false, status: 400 });
+    expect(await readTimelines({ consulate: "mumbai", basis: "family" })).toMatchObject({ ok: false, status: 400 });
+    expect(await readTimelines({ office: "SFV", basis: "marriage" })).toMatchObject({ ok: false, status: 400 });
+    const none = await readTimelines({ office: "XYZ", basis: "family" });
+    expect(none).toMatchObject({ ok: false, status: 404 });
+    expect(none.ok ? "" : none.message).toMatch(/family-based/);
+  });
+});
+
+/* ---------------------------------------------------------------- step times */
+
+describe("how long each USCIS step takes", () => {
+  it("gives every form's measures for every office together, each step named in words", async () => {
+    const r = await readStepTimes();
+    fits("getUscisStepTimes", r);
+    if (!r.ok) return;
+    expect(r.data).toMatchObject({ form: null, office: null, forms: ["I-485", "I-765"], watchingSince: "2026-11-01", watchingDays: 24 });
+    const steps = r.data.steps as { form: string; office: string | null; id: string; fromLabel: string; toLabel: string; medianDays: number | null }[];
+    expect(steps.map((s) => [s.form, s.id])).toEqual([["I-485", "received-biometrics"], ["I-765", "received-decided"]]);
+    expect(steps[0]).toMatchObject({ fromLabel: expect.any(String), toLabel: expect.any(String), medianDays: 21, medianLowDays: 19 });
+    expect(steps[1]!.toLabel).toBe("A decision");
+    // A young watching says why a long step reads short; the curves stay on the site.
+    expect(r.data.note).toMatch(/24 days/);
+    expect(JSON.stringify(r.data)).not.toContain("curve");
+    expect(r.meta).toMatchObject({ asOf: "2026-11-25", url: "https://permtracker.app/green-card-timelines" });
+  });
+
+  it("narrows to one form and one office", async () => {
+    const r = await readStepTimes({ form: "i485", office: "nbc" });
+    fits("getUscisStepTimes", r);
+    expect(r.ok && (r.data.steps as { office: string }[]).map((s) => s.office)).toEqual(["NBC"]);
+    expect(await readStepTimes({ form: "I-130" })).toMatchObject({ ok: false, status: 404 });
+    expect(await readStepTimes({ form: "not a form" })).toMatchObject({ ok: false, status: 400 });
+    expect(await readStepTimes({ office: "NB" })).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it("says the step times aren't loaded, never that there are none, before their first night", async () => {
+    getSampleSteps.mockResolvedValue(null);
+    expect(await readStepTimes()).toMatchObject({ ok: false, status: 503, code: "unavailable" });
+  });
 });
 
 /* ---------------------------------------------------------------- accuracy */
@@ -422,6 +625,7 @@ describe("no answer holds a receipt number", () => {
     ["listConsulates", () => readConsulates()],
     ["getConsulate", () => readConsulate("mumbai")],
     ["getTimelines", () => readTimelines()],
+    ["getUscisStepTimes", () => readStepTimes()],
     ["getAccuracy", () => readAccuracy()],
   ];
 
@@ -437,7 +641,14 @@ describe("no answer holds a receipt number", () => {
   });
 
   it("holds every documented example and sandbox sample to the same rule", () => {
-    for (const e of ENDPOINTS) expect(JSON.stringify(e.response.example), e.id).not.toMatch(RECEIPT_SHAPE);
+    // The one exception: the watches list carries the account's own receipt alerts back to the key that added them,
+    // in its receipts field and nowhere else. Never a figure.
+    const OWN_RECEIPTS = new Set(["listWebhooks", "listWatches"]);
+    for (const e of ENDPOINTS) {
+      const example = JSON.parse(JSON.stringify(e.response.example)) as Record<string, unknown>;
+      if (OWN_RECEIPTS.has(e.id)) delete example.receipts;
+      expect(JSON.stringify(example), e.id).not.toMatch(RECEIPT_SHAPE);
+    }
   });
 
   it("refuses an answer that would carry one: a stored figure holding a receipt fails the call", async () => {
