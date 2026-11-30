@@ -1960,6 +1960,7 @@ export default function PrivacyPage() {
             </p>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
               <li>What we keep: your email address, the receipt numbers you ask us to watch, and a DOL case number if you add one. For each receipt we keep USCIS&apos;s newest status, when we last checked it, and the status we last emailed you about. We also keep when you signed up and when you confirmed, which is when you agreed to this policy.</li>{" "}
+              <li>While you watch a receipt, we also keep each status USCIS has shown for it and the day we first saw each one, so your emails can show how long each step took. They&apos;re deleted with the receipt when the last person watching it stops.</li>{" "}
               <li>Why: only to email you when a status changes, and to show you what we hold on your email preferences page.</li>{" "}
               <li>How often: we check each watched receipt with USCIS every 4 hours, and again after USCIS&apos;s overnight updates. Only the receipt number goes to USCIS, never your email address. Each email says when we checked.</li>{" "}
               <li>How to stop: every email has a one-click link that stops the alerts, and your email preferences page turns off any one receipt. Stopping deletes the receipts you were watching, and deleting your account does the same for its email address. A watch also ends, and is deleted, a year after a final decision with nothing new.</li>{" "}
