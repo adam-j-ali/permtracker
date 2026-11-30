@@ -21,6 +21,10 @@ import { createLookups } from "./lookups";
 import { EXTENSION_VERSION } from "./manifest";
 import { routeQuery } from "./route";
 import { accountEl, el, errorEl, signedOutEl, viewEl, watchLabel, type WatchHandler } from "./view";
+import { turnOff, turnOn } from "./uscis/control";
+import { USCIS_ACCOUNT_HOME, USCIS_READING_ENABLED } from "./uscis/flags";
+import { loadState, nudgeDue, saveState } from "./uscis/reading";
+import { uscisCardEl, type UscisReading } from "./uscis/view";
 
 const doc = document;
 const $ = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
@@ -178,6 +182,47 @@ async function showAccount(): Promise<void> {
       },
     }),
   );
+  const reading = r.data.uscisReading;
+  if (USCIS_READING_ENABLED && reading?.open) await showUscis(out, reading);
+}
+
+/** The USCIS account card, under the cases: only while its switch is on here and in Convex. */
+async function showUscis(out: HTMLElement, reading: UscisReading): Promise<void> {
+  const store = chrome.storage.local;
+  let local = await loadState(store);
+  const now = Date.now();
+  const control = { store, fetch: deps.fetch, version: EXTENSION_VERSION };
+  // Turned off in Settings, or stopped by a refusal: this browser's side is undone too.
+  if (!reading.on && (await chrome.scripting.getRegisteredContentScripts({ ids: ["pt-uscis-main"] }).catch(() => [])).length > 0) {
+    await turnOff(control, null, false);
+    local = await loadState(store);
+  }
+  const card = uscisCardEl(doc, reading, local, now, {
+    onTurnOn: (button, status) => {
+      if (!token) return;
+      button.disabled = true;
+      void turnOn(control, token).then((res) => {
+        status.textContent = res.message;
+        button.disabled = false;
+        if (res.ok) void showAccount();
+      });
+    },
+    onTurnOff: (deleteSaved, status) => {
+      void turnOff(control, token, deleteSaved).then((res) => {
+        status.textContent = res.message;
+        void showAccount();
+      });
+    },
+    onOpenAccount: () => void chrome.tabs.create({ url: USCIS_ACCOUNT_HOME }),
+    onNudge: (on) => void loadState(store).then((s) => saveState(store, { ...s, nudgeOn: on })),
+  });
+  // Under the cases, before the alerts: what the account showed belongs with the cases it fills.
+  const wrap = out.firstElementChild;
+  const alerts = wrap?.querySelector('[aria-labelledby="alerts-h"]');
+  if (alerts) alerts.before(card);
+  else wrap?.append(card);
+  // The nudge counts as seen once it's shown; the badge clears with it.
+  if (nudgeDue(local, now)) void chrome.runtime.sendMessage({ type: "pt-uscis-nudge-seen" }).catch(() => undefined);
 }
 
 void savedToken(chrome.storage.local).then((t) => {

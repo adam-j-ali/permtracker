@@ -22,6 +22,11 @@ describe("the manifest", () => {
     expect(manifest.permissions.sort()).toEqual(["activeTab", "identity", "scripting", "storage"]);
   });
 
+  it("asks nothing of the USCIS account's site while reading is switched off", () => {
+    expect(JSON.stringify(manifest)).not.toContain("uscis.gov");
+    expect(manifest.permissions).not.toContain("alarms");
+  });
+
   it("opens the popup from the toolbar", () => {
     expect((manifest as unknown as { action: { default_popup: string } }).action.default_popup).toBe("popup.html");
   });

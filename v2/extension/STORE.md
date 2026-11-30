@@ -126,6 +126,35 @@ Certifications (all true):
 
 **Privacy policy URL:** https://permtracker.app/extension#privacy
 
+## When USCIS account reading is switched on
+
+Reading a person's own USCIS account ships switched off (`extension/src/uscis/flags.ts` `USCIS_READING_ENABLED`,
+and Convex's `USCIS_ACCOUNT_READING`). It stays off until the owner approves the Privacy Policy's line. Nothing in
+this section applies to a package built while it's off. Once it's on, these answers change before the next upload.
+
+**Single purpose** (add one clause):
+
+> Show PERM Tracker's U.S. green card and work visa case records: lookups from the toolbar, the user's own saved cases on PERM Tracker, what the user's own USCIS online account shows when they choose to have it read, and the sponsorship record of the employer on a job posting the user is viewing.
+
+**Detailed description** (add after the signed-in list):
+
+> Choose to have the extension read your own USCIS account. When you open your account in this browser, it reads the case information your account page already received, takes out your name, A-Number, date of birth and address in your browser, and saves your receipt numbers, forms, statuses and their dates to your PERM Tracker cases. Each receipt then gets a receipt alert by email from our daily check of USCIS's public case status page. It never sees your password, never signs in for you, and you can turn it off or delete what it saved at any time. USCIS's account terms say you won't use a third-party tool to reach your account, so it's your choice, and it's off until you turn it on.
+
+**Permission justifications** (two more rows):
+
+| Permission | Justification |
+|---|---|
+| Optional host permission `https://my.uscis.gov/*` | Asked for only when the user ticks the consent line and chooses Turn on, never at install. Lets the extension read the case information the user's own USCIS account page receives, and repeat that page's own requests at most once every few hours while the user's own session is plainly live. It never signs in, never sees a password or a sign-in code, and stops at any sign-in page or check. Turning reading off removes it. |
+| `alarms` | Wakes the extension every six hours to see whether the user's saved USCIS details are over a week old, for a reminder on the toolbar badge that the user can turn off. Never a system notification. |
+
+**Data usage** (the answers that change):
+
+- **Personally identifiable information: Yes.** As above, and the receipt numbers from the user's own USCIS account. The user's name, A-Number, date of birth, address, email, phone and other identifying numbers are removed in the browser before anything is sent.
+- **Website content: Yes.** As above, and the case information the user's own USCIS account page receives (receipt numbers, forms, statuses and the dates of their updates), sent to permtracker.app only after the user turns reading on.
+- Authentication information: still only the PERM Tracker sign-in token. The extension never reads, stores or sends a USCIS password, a Login.gov code or USCIS's own session.
+
+**Reviewer notes** (add): "USCIS account reading is off until the user turns it on in the popup's My cases tab. Testing it needs a USCIS online account."
+
 ## Notes for the reviewer
 
 > To test the lookups: install, click the PERM Tracker button in the toolbar, and type a PERM case number (for example G-100-26226-170644), a USCIS receipt (for example EAC3512345678), an employer (for example Google) or choose a visa bulletin line. They need no account.

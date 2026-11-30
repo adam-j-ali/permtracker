@@ -116,6 +116,10 @@ dd small { display: block; font-size: 14px; font-weight: 400; color: var(--muted
 .alerts li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 2px solid var(--border); font-size: 14px; }
 .status-line { margin: 8px 0 0; font-size: 14px; }
 .status-line:empty { margin: 0; }
+.consent { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; font-size: 14px; }
+.consent input { width: 24px; height: 24px; min-height: 0; margin: 0; flex: none; accent-color: var(--primary); }
+.consent label { font-weight: 400; margin: 0; }
+.go:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
 .error { margin: 0; padding: 10px 12px; border: 2px solid var(--border); background: var(--soft-bad); }
 .foot { padding: 10px 14px 14px; border-top: 2px solid var(--border); font-size: 14px; color: var(--muted); }
 .foot p { margin: 0; }

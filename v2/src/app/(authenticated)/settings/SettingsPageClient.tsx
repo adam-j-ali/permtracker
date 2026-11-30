@@ -20,6 +20,7 @@ import SupportSection from "@/components/settings/SupportSection";
 import ApiKeysSection from "@/components/settings/ApiKeysSection";
 import WebhooksSection from "@/components/settings/WebhooksSection";
 import ExtensionSection from "@/components/settings/ExtensionSection";
+import UscisReadingSection from "@/components/settings/UscisReadingSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeading } from "../components/PageHeading";
 
@@ -183,6 +184,7 @@ export function SettingsPageClient() {
             <ApiKeysSection />
             <WebhooksSection />
             <ExtensionSection />
+            <UscisReadingSection />
           </>
         );
       case "support":

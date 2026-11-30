@@ -11,6 +11,7 @@
  * as content-script matches.
  */
 import { SITES } from "./extract";
+import { USCIS_MATCH, USCIS_READING_ENABLED } from "./uscis/flags";
 
 export const EXTENSION_VERSION = "2.0.0";
 export const EXTENSION_NAME = "PERM Tracker: Case Status and Visa Sponsor Check";
@@ -21,6 +22,17 @@ export const EXTENSION_SUMMARY =
 export const ICON_SIZES = [16, 32, 48, 128] as const;
 
 export const PERMISSIONS = ["storage", "activeTab", "scripting", "identity"] as const;
+
+/**
+ * Reading the person's USCIS account, only when its switch is on (uscis/flags.ts): `alarms` for the six-hourly
+ * check, and the account's site as an OPTIONAL host permission, asked for when the person turns reading on and
+ * never at install.
+ */
+export const USCIS_PERMISSIONS = USCIS_READING_ENABLED ? (["alarms"] as const) : ([] as const);
+export const OPTIONAL_HOSTS = USCIS_READING_ENABLED ? [USCIS_MATCH] : [];
+
+/** The scripts the build bundles, by entry name; the account-page pair only when reading is switched on. */
+export const BUNDLES = ["background", "content", "popup", ...(USCIS_READING_ENABLED ? ["uscis-main", "uscis-relay"] : [])];
 
 export function buildManifest(): Record<string, unknown> {
   const icons = Object.fromEntries(ICON_SIZES.map((n) => [String(n), `icons/icon-${n}.png`]));
@@ -42,7 +54,8 @@ export function buildManifest(): Record<string, unknown> {
         run_at: "document_idle",
       },
     ],
-    permissions: [...PERMISSIONS],
+    permissions: [...PERMISSIONS, ...USCIS_PERMISSIONS],
     host_permissions: ["https://permtracker.app/*"],
+    ...(OPTIONAL_HOSTS.length > 0 ? { optional_host_permissions: OPTIONAL_HOSTS } : {}),
   };
 }

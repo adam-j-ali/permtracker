@@ -49,6 +49,7 @@ vi.mock("@/lib/db/publicData", () => ({
 import { resetUsageMemoryForTests } from "@/lib/api/usage";
 import { GET as account, DELETE as signOut } from "../account/route";
 import { POST as alerts } from "../alerts/route";
+import { POST as uscis } from "../uscis/route";
 import { GET as caseLookup } from "../case/route";
 import { GET as bulletin } from "../bulletin/route";
 
@@ -199,5 +200,24 @@ describe("the keyless lookups", () => {
     expect(body.data.finalAction).toBe("01FEB13");
     expect(body.meta.url).toBe("https://permtracker.app/visa-bulletin/categories/eb2-india");
     expect((await bulletin(req("https://permtracker.app/api/extension/bulletin?category=EB2&country=brazil"))).status).toBe(400);
+  });
+});
+
+describe("POST /api/extension/uscis", () => {
+  const post = (body: string, headers = signedIn) => uscis(req("https://permtracker.app/api/extension/uscis", { method: "POST", headers, body }));
+
+  it("needs a signed-in browser and a body in shape before Convex is asked", async () => {
+    expect((await post(JSON.stringify({ do: "off", deleteSaved: true }), { origin: EXT } as typeof signedIn)).status).toBe(401);
+    expect((await post(JSON.stringify({ do: "save", reads: [{ receipt: "x" }] }))).status).toBe(400);
+    expect(fetchMutation).not.toHaveBeenCalled();
+  });
+
+  it("hands a save to the one save path and says Convex's refusal as 422", async () => {
+    const reads = [{ receipt: "IOE0000000000", form: "I-485", status: "Case Was Received", receivedOn: null, updates: [] }];
+    expect((await post(JSON.stringify({ do: "save", reads }))).status).toBe(200);
+    expect(fetchMutation.mock.calls[0]![1]).toMatchObject({ reads });
+    fetchMutation.mockResolvedValue({ ok: false, message: "Reading your USCIS account isn't open yet." });
+    const res = await post(JSON.stringify({ do: "consent", version: "2026-11-29" }));
+    expect(res.status).toBe(422);
   });
 });
