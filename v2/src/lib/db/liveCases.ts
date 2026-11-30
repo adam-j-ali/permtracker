@@ -157,7 +157,11 @@ export interface LiveListPage {
 }
 
 export const LIVE_DEFAULT_ITEMS = 50;
-export const LIVE_MAX_ITEMS = 200;
+/**
+ * The largest page: what the live table's rows-per-page choice offers at most (LIST_SIZE_OPTIONS, 100). It was 200,
+ * and only a script copying each filing month whole ever asked for that (Nov 2026 access logs).
+ */
+export const LIVE_MAX_ITEMS = 100;
 
 function clamp(n: number | undefined): number {
   if (n === undefined || !Number.isFinite(n)) return LIVE_DEFAULT_ITEMS;

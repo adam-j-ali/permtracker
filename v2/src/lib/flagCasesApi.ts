@@ -6,6 +6,7 @@ import { isUnsettledMiss } from "@/lib/dolMiss";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "@/lib/search/limits";
 import { ISO_MONTH_RE } from "@convex/lib/months";
 import { keepLinkableSlugs } from "@/lib/db/entityLinks";
+import { cursorRow, deepPagingRefusal, takeDeepPage } from "@/lib/net/deepPaging";
 
 /**
  * The GET handler for a FLAG program's cases (`/api/pwd-cases`,
@@ -90,6 +91,9 @@ export function makeFlagCasesHandler(program: FlagProgram) {
     if (month && !ISO_MONTH_RE.test(month)) return bad("month must be YYYY-MM");
     const cursor = p.get("cursor");
     if (cursor && cursor.length > MAX_CURSOR) return bad("cursor too long");
+    // A page far into the list counts against the address (src/lib/net/deepPaging.ts), before anything is read.
+    const deep = takeDeepPage("flag", request, cursorRow(cursor));
+    if (!deep.ok) return deepPagingRefusal(deep.retryAfter);
     const order = p.get("order") === "oldest" ? "oldest" : "newest";
     const rawItems = Number(p.get("numItems") ?? FLAG_DEFAULT_ITEMS);
     const page = await program.list({

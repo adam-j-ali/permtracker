@@ -20,6 +20,7 @@ import {
   listLiveCases,
 } from "@/lib/db/liveCases";
 import { INITIAL_RE } from "@/lib/employerInitial";
+import { cursorRow, deepPagingRefusal, takeDeepPage } from "@/lib/net/deepPaging";
 import { withSocSlugs } from "@/lib/db/socTitles";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "@/lib/search/limits";
 import { ISO_MONTH_RE } from "@convex/lib/months";
@@ -210,6 +211,9 @@ export async function GET(request: Request) {
     const letter = p.get("letter");
     if (letter && !INITIAL_RE.test(letter)) return bad("letter must be A to Z or #");
     const rawItems = Number(p.get("numItems") ?? LIVE_DEFAULT_ITEMS);
+    // A page far into the list counts against the address (src/lib/net/deepPaging.ts), before anything is read.
+    const deep = takeDeepPage("live", request, cursorRow(cursor));
+    if (!deep.ok) return deepPagingRefusal(deep.retryAfter);
     const page = await listLiveCases({
       kind,
       month: month ?? null,
@@ -241,6 +245,8 @@ export async function GET(request: Request) {
   if (cursor && cursor.length > MAX_CURSOR) return bad("cursor too long");
   const order = p.get("order") === "oldest" ? "oldest" : "newest";
   const rawItems = Number(p.get("numItems") ?? DEFAULT_PAGE_ITEMS);
+  const deep = takeDeepPage("decided", request, cursorRow(cursor));
+  if (!deep.ok) return deepPagingRefusal(deep.retryAfter);
 
   const filter: CaseFilter = {
     slice,

@@ -86,6 +86,11 @@ describe("listPwdCases", () => {
     expect(args).toEqual([0, "2025-12-01", "2026-01-01", "PERM", 11, 20]);
   });
 
+  it("holds a page to the largest the site's tables offer (Nov 29 2026)", () => {
+    // LIST_SIZE_OPTIONS in src/components/ui/pagination.tsx tops out at 100; no browser asked for more.
+    expect(PWD_MAX_ITEMS).toBe(100);
+  });
+
   it("clamps the page size", async () => {
     await listPwdCases({ kind: "all", numItems: 99_999 });
     expect(rows.mock.calls[0]![1]).toEqual(["PERM", PWD_MAX_ITEMS + 1, 0]);

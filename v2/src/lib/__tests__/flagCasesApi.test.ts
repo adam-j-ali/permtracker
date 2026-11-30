@@ -12,6 +12,7 @@ const keepLinkableSlugs = vi.fn(async <T extends { employerSlug?: string | null 
 vi.mock("@/lib/db/entityLinks", () => ({ keepLinkableSlugs }));
 
 const { makeFlagCasesHandler } = await import("../flagCasesApi");
+const { DEEP_FROM_ROW, DEEP_PAGES, resetDeepPagingForTests } = await import("@/lib/net/deepPaging");
 
 const row = (caseNumber: string, employerSlug: string) => ({ caseNumber, employerName: "Acme", employerSlug });
 
@@ -48,5 +49,32 @@ describe("FLAG case routes link only employers with a page", () => {
     expect(body.rows.map((r) => r.employerSlug)).toEqual(["has-a-page"]);
     expect(body.isDone).toBe(true);
     expect(keepLinkableSlugs).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("FLAG case lists count deep pages per address", () => {
+  const deep = (ip: string, cursor: number) =>
+    get(new Request(`https://permtracker.app/api/pwd-cases?action=list&cursor=${cursor}`, { headers: { "x-real-ip": ip } }));
+
+  beforeEach(() => {
+    resetDeepPagingForTests();
+    program.list.mockClear();
+  });
+
+  it("never counts the first rows, so a reader's paging there is never refused", async () => {
+    for (let i = 0; i < DEEP_PAGES.flag.hour + 5; i++) {
+      expect((await deep("203.0.113.9", DEEP_FROM_ROW - 100)).status).toBe(200);
+    }
+  });
+
+  it("refuses an address past the hour's deep pages without reading, and says how long", async () => {
+    for (let i = 0; i < DEEP_PAGES.flag.hour; i++) expect((await deep("203.0.113.9", DEEP_FROM_ROW + i * 100)).status).toBe(200);
+    program.list.mockClear();
+    const res = await deep("203.0.113.9", DEEP_FROM_ROW);
+    expect(res.status).toBe(429);
+    expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(program.list).not.toHaveBeenCalled();
+    expect((await deep("198.51.100.4", DEEP_FROM_ROW)).status).toBe(200);
   });
 });
