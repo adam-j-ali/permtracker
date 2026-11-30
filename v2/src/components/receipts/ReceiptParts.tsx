@@ -13,7 +13,7 @@ import { useMutation } from "convex/react";
 import { BellRingingIcon, ClockIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
+import type { FunctionReturnType } from "convex/server";
 import { Button } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
@@ -28,17 +28,13 @@ import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { toast } from "@/lib/toast";
 
-export type ReceiptWatchState = "off" | "on" | "pending";
+/** One receipt as caseReceipts.forCase and caseReceipts.mine list it: the query's own type, so the two can't drift. */
+export type AppReceipt = NonNullable<FunctionReturnType<typeof api.caseReceipts.mine>>["receipts"][number];
+export type ReceiptWatchState = AppReceipt["watch"]["state"];
 
-/** One receipt as caseReceipts.forCase and caseReceipts.mine list it. */
-export interface AppReceipt {
-  caseId: Id<"cases">;
-  caseLabel: string;
-  field: "i140ReceiptNumber" | "i485ReceiptNumber" | "eadReceiptNumber" | "apReceiptNumber";
-  form: string;
-  receipt: string;
-  watch: ReceiptWatchReading & { state: ReceiptWatchState };
-}
+// The reading the status pick takes is the query's watch, field for field.
+const _watchFits: (w: AppReceipt["watch"]) => ReceiptWatchReading = (w) => w;
+void _watchFits;
 
 /** Where the sample's figures stand for the list: still reading, read, or the read failed. */
 export type FiguresState = "loading" | "ready" | "failed";

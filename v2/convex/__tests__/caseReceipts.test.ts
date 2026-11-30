@@ -9,7 +9,7 @@ import {
   finishScheduledFunctions,
   setupSchedulerTests,
 } from "../../test-utils/convex";
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import { MAX_RECEIPTS_PER_ADDRESS } from "../lib/uscisWatch";
 
 setupSchedulerTests();
@@ -188,5 +188,24 @@ describe("a case's receipts in the app", () => {
   it("answers nothing when signed out", async () => {
     const t = createTestContext();
     expect(await t.query(api.caseReceipts.mine, {})).toBeNull();
+  });
+
+  it("goes with the account: deleting it removes its receipt alerts, block follows and their notifications", async () => {
+    const { t, user, email } = await owner(true);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+    await user.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" });
+    await user.mutation(api.caseReceipts.watch, { caseId, field: "eadReceiptNumber" });
+    const follow = await t.run((ctx) => ctx.db.insert("blockAlerts", { email, block: "IOE09351", confirmedAt: 1, createdAt: 1 }));
+    await t.mutation(internal.blockAlerts.recordTold, { id: follow, keys: ["every"], title: "Every number in IOE09351 has been checked" });
+    expect(await t.run((ctx) => ctx.db.query("notifications").collect())).toHaveLength(1);
+
+    await t.run((ctx) => ctx.db.patch(user.userId, { deletedAt: Date.now() - 24 * 60 * 60 * 1000 }));
+    await t.action(internal.accountDeletion.cleanupAndPurge, { userId: user.userId });
+
+    expect(await watches(t)).toEqual([]);
+    expect(await held(t)).toEqual([]);
+    expect((await t.run((ctx) => ctx.db.get(follow)))?.unsubscribedAt).toBeTypeOf("number");
+    expect(await t.run((ctx) => ctx.db.query("notifications").collect())).toEqual([]);
   });
 });

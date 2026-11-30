@@ -243,6 +243,10 @@ export function subscriptionRows(state: SubscriptionState): {
     ...state.uscisAlerts
       .filter((a) => a.active)
       .map((a) => ({ kind: "uscis" as const, id: a.id, detail: a.receipt, isCaseNumber: true, note: uscisCheckedNote(a) })),
+    // The receipt blocks followed sit with the receipts: both are the steps past PERM at USCIS.
+    ...(state.blockAlerts ?? [])
+      .filter((a) => a.active)
+      .map((a) => ({ kind: "block" as const, id: a.id, detail: `${a.block}, ${a.form ? `${a.form} cases` : "every form"}` })),
     ...state.queueAlerts
       .filter((a) => a.active)
       .map((a) => ({
@@ -260,9 +264,6 @@ export function subscriptionRows(state: SubscriptionState): {
         id: a.id,
         detail: a.scope === "each" ? `${a.employerName}, every case` : `${a.employerName}, group moves`,
       })),
-    ...(state.blockAlerts ?? [])
-      .filter((a) => a.active)
-      .map((a) => ({ kind: "block" as const, id: a.id, detail: `${a.block}, ${a.form ? `${a.form} cases` : "every form"}` })),
   ];
   const digests: SubscriptionRow[] = [];
   if (state.newsletter) digests.push({ kind: "newsletter", detail: `${MAIL_KINDS.newsletter.when}: ${MAIL_KINDS.newsletter.what}` });

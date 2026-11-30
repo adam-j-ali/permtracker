@@ -13,7 +13,7 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { formatInt } from "@/lib/format";
 import { ordinal } from "@/lib/firmRanks";
 
-type Standing = {
+export type Standing = {
   ok: boolean;
   votes: number;
   doneAt: number | null;
@@ -26,7 +26,9 @@ type Standing = {
   etaMinutes: number | null;
 };
 
-const ASKED_KEY = (block: string) => `ptBlockAsked:${block}`;
+/** Where this browser remembers each block it asked for, and the day it asked (Settings lists them). */
+export const ASKED_PREFIX = "ptBlockAsked:";
+const ASKED_KEY = (block: string) => `${ASKED_PREFIX}${block}`;
 const WEEK_MS = 7 * 86_400_000;
 const etDay = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" });
 
