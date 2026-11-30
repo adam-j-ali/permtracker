@@ -49,6 +49,7 @@ import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib_audit import audit_headers  # noqa: E402
 from lib_withheld import (  # noqa: E402
     BASE,
     NUMBERS_SETTING,
@@ -179,7 +180,8 @@ def redeploy(wait: bool) -> None:
 
 
 def fetch(path: str) -> tuple[int, str]:
-    req = urllib.request.Request(SITE + path, headers={"User-Agent": UA})
+    # The audit key carries the live check past the front door's script gate on the data routes.
+    req = urllib.request.Request(SITE + path, headers={"User-Agent": UA, **audit_headers()})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.status, r.read().decode("utf-8", "ignore")
