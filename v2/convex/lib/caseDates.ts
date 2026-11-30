@@ -104,6 +104,8 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     positionTitle: caseDoc.positionTitle,
     caseStatus: caseDoc.caseStatus,
     progressStatus: caseDoc.progressStatus,
+    // Employment or family: a family case has no PERM or I-140 deadline (perm/deadlines).
+    caseBasis: caseDoc.caseBasis,
     ...caseDeadlineDates(caseDoc),
     ...caseGreenCardDates(caseDoc),
     // RFI/RFE entries - default to empty arrays
