@@ -31,6 +31,20 @@ describe("ReceiptStatusCard", () => {
     expect(out.getAttribute("href")).toBe(URL);
     expect(out.getAttribute("target")).toBe("_blank");
     expect(getByRole("link", { name: "What this status means" }).getAttribute("href")).toBe("/uscis-case-statuses");
+    expect(getByRole("link", { name: "How far people with your priority date have got" }).getAttribute("href")).toBe(
+      "/green-card-timelines#your-date",
+    );
+  });
+
+  it("links the priority date view only for a green card form", () => {
+    const { queryByRole } = render(
+      <ReceiptStatusCard
+        receipt="IOE0000000012"
+        uscisUrl={URL}
+        seen={{ form: "N-400", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-24", since_on: "2026-11-20" }}
+      />,
+    );
+    expect(queryByRole("link", { name: /priority date/ })).toBeNull();
   });
 
   it("says a number not read yet is queued, when it shows, and offers the email and USCIS's own page", () => {
