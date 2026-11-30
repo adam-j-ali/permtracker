@@ -549,7 +549,7 @@ export default function PrivacyPage() {
               <li>
                 Whether or not you tick that box, once we’ve checked your
                 timeline your dates count toward the anonymous medians on those
-                pages, which show no figure from fewer than {METRIC_MIN_N}{" "}
+                pages and in our free API, which show no figure from fewer than {METRIC_MIN_N}{" "}
                 timelines. Your account codes count the same way: how many
                 timelines report a code shows only once {METRIC_MIN_N} do
               </li>{" "}
@@ -560,13 +560,21 @@ export default function PrivacyPage() {
                 for that case. They can never see the dates
               </li>{" "}
               <li>
-                We keep a timeline until you remove it, or until we take it down
+                We keep a timeline until you remove it, or until we take it down. To have one removed without the
+                browser or the edit code that saved it, email{" "}
+                <a href="mailto:support@permtracker.app?subject=Remove%20my%20timeline" className="link">
+                  support@permtracker.app
+                </a>{" "}
+                with the office and the dates you gave
               </li>{" "}
               <li>
-                The USCIS account reader reads what you paste into it in your
-                own browser. Nothing you paste is sent to us or stored, and
-                analytics never records it. Only what you then choose to save
-                in the timeline form reaches us, and never a receipt number
+                <KeepWhole>
+                  {"The USCIS account reader reads what you paste into it in your own browser. Nothing you paste " +
+                    "is sent to us or stored, and analytics never records it. Before anything can be saved, it " +
+                    "leaves out your name, A-Number, date of birth, address and receipt number. It keeps only each " +
+                    "update's day, form and code, and your I-485's service center and the day USCIS received it. " +
+                    "Those reach us only if you tick the box to save them with your timeline and press Save"}
+                </KeepWhole>
               </li>
             </ul>{" "}
 
@@ -851,7 +859,7 @@ export default function PrivacyPage() {
                 only when displayed to the authenticated case owner
               </li>{" "}
               <li>
-                <strong>Backups:</strong><KeepWhole>{" each night we copy our databases to Cloudflare R2 storage. The copies that hold your account, your cases, our alert lists and the website's own database are sealed before they're stored, so that only a key kept off our servers and out of R2 can open them. The copy of the app's database (accounts, cases and alert lists) is made on a GitHub Actions runner, which holds it unsealed for the few minutes that takes, seals it and deletes the unsealed file. The one copy that isn't sealed holds only DOL's published H-1B LCA records. We keep the newest 15 nightly copies and the first copy of each of the last 3 months, so something you delete leaves our backups within about three months"}</KeepWhole>
+                <strong>Backups:</strong><KeepWhole>{" each night we copy our databases to Cloudflare R2 storage. The copies that hold your account, your cases, our alert lists and the website's own database are sealed before they're stored, so that only a key kept off our servers and out of R2 can open them. The copy of the app's database (accounts, cases and alert lists) is made on a GitHub Actions runner, which holds it unsealed for the few minutes that takes, seals it and deletes the unsealed file. The one copy that isn't sealed holds only DOL's published H-1B LCA records. We keep the newest 8 nightly copies and the first copy of each of the last 2 months, so something you delete leaves our backups within about two months"}</KeepWhole>
               </li>{" "}
               <li>
                 <strong>Signing out:</strong> when you&apos;re signed in, the app
@@ -1647,7 +1655,7 @@ export default function PrivacyPage() {
                 it at once. Then your account, your cases and the rest of your
                 account&apos;s data are permanently deleted, and the email alerts
                 sent to its address stop. Copies in our backups leave them within
-                about three months (see Section 5)
+                about two months (see Section 5)
               </li>{" "}
               <li>
                 <strong>What deleting an account doesn&apos;t remove:</strong>{" "}
