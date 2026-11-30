@@ -136,6 +136,9 @@ function finish(p: CardParts, today: string): TimelineCard {
   const days = p.start ? daysBetween(p.start.on, end.on) : null;
   const inWindow = marks.map((m) => m.on).filter((d) => d <= end.on && (!p.start || d >= p.start.on));
   const points = [...(p.start ? [p.start.on] : []), ...inWindow, ...(inWindow.length > 0 || p.start ? [end.on] : [])];
+  // A decided case with nothing between its first and last day has no stretch to name: it would only repeat the days.
+  // One still waiting keeps it, because "nothing since filing, and counting" is the news.
+  const quiet = end.decided && new Set(points).size < 3 ? null : longestQuiet(points, end.decided ? null : end.on);
   return {
     form: p.form,
     name: p.name,
@@ -144,7 +147,7 @@ function finish(p: CardParts, today: string): TimelineCard {
     end,
     days: days !== null && Number.isFinite(days) && days >= 0 ? days : null,
     marks,
-    quiet: longestQuiet(points, end.decided ? null : end.on),
+    quiet,
     source: p.source,
   };
 }
@@ -278,22 +281,26 @@ export function picturesFromTimeline(t: TimelineFields, today: string): Timeline
 }
 
 const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
+/** "3 updates" for a pasted account history; "3 steps" for a saved timeline, whose points are the person's own steps. */
+const pointsWord = (card: TimelineCard, n: number): string =>
+  card.source === "account" ? plural(n, "update", "updates") : plural(n, "step", "steps");
 
 /**
  * The card's big figure and the line under it: the days in process and what they count, or, with no first day known,
  * the number of dated points.
  */
 export function figureOf(card: TimelineCard): { value: string; unit: string; line: string } {
-  const what = card.form === "Immigrant visa" ? "issued" : "approved";
+  const visa = card.form === "Immigrant visa";
   if (card.days === null || !card.start) {
     const n = card.marks.length;
-    const line = card.end.decided ? `${what} on ${longDate(card.end.on)}` : "on this case so far";
-    return { value: String(n), unit: plural(n, "update", "updates"), line };
+    const line = card.end.decided ? `${visa ? "issued" : "approved"} on ${longDate(card.end.on)}` : "on this case so far";
+    return { value: String(n), unit: pointsWord(card, n), line };
   }
   const value = card.days.toLocaleString("en-US");
   const unit = plural(card.days, "day", "days");
   if (card.end.decided) {
-    return { value, unit, line: card.start.how === "with-i485" ? `from the I-485 filing to ${what}` : `from filing to ${what}` };
+    const to = visa ? "the visa" : "approval";
+    return { value, unit, line: card.start.how === "with-i485" ? `from the I-485 filing to ${to}` : `from filing to ${to}` };
   }
   const from = longDate(card.start.on) ?? card.start.on;
   const line = {
@@ -322,7 +329,7 @@ export function pictureAlt(card: TimelineCard): string {
     `${card.example ? "An example picture" : "Picture"} of ${what} timeline`,
     card.days !== null ? `${fig.value} ${fig.unit} ${fig.line}` : null,
     card.office ? `At the ${card.office}` : null,
-    `${n} ${plural(n, "update", "updates")}`,
+    `${n} ${pointsWord(card, n)}`,
     q ? `The longest stretch with no visible movement is ${q.days} days, from ${longDate(q.from)} to ${q.ongoing ? "today" : longDate(q.to)}` : null,
     "permtracker.app",
   ];
