@@ -3,12 +3,11 @@
 import { PendingLink } from "@/components/ui/pending-link";
 
 import { approvalRate, MIN_DECIDED_FOR_RATE, entityHref, type EntityRow } from "@/lib/entityPayload";
-import { socMajorGroup } from "@/lib/socGroups";
+import { ENTITY_FACET_VALUES, ENTITY_SORTS } from "@/lib/lists/entityList";
 import { stateName } from "@/lib/usStateNames";
 import { formatApprovalRate, formatDollars, formatInt } from "@/lib/format";
-import { SITE_URL } from "@/lib/constants/site";
 
-import type { CsvSpec, Facet, StatColumn } from "./FilterableStatTable";
+import type { Facet, StatColumn } from "./FilterableStatTable";
 
 /**
  * Column, facet and CSV definitions for the three entity indexes.
@@ -40,7 +39,7 @@ const rankCol: StatColumn<EntityRow> = {
   // position is legible from the order; the count is not legible from
   // anything, and it is the number people came for.
   secondary: true,
-  sortValue: (e) => e.rank,
+  sortValue: ENTITY_SORTS.rank,
   render: (e) => <span className="text-muted-foreground">{e.rank}</span>,
 };
 
@@ -48,7 +47,7 @@ function nameCol(base: string, label: string): StatColumn<EntityRow> {
   return {
     key: "name",
     label,
-    sortValue: (e) => e.name,
+    sortValue: ENTITY_SORTS.name,
     // Every stored entity has a page now (sub-floor ones render on demand
     // and carry noindex), so every row links. The old unlinked branch existed
     // because those pages 404ed - which turned a search hit into a dead end.
@@ -67,7 +66,7 @@ const stateCol: StatColumn<EntityRow> = {
   key: "state",
   label: "State",
   secondary: true,
-  sortValue: (e) => e.state,
+  sortValue: ENTITY_SORTS.state,
   render: (e) =>
     e.state ? (
       <span className="font-mono text-sm font-bold">{e.state}</span>
@@ -80,7 +79,7 @@ const totalCol: StatColumn<EntityRow> = {
   key: "total",
   label: "Filings",
   numeric: true,
-  sortValue: (e) => e.total,
+  sortValue: ENTITY_SORTS.total,
   render: (e) => formatInt(e.total),
 };
 
@@ -89,7 +88,7 @@ const certifiedCol: StatColumn<EntityRow> = {
   label: "Certified",
   numeric: true,
   secondary: true,
-  sortValue: (e) => e.certified,
+  sortValue: ENTITY_SORTS.certified,
   render: (e) => formatInt(e.certified),
 };
 
@@ -98,7 +97,7 @@ const deniedCol: StatColumn<EntityRow> = {
   label: "Denied",
   numeric: true,
   secondary: true,
-  sortValue: (e) => e.denied,
+  sortValue: ENTITY_SORTS.denied,
   render: (e) =>
     e.denied > 0 ? (
       <span className="font-bold text-data-bad-ink">{formatInt(e.denied)}</span>
@@ -111,7 +110,7 @@ const approvalCol: StatColumn<EntityRow> = {
   key: "approval",
   label: "Approval",
   numeric: true,
-  sortValue: (e) => approvalRate(e),
+  sortValue: ENTITY_SORTS.approval,
   render: (e) => fmtPct(e),
 };
 
@@ -120,7 +119,7 @@ const daysCol: StatColumn<EntityRow> = {
   label: "Median days",
   numeric: true,
   secondary: true,
-  sortValue: (e) => e.medianDays,
+  sortValue: ENTITY_SORTS.days,
   render: (e) => fmtDays(e.medianDays),
 };
 
@@ -130,7 +129,7 @@ const recentCol: StatColumn<EntityRow> = {
   label: "Last 12 months",
   numeric: true,
   secondary: true,
-  sortValue: (e) => e.recent12m,
+  sortValue: ENTITY_SORTS.recent,
   render: (e) => (e.recent12m === null ? "n/a" : formatInt(e.recent12m)),
 };
 
@@ -138,14 +137,14 @@ const wageCol: StatColumn<EntityRow> = {
   key: "wage",
   label: "Median wage",
   numeric: true,
-  sortValue: (e) => e.medianAnnualWage,
+  sortValue: ENTITY_SORTS.wage,
   render: (e) => fmtWage(e.medianAnnualWage),
 };
 
 export const stateFacet: Facet<EntityRow> = {
   key: "state",
   label: "State",
-  value: (e) => e.state,
+  value: ENTITY_FACET_VALUES.state,
   // A middle dot, not an em-dash: house style bans the em-dash in copy and
   // an option label is copy. My own rendered audit caught this one.
   format: (v) => `${v}, ${stateName(v)}`,
@@ -158,7 +157,7 @@ export const stateFacet: Facet<EntityRow> = {
 export const recentFacet: Facet<EntityRow> = {
   key: "recent",
   label: "Filed in the last 12 months",
-  value: (e) => (e.recent12m === null ? null : e.recent12m > 0 ? "yes" : "no"),
+  value: ENTITY_FACET_VALUES.recent,
   format: (v) => (v === "yes" ? "Yes, active" : "No filings"),
 };
 
@@ -170,11 +169,7 @@ export const recentFacet: Facet<EntityRow> = {
 export const approvalFacet: Facet<EntityRow> = {
   key: "approval",
   label: "Approval rate",
-  value: (e) => {
-    if (e.certified + e.denied < MIN_DECIDED_FOR_RATE) return "few";
-    const a = approvalRate(e) ?? 0;
-    return a >= 0.99 ? "99" : a >= 0.95 ? "95" : a >= 0.9 ? "90" : "under";
-  },
+  value: ENTITY_FACET_VALUES.approval,
   format: (v) =>
     ({
       "99": "99% or more",
@@ -189,7 +184,7 @@ export const approvalFacet: Facet<EntityRow> = {
 export const sizeFacet: Facet<EntityRow> = {
   key: "size",
   label: "Size",
-  value: (e) => (e.total >= 500 ? "500" : e.total >= 50 ? "50" : e.total >= 5 ? "5" : "1"),
+  value: ENTITY_FACET_VALUES.size,
   format: (v) =>
     ({ "500": "500 or more filings", "50": "50 to 499", "5": "5 to 49", "1": "1 to 4" })[v] ?? v,
 };
@@ -197,7 +192,7 @@ export const sizeFacet: Facet<EntityRow> = {
 export const socFacet: Facet<EntityRow> = {
   key: "family",
   label: "Job family",
-  value: (e) => socMajorGroup(e.code),
+  value: ENTITY_FACET_VALUES.family,
 };
 
 export const EMPLOYER_COLUMNS: StatColumn<EntityRow>[] = [
@@ -229,7 +224,7 @@ export const OCCUPATION_COLUMNS: StatColumn<EntityRow>[] = [
   {
     key: "name",
     label: "Occupation",
-    sortValue: (e) => e.name,
+    sortValue: ENTITY_SORTS.name,
     render: (e) => (
       <span className="font-bold">
         <PendingLink
@@ -251,44 +246,5 @@ export const OCCUPATION_COLUMNS: StatColumn<EntityRow>[] = [
   daysCol,
 ];
 
-function csvFor(
-  filename: string,
-  nameHeader: string,
-  withWage: boolean,
-): CsvSpec<EntityRow> {
-  return {
-    filename,
-    header: [
-      "rank",
-      nameHeader,
-      withWage ? "soc_code" : "state",
-      "filings",
-      "certified",
-      "denied",
-      "approval_rate",
-      "median_days",
-      ...(withWage ? ["median_annual_wage"] : []),
-      "permtracker_url",
-    ],
-    row: (e) => {
-      const a = approvalRate(e);
-      const base = withWage ? "/perm-wages" : filename.includes("law") ? "/perm-attorneys" : "/perm-employers";
-      return [
-        e.rank,
-        e.name,
-        withWage ? e.code : e.state,
-        e.total,
-        e.certified,
-        e.denied,
-        a === null ? null : Number((a * 100).toFixed(2)),
-        e.medianDays === null ? null : Math.round(e.medianDays),
-        ...(withWage ? [e.medianAnnualWage === null ? null : Math.round(e.medianAnnualWage)] : []),
-        `${SITE_URL}${base}/${e.slug}`,
-      ];
-    },
-  };
-}
-
-export const EMPLOYER_CSV = csvFor("perm-employers.csv", "employer", false);
-export const ATTORNEY_CSV = csvFor("perm-law-firms.csv", "law_firm", false);
-export const OCCUPATION_CSV = csvFor("perm-occupations.csv", "occupation", true);
+// The CSV columns live with the list's rules, because the server writes the file (src/lib/lists/entityList.ts).
+export { ATTORNEY_CSV, EMPLOYER_CSV, OCCUPATION_CSV } from "@/lib/lists/entityList";

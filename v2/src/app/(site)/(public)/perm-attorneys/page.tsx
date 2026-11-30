@@ -62,7 +62,7 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 604800;
 
 export default async function PermAttorneysPage() {
-  const { rows: attorneys, total: firmCount } = await fetchEntitySeed("attorney");
+  const { rows: attorneys, total: firmCount, listTotal: firmListTotal } = await fetchEntitySeed("attorney");
 
   const topTen = attorneys.slice(0, 10);
   const maxTotal = Math.max(1, ...topTen.map((a) => a.total));
@@ -192,7 +192,7 @@ export default async function PermAttorneysPage() {
               </p>
             </FinePrint>
             <div className="mt-6">
-              <EntityExplorer kind="attorney" rows={attorneys} total={firmCount} />
+              <EntityExplorer kind="attorney" rows={attorneys} total={firmCount} listTotal={firmListTotal} />
             </div>
           </section>
 

@@ -31,7 +31,12 @@ import { getClientIp } from "./getClientIp";
 /** Pages that start before this row are never counted as deep. */
 export const DEEP_FROM_ROW = 2_000;
 
-export type PagedList = "live" | "decided" | "flag";
+/**
+ * The case lists (live, decided, the FLAG lists), and the five lists that answered whole until Nov 29 2026 and now
+ * answer a page at a time: the entity indexes, a review stage's cases, the change feed, the decided feed and the case
+ * search.
+ */
+export type PagedList = "live" | "decided" | "flag" | "entities" | "stage" | "changes" | "decidedFeed" | "caseSearch";
 
 /**
  * Pages past DEEP_FROM_ROW one address may ask for, per list. The busiest browser measured (Nov 16 to 29 2026), in
@@ -42,6 +47,14 @@ export const DEEP_PAGES: Record<PagedList, { hour: number; day: number }> = {
   live: { hour: 40, day: 150 },
   decided: { hour: 150, day: 500 },
   flag: { hour: 150, day: 500 },
+  // The five lists below have no access-log measurement of their own yet: each used to answer whole, so a reader
+  // took the whole list in one request. Each allowance lets a reader take the biggest of its list whole once an
+  // hour, 100 rows a page (the "All" a table offers), and no more.
+  entities: { hour: 120, day: 400 },
+  stage: { hour: 40, day: 150 },
+  changes: { hour: 40, day: 150 },
+  decidedFeed: { hour: 40, day: 150 },
+  caseSearch: { hour: 40, day: 150 },
 };
 
 /**
@@ -53,6 +66,14 @@ export const LIST_ROWS: Record<PagedList, { hour: number; day: number }> = {
   live: { hour: 25_000, day: 40_000 },
   decided: { hour: 50_000, day: 150_000 },
   flag: { hour: 40_000, day: 100_000 },
+  // Sizes read on the live database, Nov 29 2026: 11,138 employers with five or more filings (the biggest entity
+  // list), 2,489 cases at the biggest listed review stage, 5,000 changes a day at most, 1,000 decided cases a
+  // program (three programs), 1,000 cases a search. A CSV (1,000 rows at most) counts here too.
+  entities: { hour: 15_000, day: 40_000 },
+  stage: { hour: 10_000, day: 25_000 },
+  changes: { hour: 10_000, day: 25_000 },
+  decidedFeed: { hour: 10_000, day: 25_000 },
+  caseSearch: { hour: 10_000, day: 25_000 },
 };
 
 /** The most addresses the record holds; past it the oldest go first. */

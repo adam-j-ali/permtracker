@@ -108,7 +108,7 @@ export default async function PermWagesPage() {
     getWageBandRatesByYear(),
     getWageBandRates(),
   ]);
-  const { rows: occupations, total: occupationCount } = seed;
+  const { rows: occupations, total: occupationCount, listTotal: occupationListTotal } = seed;
   const ladder = stats?.wageLadder ?? null;
 
   const withWages = occupations.filter((o) => o.medianAnnualWage != null);
@@ -281,7 +281,7 @@ export default async function PermWagesPage() {
               Search, filter by job family, sort any column, or download the CSV.
             </p>
             <div className="mt-6">
-              <EntityExplorer kind="occupation" rows={occupations} total={occupationCount} />
+              <EntityExplorer kind="occupation" rows={occupations} total={occupationCount} listTotal={occupationListTotal} />
             </div>
           </section>
 

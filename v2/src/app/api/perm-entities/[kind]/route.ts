@@ -1,25 +1,22 @@
 import { NextResponse } from "next/server";
 
-import { fetchAllEntitiesServer } from "@/lib/entitySeed";
 import { searchNameOrLetters } from "@/lib/db/entities";
 import { searchLiveOnlyEmployers } from "@/lib/db/liveEmployers";
-import { isEntityKind, packRow, type EntityPayload } from "@/lib/entityPayload";
+import { isEntityKind, packRow, type EntityKind, type EntityPayload } from "@/lib/entityPayload";
+import { ENTITY_CSV, entityListSpec } from "@/lib/lists/entityList";
+import { serveListPage } from "@/lib/lists/serveList";
+import { readListAsk } from "@/lib/lists/serverList";
+import { wholeEntityKind } from "@/lib/lists/wholeLists";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 /**
- * The whole of one entity kind, in the compact wire format.
+ * One entity kind, a page at a time, in the compact wire format; and the name search across the whole kind.
  *
- * The index pages server-render a seed for search engines and first paint,
- * then fetch this once when a visitor searches, sorts, filters or pages past
- * the seed. 12,240 employers is roughly 900 KB here and a quarter of that
- * over the wire, which is a fine price for an interaction the visitor asked
- * for and a bad one to put in every page load.
- *
- * The data changes quarterly, so it is cached hard at the edge.
+ * The index pages server-render a seed for search engines and first paint. When a visitor searches, sorts, filters
+ * or pages past the seed, the table asks here for that one page (at most 100 rows), counted against the visitor's
+ * address (src/lib/net/deepPaging.ts). The data changes quarterly, so the kind is read once an hour per server copy
+ * and each page is cached at the edge.
  */
-// Daily, not hourly. This route returns an entire entity kind - 16,305
-// employers - so it is the largest single regeneration on the site, and
-// the disclosure files behind it are quarterly.
 export const revalidate = 86400;
 
 /**
@@ -49,7 +46,9 @@ export async function GET(
   // relevance: `perm_entities` has no full-text index.
   const url = new URL(_request.url);
   const q = url.searchParams.get("q");
-  if (q !== null) {
+  // The index table's own requests always name a sort, and its `q` is the table's search box, read over the list:
+  // the name search below is the palette's and the box's "across all of them".
+  if (q !== null && url.searchParams.get("sort") === null) {
     const needle = q.slice(0, SEARCH_TEXT_MAX);
     // TWO CORPORA, ONE QUESTION. `perm_entities` is built from DOL's
     // published quarterly files, so it only holds employers with a decided
@@ -104,17 +103,25 @@ export async function GET(
     });
   }
 
-  const rows = await fetchAllEntitiesServer(kind);
-  const payload: EntityPayload = {
-    kind,
-    count: rows.length,
-    computedAt: null,
-    rows: rows.map(packRow),
-  };
+  return listPage(_request, kind, url.searchParams);
+}
 
-  return NextResponse.json(payload, {
-    headers: {
-      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
-    },
+/**
+ * One page of the index table, sorted, searched and filtered here (src/lib/lists/serverList.ts), or its Download CSV
+ * (the first 1,000 rows in the reader's order). Never the whole kind: until Nov 29 2026 this answered every employer
+ * with five or more filings in one request, and a script took the list in a second.
+ */
+function listPage(request: Request, kind: EntityKind, p: URLSearchParams): Promise<NextResponse> {
+  const spec = entityListSpec(kind);
+  return serveListPage(request, {
+    list: "entities",
+    ask: readListAsk(p, spec, { sort: "total", desc: true, limit: 25 }),
+    key: `entities:${kind}`,
+    load: () => wholeEntityKind(kind),
+    spec,
+    pack: packRow,
+    csv: ENTITY_CSV[kind],
+    headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },
+    extra: { kind },
   });
 }

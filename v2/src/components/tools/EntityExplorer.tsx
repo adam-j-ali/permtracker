@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
-import { MIN_TOTAL_FOR_BULK, type EntityKind, type EntityRow } from "@/lib/entityPayload";
-import { fetchAllEntities, searchEntities } from "@/lib/fetchEntities";
+import { MIN_TOTAL_FOR_BULK, unpackRow, type EntityKind, type EntityRow, type PackedRow } from "@/lib/entityPayload";
+import { searchEntities } from "@/lib/fetchEntities";
+import { entitySearchText } from "@/lib/lists/entityList";
 import { LiveOnlyEmployerResults } from "@/components/entities/LiveOnlyEmployerResults";
 
 import {
@@ -24,9 +25,9 @@ import { FilterableStatTable } from "./FilterableStatTable";
 /**
  * The searchable index of one entity kind.
  *
- * The page hands it a server-rendered seed; the whole corpus arrives from
- * `/api/perm-entities/<kind>` the moment a visitor does anything that a
- * partial list would answer wrongly.
+ * The page hands it a server-rendered seed. From the visitor's first search, sort, filter or page, each page comes
+ * from `/api/perm-entities/<kind>`, sorted, searched and filtered there, at most 100 rows a request (Nov 29 2026:
+ * the whole kind in one answer was a one-request copy of the list).
  */
 
 const CONFIG = {
@@ -38,7 +39,7 @@ const CONFIG = {
     placeholder: "Microsoft, Deloitte, a hospital…",
     caption:
       "Every PERM sponsor with filings, certifications, denials, approval rate and median processing days",
-    searchText: (e: EntityRow) => `${e.name} ${e.state ?? ""}`,
+    searchText: entitySearchText("employer"),
   },
   attorney: {
     columns: ATTORNEY_COLUMNS,
@@ -48,7 +49,7 @@ const CONFIG = {
     placeholder: "Fragomen, Berry Appleman…",
     caption:
       "Every law firm filing PERM cases with volume, approval rate and median processing days",
-    searchText: (e: EntityRow) => `${e.name} ${e.state ?? ""}`,
+    searchText: entitySearchText("attorney"),
   },
   occupation: {
     columns: OCCUPATION_COLUMNS,
@@ -58,7 +59,7 @@ const CONFIG = {
     placeholder: "Software developers, 15-1252…",
     caption:
       "Every PERM occupation with filings, median offered wage, approval rate and median processing days",
-    searchText: (e: EntityRow) => `${e.name} ${e.code ?? ""}`,
+    searchText: entitySearchText("occupation"),
   },
 } as const;
 
@@ -66,13 +67,23 @@ export function EntityExplorer({
   kind,
   rows,
   total,
+  listTotal,
 }: {
   kind: EntityKind;
   rows: EntityRow[];
   total: number;
+  /** Rows the table pages over on the server (five filings or more). */
+  listTotal: number;
 }) {
   const cfg = CONFIG[kind];
-  const loadAll = useCallback(() => fetchAllEntities(kind), [kind]);
+  const serverList = useMemo(
+    () => ({
+      endpoint: `/api/perm-entities/${kind}`,
+      decode: (raw: unknown) => unpackRow(raw as PackedRow),
+      listTotal,
+    }),
+    [kind, listTotal],
+  );
   // The search answers from two corpora. `rows` is the published disclosure
   // record and goes in the table; `live` is employers we only know about from
   // DOL's live per-case feed - tens of thousands of them - and they carry
@@ -124,7 +135,7 @@ export function EntityExplorer({
       caption={cfg.caption}
       noun={cfg.noun}
       totalCount={total}
-      loadAll={loadAll}
+      serverList={serverList}
       fullListFloor={MIN_TOTAL_FOR_BULK}
       searchRemote={searchRemote}
       queryFromUrl

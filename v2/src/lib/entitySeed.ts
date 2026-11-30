@@ -1,5 +1,5 @@
 import type { EntityKind, EntityRow } from "./entityPayload";
-import { getAllEntities, getEntitySeed } from "./db/publicData";
+import { countBulkEntities, getAllEntities, getEntitySeed } from "./db/publicData";
 
 /**
  * The server-rendered head of one entity kind, plus how many exist.
@@ -26,21 +26,18 @@ export interface EntitySeed {
   rows: EntityRow[];
   /** Size of the whole corpus, not of `rows`. */
   total: number;
+  /** Rows the index table pages over on the server (the bulk floor), for the line above its Download CSV. */
+  listTotal: number;
 }
 
 export async function fetchEntitySeed(
   kind: EntityKind,
   limit = 250,
 ): Promise<EntitySeed> {
-  return getEntitySeed(kind, limit);
+  const [seed, listTotal] = await Promise.all([getEntitySeed(kind, limit), countBulkEntities(kind)]);
+  return { ...seed, listTotal };
 }
 
-/**
- * Every row of one kind, read server-side.
- *
- * Two callers: the `/api/perm-entities/[kind]` route that the index tables
- * lazy-load, and the sitemap.
- */
 /**
  * The BULK dump's rows. Not the sitemap's: that reads its own rank window
  * (`getEntitySlugWindow`), because with a page floor of 1 a shared
