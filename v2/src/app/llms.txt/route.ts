@@ -315,6 +315,11 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     blurb: `A search for agents at ${SITE_URL}/.well-known/search?q=your+words, answering in Markdown with the matching pages, employers, law firms and articles. A free JSON API at ${API_BASE}, with keys from Settings. OpenAPI 3.1 describes it in full at ${API_BASE}/openapi.json. An MCP server at ${MCP_URL} needs no key, and its ${MCP_TOOLS.length} read-only tools match the read endpoints one for one. They look up a PERM, prevailing wage, H-1B LCA or H-2A/H-2B case by number, or find one without its number. A PERM decision date can be estimated, and DOL's queues and the visa bulletin read. Employer, law firm and occupation records come with the SOC codes for a job title. USCIS's I-140 and I-485 figures sit beside the approval shares by receipt block and month from our USCIS sample. Last come each consulate's interview line, the timelines people reported, and how close our estimates land.`,
   },
   {
+    path: "/app",
+    label: "The PERM Tracker app",
+    blurb: "How to add PERM Tracker to the home screen of an iPhone, iPad or Android phone, or install it on a computer. It then opens full screen like an app. Where the browser offers its own install prompt, the page has a button that opens it.",
+  },
+  {
     path: "/extension",
     label: "Browser extension",
     blurb: "A free Chrome extension. Its toolbar popup looks up a PERM, prevailing wage, H-1B LCA, H-2A, H-2B or CW-1 case by number, a USCIS receipt (its block's figures, its status on the receipt page), a receipt block, an employer and a visa bulletin line, and, signed in with a PERM Tracker account, shows the saved cases with their next deadlines, receipts and alerts. On a job posting (LinkedIn, Indeed, Glassdoor, Handshake, Wellfound, Dice, and any page with JobPosting structured data on a click) it shows the employer's PERM and H-1B record from DOL's files, and quotes the posting when it says it won't sponsor.",

@@ -10,6 +10,7 @@
     { "question": "Where does every step stand today?", "page": "/today" },
     { "question": "How can I find a case without its number?", "page": "/case-search" },
     { "question": "Can I get an email when my case changes?", "page": "/perm-case-alerts" },
+    { "question": "How do I put PERM Tracker on my phone?", "page": "/app" },
     { "question": "What does my case status mean?", "page": "/perm-case-statuses" },
     { "question": "How often is PERM denied?", "page": "/perm-denial-risk" },
     { "question": "Who is at RFI, audit or appeal?", "page": "/perm-rfi-audit" },

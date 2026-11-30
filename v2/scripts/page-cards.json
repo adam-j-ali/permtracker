@@ -1866,5 +1866,19 @@
    2048,
    1376
   ]
+ },
+ {
+  "slug": "app",
+  "path": "/app",
+  "title": "PERM Tracker app",
+  "label": "Add PERM Tracker to an iPhone or Android home screen, or install it on a computer. Each step is drawn.",
+  "fromEl": "#iphone",
+  "shot": "app.png",
+  "crop": [
+   0,
+   0,
+   2048,
+   1280
+  ]
  }
 ]

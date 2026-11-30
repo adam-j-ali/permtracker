@@ -33,6 +33,7 @@ import { CaretDownIcon, CircleNotchIcon, ListIcon, XIcon } from "@phosphor-icons
 import { SiteSearch } from "@/components/search/SiteSearch";
 import { LogoMark } from "./LogoMark";
 import {
+  APP_PAGE,
   DATA_MENU_FOOTER,
   GROUPS,
   HEADER_PAGES,
@@ -409,6 +410,7 @@ export default function SiteHeader() {
               pathname={pathname}
               onPick={close}
             />
+            <PhoneLink href={APP_PAGE.href} label={APP_PAGE.name} pathname={pathname} onPick={close} />
             {pathname !== "/login" ? <PhoneLink href="/login" label="Sign in" pathname={pathname} onPick={close} /> : null}
           </nav>
         </div>

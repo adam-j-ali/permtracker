@@ -313,6 +313,12 @@ export const DATA_MENU_FOOTER: readonly SitePage[] = [
   { href: "/open-data", name: "Open data" },
 ];
 
+/**
+ * How to put the site on a home screen: what people mean by "the PERM Tracker app". On a phone it's the last
+ * link in the menu, two taps from any page; the header bar keeps its top tasks, and the footer has it too.
+ */
+export const APP_PAGE: SitePage = { href: "/app", name: "PERM Tracker app" };
+
 /** Pages named here and nowhere else in the menus. */
 const OTHER_PAGES: readonly SitePage[] = [
   { href: "/", name: "Home" },
@@ -334,6 +340,7 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/badges", name: "Badges" },
   { href: "/developers", name: "API and AI assistants" },
   { href: "/extension", name: "PERM Tracker for Chrome" },
+  APP_PAGE,
   { href: "/email-preferences", name: "Email preferences" },
   { href: "/contact", name: "Contact" },
   // The corrections log, an article, linked from the footer beside the editorial standards.
@@ -437,7 +444,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   },
   {
     title: "PERM Tracker",
-    pages: named("/about", "/reviews", "/compare", "/for-attorneys", "/for-employers", "/press", "/open-data", "/badges", "/developers", "/extension", "/email-preferences", "/contact"),
+    pages: named("/about", "/reviews", "/compare", "/for-attorneys", "/for-employers", "/press", "/open-data", "/badges", "/developers", "/app", "/extension", "/email-preferences", "/contact"),
   },
 ];
 

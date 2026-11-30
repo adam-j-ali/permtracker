@@ -479,6 +479,7 @@ export async function pagesEntries(): Promise<Entry[]> {
     { url: `${base}/badges`, lastModified: at("/badges"), images: [`${base}/og/badges.jpg`] },
     { url: `${base}/open-data`, lastModified: at("/open-data"), images: [`${base}/og/open-data.jpg`] },
     { url: `${base}/developers`, lastModified: at("/developers"), images: [`${base}/og/developers.jpg`] },
+    { url: `${base}/app`, lastModified: at("/app"), images: [`${base}/og/app.jpg`] },
     { url: `${base}/extension`, lastModified: at("/extension") },
     { url: `${base}/api-terms`, lastModified: at("/api-terms"), images: [`${base}/og/api-terms.jpg`] },
     { url: `${base}/layoffs`, lastModified: at("/layoffs"), images: [`${base}/og/layoffs.jpg`] },
