@@ -1,21 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { industryName, industryTitle } from "@/lib/industryTitle";
+import { industryFrames, industryName, industryTitle, industryTitleName } from "@/lib/industryTitle";
+import { fitTitle } from "@/lib/pageTitle";
 
 describe("industryTitle", () => {
-  it("names the industry and its code when they fit", () => {
-    // The page Google showed 226 times with no click while its title read
-    // "PERM in Offices of Mental Health Practitioners (except Physi" (Oct 2026).
+  it("leads with the code the way people search it, then the industry", () => {
+    // Search Console, three months to Nov 30 2026: "naics code 541710" at 12, "naics code 722110" at 10. The page
+    // Google showed 226 times with no click read "PERM in Offices of Mental Health Practitioners (except Physi" (Oct).
     const t = industryTitle("Offices of Mental Health Practitioners (except Physicians)", "621330");
-    expect(t).toBe("PERM in Offices of Mental Health Practitioners, NAICS 621330");
+    expect(t).toBe("NAICS Code 621330: Offices of Mental Health Practitioners");
     expect(t.length).toBeLessThanOrEqual(60);
   });
 
-  it("puts the code first when the name is too long, and never cuts a word", () => {
+  it("keeps the code whole when the name is too long, and never cuts a word", () => {
     const label =
       "Instruments and Related Products Manufacturing for Measuring, Displaying, and Controlling Industrial Process Variables";
     const t = industryTitle(label, "334513");
-    expect(t.startsWith("NAICS 334513 PERM Filings: ")).toBe(true);
+    expect(t.startsWith("NAICS Code 334513: ")).toBe(true);
     expect(t.endsWith("Industrial Process Variables")).toBe(true);
+    const fitted = fitTitle(industryTitleName(label, "334513"), industryFrames("334513"));
+    expect(fitted.title.startsWith("NAICS Code 334513: Instruments and Related")).toBe(true);
+    expect(fitted.title.length).toBeLessThanOrEqual(60);
+    expect(fitted.title).not.toMatch(/\b(and|for|of)…$/);
+  });
+
+  it("names a code Census never listed by what the page holds, never by the code twice", () => {
+    expect(industryTitleName("NAICS 999990", "999990")).toBe("PERM Filings");
+    expect(industryTitle("NAICS 999990", "999990")).toBe("NAICS Code 999990: PERM Filings");
+    expect(industryTitleName("Computing Infrastructure Providers (group 518)", "518299")).toBe("Computing Infrastructure Providers");
   });
 
   it("keeps every word of the name, whatever its length", () => {

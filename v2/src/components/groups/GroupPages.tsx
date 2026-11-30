@@ -27,8 +27,13 @@ import { CityReference } from "@/components/reference/CityReference";
 
 import { CityH1b } from "./CityH1b";
 import { GroupIndexTable, type GroupIndexRow } from "./GroupIndexTable";
-import { GroupView, groupAnswer, groupFigures } from "./GroupView";
-import { industryFrames, industryName, industryTitle } from "@/lib/industryTitle";
+import { GroupView, fySpan, groupAnswer, groupFigures } from "./GroupView";
+import { EntityAnswers } from "@/components/entities/EmployerAnswers";
+import { industryAnswers } from "@/lib/industryAnswers";
+import { industryLabel, NAICS_EDITIONS, naicsTitle } from "@/lib/naicsTitles";
+import { scrubWithheldText } from "@/lib/privacy/withheld";
+import { getFAQPageSchema } from "@/lib/structuredData";
+import { industryFrames, industryTitle, industryTitleName } from "@/lib/industryTitle";
 import { fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -249,8 +254,17 @@ async function h1bOnlyCity(kind: GroupKind, slug: string): Promise<LcaCity | nul
   return c && !c.hasPermPage ? c : null;
 }
 
-export async function groupDetailMetadata(kind: GroupKind, slug: string): Promise<Metadata> {
+/**
+ * One group for its detail page. An industry is named from the NAICS table at render (industryLabel), by the rule the
+ * group build stores, so its heading, title and answers agree as soon as the table is rebuilt.
+ */
+async function getNamedGroup(kind: GroupKind, slug: string) {
   const g = await getGroup(kind, slug);
+  return g && kind === "industry" ? { ...g, label: industryLabel(g.key) } : g;
+}
+
+export async function groupDetailMetadata(kind: GroupKind, slug: string): Promise<Metadata> {
+  const g = await getNamedGroup(kind, slug);
   if (!g) {
     const city = await h1bOnlyCity(kind, slug);
     // notFound() here, at the earliest point, so a junk slug answers 404 and
@@ -272,7 +286,7 @@ export async function groupDetailMetadata(kind: GroupKind, slug: string): Promis
   // The page's own name leads the description: without it, two places with the same count would share one word for word.
   const description = groupDescription({ kind, label: g.label, key: g.key, total: g.total, fyFrom: g.fyFrom, fyTo: g.fyTo });
   const fitted =
-    kind === "industry" ? fitTitle(industryName(g.label), industryFrames(g.key)) : fitTitle(g.label, [(n) => c.detailTitle(n, g.key)]);
+    kind === "industry" ? fitTitle(industryTitleName(g.label, g.key), industryFrames(g.key)) : fitTitle(g.label, [(n) => c.detailTitle(n, g.key)]);
   return {
     title: metadataTitle(fitted),
     description,
@@ -282,7 +296,7 @@ export async function groupDetailMetadata(kind: GroupKind, slug: string): Promis
 }
 
 export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: string }) {
-  const g = await getGroup(kind, slug);
+  const g = await getNamedGroup(kind, slug);
   if (!g) {
     const city = await h1bOnlyCity(kind, slug);
     if (!city) notFound();
@@ -320,9 +334,29 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
   const series = years && years.length > 0 ? years : g.detail.years;
   const breadcrumb = breadcrumbSchema(`${GROUP_PATH[kind]}/${slug}`, g.label);
   const ask = CASE_QUESTION[kind](g.label);
+  // An industry page answers what people search about its code (src/lib/industryAnswers.ts), from the figures on the
+  // page; the same text is its FAQPage node. A withheld name never reaches either.
+  const answers =
+    kind === "industry"
+      ? industryAnswers({
+          code: g.key,
+          naics: naicsTitle(g.key),
+          editions: NAICS_EDITIONS,
+          sector: naicsSectorTitle(g.key),
+          years: fySpan(g.fyFrom, g.fyTo),
+          total: g.total,
+          certified: g.certified,
+          denied: g.denied,
+          medianWage: g.medianWage,
+          employers: g.detail.employers,
+          occupations: g.detail.occupations,
+        }).map((a) => ({ ...a, question: scrubWithheldText(a.question), answer: scrubWithheldText(a.answer) }))
+      : [];
+  const faqSchema = answers.length ? getFAQPageSchema(answers.map((a) => ({ q: a.question, a: a.answer }))) : null;
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={breadcrumb} />
+      {faqSchema ? <JsonLdScript schema={faqSchema} /> : null}
       {/* The employer page's order: the name and its answer line, the case box (first on a phone, beside the name on
           a wide header), then three figures. */}
       <ProfileHeader
@@ -336,6 +370,7 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
           </section>
         }
       />
+      <EntityAnswers name={`NAICS code ${g.key}`} answers={answers} headingId="industry-answers-h" className="mt-8" />{" "}
       <GroupView kind={kind} group={g} yearsOverride={years} />
       {kind === "city" ? (
         <CityReference
