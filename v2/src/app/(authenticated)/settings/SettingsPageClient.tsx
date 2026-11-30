@@ -19,6 +19,7 @@ import CalendarSyncSection from "@/components/settings/CalendarSyncSection";
 import SupportSection from "@/components/settings/SupportSection";
 import ApiKeysSection from "@/components/settings/ApiKeysSection";
 import WebhooksSection from "@/components/settings/WebhooksSection";
+import ExtensionSection from "@/components/settings/ExtensionSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeading } from "../components/PageHeading";
 
@@ -181,6 +182,7 @@ export function SettingsPageClient() {
           <>
             <ApiKeysSection />
             <WebhooksSection />
+            <ExtensionSection />
           </>
         );
       case "support":
