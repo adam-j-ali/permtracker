@@ -20,6 +20,7 @@ import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { BlockStatusCard } from "@/components/uscis/BlockStatusCard";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
+import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShareOf } from "@/lib/format";
@@ -137,7 +138,15 @@ export function ReceiptAlertControl({
         className="min-h-11"
         loading={busy}
         aria-label={`Email me when USCIS changes the ${label}`}
-        onClick={() => run(() => watch({ caseId: item.caseId, field: item.field }))}
+        data-ph-capture-attribute-cta="app-receipt-watch"
+        onClick={() =>
+          run(async () => {
+            const r = await watch({ caseId: item.caseId, field: item.field });
+            // The funnel from a saved receipt to its alert, as the lookup's form counts its own (never the address).
+            trackAlertSignup("uscis", r.state === "off" ? "refused" : "accepted", { source: "app-case" });
+            return r;
+          })
+        }
       >
         <BellRingingIcon aria-hidden="true" className="size-4" />
         Email me changes
