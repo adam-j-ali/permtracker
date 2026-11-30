@@ -239,7 +239,7 @@ function CohortView({ cohort, floor, steps }: { cohort: PdCohort; floor: number;
       {cohort.newest.length > 0 ? (
         <div className="mt-5">
           <h3 className="font-heading text-lg font-bold">Newest reports</h3>{" "}
-          <ul className="mt-2 grid grid-cols-1 gap-1 text-base sm:grid-cols-2">
+          <ul className="mt-2 grid grid-cols-1 gap-1 text-base sm:grid-cols-2 [&>*]:min-w-0">
             {cohort.newest.map((x) => (
               <li key={`${x.month}-${x.step}`}>
                 <span className="font-bold">{monthYear(x.month)}</span>
