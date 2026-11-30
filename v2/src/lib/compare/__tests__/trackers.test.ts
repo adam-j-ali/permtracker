@@ -80,6 +80,24 @@ describe("the PERM tracker comparison", () => {
     }
   });
 
+  it("gives every rival a price in its own terms and at least one honest strength", () => {
+    for (const t of RIVALS) {
+      expect(t.price.trim().length, `${t.slug} price`).toBeGreaterThan(3);
+      expect(t.strengths.length, `${t.slug} strengths`).toBeGreaterThan(0);
+      for (const s of [...t.strengths, ...t.beatsUs]) expect(s.trim().length, t.slug).toBeGreaterThan(10);
+    }
+  });
+
+  // A rival's own "the only tracker with ..." is its claim, often false (another site here does the same), so the
+  // page's words about any site never repeat a superlative. A quote may still hold one, marked as the site's words.
+  it("never repeats a site's superlative in our own words about it", () => {
+    const superlative = /\b(?:the only|the best|the fastest|the largest|number one)\b/i;
+    for (const t of RIVALS) {
+      const ours = [t.price, t.bestFor, t.dataFrom, ...t.strengths, ...t.beatsUs, ...ROWS.map((r) => t.cells[r.key].note ?? "")];
+      for (const line of ours) expect(line, `${t.slug}: ${line}`).not.toMatch(superlative);
+    }
+  });
+
   it("claims nothing for this site it can't link", () => {
     for (const r of ROWS) {
       const c = PERM_TRACKER.cells[r.key];
