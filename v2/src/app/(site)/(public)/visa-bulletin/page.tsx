@@ -61,6 +61,7 @@ import { MONTH_NAMES, shiftMonth } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { pdHref } from "@/lib/priorityDateCohorts";
 
 const TITLE = "The Next Visa Bulletin, From Every Past One";
 const DESCRIPTION =
@@ -546,6 +547,7 @@ export default async function VisaBulletinPage() {
           { href: "/tools/priority-date-calculator", label: "Priority dates, every bulletin since 2014", note: "the month-by-month cutoffs both tables above are summarised from" },
           { href: "/visa-bulletin/family", label: "Family-sponsored cutoffs", note: "F1 to F4 by country, how far each moved, month by month" },
           { href: "/tools/i485-queue-position", label: "I-485 queue position", note: "the whole inventory ahead of your own priority date" },
+          { href: pdHref(), label: "People with your priority date", note: "how many who share your date reported filing the I-485, a work permit, an interview and a green card" },
           { href: "/tools/green-card-timeline", label: "Green card timeline", note: "the whole road from PERM to adjustment, with the wait at each stage" },
         ]}
       />

@@ -596,11 +596,76 @@ def report_summaries(reports: list[dict], today: dt.date) -> dict[str, dict]:
     return out
 
 
+# People with your priority date (N27 Q.2, Nov 29 2026, after a PERM group asked "PD Nov 2024, has anyone gotten their
+# EADs?"): the cases that gave a category, a country and a priority date, one line per category, country of
+# chargeability and priority date month. Each step's count shows at any size; its days (and the I-485's filing month)
+# only from FLOOR people, so no one person's dates show. The days run from the I-485's filing; the I-485 itself is
+# dated by the month half its people had filed by.
+PD_STEPS = (
+    ("filed", "I-485 filed", "i485_receipt"),
+    ("ead", "Work permit", "ead"),
+    ("ap", "Travel document", "ap"),
+    ("interview", "Interview", "interview"),
+    ("gc", "Green card", "i485_decided"),
+)
+PD_NEWEST = 6  # the newest months of reports a line lists
+
+
+def _pd_month(v) -> str | None:
+    t = str(v or "")
+    return t[:7] if re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", t) else None
+
+
+def priority_date_view(cases: list[dict], today: dt.date) -> dict:
+    lines: dict[tuple[str, str, str], list[dict]] = {}
+    for c in cases:
+        cat = CATEGORY_LABELS.get(c.get("category") or "")
+        ctry = _country(c.get("chargeability"))
+        month = _pd_month(c.get("priority_date"))
+        if cat and ctry and month:
+            lines.setdefault((cat, ctry, month), []).append(c)
+    cohorts = []
+    for (cat, ctry, month), group in sorted(lines.items()):
+        steps = []
+        seen: dict[tuple[str, str], int] = {}
+        for sid, _label, field in PD_STEPS:
+            done = []
+            for c in group:
+                end, _rough = _when(c.get(field))
+                if not end or end > today or not _approved(c, field):
+                    continue
+                if field == "i485_decided" and c.get("i485_decision") != "approved":
+                    continue
+                done.append((c, end))
+                key = (_month_key(end), sid)
+                seen[key] = seen.get(key, 0) + 1
+            fig: dict = {"id": sid, "n": len(done), "median": None, "p25": None, "p75": None, "medianMonth": None}
+            if sid == "filed":
+                if len(done) >= FLOOR:
+                    days = sorted(e for _, e in done)
+                    fig["medianMonth"] = _month_key(days[(len(days) - 1) // 2])
+            else:
+                spans_ = []
+                for c, end in done:
+                    start, rough = _when(c.get("i485_receipt"))
+                    if start and 0 <= (end - start).days <= MAX_DAYS and not (rough and (end - start).days < MONTH_SPAN_MIN):
+                        spans_.append((end - start).days)
+                if len(spans_) >= FLOOR:
+                    fig["p25"], fig["median"], fig["p75"] = _quartiles(spans_)
+            steps.append(fig)
+        newest = sorted(({"month": m, "step": s, "count": n} for (m, s), n in seen.items()),
+                        key=lambda x: (x["month"], [p[0] for p in PD_STEPS].index(x["step"])), reverse=True)
+        cohorts.append({"category": cat, "country": ctry, "month": month, "people": len(group), "steps": steps,
+                        "newest": newest[:PD_NEWEST]})
+    return {"today": today.isoformat(), "floor": FLOOR,
+            "steps": [{"id": sid, "label": label} for sid, label, _ in PD_STEPS], "cohorts": cohorts}
+
+
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None) -> dict[str, dict]:
-    """Every stored summary by its key: "all", "office:<code>", "post:<slug>", and the consulate reports' own when
+    """Every stored summary by its key: "all", "priority-dates", "office:<code>", "post:<slug>", and the consulate reports' own when
     they were read ("reports:..."; None when the export didn't send them)."""
     cases = prepared(cases)
-    out = {"all": summarize(cases, today)}
+    out = {"all": summarize(cases, today), "priority-dates": priority_date_view(cases, today)}
     out.update({f"office:{k}": v for k, v in office_summaries(cases, today).items()})
     out.update({f"office-family:{k}": v for k, v in office_summaries(cases, today, family=True).items()})
     out.update({f"post:{k}": v for k, v in post_summaries(cases, today).items()})

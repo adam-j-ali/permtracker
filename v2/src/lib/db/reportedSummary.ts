@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 
 import { parseReportView, reportView, type BusiestPost, type ReportView } from "../consularReportView";
+import { parsePriorityDateView, type PriorityDateView } from "../priorityDateCohorts";
 import { parseSummary, type PlaceSummary, type ReportedSummary } from "../reportedSummary";
 import { rows } from "./client";
 
@@ -31,6 +32,9 @@ export const getOfficeFamilySummary = async (code: string): Promise<PlaceSummary
 
 export const getPostSummary = async (slug: string): Promise<PlaceSummary | null> =>
   parseSummary<PlaceSummary>(await read(`post:${slug}`));
+
+/** People with your priority date (the build's "priority-dates"): every line, or null before the build makes it. */
+export const getPriorityDateView = async (): Promise<PriorityDateView | null> => parsePriorityDateView(await read("priority-dates"));
 
 /**
  * One consulate's "What people report" (the build's "reports:<slug>"), or the figures for a consulate nobody has

@@ -53,6 +53,8 @@ const HUB = { href: "/uscis-processing-times", label: "Every form's median, side
 // A form our USCIS sample reads: your own receipt, and the receipt month USCIS has reached for the form (N27 B.3).
 const LOOKUP = { href: "/uscis-case-status", label: "Check your own receipt, and get an email when it changes" };
 const REACHED = { href: "/uscis-receipt-blocks#reached-title", label: "Which receipt month USCIS has reached" };
+// People with your priority date, on the timelines page (N27 Q.2): asked about the I-485, the work permit beside it.
+const YOUR_DATE = { href: "/green-card-timelines#your-date", label: "How far people with your priority date have got" };
 
 export const FORM_PAGES: readonly FormPage[] = [
   {
@@ -110,6 +112,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     links: [
       { href: "/i485-by-field-office", label: "The I-485 at each field office" },
       { href: "/tools/green-card-line", label: "How many people are ahead of you in line" },
+      YOUR_DATE,
       LOOKUP,
       REACHED,
       TIMELINE,
@@ -144,7 +147,7 @@ export const FORM_PAGES: readonly FormPage[] = [
         factsheet: "Based on a pending asylum application",
       },
     ],
-    links: [{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, LOOKUP, REACHED, TIMELINE],
+    links: [{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, YOUR_DATE, LOOKUP, REACHED, TIMELINE],
     terms: "i-765 i765 ead work permit employment authorization h-4 ead processing time",
   },
   {

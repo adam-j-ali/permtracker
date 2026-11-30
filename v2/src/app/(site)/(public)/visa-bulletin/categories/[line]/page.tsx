@@ -49,6 +49,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { pdHref } from "@/lib/priorityDateCohorts";
 
 // A bulletin changes once a month and USCIS's counts monthly or quarterly.
 export const revalidate = 86400;
@@ -247,6 +248,11 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           <li>
             <Link href="/consular-posts" className="link inline-flex min-h-[44px] items-center font-bold">
               Outside the U.S.: your consulate
+            </Link>{" "}
+          </li>
+          <li>
+            <Link href={pdHref(category, country)} className="link inline-flex min-h-[44px] items-center font-bold">
+              How far people with your date have got
             </Link>{" "}
           </li>
         </ul>

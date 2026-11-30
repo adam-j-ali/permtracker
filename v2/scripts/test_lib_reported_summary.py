@@ -199,7 +199,8 @@ def main() -> int:
           "and every side figure, with ids of its own")
     posts = [dict(nvc_complete=ago(100 + k), consular_interview=ago(40 + k), post="mumbai") for k in range(25)]
     keys = set(rs.all_summaries(posts + office, TODAY))
-    check(keys == {"all", "office:SFV", "post:mumbai"}, "one summary for all, each busy office and each busy consulate")
+    check(keys == {"all", "priority-dates", "office:SFV", "post:mumbai"},
+          "one summary for all, the priority date lines, each busy office and each busy consulate")
 
     # A self-petition's priority date is its I-140's filing day; an employer's petition's isn't.
     sp = rs.prepared([{"category": "EB-1A", "priority_date": ago(90), "i140_decided": ago(10)},
@@ -317,8 +318,44 @@ def main() -> int:
     with open(FIXTURE) as f:
         check(json.load(f) == got, "the component test's report views are this engine's output (--write to refresh)")
 
+    # People with your priority date (N27 Q.2, Nov 29 2026): one line per category, country and priority date month,
+    # each step's count, and its days only from FLOOR people; the newest reports first.
+    def pd_case(i: int, **kw) -> dict:
+        return {"category": "EB-2", "chargeability": "India", "priority_date": "2024-11-0" + str(1 + i % 9),
+                "as_of": ago(10), **kw}
+    eads = [pd_case(i, i485_receipt=ago(200), ead=ago(100 + i)) for i in range(5)]
+    waiting_only = [pd_case(9, i485_receipt=ago(200))]
+    no_country = [{"category": "EB-2", "priority_date": "2024-11-04", "i485_receipt": ago(50)}]
+    other_month = [pd_case(0, priority_date="2024-12", i485_receipt=ago(40), ead=ago(10))]
+    view = rs.priority_date_view(eads + waiting_only + no_country + other_month, TODAY)
+    nov = next(c for c in view["cohorts"] if c["month"] == "2024-11")
+    by = {s["id"]: s for s in nov["steps"]}
+    check([s["id"] for s in view["steps"]] == ["filed", "ead", "ap", "interview", "gc"], "the five steps, in order")
+    check(nov["category"] == "EB-2" and nov["country"] == "India" and nov["people"] == 6,
+          f"a line is a category, a country and a priority date month: {nov['people']} people")
+    check(by["filed"]["n"] == 6 and by["filed"]["medianMonth"] == _month(ago(200)),
+          f"I-485 filed: 6 people, half by the median month: {by['filed']}")
+    check(by["ead"]["n"] == 5 and by["ead"]["median"] == 98, f"work permit: 5 people, a median of 98 days: {by['ead']}")
+    check(by["ap"]["n"] == 0 and by["ap"]["median"] is None, "travel document: no one yet, no figure")
+    dec = next(c for c in view["cohorts"] if c["month"] == "2024-12")
+    dec_by = {s["id"]: s for s in dec["steps"]}
+    check(dec_by["ead"]["n"] == 1 and dec_by["ead"]["median"] is None and dec_by["filed"]["medianMonth"] is None,
+          "under five people, a step shows its count only: no days, no month")
+    check(all(c["country"] for c in view["cohorts"]), "a case without a country is in no line")
+    check(nov["newest"][0] == {"month": _month(ago(100)), "step": "ead", "count": 5}
+          and [n["month"] for n in nov["newest"]] == sorted([n["month"] for n in nov["newest"]], reverse=True),
+          f"the newest reports first, each a month's count: {nov['newest']}")
+    check("priority-dates" in rs.all_summaries(eads, TODAY), "stored beside the other summaries as 'priority-dates'")
+    denied = [pd_case(i, i485_receipt=ago(300), i485_decided=ago(30), i485_decision="denied") for i in range(5)]
+    d_by = {s["id"]: s for s in rs.priority_date_view(denied, TODAY)["cohorts"][0]["steps"]}
+    check(d_by["gc"]["n"] == 0, "a denial is never counted as a green card")
+
     print(f"{failures} failed")
     return 1 if failures else 0
+
+
+def _month(iso: str) -> str:
+    return iso[:7]
 
 
 FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "components", "consular", "__tests__",
