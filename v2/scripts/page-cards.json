@@ -1830,7 +1830,7 @@
   "slug": "extension",
   "path": "/extension",
   "title": "PERM Tracker for Chrome",
-  "label": "A free Chrome extension that shows an employer's PERM and H-1B record from DOL's files on the job posting.",
+  "label": "A free Chrome extension: case and receipt lookups, your saved cases, and an employer's sponsor record on the job posting.",
   "mask": "figures",
   "shot": "extension.png",
   "crop": [

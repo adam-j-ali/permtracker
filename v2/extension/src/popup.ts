@@ -20,7 +20,7 @@ import { BULLETIN_CATEGORIES, BULLETIN_COUNTRIES, categoryName, countryName } fr
 import { createLookups } from "./lookups";
 import { EXTENSION_VERSION } from "./manifest";
 import { routeQuery } from "./route";
-import { accountEl, el, errorEl, signedOutEl, viewEl, type WatchHandler } from "./view";
+import { accountEl, el, errorEl, signedOutEl, viewEl, watchLabel, type WatchHandler } from "./view";
 
 const doc = document;
 const $ = <T extends HTMLElement>(id: string) => doc.getElementById(id) as T;
@@ -158,8 +158,8 @@ async function showAccount(): Promise<void> {
           status.textContent = res.message;
           button.disabled = false;
           if (res.ok) {
-            button.setAttribute("aria-pressed", String(enabled));
-            button.textContent = enabled ? "Stop watching DOL" : "Watch DOL for this case";
+            button.dataset.watching = String(enabled);
+            button.textContent = watchLabel(enabled);
           }
         });
       },

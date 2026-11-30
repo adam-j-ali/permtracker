@@ -80,6 +80,11 @@ export interface AccountHandlers {
   onSignOut(): void;
 }
 
+/** What a saved case's watch button does next. */
+export function watchLabel(watching: boolean): string {
+  return watching ? "Stop watching DOL" : "Watch DOL for this case";
+}
+
 function caseCardEl(doc: Document, c: CaseCard, h: AccountHandlers): HTMLElement {
   const card = el(doc, "article", "card");
   card.append(el(doc, "p", "kicker", c.stage), el(doc, "h3", undefined, c.title), el(doc, "p", "sub", c.subtitle));
@@ -108,10 +113,11 @@ function caseCardEl(doc: Document, c: CaseCard, h: AccountHandlers): HTMLElement
   status.setAttribute("role", "status");
   if (c.watch) {
     const on = c.watch.watching;
-    const b = el(doc, "button", "small", on ? "Stop watching DOL" : "Watch DOL for this case");
+    // The button names what it will do, so it carries no pressed state: the word changes instead.
+    const b = el(doc, "button", "small", watchLabel(on));
     b.type = "button";
-    b.setAttribute("aria-pressed", String(on));
-    b.addEventListener("click", () => h.onSavedWatch(c, b.getAttribute("aria-pressed") !== "true", b, status));
+    b.dataset.watching = String(on);
+    b.addEventListener("click", () => h.onSavedWatch(c, b.dataset.watching !== "true", b, status));
     links.append(b);
   }
   card.append(links, status);

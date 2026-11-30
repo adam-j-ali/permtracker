@@ -17,13 +17,13 @@
       <p class="who" id="who"></p>
     </header>
 
-    <div class="tabs" role="tablist" aria-label="What to do">
-      <button type="button" role="tab" id="tab-lookup" aria-controls="panel-lookup" aria-selected="true">Look up</button>
-      <button type="button" role="tab" id="tab-bulletin" aria-controls="panel-bulletin" aria-selected="false" tabindex="-1">Visa bulletin</button>
-      <button type="button" role="tab" id="tab-account" aria-controls="panel-account" aria-selected="false" tabindex="-1">My cases</button>
-    </div>
-
     <main>
+      <div class="tabs" role="tablist" aria-label="What to do">
+        <button type="button" role="tab" id="tab-lookup" aria-controls="panel-lookup" aria-selected="true">Look up</button>
+        <button type="button" role="tab" id="tab-bulletin" aria-controls="panel-bulletin" aria-selected="false" tabindex="-1">Visa bulletin</button>
+        <button type="button" role="tab" id="tab-account" aria-controls="panel-account" aria-selected="false" tabindex="-1">My cases</button>
+      </div>
+
       <section role="tabpanel" id="panel-lookup" aria-labelledby="tab-lookup">
         <form id="lookup-form" class="ask" novalidate>
           <label for="q">Case number, receipt or employer</label>
@@ -31,7 +31,7 @@
             <input id="q" name="q" type="text" autocomplete="off" spellcheck="false" maxlength="120" aria-describedby="q-hint" />
             <button type="submit" class="go">Look up</button>
           </div>
-          <p id="q-hint" class="hint">A PERM case (G-100-...), a wage request (P-100-...), an LCA or H-1B filing (I-200-...), a USCIS receipt (IOE0912345678), a receipt block (IOE09123) or a company's name.</p>
+          <p id="q-hint" class="hint">A PERM case (G-100-...), a wage request (P-100-...), an LCA or H-1B filing (I-200-...), a USCIS receipt (EAC3512345678), a receipt block (IOE09123) or a company's name.</p>
         </form>
         <div id="lookup-out" class="out" aria-live="polite"></div>
         <div class="page-check">
@@ -63,7 +63,8 @@
     </main>
 
     <footer class="foot">
-      <p>Only what you type, and a posting's employer when you ask, goes to permtracker.app. <a href="https://permtracker.app/extension#privacy" target="_blank" rel="noopener noreferrer">Privacy</a></p>
+      <p>Only what you type, and a posting's employer when you ask, goes to permtracker.app.</p>
+      <a href="https://permtracker.app/extension#privacy" target="_blank" rel="noopener noreferrer">How the extension handles your data</a>
     </footer>
     <script src="popup.js"></script>
   </body>

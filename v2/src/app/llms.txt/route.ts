@@ -317,7 +317,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
   {
     path: "/extension",
     label: "Browser extension",
-    blurb: "A free Chrome extension that shows the employer's PERM green card and H-1B record from DOL's files on a job posting (LinkedIn, Indeed, Glassdoor, Handshake, Wellfound, and any page with JobPosting structured data on a click). It sends only the employer's name.",
+    blurb: "A free Chrome extension. Its toolbar popup looks up a PERM, prevailing wage, H-1B LCA, H-2A, H-2B or CW-1 case by number, a USCIS receipt (its block's figures, its status on the receipt page), a receipt block, an employer and a visa bulletin line, and, signed in with a PERM Tracker account, shows the saved cases with their next deadlines, receipts and alerts. On a job posting (LinkedIn, Indeed, Glassdoor, Handshake, Wellfound, Dice, and any page with JobPosting structured data on a click) it shows the employer's PERM and H-1B record from DOL's files, and quotes the posting when it says it won't sponsor.",
   },
   {
     path: "/badges",
