@@ -71,7 +71,7 @@ describe("readListAsk: a page request, read the way the table writes it", () => 
 
   it("reads back exactly what listAskParams writes", () => {
     const want = { q: "acme", sort: "name", desc: false, offset: 200, limit: 50, facets: { state: "NY" } };
-    expect(readListAsk(listAskParams(want), SPEC, DEFAULTS)).toEqual({ ...want, csv: false });
+    expect(readListAsk(listAskParams(want), SPEC, DEFAULTS)).toEqual({ ...want, extra: {}, csv: false });
     expect(readListAsk(listAskParams({ ...want, csv: true }), SPEC, DEFAULTS).csv).toBe(true);
   });
 

@@ -48,10 +48,12 @@ const DB_REMAINING: Record<string, number> = {
 
 /**
  * The rest of src/lib (the sitemap, the badges, the public API, the chat's tools): a body that isn't JSON read as
- * none (a request's or USCIS's answer), and the employer lookup's cache dropping a check that failed.
+ * none (a request's or USCIS's answer), and the employer lookup's cache dropping a check that failed. The server-paged
+ * lists' cache (src/lib/lists/listCache.ts) drops a read that failed in the same way: the caller still gets the failure.
  */
 const LIB_ALLOWED: Record<string, number> = {
   "src/lib/api/employerLookup.ts": 1,
+  "src/lib/lists/listCache.ts": 1,
   "src/lib/api/webhooksApi.ts": 1,
   "src/lib/auth/authGate.ts": 1,
   "src/lib/uscis/torchClient.ts": 2,

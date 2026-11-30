@@ -23,15 +23,45 @@ vi.mock("@/lib/db/changes", () => ({
 }));
 
 const { GET } = await import("../route");
+const { resetWholeListsForTests } = await import("@/lib/lists/wholeLists");
+const { resetListViewsForTests } = await import("@/lib/lists/serveList");
+const { LIST_ROWS, resetListPagingForTests } = await import("@/lib/net/deepPaging");
 
 const today = new Date().toISOString().slice(0, 10);
 const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 
-function get(qs: string): Request {
-  return new Request(`https://permtracker.app/api/case-changes?${qs}`);
+function get(qs: string, ip?: string): Request {
+  return new Request(`https://permtracker.app/api/case-changes?${qs}`, { headers: ip ? { "x-real-ip": ip } : {} });
+}
+
+/** A day holding `n` changes, employers A to Z backwards so the default order (employer, A to Z) is visible. */
+function dayOf(date: string, n: number) {
+  return {
+    date,
+    changes: Array.from({ length: n }, (_, i) => ({
+      caseNumber: `G-100-25300-${String(100000 + i)}`,
+      program: i % 3 === 0 ? "pwd" : "perm",
+      observedOn: date,
+      fromStatus: "ANALYST REVIEW",
+      toStatus: i % 2 ? "DENIED" : "CERTIFIED",
+      isFinal: true,
+      employerName: `Employer ${String(n - i).padStart(4, "0")}`,
+      employerSlug: null,
+      jobTitle: "Analyst",
+      filingDate: "2025-11-04",
+    })),
+    total: n,
+    byProgram: { perm: n, pwd: 0, lca: 0 },
+    transitions: [{ fromStatus: "ANALYST REVIEW", toStatus: "CERTIFIED", n }],
+    expiriesExcluded: 0,
+    bulkExcluded: 0,
+  };
 }
 
 beforeEach(() => {
+  resetWholeListsForTests();
+  resetListViewsForTests();
+  resetListPagingForTests();
   getChangeDay.mockReset();
   getChangeDay.mockResolvedValue({
     date: today,
@@ -67,20 +97,62 @@ describe("GET /api/case-changes", () => {
     getChangeDay.mockResolvedValue(null);
     const res = await GET(get(`date=${yesterday}`));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ day: null });
+    const body = await res.json();
+    expect(body.rows).toEqual([]);
+    expect(body.day.total).toBe(0);
   });
 
-  it("clamps the row limit rather than trusting the caller", async () => {
-    await GET(get(`date=${yesterday}&limit=100000`));
+  it("reads the whole day once, and answers one page of it, never more than 100 rows", async () => {
+    getChangeDay.mockResolvedValue(dayOf(yesterday, 300));
+    const body = await (await GET(get(`date=${yesterday}&limit=100000`))).json();
     expect(getChangeDay).toHaveBeenCalledWith(yesterday, 5000);
+    expect(body.rows).toHaveLength(100);
+    expect(body.matched).toBe(300);
+    expect(body.all).toBe(300);
+    expect(body.day.total).toBe(300);
+    expect(body.day.transitions).toHaveLength(1);
+    // The day's rows don't travel with its figures.
+    expect(body.day.changes).toBeUndefined();
+    // The default order is the table's: employer, A to Z.
+    expect(body.rows[0].employerName).toBe("Employer 0001");
 
-    getChangeDay.mockClear();
-    await GET(get(`date=${yesterday}&limit=-4`));
-    expect(getChangeDay).toHaveBeenCalledWith(yesterday, 1);
+    await GET(get(`date=${yesterday}&offset=100&limit=100`));
+    expect(getChangeDay).toHaveBeenCalledTimes(1);
+    expect((await (await GET(get(`date=${yesterday}&limit=banana`))).json()).rows).toHaveLength(25);
+  });
 
-    getChangeDay.mockClear();
-    await GET(get(`date=${yesterday}&limit=banana`));
-    expect(getChangeDay).toHaveBeenCalledWith(yesterday, 100);
+  it("searches, filters and sorts on the server, as the table did", async () => {
+    getChangeDay.mockResolvedValue(dayOf(yesterday, 30));
+    const body = await (
+      await GET(get(`date=${yesterday}&q=G-100-25300-10001&f-to=DENIED&sort=case&dir=desc`))
+    ).json();
+    // 100010 to 100019 hold the words; the odd ones were denied.
+    expect(body.rows.map((r: { caseNumber: string }) => r.caseNumber)).toEqual([
+      "G-100-25300-100019",
+      "G-100-25300-100017",
+      "G-100-25300-100015",
+      "G-100-25300-100013",
+      "G-100-25300-100011",
+    ]);
+  });
+
+  it("adds up a range's days, up to seven, and refuses more", async () => {
+    getChangeDay.mockImplementation(async (d: string) => dayOf(d, 10));
+    const days = Array.from({ length: 3 }, (_, i) => new Date(Date.now() - (i + 1) * 86_400_000).toISOString().slice(0, 10));
+    const body = await (await GET(get(`dates=${days.join(",")}&limit=100`))).json();
+    expect(body.matched).toBe(30);
+    expect(body.day.date).toBe(days[0]);
+    expect(body.day.since).toBe(days[2]);
+    const eight = Array.from({ length: 8 }, (_, i) => new Date(Date.now() - (i + 1) * 86_400_000).toISOString().slice(0, 10));
+    expect((await GET(get(`dates=${eight.join(",")}`))).status).toBe(400);
+  });
+
+  it("counts every page against the address and refuses past its rows", async () => {
+    getChangeDay.mockResolvedValue(dayOf(yesterday, 300));
+    for (let i = 0; i < LIST_ROWS.changes.hour / 100; i++) {
+      expect((await GET(get(`date=${yesterday}&limit=100`, "203.0.113.90"))).status).toBe(200);
+    }
+    expect((await GET(get(`date=${yesterday}&limit=100`, "203.0.113.90"))).status).toBe(429);
   });
 
   it("caches a settled day hard and today's briefly", async () => {

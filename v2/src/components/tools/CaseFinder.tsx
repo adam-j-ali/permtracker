@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import { FINDER_SHOWN, NEARBY_DAYS, askedAnything, boxFilled, finderWindow, nearbyDays, type CloseName, type FoundCase } from "@/lib/caseFinder";
+import { FINDER_SHOWN, NEARBY_DAYS, askedAnything, boxFilled, finderWindow, nearbyDays, nearbyDaysFromCounts, type CloseName, type FoundCase } from "@/lib/caseFinder";
 import { FILINGS_FROM } from "@/lib/filingDay";
 import { PROGRAM_NAMES, dayHref, shiftDay, type FilingProgram } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
@@ -71,7 +71,7 @@ interface Answer {
   firmUnknown: boolean;
   decidedOnly: boolean;
 }
-type NearbySearch = { rows?: { filedOn: string | null }[] };
+type NearbySearch = { rows?: { filedOn: string | null }[]; filedDays?: { day: string; n: number }[] };
 
 export interface CaseFinderProps {
   /** Which filings it looks through. One kind leaves the chooser off. */
@@ -184,7 +184,8 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
       ? `/api/case-search?q=${encodeURIComponent(name)}&programs=${program}&from=${shiftDay(oneDay, -NEARBY_DAYS)}&to=${shiftDay(oneDay, NEARBY_DAYS)}&limit=200`
       : "skip",
   );
-  const nearby = noEmployer && oneDay && near.data?.rows ? nearbyDays(near.data.rows, oneDay).slice(0, NEARBY_SHOWN) : [];
+  // The search counts its whole answer by filing day; its rows are one page of it.
+  const nearby = !noEmployer || !oneDay ? [] : near.data?.filedDays ? nearbyDaysFromCounts(near.data.filedDays, oneDay).slice(0, NEARBY_SHOWN) : near.data?.rows ? nearbyDays(near.data.rows, oneDay).slice(0, NEARBY_SHOWN) : [];
 
   // One event an answer, once the typing has rested: how it ended, never what was typed.
   const told = useRef("");

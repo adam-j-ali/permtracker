@@ -27,8 +27,12 @@ vi.mock("@/lib/db/nameSuggest", () => ({ nameCandidates, occupationChoices }));
 
 const { GET } = await import("../route");
 const { UNIFIED_MAX } = await import("@/lib/db/unifiedSearch");
+const { resetWholeListsForTests } = await import("@/lib/lists/wholeLists");
+const { resetListViewsForTests } = await import("@/lib/lists/serveList");
+const { LIST_ROWS, resetListPagingForTests } = await import("@/lib/net/deepPaging");
 
-const get = (qs: string) => GET(new Request(`https://permtracker.app/api/case-search?${qs}`));
+const get = (qs: string, ip?: string) =>
+  GET(new Request(`https://permtracker.app/api/case-search?${qs}`, { headers: ip ? { "x-real-ip": ip } : {} }));
 
 function result(over: Record<string, unknown> = {}) {
   return {
@@ -81,6 +85,9 @@ const row = (over: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
+  resetWholeListsForTests();
+  resetListViewsForTests();
+  resetListPagingForTests();
   unifiedSearch.mockReset();
   unifiedSearch.mockResolvedValue(result());
   nameCandidates.mockReset();
@@ -338,5 +345,69 @@ describe("a part of the record that couldn't be read", () => {
     unifiedSearch.mockResolvedValue(result());
     const r = await get("q=acme");
     expect(r.headers.get("cache-control")).toMatch(/s-maxage=900/);
+  });
+});
+
+describe("one page of an answer (Nov 29 2026)", () => {
+  /** An answer of `n` filings, newest filing first, every third still open. */
+  const many = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      row({
+        caseNumber: `G-100-19001-${String(100000 + i)}`,
+        filedOn: `2019-01-${String(28 - (i % 28)).padStart(2, "0")}`,
+        isFinal: i % 3 !== 0,
+        wage: 50_000 + i,
+      }),
+    );
+
+  it("answers one page with the counts the page prints, never the whole answer", async () => {
+    unifiedSearch.mockResolvedValue(result({ rows: many(300) }));
+    const body = await (await get("q=acme&sort=filed&dir=desc&offset=0&limit=25")).json();
+    expect(body.rows).toHaveLength(25);
+    expect(body.all).toBe(300);
+    expect(body.matched).toBe(300);
+    // The table's page never narrowed the search's own read.
+    expect(unifiedSearch.mock.calls[0]?.[0].limit).toBe(UNIFIED_MAX);
+    // A second page reads nothing again.
+    await get("q=acme&sort=filed&dir=desc&offset=25&limit=25");
+    expect(unifiedSearch).toHaveBeenCalledTimes(1);
+  });
+
+  it("never hands out more than 100 rows a request, with or without the table's order", async () => {
+    unifiedSearch.mockResolvedValue(result({ rows: many(300) }));
+    expect((await (await get("q=acme&sort=filed&dir=desc&limit=1000")).json()).rows).toHaveLength(100);
+    expect((await (await get("q=acme&limit=1000")).json()).rows).toHaveLength(100);
+  });
+
+  it("keeps the stage choice and the column order on the route", async () => {
+    unifiedSearch.mockResolvedValue(result({ rows: many(30) }));
+    const body = await (await get("q=acme&sort=wage&dir=asc&f-stage=pending&limit=100")).json();
+    expect(body.matched).toBe(10);
+    expect(body.rows.map((r: { wage: number }) => r.wage)).toEqual(
+      Array.from({ length: 10 }, (_, i) => 50_000 + i * 3),
+    );
+  });
+
+  it("counts the answer's filings by day for the case finder, without the rows", async () => {
+    unifiedSearch.mockResolvedValue(result({ rows: many(56) }));
+    const body = await (await get("q=acme&limit=10")).json();
+    expect(body.filedDays).toHaveLength(28);
+    expect(body.filedDays[0]).toEqual({ day: "2019-01-01", n: 2 });
+  });
+
+  it("counts every page against the address and refuses past its rows", async () => {
+    unifiedSearch.mockResolvedValue(result({ rows: many(300) }));
+    for (let i = 0; i < LIST_ROWS.caseSearch.hour / 100; i++) {
+      expect((await get("q=acme&sort=filed&dir=desc&limit=100", "203.0.113.92")).status).toBe(200);
+    }
+    expect((await get("q=acme&sort=filed&dir=desc&limit=100", "203.0.113.92")).status).toBe(429);
+  });
+
+  it("writes the CSV in the table's order and stage choice, and names a capped answer's file", async () => {
+    unifiedSearch.mockResolvedValue(result({ rows: many(30), truncated: true }));
+    const res = await get("q=acme&format=csv&sort=wage&dir=desc&f-stage=decided");
+    expect(res.headers.get("content-disposition")).toContain("permtracker-case-search-first-20.csv");
+    const lines = (await res.text()).trimEnd().split("\r\n");
+    expect(lines).toHaveLength(21);
   });
 });

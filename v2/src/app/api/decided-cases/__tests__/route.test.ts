@@ -27,11 +27,40 @@ vi.mock("@/lib/db/decidedDays", async () => {
 });
 
 const { GET } = await import("../route");
+const { resetWholeListsForTests } = await import("@/lib/lists/wholeLists");
+const { resetListViewsForTests } = await import("@/lib/lists/serveList");
+const { LIST_ROWS, resetListPagingForTests } = await import("@/lib/net/deepPaging");
 
 const today = new Date().toISOString().slice(0, 10);
 
-function get(qs: string): Request {
-  return new Request(`https://permtracker.app/api/decided-cases?${qs}`);
+function get(qs: string, ip?: string): Request {
+  return new Request(`https://permtracker.app/api/decided-cases?${qs}`, { headers: ip ? { "x-real-ip": ip } : {} });
+}
+
+/** `n` decided cases, newest decision first, every third in Texas at a yearly wage of 100,000 plus its number. */
+function decidedCases(n: number) {
+  return Array.from({ length: n }, (_, i) => ({
+    caseNumber: `G-100-25300-${String(200000 + i)}`,
+    program: "perm",
+    decidedOn: `2025-03-${String(12 - (i % 10)).padStart(2, "0")}`,
+    status: i % 4 === 0 ? "Denied" : "Certified",
+    employerName: `Employer ${i}`,
+    employerSlug: null,
+    jobTitle: "Analyst",
+    socCode: "15-1252",
+    socTitle: "Software Developers",
+    state: i % 3 === 0 ? "TX" : "CA",
+    worksiteCity: "Austin",
+    wage: 100_000 + i,
+    wageUnit: null,
+    attorneyName: null,
+    attorneySlug: null,
+    citizenship: null,
+    visaClass: null,
+    education: null,
+    naics: null,
+    filingDate: null,
+  }));
 }
 
 function feed(over: Record<string, unknown> = {}) {
@@ -47,6 +76,9 @@ function feed(over: Record<string, unknown> = {}) {
 }
 
 beforeEach(() => {
+  resetWholeListsForTests();
+  resetListViewsForTests();
+  resetListPagingForTests();
   getDecidedFeed.mockReset();
   getDecidedFeed.mockResolvedValue(feed());
 });
@@ -135,9 +167,12 @@ describe("filters are capped before they reach SQL", () => {
     expect(getDecidedFeed.mock.calls[0]?.[0].programs).toEqual(["perm"]);
   });
 
-  it("clamps the row cap rather than trusting the caller", async () => {
-    await GET(get("from=2025-03-12&limit=999999"));
+  it("reads the feed at its own cap whatever the caller asks, and a page holds 100 rows at most", async () => {
+    getDecidedFeed.mockResolvedValue(feed({ cases: decidedCases(300) }));
+    const body = await (await GET(get("from=2025-03-12&limit=999999"))).json();
     expect(getDecidedFeed.mock.calls[0]?.[0].cap).toBe(1000);
+    expect(body.rows).toHaveLength(100);
+    expect(body.matched).toBe(300);
   });
 });
 
@@ -161,6 +196,42 @@ describe("a refusal is distinguishable from an empty range", () => {
     getDecidedFeed.mockResolvedValue(feed({ cases: [] }));
     const r = await GET(get("from=2025-03-12"));
     expect(r.status).toBe(200);
+  });
+});
+
+describe("one page at a time (Nov 29 2026)", () => {
+  it("answers one page with the feed's figures and the filter panel's options over every row", async () => {
+    getDecidedFeed.mockResolvedValue(feed({ cases: decidedCases(120), totals: { perm: 120, pwd: 0, lca: 0 } }));
+    const body = await (await GET(get("from=2025-03-03&to=2025-03-12"))).json();
+    expect(body.rows).toHaveLength(50);
+    expect(body.feed.totals.perm).toBe(120);
+    expect(body.feed.cases).toBeUndefined();
+    expect(body.decidedOptions.state).toEqual([
+      { value: "CA", n: 80 },
+      { value: "TX", n: 40 },
+    ]);
+    // Read once, kept: a second page reads nothing.
+    await GET(get("from=2025-03-03&to=2025-03-12&offset=50&limit=50"));
+    expect(getDecidedFeed).toHaveBeenCalledTimes(1);
+  });
+
+  it("filters with the panel's own rule, apart from the database's narrowing", async () => {
+    getDecidedFeed.mockResolvedValue(feed({ cases: decidedCases(120) }));
+    const body = await (
+      await GET(get("from=2025-03-03&to=2025-03-12&d-state=TX&d-wmin=100100&f-status=Denied&sort=wage&dir=asc&limit=100"))
+    ).json();
+    // Texas is every third case, a denial every fourth: both every twelfth, from 108 (wage 100,108) on.
+    expect(body.rows.map((r: { wage: number }) => r.wage)).toEqual([100_108]);
+    // The panel's filters never reached the database read.
+    expect(getDecidedFeed.mock.calls[0]?.[0].narrow.state).toBeUndefined();
+  });
+
+  it("counts every page against the address and refuses past its rows", async () => {
+    getDecidedFeed.mockResolvedValue(feed({ cases: decidedCases(300) }));
+    for (let i = 0; i < LIST_ROWS.decidedFeed.hour / 100; i++) {
+      expect((await GET(get("from=2025-03-12&limit=100", "203.0.113.91"))).status).toBe(200);
+    }
+    expect((await GET(get("from=2025-03-12&limit=100", "203.0.113.91"))).status).toBe(429);
   });
 });
 

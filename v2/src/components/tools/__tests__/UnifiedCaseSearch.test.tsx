@@ -13,9 +13,29 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import type { UnifiedCase } from "@/lib/db/unifiedSearch";
+import { CASE_SEARCH_SPEC } from "@/lib/lists/caseSearchList";
+import { filterSortList, readListAsk } from "@/lib/lists/serverList";
 
+/**
+ * The tests hand the hook a whole answer, as the route gave until Nov 29 2026; the route now answers one page of it,
+ * in the table's order and stage choice, so the hook turns the whole answer into the page the URL asks for, by the
+ * route's own rules.
+ */
 const usePublicQuery = vi.fn();
-vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
+vi.mock("@/hooks/usePublicQuery", () => ({
+  usePublicQuery: (url: string) => asPage(url, usePublicQuery(url)),
+}));
+function asPage(url: string, got: { data?: { rows?: UnifiedCase[]; all?: number } } | undefined) {
+  const whole = got?.data;
+  if (!whole || !Array.isArray(whole.rows) || whole.all !== undefined) return got;
+  const params = new URL(url, "https://permtracker.app").searchParams;
+  const ask = readListAsk(params, CASE_SEARCH_SPEC, { sort: "", desc: true, limit: 25 });
+  const sorted = filterSortList(whole.rows, CASE_SEARCH_SPEC, ask);
+  return {
+    ...got,
+    data: { ...whole, rows: sorted.slice(ask.offset, ask.offset + ask.limit), matched: sorted.length, all: whole.rows.length },
+  };
+}
 const address = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => address.params,
@@ -272,11 +292,14 @@ describe("the answer", () => {
     const q = new URLSearchParams(href.split("?")[1]);
     expect(q.get("format")).toBe("csv");
     expect(q.get("q")).toBe("acme");
-    // Nothing but the format differs from the search the page ran.
+    // Nothing but the format and the page differ from the search the page ran: the file holds the table's order
+    // and stage choice, from the first row.
     q.delete("format");
     const ran = lastAsked();
-    ran.delete("s");
+    ran.delete("offset");
+    ran.delete("limit");
     expect(q.toString()).toBe(ran.toString());
+    expect(q.get("sort")).toBe("filed");
   });
 });
 

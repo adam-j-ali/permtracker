@@ -5,7 +5,7 @@ import { PendingLink } from "@/components/ui/pending-link";
 
 import { SortableHeader } from "@/components/tools/SortableHeader";
 import { CaseStatusChip } from "@/components/ui/badge";
-import type { SortColumn, SortState } from "@/lib/tableSort";
+import type { SortState } from "@/lib/tableSort";
 // One line, deliberately: no-server-only-in-client.test.ts checks each import
 // line on its own, so a type import wrapped over several lines reads as a
 // runtime import of a "server-only" module.
@@ -14,26 +14,9 @@ import { PROGRAM_LABEL } from "@/lib/changeProgram";
 import { entityHref } from "@/lib/entityPayload";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
-/**
- * Every column this table sorts on. Exported because the browser above needs
- * them to build the ordering, and two copies of a column list is two places
- * for a sort key to drift out of a header label.
- */
-export const CHANGE_COLUMNS: SortColumn<CaseChange>[] = [
-  { key: "case", label: "Case", get: (r) => r.caseNumber },
-  { key: "program", label: "Program", get: (r) => PROGRAM_LABEL[r.program] },
-  { key: "employer", label: "Employer", get: (r) => r.employerName },
-  { key: "title", label: "Job title", get: (r) => r.jobTitle },
-  { key: "filed", label: "Filed", descFirst: true, get: (r) => r.filingDate },
-  { key: "from", label: "Changed from", get: (r) => r.fromStatus },
-  { key: "to", label: "Changed to", get: (r) => r.toStatus },
-];
-
-/** The same columns with the day first, for a range of days: a row's day is part of what it says. */
-export const CHANGE_COLUMNS_WITH_DAY: SortColumn<CaseChange>[] = [
-  { key: "seen", label: "Seen", descFirst: true, get: (r) => r.observedOn },
-  ...CHANGE_COLUMNS,
-];
+// The columns live with the list's rules, because the route sorts by them too (src/lib/lists/activityList.ts).
+import { CHANGE_COLUMNS, CHANGE_COLUMNS_WITH_DAY } from "@/lib/lists/activityList";
+export { CHANGE_COLUMNS, CHANGE_COLUMNS_WITH_DAY };
 
 /**
  * Which cases DOL moved, one row each, sortable on every column.

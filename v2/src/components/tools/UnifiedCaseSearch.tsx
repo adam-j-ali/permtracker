@@ -8,14 +8,17 @@ import { STAGE_PROGRAM_LABEL, searchStages } from "@/lib/searchStages";
 import { CaretRightIcon, CircleNotchIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import { comparableWage, formatWage } from "@/lib/wageFormat";
+import { formatWage } from "@/lib/wageFormat";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { SortableHeader } from "@/components/tools/SortableHeader";
 import { LinkPending, PendingLink } from "@/components/ui/pending-link";
 import { SelectedInFull } from "@/components/tools/SelectedInFull";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
-import { nextSort, sortRows, type SortColumn, type SortState } from "@/lib/tableSort";
+import { nextSort, type SortState } from "@/lib/tableSort";
+import { CASE_SEARCH_COLUMNS, rowProgramLabel } from "@/lib/lists/caseSearchList";
+import { listPageUrl } from "@/lib/lists/fetchListSlice";
+import { CSV_ROW_CAP, LIST_PAGE_MAX, listAskParams } from "@/lib/lists/serverList";
 import {
   FILTER_LABEL,
   OLD_FORM_NOTE,
@@ -55,7 +58,6 @@ import { DidYouMean, useNameSuggestions } from "@/components/search/DidYouMean";
 import { NameGroups, PageMatches } from "@/components/search/NameGroups";
 import { formatInt } from "@/lib/format";
 import { formText } from "@/lib/forms/formText";
-import { seasonalForm } from "@/lib/seasonalForms";
 import { choiceVariants } from "@/components/ui/choice";
 import { Pagination, useListSize } from "@/components/ui/pagination";
 import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
@@ -114,10 +116,6 @@ import { KeepWhole } from "@/components/ui/keep-whole";
  */
 
 
-/** A row's program, naming the seasonal form ("H-2A job order") where the number says which. */
-function rowProgramLabel(r: { program: ChangeProgram; caseNumber: string }): string {
-  return (r.program === "seasonal" ? seasonalForm(r.caseNumber)?.label : undefined) ?? PROGRAM_LABEL[r.program];
-}
 
 const PROGRAM_BLURB: Record<ChangeProgram, string> = {
   perm: "The labor certification itself (ETA-9089).",
@@ -171,29 +169,19 @@ const CONTROL =
 // list: 25 on a wide screen, 10 on a phone, the reader's own pick after that (`useListSize`). At 100 a time with
 // "Show 100 more", one large employer's answer was 14,452px of results on a phone. The CSV carries the whole answer.
 
-/**
- * The sortable columns. `descFirst` on the date, money and duration columns:
- * those are read newest-first and highest-first, and defaulting them to
- * ascending makes the first click on each feel like a bug.
- */
-const COLUMNS: SortColumn<UnifiedCase>[] = [
-  { key: "program", label: "Program", get: (r) => rowProgramLabel(r) },
-  { key: "status", label: "Status", get: (r) => r.status },
-  { key: "employer", label: "Employer", get: (r) => r.employerName },
-  { key: "title", label: "Job title", get: (r) => r.jobTitle },
-  { key: "occupation", label: "Occupation", get: (r) => r.socTitle },
-  { key: "state", label: "State", get: (r) => r.state },
-  { key: "firm", label: "Law firm", get: (r) => r.firmName },
-  { key: "wage", label: "Wage", descFirst: true, get: (r) => comparableWage(r.wage, r.wageUnit) },
-  { key: "filed", label: "Filed", descFirst: true, get: (r) => r.filedOn },
-  { key: "decided", label: "Decided", descFirst: true, get: (r) => r.decidedOn },
-  { key: "days", label: "Days", descFirst: true, get: (r) => r.days },
-];
+// The columns live with the list's rules, because the route sorts by them too (src/lib/lists/caseSearchList.ts).
+const COLUMNS = CASE_SEARCH_COLUMNS;
 
 
 
+/** One page of an answer (/api/case-search): the page's rows, and the answer's facts. */
 interface SearchResponse {
+  /** The page. */
   rows: UnifiedCase[];
+  /** Filings in the answer that the stage choice keeps. */
+  matched: number;
+  /** Filings in the whole answer. */
+  all: number;
   counts: Record<ChangeProgram, number>;
   truncated: boolean;
   capped: boolean;
@@ -645,18 +633,35 @@ export function UnifiedCaseSearch({
   );
   const outcomes = useMemo(() => availableOutcomes(lead), [lead]);
 
-  // Narrowing applied AFTER the answer arrives: not a new request, so flipping
-  // between them costs nothing and cannot re-bill a database read.
+  // The stage choice and the column order narrow and arrange the answer on the
+  // route, a page at a time (Nov 29 2026): the search itself isn't run again,
+  // since the route keeps the answer, but each page is a request.
   const [stage, setStage] = useState<"all" | "pending" | "decided">("all");
   // The table starts in the order the address asked for, as the request does.
   const [sort, setSort] = useState<SortState>(() => orderToSort(orderInput));
 
-  const url = useMemo(() => {
-    if (submitted === null) return "skip" as const;
-    return `/api/case-search?${submitted}&s=${query.n}`;
-  }, [submitted, query.n]);
+  /** The search as asked, without the table's page: one answer on the route. */
+  const searchUrl = submitted === null ? null : `/api/case-search?${submitted}&s=${query.n}`;
+  // Which page is drawn. Keyed on the question (the query, the stage chip and
+  // the sort), so a new question starts at page one.
+  const pageKey = `${searchUrl}|${stage}|${JSON.stringify(sort)}`;
+  const listSize = useListSize();
+  const [asked, setAsked] = useState<{ key: string; page: number } | null>(null);
+  const askedPage = asked && asked.key === pageKey ? asked.page : 1;
+  const tableAsk = useMemo(
+    () => ({ q: "", sort: sort.key, desc: sort.dir === -1, facets: (stage === "all" ? {} : { stage }) as Record<string, string> }),
+    [sort, stage],
+  );
+  const url =
+    searchUrl === null ? ("skip" as const) : listPageUrl(searchUrl, tableAsk, (askedPage - 1) * listSize.size, listSize.size);
 
-  const { data, failed, failure, retry } = usePublicQuery<SearchResponse>(url);
+  const { data: fresh, previous, failed, failure, retry } = usePublicQuery<SearchResponse>(url);
+  // While another page of the same search is on its way, the page in hand stays,
+  // dimmed: only a new search empties the results.
+  const [heldFor, setHeldFor] = useState<string | null>(null);
+  if (fresh !== undefined && heldFor !== searchUrl) setHeldFor(searchUrl);
+  const data = fresh ?? (!failed && heldFor === searchUrl ? previous : undefined);
+  const turning = fresh === undefined && data !== undefined;
 
   const searching = submitted !== null;
   // A name in the main box, not a case number: the pages that name could mean
@@ -664,22 +669,12 @@ export function UnifiedCaseSearch({
   const nameSearch = searching && query.search.length >= 2 && !normaliseCaseNumber(query.search);
   const pending = searching && data === undefined && !failed;
 
-  const shown = useMemo(() => {
-    if (!data) return [];
-    const staged =
-      stage === "all" ? data.rows : data.rows.filter((r) => (stage === "decided" ? r.isFinal : !r.isFinal));
-    return sortRows(staged, COLUMNS, sort);
-  }, [data, stage, sort]);
-
-  // Which page of `shown` is drawn. Keyed on the question (the query, the
-  // stage chip and the sort), not on the answer object, so a refetch of the
-  // same answer keeps the reader's place and a new question starts at page one.
-  const pageKey = `${url}|${stage}|${JSON.stringify(sort)}`;
-  const listSize = useListSize();
-  const [asked, setAsked] = useState<{ key: string; page: number } | null>(null);
-  const pageCount = Math.max(1, Math.ceil(shown.length / listSize.size));
-  const page = Math.min(asked && asked.key === pageKey ? asked.page : 1, pageCount);
-  const pageRows = shown.slice((page - 1) * listSize.size, page * listSize.size);
+  /** Filings the answer holds, and those of them the stage choice keeps. */
+  const answerSize = data?.all ?? 0;
+  const matched = data?.matched ?? 0;
+  const pageCount = Math.max(1, Math.ceil(matched / listSize.size));
+  const page = Math.min(askedPage, pageCount);
+  const pageRows = data?.rows ?? [];
   /** The top of the results, brought back into view when the page turns. */
   const resultsTop = useRef<HTMLElement>(null);
 
@@ -768,7 +763,7 @@ export function UnifiedCaseSearch({
   // An employer search that found nothing: the closest employer names on
   // file, each running the search again under that name.
   const emptyNameSearch =
-    searching && Boolean(data) && !data?.needsLead && !data?.noMatch && data?.rows.length === 0 && query.search.trim().length >= 3;
+    searching && Boolean(data) && !data?.needsLead && !data?.noMatch && data?.all === 0 && query.search.trim().length >= 3;
   const { suggestions: employerSuggestions, loading: employerSuggesting } = useNameSuggestions("employer", query.search, emptyNameSearch);
 
   // How many filters each fold holds, said on its closed summary so a set
@@ -1666,7 +1661,7 @@ export function UnifiedCaseSearch({
         </div>
       ) : null}
 
-      {nameSearch ? <NameGroups query={query.search} enabled={!(data && data.rows.length === 0)} /> : null}{" "}
+      {nameSearch ? <NameGroups query={query.search} enabled={!(data && data.all === 0)} /> : null}{" "}
 
       {data && !data.needsLead && (data.skipped.live || data.skipped.published) ? (
         <div className="bg-tint p-4 border-2 border-border">
@@ -1729,7 +1724,7 @@ export function UnifiedCaseSearch({
         </div>
       ) : null}
 
-      {searching && data && !data.needsLead && !data.noMatch && data.rows.length === 0 ? (
+      {searching && data && !data.needsLead && !data.noMatch && data.all === 0 ? (
         <div className="bg-tint p-5 border-2 border-border">
           <p className="text-base leading-relaxed">
             Nothing matched. Try a shorter form of the employer name: DOL spells
@@ -1759,8 +1754,12 @@ export function UnifiedCaseSearch({
         </div>
       ) : null}
 
-      {searching && data && data.rows.length > 0 ? (
-        <section ref={resultsTop} className="scroll-mt-24">
+      {searching && data && data.all > 0 ? (
+        <section
+          ref={resultsTop}
+          aria-busy={turning ? true : undefined}
+          className={turning ? "scroll-mt-24 [&_table]:opacity-60 [&_ul]:opacity-60" : "scroll-mt-24"}
+        >
           <div className="flex flex-wrap items-center gap-2">
             <div role="group" aria-label="Which stage" className="flex flex-wrap gap-2">
               {(["all", "pending", "decided"] as const).map((k) => (
@@ -1788,14 +1787,25 @@ export function UnifiedCaseSearch({
             {/* The same search as CSV: the route runs every guard again and
                 returns these rows, never more. A plain link, so the browser's
                 own session carries it and the file saves where downloads go. */}
-            {submitted !== null ? (
-              <a
-                href={`/api/case-search?${submitted}&format=csv`}
-                download="permtracker-case-search.csv"
-                className={buttonVariants({ variant: "outline", size: "default" })}
-              >
-                Download CSV ({formatInt(data.rows.length)} rows)
-              </a>
+            {searchUrl !== null ? (
+              // The file holds what the table holds, in its order and stage choice, at most 1,000 rows; an answer
+              // that stopped at its cap says so here and in the file's name.
+              <div className="flex flex-col items-start gap-1">
+                {data.truncated || data.capped ? (
+                  <p id="case-search-csv-note" className="text-sm text-muted-foreground">
+                    The first {formatInt(Math.min(matched, CSV_ROW_CAP))} rows, in the order shown. More matched than
+                    one answer holds.
+                  </p>
+                ) : null}{" "}
+                <a
+                  href={`${searchUrl}&${listAskParams({ ...tableAsk, offset: 0, limit: LIST_PAGE_MAX, csv: true }).toString()}`}
+                  download="permtracker-case-search.csv"
+                  aria-describedby={data.truncated || data.capped ? "case-search-csv-note" : undefined}
+                  className={buttonVariants({ variant: "outline", size: "default" })}
+                >
+                  Download CSV ({formatInt(Math.min(matched, CSV_ROW_CAP))} rows)
+                </a>
+              </div>
             ) : null}
           </div>{" "}
 
@@ -1917,7 +1927,7 @@ export function UnifiedCaseSearch({
             page={page}
             pageCount={pageCount}
             onPage={(p) => setAsked({ key: pageKey, page: p })}
-            total={shown.length}
+            total={matched}
             perPage={listSize.size}
             noun="filings"
             label="Pages of results"
@@ -1934,7 +1944,7 @@ export function UnifiedCaseSearch({
           />{" "}
           {pageCount > 1 ? (
             <p className="mt-3 text-center text-sm text-muted-foreground">
-              The CSV download carries all {formatInt(data.rows.length)}.
+              The CSV download carries all {formatInt(Math.min(matched, CSV_ROW_CAP))}.
             </p>
           ) : null}{" "}
 
@@ -1942,7 +1952,7 @@ export function UnifiedCaseSearch({
               this answer actually carries one. A `title` is invisible to a
               keyboard and to a phone, so the marker cannot be the only place
               the disclaimer lives. */}
-          {data.rows.some((r) => !r.decidedOn && r.seenDecidedOn) ? (
+          {pageRows.some((r) => !r.decidedOn && r.seenDecidedOn) ? (
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted-foreground">
               <span className="font-bold text-primary">*</span>{" "}
               Not DOL&apos;s decision date, which it publishes only in its quarterly files: the day our daily check
@@ -1958,7 +1968,7 @@ export function UnifiedCaseSearch({
             </p>
           ) : null}{" "}
           <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-            Showing {formatInt(shown.length)} of {formatInt(data.rows.length)} filings.
+            Showing {formatInt(matched)} of {formatInt(answerSize)} filings.
             {data.truncated || data.capped
               ? data.order === "decided-asc"
                 ? " More matched than fit one answer: these are the oldest decisions, and a filing month, a decision month or a fiscal year brings the rest into reach."

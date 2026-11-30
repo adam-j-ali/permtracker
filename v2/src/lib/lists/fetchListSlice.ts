@@ -18,12 +18,31 @@ export interface ListSlice<T> {
   facetOptions: Record<string, string[]>;
   csvNote: string | null;
   suggestions: string[];
+  /** The first answer whole, for what a list's route carries besides the page (the change feed's day). */
+  body: Record<string, unknown>;
 }
 
-export type ListSliceAsk = Omit<ListAsk, "offset" | "limit" | "csv">;
+export type ListSliceAsk = Omit<ListAsk, "offset" | "limit" | "csv" | "extra"> & { extra?: Record<string, string> };
 
 function withParams(endpoint: string, params: URLSearchParams): string {
   return `${endpoint}${endpoint.includes("?") ? "&" : "?"}${params.toString()}`;
+}
+
+/** The address of one page of a list: rows `offset` to `offset + limit` (100 at most) in the ask's order. */
+export function listPageUrl(endpoint: string, ask: ListSliceAsk, offset: number, limit: number): string {
+  return withParams(endpoint, listAskParams({ ...ask, offset, limit: Math.min(limit, LIST_PAGE_MAX) }));
+}
+
+/**
+ * The requests a table page of `size` rows takes, 100 rows each: one for a page of 100 or fewer, three for 250. For a
+ * table that asks through fixed request slots (hooks can't sit in a loop), `max` of them.
+ */
+export function pageSlots(offset: number, size: number, max = 3): { offset: number; limit: number }[] {
+  const out: { offset: number; limit: number }[] = [];
+  for (let o = offset; o < offset + size && out.length < max; o += LIST_PAGE_MAX) {
+    out.push({ offset: o, limit: Math.min(LIST_PAGE_MAX, offset + size - o) });
+  }
+  return out;
 }
 
 /** How many requests a slice runs at once. */
@@ -46,7 +65,7 @@ export async function fetchListSlice<T>(
       signal,
     });
     if (!res.ok) throw new FetchFailureError(await failureFromResponse(res));
-    const body = (await res.json()) as Partial<ListSlice<unknown>>;
+    const body = (await res.json()) as Partial<ListSlice<unknown>> & Record<string, unknown>;
     if (!Array.isArray(body.rows) || typeof body.matched !== "number") {
       throw new Error(`${endpoint}: malformed page`);
     }
@@ -57,6 +76,7 @@ export async function fetchListSlice<T>(
       facetOptions: body.facetOptions ?? {},
       csvNote: body.csvNote ?? null,
       suggestions: Array.isArray(body.suggestions) ? body.suggestions : [],
+      body,
     };
   };
 

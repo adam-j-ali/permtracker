@@ -48,18 +48,22 @@ function money(v: string): number | undefined {
  * that can only ever say "any".
  */
 export function DecidedFilters({
-  rows,
+  rows = [],
+  options,
   value,
   onChange,
 }: {
-  rows: readonly DecidedCase[];
+  /** The rows to build the options from, when the route didn't send them. */
+  rows?: readonly DecidedCase[];
+  /** Each filter's values over every row the route read for these dates, busiest first (/api/decided-cases). */
+  options?: Readonly<Record<string, { value: string; n: number }[]>>;
   value: Filters;
   onChange: (next: Filters) => void;
 }) {
   const id = useId();
   const live = DECIDED_FILTER_FIELDS.map((f) => ({
     f,
-    opts: facetOptions(rows, f),
+    opts: options ? (options[f.key] ?? []) : facetOptions(rows, f),
   }));
   const shown = live.filter((x) => x.opts.length > 0);
   const missing = live

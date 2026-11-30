@@ -90,6 +90,18 @@ export function nearbyDays(rows: readonly { filedOn: string | null }[], asked: s
   return [...tally].map(([day, cases]) => ({ day, cases })).sort((a, b) => gap(a.day) - gap(b.day) || a.day.localeCompare(b.day));
 }
 
+/**
+ * The same from the case search's count of filings by day (`filedDays`, since Nov 29 2026, when its answer became a
+ * page of rows): every day the whole answer holds, with no row travelling for it.
+ */
+export function nearbyDaysFromCounts(days: readonly { day: string; n: number }[], asked: string): NearbyDay[] {
+  const gap = (d: string) => Math.abs(daysBetween(asked, d));
+  return days
+    .filter((d) => d.day !== asked && d.n > 0)
+    .map((d) => ({ day: d.day, cases: d.n }))
+    .sort((a, b) => gap(a.day) - gap(b.day) || a.day.localeCompare(b.day));
+}
+
 /* ------------------------------------------------------------------ */
 /* A window of filing days, and any of three things known about a case  */
 /* ------------------------------------------------------------------ */
