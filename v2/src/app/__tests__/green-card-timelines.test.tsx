@@ -5,13 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
 vi.mock("@/lib/convexStatic", () => ({ queryStatic: vi.fn() }));
 vi.mock("@/lib/db/uscisPosted", () => ({ getUscisPosted: vi.fn(async () => null) }));
-vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary: vi.fn(async () => null) }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary: vi.fn(async () => null), getFamilySummary: vi.fn(async () => null) }));
 vi.mock("@/lib/db/communityReports", () => ({ getReportedOverview: vi.fn(async () => null) }));
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleSteps: vi.fn(async () => null) }));
 
 import { queryStatic } from "@/lib/convexStatic";
 import { getSampleSteps } from "@/lib/db/uscisSample";
-import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { getFamilySummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import type { ReportedSummary, StepFigure } from "@/lib/reportedSummary";
 import { BOARD_OPENS_AT, OFFICE_LIST_OPENS_AT, summarizeRfes, toBoardRow, whoIsWaiting, type TimelineRecord } from "@/lib/communityTimeline";
@@ -214,6 +214,19 @@ describe("/green-card-timelines", () => {
       for (const label of ["I-485 filed to green card", "PERM filed to decided", "I-140 with premium processing"]) {
         expect(out).toContain(label);
       }
+    });
+
+    it("says its step figures are employment-based, and shows family-based cases apart only when they have figures", async () => {
+      const first = htmlText(await html());
+      expect(first).toContain("These are employment-based cases, except the consulate steps, which count every kind of visa.");
+      expect(first).toMatch(/Family-based cases aren(?:'|&#x27;)t counted in them\./);
+      expect(await html()).not.toContain('id="family-h"');
+      vi.mocked(getFamilySummary).mockResolvedValueOnce({ ...summary, steps: [step("i485-gc", "I-485 filed to green card", "i485", 300)] });
+      const raw = await html();
+      const out = htmlText(raw);
+      expect(raw).toContain('id="family-h"');
+      expect(out).toContain("Family-based cases have their own figures below.");
+      expect(out).toContain("never in the employment-based figures above");
     });
 
     it("puts the way to add your dates right under the lede, before the figures", async () => {
