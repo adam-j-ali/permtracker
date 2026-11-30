@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { formatInt } from "@/lib/format";
 import { PD_ANCHOR, parsePdPartial, pdSearch, showsFigure, type PdCohort, type PdIndex, type PdPick, type PdStepId } from "@/lib/priorityDateCohorts";
 import { monthYear } from "@convex/lib/months";
+import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
  * People with your priority date (N27 section Q.2, Nov 29 2026): pick a category, a country and a priority date month,
@@ -220,7 +221,7 @@ function CohortView({ cohort, floor, steps }: { cohort: PdCohort; floor: number;
                 </span>
               ) : null}{" "}
               <p className="mt-2 text-base leading-snug">
-                {!full
+                {keepWhole(!full
                   ? n === 0
                     ? "None reported yet"
                     : `Count only, under ${floor} people`
@@ -230,7 +231,7 @@ function CohortView({ cohort, floor, steps }: { cohort: PdCohort; floor: number;
                       : "Filing months not given"
                     : fig?.median !== null && fig?.median !== undefined
                       ? `Half within ${formatInt(fig.median)} days of filing the I-485`
-                      : "Days not given"}
+                      : "Days not given")}
               </p>
             </li>
           );
