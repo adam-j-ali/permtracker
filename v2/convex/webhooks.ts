@@ -29,7 +29,9 @@
  * cooldown, pools and per-address ceilings) and the same stop the preference
  * page makes (emailPrefs.disableForEmail). Nothing goes out until the click
  * in the confirmation email. They aren't webhook watches and don't count in
- * the plan's watches.
+ * the plan's watches. Once confirmed, they're also told to the account's
+ * endpoints that ask for receipt.status_changed or receipt_block.updated
+ * (convex/lib/alertWebhooks.ts).
  */
 import { ConvexError, v } from "convex/values";
 
@@ -57,7 +59,7 @@ import { SLUG_RE as EMPLOYER_SLUG_RE, employerNameFor } from "./employerAlerts";
 import { MAX_BLOCKS_PER_ADDRESS } from "./blockAlerts";
 import { disableForEmail } from "./emailPrefs";
 import { FORM_RE } from "./lib/blockUpdate";
-import { isPlausibleEmail } from "./lib/emailShape";
+import { provedEmail } from "./lib/alertWebhooks";
 import { blockOfInput } from "./lib/receiptBlocks";
 import { MAX_RECEIPTS_PER_ADDRESS, watchableReceipt } from "./lib/uscisWatch";
 import { watchesFor, watchStateFor } from "./lib/uscisWatchStore";
@@ -626,17 +628,6 @@ const blockFollowRow = v.object({
 });
 type ReceiptAlertRow = typeof receiptAlertRow.type;
 type BlockFollowRow = typeof blockFollowRow.type;
-
-/**
- * The address the key's account proved at sign-in, the only one its alerts go to; null when it has none. Same rule
- * as Settings' list (emailPrefs.accountEmail): an address never proved may be someone else's.
- */
-async function provedEmail(ctx: MutationCtx, userId: Id<"users">): Promise<string | null> {
-  const user = await ctx.db.get(userId);
-  const email = user?.email?.trim().toLowerCase();
-  if (!user || user.deletedAt || !email || !isPlausibleEmail(email)) return null;
-  return (await isEmailVerified(ctx, userId)) ? email : null;
-}
 
 const NO_ADDRESS: Failure = {
   ok: false,

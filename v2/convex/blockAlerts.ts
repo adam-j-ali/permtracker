@@ -19,6 +19,12 @@
  * A browser can follow a block too, with no email (convex/blockPushAlerts.ts): `recordUpdate` schedules its send
  * beside the emails, and it reads the same news (`dueKeys`, `blockNews`). So can a Telegram chat
  * (convex/telegramAlerts.ts).
+ *
+ * A live follow made out to the address an API account proved is told to that account's endpoints too, as
+ * receipt_block.updated (convex/lib/alertWebhooks.ts): `recordUpdate` queues the news in the same transaction as the
+ * counts, before the email's send runs, and keeps what the webhooks were told in `hookToldKeys`. A piece the email or
+ * the webhooks already told isn't news to the other, so a new endpoint never hears old news; a confirming click starts
+ * both over.
  */
 import { v } from "convex/values";
 
@@ -47,6 +53,8 @@ import { TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { blockHasTelegram } from "./lib/telegramStore";
 import { blockSize, isBlock } from "./lib/receiptBlocks";
 import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
+import { blockNewsKinds, hookAccountsByEmail } from "./lib/alertWebhooks";
+import { enqueueEvent } from "./lib/webhookQueue";
 
 const log = createLogger("BlockAlerts");
 
@@ -376,6 +384,7 @@ export const confirmByToken = internalMutation({
         unsubscribedAt: undefined,
         followingFrom: easternDay(now),
         toldKeys: earnedKeys(snap, row.pendingForm),
+        hookToldKeys: undefined,
       });
       await recordConsentAtConfirm(ctx, row.email);
       confirmed.push(row.pendingBlock as string);
@@ -419,6 +428,48 @@ export const unsubscribeByToken = internalMutation({
 
 const isLive = (r: Doc<"blockAlerts">) => r.confirmedAt !== undefined && r.unsubscribedAt === undefined && r.pendingBlock === undefined;
 
+type Snapshot = Parameters<typeof blockNews>[3] & { every: boolean };
+
+/**
+ * One block's news to the webhooks of each API account whose proved address follows it live (`hooks`, by address):
+ * what neither the email nor the webhooks told yet, as one event per follow, recorded told for the webhooks at once.
+ */
+async function tellBlockHooks(
+  ctx: MutationCtx,
+  hooks: Map<string, string[]>,
+  block: string,
+  snap: Snapshot,
+  rows: Doc<"blockAlerts">[],
+  monday: string | null,
+): Promise<void> {
+  const now = Date.now();
+  for (const f of rows) {
+    const accounts = isLive(f) ? hooks.get(f.email) : undefined;
+    if (!accounts) continue;
+    const keys = dueKeys(snap, f.form, [...(f.toldKeys ?? []), ...(f.hookToldKeys ?? [])], monday);
+    if (keys.length === 0) continue;
+    await ctx.db.patch(f._id, { hookToldKeys: [...(f.hookToldKeys ?? []), ...keys].slice(-TOLD_CAP) });
+    const news = blockNews(block, f.form, keys, snap);
+    for (const account of accounts) {
+      await enqueueEvent(ctx, {
+        type: "receipt_block.updated",
+        key: `block:${account}:${f._id}:${keys.join(",")}`,
+        account,
+        data: {
+          block,
+          form: f.form ?? null,
+          news: blockNewsKinds(keys),
+          headline: news.subject,
+          lines: news.lines,
+          counts: countsFor(snap.byForm, f.form),
+          observedOn: easternDay(now),
+          url: blockUrl(block, f.form),
+        },
+      });
+    }
+  }
+}
+
 /**
  * Every block's counts after a USCIS sample load (POST /block-update): the newest kept, and a send scheduled for each
  * block someone follows. The week's starting point (`weekOf`, `weekByForm`) is the first load of a Monday, or the first
@@ -437,6 +488,8 @@ export const recordUpdate = internalMutation({
     const monday = new Date(`${today}T12:00:00Z`).getUTCDay() === 1 ? today : null;
     let stored = 0;
     let scheduled = 0;
+    /** The API accounts whose endpoints hear of block news, by their proved address: read at the first followed block. */
+    let hooks: Map<string, string[]> | null = null;
     for (const b of args.blocks) {
       if (!isBlock(b.block)) continue;
       const snap = await ctx.db.query("blockSnapshots").withIndex("by_block", (q) => q.eq("block", b.block)).first();
@@ -460,6 +513,9 @@ export const recordUpdate = internalMutation({
       if (rows.some(isLive)) {
         await ctx.scheduler.runAfter(0, internal.blockAlerts.sendForBlock, { block: b.block, monday: monday ?? undefined });
         scheduled++;
+        // The same news to API webhooks, here, before the email's send can mark it told (convex/lib/alertWebhooks.ts).
+        hooks ??= await hookAccountsByEmail(ctx, "receipt_block.updated");
+        if (hooks.size > 0) await tellBlockHooks(ctx, hooks, b.block, row, rows, monday);
       }
       // Browsers following the block hear the same news (convex/blockPushAlerts.ts).
       if (USCIS_PUSH_ON) {

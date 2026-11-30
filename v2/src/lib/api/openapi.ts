@@ -18,7 +18,9 @@
 import { z } from "zod";
 
 import { API_PLANS } from "@convex/lib/apiPlans";
-import { WEBHOOK_EVENTS } from "@convex/lib/webhookSign";
+import { USCIS_GROUPS } from "@convex/lib/uscisWatch";
+import { BLOCK_NEWS_KINDS, WEBHOOK_EVENT_LABELS, WEBHOOK_EVENTS, WEBHOOK_PAYLOAD_VERSION, type WebhookEvent } from "@convex/lib/webhookSign";
+import { FLAG_PROGRAMS } from "@/lib/flagCaseNumber";
 
 import { API_BASE, DEVELOPERS_URL, MCP_URL } from "./addresses";
 import { API_ERRORS, errorAnchor, errorsWithStatus } from "./errors";
@@ -74,7 +76,7 @@ export const TAGS = [
   { name: "Accuracy", description: "How close PERM Tracker's own estimates land, graded against what DOL and the State Department actually did." },
   { name: "Lookups", description: "Two lookups that need no key, under shared limits: a printed employer name to its page, and a job title to its SOC codes." },
   { name: "Exports", description: "A search's whole answer, past one page, as CSV or JSON. Needs the export scope." },
-  { name: "Webhooks", description: "Signed deliveries when a watched case changes status, DOL moves an employer's cases, a visa bulletin is published or the queue moves. The watches list also carries your USCIS receipt alerts and receipt block follows, which go by email to your account's own address once you confirm. Needs the webhooks scope." },
+  { name: "Webhooks", description: "Signed deliveries when a watched case changes status, DOL moves an employer's cases, a visa bulletin is published or the queue moves. The watches list also carries your USCIS receipt alerts and receipt block follows, which go by email to your account's own address once you confirm, and to your endpoints that ask for receipt.status_changed or receipt_block.updated. Needs the webhooks scope." },
   { name: "Account", description: "Your key's plan and usage, and whether the API is up." },
 ] as const;
 
@@ -170,6 +172,195 @@ const WATCH_LIST_EXAMPLE = {
   receipts: [{ id: "k57abc123def456ghi789", receipt: EXAMPLE_RECEIPT, state: "on", status: "Case Was Received", checkedAt: 1764000000000, notFound: false }],
   blocks: [{ id: "k97abc123def456ghi789", block: "IOE00001", form: "I-485", state: "pending" }],
 };
+
+/* ------------------------------------------------------------------ */
+/* What each webhook event delivers                                    */
+/* ------------------------------------------------------------------ */
+
+const PAGE = z.string().describe("The page on permtracker.app that shows it.");
+const OBSERVED_ON = z.string().describe("The Eastern day we saw it, YYYY-MM-DD.");
+const BLOCK_COUNTS = z
+  .object({
+    total: z.number().int().describe("Cases checked."),
+    approved: z.number().int().describe("Of them, approved."),
+    denied: z.number().int().describe("Of them, denied."),
+    rfe: z.number().int().describe("Of them, with an evidence request open."),
+    waiting: z.number().int().describe("Of them, still waiting."),
+  })
+  .describe("The block's cases now: the followed form's, or every form's.");
+
+/**
+ * Each event's `data`, with an example, for the document's webhooks section (convex/webhookSweeps.ts and
+ * convex/lib/alertWebhooks.ts build them). Keyed by every event, so a new one can't go undescribed.
+ */
+const WEBHOOK_DATA: Record<WebhookEvent, { description: string; schema: z.ZodType; example: Record<string, unknown> }> = {
+  "case.status_changed": {
+    description: "DOL's status changed for a case number one of your watches names (POST /watches with caseNumber).",
+    schema: z.object({
+      caseNumber: z.string().describe("The case number as DOL prints it."),
+      program: z.string().describe(`The DOL program it belongs to: ${FLAG_PROGRAMS.join(", ")}.`),
+      from: z.string().describe("The status before, in DOL's words."),
+      to: z.string().describe("The status now, in DOL's words."),
+      isFinal: z.boolean().describe("True when the new status ends the case."),
+      observedOn: OBSERVED_ON,
+      url: PAGE,
+    }),
+    example: {
+      caseNumber: "G-100-26045-123456",
+      program: "perm",
+      from: "ANALYST REVIEW",
+      to: "CERTIFIED",
+      isFinal: true,
+      observedOn: "2026-10-09",
+      url: "https://permtracker.app/perm-case-status?case=G-100-26045-123456",
+    },
+  },
+  "employer.moved": {
+    description: "DOL moved a watched employer's cases as a group, on hold, off hold or decided (POST /watches with employer).",
+    schema: z.object({
+      employer: z.object({ slug: z.string(), name: z.string(), url: PAGE }).describe("The employer, as its page names it."),
+      date: z.string().describe("The day our daily sweep recorded the move, YYYY-MM-DD."),
+      kind: z.string().nullable().describe("hold-on, hold-off or decided."),
+      to: z.string().nullable().describe("The status the cases moved to, in DOL's words."),
+      cases: z.number().int().describe("How many of its cases moved."),
+      sentence: z.string().describe("The move in one plain sentence."),
+    }),
+    example: {
+      employer: { slug: "acme-corp", name: "ACME CORP", url: "https://permtracker.app/perm-employers/acme-corp" },
+      date: "2026-10-09",
+      kind: "decided",
+      to: "CERTIFIED",
+      cases: 41,
+      sentence: "DOL certified 41 of its cases",
+    },
+  },
+  "bulletin.published": {
+    description: "The State Department published a new month's visa bulletin. No watch needed.",
+    schema: z.object({ month: z.string().describe("The bulletin's month, YYYY-MM."), url: PAGE }),
+    example: { month: "2026-12", url: "https://permtracker.app/visa-bulletin/2026-12" },
+  },
+  "queue.moved": {
+    description: "DOL's PERM analyst review reached a new filing month. No watch needed.",
+    schema: z.object({
+      queue: z.string().describe("Which queue moved."),
+      from: z.string().describe("The month it was working on, YYYY-MM."),
+      to: z.string().describe("The month it's working on now, YYYY-MM."),
+      asOf: z.string().describe("The day DOL's processing times are as of, YYYY-MM-DD."),
+      url: PAGE,
+    }),
+    example: { queue: "PERM analyst review", from: "2025-12", to: "2026-01", asOf: "2026-10-08", url: "https://permtracker.app/perm-queue" },
+  },
+  "processing_times.updated": {
+    description: "DOL republished its processing times. No watch needed.",
+    schema: z.object({
+      permAsOf: z.string().describe("The day DOL's PERM times are as of, YYYY-MM-DD."),
+      pwdAsOf: z.string().nullable().describe("The day its prevailing wage times are as of, when given."),
+      analystReviewMonth: z.string().nullable().describe("The filing month PERM analyst review is working on, YYYY-MM, when given."),
+      url: PAGE,
+    }),
+    example: { permAsOf: "2026-10-08", pwdAsOf: "2026-10-08", analystReviewMonth: "2026-01", url: "https://permtracker.app/perm-processing-times" },
+  },
+  "receipt.status_changed": {
+    description:
+      "USCIS changed the status of a receipt your account gets alerts for: a receipt alert (POST /watches with receipt) confirmed from the email we sent your account's address. Every move after the first status we find, the email's alert or not. The body carries the receipt and USCIS's words, never an email address.",
+    schema: z.object({
+      receipt: z.string().describe("The receipt number."),
+      form: z.string().nullable().describe("The form USCIS names for it, like I-485, when it names one."),
+      from: z.string().describe("The status before, in USCIS's words."),
+      to: z.string().describe("The status now, in USCIS's words."),
+      group: z.enum(USCIS_GROUPS.filter((g) => g !== "none") as [string, ...string[]]).describe("What the new status amounts to."),
+      isFinal: z.boolean().describe("True when the new status ends the filing."),
+      observedOn: OBSERVED_ON,
+      url: PAGE,
+    }),
+    example: {
+      receipt: EXAMPLE_RECEIPT,
+      form: "I-485",
+      from: "Case Was Received",
+      to: "Case Was Approved",
+      group: "approved",
+      isFinal: true,
+      observedOn: "2026-11-26",
+      url: `https://permtracker.app/uscis-case-status?receipt=${EXAMPLE_RECEIPT}`,
+    },
+  },
+  "receipt_block.updated": {
+    description:
+      "A receipt block your account follows has news: a block follow (POST /watches with block) confirmed from the email we sent your account's address. Each piece of news once, the same the email tells. The body carries the block and the news in words, never an email address.",
+    schema: z.object({
+      block: z.string().describe("The receipt block."),
+      form: z.string().nullable().describe("The form followed, or null for every form's cases."),
+      news: z
+        .array(z.enum(BLOCK_NEWS_KINDS))
+        .describe("What's new: every_checked (the block's last number has been checked), approved_past_25, _50 or _75 (the approved share passed it), weekly_summary (a Monday's sum of the week)."),
+      headline: z.string().describe("The news in a few words, the email's subject."),
+      lines: z.array(z.string()).describe("The news in plain sentences."),
+      counts: BLOCK_COUNTS.nullable(),
+      observedOn: OBSERVED_ON,
+      url: PAGE,
+    }),
+    example: {
+      block: "IOE00000",
+      form: "I-765",
+      news: ["approved_past_50"],
+      headline: "IOE00000 passed 50% approved",
+      lines: ["55% of the block's I-765 cases are approved now (55 of 100), past 50%."],
+      counts: { total: 100, approved: 55, denied: 0, rfe: 0, waiting: 45 },
+      observedOn: "2026-11-26",
+      url: "https://permtracker.app/uscis-receipt-blocks/IOE00000#form=I-765",
+    },
+  },
+};
+
+/** "receipt.status_changed" to "receiptStatusChangedEvent": an event's operation id. */
+const eventOperationId = (type: string) => `${type.replace(/[._]([a-z])/g, (_, c: string) => c.toUpperCase())}Event`;
+
+const SIGNATURE_HEADERS = [
+  { name: "webhook-id", description: "msg_ and the event's id: the same on every retry, so a delivery handled once can be skipped.", example: "msg_jd7abc123" },
+  { name: "webhook-timestamp", description: "When this attempt was sent, in seconds since 1970. Refuse one more than five minutes off.", example: "1791561600" },
+  {
+    name: "webhook-signature",
+    description: "v1, and the base64 HMAC-SHA256 of id.timestamp.body keyed by your secret without its whsec_ prefix (base64-decoded): Standard Webhooks.",
+    example: "v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=",
+  },
+];
+
+/** The document's webhooks section: what we POST to an endpoint for each event it asks for. */
+function webhookOperations(): Record<string, unknown> {
+  return Object.fromEntries(
+    WEBHOOK_EVENTS.map((type) => {
+      const d = WEBHOOK_DATA[type];
+      const envelope = z.object({
+        type: z.literal(type).describe("The event."),
+        version: z.literal(WEBHOOK_PAYLOAD_VERSION).describe("The body's version. A change to an event's fields raises it."),
+        timestamp: z.string().describe("When the event happened, as an ISO time."),
+        data: d.schema,
+      });
+      const post = {
+        operationId: eventOperationId(type),
+        tags: ["Webhooks"],
+        summary: WEBHOOK_EVENT_LABELS[type],
+        description: `${d.description}\n\nSent to each of your endpoints that asks for ${type}, as a signed POST.`,
+        security: [],
+        parameters: SIGNATURE_HEADERS.map((h) => ({ in: "header", required: true, schema: { type: "string" }, ...h })),
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: jsonSchema(envelope),
+              example: { type, version: WEBHOOK_PAYLOAD_VERSION, timestamp: "2026-11-26T15:05:00.000Z", data: d.example },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Any 2xx within 10 seconds: delivered." },
+          "400": { description: "Any other answer, a redirect included, or none in 10 seconds: retried for 24 hours, then the endpoint pauses." },
+        },
+      };
+      return [type, { post }];
+    }),
+  );
+}
 
 const SAMPLE_ENTITY_SEARCH = (segment: string, q: string) => sample(`/${segment}?q=${q}`);
 const SAMPLE_ENTITY = (segment: string, slug: string) => sample(`/${segment}/${slug}`, { slug });
@@ -654,7 +845,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/watches",
     summary: "List your watches, receipt alerts and block follows",
     description:
-      "The case numbers and employers this account's webhooks watch, with its endpoints. Also its USCIS receipt alerts and receipt block follows, each on or waiting for the click in its confirmation email: those go by email to the account's own address, never to an endpoint. Needs the webhooks scope.",
+      "The case numbers and employers this account's webhooks watch, with its endpoints. Also its USCIS receipt alerts and receipt block follows, each on or waiting for the click in its confirmation email: those go by email to the account's own address and, once on, to its endpoints that ask for receipt.status_changed or receipt_block.updated. Needs the webhooks scope.",
     example: "/watches",
     counted: true,
     scope: "webhooks",
@@ -669,7 +860,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     summary: "Watch a case, an employer, a receipt or a receipt block",
     description:
       "Watch a case number (case.status_changed fires when DOL's status for it changes) or an employer's page (employer.moved fires when DOL moves its cases as a group). Plus watches 100. " +
-      "Or ask for a USCIS receipt alert (receipt) or a receipt block follow (block, and form for one form's cases): the site's own email alerts, sent to your account's confirmed address and nowhere else. We first email that address a confirmation link, and nothing is sent or watched until it's clicked, so the answer's state is pending. One address watches up to 25 receipts and follows up to 50 blocks, apart from the plan's watches. Asking again for one already on sends nothing. Needs the webhooks scope.",
+      "Or ask for a USCIS receipt alert (receipt) or a receipt block follow (block, and form for one form's cases): the site's own email alerts, sent to your account's confirmed address and no other. We first email that address a confirmation link, and nothing is sent or watched until it's clicked, so the answer's state is pending. Once it's on, your endpoints that ask for receipt.status_changed or receipt_block.updated hear of it too. One address watches up to 25 receipts and follows up to 50 blocks, apart from the plan's watches. Asking again for one already on sends nothing. Needs the webhooks scope.",
     example: "/watches",
     counted: true,
     scope: "webhooks",
@@ -925,6 +1116,7 @@ export function openApiDocument(): Record<string, unknown> {
       responses,
     },
     paths,
+    webhooks: webhookOperations(),
   };
 }
 
