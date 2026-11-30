@@ -2,7 +2,7 @@
  * A watched receipt's new status and a followed block's news reach the signed-in app's notifications for the account
  * that proved the address, linked to its case holding the receipt; never for an address no account proved.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createAuthenticatedContext,
   createTestContext,
@@ -38,7 +38,12 @@ async function account(verified: boolean) {
   return { t, user, email, caseId };
 }
 
-const notices = (t: ReturnType<typeof createTestContext>) => t.run((ctx) => ctx.db.query("notifications").collect());
+/** The notices, once the ones scheduled at once have run (the alert email, minutes on, stays unsent). */
+async function notices(t: ReturnType<typeof createTestContext>) {
+  vi.advanceTimersByTime(1);
+  await t.finishInProgressScheduledFunctions();
+  return await t.run((ctx) => ctx.db.query("notifications").collect());
+}
 
 describe("the receipt alert's news in the app's notifications", () => {
   it("adds a watched receipt's new status for the account that proved the address, on its case", async () => {

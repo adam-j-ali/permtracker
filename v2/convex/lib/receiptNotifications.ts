@@ -12,10 +12,11 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { getUserByEmail, isEmailVerified } from "./auth";
 import { receiptsOfCase } from "./caseReceipts";
+import { readUserCases } from "./userCases";
 import { isFinalGroup } from "./uscisWatch";
 
 /** The cases one notice looks through for the receipt it's about: a firm's caseload, bounded. */
-const CASES_SCANNED = 500;
+const CASES_SCANNED = 200;
 
 async function provedAccount(ctx: MutationCtx, email: string): Promise<Doc<"users"> | null> {
   const user = await getUserByEmail(ctx, email);
@@ -29,10 +30,7 @@ async function caseHolding(
   userId: Id<"users">,
   match: (receipt: string) => boolean,
 ): Promise<Id<"cases"> | undefined> {
-  const cases = await ctx.db
-    .query("cases")
-    .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
-    .take(CASES_SCANNED);
+  const { cases } = await readUserCases(ctx, userId, CASES_SCANNED);
   return cases.find((c) => receiptsOfCase(c).some((r) => match(r.receipt)))?._id;
 }
 
