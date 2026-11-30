@@ -6,7 +6,7 @@
  *   page and the API use;
  * - a USCIS receipt: `normaliseReceipt` and `decodeReceipt`, the receipt lookup's own; a half-typed or mistyped one
  *   gets the lookup box's own sentence (`describeTypedReceipt`), an A-number its own;
- * - a receipt block, IOE and five digits: `blockFromInput`, the block pages' rule;
+ * - a receipt block, online or paper: `blockFromInput`, the block pages' rule;
  * - anything else of 2 to 120 characters: an employer's name, for the employer lookup.
  */
 import { normaliseRecordCaseNumber, type FlagProgram } from "../../src/lib/flagCaseNumber";

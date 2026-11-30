@@ -40,7 +40,7 @@ const CASE = {
   watching: true,
   watchable: true,
   nextDeadline: { label: "RFE response due", date: "2026-12-03", daysUntil: 4 },
-  receipts: [{ form: "I-485", receipt: "IOE0912345678" }],
+  receipts: [{ form: "I-485", receipt: "IOE0000000012" }],
   bulletinLine: { category: "EB2", country: "india" },
 };
 
@@ -52,11 +52,11 @@ const ACCOUNT = {
   cases: [CASE],
   receipts: [
     {
-      receipt: "IOE0912345678",
-      url: "https://permtracker.app/uscis-case-status?receipt=IOE0912345678",
+      receipt: "IOE0000000012",
+      url: "https://permtracker.app/uscis-case-status?receipt=IOE0000000012",
       form: "I-485",
       seen: { status: "Case Was Received", group: "waiting", word: "Waiting", tint: "wait", since: "2026-06-02", checked: "2026-11-28" },
-      block: { block: "IOE09123", url: "https://permtracker.app/uscis-receipt-blocks/IOE09123" },
+      block: { block: "IOE00000", url: "https://permtracker.app/uscis-receipt-blocks/IOE00000" },
       month: { month: "2026-05", counted: 812, approved: 0.12, waiting: 0.74 },
     },
   ],
@@ -66,7 +66,7 @@ const ACCOUNT = {
   alerts: {
     email: "a@example.com",
     caseAlerts: [{ id: "a1", caseNumber: "G-100-26001-654321", confirmed: true, closed: false, active: true }],
-    uscisAlerts: [{ id: "u1", receipt: "IOE0912345678", confirmed: false, active: true, status: null, checkedAt: null, notFound: false }],
+    uscisAlerts: [{ id: "u1", receipt: "IOE0000000012", confirmed: false, active: true, status: null, checkedAt: null, notFound: false }],
     bulletinAlerts: [],
     employerAlerts: [],
     blockAlerts: [],
@@ -94,7 +94,7 @@ describe("the account", () => {
     );
     expect(card.bulletin).toBe("EB-2, India: final action Feb 1, 2013 in the December 2026 bulletin");
     expect(card.link.href).toBe("https://permtracker.app/cases/c1");
-    expect(v.alerts?.map((a) => a.label)).toEqual(["Case G-100-26001-654321", "Receipt IOE0912345678"]);
+    expect(v.alerts?.map((a) => a.label)).toEqual(["Case G-100-26001-654321", "Receipt IOE0000000012"]);
   });
 
   it("shows someone waiting on their own case its next step once no deadline is ahead", () => {

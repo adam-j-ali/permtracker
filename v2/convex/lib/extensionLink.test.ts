@@ -25,15 +25,15 @@ describe("allowedExtensionIds", () => {
 describe("summarizeCase", () => {
   it("names the stage as the app does and lists only real receipts, tidied", () => {
     const s = summarizeCase(
-      { ...base, i140ReceiptNumber: "IOE-091-234-5678", eadReceiptNumber: "not a receipt", apReceiptNumber: "msc2190012345" },
+      { ...base, i140ReceiptNumber: "IOE-000-000-0012", eadReceiptNumber: "not a receipt", apReceiptNumber: "msc3590012345" },
       "2026-11-29",
       true,
     );
     expect(s.stage).toBe("I-485");
     expect(s.progress).toBe("Filed");
     expect(s.receipts).toEqual([
-      { form: "I-140", receipt: "IOE0912345678" },
-      { form: "I-131", receipt: "MSC2190012345" },
+      { form: "I-140", receipt: "IOE0000000012" },
+      { form: "I-131", receipt: "MSC3590012345" },
     ]);
   });
 

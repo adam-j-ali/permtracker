@@ -16,7 +16,7 @@ vi.mock("@/lib/db/client", () => ({ exec: vi.fn(), rows: vi.fn(), one: vi.fn() }
 vi.mock("@/lib/api/reads", () => ({ readCase: (...a: unknown[]) => readCase(...a) }));
 vi.mock("@/lib/db/uscisSample", () => ({
   getReceiptLastStatus: async (r: string) =>
-    r === "IOE0912345678"
+    r === "IOE0000000012"
       ? { form: "I-485", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-28", since_on: "2026-06-02", month: "2026-05" }
       : null,
   getSampleMonths: async () => ({
@@ -91,7 +91,7 @@ const ACCOUNT = {
       watching: true,
       watchable: true,
       nextDeadline: null,
-      receipts: [{ form: "I-485", receipt: "IOE0912345678" }],
+      receipts: [{ form: "I-485", receipt: "IOE0000000012" }],
       bulletinLine: { category: "EB2", country: "india" },
     },
   ],
@@ -121,11 +121,11 @@ describe("GET /api/extension/account", () => {
     const body = (await res.json()) as { data: Record<string, unknown> };
     expect(body.data.receipts).toEqual([
       {
-        receipt: "IOE0912345678",
-        url: "https://permtracker.app/uscis-case-status?receipt=IOE0912345678",
+        receipt: "IOE0000000012",
+        url: "https://permtracker.app/uscis-case-status?receipt=IOE0000000012",
         form: "I-485",
         seen: { status: "Case Was Received", group: "waiting", word: "Waiting", tint: "wait", since: "2026-06-02", checked: "2026-11-28" },
-        block: { block: "IOE09123", url: "https://permtracker.app/uscis-receipt-blocks/IOE09123" },
+        block: { block: "IOE00000", url: "https://permtracker.app/uscis-receipt-blocks/IOE00000" },
         month: { month: "2026-05", counted: 812, approved: 0.12, waiting: 0.74 },
       },
     ]);
@@ -167,9 +167,9 @@ describe("POST /api/extension/alerts", () => {
   });
 
   it("watches a receipt and turns a saved case's watch off, each through its own Convex function", async () => {
-    const watched = await post(JSON.stringify({ do: "watch", kind: "receipt", number: "IOE0912345678" }));
+    const watched = await post(JSON.stringify({ do: "watch", kind: "receipt", number: "IOE0000000012" }));
     expect(watched.status).toBe(200);
-    expect(fetchMutation.mock.calls[0]![1]).toMatchObject({ kind: "receipt", number: "IOE0912345678" });
+    expect(fetchMutation.mock.calls[0]![1]).toMatchObject({ kind: "receipt", number: "IOE0000000012" });
     await post(JSON.stringify({ do: "saved", caseId: "c1", enabled: false }));
     expect(fetchMutation.mock.calls[1]![1]).toMatchObject({ caseId: "c1", enabled: false });
   });
@@ -185,7 +185,7 @@ describe("POST /api/extension/alerts", () => {
 describe("the keyless lookups", () => {
   it("looks up a case by number, refusing anything that isn't one before reading", async () => {
     readCase.mockResolvedValue({ ok: true, data: { caseNumber: "G-100-26001-123456" }, meta: { source: "DOL", asOf: null, url: "https://permtracker.app/x" } });
-    expect((await caseLookup(req("https://permtracker.app/api/extension/case?number=IOE0912345678"))).status).toBe(400);
+    expect((await caseLookup(req("https://permtracker.app/api/extension/case?number=IOE0000000012"))).status).toBe(400);
     expect(readCase).not.toHaveBeenCalled();
     const res = await caseLookup(req("https://permtracker.app/api/extension/case?number=g-100-26001-123456", { headers: { origin: EXT } }));
     expect(res.status).toBe(200);

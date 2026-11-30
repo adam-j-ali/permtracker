@@ -21,8 +21,8 @@ function answering(byPath: Record<string, { status?: number; body: unknown }>) {
 }
 
 const blockBody = {
-  data: { block: "IOE09123", forms: [{ form: "I-485", counted: 812, groups: { approved: { share: 0.12 }, waiting: { share: 0.74 } } }] },
-  meta: { source: "sample", asOf: "2026-11-28", url: "https://permtracker.app/uscis-receipt-blocks/IOE09123" },
+  data: { block: "IOE00000", forms: [{ form: "I-485", counted: 812, groups: { approved: { share: 0.12 }, waiting: { share: 0.74 } } }] },
+  meta: { source: "sample", asOf: "2026-11-28", url: "https://permtracker.app/uscis-receipt-blocks/IOE00000" },
 };
 
 describe("createLookups", () => {
@@ -43,13 +43,13 @@ describe("createLookups", () => {
   it("reads a receipt from its number, asks only for its block's figures, and stands without them", async () => {
     const fetch = answering({ "/api/extension/block": { body: blockBody } });
     const lookups = createLookups({ fetch, store: memory(), version: "2.0.0" });
-    const a = await lookups.ask(routeQuery("IOE0912345678"));
-    expect(a.ok && a.view.rows.map((r) => r.label)).toContain("I-485 in IOE09123");
-    expect(fetch.mock.calls.map((c) => c[0])).toEqual(["https://permtracker.app/api/extension/block?block=IOE09123"]);
+    const a = await lookups.ask(routeQuery("IOE0000000012"));
+    expect(a.ok && a.view.rows.map((r) => r.label)).toContain("I-485 in IOE00000");
+    expect(fetch.mock.calls.map((c) => c[0])).toEqual(["https://permtracker.app/api/extension/block?block=IOE00000"]);
 
     const down = answering({ "/api/extension/block": { status: 503, body: { error: { message: "down" } } } });
-    const b = await createLookups({ fetch: down, store: memory(), version: "2.0.0" }).ask(routeQuery("IOE0912345678"));
-    expect(b.ok && b.view.title).toBe("IOE0912345678");
+    const b = await createLookups({ fetch: down, store: memory(), version: "2.0.0" }).ask(routeQuery("IOE0000000012"));
+    expect(b.ok && b.view.title).toBe("IOE0000000012");
   });
 
   it("asks the employer lookup for a name, and says a refusal in its own words", async () => {
@@ -60,7 +60,7 @@ describe("createLookups", () => {
 
   it("refuses a link that isn't permtracker.app", async () => {
     const fetch = answering({ "/api/extension/block": { body: { ...blockBody, meta: { ...blockBody.meta, url: "https://evil.example/" } } } });
-    const a = await createLookups({ fetch, store: memory(), version: "2.0.0" }).ask(routeQuery("IOE09123"));
+    const a = await createLookups({ fetch, store: memory(), version: "2.0.0" }).ask(routeQuery("IOE00000"));
     expect(a.ok).toBe(false);
   });
 

@@ -17,10 +17,10 @@ describe("routeQuery", () => {
     expect(routeQuery(typed)).toMatchObject({ kind: "case", program });
   });
 
-  it("reads a USCIS receipt, tidied, with its block when it's an online one", () => {
-    const r = routeQuery("ioe 091-234-5678");
-    expect(r).toMatchObject({ kind: "receipt", receipt: "IOE0912345678", block: "IOE09123" });
-    expect(routeQuery("EAC2190012345")).toMatchObject({ kind: "receipt", receipt: "EAC2190012345", block: null });
+  it("reads a USCIS receipt, tidied, with its block, online or paper", () => {
+    const r = routeQuery("ioe 000-000-0012");
+    expect(r).toMatchObject({ kind: "receipt", receipt: "IOE0000000012", block: "IOE00000" });
+    expect(routeQuery("EAC3590012345")).toMatchObject({ kind: "receipt", receipt: "EAC3590012345", block: "EAC359001" });
   });
 
   it("reads a block typed on its own", () => {

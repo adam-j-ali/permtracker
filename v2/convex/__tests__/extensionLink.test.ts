@@ -95,7 +95,7 @@ describe("what a signed-in extension sees", () => {
       beneficiaryIdentifier: "Client 7",
       positionTitle: "Engineer",
       caseNumber: "G-100-26001-123456",
-      i485ReceiptNumber: "ioe 0912345678",
+      i485ReceiptNumber: "ioe 0000000012",
       ebCategory: "EB-2",
       chargeabilityCountry: "IN",
     });
@@ -113,7 +113,7 @@ describe("what a signed-in extension sees", () => {
       caseNumber: "G-100-26001-123456",
       watchable: true,
       watching: true,
-      receipts: [{ form: "I-485", receipt: "IOE0912345678" }],
+      receipts: [{ form: "I-485", receipt: "IOE0000000012" }],
       bulletinLine: { category: "EB2", country: "india" },
     });
     expect(got?.alerts?.email).toBe("a@example.com");
