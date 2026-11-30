@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { CaretRightIcon, CheckIcon, WarningIcon } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
+import { CaretRightIcon, CheckIcon, ImageSquareIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,8 +35,16 @@ import {
  * - After saving: a link to copy for the page's list, and the edit code, which opens the same timeline on
  *   another device. The code is the browser's key. It's shown only on request and never put in an address.
  *
+ * - Once saved, "Make a picture" draws the timeline as a picture per form to save or share (TimelinePicturePanel,
+ *   loaded only on that tap). `picture={false}` leaves it out where the page already makes one (the account reader).
+ *
  * Renders nothing when the build has no backend to post to.
  */
+
+const TimelinePicturePanel = dynamic(() => import("./TimelinePicturePanel").then((m) => m.TimelinePicturePanel), {
+  ssr: false,
+  loading: () => <p className="text-base">Making the picture</p>,
+});
 
 type State = { kind: "idle" } | { kind: "sending" } | { kind: "done" | "refused"; message: string };
 
@@ -54,6 +63,7 @@ export function ShareTimeline({
   shareLabel,
   progress,
   prefill = null,
+  picture = true,
   className,
 }: {
   /** USCIS's code for the office whose page this is; prefilled in the form. */
@@ -69,6 +79,8 @@ export function ShareTimeline({
    * Nothing is sent until they press Save.
    */
   prefill?: TimelineInput | null;
+  /** Offer "Make a picture" once the timeline is saved. */
+  picture?: boolean;
   className?: string;
 }) {
   const uid = useId();
@@ -84,6 +96,7 @@ export function ShareTimeline({
   const [copied, setCopied] = useState<"link" | "code" | null>(null);
   const [code, setCode] = useState("");
   const [codeNote, setCodeNote] = useState("");
+  const [pictureOpen, setPictureOpen] = useState(false);
   // Known at build time on both sides (NEXT_PUBLIC_CONVEX_URL), so the server draws the form too: on the timelines
   // page it sits under the lede, and a form that appeared only after the scripts ran pushed the figures down.
   const [usable] = useState(canShare);
@@ -268,6 +281,17 @@ export function ShareTimeline({
           </form>
         )}
       </details>
+      {saved && picture ? (
+        <div className="mt-4">
+          {pictureOpen ? (
+            <TimelinePicturePanel form={form} />
+          ) : (
+            <Button type="button" variant="outline" onClick={() => setPictureOpen(true)}>
+              <ImageSquareIcon size={18} weight="bold" aria-hidden="true" /> Make a picture
+            </Button>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

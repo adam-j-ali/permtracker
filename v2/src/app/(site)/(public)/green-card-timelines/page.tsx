@@ -21,6 +21,7 @@ import {
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
+import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
 import { BOARD_OPENS_AT, METRIC_MIN_N, OFFICE_LIST_OPENS_AT, shareProgress } from "@/lib/communityTimeline";
 import { officeByCode, officeHref } from "@/lib/uscisOffices";
 import { ReportedOverview } from "@/components/community/ReportedOverview";
@@ -458,6 +459,8 @@ export default async function GreenCardTimelinesPage() {
           <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-3" />
         </section>
       )}
+
+      <TimelinePictureLink className="mt-12" note="Saved your dates on this page? Choose Make a picture under Your timeline." />
 
       <details className="mt-10 max-w-3xl border-t-2 border-border pt-4">
         <summary className="cursor-pointer list-none font-heading text-lg font-bold marker:content-none">

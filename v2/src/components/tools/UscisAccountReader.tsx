@@ -5,6 +5,8 @@ import Link from "next/link";
 import { LockSimpleIcon } from "@phosphor-icons/react";
 
 import { ShareTimeline } from "@/components/community/ShareTimeline";
+import { TimelinePictureSvg } from "@/components/tools/TimelinePictureSvg";
+import { TimelinePictures } from "@/components/tools/TimelinePictures";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { TimelineInput } from "@/lib/communityTimeline";
@@ -13,6 +15,9 @@ import { accountRoad, readAccount, timelineFrom, type ReadCase } from "@/lib/usc
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { longDate } from "@convex/lib/months";
 import { officeByCode } from "@/lib/uscisOffices";
+import { easternDay } from "@/lib/time";
+import { exampleCard, pictureAlt, picturesFromAccount } from "@/lib/timelinePicture";
+import { layoutPicture } from "@/lib/timelinePictureLayout";
 
 /**
  * Paste what your own USCIS account shows; see each update by date with what its code is known to mean, and add them
@@ -24,6 +29,9 @@ import { officeByCode } from "@/lib/uscisOffices";
  */
 
 const INFO = new Map(ACCOUNT_CODE_INFO.map((c) => [c.code, c]));
+const EXAMPLE = exampleCard();
+const EXAMPLE_LAYOUT = layoutPicture(EXAMPLE);
+const EXAMPLE_ALT = pictureAlt(EXAMPLE);
 
 function caseName(c: ReadCase): string {
   const parts = [c.formLabel ?? "A case", c.receipt ? `receipt ${c.receipt}` : null];
@@ -58,6 +66,8 @@ export function UscisAccountReader() {
   const [prefill, setPrefill] = useState<TimelineInput | null>(null);
   const reading = useMemo(() => readAccount(text), [text]);
   const total = reading.cases.reduce((n, c) => n + c.updates.length, 0);
+  // A picture per form, made in this tab from the reading: never the receipt number, never anything sent.
+  const pictures = useMemo(() => picturesFromAccount(reading.cases, easternDay()), [reading]);
 
   return (
     <div className="ph-no-capture" data-ph-no-capture>
@@ -143,9 +153,32 @@ export function UscisAccountReader() {
         )}
       </div>
 
+      <section id="picture" aria-labelledby={`${uid}-picture-h`} className="mt-10 scroll-mt-28">
+        <h2 id={`${uid}-picture-h`} className="font-heading text-2xl font-bold">
+          Your timeline as a picture
+        </h2>{" "}
+        {pictures.length > 0 ? (
+          <>
+            <p className="mt-2 max-w-prose text-base leading-relaxed text-soft">
+              One for each form, made in this browser. It shows no receipt number and no name.
+            </p>{" "}
+            <TimelinePictures cards={pictures} className="mt-5" />
+          </>
+        ) : (
+          <div className="mt-4 grid grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,14rem)_1fr] [&>*]:min-w-0">
+            <TimelinePictureSvg layout={EXAMPLE_LAYOUT} label={EXAMPLE_ALT} className="block h-auto w-full max-w-[14rem] border-2 border-border" />{" "}
+            <p className="max-w-prose text-base leading-relaxed text-soft">
+              Paste your updates above, and a picture of each form shows here, ready to save or share: the days in
+              process, each update with what its code means, and the longest stretch with no visible movement. It
+              never shows your receipt number or your name.
+            </p>
+          </div>
+        )}
+      </section>
+
       {prefill ? (
         <div className="mt-6">
-          <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" prefill={prefill} />
+          <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" prefill={prefill} picture={false} />
         </div>
       ) : null}
     </div>
