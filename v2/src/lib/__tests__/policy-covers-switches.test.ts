@@ -9,6 +9,7 @@ import { TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
+import { APPOINTMENT_SYNC_OPEN } from "@convex/lib/calendarTypes";
 
 /**
  * A switch that starts a new use of information is on only while the Privacy Policy describes that use. Turning one on
@@ -82,6 +83,18 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: FAMILY_CASES_OPEN,
     heading: "Case Data",
     says: /USCIS\s+receipt\s+numbers\s+you\s+enter\s+for\s+the\s+I-130,\s+the\s+I-485/,
+  },
+  {
+    name: "APPOINTMENT_SYNC_OPEN (appointments on Google Calendar)",
+    on: APPOINTMENT_SYNC_OPEN,
+    heading: "11. Google Calendar Integration",
+    says: /sync\s+PERM\s+deadlines,\s+and\s+the\s+green\s+card\s+appointments\s+you\s+enter,\s+as\s+calendar\s+events[\s\S]{0,900}the\s+dates\s+of\s+appointments\s+you\s+enter\s+\(the\s+I-485\s+fingerprints\s+and\s+interview,/,
+  },
+  {
+    name: "APPOINTMENT_SYNC_OPEN (how we use it)",
+    on: APPOINTMENT_SYNC_OPEN,
+    heading: "3. How We Use Your Information",
+    says: /Sync\s+deadlines\s+and\s+appointments\s+to\s+your\s+Google\s+Calendar\s+\(if\s+enabled\)/,
   },
   {
     name: "TELEGRAM_ON (alerts as Telegram messages)",
