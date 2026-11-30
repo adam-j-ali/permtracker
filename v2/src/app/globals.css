@@ -2142,6 +2142,15 @@ input[type="week"] {
   .tm-partial { @apply border-foreground bg-hatch text-input; }
   .tm-no { @apply border-input bg-card text-soft; }
   .tm-unknown { @apply border-dashed border-input bg-card text-muted-foreground; }
+  /* The receipt blocks page's lists (Nov 30 2026): about a thousand rows, each carrying one short class instead of the
+     same long run of utilities in the HTML and again in the page's data, so the page stays under the size guard. */
+  .blk-row { @apply flex min-h-11 items-baseline justify-between gap-3 border-2 border-border bg-card px-4 py-2 hover:bg-tint; }
+  .blk-card { @apply block border-2 border-border bg-card p-4 hover:bg-tint focus-visible:outline-offset-2; }
+  .blk-id { @apply font-mono font-bold; }
+  .blk-id-lg { @apply font-mono text-lg font-bold; }
+  .blk-n { @apply font-mono text-sm tabular-nums text-muted-foreground; }
+  .blk-meta { @apply text-sm text-muted-foreground; }
+  .blk-meta-r { @apply text-right text-sm text-muted-foreground; }
   .chart-tips:focus-visible,
   .chart-tips-scroll:focus-visible,
   .scroll-box:focus-visible {
