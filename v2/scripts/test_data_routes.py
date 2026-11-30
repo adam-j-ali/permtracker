@@ -11,7 +11,8 @@ Safari never keeps Cloudflare's cookie, so a checked route there would refuse th
   of the check and names that frame, or is checked and names the frame in "hiddenIn" with why it can't matter there;
 * every caller and every "hiddenIn" a route names really reads it, so no reason outlives its cause;
 * the Chrome extension reads no checked route;
-* the Cloudflare condition built from the list (scripts/lib_data_routes.py) names every checked path and no other.
+* the Cloudflare condition built from the list (scripts/lib_data_routes.py) names every checked path, with and without
+  a trailing slash (next.config.ts skips the slash redirect, so both answer), and no other.
 
 Run: python3 scripts/test_data_routes.py   (exit 1 on any failure). It probes itself with three broken lists.
 """
@@ -142,6 +143,9 @@ def run(routes: list[dict], framed: dict[str, set[pathlib.Path]], extension: set
     left_out = [p for r in routes if not r.get("challenge") for p in r.get("paths", []) + r.get("prefixes", [])]
     check("the Cloudflare condition names every checked path", all(f'"{p}"' in clause for p in want),
           str([p for p in want if f'"{p}"' not in clause]))
+    slashed = [p + "/" for r in routes if r.get("challenge") for p in r.get("paths", [])]
+    check("the Cloudflare condition names each checked path with a trailing slash too (the app answers both)",
+          all(f'"{p}"' in clause for p in slashed), str([p for p in slashed if f'"{p}"' not in clause]))
     check("the Cloudflare condition names no route left out of the check",
           not any(f'"{p}"' in clause for p in left_out), str([p for p in left_out if f'"{p}"' in clause]))
 
