@@ -650,6 +650,11 @@
    "kind": "mirror",
    "rule": "holds exactly what its source publishes, synced each load",
    "by": "scripts/lca_history_rollups.py"
+  },
+  "paging:list_paging": {
+   "kind": "pruned",
+   "rule": "the list budgets' shared count, its own SQLite file on the server (/var/lib/permtracker-paging, not libSQL): rows past their day are swept, and the file is trimmed to MAX_TRACKED addresses, oldest first",
+   "by": "src/lib/net/listPagingStore.ts"
   }
  }
 }
