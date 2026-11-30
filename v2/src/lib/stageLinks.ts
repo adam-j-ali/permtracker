@@ -193,7 +193,8 @@ export function closingBoxFor(pathname: string): ClosingBox {
  */
 export function articleStage(slug: string, category: string | undefined): Stage {
   // Whole words of the address only: "read-the-denial-rates" holds "ead" and isn't about a work permit.
-  const has = (...words: string[]) => words.some((w) => new RegExp(`(^|-)${w}(-|$)`).test(slug.toLowerCase()));
+  const padded = `-${slug.toLowerCase()}-`;
+  const has = (...words: string[]) => words.some((w) => padded.includes(`-${w}-`));
   if (has("visa-bulletin", "priority-date", "eb2-india", "retrogressed", "green-card-line")) return "visa";
   if (has("nvc", "ds-260", "immigrant-visa", "consulate", "consular")) return "consular";
   if (has("i485", "i-485", "ead", "advance-parole", "i693", "i-693", "waiting-on-your-green-card")) return "i485";
