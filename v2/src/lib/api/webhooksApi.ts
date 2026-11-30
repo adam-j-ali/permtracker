@@ -22,6 +22,7 @@ import { NO_WEBHOOKS_MESSAGE } from "@convex/lib/apiPlans";
 import { WEBHOOK_EVENTS } from "@convex/lib/webhookSign";
 
 import { admitKeyed, apiError, settle, type Admitted } from "./route";
+import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
 const BODY_MAX = 4096;
 const HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } as const;
@@ -172,7 +173,7 @@ export async function deleteWebhook(request: Request, id: string): Promise<NextR
 }
 
 const WATCH_SHAPES =
-  'Send JSON with one of {"caseNumber": "G-100-26045-123456"}, {"employer": "google-llc"}, {"receipt": "IOE0123456789"} or {"block": "IOE09366", "form": "I-485"}.';
+  `Send JSON with one of {"caseNumber": "G-100-26045-123456"}, {"employer": "google-llc"}, {"receipt": "${EXAMPLE_ONLINE_RECEIPT}"} or {"block": "IOE09366", "form": "I-485"}.`;
 
 /** The one thing a watch body names, or null when it names none or several. */
 function watchAsked(body: Record<string, unknown> | null): { kind: "case" | "employer" | "receipt" | "block"; target: string } | null {
