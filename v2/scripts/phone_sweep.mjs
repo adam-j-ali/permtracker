@@ -46,6 +46,7 @@ import { chromium } from "playwright-core";
 
 import { coveredText } from "./lib_covered_text.mjs";
 import { PROGRAM_NAME_SOURCE, pastTheEdge, splitNames } from "./lib_phone_checks.mjs";
+import { sendAuditKeyOnCheckedRoutes } from "./lib_audit_routes.mjs";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 // A program name split across two lines is reported; it fails the run only with PT_SPLIT_BLOCKS=1. The keep-whole
@@ -218,6 +219,8 @@ try {
     let next = 0;
     await Promise.all(Array.from({ length: Math.min(WORKERS, paths.length) }, async () => {
       const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      // The data routes behind Cloudflare's browser check get the audit key, so a page's tables load as a person sees them.
+      await sendAuditKeyOnCheckedRoutes(ctx, base);
       const page = await ctx.newPage();
       // What the page is still waiting on when a load runs out of time. A load that hangs on someone else's script
       // reads the same as one that hangs on our own page until the open requests are named (Nov 11 2026: about

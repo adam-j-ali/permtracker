@@ -20,6 +20,7 @@
 import { chromium } from "playwright-core";
 import { AxeBuilder } from "@axe-core/playwright";
 import { writeFileSync } from "node:fs";
+import { sendAuditKeyOnCheckedRoutes } from "./lib_audit_routes.mjs";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -51,6 +52,8 @@ async function checkPage(path) {
     for (const scheme of ["light", "dark"]) {
       for (const v of VIEWS) {
         const ctx = await browser.newContext({ viewport: { width: v.w, height: v.h }, colorScheme: scheme, reducedMotion: "reduce" });
+        // The data routes behind Cloudflare's browser check get the audit key, so a page's tables load as a person sees them.
+        await sendAuditKeyOnCheckedRoutes(ctx, base);
         const page = await ctx.newPage();
         const where = `${path} ${scheme} ${v.w}`;
         try {
