@@ -8,6 +8,7 @@ import { SUGGEST_MAX_LENGTH } from "@/lib/search/limits";
 import { KIND_NOUN, type NameSuggestion, type SuggestKind } from "@/lib/search/suggestTypes";
 import { cn } from "@/lib/utils";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * "Did you mean" for any search that found nothing.
@@ -48,7 +49,7 @@ export function useNameSuggestions(
     let retry: ReturnType<typeof setTimeout> | undefined;
     const ask = (again: boolean) => {
       setLoading(true);
-      fetch(`/api/suggest?kind=${kind}&q=${encodeURIComponent(q)}`, { signal: ctl.signal })
+      dataFetch(`/api/suggest?kind=${kind}&q=${encodeURIComponent(q)}`, { signal: ctl.signal })
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { suggestions?: NameSuggestion[]; warming?: string[] } | null) => {
           // The server's name list was still loading: ask once more shortly.

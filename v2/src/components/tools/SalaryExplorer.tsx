@@ -24,6 +24,7 @@ import { choiceVariants } from "@/components/ui/choice";
 // A type only: BLS's crosswalk itself stays on the server.
 import type { EarlierSocCode } from "@/lib/socCrosswalk";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * Offered wages in DOL's disclosure files, filtered.
@@ -248,7 +249,7 @@ export function SalaryExplorer({
     if (sector) qs.set("sector", sector);
     qs.set("status", status);
     setLoading(true);
-    fetch(`${apiPath}?${qs.toString()}`, { signal: ctl.signal })
+    dataFetch(`${apiPath}?${qs.toString()}`, { signal: ctl.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(`${r.status}`);
         return r.json();

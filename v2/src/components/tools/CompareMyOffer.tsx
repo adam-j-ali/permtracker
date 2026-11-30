@@ -12,6 +12,7 @@ import { MIN_FOR_MEDIAN, placeOffer, type OfferPayload as Payload, type PlacedOf
 import { formatDollars } from "@/lib/format";
 import { HOURS_PER_YEAR } from "@/lib/wageFormat";
 import { buttonVariants } from "@/components/ui/button";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * Compare my offer: where a salary sits among what employers actually filed.
@@ -156,7 +157,7 @@ export function CompareMyOffer({ occupations, states }: Props) {
       const out = {} as Record<Program, Placed | null | "thin">;
       await Promise.all(
         (Object.keys(PROGRAM) as Program[]).map(async (p) => {
-          const r = await fetch(`${PROGRAM[p].api}?${qs.toString()}`);
+          const r = await dataFetch(`${PROGRAM[p].api}?${qs.toString()}`);
           if (!r.ok) throw new Error(`${r.status}`);
           const payload = (await r.json()) as Payload;
           const placed = placeOffer(payload, annual);

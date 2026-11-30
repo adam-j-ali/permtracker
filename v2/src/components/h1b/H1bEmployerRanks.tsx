@@ -266,7 +266,7 @@ export function H1bEmployerRanks({
   const asked = parseView(params, summary, state);
   const sameAsInitial = asked.year.fy === initial.fy && asked.by === initial.by;
   const url = sameAsInitial ? "skip" : `/api/h1b-employers?fy=${asked.year.fy}&state=${state}&by=${asked.by}`;
-  const q = usePublicQuery<H1bView>(url);
+  const q = usePublicQuery<H1bView>(url, { clearFor: "/api/h1b-employers" });
   const view: H1bView | undefined = sameAsInitial ? initial : (q.data ?? q.previous);
   const loading = !sameAsInitial && q.data === undefined && !q.failed;
   const by = view?.by ?? asked.by;

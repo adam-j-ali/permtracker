@@ -5,8 +5,12 @@
  * A table page bigger than one request (the 250 and All a table offers) is several requests, three at a time, in
  * order, each counted against the reader's address like any page. A refused or failed request throws a
  * `FetchFailureError` whose words the table shows (the route's own sentence for a 429).
+ *
+ * Every request goes through `dataFetch`, so a list behind Cloudflare's browser check gets Turnstile's clearance
+ * first, and a challenged page is asked once more after the reader passes the check (src/lib/net/clearance.ts).
  */
 import { FetchFailureError, failureFromResponse } from "@/lib/fetchFailure";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 import { LIST_PAGE_MAX, listAskParams, type ListAsk } from "./serverList";
 
@@ -60,7 +64,7 @@ export async function fetchListSlice<T>(
   signal?: AbortSignal,
 ): Promise<ListSlice<T>> {
   const get = async (o: number, n: number): Promise<ListSlice<T>> => {
-    const res = await fetch(withParams(endpoint, listAskParams({ ...ask, offset: o, limit: n })), {
+    const res = await dataFetch(withParams(endpoint, listAskParams({ ...ask, offset: o, limit: n })), {
       headers: { accept: "application/json" },
       signal,
     });
@@ -94,7 +98,7 @@ export async function fetchListSlice<T>(
 
 /** Download the list's CSV (the first 1,000 rows in the ask's order), saved under the name the route gives it. */
 export async function downloadListCsv(endpoint: string, ask: ListSliceAsk, fallbackName: string): Promise<void> {
-  const res = await fetch(withParams(endpoint, listAskParams({ ...ask, offset: 0, limit: LIST_PAGE_MAX, csv: true })), {
+  const res = await dataFetch(withParams(endpoint, listAskParams({ ...ask, offset: 0, limit: LIST_PAGE_MAX, csv: true })), {
     headers: { accept: "text/csv" },
   });
   if (!res.ok) throw new FetchFailureError(await failureFromResponse(res));

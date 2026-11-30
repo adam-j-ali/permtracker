@@ -47,7 +47,7 @@ import { QUEUE_CANCEL_ASK, QUEUE_CONFIRM_ASK, queueConfirmedWords } from "./lib/
 import { createLogger } from "./lib/logging";
 import { watchedSecretOk, sharedSecretOk } from "./watchedCases";
 import { bearerToken, HISTORY_BODY_MAX_CHARS, parseHistory, parseResults, RESULTS_BODY_MAX_CHARS, watchableReceipt } from "./lib/uscisWatch";
-import { checkTurnstile } from "./lib/turnstileVerify";
+import { checkTurnstile, DATA_CLEARANCE_ACTION } from "./lib/turnstileVerify";
 import { callerIp } from "./lib/callerIp";
 import { ipHash as hashIp } from "./lib/ipHash";
 import { TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
@@ -1162,6 +1162,49 @@ http.route({
       checkSignals,
     });
     return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
+  }),
+});
+
+/**
+ * Siteverify for the data routes' clearance. The site's pages run Turnstile with pre-clearance on before they read
+ * the data routes Cloudflare's browser check guards (src/lib/net/clearance.ts); a pass sets Cloudflare's cookie, and
+ * the browser then posts the token here, because Cloudflare requires every token to be verified on the server. The
+ * cookie, not this answer, is what lets the browser through, so the page doesn't wait on it and a failure here
+ * changes nothing for the reader. It writes nothing: the size cap comes before the body is read, the token check is
+ * convex/lib/turnstileVerify.ts's (the contact form's), and nginx's /c/ relay holds each address to its rate.
+ */
+const CLEARANCE_BODY_MAX = 4096;
+
+http.route({
+  path: "/turnstile/clearance",
+  method: "OPTIONS",
+  handler: httpAction(async (_ctx, req) => {
+    return new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) });
+  }),
+});
+
+http.route({
+  path: "/turnstile/clearance",
+  method: "POST",
+  handler: httpAction(async (_ctx, req) => {
+    const json = (body: unknown, status: number) =>
+      new Response(JSON.stringify(body), {
+        status,
+        headers: { ...corsHeaders(req.headers.get("Origin")), "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    if (Number(req.headers.get("content-length") ?? "0") > CLEARANCE_BODY_MAX) return json({ ok: false, result: "fail" }, 413);
+    const raw = await req.text();
+    if (raw.length > CLEARANCE_BODY_MAX) return json({ ok: false, result: "fail" }, 413);
+    let token: unknown;
+    try {
+      const body: unknown = JSON.parse(raw);
+      token = typeof body === "object" && body !== null ? (body as { token?: unknown }).token : undefined;
+    } catch {
+      return json({ ok: false, result: "missing" }, 400);
+    }
+    const result = await checkTurnstile(token, { action: DATA_CLEARANCE_ACTION, remoteIp: callerIp(req) });
+    if (result === "fail") console.warn("[turnstile] a data clearance token failed Siteverify");
+    return json({ ok: result === "pass", result }, result === "pass" ? 200 : result === "unreachable" ? 503 : 400);
   }),
 });
 

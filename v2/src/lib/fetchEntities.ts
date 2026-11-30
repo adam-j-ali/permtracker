@@ -7,6 +7,7 @@ import {
 } from "./entityPayload";
 import { failureFromResponse, FetchFailureError } from "@/lib/fetchFailure";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 // The index table's pages come through src/lib/lists/fetchListSlice.ts since Nov 29 2026: the route no longer
 // answers a whole kind.
@@ -55,7 +56,7 @@ export async function searchEntities(
   const q = text.trim();
   if (q.length < 2) return { rows: [], live: [], more: false, liveMore: false };
   const scope = opts.onlyLive ? "&scope=live" : "";
-  const res = await fetch(
+  const res = await dataFetch(
     `/api/perm-entities/${kind}?q=${encodeURIComponent(q.slice(0, SEARCH_TEXT_MAX))}${scope}`,
   );
   if (!res.ok) throw new FetchFailureError(await failureFromResponse(res));

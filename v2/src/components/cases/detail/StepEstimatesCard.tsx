@@ -16,6 +16,7 @@ import { HourglassMediumIcon } from "@phosphor-icons/react";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { stepEstimates, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 const STEPS: readonly { step: EstimateStep; title: string }[] = [
   { step: "i485", title: "The I-485" },
@@ -28,7 +29,7 @@ export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates })
 
   useEffect(() => {
     let live = true;
-    fetch("/api/step-estimates")
+    dataFetch("/api/step-estimates")
       .then(async (r) => {
         if (!r.ok) throw new Error(`step estimates ${r.status}`);
         const body = (await r.json()) as Partial<StepFiguresPayload>;

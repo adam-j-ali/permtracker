@@ -21,6 +21,7 @@ import Footer from "@/components/layout/Footer";
 import SignOutOverlay from "@/components/layout/SignOutOverlay";
 import InactivityTimeoutProvider from "@/components/layout/InactivityTimeoutProvider";
 import { ChatWidgetConnected } from "@/components/chat/ChatWidgetConnected";
+import { DataClearance } from "@/components/security/DataClearance";
 import { PendingTermsHandler } from "@/components/auth/PendingTermsHandler";
 import { LoginTracker } from "@/components/auth/LoginTracker";
 import { WarmAppQueries } from "@/components/app/WarmAppQueries";
@@ -114,6 +115,9 @@ export default function AuthenticatedLayout({
 
         {/* Chat Widget */}
         <ChatWidgetConnected />
+
+        {/* Turnstile for the data routes behind Cloudflare's browser check (the case page's cards read them). */}
+        <DataClearance />
       </div>
 
         {/* Multi-page product tour (renders null, manages Driver.js) */}

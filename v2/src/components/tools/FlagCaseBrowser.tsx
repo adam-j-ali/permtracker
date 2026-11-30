@@ -673,7 +673,7 @@ export function FlagCaseBrowser({
     if (cursor) p.set("cursor", cursor);
     return `${program.api}?${p.toString()}`;
   }, [kind, month, order, cursors, withheld, program.api, list.size]);
-  const { data: page, previous: previousPage, failed: listFailed, failure: listFailure, retry: retryList } = usePublicQuery<FlagListPage>(listUrl);
+  const { data: page, previous: previousPage, failed: listFailed, failure: listFailure, retry: retryList } = usePublicQuery<FlagListPage>(listUrl, { clearFor: program.api });
   // The rows on screen: this page, or the last one while the next loads, so a
   // filter or page change dims the table instead of collapsing it to a line.
   const shownPage = page ?? previousPage;

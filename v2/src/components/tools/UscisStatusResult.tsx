@@ -5,6 +5,7 @@ import { WarningIcon } from "@phosphor-icons/react/ssr";
 import { EASTERN_TIMEZONE } from "@/lib/time";
 import { longDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * The live half of `/uscis-case-status`: asks our own route for the receipt
@@ -74,7 +75,7 @@ export function UscisStatusResult({ receipt }: { receipt: string }) {
   useEffect(() => {
     let cancelled = false;
     setState({ kind: "loading" });
-    fetch(`/api/uscis-case-status?receipt=${encodeURIComponent(receipt)}`, { cache: "no-store" })
+    dataFetch(`/api/uscis-case-status?receipt=${encodeURIComponent(receipt)}`, { cache: "no-store" })
       .then(async (res) => {
         const body = (await res.json().catch(() => null)) as StatusPayload | RefusalPayload | null;
         if (cancelled) return;

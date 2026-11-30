@@ -1222,9 +1222,11 @@ export default function PrivacyPage() {
               <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
-              To protect our sign-up, password-reset and contact forms from
-              automated abuse, we use Cloudflare Turnstile, operated by
-              Cloudflare, Inc.
+              To protect our sign-up, password-reset and contact forms, and
+              the lists and searches that read our data, from automated abuse,
+              we use Cloudflare Turnstile, operated by Cloudflare, Inc. On
+              pages that read our data it runs in the background when the page
+              opens, and most visitors never see it.
             </p>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
@@ -1238,7 +1240,7 @@ export default function PrivacyPage() {
               <li>Client IP address</li>{" "}
               <li>TLS fingerprint</li>{" "}
               <li>HTTP User-Agent header</li>{" "}
-              <li>Your interactions with our forms (mouse movement, click timing)</li>{" "}
+              <li>Your interactions with the page (mouse movement, click timing)</li>{" "}
               <li>The PERM Tracker sitekey and origin URL</li>
             </ul>{" "}
             <p className="text-soft leading-relaxed mt-4">
@@ -1519,6 +1521,13 @@ export default function PrivacyPage() {
                 your events to your account. Analytics data is routed through
                 our domain (permtracker.app/ingest) rather than directly to
                 PostHog
+              </li>{" "}
+              <li>
+                <strong>Security Cookie:</strong> when your browser passes
+                Cloudflare&apos;s check, Cloudflare sets a cookie named
+                cf_clearance on permtracker.app, so our case lookups, lists and
+                searches answer without checking again for 30 minutes. It holds
+                no personal information and isn&apos;t used to track you.
               </li>
             </ul>{" "}
             <p className="text-soft leading-relaxed mt-4">

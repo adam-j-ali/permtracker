@@ -10,6 +10,7 @@ import { NewTabLink } from "@/components/ui/new-tab-link";
 import { layoffWindow } from "@/lib/layoffCheck";
 import { easternDay } from "@/lib/time";
 import { warnDate } from "@/lib/warnStates";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 type Read = { state: "loading" } | { state: "failed" } | { state: "read"; notices: WarnNotice[] };
 
@@ -29,7 +30,7 @@ export function LayoffCheckCard({ employer, eta9089FilingDate }: { employer: Loo
     let live = true;
     setRead({ state: "loading" });
     const q = new URLSearchParams({ slug: employer.slug, from: w.from, to: w.to });
-    fetch(`/api/warn-notices?${q.toString()}`, { headers: { Accept: "application/json" } })
+    dataFetch(`/api/warn-notices?${q.toString()}`, { headers: { Accept: "application/json" } })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((j: { notices?: WarnNotice[] }) => {
         if (live) setRead({ state: "read", notices: Array.isArray(j.notices) ? j.notices : [] });

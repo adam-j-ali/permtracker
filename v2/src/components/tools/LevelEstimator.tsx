@@ -15,6 +15,7 @@ import {
 import { formatShare } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * "Which level will DOL likely give this job?", under the four levels on /tools/wage-levels. The job's requirements
@@ -63,7 +64,7 @@ export function LevelEstimator({
   useEffect(() => {
     let live = true;
     setBasis({ kind: "loading" });
-    fetch(`/api/occupation-basis?soc=${encodeURIComponent(soc)}`)
+    dataFetch(`/api/occupation-basis?soc=${encodeURIComponent(soc)}`)
       .then(async (r) => {
         const j = (await r.json().catch(() => null)) as { ok?: boolean; message?: string; soc?: string; wageYear?: number; occupations?: BasisRow[] } | null;
         if (!live) return;

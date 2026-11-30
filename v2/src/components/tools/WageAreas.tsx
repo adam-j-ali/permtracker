@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AreaOption } from "@/lib/wageLevels";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * DOL's wage areas for one state and series, read through /api/wage-areas, for
@@ -34,7 +35,7 @@ export function useWageAreas(stateName: string, seriesYear: number, onLoaded?: (
     let live = true;
     setAreas(null);
     setFailure(null);
-    fetch(`/api/wage-areas?state=${encodeURIComponent(stateName.toUpperCase())}&year=${seriesYear}`)
+    dataFetch(`/api/wage-areas?state=${encodeURIComponent(stateName.toUpperCase())}&year=${seriesYear}`)
       .then(async (r) => {
         const body = (await r.json().catch(() => null)) as { areas?: AreaOption[]; message?: string } | null;
         if (!live) return;

@@ -54,6 +54,8 @@ import { entityHref } from "@/lib/entityPayload";
 import { recordSearch } from "@/lib/search/recentSearches";
 import { ClearRecentButton, RECENT_CLEARED, RECENT_HEADING, recentSearchCount, useRecentSearches } from "@/components/search/RecentSearches";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { dataFetch } from "@/lib/net/dataFetch";
+import { useClearanceFor } from "@/hooks/useClearanceFor";
 
 export interface SearchArticle {
   title: string;
@@ -154,6 +156,9 @@ export function SearchPalette({
   const { articles, failed: articlesFailed, ready: articlesReady } = useArticles(true);
   // Every consulate with a page (/consulates.json, Batch 5): listed once something is typed, matched like the pages.
   const { list: consulates, failed: consulatesFailed, ready: consulatesReady } = useConsulates(open);
+  // The name rows ask the employer and attorney searches, which sit behind Cloudflare's browser check: an open
+  // palette gets Turnstile's clearance while the reader types.
+  useClearanceFor(open ? "/api/perm-entities/employer" : null);
   // Every job title page (/soc-titles.json) and every city page (/cities.json), the same way.
   const { list: socTitles, failed: titlesFailed, ready: titlesReady } = useSocTitles(open);
   const { list: cities, failed: citiesFailed, ready: citiesReady } = useCities(open);
@@ -273,7 +278,7 @@ export function SearchPalette({
         ENTITY_KINDS.map(async ({ kind, base, label, plural }) => {
           try {
             const needle = q.slice(0, SEARCH_TEXT_MAX);
-            const res = await fetch(
+            const res = await dataFetch(
               `/api/perm-entities/${kind}?q=${encodeURIComponent(needle)}&limit=${PALETTE_PER_KIND}`,
             );
             if (!res.ok) return { rows: [] as EntityHit[], failed: true };

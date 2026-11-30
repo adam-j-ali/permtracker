@@ -180,6 +180,7 @@ export function CspaCalculator({
   const ready = DATE_RE.test(birth) && DATE_RE.test(pd) && DATE_RE.test(filed) && category !== "";
   const line = usePublicQuery<{ ok: true; line: BulletinLine }>(
     ready ? `/api/bulletin-line?set=${set}&category=${encodeURIComponent(category)}&country=${country}` : "skip",
+    { clearFor: "/api/bulletin-line" },
   );
 
   const outcome = useMemo(() => {

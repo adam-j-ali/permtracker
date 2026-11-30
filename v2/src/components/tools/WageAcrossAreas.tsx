@@ -7,6 +7,7 @@ import { ChartTips } from "@/components/data/ChartTips";
 import { Label } from "@/components/ui/label";
 import { levelName, levelReached, type LevelReached } from "@/lib/wageLevels";
 import { cn } from "@/lib/utils";
+import { dataFetch } from "@/lib/net/dataFetch";
 
 /**
  * Where one yearly wage reaches each of DOL's four levels, in every wage area of a state: how many areas at each
@@ -96,7 +97,7 @@ export function WageAcrossAreas({
   useEffect(() => {
     let live = true;
     setLoad({ kind: "loading" });
-    fetch(`/api/wage-levels/areas?soc=${encodeURIComponent(soc)}&state=${encodeURIComponent(state)}`)
+    dataFetch(`/api/wage-levels/areas?soc=${encodeURIComponent(soc)}&state=${encodeURIComponent(state)}`)
       .then(async (r) => {
         const j = (await r.json().catch(() => null)) as { ok?: boolean; wageYear?: number | null; areas?: AreaRow[]; message?: string } | null;
         if (!live) return;

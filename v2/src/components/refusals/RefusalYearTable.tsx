@@ -52,7 +52,7 @@ function Cell({ value }: { value: number | null }) {
 export function RefusalYearTable({ years, initial }: { years: readonly number[]; initial: YearAnswer }) {
   const [fy, setFy] = useState(initial.fy);
   const [sort, setSort] = useState<SortState>({ key: "line", dir: 1 });
-  const asked = usePublicQuery<YearAnswer & { ok: boolean }>(fy === initial.fy ? "skip" : `/api/visa-refusals?fy=${fy}`);
+  const asked = usePublicQuery<YearAnswer & { ok: boolean }>(fy === initial.fy ? "skip" : `/api/visa-refusals?fy=${fy}`, { clearFor: "/api/visa-refusals" });
   const answer: YearAnswer | undefined = fy === initial.fy ? initial : asked.data;
   const shown = answer ?? (asked.failed ? undefined : asked.previous);
   const loading = fy !== initial.fy && !asked.data && !asked.failed;
