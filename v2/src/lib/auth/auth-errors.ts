@@ -57,6 +57,14 @@ export function isBlockedResponseError(message: string): boolean {
   return BLOCKED_RE.test(message);
 }
 
+/**
+ * True when the server refused the address itself: convex/auth.ts's "Enter a valid email address" for a blank, missing
+ * or malformed one (Nov 30 2026), and the older "invalid email" and "email format" wordings.
+ */
+export function isInvalidEmailError(message: string): boolean {
+  return /invalid email|email format|valid email address/i.test(message);
+}
+
 /** True for Convex's production mask over a thrown server error. */
 export function isMaskedServerError(message: string): boolean {
   return MASKED_SERVER_RE.test(message);

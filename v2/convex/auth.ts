@@ -13,6 +13,7 @@ import { guardCodeFlows, requireSignupPass } from "./lib/turnstilePass";
 import { noteResetOutcome } from "./lib/authOutcomes";
 import { countResetOutcomes } from "./lib/resetOutcomes";
 import { POLICY_CONSENT_VERSION } from "./lib/policyConsent";
+import { isPlausibleEmail } from "./lib/emailShape";
 
 /**
  * Post-auth hook: ensure user profile exists and record login.
@@ -197,6 +198,11 @@ const password = Password<DataModel>({
     // Its refusal as a ConvexError, like the password rule below: a plain Error is masked as
     // "Server Error" in production, which the sign-up page reads as "this email already has an
     // account" (isExistingAccountError), so a name the server refused said the wrong thing.
+    // The address first, and as a ConvexError for the same reason: this hook runs on every password flow, and a
+    // blank or missing address had become an account id ("") or a masked TypeError. isPlausibleEmail caps the
+    // length before its pattern runs.
+    const email = typeof params.email === "string" ? params.email.trim().toLowerCase() : "";
+    if (!isPlausibleEmail(email)) throw new ConvexError("Enter a valid email address");
     let validatedName: string;
     try {
       validatedName = validateUserName(params.name as string | undefined);
@@ -210,7 +216,7 @@ const password = Password<DataModel>({
     // dodge the suspension lookup (which lowercases). Lowercase + trim here
     // and in createOrUpdateUser so stored value, account id, and lookup agree.
     return {
-      email: (params.email as string).trim().toLowerCase(),
+      email,
       name: validatedName || undefined,
       ...(typeof params.turnstilePass === "string" ? { turnstilePass: params.turnstilePass } : {}),
     };
