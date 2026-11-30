@@ -66,6 +66,35 @@ export function permStatusGroups(): { kind: StatusKind; entries: StatusMeaning[]
 }
 
 /**
+ * The PERM statuses the dictionary page answers on its first screen, before every list: the one most pending cases
+ * show, the waiting states searched for by name (on hold, RFI), the commonest appeal, and the two outcomes. Read
+ * against DOL's own counts and Search Console's queries on Nov 29 2026.
+ */
+export const PERM_AT_A_GLANCE = [
+  "ANALYST REVIEW",
+  "APPLICATION ON HOLD",
+  "RFI ISSUED",
+  "RECONSIDERATION APPEALS",
+  "CERTIFIED",
+  "DENIED",
+] as const;
+
+/** Shorter than this, a first sentence ("The ordinary queue.") says too little alone. */
+const GIST_MIN = 40;
+
+/**
+ * A status's meaning in a line: its first sentence, or its first two when the first is only a fragment. Sentences
+ * end at ". ", so a section number like 656.40 is never a boundary.
+ */
+export function statusGist(summary: string): string {
+  const first = summary.indexOf(". ");
+  if (first < 0) return summary;
+  if (first + 1 >= GIST_MIN) return summary.slice(0, first + 1);
+  const second = summary.indexOf(". ", first + 2);
+  return second < 0 ? summary : summary.slice(0, second + 1);
+}
+
+/**
  * Prevailing wage request (ETA-9141) statuses, as `pwd_case_status` holds them.
  *
  * The review chain is 20 CFR 656.41: an employer who disputes a determination

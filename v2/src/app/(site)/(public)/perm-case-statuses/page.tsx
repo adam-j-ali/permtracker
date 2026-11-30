@@ -15,9 +15,12 @@ import {
   SEASONAL_STATUSES,
   permStatusGroups,
   PWD_STATUSES,
+  PERM_AT_A_GLANCE,
   statusAnchor,
+  statusGist,
   type FlagStatusEntry,
 } from "@/lib/statusDictionary";
+import { getStatusMeaning, type StatusMeaning } from "@/lib/permStatus";
 import { getLcaSummary } from "@/lib/db/lcaCases";
 import { getSeasonalSummary } from "@/lib/db/seasonalCases";
 import { getLiveCensus, statusTotalFrom } from "@/lib/db/liveCensus";
@@ -43,10 +46,11 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
  */
 
 // The meanings, not the lookup: "PERM case status" searches belong to /perm-case-status, which answers them (Search
-// Console, Oct 28 2026: this page took some of them low on the page for one click).
+// Console, Oct 28 2026: this page took some of them low on the page for one click). The title names the whole list
+// and no single status: one status's meaning has its own guide (on hold, RFI issued, NORD issued), which ranks for it.
 const TITLE = "What Each PERM Status Means";
 const DESCRIPTION =
-  "What each DOL status means for a PERM, wage request or LCA case from Analyst Review to Certified, and how to check your own case for free.";
+  "Every status DOL shows on a PERM, wage request or LCA case, from Analyst Review and Application On Hold to Certified: what it means and who acts next.";
 const PATH = "/perm-case-statuses";
 
 export const metadata: Metadata = withSocialCard({
@@ -174,6 +178,35 @@ const PROGRAMS = [
 ] as const;
 
 /**
+ * The page's answer, first: a few PERM statuses with what each means in a line, on the tint, each linking to its full
+ * entry below, where its rule, its clock and its count stay, once.
+ */
+function AtAGlance({ entries }: { entries: StatusMeaning[] }) {
+  if (entries.length === 0) return null;
+  return (
+    <section aria-labelledby="at-a-glance" className="mt-10">
+      <h2 id="at-a-glance" className="font-heading text-2xl font-bold">
+        Common PERM statuses at a glance
+      </h2>{" "}
+      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+        {entries.map((m) => (
+          <li key={m.status} className="bg-tint px-4 pb-4 pt-1">
+            <a
+              href={`#${statusAnchor(m.status)}`}
+              className="link flex min-h-[44px] items-center gap-2.5 font-heading text-lg font-bold"
+            >
+              <ToneChip status={m.status} />{" "}
+              <span>{keepWhole(m.label)}</span>
+            </a>{" "}
+            <p className="text-base leading-relaxed text-soft">{keepWhole(statusGist(m.summary))}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
  * ONE ENTRY, COLLAPSED TO ITS FIRST SENTENCE. Uncollapsed, this page is
  * almost all prose and buries the one status a reader came for. The status, its
  * FLAG string, its live count and one sentence stay visible; the rest, the
@@ -223,6 +256,7 @@ export default async function PermCaseStatusesPage() {
     Math.max(0, ...list.map((e) => flagCount(s, e.status) ?? 0));
 
   const groups = permStatusGroups();
+  const glance = PERM_AT_A_GLANCE.map((st) => getStatusMeaning(st)).filter((m): m is StatusMeaning => m !== null);
   const anchors = dictionaryAnchors();
   const base = SITE_URL;
   const termSet = {
@@ -289,6 +323,10 @@ export default async function PermCaseStatusesPage() {
           most of those people want their own case, so the lookup comes first
           (Search Console, Oct 2026). The same plain GET form as the case page. */}
       <CaseLookupForm className="mt-8 max-w-2xl" source="status-dictionary" />{" "}
+
+      {/* The answer before the lists: the statuses most readers arrive holding, a line each, each opening its full
+          entry below. */}
+      <AtAGlance entries={glance} />{" "}
 
       {/* Four doors, one per program, then every status behind one fold: the
           flat list of all of them was the first thing the page showed. */}

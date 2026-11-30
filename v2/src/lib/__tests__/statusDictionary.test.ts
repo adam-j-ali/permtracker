@@ -7,10 +7,13 @@ import {
   dictionaryAnchors,
   LCA_STATUSES,
   permStatusGroups,
+  PERM_AT_A_GLANCE,
   PWD_STATUSES,
   SEASONAL_STATUSES,
   statusAnchor,
+  statusGist,
 } from "../statusDictionary";
+import { getStatusMeaning } from "../permStatus";
 
 /** One status set of a program in the Python ingest's PROGRAMS dict. */
 function pythonSet(program: string, which: "final" | "pending"): Set<string> {
@@ -106,6 +109,34 @@ describe("statusDictionary", () => {
       const defined = new Set([...entries.map((e) => e.status.toUpperCase()), ...neverSeen[program]!]);
       const classified = [...pythonSet(program, "final"), ...pythonSet(program, "pending")];
       expect(classified.filter((st) => !defined.has(st)), `${program} statuses with no dictionary entry`).toEqual([]);
+    }
+  });
+
+  it("gives a status's meaning in a line: its first sentence, or two when the first is only a fragment", () => {
+    // A full first sentence stands alone, and a section number is not a sentence's end.
+    expect(statusGist("DOL has asked the employer for more information. The regulation lets it ask.")).toBe(
+      "DOL has asked the employer for more information.",
+    );
+    expect(statusGist("It cites 20 CFR 656.40 for the rule and says no more. Then a second sentence.")).toBe(
+      "It cites 20 CFR 656.40 for the rule and says no more.",
+    );
+    // A first sentence too short to say anything takes the next one with it.
+    expect(statusGist("The ordinary queue. An analyst works it in filing order. Then a third.")).toBe(
+      "The ordinary queue. An analyst works it in filing order.",
+    );
+    // One sentence, or a fragment with nothing after it, comes back whole.
+    expect(statusGist("Only one sentence here.")).toBe("Only one sentence here.");
+    expect(statusGist("Short.")).toBe("Short.");
+  });
+
+  it("answers every status the page shows first from the one dictionary, in a line each", () => {
+    expect(PERM_AT_A_GLANCE.length).toBeGreaterThan(0);
+    for (const status of PERM_AT_A_GLANCE) {
+      const meaning = getStatusMeaning(status);
+      expect(meaning, `${status} has no meaning written`).not.toBeNull();
+      const gist = statusGist(meaning!.summary);
+      expect(gist.length, `${status}'s line`).toBeGreaterThanOrEqual(40);
+      expect(gist.length, `${status}'s line`).toBeLessThanOrEqual(200);
     }
   });
 });
