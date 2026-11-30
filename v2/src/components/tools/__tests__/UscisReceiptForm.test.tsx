@@ -61,3 +61,14 @@ describe("the USCIS receipt box reads the number as it's typed (RT1, Nov 25 2026
     expect(hint()).toMatch(/Department of Labor number/);
   });
 });
+
+describe("the compact receipt box at the top of an article (Nov 29 2026)", () => {
+  it("waits to show the help line until something is typed, and always shows the consent line", () => {
+    render(<UscisReceiptForm compact />);
+    const field = screen.getByLabelText("Your USCIS receipt number");
+    expect(document.body.textContent).not.toContain("It's at the top of every I-797 notice");
+    expect(document.body.textContent).toContain("Enter only your own receipt number");
+    fireEvent.change(field, { target: { value: "EAC" } });
+    expect(document.body.textContent).toContain("Vermont Service Center");
+  });
+});

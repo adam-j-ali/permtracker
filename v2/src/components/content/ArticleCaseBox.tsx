@@ -26,7 +26,7 @@ export function ArticleCaseBox({ stage = "perm" }: { stage?: Stage }) {
         {box === "receipt" ? (
           <>
             <p className="text-base font-semibold lg:shrink-0">Waiting on USCIS?</p>{" "}
-            <UscisReceiptForm className="w-full lg:max-w-2xl" />
+            <UscisReceiptForm compact className="w-full lg:max-w-2xl" />
           </>
         ) : box === "bulletin" ? (
           <TopLinks
