@@ -382,11 +382,17 @@ def week(cases: list[dict], today: dt.date) -> dict:
     return {"from": start.isoformat(), "through": today.isoformat(), "steps": steps}
 
 
-def summarize(cases: list[dict], today: dt.date) -> dict:
-    return {"today": today.isoformat(), "headline": headline(cases, today), "week": week(cases, today),
-            "steps": [step_figure(cases, s, today) for s in STEPS],
-            "side": [step_figure(cases, s, today) for s in SIDE_STEPS],
-            "waiting": waiting(cases, today), "i140": i140_figures(cases, today)}
+def summarize(cases: list[dict], today: dt.date, basis: str = "employment") -> dict:
+    """The figures over people's timelines. Employment-based figures never count a family-based case, nor family ones an
+    employment case (the owner's rule, Nov 26 2026), except the consulate's steps in the employment summary: they cover
+    every visa category, as the consulate pages do (their employment-only step is "nvc-interview-eb")."""
+    family = basis == "family"
+    own = [c for c in cases if (c.get("category") == "Family") == family]
+    pick = lambda s: cases if s["group"] == "consular" and not family else own  # noqa: E731
+    return {"today": today.isoformat(), "basis": basis, "headline": headline(own, today), "week": week(own, today),
+            "steps": [step_figure(pick(s), s, today) for s in STEPS],
+            "side": [step_figure(own, s, today) for s in SIDE_STEPS],
+            "waiting": waiting(own, today), "i140": i140_figures(own, today)}
 
 
 def office_summaries(cases: list[dict], today: dt.date, family: bool = False) -> dict[str, dict]:
@@ -662,10 +668,11 @@ def priority_date_view(cases: list[dict], today: dt.date) -> dict:
 
 
 def all_summaries(cases: list[dict], today: dt.date, reports: list[dict] | None = None) -> dict[str, dict]:
-    """Every stored summary by its key: "all", "priority-dates", "office:<code>", "post:<slug>", and the consulate reports' own when
+    """Every stored summary by its key: "all" (employment-based), "family", "priority-dates", "office:<code>", "post:<slug>", and the consulate reports' own when
     they were read ("reports:..."; None when the export didn't send them)."""
     cases = prepared(cases)
-    out = {"all": summarize(cases, today), "priority-dates": priority_date_view(cases, today)}
+    out = {"all": summarize(cases, today), "family": summarize(cases, today, basis="family"),
+           "priority-dates": priority_date_view(cases, today)}
     out.update({f"office:{k}": v for k, v in office_summaries(cases, today).items()})
     out.update({f"office-family:{k}": v for k, v in office_summaries(cases, today, family=True).items()})
     out.update({f"post:{k}": v for k, v in post_summaries(cases, today).items()})
