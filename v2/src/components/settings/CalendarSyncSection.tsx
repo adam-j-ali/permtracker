@@ -328,8 +328,9 @@ export default function CalendarSyncSection({
       calendarSyncRfi: profile.calendarSyncRfi ?? true,
       calendarSyncRecruitment: profile.calendarSyncRecruitment ?? true,
       calendarSyncFilingWindow: profile.calendarSyncFilingWindow ?? true,
-      calendarSyncBiometrics: calendarPreferencesOf(profile).calendarSyncBiometrics,
-      calendarSyncInterviews: calendarPreferencesOf(profile).calendarSyncInterviews,
+      // The appointments are opt-in: unset is off (calendarPreferencesOf), read from the two fields this effect follows.
+      calendarSyncBiometrics: calendarPreferencesOf({ calendarSyncBiometrics: profile.calendarSyncBiometrics }).calendarSyncBiometrics,
+      calendarSyncInterviews: calendarPreferencesOf({ calendarSyncInterviews: profile.calendarSyncInterviews }).calendarSyncInterviews,
     });
   }, [
     profile.calendarSyncEnabled,
