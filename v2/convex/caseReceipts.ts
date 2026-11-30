@@ -17,7 +17,7 @@ import { ConvexError, v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { mutation, query, type QueryCtx } from "./_generated/server";
+import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { getCurrentUserId, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { caseTitle } from "./lib/caseLabel";
@@ -26,10 +26,12 @@ import { isPlausibleEmail } from "./lib/emailShape";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { MAX_RECEIPTS_PER_ADDRESS, watchableReceipt } from "./lib/uscisWatch";
 import { addWatcher, deleteWatch, receiptRow, watchesFor } from "./lib/uscisWatchStore";
+import { notifyBlockNews, notifyReceiptChange } from "./lib/receiptNotifications";
+import { readUserCases } from "./lib/userCases";
 import { rateLimiter } from "./rateLimitConfig";
 
-/** The cases one account's list reads at most: a firm's whole caseload, bounded. */
-const CASES_READ_MAX = 1000;
+/** Receipts the dashboard's list carries at most, newest cases first: /api/my-receipts reads as many. */
+export const RECEIPTS_LISTED_MAX = 200;
 
 const fieldValidator = v.union(...CASE_RECEIPT_FIELDS.map((f) => v.literal(f.field)));
 const stateValidator = v.union(v.literal("off"), v.literal("on"), v.literal("pending"));
@@ -79,30 +81,38 @@ async function accountEmail(ctx: QueryCtx, userId: Id<"users">): Promise<string 
 
 const OFF = { state: "off" as const, status: null, group: null, checkedAt: null, changedAt: null, notFound: false };
 
-async function watchOf(ctx: QueryCtx, email: string | null, receipt: string): Promise<ReceiptRow["watch"]> {
-  if (!email) return OFF;
-  const row = await ctx.db
-    .query("uscisWatches")
-    .withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt))
-    .first();
-  if (!row) return OFF;
-  if (row.confirmedAt === undefined) return { ...OFF, state: "pending" };
-  const held = await receiptRow(ctx, receipt);
-  return {
-    state: "on",
-    status: held?.status ?? null,
-    group: held?.group ?? null,
-    checkedAt: held?.checkedAt ?? null,
-    changedAt: held?.changedAt ?? null,
-    notFound: held?.notFound === true,
-  };
+/**
+ * The account's watches by receipt, each with what the checker last read: the address's own rows (one address holds
+ * MAX_RECEIPTS_PER_ADDRESS at most), so a firm's thousands of receipts cost no read each.
+ */
+async function watchesByReceipt(ctx: QueryCtx, email: string | null): Promise<Map<string, ReceiptRow["watch"]>> {
+  const out = new Map<string, ReceiptRow["watch"]>();
+  if (!email) return out;
+  for (const row of await watchesFor(ctx, email)) {
+    if (row.confirmedAt === undefined) {
+      out.set(row.receipt, { ...OFF, state: "pending" });
+      continue;
+    }
+    const held = await receiptRow(ctx, row.receipt);
+    out.set(row.receipt, {
+      state: "on",
+      status: held?.status ?? null,
+      group: held?.group ?? null,
+      checkedAt: held?.checkedAt ?? null,
+      changedAt: held?.changedAt ?? null,
+      notFound: held?.notFound === true,
+    });
+  }
+  return out;
 }
 
 async function rowsFor(ctx: QueryCtx, email: string | null, cases: readonly Doc<"cases">[]): Promise<ReceiptRow[]> {
+  const watches = await watchesByReceipt(ctx, email);
   const out: ReceiptRow[] = [];
   for (const c of cases) {
     for (const r of receiptsOfCase(c)) {
-      out.push({ caseId: c._id, caseLabel: caseTitle(c), ...r, watch: await watchOf(ctx, email, r.receipt) });
+      if (out.length >= RECEIPTS_LISTED_MAX) return out;
+      out.push({ caseId: c._id, caseLabel: caseTitle(c), ...r, watch: watches.get(r.receipt) ?? OFF });
     }
   }
   return out;
@@ -139,10 +149,9 @@ export const mine = query({
   handler: async (ctx) => {
     const userId = await getCurrentUserIdOrNull(ctx);
     if (userId === null) return null;
-    const cases = await ctx.db
-      .query("cases")
-      .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
-      .take(CASES_READ_MAX);
+    // The one read of an account's cases every list shares; newest first here, so a ceiling leaves out the oldest.
+    const { cases } = await readUserCases(ctx, userId);
+    cases.reverse();
     const email = await accountEmail(ctx, userId);
     return {
       verified: email !== null && (await isEmailVerified(ctx, userId)),
@@ -231,5 +240,25 @@ export const stop = mutation({
       await dropQueued(ctx, email, `uscis:${row._id}`);
     }
     return { state: "off", message: `We've stopped the emails about ${receipt}.` };
+  },
+});
+
+/** A watched receipt's new status in the app's notifications (scheduled by uscisAlerts.recordResults). */
+export const noticeReceiptChange = internalMutation({
+  args: { email: v.string(), receipt: v.string(), status: v.string(), group: v.string(), form: v.optional(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await notifyReceiptChange(ctx, args);
+    return null;
+  },
+});
+
+/** A followed block's news in the app's notifications (scheduled by blockAlerts.recordTold). */
+export const noticeBlockNews = internalMutation({
+  args: { email: v.string(), block: v.string(), title: v.string(), message: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await notifyBlockNews(ctx, args);
+    return null;
   },
 });

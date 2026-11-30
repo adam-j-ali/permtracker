@@ -198,6 +198,7 @@ describe("a case's receipts in the app", () => {
     await user.mutation(api.caseReceipts.watch, { caseId, field: "eadReceiptNumber" });
     const follow = await t.run((ctx) => ctx.db.insert("blockAlerts", { email, block: "IOE09351", confirmedAt: 1, createdAt: 1 }));
     await t.mutation(internal.blockAlerts.recordTold, { id: follow, keys: ["every"], title: "Every number in IOE09351 has been checked" });
+    await finishScheduledFunctions(t);
     expect(await t.run((ctx) => ctx.db.query("notifications").collect())).toHaveLength(1);
 
     await t.run((ctx) => ctx.db.patch(user.userId, { deletedAt: Date.now() - 24 * 60 * 60 * 1000 }));
