@@ -22,7 +22,7 @@ import { getReportedOverview } from "@/lib/db/communityReports";
 import { getEstimateChecks } from "@/lib/db/estimateChecks";
 import { getEstimatorBacktest, getScorecardSummary } from "@/lib/db/predictions";
 import { getI140Trends, getI485Trend } from "@/lib/db/publicData";
-import { getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
+import { getFamilySummary, getOfficeFamilySummary, getOfficeSummary, getPostSummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 import { getEbAwaitingVisa, getI485Offices, getUscisFormMedian, type UscisFormMedian } from "@/lib/db/uscisQuarterly";
@@ -651,9 +651,9 @@ export async function readTimelines(
   if (office && !/^[A-Z]{3}$/.test(office)) return bad("office must be USCIS's three-letter office code, like SFV.");
   if (consulate && !SLUG_RE.test(consulate)) return bad("consulate must be a consulate's slug, from the consulates list.");
   if (basisAsked && !(TIMELINE_BASES as readonly string[]).includes(basisAsked)) return bad("basis must be employment or family.");
-  // The build keeps family-based cases apart by office only; there's no family-only set for everyone or a consulate.
-  if (basisAsked && !office) return bad("basis goes with office: each USCIS office's employment-based and family-based cases are kept apart.");
-  const family = office !== "" && basisAsked === "family";
+  // Family-based cases are kept apart overall ("family") and by office; a consulate's figures cover every category.
+  if (basisAsked && consulate) return bad("basis goes with office or with neither: a consulate's figures cover every visa category.");
+  const family = basisAsked === "family";
   return keep(`timelines:${office}:${consulate}:${family ? "family" : ""}`, async () => {
     if (office || consulate) {
       const place: PlaceSummary | null = office
@@ -694,16 +694,16 @@ export async function readTimelines(
     // The summary is the answer, so its failure throws. The overview is a part the answer can go without.
     const { unreadable, soft } = partsReader("timelines");
     const [summary, overview]: [ReportedSummary | null, Awaited<ReturnType<typeof getReportedOverview>> | null] = await Promise.all([
-      getReportedSummary(),
-      soft("overview", getReportedOverview()),
+      family ? getFamilySummary() : getReportedSummary(),
+      family ? Promise.resolve(null) : soft("overview", getReportedOverview()),
     ]);
-    if (!summary) return notLoaded("The reported timelines' figures");
+    if (!summary) return notLoaded(family ? "The family-based timelines' figures" : "The reported timelines' figures");
     return {
       ok: true,
       data: {
         scope: "all",
         place: null,
-        basis: null,
+        basis: family ? "family" : "employment",
         asOf: summary.today,
         cases: summary.headline.cases,
         steps: summary.steps.map(stepOut),

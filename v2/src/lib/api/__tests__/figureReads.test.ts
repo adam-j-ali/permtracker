@@ -47,11 +47,13 @@ vi.mock("@/lib/db/consularPosts", () => ({
 const getReportedSummary = vi.fn();
 const getOfficeSummary = vi.fn();
 const getOfficeFamilySummary = vi.fn();
+const getFamilySummary = vi.fn();
 const getPostSummary = vi.fn();
 vi.mock("@/lib/db/reportedSummary", () => ({
   getReportedSummary: () => getReportedSummary(),
   getOfficeSummary: (...a: unknown[]) => getOfficeSummary(...a),
   getOfficeFamilySummary: (...a: unknown[]) => getOfficeFamilySummary(...a),
+  getFamilySummary: () => getFamilySummary(),
   getPostSummary: (...a: unknown[]) => getPostSummary(...a),
 }));
 const getReportedOverview = vi.fn();
@@ -269,6 +271,7 @@ beforeEach(() => {
     slug === "mumbai" ? { ...POST, history: [{ asOf: "2026-11-20", cells: POST.now }], months: [{ month: "2026-08", byCategory: { "EB-2": 30 } }] } : null,
   );
   getReportedSummary.mockReset().mockResolvedValue(SUMMARY);
+  getFamilySummary.mockReset().mockResolvedValue({ ...SUMMARY, headline: { ...SUMMARY.headline, cases: 9 } });
   getOfficeSummary.mockReset().mockImplementation(async (code: string) => (code === "SFV" ? { today: "2026-11-25", cases: 276, steps: [STEP] } : null));
   getPostSummary.mockReset().mockResolvedValue(null);
   getReportedOverview.mockReset().mockResolvedValue(OVERVIEW);
@@ -549,11 +552,13 @@ describe("the timelines people reported", () => {
     expect(getOfficeFamilySummary).toHaveBeenCalledTimes(1);
     expect(getOfficeSummary).toHaveBeenCalledTimes(1);
     const all = await readTimelines();
-    expect(all.ok && all.data.basis).toBeNull();
+    expect(all.ok && all.data.basis).toBe("employment");
   });
 
-  it("takes basis only with an office, since the build keeps family cases apart by office alone", async () => {
-    expect(await readTimelines({ basis: "family" })).toMatchObject({ ok: false, status: 400 });
+  it("gives every family-based case apart from the employment-based figures, and refuses basis with a consulate", async () => {
+    const fam = await readTimelines({ basis: "family" });
+    fits("getTimelines", fam);
+    expect(fam.ok && fam.data).toMatchObject({ scope: "all", basis: "family", cases: 9, overview: null });
     expect(await readTimelines({ consulate: "mumbai", basis: "family" })).toMatchObject({ ok: false, status: 400 });
     expect(await readTimelines({ office: "SFV", basis: "marriage" })).toMatchObject({ ok: false, status: 400 });
     const none = await readTimelines({ office: "XYZ", basis: "family" });

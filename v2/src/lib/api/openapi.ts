@@ -465,7 +465,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/timelines",
     summary: "Get the timelines people reported",
     description:
-      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, every reported case counts, family-based ones included. Self-reported: say so when quoting it.",
+      "How long each step took for people who reported their own cases, merged across sources and counted once each: the median, quarter and three-quarter days, month by month. Also who's still waiting, as counts, and reported I-140s by category and premium processing. Send office or consulate for one USCIS office or one consulate. An office's figures are its employment-based cases. Send basis=family with office for its family-based cases instead, kept apart and never mixed in. Without office, the figures are employment-based cases, except the consulate steps, which cover every visa category; send basis=family alone for every family-based case. Self-reported: say so when quoting it.",
     example: "/timelines?office=SFV",
     params: [
       { name: "office", in: "query", required: false, description: "A USCIS office's three-letter code, for that office's figures alone.", example: "SFV", minLength: 3, maxLength: 3 },
@@ -474,7 +474,7 @@ export const ENDPOINTS: EndpointDoc[] = [
         name: "basis",
         in: "query",
         required: false,
-        description: "With office only: employment for the office's employment-based cases, family for its family-based cases. Employment when left out.",
+        description: "employment or family: an office's or everyone's employment-based or family-based cases, never mixed. Employment when left out. Not with consulate.",
         example: "family",
         enum: ["employment", "family"],
         default: "employment",
