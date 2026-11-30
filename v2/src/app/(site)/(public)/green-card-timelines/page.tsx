@@ -37,7 +37,7 @@ import { waitPapers } from "@/lib/uscisPosted";
 import { formatAsOf } from "@/lib/dolFormat";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { StepsByStage } from "@/components/community/StepFigures";
-import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { getFamilySummary, getReportedSummary } from "@/lib/db/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { stepTrend, windowText, type ReportedSummary } from "@/lib/reportedSummary";
@@ -162,7 +162,7 @@ function Headline({ summary }: { summary: ReportedSummary }) {
 }
 
 export default async function GreenCardTimelinesPage() {
-  const [board, posted, reported, summary, stepTimes] = await Promise.all([
+  const [board, posted, reported, summary, stepTimes, family] = await Promise.all([
     fetchBoard().catch(softFail<Board | null>("green-card-timelines/page.fetchBoard", null)),
     // USCIS's own posted times for the work permit and advance parole, beside people's reports. A failed read loses only that line.
     getUscisPosted().catch(softFail("green-card-timelines/page.getUscisPosted", null)),
@@ -172,7 +172,10 @@ export default async function GreenCardTimelinesPage() {
     getReportedSummary().catch(softFail<ReportedSummary | null>("green-card-timelines/page.getReportedSummary", null)),
     // How long each step takes from the receipts our sample watches move, shown beside the reports (plan N27 E).
     getSampleSteps().catch(softFail("green-card-timelines/page.getSampleSteps", null)),
+    // Family-based cases, kept apart from every employment-based figure (Nov 29 2026). A failed read loses only them.
+    getFamilySummary().catch(softFail<ReportedSummary | null>("green-card-timelines/page.getFamilySummary", null)),
   ]);
+  const familySteps = family ? family.steps.filter((s) => s.median !== null) : [];
   // The agencies' own line under a step nobody has reported yet (the H-1B and its LCA, Nov 25 2026).
   const agencyNotes = agencyStepNotes(posted ? { published: posted.published, newest: posted.newest } : null);
   const papers = waitPapers(posted);
@@ -263,7 +266,9 @@ export default async function GreenCardTimelinesPage() {
                 <p className="mt-2 max-w-2xl text-base text-muted-foreground">
                   The bar is the middle half of the cases and the amber tick is the median. Each step counts the cases
                   that finished it in the last 6 months, or 12 when 6 hold too few, so older years don&apos;t outvote
-                  this one. The blue line is the median by the month each case finished.
+                  this one. The blue line is the median by the month each case finished. These are employment-based
+                  cases, except the consulate steps, which count every kind of visa.{" "}
+                  {familySteps.length ? "Family-based cases have their own figures below." : "Family-based cases aren't counted in them."}
                 </p>
                 <div className="mt-5">
                   <StepsByStage steps={summary.steps} agency={agencyNotes} />
@@ -305,6 +310,21 @@ export default async function GreenCardTimelinesPage() {
               </p>
             ) : null}
           </section>
+
+          {familySteps.length ? (
+            <section className="mt-10" aria-labelledby="family-h">
+              <h2 id="family-h" className="font-heading text-2xl font-bold sm:text-3xl">
+                Family-based cases
+              </h2>{" "}
+              <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+                The same steps for people whose green card comes through a relative, counted on their own and never in
+                the employment-based figures above.
+              </p>{" "}
+              <div className="mt-5">
+                <StepsByStage steps={familySteps} agency={agencyNotes} />
+              </div>
+            </section>
+          ) : null}
 
           <SampleStepTimes doc={stepTimes} reported={summary?.steps ?? []} />{" "}
           {/* People with your priority date (N27 Q.2): asked in the groups as "PD Nov 2024, has anyone got their EAD?" */}
