@@ -14,6 +14,7 @@ import {
   subscriptionRows,
   type SubscriptionRow,
 } from "@/lib/mailKinds";
+import { AskedBlocksList } from "@/components/uscis/AskedBlocksList";
 import { SettingsCard } from "./SettingsCard";
 
 /**
@@ -85,6 +86,8 @@ export function MailSubscriptionsCard({ email }: { email: string }) {
           })}
         </ul>
       )}
+      {/* Beside the receipt alerts and block follows above: the blocks this browser asked us to check. */}
+      <AskedBlocksList />
     </SettingsCard>
   );
 }
