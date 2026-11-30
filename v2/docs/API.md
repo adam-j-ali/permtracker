@@ -53,7 +53,12 @@ keys, webhooks and the rest each live in their own modules and aren't described 
 > `convex/webhooks.ts`. They're the site's own email alerts, sent to the key's account's proved address only, through
 > the same `uscisAlerts.subscribe` and `blockAlerts.subscribe` (so the same confirmation email, cooldown, pools and
 > per-address ceilings) and the preference page's own stop (`emailPrefs.disableForEmail`). Nothing goes out until the
-> click in the confirmation email. The one-click start the app holds behind `RECEIPT_ALERT_ONE_CLICK` doesn't apply to
+> click in the confirmation email. Once confirmed, they're also told to the account's own webhook endpoints that ask
+> for `receipt.status_changed` (a watched receipt's every move, queued in `uscisAlerts.recordResults`) or
+> `receipt_block.updated` (a followed block's news, queued in `blockAlerts.recordUpdate`, told once through the follow's
+> `hookToldKeys`), through `convex/lib/alertWebhooks.ts` and the one delivery path (`enqueueEvent`): signed, retried
+> and logged like every event, to the account whose proved address the alert is made out to, and never with the
+> address in the body. The OpenAPI document describes every event's body under `webhooks`. The one-click start the app holds behind `RECEIPT_ALERT_ONE_CLICK` doesn't apply to
 > the API. The block endpoint reads paper blocks by `convex/lib/receiptBlocks.ts`, `/v1/uscis/step-times` reads
 > perm_docs `uscis_sample_steps`, and `/v1/timelines?basis=family` reads the build's `family` (with `office=`, its `office-family:<code>`); without it, the figures are employment-based cases but for the consulate steps.
 

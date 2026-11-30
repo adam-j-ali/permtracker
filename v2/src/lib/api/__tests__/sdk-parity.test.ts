@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { API_VERSION, ENDPOINTS } from "../openapi";
+import { WEBHOOK_EVENTS } from "@convex/lib/webhookSign";
 
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const JS = readFileSync(join(ROOT, "sdk", "src", "index.ts"), "utf8");
@@ -83,5 +84,13 @@ describe("the SDKs cover the API", () => {
     expect(readFileSync(join(ROOT, "sdk-python", "pyproject.toml"), "utf8")).toContain(`version = "${js}"`);
     // The API's own version is a different number, and says so in the registry.
     expect(API_VERSION).toMatch(/^1\./);
+  });
+
+  it("lists every webhook event an endpoint can ask for, in the API's order, in both SDKs", () => {
+    const js = /export const WEBHOOK_EVENTS = \[([^\]]*)\]/.exec(JS)?.[1] ?? "";
+    const py = /^WEBHOOK_EVENTS = \(([^)]*)\)/m.exec(PY)?.[1] ?? "";
+    const names = (text: string) => [...text.matchAll(/"([a-z_.]+)"/g)].map((m) => m[1]);
+    expect(names(js)).toEqual([...WEBHOOK_EVENTS]);
+    expect(names(py)).toEqual([...WEBHOOK_EVENTS]);
   });
 });

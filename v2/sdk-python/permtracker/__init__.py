@@ -30,7 +30,8 @@ from typing import Any, Callable, Optional
 __all__ = ["PermTracker", "PermTrackerError", "Answer", "CsvExport", "Usage", "verify_webhook", "WEBHOOK_EVENTS",
            "EXPORT_KINDS", "DEFAULT_BASE_URL", "__version__"]
 __version__ = "0.6.0"
-WEBHOOK_EVENTS = ("case.status_changed", "employer.moved", "bulletin.published", "queue.moved", "processing_times.updated")
+WEBHOOK_EVENTS = ("case.status_changed", "employer.moved", "bulletin.published", "queue.moved", "processing_times.updated",
+                  "receipt.status_changed", "receipt_block.updated")
 EXPORT_KINDS = ("cases", "employers", "law-firms", "occupations")
 DEFAULT_BASE_URL = "https://permtracker.app/v1"
 CASE_RE = re.compile(r"^[A-Z]{1,2}(-[A-Z])?-\d{3}-\d{5}-\d{6}$")
@@ -342,7 +343,8 @@ class PermTracker:
     ) -> Answer:
         """Watch a case number or an employer's slug for case.status_changed and employer.moved. Or ask for a USCIS
         receipt alert (receipt) or a block follow (block, and form for one form's cases): emails to the account's own
-        address, which we first ask to confirm, so the answer's state is "pending" until that email's link is clicked."""
+        address, which we first ask to confirm, so the answer's state is "pending" until that email's link is clicked.
+        Once on, they reach the account's endpoints that ask for receipt.status_changed or receipt_block.updated too."""
         named = {k: v for k, v in (("caseNumber", case_number), ("employer", employer), ("receipt", receipt), ("block", block)) if v is not None}
         if len(named) != 1:
             raise PermTrackerError(400, "missing_argument", "Give one of a case number, an employer, a receipt or a block.")

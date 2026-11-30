@@ -44,6 +44,12 @@
  * confirmed watch, `recordResults` notes each move for it, and a year after a final status it retires with the rest.
  * A Telegram chat's follow (convex/telegramAlerts.ts) does the same.
  *
+ * ## API webhooks
+ *
+ * A confirmed watch made out to the address an API account proved is told to that account's endpoints too, as
+ * receipt.status_changed (convex/lib/alertWebhooks.ts): every move after the watch's baseline, queued in the same
+ * transaction as the status, apart from the email's reckoning (a move and its move back are two events).
+ *
  * @module convex/uscisAlerts
  */
 
@@ -69,8 +75,10 @@ import { prefsLink } from "./lib/prefsLink";
 import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { connectionThrottleReply } from "./lib/throttleReply";
-import { checkedLabel, MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
+import { checkedLabel, easternDay, MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
+import { hookAccountsByEmail } from "./lib/alertWebhooks";
+import { enqueueEvent } from "./lib/webhookQueue";
 import {
   groupTone,
   HISTORY_ENTRIES_MAX,
@@ -556,6 +564,8 @@ export const recordResults = internalMutation({
     const pushes = new Set<string>();
     /** Receipts a Telegram message is owed for (convex/telegramAlerts.ts). */
     const telegrams = new Set<string>();
+    /** The API accounts whose endpoints hear of receipt moves, by their proved address: read at the run's first move. */
+    let hooks: Map<string, string[]> | null = null;
 
     for (const r of args.results) {
       // Checked again here: the route checked the shape, and this is the one place a status is written.
@@ -607,6 +617,27 @@ export const recordResults = internalMutation({
         const due = w.lastAlertedStatus !== r.status;
         if (due !== (w.alertDue === true)) await ctx.db.patch(w._id, { alertDue: due ? true : undefined });
         if (due) owed.add(w.email);
+        // Every move, to the webhooks of the API account that proved the address (convex/lib/alertWebhooks.ts).
+        if (moved && held.status !== undefined) {
+          hooks ??= await hookAccountsByEmail(ctx, "receipt.status_changed");
+          for (const account of hooks.get(w.email) ?? []) {
+            await enqueueEvent(ctx, {
+              type: "receipt.status_changed",
+              key: `receipt:${account}:${w._id}:${r.checkedAt}`,
+              account,
+              data: {
+                receipt,
+                form: r.form,
+                from: held.status,
+                to: r.status,
+                group: r.group,
+                isFinal: final,
+                observedOn: easternDay(r.checkedAt),
+                url: receiptPageUrl(receipt),
+              },
+            });
+          }
+        }
         // The same move in the signed-in app's notifications, once per move, for an account that proved the address.
         // Scheduled, never inline: its case lookup runs in its own transaction, so it can't fail this write.
         if (due && moved && ALERT_NEWS_IN_APP) {

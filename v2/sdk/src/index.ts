@@ -250,8 +250,49 @@ export const WEBHOOK_EVENTS = [
   "bulletin.published",
   "queue.moved",
   "processing_times.updated",
+  "receipt.status_changed",
+  "receipt_block.updated",
 ] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
+
+/** receipt.status_changed's data: a receipt the account's confirmed receipt alerts watch moved. No email address. */
+export interface ReceiptStatusChangedData {
+  receipt: string;
+  form: string | null;
+  /** USCIS's words before and now. */
+  from: string;
+  to: string;
+  group: "approved" | "denied" | "withdrawn" | "closed" | "revoked" | "rfe" | "waiting" | "rejected" | "decided" | "other";
+  isFinal: boolean;
+  /** The Eastern day we saw it, YYYY-MM-DD. */
+  observedOn: string;
+  url: string;
+  [field: string]: unknown;
+}
+
+/** receipt_block.updated's data: a block the account follows has news. No email address. */
+export interface ReceiptBlockUpdatedData {
+  block: string;
+  /** The form followed, or null for every form's cases. */
+  form: string | null;
+  news: Array<"every_checked" | "approved_past_25" | "approved_past_50" | "approved_past_75" | "weekly_summary">;
+  /** The news in a few words, and in plain sentences. */
+  headline: string;
+  lines: string[];
+  counts: { total: number; approved: number; denied: number; rfe: number; waiting: number } | null;
+  observedOn: string;
+  url: string;
+  [field: string]: unknown;
+}
+
+/** A delivery's body, once `verifyWebhook` has passed it. */
+export interface WebhookDelivery<Data = Record<string, unknown>> {
+  type: WebhookEvent;
+  /** The body's version: 2 now. A change to an event's fields raises it. */
+  version: number;
+  timestamp: string;
+  data: Data;
+}
 
 export interface WebhookEndpoint {
   id: string;
@@ -270,7 +311,10 @@ export interface WebhookWatch {
   [field: string]: unknown;
 }
 
-/** A USCIS receipt alert: an email to the account's own address when USCIS changes the receipt's status. */
+/**
+ * A USCIS receipt alert: an email to the account's own address when USCIS changes the receipt's status, and, once on,
+ * receipt.status_changed to the account's endpoints that ask for it.
+ */
 export interface ReceiptAlert {
   /** Name it to `unwatch` without putting the receipt number in an address. */
   id: string;
@@ -283,7 +327,10 @@ export interface ReceiptAlert {
   [field: string]: unknown;
 }
 
-/** A receipt block follow: an email to the account's own address when the block's cases move. */
+/**
+ * A receipt block follow: an email to the account's own address when the block's cases move, and, once on,
+ * receipt_block.updated to the account's endpoints that ask for it.
+ */
 export interface BlockFollow {
   id: string;
   block: string;
@@ -619,7 +666,8 @@ export class PermTracker {
   /**
    * Watch a case number or an employer's slug for case.status_changed and employer.moved. Or ask for a USCIS receipt
    * alert ({ receipt }) or a block follow ({ block, form? }): emails to the account's own address, which we first ask
-   * to confirm, so the answer's state is "pending" until the link in that email is clicked.
+   * to confirm, so the answer's state is "pending" until the link in that email is clicked. Once on, they reach the
+   * account's endpoints that ask for receipt.status_changed or receipt_block.updated too.
    */
   watch(target: { caseNumber: string } | { employer: string }): Promise<Answer<{ id: string; already: boolean }>>;
   watch(target: { receipt: string } | { block: string; form?: string }): Promise<Answer<AlertAsked>>;

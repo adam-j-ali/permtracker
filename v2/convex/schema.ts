@@ -2524,6 +2524,11 @@ export default defineSchema({
     confirmationOwed: v.optional(v.boolean()),
     /** The news already told: "every", "m50:I-765", "week:2026-11-30", newest last and capped. */
     toldKeys: v.optional(v.array(v.string())),
+    /**
+     * The news told to the API webhooks of the account whose proved address this is (convex/lib/alertWebhooks.ts),
+     * the same keys; cleared at a confirming click, as `toldKeys` starts over then.
+     */
+    hookToldKeys: v.optional(v.array(v.string())),
     followingFrom: v.optional(v.string()),
     lastAlertSentAt: v.optional(v.number()),
     alertCount: v.optional(v.number()),

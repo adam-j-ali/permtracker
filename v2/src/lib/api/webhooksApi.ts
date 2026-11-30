@@ -6,8 +6,10 @@
  *
  * /v1/watches also carries the account's USCIS receipt alerts and receipt
  * block follows: the site's own email alerts, sent to the account's own proved
- * address after the click in a confirmation email, never to an endpoint
- * (convex/webhooks.ts, apiAddAlert).
+ * address after the click in a confirmation email (convex/webhooks.ts,
+ * apiAddAlert). Once confirmed, they also reach the account's endpoints that
+ * ask for receipt.status_changed or receipt_block.updated
+ * (convex/lib/alertWebhooks.ts).
  *
  * Each call that did its work counts as one call. A request body is JSON of
  * at most 4 KB, read before anything else so a large one costs nothing.

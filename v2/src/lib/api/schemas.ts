@@ -412,7 +412,7 @@ export const WebhookListSchema = z
           .describe("One receipt alert."),
       )
       .nullable()
-      .describe("The account's USCIS receipt alerts: emails to the account's own address when USCIS changes a receipt's status. Null when the account has no confirmed address (alertsNote says why)."),
+      .describe("The account's USCIS receipt alerts: emails to the account's own address when USCIS changes a receipt's status, and receipt.status_changed to its endpoints that ask for it. Null when the account has no confirmed address (alertsNote says why)."),
     blocks: z
       .array(
         z
@@ -425,7 +425,7 @@ export const WebhookListSchema = z
           .describe("One block follow."),
       )
       .nullable()
-      .describe("The account's receipt block follows: emails to the account's own address when a block's cases move. Null when the account has no confirmed address."),
+      .describe("The account's receipt block follows: emails to the account's own address when a block's cases move, and receipt_block.updated to its endpoints that ask for it. Null when the account has no confirmed address."),
   })
   .describe("An account's webhook endpoints and watches, with its receipt alerts and block follows.");
 

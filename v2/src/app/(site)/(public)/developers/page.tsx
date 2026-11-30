@@ -430,6 +430,12 @@ export default function DevelopersPage() {
           its events, and watch case numbers or employers with POST <code className="font-mono">/v1/watches</code>. Each
           delivery is a signed POST, the Standard Webhooks way, so any of its libraries can check it.
         </p>{" "}
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+          The receipt alerts and block follows your account confirms can reach your endpoints too. Ask for{" "}
+          <code className="font-mono">receipt.status_changed</code> or{" "}
+          <code className="font-mono">receipt_block.updated</code>, and each one comes beside its email, with the
+          receipt or the block and the news in words. It never carries an email address.
+        </p>{" "}
         <ul className="mt-4 grid grid-cols-1 gap-3 [&>*]:min-w-0 sm:grid-cols-2">
           {WEBHOOK_EVENTS.map((ev) => (
             <Fragment key={ev}>

@@ -7,6 +7,7 @@ import { API_ERRORS, errorAnchor } from "../errors";
 import { ENDPOINTS, LEGACY_TOOLS, MCP_TOOLS, TAGS, TOOL_ENDPOINTS, openApiDocument, toolName } from "../openapi";
 import { sandboxAnswer } from "../sandbox";
 import { MetaSchema, ProblemSchema } from "../schemas";
+import { WEBHOOK_EVENTS, WEBHOOK_PAYLOAD_VERSION } from "@convex/lib/webhookSign";
 
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const V1 = join(ROOT, "src", "app", "v1");
@@ -313,5 +314,37 @@ describe("the developer page's outline", () => {
     expect(typed).toContain("the rules");
     expect(typed.filter((h) => tags.includes(h))).toEqual([]);
     expect(typed.filter((h, i) => typed.indexOf(h) !== i)).toEqual([]);
+  });
+});
+
+describe("the webhook events", () => {
+  type Hook = {
+    post: {
+      operationId: string;
+      tags: string[];
+      requestBody: { content: { "application/json": { example: { type: string; version: number; data: Record<string, unknown> } } } };
+    };
+  };
+  const doc = openApiDocument() as { webhooks: Record<string, Hook> };
+  const dataOf = (type: string) => doc.webhooks[type]!.post.requestBody.content["application/json"].example.data;
+
+  it("describes every event an endpoint can ask for, in the order the API lists them", () => {
+    expect(Object.keys(doc.webhooks)).toEqual([...WEBHOOK_EVENTS]);
+  });
+
+  it("gives each its own example body in the envelope every delivery carries", () => {
+    for (const [type, hook] of Object.entries(doc.webhooks)) {
+      const example = hook.post.requestBody.content["application/json"].example;
+      expect(example.type, type).toBe(type);
+      expect(example.version, type).toBe(WEBHOOK_PAYLOAD_VERSION);
+      expect(Object.keys(example).sort(), type).toEqual(["data", "timestamp", "type", "version"]);
+      expect(hook.post.tags).toEqual(["Webhooks"]);
+    }
+  });
+
+  it("says what a receipt's and a block's events carry, and never an email address", () => {
+    expect(Object.keys(dataOf("receipt.status_changed")).sort()).toEqual(["form", "from", "group", "isFinal", "observedOn", "receipt", "to", "url"]);
+    expect(Object.keys(dataOf("receipt_block.updated")).sort()).toEqual(["block", "counts", "form", "headline", "lines", "news", "observedOn", "url"]);
+    expect(JSON.stringify(doc.webhooks)).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
   });
 });
