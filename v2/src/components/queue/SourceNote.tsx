@@ -5,8 +5,8 @@
  * numbers to an unauthenticated endpoint and answers with the statuses,
  * fifty at a time; the endpoint's PATH is named `recaptcha`, which is not
  * evidence of anything. `scripts/ingest_case_status_direct.py` sweeps every
- * case daily and the undecided ones at least twice a day (three times on
- * weekdays).
+ * case daily and the undecided ones three or four times a day (CASE_CHECKS in
+ * src/lib/sweepSchedule.ts, held to the server's timers).
  *
  * WHAT IS STILL TRUE AND STILL WORTH SAYING: this is a snapshot, not a live
  * reading. Between sweeps a case can be decided and still read as pending
@@ -22,6 +22,7 @@
 
 import { FinePrint } from "@/components/data/FinePrint";
 import { NoteBanner } from "@/components/ui/note";
+import { caseChecksPerDay } from "@/lib/sweepSchedule";
 
 /** DOL's own case-status search: the source, and the authority for one case. */
 export const DOL_CASE_STATUS_URL = "https://flag.dol.gov/case-status-search";
@@ -33,8 +34,7 @@ export function SourceNote({ className, compact = false }: { className?: string;
       <a target="_blank" href={DOL_CASE_STATUS_URL} rel="noopener">
         DOL&rsquo;s own case-status search
       </a>
-      , in batches: every case daily, and the undecided ones at least twice
-      a day. That page is also the authority for any single case.
+      , in batches: every case daily, and the undecided ones {caseChecksPerDay()}. That page is also the authority for any single case.
     </p>
   );
   if (compact) {

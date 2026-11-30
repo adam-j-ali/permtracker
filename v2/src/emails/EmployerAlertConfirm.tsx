@@ -67,7 +67,7 @@ export function EmployerAlertConfirm({
           You asked to follow this employer&rsquo;s PERM cases, case by case.
           Confirm and we&rsquo;ll email you each time the status of one of them
           changes: a certification, a denial, a request for information, a
-          hold, a withdrawal or an appeal. We check DOL twice a day, so
+          hold, a withdrawal or an appeal. We look for changes twice a day, so
           that&rsquo;s two emails a day at most, on days something changed.
         </Text>
       ) : (

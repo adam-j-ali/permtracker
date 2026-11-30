@@ -20,6 +20,7 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { MoreText } from "@/components/data/MoreText";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { caseChecksPerDay } from "@/lib/sweepSchedule";
 
 /**
  * One search over every DOL filing this site holds.
@@ -53,7 +54,7 @@ export const metadata: Metadata = withSocialCard({
   },
 }, "case-search");
 
-// The counts move twice a day, after each sweep; the search itself is live
+// The counts move after each of the day's sweeps (CASE_CHECKS); the search itself is live
 // through the route.
 export const revalidate = 86400;
 
@@ -198,12 +199,12 @@ export default async function CaseSearchPage() {
             <b className="font-bold">Numbers are checked live, and names are read from a copy.</b> A case
             number is answered by asking DOL at that moment, so a filing made
             yesterday resolves. Names come from this site&apos;s own copy,
-            rebuilt twice a day, so one from the last day may not appear
-            under its employer yet.
+            which takes in new filings {caseChecksPerDay()}, so one from the last
+            few hours may not appear under its employer yet.
           </p>{" "}
           <p>
             <b className="font-bold">Two records per case, merged.</b> An open
-            filing exists only in DOL&apos;s case system, checked here at least twice a day. A
+            filing exists only in DOL&apos;s case system, read again here every day. A
             decided one is published with its wage in a quarterly file. A case
             in both is shown once, using the published version.
           </p>{" "}
