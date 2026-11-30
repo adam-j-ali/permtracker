@@ -114,7 +114,7 @@ describe("a picture from a saved green card timeline", () => {
     expect(card!.marks.at(-1)!.kind).toBe("decision");
     // Nov 15 to May 12; the days after the approval never count as waiting.
     expect(card!.quiet).toEqual({ from: "2025-11-15", to: "2026-05-12", days: 178, ongoing: false });
-    expect(figureOf(card!).line).toBe("from filing to approved");
+    expect(figureOf(card!).line).toBe("from filing to approval");
     expect(words(card!)).toContain("Approved");
   });
 
@@ -126,6 +126,10 @@ describe("a picture from a saved green card timeline", () => {
     expect(emp[0]!.quiet!.ongoing).toBe(true);
     const fam = picturesFromTimeline(fields({ route: "adjustment", category: "f2a", i130FiledOn: "2025-01-10", i130ApprovedOn: "2025-12-01" }), TODAY);
     expect(fam.map((c) => [c.form, c.name, c.days, c.end.decided])).toEqual([["I-130", "Family petition", 325, true]]);
+    // Filed, then approved, nothing between: no stretch to name, it would only repeat the days. Still waiting, it's news.
+    expect(fam[0]!.quiet).toBeNull();
+    expect(emp[0]!.quiet).toMatchObject({ from: "2026-02-01", to: TODAY, days: 301 });
+    expect(pictureAlt(fam[0]!)).toContain("325 days from filing to approval. 2 steps.");
   });
 
   it("counts the work permit from the I-485 filing, as the office lists do, and says so", () => {
@@ -133,10 +137,10 @@ describe("a picture from a saved green card timeline", () => {
     const ead = cards.find((c) => c.form === "I-765")!;
     expect(ead.start).toEqual({ on: "2026-01-02", how: "with-i485" });
     expect(ead.days).toBe(90);
-    expect(figureOf(ead).line).toBe("from the I-485 filing to approved");
+    expect(figureOf(ead).line).toBe("from the I-485 filing to approval");
     // With no I-485 day, the card counts its updates instead of guessing a start.
     const alone = picturesFromTimeline(fields({ route: "adjustment", category: "eb3", eadOn: "2026-04-02" }), TODAY);
-    expect(figureOf(alone[0]!)).toEqual({ value: "1", unit: "update", line: "approved on April 2, 2026" });
+    expect(figureOf(alone[0]!)).toEqual({ value: "1", unit: "step", line: "approved on April 2, 2026" });
   });
 
   it("keeps a consular case's interview and visa on their own card, never an I-485", () => {

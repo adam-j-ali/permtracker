@@ -127,8 +127,9 @@ export function layoutPicture(card: TimelineCard): PictureLayout {
   const last = [card.end.on, lastMark].sort().at(-1)!;
   const span = Math.max(1, daysBetween(first, last));
   const at = (day: string) => X0 + 16 + ((CW - 32) * Math.min(span, Math.max(0, daysBetween(first, day)))) / span;
+  // The stretch's label sits over the track; with no stretch to name, the track moves up into its place.
   const labelY = y + 30;
-  const trackY = labelY + 30;
+  const trackY = card.quiet ? labelY + 30 : y + 16;
   rect(X0, trackY, CW, 16, C.track);
   if (card.quiet) {
     const qx = at(card.quiet.from);
