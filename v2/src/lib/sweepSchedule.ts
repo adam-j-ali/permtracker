@@ -162,3 +162,11 @@ export function caseChecksSentence(): string {
     `${proseClock(DAYTIME_CHECKS.first)} to ${proseClock(DAYTIME_CHECKS.last)}.`
   );
 }
+
+/** "three or four times a day": the reads on a weekend day and on a weekday, from CASE_CHECKS (each one walks for new filings). */
+export function caseChecksPerDay(): string {
+  const weekend = CASE_CHECKS.filter((c) => !c.weekdays).length;
+  const weekday = CASE_CHECKS.length;
+  const word = (n: number) => (COUNT_WORDS[n] ?? `${n} times`).replace(/ times$/, "");
+  return weekend === weekday ? `${COUNT_WORDS[weekday] ?? `${weekday} times`} a day` : `${word(weekend)} or ${word(weekday)} times a day`;
+}

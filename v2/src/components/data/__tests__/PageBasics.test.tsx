@@ -19,7 +19,7 @@ describe("PageBasics", () => {
     const { container } = render(<PageBasics page="lca-cases" />);
     expect(screen.getByRole("heading", { level: 3, name: "How does this work?" })).toBeTruthy();
     expect(container.textContent).toContain(
-      "DOL numbers every filing from one running counter. This site walks it two or three times a day for new filings, then re-checks each LCA until DOL decides.",
+      "DOL numbers every filing from one running counter. This site walks it three or four times a day for new filings, then re-checks each LCA until DOL decides.",
     );
   });
 

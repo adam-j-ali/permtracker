@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  caseChecksPerDay,
   caseChecksSentence,
   CASE_CHECKS,
   DAYTIME_CHECKS,
@@ -130,5 +131,12 @@ describe("the schedule in words, for the articles", () => {
       "up to four times a day: at 4:10 AM, 3:40 PM and 8:10 PM every day, and at 10:40 AM on weekdays, Eastern time. " +
         "On weekdays it also reads the cases DOL is deciding now every 15 minutes from 7 AM to 7:45 PM.",
     );
+  });
+});
+
+describe("how many reads a day, in words", () => {
+  it("counts a weekend day and a weekday apart", () => {
+    // Arrange, act, assert: three daily reads and one weekday one.
+    expect(caseChecksPerDay()).toBe("three or four times a day");
   });
 });
