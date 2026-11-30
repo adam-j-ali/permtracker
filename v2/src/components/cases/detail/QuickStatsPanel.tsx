@@ -2,7 +2,7 @@
 
 import { TrendUpIcon as TrendingUp } from "@phosphor-icons/react";
 import { parseISO, differenceInDays } from "date-fns";
-import { buildDeadlineInput, extractActiveDeadlines, isDeadlineActive, type LooseDeadlineCaseData } from "@/lib/perm";
+import { buildDeadlineInput, extractActiveDeadlines, isDeadlineActive, isFamilyBased, type LooseDeadlineCaseData } from "@/lib/perm";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import { countDueDeadlines } from "./next-up-section.utils";
 import type { CaseDetailData } from "./case-detail-types";
@@ -41,9 +41,16 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
     ? Math.max(0, differenceInDays(now, parseISO(caseData.eta9089FilingDate)))
     : null;
 
-  // Time in process, counted from the PWD filing (the start of the PERM path),
-  // or from when the case was added here while no PWD date is recorded.
-  const processStart = caseData.pwdFilingDate ? parseISO(caseData.pwdFilingDate) : new Date(caseData.createdAt);
+  // A family case's clock is its I-130: how long it has been with USCIS, and the case counted from its filing.
+  const family = isFamilyBased(caseData);
+  const i130FiledDays = caseData.i130FilingDate
+    ? Math.max(0, differenceInDays(now, parseISO(caseData.i130FilingDate)))
+    : null;
+
+  // Time in process, counted from the PWD filing (the start of the PERM path), or a family case's I-130 filing,
+  // or from when the case was added here while neither is recorded.
+  const startDate = family ? caseData.i130FilingDate : caseData.pwdFilingDate;
+  const processStart = startDate ? parseISO(startDate) : new Date(caseData.createdAt);
   const daysInProcess = Math.max(0, differenceInDays(now, processStart));
 
   // Milestones completed vs total
@@ -66,7 +73,14 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
         </h2>
       </div>
       <div className="stats-grid">
-        {!pwdMatters && etaFiledDays !== null ? (
+        {family ? (
+          <CountUpStat
+            target={i130FiledDays}
+            color="var(--stage-i130-ink)"
+            label="I-130 filed"
+            sub={i130FiledDays === null ? "no date yet" : "days with USCIS"}
+          />
+        ) : !pwdMatters && etaFiledDays !== null ? (
           <CountUpStat target={etaFiledDays} color="var(--stage-eta9089-ink)" label="ETA 9089 filed" sub="days with DOL" />
         ) : (
           <CountUpStat
@@ -76,7 +90,11 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
             sub={caseData.pwdExpirationDate ? "days left" : "no date yet"}
           />
         )}
-        <CountUpStat target={daysInProcess} label="In process" sub={caseData.pwdFilingDate ? "days since PWD filed" : "days since added"} />
+        <CountUpStat
+          target={daysInProcess}
+          label="In process"
+          sub={startDate ? (family ? "days since the I-130 was filed" : "days since PWD filed") : "days since added"}
+        />
         <CountUpStat target={completedMilestones} color="var(--primary-text)" label="Milestones" sub={`of ${allMilestones.length} done`} />
         <CountUpStat
           target={due}

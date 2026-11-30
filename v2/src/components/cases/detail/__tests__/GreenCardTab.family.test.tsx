@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { GreenCardTab } from "../GreenCardTab";
 import { StageProgress } from "../StageProgress";
+import { QuickStatsPanel } from "../QuickStatsPanel";
+import { VerticalTimeline } from "../VerticalTimeline";
 import type { CaseDetailData } from "../case-detail-types";
 
 vi.mock("convex/react", () => ({
@@ -97,5 +99,21 @@ describe("a family case's progress", () => {
     const steps = screen.getAllByRole("listitem");
     expect(steps[1]).toHaveAttribute("aria-current", "step");
     expect(steps[1]!.textContent).toContain("Consulate");
+  });
+});
+
+describe("a family case's overview", () => {
+  it("walks the I-130 in its timeline, never a PWD", () => {
+    render(<VerticalTimeline caseData={family({ createdAt: 1 } as Partial<CaseDetailData>)} />);
+    expect(whole("I-130 filed")).toBeInTheDocument();
+    expect(whole("I-130 approved")).toBeInTheDocument();
+    expect(screen.queryByText("PWD filed")).not.toBeInTheDocument();
+  });
+
+  it("counts the I-130's days with USCIS instead of a PWD's expiry", () => {
+    render(<QuickStatsPanel caseData={family({ createdAt: 1 } as Partial<CaseDetailData>)} />);
+    expect(screen.getByText("days with USCIS")).toBeInTheDocument();
+    expect(screen.getByText("days since the I-130 was filed")).toBeInTheDocument();
+    expect(screen.queryByText("PWD expires")).not.toBeInTheDocument();
   });
 });

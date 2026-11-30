@@ -16,7 +16,8 @@ import { VerticalTimeline } from "./VerticalTimeline";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { ReminderRecipientCard } from "./ReminderRecipientCard";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
-import { isRecruitmentComplete } from "@/lib/perm";
+import { isFamilyBased, isRecruitmentComplete } from "@/lib/perm";
+import { I130Card } from "./GreenCardTab";
 import { cn } from "@/lib/utils";
 import { buildEditUrl, buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
@@ -137,9 +138,12 @@ export function OverviewTab({
 
         {/* Main column */}
         <div className="space-y-6">
-          {/* PWD + Quick Stats side by side (mockup: 1.8fr 1fr) */}
+          {/* PWD (a family case's I-130) + Quick Stats side by side (mockup: 1.8fr 1fr) */}
           <div className="grid [&>*]:min-w-0 grid-cols-1 gap-6 md:grid-cols-[1.8fr_1fr]">
             <div>
+              {isFamilyBased(caseData) ? (
+                <I130Card caseData={caseData} />
+              ) : (
               <Link href={buildEditUrl(caseData._id, "pwdFilingDate")} className="detail-card-link" title="Edit in case form">
                 <div className="detail-card">
                   <div className="detail-card-head ch-pwd">
@@ -197,6 +201,7 @@ export function OverviewTab({
                   </div>
                 </div>
               </Link>
+              )}
             </div>
 
             {!isMobile && (
@@ -206,7 +211,8 @@ export function OverviewTab({
             )}
           </div>
 
-          <JobDescriptionCard caseData={caseData} jobDescProps={jobDescProps} />
+          {/* A PERM posting's job description: a family case has none. */}
+          {isFamilyBased(caseData) ? null : <JobDescriptionCard caseData={caseData} jobDescProps={jobDescProps} />}
 
           {/* Recruitment Results — only after all recruitment is complete */}
           {onSaveRecruitmentText && isRecruitmentComplete(caseData) && (
@@ -246,8 +252,8 @@ export function OverviewTab({
         <ReminderRecipientCard caseId={caseId} closed={caseData.caseStatus === "closed"} />
       )}
 
-      {/* DOL decision card, at the foot of the Overview (the owner's call, Oct 30 2026). */}
-      <CaseEstimateSection caseData={caseData} />
+      {/* DOL decision card, at the foot of the Overview (the owner's call, Oct 30 2026). A family case has no DOL step. */}
+      {isFamilyBased(caseData) ? null : <CaseEstimateSection caseData={caseData} />}
 
     </div>
   );
