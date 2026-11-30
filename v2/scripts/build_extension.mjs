@@ -33,9 +33,6 @@ const common = {
   charset: "utf8",
   logLevel: "warning",
 };
-await build({ ...common, entryPoints: [join(SRC, "background.ts")], outfile: join(DIST, "background.js"), format: "iife" });
-await build({ ...common, entryPoints: [join(SRC, "content.ts")], outfile: join(DIST, "content.js"), format: "iife" });
-await build({ ...common, entryPoints: [join(SRC, "popup.ts")], outfile: join(DIST, "popup.js"), format: "iife" });
 // The popup's page and its styles are plain files, copied as written.
 for (const name of ["popup.html", "popup.css"]) writeFileSync(join(DIST, name), readFileSync(join(SRC, name)));
 
@@ -44,6 +41,10 @@ for (const name of ["popup.html", "popup.css"]) writeFileSync(join(DIST, name), 
 const out = await build({ ...common, entryPoints: [join(SRC, "manifest.ts")], format: "esm", write: false, platform: "neutral" });
 const mod = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
 const manifest = mod.buildManifest();
+// The scripts the manifest's switches call for (src/manifest.ts BUNDLES): the USCIS account pair only when it's on.
+for (const name of mod.BUNDLES) {
+  await build({ ...common, entryPoints: [join(SRC, `${name}.ts`)], outfile: join(DIST, `${name}.js`), format: "iife" });
+}
 writeFileSync(join(DIST, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
 const svg = readFileSync(join(V2, "public", "icon.svg"));

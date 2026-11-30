@@ -17,6 +17,8 @@ import { lookupEmployer } from "@/lib/api/employerLookup";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { SITES } from "../../../../../extension/src/extract";
+import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
+import { USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
 import { panelFor, type PanelModel } from "../../../../../extension/src/model";
 import type { LookupAnswer } from "../../../../../extension/src/api";
 import { buttonVariants } from "@/components/ui/button";
@@ -99,7 +101,11 @@ const SENT: Array<[string, string]> = [
   ["What's kept here", "Each employer answer, in your browser's session storage for six hours, cleared when the browser closes. Once you sign in, this browser's token, in the extension's own storage until you sign out."],
   ["On our side", "A daily count of lookups. Like any site, our web server keeps a request log for 14 days, and each line holds your connection's address and what was asked. A lookup carries no account. Signed in, we keep the token's fingerprint (its SHA-256 hash), the extension it went to and when it stops, 180 days on; signing out in the extension, or at permtracker.app/settings/extension, deletes it. Requests reach us through Cloudflare, like every visit to this site."],
   ["A typed receipt", "Answered from the number itself and its block's figures. Unlike one typed on the receipt lookup page, it isn't added to our sample's checks."],
-  ["Your USCIS account", "Never opened or read. USCIS's account terms don't allow outside tools there."],
+  // Reading the person's own USCIS account ships behind its switch (extension/src/uscis/flags.ts); until the owner
+  // approves the Privacy Policy's line it's off, and this says what ships.
+  USCIS_READING_ENABLED
+    ? ["Your USCIS account", USCIS_READING_PRIVACY_LINE]
+    : ["Your USCIS account", "Never opened or read. USCIS's account terms don't allow outside tools there."],
   ["Tracking", "None. There are no analytics, no ads and no third parties."],
 ];
 
@@ -108,6 +114,12 @@ const PERMISSIONS: Array<[string, string]> = [
   ["Active tab, and scripting", "Only when you choose Check the employer on this page in the popup: it reads that one page's posting, once."],
   ["Identity", "Opens Chrome's own sign-in window for permtracker.app when you choose Sign in. It reads nothing from your Google account or your browser's profile."],
   ["Storage", "The six-hour session cache, and a signed-in browser's token."],
+  ...(USCIS_READING_ENABLED
+    ? ([
+        ["Your USCIS account's site", "Asked for only when you turn on USCIS account reading, never at install: to read the case information your own account page receives. Turning reading off gives it back."],
+        ["Alarms", "Wakes the extension every six hours to check whether your saved USCIS details are over a week old, for the reminder you can turn off."],
+      ] as Array<[string, string]>)
+    : []),
   ["permtracker.app", "The one server it asks."],
 ];
 

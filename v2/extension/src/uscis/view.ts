@@ -1,0 +1,122 @@
+/**
+ * The popup's "Your USCIS account" card: the consent line before anything is read, and once it's on, what was read
+ * and when, the weekly nudge, and the ways to turn it off and delete what it saved. Every value is set as text.
+ */
+import { checkedLabel } from "../../../convex/lib/time";
+import { shortDate } from "../../../convex/lib/months";
+import { USCIS_READING_CONSENT_TEXT } from "../../../convex/lib/uscisAccountReads";
+import { el } from "../view";
+import { nudgeDue, type ReadingState } from "./reading";
+
+export interface UscisReading {
+  open: boolean;
+  on: boolean;
+  consentVersion: string;
+  consentedAt: number | null;
+  reads: {
+    receipt: string;
+    form: string | null;
+    status: string | null;
+    lastUpdate: { on: string; code: string | null } | null;
+    readAt: number;
+    onCase: boolean;
+  }[];
+}
+
+/** The one plain line about where status changes come from once a receipt is read. */
+export const ALERTS_LINE =
+  "Each receipt your account shows gets a receipt alert by email. After that, its status changes come from our daily check of USCIS's public case status page, with no account involved.";
+
+export const NUDGE_LINE = "Your USCIS account details here are over a week old. Open your account and they're read again on their own.";
+
+export interface UscisHandlers {
+  onTurnOn(button: HTMLButtonElement, status: HTMLElement): void;
+  onTurnOff(deleteSaved: boolean, status: HTMLElement): void;
+  onOpenAccount(): void;
+  onNudge(on: boolean): void;
+}
+
+/** One read receipt as a line: its form and number, its status, and its newest update. */
+export function readLine(r: UscisReading["reads"][number]): string {
+  const parts = [`${r.form ?? "Receipt"} ${r.receipt}`];
+  if (r.status) parts.push(r.status);
+  if (r.lastUpdate) parts.push(`newest update ${r.lastUpdate.code ?? "without a code"} on ${shortDate(r.lastUpdate.on) ?? r.lastUpdate.on}`);
+  return parts.join(", ");
+}
+
+export function uscisCardEl(doc: Document, server: UscisReading, local: ReadingState, now: number, h: UscisHandlers): HTMLElement {
+  const card = el(doc, "section", "card");
+  card.setAttribute("aria-labelledby", "uscis-h");
+  const head = el(doc, "h3", undefined, "Your USCIS account");
+  head.id = "uscis-h";
+  card.append(head);
+  const status = el(doc, "p", "status-line");
+  status.setAttribute("role", "status");
+
+  if (!local.on || !server.on) {
+    card.append(
+      el(
+        doc,
+        "p",
+        "sub",
+        "Read what your USCIS account shows when you open it in this browser, and save it to your cases. Your name, A-Number, date of birth and address are taken out first, here in your browser.",
+      ),
+    );
+    const row = el(doc, "div", "consent");
+    const box = el(doc, "input");
+    box.type = "checkbox";
+    box.id = "uscis-consent";
+    const label = el(doc, "label", undefined, USCIS_READING_CONSENT_TEXT);
+    label.htmlFor = "uscis-consent";
+    row.append(box, label);
+    const on = el(doc, "button", "go wide", "Turn on reading");
+    on.type = "button";
+    on.disabled = true;
+    box.addEventListener("change", () => {
+      on.disabled = !box.checked;
+    });
+    on.addEventListener("click", () => {
+      if (box.checked) h.onTurnOn(on, status);
+    });
+    card.append(row, on, status);
+    return card;
+  }
+
+  card.append(
+    el(doc, "p", "sub", local.lastReadAt ? `Last read ${checkedLabel(local.lastReadAt)}.` : "Not read yet. Open your USCIS account in this browser."),
+  );
+  if (local.lastMessage) card.append(el(doc, "p", "sub", local.lastMessage));
+  card.append(el(doc, "p", "notice", ALERTS_LINE));
+  if (nudgeDue(local, now)) card.append(el(doc, "p", "notice caution", NUDGE_LINE));
+  if (server.reads.length > 0) {
+    const ul = el(doc, "ul", "alerts");
+    ul.setAttribute("aria-label", "What was read");
+    for (const r of server.reads) ul.append(el(doc, "li", undefined, readLine(r)));
+    card.append(ul);
+  }
+  const open = el(doc, "button", "go wide", "Open my USCIS account");
+  open.type = "button";
+  open.addEventListener("click", () => h.onOpenAccount());
+  card.append(open);
+
+  const nudge = el(doc, "div", "consent");
+  const nb = el(doc, "input");
+  nb.type = "checkbox";
+  nb.id = "uscis-nudge";
+  nb.checked = local.nudgeOn;
+  nb.addEventListener("change", () => h.onNudge(nb.checked));
+  const nl = el(doc, "label", undefined, "Remind me once a week when the details here are over a week old");
+  nl.htmlFor = "uscis-nudge";
+  nudge.append(nb, nl);
+  card.append(nudge);
+
+  const links = el(doc, "div", "links");
+  for (const [text, del] of [["Turn off", false], ["Turn off and delete what it saved", true]] as const) {
+    const b = el(doc, "button", "small", text);
+    b.type = "button";
+    b.addEventListener("click", () => h.onTurnOff(del, status));
+    links.append(b);
+  }
+  card.append(links, status);
+  return card;
+}

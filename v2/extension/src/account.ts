@@ -22,6 +22,7 @@ import { caseStatusTint, prettyStatus } from "../../src/lib/statusTone";
 import { API_ORIGIN } from "./api";
 import { cutoffLabel, monthWords, parseBulletin, type BulletinData, type Link, type Tint } from "./answers";
 import { getJson, isNum, isObj, isStr, ours, sendJson, strOrNull, type Fetch, type Reply } from "./client";
+import type { UscisReading } from "./uscis/view";
 
 export const TOKEN_KEY = "pt-session";
 const TOKEN_RE = /^pt_ext_[0-9A-Za-z]{40}$/;
@@ -102,6 +103,20 @@ export interface Account {
   receipts: SavedReceipt[];
   bulletin: Record<string, BulletinData | null>;
   alerts: AlertRow[] | null;
+  /** Reading the person's own USCIS account; null from a site that doesn't send it yet. */
+  uscisReading: UscisReading | null;
+}
+
+/** The account's USCIS reading state, as convex/uscisAccountReads.ts `readingFor` sends it. */
+export function parseUscisReading(d: unknown): UscisReading | null {
+  if (!isObj(d) || typeof d.open !== "boolean" || typeof d.on !== "boolean" || !isStr(d.consentVersion) || !Array.isArray(d.reads)) return null;
+  const reads: UscisReading["reads"] = [];
+  for (const r of d.reads) {
+    if (!isObj(r) || !isStr(r.receipt) || !isNum(r.readAt) || typeof r.onCase !== "boolean") continue;
+    const last = isObj(r.lastUpdate) && isStr(r.lastUpdate.on) ? { on: r.lastUpdate.on, code: strOrNull(r.lastUpdate.code) } : null;
+    reads.push({ receipt: r.receipt, form: strOrNull(r.form), status: strOrNull(r.status), lastUpdate: last, readAt: r.readAt, onCase: r.onCase });
+  }
+  return { open: d.open, on: d.on, consentVersion: d.consentVersion, consentedAt: isNum(d.consentedAt) ? d.consentedAt : null, reads };
 }
 
 function parseCase(c: unknown): SavedCase | null {
@@ -190,6 +205,7 @@ export function parseAccount(d: unknown): Account | null {
     receipts,
     bulletin,
     alerts: d.alerts === null ? null : parseAlerts(d.alerts),
+    uscisReading: parseUscisReading(d.uscisReading),
   };
 }
 
