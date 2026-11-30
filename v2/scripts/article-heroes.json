@@ -1874,5 +1874,14 @@
     },
     "credit": "Screenshot of permtracker.app, November 30, 2026",
     "alt": "People with your priority date, for EB-3 charged to the rest of the world with a May 2023 priority date: 40 people reported a case, all 40 have filed an I-485, 8 have a work permit, 2 an interview and 23 a green card, half of them within 219 days of filing; below, the newest reports by month"
+  },
+  "changelog/how-far-uscis-has-got": {
+    "capture": {
+      "url": "/uscis-processing-times/i-140",
+      "clip": "sel:section#sample",
+      "maxHeight": 900
+    },
+    "credit": "Screenshot of permtracker.app, November 30, 2026",
+    "alt": "How far USCIS has got with online I-140s: it has decided most filed through July 2026, 55% of that month's 24,458 cases, and 49% for August. A bar for each filing month shows October 2026 at 30% approved with 69% still open, rising to about 60% approved for the months back to January 2026."
   }
 }
