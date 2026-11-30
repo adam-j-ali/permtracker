@@ -30,9 +30,13 @@ def checked(routes: list[dict] | None = None) -> list[dict]:
 
 
 def cloudflare_clause(routes: list[dict] | None = None) -> str:
-    """The checked routes as a Cloudflare expression: exact paths in one set, each prefix a starts_with."""
+    """The checked routes as a Cloudflare expression: exact paths in one set, each prefix a starts_with.
+
+    Each path is named with and without a trailing slash: next.config.ts sets skipTrailingSlashRedirect, so
+    /api/perm-cases/ answers with the data itself (measured on the dev server, Nov 30 2026), and nginx's location takes
+    both (`/?$`)."""
     rows = checked(routes)
-    exact = [p for r in rows for p in r.get("paths", [])]
+    exact = [form for r in rows for p in r.get("paths", []) for form in (p, p + "/")]
     prefixes = [p for r in rows for p in r.get("prefixes", [])]
     parts = []
     if exact:
