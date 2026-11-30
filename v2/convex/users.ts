@@ -11,7 +11,7 @@ import { buildDefaultProfile } from "./lib/userDefaults";
 import { rateLimiter, SIGNUP_BURST_PER_HOUR } from "./rateLimitConfig";
 import { isEmailPostHogExcluded } from "./lib/posthog";
 import { formatDateForNotification } from "./lib/formatDate";
-import { CALENDAR_SYNC_PREFERENCES, slotsForPreference } from "./lib/calendarTypes";
+import { CALENDAR_SYNC_PREFERENCES, calendarPreferencesOf, slotsForPreference } from "./lib/calendarTypes";
 import { MS_PER_DAY } from "./lib/time";
 import { isPushServiceUrl } from "./lib/pushHosts";
 
@@ -516,11 +516,10 @@ export const updateUserProfile = mutation({
       await logUpdate(ctx, "userProfiles", profile._id, oldDoc, updatedProfile as Record<string, unknown>);
     }
 
-    // A calendar type switched off takes its events off Google Calendar.
-    // Unset counts as on, which is the default.
-    const switchedOff = CALENDAR_SYNC_PREFERENCES.filter(
-      (pref) => args[pref] === false && profile[pref] !== false,
-    );
+    // A calendar type switched off takes its events off Google Calendar. Whether it was on reads an unset switch the
+    // way the sync does (calendarPreferencesOf): an unset deadline type is on, an unset appointment type off.
+    const wasOn = calendarPreferencesOf(profile);
+    const switchedOff = CALENDAR_SYNC_PREFERENCES.filter((pref) => args[pref] === false && wasOn[pref]);
     if (switchedOff.length > 0) {
       await ctx.scheduler.runAfter(0, internal.googleCalendarActions.bulkDeleteEventsByType, {
         userId,

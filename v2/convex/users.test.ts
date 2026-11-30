@@ -64,15 +64,31 @@ describe("User Profile", () => {
       await finishScheduledFunctions(t);
     });
 
-    it("takes the interviews off Google Calendar when their switch goes off, an unset switch counting as on", async () => {
+    it("schedules no cleanup when an unset appointment switch is set off: unset already counts as off", async () => {
       const t = createTestContext();
       const authT = await createAuthenticatedContext(t, "Test User");
       await authT.mutation(api.users.ensureUserProfile, {});
-      // A profile saved before the appointment switches existed has neither: unset is on.
+      // A profile saved before the appointment switches existed has neither: the appointments are opt-in, so unset
+      // is off and nothing of theirs is on Google Calendar to take off.
       await t.run(async (ctx) => {
         const p = (await ctx.db.query("userProfiles").first())!;
         await ctx.db.patch(p._id, { calendarSyncBiometrics: undefined, calendarSyncInterviews: undefined });
       });
+      await finishScheduledFunctions(t);
+
+      await authT.mutation(api.users.updateUserProfile, { calendarSyncInterviews: false });
+      const cleanups = await t.run(async (ctx) =>
+        (await ctx.db.system.query("_scheduled_functions").collect()).filter((j) => j.name.includes("bulkDeleteEventsByType")),
+      );
+      expect(cleanups).toHaveLength(0);
+      await finishScheduledFunctions(t);
+    });
+
+    it("takes the interviews off Google Calendar when a switch turned on goes off", async () => {
+      const t = createTestContext();
+      const authT = await createAuthenticatedContext(t, "Test User");
+      await authT.mutation(api.users.ensureUserProfile, {});
+      await authT.mutation(api.users.updateUserProfile, { calendarSyncInterviews: true });
       await finishScheduledFunctions(t);
 
       await authT.mutation(api.users.updateUserProfile, { calendarSyncInterviews: false });

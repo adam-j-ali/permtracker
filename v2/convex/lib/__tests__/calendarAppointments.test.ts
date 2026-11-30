@@ -106,7 +106,7 @@ describe("the appointment types' switches and slots", () => {
     }
   });
 
-  it("reads an unset switch as on, the default every other type has", () => {
+  it("reads an unset appointment switch as off, so a person already syncing deadlines opts in", () => {
     const prefs = calendarPreferencesOf({
       calendarSyncEnabled: true,
       calendarSyncPwd: true,
@@ -117,8 +117,21 @@ describe("the appointment types' switches and slots", () => {
       calendarSyncRfi: true,
       calendarSyncRfe: false,
     });
-    expect(prefs).toMatchObject({ calendarSyncBiometrics: true, calendarSyncInterviews: true, calendarSyncRfe: false });
+    expect(prefs).toMatchObject({ calendarSyncBiometrics: false, calendarSyncInterviews: false, calendarSyncRfe: false });
+    expect(calendarPreferencesOf({ calendarSyncEnabled: true, calendarSyncInterviews: true }).calendarSyncInterviews).toBe(true);
     expect(calendarPreferencesOf({ calendarSyncEnabled: true, calendarSyncInterviews: false }).calendarSyncInterviews).toBe(false);
+  });
+
+  it("still reads an unset deadline switch as on", () => {
+    expect(calendarPreferencesOf({})).toMatchObject({ calendarSyncEnabled: true, calendarSyncPwd: true, calendarSyncRfe: true });
+  });
+
+  it("syncs no appointment for a profile that never turned one on, its deadlines still syncing", () => {
+    const c = caseOf({ pwdExpirationDate: "2026-12-31", caseStatus: "pwd", progressStatus: "approved" });
+    const r = extractCalendarEvents(c, calendarPreferencesOf({ calendarSyncEnabled: true }), TODAY, ON);
+    expect(r.events.map((e) => e.eventType)).not.toContain("biometrics_appointment");
+    expect(r.events.map((e) => e.eventType)).not.toContain("i485_interview");
+    expect(r.skippedByPreference).toEqual(expect.arrayContaining(["biometrics_appointment", "i485_interview"]));
   });
 
   it("titles an appointment the way it titles a deadline, with the case's name", () => {

@@ -57,17 +57,25 @@ describe("the appointment switches", () => {
     mockUpdateProfile.mockResolvedValue(undefined);
   });
 
-  it("shows biometrics and interviews beside the deadlines, on when the profile never set them", () => {
+  it("shows biometrics and interviews beside the deadlines, off when the profile never set them (opt-in)", () => {
     renderWithProviders(<CalendarSyncSection profile={profile} />);
     expect(screen.getByText("Appointments to sync")).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Biometrics appointments" })).toBeChecked();
-    expect(screen.getByRole("switch", { name: "Interviews" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Biometrics appointments" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Interviews" })).not.toBeChecked();
   });
 
-  it("reads a switch the profile turned off, and saves a change on its own", async () => {
+  it("turns an unset switch on with one click, saved on its own", async () => {
     const user = userEvent.setup();
-    renderWithProviders(<CalendarSyncSection profile={{ ...profile, calendarSyncInterviews: false }} />);
+    renderWithProviders(<CalendarSyncSection profile={profile} />);
+    await user.click(screen.getByRole("switch", { name: "Biometrics appointments" }));
+    await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ calendarSyncBiometrics: true }));
+  });
+
+  it("reads a switch the profile set, and saves a change on its own", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CalendarSyncSection profile={{ ...profile, calendarSyncBiometrics: true, calendarSyncInterviews: false }} />);
     expect(screen.getByRole("switch", { name: "Interviews" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "Biometrics appointments" })).toBeChecked();
     await user.click(screen.getByRole("switch", { name: "Biometrics appointments" }));
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ calendarSyncBiometrics: false }));
   });

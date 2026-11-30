@@ -16,10 +16,11 @@ import type { CaseBasis } from "./perm/greenCard";
 
 /**
  * Whether the green card's appointments (the I-485 biometrics and interview, the consular interview) go to Google
- * Calendar, and Settings shows their two switches. Off until the Privacy Policy's Google Calendar section names them
- * among the data synced (it names deadlines only). Turn it on in the same change that adds that line.
+ * Calendar, and Settings shows their two switches. On only while the Privacy Policy's Google Calendar section names
+ * them among the data synced (since Nov 29 2026; policy-covers-switches.test.ts holds the two together). Each type is
+ * opt-in: a profile that never set its switch syncs none (calendarPreferencesOf).
  */
-export const APPOINTMENT_SYNC_OPEN = false;
+export const APPOINTMENT_SYNC_OPEN = true;
 
 // ============================================================================
 // CALENDAR EVENT TYPE
@@ -364,12 +365,16 @@ export interface UserCalendarPreferences {
   calendarSyncI140: boolean;
   calendarSyncRfi: boolean;
   calendarSyncRfe: boolean;
-  /** The appointment types: unset is on, the default every other type has. */
+  /** The appointment types: opt-in, so unset is off (calendarPreferencesOf). */
   calendarSyncBiometrics?: boolean;
   calendarSyncInterviews?: boolean;
 }
 
-/** A profile's switches as the sync reads them: each type's own, an unset one on (the default a new profile has). */
+/**
+ * A profile's switches as the sync reads them: each type's own. An unset deadline switch is on (the default a new
+ * profile has). An unset appointment switch is off: the appointments are opt-in, so a person already syncing deadlines
+ * gets none until they turn a switch on in Settings.
+ */
 export function calendarPreferencesOf(
   p: Partial<Record<"calendarSyncEnabled" | CalendarSyncPreference, boolean | undefined>>,
 ): Required<UserCalendarPreferences> {
@@ -382,7 +387,7 @@ export function calendarPreferencesOf(
     calendarSyncI140: p.calendarSyncI140 !== false,
     calendarSyncRfi: p.calendarSyncRfi !== false,
     calendarSyncRfe: p.calendarSyncRfe !== false,
-    calendarSyncBiometrics: p.calendarSyncBiometrics !== false,
-    calendarSyncInterviews: p.calendarSyncInterviews !== false,
+    calendarSyncBiometrics: p.calendarSyncBiometrics === true,
+    calendarSyncInterviews: p.calendarSyncInterviews === true,
   };
 }

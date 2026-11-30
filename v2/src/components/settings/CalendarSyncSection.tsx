@@ -48,7 +48,7 @@ import { cn } from "@/lib/utils";
 import { SettingsCard } from "./SettingsCard";
 import { ArrowsClockwiseIcon as RefreshCw, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "@/lib/toast";
-import { APPOINTMENT_SYNC_OPEN } from "@convex/lib/calendarTypes";
+import { APPOINTMENT_SYNC_OPEN, calendarPreferencesOf } from "@convex/lib/calendarTypes";
 import { captureError } from "@/lib/sentry";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
@@ -236,8 +236,8 @@ export default function CalendarSyncSection({
     calendarSyncRfi: profile.calendarSyncRfi ?? true,
     calendarSyncRecruitment: profile.calendarSyncRecruitment ?? true,
     calendarSyncFilingWindow: profile.calendarSyncFilingWindow ?? true,
-    calendarSyncBiometrics: profile.calendarSyncBiometrics ?? true,
-    calendarSyncInterviews: profile.calendarSyncInterviews ?? true,
+    calendarSyncBiometrics: calendarPreferencesOf(profile).calendarSyncBiometrics,
+    calendarSyncInterviews: calendarPreferencesOf(profile).calendarSyncInterviews,
   });
 
   // Loading states for toggles
@@ -328,8 +328,8 @@ export default function CalendarSyncSection({
       calendarSyncRfi: profile.calendarSyncRfi ?? true,
       calendarSyncRecruitment: profile.calendarSyncRecruitment ?? true,
       calendarSyncFilingWindow: profile.calendarSyncFilingWindow ?? true,
-      calendarSyncBiometrics: profile.calendarSyncBiometrics ?? true,
-      calendarSyncInterviews: profile.calendarSyncInterviews ?? true,
+      calendarSyncBiometrics: calendarPreferencesOf(profile).calendarSyncBiometrics,
+      calendarSyncInterviews: calendarPreferencesOf(profile).calendarSyncInterviews,
     });
   }, [
     profile.calendarSyncEnabled,

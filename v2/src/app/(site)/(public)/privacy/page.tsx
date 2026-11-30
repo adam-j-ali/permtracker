@@ -748,7 +748,7 @@ export default function PrivacyPage() {
                 certifies or approves a case you asked us to watch
               </li>{" "}
               <li>Power the AI chat assistant with case context for relevant responses</li>{" "}
-              <li>Sync deadlines to your Google Calendar (if enabled)</li>{" "}
+              <li>Sync deadlines and appointments to your Google Calendar (if enabled)</li>{" "}
               <li>Monitor application errors and improve reliability</li>{" "}
               <li>Improve user experience and application features</li>{" "}
               <li>Respond to customer support requests</li>{" "}
@@ -1421,7 +1421,7 @@ export default function PrivacyPage() {
             </summary>{" "}
             <p className="text-soft leading-relaxed">
               You may optionally connect your Google Calendar to sync PERM
-              deadlines as calendar events.
+              deadlines, and the green card appointments you enter, as calendar events.
             </p>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
               <li>
@@ -1430,9 +1430,12 @@ export default function PrivacyPage() {
                 (calendar.events scope)
               </li>{" "}
               <li>
-                <strong>Data Synced:</strong> Deadline dates, event titles with
-                case information (employer, deadline type), and deadline
-                descriptions
+                <strong>Data Synced:</strong>
+                <KeepWhole>
+                  {" Deadline dates and the dates of appointments you enter (the I-485 fingerprints and interview, " +
+                    "the consular interview), event titles with case information (employer, deadline or appointment " +
+                    "type), and descriptions"}
+                </KeepWhole>
               </li>{" "}
               <li>
                 <strong>Token Storage:</strong> Your Google Calendar OAuth tokens
