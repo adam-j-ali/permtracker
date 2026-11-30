@@ -229,6 +229,7 @@ import type * as lib_perm_utils_fieldMapper from "../lib/perm/utils/fieldMapper.
 import type * as lib_perm_utils_validation from "../lib/perm/utils/validation.js";
 import type * as lib_perm_validators_denialReview from "../lib/perm/validators/denialReview.js";
 import type * as lib_perm_validators_eta9089 from "../lib/perm/validators/eta9089.js";
+import type * as lib_perm_validators_family from "../lib/perm/validators/family.js";
 import type * as lib_perm_validators_greenCard from "../lib/perm/validators/greenCard.js";
 import type * as lib_perm_validators_i140 from "../lib/perm/validators/i140.js";
 import type * as lib_perm_validators_index from "../lib/perm/validators/index.js";
@@ -576,6 +577,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/utils/validation": typeof lib_perm_utils_validation;
   "lib/perm/validators/denialReview": typeof lib_perm_validators_denialReview;
   "lib/perm/validators/eta9089": typeof lib_perm_validators_eta9089;
+  "lib/perm/validators/family": typeof lib_perm_validators_family;
   "lib/perm/validators/greenCard": typeof lib_perm_validators_greenCard;
   "lib/perm/validators/i140": typeof lib_perm_validators_i140;
   "lib/perm/validators/index": typeof lib_perm_validators_index;
