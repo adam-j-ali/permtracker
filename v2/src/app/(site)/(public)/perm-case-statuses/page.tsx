@@ -33,6 +33,8 @@ import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { ScrollBox } from "@/components/ui/scroll-box";
+import { PermStatusMore, STAGE_AGES, STATUS_LIMITS, type QueueShare } from "@/components/statuses/PermStatusMore";
 
 /**
  * Every status word FLAG can show, with what it means, what the regulation
@@ -256,6 +258,13 @@ export default async function PermCaseStatusesPage() {
     Math.max(0, ...list.map((e) => flagCount(s, e.status) ?? 0));
 
   const groups = permStatusGroups();
+  // Every PERM case still waiting on a decision, for the analyst review row's live share.
+  const pendingTotal = groups
+    .filter((g) => g.kind !== "decided")
+    .flatMap((g) => g.entries)
+    .reduce((sum, m) => sum + (permCount(m.status) || 0), 0);
+  const atReview = permCount("ANALYST REVIEW");
+  const queue: QueueShare | null = atReview !== null && pendingTotal > 0 ? { n: atReview, total: pendingTotal } : null;
   const glance = PERM_AT_A_GLANCE.map((st) => getStatusMeaning(st)).filter((m): m is StatusMeaning => m !== null);
   const anchors = dictionaryAnchors();
   const base = SITE_URL;
@@ -415,6 +424,7 @@ export default async function PermCaseStatusesPage() {
                     </summary>{" "}
                     <div className="max-w-3xl border-t-2 border-border/40 px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
                       {rest ? <p className="text-sm leading-relaxed text-soft">{keepWhole(rest)}</p> : null}{" "}
+                      <PermStatusMore status={m.status} queue={queue} />{" "}
                       {stagePage && permCount(m.status) ? (
                         <p className="mt-2 text-sm">
                           <Link href={stagePage} className="link">
@@ -507,6 +517,71 @@ export default async function PermCaseStatusesPage() {
         </div>
       </ProgramSection>
 
+      <section aria-labelledby="stage-ages" className="mt-14 max-w-3xl">
+        <h2 id="stage-ages" className="font-heading text-2xl font-bold">
+          Where in a PERM case&apos;s life each status shows up
+        </h2>{" "}
+        <p className="mt-3 text-base leading-relaxed text-soft">
+          Each case is read once, so what can be measured is how old a case tends to be when it&apos;s found at a stage.
+          This is our scan of every pending case on November 1, 2026.{" "}
+          <Link href="/perm-rfi-audit" className="link">
+            The RFI and audit page
+          </Link>{" "}
+          carries the current counts.
+        </p>{" "}
+        <ScrollBox className="mt-4" label="How old a pending PERM case is at each status, November 1, 2026">
+          <table className="w-full min-w-[520px] border-2 border-border text-left text-base">
+            <thead className="bg-tint">
+              <tr>
+                <th scope="col" className="px-4 py-2">Status{" "}</th>
+                <th scope="col" className="px-4 py-2 text-right">Cases{" "}</th>
+                <th scope="col" className="px-4 py-2 text-right">Median days since filing{" "}</th>
+                <th scope="col" className="px-4 py-2">Middle 80%{" "}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {STAGE_AGES.map((r) => (
+                <tr key={r.status} className="border-t-2 border-border">
+                  <th scope="row" className="px-4 py-0 font-bold">
+                    <a href={`#${statusAnchor(r.status)}`} className="link inline-flex min-h-[44px] items-center">
+                      {r.label}
+                    </a>
+                  {" "}</th>
+                  <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.cases)}{" "}</td>
+                  <td className="px-4 py-2 text-right tabular-nums">{formatInt(r.median)}{" "}</td>
+                  <td className="px-4 py-2 tabular-nums text-muted-foreground">
+                    {formatInt(r.from)} to {formatInt(r.to)} days
+                  {" "}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollBox>{" "}
+        <p className="mt-4 text-base leading-relaxed text-soft">
+          The ladder holds for a mechanical reason: a case can&apos;t be at BALCA without first being filed, reviewed and
+          denied. Read it as a map of where a status sits. It doesn&apos;t say how long a stage lasts.
+        </p>
+      </section>
+
+      <section aria-labelledby="status-limits" className="mt-14 max-w-3xl">
+        <h2 id="status-limits" className="font-heading text-2xl font-bold">
+          What a status can&apos;t tell you
+        </h2>{" "}
+        <ul className="mt-3 list-disc space-y-2 pl-6 text-base leading-relaxed text-soft">
+          {STATUS_LIMITS.map((line) => (
+            <li key={line}>{line}{" "}</li>
+          ))}
+          <li>
+            A status carries no date. Where an estimated decision window appears elsewhere on this site, it&apos;s graded
+            against real decisions on{" "}
+            <Link href="/estimate-scorecard" className="link">
+              the estimate scorecard
+            </Link>
+            .
+          </li>
+        </ul>
+      </section>
+
       <section className="mt-14 max-w-3xl">
         <h2 className="font-heading text-2xl font-bold">Where these words come from</h2>{" "}
         <p className="mt-3 text-base leading-relaxed text-soft">
@@ -524,7 +599,8 @@ export default async function PermCaseStatusesPage() {
           <Link href="/perm-rfi-audit" className="link">
             the RFI and audit page
           </Link>
-          .
+          . On a case that hasn&apos;t been decided, the case page takes an email address and sends a message when the
+          status changes. You confirm the address first, and the link in each email stops the alerts.
         </p>
       </section>
     </div>

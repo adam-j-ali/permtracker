@@ -83,7 +83,7 @@ const GUIDE: Record<string, { href: string; label: string }> = {
   "APPLICATION ON HOLD": { href: "/guides/perm-application-on-hold-meaning", label: "What application on hold means" },
   "NORD ISSUED": { href: "/guides/perm-nord-issued-meaning", label: "What NORD issued means" },
   "PENDING AUDIT RESPONSE": { href: "/guides/perm-audit-response", label: "Answering a PERM audit" },
-  "SUPERVISED RECRUITMENT": { href: "/guides/what-perm-case-statuses-mean", label: "What each PERM status means" },
+  "SUPERVISED RECRUITMENT": { href: "/perm-case-statuses#supervised-recruitment", label: "What supervised recruitment means" },
 };
 
 export function generateStaticParams() {
