@@ -110,4 +110,19 @@ describe("adminDelivery.getDelivery", () => {
     expect(held).toMatchObject({ signedUpAt: signed, confirmedAt: signed + 600_000 });
     expect(d.recent.find((r) => r.email === "z@x.com")).toMatchObject({ signedUpAt: null, confirmedAt: null });
   });
+
+  it("finds a receipt block follow's sign-up too, so a live follow never reads as removed", async () => {
+    // Nov 30 2026: every block email in the panel read "subscription removed": the lookup had no branch for blocks.
+    const t = createTestContext();
+    const adminId = await t.run(async (ctx) => ctx.db.insert("users", { email: ADMIN }));
+    const now = Date.now();
+    const signed = now - 4 * 86_400_000;
+    await t.run(async (ctx) => {
+      const f = await ctx.db.insert("blockAlerts", { email: "b@x.com", block: "IOE09366", createdAt: signed, confirmedAt: signed + 120_000 });
+      const base = { subject: "s", summary: { title: "IOE09366", line: "L", url: "https://permtracker.app" }, createdAt: now - 60_000 };
+      await ctx.db.insert("alertOutbox", { ...base, email: "b@x.com", kind: "block", ref: `block:${f}:week:2026-11-30`, status: "sent", sentAt: now });
+    });
+    const d = await t.withIdentity({ subject: adminId, email: ADMIN }).query(api.adminDelivery.getDelivery, {});
+    expect(d.recent.find((r) => r.email === "b@x.com")).toMatchObject({ signedUpAt: signed, confirmedAt: signed + 120_000 });
+  });
 });
