@@ -255,6 +255,20 @@ export const TYPED_CODE = /^[A-Z][A-Z0-9]{1,5}$/;
 /** The most account updates one timeline keeps. */
 export const MAX_ACCOUNT_EVENTS = 30;
 
+/**
+ * How far back a save may date the reader's tick. The box is ticked moments before Save, so a time older than this,
+ * or one ahead of the server's clock, is a wrong clock and the save's own time is kept instead.
+ */
+export const READER_CONSENT_WINDOW_MS = MS_PER_DAY;
+
+/**
+ * When the person ticked "Save the updates from my USCIS account with my timeline", as the row keeps it: the time the
+ * form sent when it's within the window, the save's own time when it isn't.
+ */
+export function readerConsentTime(sent: number, now: number): number {
+  return Number.isFinite(sent) && sent <= now && sent >= now - READER_CONSENT_WINDOW_MS ? Math.floor(sent) : now;
+}
+
 /** One update in a person's USCIS account: the day, the form it landed on, and the code it showed, each if known. */
 export interface AccountEvent {
   on: string;

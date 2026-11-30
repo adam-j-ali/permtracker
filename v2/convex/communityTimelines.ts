@@ -39,6 +39,7 @@ import {
   isListedCode,
   isPermCategory,
   isShown,
+  readerConsentTime,
   reviewFlags,
   sharedDates,
   summarizeRfes,
@@ -57,6 +58,7 @@ import { recordError } from "./lib/errorRecording";
 import { SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import { sendOwnerMail } from "./lib/ownerMail";
+import { POLICY_CONSENT_VERSION } from "./lib/policyConsent";
 import { query as mirrorQuery } from "./lib/publicMirror";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE, easternDay } from "./lib/time";
@@ -239,6 +241,8 @@ export const save = internalMutation({
     editKeyHash: v.string(),
     ipHash: v.string(),
     input: timelineInput,
+    /** When the person ticked the account reader's save box, sent only by a save that carries the tick. */
+    readerConsentAt: v.optional(v.number()),
   },
   returns: saveResult,
   handler: async (ctx, a) => {
@@ -289,6 +293,10 @@ export const save = internalMutation({
     // undefined deletes it, which is exactly what a cleared field means.
     const patch: Record<string, unknown> = { public: fields.public, updatedAt: now };
     for (const k of FIELD_KEYS) patch[k] = fields[k];
+    // The reader's yes, only from a save that carries it; a save without it leaves an earlier one as it was.
+    if (a.readerConsentAt !== undefined) {
+      patch.readerConsent = { at: readerConsentTime(a.readerConsentAt, now), version: POLICY_CONSENT_VERSION };
+    }
 
     if (existing) {
       const was = statusOf(existing);

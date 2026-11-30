@@ -137,9 +137,18 @@ export async function loadMine(key: string, caseNumber?: string): Promise<Mine |
   }
 }
 
-export async function saveTimeline(key: string, caseNumber: string | null, form: TimelineInput): Promise<SaveReply> {
+/**
+ * Save a timeline. `readerConsentAt` is when the person ticked the USCIS account reader's save box, sent only when
+ * the form asked it and it was ticked.
+ */
+export async function saveTimeline(key: string, caseNumber: string | null, form: TimelineInput, readerConsentAt?: number): Promise<SaveReply> {
   try {
-    const r = await post<SaveReply>("/timeline/save", { key, ...(caseNumber ? { caseNumber } : {}), ...form });
+    const r = await post<SaveReply>("/timeline/save", {
+      key,
+      ...(caseNumber ? { caseNumber } : {}),
+      ...form,
+      ...(readerConsentAt !== undefined ? { readerConsentAt } : {}),
+    });
     if (!r) return { ok: false, message: DROPPED };
     const ok = r.res.ok && r.body?.ok === true;
     return { ok, message: r.body?.message ?? "That didn't go through. Try again in a moment.", status: r.body?.status };

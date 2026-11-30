@@ -2564,6 +2564,11 @@ http.route({
       contacts = timelineContacts(b.contacts);
       if (contacts === null) return json({ ok: false, message: "Malformed request." }, 400);
     }
+    // The account reader's save box: the time it was ticked, sent only when it was. The mutation decides what's kept.
+    const tick = b.readerConsentAt;
+    if (tick !== undefined && tick !== null && (typeof tick !== "number" || !Number.isFinite(tick))) {
+      return json({ ok: false, message: "Malformed request." }, 400);
+    }
     const ip = callerIp(req);
     const [ipHash, editKeyHash] = await Promise.all([
       hashIp("timeline", ip),
@@ -2574,6 +2579,7 @@ http.route({
       editKeyHash,
       ipHash,
       input: { ...input, ...(accountEvents ? { accountEvents } : {}), ...(contacts ? { contacts } : {}), ...(moreRfes ? { moreRfes } : {}) } as TimelineWire,
+      ...(typeof tick === "number" ? { readerConsentAt: tick } : {}),
     });
     return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
   }),

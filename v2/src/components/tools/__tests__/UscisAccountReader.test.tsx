@@ -113,7 +113,9 @@ describe("the USCIS account reader", () => {
         expect(init.body, `${v} was sent`).not.toContain(v);
       }
       const sent = JSON.parse(init.body) as Record<string, unknown>;
-      expect(Object.keys(sent).sort()).toEqual(["accountEvents", "i485Center", "i485FiledOn", "key", "public", "route"]);
+      // The tick's own time rides along (readerConsentAt): the timeline keeps when the box was ticked.
+      expect(Object.keys(sent).sort()).toEqual(["accountEvents", "i485Center", "i485FiledOn", "key", "public", "readerConsentAt", "route"]);
+      expect(typeof sent.readerConsentAt).toBe("number");
       expect(sent.accountEvents).toEqual([
         { on: "2026-03-04", form: "i485", code: "IAF" },
         { on: "2026-06-01", form: "i485", code: "FTA0" },
