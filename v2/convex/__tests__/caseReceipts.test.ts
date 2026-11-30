@@ -2,7 +2,7 @@
  * The receipts on a saved case in the signed-in app: each one's alert state, the one-click alert for a proved
  * address, the double opt-in for an unproved one, and the stop, all on the receipt alert's own table.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createAuthenticatedContext,
   createTestContext,
@@ -13,6 +13,16 @@ import { api, internal } from "../_generated/api";
 import { MAX_RECEIPTS_PER_ADDRESS } from "../lib/uscisWatch";
 
 setupSchedulerTests();
+
+// The one-click start, as it runs once its Privacy Policy line ships (caseReceiptsConfirmFirst.test.ts holds it off).
+vi.mock("../lib/caseReceipts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/caseReceipts")>()),
+  RECEIPT_ALERT_ONE_CLICK: true,
+}));
+vi.mock("../lib/receiptNotifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../lib/receiptNotifications")>()),
+  ALERT_NEWS_IN_APP: true,
+}));
 
 const CASE = {
   employerName: "Acme",
