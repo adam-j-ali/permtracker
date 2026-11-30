@@ -114,3 +114,161 @@ describe("what the timeline form takes from a reading", () => {
     expect(validateTimeline(filled, "2026-11-17").ok).toBe(true);
   });
 });
+
+/**
+ * A paste that names its person, the way a whole response from a signed-in account can: the applicant's name, the
+ * A-Number, the date of birth, the mailing address, an email and a phone, the online account number, family members
+ * with codes and birthdays of their own, and a notice addressed to the person. Every value is made up (555-01xx is the
+ * range set aside for fiction, an SSN starting 000 is never issued, the receipts are of a fiscal year not yet come).
+ * Nothing in it may reach what's saved.
+ */
+const NAMED = {
+  first: "JANE",
+  middle: "QUINCY",
+  last: "SAMPLEPERSON",
+  spouse: "JOHN ROBERTSAMPLE",
+  aNumber: "A012345678",
+  aNumberDashed: "A-012-345-678",
+  dob: "1988-07-14",
+  dobUs: "07/14/1988",
+  childDob: "2016-02-03",
+  street: "123 SAMPLE ST APT 4B",
+  city: "SPRINGFIELD",
+  zip: "62701",
+  email: "jane.sampleperson@example.com",
+  phone: "217-555-0142",
+  account: "000123456789",
+  ssn: "000-12-3456",
+  passport: "X00000000",
+  receipt: "LIN5590000001",
+  spouseReceipt: "LIN5590000002",
+};
+
+const NAMED_JSON = JSON.stringify({
+  data: {
+    receiptNumber: NAMED.receipt,
+    submissionDate: "2026-03-02",
+    submissionTimestamp: "2026-03-02T15:00:00.000Z",
+    formType: "I-485",
+    formName: "Application to Register Permanent Residence or Adjust Status",
+    applicantName: `${NAMED.first} ${NAMED.middle} ${NAMED.last}`,
+    closed: false,
+    applicant: {
+      firstName: NAMED.first,
+      lastName: NAMED.last,
+      aNumber: NAMED.aNumber,
+      dateOfBirth: NAMED.dob,
+      countryOfBirthCode: "IND",
+      ssn: NAMED.ssn,
+      passportNumber: NAMED.passport,
+      email: NAMED.email,
+      phoneNumber: NAMED.phone,
+      uscisOnlineAccountNumber: NAMED.account,
+      mailingAddress: { street: NAMED.street, city: NAMED.city, stateCode: "IL", zipCode: NAMED.zip, countryCode: "US", updatedAt: "2026-01-05T15:00:00.000Z" },
+    },
+    // A family member's record carries a code of its own and a birthday: neither is an update on this case.
+    groupMembers: [
+      { code: "SP", fullName: NAMED.spouse, birthDate: "1987-02-03", receiptNumber: NAMED.spouseReceipt, updatedAt: "2026-02-01T15:00:00.000Z" },
+      { code: "CH", fullName: "AVA SAMPLEPERSON", dob: NAMED.childDob },
+    ],
+    notices: [
+      {
+        generationDate: "2026-03-20T12:00:00.000Z",
+        letterType: "Biometrics appointment",
+        addressee: `${NAMED.first} ${NAMED.last}`,
+        address: `${NAMED.street}, ${NAMED.city}, IL ${NAMED.zip}`,
+      },
+    ],
+    events: [
+      { receiptNumber: NAMED.receipt, eventId: "e1", eventCode: "IAF", eventDateTime: "2026-03-04T13:00:00.000Z", createdAt: "2026-03-04T13:00:00.000Z" },
+      { receiptNumber: NAMED.receipt, eventId: "e2", eventCode: "FTA0", eventDateTime: "2026-06-01T15:00:00.000Z" },
+      { receiptNumber: NAMED.receipt, eventId: "e3", eventCode: "IK1", eventDateTime: "2026-08-10T15:00:00.000Z" },
+    ],
+    updatedAt: "2026-08-10T15:00:00.000Z",
+  },
+});
+
+const NAMED_TEXT = [
+  `Applicant: ${NAMED.first} ${NAMED.middle} ${NAMED.last}`,
+  `A-Number: ${NAMED.aNumberDashed}`,
+  `Date of birth: ${NAMED.dobUs} BB`,
+  `Child's date of birth ${NAMED.childDob} IAF`,
+  `Address: ${NAMED.street}, ${NAMED.city}, IL ${NAMED.zip}`,
+  `Email ${NAMED.email}  Phone ${NAMED.phone}`,
+  `Receipt ${NAMED.receipt}`,
+  "I-485  IAF   03/04/2026",
+  "I-485  FTA0  06/01/2026",
+].join("\n");
+
+/** Every value above, and the parts of each, as they could appear in a string. */
+const IDENTIFYING = [
+  NAMED.first, NAMED.middle, NAMED.last, "ROBERTSAMPLE", "AVA",
+  NAMED.aNumber, "012345678", "012-345-678",
+  NAMED.dob, NAMED.dobUs, "1988", "1987-02-03", NAMED.childDob,
+  "SAMPLE ST", NAMED.city, NAMED.zip, NAMED.email, "555-0142", "5550142",
+  NAMED.account, NAMED.ssn, "123456", NAMED.passport,
+  NAMED.receipt, NAMED.spouseReceipt, "5590000001", "5590000002", "0001", "0002",
+];
+
+describe("what's saved names nobody (USCIS's account terms, plan M)", () => {
+  for (const [kind, paste] of [["case data", NAMED_JSON], ["copied text", NAMED_TEXT]] as const) {
+    it(`keeps only each update's day, form and code from ${kind} that names its person`, () => {
+      const saved = timelineFrom(readAccount(paste).cases);
+      const wire = JSON.stringify(saved);
+      for (const v of IDENTIFYING) expect(wire, `${v} reached what's saved`).not.toContain(v);
+      // Only these fields, and each update only its day, form and code.
+      expect(Object.keys(saved).every((k) => ["route", "accountEvents", "i485Center", "i485FiledOn"].includes(k))).toBe(true);
+      for (const e of saved.accountEvents ?? []) expect(Object.keys(e).every((k) => ["on", "form", "code"].includes(k))).toBe(true);
+      // A family member's code and a birthday are never an update.
+      const codes = (saved.accountEvents ?? []).map((e) => e.code);
+      expect(codes).not.toContain("SP");
+      expect(codes).not.toContain("CH");
+      expect((saved.accountEvents ?? []).every((e) => e.on >= "2026-01-01")).toBe(true);
+      // Copied text carries no filing day, so the person types one; with it, the timeline saves.
+      expect(validateTimeline({ i485FiledOn: "2026-03-02", ...saved }, "2026-11-29").ok).toBe(true);
+    });
+  }
+
+  it("still finds the case's own updates in the named case data", () => {
+    expect(timelineFrom(readAccount(NAMED_JSON).cases)).toEqual({
+      route: "adjustment",
+      accountEvents: [
+        { on: "2026-03-04", form: "i485", code: "IAF" },
+        { on: "2026-06-01", form: "i485", code: "FTA0" },
+        { on: "2026-08-10", form: "i485", code: "IK1" },
+      ],
+      i485Center: "NSC",
+      i485FiledOn: "2026-03-02",
+    });
+  });
+
+  it("shows nothing that names the person either, beyond the masked receipt", () => {
+    const shown = JSON.stringify(readAccount(NAMED_JSON)) + JSON.stringify(readAccount(NAMED_TEXT));
+    for (const v of IDENTIFYING.filter((x) => x !== "0001" && x !== "0002")) expect(shown, `${v} was shown`).not.toContain(v);
+  });
+
+  it("drops what saving wouldn't take, so a hand-made reading can't carry it either", () => {
+    const saved = timelineFrom([
+      {
+        receipt: "LIN••••••0001",
+        formLabel: "I-485",
+        form: "i485",
+        center: "Jane's house",
+        receivedOn: "1988-07-14",
+        updates: [
+          { on: "1988-07-14", code: "BB" },
+          { on: "2026-05-01", code: "jane q" },
+          { on: "2026-05-02", code: "IAF" },
+          { on: "not a day", code: "FTA0" },
+        ],
+      },
+    ]);
+    expect(saved).toEqual({ route: "adjustment", accountEvents: [{ on: "2026-05-02", form: "i485", code: "IAF" }] });
+  });
+
+  it("never reads a day before 2005 as an account date, the timeline's own floor", () => {
+    expect(easternDay("1988-07-14")).toBeNull();
+    expect(easternDay("07/14/1988")).toBeNull();
+    expect(easternDay("2005-01-01")).toBe("2005-01-01");
+  });
+});
