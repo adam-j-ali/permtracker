@@ -1,0 +1,71 @@
+/**
+ * Which request answers what was typed (route.ts decides the kind), and the answer as a View. Written against an
+ * injected `fetch` and storage, so it's tested without Chrome.
+ *
+ * - a DOL case: GET /api/extension/case, the record the API's /v1/cases holds;
+ * - a receipt block: GET /api/extension/block, the block page's figures;
+ * - a receipt: read from the number itself, plus its block's figures; its own last status is on the receipt page;
+ * - an employer: GET /v1/lookup/employer, the job-posting panel's lookup, cached for six hours (lookup.ts);
+ * - a bulletin line: GET /api/extension/bulletin.
+ */
+import { blockView, bulletinView, caseView, parseBlock, parseBulletin, parseCase, receiptView, type View } from "./answers";
+import { getJson, type Fetch } from "./client";
+import { createLookup, type SessionStore } from "./lookup";
+import { panelFor, type PanelModel } from "./model";
+import type { Routed } from "./route";
+
+export type Answer = { ok: true; view: View } | { ok: false; message: string };
+
+/** The job-posting panel's model as a popup card. */
+export function fromPanel(m: PanelModel): View {
+  return {
+    kicker: "Employer",
+    title: m.title,
+    ...(m.notice ? { notice: { text: m.notice, tone: m.tone } } : {}),
+    rows: m.rows,
+    links: m.link ? [m.link] : [],
+    ...(m.footer ? { asOf: m.footer } : {}),
+  };
+}
+
+export function createLookups(deps: { fetch: Fetch; store: SessionStore; version: string }) {
+  const opts = { version: deps.version };
+  const employer = createLookup({ fetch: deps.fetch, store: deps.store, version: deps.version });
+
+  async function block(b: string) {
+    return getJson(deps.fetch, `/api/extension/block?${new URLSearchParams({ block: b })}`, parseBlock, opts);
+  }
+
+  async function ask(routed: Routed): Promise<Answer> {
+    switch (routed.kind) {
+      case "empty":
+        return { ok: false, message: "Type a case number, a receipt or an employer's name." };
+      case "invalid":
+        return { ok: false, message: routed.message };
+      case "case": {
+        const r = await getJson(deps.fetch, `/api/extension/case?${new URLSearchParams({ number: routed.number })}`, parseCase, opts);
+        return r.ok ? { ok: true, view: caseView(r.data, r.meta) } : { ok: false, message: r.message };
+      }
+      case "block": {
+        const r = await block(routed.block);
+        return r.ok ? { ok: true, view: blockView(r.data, r.meta) } : { ok: false, message: r.message };
+      }
+      case "receipt": {
+        // The block's figures are extra: a block the sample hasn't reached still gets the receipt's own reading.
+        const b = routed.block ? await block(routed.block) : null;
+        return { ok: true, view: receiptView(routed.decoded, b && b.ok ? { data: b.data, meta: b.meta } : null) };
+      }
+      case "employer": {
+        const r = await employer(routed.name);
+        return r.ok ? { ok: true, view: fromPanel(panelFor({ kind: "answer", answer: r.answer })) } : { ok: false, message: r.message };
+      }
+    }
+  }
+
+  async function bulletin(category: string, country: string): Promise<Answer> {
+    const r = await getJson(deps.fetch, `/api/extension/bulletin?${new URLSearchParams({ category, country })}`, parseBulletin, opts);
+    return r.ok ? { ok: true, view: bulletinView(r.data, r.meta) } : { ok: false, message: r.message };
+  }
+
+  return { ask, bulletin };
+}

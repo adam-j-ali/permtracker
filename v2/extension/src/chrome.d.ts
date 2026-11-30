@@ -8,6 +8,7 @@ declare namespace chrome {
     interface MessageSender {
       tab?: { id?: number; url?: string };
     }
+    const id: string;
     function sendMessage<T = unknown>(message: unknown): Promise<T>;
     const onMessage: {
       addListener(
@@ -16,10 +17,13 @@ declare namespace chrome {
     };
   }
   namespace storage {
-    const session: {
+    interface Area {
       get(key: string): Promise<Record<string, unknown>>;
       set(items: Record<string, unknown>): Promise<void>;
-    };
+      remove(key: string): Promise<void>;
+    }
+    const session: Area;
+    const local: Area;
   }
   namespace tabs {
     interface Tab {
@@ -27,11 +31,12 @@ declare namespace chrome {
       url?: string;
     }
     function sendMessage<T = unknown>(tabId: number, message: unknown): Promise<T>;
-  }
-  namespace action {
-    const onClicked: { addListener(cb: (tab: chrome.tabs.Tab) => void): void };
+    function query(q: { active: boolean; currentWindow: boolean }): Promise<Tab[]>;
   }
   namespace scripting {
     function executeScript(injection: { target: { tabId: number }; files: string[] }): Promise<unknown[]>;
+  }
+  namespace identity {
+    function launchWebAuthFlow(details: { url: string; interactive: boolean }): Promise<string | undefined>;
   }
 }

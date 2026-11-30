@@ -18,8 +18,12 @@ const manifest = buildManifest() as {
 };
 
 describe("the manifest", () => {
-  it("asks for storage, activeTab and scripting only", () => {
-    expect(manifest.permissions.sort()).toEqual(["activeTab", "scripting", "storage"]);
+  it("asks for storage, activeTab, scripting and identity only", () => {
+    expect(manifest.permissions.sort()).toEqual(["activeTab", "identity", "scripting", "storage"]);
+  });
+
+  it("opens the popup from the toolbar", () => {
+    expect((manifest as unknown as { action: { default_popup: string } }).action.default_popup).toBe("popup.html");
   });
 
   it("holds one host permission, permtracker.app", () => {
@@ -55,5 +59,11 @@ describe("the panel's icons", () => {
     const paths = [...svg.matchAll(/<path fill="#fff"(?: fill-rule="evenodd")? d="([^"]+)"/g)].map((m) => m[1]);
     expect(paths).toEqual([ICONS.markP, ICONS.markT]);
     expect(svg).toContain('rx="24" fill="#2ecc40"');
+  });
+
+  it("draws the popup's mark from the same paths", () => {
+    const html = readFileSync(join(__dirname, "../src/popup.html"), "utf8");
+    const paths = [...html.matchAll(/<path fill="#fff"(?: fill-rule="evenodd")? d="([^"]+)"/g)].map((m) => m[1]);
+    expect(paths).toEqual([ICONS.markP, ICONS.markT]);
   });
 });

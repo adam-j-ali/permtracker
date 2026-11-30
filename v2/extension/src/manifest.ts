@@ -3,20 +3,24 @@
  * content script runs on can't drift from the selectors that read them.
  *
  * Permissions are the fewest that work, because store review weighs each:
- * `storage` (a session cache of answers), `activeTab` and `scripting` (read a
- * posting on any other site, only when the toolbar button is clicked). The one
- * host permission is permtracker.app, for the lookup. The job sites appear
- * only as content-script matches.
+ * `storage` (a session cache of answers, and a signed-in browser's token),
+ * `activeTab` and `scripting` (read a posting on any other site, only when
+ * "Check the employer on this page" is clicked), and `identity` (Chrome's own
+ * sign-in window, for signing in with the site's sign-in). The one host
+ * permission is permtracker.app, for every lookup. The job sites appear only
+ * as content-script matches.
  */
 import { SITES } from "./extract";
 
-export const EXTENSION_VERSION = "1.0.0";
-export const EXTENSION_NAME = "PERM Tracker: Visa Sponsor Check";
+export const EXTENSION_VERSION = "2.0.0";
+export const EXTENSION_NAME = "PERM Tracker: Case Status and Visa Sponsor Check";
 /** The store's short description: at most 132 characters. */
 export const EXTENSION_SUMMARY =
-  "See an employer's green card (PERM) and H-1B sponsorship record from U.S. Department of Labor files, right on the job posting.";
+  "Look up PERM, wage, H-1B and USCIS receipt cases and the visa bulletin, follow your cases, and see a job posting's sponsor record.";
 
 export const ICON_SIZES = [16, 32, 48, 128] as const;
+
+export const PERMISSIONS = ["storage", "activeTab", "scripting", "identity"] as const;
 
 export function buildManifest(): Record<string, unknown> {
   const icons = Object.fromEntries(ICON_SIZES.map((n) => [String(n), `icons/icon-${n}.png`]));
@@ -29,7 +33,7 @@ export function buildManifest(): Record<string, unknown> {
     homepage_url: "https://permtracker.app/extension",
     minimum_chrome_version: "116",
     icons,
-    action: { default_title: "Check this employer's visa sponsorship record", default_icon: icons },
+    action: { default_title: "PERM Tracker", default_icon: icons, default_popup: "popup.html" },
     background: { service_worker: "background.js" },
     content_scripts: [
       {
@@ -38,7 +42,7 @@ export function buildManifest(): Record<string, unknown> {
         run_at: "document_idle",
       },
     ],
-    permissions: ["storage", "activeTab", "scripting"],
+    permissions: [...PERMISSIONS],
     host_permissions: ["https://permtracker.app/*"],
   };
 }

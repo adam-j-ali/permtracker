@@ -4,7 +4,7 @@
     "lib": [
       "dom",
       "dom.iterable",
-      "es2022"
+      "es2023"
     ],
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -15,7 +15,11 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": [],
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "paths": {
+      "@/*": ["../src/*"],
+      "@convex/*": ["../convex/*"]
+    }
   },
   "include": [
     "src/**/*.ts"

@@ -9,6 +9,7 @@
  * Written against injected `fetch` and storage so it's tested without Chrome.
  */
 import { lookupUrl, parseLookup, type LookupAnswer } from "./api";
+import type { Fetch } from "./client";
 
 export type LookupReply = { ok: true; answer: LookupAnswer } | { ok: false; message: string };
 
@@ -25,7 +26,7 @@ export function cacheKey(name: string): string {
 }
 
 export function createLookup(deps: {
-  fetch: typeof fetch;
+  fetch: Fetch;
   store: SessionStore;
   version: string;
   now?: () => number;

@@ -7,10 +7,11 @@
  */
 
 import type { LookupAnswer } from "./api";
+import type { SponsorshipSays } from "./extract";
 
 export type PanelState =
   | { kind: "loading"; name: string }
-  | { kind: "answer"; answer: LookupAnswer }
+  | { kind: "answer"; answer: LookupAnswer; sponsorship?: SponsorshipSays | null }
   | { kind: "error"; name: string; message: string }
   | { kind: "nothing" };
 
@@ -24,6 +25,8 @@ export interface PanelModel {
   title: string;
   /** A line above the figures: a caution for a possible match, the reason for no record. */
   notice?: string;
+  /** What the posting's own words say about sponsorship, quoted. */
+  says?: { text: string; tone: "plain" | "caution" };
   tone: "plain" | "caution";
   rows: PanelRow[];
   link?: { href: string; text: string };
@@ -59,6 +62,14 @@ export function certifiedPercent(certified: number, denied: number): string {
   return `${whole}%`;
 }
 
+/** The posting's own sentence about sponsorship, quoted, with what kind of sentence it is. */
+export function saysLine(s: SponsorshipSays | null | undefined): PanelModel["says"] {
+  if (!s) return undefined;
+  if (s.says === "no") return { text: `The posting may say it won't sponsor: “${s.quote}”`, tone: "caution" };
+  if (s.says === "citizens") return { text: `The posting asks for U.S. citizens: “${s.quote}”`, tone: "caution" };
+  return { text: `The posting mentions sponsorship: “${s.quote}”`, tone: "plain" };
+}
+
 export function panelFor(state: PanelState): PanelModel {
   if (state.kind === "nothing") {
     return {
@@ -76,6 +87,7 @@ export function panelFor(state: PanelState): PanelModel {
   }
 
   const { data, meta } = state.answer;
+  const says = saysLine(state.sponsorship);
   const asOf = shortDate(meta.asOf);
   const footer = `From DOL's published files${asOf ? ` (through ${asOf})` : ""} and its live case status.`;
   const e = data.employer;
@@ -87,6 +99,7 @@ export function panelFor(state: PanelState): PanelModel {
       notice: "No PERM or H-1B record under this name. Companies often file under their legal name, so it may still sponsor under another.",
       link: { href: meta.url, text: "Search PERM Tracker" },
       footer,
+      ...(says ? { says } : {}),
     };
   }
 
@@ -113,5 +126,6 @@ export function panelFor(state: PanelState): PanelModel {
     rows,
     link: { href: e.url, text: "See the full record" },
     footer,
+    ...(says ? { says } : {}),
   };
 }
