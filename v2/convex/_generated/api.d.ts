@@ -271,6 +271,7 @@ import type * as lib_sentry from "../lib/sentry.js";
 import type * as lib_serverDoor from "../lib/serverDoor.js";
 import type * as lib_serverWatch from "../lib/serverWatch.js";
 import type * as lib_shareToken from "../lib/shareToken.js";
+import type * as lib_signupMethods from "../lib/signupMethods.js";
 import type * as lib_siteReview from "../lib/siteReview.js";
 import type * as lib_socCode from "../lib/socCode.js";
 import type * as lib_spamCheck from "../lib/spamCheck.js";
@@ -620,6 +621,7 @@ declare const fullApi: ApiFromModules<{
   "lib/serverDoor": typeof lib_serverDoor;
   "lib/serverWatch": typeof lib_serverWatch;
   "lib/shareToken": typeof lib_shareToken;
+  "lib/signupMethods": typeof lib_signupMethods;
   "lib/siteReview": typeof lib_siteReview;
   "lib/socCode": typeof lib_socCode;
   "lib/spamCheck": typeof lib_spamCheck;
