@@ -64,6 +64,15 @@ describe("reading the workflow's JSON", () => {
 });
 
 describe("the Convex sections", () => {
+  it("warns when a week has Google sign-ups and no password sign-up (Nov 8 to 30 2026), and names the week otherwise", () => {
+    const [broken] = convexSections({ ...facts(), signupMethods: { days: 7, password: 0, google: 21 } }, { sent: 40, bounced: 0, complained: 0 }, NOW);
+    expect(broken!.status).toBe("warn");
+    expect(broken!.summary).toMatch(/^Sign-ups, 7 days: 21 with Google and none with a password; /);
+    const [fine] = convexSections({ ...facts(), signupMethods: { days: 7, password: 3, google: 18 } }, { sent: 40, bounced: 0, complained: 0 }, NOW);
+    expect(fine!.status).toBe("ok");
+    expect(fine!.lines).toContain("Sign-ups, 7 days: 18 with Google, 3 with a password");
+  });
+
   it("are all ok on a quiet day, with counts and no addresses", () => {
     const [app, email, errors] = convexSections(facts(), { sent: 40, bounced: 0, complained: 0 }, NOW);
     expect([app!.status, email!.status, errors!.status]).toEqual(["ok", "ok", "ok"]);
