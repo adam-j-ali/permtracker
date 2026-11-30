@@ -130,26 +130,12 @@
     "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-Application-for-Perm-Employment-Certification-Expires02-28-29.pdf",
     "alt": "The foot of a Form ETA-9089 page, where DOL prints the PERM case number once the form is filed"
   },
-  "guides/find-a-dol-case-number-by-employer": {
-    "capture": {
-      "url": "/case-search"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "The all-programs search on permtracker.app: PERM, wage requests, H-1B LCAs and seasonal filings counted, with a search by employer"
-  },
   "guides/check-perm-received-without-receipt": {
     "capture": {
       "url": "/perm-cases"
     },
     "credit": "Screenshot of permtracker.app, October 15, 2026",
     "alt": "Every decided PERM case on permtracker.app, with decisions per working day drawn as a line"
-  },
-  "guides/look-up-a-perm-case-by-number": {
-    "capture": {
-      "url": "/perm-employers/microsoft-corporation"
-    },
-    "credit": "Screenshot of permtracker.app, October 15, 2026",
-    "alt": "Microsoft's PERM record on permtracker.app, with a case-number box to look up one of its cases"
   },
   "guides/tracking-a-case-without-an-account": {
     "tour": {
