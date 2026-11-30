@@ -151,9 +151,16 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
-                  {"USCIS receipt numbers you enter for the I-485, the work permit and the travel document. We " +
-                    "use a receipt number only to show it on your case and to link it to the public status page " +
-                    "you ask for"}
+                  {"For a family-based case, if you enter them: the family category (an immediate relative of a " +
+                    "US citizen, or F1, F2A, F2B, F3 or F4) and the dates of the I-130. We use the category only " +
+                    "to name the family visa bulletin line your case is in"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"USCIS receipt numbers you enter for the I-130, the I-485, the work permit and the travel " +
+                    "document. We use a receipt number only to show it on your case and to link it to the public " +
+                    "status page you ask for"}
                 </KeepWhole>
               </li>{" "}
               <li>

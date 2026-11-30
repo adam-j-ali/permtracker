@@ -43,6 +43,7 @@ import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
 import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./lib/dolCaseNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseInSentence, duplicateKey } from "./lib/caseLabel";
+import { FAMILY_CASES_OPEN } from "./lib/perm/greenCard";
 
 const log = loggers.cases;
 
@@ -2446,6 +2447,12 @@ export const importCases = mutation({
   }> => {
     const userId = await getCurrentUserId(ctx);
     const now = Date.now();
+
+    // A family-based case opens with its Privacy Policy line, like the form's and the chat's (FAMILY_CASES_OPEN). Checked
+    // before anything is written, so a refused file leaves no half an import behind.
+    if (!FAMILY_CASES_OPEN && args.cases.some((c) => c.caseBasis === "family")) {
+      throw new ConvexError("This file holds a family-based case, and family-based cases can't be added yet. Remove it and import the rest.");
+    }
 
     // Fetch all existing cases for this user to check for duplicates
     const existingCases = await ctx.db

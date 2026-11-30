@@ -27,12 +27,13 @@ export const CASE_BASES = ["employment", "family"] as const;
 export type CaseBasis = (typeof CASE_BASES)[number];
 
 /**
- * Whether a person can make a family-based case: the case form's basis choice and the chat's createCase. Off until
- * the Privacy Policy's Case Data list names what a family case keeps (its category, the I-130's dates and receipt
- * number). Turn it on in the same change that adds that line. Everything else (the stage, the tab, the export, the
- * import, the figures' exclusion) reads a family case whether or not this is on.
+ * Whether a person can make a family-based case: the case form's basis choice, the chat's createCase and the CSV or
+ * JSON import (cases.importCases). On only while the Privacy Policy's Case Data list names what a family case keeps
+ * (its category, the I-130's dates and receipt number), since Nov 29 2026; policy-covers-switches.test.ts holds the
+ * two together. Everything else (the stage, the tab, the export, the figures' exclusion) reads a family case whether
+ * or not this is on.
  */
-export const FAMILY_CASES_OPEN = false;
+export const FAMILY_CASES_OPEN = true;
 
 export const CASE_BASIS_LABELS: Record<CaseBasis, string> = {
   employment: "Employment-based: PERM and the I-140",

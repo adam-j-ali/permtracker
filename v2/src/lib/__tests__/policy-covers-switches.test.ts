@@ -8,6 +8,7 @@ import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
+import { FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 
 /**
  * A switch that starts a new use of information is on only while the Privacy Policy describes that use. Turning one on
@@ -69,6 +70,18 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: ALERT_NEWS_IN_APP,
     heading: "Email Alerts Without an Account",
     says: /If\s+you(?:&apos;|'|’)re\s+signed\s+in,\s+the\s+news\s+about\s+a\s+receipt\s+block\s+you\s+follow\s+also\s+shows\s+in\s+your\s+account(?:&apos;|'|’)s\s+notifications/,
+  },
+  {
+    name: "FAMILY_CASES_OPEN (what a family-based case keeps)",
+    on: FAMILY_CASES_OPEN,
+    heading: "Case Data",
+    says: /For\s+a\s+family-based\s+case,\s+if\s+you\s+enter\s+them:\s+the\s+family\s+category[\s\S]{0,160}the\s+dates\s+of\s+the\s+I-130\.\s+We\s+use\s+the\s+category\s+only\s+"?\s*\+?\s*"?to\s+name\s+the\s+family\s+visa\s+bulletin\s+line/,
+  },
+  {
+    name: "FAMILY_CASES_OPEN (the I-130's receipt number)",
+    on: FAMILY_CASES_OPEN,
+    heading: "Case Data",
+    says: /USCIS\s+receipt\s+numbers\s+you\s+enter\s+for\s+the\s+I-130,\s+the\s+I-485/,
   },
   {
     name: "TELEGRAM_ON (alerts as Telegram messages)",
