@@ -240,17 +240,17 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
             <Link href="/uscis-processing-times/i-485" className="link inline-flex min-h-[44px] items-center font-bold">
               <KeepWhole>{"The I-485 and how long it takes"}</KeepWhole>
             </Link>{" "}
-          </li>
+          </li>{" "}
           <li>
             <Link href="/i485-by-field-office" className="link inline-flex min-h-[44px] items-center font-bold">
               <KeepWhole>{"The I-485 at your field office"}</KeepWhole>
             </Link>{" "}
-          </li>
+          </li>{" "}
           <li>
             <Link href="/consular-posts" className="link inline-flex min-h-[44px] items-center font-bold">
               Outside the U.S.: your consulate
             </Link>{" "}
-          </li>
+          </li>{" "}
           <li>
             <Link href={pdHref(category, country)} className="link inline-flex min-h-[44px] items-center font-bold">
               How far people with your date have got
