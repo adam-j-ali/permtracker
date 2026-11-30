@@ -519,3 +519,13 @@ describe("after a third FTA0", () => {
     expect(thirdFta0([], TODAY_ISO)).toEqual({ reported: 0, withCard: 0, medianToCard: null, waiting: 0, medianWaiting: null });
   });
 });
+
+describe("a timeline's dates are real days (Nov 29 2026)", () => {
+  it("refuses a day the month doesn't have, which JavaScript would roll into the next month", () => {
+    expect(validateTimeline({ i485FiledOn: "2025-02-30" }, TODAY).ok).toBe(false);
+    expect(validateTimeline({ i485FiledOn: "2025-04-31" }, TODAY).ok).toBe(false);
+    expect(validateTimeline({ i485FiledOn: "2025-02-29" }, TODAY).ok).toBe(false);
+    expect(validateTimeline({ i485FiledOn: "2024-02-29" }, TODAY).ok).toBe(true);
+    expect(validateTimeline({ i485FiledOn: "2025-02-28" }, TODAY).ok).toBe(true);
+  });
+});

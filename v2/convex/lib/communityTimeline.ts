@@ -471,7 +471,9 @@ function pick<T extends { id: string }>(list: readonly T[], raw: unknown): T["id
 function isoOrUndefined(raw: unknown, today: string): string | undefined | null {
   if (raw === undefined || raw === null || raw === "") return undefined;
   if (typeof raw !== "string" || raw.length !== 10 || !ISO.test(raw)) return null;
-  if (Number.isNaN(Date.parse(`${raw}T00:00:00Z`))) return null;
+  // A real day only: JavaScript rolls "2025-02-30" into March 2, so the day must come back as itself.
+  const at = new Date(`${raw}T00:00:00Z`);
+  if (Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== raw) return null;
   if (raw < EARLIEST_DAY || raw > today) return null;
   return raw;
 }
