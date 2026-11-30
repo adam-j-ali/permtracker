@@ -14,6 +14,12 @@ def test_each_block_and_its_numbers_page_after_the_list():
                    "/uscis-receipt-blocks/IOE09363", "/uscis-receipt-blocks/IOE09363/numbers"]
 
 
+def test_paper_lockbox_blocks_too():
+    got = sp.sample_pages({"by_block": {"IOE09363": {}}, "by_paper_block": {"EAC359021": {}, "EAC35902": {}}})
+    assert got == ["/uscis-receipt-blocks", "/uscis-receipt-blocks/EAC359021", "/uscis-receipt-blocks/EAC359021/numbers",
+                   "/uscis-receipt-blocks/IOE09363", "/uscis-receipt-blocks/IOE09363/numbers"]
+
+
 def test_no_blocks_still_names_the_list():
     assert sp.sample_pages({}) == ["/uscis-receipt-blocks"]
 
@@ -21,4 +27,5 @@ def test_no_blocks_still_names_the_list():
 if __name__ == "__main__":
     test_each_block_and_its_numbers_page_after_the_list()
     test_no_blocks_still_names_the_list()
+    test_paper_lockbox_blocks_too()
     print("ok")

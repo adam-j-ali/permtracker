@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The pages that print the USCIS sample, as purge_edge.py reads them ({"paths": [...]}), from a load's
-sample-figures.json: the blocks list, and each block's page and its numbers page. permtracker-uscis runs it after a
+sample-figures.json: the blocks list, and each block's page and its numbers page, online and paper lockbox blocks
+alike (Nov 29 2026). permtracker-uscis runs it after a
 sample load, so Cloudflare drops its copies at once instead of serving the last load's figures for up to 10 minutes.
 
     python3 scripts/sample_pages.py <sample-figures.json>
@@ -8,14 +9,16 @@ sample load, so Cloudflare drops its copies at once instead of serving the last 
 from __future__ import annotations
 
 import json
-import re
 import sys
+from pathlib import Path
 
-BLOCK = re.compile(r"^[A-Z]{3}\d{5}$")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ingest_uscis_sample import is_block  # noqa: E402  (the one block rule, convex/lib/receiptBlocks.ts)
 
 
 def sample_pages(figures: dict) -> list[str]:
-    blocks = sorted(b for b in (figures.get("by_block") or {}) if BLOCK.match(str(b)))
+    named = {**(figures.get("by_block") or {}), **(figures.get("by_paper_block") or {})}
+    blocks = sorted(b for b in named if is_block(str(b)))
     return ["/uscis-receipt-blocks"] + [p for b in blocks for p in (f"/uscis-receipt-blocks/{b}", f"/uscis-receipt-blocks/{b}/numbers")]
 
 
