@@ -169,7 +169,7 @@ export async function readReceiptBlocks(formInput?: string | null, nearInput?: s
   if (near && !nearSeries) return bad(`near must be a block. ${BLOCK_WORDS}`);
   // The estimate covers online numbers only; a paper block's own counts are its one-block answer.
   if (near && nearSeries !== "online") {
-    return bad(`The estimate this list draws from covers online blocks only, so near must be IOE and five digits. ${near}'s cases checked so far are at /v1/uscis/receipt-blocks/${near}.`);
+    return bad(`The estimate this list draws from covers online blocks only, so near must be IOE and five digits. The cases checked so far in ${near} are at /v1/uscis/receipt-blocks/${near}.`);
   }
   return keep(`blocks:${asked ?? ""}:${near ?? ""}`, async () => {
     const [doc, meta] = await Promise.all([getSampleBlocks(), getSampleMeta().catch(softFail("api/figureReads.sampleMeta", null))]);

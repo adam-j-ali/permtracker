@@ -199,8 +199,8 @@ def main() -> int:
           "and every side figure, with ids of its own")
     posts = [dict(nvc_complete=ago(100 + k), consular_interview=ago(40 + k), post="mumbai") for k in range(25)]
     keys = set(rs.all_summaries(posts + office, TODAY))
-    check(keys == {"all", "priority-dates", "office:SFV", "post:mumbai"},
-          "one summary for all, the priority date lines, each busy office and each busy consulate")
+    check(keys == {"all", "family", "priority-dates", "office:SFV", "post:mumbai"},
+          "one summary for all (employment-based), one for family cases, the priority date lines, each busy office and each busy consulate")
 
     # A self-petition's priority date is its I-140's filing day; an employer's petition's isn't.
     sp = rs.prepared([{"category": "EB-1A", "priority_date": ago(90), "i140_decided": ago(10)},
