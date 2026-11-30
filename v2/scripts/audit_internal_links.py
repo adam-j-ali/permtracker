@@ -72,6 +72,10 @@ def words(s: str) -> set[str]:
 # is the front door's rate limit, not a dead page, and is reported as one: on Nov 8 2026 a
 # crawl without the audit key read 4 of Cloudflare's 429s as dead links.
 REFUSED: dict[str, int] = {}
+# Addresses behind Cloudflare's browser check (a 403 with cf-mitigated: challenge): the receipt blocks' numbers pages
+# and the case lookups challenge every script, the audit key included (Nov 30 2026: the morning crawl called one dead).
+# The page is there behind the check, so it's named and never fails the run.
+GATED: set[str] = set()
 
 
 def fetch(url: str, timeout: int = 45) -> str | None:
@@ -82,6 +86,8 @@ def fetch(url: str, timeout: int = 45) -> str | None:
     except urllib.error.HTTPError as e:
         if e.code in (429, 503):
             REFUSED[url] = e.code
+        elif e.code == 403 and (e.headers.get("cf-mitigated") or "").lower() == "challenge":
+            GATED.add(url)
         return None
     except Exception:
         return None
@@ -168,11 +174,13 @@ def main() -> int:
     with ThreadPoolExecutor(8) as ex:
         fetched = dict(zip(targets, ex.map(lambda t: fetch(base + t), targets)))
 
-    dead, refused, suspect = [], [], []
+    dead, refused, suspect, gated = [], [], [], []
     for t in targets:
         if fetched.get(t) is None:
             if base + t in REFUSED:
                 refused.append((t, REFUSED[base + t]))
+            elif base + t in GATED:
+                gated.append(t)
             else:
                 dead.append((t, sorted(labels[t])[:2], sorted(where[t])[:2]))
             continue
@@ -218,7 +226,10 @@ def main() -> int:
     print(f"internal targets : {len(targets)}")
     print(f"unreachable      : {len(dead)}")
     print(f"refused (429/503): {len(refused)}")
-    print(f"topic mismatches : {len(suspect)}\n")
+    print(f"topic mismatches : {len(suspect)}")
+    print(f"behind Cloudflare's browser check: {len(gated)}\n")
+    for t in gated[:10]:
+        print(f"  GATED  {t}")
 
     for t, ls, w in dead:
         print(f"  DEAD  {t}\n        labelled {ls}\n        linked from {w}")
