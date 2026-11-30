@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import type { EbSplit } from "@/lib/uscisEbSplit";
-import { isBlock, receiptBlock } from "@convex/lib/receiptBlocks";
+import { isBlock, parseBlock, receiptBlock } from "@convex/lib/receiptBlocks";
 import type { IssuedRun } from "@/lib/uscisIssued";
 import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc, SampleReachedDoc } from "@/lib/uscisSample";
 import type { RoadVisit, StepTimesDoc } from "@/lib/uscisSteps";
@@ -165,6 +165,16 @@ export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatu
   });
   return { source: "moves", visits: visits.filter((v) => v.status !== "") };
 }
+
+/** One paper lockbox block's estimate ('uscis_sample_paper_blocks'), or null before the kit's first paper figures. */
+export const getPaperBlockFigures = cache(async (block: string): Promise<BlockFigures | null> => {
+  if (parseBlock(block)?.series !== "lockbox") return null;
+  const row = await one<{ figures: string | null }>(
+    "SELECT json_extract(json, ?) AS figures FROM perm_docs WHERE key = 'uscis_sample_paper_blocks'",
+    [`$.by_block.${block}`],
+  );
+  return row?.figures ? (JSON.parse(String(row.figures)) as BlockFigures) : null;
+});
 
 /** One block's I-485s filed with an I-485J, inferred from the receipt numbers ('uscis_sample_eb_split'). */
 export const getEbSplit = cache(async (block: string): Promise<{ as_of: string; split: EbSplit | null } | null> => {

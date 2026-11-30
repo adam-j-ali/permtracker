@@ -141,7 +141,8 @@ def test_load_one_commit():
         with open(os.path.join(folder, "sample-cases.csv"), "w") as f:
             f.write(HEAD + rows)
         with open(os.path.join(folder, "sample-figures.json"), "w") as f:
-            json.dump({"as_of": "2026-11-25", "cases": 1200, "by_month": {}, "by_block": {"IOE00000": {}}}, f)
+            json.dump({"as_of": "2026-11-25", "cases": 1200, "by_month": {}, "by_block": {"IOE00000": {}},
+                       "by_paper_block": {"EAC359021": {"_draws": 40}}}, f)
         db = SqliteTurso()
         db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
         sent = []
@@ -163,6 +164,10 @@ def test_load_one_commit():
             doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_block_mix'") or "{}")
             check(doc.get("as_of") == "2026-11-25" and doc.get("by_block", {}).get("IOE00000") == {"I-765": [["waiting", "Case Was Received", 1200]]},
                   f"the load saves each block's counts for its card: {str(doc)[:120]}")
+            paper = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_paper_blocks'") or "{}")
+            online = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_blocks'") or "{}")
+            check(paper.get("by_block") == {"EAC359021": {"_draws": 40}} and list(online.get("by_block", {})) == ["IOE00000"],
+                  f"paper blocks' estimates go in their own document, the online one untouched: {str(paper)[:100]}")
             again = ingest_uscis_sample.load(folder, dry_run=False)
             check(again == 0, "the same day again is a repeat, nothing written")
         finally:

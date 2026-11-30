@@ -21,6 +21,7 @@ vi.mock("@/components/uscis/BlockFollowForm", () => ({ BlockFollowForm: () => <p
 type MixRows = Record<string, { grp: string; status: string; n: number }[]>;
 const getBlockMix = vi.fn(async (): Promise<{ as_of: string; byForm: MixRows } | null> => null);
 const getMixBlockTotals = vi.fn(async () => ({}) as Record<string, number>);
+const getPaperBlockFigures = vi.fn(async (): Promise<Record<string, unknown> | null> => null);
 const getSampleBlocks = vi.fn(async () => ({ as_of: "2026-11-29", groups: [] as string[], by_block: {} as Record<string, unknown> }));
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleMeta: async () => ({ as_of: "2026-11-29", cases: 52_000 }),
@@ -30,6 +31,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getBlockMixes: async () => ({}),
   getMixBlockTotals,
   getEbSplit: async () => null,
+  getPaperBlockFigures,
 }));
 
 const { default: Page, generateMetadata } = await import("../page");
@@ -44,6 +46,7 @@ describe("a paper receipt's block page", () => {
   beforeEach(() => {
     getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: PAPER });
     getMixBlockTotals.mockResolvedValue({ EAC359019: 40, EAC359021: 800, EAC359024: 90 });
+    getPaperBlockFigures.mockResolvedValue(null);
   });
 
   it("draws the card from the cases checked, and says whose receipts they are and how the digits are read", async () => {
@@ -59,6 +62,25 @@ describe("a paper receipt's block page", () => {
     expect(text).toContain("follow form");
     expect(text).not.toContain("The sample has no cases in this block yet");
     expect(container.querySelector('a[href="/uscis-receipt-blocks/EAC359021/numbers"]')).not.toBeNull();
+  });
+
+  it("shows the kit's estimate once its random draw reaches the block, and never the online blocks' chart", async () => {
+    const zero = { count: 0, estimated: 0, share: 0, low: 0, high: 0.1 };
+    getPaperBlockFigures.mockResolvedValue({
+      _walked_share: 0,
+      _draws: 400,
+      "I-140": {
+        counted: 120, walked_cases: 0, drawn_cases: 120, rest_unknown: false, rest_share: 1,
+        groups: { approved: { count: 72, estimated: 72, share: 0.6, low: 0.51, high: 0.68 }, denied: zero, withdrawn: zero,
+                  closed: zero, revoked: zero, rfe: zero, waiting: { count: 48, estimated: 48, share: 0.4, low: 0.32, high: 0.49 } },
+      },
+    });
+    const { container } = render(await Page(params("EAC359021")));
+    const text = container.textContent?.replace(/\s+/g, " ") ?? "";
+    expect(text).toContain("cases approved");
+    expect(text).toContain("60%");
+    expect(text).not.toContain("approval chart");
+    expect(text).not.toContain("ask us to check");
   });
 
   it("offers no estimate, no approval chart and no check request it can't back yet", async () => {

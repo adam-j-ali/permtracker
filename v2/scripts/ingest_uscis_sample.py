@@ -390,6 +390,11 @@ def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | No
                                           "by_month": figures["by_month"]})
     write_doc(db, "uscis_sample_blocks", {"as_of": figures["as_of"], "groups": figures.get("groups"),
                                           "by_block": figures["by_block"]})
+    # Paper lockbox blocks' estimates (Nov 29 2026) in a document of their own, so no online chart or list mixes them in.
+    paper = figures.get("by_paper_block")
+    if isinstance(paper, dict):
+        write_doc(db, "uscis_sample_paper_blocks", {"as_of": figures["as_of"], "groups": figures.get("groups"),
+                                                    "by_block": paper})
     if figures.get("issued"):
         write_doc(db, "uscis_sample_issued", {"as_of": figures["as_of"], "runs": figures["issued"]})
     write_doc(db, "uscis_sample", {"as_of": figures["as_of"], "cases": cases, "made_at": figures.get("made_at"),
