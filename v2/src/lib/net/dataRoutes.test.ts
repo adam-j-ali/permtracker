@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import list from "../../../scripts/data/data_routes.json";
 
@@ -43,6 +43,24 @@ describe("the data routes", () => {
     for (const path of [...paths, ...paths.map((p) => `${p}/`), "/api/health", "/api/perm-casesx", "/perm-cases", "/api/soc/15-1252"]) {
       expect(checks.isCheckedPath(path), path).toBe(isCheckedPath(path));
     }
+  });
+
+  it("has the headless checks add the audit key to this site's checked routes alone", async () => {
+    const checks = await import("../../../scripts/lib_audit_routes.mjs");
+    const routes: { match: (url: URL) => boolean; handle: (route: unknown) => Promise<void> }[] = [];
+    const context = { route: async (match: (url: URL) => boolean, handle: (route: unknown) => Promise<void>) => void routes.push({ match, handle }) };
+    vi.stubEnv("PERMTRACKER_AUDIT_KEY", "test-key");
+    expect(await checks.sendAuditKeyOnCheckedRoutes(context, "https://permtracker.app/perm-cases")).toBe(true);
+    const [{ match, handle }] = routes;
+    expect(match(new URL("https://permtracker.app/api/perm-cases?offset=0"))).toBe(true);
+    expect(match(new URL("https://permtracker.app/api/perm-entities/employer?q=a"))).toBe(true);
+    expect(match(new URL("https://permtracker.app/perm-cases"))).toBe(false);
+    expect(match(new URL("https://permtracker.app/api/case-search?q=a"))).toBe(false);
+    expect(match(new URL("https://challenges.cloudflare.com/api/perm-cases"))).toBe(false);
+    const sent: Record<string, string>[] = [];
+    await handle({ request: () => ({ headers: () => ({ accept: "application/json" }) }), continue: async (o: { headers: Record<string, string> }) => void sent.push(o.headers) });
+    expect(sent).toEqual([{ accept: "application/json", "x-permtracker-audit": "test-key" }]);
+    vi.unstubAllEnvs();
   });
 
   it("checks a request only when it goes to this site", () => {

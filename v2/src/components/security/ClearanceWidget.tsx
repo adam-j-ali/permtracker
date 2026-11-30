@@ -170,7 +170,7 @@ function ClearancePanel({
         />
       </div>{" "}
       <div className="mt-3 flex justify-end">
-        <button type="button" onClick={onClose} className={buttonVariants({ variant: "outline" })}>
+        <button type="button" onClick={onClose} className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
           Close
         </button>
       </div>

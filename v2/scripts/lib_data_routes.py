@@ -42,8 +42,9 @@ def cloudflare_clause(routes: list[dict] | None = None) -> str:
 
 
 def cloudflare_rule_part(routes: list[dict] | None = None) -> str:
-    """The checked routes, less the site's own morning checks, which send the audit key on these routes only."""
-    return (f"({cloudflare_clause(routes)} and not any(http.request.headers[\"{AUDIT_HEADER}\"][*] eq "
+    """The checked routes, less verified crawlers (robots.txt keeps them off /api, and rule 2 skips them already) and
+    the site's own morning checks, which send the audit key on these routes only."""
+    return (f"({cloudflare_clause(routes)} and not cf.client.bot and not any(http.request.headers[\"{AUDIT_HEADER}\"][*] eq "
             f"\"{AUDIT_PLACEHOLDER}\"))")
 
 
