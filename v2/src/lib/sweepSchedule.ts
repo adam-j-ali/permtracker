@@ -129,3 +129,36 @@ export function daytimeChecksRunning(ms: number): boolean {
   const now = minutes(easternClock(ms));
   return now >= minutes(DAYTIME_CHECKS.first) && now < minutes(DAYTIME_CHECKS.last) + DAYTIME_CHECKS.everyMinutes;
 }
+
+const COUNT_WORDS = ["no", "once", "twice", "three times", "four times", "five times", "six times"] as const;
+
+/** "7 AM" for "07:00", "7:45 PM" for "19:45": a time on the hour without its minutes, for prose. */
+function proseClock(at: string): string {
+  return clockLabel(at).replace(":00 ", " ");
+}
+
+/** "a", "a and b", "a, b and c". */
+function joinAnd(items: readonly string[]): string {
+  return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/**
+ * The schedule in words, for an article to print after "It re-checks the undecided ones against DOL": every full read
+ * from CASE_CHECKS, the weekday ones apart, then the daytime reads. Typed by hand, the articles said "three times a
+ * day" for three weeks after the 8:10 PM read was added (Nov 11 2026).
+ */
+export function caseChecksSentence(): string {
+  const daily = CASE_CHECKS.filter((c) => !c.weekdays).map((c) => proseClock(c.at));
+  const weekdays = CASE_CHECKS.filter((c) => c.weekdays).map((c) => proseClock(c.at));
+  const n = CASE_CHECKS.length;
+  const times = `${weekdays.length ? "up to " : ""}${COUNT_WORDS[n] ?? `${n} times`} a day`;
+  const when = [daily.length ? `at ${joinAnd(daily)} every day` : "", weekdays.length ? `at ${joinAnd(weekdays)} on weekdays` : ""]
+    .filter(Boolean)
+    .join(", and ");
+  const daytime = DAYTIME_CHECKS.weekdays ? "On weekdays it also reads" : "It also reads";
+  return (
+    `${times}: ${when}, Eastern time. ` +
+    `${daytime} the cases DOL is deciding now every ${DAYTIME_CHECKS.everyMinutes} minutes from ` +
+    `${proseClock(DAYTIME_CHECKS.first)} to ${proseClock(DAYTIME_CHECKS.last)}.`
+  );
+}
