@@ -30,6 +30,12 @@ export interface UscisReceiptFormProps {
    * promise a stored answer.
    */
   live?: boolean;
+  /**
+   * The short form for a band at the top of an article (Nov 29 2026): the static help line waits until the person
+   * types, so the band stays about as tall as the PERM case box. The reading of a typed number and the consent line
+   * always show.
+   */
+  compact?: boolean;
 }
 
 /** A DOL FLAG number: letter, dash, digits. Never a USCIS receipt. */
@@ -45,7 +51,7 @@ function segments(r: PartialReceipt): { chars: string; size: number; label: stri
   return [...start, part(5, 3, "Day"), part(8, 5, "Sequence")];
 }
 
-export function UscisReceiptForm({ defaultValue = "", className, live = false }: UscisReceiptFormProps) {
+export function UscisReceiptForm({ defaultValue = "", className, live = false, compact = false }: UscisReceiptFormProps) {
   const inputId = useId();
   const helpId = useId();
   const consentId = useId();
@@ -139,7 +145,7 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false }:
           </>
         ) : showReading ? (
           <span className="font-bold text-foreground">{receiptReadingLine(reading)}</span>
-        ) : live ? (
+        ) : compact ? null : live ? (
           <>
             <KeepWhole>
               {"It's at the top of every I-797 notice USCIS mailed. The number goes into this page's address so " +
