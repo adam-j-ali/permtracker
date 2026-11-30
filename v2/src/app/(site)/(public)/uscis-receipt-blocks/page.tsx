@@ -229,11 +229,11 @@ export default async function UscisReceiptBlocksPage() {
                     <li>
                       <Link
                         href={`/uscis-receipt-blocks/${block}`}
-                        className="block border-2 border-border bg-card p-4 hover:bg-tint focus-visible:outline-offset-2"
+                        className="blk-card"
                       >
                         <span className="flex items-baseline justify-between gap-3">
-                          <span className="font-mono text-lg font-bold">{block}</span>{" "}
-                          <span className="font-mono text-sm tabular-nums text-muted-foreground">{int(mix.total)} cases</span>
+                          <span className="blk-id-lg">{block}</span>{" "}
+                          <span className="blk-n">{int(mix.total)} cases</span>
                         </span>{" "}
                         <span className="mt-3 block">
                           <BlockMixBar mix={mix} label={`The cases in ${block} by status`} size="sm" />
@@ -299,10 +299,10 @@ export default async function UscisReceiptBlocksPage() {
                     {" "}
                     <Link
                       href={`/uscis-receipt-blocks/${block}`}
-                      className="flex min-h-11 items-baseline justify-between gap-3 border-2 border-border bg-card px-4 py-2 hover:bg-tint"
+                      className="blk-row"
                     >
-                      <span className="font-mono font-bold">{block}</span>{" "}
-                      <span className="text-sm text-muted-foreground">
+                      <span className="blk-id">{block}</span>{" "}
+                      <span className="blk-meta">
                         {int(total)} cases, {keepWhole(top.form)} {pct(top.approved.share)} approved
                       </span>
                     </Link>
@@ -328,10 +328,10 @@ export default async function UscisReceiptBlocksPage() {
                     {" "}
                     <Link
                       href={`/uscis-receipt-blocks/${block}`}
-                      className="flex min-h-11 items-baseline justify-between gap-3 border-2 border-border bg-card px-4 py-2 hover:bg-tint"
+                      className="blk-row"
                     >
-                      <span className="font-mono font-bold">{block}</span>{" "}
-                      <span className="text-right text-sm text-muted-foreground">{`${office}, ${int(total)} cases checked`}</span>
+                      <span className="blk-id">{block}</span>{" "}
+                      <span className="blk-meta-r">{`${office}, ${int(total)} cases checked`}</span>
                     </Link>
                   </li>
                 ))}
