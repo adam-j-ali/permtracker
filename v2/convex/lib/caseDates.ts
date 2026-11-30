@@ -126,6 +126,15 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     progressStatus: caseDoc.progressStatus,
     deletedAt: caseDoc.deletedAt,
     ...dates,
+    caseBasis: caseDoc.caseBasis,
+    // The green card's appointments, and the decisions that end them
+    i485BiometricsDate: caseDoc.i485BiometricsDate,
+    i485InterviewDate: caseDoc.i485InterviewDate,
+    i485ApprovalDate: caseDoc.i485ApprovalDate,
+    i485DenialDate: caseDoc.i485DenialDate,
+    consularInterviewDate: caseDoc.consularInterviewDate,
+    cardProducedDate: caseDoc.cardProducedDate,
+    cardReceivedDate: caseDoc.cardReceivedDate,
     rfiEntries: caseDoc.rfiEntries?.map((entry) => ({
       id: entry.id,
       receivedDate: entry.receivedDate,

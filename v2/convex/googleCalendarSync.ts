@@ -12,6 +12,7 @@ import { internalQuery, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 import { getDefaultCalendarPreferences } from "./lib/calendarEventExtractor";
 import { calendarSyncCase } from "./lib/caseDates";
+import { calendarPreferencesOf } from "./lib/calendarTypes";
 import type {
   CaseDataForCalendar,
   UserCalendarPreferences,
@@ -59,16 +60,7 @@ export const getUserCalendarPreferences = internalQuery({
       return getDefaultCalendarPreferences();
     }
 
-    return {
-      calendarSyncEnabled: profile.calendarSyncEnabled,
-      calendarSyncPwd: profile.calendarSyncPwd,
-      calendarSyncEta9089: profile.calendarSyncEta9089,
-      calendarSyncFilingWindow: profile.calendarSyncFilingWindow,
-      calendarSyncRecruitment: profile.calendarSyncRecruitment,
-      calendarSyncI140: profile.calendarSyncI140,
-      calendarSyncRfi: profile.calendarSyncRfi,
-      calendarSyncRfe: profile.calendarSyncRfe,
-    };
+    return calendarPreferencesOf(profile);
   },
 });
 
@@ -146,6 +138,9 @@ export const updateCaseCalendarEventIds = internalMutation({
       second_sunday_ad_deadline: v.optional(v.string()),
       denial_review_due: v.optional(v.string()),
       balca_request_due: v.optional(v.string()),
+      biometrics_appointment: v.optional(v.string()),
+      i485_interview: v.optional(v.string()),
+      consular_interview: v.optional(v.string()),
     }),
   },
   handler: async (ctx, args): Promise<void> => {

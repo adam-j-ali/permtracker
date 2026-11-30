@@ -397,6 +397,9 @@ describe("getEventTypeLabel", () => {
     rfe_due: "RFE response due",
     denial_review_due: "Reconsideration or BALCA request due",
     balca_request_due: "BALCA request due",
+    biometrics_appointment: "Biometrics appointment",
+    i485_interview: "I-485 interview",
+    consular_interview: "Consular interview",
   };
 
   for (const [type, label] of Object.entries(expectedLabels)) {

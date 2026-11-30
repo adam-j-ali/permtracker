@@ -24,6 +24,7 @@ import { encryptToken, decryptToken, isEncryptedToken } from "./lib/crypto";
 import { isTokenExpired } from "./lib/googleHelpers";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
+import { calendarPreferencesOf, type UserCalendarPreferences } from "./lib/calendarTypes";
 
 const log = loggers.googleAuth;
 const oauthLog = loggers.googleOAuth;
@@ -248,16 +249,7 @@ export interface SyncEligibilityResult {
   /** Reason if sync should not proceed */
   reason?: string;
   /** User calendar preferences if sync should proceed */
-  preferences?: {
-    calendarSyncEnabled: boolean;
-    calendarSyncPwd: boolean;
-    calendarSyncEta9089: boolean;
-    calendarSyncFilingWindow: boolean;
-    calendarSyncRecruitment: boolean;
-    calendarSyncI140: boolean;
-    calendarSyncRfi: boolean;
-    calendarSyncRfe: boolean;
-  };
+  preferences?: UserCalendarPreferences;
 }
 
 /**
@@ -309,16 +301,7 @@ export const shouldSyncCalendar = internalQuery({
     // Sync should proceed - return preferences for sync logic
     return {
       shouldSync: true,
-      preferences: {
-        calendarSyncEnabled: profile.calendarSyncEnabled,
-        calendarSyncPwd: profile.calendarSyncPwd,
-        calendarSyncEta9089: profile.calendarSyncEta9089,
-        calendarSyncFilingWindow: profile.calendarSyncFilingWindow,
-        calendarSyncRecruitment: profile.calendarSyncRecruitment,
-        calendarSyncI140: profile.calendarSyncI140,
-        calendarSyncRfi: profile.calendarSyncRfi,
-        calendarSyncRfe: profile.calendarSyncRfe,
-      },
+      preferences: calendarPreferencesOf(profile),
     };
   },
 });
