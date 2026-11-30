@@ -134,7 +134,7 @@ function faqsFor(enabled: boolean) {
 
 const READING = [
   {
-    href: "/guides/check-perm-case-status",
+    href: "/perm-case-status",
     label: "Check a PERM case at DOL",
     note: "The other half of the same process: the labor certification that comes before the I-140.",
   },

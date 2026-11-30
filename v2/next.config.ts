@@ -333,6 +333,8 @@ const nextConfig: NextConfig = {
       { source: "/guides/what-to-do-while-you-wait", destination: "/blog/what-to-do-while-you-wait", permanent: true },
       // One page answers what a status means: the guide folded into the status page on Nov 30 2026.
       { source: "/guides/what-perm-case-statuses-mean", destination: "/perm-case-statuses", permanent: true },
+      // The status-check guide folded into the case number guide on Nov 30 2026: one page answers where the number is and what it gets you.
+      { source: "/guides/check-perm-case-status", destination: "/guides/find-your-dol-case-number", permanent: true },
       // The salary explorer joined the wages page on Nov 24 2026 (one page per question): its address and its
       // filters in the query string (soc, state, fy, status, city, sector) land on the same filters there.
       { source: "/tools/salary-explorer", destination: "/perm-wages#explore", permanent: true },
