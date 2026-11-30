@@ -21,29 +21,53 @@ export const MARK_WORD: Record<Mark, string> = {
   unknown: "Couldn't check",
 };
 
+/**
+ * Each mark's Phosphor icon, drawn once for the page (Nov 29 2026): every cell points to it with <use>, so the grid's
+ * hundreds of marks don't each carry a whole icon (they were a quarter of the page). The page renders this once, before
+ * any mark.
+ */
+export function MarkSprite() {
+  return (
+    <svg aria-hidden="true" width="0" height="0" className="absolute" focusable="false">
+      <defs>
+        <symbol id="tm-check" viewBox="0 0 256 256"><CheckIcon weight="bold" size="100%" /></symbol>
+        <symbol id="tm-minus" viewBox="0 0 256 256"><MinusIcon weight="bold" size="100%" /></symbol>
+        <symbol id="tm-question" viewBox="0 0 256 256"><QuestionIcon weight="bold" size="100%" /></symbol>
+      </defs>
+    </svg>
+  );
+}
+
+function Glyph({ id }: { id: "tm-check" | "tm-minus" | "tm-question" }) {
+  return (
+    <svg aria-hidden="true" className="size-4">
+      <use href={`#${id}`} />
+    </svg>
+  );
+}
+
 export function MarkIcon({ mark, className }: { mark: Mark; className?: string }) {
-  const box = "inline-flex size-7 items-center justify-center border-2";
   if (mark === "yes")
     return (
-      <span aria-hidden="true" className={cn(box, "border-foreground bg-primary text-primary-foreground", className)}>
-        <CheckIcon weight="bold" className="size-4" />
+      <span aria-hidden="true" className={cn("tm-mark tm-yes", className)}>
+        <Glyph id="tm-check" />
       </span>
     );
   if (mark === "partial")
     return (
-      <span aria-hidden="true" className={cn(box, "border-foreground bg-hatch text-input", className)}>
+      <span aria-hidden="true" className={cn("tm-mark tm-partial", className)}>
         <span className="size-2.5 bg-foreground" />
       </span>
     );
   if (mark === "no")
     return (
-      <span aria-hidden="true" className={cn(box, "border-input bg-card text-soft", className)}>
-        <MinusIcon weight="bold" className="size-4" />
+      <span aria-hidden="true" className={cn("tm-mark tm-no", className)}>
+        <Glyph id="tm-minus" />
       </span>
     );
   return (
-    <span aria-hidden="true" className={cn(box, "border-dashed border-input bg-card text-muted-foreground", className)}>
-      <QuestionIcon weight="bold" className="size-4" />
+    <span aria-hidden="true" className={cn("tm-mark tm-unknown", className)}>
+      <Glyph id="tm-question" />
     </span>
   );
 }

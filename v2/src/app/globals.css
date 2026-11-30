@@ -2135,6 +2135,13 @@ input[type="week"] {
    outlined while it shows.
    --------------------------------------------------------------------------- */
 @layer components {
+  /* The compare grid's marks (Nov 29 2026): one short class each, so its hundreds of cells don't each carry the same
+     long list of utilities. Utilities still win (a mark's className sizes it), being in a later layer. */
+  .tm-mark { @apply inline-flex size-7 items-center justify-center border-2; }
+  .tm-yes { @apply border-foreground bg-primary text-primary-foreground; }
+  .tm-partial { @apply border-foreground bg-hatch text-input; }
+  .tm-no { @apply border-input bg-card text-soft; }
+  .tm-unknown { @apply border-dashed border-input bg-card text-muted-foreground; }
   .chart-tips:focus-visible,
   .chart-tips-scroll:focus-visible,
   .scroll-box:focus-visible {
