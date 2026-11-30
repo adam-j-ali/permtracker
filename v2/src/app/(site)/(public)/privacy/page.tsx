@@ -1336,16 +1336,21 @@ export default function PrivacyPage() {
               Without an Account
             </h3>{" "}
             <p className="text-soft leading-relaxed">
-              You can also turn on a browser notification for one case&apos;s DOL
-              status, or for each new visa bulletin for one category and
-              country, without an account or an email address. We keep the
-              subscription, a one-way hash of it, the case number or the bulletin
-              line, and the last status we told you about. Your IP address is
+              You can also turn on a browser notification without an account or
+              an email address. It can tell you when DOL changes one case&apos;s
+              status or USCIS changes one receipt&apos;s status. It can also bring
+              news about one USCIS receipt block, or each new visa bulletin for
+              one category and country. We keep the subscription and a one-way
+              hash of it. We also keep what you asked to follow (a case number,
+              receipt number, receipt block and form, or bulletin line) and the
+              last status or news we told you about. Your IP address is
               used only to limit how many subscriptions one address can make, and
               that record is deleted within a day. A notification stops when you
               press stop on the page, when your browser or its push service ends
-              the subscription, or when deliveries to it keep failing; a case
-              notification also stops when DOL decides the case. A stopped
+              the subscription, or when deliveries to it keep failing. A case
+              notification also stops when DOL decides the case, and a receipt
+              notification stops a year after USCIS decides the case with
+              nothing new. A stopped
               subscription is kept in our records, marked stopped and never used
               again, and deleted 90 days after it stopped.
             </p>{" "}
@@ -1948,13 +1953,18 @@ export default function PrivacyPage() {
               You can ask us to email you when USCIS changes the status of a receipt. Nothing is sent until you
               confirm from the email we send you, and you can stop at any time.
             </p>{" "}
+            <p className="text-soft leading-relaxed">
+              You can also have your browser notified of a receipt&apos;s changes with no email address. We check that
+              receipt with USCIS on the same schedule and send USCIS only the receipt number. Section 10 says what we keep
+              for a browser notification and how it stops.
+            </p>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
               <li>What we keep: your email address, the receipt numbers you ask us to watch, and a DOL case number if you add one. For each receipt we keep USCIS&apos;s newest status, when we last checked it, and the status we last emailed you about. We also keep when you signed up and when you confirmed, which is when you agreed to this policy.</li>{" "}
               <li>Why: only to email you when a status changes, and to show you what we hold on your email preferences page.</li>{" "}
               <li>How often: we check each watched receipt with USCIS every 4 hours, and again after USCIS&apos;s overnight updates. Only the receipt number goes to USCIS, never your email address. Each email says when we checked.</li>{" "}
               <li>How to stop: every email has a one-click link that stops the alerts, and your email preferences page turns off any one receipt. Stopping deletes the receipts you were watching, and deleting your account does the same for its email address. A watch also ends, and is deleted, a year after a final decision with nothing new.</li>{" "}
               <li>A sign-up nobody confirms is deleted after 30 days.</li>{" "}
-              <li>A receipt number is never published or shared, and receipt alerts aren&apos;t counted in any figure we publish.</li>
+              <li>We never publish or share the receipts you watch as yours: nothing we publish ties a receipt to you or your email address, and receipt alerts aren&apos;t counted in any figure we publish. A receipt typed into the lookup joins our sample, as{" "}<a href="#uscis-sample" className="link">&quot;Our sample of USCIS cases&quot;</a>{" "}says.</li>
             </ul>
           </details>{" "}
 
