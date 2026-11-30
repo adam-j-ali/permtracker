@@ -135,6 +135,8 @@ export const config = {
     "/api/google/:path*",
     // Settings > API keys reads its usage here with the signed-in session.
     "/api/developer/:path*",
+    // The green card tab and the dashboard read the sample's figures for the account's own receipts here.
+    "/api/my-receipts",
     { source: "/:path*", has: [{ type: "query", key: "code" }] },
   ],
 };
