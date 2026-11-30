@@ -234,6 +234,8 @@ export interface DashboardSummary {
   recruitment: StatusCount;
   eta9089: StatusCount;
   i140: StatusCount;
+  /** A family-based case's petition, the I-130. */
+  i130: StatusCount;
   /** Adjustment of status: the I-485, with its work permit and travel document. */
   i485: StatusCount;
   /** An immigrant visa at a consulate. */

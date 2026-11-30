@@ -71,6 +71,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     caseNumber: c.caseNumber || undefined,
     employerName: c.employerName || undefined,
     beneficiaryIdentifier: c.beneficiaryIdentifier || undefined,
+    caseBasis: c.caseBasis || undefined,
     caseStatus: c.caseStatus || undefined,
     progressStatus: c.progressStatus || undefined,
     deletedAt: c.deletedAt ?? undefined,

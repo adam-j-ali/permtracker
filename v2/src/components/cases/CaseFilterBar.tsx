@@ -48,7 +48,7 @@ type ShowByTab = "active" | "completed" | "closed" | "all";
 // ============================================================================
 
 /** The stages a filter can pick (closed and complete have their own tabs). */
-const STAGES: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i140", "i485", "consular"];
+const STAGES: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i130", "i140", "i485", "consular"];
 const PROGRESS: readonly ProgressStatus[] = ["working", "waiting_intake", "filed", "approved", "under_review", "rfi_rfe"];
 
 const TABS: ReadonlyArray<{ id: ShowByTab; label: string }> = [

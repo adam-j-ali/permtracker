@@ -31,7 +31,7 @@ import { CaseStageBadge } from "@/components/status/case-stage-badge";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
-import { CaseDetailTabs, TabPanel, type TabId, isTabId } from "@/components/cases/detail/CaseDetailTabs";
+import { CaseDetailTabs, PERM_ONLY_TABS, TabPanel, type TabId, isTabId } from "@/components/cases/detail/CaseDetailTabs";
 import { OverviewTab } from "@/components/cases/detail/OverviewTab";
 import { RecruitmentTab } from "@/components/cases/detail/RecruitmentTab";
 import { ETA9089Tab } from "@/components/cases/detail/ETA9089Tab";
@@ -50,7 +50,7 @@ import { validateDocumentFile } from "@/lib/documents/validation";
 import { useDerivedDates } from "@/hooks/useDerivedDates";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { greenCardPathOf, isRecruitmentComplete } from "@/lib/perm";
+import { caseBasisOf, greenCardPathOf, isFamilyBased, isRecruitmentComplete } from "@/lib/perm";
 import type { CaseDetailData } from "@/components/cases/detail/case-detail-types";
 import { formatCompactDate } from "@/components/cases/case-card.utils";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
@@ -483,7 +483,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // The open tab is in the address (?tab=), so a reload, Back or a link lands on it.
   const searchParams = useSearchParams();
   const tabInAddress = searchParams.get("tab");
-  const [activeTab, setActiveTabState] = useState<TabId>(isTabId(tabInAddress) ? tabInAddress : "overview");
+  // A family case has no PERM tabs, so an address naming one opens the overview.
+  const familyCase = isFamilyBased(caseData);
+  const hiddenTabs = familyCase ? PERM_ONLY_TABS : undefined;
+  const [activeTab, setActiveTabState] = useState<TabId>(
+    isTabId(tabInAddress) && !hiddenTabs?.includes(tabInAddress) ? tabInAddress : "overview",
+  );
   const setActiveTab = useCallback(
     (tab: TabId) => {
       setActiveTabState(tab);
@@ -644,10 +649,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           ) : null}
         </div>
 
-        {!isClosed ? <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} /> : null}
+        {!isClosed ? (
+          <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} basis={caseBasisOf(caseData)} />
+        ) : null}
       </header>
 
-      <CaseDetailTabs activeTab={activeTab} onTabChange={setActiveTab}>
+      <CaseDetailTabs activeTab={activeTab} onTabChange={setActiveTab} hidden={hiddenTabs}>
         <TabPanel id="overview" activeTab={activeTab}>
           <OverviewTab
             caseData={caseData}
@@ -657,20 +664,24 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             jobDescProps={{ onSave: handleJobDescSave, onClear: handleJobDescClear }}
           />
         </TabPanel>
-        <TabPanel id="recruitment" activeTab={activeTab}>
-          <RecruitmentTab caseData={caseData} onUpload={handleUploadDocument} />
-        </TabPanel>
-        <TabPanel id="eta9089" activeTab={activeTab}>
-          <ETA9089Tab
-            caseData={caseData}
-            filingWindowOpens={gatedFilingWindowOpens}
-            filingWindowCloses={gatedFilingWindowCloses}
-            employer={employerPage}
-          />
-        </TabPanel>
-        <TabPanel id="i140" activeTab={activeTab}>
-          <I140Tab caseData={caseData} />
-        </TabPanel>
+        {familyCase ? null : (
+          <>
+            <TabPanel id="recruitment" activeTab={activeTab}>
+              <RecruitmentTab caseData={caseData} onUpload={handleUploadDocument} />
+            </TabPanel>
+            <TabPanel id="eta9089" activeTab={activeTab}>
+              <ETA9089Tab
+                caseData={caseData}
+                filingWindowOpens={gatedFilingWindowOpens}
+                filingWindowCloses={gatedFilingWindowCloses}
+                employer={employerPage}
+              />
+            </TabPanel>
+            <TabPanel id="i140" activeTab={activeTab}>
+              <I140Tab caseData={caseData} />
+            </TabPanel>
+          </>
+        )}
         <TabPanel id="greenCard" activeTab={activeTab}>
           <GreenCardTab caseData={caseData} />
         </TabPanel>

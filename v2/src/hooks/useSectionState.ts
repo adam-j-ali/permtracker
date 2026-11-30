@@ -10,6 +10,7 @@
  * - Professional: Enabled when isProfessionalOccupation is checked (within Recruitment)
  * - ETA 9089: Enabled when recruitment is complete (all required fields filled) + 30-day waiting period
  * - I-140: Enabled when ETA 9089 certification date is filled
+ * - I-130: a family-based case's first section, always enabled; the PERM sections don't show for it
  */
 
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
@@ -26,9 +27,10 @@ import {
   denialReviewDeadline,
   greenCardPathOf,
   hasGreenCardDates,
+  isFamilyBased,
 } from "@/lib/perm";
 
-export type SectionName = 'pwd' | 'recruitment' | 'professional' | 'eta9089' | 'i140' | 'greenCard' | 'notes';
+export type SectionName = 'pwd' | 'recruitment' | 'professional' | 'eta9089' | 'i140' | 'i130' | 'greenCard' | 'notes';
 
 export interface SectionState {
   isOpen: boolean;
@@ -143,6 +145,10 @@ function isI140Complete(values: Partial<CaseFormData>): boolean {
   return !!(values.i140ApprovalDate || values.i140DenialDate);
 }
 
+function isI130Complete(values: Partial<CaseFormData>): boolean {
+  return !!(values.i130ApprovalDate || values.i130DenialDate);
+}
+
 // ============================================================================
 // Section Summaries
 // ============================================================================
@@ -229,6 +235,20 @@ function getI140Summary(values: Partial<CaseFormData>): string | undefined {
   return parts.length > 0 ? parts.join(", ") : undefined;
 }
 
+/** "F2A, Filed Mar 1, Approved Feb 1": a family case's category and its I-130. */
+function getI130Summary(values: Partial<CaseFormData>): string | undefined {
+  const parts: string[] = [];
+  if (values.familyCategory) parts.push(values.familyCategory === "IR" ? "Immediate relative" : values.familyCategory);
+  const filed = fmtDate(values.i130FilingDate);
+  if (filed) parts.push(`Filed ${filed}`);
+  const approved = fmtDate(values.i130ApprovalDate);
+  const denied = fmtDate(values.i130DenialDate);
+  if (approved) parts.push(`Approved ${approved}`);
+  else if (denied) parts.push(`Denied ${denied}`);
+  if (values.i130ReceiptNumber) parts.push(values.i130ReceiptNumber);
+  return parts.length > 0 ? parts.join(", ") : undefined;
+}
+
 /** "I-485 · Filed Jan 2 · Card received Aug 1": the path, its first dated step, and the card. */
 function getGreenCardSummary(values: Partial<CaseFormData>): string | undefined {
   const parts: string[] = [];
@@ -251,12 +271,14 @@ function getGreenCardSummary(values: Partial<CaseFormData>): string | undefined 
  * Hook to manage section states
  */
 export function useSectionState(values: Partial<CaseFormData>) {
+  const family = isFamilyBased(values);
   const [expanded, setExpanded, toggleExpanded] = useToggleMap<SectionName>({
-    pwd: true,
+    pwd: !family,
     recruitment: false,
     professional: false,
     eta9089: false,
     i140: false,
+    i130: family,
     greenCard: false,
     notes: false,
   });
@@ -334,13 +356,25 @@ export function useSectionState(values: Partial<CaseFormData>) {
       summary: getI140Summary(values),
     });
 
-    // Green card Section - past the I-140: open once the I-140 is filed (the I-485 can go in beside it) or once
-    // any of its own fields is there. Complete when the card arrived.
-    const greenCardEnabled = !!values.i140FilingDate || !!values.greenCardPath || hasGreenCardDates(values);
+    // I-130 Section - a family case's petition: its first section, always there for it.
+    const i130State = createSectionState({
+      isOpen: expanded.i130,
+      isEnabled: true,
+      isComplete: isI130Complete(values),
+      summary: getI130Summary(values),
+    });
+
+    // Green card Section - past the petition: open once the I-140 (or a family case's I-130) is filed, since the
+    // I-485 can go in beside it, or once any of its own fields is there. Complete when the card arrived.
+    const familyCase = isFamilyBased(values);
+    const petitionFiled = familyCase ? !!values.i130FilingDate : !!values.i140FilingDate;
+    const greenCardEnabled = petitionFiled || !!values.greenCardPath || hasGreenCardDates(values);
     const greenCardState = createSectionState({
       isOpen: expanded.greenCard,
       isEnabled: greenCardEnabled,
-      disabledReason: !greenCardEnabled ? 'Enter the I-140 filing date first' : undefined,
+      disabledReason: !greenCardEnabled
+        ? familyCase ? 'Enter the I-130 filing date first' : 'Enter the I-140 filing date first'
+        : undefined,
       isComplete: !!values.cardReceivedDate,
       summary: getGreenCardSummary(values),
     });
@@ -354,6 +388,7 @@ export function useSectionState(values: Partial<CaseFormData>) {
       professional: professionalState,
       eta9089: eta9089State,
       i140: i140State,
+      i130: i130State,
       greenCard: greenCardState,
       notes: notesState,
     };

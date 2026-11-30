@@ -76,6 +76,14 @@ export function toImportCaseArgs(c: Record<string, unknown>): ImportCaseArgs {
     i140Category: pick("i140Category"),
     i140PremiumProcessing: pick("i140PremiumProcessing"),
     i140ServiceCenter: pick("i140ServiceCenter"),
+    // A family-based case (export v4)
+    caseBasis: pick("caseBasis"),
+    familyCategory: pick("familyCategory"),
+    i130FilingDate: pick("i130FilingDate"),
+    i130ReceiptDate: pick("i130ReceiptDate"),
+    i130ReceiptNumber: pick("i130ReceiptNumber"),
+    i130ApprovalDate: pick("i130ApprovalDate"),
+    i130DenialDate: pick("i130DenialDate"),
     // Past the I-140
     greenCardPath: pick("greenCardPath"),
     ebCategory: pick("ebCategory"),

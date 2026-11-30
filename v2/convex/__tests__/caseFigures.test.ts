@@ -73,6 +73,37 @@ describe("cases counted in the public figures", () => {
     }
   });
 
+  it("never hands over a family-based case: these rows feed employment figures", async () => {
+    vi.stubEnv("WATCHED_CASES_SECRET", SECRET);
+    const t = createTestContext();
+    await t.run(async (ctx) => {
+      const a = await ctx.db.insert("users", { email: "fam@example.com" });
+      await ctx.db.insert("userProfiles", { ...buildDefaultProfile(a), countCaseDates: true, countCaseDatesAt: 1 });
+      await ctx.db.insert("cases", caseRow(a));
+      await ctx.db.insert(
+        "cases",
+        caseRow(a, {
+          caseBasis: "family",
+          familyCategory: "F2A",
+          caseStatus: "i485",
+          pwdFilingDate: undefined,
+          pwdDeterminationDate: undefined,
+          eta9089FilingDate: undefined,
+          eta9089CertificationDate: undefined,
+          i140FilingDate: undefined,
+          i140Category: undefined,
+          i140PremiumProcessing: undefined,
+          i130FilingDate: "2024-03-01",
+          i485FilingDate: "2025-01-02",
+        }),
+      );
+    });
+    const res = await t.fetch("/reported-export", { headers: { "x-watched-secret": SECRET } });
+    const body = (await res.json()) as { cases: Record<string, unknown>[] };
+    expect(body.cases).toHaveLength(1);
+    expect(body.cases[0]).toMatchObject({ i140Category: "EB-3" });
+  });
+
   it("is off until the account switches it on, and the switch turns it off again", async () => {
     vi.stubEnv("WATCHED_CASES_SECRET", SECRET);
     const t = createTestContext();

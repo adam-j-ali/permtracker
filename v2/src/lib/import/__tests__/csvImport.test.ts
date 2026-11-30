@@ -114,6 +114,28 @@ describe("csvToCases", () => {
     expect(cases[0]).toEqual({ employerName: "Acme Inc", beneficiaryIdentifier: "Worker A", caseStatus: "pwd" });
   });
 
+  it("reads the green card and family columns this app's export writes, dates as dates", () => {
+    // Arrange
+    const text = [
+      "caseStatus,caseBasis,familyCategory,i130FilingDate,i130ReceiptNumber,greenCardPath,countryOfBirth,i485FilingDate,ebCategory",
+      "i130,family,F2A,03/01/2024,IOE0000000073,adjustment,MX,2025-01-02,",
+    ].join("\n");
+    // Act
+    const { cases, notes } = csvToCases(text);
+    // Assert
+    expect(notes).toEqual([]);
+    expect(cases[0]).toEqual({
+      caseStatus: "i130",
+      caseBasis: "family",
+      familyCategory: "F2A",
+      i130FilingDate: "2024-03-01",
+      i130ReceiptNumber: "IOE0000000073",
+      greenCardPath: "adjustment",
+      countryOfBirth: "MX",
+      i485FilingDate: "2025-01-02",
+    });
+  });
+
   it("names a column it can't place, a second column for the same field, and a cell it can't read", () => {
     // Arrange
     const text = "Employer,Company,Priority date,Wage,Professional\nAcme Inc,Other Inc,2020-01-01,lots,maybe";

@@ -127,6 +127,14 @@ const DEADLINE_TYPE_GROUPS: {
     ],
   },
   {
+    stage: "I-130",
+    color: STAGE_COLORS.i130,
+    types: [
+      { value: "i130Filed", label: "I-130 filed" },
+      { value: "i130Approved", label: "I-130 approved" },
+    ],
+  },
+  {
     stage: "Green card",
     color: STAGE_COLORS.i485,
     types: [

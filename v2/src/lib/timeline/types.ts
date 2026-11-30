@@ -25,6 +25,7 @@ export type Stage =
   | "pwd"
   | "recruitment"
   | "eta9089"
+  | "i130"
   | "i140"
   | "i485"
   | "consular"
@@ -41,6 +42,7 @@ export const STAGE_COLORS: Record<Stage, string> = {
   pwd: "#0066FF",
   recruitment: "#9333EA",
   eta9089: "#D97706",
+  i130: "#C2410C",
   i140: "#059669",
   i485: "#0E7490",
   consular: "#BE185D",
@@ -57,6 +59,7 @@ export const STAGE_ON_FILL: Record<Stage, string> = {
   pwd: "#FFFFFF",
   recruitment: "#FFFFFF",
   eta9089: "#000000",
+  i130: "#FFFFFF",
   i140: "#000000",
   i485: "#FFFFFF",
   consular: "#FFFFFF",
@@ -158,6 +161,12 @@ export const MILESTONE_CONFIG: readonly MilestoneConfig[] = [
   { field: "eta9089ReconsiderationDeniedDate", label: "Reconsideration denied", stage: "eta9089" },
   { field: "eta9089BalcaRequestDate", label: "BALCA review requested", stage: "eta9089" },
 
+  // A family case's petition, the I-130
+  { field: "i130FilingDate", label: "I-130 filed", stage: "i130" },
+  { field: "i130ReceiptDate", label: "I-130 receipt", stage: "i130" },
+  { field: "i130ApprovalDate", label: "I-130 approved", stage: "i130" },
+  { field: "i130DenialDate", label: "I-130 denied", stage: "i130" },
+
   // I-140 phase
   { field: "i140FilingDate", label: "I-140 filed", stage: "i140" },
   { field: "i140ReceiptDate", label: "I-140 receipt", stage: "i140" },
@@ -236,6 +245,12 @@ export interface CaseWithDates {
   i140ReceiptDate?: string | null;
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
+
+  // A family case's I-130 (convex/lib/perm/greenCard.ts)
+  i130FilingDate?: string | null;
+  i130ReceiptDate?: string | null;
+  i130ApprovalDate?: string | null;
+  i130DenialDate?: string | null;
 
   // Past the I-140 (convex/lib/perm/greenCard.ts)
   i485FilingDate?: string | null;

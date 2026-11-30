@@ -1,16 +1,74 @@
 /**
- * A case past the I-140: the green card's own steps and the facts that decide its line.
+ * A case's road to the green card past PERM: the green card's own steps and the facts that decide its line, and the
+ * family-based case, which starts at a relative's I-130 instead.
  *
- * SINGLE SOURCE for the names of these fields, the adjustment-or-consulate choice, the preference category with its
- * subclasses, and the country of birth and chargeability. The schema builds its validators from the arrays here; the
- * status calculation, the validator, the form, the export and the bulletin alert all read the helpers.
+ * SINGLE SOURCE for the names of these fields, the case's basis (employment or family), the I-130, the
+ * adjustment-or-consulate choice, the preference categories (employment subclasses and family categories), and the
+ * country of birth and chargeability. The schema builds its validators from the arrays here; the status calculation,
+ * the validator, the form, the export and the bulletin alert all read the helpers.
  *
- * Every field is optional. A case saved before they existed has none of them and keeps the stage it had.
+ * Every field is optional. A case saved before they existed has none of them, is employment-based, and keeps the
+ * stage it had.
  *
  * @module
  */
 
 import type { CountryKey } from "./calculators/priorityDate";
+
+// ============================================================================
+// THE BASIS: EMPLOYMENT OR FAMILY
+// ============================================================================
+
+/**
+ * What the green card rests on: an employer's PERM and I-140, or a relative's I-130 (8 CFR 204.1). Chosen once, when
+ * the case is made. Family cases never count in an employment-based figure.
+ */
+export const CASE_BASES = ["employment", "family"] as const;
+export type CaseBasis = (typeof CASE_BASES)[number];
+
+/**
+ * Whether a person can make a family-based case: the case form's basis choice and the chat's createCase. Off until
+ * the Privacy Policy's Case Data list names what a family case keeps (its category, the I-130's dates and receipt
+ * number). Turn it on in the same change that adds that line. Everything else (the stage, the tab, the export, the
+ * import, the figures' exclusion) reads a family case whether or not this is on.
+ */
+export const FAMILY_CASES_OPEN = false;
+
+export const CASE_BASIS_LABELS: Record<CaseBasis, string> = {
+  employment: "Employment-based: PERM and the I-140",
+  family: "Family-based: a relative's I-130",
+};
+
+export function isCaseBasis(value: unknown): value is CaseBasis {
+  return typeof value === "string" && (CASE_BASES as readonly string[]).includes(value);
+}
+
+/** The case's basis. A case saved before the choice existed is employment-based: every case then was a PERM. */
+export function caseBasisOf(c: { caseBasis?: CaseBasis | null }): CaseBasis {
+  return c.caseBasis === "family" ? "family" : "employment";
+}
+
+export function isFamilyBased(c: { caseBasis?: CaseBasis | null }): boolean {
+  return caseBasisOf(c) === "family";
+}
+
+/**
+ * A case's basis is chosen once, when it's made: an update may resend it, never change it. The refusal's words, or
+ * null when the update is fine. A case saved before the choice existed is employment-based, so resending
+ * "employment" for it is no change.
+ */
+export function basisChangeRefused(stored: { caseBasis?: CaseBasis | null }, sent: CaseBasis | null | undefined): string | null {
+  if (sent === undefined || sent === null || caseBasisOf({ caseBasis: sent }) === caseBasisOf(stored)) return null;
+  return "A case's basis (employment or family) is chosen when the case is made and can't be changed. Add a new case instead.";
+}
+
+// ============================================================================
+// THE I-130
+// ============================================================================
+
+/** The relative's petition, Form I-130: filed, its receipt notice, and USCIS's decision. */
+export const I130_DATE_FIELDS = ["i130FilingDate", "i130ReceiptDate", "i130ApprovalDate", "i130DenialDate"] as const;
+export type I130DateField = (typeof I130_DATE_FIELDS)[number];
 
 // ============================================================================
 // THE PATH
@@ -56,11 +114,15 @@ export const CONSULAR_DATE_FIELDS = ["nvcReceivedDate", "ds260SubmittedDate", "c
 /** The card itself, on either path. */
 export const CARD_DATE_FIELDS = ["cardProducedDate", "cardReceivedDate"] as const;
 
-export const GREEN_CARD_DATE_FIELDS = [...ADJUSTMENT_DATE_FIELDS, ...CONSULAR_DATE_FIELDS, ...CARD_DATE_FIELDS] as const;
+/** The steps past the petition (the I-485 or the consulate, and the card): a date here starts the green card stage. */
+export const GREEN_CARD_STEP_DATE_FIELDS = [...ADJUSTMENT_DATE_FIELDS, ...CONSULAR_DATE_FIELDS, ...CARD_DATE_FIELDS] as const;
+
+/** Every date this module names: a family case's I-130, then the steps past the petition. */
+export const GREEN_CARD_DATE_FIELDS = [...I130_DATE_FIELDS, ...GREEN_CARD_STEP_DATE_FIELDS] as const;
 export type GreenCardDateField = (typeof GREEN_CARD_DATE_FIELDS)[number];
 
-/** USCIS receipt numbers for the three adjustment forms. */
-export const GREEN_CARD_RECEIPT_FIELDS = ["i485ReceiptNumber", "eadReceiptNumber", "apReceiptNumber"] as const;
+/** USCIS receipt numbers: a family case's I-130, and the three adjustment forms. */
+export const GREEN_CARD_RECEIPT_FIELDS = ["i130ReceiptNumber", "i485ReceiptNumber", "eadReceiptNumber", "apReceiptNumber"] as const;
 export type GreenCardReceiptField = (typeof GREEN_CARD_RECEIPT_FIELDS)[number];
 
 /** Two-letter country codes (ISO 3166-1 alpha-2). */
@@ -75,7 +137,17 @@ export const GREEN_CARD_TEXT_FIELDS = [
 export type GreenCardTextField = (typeof GREEN_CARD_TEXT_FIELDS)[number];
 
 /** What each field is called wherever a person reads it: the form, the case page, the timeline, the export. */
-export const GREEN_CARD_FIELD_LABELS: Record<GreenCardTextField | "greenCardPath" | "ebCategory", string> = {
+export const GREEN_CARD_FIELD_LABELS: Record<
+  GreenCardTextField | "greenCardPath" | "ebCategory" | "caseBasis" | "familyCategory",
+  string
+> = {
+  caseBasis: "Case basis",
+  familyCategory: "Family category",
+  i130FilingDate: "I-130 filed",
+  i130ReceiptDate: "I-130 receipt date",
+  i130ReceiptNumber: "I-130 receipt number",
+  i130ApprovalDate: "I-130 approved",
+  i130DenialDate: "I-130 denied",
   greenCardPath: "Green card path",
   ebCategory: "Preference category",
   countryOfBirth: "Country of birth",
@@ -102,6 +174,8 @@ export const GREEN_CARD_FIELD_LABELS: Record<GreenCardTextField | "greenCardPath
 
 /** The subset of a case these helpers read. Every field optional, `null` treated as absent. */
 export type GreenCardFields = Partial<Record<GreenCardTextField, string | null>> & {
+  caseBasis?: CaseBasis | null;
+  familyCategory?: FamilyCategory | null;
   greenCardPath?: GreenCardPath | null;
   ebCategory?: EbCategory | null;
   i140Category?: I140Category | null;
@@ -120,27 +194,76 @@ export function pickGreenCardDates(c: GreenCardDates): Partial<Record<GreenCardD
   return out;
 }
 
-/**
- * Every field past the I-140 a case holds (the dates, the receipt numbers, the countries, the choice and the
- * category), and nothing else: how the form, the quick edit and the status calculation carry them from a case.
- */
-export function pickGreenCardFields(c: GreenCardFields): Partial<Record<GreenCardTextField, string>> & {
+/** The fields `pickGreenCardFields` carries: every text field, the basis, the choice and the categories. */
+export type PickedGreenCardFields = Partial<Record<GreenCardTextField, string>> & {
+  caseBasis?: CaseBasis;
+  familyCategory?: FamilyCategory;
   greenCardPath?: GreenCardPath;
   ebCategory?: EbCategory;
-} {
-  const out: Partial<Record<GreenCardTextField, string>> & { greenCardPath?: GreenCardPath; ebCategory?: EbCategory } = {};
+};
+
+/**
+ * Every field this module names that a case holds (the dates, the receipt numbers, the countries, the basis, the
+ * choice and the categories), and nothing else: how the form, the quick edit and the status calculation carry them
+ * from a case.
+ */
+export function pickGreenCardFields(c: GreenCardFields): PickedGreenCardFields {
+  const out: PickedGreenCardFields = {};
   for (const f of GREEN_CARD_TEXT_FIELDS) {
     const value = c[f];
     if (value) out[f] = value;
   }
+  if (c.caseBasis) out.caseBasis = c.caseBasis;
+  if (c.familyCategory) out.familyCategory = c.familyCategory;
   if (c.greenCardPath) out.greenCardPath = c.greenCardPath;
   if (c.ebCategory) out.ebCategory = c.ebCategory;
   return out;
 }
 
-/** Whether the case has any date past the I-140. */
+/** Whether the case has any date past the petition (the I-485 or the consulate, or the card). */
 export function hasGreenCardDates(c: GreenCardFields): boolean {
-  return GREEN_CARD_DATE_FIELDS.some((f) => !!c[f]);
+  return GREEN_CARD_STEP_DATE_FIELDS.some((f) => !!c[f]);
+}
+
+/**
+ * What only one basis holds, by the case's own field names. An employment case's PERM, I-140 and employment category;
+ * a family case's I-130 and family category. The I-485, the consulate, the card and the countries belong to both.
+ * The validator refuses one kind's fields on the other (V-FAM-04, V-FAM-05), and switching a new case's basis clears
+ * the other kind's (cascade.ts, the case form).
+ */
+export const EMPLOYMENT_ONLY_FIELDS = [
+  "pwdFilingDate",
+  "pwdDeterminationDate",
+  "pwdExpirationDate",
+  "sundayAdFirstDate",
+  "sundayAdSecondDate",
+  "jobOrderStartDate",
+  "jobOrderEndDate",
+  "noticeOfFilingStartDate",
+  "noticeOfFilingEndDate",
+  "eta9089FilingDate",
+  "eta9089CertificationDate",
+  "eta9089ExpirationDate",
+  "eta9089DenialDate",
+  "eta9089ReconsiderationDate",
+  "eta9089ReconsiderationDeniedDate",
+  "eta9089BalcaRequestDate",
+  "i140FilingDate",
+  "i140ApprovalDate",
+  "i140DenialDate",
+  "ebCategory",
+] as const;
+
+export const FAMILY_ONLY_FIELDS = ["familyCategory", ...I130_DATE_FIELDS, "i130ReceiptNumber"] as const;
+
+/** The fields the other basis holds alone, which a case of this basis can't carry. */
+export function fieldsOutsideBasis(basis: CaseBasis): readonly string[] {
+  return basis === "family" ? EMPLOYMENT_ONLY_FIELDS : FAMILY_ONLY_FIELDS;
+}
+
+/** A camelCase field name as the validators spell it: `i130FilingDate` is `i130_filing_date`. */
+export function validatorFieldName(field: string): string {
+  return field.replace(/[A-Z]/g, (ch) => `_${ch.toLowerCase()}`);
 }
 
 /**
@@ -232,11 +355,74 @@ const LEGACY_BULLETIN_ROW: Record<I140Category, BulletinCategory> = {
   "EB-3": "EB3",
 };
 
-/** The case's bulletin row: from the preference category, or from the older I-140 category when that's all it has. */
-export function bulletinCategoryOf(c: Pick<GreenCardFields, "ebCategory" | "i140Category">): BulletinCategory | null {
+/**
+ * The case's employment bulletin row: from the preference category, or from the older I-140 category when that's all
+ * it has. A family-based case has none (familyBulletinCategoryOf names its row).
+ */
+export function bulletinCategoryOf(
+  c: Pick<GreenCardFields, "ebCategory" | "i140Category" | "caseBasis">,
+): BulletinCategory | null {
+  if (isFamilyBased(c)) return null;
   if (c.ebCategory) return BULLETIN_ROW[c.ebCategory];
   if (c.i140Category) return LEGACY_BULLETIN_ROW[c.i140Category];
   return null;
+}
+
+// ============================================================================
+// THE FAMILY CATEGORY
+// ============================================================================
+
+/**
+ * A family-based case's category: an immediate relative of a US citizen (INA 201(b), no annual limit) or one of the
+ * family preferences (INA 203(a)), with F2 split into F2A and F2B as the bulletin splits it.
+ */
+export const FAMILY_CATEGORIES = ["IR", "F1", "F2A", "F2B", "F3", "F4"] as const;
+export type FamilyCategory = (typeof FAMILY_CATEGORIES)[number];
+
+export const FAMILY_CATEGORY_LABELS: Record<FamilyCategory, string> = {
+  IR: "Immediate relative: spouse, parent or child under 21 of a US citizen",
+  F1: "F1, unmarried son or daughter of a US citizen",
+  F2A: "F2A, spouse or child of a green card holder",
+  F2B: "F2B, unmarried son or daughter 21 or older of a green card holder",
+  F3: "F3, married son or daughter of a US citizen",
+  F4: "F4, brother or sister of a US citizen",
+};
+
+export function isFamilyCategory(value: unknown): value is FamilyCategory {
+  return typeof value === "string" && (FAMILY_CATEGORIES as readonly string[]).includes(value);
+}
+
+/** A family visa bulletin row, as the bulletin prints its code. */
+export type FamilyBulletinCategory = Exclude<FamilyCategory, "IR">;
+
+/**
+ * The family bulletin row a family-based case is in. An immediate relative has none: a visa is always available, so
+ * the bulletin never lists them.
+ */
+export function familyBulletinCategoryOf(
+  c: Pick<GreenCardFields, "familyCategory" | "caseBasis">,
+): FamilyBulletinCategory | null {
+  if (!isFamilyBased(c) || !c.familyCategory || c.familyCategory === "IR") return null;
+  return c.familyCategory;
+}
+
+/** The bulletin line a case is in: which chart set (employment or family), which row and which column. */
+export type CaseBulletinLine =
+  | { set: "employment"; category: BulletinCategory; country: CountryKey }
+  | { set: "family"; category: FamilyBulletinCategory; country: CountryKey };
+
+/** The case's bulletin line, or null until it has a category with a row and a country. */
+export function bulletinLineOf(
+  c: Pick<GreenCardFields, "ebCategory" | "i140Category" | "caseBasis" | "familyCategory" | "countryOfBirth" | "chargeabilityCountry">,
+): CaseBulletinLine | null {
+  const country = bulletinCountryOf(chargeabilityOf(c));
+  if (!country) return null;
+  if (isFamilyBased(c)) {
+    const category = familyBulletinCategoryOf(c);
+    return category ? { set: "family", category, country } : null;
+  }
+  const category = bulletinCategoryOf(c);
+  return category ? { set: "employment", category, country } : null;
 }
 
 // ============================================================================

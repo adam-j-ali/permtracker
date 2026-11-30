@@ -210,6 +210,7 @@ export const CASE_STATUS_LABELS: Record<CaseStatus, string> = {
   pwd: "PWD",
   recruitment: "Recruitment",
   eta9089: "ETA 9089",
+  i130: "I-130",
   i140: "I-140",
   i485: "I-485",
   consular: "Consulate",

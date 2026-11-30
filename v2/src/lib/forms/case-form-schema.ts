@@ -8,7 +8,15 @@ import { z } from 'zod';
 import type { Id } from '@convex/_generated/dataModel';
 import { isSocCode } from '@convex/lib/socCode';
 import { INPUT_LIMITS } from '@convex/lib/validation';
-import { EB_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES, isCountryCode } from '@convex/lib/perm/greenCard';
+import {
+  CASE_BASES,
+  EB_CATEGORIES,
+  FAMILY_CATEGORIES,
+  GREEN_CARD_FIELD_LABELS,
+  GREEN_CARD_PATHS,
+  I140_CATEGORIES,
+  isCountryCode,
+} from '@convex/lib/perm/greenCard';
 import {
   validateCase,
   validateProfessionalMethods,
@@ -253,6 +261,15 @@ export const caseFormSchema = z
     i140Category: z.enum(I140_CATEGORIES).optional(),
     i140ServiceCenter: z.string().max(100, 'Service center must be 100 characters or less').optional(),
     i140PremiumProcessing: z.boolean().optional(),
+
+    // The basis, chosen once (absent is employment-based), and a family case's I-130 (convex/lib/perm/greenCard.ts)
+    caseBasis: z.enum(CASE_BASES).optional(),
+    familyCategory: z.enum(FAMILY_CATEGORIES).optional(),
+    i130FilingDate: optionalIsoDateSchema,
+    i130ReceiptDate: optionalIsoDateSchema,
+    i130ReceiptNumber: z.string().max(50, 'I-130 receipt number must be 50 characters or less').optional(),
+    i130ApprovalDate: optionalIsoDateSchema,
+    i130DenialDate: optionalIsoDateSchema,
 
     // Past the I-140 (convex/lib/perm/greenCard.ts): the path, the category, the countries, the dates, the receipts
     greenCardPath: z.enum(GREEN_CARD_PATHS).optional(),
@@ -628,6 +645,9 @@ export const FIELD_LABELS: Record<string, string> = {
 export function getFieldLabel(fieldPath: string): string {
   // Direct match
   if (FIELD_LABELS[fieldPath]) return FIELD_LABELS[fieldPath];
+  // The basis, the I-130 and the green card's fields, named as everywhere else (convex/lib/perm/greenCard.ts)
+  const greenCardLabel = (GREEN_CARD_FIELD_LABELS as Record<string, string>)[fieldPath];
+  if (greenCardLabel) return greenCardLabel;
 
   // Handle additionalRecruitmentMethods.{index}.subEntries.{subIndex}.{subfield}
   const subEntryMatch = fieldPath.match(/^additionalRecruitmentMethods\.(\d+)\.subEntries\.(\d+)\.(\w+)$/);
@@ -745,6 +765,14 @@ const PERM_TO_FORM_FIELD_MAP: Record<string, string> = {
   eta9089_balca_request_date: 'eta9089BalcaRequestDate',
   i140_filing_date: 'i140FilingDate',
   i140_approval_date: 'i140ApprovalDate',
+  // The basis and a family case's I-130
+  case_basis: 'caseBasis',
+  family_category: 'familyCategory',
+  eb_category: 'ebCategory',
+  i130_filing_date: 'i130FilingDate',
+  i130_receipt_date: 'i130ReceiptDate',
+  i130_approval_date: 'i130ApprovalDate',
+  i130_denial_date: 'i130DenialDate',
   // Past the I-140
   i485_filing_date: 'i485FilingDate',
   i485_receipt_date: 'i485ReceiptDate',
@@ -826,6 +854,14 @@ function formDataToValidationData(data: CaseFormData) {
     rfe_due_date: activeRfe?.responseDueDate || null,
     rfe_submitted_date: activeRfe?.responseSubmittedDate || null,
     is_professional_occupation: data.isProfessionalOccupation,
+    // The basis and a family case's I-130
+    case_basis: data.caseBasis || null,
+    family_category: data.familyCategory || null,
+    eb_category: data.ebCategory || null,
+    i130_filing_date: data.i130FilingDate || null,
+    i130_receipt_date: data.i130ReceiptDate || null,
+    i130_approval_date: data.i130ApprovalDate || null,
+    i130_denial_date: data.i130DenialDate || null,
     // Past the I-140
     i485_filing_date: data.i485FilingDate || null,
     i485_receipt_date: data.i485ReceiptDate || null,
@@ -1023,6 +1059,16 @@ export function validateStatusSelection(
         valid: false,
         warning: 'I-140 "Approved" selected but no I-140 approval date entered',
       };
+    }
+  }
+
+  // A family case's I-130
+  if (caseStatus === 'i130') {
+    if (progressStatus === 'filed' && !values.i130FilingDate) {
+      return { valid: false, warning: 'I-130 "Filed" selected but no I-130 filing date entered' };
+    }
+    if (progressStatus === 'approved' && !values.i130ApprovalDate) {
+      return { valid: false, warning: 'I-130 "Approved" selected but no I-130 approval date entered' };
     }
   }
 

@@ -67,6 +67,30 @@ export {
   isCountryCode,
   chargeabilityOf,
   bulletinCountryOf,
+  // The family-based case: its basis, its I-130, its category and its bulletin line
+  CASE_BASES,
+  FAMILY_CASES_OPEN,
+  CASE_BASIS_LABELS,
+  type CaseBasis,
+  isCaseBasis,
+  caseBasisOf,
+  isFamilyBased,
+  basisChangeRefused,
+  I130_DATE_FIELDS,
+  type I130DateField,
+  GREEN_CARD_STEP_DATE_FIELDS,
+  FAMILY_CATEGORIES,
+  FAMILY_CATEGORY_LABELS,
+  type FamilyCategory,
+  isFamilyCategory,
+  type FamilyBulletinCategory,
+  familyBulletinCategoryOf,
+  type CaseBulletinLine,
+  bulletinLineOf,
+  type PickedGreenCardFields,
+  EMPLOYMENT_ONLY_FIELDS,
+  FAMILY_ONLY_FIELDS,
+  fieldsOutsideBasis,
 } from './greenCard';
 
 // ============================================================================
@@ -442,6 +466,9 @@ export {
   // Past the I-140
   validateGreenCard,
   type GreenCardValidationInput,
+  // A family-based case's I-130, and the line between the two kinds
+  validateFamily,
+  type FamilyValidationInput,
   // Full case validation
   validateCase,
   type CaseData as ValidationCaseData,

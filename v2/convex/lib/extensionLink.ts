@@ -13,7 +13,8 @@
  * a token is made, so a stranger's extension can't borrow the page to read someone's cases.
  *
  * WHAT A SIGNED-IN EXTENSION SEES. The account's saved cases (each one's stage, DOL's status, its next deadline, its
- * USCIS receipts and its visa bulletin line) and the alerts sent to the account's address. It can turn a saved case's
+ * USCIS receipts, a family case's I-130 included, and its visa bulletin line) and the alerts sent to the account's
+ * address. It can turn a saved case's
  * watch on or off, watch a looked-up case or receipt by the account's address, and stop an alert. It can't edit a
  * case, see documents or notes, or change anything else.
  */
@@ -48,6 +49,7 @@ export function allowedExtensionIds(env: string | undefined): string[] {
 
 /** The USCIS receipts a saved case holds, named by form. */
 const RECEIPT_FIELDS = [
+  ["i130ReceiptNumber", "I-130"],
   ["i140ReceiptNumber", "I-140"],
   ["i485ReceiptNumber", "I-485"],
   ["eadReceiptNumber", "I-765"],
@@ -67,6 +69,7 @@ export interface CaseForExtension {
   liveStatusSeenAt?: number;
   liveStatusIsFinal?: boolean;
   watchEnabled?: boolean;
+  i130ReceiptNumber?: string;
   i140ReceiptNumber?: string;
   i485ReceiptNumber?: string;
   eadReceiptNumber?: string;

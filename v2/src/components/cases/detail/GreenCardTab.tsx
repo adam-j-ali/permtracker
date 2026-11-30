@@ -2,7 +2,8 @@
 
 /**
  * The case page's green card tab: the path past the I-140 and every date and receipt on it, then the visa bulletin
- * line the category and chargeability put the case in, with the priority date read against the newest bulletin.
+ * line the category and chargeability put the case in, with the priority date read against the newest bulletin. A
+ * family-based case starts with its I-130 and reads the family bulletin's line; an immediate relative has none.
  *
  * The line's reading uses the central calculator (estimatePriorityDate) on the archive the public bulletin pages
  * read (/api/bulletin-line), so the case page and the public line page can't disagree. The bulletin says only when a
@@ -12,7 +13,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AirplaneTiltIcon, IdentificationCardIcon, CalendarCheckIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { AirplaneTiltIcon, IdentificationCardIcon, CalendarCheckIcon, PencilSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
@@ -22,14 +23,15 @@ import { countryName } from "@/lib/countries";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import {
   EB_CATEGORY_LABELS,
+  FAMILY_CATEGORY_LABELS,
   GREEN_CARD_FIELD_LABELS,
   GREEN_CARD_PATH_LABELS,
-  bulletinCategoryOf,
-  bulletinCountryOf,
+  bulletinLineOf,
   casePriorityDate,
   chargeabilityOf,
   estimatePriorityDate,
   greenCardPathOf,
+  isFamilyBased,
   type ChartKind,
   type GreenCardDateField,
   type GreenCardReceiptField,
@@ -72,6 +74,21 @@ const PERMIT_ROWS: readonly Row[] = [
 const CONSULAR_ROWS: readonly Row[] = [{ field: "nvcReceivedDate" }, { field: "ds260SubmittedDate" }, { field: "consularInterviewDate" }];
 
 const CARD_ROWS: readonly Row[] = [{ field: "cardProducedDate" }, { field: "cardReceivedDate" }];
+
+const I130_ROWS: readonly Row[] = [
+  { field: "i130FilingDate" },
+  { field: "i130ReceiptDate" },
+  { receipt: "i130ReceiptNumber" },
+  { field: "i130ApprovalDate" },
+  { field: "i130DenialDate" },
+];
+
+/** Where a priority date comes from, in the words the line card uses. */
+const PRIORITY_FROM: Record<"eta9089" | "i140" | "i130", string> = {
+  eta9089: "the ETA 9089's",
+  i140: "the I-140's",
+  i130: "the I-130's",
+};
 
 /** "Work permit approved", not "Work permit (I-765) approved": the subhead already names the form. */
 const SHORT_LABELS: Partial<Record<GreenCardDateField, string>> = {
@@ -129,19 +146,32 @@ function chartSentence(chart: ChartKind, e: PriorityDateEstimate): string {
   return `Not current yet on the ${name} chart.`;
 }
 
+/** What the line card says before it can name a line: the step the case is missing. */
+function missingLineWords(caseData: CaseDetailData): string {
+  if (isFamilyBased(caseData)) {
+    if (caseData.familyCategory === "IR") {
+      return "An immediate relative isn't in the visa bulletin: a visa is available as soon as the I-130 is approved.";
+    }
+    return "Add the family category and the country of birth in the case form to name the line.";
+  }
+  return "Add the preference category and the country of birth in the case form to name the line.";
+}
+
 /** The line the case is in, the priority date against the newest bulletin, and the alert for it. */
 function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
-  const category = bulletinCategoryOf(caseData);
-  const column = bulletinCountryOf(chargeabilityOf(caseData));
+  const bulletin = bulletinLineOf(caseData);
+  const set = bulletin?.set;
+  const category = bulletin?.category;
+  const column = bulletin?.country;
   const priority = casePriorityDate(caseData);
   const [line, setLine] = useState<BulletinLine | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!category || !column) return;
+    if (!set || !category || !column) return;
     let live = true;
     setFailed(false);
-    fetch(`/api/bulletin-line?set=employment&category=${category}&country=${column}`)
+    fetch(`/api/bulletin-line?set=${set}&category=${category}&country=${column}`)
       .then(async (r) => {
         if (!r.ok) throw new Error(`bulletin line ${r.status}`);
         const body = (await r.json()) as { ok: boolean; line?: BulletinLine };
@@ -153,7 +183,7 @@ function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
     return () => {
       live = false;
     };
-  }, [category, column]);
+  }, [set, category, column]);
 
   const reading = (chart: ChartKind) =>
     line && priority && category && column
@@ -179,8 +209,10 @@ function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
             <p className="text-soft">
               {keepWhole(
                 priority
-                  ? `Priority date ${fmtISODate(priority.date)}, the ${priority.from === "eta9089" ? "ETA 9089's" : "I-140's"} filing day.`
-                  : "The priority date is the ETA 9089's filing day (the I-140's without a labor certification). Add it to read the line.",
+                  ? `Priority date ${fmtISODate(priority.date)}, ${PRIORITY_FROM[priority.from]} filing day.`
+                  : set === "family"
+                    ? "The priority date is the I-130's filing day. Add it to read the line."
+                    : "The priority date is the ETA 9089's filing day (the I-140's without a labor certification). Add it to read the line.",
               )}
             </p>{" "}
             {failed ? (
@@ -198,18 +230,53 @@ function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
             ) : priority ? (
               <p className="text-soft">Reading the bulletin&hellip;</p>
             ) : null}
-            {/* A failed read of the alert (a server a release behind) leaves the line on show without the switch. */}
-            <ErrorBoundary fallback={<></>}>
-              <BulletinAlertSwitch caseId={caseData._id} />
-            </ErrorBoundary>
+            {/* A failed read of the alert (a server a release behind) leaves the line on show without the switch. The
+                alert's monthly sweep reads the employment charts only, so a family line has no switch. */}
+            {set === "employment" ? (
+              <ErrorBoundary fallback={<></>}>
+                <BulletinAlertSwitch caseId={caseData._id} />
+              </ErrorBoundary>
+            ) : null}
           </>
         ) : (
-          <p className="text-soft">
-            {keepWhole("Add the preference category and the country of birth in the case form to name the line.")}
-          </p>
+          <p className="text-soft">{keepWhole(missingLineWords(caseData))}</p>
         )}
       </div>
     </section>
+  );
+}
+
+/** A family case's petition: its category and the I-130's dates and receipt. */
+function I130Card({ caseData }: { caseData: CaseDetailData }) {
+  const decided = caseData.i130ApprovalDate ? "Approved" : caseData.i130DenialDate ? "Denied" : caseData.i130FilingDate ? "Filed" : "Not filed";
+  return (
+    <div className="detail-card">
+      <div className="detail-card-head ch-i130">
+        <h2 className="flex items-center gap-1.5">
+          <UsersThreeIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          <KeepWhole>{"I-130, the relative's petition"}</KeepWhole>
+        </h2>{" "}
+        <span className="flex items-center gap-3">
+          <span className="head-badge">{decided}</span>{" "}
+          <Link
+            href={buildEditSectionUrl(caseData._id, "i130")}
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline underline-offset-4"
+          >
+            <PencilSimpleIcon aria-hidden="true" className="size-4" />
+            Edit
+          </Link>
+        </span>
+      </div>
+      <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
+        <div className="field-cell">
+          <div className="fc-label">{GREEN_CARD_FIELD_LABELS.familyCategory}</div>
+          <div className={`fc-val ${!caseData.familyCategory ? "dim" : ""}`}>
+            {caseData.familyCategory ? keepWhole(FAMILY_CATEGORY_LABELS[caseData.familyCategory]) : "-"}
+          </div>
+        </div>
+      </div>
+      <Cells rows={I130_ROWS} caseData={caseData} />
+    </div>
   );
 }
 
@@ -218,9 +285,12 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
   const head = path === "consular" ? "ch-consular" : path === "adjustment" ? "ch-i485" : "ch-muted";
   const Icon = path === "consular" ? AirplaneTiltIcon : IdentificationCardIcon;
   const chargeability = chargeabilityOf(caseData);
+  const family = isFamilyBased(caseData);
 
   return (
     <div className="space-y-6">
+      {family ? <I130Card caseData={caseData} /> : null}
+
       {/* A plain card with its own edit link: the receipt numbers inside are links, and a link can't hold a link. */}
       <div className="detail-card">
           <div className={`detail-card-head ${head}`}>
@@ -242,12 +312,19 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
 
           <div className="detail-subhead">The case</div>
           <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
-            <div className="field-cell">
-              <div className="fc-label">Preference category</div>
-              <div className={`fc-val ${!caseData.ebCategory ? "dim" : ""}`}>
-                {caseData.ebCategory ? keepWhole(EB_CATEGORY_LABELS[caseData.ebCategory]) : caseData.i140Category || "-"}
+            {family ? (
+              <div className="field-cell">
+                <div className="fc-label">{GREEN_CARD_FIELD_LABELS.familyCategory}</div>
+                <div className={`fc-val ${!caseData.familyCategory ? "dim" : ""}`}>{caseData.familyCategory || "-"}</div>
               </div>
-            </div>
+            ) : (
+              <div className="field-cell">
+                <div className="fc-label">Preference category</div>
+                <div className={`fc-val ${!caseData.ebCategory ? "dim" : ""}`}>
+                  {caseData.ebCategory ? keepWhole(EB_CATEGORY_LABELS[caseData.ebCategory]) : caseData.i140Category || "-"}
+                </div>
+              </div>
+            )}
             <div className="field-cell">
               <div className="fc-label">Country of birth</div>
               <div className={`fc-val ${!caseData.countryOfBirth ? "dim" : ""}`}>
@@ -297,7 +374,9 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
         <CaseReceiptsCard caseId={caseData._id} />
       </ErrorBoundary>
 
-      {path === "adjustment" ? <StepEstimatesCard caseData={caseData} /> : null}
+      {/* Its figures are employment-based (USCIS's posted time for those I-485s, people's employment timelines), and
+          family cases never count in those, so a family case doesn't borrow them. */}
+      {path === "adjustment" && !family ? <StepEstimatesCard caseData={caseData} /> : null}
 
       <BulletinLineCard caseData={caseData} />
 

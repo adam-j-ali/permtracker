@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import type { CaseStatus } from "@/lib/perm";
+import { isFamilyBased, type CaseStatus } from "@/lib/perm";
+import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import { useBasicInfoSection, type BasicInfoValues } from "@/components/forms/useCaseFormSection";
 import { SocCodeField } from "@/components/forms/sections/SocCodeField";
 import { CharLimit } from "@/components/ui/char-limit";
@@ -75,16 +76,19 @@ export interface BasicInfoSectionProps {
 // ============================================================================
 
 /**
- * Case status options with colors matching design tokens
- * See: .planning/FRONTEND_DESIGN_SKILL.md and perm_flow.md
+ * The stages each kind of case can be set to, in order, named and coloured from STAGE_VISUALS (the stage tokens in
+ * globals.css). Every stage the status calculation writes is here, so the box never shows a stage it can't name.
  */
-const CASE_STATUS_OPTIONS = [
-  { value: 'pwd', label: 'PWD', color: '#0066FF' }, // Blue
-  { value: 'recruitment', label: 'Recruitment', color: '#9333ea' }, // Purple
-  { value: 'eta9089', label: 'ETA 9089', color: '#D97706' }, // Orange
-  { value: 'i140', label: 'I-140', color: '#059669' }, // Teal/Green
-  { value: 'closed', label: 'Closed', color: '#6B7280' }, // Gray
-];
+const EMPLOYMENT_STAGES: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i140", "i485", "consular", "complete", "closed"];
+const FAMILY_STAGES: readonly CaseStatus[] = ["i130", "i485", "consular", "complete", "closed"];
+
+function caseStatusOptions(family: boolean) {
+  return (family ? FAMILY_STAGES : EMPLOYMENT_STAGES).map((value) => ({
+    value,
+    label: STAGE_VISUALS[value].label,
+    color: `var(--stage-${value})`,
+  }));
+}
 
 /**
  * Progress status options from perm_flow.md
@@ -156,10 +160,14 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
     }
   };
 
+  // A family case has no employer, job or DOL number: the person and an internal reference are all it asks for.
+  const family = isFamilyBased(values);
+  const CASE_STATUS_OPTIONS = caseStatusOptions(family);
+
   // Get color for current case status
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
   const statusOption = CASE_STATUS_OPTIONS.find(opt => opt.value === values.caseStatus);
-  const statusColor = statusOption ? statusOption.color : '#6B7280';
+  const statusColor = statusOption ? statusOption.color : 'var(--stage-closed)';
 
   return (
     <FormSection title="Basic information">
@@ -167,6 +175,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
         {/* ========== PRIMARY FIELDS ========== */}
         <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
           {/* Employer Name (Full Width) */}
+          {family ? null : (
           <FormField
             label="Employer name"
             name="employerName"
@@ -185,10 +194,11 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
               />
             </CharLimit>
           </FormField>
+          )}
 
           {/* Foreign Worker ID | DOL case number (side by side) */}
           <FormField
-            label="Foreign worker ID"
+            label={family ? "Person's name or initials" : "Foreign worker ID"}
             name="beneficiaryIdentifier"
             error={errors?.beneficiaryIdentifier}
           >
@@ -211,6 +221,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
             `internalCaseNumber` existed in the schema, the CSV export, the
             importer and the AI tools with no input anywhere in the form.
           */}
+          {family ? null : (
           <FormField
             label="DOL case number"
             name="caseNumber"
@@ -229,6 +240,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
               />
             </CharLimit>
           </FormField>
+          )}
 
           <FormField
             label="Internal reference"
@@ -249,7 +261,9 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
             </CharLimit>
           </FormField>
 
-          {/* Position Title (Full Width) */}
+          {/* Position Title (Full Width) and its SOC code: a PERM's job, so a family case has neither */}
+          {family ? null : (
+          <>
           <FormField
             label="Position title"
             name="positionTitle"
@@ -277,6 +291,8 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
             error={errors?.socCode}
             onChange={onChange}
           />
+          </>
+          )}
         </div>
 
         {/* ========== STATUS FIELDS (Grouped) ========== */}

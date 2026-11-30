@@ -10,13 +10,15 @@
  * - convex/schema.ts (indirectly - schema uses v.literal() strings)
  */
 
-// Case lifecycle stages. After the I-140 the case takes one of two paths to the green card: "i485" (adjustment of
-// status in the US) or "consular" (an immigrant visa abroad). "complete" means the green card arrived
-// (lib/perm/greenCard.ts); "closed" is a case that ended without one.
+// Case lifecycle stages. An employment-based case starts at the PWD and goes through PERM to the I-140; a
+// family-based case starts at "i130", a relative's petition, and has none of those. After the petition the case takes
+// one of two paths to the green card: "i485" (adjustment of status in the US) or "consular" (an immigrant visa
+// abroad). "complete" means the green card arrived (lib/perm/greenCard.ts); "closed" is a case that ended without one.
 export type CaseStatus =
   | "pwd"
   | "recruitment"
   | "eta9089"
+  | "i130"
   | "i140"
   | "i485"
   | "consular"
@@ -37,6 +39,7 @@ export const CASE_STATUSES = [
   "pwd",
   "recruitment",
   "eta9089",
+  "i130",
   "i140",
   "i485",
   "consular",

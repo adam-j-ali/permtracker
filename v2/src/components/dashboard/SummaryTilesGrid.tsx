@@ -89,21 +89,22 @@ function SummaryTilesGridContent() {
   const { isSigningOut } = useAuthContext();
   const summary = useQuery(api.dashboard.getSummary, isSigningOut ? "skip" : undefined);
   if (summary === undefined) return <SummaryTilesSkeleton />;
-  // A server a release behind sends no I-485 or consulate counts: they read as none.
+  // A server a release behind sends no I-130, I-485 or consulate counts: they read as none.
   const none = { count: 0, subtext: "" };
-  const data = { ...summary, i485: summary.i485 || none, consular: summary.consular || none };
+  const data = { ...summary, i130: summary.i130 || none, i485: summary.i485 || none, consular: summary.consular || none };
 
   const total =
     data.pwd.count +
     data.recruitment.count +
     data.eta9089.count +
     data.i140.count +
+    data.i130.count +
     data.i485.count +
     data.consular.count +
     data.complete.count +
     data.closed.count;
 
-  const stage = (key: "pwd" | "recruitment" | "eta9089" | "i140" | "i485" | "consular"): Cell => ({
+  const stage = (key: "pwd" | "recruitment" | "eta9089" | "i140" | "i130" | "i485" | "consular"): Cell => ({
     key,
     label: STAGE_VISUALS[key].label,
     dot: STAGE_VISUALS[key].fill,
@@ -116,7 +117,9 @@ function SummaryTilesGridContent() {
     stage("recruitment"),
     stage("eta9089"),
     stage("i140"),
-    // Past the I-140: shown once a case is there, so an account that tracks only PERM sees the row it always had.
+    // A family case's I-130, and past the petition: each shown once a case is there, so an account that tracks only
+    // PERM sees the row it always had.
+    ...(data.i130.count > 0 ? [stage("i130")] : []),
     ...(data.i485.count > 0 ? [stage("i485")] : []),
     ...(data.consular.count > 0 ? [stage("consular")] : []),
     {

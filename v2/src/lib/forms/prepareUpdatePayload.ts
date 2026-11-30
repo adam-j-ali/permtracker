@@ -43,8 +43,9 @@ export const NULLABLE_FIELDS = new Set([
   'socCode', 'socTitle', 'jobOrderState',
   // Job description
   'jobDescription', 'jobDescriptionPositionTitle',
-  // Past the I-140 (convex/lib/perm/greenCard.ts)
-  ...GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory',
+  // A family case's I-130 and past the I-140 (convex/lib/perm/greenCard.ts). The basis is chosen once and never
+  // cleared, so it isn't here.
+  ...GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory', 'familyCategory',
 ]);
 
 export function prepareUpdatePayload(

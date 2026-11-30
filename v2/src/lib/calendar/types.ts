@@ -91,6 +91,9 @@ export type DeadlineType =
   // I-140 milestones
   | "i140Filed"
   | "i140Approved"
+  // A family case's I-130
+  | "i130Filed"
+  | "i130Approved"
   // Past the I-140: the appointments USCIS and the consulate set
   | "i485Biometrics"
   | "i485Interview"
@@ -132,6 +135,8 @@ export const FIELD_TO_DEADLINE_TYPE = {
   eta9089ExpirationDate: "eta9089Expires",
   i140FilingDate: "i140Filed",
   i140ApprovalDate: "i140Approved",
+  i130FilingDate: "i130Filed",
+  i130ApprovalDate: "i130Approved",
   i485BiometricsDate: "i485Biometrics",
   i485InterviewDate: "i485Interview",
   consularInterviewDate: "consularInterview",
@@ -160,6 +165,8 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   eta9089Expires: "I-140 deadline",
   i140Filed: "I-140 filed",
   i140Approved: "I-140 approved",
+  i130Filed: "I-130 filed",
+  i130Approved: "I-130 approved",
   i485Biometrics: "Biometrics",
   i485Interview: "I-485 interview",
   consularInterview: "Consular interview",
@@ -199,6 +206,8 @@ export const RECORDED_EVENT_TYPES: ReadonlySet<DeadlineType> = new Set<DeadlineT
   "eta9089Certified",
   "i140Filed",
   "i140Approved",
+  "i130Filed",
+  "i130Approved",
   "i485Biometrics",
   "i485Interview",
   "consularInterview",

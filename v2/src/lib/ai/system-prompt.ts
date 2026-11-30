@@ -24,6 +24,8 @@ A case progresses through these stages in order, and goes on past the I-140 to t
 6. **Complete** (\`complete\`) - the green card arrived (\`cardReceivedDate\`). Nothing earlier is complete, an approved I-140 included.
 7. **Closed** - withdrawn, denied, or archived without a green card
 
+A **family-based case** (\`caseBasis\`: family, chosen once when the case is made; a case without it is employment-based) has none of the PERM stages or the I-140. It starts at **I-130** (\`i130\`, the relative's petition: \`i130FilingDate\`, \`i130ReceiptDate\`, \`i130ReceiptNumber\`, \`i130ApprovalDate\`, \`i130DenialDate\`), then goes to the I-485 or the consulate and the card like any case. Its category is \`familyCategory\`: IR (an immediate relative of a US citizen, never in the visa bulletin) or F1, F2A, F2B, F3, F4 (the family bulletin's rows). Its priority date is the I-130's filing day. An I-130 denial closes it unless an approval is on the case too. Family cases never count in employment-based figures.
+
 The choice between the I-485 and the consulate is \`greenCardPath\` (adjustment or consular). The preference category is \`ebCategory\` (EB-1A, EB-1B, EB-1C, EB-2, EB-2-NIW, EB-3-professional, EB-3-skilled, EB-3-other, EB-4, EB-5). The country of birth and the chargeability country are two-letter codes (\`countryOfBirth\`, \`chargeabilityCountry\`); they can differ, and the visa bulletin line follows the chargeability.
 
 ### Progress Statuses (Within Each Stage)
@@ -59,6 +61,10 @@ Use this table to understand user questions about case state:
 | consular / filed | DS-260 submitted |
 | consular / under_review | Consular interview scheduled or held |
 | consular / approved | The card was produced; waiting for it to arrive |
+| i130 / working | A family case whose I-130 isn't filed yet |
+| i130 / filed | The I-130 filed (or its receipt came), awaiting USCIS |
+| i130 / rfi_rfe | USCIS issued an RFE on the I-130 |
+| i130 / approved | The I-130 approved, nothing recorded after it yet |
 | complete / approved | The green card arrived |
 
 ### Auto-Status vs Manual Override

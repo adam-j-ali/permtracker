@@ -3,6 +3,7 @@ import { calculateNoticeOfFilingEnd, calculateJobOrderEnd } from './calculators/
 import { calculateETA9089Expiration } from './calculators/eta9089';
 import { calculateRFIDueDate } from './calculators/rfi';
 import { formatUTC } from './dates';
+import { caseBasisOf, fieldsOutsideBasis, validatorFieldName, type CaseBasis } from './greenCard';
 import type { CaseData, FieldChange } from './types';
 
 export type CascadeChange = FieldChange;
@@ -46,6 +47,18 @@ const CASCADE_RULES: Partial<Record<CascadeField, CascadeRule>> = {
 };
 
 /**
+ * Switching a case's basis clears what only the other basis holds (greenCard.ts, fieldsOutsideBasis), so a case is
+ * never half a PERM and half an I-130 (V-FAM-04, V-FAM-05). Only fields the case data names are cleared.
+ */
+function clearOutsideBasis(state: CaseData, basis: CaseBasis): CaseData {
+  const out: Record<string, unknown> = { ...state };
+  for (const field of fieldsOutsideBasis(basis).map(validatorFieldName)) {
+    if (field in out) out[field] = null;
+  }
+  return out as unknown as CaseData;
+}
+
+/**
  * Apply cascade rules for a single field change.
  *
  * Cascade rules (DAG structure, no cycles):
@@ -54,6 +67,8 @@ const CASCADE_RULES: Partial<Record<CascadeField, CascadeRule>> = {
  * - V-CASCADE-05: job_order_start_date -> job_order_end_date
  * - eta9089_certification_date -> eta9089_expiration_date
  * - rfi_received_date -> rfi_due_date (strict 30 days)
+ * - case_basis -> clears the other basis's fields (the I-130's dates themselves derive nothing: the law sets no
+ *   clock on the petition, and its filing day is the priority date as entered, calculators/priorityDate.ts)
  *
  * @param currentState - Current case data
  * @param change - Field change to apply
@@ -64,6 +79,9 @@ export function applyCascade(
   change: CascadeChange
 ): CaseData {
   const newState = { ...currentState, [change.field]: change.value };
+  if (change.field === 'case_basis') {
+    return clearOutsideBasis(newState, caseBasisOf({ caseBasis: change.value }));
+  }
   const rule = CASCADE_RULES[change.field];
 
   if (!rule) {

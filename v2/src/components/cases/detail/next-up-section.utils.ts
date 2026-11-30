@@ -7,7 +7,7 @@
 
 import { createElement, type ReactNode } from "react";
 import { BriefcaseIcon, CertificateIcon as Award, CheckCircleIcon as CheckCircle2, ClockIcon, FileArrowUpIcon as FileCheck, FileTextIcon, GraduationCapIcon, HourglassIcon as HourglassIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
-import { greenCardPathOf, hasGreenCardDates, type CaseStatus, type GreenCardFields, type ProgressStatus } from "@/lib/perm";
+import { greenCardPathOf, hasGreenCardDates, isFamilyBased, type CaseStatus, type GreenCardFields, type ProgressStatus } from "@/lib/perm";
 import {
   isProfessionalRecruitmentComplete,
   calculateFilingWindowFromCase,
@@ -81,6 +81,7 @@ export type NextActionName =
   | "Post job order" | "Post notice of filing" | "Place Sunday ads"
   | "Complete additional recruitment" | "Wait for filing window" | "File ETA 9089"
   | "Wait for certification" | "File I-140" | "Wait for I-140 decision"
+  | "File I-130" | "Wait for I-130 decision"
   | "Choose the green card path" | "File I-485" | "Wait for I-485 decision" | "Plan the next step"
   | "Submit DS-260" | "Wait for the interview" | "Wait for the card"
   | "Case complete" | "Respond to RFI" | "Respond to RFE"
@@ -197,6 +198,7 @@ export function getStageIndex(status: CaseStatus): number {
       return 1;
     case "eta9089":
       return 2;
+    case "i130": // A family case's petition, at the I-140's place
     case "i140":
       return 3;
     case "i485":
@@ -212,10 +214,13 @@ export function getStageIndex(status: CaseStatus): number {
 }
 
 /**
- * The next step past the I-140, or null when the case hasn't reached it: the card's arrival, then the chosen (or
- * dated) path, then the choice itself once the I-140 is approved. An I-485 filed beside a pending I-140 counts.
+ * The next step past the petition (the I-140, or a family case's I-130), or null when the case hasn't reached it:
+ * the card's arrival, then the chosen (or dated) path, then the choice itself once the petition is approved. An
+ * I-485 filed beside a pending petition counts.
  */
 function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
+  const petition = isFamilyBased(caseData) ? "I-130" : "I-140";
+  const petitionApproved = isFamilyBased(caseData) ? caseData.i130ApprovalDate : caseData.i140ApprovalDate;
   const done = (action: NextActionName, description: string, icon: ReactNode = createElement(HourglassIcon, { className: "h-5 w-5" })): NextAction => ({
     action,
     description,
@@ -226,7 +231,7 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
     return done("Case complete", "The green card arrived.", createElement(CheckCircle2, { className: "h-5 w-5" }));
   }
   const path = greenCardPathOf(caseData);
-  if (!path && !caseData.i140ApprovalDate) return null;
+  if (!path && !petitionApproved) return null;
   if (caseData.cardProducedDate || caseData.i485ApprovalDate) {
     return done("Wait for the card", "Approved. The card comes by mail, usually within a few weeks.");
   }
@@ -241,7 +246,7 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
     if (caseData.i485DenialDate) {
       return done(
         "Plan the next step",
-        "The I-485 was denied. An approved I-140 usually stands, so a motion, a new I-485 or the consulate can follow. Ask an immigration attorney which fits.",
+        `The I-485 was denied. An approved ${petition} usually stands, so a motion, a new I-485 or the consulate can follow. Ask an immigration attorney which fits.`,
         createElement(AlertTriangle, { className: "h-5 w-5" }),
       );
     }
@@ -252,7 +257,7 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
   }
   return done(
     "Choose the green card path",
-    "I-140 approved. Next is the I-485 in the US or an immigrant visa at a consulate.",
+    `${petition} approved. Next is the I-485 in the US or an immigrant visa at a consulate.`,
     createElement(CheckCircle2, { className: "h-5 w-5" }),
   );
 }
@@ -314,6 +319,27 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
   if (hasGreenCardDates(caseData)) {
     const next = greenCardNextAction(caseData);
     if (next) return next;
+  }
+
+  // A family case's road: the relative's I-130, then the green card. It never has a PERM step.
+  if (isFamilyBased(caseData)) {
+    if (!caseData.i130FilingDate) {
+      return {
+        action: "File I-130",
+        description: "A US citizen or green card holder files it with USCIS for their relative",
+        icon: createElement(FileTextIcon, { className: "h-5 w-5" }),
+        urgency: "normal",
+      };
+    }
+    if (!caseData.i130ApprovalDate) {
+      return {
+        action: "Wait for I-130 decision",
+        description: "Awaiting USCIS's decision on the petition",
+        icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
+        urgency: "normal",
+      };
+    }
+    return greenCardNextAction(caseData);
   }
 
   // --- Walk PERM steps by dates (not by caseStatus) ---

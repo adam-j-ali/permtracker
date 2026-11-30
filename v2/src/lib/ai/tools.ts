@@ -15,7 +15,9 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import { CASE_STATUSES, PROGRESS_STATUSES } from '@convex/lib/perm/statusTypes';
 import {
+  CASE_BASES,
   EB_CATEGORIES,
+  FAMILY_CATEGORIES,
   GREEN_CARD_PATHS,
   GREEN_CARD_TEXT_FIELDS,
   I140_CATEGORIES,
@@ -775,6 +777,9 @@ const I140CategoryEnum = z.enum(I140_CATEGORIES);
 /** Past the I-140, from convex/lib/perm/greenCard.ts: the path, the category with its subclass, a country code. */
 const GreenCardPathEnum = z.enum(GREEN_CARD_PATHS);
 const EbCategoryEnum = z.enum(EB_CATEGORIES);
+/** A case's basis and a family case's category, from the same module. */
+const CaseBasisEnum = z.enum(CASE_BASES);
+const FamilyCategoryEnum = z.enum(FAMILY_CATEGORIES);
 const CountryCodeString = z.string().refine((c) => isCountryCode(c), 'A two-letter country code, such as IN or MX');
 
 /**
@@ -992,6 +997,15 @@ export const CreateCaseInputSchema = z.object({
     .optional()
     .describe('Whether premium processing was requested'),
 
+  // A family-based case: a relative's I-130 instead of PERM and the I-140 (convex/lib/perm/greenCard.ts)
+  caseBasis: CaseBasisEnum.optional().describe('employment (PERM and the I-140, the default) or family (a relative\'s I-130). Chosen once, when the case is made'),
+  familyCategory: FamilyCategoryEnum.optional().describe('A family case\'s category: IR (spouse, parent or child under 21 of a US citizen), F1, F2A, F2B, F3 or F4'),
+  i130FilingDate: ISODateString.optional().describe('When USCIS received the I-130; a family case\'s priority date'),
+  i130ReceiptDate: ISODateString.optional().describe('The date on the I-130 receipt notice'),
+  i130ApprovalDate: ISODateString.optional().describe('When the I-130 was approved'),
+  i130DenialDate: ISODateString.optional().describe('When the I-130 was denied (the date on the denial notice)'),
+  i130ReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the I-130'),
+
   // Past the I-140: the green card
   greenCardPath: GreenCardPathEnum.optional().describe('adjustment (I-485 in the US) or consular (an immigrant visa abroad)'),
   ebCategory: EbCategoryEnum.optional().describe('Preference category with its subclass, e.g. EB-1A, EB-2-NIW, EB-3-other'),
@@ -1066,10 +1080,11 @@ export const CLEARABLE_CASE_FIELDS = [
   'employerFein',
   'socCode',
   'socTitle',
-  // Past the I-140
+  // A family case's I-130 and past the I-140
   ...GREEN_CARD_TEXT_FIELDS,
   'greenCardPath',
   'ebCategory',
+  'familyCategory',
 ] as const;
 
 /**
@@ -1161,6 +1176,14 @@ export const UpdateCaseInputSchema = z.object({
   i140Category: I140CategoryEnum.optional(),
   i140PremiumProcessing: z.boolean().optional(),
   i140ServiceCenter: z.string().max(100).optional(),
+
+  // A family case's category and I-130 (its basis is chosen once, when the case is made)
+  familyCategory: FamilyCategoryEnum.optional().describe('A family case\'s category: IR (spouse, parent or child under 21 of a US citizen), F1, F2A, F2B, F3 or F4'),
+  i130FilingDate: ISODateString.optional().describe('When USCIS received the I-130; a family case\'s priority date'),
+  i130ReceiptDate: ISODateString.optional().describe('The date on the I-130 receipt notice'),
+  i130ApprovalDate: ISODateString.optional().describe('When the I-130 was approved'),
+  i130DenialDate: ISODateString.optional().describe('When the I-130 was denied (the date on the denial notice)'),
+  i130ReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the I-130'),
 
   // Past the I-140: the green card
   greenCardPath: GreenCardPathEnum.optional().describe('adjustment (I-485 in the US) or consular (an immigrant visa abroad)'),
@@ -1528,6 +1551,9 @@ All dates should be YYYY-MM-DD format. See input schema for full list.
   { employerName: "ACME", caseStatus: "pwd" }
 - "Track my own I-485, filed March 3 2025":
   { i485FilingDate: "2025-03-03" }
+- "Add my wife's family case: her F2A I-130 was filed June 2 2024":
+  { caseBasis: "family", familyCategory: "F2A", i130FilingDate: "2024-06-02" }
+A family-based case (a relative's I-130) has no employer, job, PWD, recruitment, ETA 9089 or I-140: send caseBasis "family" and none of those.
 
 ## NOTES:
 - Always confirm details with user before creating

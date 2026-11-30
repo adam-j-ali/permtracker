@@ -1,5 +1,6 @@
 import { internalQuery } from "./_generated/server";
 import { v } from "convex/values";
+import { isFamilyBased } from "./lib/perm/greenCard";
 
 /**
  * The dates on the saved cases of accounts that chose to count them in the public figures (Settings, "Count my cases
@@ -8,7 +9,8 @@ import { v } from "convex/values";
  *
  * Dates, the I-140's category and premium processing only: never a name, an employer, a job, a case number, a note
  * or the account. The merge counts them in the figures and lists none of them, and each case counts once however
- * many people's cases an account holds.
+ * many people's cases an account holds. Employment-based cases only: these rows feed employment figures, and a
+ * family-based case never counts in one.
  */
 
 /** Accounts read per build, and cases. Far above today's use; a build past them counts the newest it reached. */
@@ -47,8 +49,9 @@ export const exportForMerge = internalQuery({
         .withIndex("by_user_and_deleted", (q) => q.eq("userId", p.userId).eq("deletedAt", undefined))
         .take(CASES_CAP - out.length);
       for (const c of cases) {
-        // The onboarding sample isn't anyone's case, and a duplicate would count one case twice.
-        if (c.isSample || c.duplicateOf !== undefined) continue;
+        // The onboarding sample isn't anyone's case, and a duplicate would count one case twice. A family case
+        // never counts in an employment figure.
+        if (c.isSample || c.duplicateOf !== undefined || isFamilyBased(c)) continue;
         out.push({
           id: c._id,
           updatedAt: c.updatedAt,

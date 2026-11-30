@@ -627,15 +627,46 @@ describe("exportFullCasesCSV", () => {
     expect(cells).toHaveLength(columns.length);
   });
 
-  it("adds the I-485 denial date last, so every column before it stays where it was", async () => {
+  it("adds the I-485 denial date after the rest of v3, so every column before it stays where it was", async () => {
     exportFullCasesCSV([{ ...mockFullCaseData, i485FilingDate: "2025-01-02", i485DenialDate: "2025-09-01" } as typeof mockFullCaseData]);
     const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
     const [header, row] = (await blob.text()).split("\n");
     const columns = header!.split(",");
     const cells = row!.split(",");
-    expect(columns[columns.length - 1]).toBe("i485DenialDate");
-    expect(columns[columns.length - 2]).toBe("cardReceivedDate");
+    // v4's family columns come after it (the next test).
+    expect(columns.indexOf("i485DenialDate")).toBe(columns.indexOf("cardReceivedDate") + 1);
     expect(cells[columns.indexOf("i485DenialDate")]).toBe("2025-09-01");
+  });
+
+  it("adds a family case's basis, category and I-130 after the I-485 denial date, every older column where it was", async () => {
+    exportFullCasesCSV([
+      {
+        ...mockFullCaseData,
+        caseStatus: "i130",
+        caseBasis: "family",
+        familyCategory: "F3",
+        i130FilingDate: "2024-03-01",
+        i130ReceiptNumber: "IOE0000000072",
+      } as typeof mockFullCaseData,
+    ]);
+    const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
+    const [header, row] = (await blob.text()).split("\n");
+    const columns = header!.split(",");
+    const cells = row!.split(",");
+    expect(columns.indexOf("i485DenialDate")).toBeLessThan(columns.indexOf("caseBasis"));
+    expect(columns.slice(columns.indexOf("caseBasis"))).toEqual([
+      "caseBasis",
+      "familyCategory",
+      "i130FilingDate",
+      "i130ReceiptDate",
+      "i130ReceiptNumber",
+      "i130ApprovalDate",
+      "i130DenialDate",
+    ]);
+    expect(cells[columns.indexOf("caseBasis")]).toBe("family");
+    expect(cells[columns.indexOf("familyCategory")]).toBe("F3");
+    expect(cells[columns.indexOf("i130ReceiptNumber")]).toBe("IOE0000000072");
+    expect(cells[columns.indexOf("caseStatus")]).toBe("i130");
   });
 
   it("should convert BigInt fields to numbers in CSV", async () => {

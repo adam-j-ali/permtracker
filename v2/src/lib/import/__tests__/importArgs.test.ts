@@ -123,4 +123,36 @@ describe("an export read back through the import", () => {
       .filter((k) => JSON.stringify(args[k]) !== JSON.stringify(exported[k]));
     expect(lost).toEqual([]);
   });
+
+  it("keeps a family case's basis, category, I-130 and stage", async () => {
+    const family: FullCaseData = {
+      ...FULL,
+      employerName: "",
+      positionTitle: "",
+      caseStatus: "i130",
+      progressStatus: "filed",
+      progressStatusOverride: false,
+      caseBasis: "family",
+      familyCategory: "F2A",
+      i130FilingDate: "2024-03-01",
+      i130ReceiptDate: "2024-03-08",
+      i130ReceiptNumber: "IOE0000000071",
+      i130ApprovalDate: "2025-02-01",
+      i130DenialDate: undefined,
+    };
+    const json = buildFullCasesJSON([family]);
+    expect((JSON.parse(json) as { version: string }).version).toBe("v4");
+    const parsed = await parseCaseImportFile(new File([json], "perm-cases.json", { type: "application/json" }));
+    expect(parsed.valid).toHaveLength(1);
+    const args = toImportCaseArgs(parsed.valid[0] as Record<string, unknown>);
+    expect(args).toMatchObject({
+      caseBasis: "family",
+      familyCategory: "F2A",
+      caseStatus: "i130",
+      i130FilingDate: "2024-03-01",
+      i130ReceiptDate: "2024-03-08",
+      i130ReceiptNumber: "IOE0000000071",
+      i130ApprovalDate: "2025-02-01",
+    });
+  });
 });

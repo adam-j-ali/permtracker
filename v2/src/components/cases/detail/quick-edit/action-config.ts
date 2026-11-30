@@ -327,6 +327,20 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     ],
   },
 
+  // ========== A family case's I-130 ==========
+  "File I-130": {
+    type: "editable",
+    fields: [{ name: "i130FilingDate", label: "I-130 filing date", type: "date", placeholder: "Select filing date" }],
+  },
+
+  "Wait for I-130 decision": {
+    type: "editable",
+    fields: [
+      { name: "i130ApprovalDate", label: "I-130 approval date", type: "date", optional: true, placeholder: "Enter when approved" },
+      { name: "i130DenialDate", label: "I-130 denial date", type: "date", optional: true, placeholder: "Enter if denied" },
+    ],
+  },
+
   // ========== Past the I-140 ==========
   "Choose the green card path": {
     type: "complex",

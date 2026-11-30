@@ -24,6 +24,7 @@
 import { createHash } from 'node:crypto';
 import {
   EB_CATEGORY_LABELS,
+  FAMILY_CASES_OPEN,
   GREEN_CARD_FIELD_LABELS,
   GREEN_CARD_PATH_LABELS,
   GREEN_CARD_TEXT_FIELDS,
@@ -416,10 +417,11 @@ const SCALAR_UPDATE_FIELDS = [
   'employerFein',
   'socCode',
   'socTitle',
-  // Past the I-140
+  // A family case's I-130 and past the I-140 (its basis is chosen once, when the case is made)
   ...GREEN_CARD_TEXT_FIELDS,
   'greenCardPath',
   'ebCategory',
+  'familyCategory',
 ] as const;
 
 function newEntryId(prefix: string): string {
@@ -781,6 +783,16 @@ async function runUpdateCase(args: Args, token: string): Promise<ActionOutcome> 
 // =============================================================================
 
 export async function prepareCreateCase(params: CreateCaseInput, token: string): Promise<Prepared> {
+  // A family-based case waits for its Privacy Policy line (FAMILY_CASES_OPEN, convex/lib/perm/greenCard.ts).
+  if (params.caseBasis === 'family' && !FAMILY_CASES_OPEN) {
+    return {
+      kind: 'answer',
+      response: {
+        needsInfo: true,
+        message: "Family-based cases aren't open in the app yet. Only employment-based cases can be added for now.",
+      },
+    };
+  }
   // The employer and the job title are optional: a person's own case may have neither.
   const args: Args = {
     ...(params.employerName ? { employerName: params.employerName } : {}),
@@ -797,7 +809,8 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     'i140FilingDate', 'i140ReceiptNumber', 'i140Category', 'i140PremiumProcessing',
     'internalCaseNumber', 'employerFein', 'socCode', 'socTitle', 'jobOrderState',
     'jobDescriptionPositionTitle', 'jobDescription',
-    // Past the I-140
+    // A family case's basis, category and I-130, and past the I-140
+    'caseBasis', 'familyCategory',
     ...GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory',
   ];
   for (const f of copy) if (p[f] !== undefined) args[f] = p[f];
@@ -808,7 +821,7 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     if (params.caseStatus === 'closed') {
       return { kind: 'answer', response: { needsInfo: true, message: "A new case can't start closed." } };
     }
-    args.caseStatus = params.caseStatus ?? 'pwd';
+    args.caseStatus = params.caseStatus ?? (params.caseBasis === 'family' ? 'i130' : 'pwd');
     args.progressStatus = params.progressStatus ?? 'working';
     args.progressStatusOverride = true;
   }

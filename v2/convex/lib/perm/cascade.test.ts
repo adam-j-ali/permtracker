@@ -330,6 +330,60 @@ describe('applyCascade', () => {
     });
   });
 
+  describe('The I-130 and the case basis', () => {
+    it('derives nothing from an I-130 date: the law sets no clock on the petition', () => {
+      const currentState = createTestCase({ case_basis: 'family' });
+      const changes: FieldChange[] = [
+        { field: 'i130_filing_date', value: '2024-03-01' },
+        { field: 'i130_receipt_date', value: '2024-03-08' },
+        { field: 'i130_approval_date', value: '2025-02-01' },
+        { field: 'i130_denial_date', value: '2025-02-01' },
+      ];
+      for (const change of changes) {
+        expect(applyCascade(currentState, change)).toEqual({ ...currentState, [change.field]: change.value });
+      }
+    });
+
+    it("switching a case to family clears what only an employment case holds, and keeps what both share", () => {
+      const currentState = createTestCase({
+        pwd_filing_date: '2024-01-15',
+        pwd_determination_date: '2024-05-15',
+        pwd_expiration_date: '2024-08-13',
+        eta9089_filing_date: '2024-07-15',
+        i140_filing_date: '2024-09-01',
+        eb_category: 'EB-2',
+        i485_filing_date: '2025-01-02',
+        country_of_birth: 'MX',
+      });
+      const result = applyCascade(currentState, { field: 'case_basis', value: 'family' });
+      expect(result.case_basis).toBe('family');
+      expect(result.pwd_filing_date).toBeNull();
+      expect(result.pwd_determination_date).toBeNull();
+      expect(result.pwd_expiration_date).toBeNull();
+      expect(result.eta9089_filing_date).toBeNull();
+      expect(result.i140_filing_date).toBeNull();
+      expect(result.eb_category).toBeNull();
+      // The I-485 and the country belong to both kinds.
+      expect(result.i485_filing_date).toBe('2025-01-02');
+      expect(result.country_of_birth).toBe('MX');
+    });
+
+    it('switching back to employment clears the I-130 and the family category', () => {
+      const currentState = createTestCase({
+        case_basis: 'family',
+        family_category: 'F2A',
+        i130_filing_date: '2024-03-01',
+        i130_approval_date: '2025-02-01',
+        i485_filing_date: '2025-03-01',
+      });
+      const result = applyCascade(currentState, { field: 'case_basis', value: 'employment' });
+      expect(result.family_category).toBeNull();
+      expect(result.i130_filing_date).toBeNull();
+      expect(result.i130_approval_date).toBeNull();
+      expect(result.i485_filing_date).toBe('2025-03-01');
+    });
+  });
+
   describe('DAG structure (no infinite loops)', () => {
     it('should never cascade back to upstream dependencies', () => {
       const currentState = createTestCase({

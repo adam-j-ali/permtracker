@@ -113,6 +113,8 @@
      consulate rose 6.04:1; black on the complete green 9.83:1. */
   --stage-i485: #0E7490;
   --stage-consular: #BE185D;
+  /* A family case's I-130 (Nov 29 2026): white on the orange 5.18:1. */
+  --stage-i130: #C2410C;
   --stage-complete: #2ECC40;
   --stage-closed: #6B7280;
   --stage-success: #2ECC40;
@@ -178,6 +180,8 @@
   /* 5.13:1 and 5.78:1 on the paper, 4.54:1 and 5.11:1 on the folder. */
   --stage-i485-ink: #0E7490;
   --stage-consular-ink: #BE185D;
+  /* 7.00:1 on the paper, 6.19:1 on the folder (the fill itself is 4.38:1 on the folder, under the floor). */
+  --stage-i130-ink: #9A3412;
   --stage-complete-ink: #1A7A25;
   --stage-closed-ink: #6A717E;
   --stage-success-ink: #1A7A25;
@@ -285,6 +289,8 @@
   /* 6.37:1 and 7.13:1 on the dark page, 5.13:1 and 5.74:1 on its folder. */
   --stage-i485-ink: #1AA3C4;
   --stage-consular-ink: #F472B6;
+  /* 8.34:1 on the dark page, 6.72:1 on its folder. */
+  --stage-i130-ink: #FB923C;
   --stage-complete-ink: #2ECC40;
   --stage-closed-ink: #7B8290;
   --stage-success-ink: #2ECC40;
@@ -433,6 +439,7 @@ html:has(.chapter-ground) {
   --color-stage-i140: var(--stage-i140);
   --color-stage-i485: var(--stage-i485);
   --color-stage-consular: var(--stage-consular);
+  --color-stage-i130: var(--stage-i130);
   --color-stage-complete: var(--stage-complete);
   --color-stage-closed: var(--stage-closed);
   --color-urgency-urgent: var(--urgency-urgent);
@@ -452,6 +459,7 @@ html:has(.chapter-ground) {
   --color-stage-i140-ink: var(--stage-i140-ink);
   --color-stage-i485-ink: var(--stage-i485-ink);
   --color-stage-consular-ink: var(--stage-consular-ink);
+  --color-stage-i130-ink: var(--stage-i130-ink);
   --color-stage-complete-ink: var(--stage-complete-ink);
   --color-stage-closed-ink: var(--stage-closed-ink);
   --color-stage-success-ink: var(--stage-success-ink);
@@ -871,6 +879,7 @@ html:has(.chapter-ground) {
 .detail-card-head.ch-muted { border-top-color: var(--stage-closed); }
 .detail-card-head.ch-i485 { border-top-color: var(--stage-i485); }
 .detail-card-head.ch-consular { border-top-color: var(--stage-consular); }
+.detail-card-head.ch-i130 { border-top-color: var(--stage-i130); }
 .detail-card-head.ch-complete { border-top-color: var(--stage-complete); }
 .detail-card-head {
   display: flex;

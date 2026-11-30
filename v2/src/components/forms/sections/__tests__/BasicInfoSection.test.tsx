@@ -84,11 +84,24 @@ describe('BasicInfoSection', () => {
       expect(option?.textContent).toBe(label);
     });
 
-    it('has 5 status options', () => {
+    it('offers every stage an employment case can reach, past the I-140 included, and no I-130', () => {
       const { container } = renderWithProviders(<BasicInfoSection values={mockValues} onChange={mockOnChange} />);
       const select = findSelect(container, 'caseStatus');
       const options = Array.from(select?.querySelectorAll('option') || []).filter(opt => opt.value && !opt.disabled);
-      expect(options.length).toBe(5);
+      expect(options.map((o) => o.value)).toEqual(['pwd', 'recruitment', 'eta9089', 'i140', 'i485', 'consular', 'complete', 'closed']);
+    });
+
+    it("offers a family case its own stages, and asks for no employer, job or DOL number", () => {
+      const { container } = renderWithProviders(
+        <BasicInfoSection values={{ ...mockValues, caseBasis: 'family', caseStatus: 'i130' }} onChange={mockOnChange} />
+      );
+      const select = findSelect(container, 'caseStatus');
+      const options = Array.from(select?.querySelectorAll('option') || []).filter(opt => opt.value && !opt.disabled);
+      expect(options.map((o) => o.value)).toEqual(['i130', 'i485', 'consular', 'complete', 'closed']);
+      expect(screen.queryByText('Employer name')).not.toBeInTheDocument();
+      expect(screen.queryByText('Position title')).not.toBeInTheDocument();
+      expect(screen.queryByText('DOL case number')).not.toBeInTheDocument();
+      expect(screen.getByText("Person's name or initials")).toBeInTheDocument();
     });
 
     it('displays selected value', () => {
