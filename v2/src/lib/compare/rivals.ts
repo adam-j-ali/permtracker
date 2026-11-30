@@ -49,6 +49,15 @@ import type { Tracker } from "./trackers";
  * The same evening re-read the homepages and price pages of eleven rows already here (PermTrack, PermWatch, ImmiLane,
  * CaseTracker, H1BPerm, USACaseStatus, PERM Update, PERM Timeline, PermQueue, GreenCardClock and Lawfully). Every mark
  * read again held, so each of those rows keeps the day and the quotes it was first read with.
+ *
+ * Later on November 29, five rows were read again whole: PERM Timeline, H1BPerm, Immigration Road, MyCasesHub and
+ * ImmiVision Case Tracker. Every page each one cites was fetched by a plain GET request after its robots.txt, and
+ * nothing was signed in to (`~/.claude/explanations/20261123_rivals_full/raw/2026-11-29/g-compare-rows/`, with its
+ * `index.jsonl`). Each quote was matched word for word against the page's text with its links' tags taken out, which is
+ * how a reader sees it: Immigration Road's USCIS line reads whole that way, though a plain tag strip splits it at its
+ * links. H1BPerm's search, employer and law firm pages answered every request with Cloudflare's check. Its LCA mark now
+ * rests on its statistics page. Its H-2B mark keeps the law firm page it was read on November 3. The December 2026
+ * bulletin's figures were checked against State's bulletin as this site's own reading stored it.
  */
 
 const PU = "https://permupdate.com";
@@ -127,7 +136,7 @@ export const RIVALS: readonly Tracker[] = [
     operator: null,
     price: "Free",
     group: "perm",
-    checkedOn: "2026-11-03",
+    checkedOn: "2026-11-29",
     newestData: {
       day: "2026-06-30",
       note: "Decided cases only, from DOL's file through June 30",
@@ -137,7 +146,7 @@ export const RIVALS: readonly Tracker[] = [
       lookup: { mark: "no", note: "Its watchlist keeps a case number but shows no DOL status for it", evidence: { url: `${PT}/watchlist/`, quote: "The official status of a case can only be checked by the employer or its attorney in the DOL FLAG system." } },
       pending: { mark: "no", note: "Its charts count decided cases from DOL's quarterly file", evidence: { url: PT, quote: "Counted from every case in DOL's PERM disclosure file for FY2026 Q3" } },
       source: { mark: "partial", note: "DOL's processing-times page and its quarterly files. No case-status reads", evidence: { url: PT, quote: "DOL queue figures update automatically from FLAG" } },
-      wage: { mark: "partial", note: "DOL's wage-request month only. No request lookup", evidence: { url: PT, quote: "Prevailing wage (PWD) Requests received in June 2026" } },
+      wage: { mark: "partial", note: "DOL's wage-request month only. No request lookup", evidence: { url: PT, quote: "Prevailing wage (PWD) Requests received in August 2026" } },
       lca: { mark: "no", note: "Only a glossary entry (14 pages read)", evidence: { url: PT } },
       seasonal: { mark: "no", note: "No H-2A or H-2B data (14 pages read)", evidence: { url: PT } },
       alerts: { mark: "no", note: "No sign-up or alert option on the 14 pages read", evidence: { url: `${PT}/privacy-policy/` } },
@@ -146,7 +155,7 @@ export const RIVALS: readonly Tracker[] = [
       attorney: { mark: "no", note: "It calls itself an information site", evidence: { url: `${PT}/contact-us/`, quote: "PERM Timeline is an information site, not a law firm." } },
       noAccount: { mark: "yes", note: "No sign-in anywhere", evidence: { url: `${PT}/watchlist/` } },
       free: { mark: "yes", evidence: { url: PT, quote: "Free PERM processing times" } },
-      noAds: { mark: "partial", note: "No ad code in its pages on November 3. Its privacy policy says it uses Google AdSense", evidence: { url: `${PT}/privacy-policy/`, quote: "We use Google AdSense to serve ads on our site." } },
+      noAds: { mark: "partial", note: "No ad code in its pages on November 29. Its privacy policy says it uses Google AdSense", evidence: { url: `${PT}/privacy-policy/`, quote: "We use Google AdSense to serve ads on our site." } },
       openData: { mark: "no", note: "No download on the 14 pages read", evidence: { url: `${PT}/law-firms-attorneys/` } },
       uscis: { mark: "no", note: "Not on the 14 pages read", evidence: { url: PT } },
       push: { mark: "no", note: "No sign-up or notification option on the 14 pages read", evidence: { url: `${PT}/privacy-policy/` } },
@@ -300,22 +309,22 @@ export const RIVALS: readonly Tracker[] = [
     operator: null,
     price: "Free",
     group: "perm",
-    checkedOn: "2026-11-03",
+    checkedOn: "2026-11-29",
     newestData: {
-      day: "2026-11-03",
-      note: "Updated just after midnight Eastern the same day",
-      evidence: { url: HP, quote: "Updated Nov 2, 2026, 9:47 PM PT." },
+      day: "2026-11-29",
+      note: "Updated at 7:07 PM Eastern the same day",
+      evidence: { url: HP, quote: "Updated Nov 29, 2026, 4:07 PM PT." },
     },
     cells: {
       lookup: { mark: "yes", note: "PERM and wage request numbers, each with its own page", evidence: { url: `${HP}/privacy`, quote: "What you type into search (an employer name, a job title or a case number) is sent to our server to look it up." } },
       pending: { mark: "yes", evidence: { url: `${HP}/methodology`, quote: "We check every open case in the public DOL FLAG case status search daily and record status changes." } },
       source: { mark: "yes", evidence: { url: HP, quote: "Data: U.S. Department of Labor FLAG system (PWD, PERM)" } },
-      wage: { mark: "yes", note: "A live wage-request board and lookups", evidence: { url: `${HP}/pwd`, quote: "DOL is issuing prevailing wage determinations for requests filed Jul 28, 2026" } },
-      lca: { mark: "partial", note: "H-1B LCAs in its search and on employer pages, from DOL's files. No LCA status", evidence: { url: `${HP}/search`, quote: "PERM, prevailing wage (PWD) and H-1B LCA cases from the Department of Labor's public disclosure data" } },
-      seasonal: { mark: "partial", note: "H-2B wage requests (P-400) appear among a law firm's cases, labelled only as wage requests. No H-2A, H-2B or CW-1 applications", evidence: { url: `${HP}/attorney/momentum-immigration`, quote: "PWD P-400-25234-262830 Cook" } },
+      wage: { mark: "yes", note: "A live wage-request board and lookups", evidence: { url: `${HP}/pwd`, quote: "DOL is issuing prevailing wage determinations for requests filed Aug 20, 2026" } },
+      lca: { mark: "partial", note: "H-1B LCA decision times from DOL's files. No LCA status", evidence: { url: `${HP}/statistics`, quote: "H-1B LCA: days from filing to decision" } },
+      seasonal: { mark: "partial", note: "On November 3, H-2B wage requests (P-400) showed among a law firm's cases, labelled only as wage requests. No H-2A, H-2B or CW-1 applications", evidence: { url: `${HP}/attorney/momentum-immigration`, quote: "PWD P-400-25234-262830 Cook" } },
       alerts: { mark: "no", note: "No sign-up of any kind", evidence: { url: `${HP}/privacy`, quote: "It has no accounts and no sign-up forms, and it does not ask for your name, email or case details." } },
-      employers: { mark: "partial", note: "500 employer pages in its sitemap, and its pages link to employers outside it. It also lists 832 law firms and 200 jobs, in six languages", evidence: { url: `${HP}/sitemap.xml` } },
-      bulletin: { mark: "yes", note: "The November 2026 bulletin, matching State's", evidence: { url: HP, quote: "EB-2 Final Action (rest of world) is Apr 1, 2025." } },
+      employers: { mark: "partial", note: "500 employer pages in its sitemap. It also lists 939 law firms and 200 jobs, in six languages", evidence: { url: `${HP}/sitemap.xml` } },
+      bulletin: { mark: "yes", note: "The December 2026 bulletin, matching State's", evidence: { url: HP, quote: "EB-2 Final Action (rest of world) is Apr 1, 2025." } },
       attorney: { mark: "no", note: "No accounts. Its law-firm pages are statistics only", evidence: { url: `${HP}/privacy`, quote: "It has no accounts and no sign-up forms" } },
       noAccount: { mark: "yes", evidence: { url: `${HP}/privacy`, quote: "It has no accounts and no sign-up forms" } },
       free: { mark: "yes", evidence: { url: `${HP}/privacy`, quote: "is a free, independent information site" } },
@@ -529,10 +538,10 @@ export const RIVALS: readonly Tracker[] = [
     operator: null,
     price: "Free, with ads",
     group: "greenCard",
-    checkedOn: "2026-11-03",
+    checkedOn: "2026-11-29",
     newestData: {
       day: "2026-10-05",
-      note: "USCIS's I-485 inventory as of October 5 in its green card calculator, and the November 2026 bulletin",
+      note: "USCIS's I-485 inventory as of October 5 in its green card calculator, and the December 2026 bulletin",
       evidence: { url: `${IR}/green-card-tracker.php`, quote: "As of 2026-10-05, there are still 4,184 China EB-2 applications with earlier priority dates than yours" },
     },
     cells: {
@@ -544,7 +553,7 @@ export const RIVALS: readonly Tracker[] = [
       seasonal: { mark: "no", note: "Not found on the pages read", evidence: { url: IR } },
       alerts: { mark: "no", note: "Visa bulletin emails only", evidence: { url: `${IR}/visa-bulletin.php`, quote: "Sign up for Visa Bulletin Alerts" } },
       employers: { mark: "no", note: "No employer pages in its 608-URL sitemap", evidence: { url: "https://immigrationroad.com/sitemap.xml" } },
-      bulletin: { mark: "yes", note: "Every bulletin back to 2002", evidence: { url: `${IR}/visa-bulletin.php`, quote: "November 2026 Visa Bulletin December 2026 (Coming Soon)" } },
+      bulletin: { mark: "yes", note: "Every bulletin back to 2002", evidence: { url: `${IR}/visa-bulletin.php`, quote: "November 2026 Visa Bulletin December 2026 Visa Bulletin" } },
       attorney: { mark: "no", note: "No case or deadline tool", evidence: { url: IR } },
       noAccount: { mark: "yes", evidence: { url: `${IR}/green-card-tracker.php`, quote: "To calculate your own position in the green card queue, select your case information and click “Track Green Card”." } },
       free: { mark: "yes", evidence: { url: `${IR}/visa-bulletin.php`, quote: "subscribing to our free Visa Bulletin Alert" } },
@@ -822,8 +831,8 @@ export const RIVALS: readonly Tracker[] = [
       lca: { mark: "yes", note: "An LCA's status by its number, and H-1B salaries and sponsors from DOL's LCA files", evidence: { url: `${MCH}/perm`, quote: "This page checks the live status of any DOL FLAG case: PERM applications, prevailing wage determinations (PWD), and H-1B labor condition applications (LCA)." } },
       seasonal: { mark: "no", note: "Its DOL lookup names PERM, wage request and LCA cases only", evidence: { url: `${MCH}/perm`, quote: "This page checks the live status of any DOL FLAG case: PERM applications, prevailing wage determinations (PWD), and H-1B labor condition applications (LCA)." } },
       alerts: { mark: "yes", note: "For USCIS and DOL cases: 1 alert free, 10 on Lite and 100 on Premium", evidence: { url: `${MCH}/perm`, quote: "MyCasesHub rechecks it and notifies you when the status changes." } },
-      push: { mark: "no", note: "Email alerts on the pages read. Its phone app is marked coming soon", evidence: { url: `${MCH}/mobile`, quote: "Coming soon App Store and Google Play" } },
-      bulletinAlerts: { mark: "unknown", note: "Its visa bulletin page wasn't read" },
+      push: { mark: "yes", note: "By text message, once you add and confirm a phone number in your account. Its phone app is marked coming soon", evidence: { url: `${MCH}/privacy-policy`, quote: "Send you text message alerts when the status of a case you track changes." } },
+      bulletinAlerts: { mark: "no", note: "Its visa bulletin page shows the dates, how they moved and a wait calculator, with no alert or sign-up. Its plans' alerts are for cases", evidence: { url: `${MCH}/visa-bulletin`, quote: "Track priority date movements, compare categories, and estimate your wait time." } },
       employers: { mark: "partial", note: "A page for each H-1B sponsor, and a ranking of PERM sponsors from DOL's files", evidence: { url: `${MCH}/llms.txt`, quote: "Search any employer and see H-1B approvals, denials, approval rate, median wages, and top job titles." } },
       bulletin: { mark: "yes", note: "Priority dates and trends, with a wait-time calculator", evidence: { url: MCH, quote: "Priority dates, trends & wait time calculator" } },
       community: { mark: "yes", note: "A forum, with discussions by case type", evidence: { url: `${MCH}/llms.txt`, quote: "Immigration community forum for sharing experiences" } },
@@ -831,7 +840,7 @@ export const RIVALS: readonly Tracker[] = [
       app: { mark: "partial", note: "A Chrome extension reads your USCIS account. Its phone app is marked coming soon", evidence: { url: `${MCH}/mobile`, quote: "Coming soon App Store and Google Play" } },
       languages: { mark: "partial", note: "Its law firms' client portal is in English or Spanish. The public pages read are in English", evidence: { url: `${MCH}/firms`, quote: "The portal carries your firm's name and logo, in English or Spanish." } },
       noAccount: { mark: "yes", evidence: { url: MCH, quote: "No account is needed to look up a case status" } },
-      free: { mark: "partial", note: "Free for 3 cases and 1 alert. Lite and Premium are paid", evidence: { url: `${MCH}/pricing`, quote: "$5.99 /month Billed monthly" } },
+      free: { mark: "partial", note: "Free for 3 cases and 1 alert. Lite and Premium are paid", evidence: { url: `${MCH}/pricing`, quote: "$5.99/month Billed monthly" } },
       noAds: { mark: "partial", note: "No ad code in the pages read. Its pricing lists an ad-free experience on its paid plans only", evidence: { url: `${MCH}/pricing`, quote: "More room to track. No ads in the way." } },
       openData: { mark: "no", note: "No download or API offered on the pages read", evidence: { url: `${MCH}/llms.txt` } },
     },
@@ -840,6 +849,7 @@ export const RIVALS: readonly Tracker[] = [
     beatsUs: [
       "An instant USCIS status lookup for any receipt. Ours emails a receipt's changes within hours and shows the last status our sample saw",
       "A law firm workspace that also checks State's consular (CEAC) cases, with a client portal in English or Spanish",
+      "Case alerts by text message. Ours go by email or as a browser notification",
     ],
     strengths: [
       "A DOL lookup for PERM, wage request and LCA numbers beside its USCIS tracker, with no sign-up",
@@ -907,7 +917,7 @@ export const RIVALS: readonly Tracker[] = [
       wage: { mark: "no", note: "USCIS, NVC and immigration court cases only, on its site and store listings", evidence: { url: IV } },
       lca: { mark: "no", note: "USCIS, NVC and immigration court cases only, on its site and store listings", evidence: { url: IV } },
       seasonal: { mark: "no", note: "USCIS, NVC and immigration court cases only, on its site and store listings", evidence: { url: IV } },
-      alerts: { mark: "no", note: "Phone notifications. No email named on its site or store listings", evidence: { url: IV, quote: "Easy, fast, push notifications, and FREE!" } },
+      alerts: { mark: "no", note: "Phone notifications. No email alerts named on its site, store listings or policies", evidence: { url: IV, quote: "Easy, fast, push notifications, and FREE!" } },
       push: { mark: "yes", note: "Phone notifications when a USCIS or NVC case changes", evidence: { url: STORE.ivIos, quote: "Automated alerts: Background updates with notifications if one of your cases receives a status change" } },
       bulletinAlerts: { mark: "yes", note: "A phone notification when a new bulletin is out", evidence: { url: STORE.ivIos, quote: "when a new Visa Bulletin has been released" } },
       employers: { mark: "no", note: "No employer pages on its site or store listings", evidence: { url: IV } },
@@ -916,7 +926,7 @@ export const RIVALS: readonly Tracker[] = [
       attorney: { mark: "no", note: "No case or deadline tool for attorneys on its site or store listings", evidence: { url: IV } },
       app: { mark: "yes", note: "iPhone and Android apps, free with ads", evidence: { url: IV, quote: "Download and install for free" } },
       languages: { mark: "yes", note: "English and Spanish", evidence: { url: IV, quote: "English Español" } },
-      noAccount: { mark: "unknown", note: "Lookups are in its phone app. We didn't check whether the app needs an account" },
+      noAccount: { mark: "unknown", note: "Lookups are in its phone app, which we didn't open. Its site, store listings and policies don't say whether it asks for an account" },
       free: { mark: "partial", note: "Free with ads. A one-time purchase removes them", evidence: { url: STORE.ivPlay, quote: "The ad-free edition may be unlocked with a nominal one-time purchase." } },
       noAds: { mark: "no", note: "Ads in the free app", evidence: { url: STORE.ivPlay, quote: "This app contains unobtrusive advertisements" } },
       openData: { mark: "no", note: "No download or API offered on its site or store listings", evidence: { url: IV } },
