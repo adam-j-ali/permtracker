@@ -26,10 +26,24 @@ import { layoutPicture } from "@/lib/timelinePictureLayout";
  * NOTHING LEAVES THE BROWSER. The paste is read by src/lib/uscis/accountReader.ts in this tab: no request carries any
  * of it, nothing is stored, and the box and the results are marked so analytics never records them (`ph-no-capture`).
  * The pictures (TimelinePictures) are drawn in this tab too, record no analytics event here, and fetch only the site's
- * own font files. The timeline form below only sends what the person sees in it, and only when they press Save.
+ * own font files.
+ *
+ * Saving is the person's own separate yes (plan M, from USCIS's account terms). "Add these to my timeline" only fills
+ * the form below. The form's save (ShareTimeline, the one every timeline uses) then asks SAVE_CONSENT, unticked, and
+ * sends nothing until it's ticked. What it can send is timelineFrom's: each update's day, form and code, and the
+ * I-485's center and filing day. Never the receipt number, the name, the A-Number, the birthday or the address.
  */
 
 const INFO = new Map(ACCOUNT_CODE_INFO.map((c) => [c.code, c]));
+
+/** The yes the form asks before it saves the updates, and its line on what's kept and how to delete it. */
+const SAVE_CONSENT = {
+  label: "Save the updates from my USCIS account with my timeline",
+  note:
+    "We keep only each update's day, form and code, with your I-485's service center and the day USCIS received it. " +
+    "We never keep your name, A-Number, date of birth, address or receipt number. Once we've checked your timeline, it " +
+    "counts toward the anonymous figures, and we never sell it. After you save, Remove my timeline deletes it at any time.",
+} as const;
 const EXAMPLE = exampleCard();
 const EXAMPLE_LAYOUT = layoutPicture(EXAMPLE);
 const EXAMPLE_ALT = pictureAlt(EXAMPLE);
@@ -92,15 +106,16 @@ export function UscisAccountReader() {
       <p id={`${uid}-paste-hint`} className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
         <LockSimpleIcon className="mt-0.5 size-4 shrink-0" weight="bold" aria-hidden="true" />
         <span>
-          It stays in this browser. Nothing you paste is sent or saved, and this page never signs in to USCIS. A receipt
-          number shows only as its letters and last four digits.
+          It stays in this browser. This page never signs in to USCIS, and nothing is sent unless you choose to save the
+          updates to your timeline. A receipt number shows only as its letters and last four digits.
         </span>
       </p>{" "}
 
       <div aria-live="polite" data-testid="reading" className="mt-6">
         {text.trim() === "" ? null : reading.kind === "none" ? (
           <p className="text-base">
-            No updates found in that. Paste the case data your account sent, or lines that each hold a date and a code.
+            No updates found in that. Paste the case data your browser received from your USCIS account, or lines that each
+            hold a date and a code.
           </p>
         ) : (
           <>
@@ -143,7 +158,8 @@ export function UscisAccountReader() {
                 Add these to my timeline
               </Button>{" "}
               <p className="text-sm text-muted-foreground">
-                It fills the form below. Nothing is sent until you press Save, and{" "}
+                It fills the form below and sends nothing. Your updates are saved only if you tick the box there and press
+                Save, and{" "}
                 <Link href="/green-card-timelines" className="link">
                   each timeline is checked before it shows
                 </Link>
@@ -179,7 +195,13 @@ export function UscisAccountReader() {
 
       {prefill ? (
         <div className="mt-6">
-          <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" prefill={prefill} picture={false} />
+          <ShareTimeline
+            sharePath="/green-card-timelines"
+            shareLabel="the green card timelines"
+            prefill={prefill}
+            consent={SAVE_CONSENT}
+            picture={false}
+          />
         </div>
       ) : null}
     </div>

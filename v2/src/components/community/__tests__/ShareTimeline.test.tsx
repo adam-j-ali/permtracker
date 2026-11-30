@@ -214,6 +214,59 @@ describe("ShareTimeline", () => {
     expect(screen.queryByRole("button", { name: "Make a picture" })).toBeNull();
   });
 
+  describe("a reading from a USCIS account asks its own yes first (plan M)", () => {
+    const READING = {
+      route: "adjustment" as const,
+      i485FiledOn: "2026-03-02",
+      i485Center: "NSC",
+      accountEvents: [
+        { on: "2026-03-04", form: "i485" as const, code: "IAF" },
+        { on: "2026-06-01", form: "i485" as const, code: "FTA0" },
+      ],
+    };
+    const CONSENT = { label: "Save the updates from my USCIS account with my timeline", note: "What's kept, and how to delete it." };
+    const withReading = () => (
+      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" prefill={READING} consent={CONSENT} picture={false} />
+    );
+
+    it("starts unticked, with its line on what's kept, and sends nothing until it's ticked", async () => {
+      render(withReading());
+      const yes = await screen.findByRole("checkbox", { name: CONSENT.label });
+      expect(yes).not.toBeChecked();
+      expect(yes).toHaveAccessibleDescription(CONSENT.note);
+      fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Tick the box/);
+      expect(saveCall()).toBeUndefined();
+
+      fireEvent.click(yes);
+      fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
+      await waitFor(() => expect(saveCall()).toBeDefined());
+      expect(saveCall()!.body).toMatchObject({ i485FiledOn: "2026-03-02", i485Center: "NSC", accountEvents: READING.accountEvents });
+    });
+
+    it("asks again for a new reading", async () => {
+      const { rerender } = render(withReading());
+      fireEvent.click(await screen.findByRole("checkbox", { name: CONSENT.label }));
+      expect(screen.getByRole("checkbox", { name: CONSENT.label })).toBeChecked();
+      rerender(
+        <ShareTimeline
+          sharePath="/green-card-timelines"
+          shareLabel="the green card timelines"
+          prefill={{ ...READING, accountEvents: [...READING.accountEvents, { on: "2026-08-10", form: "i485", code: "IK1" }] }}
+          consent={CONSENT}
+          picture={false}
+        />,
+      );
+      await waitFor(() => expect(screen.getByRole("checkbox", { name: CONSENT.label })).not.toBeChecked());
+    });
+
+    it("isn't asked on a form with no reading in it", async () => {
+      render(el());
+      await screen.findByText("Add your dates");
+      expect(screen.queryByRole("checkbox", { name: /USCIS account/ })).toBeNull();
+    });
+  });
+
   it("offers no picture before anything is saved", async () => {
     render(el());
     await screen.findByText("Add your dates");

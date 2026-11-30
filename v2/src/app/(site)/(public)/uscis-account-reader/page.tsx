@@ -41,7 +41,7 @@ export const metadata: Metadata = withSocialCard(
 const FAQS: { q: string; a: string }[] = [
   {
     q: "Does this page see my USCIS account?",
-    a: "No. It never signs in to USCIS and never asks for your login. It reads only what you paste, in this browser, and sends nothing anywhere. Close the page and it's gone.",
+    a: "No. It never signs in to USCIS and never asks for your login. It reads only what you paste, in this browser. Nothing is sent unless you tick the box to save the updates to your timeline. Close the page and the paste is gone.",
   },
   {
     q: "What does FTA0 mean in my USCIS account?",
@@ -61,7 +61,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "What happens when I add these updates to my timeline?",
-    a: "They fill the timeline form on this page: the day, the form and the code of each. Nothing is sent until you press Save, a receipt number is never sent, and each timeline is checked before it shows. Once five timelines report a code, the green card timelines page shows how many saw it.",
+    a: "They fill the timeline form on this page, and nothing is sent yet. A box above Save asks whether to keep them, and it starts unticked. Ticked, Save keeps each update's day, form and code. It never keeps your name, A-Number, date of birth, address or receipt number. Each timeline is checked before it shows, and once five timelines report a code, the green card timelines page shows how many saw it. Remove my timeline deletes it at any time.",
   },
 ];
 
@@ -75,7 +75,7 @@ export default function UscisAccountReaderPage() {
       <JsonLdScript schema={getFAQPageSchema(FAQS.map((f) => ({ question: f.q, answer: f.a })))} />
       <IndexHeader
         title="Read your USCIS account updates"
-        lede="Paste what your online account shows. See each update by date and what its code is known to mean, then add them to your timeline if you want. It all stays in your browser."
+        lede="Paste what your online account shows. See each update by date and what its code is known to mean. The reading stays in your browser, and your updates join your timeline only if you choose to save them."
       />{" "}
 
       <section className="mt-8 max-w-4xl" aria-label="The reader">
@@ -86,12 +86,13 @@ export default function UscisAccountReaderPage() {
         <p>
           Sign in to your USCIS account on a computer and open your case. If it lists its updates, copy that list and
           paste it here. The account page itself doesn&apos;t print the codes, so filers who want them copy the case data
-          their own browser received: open the browser&apos;s developer tools (F12 on most computers), choose Network,
-          reload the case page, pick the request named with your receipt number, and copy its response.
+          their own browser received from their USCIS account: open the browser&apos;s developer tools (F12 on most
+          computers), choose Network, reload the case page, pick the request named with your receipt number, and copy its
+          response.
         </p>{" "}
         <p className="mt-3">
-          That&apos;s your own data, read by your own browser. Nothing here touches USCIS, and nothing you paste leaves
-          this page.
+          That&apos;s your own data, read by your own browser. Nothing here touches USCIS, and the paste itself never
+          leaves this page.
         </p>
       </FinePrint>{" "}
 
