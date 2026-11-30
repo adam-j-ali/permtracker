@@ -46,6 +46,7 @@ import { authTables } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { errorSourceValidator } from "./lib/errorRecording";
 import { alertKindValidator } from "./lib/alertKinds";
+import { telegramKind, telegramTarget } from "./lib/telegramKinds";
 import { contactEventTypeValidator } from "./marketingWebhook";
 import { CASE_STATUSES, PROGRESS_STATUSES } from "./lib/perm/statusTypes";
 import { EB_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./lib/perm/greenCard";
@@ -2310,6 +2311,49 @@ export default defineSchema({
     .index("by_closed", ["closedAt"])
     .index("by_endpoint", ["endpointHash"])
     .index("by_endpoint_block", ["endpointHash", "block"])
+    .index("by_block_closed", ["block", "closedAt"]),
+
+  /**
+   * A one-time code a form made for a Telegram link (convex/telegramAlerts.ts): what the chat will follow, waiting
+   * for the person to tap Start. Only the code's SHA-256 is kept; the code itself lives in the t.me link, so Telegram
+   * never sees what's followed. Used once, or deleted an hour on (convex/retention.ts).
+   */
+  telegramLinks: defineTable({
+    codeHash: v.string(),
+    kind: telegramKind,
+    ...telegramTarget,
+    createdAt: v.number(),
+    expiresAt: v.number(),
+  })
+    .index("by_code", ["codeHash"])
+    .index("by_expires", ["expiresAt"]),
+
+  /**
+   * A Telegram chat's alert (convex/telegramAlerts.ts): the chat ID Telegram gave, what it follows, and the change
+   * detector its kind uses, as the browser notifications do (`lastSeenStatus` for a case or a receipt, `toldKeys` for
+   * a block, the last bulletin and cutoff for a line). Telegram's name and username for the person are never stored.
+   * An open receipt follow holds its receipt in `uscisReceipts` like a confirmed email watch.
+   */
+  telegramFollows: defineTable({
+    /** Telegram's chat ID, as digits (a private chat's ID is its person's user ID). */
+    chatId: v.string(),
+    kind: telegramKind,
+    ...telegramTarget,
+    lastSeenStatus: v.optional(v.string()),
+    toldKeys: v.optional(v.array(v.string())),
+    lastSeenBulletin: v.optional(v.string()),
+    lastSeenCutoff: v.optional(v.string()),
+    createdAt: v.number(),
+    lastCheckedAt: v.optional(v.number()),
+    /** Set when the chat sent /stop, blocked the bot, deliveries kept failing, DOL decided the case, or the watch retired. */
+    closedAt: v.optional(v.number()),
+    failures: v.number(),
+  })
+    .index("by_closed", ["closedAt"])
+    .index("by_chat", ["chatId"])
+    .index("by_kind_closed", ["kind", "closedAt"])
+    .index("by_case_closed", ["caseNumber", "closedAt"])
+    .index("by_receipt_closed", ["receipt", "closedAt"])
     .index("by_block_closed", ["block", "closedAt"]),
 
   /**

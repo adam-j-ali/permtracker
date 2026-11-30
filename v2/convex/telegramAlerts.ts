@@ -1,0 +1,463 @@
+import { v } from "convex/values";
+
+import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { earnedKeys } from "./blockAlerts";
+import { CATEGORIES, COUNTRIES } from "./bulletinAlerts";
+import {
+  FOLLOWS_PER_CHAT,
+  TELEGRAM_BUDGETS,
+  TELEGRAM_CHAT_REPLY_LIMIT,
+  TELEGRAM_LINK_IP_LIMIT,
+  telegramWindowFor,
+} from "./lib/alertBudgets";
+import { FORM_RE } from "./lib/blockUpdate";
+import { checkAndRecordRateLimit } from "./lib/rateLimit";
+import { isBlock } from "./lib/receiptBlocks";
+import { chatIdOk } from "./lib/telegramDelivery";
+import { sameTarget, targetFields, telegramKind, telegramTarget, type TelegramTarget } from "./lib/telegramKinds";
+import { chargeSend, closeFollow } from "./lib/telegramStore";
+import {
+  ALREADY_REPLY,
+  CHAT_FULL_REPLY,
+  EXPIRED_REPLY,
+  linkedReply,
+  NOTHING_TO_STOP_REPLY,
+  STOPPED_REPLY,
+} from "./lib/telegramWords";
+import { watchableReceipt } from "./lib/uscisWatch";
+import { addWatcher, betaFull, receiptRow } from "./lib/uscisWatchStore";
+import { FULL_REPLY } from "./uscisAlerts";
+import { TELEGRAM_ON } from "../src/lib/alertChannels";
+import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
+
+/**
+ * Alerts by Telegram, beside email: a DOL case's status, a USCIS receipt's, a receipt block's news and a visa bulletin
+ * line's move, each as a message from the site's bot. Modelled on the browser notifications (convex/casePushAlerts.ts,
+ * convex/uscisPushAlerts.ts, convex/blockPushAlerts.ts, convex/bulletinPushAlerts.ts), whose change detectors and
+ * public-endpoint checklist this follows; the sends are convex/telegramSend.ts.
+ *
+ * LINKING. A bot can't write to anyone first, so the person starts the chat. The form asks for a link
+ * (`startLink`, through convex/lib/telegramRoutes.ts): the route makes a random code, keeps only its hash here with
+ * what to follow, and hands back `t.me/<bot>?start=<code>`. Telegram passes the code to the bot's webhook when the
+ * person taps Start, and `linkChat` turns it into a follow and deletes it. Telegram sees the code, never what it
+ * stands for. A code works once, for an hour.
+ *
+ * WHAT A CHAT CAN DO. Two things: start with a code, and /stop, which closes every follow of the chat. Nothing else
+ * a chat sends is acted on, and the name and username Telegram sends with each message are never stored.
+ *
+ * WAYS OUT. /stop in the chat (it works whatever the switch says), blocking the bot (the next send is refused and
+ * closes the chat's follows), five failed sends in a row, DOL deciding a case, and a receipt's watches retiring a year
+ * after its final status.
+ *
+ * Off until the Privacy Policy describes it (TELEGRAM_ON in src/lib/alertChannels.ts).
+ */
+
+/** A code's life. */
+export const LINK_TTL_MS = 60 * 60 * 1000;
+/** Follows read for one chat: twice what it may hold. */
+const CHAT_READ = 2 * FOLLOWS_PER_CHAT;
+const CLOSE_AFTER_FAILURES = 5;
+const TOLD_CAP = 100;
+
+export const OFF_REPLY = "Telegram alerts aren't available yet. Email alerts work today.";
+
+const isCategory = (c: string): boolean => (CATEGORIES as readonly string[]).includes(c);
+const isCountry = (c: string): boolean => (COUNTRIES as readonly string[]).includes(c);
+
+const targetArgs = { kind: telegramKind, ...telegramTarget };
+
+/**
+ * The target a form asked for, checked and normalised, or the message that says why not. Run before any limit is
+ * charged.
+ */
+export function checkTarget(a: TelegramTarget): { ok: true; target: TelegramTarget } | { ok: false; message: string } {
+  switch (a.kind) {
+    case "case": {
+      const ref = a.caseNumber ? normaliseFlagCaseNumber(a.caseNumber) : null;
+      return ref ? { ok: true, target: { kind: "case", caseNumber: ref.caseNumber } } : { ok: false, message: "That doesn't look like a DOL case number." };
+    }
+    case "receipt": {
+      const receipt = a.receipt ? watchableReceipt(a.receipt) : null;
+      return receipt
+        ? { ok: true, target: { kind: "receipt", receipt } }
+        : { ok: false, message: "That doesn't look like a USCIS receipt number: three letters and ten digits." };
+    }
+    case "block": {
+      if (!a.block || !isBlock(a.block)) return { ok: false, message: "That isn't a receipt block." };
+      const form = a.form && FORM_RE.test(a.form) ? a.form : undefined;
+      return { ok: true, target: form ? { kind: "block", block: a.block, form } : { kind: "block", block: a.block } };
+    }
+    case "bulletin":
+      return a.category && a.country && isCategory(a.category) && isCountry(a.country)
+        ? { ok: true, target: { kind: "bulletin", category: a.category, country: a.country } }
+        : { ok: false, message: "Pick a category and a country from the list." };
+  }
+}
+
+const linkResult = v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()), full: v.optional(v.boolean()) });
+
+/** Keep a code's hash and what it stands for, after every guard. The route makes the code and builds the link. */
+export const startLink = internalMutation({
+  args: {
+    ...targetArgs,
+    /** SHA-256 of the one-time code, computed by the HTTP layer. */
+    codeHash: v.string(),
+    /** The forwarded address's keyed hash, computed by the HTTP layer. */
+    ipHash: v.string(),
+  },
+  returns: linkResult,
+  handler: async (ctx, a) => {
+    if (!TELEGRAM_ON) return { ok: false, message: OFF_REPLY };
+    // Shape first, before any limit is charged.
+    const checked = checkTarget(a);
+    if (!checked.ok) return { ok: false, message: checked.message };
+    if (a.codeHash.length !== 64 || a.ipHash.length !== 64) return { ok: false, message: "Malformed request." };
+
+    const perIp = await checkAndRecordRateLimit(ctx, a.ipHash, "telegram-link", TELEGRAM_LINK_IP_LIMIT);
+    if (!perIp.allowed) return { ok: false, throttled: true, message: "That's enough for one hour. Try again later." };
+
+    // A receipt nobody watches yet needs room in the beta when the chat starts; said now, so nobody is sent to
+    // Telegram for nothing. Read before the budget is charged, so a full beta spends nothing.
+    const target = checked.target;
+    if (target.kind === "receipt" && !(await receiptRow(ctx, target.receipt!)) && (await betaFull(ctx))) {
+      return { ok: false, full: true, message: FULL_REPLY };
+    }
+
+    // Charged last of the checks and before the write: a refusal leaves nothing behind.
+    const budget = await checkAndRecordRateLimit(ctx, "all", TELEGRAM_BUDGETS.link.key, telegramWindowFor("link"));
+    if (!budget.allowed) return { ok: false, throttled: true, message: "New Telegram alerts are paused for today. Try again tomorrow." };
+
+    const now = Date.now();
+    await ctx.db.insert("telegramLinks", { codeHash: a.codeHash, kind: target.kind, ...targetFields(target), createdAt: now, expiresAt: now + LINK_TTL_MS });
+    return { ok: true, message: "Open Telegram and tap Start." };
+  },
+});
+
+/**
+ * Whether the bot may answer this chat now: its hourly share of replies, then the day's sends, both charged here.
+ * False means silence, so a stranger can't make the bot talk on.
+ */
+async function mayReply(ctx: MutationCtx, chatHash: string): Promise<boolean> {
+  const perChat = await checkAndRecordRateLimit(ctx, chatHash, "telegram-chat-reply", TELEGRAM_CHAT_REPLY_LIMIT);
+  if (!perChat.allowed) return false;
+  return await chargeSend(ctx);
+}
+
+const replyResult = v.object({ reply: v.union(v.string(), v.null()) });
+
+/** The chat started with a code: make the follow, delete the code, and say what it'll hear about. */
+export const linkChat = internalMutation({
+  args: {
+    codeHash: v.string(),
+    chatId: v.string(),
+    /** The chat ID's keyed hash, for the per-chat reply limit: the limiter never stores the ID itself. */
+    chatHash: v.string(),
+  },
+  returns: replyResult,
+  handler: async (ctx, a) => {
+    if (!TELEGRAM_ON) return { reply: null };
+    if (a.codeHash.length !== 64 || a.chatHash.length !== 64 || !chatIdOk(a.chatId)) return { reply: null };
+    const say = async (text: string) => ({ reply: (await mayReply(ctx, a.chatHash)) ? text : null });
+
+    const link = await ctx.db
+      .query("telegramLinks")
+      .withIndex("by_code", (q) => q.eq("codeHash", a.codeHash))
+      .first();
+    if (!link || link.expiresAt < Date.now()) {
+      if (link) await ctx.db.delete(link._id);
+      return await say(EXPIRED_REPLY);
+    }
+    await ctx.db.delete(link._id);
+    const target: TelegramTarget = {
+      kind: link.kind,
+      caseNumber: link.caseNumber,
+      receipt: link.receipt,
+      block: link.block,
+      form: link.form,
+      category: link.category,
+      country: link.country,
+    };
+
+    const mine = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
+    const same = mine.find((r) => sameTarget({ ...r }, target));
+    if (same && same.closedAt === undefined) return await say(ALREADY_REPLY);
+    if (mine.filter((r) => r.closedAt === undefined).length >= FOLLOWS_PER_CHAT) return await say(CHAT_FULL_REPLY);
+
+    // Each kind's baseline, so the first message is the next change, never what the page already showed.
+    const now = Date.now();
+    // Every detector reset: a chat back after /stop starts again, never told about the gap.
+    const fresh: { lastSeenStatus?: string; toldKeys?: string[]; lastSeenBulletin?: string; lastSeenCutoff?: string } = {
+      lastSeenStatus: undefined,
+      toldKeys: undefined,
+      lastSeenBulletin: undefined,
+      lastSeenCutoff: undefined,
+    };
+    if (target.kind === "receipt") {
+      const holding = await addWatcher(ctx, target.receipt!);
+      if (!holding) return await say(FULL_REPLY);
+      fresh.lastSeenStatus = holding.status;
+    } else if (target.kind === "block") {
+      const snap = await ctx.db.query("blockSnapshots").withIndex("by_block", (q) => q.eq("block", target.block!)).first();
+      fresh.toldKeys = earnedKeys(snap, target.form);
+    }
+
+    if (same) await ctx.db.patch(same._id, { ...fresh, failures: 0, createdAt: now, closedAt: undefined });
+    else await ctx.db.insert("telegramFollows", { chatId: a.chatId, kind: target.kind, ...targetFields(target), ...fresh, failures: 0, createdAt: now });
+    return await say(linkedReply(target));
+  },
+});
+
+/** /stop: close every follow of the chat. Works whatever the switch says, so nobody is left without a way out. */
+export const stopChat = internalMutation({
+  args: { chatId: v.string(), chatHash: v.string() },
+  returns: v.object({ reply: v.union(v.string(), v.null()), closed: v.number() }),
+  handler: async (ctx, a) => {
+    if (a.chatHash.length !== 64 || !chatIdOk(a.chatId)) return { reply: null, closed: 0 };
+    const rows = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
+    let closed = 0;
+    for (const r of rows) if (await closeFollow(ctx, r)) closed++;
+    const reply = (await mayReply(ctx, a.chatHash)) ? (closed > 0 ? STOPPED_REPLY : NOTHING_TO_STOP_REPLY) : null;
+    return { reply, closed };
+  },
+});
+
+/** Telegram refused the chat for good (the person blocked the bot): every follow of it ends. */
+export const closeChat = internalMutation({
+  args: { chatId: v.string() },
+  returns: v.number(),
+  handler: async (ctx, a) => {
+    const rows = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
+    let closed = 0;
+    for (const r of rows) if (await closeFollow(ctx, r)) closed++;
+    return closed;
+  },
+});
+
+// ============================================================================
+// What the sends read (convex/telegramSend.ts)
+// ============================================================================
+
+const statusRow = v.object({ id: v.id("telegramFollows"), chatId: v.string(), lastSeenStatus: v.optional(v.string()) });
+
+/** Each receipt's newest status and form, and its open follows. */
+export const receiptFollows = internalQuery({
+  args: { receipts: v.array(v.string()) },
+  returns: v.array(v.object({ receipt: v.string(), status: v.union(v.string(), v.null()), form: v.union(v.string(), v.null()), rows: v.array(statusRow) })),
+  handler: async (ctx, a) => {
+    const out = [];
+    for (const receipt of a.receipts.slice(0, 500)) {
+      const held = await receiptRow(ctx, receipt);
+      const rows = await ctx.db
+        .query("telegramFollows")
+        .withIndex("by_receipt_closed", (q) => q.eq("receipt", receipt).eq("closedAt", undefined))
+        .take(500);
+      out.push({
+        receipt,
+        status: held?.status ?? null,
+        form: held?.form ?? null,
+        rows: rows.map((r) => ({ id: r._id, chatId: r.chatId, lastSeenStatus: r.lastSeenStatus })),
+      });
+    }
+    return out;
+  },
+});
+
+const countsValidator = v.object({ total: v.number(), approved: v.number(), denied: v.number(), rfe: v.number(), waiting: v.number() });
+
+export const blockFollows = internalQuery({
+  args: { block: v.string() },
+  returns: v.object({
+    snap: v.union(
+      v.null(),
+      v.object({
+        every: v.boolean(),
+        byForm: v.record(v.string(), countsValidator),
+        summaryOf: v.optional(v.string()),
+        summaryFrom: v.optional(v.string()),
+        summaryByForm: v.optional(v.record(v.string(), countsValidator)),
+      }),
+    ),
+    rows: v.array(v.object({ id: v.id("telegramFollows"), chatId: v.string(), form: v.optional(v.string()), told: v.array(v.string()) })),
+  }),
+  handler: async (ctx, a) => {
+    const s = await ctx.db.query("blockSnapshots").withIndex("by_block", (q) => q.eq("block", a.block)).first();
+    const rows = await ctx.db
+      .query("telegramFollows")
+      .withIndex("by_block_closed", (q) => q.eq("block", a.block).eq("closedAt", undefined))
+      .take(2000);
+    return {
+      snap: s ? { every: s.every, byForm: s.byForm, summaryOf: s.summaryOf, summaryFrom: s.summaryFrom, summaryByForm: s.summaryByForm } : null,
+      rows: rows.map((r) => ({ id: r._id, chatId: r.chatId, form: r.form, told: r.toldKeys ?? [] })),
+    };
+  },
+});
+
+const sweepRow = v.object({
+  id: v.id("telegramFollows"),
+  chatId: v.string(),
+  caseNumber: v.optional(v.string()),
+  category: v.optional(v.string()),
+  country: v.optional(v.string()),
+  lastSeenStatus: v.optional(v.string()),
+  lastSeenBulletin: v.optional(v.string()),
+  lastSeenCutoff: v.optional(v.string()),
+});
+
+/** One page of a kind's open follows, for the case and bulletin sweeps; they walk every page. */
+export const openFollows = internalQuery({
+  args: { kind: v.union(v.literal("case"), v.literal("bulletin")), cursor: v.union(v.string(), v.null()) },
+  returns: v.object({ rows: v.array(sweepRow), cursor: v.string(), isDone: v.boolean() }),
+  handler: async (ctx, a) => {
+    const page = await ctx.db
+      .query("telegramFollows")
+      .withIndex("by_kind_closed", (q) => q.eq("kind", a.kind).eq("closedAt", undefined))
+      .paginate({ numItems: 2000, cursor: a.cursor });
+    return {
+      rows: page.page.map((r) => ({
+        id: r._id,
+        chatId: r.chatId,
+        caseNumber: r.caseNumber,
+        category: r.category,
+        country: r.country,
+        lastSeenStatus: r.lastSeenStatus,
+        lastSeenBulletin: r.lastSeenBulletin,
+        lastSeenCutoff: r.lastSeenCutoff,
+      })),
+      cursor: page.continueCursor,
+      isDone: page.isDone,
+    };
+  },
+});
+
+// ============================================================================
+// Claims: every message is claimed, and charged, before it's sent
+// ============================================================================
+
+const claimed = v.object({ previous: v.union(v.string(), v.null()), spent: v.boolean() });
+
+/**
+ * Claim a case's or a receipt's message: the follow takes the new status now, so a second run at the same moment finds
+ * nothing new, and the day's sends are charged. `previous` is the status it held, or null when there's nothing to
+ * send (it holds this status, has no baseline, or closed) or the day is spent (`spent`).
+ */
+export const claimStatus = internalMutation({
+  args: { id: v.id("telegramFollows"), status: v.string() },
+  returns: claimed,
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.closedAt !== undefined || row.lastSeenStatus === undefined || row.lastSeenStatus === a.status) return { previous: null, spent: false };
+    if (!(await chargeSend(ctx))) return { previous: null, spent: true };
+    await ctx.db.patch(a.id, { lastSeenStatus: a.status, lastCheckedAt: Date.now() });
+    return { previous: row.lastSeenStatus, spent: false };
+  },
+});
+
+/** A first status found after linking, taken silently. */
+export const seedStatus = internalMutation({
+  args: { id: v.id("telegramFollows"), status: v.string() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (row && row.lastSeenStatus === undefined) await ctx.db.patch(a.id, { lastSeenStatus: a.status, lastCheckedAt: Date.now() });
+    return null;
+  },
+});
+
+/** Count one failed send; five in a row end the follow. */
+async function failed(ctx: MutationCtx, row: Doc<"telegramFollows">, patch: Partial<Doc<"telegramFollows">>, count: boolean): Promise<void> {
+  const failures = count ? row.failures + 1 : row.failures;
+  await ctx.db.patch(row._id, { ...patch, failures });
+  if (failures >= CLOSE_AFTER_FAILURES) await closeFollow(ctx, { ...row, ...patch, failures });
+}
+
+/**
+ * A claimed message that couldn't go: the old status back, so the next check tries again. A flood-limit refusal
+ * (`count` false) isn't the chat's fault and doesn't count toward closing it.
+ */
+export const unclaimStatus = internalMutation({
+  args: { id: v.id("telegramFollows"), claimed: v.string(), previous: v.string(), count: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.lastSeenStatus !== a.claimed) return null;
+    await failed(ctx, row, { lastSeenStatus: a.previous }, a.count);
+    return null;
+  },
+});
+
+/** The block's news a follow hasn't been told, claimed and charged; empty when it closed, was told, or the day's spent. */
+export const claimBlock = internalMutation({
+  args: { id: v.id("telegramFollows"), keys: v.array(v.string()) },
+  returns: v.object({ keys: v.array(v.string()), spent: v.boolean() }),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.closedAt !== undefined) return { keys: [], spent: false };
+    const told = row.toldKeys ?? [];
+    const fresh = a.keys.filter((k) => !told.includes(k));
+    if (fresh.length === 0) return { keys: [], spent: false };
+    if (!(await chargeSend(ctx))) return { keys: [], spent: true };
+    await ctx.db.patch(a.id, { toldKeys: [...told, ...fresh].slice(-TOLD_CAP), lastCheckedAt: Date.now() });
+    return { keys: fresh, spent: false };
+  },
+});
+
+export const unclaimBlock = internalMutation({
+  args: { id: v.id("telegramFollows"), keys: v.array(v.string()), count: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row) return null;
+    await failed(ctx, row, { toldKeys: (row.toldKeys ?? []).filter((k) => !a.keys.includes(k)) }, a.count);
+    return null;
+  },
+});
+
+/**
+ * A bulletin line's new month. Silent when the line held (the month advances), as the email is; a move is claimed and
+ * charged. `send` is true when a message is owed and claimed.
+ */
+export const claimBulletin = internalMutation({
+  args: { id: v.id("telegramFollows"), month: v.string(), cutoff: v.string() },
+  returns: v.object({ send: v.boolean(), spent: v.boolean() }),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.closedAt !== undefined) return { send: false, spent: false };
+    if (row.lastSeenBulletin === undefined || row.lastSeenCutoff === undefined) {
+      await ctx.db.patch(a.id, { lastSeenBulletin: a.month, lastSeenCutoff: a.cutoff, lastCheckedAt: Date.now() });
+      return { send: false, spent: false };
+    }
+    if (row.lastSeenBulletin >= a.month) return { send: false, spent: false };
+    if (row.lastSeenCutoff === a.cutoff) {
+      await ctx.db.patch(a.id, { lastSeenBulletin: a.month, lastCheckedAt: Date.now() });
+      return { send: false, spent: false };
+    }
+    if (!(await chargeSend(ctx))) return { send: false, spent: true };
+    await ctx.db.patch(a.id, { lastSeenBulletin: a.month, lastSeenCutoff: a.cutoff, lastCheckedAt: Date.now() });
+    return { send: true, spent: false };
+  },
+});
+
+export const unclaimBulletin = internalMutation({
+  args: { id: v.id("telegramFollows"), claimed: v.string(), month: v.string(), cutoff: v.string(), count: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.lastSeenBulletin !== a.claimed) return null;
+    await failed(ctx, row, { lastSeenBulletin: a.month, lastSeenCutoff: a.cutoff }, a.count);
+    return null;
+  },
+});
+
+/** A message went: the failure count resets, and a case DOL decided ends with it. */
+export const delivered = internalMutation({
+  args: { id: v.id("telegramFollows"), close: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row) return null;
+    await ctx.db.patch(a.id, { failures: 0, lastCheckedAt: Date.now() });
+    if (a.close) await closeFollow(ctx, row);
+    return null;
+  },
+});

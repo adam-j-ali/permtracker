@@ -1,0 +1,95 @@
+/**
+ * What a Telegram alert says (convex/telegramAlerts.ts): the alert email's own opening lines
+ * (convex/lib/alertChangeWords.ts, and `blockNews` for a block), the one way out, and a button to the page.
+ *
+ * A message names only what its chat follows: the case, the receipt, the block or the bulletin line the person asked
+ * for. Never an email address, and never another receipt or case. Plain text (no parse mode), so nothing in a status
+ * can turn into markup.
+ */
+import { blockNews, blockUrl } from "../blockAlerts";
+import { bulletinChangeLines, caseChangeLines, receiptChangeLines, receiptChangeSentence } from "./alertChangeWords";
+import type { BlockCounts } from "./blockUpdate";
+import { lineName, lineSlug } from "./bulletinLineNames";
+import { SITE_URL } from "./links";
+import type { CountryKey } from "./perm/calculators/priorityDate";
+import { receiptPageUrl } from "./uscisWatch";
+import type { TelegramTarget } from "./telegramKinds";
+import { FOLLOWS_PER_CHAT } from "./alertBudgets";
+import { programNoun, programOf } from "../../src/lib/flagCaseNumber";
+
+/** Telegram's limit for one message's text. */
+export const TEXT_MAX = 4096;
+
+export interface TelegramMessage {
+  text: string;
+  /** The page the message's one button opens. */
+  url: string;
+  button: string;
+}
+
+/** Every message's way out; Telegram shows /stop as a tap that sends it. */
+export const STOP_LINE = "Send /stop to stop every alert in this chat.";
+
+export const ALREADY_REPLY = `This chat already gets these alerts.\n\n${STOP_LINE}`;
+export const EXPIRED_REPLY = "That link has expired or was already used. Make a new one on the page you came from.";
+export const CHAT_FULL_REPLY = `This chat follows ${FOLLOWS_PER_CHAT} alerts, the most one chat can. Send /stop to clear them, then start again.`;
+export const STOPPED_REPLY = "Stopped. This chat won't get any more alerts from PERM Tracker. You can start again from any alert on the site.";
+export const NOTHING_TO_STOP_REPLY = "This chat had no alerts to stop.";
+
+/** Joined with blank lines, and cut so a status of any length still fits one message with its way out. */
+function compose(body: string[], tail: string): string {
+  const text = body.join("\n");
+  const room = TEXT_MAX - tail.length - 2;
+  const fitted = text.length <= room ? text : `${text.slice(0, room - 1).trimEnd()}…`;
+  return `${fitted}\n\n${tail}`;
+}
+
+export function caseMessage(a: { caseNumber: string; from: string; to: string; isFinal: boolean }): TelegramMessage {
+  const lines = caseChangeLines({ noun: programNoun(programOf(a.caseNumber)), caseNumber: a.caseNumber, from: a.from, to: a.to });
+  const after = a.isFinal ? "DOL has decided this case, so this is the last message about it." : "We'll tell you here if it moves again.";
+  return { text: compose([...lines, "", after], STOP_LINE), url: `${SITE_URL}/perm-case-status?case=${encodeURIComponent(a.caseNumber)}`, button: "Open the case" };
+}
+
+export function receiptMessage(a: { receipt: string; form: string | null | undefined; from: string; to: string }): TelegramMessage {
+  const lines = [receiptChangeSentence(a.receipt), "", ...receiptChangeLines(a)];
+  return { text: compose(lines, STOP_LINE), url: receiptPageUrl(a.receipt), button: "Open the receipt" };
+}
+
+export function blockMessage(a: {
+  block: string;
+  form: string | undefined;
+  keys: readonly string[];
+  snap: { byForm: Record<string, BlockCounts>; summaryOf?: string; summaryFrom?: string; summaryByForm?: Record<string, BlockCounts> };
+}): TelegramMessage {
+  const news = blockNews(a.block, a.form, a.keys, a.snap);
+  const lines = news.lines.length > 0 ? news.lines : ["There's news about this block."];
+  return { text: compose([news.subject, "", ...lines], STOP_LINE), url: blockUrl(a.block, a.form), button: "Open the block" };
+}
+
+export function bulletinMessage(a: { month: string; category: string; country: string; from: string; to: string }): TelegramMessage {
+  return {
+    text: compose(bulletinChangeLines(a), STOP_LINE),
+    url: `${SITE_URL}/visa-bulletin/categories/${lineSlug(a.category, a.country as CountryKey)}`,
+    button: "Open the line",
+  };
+}
+
+/** The reply when a chat starts with a good code: what it'll hear about, and the way out. */
+export function linkedReply(t: TelegramTarget): string {
+  let what: string;
+  switch (t.kind) {
+    case "case":
+      what = `when DOL's status for ${t.caseNumber} changes.`;
+      break;
+    case "receipt":
+      what = `when USCIS changes the status of ${t.receipt}. We check it every 4 hours.`;
+      break;
+    case "block":
+      what = `when there's news about ${t.form ? `the ${t.form} cases in ${t.block}` : `every form's cases in ${t.block}`}.`;
+      break;
+    case "bulletin":
+      what = `when ${lineName(t.category ?? "", (t.country ?? "worldwide") as CountryKey)} moves in a new visa bulletin.`;
+      break;
+  }
+  return `Done. You'll get a message here ${what}\n\n${STOP_LINE}`;
+}

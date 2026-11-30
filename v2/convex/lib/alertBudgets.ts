@@ -138,6 +138,27 @@ export function pushWindowFor(name: keyof typeof PUSH_BUDGETS): { limit: number;
 }
 
 /**
+ * Telegram messages (convex/telegramAlerts.ts, convex/telegramSend.ts). A message costs nothing and spends no email,
+ * but Telegram holds a bot to about 30 messages a second and one a second to a chat, and a stranger can write to the
+ * bot. So every message, alert or reply, is charged against the day's sends before it goes; new links have their own
+ * day; each connection gets an hourly share of links; a chat gets a few replies an hour, and follows a bounded number
+ * of things.
+ */
+export const TELEGRAM_BUDGETS = {
+  send: { key: "telegram-send-global", limit: 2000, label: "Telegram messages" },
+  link: { key: "telegram-link-global", limit: 1000, label: "New Telegram links" },
+} as const;
+export const TELEGRAM_LINK_IP_LIMIT = { limit: 20, windowMs: MS_PER_HOUR };
+export const TELEGRAM_CHAT_REPLY_LIMIT = { limit: 10, windowMs: MS_PER_HOUR };
+export const FOLLOWS_PER_CHAT = 25;
+/** Messages one run sends; the rest wait for the next check, as the browser notifications' do. */
+export const TELEGRAM_SEND_CAP = 500;
+
+export function telegramWindowFor(name: keyof typeof TELEGRAM_BUDGETS): { limit: number; windowMs: number } {
+  return { limit: TELEGRAM_BUDGETS[name].limit, windowMs: MS_PER_DAY };
+}
+
+/**
  * Invitations one account may send a day, for every case together: enough to set up a few cases, too few to use the
  * form to mail strangers. The global pool above bounds the day whatever the accounts do.
  */

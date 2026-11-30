@@ -18,6 +18,7 @@ import { ToneBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { MailSubscriptionsCard } from "./MailSubscriptionsCard";
 import { PageBrowserAlertsRow } from "./PageBrowserAlertsRow";
+import { TELEGRAM_ON, TELEGRAM_STOP_LINE } from "@/lib/alertChannels";
 import { captureError } from "@/lib/sentry";
 import {
   isPushSupported,
@@ -651,6 +652,13 @@ export default function NotificationPreferencesSection({
         {pushStatus?.supported ? (
           <div className="border-t border-border pt-5">
             <PageBrowserAlertsRow />
+          </div>
+        ) : null}
+
+        {TELEGRAM_ON ? (
+          <div className="space-y-0.5 border-t border-border pt-5">
+            <p className="text-sm font-medium text-foreground">Telegram alerts</p>{" "}
+            <p className="text-sm text-muted-foreground">{TELEGRAM_STOP_LINE}</p>
           </div>
         ) : null}
       </SettingsCard>

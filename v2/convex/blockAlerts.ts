@@ -17,7 +17,8 @@
  * never news: the keys it had already earned are marked told then.
  *
  * A browser can follow a block too, with no email (convex/blockPushAlerts.ts): `recordUpdate` schedules its send
- * beside the emails, and it reads the same news (`dueKeys`, `blockNews`).
+ * beside the emails, and it reads the same news (`dueKeys`, `blockNews`). So can a Telegram chat
+ * (convex/telegramAlerts.ts).
  */
 import { v } from "convex/values";
 
@@ -42,7 +43,8 @@ import { longDate } from "./lib/months";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { FORM_RE, type BlockCounts } from "./lib/blockUpdate";
-import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { blockHasTelegram } from "./lib/telegramStore";
 import { blockSize, isBlock } from "./lib/receiptBlocks";
 import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
 
@@ -466,6 +468,10 @@ export const recordUpdate = internalMutation({
           .withIndex("by_block_closed", (q) => q.eq("block", b.block).eq("closedAt", undefined))
           .first();
         if (browser) await ctx.scheduler.runAfter(0, internal.alertPushSend.sendForBlock, { block: b.block, monday: monday ?? undefined });
+      }
+      // And Telegram chats following it (convex/telegramAlerts.ts).
+      if (TELEGRAM_ON && (await blockHasTelegram(ctx, b.block))) {
+        await ctx.scheduler.runAfter(0, internal.telegramSend.sendForBlock, { block: b.block, monday: monday ?? undefined });
       }
     }
     return { stored, scheduled };

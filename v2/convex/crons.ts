@@ -306,6 +306,26 @@ crons.cron(
   {}
 );
 
+// The Telegram twin (convex/telegramAlerts.ts), five minutes after the push
+// sweep. Returns at once while TELEGRAM_ON is off; its message budget is in
+// TELEGRAM_BUDGETS.
+crons.cron(
+  "case-status-telegram-alerts",
+  "25 12,23 * * *",
+  internal.telegramSend.sweepCases,
+  {}
+);
+
+// Points the Telegram bot's webhook at this deployment and names /stop in its
+// menu, once a day (convex/telegramSetup.ts). Does nothing while TELEGRAM_ON
+// is off; with it on and no token set, tells the owner once a day.
+crons.cron(
+  "telegram-setup",
+  "35 11 * * *",
+  internal.telegramSetup.connect,
+  {}
+);
+
 // ============================================================================
 // VISA BULLETIN ALERTS
 // ============================================================================

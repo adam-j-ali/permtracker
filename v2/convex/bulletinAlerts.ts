@@ -60,6 +60,8 @@ import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
+import { bulletinChangeLines, cutoffInWords } from "./lib/alertChangeWords";
+import { TELEGRAM_ON } from "../src/lib/alertChannels";
 
 const log = createLogger("BulletinAlerts");
 
@@ -87,12 +89,8 @@ function unsubscribeSecret(): string {
   return secret;
 }
 
-/** A cutoff cell in plain words. "C" and "U" are opposites, never dates. */
-export function cutoffInWords(cutoff: string): string {
-  if (cutoff === "C") return "Current (open to every priority date)";
-  if (cutoff === "U") return "Unavailable (no visa numbers)";
-  return cutoff;
-}
+/** A cutoff cell in plain words, shared with the Telegram messages (convex/lib/alertChangeWords.ts). */
+export { cutoffInWords };
 
 // ============================================================================
 // Subscribe
@@ -549,6 +547,8 @@ export const sweep = internalAction({
     // Browsers following a line hear of each new bulletin too (bulletinPushAlerts.ts); claimed per row, so
     // the hourly runs send once.
     await ctx.scheduler.runAfter(0, internal.bulletinPushAlertsSweep.sweep, {});
+    // And Telegram chats following a line (convex/telegramAlerts.ts), told when it moves, as this email is.
+    if (TELEGRAM_ON) await ctx.scheduler.runAfter(0, internal.telegramSend.sweepBulletin, {});
 
     const subs = await ctx.runQuery(internal.bulletinAlerts.liveSubscriptions, {});
     let sent = 0;
@@ -641,10 +641,7 @@ export const sweep = internalAction({
             tone: "neutral",
           },
           text: [
-            `The State Department's ${monthLabel(latest.month)} visa bulletin changed the final-action cutoff for ${label}.`,
-            "",
-            `Before: ${fromWords}`,
-            `Now: ${toWords}`,
+            ...bulletinChangeLines({ month: latest.month, category: sub.category, country: sub.country, from: sub.lastSeenCutoff, to: cutoff }),
             "",
             "This is the State Department's own published figure. It isn't advice",
             "and it isn't a prediction of your case.",

@@ -42,6 +42,7 @@
  *
  * A browser can watch a receipt too, with no email (convex/uscisPushAlerts.ts). Its row holds the receipt like a
  * confirmed watch, `recordResults` notes each move for it, and a year after a final status it retires with the rest.
+ * A Telegram chat's follow (convex/telegramAlerts.ts) does the same.
  *
  * @module convex/uscisAlerts
  */
@@ -87,7 +88,9 @@ import {
 } from "./lib/uscisWatch";
 import { addWatcher, betaFull, deleteWatch, deleteWatchesFor, metaRow, receiptRow, watchesFor } from "./lib/uscisWatchStore";
 import { pushOwed, retirePushRows } from "./lib/uscisPushStore";
-import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { retireTelegramFollows, telegramOwed } from "./lib/telegramStore";
+import { receiptChangeLines, receiptChangeSentence } from "./lib/alertChangeWords";
 import { fillFromApi, receiptHistoryOn, recordStep, roadLineFor } from "./lib/uscisReceiptHistory";
 import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
@@ -551,6 +554,8 @@ export const recordResults = internalMutation({
     const owed = new Set<string>();
     /** Receipts a browser notification is owed for (convex/uscisPushAlerts.ts). */
     const pushes = new Set<string>();
+    /** Receipts a Telegram message is owed for (convex/telegramAlerts.ts). */
+    const telegrams = new Set<string>();
 
     for (const r of args.results) {
       // Checked again here: the route checked the shape, and this is the one place a status is written.
@@ -615,6 +620,7 @@ export const recordResults = internalMutation({
         }
       }
       if (USCIS_PUSH_ON && (await pushOwed(ctx, receipt, r.status))) pushes.add(receipt);
+      if (TELEGRAM_ON && (await telegramOwed(ctx, receipt, r.status))) telegrams.add(receipt);
     }
 
     const meta = await metaRow(ctx);
@@ -626,6 +632,8 @@ export const recordResults = internalMutation({
     }
     // A notification is per receipt, so it goes at once; one run sends every receipt's.
     if (pushes.size > 0) await ctx.scheduler.runAfter(0, internal.alertPushSend.sendForReceipts, { receipts: [...pushes] });
+    // And a Telegram message, the same way.
+    if (telegrams.size > 0) await ctx.scheduler.runAfter(0, internal.telegramSend.sendForReceipts, { receipts: [...telegrams] });
     return { recorded };
   },
 });
@@ -663,8 +671,9 @@ async function retireReceipt(ctx: MutationCtx, receipt: string): Promise<void> {
     // Said once, so nobody stops hearing without knowing why (Nov 26 2026).
     await ctx.scheduler.runAfter(0, internal.uscisAlerts.sendWatchEnded, { email: w.email, receipt });
   }
-  // Its browser notifications end with it.
+  // Its browser notifications and Telegram messages end with it.
   await retirePushRows(ctx, receipt);
+  await retireTelegramFollows(ctx, receipt);
 }
 
 /** The ended note's unit from the receipt alerts' own pool, charged before the send. */
@@ -899,12 +908,10 @@ export const sendForAddress = internalAction({
           tone: one ? one.tone : "neutral",
         },
         text: [
-          one ? `USCIS changed the status of receipt ${one.receipt}.` : `USCIS changed the status of ${formatInt(items.length)} of your receipts.`,
+          one ? receiptChangeSentence(one.receipt) : `USCIS changed the status of ${formatInt(items.length)} of your receipts.`,
           "",
           ...items.flatMap((i) => [
-            `${i.receipt}${i.form ? ` (${i.form})` : ""}`,
-            `Was: ${i.fromStatus}`,
-            `Now: ${i.toStatus}`,
+            ...receiptChangeLines({ receipt: i.receipt, form: i.form, from: i.fromStatus, to: i.toStatus }),
             `USCIS showed this when we checked, at ${i.checkedAt}.`,
             ...(i.road ? [`So far: ${i.road}.`] : []),
             ...(i.isFinal ? ["We'll keep watching it for a year in case anything follows, and email you only if it moves."] : []),

@@ -1,0 +1,538 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * Telegram alerts beside email (convex/telegramAlerts.ts, convex/telegramSend.ts, convex/telegramSetup.ts,
+ * convex/lib/telegramRoutes.ts): the switch that keeps them off, the one-time link and its guards in the order the
+ * public-endpoint checklist wants, the webhook's secret header, the two things a chat can do (start with a code, and
+ * /stop), every kind's send through the one sender with its budget charged first, and every way a follow ends.
+ * Mocked at fetch (Telegram's Bot API) and the public mirror; the switch is flipped per test.
+ */
+
+const flag = vi.hoisted(() => ({ on: true }));
+vi.mock("../../src/lib/alertChannels", () => ({
+  USCIS_PUSH_ON: false,
+  get TELEGRAM_ON() {
+    return flag.on;
+  },
+}));
+const one = vi.fn();
+const query = vi.fn();
+vi.mock("../lib/publicMirror", () => ({ one, query, rows: vi.fn(), placeholders: (n: number) => (n > 0 ? new Array(n).fill("?").join(",") : null) }));
+
+const { settleScheduled, finishScheduledNow, trackedTestContext: createTestContext } = await import("../../test-utils/convexSettle");
+const { internal } = await import("../_generated/api");
+const { FOLLOWS_PER_CHAT, TELEGRAM_BUDGETS, TELEGRAM_CHAT_REPLY_LIMIT } = await import("../lib/alertBudgets");
+const { WATCHED_RECEIPTS_CAP } = await import("../lib/uscisWatch");
+const { webhookSecret } = await import("../lib/telegramDelivery");
+const { EXPIRED_REPLY, STOPPED_REPLY, STOP_LINE } = await import("../lib/telegramWords");
+
+type T = ReturnType<typeof createTestContext>;
+
+const TOKEN = "123456:test-token-not-real";
+const BOT = "PermTrackerTestBot";
+const R = "EAC3512345678";
+const R2 = "IOE0000000011";
+const BLOCK = "IOE09366";
+const CASE = "G-100-26100-111111";
+const CHAT = 4242;
+const SITE = "https://example.convex.site";
+
+type Call = { method: string; body: Record<string, unknown> };
+let calls: Call[] = [];
+/** What Telegram answers each method with; a test swaps one out to make it fail. */
+let answer: (method: string, body: Record<string, unknown>) => { status: number; json: unknown } = () => ({ status: 200, json: { ok: true, result: true } });
+
+function telegramFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  const url = String(input instanceof Request ? input.url : input);
+  const m = /^https:\/\/api\.telegram\.org\/bot([^/]+)\/(\w+)$/.exec(url);
+  if (!m) return Promise.reject(new Error(`unexpected fetch ${url}`));
+  if (m[1] !== TOKEN) return Promise.resolve(new Response(JSON.stringify({ ok: false, error_code: 401, description: "Unauthorized" }), { status: 401 }));
+  const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+  calls.push({ method: m[2]!, body });
+  if (m[2] === "getMe") return Promise.resolve(Response.json({ ok: true, result: { id: 1, is_bot: true, username: BOT } }));
+  const a = answer(m[2]!, body);
+  return Promise.resolve(new Response(JSON.stringify(a.json), { status: a.status, headers: { "Content-Type": "application/json" } }));
+}
+
+const sent = () => calls.filter((c) => c.method === "sendMessage").map((c) => c.body as { chat_id: number; text: string; reply_markup?: unknown });
+/** The newest message sent (no `Array.prototype.at`: Convex's tsconfig stops at ES2021). */
+const lastSent = () => {
+  const all = sent();
+  return all[all.length - 1]!;
+};
+const follows = (t: T) =>t.run(async (ctx) => ctx.db.query("telegramFollows").collect());
+const links = (t: T) => t.run(async (ctx) => ctx.db.query("telegramLinks").collect());
+const held = (t: T, receipt = R) =>
+  t.run(async (ctx) => ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", receipt)).first());
+/** A pool's charges: the limiter stores the pool's name as `action` (its `key` is `action:identifier`). */
+const budgetRows = (t: T, action: string) => t.run(async (ctx) => (await ctx.db.query("rateLimits").collect()).filter((x) => x.action === action));
+const spend = (t: T, action: string, n: number) =>
+  t.run(async (ctx) => {
+    for (let i = 0; i < n; i++) await ctx.db.insert("rateLimits", { identifier: "all", action, key: `${action}:all`, timestamp: Date.now() });
+  });
+
+const post = (t: T, path: string, body: unknown) =>
+  t.fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://permtracker.app" }, body: JSON.stringify(body) });
+
+/** Ask for a link the way the form does; returns the one-time code from the t.me address. */
+async function linkCode(t: T, path: string, body: Record<string, string>): Promise<string> {
+  const res = await post(t, path, body);
+  expect(res.status).toBe(200);
+  const out = (await res.json()) as { ok: boolean; url: string };
+  const m = /^https:\/\/t\.me\/PermTrackerTestBot\?start=([A-Za-z0-9_-]{32})$/.exec(out.url);
+  expect(m, out.url).not.toBeNull();
+  return m![1]!;
+}
+
+let updateId = 1;
+async function chatSays(t: T, text: string, opts: { chat?: number; type?: string; secret?: string | null } = {}) {
+  const secret = opts.secret === undefined ? await webhookSecret(TOKEN) : opts.secret;
+  const update = {
+    update_id: updateId++,
+    message: {
+      message_id: 1,
+      date: 1,
+      text,
+      chat: { id: opts.chat ?? CHAT, type: opts.type ?? "private", first_name: "Jane", username: "jane_example" },
+      from: { id: opts.chat ?? CHAT, is_bot: false, first_name: "Jane", username: "jane_example" },
+    },
+  };
+  const res = await t.fetch("/telegram/webhook", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(secret ? { "X-Telegram-Bot-Api-Secret-Token": secret } : {}) },
+    body: JSON.stringify(update),
+  });
+  await finishScheduledNow(t);
+  return res;
+}
+
+const result = (receipt: string, status: string, group: "waiting" | "approved" | "none" = "waiting", checkedAt = Date.now()) => ({
+  receipt,
+  status,
+  group,
+  form: "I-485",
+  checkedAt,
+});
+
+/** A chat following receipt R2, linked through the form and the bot. */
+async function followReceipt(t: T, receipt = R2, chat = CHAT) {
+  const code = await linkCode(t, "/uscis-alert/telegram", { receipt });
+  await chatSays(t, `/start ${code}`, { chat });
+}
+
+beforeEach(() => {
+  flag.on = true;
+  calls = [];
+  answer = () => ({ status: 200, json: { ok: true, result: true } });
+  vi.stubGlobal("fetch", vi.fn(telegramFetch));
+  vi.stubEnv("TELEGRAM_BOT_TOKEN", TOKEN);
+  vi.stubEnv("IP_HASH_SECRET", "test-ip-secret");
+  vi.stubEnv("CONVEX_SITE_URL", SITE);
+  one.mockReset();
+  query.mockReset();
+});
+
+afterEach(async () => {
+  await settleScheduled();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("the link a form makes", () => {
+  it("is refused while the switch is off, before anything is written", async () => {
+    flag.on = false;
+    const t = createTestContext();
+    expect((await post(t, "/uscis-alert/telegram", { receipt: R })).status).toBe(404);
+    expect((await post(t, "/case-alert/telegram", { caseNumber: CASE })).status).toBe(404);
+    expect(await links(t)).toHaveLength(0);
+    expect(await t.run(async (ctx) => ctx.db.query("rateLimits").take(5))).toHaveLength(0);
+  });
+
+  it("carries a one-time code and never what it follows, and keeps only the code's hash", async () => {
+    const t = createTestContext();
+    const code = await linkCode(t, "/uscis-alert/telegram", { receipt: R });
+    const rows = await links(t);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: "receipt", receipt: R });
+    expect(rows[0]!.codeHash).toHaveLength(64);
+    expect(JSON.stringify(rows[0])).not.toContain(code);
+    expect(rows[0]!.expiresAt - rows[0]!.createdAt).toBe(60 * 60 * 1000);
+  });
+
+  it("is made for every kind that can push", async () => {
+    const t = createTestContext();
+    await linkCode(t, "/case-alert/telegram", { caseNumber: CASE });
+    await linkCode(t, "/block-alert/telegram", { block: BLOCK, form: "I-765" });
+    await linkCode(t, "/bulletin-alert/telegram", { category: "EB2", country: "india" });
+    expect((await links(t)).map((l) => l.kind).sort()).toEqual(["block", "bulletin", "case"]);
+  });
+
+  it("refuses a bad number, block or line before charging any limit", async () => {
+    const t = createTestContext();
+    expect((await post(t, "/uscis-alert/telegram", { receipt: "hello" })).status).toBe(400);
+    expect((await post(t, "/case-alert/telegram", { caseNumber: "nope" })).status).toBe(400);
+    expect((await post(t, "/block-alert/telegram", { block: "XYZ" })).status).toBe(400);
+    expect((await post(t, "/bulletin-alert/telegram", { category: "EB9", country: "india" })).status).toBe(400);
+    expect((await post(t, "/uscis-alert/telegram", { receipt: "x".repeat(41) })).status).toBe(400);
+    expect(await t.run(async (ctx) => ctx.db.query("rateLimits").take(5))).toHaveLength(0);
+    expect(await links(t)).toHaveLength(0);
+  });
+
+  it("refuses a new receipt when the beta is full, spending nothing", async () => {
+    const t = createTestContext();
+    await t.run(async (ctx) => ctx.db.insert("uscisWatchMeta", { key: "main", receipts: WATCHED_RECEIPTS_CAP }));
+    const res = await post(t, "/uscis-alert/telegram", { receipt: R2 });
+    expect(res.status).toBe(503);
+    expect(await links(t)).toHaveLength(0);
+    expect(await budgetRows(t, TELEGRAM_BUDGETS.link.key)).toHaveLength(0);
+  });
+
+  it("charges the day's link budget last, so a refusal leaves no link behind", async () => {
+    const t = createTestContext();
+    await spend(t, TELEGRAM_BUDGETS.link.key, TELEGRAM_BUDGETS.link.limit);
+    const res = await post(t, "/uscis-alert/telegram", { receipt: R });
+    expect(res.status).toBe(429);
+    expect(await links(t)).toHaveLength(0);
+  });
+});
+
+describe("the bot's webhook", () => {
+  it("answers 404 without a token and 401 without its secret header, doing nothing", async () => {
+    const t = createTestContext();
+    const code = await linkCode(t, "/uscis-alert/telegram", { receipt: R2 });
+    expect((await chatSays(t, `/start ${code}`, { secret: null })).status).toBe(401);
+    expect((await chatSays(t, `/start ${code}`, { secret: "wrong" })).status).toBe(401);
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "");
+    expect((await chatSays(t, `/start ${code}`, { secret: "anything" })).status).toBe(404);
+    expect(await follows(t)).toHaveLength(0);
+    expect(sent()).toHaveLength(0);
+  });
+
+  it("links the chat to what the code follows, once, and drops the name Telegram sends", async () => {
+    const t = createTestContext();
+    const code = await linkCode(t, "/uscis-alert/telegram", { receipt: R2 });
+    expect((await chatSays(t, `/start ${code}`)).status).toBe(200);
+    const rows = await follows(t);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: "receipt", receipt: R2, chatId: String(CHAT) });
+    expect(JSON.stringify(rows[0])).not.toMatch(/Jane|jane_example/);
+    expect(await links(t)).toHaveLength(0);
+    // Held for the checker like an email watch.
+    expect((await held(t, R2))?.watchers).toBe(1);
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]!.chat_id).toBe(CHAT);
+    expect(sent()[0]!.text).toContain(`when USCIS changes the status of ${R2}`);
+    expect(sent()[0]!.text).toContain(STOP_LINE);
+
+    // The same link again finds nothing to use.
+    await chatSays(t, `/start ${code}`);
+    expect(await follows(t)).toHaveLength(1);
+    expect(lastSent().text).toBe(EXPIRED_REPLY);
+  });
+
+  it("refuses a code past its hour", async () => {
+    const t = createTestContext();
+    const code = await linkCode(t, "/case-alert/telegram", { caseNumber: CASE });
+    await t.run(async (ctx) => {
+      const l = await ctx.db.query("telegramLinks").first();
+      await ctx.db.patch(l!._id, { expiresAt: Date.now() - 1 });
+    });
+    await chatSays(t, `/start ${code}`);
+    expect(await follows(t)).toHaveLength(0);
+    expect(sent()[0]!.text).toBe(EXPIRED_REPLY);
+  });
+
+  it("acts on nothing else: a group, a stray message, a bare start", async () => {
+    const t = createTestContext();
+    const code = await linkCode(t, "/case-alert/telegram", { caseNumber: CASE });
+    expect((await chatSays(t, `/start ${code}`, { type: "group" })).status).toBe(200);
+    expect((await chatSays(t, "hello there")).status).toBe(200);
+    expect((await chatSays(t, "/start")).status).toBe(200);
+    expect(await follows(t)).toHaveLength(0);
+    expect(await links(t)).toHaveLength(1);
+    expect(sent()).toHaveLength(0);
+  });
+
+  it("links nothing while the switch is off, and /stop still works", async () => {
+    const t = createTestContext();
+    await followReceipt(t);
+    const code = await linkCode(t, "/case-alert/telegram", { caseNumber: CASE });
+    flag.on = false;
+    await chatSays(t, `/start ${code}`);
+    expect((await follows(t)).filter((f) => f.kind === "case")).toHaveLength(0);
+    await chatSays(t, "/stop");
+    expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
+    expect(await held(t, R2)).toBeNull();
+    expect(lastSent().text).toBe(STOPPED_REPLY);
+  });
+
+  it("stops every alert of the chat on /stop, and only that chat's", async () => {
+    const t = createTestContext();
+    await followReceipt(t, R2, CHAT);
+    await followReceipt(t, R2, 777);
+    await linkCode(t, "/case-alert/telegram", { caseNumber: CASE }).then((c) => chatSays(t, `/start ${c}`));
+    await chatSays(t, "/stop");
+    const rows = await follows(t);
+    expect(rows.filter((f) => f.chatId === String(CHAT)).every((f) => f.closedAt !== undefined)).toBe(true);
+    expect(rows.filter((f) => f.chatId === "777").every((f) => f.closedAt === undefined)).toBe(true);
+    expect((await held(t, R2))?.watchers).toBe(1);
+  });
+
+  it("says a repeat is already on, and holds one chat to its allowance", async () => {
+    const t = createTestContext();
+    await followReceipt(t);
+    await followReceipt(t);
+    expect(await follows(t)).toHaveLength(1);
+    expect(lastSent().text).toMatch(/already/);
+    await t.run(async (ctx) => {
+      for (let i = 1; i < FOLLOWS_PER_CHAT; i++) {
+        await ctx.db.insert("telegramFollows", { chatId: String(CHAT), kind: "bulletin", category: "EB2", country: `x${i}`, createdAt: Date.now(), failures: 0 });
+      }
+    });
+    const code = await linkCode(t, "/case-alert/telegram", { caseNumber: CASE });
+    await chatSays(t, `/start ${code}`);
+    expect((await follows(t)).filter((f) => f.kind === "case")).toHaveLength(0);
+    expect(lastSent().text).toContain(String(FOLLOWS_PER_CHAT));
+  });
+
+  it("goes quiet once a chat has had its replies for the hour", async () => {
+    const t = createTestContext();
+    for (let i = 0; i < TELEGRAM_CHAT_REPLY_LIMIT.limit + 3; i++) await chatSays(t, "/stop");
+    expect(sent()).toHaveLength(TELEGRAM_CHAT_REPLY_LIMIT.limit);
+  });
+});
+
+describe("a receipt's messages", () => {
+  it("are silent on the first status, then one per move, once, with the budget charged first", async () => {
+    const t = createTestContext();
+    await followReceipt(t);
+    calls = [];
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Received")] });
+    await finishScheduledNow(t);
+    expect(sent()).toHaveLength(0);
+
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Interview Was Scheduled")] });
+    await finishScheduledNow(t);
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]!.text).toBe(
+      [`USCIS changed the status of receipt ${R2}.`, "", `${R2} (I-485)`, "Was: Case Was Received", "Now: Interview Was Scheduled", "", STOP_LINE].join("\n"),
+    );
+    expect(sent()[0]!.reply_markup).toEqual({ inline_keyboard: [[{ text: "Open the receipt", url: `https://permtracker.app/uscis-case-status?receipt=${R2}` }]] });
+    // The link reply and this message, each charged before it went.
+    expect(await budgetRows(t, TELEGRAM_BUDGETS.send.key)).toHaveLength(2);
+
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Interview Was Scheduled")] });
+    await finishScheduledNow(t);
+    expect(sent()).toHaveLength(1);
+  });
+
+  it("schedules nothing while the switch is off", async () => {
+    const t = createTestContext();
+    await followReceipt(t);
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Received")] });
+    flag.on = false;
+    calls = [];
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Approved", "approved")] });
+    const jobs = await t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((j) => j.name.includes("telegramSend")));
+    expect(jobs.filter((j) => j.state.kind === "pending")).toHaveLength(0);
+    await finishScheduledNow(t);
+    expect(sent()).toHaveLength(0);
+  });
+
+  it("waits, unclaimed, when the day's message budget is spent", async () => {
+    const t = createTestContext();
+    await followReceipt(t);
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Received")] });
+    await spend(t, TELEGRAM_BUDGETS.send.key, TELEGRAM_BUDGETS.send.limit);
+    calls = [];
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Approved", "approved")] });
+    await finishScheduledNow(t);
+    expect(sent()).toHaveLength(0);
+    expect((await follows(t))[0]?.lastSeenStatus).toBe("Case Was Received");
+  });
+
+  it("ends every follow of a chat that blocked the bot, and lets go of the receipt", async () => {
+    const t = createTestContext();
+    await followReceipt(t);
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Received")] });
+    answer = (method) =>
+      method === "sendMessage" ? { status: 403, json: { ok: false, error_code: 403, description: "Forbidden: bot was blocked by the user" } } : { status: 200, json: { ok: true } };
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Approved", "approved")] });
+    await finishScheduledNow(t);
+    expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
+    expect(await held(t, R2)).toBeNull();
+  });
+
+  it("puts a failed send back for the next check, and ends after five failures in a row", async () => {
+    const t = createTestContext();
+    await followReceipt(t);
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Received")] });
+    await t.run(async (ctx) => {
+      const h = await ctx.db.query("uscisReceipts").first();
+      await ctx.db.patch(h!._id, { status: "Case Was Approved" });
+    });
+    answer = () => ({ status: 500, json: { ok: false, error_code: 500, description: "Internal Server Error" } });
+    for (let i = 1; i <= 5; i++) {
+      const r = await t.action(internal.telegramSend.sendForReceipts, { receipts: [R2] });
+      expect(r.failed, `run ${i}`).toBe(1);
+      const row = (await follows(t))[0]!;
+      expect(row.lastSeenStatus).toBe("Case Was Received");
+      expect(row.failures).toBe(i);
+      if (i < 5) expect(row.closedAt).toBeUndefined();
+      else expect(row.closedAt).toBeTypeOf("number");
+    }
+  });
+
+  it("ends with the receipt's email watches a year after a final decision", async () => {
+    const t = createTestContext();
+    await followReceipt(t);
+    const yearAgo = Date.now() - 400 * 24 * 60 * 60 * 1000;
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Approved", "approved", yearAgo)] });
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Approved", "approved")] });
+    await finishScheduledNow(t);
+    expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
+    expect(await held(t, R2)).toBeNull();
+  });
+});
+
+describe("a receipt block's messages", () => {
+  const counts = (approved: number) => ({ total: 400, approved, denied: 10, rfe: 20, waiting: 370 - approved });
+  const load = (t: T, approved: number) =>
+    t.mutation(internal.blockAlerts.recordUpdate, { asOf: "2026-11-29", blocks: [{ block: BLOCK, every: false, checked: 400, byForm: { "I-765": counts(approved) } }] });
+
+  it("marks what the page already showed as told, then sends each new piece of news once", async () => {
+    const t = createTestContext();
+    await load(t, 110);
+    await finishScheduledNow(t);
+    const code = await linkCode(t, "/block-alert/telegram", { block: BLOCK, form: "I-765" });
+    await chatSays(t, `/start ${code}`);
+    expect((await follows(t))[0]?.toldKeys).toEqual(["m25:I-765"]);
+    calls = [];
+
+    await load(t, 210);
+    await finishScheduledNow(t);
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]!.text.startsWith(`${BLOCK} passed 50% approved`)).toBe(true);
+
+    await load(t, 215);
+    await finishScheduledNow(t);
+    expect(sent()).toHaveLength(1);
+  });
+});
+
+describe("a DOL case's messages", () => {
+  async function followCase(t: T) {
+    const code = await linkCode(t, "/case-alert/telegram", { caseNumber: CASE });
+    await chatSays(t, `/start ${code}`);
+    calls = [];
+  }
+
+  it("join the 5-minute watched list", async () => {
+    const t = createTestContext();
+    await followCase(t);
+    const list = await t.query(internal.watchedCases.watchedCaseNumbers, {});
+    expect(list.caseNumbers).toContain(CASE);
+  });
+
+  it("are silent on the first status, then one per move, and end with DOL's decision", async () => {
+    const t = createTestContext();
+    await followCase(t);
+    query.mockResolvedValue([[{ case_number: CASE, current_status: "ANALYST REVIEW", is_final: 0 }]]);
+    expect((await t.action(internal.telegramSend.sweepCases, {})).seeded).toBe(1);
+    expect(sent()).toHaveLength(0);
+
+    query.mockResolvedValue([[{ case_number: CASE, current_status: "CERTIFIED", is_final: 1 }]]);
+    const out = await t.action(internal.telegramSend.sweepCases, {});
+    expect(out.sent).toBe(1);
+    expect(sent()[0]!.text).toContain("Was: ANALYST REVIEW\nNow: CERTIFIED");
+    expect(sent()[0]!.text).toContain("this is the last message about it");
+    expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
+
+    await t.action(internal.telegramSend.sweepCases, {});
+    expect(sent()).toHaveLength(1);
+  });
+
+  it("sends nothing while the switch is off", async () => {
+    const t = createTestContext();
+    await followCase(t);
+    flag.on = false;
+    query.mockResolvedValue([[{ case_number: CASE, current_status: "CERTIFIED", is_final: 1 }]]);
+    expect((await t.action(internal.telegramSend.sweepCases, {})).checked).toBe(0);
+    expect(query).not.toHaveBeenCalled();
+  });
+});
+
+describe("a visa bulletin line's messages", () => {
+  it("are silent on the bulletin in hand and on a line that held, and tell a move in the email's words", async () => {
+    const t = createTestContext();
+    const code = await linkCode(t, "/bulletin-alert/telegram", { category: "EB2", country: "india" });
+    await chatSays(t, `/start ${code}`);
+    calls = [];
+    one.mockResolvedValue({ bulletin_month: "2026-11", final_action: JSON.stringify({ EB2: { india: "01JAN13" } }) });
+    expect((await t.action(internal.telegramSend.sweepBulletin, {})).seeded).toBe(1);
+    one.mockResolvedValue({ bulletin_month: "2026-12", final_action: JSON.stringify({ EB2: { india: "01JAN13" } }) });
+    await t.action(internal.telegramSend.sweepBulletin, {});
+    expect(sent()).toHaveLength(0);
+    expect((await follows(t))[0]?.lastSeenBulletin).toBe("2026-12");
+
+    one.mockResolvedValue({ bulletin_month: "2027-01", final_action: JSON.stringify({ EB2: { india: "15MAR13" } }) });
+    expect((await t.action(internal.telegramSend.sweepBulletin, {})).sent).toBe(1);
+    expect(sent()[0]!.text.split("\n")[0]).toBe("The State Department's January 2027 visa bulletin changed the final-action cutoff for EB2 India.");
+    await t.action(internal.telegramSend.sweepBulletin, {});
+    expect(sent()).toHaveLength(1);
+  });
+});
+
+describe("setting the bot up", () => {
+  it("does nothing while the switch is off", async () => {
+    flag.on = false;
+    const t = createTestContext();
+    const out = await t.action(internal.telegramSetup.connect, {});
+    expect(out.ok).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("points the bot's webhook at this deployment with the secret header, and names /stop", async () => {
+    const t = createTestContext();
+    answer = (method) => (method === "getWebhookInfo" ? { status: 200, json: { ok: true, result: { url: "", pending_update_count: 0 } } } : { status: 200, json: { ok: true, result: true } });
+    const out = await t.action(internal.telegramSetup.connect, {});
+    expect(out).toMatchObject({ ok: true, username: BOT, webhook: "set" });
+    const set = calls.find((c) => c.method === "setWebhook")!;
+    expect(set.body).toMatchObject({ url: `${SITE}/telegram/webhook`, secret_token: await webhookSecret(TOKEN), allowed_updates: ["message"] });
+    expect(calls.find((c) => c.method === "setMyCommands")!.body).toEqual({ commands: [{ command: "stop", description: "Stop every alert in this chat" }] });
+    expect(calls.some((c) => c.method === "setMyDescription")).toBe(true);
+  });
+
+  it("leaves a webhook that's already right alone", async () => {
+    const t = createTestContext();
+    answer = (method) => (method === "getWebhookInfo" ? { status: 200, json: { ok: true, result: { url: `${SITE}/telegram/webhook` } } } : { status: 200, json: { ok: true, result: true } });
+    const out = await t.action(internal.telegramSetup.connect, {});
+    expect(out).toMatchObject({ ok: true, webhook: "unchanged" });
+    expect(calls.some((c) => c.method === "setWebhook")).toBe(false);
+  });
+
+  it("tells the owner once a day when the switch is on and the token isn't set", async () => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "");
+    const t = createTestContext();
+    expect((await t.action(internal.telegramSetup.connect, {})).ok).toBe(false);
+    await t.action(internal.telegramSetup.connect, {});
+    const alarms = await t.run(async (ctx) => (await ctx.db.query("rateLimits").collect()).filter((r) => r.action === "alarm:telegram.tokenMissing"));
+    expect(alarms).toHaveLength(1);
+  });
+});
+
+describe("what's kept, and for how long", () => {
+  it("deletes a stopped follow 90 days on, and a code past its hour", async () => {
+    const t = createTestContext();
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("telegramFollows", { chatId: "1", kind: "case", caseNumber: CASE, createdAt: 0, failures: 0, closedAt: now - 91 * 86_400_000 });
+      await ctx.db.insert("telegramFollows", { chatId: "1", kind: "case", caseNumber: CASE, createdAt: 0, failures: 0 });
+      await ctx.db.insert("telegramLinks", { codeHash: "a".repeat(64), kind: "case", caseNumber: CASE, createdAt: now - 7_200_000, expiresAt: now - 3_600_000 });
+      await ctx.db.insert("telegramLinks", { codeHash: "b".repeat(64), kind: "case", caseNumber: CASE, createdAt: now, expiresAt: now + 3_600_000 });
+    });
+    await t.mutation(internal.retention.pruneOperationalLogs, { now });
+    expect(await follows(t)).toHaveLength(1);
+    expect((await links(t)).map((l) => l.codeHash)).toEqual(["b".repeat(64)]);
+  });
+});

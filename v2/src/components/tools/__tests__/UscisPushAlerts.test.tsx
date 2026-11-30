@@ -11,6 +11,7 @@ vi.mock("@/lib/alertChannels", () => ({
   get USCIS_PUSH_ON() {
     return flag.on;
   },
+  TELEGRAM_ON: false,
 }));
 
 const { UscisWatchForm } = await import("../UscisWatchForm");

@@ -1,0 +1,73 @@
+/**
+ * Mutation-side helpers for the Telegram alerts (convex/telegramAlerts.ts), shared with the modules that find the
+ * changes: the USCIS checker's results (convex/uscisAlerts.ts) and the block loads (convex/blockAlerts.ts).
+ *
+ * An open receipt follow holds its receipt in `uscisReceipts` exactly as a confirmed email watch or a browser
+ * notification does (one of its `watchers`), so the checker asks USCIS about it; closing it lets go
+ * (`dropWatcher`). A closed follow is kept, marked, and deleted 90 days on (convex/retention.ts).
+ */
+import type { Doc } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { TELEGRAM_BUDGETS, telegramWindowFor } from "./alertBudgets";
+import { checkAndRecordRateLimit } from "./rateLimit";
+import { dropWatcher } from "./uscisWatchStore";
+
+type Reader = Pick<QueryCtx, "db">;
+
+/** Open follows read for one receipt or block: past this many chats on one, the rest wait for the next check. */
+export const OPEN_FOLLOWS_READ = 500;
+
+/**
+ * Charge one message against the day's Telegram sends, before it goes. False when the day is spent: nothing is
+ * sent, and whatever owed it stays owed for the next run.
+ */
+export async function chargeSend(ctx: MutationCtx): Promise<boolean> {
+  return (await checkAndRecordRateLimit(ctx, "all", TELEGRAM_BUDGETS.send.key, telegramWindowFor("send"))).allowed;
+}
+
+/** Close one follow, and let go of its receipt. A follow already closed is left as it is. */
+export async function closeFollow(ctx: MutationCtx, row: Doc<"telegramFollows">): Promise<boolean> {
+  if (row.closedAt !== undefined) return false;
+  await ctx.db.patch(row._id, { closedAt: Date.now() });
+  if (row.kind === "receipt" && row.receipt) await dropWatcher(ctx, row.receipt);
+  return true;
+}
+
+export async function openReceiptFollows(ctx: Reader, receipt: string): Promise<Doc<"telegramFollows">[]> {
+  return await ctx.db
+    .query("telegramFollows")
+    .withIndex("by_receipt_closed", (q) => q.eq("receipt", receipt).eq("closedAt", undefined))
+    .take(OPEN_FOLLOWS_READ);
+}
+
+/**
+ * What the checker found for `receipt`, as its Telegram follows read it. A follow with no baseline yet takes this
+ * status silently. True when any open follow was last told a different status: a message is owed.
+ */
+export async function telegramOwed(ctx: MutationCtx, receipt: string, status: string): Promise<boolean> {
+  let owed = false;
+  for (const row of await openReceiptFollows(ctx, receipt)) {
+    if (row.lastSeenStatus === undefined) {
+      await ctx.db.patch(row._id, { lastSeenStatus: status, lastCheckedAt: Date.now() });
+      continue;
+    }
+    if (row.lastSeenStatus !== status) owed = true;
+  }
+  return owed;
+}
+
+/** A receipt decided a year ago with nothing new: its Telegram follows end with its email watches. */
+export async function retireTelegramFollows(ctx: MutationCtx, receipt: string): Promise<number> {
+  let closed = 0;
+  for (const row of await openReceiptFollows(ctx, receipt)) if (await closeFollow(ctx, row)) closed++;
+  return closed;
+}
+
+/** True when any chat follows `block`, so a load knows to schedule the send. */
+export async function blockHasTelegram(ctx: Reader, block: string): Promise<boolean> {
+  const row = await ctx.db
+    .query("telegramFollows")
+    .withIndex("by_block_closed", (q) => q.eq("block", block).eq("closedAt", undefined))
+    .first();
+  return row !== null;
+}

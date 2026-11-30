@@ -1,0 +1,80 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The Telegram choice under each alert's email form (components/tools/TelegramAlert.tsx): hidden while the switch is
+ * off, under every form that has a browser notification once it's on, asking its own route for a one-time link, and
+ * showing that link to open in a new tab, or why it couldn't.
+ */
+
+const flag = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/alertChannels", () => ({
+  USCIS_PUSH_ON: false,
+  get TELEGRAM_ON() {
+    return flag.on;
+  },
+  TELEGRAM_STOP_LINE: "stop line",
+}));
+
+const { TelegramAlert, CaseTelegramAlert, ReceiptTelegramAlert, BlockTelegramAlert, BulletinTelegramAlert } = await import("../TelegramAlert");
+const { UscisWatchForm } = await import("../UscisWatchForm");
+const { BlockFollowForm } = await import("@/components/uscis/BlockFollowForm");
+const { WatchThisNumber } = await import("../WatchThisNumber");
+
+const R = "EAC3512345678";
+const LINK = "https://t.me/PermTrackerTestBot?start=abcdefghijklmnopqrstuvwxyz012345";
+
+beforeEach(() => {
+  flag.on = true;
+  vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example.convex.cloud");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("the Telegram choice", () => {
+  it("renders nothing while the switch is off", () => {
+    flag.on = false;
+    const { container } = render(
+      <>
+        <CaseTelegramAlert caseNumber="G-100-26100-111111" />
+        <ReceiptTelegramAlert receipt={R} />
+        <BlockTelegramAlert block="IOE09366" />
+        <BulletinTelegramAlert category="EB2" country="india" />
+      </>,
+    );
+    expect(container.textContent).toBe("");
+  });
+
+  it("sits under the case, receipt and block forms", () => {
+    render(<WatchThisNumber caseNumber="G-100-26100-111111" program="perm" />);
+    render(<UscisWatchForm receipt={R} source="test" />);
+    render(<BlockFollowForm block="IOE09366" source="test" />);
+    expect(screen.getAllByText("Or a Telegram message")).toHaveLength(3);
+  });
+
+  it("asks its own route for a link and offers it to open in a new tab", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ ok: true, message: "Open Telegram and tap Start.", url: LINK }));
+    render(<ReceiptTelegramAlert receipt={R} />);
+    fireEvent.click(screen.getByRole("button", { name: /Get it on Telegram/ }));
+    const open = await screen.findByRole("link", { name: /Open Telegram and tap Start/ });
+    expect(open.getAttribute("href")).toBe(LINK);
+    expect(open.getAttribute("target")).toBe("_blank");
+    expect(open.getAttribute("rel")).toContain("noopener");
+    expect(fetchMock).toHaveBeenCalledWith("/c/uscis-alert/telegram", expect.objectContaining({ method: "POST", body: JSON.stringify({ receipt: R }) }));
+    expect(screen.getByRole("status").textContent).toMatch(/works once, within an hour/);
+  });
+
+  it("says why when the route refuses, and never follows a link that isn't Telegram's", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ ok: false, message: "That's enough for one hour. Try again later." }, { status: 429 }));
+    render(<TelegramAlert path="/case-alert/telegram" fields={{ caseNumber: "x" }} explanation="Words." />);
+    fireEvent.click(screen.getByRole("button", { name: /Get it on Telegram/ }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/enough for one hour/);
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ ok: true, url: "https://example.com/elsewhere" }));
+    fireEvent.click(screen.getByRole("button", { name: /Get it on Telegram/ }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/didn't go through/);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});
