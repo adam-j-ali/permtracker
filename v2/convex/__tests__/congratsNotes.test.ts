@@ -102,7 +102,7 @@ describe("congratsNotes.due", () => {
     const r = await t.mutation(internal.congratsNotes.due, { now: FRI });
     expect(r.notes).toHaveLength(1);
     expect(r.notes[0]!.cases.map((c) => c.program)).toEqual(["perm", "lca"]);
-    expect(r.notes[0]!.body).toContain("Next comes the I-140.");
+    expect(r.notes[0]!.body).toContain("Next comes the I-140, which your employer has 180 days to file.");
     expect(r.notes[0]!.body).toContain("Next comes the H-1B petition.");
   });
 

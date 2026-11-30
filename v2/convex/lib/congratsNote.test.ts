@@ -81,26 +81,36 @@ describe("when a note is due", () => {
 });
 
 describe("the note's words", () => {
-  it("names the case by its number and keeps the approved wording", () => {
-    const { subject, body } = composeNote("perm", "G-100-26070-123456");
+  // The owner approved this note on Mon Nov 30 2026 (3:06 PM EST): about 130 words in place of 199, and a third
+  // question about what PERM Tracker doesn't do yet (the old one offered the I-140, the I-485 and priority date
+  // alerts, which the site already has). "So congratulations!" keeps its exclamation mark, his rule since Oct 22.
+  it("reads exactly as approved for one PERM case", () => {
+    const { subject, body } = composeNote("perm", "G-100-26077-713942");
     expect(subject).toBe("Congrats, and a quick question");
-    expect(body).toContain(
-      "You signed up for alerts on your PERM case, G-100-26070-123456, and DOL has certified it, so congratulations!",
+    expect(body).toBe(
+      [
+        "Hi,",
+        "",
+        "I'm Adam, and I build PERM Tracker. You signed up for alerts on your PERM case, G-100-26077-713942, and DOL has certified it, so congratulations!",
+        "",
+        "Next comes the I-140, which your employer has 180 days to file. Once it's filed, look up its receipt number at permtracker.app/uscis-case-status, where our beta emails you when USCIS changes its status. You can also get an email when your visa bulletin cutoff moves, at permtracker.app/visa-bulletin.",
+        "",
+        "Three quick questions, if you have a minute:",
+        "1. How did you find PERM Tracker?",
+        "2. Did our email reach you before you heard from your lawyer or employer?",
+        "3. Is there anything you wish PERM Tracker did that it doesn't?",
+        "",
+        "One line is plenty. And if you'd rather I didn't write again, just say so.",
+        "",
+        "Adam Ali",
+        "PERM Tracker",
+        "",
+      ].join("\n"),
     );
-    expect(body).toContain("Next comes the I-140.");
-    // What the site offers for the I-140, then for its receipt, each with its address.
-    expect(body).toContain("Your employer has 180 days from the certification to file it.");
-    expect(body).toContain("permtracker.app/tools/i140-calculator");
-    expect(body).toContain("look up its receipt number at permtracker.app/uscis-case-status, where a beta emails you");
-    expect(body).toContain("pick your category and country at permtracker.app/visa-bulletin");
-    // The shared timelines: a certified case's next steps are the ones people compare.
-    expect(body).toContain("you can add your dates at permtracker.app/green-card-timelines");
-    expect(body).toContain("3. What would help you next: the I-140, the I-485, priority date alerts, or something else?");
-    expect(body).toContain("if you'd rather I didn't write again, just say so.");
-    expect(body.trimEnd().endsWith("Adam Ali\nPERM Tracker")).toBe(true);
+    expect(body.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(135);
   });
 
-  it("each program has its own next step and question", () => {
+  it("each program has its own next step, and every note asks the same third question", () => {
     expect(composeNote("lca", "I-200-26070-123456").body).toContain(
       "your H-1B LCA, I-200-26070-123456, and DOL has certified it",
     );
@@ -111,7 +121,11 @@ describe("the note's words", () => {
     expect(lca).not.toContain("I'll let you know when it's live");
     const pwd = composeNote("pwd", "P-100-26070-123456").body;
     expect(pwd).toContain("your prevailing wage request, P-100-26070-123456, and DOL has issued the determination");
-    expect(pwd).toContain("the PERM filing, recruitment deadlines, or something else?");
+    for (const body of [lca, pwd]) {
+      expect(body).toContain("3. Is there anything you wish PERM Tracker did that it doesn't?");
+      expect(body).not.toMatch(/What would help you next|or something else\?|Anything else you'd change/);
+      expect(body).toContain("so congratulations!");
+    }
   });
 
   it("has no em dash and no doubled space", () => {
@@ -145,10 +159,10 @@ describe("one note for several cases", () => {
       "You signed up for alerts on your PERM cases, G-100-26070-111111 and G-100-26070-222222, and DOL has " +
         "certified both, so congratulations!",
     );
-    expect(body.match(/Next comes the I-140\./g)).toHaveLength(1);
+    expect(body.match(/Next comes the I-140,/g)).toHaveLength(1);
   });
 
-  it("mixed kinds: each named, each next step once, the first kind's question", () => {
+  it("mixed kinds: each named, each next step once, one third question", () => {
     const { body } = composeNotes([
       { program: "lca", caseNumber: "I-200-26070-333333" },
       { program: "perm", caseNumber: "G-100-26070-111111" },
@@ -158,8 +172,9 @@ describe("one note for several cases", () => {
       "on your PERM cases, G-100-26070-111111 and G-100-26070-222222, and your H-1B LCA, I-200-26070-333333, " +
         "and DOL has certified all of them, so congratulations!",
     );
-    expect(body.indexOf("Next comes the I-140.")).toBeLessThan(body.indexOf("Next comes the H-1B petition."));
-    expect(body).toContain("3. What would help you next: the I-140, the I-485, priority date alerts, or something else?");
+    expect(body.indexOf("Next comes the I-140,")).toBeLessThan(body.indexOf("Next comes the H-1B petition."));
+    expect(body.match(/^3\. /gm)).toHaveLength(1);
+    expect(body).toContain("3. Is there anything you wish PERM Tracker did that it doesn't?");
   });
 
   it("a wage request and a PERM case: decided in your favor, never a verb that fits only one", () => {
