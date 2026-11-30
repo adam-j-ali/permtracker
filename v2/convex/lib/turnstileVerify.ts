@@ -45,10 +45,16 @@ export async function checkTurnstile(
     if (!res.ok) return "unreachable";
     const data = (await res.json()) as { success?: boolean; action?: string; "error-codes"?: string[] };
     if (!data.success) {
+      const codes = data["error-codes"] ?? [];
+      // Cloudflare's reason, never the token: a refusal that says only "failed" can't be read (Nov 30 2026).
+      console.warn(`[turnstile] Siteverify said no (${codes.join(", ") || "no code"}) for action ${opts.action ?? "-"}`);
       // Cloudflare's own fault is an outage, not a bot.
-      return (data["error-codes"] ?? []).includes("internal-error") ? "unreachable" : "fail";
+      return codes.includes("internal-error") ? "unreachable" : "fail";
     }
-    if (opts.action && data.action && data.action !== opts.action) return "fail";
+    if (opts.action && data.action && data.action !== opts.action) {
+      console.warn(`[turnstile] a token made for ${data.action} came where ${opts.action} was expected`);
+      return "fail";
+    }
     return "pass";
   } catch {
     return "unreachable";
