@@ -601,6 +601,11 @@
    "rule": "kept: one row per receipt in the USCIS sample with its newest status; it grows with the daily draw",
    "by": "scripts/ingest_uscis_sample.py"
   },
+  "main:uscis_sample_history": {
+   "kind": "derived",
+   "rule": "loaded from the sample's history file each morning, one row per status run of a receipt; a load writes only what changed",
+   "by": "scripts/ingest_uscis_sample.py"
+  },
   "main:uscis_sample_events": {
    "kind": "record",
    "rule": "kept: one row per status change the sample saw",
