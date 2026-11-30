@@ -289,7 +289,7 @@ export const MIN_CASE_REPORTERS = 3;
 export const PERM_CASE = /^(G-\d{3}-\d{5}-\d{6}|A-\d{5}-\d{5})$/;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** The earliest date any field may carry; PERM case numbers start in 2005. */
-const FLOOR = "2005-01-01";
+export const EARLIEST_DAY = "2005-01-01";
 
 export interface TimelineInput {
   category?: string | null;
@@ -458,7 +458,7 @@ function isoOrUndefined(raw: unknown, today: string): string | undefined | null 
   if (raw === undefined || raw === null || raw === "") return undefined;
   if (typeof raw !== "string" || raw.length !== 10 || !ISO.test(raw)) return null;
   if (Number.isNaN(Date.parse(`${raw}T00:00:00Z`))) return null;
-  if (raw < FLOOR || raw > today) return null;
+  if (raw < EARLIEST_DAY || raw > today) return null;
   return raw;
 }
 
