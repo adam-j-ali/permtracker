@@ -186,9 +186,10 @@ export async function GET(request: Request): Promise<NextResponse> {
   // (src/lib/lists/activityList.ts), at most 100 rows, counted against the reader's address. The answer carries the
   // feed's figures (`feed`, without its rows) and what the filter panel offers (`decidedOptions`, over every row).
   const { cases, ...meta } = feed;
+  const ask = readListAsk(p, DECIDED_SPEC, { sort: "decided", desc: true, limit: 50 });
   return serveListPage(request, {
     list: "decidedFeed",
-    ask: readListAsk(p, DECIDED_SPEC, { sort: "decided", desc: true, limit: 50 }),
+    ask,
     key: `decided:${feedKey}`,
     load: async () => cases,
     spec: DECIDED_SPEC,
@@ -201,7 +202,8 @@ export async function GET(request: Request): Promise<NextResponse> {
           ? "public, s-maxage=86400, stale-while-revalidate=604800"
           : "public, s-maxage=3600, stale-while-revalidate=86400",
     },
-    extra: { feed: meta, decidedOptions: decidedOptionsOf(cases) },
+    // The options are the same on every page of a feed: they ride the first page only, and the page keeps them.
+    extra: { feed: meta, ...(ask.offset === 0 ? { decidedOptions: decidedOptionsOf(cases) } : {}) },
   });
 }
 
