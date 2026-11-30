@@ -38,9 +38,12 @@ import { softFail } from "@/lib/softRead";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities", "perm-case-status"] as const;
-const TITLE = "PERM Filings by Company: Top Employers Ranked";
+// Named for the searches that reach it (Search Console, 12 months to Nov 25 2026): "perm tracker by company",
+// "perm search by company", "perm employer search". People come to look up one employer; none searched "top" or
+// "ranked". Finding one case by its employer is /case-search's question, so this page doesn't promise it.
+const TITLE = "PERM Employer Search: Filings by Company";
 const DESCRIPTION =
-  "Which companies file the most PERM cases: every sponsor ranked by filings, with its approval rate and median days, from DOL's own disclosure files.";
+  "Search PERM filings by company: each employer's cases, approval rate, median days to a decision and what it has waiting at DOL today, every sponsor ranked.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -115,26 +118,27 @@ export default async function PermEmployersPage() {
       <JsonLdScript schema={datasetSchema} />
 
       <IndexHeader
-        title="PERM employers: who sponsors the most"
+        title="PERM employer search"
         lede={
           <>
+            Each employer&apos;s PERM filings, approval rate and cases waiting today, from DOL&apos;s own
+            records.
             {busiest && throughMonth ? (
               <>
-                {busiest.name} files the most PERM cases: {formatInt(busiest.total)} in DOL&apos;s published
-                files through {throughMonth}.{" "}
+                {" "}
+                {busiest.name} files the most: {formatInt(busiest.total)} through {throughMonth}.
               </>
             ) : null}
-            Every employer that filed a PERM case in DOL&apos;s current disclosure window, ranked, with what
-            each has waiting today.
           </>
         }
         figures={figures}
         aside={
           <IndexSearch
-            title="Filter employers"
+            title="Find an employer"
+            button="Search"
             action="/perm-employers#all"
             placeholder="Microsoft, Infosys..."
-            note="Searches every sponsor, including ones whose cases DOL hasn't published yet."
+            note="Every sponsor, including ones whose cases DOL hasn't published yet."
             footer={
               <>
                 Have a case number?{" "}

@@ -90,9 +90,12 @@ import { KeepWhole } from "@/components/ui/keep-whole";
  * to ask.
  */
 
-const TITLE = "PERM Case Status: Check and Track a Case";
+// The searches this page answers, in their own words (Search Console and Bing, 12 months to Nov 25 2026): "perm case
+// status", "perm status check", "dol case status", and "by employer name" for someone without the number. The
+// brand's own "Tracker" ends every title, so the title needn't say "track" twice.
+const TITLE = "PERM Case Status Check From DOL's Own Record";
 const DESCRIPTION =
-  "Look up a PERM case number: its status in plain English, how many undecided cases were filed before it, and the employer's own record with DOL.";
+  "Check a PERM case status by case number or employer name: DOL's record in plain English, its place in the queue and a free email the moment it changes.";
 
 export async function caseStatusMetadata(raw: string | undefined): Promise<Metadata> {
   const hasCase = typeof raw === "string" && raw.trim().length > 0;
