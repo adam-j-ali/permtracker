@@ -3032,6 +3032,16 @@ export default defineSchema({
     .index("by_user", ["userId"]),
 
   /**
+   * How many typed receipts the extension's signed-in popup answered each Eastern day, every account together, against
+   * EXTENSION_RECEIPTS_DAILY_MAX (convex/lib/alertBudgets.ts). A count only: no account, no number. Rows older than a
+   * week go as a new day's row is made (convex/extensionLink.ts `lookUpReceipt`).
+   */
+  extensionReceiptDays: defineTable({
+    day: v.string(),
+    n: v.number(),
+  }).index("by_day", ["day"]),
+
+  /**
    * What the Chrome extension read from a person's own USCIS account, after their browser took out every identifier
    * (convex/lib/uscisAccountReads.ts): one row per receipt, its form, status and updates. `filled` names the saved
    * case's fields the read filled, so "Delete what it saved" takes back exactly those.

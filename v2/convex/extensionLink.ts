@@ -19,6 +19,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { action, internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { watchCaseForUser } from "./caseAlerts";
 import { disableForEmail, stateForEmail, stateValidator } from "./emailPrefs";
+import { EXTENSION_RECEIPTS_ACTION, EXTENSION_RECEIPTS_DAILY_MAX, EXTENSION_RECEIPTS_PER_ACCOUNT } from "./lib/alertBudgets";
 import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
 import { audienceOf } from "./lib/audience";
 import { extractUserIdFromAction, getCurrentUserIdOrNull, isEmailVerified } from "./lib/auth";
@@ -37,9 +38,11 @@ import {
   redirectFor,
   summarizeCase,
 } from "./lib/extensionLink";
-import { MS_PER_DAY } from "./lib/time";
+import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
+import { easternDay, MS_PER_DAY } from "./lib/time";
 import { readUserCases } from "./lib/userCases";
 import { readingFor, readsValidator } from "./uscisAccountReads";
+import { recordTyped } from "./uscisTyped";
 import { watchableReceipt } from "./lib/uscisWatch";
 
 const randomBytes = (n: number) => crypto.getRandomValues(new Uint8Array(n));
@@ -268,6 +271,76 @@ export const stop = mutation({
     if (!email) return { ok: false, message: "This account's address isn't confirmed yet, so it has no alerts to stop." };
     await disableForEmail(ctx, email, args.kind, args.id);
     return { ok: true, message: "Stopped. No more emails about it." };
+  },
+});
+
+// ============================================================================
+// A typed receipt's status
+// ============================================================================
+
+const receiptLookup = v.union(
+  v.object({
+    ok: v.literal(true),
+    /** The account's receipt lookups left in the last 24 hours, after this one. */
+    left: v.number(),
+    /** The sample's list of typed numbers: newly added, already on it, or refused (a busy caller, a full day). */
+    joined: v.union(v.literal("added"), v.literal("held"), v.literal("busy"), v.literal("full")),
+  }),
+  v.object({
+    ok: v.literal(false),
+    why: v.union(v.literal("signed_out"), v.literal("shape"), v.literal("account"), v.literal("day")),
+    /** For "account": when the oldest of its day's lookups leaves the window. */
+    resetInMs: v.number(),
+  }),
+);
+
+/**
+ * Charge a signed-in browser's typed receipt lookup, BEFORE the site reads its status from the sample
+ * (src/app/api/extension/receipt/route.ts reads it only on `ok`): the account's daily share, then the day's ceiling
+ * across every account (convex/lib/alertBudgets.ts says why each is what it is). A refusal charges nothing. Then the
+ * number joins the sample's list of typed numbers by the lookup page's own rule (`recordTyped`), so a number the sample
+ * hasn't read is read within minutes. The rate-limit row names the account and the day's row names nobody; neither
+ * holds the number.
+ */
+export const lookUpReceipt = mutation({
+  args: { tokenHash: v.string(), receipt: v.string() },
+  returns: receiptLookup,
+  handler: async (ctx, args): Promise<typeof receiptLookup.type> => {
+    const session = await sessionNow(ctx, args.tokenHash);
+    if (!session) return { ok: false, why: "signed_out", resetInMs: 0 };
+    const receipt = watchableReceipt(args.receipt);
+    if (!receipt) return { ok: false, why: "shape", resetInMs: 0 };
+
+    const who = `account:${session.userId}`;
+    const mine = await checkRateLimit(ctx, who, EXTENSION_RECEIPTS_ACTION, EXTENSION_RECEIPTS_PER_ACCOUNT);
+    if (!mine.allowed) return { ok: false, why: "account", resetInMs: mine.resetInMs };
+    const now = Date.now();
+    const day = easternDay(now);
+    const today = await ctx.db
+      .query("extensionReceiptDays")
+      .withIndex("by_day", (q) => q.eq("day", day))
+      .unique();
+    if ((today?.n ?? 0) >= EXTENSION_RECEIPTS_DAILY_MAX) return { ok: false, why: "day", resetInMs: 0 };
+
+    // Both charges, then the side effects.
+    if (today) {
+      await ctx.db.patch(today._id, { n: today.n + 1 });
+    } else {
+      await ctx.db.insert("extensionReceiptDays", { day, n: 1 });
+      // A new day's first lookup: counters over a week old go, so the table stays a week long.
+      const old = easternDay(now - 7 * MS_PER_DAY);
+      for (const row of await ctx.db
+        .query("extensionReceiptDays")
+        .withIndex("by_day", (q) => q.lt("day", old))
+        .take(30)) {
+        await ctx.db.delete(row._id);
+      }
+    }
+    await recordRateLimitAttempt(ctx, who, EXTENSION_RECEIPTS_ACTION);
+
+    const typed = await recordTyped(ctx, receipt, who);
+    const joined = typed.ok ? (typed.new ? "added" : "held") : typed.why === "busy" ? "busy" : "full";
+    return { ok: true, left: mine.remaining, joined };
   },
 });
 
