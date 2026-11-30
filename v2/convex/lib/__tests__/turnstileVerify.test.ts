@@ -43,3 +43,51 @@ describe("checkTurnstile's log", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 });
+
+describe("checkTurnstile across a widget switch", () => {
+  const saved = { ...process.env };
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  function siteverify(accepts: string) {
+    const calls: string[] = [];
+    const impl = (async (_url: string, init: { body: URLSearchParams }) => {
+      const secret = init.body.get("secret") ?? "";
+      calls.push(secret);
+      const body = secret === accepts ? { success: true, action: "signup" } : { success: false, "error-codes": ["invalid-input-secret"] };
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as unknown as typeof fetch;
+    return { impl, calls };
+  }
+
+  it("passes a token from the next widget with the next secret, once the current one is refused as the wrong secret", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "current-secret";
+    process.env.TURNSTILE_SECRET_KEY_NEXT = "next-secret";
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { impl, calls } = siteverify("next-secret");
+    expect(await checkTurnstile(TOKEN, { action: "signup", fetchImpl: impl })).toBe("pass");
+    expect(calls).toEqual(["current-secret", "next-secret"]);
+  });
+
+  it("asks once when the current secret takes the token", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "current-secret";
+    process.env.TURNSTILE_SECRET_KEY_NEXT = "next-secret";
+    const { impl, calls } = siteverify("current-secret");
+    expect(await checkTurnstile(TOKEN, { action: "signup", fetchImpl: impl })).toBe("pass");
+    expect(calls).toEqual(["current-secret"]);
+  });
+
+  it("never tries the next secret for a token Cloudflare refuses for itself", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "current-secret";
+    process.env.TURNSTILE_SECRET_KEY_NEXT = "next-secret";
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const calls: string[] = [];
+    const impl = (async (_url: string, init: { body: URLSearchParams }) => {
+      calls.push(init.body.get("secret") ?? "");
+      return new Response(JSON.stringify({ success: false, "error-codes": ["timeout-or-duplicate"] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(await checkTurnstile(TOKEN, { action: "signup", fetchImpl: impl })).toBe("fail");
+    expect(calls).toEqual(["current-secret"]);
+  });
+});

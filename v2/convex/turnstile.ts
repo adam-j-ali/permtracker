@@ -26,12 +26,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { recordError } from "./lib/errorRecording";
 import { hashPass, newPass } from "./lib/turnstilePass";
-
-const VERIFY_ENDPOINT = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-
-// Cloudflare test keys — always pass/fail. Used in local dev when no real
-// key is configured (e.g., first-time onboarding).
-const TEST_SECRET_ALWAYS_PASS = "1x0000000000000000000000000000000AA";
+import { siteverify } from "./lib/turnstileVerify";
 
 export const verifyTurnstileToken = action({
   args: {
@@ -60,50 +55,25 @@ export const verifyTurnstileToken = action({
       return { success: false, error: "Missing verification token" };
     }
 
-    const body = new URLSearchParams({
-      secret: secret || TEST_SECRET_ALWAYS_PASS,
-      response: args.token,
-    });
-
-    try {
-      const res = await fetch(VERIFY_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-      });
-
-      if (!res.ok) {
-        // Sustained Cloudflare outage → every signup/reset blocked. Make it
-        // observable so the fail (hard-block) shows up in the error dashboard.
-        console.warn("[turnstile] siteverify HTTP error", res.status);
-        await recordError(
-          ctx,
-          "action",
-          "turnstile.siteverifyHttpError",
-          new Error(`Turnstile siteverify HTTP ${res.status}`),
-        );
-        return { success: false, error: "Verification service unavailable" };
-      }
-
-      const data = (await res.json()) as {
-        success: boolean;
-        "error-codes"?: string[];
-        action?: string;
-        cdata?: string;
-      };
-
-      if (!data.success) {
-        console.warn("[turnstile] verify failed:", data["error-codes"]);
-        return {
-          success: false,
-          error: "Verification failed. Please refresh the page and try again.",
-        };
-      }
-    } catch (error) {
-      // Network throw reaching Cloudflare — same blocking impact, make it visible.
-      console.error("[turnstile] siteverify threw:", error);
-      await recordError(ctx, "action", "turnstile.siteverifyThrew", error);
-      return { success: false, error: "Verification service unreachable" };
+    const answer = await siteverify(args.token);
+    if (answer.wrongSecret) {
+      // The site key and the secret aren't one widget's pair: every sign-up and reset is refused until it's fixed, so
+      // it pages (Nov 30 2026: three weeks of "verify failed: invalid-input-secret" only in the logs).
+      await recordError(
+        ctx,
+        "action",
+        "turnstile.secretRefused",
+        new Error("Turnstile refused every secret as the wrong one: the site key and TURNSTILE_SECRET_KEY are two widgets'"),
+      );
+      return { success: false, error: "Anti-bot verification unavailable" };
+    }
+    if (answer.result === "unreachable") {
+      // Sustained Cloudflare outage: every signup/reset blocked. Make it observable.
+      await recordError(ctx, "action", "turnstile.siteverifyUnreachable", new Error("Turnstile siteverify unreachable"));
+      return { success: false, error: "Verification service unavailable" };
+    }
+    if (answer.result !== "pass") {
+      return { success: false, error: "Verification failed. Please refresh the page and try again." };
     }
 
     // Passed. The sign-up has to carry this pass; only its hash is stored.
