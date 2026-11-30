@@ -9,6 +9,7 @@ export {
 } from "./statusTypes";
 
 import type { CaseStatus, ProgressStatus } from "./statusTypes";
+import type { CaseBasis, EbCategory, FamilyCategory } from "./greenCard";
 
 // ============================================================================
 // Branded Types
@@ -184,6 +185,16 @@ export interface CaseData {
   rfe_received_date: string | null;
   rfe_due_date: string | null;
   rfe_submitted_date: string | null;
+
+  // The basis and a family case's I-130 (greenCard.ts); optional so older builders keep compiling. A case with no
+  // basis is employment-based.
+  case_basis?: CaseBasis | null;
+  family_category?: FamilyCategory | null;
+  eb_category?: EbCategory | null;
+  i130_filing_date?: string | null;
+  i130_receipt_date?: string | null;
+  i130_approval_date?: string | null;
+  i130_denial_date?: string | null;
 
   // Past the I-140 (greenCard.ts); optional so older builders keep compiling
   i485_filing_date?: string | null;

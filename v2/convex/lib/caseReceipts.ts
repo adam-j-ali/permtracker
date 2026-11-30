@@ -19,6 +19,8 @@ export const RECEIPT_ALERT_ONE_CLICK = false;
 
 /** Each receipt field on a case, in the order a case moves through them, with the form USCIS files it under. */
 export const CASE_RECEIPT_FIELDS = [
+  // A family case's petition comes where an employment case's I-140 does.
+  { field: "i130ReceiptNumber", form: "I-130" },
   { field: "i140ReceiptNumber", form: "I-140" },
   { field: "i485ReceiptNumber", form: "I-485" },
   { field: "eadReceiptNumber", form: "I-765" },

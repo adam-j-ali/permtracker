@@ -16,9 +16,6 @@ import * as React from "react";
 import { AirplaneTiltIcon, ArrowRightIcon, IdentificationCardIcon } from "@phosphor-icons/react";
 
 import { FormField } from "@/components/forms/FormField";
-import { DateInput } from "@/components/forms/DateInput";
-import { Input } from "@/components/ui/input";
-import { CharLimit } from "@/components/ui/char-limit";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import { useI140Section } from "@/components/forms/useCaseFormSection";
@@ -26,45 +23,17 @@ import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import { COUNTRY_OPTIONS } from "@/lib/countries";
 import { lineName } from "@/lib/bulletinLines";
-import { describeTypedReceipt } from "@/lib/uscis/receipt";
-import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { cn } from "@/lib/utils";
 import {
   GREEN_CARD_FIELD_LABELS,
   GREEN_CARD_PATH_LABELS,
-  bulletinCategoryOf,
-  bulletinCountryOf,
-  chargeabilityOf,
+  bulletinLineOf,
   greenCardPathOf,
   hasGreenCardDates,
+  isFamilyBased,
   type GreenCardPath,
 } from "@/lib/perm";
-
-type DateField =
-  | "i485FilingDate"
-  | "i485ReceiptDate"
-  | "i485BiometricsDate"
-  | "i485InterviewDate"
-  | "i485ApprovalDate"
-  | "i485DenialDate"
-  | "eadFilingDate"
-  | "eadApprovalDate"
-  | "apFilingDate"
-  | "apApprovalDate"
-  | "nvcReceivedDate"
-  | "ds260SubmittedDate"
-  | "consularInterviewDate"
-  | "cardProducedDate"
-  | "cardReceivedDate";
-
-type ReceiptField = "i485ReceiptNumber" | "eadReceiptNumber" | "apReceiptNumber";
-
-/** A native select drawn like the form's other boxes: 16px on a phone (iOS zooms below it) and 44px tall. */
-const SELECT_CLASS = cn(
-  "flex min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base md:text-sm",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-  "transition-colors shadow-hard-sm",
-);
+import { SELECT_CLASS, caseFieldRenderers } from "./caseFieldRenderers";
 
 /** What each path's steps are called in its picture. */
 const PATH_STEPS: Record<GreenCardPath, readonly string[]> = {
@@ -181,60 +150,30 @@ function PathChoice({
   );
 }
 
+/** What the line says when it can't be named yet: the step the case is missing. */
+function lineMissing(values: Partial<CaseFormData>): string {
+  if (isFamilyBased(values)) {
+    if (values.familyCategory === "IR") {
+      return "None: an immediate relative isn't in the visa bulletin, since a visa is always available.";
+    }
+    return values.familyCategory
+      ? "Add the country of birth to name it."
+      : "Pick the family category in the I-130 section and add the country of birth to name it.";
+  }
+  return values.ebCategory || values.i140Category
+    ? "Add the country of birth to name it."
+    : "Pick the preference category in the I-140 section and add the country of birth to name it.";
+}
+
 export function GreenCardSection(props: GreenCardSectionProps) {
-  const { values, errors, dateConstraints, onChange, onDateChange, onBlur } = useI140Section(props);
+  const section = useI140Section(props);
+  const { values, errors, onChange } = section;
+  const { dateField, receiptField } = caseFieldRenderers(section);
 
   const following = greenCardPathOf({ ...values, greenCardPath: undefined });
   const path = values.greenCardPath ?? following;
-  const category = bulletinCategoryOf(values);
-  const column = bulletinCountryOf(chargeabilityOf(values));
-  const line = category && column ? lineName(category, column) : null;
-
-  const dateField = (field: DateField, hint?: string) => {
-    const constraint = dateConstraints?.[field];
-    return (
-      <FormField key={field} label={GREEN_CARD_FIELD_LABELS[field]} name={field} error={errors?.[field]} hint={constraint?.hint || hint}>
-        <DateInput
-          id={field}
-          name={field}
-          value={values[field] || ""}
-          onChange={(e) => {
-            const value = e.target.value;
-            onChange(field, value || undefined);
-            onDateChange(field, value);
-          }}
-          onBlur={(e) => onBlur(field, e.target.value || undefined)}
-          minDate={constraint?.min}
-          maxDate={constraint?.max}
-          error={!!errors?.[field]}
-        />
-      </FormField>
-    );
-  };
-
-  const receiptField = (field: ReceiptField) => {
-    const read = describeTypedReceipt(values[field] || "");
-    const hint = !read
-      ? "USCIS receipt number (optional)"
-      : read.tone === "warn"
-        ? <span className="text-data-warn-ink">{keepWhole(read.text)}</span>
-        : keepWhole(read.text);
-    return (
-      <FormField key={field} label={GREEN_CARD_FIELD_LABELS[field]} name={field} error={errors?.[field]} hint={hint}>
-        <CharLimit max={50}>
-          <Input
-            id={field}
-            name={field}
-            type="text"
-            value={values[field] || ""}
-            onChange={(e) => onChange(field, e.target.value || undefined)}
-            aria-invalid={!!errors?.[field]}
-            placeholder={`e.g., ${EXAMPLE_ONLINE_RECEIPT}`}
-          />
-        </CharLimit>
-      </FormField>
-    );
-  };
+  const bulletin = bulletinLineOf(values);
+  const line = bulletin ? lineName(bulletin.category, bulletin.country) : null;
 
   const countrySelect = (field: "countryOfBirth" | "chargeabilityCountry", empty: string, hint: string) => (
     <FormField label={GREEN_CARD_FIELD_LABELS[field]} name={field} error={errors?.[field]} hint={hint}>
@@ -274,13 +213,7 @@ export function GreenCardSection(props: GreenCardSectionProps) {
           {line ? (
             <KeepWhole>{line}</KeepWhole>
           ) : (
-            <span className="text-soft">
-              {keepWhole(
-                category
-                  ? "Add the country of birth to name it."
-                  : "Pick the preference category in the I-140 section and add the country of birth to name it.",
-              )}
-            </span>
+            <span className="text-soft">{keepWhole(lineMissing(values))}</span>
           )}
         </p>
       </div>

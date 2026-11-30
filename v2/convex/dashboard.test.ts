@@ -263,6 +263,7 @@ describe("dashboard.getSummary", () => {
       recruitment: { count: 0, subtext: "" },
       eta9089: { count: 0, subtext: "" },
       i140: { count: 0, subtext: "" },
+      i130: { count: 0, subtext: "" },
       i485: { count: 0, subtext: "" },
       consular: { count: 0, subtext: "" },
       complete: { count: 0, subtext: "" },
@@ -283,6 +284,7 @@ describe("dashboard.getSummary", () => {
       recruitment: { count: 0, subtext: "0 ready to start", progress: 0 },
       eta9089: { count: 0, subtext: "0 prep", progress: 0 },
       i140: { count: 0, subtext: "0 prep", progress: 0 },
+      i130: { count: 0, subtext: "0 prep", progress: 0 },
       i485: { count: 0, subtext: "0 filed", progress: 0 },
       consular: { count: 0, subtext: "0 filed", progress: 0 },
       complete: { count: 0, subtext: "Green card received", progress: 100 },
@@ -312,6 +314,19 @@ describe("dashboard.getSummary", () => {
     expect(result.recruitment.count).toBe(1);
     expect(result.eta9089.count).toBe(2);
     expect(result.i140.count).toBe(1);
+  });
+
+  test("counts a family case's I-130 apart from the I-140", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t, "User A");
+    await auth.mutation(api.cases.create, { caseBasis: "family", familyCategory: "F2A", i130FilingDate: daysAgo(40) });
+    await auth.mutation(api.cases.create, { caseBasis: "family", familyCategory: "IR" });
+    await finishScheduledFunctions(t);
+
+    const result = await auth.query(api.dashboard.getSummary, {});
+    expect(result.i130).toMatchObject({ count: 2, subtext: "1 prep, 1 filed" });
+    expect(result.i140.count).toBe(0);
+    expect(result.pwd.count).toBe(0);
   });
 
   test("counts an approved I-140 in the I-140 stage; Complete is the green card received", { timeout: 30000 }, async () => {

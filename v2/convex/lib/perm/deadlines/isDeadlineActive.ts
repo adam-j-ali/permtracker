@@ -71,6 +71,11 @@ export function isDeadlineActive(
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.CASE_DELETED };
   }
 
+  // A family-based case's only deadline is an open RFE's: the rest belong to a labor certification or an I-140.
+  if (caseData.caseBasis === "family" && deadlineType !== "rfe_due") {
+    return { isActive: false, supersededReason: SUPERSESSION_REASONS.FAMILY_BASED };
+  }
+
   // Type-specific supersession rules
   switch (deadlineType) {
     case "pwd_expiration":

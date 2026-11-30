@@ -10,9 +10,9 @@
  * - Filename includes current date
  * - Full case data export (all fields from schema)
  *
- * JSON Export Format (v3; v2 had no fields past the I-140, and its files still import):
+ * JSON Export Format (v4; v3 had no family-based case and v2 no fields past the I-140, and their files still import):
  * {
- *   "version": "v3",
+ *   "version": "v4",
  *   "exportDate": "2024-01-15T12:00:00.000Z",
  *   "totalCases": 5,
  *   "cases": [...]
@@ -20,7 +20,7 @@
  */
 
 import type { Id } from "@convex/_generated/dataModel";
-import type { EbCategory, GreenCardPath } from "@convex/lib/perm/greenCard";
+import type { CaseBasis, EbCategory, FamilyCategory, GreenCardPath } from "@convex/lib/perm/greenCard";
 import { captureError } from "@/lib/sentry";
 
 // ============================================================================
@@ -29,9 +29,11 @@ import { captureError } from "@/lib/sentry";
 
 /**
  * v3 (Nov 25 2026) adds the fields past the I-140 and the stages i485, consular and complete (the green card
- * received). Every v2 field keeps its name and meaning, and the CSV adds its new columns after the old ones.
+ * received). v4 (Nov 29 2026) adds the family-based case: caseBasis, familyCategory, the I-130's fields and the stage
+ * i130. Each version keeps every older field by the same name and meaning, and the CSV adds its new columns after the
+ * old ones.
  */
-export const EXPORT_VERSION = "v3";
+export const EXPORT_VERSION = "v4";
 
 // ============================================================================
 // JSON EXPORT TYPES - FULL CASE DATA
@@ -177,6 +179,15 @@ export interface ExportedCase {
   i140Category?: "EB-1" | "EB-2" | "EB-2-NIW" | "EB-3";
   i140PremiumProcessing?: boolean;
   i140ServiceCenter?: string;
+
+  // A family-based case (v4): its basis, category and I-130 (convex/lib/perm/greenCard.ts)
+  caseBasis?: CaseBasis;
+  familyCategory?: FamilyCategory;
+  i130FilingDate?: string;
+  i130ReceiptDate?: string;
+  i130ReceiptNumber?: string;
+  i130ApprovalDate?: string;
+  i130DenialDate?: string;
 
   // Past the I-140 (convex/lib/perm/greenCard.ts)
   greenCardPath?: GreenCardPath;
@@ -325,6 +336,14 @@ export interface FullCaseData {
   i140Category?: "EB-1" | "EB-2" | "EB-2-NIW" | "EB-3";
   i140PremiumProcessing?: boolean;
   i140ServiceCenter?: string;
+  caseBasis?: CaseBasis;
+  familyCategory?: FamilyCategory;
+  i130FilingDate?: string;
+  i130ReceiptDate?: string;
+  i130ReceiptNumber?: string;
+  i130ApprovalDate?: string;
+  i130DenialDate?: string;
+
   greenCardPath?: GreenCardPath;
   ebCategory?: EbCategory;
   countryOfBirth?: string;
@@ -474,6 +493,15 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     i140Category: caseData.i140Category,
     i140PremiumProcessing: caseData.i140PremiumProcessing,
     i140ServiceCenter: caseData.i140ServiceCenter,
+
+    // A family-based case (v4)
+    caseBasis: caseData.caseBasis,
+    familyCategory: caseData.familyCategory,
+    i130FilingDate: caseData.i130FilingDate,
+    i130ReceiptDate: caseData.i130ReceiptDate,
+    i130ReceiptNumber: caseData.i130ReceiptNumber,
+    i130ApprovalDate: caseData.i130ApprovalDate,
+    i130DenialDate: caseData.i130DenialDate,
 
     // Past the I-140
     greenCardPath: caseData.greenCardPath,
@@ -639,6 +667,14 @@ const FULL_CSV_COLUMNS = [
   "cardReceivedDate",
   // Added after the rest of v3, so every column before it stays where it was
   "i485DenialDate",
+  // A family-based case (v4), after every older column
+  "caseBasis",
+  "familyCategory",
+  "i130FilingDate",
+  "i130ReceiptDate",
+  "i130ReceiptNumber",
+  "i130ApprovalDate",
+  "i130DenialDate",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The CSV header row for the full export. */

@@ -130,6 +130,7 @@ export const getSummary = query({
         recruitment: { count: 0, subtext: "" },
         eta9089: { count: 0, subtext: "" },
         i140: { count: 0, subtext: "" },
+        i130: { count: 0, subtext: "" },
         i485: { count: 0, subtext: "" },
         consular: { count: 0, subtext: "" },
         complete: { count: 0, subtext: "" },
@@ -152,6 +153,8 @@ export const getSummary = query({
       eta9089: { total: 0, prep: 0, rfi: 0, filed: 0 },
       // I-140 breakdowns; an approved I-140 stays here until the case moves past it
       i140: { total: 0, prep: 0, rfe: 0, filed: 0, approved: 0 },
+      // A family case's petition, the I-130, counted the I-140's way
+      i130: { total: 0, prep: 0, rfe: 0, filed: 0, approved: 0 },
       // Past the I-140: the I-485 or the consulate
       i485: { total: 0, prep: 0, filed: 0, interview: 0, decided: 0 },
       consular: { total: 0, prep: 0, filed: 0, interview: 0, decided: 0 },
@@ -208,25 +211,17 @@ export const getSummary = query({
           }
           break;
 
-        case "i140":
-          counts.i140.total++;
-          // prep = working | waiting_intake | under_review
-          if (progress === "working" || progress === "waiting_intake" || progress === "under_review") {
-            counts.i140.prep++;
-          }
-          // rfe = rfi_rfe
-          if (progress === "rfi_rfe") {
-            counts.i140.rfe++;
-          }
-          // filed = filed
-          if (progress === "filed") {
-            counts.i140.filed++;
-          }
-          // An approved I-140 isn't the end any more: the case is complete when the green card arrives.
-          if (progress === "approved") {
-            counts.i140.approved++;
-          }
+        case "i130":
+        case "i140": {
+          const petition = counts[status];
+          petition.total++;
+          if (progress === "working" || progress === "waiting_intake" || progress === "under_review") petition.prep++;
+          if (progress === "rfi_rfe") petition.rfe++;
+          if (progress === "filed") petition.filed++;
+          // An approved petition isn't the end: the case is complete when the green card arrives.
+          if (progress === "approved") petition.approved++;
           break;
+        }
 
         case "i485":
         case "consular": {
@@ -274,13 +269,16 @@ export const getSummary = query({
     if (counts.eta9089.filed > 0) eta9089Parts.push(`${counts.eta9089.filed} filed`);
     const eta9089Subtext = eta9089Parts.join(", ") || "0 prep";
 
-    // I-140 subtext
-    const i140Parts: string[] = [];
-    if (counts.i140.prep > 0) i140Parts.push(`${counts.i140.prep} prep`);
-    if (counts.i140.rfe > 0) i140Parts.push(`${counts.i140.rfe} RFE`);
-    if (counts.i140.filed > 0) i140Parts.push(`${counts.i140.filed} filed`);
-    if (counts.i140.approved > 0) i140Parts.push(`${counts.i140.approved} approved`);
-    const i140Subtext = i140Parts.join(", ") || "0 prep";
+    // I-140 (and a family case's I-130) subtext: "1 prep, 1 RFE, 2 filed, 1 approved"
+    const petitionSubtext = (c: { prep: number; rfe: number; filed: number; approved: number }) => {
+      const parts: string[] = [];
+      if (c.prep > 0) parts.push(`${c.prep} prep`);
+      if (c.rfe > 0) parts.push(`${c.rfe} RFE`);
+      if (c.filed > 0) parts.push(`${c.filed} filed`);
+      if (c.approved > 0) parts.push(`${c.approved} approved`);
+      return parts.join(", ") || "0 prep";
+    };
+    const i140Subtext = petitionSubtext(counts.i140);
 
     // Past the I-140: "1 prep, 1 filed, 2 interview, 1 approved"
     const pathSubtext = (c: { prep: number; filed: number; interview: number; decided: number }) => {
@@ -308,6 +306,9 @@ export const getSummary = query({
     const i140Progress = counts.i140.total > 0
       ? Math.round((counts.i140.filed / counts.i140.total) * 100)
       : 0;
+    const i130Progress = counts.i130.total > 0
+      ? Math.round((counts.i130.filed / counts.i130.total) * 100)
+      : 0;
 
     return {
       pwd: {
@@ -329,6 +330,11 @@ export const getSummary = query({
         count: counts.i140.total,
         subtext: i140Subtext,
         progress: i140Progress,
+      },
+      i130: {
+        count: counts.i130.total,
+        subtext: petitionSubtext(counts.i130),
+        progress: i130Progress,
       },
       i485: {
         count: counts.i485.total,

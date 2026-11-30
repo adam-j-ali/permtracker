@@ -294,6 +294,8 @@ export interface BasicInfoValues {
   socTitle?: string;
   caseStatus: CaseFormData["caseStatus"];
   progressStatus: CaseFormData["progressStatus"];
+  /** Employment or family (convex/lib/perm/greenCard.ts): a family case has no employer, job or DOL number. */
+  caseBasis?: CaseFormData["caseBasis"];
 }
 
 interface BasicInfoSectionHookReturn {
@@ -335,6 +337,7 @@ export function useBasicInfoSection(props?: {
     socTitle: context?.formData.socTitle,
     caseStatus: context?.formData.caseStatus || "pwd",
     progressStatus: context?.formData.progressStatus || "working",
+    caseBasis: context?.formData.caseBasis,
   };
 
   const errors = props?.errors || context?.errors || {};

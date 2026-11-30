@@ -16,7 +16,14 @@ import {
   type ExtractedDeadline,
 } from "./dashboardHelpers";
 import { createCaseCardData } from "./caseListTypes";
-import { isRecruitmentComplete, calculateGreenCardStatus, type CaseStatus, type GreenCardFields } from "./perm";
+import {
+  isRecruitmentComplete,
+  calculateAutoStatus,
+  calculateGreenCardStatus,
+  isFamilyBased,
+  type CaseStatus,
+  type GreenCardFields,
+} from "./perm";
 
 // ============================================================================
 // NEXT DEADLINE CALCULATION
@@ -525,7 +532,8 @@ export interface ReopenStatusResult {
 /**
  * Determine appropriate case status and progress status when reopening a closed case.
  *
- * Business rules (checked in reverse order - most advanced stage first):
+ * Business rules (checked in reverse order - most advanced stage first). A family-based case reopens at the stage
+ * its I-130 and the steps after it reach, its denial set aside.
  * 0. Past the I-140 → complete, or the I-485 or consulate stage its dates reach (calculateGreenCardStatus)
  * 1. I-140 Approved → i140 / approved
  * 2. I-140 Filed → i140 / filed (or rfi_rfe if active RFE)
@@ -554,6 +562,13 @@ export function determineReopenStatus(
   caseData: CaseDataForReopenStatus,
   today: Date = new Date()
 ): ReopenStatusResult {
+  // A family case reopens where its own dates put it, the denial set aside: reopening says the case goes on
+  // (calculateAutoStatus reads a family case's I-130 and the steps after it).
+  if (isFamilyBased(caseData)) {
+    const s = calculateAutoStatus({ ...caseData, i130DenialDate: undefined });
+    return { caseStatus: s.caseStatus === "closed" ? "i130" : s.caseStatus, progressStatus: s.progressStatus };
+  }
+
   // Check for active RFI (ETA 9089 stage)
   const hasActiveRfi = (caseData.rfiEntries ?? []).some(
     (e) => !!e.receivedDate && !e.responseSubmittedDate

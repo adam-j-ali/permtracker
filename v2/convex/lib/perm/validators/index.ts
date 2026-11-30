@@ -17,4 +17,5 @@ export { validateRFI, type RFIValidationInput } from './rfi';
 export { validateRFE, type RFEValidationInput } from './rfe';
 export { validateDenialReview, type DenialReviewValidationInput } from './denialReview';
 export { validateGreenCard, type GreenCardValidationInput } from './greenCard';
+export { validateFamily, type FamilyValidationInput } from './family';
 export { validateCase, type ValidationCaseData as CaseData } from './validateCase';

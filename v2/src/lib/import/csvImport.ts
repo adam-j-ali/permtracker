@@ -7,6 +7,8 @@
  * place is reported, never dropped quietly.
  */
 
+import { GREEN_CARD_DATE_FIELDS, GREEN_CARD_TEXT_FIELDS } from "@convex/lib/perm/greenCard";
+
 /** A header reduced to letters and digits, so "PWD filed", "pwd_filed" and "PWD Filed:" read the same. */
 function headerKey(header: string): string {
   return header.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -66,6 +68,13 @@ const ALIASES: Record<string, readonly string[]> = {
   closureReason: ["closurereason", "closedreason"],
   closedAt: ["closedat", "closed", "closeddate"],
   notes: ["notes", "note", "comments"],
+  // The basis, the categories and the path, by their own names (export v3 and v4)
+  caseBasis: ["basis", "casebasis"],
+  familyCategory: ["familycategory"],
+  greenCardPath: ["greencardpath", "path"],
+  ebCategory: ["ebcategory"],
+  // The I-130 and every date, receipt number and country past the I-140, by their own names
+  ...Object.fromEntries(GREEN_CARD_TEXT_FIELDS.map((f) => [f, [] as readonly string[]])),
 };
 
 /** Export columns that are the system's own bookkeeping: read, then set aside without a word. */
@@ -84,6 +93,8 @@ export const CSV_DATE_FIELDS = new Set([
   "eta9089CertificationDate", "eta9089ExpirationDate", "eta9089DenialDate", "eta9089ReconsiderationDate",
   "eta9089ReconsiderationDeniedDate", "eta9089BalcaRequestDate", "i140FilingDate", "i140ReceiptDate",
   "i140ApprovalDate", "i140DenialDate", "closedAt",
+  // The I-130's and the green card's dates (convex/lib/perm/greenCard.ts)
+  ...GREEN_CARD_DATE_FIELDS,
 ]);
 
 /** The case field a column header names, or undefined. */

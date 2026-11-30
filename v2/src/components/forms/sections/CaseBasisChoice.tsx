@@ -1,0 +1,114 @@
+"use client";
+
+/**
+ * The case form's first choice: is the green card employment-based (PERM and the I-140) or family-based (a
+ * relative's I-130)? Chosen once, when the case is made, so a saved case shows its basis without a control.
+ *
+ * Each choice is drawn as its own road, in the stage colours the rest of the app uses, so the choice shows what it
+ * means. The words come from convex/lib/perm/greenCard.ts.
+ */
+
+import * as React from "react";
+import { ArrowRightIcon, BriefcaseIcon, UsersThreeIcon } from "@phosphor-icons/react";
+
+import { keepWhole } from "@/components/ui/keep-whole";
+import { STAGE_VISUALS } from "@/components/status/stage-visuals";
+import { cn } from "@/lib/utils";
+import { CASE_BASIS_LABELS, caseBasisOf, type CaseBasis } from "@/lib/perm";
+
+const BASIS_STEPS: Record<CaseBasis, readonly string[]> = {
+  employment: ["PWD", "Recruitment", "ETA 9089", "I-140", "Green card"],
+  family: ["I-130", "Visa bulletin, if a preference", "Green card"],
+};
+
+const BASIS_NOTE: Record<CaseBasis, string> = {
+  employment: "An employer sponsors the green card through PERM, or files the I-140 directly.",
+  family: "A US citizen or green card holder files for a relative: a spouse, child, parent, brother or sister.",
+};
+
+const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = { employment: BriefcaseIcon, family: UsersThreeIcon };
+
+/** The stage colour each road is drawn in: its first stage's. */
+const BASIS_STAGE = { employment: "pwd", family: "i130" } as const;
+
+export interface CaseBasisChoiceProps {
+  mode: "add" | "edit";
+  basis: CaseBasis | undefined;
+  onPick: (basis: CaseBasis) => void;
+}
+
+export function CaseBasisChoice({ mode, basis, onPick }: CaseBasisChoiceProps) {
+  const headingId = React.useId();
+  const chosen = caseBasisOf({ caseBasis: basis });
+
+  if (mode === "edit") {
+    const Icon = BASIS_ICON[chosen];
+    return (
+      <p className="flex items-center gap-2 text-sm" data-testid="case-basis">
+        <Icon aria-hidden="true" className={cn("size-5 shrink-0", STAGE_VISUALS[BASIS_STAGE[chosen]].ink)} weight="bold" />
+        <span>
+          <span className="font-semibold">{chosen === "family" ? "Family-based case." : "Employment-based case."}</span>{" "}
+          <span className="text-soft">Chosen when the case was made.</span>
+        </span>
+      </p>
+    );
+  }
+
+  return (
+    <fieldset className="space-y-2">
+      <legend id={headingId} className="text-sm font-semibold">
+        What the green card rests on
+      </legend>{" "}
+      <div className="grid grid-cols-1 gap-3 [&>*]:min-w-0 md:grid-cols-2">
+        {(["employment", "family"] as const).map((b) => {
+          const Icon = BASIS_ICON[b];
+          const visual = STAGE_VISUALS[BASIS_STAGE[b]];
+          const titleId = `${headingId}-${b}-title`;
+          const stepsId = `${headingId}-${b}-steps`;
+          const on = chosen === b;
+          return (
+            <label
+              key={b}
+              className={cn(
+                "flex cursor-pointer flex-col border-2 bg-card transition-colors focus-within:ring-2 focus-within:ring-ring",
+                on ? visual.border : "border-border hover:bg-accent",
+              )}
+            >
+              <span aria-hidden="true" className={cn("block h-1.5", visual.fill)} />
+              <span className="flex items-start gap-3 p-3">
+                <input
+                  type="radio"
+                  name="caseBasis"
+                  value={b}
+                  checked={on}
+                  onChange={() => onPick(b)}
+                  aria-labelledby={titleId}
+                  aria-describedby={stepsId}
+                  className="mt-1 size-5 shrink-0 accent-[var(--primary)]"
+                />
+                <span className="min-w-0 space-y-2">
+                  <span id={titleId} className="flex items-center gap-2 font-semibold">
+                    <Icon aria-hidden="true" className={cn("size-5 shrink-0", visual.ink)} weight="bold" />
+                    {keepWhole(CASE_BASIS_LABELS[b])}
+                  </span>{" "}
+                  <span id={stepsId} className="block space-y-2">
+                    <span className="block text-sm text-soft">{keepWhole(BASIS_NOTE[b])}</span>{" "}
+                    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+                      {BASIS_STEPS[b].map((step, i) => (
+                        <React.Fragment key={step}>
+                          {i > 0 ? <ArrowRightIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
+                          <span className="bg-tint px-1.5 py-0.5">{keepWhole(step)}</span>{" "}
+                        </React.Fragment>
+                      ))}
+                    </span>
+                  </span>
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </div>{" "}
+      <p className="text-sm text-soft">Chosen once: a saved case keeps its basis.</p>
+    </fieldset>
+  );
+}

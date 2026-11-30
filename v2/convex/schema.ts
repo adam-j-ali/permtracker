@@ -49,7 +49,7 @@ import { alertKindValidator } from "./lib/alertKinds";
 import { telegramKind, telegramTarget } from "./lib/telegramKinds";
 import { contactEventTypeValidator } from "./marketingWebhook";
 import { CASE_STATUSES, PROGRESS_STATUSES } from "./lib/perm/statusTypes";
-import { EB_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./lib/perm/greenCard";
+import { CASE_BASES, EB_CATEGORIES, FAMILY_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./lib/perm/greenCard";
 
 // Reusable literal-union validators built from the single-source status arrays
 // in `lib/perm/statusTypes.ts`, so schema + app code never drift. `caseStatus`
@@ -64,6 +64,8 @@ const progressStatusValidator = v.union(
 // Past the I-140, single-sourced from lib/perm/greenCard.ts.
 const greenCardPathValidator = v.union(...GREEN_CARD_PATHS.map((s) => v.literal(s)));
 const ebCategoryValidator = v.union(...EB_CATEGORIES.map((s) => v.literal(s)));
+const caseBasisValidator = v.union(...CASE_BASES.map((s) => v.literal(s)));
+const familyCategoryValidator = v.union(...FAMILY_CATEGORIES.map((s) => v.literal(s)));
 
 export default defineSchema({
   // Spread authTables (includes users, authSessions, authAccounts, etc.)
@@ -474,6 +476,19 @@ export default defineSchema({
     i140Category: v.optional(v.union(...I140_CATEGORIES.map((s) => v.literal(s)))),
     i140PremiumProcessing: v.optional(v.boolean()),
     i140ServiceCenter: v.optional(v.string()),
+
+    // What the green card rests on (convex/lib/perm/greenCard.ts). Absent is employment-based, as every case was
+    // before Nov 29 2026. Chosen once, when the case is made; family cases never count in employment figures.
+    caseBasis: v.optional(caseBasisValidator),
+    /** A family-based case's category: an immediate relative (IR) or a family preference, F1 to F4. */
+    familyCategory: v.optional(familyCategoryValidator),
+    // A family-based case's petition, Form I-130. Its filing day is the priority date (8 CFR 204.1(b)).
+    i130FilingDate: v.optional(v.string()),
+    i130ReceiptDate: v.optional(v.string()),
+    i130ReceiptNumber: v.optional(v.string()),
+    i130ApprovalDate: v.optional(v.string()),
+    /** The date on USCIS's denial notice. The case closes unless an approval is on it too. */
+    i130DenialDate: v.optional(v.string()),
 
     // Past the I-140: the green card (convex/lib/perm/greenCard.ts). Every field is optional, so a case saved
     // before they existed keeps its stage. Dates are ISO YYYY-MM-DD.

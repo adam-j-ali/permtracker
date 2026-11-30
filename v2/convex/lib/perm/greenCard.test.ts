@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   EB_CATEGORIES,
-  GREEN_CARD_DATE_FIELDS,
+  GREEN_CARD_STEP_DATE_FIELDS,
   COUNTRY_CODES,
   bulletinCategoryOf,
   bulletinCountryOf,
@@ -103,9 +103,9 @@ describe("The adjustment-or-consulate choice", () => {
     expect(greenCardPathOf({})).toBeUndefined();
   });
 
-  it("knows when a case has any date past the I-140", () => {
+  it("knows when a case has any date past the petition (a family case's I-130 dates aren't)", () => {
     expect(hasGreenCardDates({})).toBe(false);
-    for (const f of GREEN_CARD_DATE_FIELDS) {
+    for (const f of GREEN_CARD_STEP_DATE_FIELDS) {
       expect(hasGreenCardDates({ [f]: "2026-01-02" })).toBe(true);
     }
   });

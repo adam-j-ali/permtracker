@@ -40,8 +40,9 @@ interface AdditionalRecruitmentMethod {
 /**
  * Input structure matching Convex mutation args (camelCase)
  */
-export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' | 'ebCategory' | 'i140Category'> {
-  // Past the I-140 (greenCard.ts): the I-485 or consulate dates, the card, the countries.
+export interface CamelCaseFields extends Omit<GreenCardFields, 'greenCardPath' | 'i140Category'> {
+  // The basis, a family case's I-130 and its category, and past the petition (greenCard.ts): the I-485 or consulate
+  // dates, the card, the countries, the employment category.
 
   // PWD dates
   pwdFilingDate?: string | null;
@@ -175,6 +176,15 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData {
     rfe_received_date: activeRfe?.receivedDate || null,
     rfe_due_date: activeRfe?.responseDueDate || null,
     rfe_submitted_date: activeRfe?.responseSubmittedDate || null,
+
+    // The basis and a family case's I-130
+    case_basis: fields.caseBasis || null,
+    family_category: fields.familyCategory || null,
+    eb_category: fields.ebCategory || null,
+    i130_filing_date: fields.i130FilingDate || null,
+    i130_receipt_date: fields.i130ReceiptDate || null,
+    i130_approval_date: fields.i130ApprovalDate || null,
+    i130_denial_date: fields.i130DenialDate || null,
 
     // Past the I-140
     i485_filing_date: fields.i485FilingDate || null,

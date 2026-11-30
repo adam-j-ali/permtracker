@@ -73,4 +73,39 @@ describe("timelineFromCase", () => {
   it("is empty for a case with nothing past PERM", () => {
     expect(timelineFromCase({}, TODAY)).toEqual({});
   });
+
+  it("fills a family case's category and I-130 dates, and nothing of an I-140", () => {
+    const got = timelineFromCase(
+      {
+        caseBasis: "family",
+        familyCategory: "F2A",
+        countryOfBirth: "MX",
+        greenCardPath: "consular",
+        i130FilingDate: "2023-04-01",
+        i130ApprovalDate: "2024-09-15",
+        i140FilingDate: "2023-01-01",
+        i140PremiumProcessing: true,
+        consularInterviewDate: "2026-05-05",
+      },
+      TODAY,
+    );
+    expect(got).toEqual({
+      category: "f2a",
+      country: "mexico",
+      route: "consular",
+      i130FiledOn: "2023-04-01",
+      i130ApprovedOn: "2024-09-15",
+      interviewOn: "2026-05-05",
+    });
+  });
+
+  it("names each family category as the share form does, the immediate relative included", () => {
+    const cat = (familyCategory: "IR" | "F1" | "F2B" | "F3" | "F4") =>
+      timelineFromCase({ caseBasis: "family", familyCategory }, TODAY).category;
+    expect(cat("IR")).toBe("family-ir");
+    expect(cat("F1")).toBe("f1");
+    expect(cat("F2B")).toBe("f2b");
+    expect(cat("F3")).toBe("f3");
+    expect(cat("F4")).toBe("f4");
+  });
 });

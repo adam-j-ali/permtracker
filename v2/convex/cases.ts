@@ -24,8 +24,12 @@ import { calculateDerivedDates, resolveEta9089ExpirationDate } from "./lib/deriv
 import { validateCase, mapToValidatorFormat, calculateAutoStatus, isCaseOpen } from "./lib/perm";
 import {
   GREEN_CARD_TEXT_FIELDS,
+  basisChangeRefused,
   i140CategoryFor,
+  isFamilyBased,
+  type CaseBasis,
   type EbCategory,
+  type FamilyCategory,
   type GreenCardPath,
   type GreenCardTextField,
   type I140Category,
@@ -328,6 +332,7 @@ const caseUpdateArgs = {
   ...greenCardClearables,
   greenCardPath: v.optional(v.union(...caseTable.fields.greenCardPath.members, v.null())),
   ebCategory: v.optional(v.union(...caseTable.fields.ebCategory.members, v.null())),
+  familyCategory: v.optional(v.union(...caseTable.fields.familyCategory.members, v.null())),
 };
 
 /**
@@ -363,20 +368,27 @@ type GreenCardFitsTable = false extends
   | Same<Exclude<StoredCase["greenCardPath"], undefined>, GreenCardPath>
   | Same<Exclude<StoredCase["ebCategory"], undefined>, EbCategory>
   | Same<Exclude<StoredCase["i140Category"], undefined>, I140Category>
+  | Same<Exclude<StoredCase["caseBasis"], undefined>, CaseBasis>
+  | Same<Exclude<StoredCase["familyCategory"], undefined>, FamilyCategory>
   ? never
   : true;
 const _greenCardFitsTable: GreenCardFitsTable = true;
 void _greenCardFitsTable;
 
-/** The fields past the I-140 as a new case stores them: empty text is no value. */
-function greenCardFieldsForCreate(
-  args: Partial<Pick<StoredCase, GreenCardTextField | "greenCardPath" | "ebCategory">>,
-): Partial<Pick<StoredCase, GreenCardTextField | "greenCardPath" | "ebCategory">> {
-  const out: Partial<Pick<StoredCase, GreenCardTextField | "greenCardPath" | "ebCategory">> = {};
+/** The fields greenCard.ts names (the basis, the I-130, past the petition), as a case stores them. */
+type GreenCardStored = Partial<
+  Pick<StoredCase, GreenCardTextField | "greenCardPath" | "ebCategory" | "caseBasis" | "familyCategory">
+>;
+
+/** The fields greenCard.ts names as a new case stores them: empty text is no value. */
+function greenCardFieldsForCreate(args: GreenCardStored): GreenCardStored {
+  const out: GreenCardStored = {};
   for (const f of GREEN_CARD_TEXT_FIELDS) {
     const value = args[f];
     if (value) out[f] = value;
   }
+  if (args.caseBasis) out.caseBasis = args.caseBasis;
+  if (args.familyCategory) out.familyCategory = args.familyCategory;
   if (args.greenCardPath) out.greenCardPath = args.greenCardPath;
   if (args.ebCategory) out.ebCategory = args.ebCategory;
   return out;
@@ -477,7 +489,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // Use auto-calculated status unless progressStatusOverride is explicitly true
   // When override is true, use the passed values (or defaults if not passed)
   const effectiveCaseStatus = args.progressStatusOverride
-    ? (args.caseStatus ?? "pwd")
+    ? (args.caseStatus ?? (isFamilyBased(args) ? "i130" : "pwd"))
     : autoStatus.caseStatus;
   const effectiveProgressStatus = args.progressStatusOverride
     ? (args.progressStatus ?? "working")
@@ -833,6 +845,9 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   }
   const greenCard = {
     ...greenCardText,
+    // Chosen once: the stored basis stands (an update that tries to change it is refused before this).
+    caseBasis: caseDoc.caseBasis,
+    familyCategory: args.familyCategory === undefined ? caseDoc.familyCategory : (args.familyCategory ?? undefined),
     greenCardPath: args.greenCardPath === undefined ? caseDoc.greenCardPath : (args.greenCardPath ?? undefined),
     ebCategory: args.ebCategory === undefined ? caseDoc.ebCategory : (args.ebCategory ?? undefined),
   };
@@ -880,6 +895,8 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
     progressStatus: args.progressStatus ?? caseDoc.progressStatus,
   };
   const validationErrors: string[] = [];
+  const basisRefusal = basisChangeRefused(caseDoc, args.caseBasis);
+  if (basisRefusal) validationErrors.push(`[V-FAM-06] case_basis: ${basisRefusal}`);
   if (!isMetadataOnlyUpdate) {
     const validationResult = validateCase(mapToValidatorFormat(fullCaseData));
     if (!validationResult.valid) {
@@ -1037,6 +1054,10 @@ export const update = mutation({
       updates.i140Category = i140CategoryFollowing(args.ebCategory, undefined, undefined);
     }
 
+    // The basis is chosen once (planCaseUpdate refuses a change): a resent one is no change, and a case saved before
+    // the choice existed keeps reading as employment-based without it.
+    delete updates.caseBasis;
+
     // Encrypt FEIN if being updated
     if (updates.employerFein !== undefined) {
       updates.employerFein = await encryptFein(updates.employerFein as string);
@@ -1073,7 +1094,10 @@ export const update = mutation({
       ...(enteringClosed
         ? {
             closedAt: Date.now(),
-            closureReason: fullCaseData.i140DenialDate && !isOverridden ? ("denied" as const) : ("manual" as const),
+            closureReason:
+              (fullCaseData.i140DenialDate || fullCaseData.i130DenialDate) && !isOverridden
+                ? ("denied" as const)
+                : ("manual" as const),
           }
         : {}),
       // A certified case always carries its expiration (see the helper).
@@ -2337,6 +2361,14 @@ export const importCases = mutation({
             "tags",
             "jobDescriptionPositionTitle",
             "jobDescription",
+            // A family-based case (export v4)
+            "caseBasis",
+            "familyCategory",
+            "i130FilingDate",
+            "i130ReceiptDate",
+            "i130ReceiptNumber",
+            "i130ApprovalDate",
+            "i130DenialDate",
             // Past the I-140 (export v3)
             "greenCardPath",
             "ebCategory",

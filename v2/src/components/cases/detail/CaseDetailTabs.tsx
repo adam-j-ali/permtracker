@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, type KeyboardEvent } from "react";
 import { FileTextIcon, FolderOpenIcon, IdentificationCardIcon, NoteIcon as StickyNote, ScalesIcon as Scale, SquaresFourIcon as LayoutDashboard, UsersIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -20,7 +20,7 @@ interface TabConfig {
   icon: typeof LayoutDashboard;
 }
 
-const TABS: TabConfig[] = [
+const ALL_TABS: TabConfig[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "recruitment", label: "Recruitment", icon: UsersIcon },
   { id: "eta9089", label: "ETA 9089", icon: FileTextIcon },
@@ -30,14 +30,19 @@ const TABS: TabConfig[] = [
   { id: "notes", label: "Notes", icon: StickyNote },
 ];
 
+/** The PERM's own tabs, which a family-based case doesn't have. */
+export const PERM_ONLY_TABS: readonly TabId[] = ["recruitment", "eta9089", "i140"];
+
 /** True for a tab this page has, so a value read from the address can be trusted. */
 export function isTabId(value: string | null | undefined): value is TabId {
-  return TABS.some((t) => t.id === value);
+  return ALL_TABS.some((t) => t.id === value);
 }
 
 interface CaseDetailTabsProps {
   activeTab: TabId;
   onTabChange: (tab: TabId) => void;
+  /** Tabs this case doesn't have (a family case has no PERM tabs). */
+  hidden?: readonly TabId[];
   className?: string;
   children: React.ReactNode;
 }
@@ -45,16 +50,18 @@ interface CaseDetailTabsProps {
 export function CaseDetailTabs({
   activeTab,
   onTabChange,
+  hidden,
   className,
   children,
 }: CaseDetailTabsProps) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const TABS = useMemo(() => (hidden && hidden.length > 0 ? ALL_TABS.filter((t) => !hidden.includes(t.id)) : ALL_TABS), [hidden]);
 
   // On a phone the bar scrolls sideways; keep the open section's tab in view.
   useEffect(() => {
     const i = TABS.findIndex((t) => t.id === activeTab);
     tabRefs.current[i]?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }, [activeTab]);
+  }, [activeTab, TABS]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
@@ -77,7 +84,7 @@ export function CaseDetailTabs({
       onTabChange(TABS[nextIndex]!.id);
       tabRefs.current[nextIndex]?.focus();
     },
-    [activeTab, onTabChange]
+    [activeTab, onTabChange, TABS]
   );
 
   return (

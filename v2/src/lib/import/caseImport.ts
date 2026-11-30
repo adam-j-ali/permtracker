@@ -102,8 +102,8 @@ function detectFormat(parsed: unknown): { format: DetectedFormat; cases: unknown
   if (typeof parsed === "object" && !Array.isArray(parsed)) {
     const obj = parsed as Record<string, unknown>;
 
-    // Our own versioned export: v2, and v3 with the fields past the I-140
-    if ((obj.version === "v2" || obj.version === "v3") && Array.isArray(obj.cases)) {
+    // Our own versioned export: v2, v3 with the fields past the I-140, and v4 with the family-based case
+    if ((obj.version === "v2" || obj.version === "v3" || obj.version === "v4") && Array.isArray(obj.cases)) {
       return { format: "v2", cases: obj.cases };
     }
 
@@ -186,6 +186,7 @@ const CASE_STATUS_MAP: Record<string, string> = {
   "Recruitment": "recruitment",
   "ETA 9089": "eta9089",
   "I-140": "i140",
+  "I-130": "i130",
   "RFE": "eta9089",  // RFE typically happens during ETA 9089 or later
   "Complete": "i140", // Per perm_flow.md: "i-140 approved makes it complete"
   "Closed": "closed",
@@ -204,6 +205,7 @@ const CASE_STATUS_MAP: Record<string, string> = {
   "pwd": "pwd",
   "recruitment": "recruitment",
   "eta9089": "eta9089",
+  "i130": "i130",
   "i140": "i140",
   "i485": "i485",
   "consular": "consular",
@@ -909,7 +911,7 @@ function normalizeAndValidateCase(
   const ownComplete = normalized.caseStatus === "complete" && OWN_EXPORT_FORMATS.includes(format);
   const caseStatusResult = ownComplete
     ? { mapped: "complete", original: "complete", isComplete: false }
-    : mapStatus(normalized.caseStatus, "caseStatus", CASE_STATUS_MAP, VALID_CASE_STATUSES, "pwd");
+    : mapStatus(normalized.caseStatus, "caseStatus", CASE_STATUS_MAP, VALID_CASE_STATUSES, normalized.caseBasis === "family" ? "i130" : "pwd");
   normalized.caseStatus = caseStatusResult.mapped;
   const originalCaseStatusWasComplete = caseStatusResult.isComplete;
 

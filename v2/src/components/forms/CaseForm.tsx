@@ -36,7 +36,14 @@
 "use client";
 
 import * as React from "react";
-import { GREEN_CARD_TEXT_FIELDS } from "@/lib/perm";
+import {
+  FAMILY_CASES_OPEN,
+  GREEN_CARD_TEXT_FIELDS,
+  I130_DATE_FIELDS,
+  fieldsOutsideBasis,
+  isFamilyBased,
+  type CaseBasis,
+} from "@/lib/perm";
 import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
@@ -64,6 +71,8 @@ import { RecruitmentSection } from "./sections/RecruitmentSection";
 import { ETA9089Section } from "./sections/ETA9089Section";
 import { I140Section } from "./sections/I140Section";
 import { GreenCardSection } from "./sections/GreenCardSection";
+import { I130Section } from "./sections/I130Section";
+import { CaseBasisChoice } from "./sections/CaseBasisChoice";
 import { NotesJournal } from "./NotesJournal";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { FormSectionProvider } from "./useCaseFormSection";
@@ -131,7 +140,7 @@ export interface CaseFormProps {
   initialSection?: SectionName;
 }
 
-const VALID_SECTIONS: ReadonlySet<string> = new Set<SectionName>(["pwd", "recruitment", "professional", "eta9089", "i140", "greenCard", "notes"]);
+const VALID_SECTIONS: ReadonlySet<string> = new Set<SectionName>(["pwd", "recruitment", "professional", "eta9089", "i140", "i130", "greenCard", "notes"]);
 
 // ============================================================================
 // COMPONENT
@@ -142,6 +151,12 @@ const VALID_SECTIONS: ReadonlySet<string> = new Set<SectionName>(["pwd", "recrui
  * section opens, so a case tracked to its I-140 isn't shown one section short forever.
  */
 const PERM_FORM_STAGES = ["pwd", "recruitment", "eta9089", "i140"] as const;
+
+/** A family-based case's stages: the relative's I-130, then the green card once its section opens. */
+const FAMILY_FORM_STAGES = ["i130"] as const;
+
+/** The I-130 section's fields, so an error on one opens it. */
+const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i130ReceiptNumber", "familyCategory"]);
 
 /** The green card section's fields, so an error on one opens it. */
 const GREEN_CARD_FORM_FIELDS: ReadonlySet<string> = new Set([...GREEN_CARD_TEXT_FIELDS, "greenCardPath"]);
@@ -294,10 +309,33 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   // SECTION STATE
   // ============================================================================
 
-  const { sectionStates, toggleSection, openSection } = useSectionState(formData);
-  const formStages: readonly SectionName[] = sectionStates.greenCard.isEnabled
-    ? [...PERM_FORM_STAGES, "greenCard"]
-    : PERM_FORM_STAGES;
+  const { sectionStates, toggleSection, openSection, closeSection } = useSectionState(formData);
+  const family = isFamilyBased(formData);
+  const baseStages: readonly SectionName[] = family ? FAMILY_FORM_STAGES : PERM_FORM_STAGES;
+  const formStages: readonly SectionName[] = sectionStates.greenCard.isEnabled ? [...baseStages, "greenCard"] : baseStages;
+
+  /**
+   * A new case's basis: picking one clears what only the other basis holds (convex/lib/perm/greenCard.ts, the rule
+   * cascade.ts applies), so the case is never half a PERM and half an I-130, and opens its first section.
+   */
+  const handleBasisPick = useCallback(
+    (basis: CaseBasis) => {
+      setValue("caseBasis", basis, { shouldDirty: true });
+      for (const field of fieldsOutsideBasis(basis)) {
+        setValue(field as keyof CaseFormData, undefined as never, { shouldDirty: true });
+      }
+      rhfClearErrors();
+      clearAllErrors();
+      if (basis === "family") {
+        closeSection("pwd");
+        openSection("i130");
+      } else {
+        closeSection("i130");
+        openSection("pwd");
+      }
+    },
+    [setValue, rhfClearErrors, clearAllErrors, openSection, closeSection]
+  );
 
   // ============================================================================
   // AUTO STATUS
@@ -487,6 +525,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   // ============================================================================
 
   const getFieldSection = useCallback((fieldName: string): SectionName | null => {
+    if (I130_FORM_FIELDS.has(fieldName)) return "i130";
     if (fieldName.startsWith("pwd")) return "pwd";
     if (fieldName.startsWith("sundayAd") || fieldName.startsWith("jobOrder") || fieldName.startsWith("noticeOfFiling") || fieldName.startsWith("additional") || fieldName.startsWith("recruitment")) return "recruitment";
     if (fieldName.startsWith("eta9089") || fieldName.startsWith("rfi")) return "eta9089";
@@ -600,45 +639,61 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         {/* Help panel (fixed position, right side) */}
         <FormHelpPanel />
 
+        {/* Employment or family: chosen once, when the case is made. Offered once family cases open (FAMILY_CASES_OPEN). */}
+        {FAMILY_CASES_OPEN || family ? (
+          <CaseBasisChoice mode={mode} basis={formData.caseBasis} onPick={handleBasisPick} />
+        ) : null}
+
         {/* Basic Info Section - uses context, no props needed */}
         <BasicInfoSection />
 
-        {/* PWD Section */}
-        <CollapsibleSection name="pwd" title="PWD (Prevailing Wage Determination)" state={sectionStates.pwd} onToggle={() => toggleSection("pwd")} description="Prevailing wage filing and determination dates">
-          <PWDSection />
-        </CollapsibleSection>
+        {family ? (
+          /* A family case's petition: the relative's I-130 */
+          <CollapsibleSection name="i130" title="I-130 (Petition for Alien Relative)" state={sectionStates.i130} onToggle={() => toggleSection("i130")} description="The family category, and the petition's filing, receipt, and decision">
+            <I130Section />
+          </CollapsibleSection>
+        ) : (
+          <>
+            {/* PWD Section */}
+            <CollapsibleSection name="pwd" title="PWD (Prevailing Wage Determination)" state={sectionStates.pwd} onToggle={() => toggleSection("pwd")} description="Prevailing wage filing and determination dates">
+              <PWDSection />
+            </CollapsibleSection>
 
-        {/* Recruitment Section */}
-        <CollapsibleSection name="recruitment" title="Recruitment" state={sectionStates.recruitment} onToggle={() => toggleSection("recruitment")} description="Sunday ads, job order, and notice of filing">
-          <RecruitmentSection />
-        </CollapsibleSection>
+            {/* Recruitment Section */}
+            <CollapsibleSection name="recruitment" title="Recruitment" state={sectionStates.recruitment} onToggle={() => toggleSection("recruitment")} description="Sunday ads, job order, and notice of filing">
+              <RecruitmentSection />
+            </CollapsibleSection>
 
-        {/* ETA 9089 Section */}
-        <CollapsibleSection name="eta9089" title="ETA 9089 (PERM Application)" state={sectionStates.eta9089} onToggle={() => toggleSection("eta9089")} description="PERM application filing, audit, and certification">
-          <ETA9089Section />
-        </CollapsibleSection>
+            {/* ETA 9089 Section */}
+            <CollapsibleSection name="eta9089" title="ETA 9089 (PERM Application)" state={sectionStates.eta9089} onToggle={() => toggleSection("eta9089")} description="PERM application filing, audit, and certification">
+              <ETA9089Section />
+            </CollapsibleSection>
 
-        {/* I-140 Section */}
-        <CollapsibleSection name="i140" title="I-140 (Immigrant Petition)" state={sectionStates.i140} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
-          <I140Section />
-        </CollapsibleSection>
+            {/* I-140 Section */}
+            <CollapsibleSection name="i140" title="I-140 (Immigrant Petition)" state={sectionStates.i140} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
+              <I140Section />
+            </CollapsibleSection>
+          </>
+        )}
 
         {/* Green card Section: the I-485 or the consulate, and the card */}
         <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={sectionStates.greenCard} onToggle={() => toggleSection("greenCard")} description="The path to the card, its dates and receipts, and the visa bulletin line">
           <GreenCardSection />
         </CollapsibleSection>
 
-        {/* Job Description Section */}
-        <JobDescriptionField
-          inheritedPositionTitle={formData.positionTitle || ""}
-          positionTitle={formData.jobDescriptionPositionTitle || ""}
-          description={formData.jobDescription || ""}
-          socCode={formData.socCode}
-          templateId={formData.jobDescriptionTemplateId}
-          onPositionTitleChange={handleJobDescPositionTitleChange}
-          onDescriptionChange={handleJobDescriptionChange}
-          onTemplateChange={handleJobDescTemplateChange}
-        />
+        {/* Job Description Section: a PERM posting's, so a family case has none */}
+        {family ? null : (
+          <JobDescriptionField
+            inheritedPositionTitle={formData.positionTitle || ""}
+            positionTitle={formData.jobDescriptionPositionTitle || ""}
+            description={formData.jobDescription || ""}
+            socCode={formData.socCode}
+            templateId={formData.jobDescriptionTemplateId}
+            onPositionTitleChange={handleJobDescPositionTitleChange}
+            onDescriptionChange={handleJobDescriptionChange}
+            onTemplateChange={handleJobDescTemplateChange}
+          />
+        )}
 
         {/* Notes Section */}
         <CollapsibleSection name="notes" title="Notes and settings" state={sectionStates.notes} onToggle={() => toggleSection("notes")} description="Case notes, journal entries, and preferences">
