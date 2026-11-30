@@ -54,7 +54,7 @@ describe("a DOL case", () => {
 
 describe("a receipt and its block", () => {
   const block = {
-    block: "IOE09123",
+    block: "IOE00000",
     forms: [
       { form: "I-765", counted: 300, groups: { approved: { share: 0.6 }, waiting: { share: 0.3 } } },
       { form: "I-485", counted: 812, groups: { approved: { share: 0.12 }, waiting: { share: 0.74 } } },
@@ -63,20 +63,20 @@ describe("a receipt and its block", () => {
 
   it("lists the block's most counted forms first, with shares in the site's format", () => {
     const b = parseBlock(block)!;
-    const v = blockView(b, meta("https://permtracker.app/uscis-receipt-blocks/IOE09123"));
+    const v = blockView(b, meta("https://permtracker.app/uscis-receipt-blocks/IOE00000"));
     expect(v.rows[0]).toEqual({ label: "I-485", value: "12% approved", note: "74% waiting, of 812 checked" });
     expect(parseBlock({ ...block, forms: [{ form: "I-485", counted: 1, groups: {} }] })).toBeNull();
   });
 
   it("reads a typed receipt from its number and links its own status to the receipt page", () => {
-    const decoded = decodeReceipt("IOE0912345678")!;
-    const v = receiptView(decoded, { data: parseBlock(block)!, meta: meta("https://permtracker.app/uscis-receipt-blocks/IOE09123") });
-    expect(v.links[0]).toEqual({ href: "https://permtracker.app/uscis-case-status?receipt=IOE0912345678", text: "See its last status" });
-    expect(v.rows.map((r) => r.label)).toContain("I-485 in IOE09123");
-    expect(v.watch).toEqual({ kind: "receipt", number: "IOE0912345678" });
+    const decoded = decodeReceipt("IOE0000000012")!;
+    const v = receiptView(decoded, { data: parseBlock(block)!, meta: meta("https://permtracker.app/uscis-receipt-blocks/IOE00000") });
+    expect(v.links[0]).toEqual({ href: "https://permtracker.app/uscis-case-status?receipt=IOE0000000012", text: "See its last status" });
+    expect(v.rows.map((r) => r.label)).toContain("I-485 in IOE00000");
+    expect(v.watch).toEqual({ kind: "receipt", number: "IOE0000000012" });
     // A paper receipt says its fiscal year and day, and has no block.
-    const paper = receiptView(decodeReceipt("EAC2112345678")!, null);
-    expect(paper.rows).toContainEqual({ label: "Received", value: "Fiscal year 2021, day 123" });
+    const paper = receiptView(decodeReceipt("EAC3512345678")!, null);
+    expect(paper.rows).toContainEqual({ label: "Received", value: "Fiscal year 2035, day 123" });
     expect(paper.links).toHaveLength(1);
   });
 });
