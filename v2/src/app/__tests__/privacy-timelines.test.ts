@@ -47,3 +47,11 @@ describe("the privacy page and the timelines people share", () => {
     expect(section).toMatch(/biometrics appointment/);
   });
 });
+
+describe("the account reader's yes, as the timeline keeps it", () => {
+  it("is named in the section, and the row keeps exactly its time and version", () => {
+    expect(section).toContain("we also keep when you ticked it and the version of this policy you agreed to, for as long as we keep the timeline");
+    const schema = readFileSync(join(process.cwd(), "convex/schema.ts"), "utf8");
+    expect(schema).toContain("readerConsent: v.optional(v.object({ at: v.number(), version: v.string() })),");
+  });
+});

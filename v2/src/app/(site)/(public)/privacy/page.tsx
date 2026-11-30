@@ -575,6 +575,10 @@ export default function PrivacyPage() {
                     "update's day, form and code, and your I-485's service center and the day USCIS received it. " +
                     "Those reach us only if you tick the box to save them with your timeline and press Save"}
                 </KeepWhole>
+              </li>{" "}
+              <li>
+                When you tick that box and save, we also keep when you ticked it and the version of this policy you
+                agreed to, for as long as we keep the timeline
               </li>
             </ul>{" "}
 

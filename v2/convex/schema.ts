@@ -2125,6 +2125,12 @@ export default defineSchema({
     declineReason: v.optional(v.union(v.literal("implausible"), v.literal("duplicate"), v.literal("spam"))),
     /** When its author last changed a timeline the owner had approved; cleared once the owner has looked. */
     editedAt: v.optional(v.number()),
+    /**
+     * The yes given before a save carried what the USCIS account reader found: when the box was ticked and the
+     * Privacy Policy's consent version then (convex/lib/policyConsent.ts). Written only by a save with the box
+     * ticked, the newest tick kept; deleted with the timeline. The policy's timelines part says so.
+     */
+    readerConsent: v.optional(v.object({ at: v.number(), version: v.string() })),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

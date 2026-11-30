@@ -108,7 +108,10 @@ export function ShareTimeline({
   const [code, setCode] = useState("");
   const [codeNote, setCodeNote] = useState("");
   const [pictureOpen, setPictureOpen] = useState(false);
-  const [consented, setConsented] = useState(false);
+  // When the reader's save box was ticked, null while it isn't: the save sends it, and the row keeps it with the
+  // policy version (communityTimelines.save).
+  const [tickedAt, setTickedAt] = useState<number | null>(null);
+  const consented = tickedAt !== null;
   // The yes is asked only while the form holds a reading to save.
   const asked = prefill !== null ? consent : null;
   // Known at build time on both sides (NEXT_PUBLIC_CONVEX_URL), so the server draws the form too: on the timelines
@@ -149,7 +152,7 @@ export function ShareTimeline({
     if (!prefill) return;
     // A new reading arrives as a prop and fills the form once, and its yes is asked afresh.
     setForm((f) => mergeIntoTimeline(f, prefill));
-    setConsented(false);
+    setTickedAt(null);
     setOpen(true);
   }, [prefill]);
 
@@ -179,7 +182,7 @@ export function ShareTimeline({
     }
     const k = key ?? newKey();
     setState({ kind: "sending" });
-    const reply = await saveTimeline(k, typed || null, form);
+    const reply = await saveTimeline(k, typed || null, form, asked !== null && tickedAt !== null ? tickedAt : undefined);
     if (reply.ok) {
       rememberKey(k, typed || null);
       setKey(k);
@@ -247,7 +250,7 @@ export function ShareTimeline({
                   checked={consented}
                   aria-describedby={`${uid}-consent-note`}
                   onChange={(e) => {
-                    setConsented(e.target.checked);
+                    setTickedAt(e.target.checked ? Date.now() : null);
                     if (state.kind !== "sending") setState({ kind: "idle" });
                   }}
                 />{" "}

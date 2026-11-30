@@ -101,6 +101,8 @@ describe("ShareTimeline", () => {
     const sent = saveCall()!.body!;
     expect(sent.key).toMatch(/^[0-9a-f]{64}$/);
     expect("caseNumber" in sent).toBe(false);
+    // No USCIS account reading in the form: no box was asked, so no tick is sent.
+    expect("readerConsentAt" in sent).toBe(false);
     expect(sent).toMatchObject({ fieldOffice: HAR, i485FiledOn: "2025-05-01", biometricsOn: "2025-06-10", public: false });
     expect(await screen.findByText(/Waiting for review/)).toBeInTheDocument();
     expect(screen.getByText(/Your timeline is saved/)).toBeInTheDocument();
@@ -238,10 +240,16 @@ describe("ShareTimeline", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(/Tick the box/);
       expect(saveCall()).toBeUndefined();
 
+      const before = Date.now();
       fireEvent.click(yes);
+      const after = Date.now();
       fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
       await waitFor(() => expect(saveCall()).toBeDefined());
       expect(saveCall()!.body).toMatchObject({ i485FiledOn: "2026-03-02", i485Center: "NSC", accountEvents: READING.accountEvents });
+      // The tick's own time goes with the save, so the timeline keeps when the box was ticked.
+      const sent = (saveCall()!.body as { readerConsentAt?: number }).readerConsentAt;
+      expect(sent).toBeGreaterThanOrEqual(before);
+      expect(sent).toBeLessThanOrEqual(after);
     });
 
     it("asks again for a new reading", async () => {
