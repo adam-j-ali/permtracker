@@ -40,7 +40,7 @@ describe("TimelinePictures", () => {
   it("shows the picture, named for a screen reader, and shares the file on one tap", async () => {
     render(<TimelinePictures cards={[exampleCard()]} event="timeline_picture_shared" />);
     expect(screen.getByRole("img", { name: /^An example picture of the I-485 timeline/ })).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Share picture" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Share picture of the I-485" }));
     await waitFor(() => expect(share).toHaveBeenCalledWith({ files: [made.file], title: "My I-485 timeline" }));
     expect(capture).toHaveBeenCalledWith("timeline_picture_shared", { via: "share-sheet" });
   });
@@ -48,8 +48,8 @@ describe("TimelinePictures", () => {
   it("saves the PNG under a name that carries the form and nothing else", async () => {
     Object.defineProperty(navigator, "canShare", { configurable: true, value: () => false });
     render(<TimelinePictures cards={[exampleCard()]} />);
-    expect(screen.queryByRole("button", { name: "Share picture" })).toBeNull();
-    const save = await screen.findByRole("button", { name: "Save picture" });
+    expect(screen.queryByRole("button", { name: "Share picture of the I-485" })).toBeNull();
+    const save = await screen.findByRole("button", { name: "Save picture of the I-485" });
     await waitFor(() => expect(save).not.toBeDisabled());
     fireEvent.click(save);
     expect(clicked).toHaveLength(1);
@@ -63,6 +63,6 @@ describe("TimelinePictures", () => {
     made.file = null;
     render(<TimelinePictures cards={[exampleCard()]} />);
     expect(await screen.findByText(/can't make the picture file/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save picture" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save picture of the I-485" })).toBeNull();
   });
 });

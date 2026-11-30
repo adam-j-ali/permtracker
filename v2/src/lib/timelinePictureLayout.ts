@@ -134,13 +134,15 @@ export function layoutPicture(card: TimelineCard): PictureLayout {
     const qx = at(card.quiet.from);
     const qw = Math.max(8, at(card.quiet.to) - qx);
     rect(qx, trackY, qw, 16, C.warn);
-    const label = `${card.quiet.days.toLocaleString("en-US")} days ${card.quiet.ongoing ? "and counting, " : ""}no visible movement`;
+    const label = `${card.quiet.days.toLocaleString("en-US")} days ${card.quiet.ongoing ? "and counting " : ""}with no visible movement`;
     const lw = textWidth("bold", 28, label);
     const lx = Math.min(X1 - lw, Math.max(X0, qx + qw / 2 - lw / 2));
     text(lx, labelY, label, "bold", 28, C.warnInk);
   }
   const mid = trackY + 8;
-  if (card.start && !card.marks.some((m) => m.on === card.start!.on)) rect(at(card.start.on) - 3, mid - 20, 6, 40, C.ink);
+  // The first day as a tick, where no dot already sits on or beside it.
+  const startX = card.start ? at(card.start.on) : null;
+  if (startX !== null && !card.marks.some((m) => Math.abs(at(m.on) - startX) < 32)) rect(startX - 3, mid - 20, 6, 40, C.ink);
   for (const m of card.marks) {
     if (m.kind === "decision") continue;
     body.push({ op: "circle", cx: at(m.on), cy: mid, r: 13, fill: C.ink, stroke: C.paper, strokeWidth: 4 });
