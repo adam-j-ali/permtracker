@@ -100,6 +100,7 @@ if systemctl is-enabled --quiet permtracker-db-lca 2>/dev/null && [ -f "$L/data"
 fi
 
 [ "$offsite" = yes ] || exit "$lca_rc"
-# The whole bucket, against R2's free 10 GB: the report warns long before a charge.
-rclone size r2:permtracker-backups --json | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["count"], r["bytes"])' > "$B/OFFSITE_SIZE" || true
+# The backups in the bucket, against R2's free 10 GB: the report warns long before a charge. The archive's old
+# days (archive-days/, since Nov 30 2026) are paid storage past the free 10 GB by design, so they're left out here.
+rclone size r2:permtracker-backups --exclude "archive-days/**" --json | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["count"], r["bytes"])' > "$B/OFFSITE_SIZE" || true
 exit "$lca_rc"

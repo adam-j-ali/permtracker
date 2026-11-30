@@ -326,7 +326,7 @@ old is touched, and nothing goes unless the copy just uploaded is the newest
 listed (`lib/r2_keep.py`, `test_r2_keep.py`). The bucket's own "delete after
 15 days" rule was removed Oct 5 2026: a dead server uploads nothing, so it
 would have emptied the bucket 15 days later. The bucket's size against the
-free 10 GB is `backups/OFFSITE_SIZE`, which the morning report reads. Measured Oct 18 2026: 55 objects,
+free 10 GB is `backups/OFFSITE_SIZE`, which the morning report reads. It leaves out `archive-days/` (since Nov 30 2026), the archive's days older than three weeks, kept for 400 days as paid storage on purpose. Measured Oct 18 2026: 55 objects,
 6.2 GB, the steady size (15 nightly and 3 monthly copies of each of the three kinds; a database dump is
 about 390 MB, the server and Convex copies about 13 and 14 MB). It grows only as the dump grows, and the
 morning report warns before the free 10 GB.
