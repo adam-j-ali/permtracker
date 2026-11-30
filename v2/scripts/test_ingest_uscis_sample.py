@@ -108,6 +108,17 @@ def test_check_figures():
                      ({**run, "day": "Nov 25"}, "a day that isn't a date")):
         check(refused(lambda: check_figures({**good, "issued": [bad]}, last=None, cases_read=1000), "issued"),
               f"an issued run with {why} is refused")
+    # A month that sets aside more cases than it counts is a broken rule, not a small month (Nov 30 2026: dating by the
+    # "Case Was Received" answer alone set aside 202,485 of October's cases and counted 113,000; online I-140s read 0%
+    # approved from 32 cases for a month at 30.4% from 25,216).
+    fig = lambda n: {"counted": n, "groups": {}}  # noqa: E731
+    lopsided = {**good, "by_month": {"2026-10": {"_skipped": 202_485, "I-130": fig(25_531), "I-140": fig(32)}}}
+    check(refused(lambda: check_figures(lopsided, last=None, cases_read=1000), "set aside"),
+          "a month setting aside more cases than it counts is refused")
+    usual = {**good, "by_month": {"2026-10": {"_skipped": 1_351, "I-130": fig(32_000), "I-140": fig(25_216)},
+                                  "2018-07": {"_skipped": 40, "I-130": fig(3)}}}
+    check(check_figures(usual, last=None, cases_read=1000) == "load",
+          "the usual few set aside load, and a small month's few under 1,000 never trip it")
     leaky = {**good, "by_month": {"note": "see IOE0000000000"}}
     check(refused(lambda: check_figures(leaky, last=None, cases_read=1000), "receipt"),
           "figures holding a receipt number are refused: only a number's own lookup shows it")

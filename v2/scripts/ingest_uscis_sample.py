@@ -310,6 +310,23 @@ def made_after(made_at, loaded_at) -> bool:
         return False
 
 
+# A month may set aside a few cases (a status no group takes); past this many, more set aside than counted means the
+# rule dropping them is broken (Nov 30 2026: 202,485 of October's set aside, online I-140s 0% approved for 30.4%).
+SET_ASIDE_FLOOR = 1_000
+
+
+def check_set_aside(by_month: dict) -> None:
+    """Refuse month figures where a month sets aside more cases than its forms count, past SET_ASIDE_FLOOR."""
+    for month, m in by_month.items():
+        if not isinstance(m, dict):
+            continue
+        skipped = m.get("_skipped") or 0
+        counted = sum(v.get("counted", 0) for k, v in m.items() if not k.startswith("_") and isinstance(v, dict))
+        if isinstance(skipped, (int, float)) and skipped >= SET_ASIDE_FLOOR and skipped > counted:
+            raise SampleError(f"{month} set aside {int(skipped):,} cases and counted {counted:,}: the rule that sets cases "
+                              "aside is dropping most of them")
+
+
 def check_figures(figures: dict, *, last: dict | None, cases_read: int) -> str:
     """'load' or 'repeat'; raises SampleError for anything the site mustn't show."""
     as_of = figures.get("as_of")
@@ -320,6 +337,7 @@ def check_figures(figures: dict, *, last: dict | None, cases_read: int) -> str:
     if not isinstance(figures.get("by_month"), dict) or not isinstance(figures.get("by_block"), dict):
         raise SampleError("sample-figures.json lacks its month or block estimates")
     check_issued(figures.get("issued", []))
+    check_set_aside(figures["by_month"])
     if ANY_RECEIPT.search(json.dumps(figures)):
         raise SampleError("sample-figures.json holds a receipt number; only a number's own lookup may show one")
     if last:
