@@ -75,7 +75,7 @@ export default async function PermEmployersPage() {
   // Seeded from the entity TABLE, not the aggregate document. The aggregate
   // is capped at 250 rows per kind to fit Convex's 1 MB document limit, so
   // a page built on it could only ever show 250 of 12,240 sponsors.
-  const [{ rows: employers, total: employerCount }, leaders, freshness, fieldWait] =
+  const [{ rows: employers, total: employerCount, listTotal: employerListTotal }, leaders, freshness, fieldWait] =
     await Promise.all([
       fetchEntitySeed("employer"),
       pendingLeaders(10),
@@ -248,7 +248,7 @@ export default async function PermEmployersPage() {
               </p>
             </FinePrint>
             <div className="mt-6">
-              <EntityExplorer kind="employer" rows={employers} total={employerCount} />
+              <EntityExplorer kind="employer" rows={employers} total={employerCount} listTotal={employerListTotal} />
             </div>
           </section>
 

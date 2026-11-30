@@ -129,6 +129,19 @@ const BULK_WINDOW = 2_500;
 const MAX_BULK_WINDOWS = 100;
 
 /**
+ * How many rows the index table pages over (`getAllEntities`' floor), for the line above its Download CSV before
+ * the first page comes back. Served by the covering index `idx_pe_kind_total`: 11,138 employers in about 10 ms on
+ * the live database (Nov 29 2026).
+ */
+export const countBulkEntities = cache(async (kind: EntityKind): Promise<number> => {
+  const r = await one<{ n: number }>("SELECT count(*) AS n FROM perm_entities WHERE kind = ? AND total >= ?", [
+    kind,
+    MIN_TOTAL_FOR_BULK,
+  ]);
+  return Number(r?.n ?? 0);
+});
+
+/**
  * The slugs for ONE sitemap chunk, read as a rank window.
  *
  * MEASURED on production, one employer chunk deep in the kind:

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { DidYouMean, nameSuggestionChips, useNameSuggestions } from "@/components/search/DidYouMean";
@@ -12,6 +12,9 @@ import type { SuggestKind } from "@/lib/search/suggestTypes";
 import { buttonVariants } from "@/components/ui/button";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { compareNullsLast } from "@/lib/tableSort";
+import { toCsv, type CsvSpec } from "@/lib/lists/csv";
+import { downloadListCsv, fetchListSlice, type ListSlice, type ListSliceAsk } from "@/lib/lists/fetchListSlice";
+import { CSV_ROW_CAP, csvCapNote, csvFilename } from "@/lib/lists/serverList";
 import { NARROW_HIDDEN, Pagination, useNarrowScreen } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 import { SortMark } from "@/components/ui/sort-mark";
@@ -53,10 +56,20 @@ export interface Facet<T> {
   format?: (value: string) => string;
 }
 
-export interface CsvSpec<T> {
-  filename: string;
-  header: string[];
-  row: (row: T) => (string | number | null)[];
+export type { CsvSpec };
+
+/**
+ * A list sorted, searched, filtered and paged on its route, a page at a time (owner, Nov 29 2026: the lists must
+ * not hand a script the whole list). The table sends the reader's picks (src/lib/lists/serverList.ts) and draws
+ * the page that comes back; the Download CSV comes from the route too, the first 1,000 rows in the reader's order.
+ */
+export interface ServerListSource<T> {
+  /** The route that pages the list. */
+  endpoint: string;
+  /** A row as it arrives, when it travels in another shape (the entity lists pack theirs). */
+  decode?: (raw: unknown) => T;
+  /** Rows in the list the route pages over, for the line above the Download CSV before the first page arrives. */
+  listTotal: number;
 }
 
 /**
@@ -90,8 +103,10 @@ export interface FilterableStatTableProps<T> {
   noun: string;
   /** Size of the whole corpus. Omit when the seed IS the whole corpus. */
   totalCount?: number;
-  /** Fetches the whole corpus. Called at most once. */
+  /** Fetches the whole corpus. Called at most once. Not with `serverList`. */
   loadAll?: () => Promise<T[]>;
+  /** Sort, search, filter and page on the server, a page at a time, from the first interaction on. */
+  serverList?: ServerListSource<T>;
   /**
    * The filing floor of what `loadAll` returns, when it isn't the whole corpus.
    *
@@ -152,17 +167,9 @@ const PHONE_FIT_COLUMNS = 3;
 /** The most rows a page holds on a phone until the reader picks a size. */
 export const PHONE_ROWS = 25;
 
-function toCsv<T>(spec: CsvSpec<T>, rows: T[]): string {
-  const cell = (v: string | number | null): string => {
-    if (v === null) return "";
-    // A text cell starting with = + - or @ is a formula to a spreadsheet;
-    // the leading apostrophe makes it plain text (numbers are left alone).
-    const s = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  const lines = [spec.header.map(cell).join(",")];
-  for (const r of rows) lines.push(spec.row(r).map(cell).join(","));
-  return lines.join("\n");
+/** What the server answered, and the picks it answered. */
+interface ServerAnswer<T> extends ListSlice<T> {
+  key: string;
 }
 
 export function FilterableStatTable<T>({
@@ -175,6 +182,7 @@ export function FilterableStatTable<T>({
   noun,
   totalCount,
   loadAll,
+  serverList,
   fullListFloor,
   facets = [],
   csv,
@@ -211,14 +219,50 @@ export function FilterableStatTable<T>({
   const [loadError, setLoadError] = useState(false);
   const requested = useRef(false);
 
-  const corpusSize = totalCount ?? rows.length;
-  const partial = allRows === null && corpusSize > rows.length;
-  /** The loaded list is the floored one and holds fewer than the corpus. */
-  const floored = allRows !== null && fullListFloor !== undefined && allRows.length < corpusSize;
-  const floorWords = fullListFloor !== undefined ? `with ${fullListFloor} or more filings` : "";
+  // SERVER MODE (`serverList`). The seed is drawn as before until the first interaction of any kind; from then on
+  // each change of search, filter, sort, page or rows a page asks the route for that page, and the newest answer
+  // wins. Only the endpoint is a dependency: a caller passing a fresh object each render mustn't refetch.
+  const serverEndpoint = serverList?.endpoint ?? null;
+  const decodeRef = useRef(serverList?.decode);
+  useEffect(() => {
+    decodeRef.current = serverList?.decode;
+  });
+  const [serverOn, setServerOn] = useState(false);
+  const [serverAnswer, setServerAnswer] = useState<ServerAnswer<T> | null>(null);
+  const [serverBusy, setServerBusy] = useState(false);
+  const [serverFailure, setServerFailure] = useState<FetchFailure | null>(null);
+  const [serverAttempt, setServerAttempt] = useState(0);
+  const serverSeq = useRef(0);
+  // The search box asks the route once typing settles, not on every key.
+  const [settledQuery, setSettledQuery] = useState("");
+  useEffect(() => {
+    if (serverEndpoint === null) return;
+    const t = setTimeout(() => setSettledQuery(query.trim()), 250);
+    return () => clearTimeout(t);
+  }, [serverEndpoint, query]);
+  const serverPhase = serverEndpoint !== null && serverAnswer !== null;
+  // A table opened from `?q=` searches the whole list at once, as a typed search would.
+  useEffect(() => {
+    if (serverEndpoint !== null && queryFromUrl && new URLSearchParams(window.location.search).get("q")) setServerOn(true);
+  }, [serverEndpoint, queryFromUrl]);
 
-  /** Fetch the whole corpus, once, on the first interaction of any kind. */
+  const corpusSize = totalCount ?? rows.length;
+  const partial = allRows === null && !serverPhase && corpusSize > rows.length;
+  /** Rows in the list the table holds: the server's list, the loaded list, or the seed. */
+  const listLength = serverPhase ? serverAnswer.all : (allRows ?? rows).length;
+  /** The loaded list is the floored one and holds fewer than the corpus. */
+  const floored = (allRows !== null || serverPhase) && fullListFloor !== undefined && listLength < corpusSize;
+  const floorWords = fullListFloor !== undefined ? `with ${fullListFloor} or more filings` : "";
+  /** The first answer is on its way, or didn't come back: the seed is still what's drawn. */
+  const firstLoading = serverEndpoint !== null ? serverOn && serverAnswer === null && serverBusy : loading;
+  const firstFailed = serverEndpoint !== null ? serverAnswer === null && serverFailure !== null : loadError;
+
+  /** Fetch the whole corpus, once, on the first interaction of any kind; in server mode, start asking the route. */
   const ensureAll = useCallback(() => {
+    if (serverEndpoint !== null) {
+      setServerOn(true);
+      return;
+    }
     if (requested.current || !loadAll || allRows !== null) return;
     requested.current = true;
     setLoading(true);
@@ -227,11 +271,13 @@ export function FilterableStatTable<T>({
       .then((r) => setAllRows(r))
       .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [loadAll, allRows]);
+  }, [serverEndpoint, loadAll, allRows]);
 
-  const working = allRows ?? rows;
+  const working = serverPhase ? serverAnswer.rows : (allRows ?? rows);
 
   const visible = useMemo(() => {
+    // The route searched, filtered and sorted it: this is the page.
+    if (serverPhase) return working;
     const q = query.trim().toLowerCase();
     let out = q
       ? working.filter((r) => searchText(r).toLowerCase().includes(q))
@@ -247,7 +293,38 @@ export function FilterableStatTable<T>({
       out.sort((a, b) => compareNullsLast(col.sortValue(a), col.sortValue(b), sortDesc ? -1 : 1));
     }
     return out;
-  }, [working, columns, query, sortKey, sortDesc, searchText, facets, facetValues]);
+  }, [serverPhase, working, columns, query, sortKey, sortDesc, searchText, facets, facetValues]);
+
+  /** Rows that match the search and the filters: the route's count, or the browser's. */
+  const matchedCount = serverPhase ? serverAnswer.matched : visible.length;
+  const activeFacetValues = useMemo(
+    () => Object.fromEntries(Object.entries(facetValues).filter(([, v]) => v)),
+    [facetValues],
+  );
+  const serverAsk: ListSliceAsk = useMemo(
+    () => ({ q: settledQuery, sort: sortKey, desc: sortDesc, facets: activeFacetValues }),
+    [settledQuery, sortKey, sortDesc, activeFacetValues],
+  );
+  const serverKey = `${JSON.stringify(serverAsk)}|${page}|${pageSize}`;
+  useEffect(() => {
+    if (serverEndpoint === null || !serverOn) return;
+    const id = ++serverSeq.current;
+    setServerBusy(true);
+    setServerFailure(null);
+    // A page of the table's size (0 is every row), however many requests of 100 that takes.
+    fetchListSlice<T>(serverEndpoint, serverAsk, pageSize === 0 ? 0 : page * pageSize, pageSize, decodeRef.current)
+      .then((slice) => {
+        if (serverSeq.current === id) setServerAnswer({ ...slice, key: serverKey });
+      })
+      .catch((error: unknown) => {
+        if (serverSeq.current === id) setServerFailure(failureFromError(error));
+      })
+      .finally(() => {
+        if (serverSeq.current === id) setServerBusy(false);
+      });
+    // serverKey carries the ask, the page and its size.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverEndpoint, serverOn, serverKey, serverAttempt]);
 
   // Ask the server on every settled query. Debounced, and the newest wins.
   //
@@ -269,7 +346,7 @@ export function FilterableStatTable<T>({
   const remoteSeq = useRef(0);
   const q = query.trim();
   const wantRemote = searchRemote !== undefined && q.length >= 2;
-  const localHasRows = visible.length > 0;
+  const localHasRows = matchedCount > 0;
 
   useEffect(() => {
     if (!wantRemote || !searchRemote) {
@@ -301,15 +378,19 @@ export function FilterableStatTable<T>({
   // Remote ROWS only stand in when the local list came up empty. When the
   // table answered, the caller asked for the live half only and `rows` is
   // legitimately empty - substituting it would blank a table that had results.
-  const shown = visible.length === 0 && remoteRows !== null ? remoteRows : visible;
-  const usingRemote = shown === remoteRows && remoteRows !== null && remoteRows.length > 0;
+  const remoteStandsIn = matchedCount === 0 && remoteRows !== null;
+  const shown = remoteStandsIn ? remoteRows : visible;
+  const usingRemote = remoteStandsIn && remoteRows.length > 0;
   // The extra block is NOT gated on the table being empty: it is the half
   // that has to survive the table having answered.
   const remoteExtra = remote?.extra ?? null;
   const remoteFailure = remote?.failure ?? null;
+  /** The route's page is what's drawn: it paged the list, so the table doesn't cut it again. */
+  const serverPaged = serverPhase && !remoteStandsIn;
+  const listed = serverPaged ? matchedCount : shown.length;
 
-  const effectiveSize = pageSize === 0 ? Math.max(1, shown.length) : pageSize;
-  const pageCount = Math.max(1, Math.ceil(shown.length / effectiveSize));
+  const effectiveSize = pageSize === 0 ? Math.max(1, listed) : pageSize;
+  const pageCount = Math.max(1, Math.ceil(listed / effectiveSize));
   // A filter that shortens the list can strand the viewer on a page past the
   // end, which renders as an empty table over a non-empty result.
   const safePage = Math.min(page, pageCount - 1);
@@ -318,11 +399,12 @@ export function FilterableStatTable<T>({
   }, [page, safePage]);
 
   const pageRows = useMemo(
-    () => shown.slice(safePage * effectiveSize, safePage * effectiveSize + effectiveSize),
-    [shown, safePage, effectiveSize],
+    () => (serverPaged ? shown : shown.slice(safePage * effectiveSize, safePage * effectiveSize + effectiveSize)),
+    [serverPaged, shown, safePage, effectiveSize],
   );
 
   const facetOptions = useMemo(() => {
+    if (serverPhase) return serverAnswer.facetOptions;
     const out: Record<string, string[]> = {};
     for (const f of facets) {
       const seen = new Set<string>();
@@ -333,7 +415,7 @@ export function FilterableStatTable<T>({
       out[f.key] = [...seen].sort((a, b) => a.localeCompare(b));
     }
     return out;
-  }, [facets, working]);
+  }, [serverPhase, serverAnswer, facets, working]);
 
   const toggleSort = (key: string, numeric: boolean | undefined) => {
     ensureAll();
@@ -346,18 +428,37 @@ export function FilterableStatTable<T>({
     setPage(0);
   };
 
+  // THE DOWNLOAD CSV holds at most CSV_ROW_CAP rows, in the order and with the filters on screen (owner, Nov 29
+  // 2026). A server list's file comes from its route, counted against the address like a page; a list the browser
+  // holds whole writes its own. Either way a capped file says so above the button and in its name.
+  const csvNoteId = useId();
+  const [csvBusy, setCsvBusy] = useState(false);
+  const [csvFailure, setCsvFailure] = useState<FetchFailure | null>(null);
   const downloadCsv = () => {
     if (!csv) return;
-    const blob = new Blob([toCsv(csv, visible)], {
+    if (serverEndpoint !== null) {
+      setCsvBusy(true);
+      setCsvFailure(null);
+      downloadListCsv(serverEndpoint, { q: query.trim(), sort: sortKey, desc: sortDesc, facets: activeFacetValues }, csv.filename)
+        .catch((error: unknown) => setCsvFailure(failureFromError(error)))
+        .finally(() => setCsvBusy(false));
+      return;
+    }
+    const blob = new Blob([toCsv(csv, visible.slice(0, CSV_ROW_CAP))], {
       type: "text/csv;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = csv.filename;
+    a.download = csvFilename(csv.filename, visible.length);
     a.click();
     URL.revokeObjectURL(url);
   };
+  const csvNote = !csv
+    ? null
+    : serverList
+      ? csvCapNote(serverAnswer ? serverAnswer.matched : serverList.listTotal)
+      : csvCapNote(visible.length);
 
   const activeFacets = facets.filter((f) => facetValues[f.key]);
 
@@ -372,6 +473,8 @@ export function FilterableStatTable<T>({
   );
   const localSuggestions = useMemo(() => {
     if (!askSuggestions || suggestKind !== undefined) return [];
+    // The route ranked its whole list: the page in hand is empty when a search found nothing.
+    if (serverPhase) return serverAnswer.suggestions.map((l) => ({ label: l, onPick: () => setQuery(l) }));
     const label = suggestText ?? searchText;
     const seen = new Set<string>();
     const out: { label: string; onPick: () => void }[] = [];
@@ -383,7 +486,7 @@ export function FilterableStatTable<T>({
       if (out.length === 5) break;
     }
     return out;
-  }, [askSuggestions, suggestKind, suggestText, searchText, q, working]);
+  }, [askSuggestions, suggestKind, serverPhase, serverAnswer, suggestText, searchText, q, working]);
   const didYouMean = suggestKind !== undefined ? nameSuggestionChips(nameSuggestions) : localSuggestions;
   const filtersOn = query.trim() !== "" || activeFacets.length > 0;
 
@@ -461,27 +564,40 @@ export function FilterableStatTable<T>({
 
           {" "}
           {csv ? (
-            <button
-              type="button"
-              onClick={downloadCsv}
-              className={buttonVariants({ variant: "outline", size: "default", className: "justify-self-start" })}
-            >
-              Download CSV
-            </button>
+            <div className="flex flex-col items-start gap-1 justify-self-start">
+              {csvNote ? (
+                <p id={csvNoteId} className="text-sm text-muted-foreground">
+                  {csvNote}
+                </p>
+              ) : null}{" "}
+              <button
+                type="button"
+                onClick={downloadCsv}
+                disabled={csvBusy}
+                aria-busy={csvBusy || undefined}
+                aria-describedby={csvNote ? csvNoteId : undefined}
+                className={buttonVariants({ variant: "outline", size: "default" })}
+              >
+                Download CSV
+              </button>
+            </div>
           ) : null}{" "}
         </div>
+        {csvFailure ? (
+          <RequestFailed what="The CSV" failure={csvFailure} onRetry={downloadCsv} />
+        ) : null}
 
         {/* Status. Never let a filtered count read as the whole corpus, and
             never let a partial dataset read as a complete answer. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-            {loading ? (
+            {firstLoading ? (
               fullListFloor !== undefined ? (
                 <>Loading every one of the {noun} {floorWords}…</>
               ) : (
                 <>Loading all {corpusSize.toLocaleString("en-US")} {noun}…</>
               )
-            ) : loadError ? (
+            ) : firstFailed ? (
               <span className="font-bold text-data-bad-ink">
                 That list didn’t load. Showing the top{" "}
                 {rows.length.toLocaleString("en-US")} only.
@@ -514,16 +630,16 @@ export function FilterableStatTable<T>({
             ) : filtersOn ? (
               <>
                 <strong className="font-bold">
-                  {visible.length.toLocaleString("en-US")}
+                  {matchedCount.toLocaleString("en-US")}
                 </strong>{" "}
-                of {working.length.toLocaleString("en-US")} {noun}
+                of {listLength.toLocaleString("en-US")} {noun}
                 {floored ? ` ${floorWords}` : ""} match
               </>
             ) : floored ? (
               <>
                 The{" "}
                 <strong className="font-bold">
-                  {working.length.toLocaleString("en-US")}
+                  {listLength.toLocaleString("en-US")}
                 </strong>{" "}
                 {noun} {floorWords}, of {corpusSize.toLocaleString("en-US")}. A name not listed
                 here is looked up across all of them.
@@ -532,7 +648,7 @@ export function FilterableStatTable<T>({
               <>
                 All{" "}
                 <strong className="font-bold">
-                  {working.length.toLocaleString("en-US")}
+                  {listLength.toLocaleString("en-US")}
                 </strong>{" "}
                 {noun}
               </>
@@ -541,7 +657,7 @@ export function FilterableStatTable<T>({
 
           {/* Wraps on a narrow phone: "Load all" and the rows picker ran 11px past a 320px screen. */}
           <div className="flex flex-wrap items-center gap-3">
-            {partial && !loading && loadAll ? (
+            {partial && !firstLoading && (loadAll || serverList) ? (
               <button
                 type="button"
                 onClick={ensureAll}
@@ -572,6 +688,16 @@ export function FilterableStatTable<T>({
           </div>
         </div>
       </div>
+
+      {/* A page the route didn't answer (a refusal says how long to wait); the first one's words are in the status. */}
+      {serverFailure ? (
+        <RequestFailed
+          what={serverAnswer ? "That page" : `The full list of ${noun}`}
+          failure={serverFailure}
+          onRetry={() => setServerAttempt((n) => n + 1)}
+          className="mt-4 bg-tint p-4 border-2 border-border"
+        />
+      ) : null}
 
       {/* The table scrolls inside its own box; the page never scrolls sideways. */}
       <div className="mt-4 relative overflow-x-auto">
@@ -619,7 +745,11 @@ export function FilterableStatTable<T>({
               })}
             </tr>
           </thead>
-          <tbody className="bg-card">
+          {/* A server page on its way: the rows in hand stay, dimmed, until it lands. */}
+          <tbody
+            aria-busy={serverPhase && serverBusy ? true : undefined}
+            className={cn("bg-card", serverPhase && serverBusy && "opacity-60")}
+          >
             {pageRows.map((row, i) => (
               <tr key={safePage * pageSize + i} className={cn("border-t border-border/40", pickedSize === null && i >= phoneSize && NARROW_HIDDEN)}>
                 {/* Cells rendered from a map arrive with nothing between them,
@@ -675,7 +805,7 @@ export function FilterableStatTable<T>({
             ensureAll();
             setPage(n - 1);
           }}
-          total={shown.length}
+          total={listed}
           perPage={effectiveSize}
           noun={noun}
           label={`${noun} pages`}

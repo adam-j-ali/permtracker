@@ -154,6 +154,30 @@ describe("the allowances sit above the busiest person measured (server access lo
   });
 });
 
+describe("the five lists that used to answer whole (entities, stage, changes, decided feed, case search)", () => {
+  // Sizes read on the live database, Nov 29 2026: 11,138 employers, 3,092 law firms and 1,043 occupations with five
+  // or more filings; the biggest listed review stage 2,489 cases; the busiest change day about 1,100 rows (5,000 a
+  // day at most); the decided feed 1,000 a program; a case search 1,000.
+  it("lets a reader take the biggest of each whole, once an hour, a page of 100 at a time", () => {
+    const biggest = { entities: 11_138, stage: 2_489, changes: 5_000, decidedFeed: 3_000, caseSearch: 1_000 } as const;
+    for (const [list, rows] of Object.entries(biggest) as [keyof typeof biggest, number][]) {
+      const deep = Math.max(0, Math.ceil((rows - DEEP_FROM_ROW) / 100));
+      expect(DEEP_PAGES[list].hour).toBeGreaterThanOrEqual(deep);
+      expect(LIST_ROWS[list].hour).toBeGreaterThanOrEqual(rows);
+      expect(DEEP_PAGES[list].day).toBeGreaterThanOrEqual(DEEP_PAGES[list].hour * 3);
+      expect(LIST_ROWS[list].day).toBeGreaterThanOrEqual(LIST_ROWS[list].hour * 2);
+    }
+  });
+
+  it("counts each of them on its own, apart from the case lists", () => {
+    const ip = "198.51.100.40";
+    for (let i = 0; i < LIST_ROWS.stage.hour / 100; i++) expect(takeListPage("stage", req(ip), 0, 100, T0).ok).toBe(true);
+    expect(takeListPage("stage", req(ip), 0, 100, T0).ok).toBe(false);
+    expect(takeListPage("entities", req(ip), 0, 100, T0).ok).toBe(true);
+    expect(takeListPage("live", req(ip), 0, 100, T0).ok).toBe(true);
+  });
+});
+
 describe("who is never counted", () => {
   it("a request with no address (local runs)", () => {
     for (let i = 0; i < 1_000; i++) expect(takeListPage("live", req(null), DEEP_FROM_ROW, 100, T0).ok).toBe(true);
