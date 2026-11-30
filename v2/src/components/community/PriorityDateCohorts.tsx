@@ -20,7 +20,7 @@ const selectCls =
   "mt-1.5 block h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const STEP_WORDS: Record<PdStepId, [string, string]> = {
-  filed: ["filed an I-485", "filed an I-485"],
+  filed: ["I-485 filed", "I-485s filed"],
   ead: ["work permit", "work permits"],
   ap: ["travel document", "travel documents"],
   interview: ["interview", "interviews"],

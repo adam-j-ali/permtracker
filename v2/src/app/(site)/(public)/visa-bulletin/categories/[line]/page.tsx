@@ -45,11 +45,12 @@ import { getLineCounts } from "@/lib/db/bulletinLine";
 import { categoriesIn, summariseBulletins, type BoardCell } from "@/lib/db/bulletin";
 import { getVisaBulletins } from "@/lib/db/publicData";
 import { DAYS_PER_MONTH, easternDay } from "@/lib/time";
-import { buttonVariants } from "@/components/ui/button";
+import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { pdHref } from "@/lib/priorityDateCohorts";
+import { cn } from "@/lib/utils";
 
 // A bulletin changes once a month and USCIS's counts monthly or quarterly.
 export const revalidate = 86400;
@@ -368,7 +369,8 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
           {GREEN_CARD_LINE.has(category) ? (
             <Link
               href={`/tools/green-card-line?category=${category}&country=${country}`}
-              className={buttonVariants({ variant: "outline", size: "lg", className: "mt-4" })}
+              // Wraps on a phone: on one line it ran 85px past a 320px screen (the phone sweep, Nov 29 2026).
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), BUTTON_WRAPS, "mt-4")}
             >
               Count everyone ahead of your date in this line
               <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
