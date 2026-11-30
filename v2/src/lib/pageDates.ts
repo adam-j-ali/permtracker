@@ -76,7 +76,7 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   "/perm-attorneys/browse/[letter]": "2026-10-15",
   "/perm-cities/[slug]": "2026-10-16",
   "/perm-countries/[slug]": "2026-10-16",
-  "/perm-employers/[slug]": "2026-10-17",
+  "/perm-employers/[slug]": "2026-11-30",
   "/perm-employers/browse/[letter]": "2026-10-15",
   "/perm-industries/[slug]": "2026-10-16",
   // Oct 28 2026: every month page gained what moved since yesterday, its status links and its day calendar.
