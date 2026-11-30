@@ -6,6 +6,7 @@ import { CaretRightIcon, CheckIcon, ImageSquareIcon, WarningIcon } from "@phosph
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { Label } from "@/components/ui/label";
 import { PERM_CASE, mergeIntoTimeline, validateTimeline, type TimelineInput, type TimelineStatus } from "@/lib/communityTimeline";
 import { SITE_URL } from "@/lib/constants/site";
@@ -37,6 +38,10 @@ import {
  *
  * - Once saved, "Make a picture" draws the timeline as a picture per form to save or share (TimelinePicturePanel,
  *   loaded only on that tap). `picture={false}` leaves it out where the page already makes one (the account reader).
+ * - `consent` asks a separate yes before a save carries what `prefill` brought from a person's USCIS account (plan M,
+ *   from USCIS's account terms and the developer portal's affidavit: active consent, deletion, no sale). It starts
+ *   unticked, says what's kept and how to delete it, starts unticked again for each new reading, and Save sends
+ *   nothing until it's ticked. It's this form's own save, never a second way in.
  *
  * Renders nothing when the build has no backend to post to.
  */
@@ -64,6 +69,7 @@ export function ShareTimeline({
   progress,
   prefill = null,
   picture = true,
+  consent = null,
   className,
 }: {
   /** USCIS's code for the office whose page this is; prefilled in the form. */
@@ -81,6 +87,11 @@ export function ShareTimeline({
   prefill?: TimelineInput | null;
   /** Offer "Make a picture" once the timeline is saved. */
   picture?: boolean;
+  /**
+   * The yes a save of `prefill` needs first: the box's words and the line under it (what's kept, how to delete it).
+   * Unticked to start, and again for each new `prefill`.
+   */
+  consent?: { label: string; note: string } | null;
   className?: string;
 }) {
   const uid = useId();
@@ -97,6 +108,9 @@ export function ShareTimeline({
   const [code, setCode] = useState("");
   const [codeNote, setCodeNote] = useState("");
   const [pictureOpen, setPictureOpen] = useState(false);
+  const [consented, setConsented] = useState(false);
+  // The yes is asked only while the form holds a reading to save.
+  const asked = prefill !== null ? consent : null;
   // Known at build time on both sides (NEXT_PUBLIC_CONVEX_URL), so the server draws the form too: on the timelines
   // page it sits under the lede, and a form that appeared only after the scripts ran pushed the figures down.
   const [usable] = useState(canShare);
@@ -133,8 +147,9 @@ export function ShareTimeline({
 
   useEffect(() => {
     if (!prefill) return;
-    // A new reading arrives as a prop and fills the form once.
+    // A new reading arrives as a prop and fills the form once, and its yes is asked afresh.
     setForm((f) => mergeIntoTimeline(f, prefill));
+    setConsented(false);
     setOpen(true);
   }, [prefill]);
 
@@ -149,6 +164,10 @@ export function ShareTimeline({
   async function save(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (state.kind === "sending") return;
+    if (asked !== null && !consented) {
+      setState({ kind: "refused", message: "Tick the box above Save to keep the updates from your USCIS account. Until you do, nothing is sent." });
+      return;
+    }
     if (!check.ok) {
       setState({ kind: "refused", message: check.message });
       return;
@@ -219,6 +238,26 @@ export function ShareTimeline({
 
         <form onSubmit={save} className="mt-4 space-y-6" noValidate>
           <TimelineFormFields uid={uid} variant="open" form={form} set={set} caseNumber={caseNumber} onCaseNumber={setCaseNumber} />{" "}
+          {asked !== null ? (
+            <div className="border-2 border-border bg-background p-4">
+              <label className="flex min-h-11 items-start gap-3 text-base">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-5 shrink-0 accent-primary"
+                  checked={consented}
+                  aria-describedby={`${uid}-consent-note`}
+                  onChange={(e) => {
+                    setConsented(e.target.checked);
+                    if (state.kind !== "sending") setState({ kind: "idle" });
+                  }}
+                />{" "}
+                <b className="font-semibold">{keepWhole(asked.label)}</b>
+              </label>{" "}
+              <p id={`${uid}-consent-note`} className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                {keepWhole(asked.note)}
+              </p>
+            </div>
+          ) : null}{" "}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" loading={state.kind === "sending"}>
               {saved ? "Save changes" : "Save my timeline"}

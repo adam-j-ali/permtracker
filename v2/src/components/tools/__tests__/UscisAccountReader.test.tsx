@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UscisAccountReader } from "../UscisAccountReader";
@@ -70,6 +70,57 @@ describe("the USCIS account reader", () => {
     expect(road.textContent).toContain("They stay in this browser.");
     expect(road.textContent).not.toContain("What each status means");
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("saves to a timeline only on the person's own tick, and the request names nobody (plan M)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example.convex.cloud");
+    window.localStorage.clear();
+    fetchSpy.mockImplementation(async () => new Response(JSON.stringify({ ok: true, status: "pending", message: "Your timeline is saved." }), { status: 200 }));
+    // Made-up values, in the shape a whole account response can take: the person's name, A-Number, birthday, address.
+    const named = JSON.stringify({
+      receiptNumber: "LIN5590000001",
+      formType: "I-485",
+      submissionDate: "2026-03-02",
+      applicantName: "JANE QUINCY SAMPLEPERSON",
+      applicant: { aNumber: "A012345678", dateOfBirth: "1988-07-14", mailingAddress: { street: "123 SAMPLE ST", city: "SPRINGFIELD", zipCode: "62701" } },
+      groupMembers: [{ code: "SP", fullName: "JOHN SAMPLEPERSON", birthDate: "1987-02-03", updatedAt: "2026-02-01T15:00:00Z" }],
+      events: [
+        { eventCode: "IAF", eventDateTime: "2026-03-04T15:00:00Z" },
+        { eventCode: "FTA0", eventDateTime: "2026-06-01T15:00:00Z" },
+      ],
+    });
+    try {
+      render(<UscisAccountReader />);
+      fireEvent.change(screen.getByLabelText("Paste what your USCIS account shows"), { target: { value: named } });
+      fireEvent.click(screen.getByRole("button", { name: "Add these to my timeline" }));
+      const yes = await screen.findByRole("checkbox", { name: "Save the updates from my USCIS account with my timeline" });
+      expect(yes).not.toBeChecked();
+      expect((yes as HTMLInputElement).getAttribute("aria-describedby")).toBeTruthy();
+      const note = document.getElementById((yes as HTMLInputElement).getAttribute("aria-describedby")!)!.textContent!;
+      expect(note).toMatch(/never keep your name, A-Number, date of birth, address or receipt number/);
+      expect(note).toMatch(/Remove my timeline/);
+
+      fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Tick the box/);
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      fireEvent.click(yes);
+      fireEvent.click(screen.getByRole("button", { name: "Save my timeline" }));
+      await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+      const [url, init] = fetchSpy.mock.calls[0] as [string, { body: string }];
+      expect(url).toContain("/timeline/save");
+      for (const v of ["JANE", "SAMPLEPERSON", "A012345678", "012345678", "1988", "1987", "SAMPLE ST", "SPRINGFIELD", "62701", "LIN", "5590000001", "SP\""]) {
+        expect(init.body, `${v} was sent`).not.toContain(v);
+      }
+      const sent = JSON.parse(init.body) as Record<string, unknown>;
+      expect(Object.keys(sent).sort()).toEqual(["accountEvents", "i485Center", "i485FiledOn", "key", "public", "route"]);
+      expect(sent.accountEvents).toEqual([
+        { on: "2026-03-04", form: "i485", code: "IAF" },
+        { on: "2026-06-01", form: "i485", code: "FTA0" },
+      ]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("says it found nothing rather than guessing", () => {
