@@ -55,7 +55,7 @@ keys, webhooks and the rest each live in their own modules and aren't described 
 > per-address ceilings) and the preference page's own stop (`emailPrefs.disableForEmail`). Nothing goes out until the
 > click in the confirmation email. The one-click start the app holds behind `RECEIPT_ALERT_ONE_CLICK` doesn't apply to
 > the API. The block endpoint reads paper blocks by `convex/lib/receiptBlocks.ts`, `/v1/uscis/step-times` reads
-> perm_docs `uscis_sample_steps`, and `/v1/timelines?office=&basis=family` reads the build's `office-family:<code>`.
+> perm_docs `uscis_sample_steps`, and `/v1/timelines?basis=family` reads the build's `family` (with `office=`, its `office-family:<code>`); without it, the figures are employment-based cases but for the consulate steps.
 
 ### Function Summary
 

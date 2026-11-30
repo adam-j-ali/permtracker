@@ -26,6 +26,9 @@ export const getReportedSummary = async (): Promise<ReportedSummary | null> => p
 export const getOfficeSummary = async (code: string): Promise<PlaceSummary | null> =>
   parseSummary<PlaceSummary>(await read(`office:${code}`));
 
+/** Every family-based case, kept apart from the employment-based figures in "all" (the build's "family", Nov 29 2026). */
+export const getFamilySummary = async (): Promise<ReportedSummary | null> => parseSummary<ReportedSummary>(await read("family"));
+
 /** One office's family-based cases, kept apart from its employment-based ones (the build's "office-family:<code>"). */
 export const getOfficeFamilySummary = async (code: string): Promise<PlaceSummary | null> =>
   parseSummary<PlaceSummary>(await read(`office-family:${code}`));
