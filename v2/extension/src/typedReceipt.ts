@@ -4,14 +4,13 @@
  *
  * `TYPED_RECEIPT_STATUS_ENABLED` turns it on in three places at once: the popup (lookups.ts asks
  * POST /api/extension/receipt), the site's route (which answers 404 while it's off) and the /extension page's privacy
- * list (which reads it to pick its line). It stays false until the owner approves `TYPED_RECEIPT_PRIVACY_LINE`,
- * because the line it replaces says a receipt typed in the popup isn't added to our sample's checks, and with the
- * switch on it is.
+ * list (which reads it to pick its line). On since the owner approved `TYPED_RECEIPT_PRIVACY_LINE` (Nov 30 2026): the
+ * line it replaced said a receipt typed in the popup isn't added to our sample's checks, and with the switch on it is.
  *
  * The limit in the line is the one Convex holds each account to (EXTENSION_RECEIPTS_PER_ACCOUNT in
  * convex/lib/alertBudgets.ts); a test holds the two equal.
  */
-export const TYPED_RECEIPT_STATUS_ENABLED = false;
+export const TYPED_RECEIPT_STATUS_ENABLED = true;
 
 /** /extension#privacy, "A typed receipt", while the switch is off: what ships today. */
 export const TYPED_RECEIPT_PRIVACY_LINE_OFF =
