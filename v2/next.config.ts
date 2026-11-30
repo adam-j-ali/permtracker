@@ -20,6 +20,9 @@ const withSerwist = withSerwistInit({
   swDest: "public/sw.js",
   // Disable in development to avoid caching issues during dev
   disable: process.env.NODE_ENV === "development",
+  // Serwist reloads every open page when the connection comes back (its default); a reader typing into a form lost it.
+  // The page and its lists retry on their own instead.
+  reloadOnOnline: false,
 
   // Scope the PRECACHE manifest.
   //
