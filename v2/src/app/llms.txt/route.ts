@@ -547,7 +547,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/green-card-timelines",
     label: "Reported green card timelines",
     blurb:
-      "How long the I-140, I-485, biometrics, work permit, Supplement J, interview and green card took for the people who report them (family-based cases from the I-130 on, kept apart from every employment-based figure), by step, by USCIS office and service center, with the account updates and codes (FTA0, IAF, FJ and others) people saw: the PERM dates checked against DOL's record, everything after self-reported and labelled as such. Anyone can add their own dates with no account and no case number; each timeline is checked before it counts, and no case number or employer is shown.",
+      "How long the I-140, I-485, biometrics, work permit, Supplement J, interview and green card took for the people who report them (family-based cases from the I-130 on, kept apart from every employment-based figure), by step, by USCIS office and service center, with the account updates and codes (FTA0, IAF, FJ and others) people saw: the PERM dates checked against DOL's record, everything after self-reported and labelled as such. People with your priority date: pick a category, a country and a priority date month to see how many who share it reported filing the I-485, a work permit, a travel document, an interview and a green card, with each step's days from five people. Anyone can add their own dates with no account and no case number; each timeline is checked before it counts, and no case number or employer is shown.",
   },
   {
     path: "/uscis-processing-times",
