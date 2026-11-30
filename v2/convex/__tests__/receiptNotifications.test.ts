@@ -19,7 +19,7 @@ vi.mock("../lib/receiptNotifications", async (importOriginal) => ({
   ALERT_NEWS_IN_APP: true,
 }));
 
-const RECEIPT = "IOE0935123456";
+const RECEIPT = "IOE0000000001";
 
 async function account(verified: boolean) {
   const t = createTestContext();
@@ -114,12 +114,12 @@ describe("the receipt alert's news in the app's notifications", () => {
   it("adds a followed block's news, linked to the case with a receipt in the block", async () => {
     const { t, user, email, caseId } = await account(true);
     const id = await t.run((ctx) =>
-      ctx.db.insert("blockAlerts", { email, block: "IOE09351", confirmedAt: 1, createdAt: 1 }),
+      ctx.db.insert("blockAlerts", { email, block: "IOE00000", confirmedAt: 1, createdAt: 1 }),
     );
     await t.mutation(internal.blockAlerts.recordTold, {
       id,
       keys: ["every"],
-      title: "Every number in IOE09351 has been checked",
+      title: "Every number in IOE00000 has been checked",
       line: "Of its 1,234 I-485 cases, 62% are approved.",
     });
     const [n] = await notices(t);
@@ -127,14 +127,14 @@ describe("the receipt alert's news in the app's notifications", () => {
       userId: user.userId,
       caseId,
       type: "system",
-      title: "Every number in IOE09351 has been checked",
+      title: "Every number in IOE00000 has been checked",
       message: "Of its 1,234 I-485 cases, 62% are approved.",
     });
   });
 
   it("records a block's news without a notice when the sender gives no words, as before", async () => {
     const { t, email } = await account(true);
-    const id = await t.run((ctx) => ctx.db.insert("blockAlerts", { email, block: "IOE09351", confirmedAt: 1, createdAt: 1 }));
+    const id = await t.run((ctx) => ctx.db.insert("blockAlerts", { email, block: "IOE00000", confirmedAt: 1, createdAt: 1 }));
     await t.mutation(internal.blockAlerts.recordTold, { id, keys: ["every"] });
     expect(await notices(t)).toEqual([]);
     expect((await t.run((ctx) => ctx.db.get(id)))!.toldKeys).toEqual(["every"]);

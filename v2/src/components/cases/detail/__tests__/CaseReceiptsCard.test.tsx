@@ -23,13 +23,13 @@ const LIST = {
   canWatch: true,
   email: "owner@example.com",
   receipts: [
-    { caseId: CASE_ID, caseLabel: "Acme", field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0935123456", watch: off },
+    { caseId: CASE_ID, caseLabel: "Acme", field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0000000001", watch: off },
     {
       caseId: CASE_ID,
       caseLabel: "Acme",
       field: "eadReceiptNumber",
       form: "I-765",
-      receipt: "IOE0935123457",
+      receipt: "IOE0000000002",
       watch: { ...off, state: "on" },
     },
     { caseId: CASE_ID, caseLabel: "Acme", field: "i140ReceiptNumber", form: "I-140", receipt: "LIN5590000001", watch: off },
@@ -49,11 +49,11 @@ const FIGURES = {
   ok: true,
   unreadable: [],
   figures: {
-    IOE0935123456: {
-      receipt: "IOE0935123456",
+    IOE0000000001: {
+      receipt: "IOE0000000001",
       form: "I-485",
       seen: { form: "I-485", grp: "approved", status: "Case Was Approved", checked_on: "2026-11-28", since_on: "2026-11-20" },
-      block: { block: "IOE09351", asOf: "2026-11-29", every: true, blockCases: 115, form: "I-485", mix: MIX, line: "" },
+      block: { block: "IOE00000", asOf: "2026-11-29", every: true, blockCases: 115, form: "I-485", mix: MIX, line: "" },
       reached: {
         form: "I-485",
         name: "I-485, green card",
@@ -63,7 +63,7 @@ const FIGURES = {
         blocks: ["IOE09340", "IOE09341"],
       },
     },
-    IOE0935123457: { receipt: "IOE0935123457", form: "I-765", seen: null, block: null, reached: null },
+    IOE0000000002: { receipt: "IOE0000000002", form: "I-765", seen: null, block: null, reached: null },
     LIN5590000001: { receipt: "LIN5590000001", form: "I-140", seen: null, block: null, reached: null },
   },
 };
@@ -95,7 +95,7 @@ describe("CaseReceiptsCard", () => {
     expect(screen.getAllByText("Approved")[0]).toBeInTheDocument();
     expect(whole("Checked November 28, 2026 by our sample, showing this since November 20, 2026. What it means")).toBeInTheDocument();
     // Each number links to its own lookup.
-    expect(screen.getByRole("link", { name: "IOE0935123456" })).toHaveAttribute("href", "/uscis-case-status?receipt=IOE0935123456");
+    expect(screen.getByRole("link", { name: "IOE0000000001" })).toHaveAttribute("href", "/uscis-case-status?receipt=IOE0000000001");
   });
 
   it("says plainly when the sample hasn't checked a number, and how to add it", async () => {
@@ -118,25 +118,25 @@ describe("CaseReceiptsCard", () => {
 
   it("turns a receipt's alert on in one click, and stops a watched one", async () => {
     render(<CaseReceiptsCard caseId={CASE_ID as never} />);
-    fireEvent.click(screen.getByRole("button", { name: "Email me when USCIS changes the I-485, green card receipt IOE0935123456" }));
+    fireEvent.click(screen.getByRole("button", { name: "Email me when USCIS changes the I-485, green card receipt IOE0000000001" }));
     await waitFor(() => expect(watch).toHaveBeenCalledWith({ caseId: CASE_ID, field: "i485ReceiptNumber" }));
-    fireEvent.click(screen.getByRole("button", { name: "Stop the email alert for the I-765, work permit receipt IOE0935123457" }));
-    await waitFor(() => expect(stop).toHaveBeenCalledWith({ receipt: "IOE0935123457" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop the email alert for the I-765, work permit receipt IOE0000000002" }));
+    await waitFor(() => expect(stop).toHaveBeenCalledWith({ receipt: "IOE0000000002" }));
   });
 
   it("shows the receipt's block as a bar and a sentence, its card a tap away, and the receipt month", async () => {
     render(<CaseReceiptsCard caseId={CASE_ID as never} />);
     await screen.findByText("Case Was Approved");
-    expect(whole("Of the 60 I-485 cases in IOE09351, 67% are approved.")).toBeInTheDocument();
+    expect(whole("Of the 60 I-485 cases in IOE00000, 67% are approved.")).toBeInTheDocument();
     expect(screen.getByText("The block’s full card")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Every case in IOE09351" })).toHaveAttribute("href", "/uscis-receipt-blocks/IOE09351#form=I-485");
+    expect(screen.getByRole("link", { name: "Every case in IOE00000" })).toHaveAttribute("href", "/uscis-receipt-blocks/IOE00000#form=I-485");
     expect(screen.getByText("March 2026")).toBeInTheDocument();
   });
 
   it("offers each block's follow once, naming the case's forms in it", async () => {
     render(<CaseReceiptsCard caseId={CASE_ID as never} />);
     await screen.findByText("Case Was Approved");
-    expect(screen.getAllByRole("heading", { name: "Follow IOE09351" })).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { name: "Follow IOE00000" })).toHaveLength(1);
     expect(whole("It holds your I-485 and I-765.")).toBeInTheDocument();
   });
 });

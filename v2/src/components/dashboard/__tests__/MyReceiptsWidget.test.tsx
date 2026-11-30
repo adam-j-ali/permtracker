@@ -19,7 +19,7 @@ const LIST = {
   canWatch: true,
   email: "owner@example.com",
   receipts: [
-    { caseId: "case1", caseLabel: "Acme", field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0935123456", watch: off },
+    { caseId: "case1", caseLabel: "Acme", field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0000000001", watch: off },
     { caseId: "case2", caseLabel: "Beta", field: "i140ReceiptNumber", form: "I-140", receipt: "LIN5590000001", watch: { ...off, state: "on" } },
   ],
 };
@@ -35,11 +35,11 @@ const FIGURES = {
   ok: true,
   unreadable: [],
   figures: {
-    IOE0935123456: {
-      receipt: "IOE0935123456",
+    IOE0000000001: {
+      receipt: "IOE0000000001",
       form: "I-485",
       seen: { form: "I-485", grp: "waiting", status: "Case Is Being Actively Reviewed By USCIS", checked_on: "2026-11-28", since_on: "2026-11-01" },
-      block: { block: "IOE09351", asOf: "2026-11-29", every: false, form: "I-485", mix: MIX, line: "" },
+      block: { block: "IOE00000", asOf: "2026-11-29", every: false, form: "I-485", mix: MIX, line: "" },
       reached: null,
     },
     LIN5590000001: { receipt: "LIN5590000001", form: "I-140", seen: null, block: null, reached: null },
@@ -71,12 +71,12 @@ describe("MyReceiptsWidget", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/my-receipts", expect.anything());
     expect(await screen.findByText("Case Is Being Actively Reviewed By USCIS, checked November 28, 2026")).toBeInTheDocument();
     expect(screen.getByText("Waiting")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "IOE09351: 50% approved" })).toHaveAttribute("href", "/uscis-receipt-blocks/IOE09351#form=I-485");
+    expect(screen.getByRole("link", { name: "IOE00000: 50% approved" })).toHaveAttribute("href", "/uscis-receipt-blocks/IOE00000#form=I-485");
     expect(screen.getByText("Not checked by our sample yet")).toBeInTheDocument();
     // Each row opens its case's green card tab.
     expect(screen.getByRole("link", { name: "Acme" })).toHaveAttribute("href", "/cases/case1?tab=greenCard");
     // Off offers the alert; on offers the stop.
-    expect(screen.getByRole("button", { name: /Email me when USCIS changes the I-485, green card receipt IOE0935123456/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Email me when USCIS changes the I-485, green card receipt IOE0000000001/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Stop the email alert for the I-140, worker petition receipt LIN5590000001/ })).toBeInTheDocument();
   });
 });

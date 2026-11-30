@@ -6,16 +6,16 @@ describe("receiptsOfCase", () => {
   it("lists each receipt field in the order a case moves, with its form", () => {
     expect(
       receiptsOfCase({
-        apReceiptNumber: "IOE0912345678",
-        i485ReceiptNumber: "IOE0912345676",
+        apReceiptNumber: "IOE0000000005",
+        i485ReceiptNumber: "IOE0000000003",
         i140ReceiptNumber: "LIN5590000001",
-        eadReceiptNumber: "IOE0912345677",
+        eadReceiptNumber: "IOE0000000004",
       }),
     ).toEqual([
       { field: "i140ReceiptNumber", form: "I-140", receipt: "LIN5590000001" },
-      { field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0912345676" },
-      { field: "eadReceiptNumber", form: "I-765", receipt: "IOE0912345677" },
-      { field: "apReceiptNumber", form: "I-131", receipt: "IOE0912345678" },
+      { field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0000000003" },
+      { field: "eadReceiptNumber", form: "I-765", receipt: "IOE0000000004" },
+      { field: "apReceiptNumber", form: "I-131", receipt: "IOE0000000005" },
     ]);
   });
 
@@ -37,8 +37,8 @@ describe("receiptsOfCase", () => {
   });
 
   it("lists a number typed in two fields once, under the first", () => {
-    expect(receiptsOfCase({ i485ReceiptNumber: "IOE0912345676", eadReceiptNumber: "ioe0912345676" })).toEqual([
-      { field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0912345676" },
+    expect(receiptsOfCase({ i485ReceiptNumber: "IOE0000000003", eadReceiptNumber: "ioe0000000003" })).toEqual([
+      { field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0000000003" },
     ]);
   });
 

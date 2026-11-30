@@ -6,6 +6,7 @@
  * can't tell a receipt two ways.
  */
 
+import { receiptBlock } from "@convex/lib/receiptBlocks";
 import { easternDay } from "@/lib/time";
 import {
   BLOCK_FORM_WORDS,
@@ -115,9 +116,12 @@ export function shownStatus(watch: ReceiptWatchReading | null, seen: ReceiptSeen
   return alert ?? sample;
 }
 
-/** An online receipt's block (IOE09351 for IOE0935123456); null for a paper receipt, which has no block page yet. */
+/**
+ * An online receipt's block, by the one block rule (convex/lib/receiptBlocks.ts); null for a paper receipt, since the
+ * app's block view reads the online estimate, which has no paper blocks yet.
+ */
 export function blockOfReceipt(receipt: string): string | null {
-  return /^IOE\d{10}$/.test(receipt) ? receipt.slice(0, 8) : null;
+  return receipt.startsWith("IOE") ? receiptBlock(receipt) : null;
 }
 
 /** The form as people say it: "I-485, green card"; the bare number for a form without a common name. */

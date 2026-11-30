@@ -32,8 +32,8 @@ const CASE = {
   i140ReceiptNumber: "LIN5590000001",
   greenCardPath: "adjustment" as const,
   i485FilingDate: "2025-01-10",
-  i485ReceiptNumber: "ioe 0935 1234 56",
-  eadReceiptNumber: "IOE0935123457",
+  i485ReceiptNumber: "ioe 0000 0000 01",
+  eadReceiptNumber: "IOE0000000002",
 };
 
 async function owner(verified: boolean, name = "Owner") {
@@ -62,8 +62,8 @@ describe("a case's receipts in the app", () => {
     expect(got).toMatchObject({ verified: true, canWatch: true });
     expect(got!.receipts.map((r) => [r.field, r.form, r.receipt, r.watch.state])).toEqual([
       ["i140ReceiptNumber", "I-140", "LIN5590000001", "off"],
-      ["i485ReceiptNumber", "I-485", "IOE0935123456", "off"],
-      ["eadReceiptNumber", "I-765", "IOE0935123457", "off"],
+      ["i485ReceiptNumber", "I-485", "IOE0000000001", "off"],
+      ["eadReceiptNumber", "I-765", "IOE0000000002", "off"],
     ]);
     expect(got!.receipts[0]!.caseLabel).toBe("Acme");
   });
@@ -76,9 +76,9 @@ describe("a case's receipts in the app", () => {
     const reply = await user.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" });
     expect(reply.state).toBe("on");
     const [row] = await watches(t);
-    expect(row).toMatchObject({ email, receipt: "IOE0935123456", source: "case" });
+    expect(row).toMatchObject({ email, receipt: "IOE0000000001", source: "case" });
     expect(row!.confirmedAt).toBeTypeOf("number");
-    expect(await held(t)).toEqual([expect.objectContaining({ receipt: "IOE0935123456", watchers: 1 })]);
+    expect(await held(t)).toEqual([expect.objectContaining({ receipt: "IOE0000000001", watchers: 1 })]);
 
     const after = await user.query(api.caseReceipts.forCase, { caseId });
     expect(after!.receipts.find((r) => r.field === "i485ReceiptNumber")!.watch.state).toBe("on");
@@ -112,7 +112,7 @@ describe("a case's receipts in the app", () => {
     const reply = await user.mutation(api.caseReceipts.watch, { caseId, field: "eadReceiptNumber" });
     expect(reply.state).toBe("pending");
     const [row] = await watches(t);
-    expect(row).toMatchObject({ email, receipt: "IOE0935123457" });
+    expect(row).toMatchObject({ email, receipt: "IOE0000000002" });
     expect(row!.confirmedAt).toBeUndefined();
     expect(await held(t)).toEqual([]);
     const got = await user.query(api.caseReceipts.forCase, { caseId });
@@ -158,7 +158,7 @@ describe("a case's receipts in the app", () => {
     const reply = await user.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" });
     expect(reply.state).toBe("off");
     expect(reply.message).toContain(String(MAX_RECEIPTS_PER_ADDRESS));
-    expect((await watches(t)).some((w) => w.receipt === "IOE0935123456")).toBe(false);
+    expect((await watches(t)).some((w) => w.receipt === "IOE0000000001")).toBe(false);
   });
 
   it("can't read or watch a receipt on someone else's case", async () => {
@@ -187,8 +187,8 @@ describe("a case's receipts in the app", () => {
     expect(got!.receipts.map((r) => [r.caseId, r.receipt])).toEqual(
       expect.arrayContaining([
         [first, "LIN5590000001"],
-        [first, "IOE0935123456"],
-        [first, "IOE0935123457"],
+        [first, "IOE0000000001"],
+        [first, "IOE0000000002"],
         [second, "SRC6012345678"],
       ]),
     );
@@ -206,8 +206,8 @@ describe("a case's receipts in the app", () => {
     await finishScheduledFunctions(t);
     await user.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" });
     await user.mutation(api.caseReceipts.watch, { caseId, field: "eadReceiptNumber" });
-    const follow = await t.run((ctx) => ctx.db.insert("blockAlerts", { email, block: "IOE09351", confirmedAt: 1, createdAt: 1 }));
-    await t.mutation(internal.blockAlerts.recordTold, { id: follow, keys: ["every"], title: "Every number in IOE09351 has been checked" });
+    const follow = await t.run((ctx) => ctx.db.insert("blockAlerts", { email, block: "IOE00000", confirmedAt: 1, createdAt: 1 }));
+    await t.mutation(internal.blockAlerts.recordTold, { id: follow, keys: ["every"], title: "Every number in IOE00000 has been checked" });
     await finishScheduledFunctions(t);
     expect(await t.run((ctx) => ctx.db.query("notifications").collect())).toHaveLength(1);
 

@@ -84,9 +84,9 @@ const SPANS = {
 
 describe("blockOfReceipt", () => {
   it("names an online receipt's block and none for a paper one", () => {
-    expect(blockOfReceipt("IOE0935123456")).toBe("IOE09351");
+    expect(blockOfReceipt("IOE0000000001")).toBe("IOE00000");
     expect(blockOfReceipt("EAC3512345678")).toBeNull();
-    expect(blockOfReceipt("IOE09351")).toBeNull();
+    expect(blockOfReceipt("IOE00000")).toBeNull();
   });
 });
 
@@ -99,17 +99,17 @@ describe("formName", () => {
 
 describe("receiptBlockView", () => {
   it("shows the receipt's own form when the block holds enough of it", () => {
-    const view = receiptBlockView("IOE09351", "I-485", "2026-11-29", BY_FORM, { _walked_share: 1 });
-    expect(view).toMatchObject({ block: "IOE09351", form: "I-485", every: true, asOf: "2026-11-29" });
+    const view = receiptBlockView("IOE00000", "I-485", "2026-11-29", BY_FORM, { _walked_share: 1 });
+    expect(view).toMatchObject({ block: "IOE00000", form: "I-485", every: true, asOf: "2026-11-29" });
     expect(view!.mix.total).toBe(60);
     // Every number checked: the card names the block's cases of every form.
     expect(view!.blockCases).toBe(115);
     expect(view!.line).toContain("I-485 (green card) cases");
-    expect(view!.line).toContain("permtracker.app/uscis-receipt-blocks/IOE09351#form=I-485");
+    expect(view!.line).toContain("permtracker.app/uscis-receipt-blocks/IOE00000#form=I-485");
   });
 
   it("falls back to every form when the block holds too few of the receipt's form", () => {
-    const view = receiptBlockView("IOE09351", "I-765", "2026-11-29", BY_FORM, { _walked_share: 0.2 });
+    const view = receiptBlockView("IOE00000", "I-765", "2026-11-29", BY_FORM, { _walked_share: 0.2 });
     expect(view!.form).toBeUndefined();
     expect(view!.mix.total).toBe(115);
     expect(view!.every).toBe(false);
@@ -117,7 +117,7 @@ describe("receiptBlockView", () => {
   });
 
   it("carries the days the block's cases were received", () => {
-    const view = receiptBlockView("IOE09351", "I-485", "2026-11-29", BY_FORM, {
+    const view = receiptBlockView("IOE00000", "I-485", "2026-11-29", BY_FORM, {
       _walked_share: 1,
       _received_from: "2026-03-02",
       _received_to: "2026-03-09",
@@ -126,9 +126,9 @@ describe("receiptBlockView", () => {
   });
 
   it("is nothing before the first load, or for a block with no case", () => {
-    expect(receiptBlockView("IOE09351", "I-485", null, BY_FORM, undefined)).toBeNull();
-    expect(receiptBlockView("IOE09351", "I-485", "2026-11-29", undefined, undefined)).toBeNull();
-    expect(receiptBlockView("IOE09351", "I-485", "2026-11-29", {}, undefined)).toBeNull();
+    expect(receiptBlockView("IOE00000", "I-485", null, BY_FORM, undefined)).toBeNull();
+    expect(receiptBlockView("IOE00000", "I-485", "2026-11-29", undefined, undefined)).toBeNull();
+    expect(receiptBlockView("IOE00000", "I-485", "2026-11-29", {}, undefined)).toBeNull();
   });
 });
 
@@ -154,24 +154,24 @@ describe("receiptReachedView", () => {
 describe("receiptFigures", () => {
   const src: ReceiptSources = {
     seen: {
-      IOE0935123456: { form: "I-485", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-28", since_on: "2026-11-02" },
+      IOE0000000001: { form: "I-485", grp: "waiting", status: "Case Was Received", checked_on: "2026-11-28", since_on: "2026-11-02" },
     },
     mixAsOf: "2026-11-29",
-    mixes: { IOE09351: BY_FORM },
-    blockFigures: { IOE09351: { _walked_share: 1 } },
+    mixes: { IOE00000: BY_FORM },
+    blockFigures: { IOE00000: { _walked_share: 1 } },
     reached: REACHED,
     spans: SPANS,
   };
 
   it("puts the sample's status, the block card and the receipt month together", () => {
-    const got = receiptFigures("IOE0935123456", "I-485", src);
+    const got = receiptFigures("IOE0000000001", "I-485", src);
     expect(got.seen?.status).toBe("Case Was Received");
     expect(got.block?.form).toBe("I-485");
     expect(got.reached?.reached.month).toBe("2026-03");
   });
 
   it("trusts the sample's form over the case field's", () => {
-    const got = receiptFigures("IOE0935123456", "I-765", src);
+    const got = receiptFigures("IOE0000000001", "I-765", src);
     expect(got.form).toBe("I-485");
     expect(got.block?.form).toBe("I-485");
   });
