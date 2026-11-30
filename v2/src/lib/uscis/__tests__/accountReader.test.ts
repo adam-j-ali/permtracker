@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { validateTimeline } from "@/lib/communityTimeline";
-import { accountRoad, easternDay, formIdOf, readAccount, timelineFrom } from "@/lib/uscis/accountReader";
+import { accountRoad, easternDay, formIdOf, readAccount, readAccountValue, timelineFrom } from "@/lib/uscis/accountReader";
 
 /**
  * Reading what a person pastes from their own USCIS account, in the browser only. The JSON below is invented in the
@@ -270,5 +270,42 @@ describe("what's saved names nobody (USCIS's account terms, plan M)", () => {
     expect(easternDay("1988-07-14")).toBeNull();
     expect(easternDay("07/14/1988")).toBeNull();
     expect(easternDay("2005-01-01")).toBe("2005-01-01");
+  });
+});
+
+// The Chrome extension's reading of the person's own account (plan M(b)) uses this same parser, through
+// readAccountValue: a value, not a paste, with the whole receipt kept for their own account and the status in words.
+// Made-up data; the receipt is the site's own example.
+describe("readAccountValue, for a reader that saves to the person's own account", () => {
+  const whole = {
+    applicant: { firstName: "Jane", lastName: "Example", aNumber: "A123456789", dateOfBirth: "1990-01-01", email: "jane@example.com" },
+    cases: [
+      {
+        receiptNumber: "IOE0000000000",
+        formType: "I-485",
+        status: "Case Was Received",
+        submissionDate: "2026-03-01",
+        events: [{ eventCode: "IAF", eventDateTime: "2026-03-04T15:00:00Z" }],
+      },
+    ],
+  };
+
+  it("keeps the whole receipt only when asked, and reads the status in words", () => {
+    const [c] = readAccountValue(whole, { fullReceipts: true }).cases;
+    expect(c).toMatchObject({ receiptNumber: "IOE0000000000", formLabel: "I-485", status: "Case Was Received", receivedOn: "2026-03-01" });
+    expect(readAccountValue(whole).cases[0]!.receiptNumber).toBeUndefined();
+    expect(JSON.stringify(readAccountValue(whole, { fullReceipts: true }))).not.toMatch(/Jane|Example|A123456789|1990-01-01|jane@/);
+  });
+
+  it("never takes a status that names a person's details or carries a long number", () => {
+    for (const status of ["Mailed to jane@example.com today", "Card sent to 1 Example Way address", "Notice for A123456789 now", "FTA0"]) {
+      const [c] = readAccountValue({ cases: [{ ...whole.cases[0], status }] }, { fullReceipts: true }).cases;
+      expect(c!.status, status).toBeNull();
+    }
+  });
+
+  it("never throws, whatever the value", () => {
+    expect(readAccountValue(null)).toEqual({ kind: "none", cases: [] });
+    expect(readAccountValue("text")).toEqual({ kind: "none", cases: [] });
   });
 });

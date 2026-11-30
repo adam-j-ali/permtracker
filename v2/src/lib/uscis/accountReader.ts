@@ -47,6 +47,17 @@ export interface ReadCase {
   /** The day USCIS received it, when the data says. */
   receivedOn: string | null;
   updates: ReadUpdate[];
+  /** The case's status in the account's own words ("Case Was Received"), when the data names one. */
+  status?: string | null;
+  /**
+   * The whole receipt number, only for a reader that saves to the person's own account (`readAccountValue` with
+   * `fullReceipts`, the Chrome extension); the paste reader never asks for it.
+   */
+  receiptNumber?: string | null;
+}
+
+export interface ReadOptions {
+  fullReceipts?: boolean;
 }
 
 export interface ReadResult {
@@ -147,6 +158,18 @@ export function isPersonKey(k: string): boolean {
 
 /** An object's entries, with every key that holds a person or their details left out. */
 const withoutPerson = (o: Record<string, unknown>): [string, unknown][] => Object.entries(o).filter(([k]) => !isPersonKey(k));
+/** A case's own status key, read with "_" taken out: "status", "caseStatus", "status_text", "currentStatus". */
+const STATUS_KEYS = new Set(["status", "casestatus", "statustext", "statusdesc", "statusdescription", "statustitle", "casestatustext", "casestatusdescription", "currentstatus"]);
+const isStatusKey = (k: string) => STATUS_KEYS.has(k.toLowerCase().replace(/_/g, ""));
+/**
+ * A status in words ("Case Was Received"), for a reader that saves to the person's own account: never a bare code, a
+ * sentence-long note, or a line that names a person's details (PERSON_LINE, below) or carries a long number.
+ */
+const statusOf = (raw: unknown): string | null => {
+  if (typeof raw !== "string") return null;
+  const t = raw.trim();
+  return t.length >= 4 && t.length <= 120 && /\s/.test(t) && !PERSON_LINE.test(t) && !/\d{5,}/.test(t) ? t : null;
+};
 
 /** One update from an object, when it carries a code and a date. */
 function updateOf(o: Record<string, unknown>): ReadUpdate | null {
@@ -159,7 +182,7 @@ function updateOf(o: Record<string, unknown>): ReadUpdate | null {
   return code !== null && on !== null ? { on, code } : null;
 }
 
-function readJson(value: unknown): ReadCase[] {
+function readJson(value: unknown, opts: ReadOptions = {}): ReadCase[] {
   const cases: ReadCase[] = [];
   const walk = (node: unknown, inherited: ReadCase | null): void => {
     if (Array.isArray(node)) {
@@ -179,6 +202,7 @@ function readJson(value: unknown): ReadCase[] {
       const decoded = typeof receiptRaw === "string" ? decodeReceipt(RECEIPT.exec(receiptRaw.toUpperCase())![0]) : null;
       const receivedRaw = own.find(([k]) => isReceivedKey(k))?.[1];
       const formLabel = formRaw ? formRaw.trim().toUpperCase().replace(/^I(\d)/, "I-$1") : null;
+      const statusRaw = own.find(([k]) => isStatusKey(k))?.[1];
       here = {
         receipt: decoded ? mask(decoded.receipt) : null,
         formLabel,
@@ -186,6 +210,8 @@ function readJson(value: unknown): ReadCase[] {
         center: decoded ? centerOf(decoded.prefix) : null,
         receivedOn: easternDay(receivedRaw),
         updates: [],
+        status: statusOf(statusRaw),
+        ...(opts.fullReceipts ? { receiptNumber: decoded && !decoded.masked ? decoded.receipt : null } : {}),
       };
       cases.push(here);
     }
@@ -245,6 +271,8 @@ function tidy(found: ReadCase[]): ReadCase[] {
     same.form ??= c.form;
     same.center ??= c.center;
     same.receivedOn ??= c.receivedOn;
+    same.status ??= c.status;
+    if (c.receiptNumber !== undefined) same.receiptNumber ??= c.receiptNumber;
   }
   return merged
     .map((c) => {
@@ -271,6 +299,19 @@ export function readAccount(text: string): ReadResult {
   }
   const cases = tidy(readText(trimmed));
   return cases.length > 0 ? { kind: "text", cases } : { kind: "none", cases: [] };
+}
+
+/**
+ * Read case data that's already a value (the Chrome extension hands over what the account page received), by the
+ * same rules as a pasted JSON. Never throws.
+ */
+export function readAccountValue(value: unknown, opts: ReadOptions = {}): ReadResult {
+  try {
+    const cases = tidy(readJson(value, opts));
+    return cases.length > 0 ? { kind: "json", cases } : { kind: "none", cases: [] };
+  } catch {
+    return { kind: "none", cases: [] };
+  }
 }
 
 /** Whether a code is one the form lists. */
