@@ -1,0 +1,110 @@
+{
+  "about": "The /api routes the site's own pages read for data, in one list for every place that names them. nginx's script gate holds every one (scripts/oracle/nginx/permtracker.conf, and scripts/oracle/test_nginx_conf.py fails when the two differ). A route marked \"challenge\": true also sits behind Cloudflare's browser check (the managed-challenge custom rule), so the site's pages get Turnstile's clearance before they ask it (src/lib/net/clearance.ts). A route that a frame on another site reads (the /embed/* pages) or the Chrome extension reads stays out of that check, and says which callers and why: in a frame on another site, Safari never keeps Cloudflare's cookie. scripts/test_data_routes.py fails when a caller named here no longer reads the route, or when a frame or the extension starts reading a checked one.",
+  "frameReason": "A frame on another site can't count on Cloudflare's cookie (Safari blocks it there), so a check here would refuse that site's visitors.",
+  "routes": [
+    { "nginx": "perm-cases", "paths": ["/api/perm-cases"], "challenge": true },
+    { "nginx": "lca-cases", "paths": ["/api/lca-cases"], "challenge": true },
+    { "nginx": "pwd-cases", "paths": ["/api/pwd-cases"], "challenge": true },
+    { "nginx": "seasonal-cases", "paths": ["/api/seasonal-cases"], "challenge": true },
+    { "nginx": "decided-cases", "paths": ["/api/decided-cases"], "challenge": true },
+    { "nginx": "case-changes", "paths": ["/api/case-changes"], "challenge": true },
+    { "nginx": "stage-cases", "paths": ["/api/stage-cases"], "challenge": true },
+    {
+      "nginx": "case-search",
+      "paths": ["/api/case-search"],
+      "challenge": false,
+      "callers": ["embed/case-status", "embed/perm-timeline", "embed/pwd-queue"],
+      "why": "The case box's name search (CaseFinder) asks it for the filings near a day, and the case box is the case-status, perm-timeline and pwd-queue frames."
+    },
+    {
+      "nginx": "find-case",
+      "paths": ["/api/find-case"],
+      "challenge": false,
+      "callers": ["embed/case-status", "embed/perm-timeline", "embed/pwd-queue"],
+      "why": "The case box's name search (CaseFinder) asks it, and the case box is the case-status, perm-timeline and pwd-queue frames."
+    },
+    { "nginx": "filed-on", "paths": ["/api/filed-on"], "challenge": true },
+    { "nginx": "filings-by-day", "paths": ["/api/filings-by-day"], "challenge": true },
+    {
+      "nginx": "queue-day",
+      "paths": ["/api/queue-day"],
+      "challenge": false,
+      "callers": ["embed/perm-queue"],
+      "why": "The queue wall's day picker asks it for a past day, and the day picker is the perm-queue frame."
+    },
+    { "nginx": "perm-entities/[a-z]+", "prefixes": ["/api/perm-entities/"], "challenge": true },
+    {
+      "nginx": "perm-wages",
+      "paths": ["/api/perm-wages"],
+      "challenge": false,
+      "callers": ["embed/salary-explorer", "embed/compare-offer"],
+      "why": "The salary explorer and the offer comparison ask it, and both are frames."
+    },
+    {
+      "nginx": "lca-wages",
+      "paths": ["/api/lca-wages"],
+      "challenge": false,
+      "callers": ["embed/compare-offer"],
+      "why": "The offer comparison asks it for H-1B wages, and it's a frame."
+    },
+    { "nginx": "h1b-employers", "paths": ["/api/h1b-employers"], "challenge": true },
+    { "nginx": "warn-notices", "paths": ["/api/warn-notices"], "challenge": true },
+    {
+      "nginx": "suggest",
+      "paths": ["/api/suggest"],
+      "challenge": false,
+      "callers": ["embed/case-status", "embed/consular-posts", "embed/i485-by-field-office", "embed/perm-timeline", "embed/pwd-queue"],
+      "why": "Did-you-mean asks it under the consulate and field office tables and the case box's name search, and those are frames."
+    },
+    {
+      "nginx": "soc(/[^/]+)?",
+      "paths": ["/api/soc"],
+      "prefixes": ["/api/soc/"],
+      "challenge": false,
+      "callers": ["embed/wage-levels", "embed/h1b-lottery"],
+      "why": "The job title picker asks it in the wage level and lottery tools, and both are frames."
+    },
+    { "nginx": "reported-i140", "paths": ["/api/reported-i140"], "challenge": true },
+    {
+      "nginx": "priority-date-cohorts",
+      "paths": ["/api/priority-date-cohorts"],
+      "challenge": true,
+      "hiddenIn": {
+        "embed/reported-timelines": "The figures by priority date sit outside the frame's section, so the frame hides them: a refused ask there shows nothing to anyone."
+      }
+    },
+    { "nginx": "step-estimates", "paths": ["/api/step-estimates"], "challenge": true },
+    { "nginx": "bulletin-line", "paths": ["/api/bulletin-line"], "challenge": true },
+    {
+      "nginx": "occupation-basis",
+      "paths": ["/api/occupation-basis"],
+      "challenge": false,
+      "callers": ["embed/wage-levels"],
+      "why": "The wage level tool's level estimate asks it, and the tool is a frame."
+    },
+    { "nginx": "visa-refusals", "paths": ["/api/visa-refusals"], "challenge": true },
+    {
+      "nginx": "wage-levels(/areas|/history)?",
+      "paths": ["/api/wage-levels", "/api/wage-levels/areas", "/api/wage-levels/history"],
+      "challenge": false,
+      "callers": ["embed/wage-levels", "embed/h1b-lottery"],
+      "why": "The wage level and lottery tools ask it, and both are frames."
+    },
+    {
+      "nginx": "wage-areas",
+      "paths": ["/api/wage-areas"],
+      "challenge": false,
+      "callers": ["embed/wage-levels", "embed/h1b-lottery"],
+      "why": "The area picker in the wage level and lottery tools asks it, and both are frames."
+    },
+    { "nginx": "reviews/older", "paths": ["/api/reviews/older"], "challenge": true },
+    {
+      "nginx": "plan",
+      "paths": ["/api/plan"],
+      "challenge": false,
+      "callers": ["embed/green-card-timeline"],
+      "why": "The green card planner asks it, and the planner is a frame."
+    },
+    { "nginx": "uscis-case-status", "paths": ["/api/uscis-case-status"], "challenge": true }
+  ]
+}

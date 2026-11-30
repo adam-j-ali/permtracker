@@ -20,6 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CONF_PATH = HERE / "nginx" / "permtracker.conf"
+DATA_ROUTES = HERE.parent / "data" / "data_routes.json"
 ERRORS_DIR = HERE / "nginx" / "errors"
 
 failures: list[str] = []
@@ -288,14 +289,16 @@ def run(conf_text: str) -> None:
     data = locs.get(data_sel, "")
     check("data routes: their own location", bool(data), str([sel for sel in locs if "/api" in sel]))
     data_rx = re.compile(data_sel[2:]) if data_sel else re.compile(r"(?!)")
-    data_paths = ("/api/perm-cases", "/api/lca-cases", "/api/pwd-cases", "/api/seasonal-cases", "/api/decided-cases",
-                  "/api/case-changes", "/api/stage-cases", "/api/case-search", "/api/find-case", "/api/filed-on",
-                  "/api/filings-by-day", "/api/queue-day", "/api/perm-entities/employer", "/api/perm-entities/attorney",
-                  "/api/perm-wages", "/api/lca-wages", "/api/h1b-employers", "/api/warn-notices", "/api/suggest",
-                  "/api/soc", "/api/soc/15-1252", "/api/reported-i140", "/api/priority-date-cohorts",
-                  "/api/step-estimates", "/api/bulletin-line", "/api/occupation-basis", "/api/visa-refusals",
-                  "/api/wage-levels", "/api/wage-levels/areas", "/api/wage-levels/history", "/api/wage-areas",
-                  "/api/reviews/older", "/api/plan", "/api/uscis-case-status")
+    # The one list of data routes (scripts/data/data_routes.json) is what the client's Turnstile clearance and the
+    # Cloudflare rule are built from. nginx names the same routes in the same order, or one of them has drifted.
+    routes = json.loads(DATA_ROUTES.read_text())["routes"]
+    listed = "~ ^/api/(" + "|".join(r["nginx"] for r in routes) + ")/?$"
+    check("data routes: nginx names exactly the routes in scripts/data/data_routes.json, in its order",
+          data_sel == listed, f"nginx: {data_sel[:90]}... list: {listed[:90]}...")
+    data_paths = tuple(p for r in routes for p in r.get("paths", [])) + tuple(
+        p + "employer" for r in routes for p in r.get("prefixes", []))
+    unnamed = [p for r in routes for p in r.get("paths", []) if not re.fullmatch("/api/(" + r["nginx"] + ")", p)]
+    check("data routes: each listed route's paths are ones its own nginx pattern names", not unnamed, str(unnamed))
     other_paths = ("/api/revalidate-sweep", "/api/cron/dispatch/case-status", "/api/cron/scorecard", "/api/health",
                    "/api/client-error", "/api/chat", "/api/chat/execute-tool", "/api/auth", "/api/extension/case",
                    "/api/google/callback", "/api/my-receipts", "/api/sweep-stamp", "/api/flag-notice",
@@ -800,6 +803,7 @@ def probe() -> None:
         "data routes lose the script gate": re.sub(r"\n\s*if \(\$pt_api_refuse\) \{ return 403; \}", "", good, count=1),
         "data routes lose their rate": good.replace("        limit_req zone=pt_data burst=240 delay=120;\n", "", 1),
         "a data route left out": good.replace("(perm-cases|", "(", 1),
+        "a data route nginx names that the shared list doesn't": good.replace("(perm-cases|", "(perm-cases|perm-notes|", 1),
         "a Chrome label without fetch headers let through": good.replace(
             '    default                                     nometa;', '    default                                     "";', 1),
         "a script label with fetch headers let through": good.replace(
