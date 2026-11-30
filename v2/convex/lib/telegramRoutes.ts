@@ -1,0 +1,142 @@
+/**
+ * The Telegram alerts' HTTP routes (convex/telegramAlerts.ts), added to the router in convex/http.ts.
+ *
+ * - The forms' links: POST /case-alert/telegram, /uscis-alert/telegram, /block-alert/telegram and
+ *   /bulletin-alert/telegram, under the alert paths so nginx's forms relay, next.config's rewrite and the defense's
+ *   SECTION_NEVER already cover them. Each makes a random one-time code here (an action has real randomness; a
+ *   mutation doesn't), hands its hash and what to follow to `startLink`, and answers with the t.me link. 404 while
+ *   TELEGRAM_ON is off, before anything is read.
+ * - The bot's webhook: POST /telegram/webhook, which Telegram calls on the deployment's own .convex.site host (set by
+ *   convex/telegramSetup.ts), never through the site. It refuses any request without the secret header, compared in
+ *   constant time; then acts on two things only, a private chat's `/start <code>` and `/stop`, and answers 200 to
+ *   everything else so Telegram doesn't send it again. The bot's reply goes out through the one sender, scheduled.
+ */
+import type { HttpRouter } from "convex/server";
+
+import { internal } from "../_generated/api";
+import { httpAction } from "../_generated/server";
+import { checkTarget } from "../telegramAlerts";
+import { callerIp } from "./callerIp";
+import { ipHash } from "./ipHash";
+import { botUsername, telegramToken, webhookSecret } from "./telegramDelivery";
+import type { TelegramKind } from "./telegramKinds";
+import { sharedSecretOk } from "../watchedCases";
+import { TELEGRAM_ON } from "../../src/lib/alertChannels";
+
+/** The largest update this site reads: a text message is a few hundred bytes. */
+const WEBHOOK_BODY_MAX = 64 * 1024;
+
+/** Each form's route, the fields it reads, and each field's longest accepted length. */
+const LINK_ROUTES: { path: string; kind: TelegramKind; fields: Record<string, number> }[] = [
+  { path: "/case-alert/telegram", kind: "case", fields: { caseNumber: 24 } },
+  { path: "/uscis-alert/telegram", kind: "receipt", fields: { receipt: 40 } },
+  { path: "/block-alert/telegram", kind: "block", fields: { block: 16, form: 16 } },
+  { path: "/bulletin-alert/telegram", kind: "bulletin", fields: { category: 8, country: 16 } },
+];
+
+const NOT_READY = "Telegram alerts aren't ready right now. Email alerts work today.";
+
+async function sha256Hex(input: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** 32 characters of base64url from 24 random bytes: Telegram's start parameter allows A-Z, a-z, 0-9, _ and -. */
+function newCode(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** What a webhook update asks for: a private chat's start with a code, or its stop. Anything else is null. */
+export function readUpdate(update: unknown): { chatId: string; act: "start"; code: string } | { chatId: string; act: "stop" } | null {
+  if (typeof update !== "object" || update === null) return null;
+  const message = (update as { message?: unknown }).message;
+  if (typeof message !== "object" || message === null) return null;
+  const { chat, text } = message as { chat?: { id?: unknown; type?: unknown }; text?: unknown };
+  if (!chat || chat.type !== "private" || typeof chat.id !== "number" || !Number.isSafeInteger(chat.id)) return null;
+  if (typeof text !== "string" || text.length > 200) return null;
+  const chatId = String(chat.id);
+  const start = /^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{32})$/.exec(text.trim());
+  if (start) return { chatId, act: "start", code: start[1]! };
+  if (/^\/stop(?:@\w+)?$/i.test(text.trim())) return { chatId, act: "stop" };
+  return null;
+}
+
+export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string | null) => Record<string, string>): void {
+  for (const route of LINK_ROUTES) {
+    http.route({
+      path: route.path,
+      method: "OPTIONS",
+      handler: httpAction(async (_ctx, req) => new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) })),
+    });
+
+    http.route({
+      path: route.path,
+      method: "POST",
+      handler: httpAction(async (ctx, req) => {
+        const cors = corsHeaders(req.headers.get("Origin"));
+        const json = (body: unknown, status = 200) =>
+          new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+        if (!TELEGRAM_ON) return json({ ok: false, message: "Telegram alerts aren't available yet. Email alerts work today." }, 404);
+        let body: unknown;
+        try {
+          body = await req.json();
+        } catch {
+          return json({ ok: false, message: "Malformed request." }, 400);
+        }
+        if (typeof body !== "object" || body === null) return json({ ok: false, message: "Malformed request." }, 400);
+        const given = body as Record<string, unknown>;
+        const target: Record<string, string> = {};
+        for (const [name, cap] of Object.entries(route.fields)) {
+          const value = given[name];
+          if (value === undefined || value === "") continue;
+          if (typeof value !== "string" || value.length > cap) return json({ ok: false, message: "Malformed request." }, 400);
+          target[name] = value;
+        }
+        // Shape here too, so a bad number answers before the bot is asked anything.
+        const checked = checkTarget({ kind: route.kind, ...target });
+        if (!checked.ok) return json({ ok: false, message: checked.message }, 400);
+
+        const token = telegramToken();
+        const bot = token ? await botUsername(token) : null;
+        if (!bot) return json({ ok: false, message: NOT_READY }, 503);
+
+        const code = newCode();
+        const [codeHash, addr] = await Promise.all([sha256Hex(code), ipHash("telegram", callerIp(req))]);
+        const result = await ctx.runMutation(internal.telegramAlerts.startLink, { kind: route.kind, ...target, codeHash, ipHash: addr });
+        if (!result.ok) return json(result, result.throttled ? 429 : result.full ? 503 : 400);
+        return json({ ...result, url: `https://t.me/${bot}?start=${code}` }, 200);
+      }),
+    });
+  }
+
+  http.route({
+    path: "/telegram/webhook",
+    method: "POST",
+    handler: httpAction(async (ctx, req) => {
+      const token = telegramToken();
+      if (!token) return new Response(null, { status: 404 });
+      const verdict = await sharedSecretOk(req.headers.get("X-Telegram-Bot-Api-Secret-Token"), await webhookSecret(token));
+      if (verdict !== "ok") return new Response(null, { status: 401 });
+      const length = Number(req.headers.get("Content-Length") ?? "0");
+      if (length > WEBHOOK_BODY_MAX) return new Response(null, { status: 413 });
+      const raw = await req.text();
+      if (raw.length > WEBHOOK_BODY_MAX) return new Response(null, { status: 413 });
+      let update: unknown;
+      try {
+        update = JSON.parse(raw);
+      } catch {
+        return new Response(null, { status: 200 });
+      }
+      const asked = readUpdate(update);
+      if (!asked) return new Response(null, { status: 200 });
+      const chatHash = await ipHash("telegram-chat", asked.chatId);
+      const out =
+        asked.act === "start"
+          ? await ctx.runMutation(internal.telegramAlerts.linkChat, { codeHash: await sha256Hex(asked.code), chatId: asked.chatId, chatHash })
+          : await ctx.runMutation(internal.telegramAlerts.stopChat, { chatId: asked.chatId, chatHash });
+      if (out.reply) await ctx.scheduler.runAfter(0, internal.telegramSend.reply, { chatId: asked.chatId, text: out.reply });
+      return new Response(null, { status: 200 });
+    }),
+  });
+}

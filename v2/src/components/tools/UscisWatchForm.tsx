@@ -14,6 +14,7 @@ import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
 import { normaliseReceipt } from "@/lib/uscis/receipt";
 import { ReceiptPushAlert } from "@/components/tools/UscisPushAlerts";
+import { ReceiptTelegramAlert } from "@/components/tools/TelegramAlert";
 
 /**
  * Sign up a USCIS receipt for the tracking beta (convex/uscisAlerts.ts): an email when USCIS changes its status, or,
@@ -191,7 +192,8 @@ export function UscisWatchForm({
         </div>
       </details>{" "}
       <OptInFold id={newsId} news={news} newsletter={newsletter} onNews={setNews} onNewsletter={setNewsletter} />{" "}
-      {pushReceipt ? <ReceiptPushAlert receipt={pushReceipt} /> : null}
+      {pushReceipt ? <ReceiptPushAlert receipt={pushReceipt} /> : null}{" "}
+      {pushReceipt ? <ReceiptTelegramAlert receipt={pushReceipt} /> : null}
     </form>
   );
 }

@@ -25,6 +25,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { lineIssuance, monthName } from "@/lib/db/visaIssuances";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { BulletinPushAlert } from "@/components/tools/BulletinPushAlert";
+import { BulletinTelegramAlert } from "@/components/tools/TelegramAlert";
 import { PriorityDateEstimator } from "@/components/tools/PriorityDateEstimator";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { bulletinMonthLabel, cutoffGap, cutoffLabel, gapLabel } from "@/lib/bulletinNext";
@@ -433,7 +434,9 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
       <section className="mt-12">
         <BulletinAlertForm source={`visa-bulletin/categories/${slug}`} />{" "}
         {/* The same news as a browser notification, for this line only (convex/bulletinPushAlerts.ts). */}
-        <BulletinPushAlert category={category} country={country} className="mt-4" />
+        <BulletinPushAlert category={category} country={country} className="mt-4" />{" "}
+        {/* And as a Telegram message, once that channel is on (convex/telegramAlerts.ts). */}
+        <BulletinTelegramAlert category={category} country={country} />
       </section>
 
       <DataProvenance datasets={["visa-bulletin", "uscis-eb-awaiting-visa", "i485-inventory", "visa-issuances"]} />

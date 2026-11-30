@@ -1,0 +1,312 @@
+import { v } from "convex/values";
+
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { internalAction, type ActionCtx } from "./_generated/server";
+import { dueKeys } from "./blockAlerts";
+import { TELEGRAM_SEND_CAP } from "./lib/alertBudgets";
+import { recordError } from "./lib/errorRecording";
+import { createLogger } from "./lib/logging";
+import { one, placeholders, query, type Statement } from "./lib/publicMirror";
+import { sendTelegram, telegramToken, tokenReady, type TelegramOutcome } from "./lib/telegramDelivery";
+import { blockMessage, bulletinMessage, caseMessage, receiptMessage, type TelegramMessage } from "./lib/telegramWords";
+import { TELEGRAM_ON } from "../src/lib/alertChannels";
+import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
+import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCaseNumber";
+
+/**
+ * Every Telegram send (convex/telegramAlerts.ts holds the tables and the design), through the one sender
+ * (`sendTelegram` in convex/lib/telegramDelivery.ts):
+ *
+ * - `reply`: the bot's answer in a chat (a link made, a stop), already charged by the mutation that decided it.
+ * - `sendForReceipts`: scheduled by the USCIS checker's results (convex/uscisAlerts.ts), at once.
+ * - `sendForBlock`: scheduled by each sample load (convex/blockAlerts.ts).
+ * - `sweepCases`: twice a day and after the 5-minute watched-case check finds a move, reading DOL's status tables as
+ *   the browser-push sweep does.
+ * - `sweepBulletin`: scheduled by the bulletin email sweep, every hour.
+ *
+ * Every message is claimed and charged against the day's sends before it goes (`claimStatus`, `claimBlock`,
+ * `claimBulletin`), and the claim is put back if the send fails, so overlapping runs send once and a failure is tried
+ * at the next check. A chat Telegram refuses for good (the person blocked the bot) has every follow closed. One chat
+ * gets at most one message a second, Telegram's own limit; a flood refusal (429) ends the run.
+ */
+
+const log = createLogger("TelegramSend");
+
+/** A little over Telegram's one message a second to one chat. */
+const CHAT_GAP_MS = 1_100;
+const MAX_PAGES = 20;
+
+const counts = v.object({ sent: v.number(), closed: v.number(), failed: v.number() });
+type Counts = { sent: number; closed: number; failed: number };
+const sweepCounts = v.object({ checked: v.number(), seeded: v.number(), sent: v.number(), closed: v.number(), failed: v.number() });
+type SweepCounts = Counts & { checked: number; seeded: number };
+
+/** One run's sender: spaces one chat's messages, sorts each answer, and stops the run at Telegram's flood limit. */
+class Run {
+  private last = new Map<string, number>();
+  flooded = false;
+  constructor(
+    private ctx: ActionCtx,
+    private token: string,
+    private where: string,
+  ) {}
+
+  async send(chatId: string, message: TelegramMessage | string): Promise<TelegramOutcome> {
+    const before = this.last.get(chatId);
+    const wait = before === undefined ? 0 : CHAT_GAP_MS - (Date.now() - before);
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    const outcome = await sendTelegram(this.token, chatId, message);
+    this.last.set(chatId, Date.now());
+    if (outcome.outcome === "gone") await this.ctx.runMutation(internal.telegramAlerts.closeChat, { chatId });
+    if (outcome.outcome === "failed") {
+      if (outcome.retryAfter !== undefined) this.flooded = true;
+      await recordError(this.ctx, "action", this.where, outcome.error).catch(() => undefined);
+    }
+    return outcome;
+  }
+}
+
+/** True for a failure that counts toward closing a follow: a flood refusal isn't the chat's fault. */
+const counts5 = (o: TelegramOutcome) => !(o.outcome === "failed" && o.retryAfter !== undefined);
+
+/** The bot's reply in a chat. Charged already; a refusal for good closes the chat's follows. */
+export const reply = internalAction({
+  args: { chatId: v.string(), text: v.string() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const token = telegramToken();
+    if (!token) return null;
+    await new Run(ctx, token, "telegramSend.reply").send(a.chatId, a.text);
+    return null;
+  },
+});
+
+/** Each receipt whose status moved since a chat following it was last told. */
+export const sendForReceipts = internalAction({
+  args: { receipts: v.array(v.string()) },
+  returns: counts,
+  handler: async (ctx, a): Promise<Counts> => {
+    const out = { sent: 0, closed: 0, failed: 0 };
+    if (!TELEGRAM_ON || a.receipts.length === 0) return out;
+    const all = await ctx.runQuery(internal.telegramAlerts.receiptFollows, { receipts: a.receipts });
+    if (!all.some((r) => r.rows.length > 0)) return out;
+    const token = await tokenReady(ctx, "telegramSend.sendForReceipts");
+    if (!token) return out;
+    const run = new Run(ctx, token, "telegramSend.sendForReceipts.delivery");
+    for (const { receipt, status, form, rows } of all) {
+      if (status === null) continue;
+      for (const row of rows) {
+        if (row.lastSeenStatus === undefined || row.lastSeenStatus === status) continue;
+        if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
+          log.error("receipt Telegram send stopped early; the rest wait for the next check", out);
+          return out;
+        }
+        const claim = await ctx.runMutation(internal.telegramAlerts.claimStatus, { id: row.id, status });
+        if (claim.spent) {
+          log.error("the day's Telegram messages are spent; receipts wait for the next check", out);
+          return out;
+        }
+        if (claim.previous === null) continue;
+        const outcome = await run.send(row.chatId, receiptMessage({ receipt, form, from: claim.previous, to: status }));
+        if (outcome.outcome === "sent") {
+          out.sent++;
+          await ctx.runMutation(internal.telegramAlerts.delivered, { id: row.id, close: false }).catch(() => undefined);
+        } else if (outcome.outcome === "gone") {
+          out.closed++;
+        } else {
+          out.failed++;
+          await ctx.runMutation(internal.telegramAlerts.unclaimStatus, { id: row.id, claimed: status, previous: claim.previous, count: counts5(outcome) });
+        }
+      }
+    }
+    log.info("receipt Telegram send", out);
+    return out;
+  },
+});
+
+/** Each chat following a block: the news it has earned and not been told, in one message. */
+export const sendForBlock = internalAction({
+  args: { block: v.string(), monday: v.optional(v.string()) },
+  returns: counts,
+  handler: async (ctx, a): Promise<Counts> => {
+    const out = { sent: 0, closed: 0, failed: 0 };
+    if (!TELEGRAM_ON) return out;
+    const { snap, rows } = await ctx.runQuery(internal.telegramAlerts.blockFollows, { block: a.block });
+    if (!snap || rows.length === 0) return out;
+    const owed = rows.map((r) => ({ ...r, keys: dueKeys(snap, r.form, r.told, a.monday ?? null) })).filter((r) => r.keys.length > 0);
+    if (owed.length === 0) return out;
+    const token = await tokenReady(ctx, "telegramSend.sendForBlock");
+    if (!token) return out;
+    const run = new Run(ctx, token, "telegramSend.sendForBlock.delivery");
+    for (const row of owed) {
+      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
+        log.error("block Telegram send stopped early; the rest wait for the next load", out);
+        break;
+      }
+      const claim = await ctx.runMutation(internal.telegramAlerts.claimBlock, { id: row.id, keys: row.keys });
+      if (claim.spent) {
+        log.error("the day's Telegram messages are spent; block news waits for the next load", out);
+        break;
+      }
+      if (claim.keys.length === 0) continue;
+      const outcome = await run.send(row.chatId, blockMessage({ block: a.block, form: row.form, keys: claim.keys, snap }));
+      if (outcome.outcome === "sent") {
+        out.sent++;
+        await ctx.runMutation(internal.telegramAlerts.delivered, { id: row.id, close: false }).catch(() => undefined);
+      } else if (outcome.outcome === "gone") {
+        out.closed++;
+      } else {
+        out.failed++;
+        await ctx.runMutation(internal.telegramAlerts.unclaimBlock, { id: row.id, keys: claim.keys, count: counts5(outcome) });
+      }
+    }
+    log.info("block Telegram send", out);
+    return out;
+  },
+});
+
+type SweepRow = { id: Id<"telegramFollows">; chatId: string; caseNumber?: string; category?: string; country?: string; lastSeenStatus?: string; lastSeenBulletin?: string; lastSeenCutoff?: string };
+
+async function readAll(ctx: ActionCtx, kind: "case" | "bulletin"): Promise<SweepRow[]> {
+  const rows: SweepRow[] = [];
+  let cursor: string | null = null;
+  for (let pages = 0; pages < MAX_PAGES; pages++) {
+    const page: { rows: SweepRow[]; cursor: string; isDone: boolean } = await ctx.runQuery(internal.telegramAlerts.openFollows, { kind, cursor });
+    rows.push(...page.rows);
+    if (page.isDone) break;
+    cursor = page.cursor;
+    if (pages === MAX_PAGES - 1) log.error("Telegram sweep read its page limit; the rest wait for the next run", { kind, read: rows.length });
+  }
+  return rows;
+}
+
+/** Every chat's case read against DOL's status tables: a first status taken silently, a move told, a decision the end. */
+export const sweepCases = internalAction({
+  args: {},
+  returns: sweepCounts,
+  handler: async (ctx): Promise<SweepCounts> => {
+    const out = { checked: 0, seeded: 0, sent: 0, closed: 0, failed: 0 };
+    if (!TELEGRAM_ON) return out;
+    const rows = await readAll(ctx, "case");
+    out.checked = rows.length;
+    if (rows.length === 0) return out;
+
+    const byProgram = new Map<FlagProgram, Set<string>>();
+    for (const r of rows) {
+      if (!r.caseNumber) continue;
+      const p = programOf(r.caseNumber);
+      const set = byProgram.get(p) ?? new Set<string>();
+      set.add(r.caseNumber);
+      byProgram.set(p, set);
+    }
+    const statements: Statement[] = [];
+    for (const [program, numbers] of byProgram) {
+      const list = [...numbers];
+      const marks = placeholders(list.length);
+      if (marks) statements.push({ sql: `SELECT case_number, current_status, is_final FROM ${statusTableFor(program)} WHERE case_number IN (${marks})`, args: list });
+    }
+    if (statements.length === 0) return out;
+    const now = new Map<string, { status: string; isFinal: boolean }>();
+    for (const row of (await query(statements)).flat()) {
+      const n = row.case_number == null ? "" : String(row.case_number);
+      const s = row.current_status == null ? "" : String(row.current_status);
+      if (n && s) now.set(n, { status: canonicalStatus(s), isFinal: Number(row.is_final) === 1 });
+    }
+
+    let run: Run | null = null;
+    for (const r of rows) {
+      const cur = r.caseNumber ? now.get(r.caseNumber) : undefined;
+      if (!cur || !r.caseNumber) continue;
+      if (r.lastSeenStatus === undefined) {
+        await ctx.runMutation(internal.telegramAlerts.seedStatus, { id: r.id, status: cur.status });
+        out.seeded++;
+        continue;
+      }
+      if (cur.status === r.lastSeenStatus) continue;
+      if (!run) {
+        const token = await tokenReady(ctx, "telegramSend.sweepCases");
+        if (!token) return out;
+        run = new Run(ctx, token, "telegramSend.sweepCases.delivery");
+      }
+      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) break;
+      const claim = await ctx.runMutation(internal.telegramAlerts.claimStatus, { id: r.id, status: cur.status });
+      if (claim.spent) {
+        log.error("the day's Telegram messages are spent; cases wait for the next sweep", out);
+        break;
+      }
+      if (claim.previous === null) continue;
+      const outcome = await run.send(r.chatId, caseMessage({ caseNumber: r.caseNumber, from: claim.previous, to: cur.status, isFinal: cur.isFinal }));
+      if (outcome.outcome === "sent") {
+        out.sent++;
+        // The claim already moved the follow to the new status, so a failed record leaves it there: never sent twice.
+        await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: cur.isFinal }).catch(() => undefined);
+        if (cur.isFinal) out.closed++;
+      } else if (outcome.outcome === "gone") {
+        out.closed++;
+      } else {
+        out.failed++;
+        await ctx.runMutation(internal.telegramAlerts.unclaimStatus, { id: r.id, claimed: cur.status, previous: claim.previous, count: counts5(outcome) });
+      }
+    }
+    log.info("case Telegram sweep", out);
+    return out;
+  },
+});
+
+/** Every chat's bulletin line against the newest bulletin: told when the line moved, as the email is. */
+export const sweepBulletin = internalAction({
+  args: {},
+  returns: sweepCounts,
+  handler: async (ctx): Promise<SweepCounts> => {
+    const out = { checked: 0, seeded: 0, sent: 0, closed: 0, failed: 0 };
+    if (!TELEGRAM_ON) return out;
+    const rows = await readAll(ctx, "bulletin");
+    out.checked = rows.length;
+    if (rows.length === 0) return out;
+    const latest = await one("SELECT bulletin_month, final_action FROM visa_bulletins ORDER BY bulletin_month DESC LIMIT 1");
+    if (!latest) return out;
+    const month = String(latest.bulletin_month);
+    const finalAction = JSON.parse(String(latest.final_action)) as Record<string, Record<string, string>>;
+
+    let run: Run | null = null;
+    for (const r of rows) {
+      if (!r.category || !r.country) continue;
+      const cutoff = finalAction[r.category]?.[r.country];
+      if (cutoff === undefined) continue; // the line isn't in this bulletin
+      if (r.lastSeenBulletin === undefined || r.lastSeenCutoff === undefined) {
+        await ctx.runMutation(internal.telegramAlerts.claimBulletin, { id: r.id, month, cutoff });
+        out.seeded++;
+        continue;
+      }
+      if (month <= r.lastSeenBulletin) continue;
+      // The sender is ready before any claim, so a claimed move always has a way to go.
+      if (!run) {
+        const token = await tokenReady(ctx, "telegramSend.sweepBulletin");
+        if (!token) return out;
+        run = new Run(ctx, token, "telegramSend.sweepBulletin.delivery");
+      }
+      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) break;
+      // A line that held only moves its month on; a move is claimed and charged.
+      const claim = await ctx.runMutation(internal.telegramAlerts.claimBulletin, { id: r.id, month, cutoff });
+      if (claim.spent) {
+        log.error("the day's Telegram messages are spent; bulletin lines wait for the next hour", out);
+        break;
+      }
+      if (!claim.send) continue;
+      const from = r.lastSeenCutoff;
+      const outcome = await run.send(r.chatId, bulletinMessage({ month, category: r.category, country: r.country, from, to: cutoff }));
+      if (outcome.outcome === "sent") {
+        out.sent++;
+        await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: false }).catch(() => undefined);
+      } else if (outcome.outcome === "gone") {
+        out.closed++;
+      } else {
+        out.failed++;
+        await ctx.runMutation(internal.telegramAlerts.unclaimBulletin, { id: r.id, claimed: month, month: r.lastSeenBulletin, cutoff: from, count: counts5(outcome) });
+      }
+    }
+    log.info("bulletin Telegram sweep", out);
+    return out;
+  },
+});

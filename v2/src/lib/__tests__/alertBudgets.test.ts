@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { BUDGETS, LIST_MAIL_POOLS, PUSH_BUDGETS } from "@convex/lib/alertBudgets";
+import { BUDGETS, LIST_MAIL_POOLS, PUSH_BUDGETS, TELEGRAM_BUDGETS } from "@convex/lib/alertBudgets";
 import { ALERT_RESERVE, LIST_CEILING, PUBLIC_CEILING, RESEND_DAILY_CAP } from "@convex/lib/emailLimits";
 
 /**
@@ -49,6 +49,14 @@ describe("the daily email budget table", () => {
     expect(ledger).toMatch(new RegExp(`new block notifications\\s+${PUSH_BUDGETS.blockSubscribe.limit} a day`));
     // A push spends no email, so no push bound may sit among the email pools.
     for (const b of Object.values(PUSH_BUDGETS)) expect(Object.values(BUDGETS).map((x) => x.key)).not.toContain(b.key);
+  });
+
+  it("names the Telegram messages' own bounds in the ledger, apart from the email pools", () => {
+    const ledger = readFileSync(join(process.cwd(), "convex/caseAlerts.ts"), "utf8");
+    expect(ledger).toMatch(new RegExp(`Telegram messages\\s+${TELEGRAM_BUDGETS.send.limit} a day`));
+    expect(ledger).toMatch(new RegExp(`new Telegram links\\s+${TELEGRAM_BUDGETS.link.limit} a day`));
+    // A message spends no email, so no Telegram bound may sit among the email pools.
+    for (const b of Object.values(TELEGRAM_BUDGETS)) expect(Object.values(BUDGETS).map((x) => x.key)).not.toContain(b.key);
   });
 
   it("keeps room for alerts above everything a stranger can set off", () => {

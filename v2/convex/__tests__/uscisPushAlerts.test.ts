@@ -12,6 +12,7 @@ vi.mock("../../src/lib/alertChannels", () => ({
   get USCIS_PUSH_ON() {
     return flag.on;
   },
+  TELEGRAM_ON: false,
 }));
 const sendNotification = vi.fn();
 vi.mock("web-push", () => ({ setVapidDetails: vi.fn(), sendNotification }));
@@ -118,7 +119,7 @@ describe("a receipt's browser notification: signing up", () => {
     expect(r.ok).toBe(false);
     expect(r.full).toBe(true);
     expect(await receiptRows(t)).toHaveLength(0);
-    const global = await t.run(async (ctx) => (await ctx.db.query("rateLimits").collect()).filter((x) => x.key === PUSH_BUDGETS.receiptSubscribe.key));
+    const global = await t.run(async (ctx) => (await ctx.db.query("rateLimits").collect()).filter((x) => x.action === PUSH_BUDGETS.receiptSubscribe.key));
     expect(global).toHaveLength(0);
   });
 

@@ -126,6 +126,16 @@
  *   new receipt notifications      1000 a day, across every browser
  *   new block notifications        1000 a day, across every browser
  *
+ * Telegram messages claim no line above either: they spend no email. Every
+ * one, an alert or the bot's reply in a chat (convex/telegramAlerts.ts),
+ * leaves through one sender (convex/telegramSend.ts and
+ * convex/lib/telegramDelivery.ts) and is charged before it goes against
+ * TELEGRAM_BUDGETS, which bound Telegram's own limits and a stranger writing
+ * to the bot:
+ *
+ *   Telegram messages              2000 a day, across every chat
+ *   new Telegram links             1000 a day, across every connection
+ *
  * The weekly digest (convex/newsletter.ts) has its own cap,
  * NEWSLETTER_DAILY_CAP (default 30), and goes through `sendOrQueue` like the
  * rest, so on a heavy day the digests past 85 wait for the next UTC day.
@@ -210,6 +220,7 @@ import {
   nextStepsText,
 } from "./lib/alertNextSteps";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
+import { caseChangeLines } from "./lib/alertChangeWords";
 import { CASES_PER_ADDRESS, LIST_ENTRIES_MAX, uniqueCaseNumbers } from "../src/lib/caseList";
 
 const log = createLogger("CaseAlerts");
@@ -2235,10 +2246,7 @@ export const sweepCaseChanges = internalAction({
             tone: !isFinal ? "neutral" : tone === "live" ? "good" : "bad",
           },
           text: [
-            `DOL's status for ${noun} ${sub.caseNumber} has changed.`,
-            "",
-            `Was: ${sub.lastSeenStatus}`,
-            `Now: ${status}`,
+            ...caseChangeLines({ noun, caseNumber: sub.caseNumber, from: sub.lastSeenStatus!, to: status }),
             ...(context.employerName
               ? ["", `${context.employerName}${context.jobTitle ? `, ${context.jobTitle}` : ""}`]
               : []),

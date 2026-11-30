@@ -50,9 +50,10 @@ import { bearerToken, HISTORY_BODY_MAX_CHARS, parseHistory, parseResults, RESULT
 import { checkTurnstile } from "./lib/turnstileVerify";
 import { callerIp } from "./lib/callerIp";
 import { ipHash as hashIp } from "./lib/ipHash";
-import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { OFF_REPLY as USCIS_PUSH_OFF_REPLY } from "./uscisPushAlerts";
 import { OFF_REPLY as BLOCK_PUSH_OFF_REPLY } from "./blockPushAlerts";
+import { addTelegramRoutes } from "./lib/telegramRoutes";
 
 const http = httpRouter();
 
@@ -3166,7 +3167,7 @@ http.route({
   }),
 });
 
-/** A watched case moved: run the email, browser-push and webhook sweeps now. Each is idempotent. */
+/** A watched case moved: run the email, browser-push, Telegram and webhook sweeps now. Each is idempotent. */
 http.route({
   path: "/watched-cases/sweep",
   method: "POST",
@@ -3175,6 +3176,8 @@ http.route({
     if (refused) return refused;
     await ctx.scheduler.runAfter(0, internal.caseAlerts.sweepCaseChanges, {});
     await ctx.scheduler.runAfter(30_000, internal.casePushAlertsSweep.sweep, {});
+    // Telegram chats following a case (convex/telegramAlerts.ts), once the switch is on.
+    if (TELEGRAM_ON) await ctx.scheduler.runAfter(45_000, internal.telegramSend.sweepCases, {});
     await ctx.scheduler.runAfter(0, internal.webhookSweeps.sweepCaseWatches, {});
     await ctx.scheduler.runAfter(0, internal.appCaseWatch.sweepAppCaseStatuses, {});
     return serverJson(
@@ -3183,6 +3186,7 @@ http.route({
         scheduled: [
           "caseAlerts.sweepCaseChanges",
           "casePushAlertsSweep.sweep",
+          ...(TELEGRAM_ON ? ["telegramSend.sweepCases"] : []),
           "webhookSweeps.sweepCaseWatches",
           "appCaseWatch.sweepAppCaseStatuses",
         ],
@@ -3315,5 +3319,8 @@ http.route({
     return serverJson({ kept }, 200);
   }),
 });
+
+// Telegram: the forms' one-time links and the bot's webhook (convex/lib/telegramRoutes.ts).
+addTelegramRoutes(http, corsHeaders);
 
 export default http;

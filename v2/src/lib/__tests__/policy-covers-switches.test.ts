@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
-import { USCIS_PUSH_ON } from "@/lib/alertChannels";
+import { TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 
 /**
  * A switch that starts a new use of information is on only while the Privacy Policy describes that use. Turning one on
@@ -43,6 +43,18 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: USCIS_PUSH_ON,
     heading: "Receipt alerts (beta)",
     says: /have\s+your\s+browser\s+notified\s+of\s+a\s+receipt(?:&apos;|'|’)s\s+changes\s+with\s+no\s+email\s+address/,
+  },
+  {
+    name: "TELEGRAM_ON (alerts as Telegram messages)",
+    on: TELEGRAM_ON,
+    heading: "Telegram Messages",
+    says: /we\s+keep\s+its\s+Telegram\s+chat\s+ID\s+and\s+what\s+you\s+asked\s+to\s+follow\.\s+We\s+also\s+keep\s+the\s+last\s+status\s+or\s+news\s+we\s+told\s+you\s+about\.\s+Telegram\s+also\s+sends\s+us\s+your\s+name\s+and\s+username,\s+which\s+we\s+don(?:&apos;|'|’)t\s+keep[\s\S]{0,400}Send\s+\/stop\s+in\s+the\s+chat\s+to\s+stop\s+every\s+alert\s+there/,
+  },
+  {
+    name: "TELEGRAM_ON (Telegram among the services)",
+    on: TELEGRAM_ON,
+    heading: "Third-Party Services",
+    says: /<strong>Telegram:<\/strong>\s+delivers\s+the\s+alerts\s+you\s+ask\s+for\s+in\s+Telegram/,
   },
   {
     name: "RECEIPT_LAST_STATUS_SHOWN",

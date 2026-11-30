@@ -20,6 +20,7 @@
 import { SITE_URL } from "./links";
 import { allLinks, NEXT_PATHS, nextStepsFor, type ConfirmOffer } from "./alertNextSteps";
 import { isProgramApproval, programOf } from "../../src/lib/flagCaseNumber";
+import { TELEGRAM_ON, TELEGRAM_STOP_LINE } from "../../src/lib/alertChannels";
 import {
   EMAIL_PREFERENCES_PATH,
   MAIL_KINDS,
@@ -316,6 +317,6 @@ export function prefsPage(state: PrefsState, token: string, focus?: string | nul
     "Email preferences",
     `<h1>Your email</h1><p class="muted">Everything PERM Tracker sends to <strong>${escapeHtml(state.email)}</strong>.</p>${body}
 <p class="rules">${escapeHtml(MAIL_RULES[2].body)} Turning something on happens on the site, and asks you to confirm first. <a href="${PREFERENCES_URL}">See everything you can get</a></p>
-<p class="detail">${escapeHtml(BROWSER_ALERTS_LINE)}</p>`,
+<p class="detail">${escapeHtml(BROWSER_ALERTS_LINE)}</p>${TELEGRAM_ON ? `\n<p class="detail">${escapeHtml(TELEGRAM_STOP_LINE)}</p>` : ""}`,
   );
 }

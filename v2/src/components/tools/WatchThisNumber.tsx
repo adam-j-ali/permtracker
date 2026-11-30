@@ -1,5 +1,6 @@
 import { CaseAlertForm } from "@/components/tools/CaseAlertForm";
 import { CasePushAlert } from "@/components/tools/CasePushAlert";
+import { CaseTelegramAlert } from "@/components/tools/TelegramAlert";
 import type { FlagProgram } from "@/lib/flagCaseNumber";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +28,8 @@ export function WatchThisNumber({
   return (
     <div className={cn(variant === "card" && "object p-5 sm:p-6", className)}>
       <CaseAlertForm caseNumber={caseNumber} program={program} />{" "}
-      <CasePushAlert caseNumber={caseNumber} />
+      <CasePushAlert caseNumber={caseNumber} />{" "}
+      <CaseTelegramAlert caseNumber={caseNumber} />
     </div>
   );
 }

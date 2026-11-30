@@ -3,7 +3,7 @@
  *
  * These tables have no other cleanup: systemErrors, marketingEvents,
  * apiUsage, emailDays and chatConfirmations. It also deletes browser notifications
- * stopped STOPPED_PUSH_DAYS ago. They're records of what the machinery did, not anyone's data,
+ * and Telegram follows stopped STOPPED_PUSH_DAYS ago, and Telegram link codes past their hour. They're records of what the machinery did, not anyone's data,
  * and none is read past a few
  * weeks: the admin panel shows recent errors, the morning report reads one
  * day of usage. So each keeps a margin well past its readers and the rest goes,
@@ -74,6 +74,7 @@ export const pruneOperationalLogs = internalMutation({
     unconfirmedCaseAlerts: v.number(),
     unconfirmedOtherAlerts: v.number(),
     stoppedPush: v.number(),
+    expiredTelegramLinks: v.number(),
   }),
   handler: async (ctx, args) => {
     const now = args.now ?? Date.now();
@@ -86,6 +87,7 @@ export const pruneOperationalLogs = internalMutation({
       unconfirmedCaseAlerts: 0,
       unconfirmedOtherAlerts: 0,
       stoppedPush: 0,
+      expiredTelegramLinks: 0,
     };
     let more = false;
     for (const table of Object.keys(RETENTION_DAYS) as (keyof typeof RETENTION_DAYS)[]) {
@@ -161,7 +163,7 @@ export const pruneOperationalLogs = internalMutation({
     // Stopped browser notifications, STOPPED_PUSH_DAYS after they stopped. An open row's closedAt is
     // undefined, which sorts before every number, so the range reads stopped rows only.
     const stoppedBefore = now - STOPPED_PUSH_DAYS * MS_PER_DAY;
-    for (const table of ["caseStatusPushAlerts", "bulletinPushAlerts", "uscisPushAlerts", "blockPushAlerts"] as const) {
+    for (const table of ["caseStatusPushAlerts", "bulletinPushAlerts", "uscisPushAlerts", "blockPushAlerts", "telegramFollows"] as const) {
       const old = await ctx.db
         .query(table)
         .withIndex("by_closed", (q) => q.gte("closedAt", 0).lt("closedAt", stoppedBefore))
@@ -170,6 +172,14 @@ export const pruneOperationalLogs = internalMutation({
       out.stoppedPush += Math.min(old.length, BATCH);
       if (old.length > BATCH) more = true;
     }
+    // Telegram link codes nobody used, once their hour is up (convex/telegramAlerts.ts).
+    const expired = await ctx.db
+      .query("telegramLinks")
+      .withIndex("by_expires", (q) => q.lt("expiresAt", now))
+      .take(BATCH + 1);
+    for (const row of expired.slice(0, BATCH)) await ctx.db.delete(row._id);
+    out.expiredTelegramLinks = Math.min(expired.length, BATCH);
+    if (expired.length > BATCH) more = true;
     // Guarded on progress, so an empty table can never spin a timer.
     if (more) await ctx.scheduler.runAfter(0, internal.retention.pruneOperationalLogs, { now });
     // Once per daily run: the last run of the chain is the one with no backlog left.

@@ -18,6 +18,7 @@ import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { BlockPushAlert } from "@/components/tools/UscisPushAlerts";
+import { BlockTelegramAlert } from "@/components/tools/TelegramAlert";
 import { blockFromInput as anyBlockFromInput } from "@/lib/uscisSample";
 
 /**
@@ -139,7 +140,8 @@ export function BlockFollowForm({
       ) : (
         <AlertNote id={noteId} className="mt-2" />
       )}{" "}
-      {pushBlock ? <BlockPushAlert block={pushBlock} form={block && form !== "all" ? form : undefined} /> : null}
+      {pushBlock ? <BlockPushAlert block={pushBlock} form={block && form !== "all" ? form : undefined} /> : null}{" "}
+      {pushBlock ? <BlockTelegramAlert block={pushBlock} form={block && form !== "all" ? form : undefined} /> : null}
     </form>
   );
 }
