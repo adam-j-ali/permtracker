@@ -31,6 +31,7 @@ import {
   getBlockMoves,
   getEbSplit,
   getMixBlockTotals,
+  getPaperBlockFigures,
   getSampleBlocks,
   getSampleMeta,
 } from "@/lib/db/uscisSample";
@@ -122,7 +123,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const online = parsed.series === "online";
   const paper = online ? null : paperBlockWords(block);
   const around = blockRange(block, 2);
-  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals] = await Promise.all([
+  const [meta, doc, moves, mixRows, aroundMixes, eb, runTotals, paperFigs] = await Promise.all([
     getSampleMeta(),
     getSampleBlocks(),
     getBlockMoves(block).catch(softFail("getBlockMoves", [])),
@@ -132,11 +133,14 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
     getEbSplit(block).catch(softFail("getEbSplit", null)),
     // A paper block's neighbours come from the stored counts: the estimate doesn't hold paper blocks yet.
     online ? Promise.resolve({} as Record<string, number>) : getMixBlockTotals(parsed.head).catch(softFail("getMixBlockTotals", {} as Record<string, number>)),
+    // A paper lockbox block's own estimate, kept apart from the online blocks' (Nov 29 2026).
+    online ? Promise.resolve(null) : getPaperBlockFigures(block).catch(softFail("getPaperBlockFigures", null)),
   ]);
   const choices = mixRows ? blockFormChoices(mixRows.byForm) : [];
   const mix = choices[0]?.mix ?? null;
-  const coverage = blockCoverage(doc?.by_block[block], block);
-  const forms = doc ? blockForms(doc.by_block[block] ?? {}) : [];
+  const figs = online ? doc?.by_block[block] : (paperFigs ?? undefined);
+  const coverage = blockCoverage(figs, block);
+  const forms = figs ? blockForms(figs) : [];
   const near = online
     ? doc
       ? neighbours(doc, block)
@@ -149,7 +153,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
     .filter((r) => r.choices.length > 0);
   const lead = forms.find((f) => f.form === "I-485") ?? forms[0];
   const total = forms.reduce((n, f) => n + f.counted, 0);
-  const series = doc && forms.length ? chartSeries(doc, topForms(doc, 5)) : [];
+  const series = online && doc && forms.length ? chartSeries(doc, topForms(doc, 5)) : [];
   const hasMix = Boolean(mix && mix.total > 0);
   const formCount = mixRows ? Object.entries(mixRows.byForm).filter(([f, rows]) => f !== "" && rows.some((r) => r.n > 0)).length : 0;
   const hasCases = Boolean(lead) || hasMix;
@@ -351,7 +355,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </section>
       ) : null}
 
-      {lead ? (
+      {lead && online ? (
         <section className="mt-10" aria-label="Where this block sits">
           <FigurePlate
             title={`Where ${block} sits among the blocks`}
