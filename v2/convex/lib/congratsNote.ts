@@ -35,28 +35,20 @@ export const LOOK_BACK_MS = 21 * 24 * 60 * 60 * 1000;
 export const NOTE_SUBJECT = "Congrats, and a quick question";
 
 /**
- * The approved wording for each program (Oct 22 2026); `things` and `verb` serve a note about several cases.
- * `next` names what the site offers for the step that follows, each with its address (Nov 25 2026: the I-140
- * calculator and the USCIS receipt lookup with its beta alert). The beta is never called paid or free.
+ * The approved wording for each program (Oct 22 2026, the PERM note cut to about 130 words Nov 30 2026); `things` and
+ * `verb` serve a note about several cases. `next` names what the site offers for the step that follows, each with its
+ * address. The beta is never called paid or free.
  */
-const WORDS: Record<
-  NoteProgram,
-  { thing: string; things: string; done: string; verb: string; next: string; help: string }
-> = {
+const WORDS: Record<NoteProgram, { thing: string; things: string; done: string; verb: string; next: string }> = {
   perm: {
     thing: "your PERM case",
     things: "your PERM cases",
     done: "DOL has certified it",
     verb: "certified",
     next:
-      "Next comes the I-140. Your employer has 180 days from the certification to file it. You can see how long " +
-      "USCIS is taking, with the clock for premium processing, at permtracker.app/tools/i140-calculator. Once " +
-      "it's filed, you can look up its receipt number at permtracker.app/uscis-case-status, where a beta " +
-      "emails you when USCIS changes its status. If you want a heads-up on the green card line, you can get an " +
-      "email whenever your visa bulletin cutoff moves: pick your category and country at " +
-      "permtracker.app/visa-bulletin. As your I-140 and I-485 move, you can add your dates at " +
-      "permtracker.app/green-card-timelines, so others waiting can see how long each step takes.",
-    help: "the I-140, the I-485, priority date alerts, or something else?",
+      "Next comes the I-140, which your employer has 180 days to file. Once it's filed, look up its receipt number " +
+      "at permtracker.app/uscis-case-status, where our beta emails you when USCIS changes its status. You can also " +
+      "get an email when your visa bulletin cutoff moves, at permtracker.app/visa-bulletin.",
   },
   lca: {
     thing: "your H-1B LCA",
@@ -65,8 +57,7 @@ const WORDS: Record<
     verb: "certified",
     next:
       "Next comes the H-1B petition. Once it's filed, you can look up its receipt number at " +
-      "permtracker.app/uscis-case-status, where a beta emails you when USCIS changes its status.",
-    help: "the H-1B petition, a green card case later on, or something else?",
+      "permtracker.app/uscis-case-status, where our beta emails you when USCIS changes its status.",
   },
   pwd: {
     thing: "your prevailing wage request",
@@ -77,7 +68,6 @@ const WORDS: Record<
       "Next comes the PERM filing. Once it's filed, look up the case number on permtracker.app and turn on " +
       "alerts. If your lawyer doesn't share the number, permtracker.app/case-search finds it by employer, job " +
       "title and the month it was filed.",
-    help: "the PERM filing, recruitment deadlines, or something else?",
   },
 };
 
@@ -154,7 +144,6 @@ function listed(items: string[]): string {
  */
 export function composeNotes(cases: NoteCase[]): { subject: string; body: string } {
   const programs = PROGRAM_ORDER.filter((p) => cases.some((c) => c.program === p));
-  const first = WORDS[programs[0] ?? "perm"];
   let line: string;
   if (cases.length === 1) {
     const c = cases[0]!;
@@ -178,8 +167,9 @@ export function composeNotes(cases: NoteCase[]): { subject: string; body: string
     `Three quick questions, if you have a minute:\n` +
     `1. How did you find PERM Tracker?\n` +
     `2. Did our email reach you before you heard from your lawyer or employer?\n` +
-    `3. What would help you next: ${first.help}\n\n` +
-    `Anything else you'd change, tell me. One line is plenty. And if you'd rather I didn't write again, just say so.\n\n` +
+    // The owner's Nov 30 2026 question: what the site doesn't do yet (the old one offered what it already does).
+    `3. Is there anything you wish PERM Tracker did that it doesn't?\n\n` +
+    `One line is plenty. And if you'd rather I didn't write again, just say so.\n\n` +
     `Adam Ali\nPERM Tracker\n`;
   return { subject: NOTE_SUBJECT, body };
 }
