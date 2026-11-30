@@ -798,7 +798,7 @@ def probe() -> None:
             "        limit_req zone=pt_stale_label burst=10 nodelay;\n", "", 1),
         "frozen-label limit catches every page": good.replace('    "~^lookups:Mozilla', '    "~:Mozilla', 1),
         "data routes lose the script gate": re.sub(r"\n\s*if \(\$pt_api_refuse\) \{ return 403; \}", "", good, count=1),
-        "data routes lose their rate": good.replace("        limit_req zone=pt_data burst=120 delay=60;\n", "", 1),
+        "data routes lose their rate": good.replace("        limit_req zone=pt_data burst=240 delay=120;\n", "", 1),
         "a data route left out": good.replace("(perm-cases|", "(", 1),
         "a Chrome label without fetch headers let through": good.replace(
             '    default                                     nometa;', '    default                                     "";', 1),
