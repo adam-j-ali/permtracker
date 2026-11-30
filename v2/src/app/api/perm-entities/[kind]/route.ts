@@ -7,6 +7,7 @@ import { ENTITY_CSV, entityListSpec } from "@/lib/lists/entityList";
 import { serveListPage } from "@/lib/lists/serveList";
 import { readListAsk } from "@/lib/lists/serverList";
 import { wholeEntityKind } from "@/lib/lists/wholeLists";
+import { listPagingRefusal, takeListPage } from "@/lib/net/deepPaging";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 
 /**
@@ -89,12 +90,16 @@ export async function GET(
       kind === "employer" ? searchLiveOnlyEmployers(needle, liveCap + 1) : Promise.resolve([]),
     ]);
     const shown = found.slice(0, nameCap);
+    const liveShown = live.slice(0, liveCap);
+    // Charged by the names handed over, after the read: a refused search hands over nothing.
+    const charge = takeListPage("entityNames", _request, 0, shown.length + liveShown.length);
+    if (!charge.ok) return listPagingRefusal(charge.retryAfter);
     const payload: EntityPayload = {
       kind,
       count: shown.length,
       computedAt: null,
       rows: shown.map(packRow),
-      live: live.slice(0, liveCap),
+      live: liveShown,
       more: found.length > nameCap,
       liveMore: live.length > liveCap,
     };
