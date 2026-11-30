@@ -11,6 +11,14 @@ vi.mock("@/components/community/ShareTimeline", () => ({
   },
 }));
 
+const drawn: unknown[] = [];
+vi.mock("next/dynamic", () => ({
+  default: () => (props: { form: unknown }) => {
+    drawn.push(props.form);
+    return <p>The pictures</p>;
+  },
+}));
+
 describe("CaseTimelineShare", () => {
   it("shows nothing for a case with no date past PERM", () => {
     const { container } = render(<CaseTimelineShare caseData={{ ebCategory: "EB-2", countryOfBirth: "IN" }} />);
@@ -31,5 +39,15 @@ describe("CaseTimelineShare", () => {
     expect(seen.at(-1)).toMatchObject({
       prefill: { category: "eb2", country: "india", route: "adjustment", i140ApprovedOn: "2025-01-25", i485FiledOn: "2025-08-01" },
     });
+  });
+
+  it("draws the case's own dates as pictures on a tap, with nothing shared", () => {
+    render(<CaseTimelineShare caseData={{ ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "adjustment", i485FilingDate: "2025-08-01" }} />);
+    expect(screen.queryByText("The pictures")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Make a picture" }));
+    expect(screen.getByText("The pictures")).toBeInTheDocument();
+    expect(drawn.at(-1)).toMatchObject({ category: "eb2", i485FiledOn: "2025-08-01" });
+    expect(screen.queryByText(/The share form/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Make a picture" })).toBeNull();
   });
 });
