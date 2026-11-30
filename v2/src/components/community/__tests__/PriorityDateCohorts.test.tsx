@@ -48,7 +48,8 @@ describe("people with your priority date", () => {
     window.history.replaceState(null, "", "/green-card-timelines?category=EB-2&country=India&month=2024-11");
     render(<PriorityDateCohorts />);
     expect(await screen.findByText(/12 people reported a case with a priority date in November 2024/)).toBeInTheDocument();
-    expect(screen.getByText("Half within 98 days of filing the I-485")).toBeInTheDocument();
+    // The form name sits in a keep-whole span, so the line is matched on its whole text.
+    expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Half within 98 days of filing the I-485")).toBeInTheDocument();
     expect(screen.getByText("Half had filed by March 2026")).toBeInTheDocument();
     // Three people reached the travel document: their count shows, never a share or days.
     expect(screen.getByText("Count only, under 5 people")).toBeInTheDocument();
