@@ -71,7 +71,7 @@
   "credit": "Screenshot of permtracker.app, October 15, 2026",
   "alt": "The answer for a PERM case filed December 1, 2025: in analyst review, 668 cases ahead of it in DOL's normal queue, estimated decision around October 16, 2026"
  },
- "guides/look-up-a-perm-case-by-number/neighbours": {
+ "guides/find-your-dol-case-number/neighbours": {
   "capture": {
    "url": "/perm-case-status?case=G-100-26283-292804",
    "clip": "h:Filed the same day"
@@ -196,7 +196,7 @@
   "credit": "Screenshot of permtracker.app, October 15, 2026",
   "alt": "The open data page: the visa bulletin archive and DOL's processing-times readings, each as CSV or JSON"
  },
- "guides/find-a-dol-case-number-by-employer/lca-search": {
+ "guides/find-your-dol-case-number/lca-search": {
   "capture": {
    "url": "/lca-cases?q=Google",
    "clip": "h:Search LCAs by employer",
@@ -391,7 +391,7 @@
   "credit": "Screenshot of permtracker.app, October 15, 2026",
   "alt": "What the October 2026 bulletin did to each employment-based final action cutoff, by category and country, against September"
  },
- "guides/look-up-a-perm-case-by-number/rfi-queue": {
+ "guides/find-your-dol-case-number/rfi-queue": {
   "capture": {
    "url": "/perm-case-status?case=G-100-25353-499268",
    "clip": "fold:Where the rest of December 2025 is"
