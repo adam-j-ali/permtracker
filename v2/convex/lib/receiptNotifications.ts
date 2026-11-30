@@ -16,6 +16,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { getUserByEmail, isEmailVerified } from "./auth";
+import { RECEIPT_NEWS_VERSION, needsConsent } from "./policyConsent";
 import { caseInSentence } from "./caseLabel";
 import { receiptsOfCase } from "./caseReceipts";
 import { readUserCases } from "./userCases";
@@ -33,6 +34,9 @@ export const ALERT_NEWS_IN_APP = true;
 async function provedAccount(ctx: MutationCtx, email: string): Promise<Doc<"users"> | null> {
   const user = await getUserByEmail(ctx, email);
   if (!user || user.deletedAt) return null;
+  // A new use of what the alert already holds applies to an account only once it has accepted the policy that names
+  // it (the Privacy Policy, section 19): an account opened since then holds that version from sign-up.
+  if (needsConsent(user.policyAcceptedVersion, RECEIPT_NEWS_VERSION)) return null;
   return (await isEmailVerified(ctx, user._id)) ? user : null;
 }
 
