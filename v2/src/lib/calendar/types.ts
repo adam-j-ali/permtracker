@@ -374,6 +374,8 @@ export interface CalendarCaseData extends GreenCardDates {
   // Case status (for filtering)
   caseStatus: string;
   progressStatus: string;
+  /** Employment or family: a family case has no PERM or I-140 deadline (the central deadline rules read it). */
+  caseBasis?: "employment" | "family";
 
   // PWD phase
   pwdFilingDate?: string | null;
