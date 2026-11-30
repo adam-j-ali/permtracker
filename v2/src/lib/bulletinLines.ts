@@ -20,6 +20,7 @@ import {
   lineSlug,
 } from "@convex/lib/bulletinLineNames";
 export {
+  CATEGORY_SLUG,
   LINE_CATEGORY_SHORT,
   LINE_COUNTRY_SHORT,
   LINE_PAGE_COUNTRIES,
