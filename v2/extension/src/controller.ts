@@ -62,7 +62,7 @@ export function createController(deps: {
     if (!reply) {
       deps.panel.show(panelFor({ kind: "error", name: found.name, message: "Couldn't reach PERM Tracker. Try again." }));
     } else if (reply.ok) {
-      deps.panel.show(panelFor({ kind: "answer", answer: reply.answer }));
+      deps.panel.show(panelFor({ kind: "answer", answer: reply.answer, sponsorship: found.sponsorship }));
     } else {
       deps.panel.show(panelFor({ kind: "error", name: found.name, message: reply.message }));
     }

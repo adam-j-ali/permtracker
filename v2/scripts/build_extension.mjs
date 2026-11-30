@@ -35,6 +35,9 @@ const common = {
 };
 await build({ ...common, entryPoints: [join(SRC, "background.ts")], outfile: join(DIST, "background.js"), format: "iife" });
 await build({ ...common, entryPoints: [join(SRC, "content.ts")], outfile: join(DIST, "content.js"), format: "iife" });
+await build({ ...common, entryPoints: [join(SRC, "popup.ts")], outfile: join(DIST, "popup.js"), format: "iife" });
+// The popup's page and its styles are plain files, copied as written.
+for (const name of ["popup.html", "popup.css"]) writeFileSync(join(DIST, name), readFileSync(join(SRC, name)));
 
 // The manifest is built from the site table in extension/src, so it's read
 // through esbuild rather than copied by hand.

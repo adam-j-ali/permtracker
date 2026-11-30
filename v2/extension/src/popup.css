@@ -1,0 +1,122 @@
+/*
+ * The popup in PERM Tracker's own look (src/app/globals.css): square corners, 2px borders, a hard offset shadow,
+ * lime for the action and the picked tab, the dark-lime ink for links on paper, and the site's status washes
+ * (certified green, denied red, waiting yellow, withdrawn purple). No motion at all.
+ */
+:root {
+  --bg: #fafafa;
+  --fg: #141414;
+  --card: #ffffff;
+  --muted: #5e5e5e;
+  --border: #141414;
+  --primary: #2ecc40;
+  --primary-text: #1a7a25;
+  --soft-good: #d5ebcd;
+  --soft-wait: #fbefc2;
+  --soft-bad: #f6d2cd;
+  --soft-info: #d9e6fa;
+  --soft-purple: #e7def7;
+  --soft-flat: #f5f5f5;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111111;
+    --fg: #ededed;
+    --card: #1a1a1a;
+    --muted: #a3a3a3;
+    --border: #6b6b6b;
+    --primary-text: #2ecc40;
+    --soft-good: #1f3a22;
+    --soft-wait: #3a3214;
+    --soft-bad: #3f1d1a;
+    --soft-info: #1b2a42;
+    --soft-purple: #2c2340;
+    --soft-flat: #222222;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  width: 400px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+a { color: var(--primary-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+.head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 2px solid var(--border); }
+.mark { width: 28px; height: 28px; flex: none; }
+.brand { margin: 0; font-size: 16px; font-weight: 800; flex: 1; }
+.who { margin: 0; font-size: 14px; color: var(--muted); max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tabs { display: flex; border-bottom: 2px solid var(--border); }
+.tabs [role="tab"] {
+  all: unset; box-sizing: border-box; flex: 1; min-height: 44px; padding: 0 8px; text-align: center; cursor: pointer;
+  font-weight: 700; font-size: 15px; color: var(--fg); border-right: 2px solid var(--border);
+}
+.tabs [role="tab"]:last-child { border-right: 0; }
+.tabs [role="tab"][aria-selected="true"] { background: var(--primary); color: #000000; }
+.tabs [role="tab"]:focus-visible { outline-offset: -4px; }
+
+main { padding: 14px; }
+label { display: block; font-weight: 700; margin-bottom: 6px; }
+.row { display: flex; gap: 8px; }
+input, select {
+  min-height: 44px; width: 100%; padding: 0 10px; font: inherit; color: var(--fg); background: var(--card);
+  border: 2px solid var(--border); border-radius: 0;
+}
+.pair { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.pair > * { min-width: 0; }
+.hint { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+button { font: inherit; }
+.go, .plain, .small {
+  min-height: 44px; padding: 0 14px; font-weight: 800; cursor: pointer; border: 2px solid var(--border); border-radius: 0;
+}
+.go { background: var(--primary); color: #000000; box-shadow: 3px 3px 0 #000000; flex: none; }
+.go.wide { width: 100%; margin-top: 12px; }
+.plain, .small { background: var(--card); color: var(--fg); }
+.small { min-height: 44px; padding: 0 10px; font-size: 14px; }
+.page-check { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--border); }
+.page-check .plain { width: 100%; }
+
+.out:empty { display: none; }
+.out { margin-top: 14px; }
+.card { background: var(--card); border: 2px solid var(--border); box-shadow: 4px 4px 0 #000000; padding: 12px; margin-bottom: 12px; }
+.kicker { margin: 0; font-size: 14px; font-weight: 700; color: var(--muted); }
+.card h2, .card h3 { margin: 2px 0 0; font-size: 17px; line-height: 1.3; font-weight: 800; overflow-wrap: anywhere; }
+.card h3 { font-size: 16px; }
+.sub { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.pill { display: inline-block; margin-top: 8px; padding: 2px 8px; border: 2px solid var(--border); font-weight: 700; font-size: 14px; }
+.tint-good { background: var(--soft-good); }
+.tint-wait { background: var(--soft-wait); }
+.tint-bad { background: var(--soft-bad); }
+.tint-withdrawn { background: var(--soft-purple); }
+.tint-aside { background: var(--soft-info); }
+.tint-flat { background: var(--soft-flat); }
+.notice { margin: 10px 0 0; padding: 8px 10px; border: 2px solid var(--border); font-size: 14px; }
+.notice.caution { background: var(--soft-wait); }
+dl { margin: 10px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; }
+dt { font-size: 14px; color: var(--muted); }
+dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+dd small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.next { margin: 10px 0 0; padding: 8px 10px; border-left: 4px solid var(--primary); background: var(--soft-flat); font-size: 14px; }
+.next.urgent { border-left-color: #c0392b; }
+.next strong { display: block; font-size: 14px; }
+.links { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.links a { display: inline-flex; align-items: center; min-height: 44px; }
+.asof { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.receipts { list-style: none; margin: 10px 0 0; padding: 0; }
+.receipts li { padding: 8px 0; border-top: 2px solid var(--border); }
+.receipts .r-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-weight: 700; }
+.receipts .pill { margin-top: 0; }
+.receipts p { margin: 4px 0 0; font-size: 14px; }
+.alerts { list-style: none; margin: 8px 0 0; padding: 0; }
+.alerts li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 2px solid var(--border); font-size: 14px; }
+.status-line { margin: 8px 0 0; font-size: 14px; }
+.error { margin: 0; padding: 10px 12px; border: 2px solid var(--border); background: var(--soft-bad); }
+.foot { padding: 10px 14px 14px; border-top: 2px solid var(--border); font-size: 14px; color: var(--muted); }
+.foot p { margin: 0; }
+.foot a { display: inline-flex; align-items: center; min-height: 44px; }
+h2.section { font-size: 17px; margin: 0 0 10px; font-weight: 800; }

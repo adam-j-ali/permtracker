@@ -141,6 +141,7 @@ export function mountPanel(
       if (m.busy) n.setAttribute("role", "status");
       body.append(n);
     }
+    if (m.says) body.append(el(doc, "p", `notice${m.says.tone === "caution" ? " caution" : ""}`, m.says.text));
     if (m.rows.length > 0) {
       const dl = el(doc, "dl");
       for (const r of m.rows) {
