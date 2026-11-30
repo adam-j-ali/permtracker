@@ -256,6 +256,8 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/db/uscisCaseStatus.test.ts",
   "src/lib/forms/__tests__/formText.test.ts",
   "src/lib/uscis/__tests__/torchClient.test.ts",
+  // Added 2026-11-30: sets the shared count file's variable and loads fresh copies of the paging budget.
+  "src/lib/net/deepPagingStore.test.ts",
 ];
 
 export default defineConfig({

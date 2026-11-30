@@ -16,10 +16,14 @@
  * hours, and the test holds the numbers to the measurements. A refused reader is told to narrow the list and how
  * long until it opens again; a refused page is never charged.
  *
- * WHAT IT CAN'T DO. The count lives in each copy of the site (the server runs two, and nginx spreads a list's pages
- * over both), so one address really gets up to twice these numbers, and a restart forgets it. That's fine for its
- * job: it turns a copy of a list that took minutes into one that takes days from one address. Many addresses at
- * once are the front door's job (scripts/oracle/nginx/permtracker.conf).
+ * ONE COUNT FOR EVERY COPY. The server runs two copies of the site per slot, and nginx spreads a list's pages over
+ * both. With LIST_PAGING_DB_PATH set (on the server, by scripts/oracle/systemd/dropins/list-paging-web.conf), every
+ * copy counts in that one SQLite file (src/lib/net/listPagingStore.ts), so an address gets these numbers once, and a
+ * deploy or a restart forgets nothing. Unset (local runs, tests, CI), each copy counts in its own memory, as before
+ * Nov 30 2026. A file that can't be opened or written never costs a page: the copy counts in memory until the file
+ * works again (it tries again after STORE_RETRY_MS), and says so once in its log.
+ *
+ * WHAT IT CAN'T DO. Many addresses at once are the front door's job (scripts/oracle/nginx/permtracker.conf).
  *
  * A crawler Cloudflare has verified is never counted (the header is Cloudflare's own and overwrites any client
  * value); robots.txt keeps crawlers off /api anyway. A request with no address (a local run) is never counted.
@@ -27,6 +31,7 @@
 import { NextResponse } from "next/server";
 
 import { getClientIp } from "./getClientIp";
+import { isBusy, openPagingStore, type PagingStore, type StoredCount } from "./listPagingStore";
 
 /** Pages that start before this row are never counted as deep. */
 export const DEEP_FROM_ROW = 2_000;
@@ -94,12 +99,32 @@ export const LIST_ROWS: Record<PagedList, { hour: number; day: number }> = {
 /** The most addresses the record holds; past it the oldest go first. */
 export const MAX_TRACKED = 20_000;
 
+/** The variable naming the shared count file. Unset, each copy counts in its own memory. */
+export const LIST_PAGING_DB_ENV = "LIST_PAGING_DB_PATH";
+
+/**
+ * The shared file is held to MAX_TRACKED every this many pages a copy charges (counting its rows costs about 0.1 ms
+ * at 20,000), so it can pass the cap by this much per copy between checks, and never more.
+ */
+export const TRIM_EVERY = 256;
+
+/** When the file breaks, a copy counts in memory this long before it tries the file again. A busy moment waits none. */
+export const STORE_RETRY_MS = 60_000;
+
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 
-type Count = { hour: number; day: number; deepHour: number; deepDay: number; rowsHour: number; rowsDay: number };
+type Count = StoredCount;
 const counts = new Map<string, Count>();
 let swept = -1;
+
+// The shared file: `configured` is the variable read once (null when unset), `store` the open file.
+let configured: string | null | undefined;
+let store: PagingStore | undefined;
+let storeSwept = -1;
+let sinceTrim = 0;
+let retryAt = 0;
+let failing = false;
 
 /**
  * The row a list's cursor points at: a bare offset ("4200") or a table letter and an offset ("c:2500", "h:300"),
@@ -133,6 +158,96 @@ function sweep(day: number): void {
 
 export type ListPageAnswer = { ok: true } | { ok: false; retryAfter: number };
 
+/** The shared file, opened on the first page charged. It's undefined when the variable is unset or the file fails. */
+function sharedStore(): PagingStore | undefined {
+  if (configured === undefined) configured = process.env[LIST_PAGING_DB_ENV] || null;
+  if (!configured) return undefined;
+  if (store) return store;
+  if (Date.now() < retryAt) return undefined;
+  try {
+    store = openPagingStore(configured);
+    storeSwept = -1;
+    sinceTrim = 0;
+    return store;
+  } catch (e) {
+    storeFailed(e);
+    return undefined;
+  }
+}
+
+/**
+ * The file failed. Say so once until it works again. When the other copy only held it a moment, keep it open for the
+ * next page. Otherwise close it and count in memory for STORE_RETRY_MS.
+ */
+function storeFailed(e: unknown): void {
+  if (!failing) {
+    failing = true;
+    const why = e instanceof Error ? e.message : String(e);
+    console.error(
+      `[list-paging] the shared count at ${configured} failed, so this copy counts the lists in its own memory until it works again: ${why.slice(0, 300)}`,
+    );
+  }
+  if (isBusy(e)) return;
+  try {
+    store?.close();
+  } catch {
+    // Closing a broken file can fail too. The next try opens it afresh.
+  }
+  store = undefined;
+  retryAt = Date.now() + STORE_RETRY_MS;
+}
+
+function storeWorks(): void {
+  failing = false;
+  console.warn(`[list-paging] the shared count at ${configured} works again`);
+}
+
+/** Charge the page in the shared file: one statement when it fits, a second read only to word a refusal. */
+function takeShared(
+  s: PagingStore,
+  list: PagedList,
+  key: string,
+  row: number,
+  rows: number,
+  now: number,
+  hour: number,
+  day: number,
+): ListPageAnswer {
+  if (storeSwept !== day) {
+    s.sweep(day);
+    storeSwept = day;
+  }
+  if (++sinceTrim >= TRIM_EVERY) {
+    s.trim(MAX_TRACKED);
+    sinceTrim = 0;
+  }
+  const deep = row >= DEEP_FROM_ROW ? 1 : 0;
+  const pages = DEEP_PAGES[list];
+  const allowed = LIST_ROWS[list];
+  const charged = s.charge({
+    key,
+    hour,
+    day,
+    deep,
+    rows,
+    deepHourMax: pages.hour,
+    deepDayMax: pages.day,
+    rowsHourMax: allowed.hour,
+    rowsDayMax: allowed.day,
+  });
+  if (charged) return { ok: true };
+
+  // Refused. A full day means waiting for the next day, as in memory. Otherwise the hour was full.
+  const c = s.read(key);
+  const inDay = c !== undefined && c.day >= day;
+  const deepDay = inDay ? c.deepDay : 0;
+  const rowsDay = inDay ? c.rowsDay : 0;
+  if (deepDay + deep > pages.day || rowsDay + rows > allowed.day) {
+    return { ok: false, retryAfter: Math.ceil(((day + 1) * DAY_MS - now) / 1000) };
+  }
+  return { ok: false, retryAfter: Math.max(1, Math.ceil(((hour + 1) * HOUR_MS - now) / 1000)) };
+}
+
 /**
  * Charge one page of `list`, starting at `row` and holding `rows`, to the request's address, before anything is read.
  * A request with no address and a verified crawler are never counted.
@@ -150,8 +265,22 @@ export function takeListPage(
 
   const hour = Math.floor(now / HOUR_MS);
   const day = Math.floor(now / DAY_MS);
-  if (swept !== day) sweep(day);
   const key = `${list}:${ip}`;
+
+  const shared = sharedStore();
+  if (shared) {
+    try {
+      const answer = takeShared(shared, list, key, row, rows, now, hour, day);
+      if (failing) storeWorks();
+      return answer;
+    } catch (e) {
+      // Counted in memory below instead, so the page is never lost to the file.
+      storeFailed(e);
+    }
+  }
+
+  // In this copy's memory: the whole count when the variable is unset, and the stand-in while the file fails.
+  if (swept !== day) sweep(day);
   let c = counts.get(key);
   if (!c) {
     sweep(day);
@@ -197,11 +326,29 @@ export function listPagingRefusal(retryAfter: number): NextResponse {
   );
 }
 
+/** Forget every count in memory, close the shared file (its rows stay) and read the variable afresh next time. */
 export function resetListPagingForTests(): void {
   counts.clear();
   swept = -1;
+  closeListPagingStoreForTests();
+  configured = undefined;
+  retryAt = 0;
+  failing = false;
 }
 
+/** Close the shared file as a stopped copy would, leaving its rows for the next copy to read. */
+export function closeListPagingStoreForTests(): void {
+  try {
+    store?.close();
+  } catch {
+    // Already closed.
+  }
+  store = undefined;
+  storeSwept = -1;
+  sinceTrim = 0;
+}
+
+/** The addresses counted: in the shared file when it's open, else in this copy's memory. */
 export function trackedForTests(): number {
-  return counts.size;
+  return store ? store.size() : counts.size;
 }
