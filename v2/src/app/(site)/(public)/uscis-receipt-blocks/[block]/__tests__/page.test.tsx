@@ -29,6 +29,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getBlockMix,
   getBlockMixes: async () => ({}),
   getMixBlockTotals,
+  getEbSplit: async () => null,
 }));
 
 const { default: Page, generateMetadata } = await import("../page");

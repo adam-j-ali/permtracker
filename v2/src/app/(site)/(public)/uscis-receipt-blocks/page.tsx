@@ -41,7 +41,6 @@ import {
   type SampleReachedDoc,
 } from "@/lib/uscisSample";
 import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
-import { monthYear } from "@convex/lib/months";
 
 const TITLE = "USCIS Receipt Blocks: Where Approvals Are Now";
 const DESCRIPTION =

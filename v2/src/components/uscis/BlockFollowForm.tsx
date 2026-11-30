@@ -26,8 +26,10 @@ import { blockFromInput as anyBlockFromInput } from "@/lib/uscisSample";
  */
 export function blockFromInput(raw: string): string | null {
   const s = raw.trim().toUpperCase().replace(/[\s-]/g, "");
-  const m = /^(?:IOE)?(\d{4,5})(\d{5})?$/.exec(s);
-  const head = m?.[1]?.padStart(5, "0");
+  // A block's 4 or 5 digits, alone or followed by a number's last 5 (with or without IOE in front).
+  const d = s.startsWith("IOE") ? s.slice(3) : s;
+  const fits = /^\d+$/.test(d) && [4, 5, 9, 10].includes(d.length);
+  const head = fits ? d.slice(0, d.length % 5 === 0 ? 5 : 4).padStart(5, "0") : undefined;
   if (head && /^09\d{3}$/.test(head)) return `IOE${head}`;
   return anyBlockFromInput(raw);
 }
