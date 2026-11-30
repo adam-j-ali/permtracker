@@ -30,7 +30,7 @@ const EXAMPLE = "Google";
 
 const TITLE = "PERM Tracker for Chrome: Cases and Sponsors";
 const DESCRIPTION =
-  "A free Chrome extension: look up a PERM, wage, H-1B or USCIS receipt case and the visa bulletin from the toolbar, follow your saved cases, and see a job posting's sponsor record.";
+  "A free Chrome extension: look up PERM, wage, H-1B and USCIS receipt cases and the visa bulletin, follow your cases, and see a job posting's sponsor record.";
 
 // The card pictures this page with "On the Chrome Web Store soon": render it again when CHROME_STORE_URL is set.
 export const metadata: Metadata = withSocialCard({
