@@ -182,6 +182,18 @@ export function pwdSentence(n: DolPwdNow): string {
   return n.asOf ? `As of ${n.asOf}, ${body}.` : `${body}.`;
 }
 
+/**
+ * The question people ask an AI about wage requests, answered from DOL's own table (pwdSentence), with the other wage
+ * sources' month where DOL gives one: a page's FAQ shows it and gives the same text as FAQPage data.
+ */
+export function pwdWaitFaq(n: DolPwdNow): { q: string; a: string } {
+  const other = n.otherFrontier ? ` Requests that rely on a wage source other than OEWS, like an employer's survey, are on ${n.otherFrontier}.` : "";
+  return {
+    q: "How long is DOL taking to issue prevailing wage determinations?",
+    a: `${pwdSentence(n)}${other} Put in the day yours was filed above for a date from our daily check of DOL's case status.`,
+  };
+}
+
 /** One working day's PERM decisions, as /today's board saves them: the day and where their filing days fell. */
 export interface DecidedReading {
   day: string;
