@@ -4,6 +4,7 @@ import {
   composeNote,
   composeNotes,
   dueOn,
+  isReceiptApproval,
   earnsNote,
   lateAfter,
   noteProgram,
@@ -193,5 +194,47 @@ describe("one note for several cases", () => {
       expect(b).not.toMatch(/ {2}/);
       expect(b).not.toMatch(/,,/);
     }
+  });
+});
+
+describe("a USCIS receipt's note", () => {
+  const rec = (caseNumber: string, form: string, status: string) => ({ program: "receipt" as const, caseNumber, form, status });
+
+  it("says approved only when USCIS's words say approved", () => {
+    expect(isReceiptApproval("Case Was Approved")).toBe(true);
+    expect(isReceiptApproval("Case Approved And Card Will Be Produced")).toBe(true);
+    expect(isReceiptApproval("Card Was Delivered To Me By The Post Office")).toBe(false);
+    expect(isReceiptApproval("Case Was Reinstated")).toBe(false);
+    expect(isReceiptApproval(undefined)).toBe(false);
+  });
+
+  it("two approvals name both forms in one sentence, and each card's next step once", () => {
+    const { body } = composeNotes([rec("IOE0000000001", "I-485", "Case Was Approved"), rec("IOE0000000002", "I-765", "Case Was Approved")]);
+    expect(body).toContain(
+      "You signed up for alerts on your I-485, IOE0000000001 and your I-765, IOE0000000002, and USCIS has approved both, so congratulations!",
+    );
+    expect(body).toContain("Your green card comes in the mail.");
+    expect(body).toContain("Your work permit comes in the mail.");
+  });
+
+  it("an approval beside another good status gives each its own words", () => {
+    const { body } = composeNotes([rec("IOE0000000001", "I-485", "Case Was Approved"), rec("IOE0000000003", "I-131", "Card Was Mailed To Me")]);
+    expect(body).toContain(
+      'You signed up for alerts on your I-485, IOE0000000001, which USCIS has approved and your I-131, IOE0000000003, which USCIS now shows as "Card Was Mailed To Me", so congratulations!',
+    );
+    expect(body).toContain("Your travel document is on its way in the mail.");
+  });
+
+  it("a form with no card or next step gets no middle paragraph, and a missing form reads as a USCIS case", () => {
+    const { body } = composeNotes([rec("IOE0000000004", "I-539", "Case Was Approved")]);
+    expect(body).toContain("your I-539, IOE0000000004, and USCIS has approved it, so congratulations!");
+    expect(body).not.toContain("comes in the mail");
+    const blank = composeNotes([{ program: "receipt", caseNumber: "IOE0000000005", status: "Case Was Approved" }]);
+    expect(blank.body).toContain("your USCIS case, IOE0000000005, and USCIS has approved it");
+  });
+
+  it("an I-140 approval points to the priority date wait", () => {
+    const { body } = composeNotes([rec("IOE0000000006", "I-140", "Case Was Approved")]);
+    expect(body).toContain("Next comes the wait for your priority date.");
   });
 });

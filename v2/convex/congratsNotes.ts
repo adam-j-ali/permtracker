@@ -20,6 +20,7 @@ import type { Doc } from "./_generated/dataModel";
 import { isEmailBlocked, isOwnTestAddress } from "./lib/emailBlocklist";
 import { easternDay } from "./lib/time";
 import {
+  LOOK_BACK_MS,
   NOTES_FROM_MS,
   composeNotes,
   dueOn,
@@ -38,7 +39,7 @@ function norm(email: string): string {
 }
 
 /** Why this address gets no note for this case, or null when it may. */
-async function addressBlocked(ctx: MutationCtx, row: Doc<"caseStatusAlerts">): Promise<string | null> {
+async function addressBlocked(ctx: MutationCtx, row: { email: string }): Promise<string | null> {
   const email = norm(row.email);
   if (isOwnTestAddress(email)) return "the site's own address";
   if (isEmailBlocked(email)) return "on the blocklist";
@@ -69,6 +70,45 @@ async function addressBlocked(ctx: MutationCtx, row: Doc<"caseStatusAlerts">): P
   );
   if (handRound) return "written to by hand in an earlier round";
   return null;
+}
+
+/**
+ * A note for each receipt our alert told good news about: confirmed before the change, the status it told still the
+ * receipt's newest and in the good group, inside the look-back. One per receipt; one per address across every kind
+ * (addressBlocked).
+ */
+async function enqueueReceipts(ctx: MutationCtx, now: number): Promise<number> {
+  let added = 0;
+  let read = 0;
+  for await (const w of ctx.db.query("uscisWatches")) {
+    if (++read > ALERTS_READ) break;
+    const toldAt = w.lastAlertedAt;
+    if (w.confirmedAt === undefined || toldAt === undefined || !w.lastAlertedStatus) continue;
+    if (toldAt < NOTES_FROM_MS || toldAt < now - LOOK_BACK_MS || w.confirmedAt >= toldAt) continue;
+    const rec = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", w.receipt)).first();
+    if (!rec || rec.group !== "approved" || rec.status !== w.lastAlertedStatus) continue;
+    const existing = await ctx.db
+      .query("congratsNotes")
+      .withIndex("by_watch", (q) => q.eq("watchId", w._id))
+      .first();
+    if (existing) continue;
+    const reason = await addressBlocked(ctx, w);
+    await ctx.db.insert("congratsNotes", {
+      watchId: w._id,
+      email: norm(w.email),
+      caseNumber: w.receipt,
+      program: "receipt",
+      ...(rec.form ? { form: rec.form } : {}),
+      status: w.lastAlertedStatus,
+      decidedAt: toldAt,
+      dueOn: dueOn(toldAt),
+      state: reason ? "skipped" : "due",
+      ...(reason ? { reason } : {}),
+      createdAt: now,
+    });
+    added += 1;
+  }
+  return added;
 }
 
 /** Record a row for every decided case that earned a note and has none yet. */
@@ -108,6 +148,18 @@ async function enqueue(ctx: MutationCtx, now: number): Promise<number> {
 /** Why a waiting note shouldn't go now, or null when it should. */
 async function stale(ctx: MutationCtx, note: Doc<"congratsNotes">, today: string): Promise<string | null> {
   if (today > lateAfter(note.dueOn)) return "more than five business days late";
+  if (note.watchId !== undefined) {
+    const w = await ctx.db.get(note.watchId);
+    if (!w) return "the alert is gone";
+    const rec = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", w.receipt)).first();
+    if (!rec || rec.group !== "approved") return "the case moved again";
+    const out = await ctx.db
+      .query("congratsNoteOptOuts")
+      .withIndex("by_email", (q) => q.eq("email", note.email))
+      .first();
+    return out ? "asked not to be written to again" : null;
+  }
+  if (note.alertId === undefined) return "the alert is gone";
   const alert = await ctx.db.get(note.alertId);
   if (!alert) return "the alert is gone";
   if (alert.unsubscribedAt !== undefined) return "unsubscribed from the alert";
@@ -121,7 +173,7 @@ async function stale(ctx: MutationCtx, note: Doc<"congratsNotes">, today: string
   return null;
 }
 
-const program = v.union(v.literal("perm"), v.literal("lca"), v.literal("pwd"));
+const program = v.union(v.literal("perm"), v.literal("lca"), v.literal("pwd"), v.literal("receipt"));
 
 /**
  * One email: every case this address is owed a note for. `id`, `caseNumber`, `program` and `status` describe the
@@ -134,7 +186,7 @@ const dueNote = v.object({
   caseNumber: v.string(),
   program,
   status: v.string(),
-  cases: v.array(v.object({ caseNumber: v.string(), program, status: v.string() })),
+  cases: v.array(v.object({ caseNumber: v.string(), program, status: v.string(), form: v.optional(v.string()) })),
   decidedOn: v.string(),
   dueOn: v.string(),
   subject: v.string(),
@@ -151,7 +203,7 @@ export const due = internalMutation({
   args: { now: v.number() },
   returns: v.object({ added: v.number(), dropped: v.number(), notes: v.array(dueNote) }),
   handler: async (ctx, args) => {
-    const added = await enqueue(ctx, args.now);
+    const added = (await enqueue(ctx, args.now)) + (await enqueueReceipts(ctx, args.now));
     const today = easternDay(args.now);
     const waiting = await ctx.db
       .query("congratsNotes")
@@ -185,7 +237,7 @@ export const due = internalMutation({
     const notes = [...byEmail.values()].map((group) => {
       const firstNote = group[0]!;
       const { subject, body } = composeNotes(
-        group.map((n) => ({ program: n.program, caseNumber: n.caseNumber })),
+        group.map((n) => ({ program: n.program, caseNumber: n.caseNumber, form: n.form, status: n.status })),
       );
       return {
         id: firstNote._id,
@@ -194,7 +246,7 @@ export const due = internalMutation({
         caseNumber: firstNote.caseNumber,
         program: firstNote.program,
         status: firstNote.status,
-        cases: group.map((n) => ({ caseNumber: n.caseNumber, program: n.program, status: n.status })),
+        cases: group.map((n) => ({ caseNumber: n.caseNumber, program: n.program, status: n.status, ...(n.form ? { form: n.form } : {}) })),
         decidedOn: easternDay(firstNote.decidedAt),
         dueOn: group.reduce((d, n) => (n.dueOn < d ? n.dueOn : d), firstNote.dueOn),
         subject,
