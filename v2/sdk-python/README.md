@@ -7,9 +7,10 @@ The [PERM Tracker](https://permtracker.app) API for Python and the command line.
 - A case found without its number, from the employer and the filing day
 - DOL's queue and the visa bulletin
 - Employer, law firm and job records
-- USCIS's I-140 and I-485 figures, and approval shares by receipt block and month
-- Each consulate's interview line, the timelines people reported, and how close our estimates land
-- Exports, live DOL lookups and signed webhooks
+- USCIS's I-140 and I-485 figures, approval shares by receipt block and month, and step times from the receipts our sample watched
+- Each consulate's interview line, the timelines people reported (family-based ones apart), and how close our estimates land
+- Watches on cases and employers, and USCIS receipt alerts and receipt block follows
+- Exports, live DOL lookups and signed webhooks, receipt and block moves included
 
 ## Install
 

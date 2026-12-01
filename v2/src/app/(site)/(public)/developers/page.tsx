@@ -427,8 +427,10 @@ export default function DevelopersPage() {
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
           Register an https endpoint in Settings or with POST <code className="font-mono">/v1/webhooks</code>, choose
-          its events, and watch case numbers or employers with POST <code className="font-mono">/v1/watches</code>. Each
-          delivery is a signed POST, the Standard Webhooks way, so any of its libraries can check it.
+          its events, and watch case numbers or employers with POST <code className="font-mono">/v1/watches</code>. The
+          same call asks for a USCIS receipt alert or a receipt block follow, sent to your account&apos;s own address and
+          confirmed by email. Each delivery is a signed POST, the Standard Webhooks way, so any of its libraries can check
+          it.
         </p>{" "}
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
           The receipt alerts and block follows your account confirms can reach your endpoints too. Ask for{" "}
