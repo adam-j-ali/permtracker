@@ -172,8 +172,14 @@ def last_run(db) -> tuple:
 def check_first_build() -> SplitSqlite:
     db = seeded()
     code, out = run(db)
+    plain = rows(db.main.conn, "case_search")
+    check("a plain build leaves the USCIS sample out", sorted({k[0] for k in plain}),
+          ["cw1", "h2a", "h2b", "perm", "pwd", "report"])
+    plain_run = last_run(db)
+    plain_written = len(plain) + len(rows(db.lca.conn, "lca_search"))
+    code_u, _ = run(db, "--family", "uscis")
     main_rows, lca_rows = rows(db.main.conn, "case_search"), rows(db.lca.conn, "lca_search")
-    check("a first build exits clean", code, 0)
+    check("a first build exits clean, the sample built by name", (code, code_u), (0, 0))
     progs = sorted({k[0] for k in main_rows})
     check("the main index holds every program but the LCAs", progs, ["cw1", "h2a", "h2b", "perm", "pwd", "report",
                                                                       "uscis"])
@@ -205,7 +211,9 @@ def check_first_build() -> SplitSqlite:
           ("2026-11-30", 1, "approved"))
     check("a report that doesn't show is never listed",
           (("report", "report:sheet:1") in main_rows, ("report", "report:private:1") in main_rows), (True, False))
-    check("the run is recorded with what it wrote", last_run(db), ("ok", len(main_rows) + len(lca_rows)))
+    check("the run is recorded with what it wrote", plain_run, ("ok", plain_written))
+    check("and the sample's own run with its receipts", last_run(db),
+          ("ok", sum(1 for k in main_rows if k[0] == "uscis")))
     check("its note counts each family", all(f in out for f in ("perm 5 built", "lca 2 built", "report 1 built")),
           True)
     return db
