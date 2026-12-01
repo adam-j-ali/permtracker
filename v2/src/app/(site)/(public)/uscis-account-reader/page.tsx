@@ -75,7 +75,12 @@ export default function UscisAccountReaderPage() {
       <JsonLdScript schema={getFAQPageSchema(FAQS.map((f) => ({ question: f.q, answer: f.a })))} />
       <IndexHeader
         title="Read your USCIS account updates"
-        lede="Paste what your online account shows. See each update by date and what its code is known to mean. The reading stays in your browser, and your updates join your timeline only if you choose to save them."
+        lede="Paste what your online account shows to see each update by date and what its code is known to mean."
+        aside={
+          <p className="text-base leading-relaxed text-soft">
+            The reading stays in your browser, and your updates join your timeline only if you choose to save them.
+          </p>
+        }
       />{" "}
 
       <section className="mt-8 max-w-4xl" aria-label="The reader">

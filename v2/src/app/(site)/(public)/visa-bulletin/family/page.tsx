@@ -155,7 +155,7 @@ export default async function FamilyBulletinPage() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Family-sponsored cutoffs, month by month</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {board
-            ? `Every family cutoff State printed in ${board.bulletinCount} bulletins from ${formatMonth(board.firstMonth)} to ${formatMonth(board.lastMonth)}, by category and country, with how far each moved and every month it went backwards.`
+            ? `Every family cutoff State printed in ${board.bulletinCount} bulletins from ${formatMonth(board.firstMonth)} to ${formatMonth(board.lastMonth)}, by category and country: how far each moved, and every month it went backwards.`
             : "The family charts are being read from the bulletin archive. Check back shortly."}
         </p>{" "}
         <UscisChartNote charts={uscisCharts} only="family" className="mt-6" />

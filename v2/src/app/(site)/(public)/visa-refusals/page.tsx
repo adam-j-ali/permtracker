@@ -137,8 +137,8 @@ export default async function VisaRefusalsPage() {
       <header>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Why visas are refused</h1>{" "}
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-          The State Department&apos;s own yearly count of visa applications found ineligible, by the ground in the law, and
-          how many were later overcome. Worldwide, {fyLabel(years[0]!)} to {fyLabel(newest)}.
+          The State Department&apos;s yearly count of visa applications found ineligible, by the ground in the law, and how
+          many were overcome. Worldwide, {fyLabel(years[0]!)} to {fyLabel(newest)}.
         </p>
       </header>
 

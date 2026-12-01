@@ -156,8 +156,10 @@ export default async function UscisReceiptBlocksPage() {
           USCIS receipt blocks: where approvals are now
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Type your receipt number or its block to see how cases filed near yours are moving. Each figure comes from a
-          spread of receipt numbers we check on USCIS&apos;s own Case Status page.
+          Type your receipt number or its block to see how cases filed near yours are moving.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          Each figure comes from a spread of receipt numbers we check on USCIS&apos;s own Case Status page.
         </p>
       </header>
 

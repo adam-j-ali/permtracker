@@ -1,17 +1,4 @@
 {
   "note": "Fixed pages whose opening line under the H1 ran over 25 words on Dec 1 2026 (docs/DESIGN_SYSTEM.md, 'One page shape'), each with its length then. A page may only shrink, and comes off this list at 25 or fewer (audit_headings.py).",
-  "pages": {
-    "/consular-posts": 36,
-    "/i140-awaiting-visa": 39,
-    "/i485-by-field-office": 29,
-    "/uscis-account-reader": 38,
-    "/uscis-case-status": 34,
-    "/uscis-case-statuses": 29,
-    "/uscis-processing-times": 32,
-    "/uscis-receipt-blocks": 33,
-    "/visa-bulletin": 26,
-    "/visa-bulletin/family": 26,
-    "/visa-issuances": 28,
-    "/visa-refusals": 27
-  }
+  "pages": {}
 }

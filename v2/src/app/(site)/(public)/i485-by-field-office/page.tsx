@@ -209,8 +209,10 @@ export default async function I485ByFieldOfficePage() {
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           What each USCIS office received, decided and still holds
-          {data ? ` in ${quarterLabel(data.fy, data.quarter)}` : ""}, employment-based first, and how many
-          quarters of work each has at last quarter&apos;s pace.
+          {data ? ` in ${quarterLabel(data.fy, data.quarter)}` : ""}, employment-based first.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          Each office also shows how many quarters of work it holds at last quarter&apos;s pace.
         </p>
       </header>
 

@@ -169,9 +169,12 @@ export default async function I140AwaitingVisaPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"USCIS's count of approved I-140, I-360 and I-526 petitions whose beneficiary can't file for a green " +
-              "card yet, by category and country of birth"}
+              "card yet"}
           </KeepWhole>
-          {awaiting ? `, as of ${monthLabel(awaiting.asOf)}` : ""}. This page also shows how the count moved since USCIS&apos;s last one.
+          {awaiting ? `, as of ${monthLabel(awaiting.asOf)}` : ""}.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          The page splits it by category and country of birth, and shows how it moved since USCIS&apos;s last count.
         </p>
       </header>
 
