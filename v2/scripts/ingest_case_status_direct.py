@@ -1475,8 +1475,26 @@ def write_perm_day_queue(db) -> None:
     log(f"wrote     {DAY_QUEUE_KEY} ({doc['inLine']:,} in line over {len(doc['byDay']):,} filing days)")
 
 
-def write_live_census(db) -> None:
+def moved_months(db, cases: list[str]) -> list[str]:
+    """The filing months of the cases a pass moved, read 500 numbers at a time through the primary key."""
+    out: set[str] = set()
+    for i in range(0, len(cases), 500):
+        chunk = cases[i:i + 500]
+        marks = ",".join("?" * len(chunk))
+        out |= {str(r[0]) for r in query_rows(
+            db, f"SELECT DISTINCT substr(filing_date, 1, 7) FROM perm_case_status WHERE case_number IN ({marks}) "
+                "AND filing_date IS NOT NULL AND filing_date <> ''", chunk)}
+    return sorted(out)
+
+
+def write_live_census(db, months: list[str] | None = None) -> None:
     """Precompute the live census into perm_docs['live_census'].
+
+    `months` (the daytime pass, Dec 1 2026): recount only those filing months, through the month index, and keep the
+    stored counts of every other month. The whole count reads every case (1.4 s on production), too much every 15
+    minutes; without this, a month DOL started at noon showed its morning count until the 3:40 PM pass (April 2026: 8
+    certified on the page, 48 in the table). The total moves by exactly the recounted months' change, so the doc still
+    adds up; the four passes rebuild it whole.
 
     The case-status page renders on request, and aggregating every case for
     each lookup is far too many rows read per visit; two group-bys here, twice
@@ -1486,6 +1504,24 @@ def write_live_census(db) -> None:
     totalCases is asserted before the write, and the reader re-checks it and
     treats a mismatch as no census at all.
     """
+    prev = read_doc(db, "live_census") if months else None
+    if months and prev and isinstance(prev.get("matrix"), list):
+        wanted = sorted(set(months))
+        marks = ",".join("?" * len(wanted))
+        fresh = [{"month": str(m), "status": str(st), "is_final": int(f), "n": int(n)}
+                 for m, st, f, n in query_rows(db, f"""
+                     SELECT substr(filing_date, 1, 7) AS month, current_status, is_final, COUNT(*)
+                       FROM perm_case_status
+                      WHERE substr(filing_date, 1, 7) IN ({marks})
+                      GROUP BY month, current_status, is_final""", wanted)]
+        kept = [r for r in prev["matrix"] if r.get("month") not in wanted]
+        old_n = sum(int(r["n"]) for r in prev["matrix"] if r.get("month") in wanted)
+        doc = {**prev, "asOf": as_of_day(), "matrix": kept + fresh,
+               "totalCases": int(prev["totalCases"]) - old_n + sum(r["n"] for r in fresh)}
+        write_doc(db, "live_census", json.dumps(doc, separators=(",", ":")))
+        log(f"wrote     live_census for {', '.join(wanted)} ({len(fresh):,} rows recounted)")
+        return
+
     matrix_rows = query_rows(db, """
         SELECT substr(filing_date, 1, 7) AS month,
                current_status            AS status,
@@ -2282,6 +2318,7 @@ def main() -> int:
         f"= {(len(todo)+BATCH-1)//BATCH:,} requests\n")
 
     checked = moved = missing = 0
+    moved_cases: list[str] = []
     # Coverage bookkeeping, for the sweep record written at the end.
     #   asked          case numbers actually put to DOL (failed batches never got there)
     #   requests       HTTP batches attempted
@@ -2344,6 +2381,7 @@ def main() -> int:
                 status_counts.get(new_status or "(blank)", 0) + 1)
             if new_status and new_status != old_status:
                 moved += 1
+                moved_cases.append(cn)
                 is_final = 1 if new_status.upper() in FINAL_STATUSES else 0
                 updates.append([new_status, is_final, v.get("employerName") or old[1],
                                 v.get("jobTitle") or old[2], SOURCE, stamp, cn, old[0]])
@@ -2377,10 +2415,15 @@ def main() -> int:
         write_latest_check(db, pass_mode or "pending", asked=len(todo), checked=checked)
 
     if checked and args.active:
-        # Not a check of every case: no freshness stamp, no sweep record, no walk. Only the series the day's pages
-        # print from the events just written; the census and stages wait for the four passes.
-        failed = run_independently([("observed_decisions", lambda: write_observed_decisions(db)),
-                                    ("month_detail", lambda: write_month_detail(db))])
+        # Not a check of every case: no freshness stamp, no sweep record, no walk. The series the day's pages print
+        # from the events just written, and the census for the filing months whose cases moved (the month pages'
+        # counts); the stages and the rest wait for the four passes.
+        months = moved_months(db, moved_cases) if moved_cases else []
+        steps = [("observed_decisions", lambda: write_observed_decisions(db)),
+                 ("month_detail", lambda: write_month_detail(db))]
+        if months:
+            steps.insert(0, ("live_census", lambda: write_live_census(db, months=months)))
+        failed = run_independently(steps)
         status = sweep_run_status(todo=len(todo), checked=checked, truncated=truncated, tail_failed=len(failed))
         note = (f"active: {checked:,} of {len(todo):,} pending cases filed through {through} checked, "
                 f"{moved:,} moved, {requests:,} requests, {time.time() - started:.0f}s"
