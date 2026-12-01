@@ -696,6 +696,10 @@ describe("several employers followed one after another", () => {
     const mails = watchConfirmations();
     await ask(t, "adobe-inc", "Adobe Inc.");
     await confirm(t);
+    // The first confirmation goes out before anything else is asked, so the follow-up is the second mail on any
+    // schedule (Nov 30 2026: the shuffled gate saw both in flight at once and the first one land second).
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(mails).toHaveLength(1);
     await ask(t, "adobe-inc", "Adobe Inc.");
     let [row] = await rowsOf(t);
     expect(row?.pendingSlug).toBeUndefined();

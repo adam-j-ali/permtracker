@@ -348,7 +348,32 @@ describe("what comes next after a USCIS receipt moves", () => {
       { form: "I-485", tone: "neutral", isFinal: false },
       { form: "I-765", tone: "neutral", isFinal: false },
     ])!;
-    expect(next.steps.map((s) => s.title)).toEqual(["How long the I-485 takes", "How long the I-765 takes"]);
+    expect(next.steps.map((s) => s.title)).toEqual([
+      "How long the I-485 takes",
+      "Work and travel while it waits",
+      "The steps still ahead",
+      "How long the I-765 takes",
+      "If it's a renewal",
+    ]);
+  });
+
+  it("a receipt still waiting also says what the wait means: work and travel for an I-485, the renewal rule for an I-765", () => {
+    const i485 = one("I-485", "neutral", false)!;
+    expect(i485.steps.map((s) => s.title)).toEqual(["How long the I-485 takes", "Work and travel while it waits", "The steps still ahead"]);
+    expect(allLinks(i485).map((l) => l.href)).toEqual([
+      "https://permtracker.app/uscis-processing-times/i-485",
+      "https://permtracker.app/guides/ead-and-advance-parole-timelines",
+      "https://permtracker.app/guides/i485-timeline-each-step",
+    ]);
+    // 8 CFR 245.2(a)(4)(ii)(C): a trip in H-1B or L-1 status doesn't abandon the I-485, so the warning names the exception.
+    expect(i485.steps[1]?.body).toMatch(/H-1B and L-1/);
+    const i765 = one("I-765", "neutral", false)!;
+    expect(i765.steps.map((s) => s.title)).toEqual(["How long the I-765 takes", "If it's a renewal"]);
+    expect(i765.steps[1]?.link?.href).toBe("https://permtracker.app/guides/ead-renewal-no-automatic-extension");
+    // Every other form keeps its one step, and an evidence request is about the answer, never the wait.
+    expect(one("I-130", "neutral", false)!.steps).toHaveLength(1);
+    expect(one("I-485", "bad", false)!.steps.map((s) => s.title)).toEqual(["The answer to USCIS"]);
+    expect(one("I-765", "good", true)!.steps.map((s) => s.title)).toEqual(["Your card or document in the mail"]);
   });
 
   it("knows every form the site has a processing-time page for, and no other", () => {
