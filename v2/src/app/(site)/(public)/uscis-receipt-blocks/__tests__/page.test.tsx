@@ -203,3 +203,19 @@ describe("/uscis-receipt-blocks: what moved on the newest whole day", () => {
     expect(container.querySelector('section[aria-labelledby="moved-title"]')).toBeNull();
   });
 });
+
+describe("/uscis-receipt-blocks: the questions people ask", () => {
+  it("answers which receipts USCIS is on for I-485s in words, and gives the same text as FAQPage data", async () => {
+    const { container } = render(await UscisReceiptBlocksPage());
+    const text = container.textContent ?? "";
+    expect(text).toContain("Questions people ask");
+    expect(text).toContain("Which receipt numbers is USCIS processing now for I-485 cases?");
+    const ld = [...container.querySelectorAll('script[type="application/ld+json"]')]
+      .map((s) => JSON.parse(s.textContent ?? "{}"))
+      .find((j) => j["@type"] === "FAQPage");
+    expect(ld).toBeTruthy();
+    const names = ld.mainEntity.map((q: { name: string }) => q.name);
+    expect(names[0]).toBe("Which receipt numbers is USCIS processing now for I-485 cases?");
+    for (const q of ld.mainEntity) expect(text).toContain(q.acceptedAnswer.text.slice(0, 60));
+  });
+});

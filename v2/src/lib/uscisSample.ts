@@ -1,4 +1,4 @@
-import { MONTH_NAMES } from "@convex/lib/months";
+import { MONTH_NAMES, monthYear } from "@convex/lib/months";
 import { blockOfInput, blockSize as sizeOfBlock, parseBlock, sameSeries } from "@convex/lib/receiptBlocks";
 import { wilsonInterval } from "@convex/lib/wilson";
 import { formatAsOf } from "@/lib/dolFormat";
@@ -735,3 +735,46 @@ export function blockShareLineMany(
   });
   return `${block}, ${head}. ${each.join(". ")}. permtracker.app/uscis-receipt-blocks/${block}${formPicksHash(picks.map((c) => c.key))}`;
 }
+
+/**
+ * The receipt blocks page's questions, answered in words from the figures its cards show: what an AI answer looks for
+ * when someone asks which receipts USCIS is on (Dec 1 2026: a grounded answer cited a third party's tracker, not this
+ * page). Plain text, since the page shows them and gives the same text as FAQPage data. With no half-decided I-485
+ * month, the first question is left out rather than answered without a figure.
+ */
+export function receiptBlocksFaq(
+  i485: { reached: DecidedMonth; blocks: [string, string] | null } | null,
+  asOf: string,
+): { q: string; a: string }[] {
+  const out: { q: string; a: string }[] = [];
+  const day = formatAsOf(asOf);
+  if (i485) {
+    const { reached, blocks } = i485;
+    const where = blocks ? `, in receipt blocks ${blocks[0]} to ${blocks[1]}` : "";
+    out.push({
+      q: "Which receipt numbers is USCIS processing now for I-485 cases?",
+      a:
+        `For I-485s filed online, the newest receipt month USCIS has decided at least half of is ${monthYear(reached.month)}: ` +
+        `${Math.round(reached.decided * 100)}% of the ${formatInt(reached.counted)} cases we checked from that month are decided${where}` +
+        `${day ? `, as of ${day}` : ""}. Field offices and service centers move at their own pace, so it isn't a place in a line. ` +
+        "The page for each block shows how its own cases are moving.",
+    });
+  }
+  out.push(
+    {
+      q: "How do I find the receipt block my case is in?",
+      a:
+        "An online receipt number's block is its first eight characters, IOE and the five digits after it, like IOE09366. " +
+        "A paper filing's block is its center's three letters and the six digits after them, like EAC359021. " +
+        "The box at the top of this page finds yours.",
+    },
+    {
+      q: "How often do these figures change?",
+      a:
+        "Every morning. We check receipt numbers on USCIS's Case Status page through each day, and the newest day's " +
+        "answers load here the next morning, with the day they're from.",
+    },
+  );
+  return out;
+}
+

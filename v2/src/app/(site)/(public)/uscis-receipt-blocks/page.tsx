@@ -28,19 +28,9 @@ import { withSocialCard } from "@/lib/socialCard";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
 import { issuedWeek } from "@/lib/uscisIssued";
-import {
-  PAPER_BLOCK_INDEX_MIN,
-  blockCoverage,
-  blockForms,
-  blockStatusMix,
-  blocksInMonth,
-  chartSeries,
-  dayMoves,
-  decidedThrough,
-  parseBlock,
-  topForms,
-  type SampleReachedDoc,
-} from "@/lib/uscisSample";
+import { blockCoverage, blockForms, blocksInMonth, blockStatusMix, chartSeries, dayMoves, decidedThrough, PAPER_BLOCK_INDEX_MIN, parseBlock, receiptBlocksFaq, type SampleReachedDoc, topForms } from "@/lib/uscisSample";
+import { FaqList } from "@/components/tools/FaqList";
+import { getFAQPageSchema } from "@/lib/structuredData";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -142,6 +132,10 @@ export default async function UscisReceiptBlocksPage() {
       })
     : [];
 
+  // The page's questions in words, from the I-485 card's own figures (receiptBlocksFaq), shown and given as FAQPage data.
+  const i485Reached = reachedForms.find((r) => r.form === "I-485") ?? null;
+  const faqs = receiptBlocksFaq(i485Reached ? { reached: i485Reached.reached, blocks: i485Reached.blocks } : null, meta?.as_of ?? "");
+
   const dataset = meta
     ? datasetSchemaFor(SITE_URL, ["uscis-sample"], {
         name: "Case statuses in USCIS receipt blocks",
@@ -155,6 +149,7 @@ export default async function UscisReceiptBlocksPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       {dataset ? <JsonLdScript schema={dataset} /> : null}
+      <JsonLdScript schema={getFAQPageSchema(faqs)} />
       <div className="pt-10 sm:pt-12" />
       <header>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
@@ -431,6 +426,15 @@ export default async function UscisReceiptBlocksPage() {
             </li>
           </ul>
         </CaveatBox>
+      </section>
+
+      <section className="mt-12 max-w-3xl" aria-labelledby="faq-title">
+        <h2 id="faq-title" className="font-heading text-2xl font-bold">
+          Questions people ask
+        </h2>{" "}
+        <div className="mt-4">
+          <FaqList items={faqs} />
+        </div>
       </section>
 
       <section className="mt-12 max-w-3xl" aria-labelledby="method-title">
