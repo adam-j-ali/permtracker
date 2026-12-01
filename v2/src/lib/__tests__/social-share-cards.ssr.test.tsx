@@ -195,7 +195,11 @@ describe("an article card", () => {
     expect(cardCredit("Photo: G. Edward Johnson / Wikimedia Commons, CC BY 4.0", "photo")).toBe(
       "Photo: G. Edward Johnson / Wikimedia Commons, CC BY 4.0, cropped",
     );
-    expect(cardCredit("Photo: Tdorante10 / Wikimedia Commons, CC BY-SA 4.0", "photo")).toMatch(/CC BY-SA 4\.0, cropped$/);
+    // ShareAlike: the card is a cropped copy with a title band, an adaptation, so it's offered under the same licence.
+    expect(cardCredit("Photo: Tdorante10 / Wikimedia Commons, CC BY-SA 4.0", "photo")).toMatch(
+      /CC BY-SA 4\.0, cropped; this card under the same licence$/,
+    );
+    expect(cardCredit("Photo: A. Person / Wikimedia Commons, CC BY 4.0", "photo")).not.toMatch(/same licence/);
     expect(cardCredit("Photo: U.S. Department of State, Evan Eile / Wikimedia Commons, public domain", "photo")).toBeNull();
     expect(cardCredit("Photo: Pixel.la / Wikimedia Commons, CC0", "photo")).toBeNull();
     expect(cardCredit("The PERM Tracker app, drawn from a sample firm's cases", "whole")).toBe("The PERM Tracker app, drawn from a sample firm's cases");
