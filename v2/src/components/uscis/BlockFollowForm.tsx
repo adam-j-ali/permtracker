@@ -20,6 +20,7 @@ import { convexSiteUrl } from "@/lib/convexSite";
 import { BlockPushAlert } from "@/components/tools/UscisPushAlerts";
 import { BlockTelegramAlert } from "@/components/tools/TelegramAlert";
 import { blockFromInput as anyBlockFromInput } from "@/lib/uscisSample";
+import { DAILY_MOVES, DAILY_MOVES_PROMISE } from "@convex/lib/blockUpdate";
 
 /**
  * "9366", "09366", "IOE09366", a paper block ("EAC359021") or a whole receipt number, online or paper, read as its
@@ -37,10 +38,13 @@ export function blockFromInput(raw: string): string | null {
 
 export function BlockFollowForm({
   block,
+  daily = false,
   source,
   defaultEmail = "",
 }: {
   block?: string;
+  /** The daily email of the blocks that moved (convex/blockAlerts.ts, DAILY_MOVES) in place of one block. */
+  daily?: boolean;
   source: string;
   /** The signed-in account's own address, filled in for it; still confirmed by email like any follow. */
   defaultEmail?: string;
@@ -72,7 +76,7 @@ export function BlockFollowForm({
     if (status === "sending") return;
     const address = formText(e.currentTarget, "email", email).trim();
     setEmail(address);
-    const target = block ?? blockFromInput(formText(e.currentTarget, "block", typed));
+    const target = daily ? DAILY_MOVES : (block ?? blockFromInput(formText(e.currentTarget, "block", typed)));
     if (!target) {
       setMessage("Type a receipt block, like 09366, or a whole receipt number.");
       setStatus("error");
@@ -83,7 +87,7 @@ export function BlockFollowForm({
       const res = await fetch(endpoint!, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, block: target, form: block && form !== "all" ? form : undefined, source }),
+        body: JSON.stringify({ email: address, block: target, form: !daily && block && form !== "all" ? form : undefined, source }),
       });
       const body = (await res.json().catch(() => null)) as { message?: string } | null;
       setMessage(String(body?.message ?? "Something went wrong. Try again in a moment."));
@@ -100,13 +104,15 @@ export function BlockFollowForm({
 
   const what = block ? (form === "all" ? `every form's cases in ${block}` : `the ${form} cases in ${block}`) : "the block you type";
   // The browser choice follows the same block and form: the page's, or a block typed in full.
-  const pushBlock = block ?? blockFromInput(typed);
+  const pushBlock = daily ? null : (block ?? blockFromInput(typed));
   return (
     <form ref={observe} onFocusCapture={onFocusCapture} onSubmit={handleSubmit} aria-describedby={noteId} className="print:hidden">
       <p className="text-base leading-relaxed">
-        {`We'll email you when every number is checked, when the share approved passes a quarter, a half and three quarters, and each Monday with what moved. It follows ${what}.`}
+        {daily
+          ? `We'll email you ${DAILY_MOVES_PROMISE}.`
+          : `We'll email you when every number is checked, when the share approved passes a quarter, a half and three quarters, and each Monday with what moved. It follows ${what}.`}
       </p>{" "}
-      {block ? null : (
+      {block || daily ? null : (
         <>
           <label htmlFor={blockId} className="mt-3 block text-base font-semibold">
             Receipt block or receipt number
@@ -130,7 +136,7 @@ export function BlockFollowForm({
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         <EmailField id={emailId} value={email} onChange={setEmail} invalid={status === "error"} className="sm:flex-1" />{" "}
         <Button type="submit" variant="outline" size="lg" loading={status === "sending"} data-ph-capture-attribute-cta="block-follow">
-          Follow
+          {daily ? "Email me each day" : "Follow"}
         </Button>
       </div>{" "}
       {status === "error" && message ? (

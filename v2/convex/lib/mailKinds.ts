@@ -1,5 +1,6 @@
 import { monthLabel } from "./newsletterCompose";
 import { checkedLabel } from "./time";
+import { DAILY_MOVES } from "./blockUpdate";
 
 /**
  * Every kind of email PERM Tracker sends to someone who asked for it.
@@ -246,7 +247,11 @@ export function subscriptionRows(state: SubscriptionState): {
     // The receipt blocks followed sit with the receipts: both are the steps past PERM at USCIS.
     ...(state.blockAlerts ?? [])
       .filter((a) => a.active)
-      .map((a) => ({ kind: "block" as const, id: a.id, detail: `${a.block}, ${a.form ? `${a.form} cases` : "every form"}` })),
+      .map((a) => ({
+        kind: "block" as const,
+        id: a.id,
+        detail: a.block === DAILY_MOVES ? "The daily list of blocks that moved" : `${a.block}, ${a.form ? `${a.form} cases` : "every form"}`,
+      })),
     ...state.queueAlerts
       .filter((a) => a.active)
       .map((a) => ({

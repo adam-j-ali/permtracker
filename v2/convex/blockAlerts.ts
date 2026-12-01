@@ -44,11 +44,12 @@ import { deliverAlert } from "./lib/alertDelivery";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
-import { MS_PER_HOUR, daysBetween, easternDay } from "./lib/time";
+import { MS_PER_HOUR, daysBetween, easternDay, formatWeekdayDay } from "./lib/time";
 import { longDate } from "./lib/months";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
-import { FORM_RE, type BlockCounts } from "./lib/blockUpdate";
+import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, blockFollowName, isFollowable, type BlockCounts } from "./lib/blockUpdate";
+import { formatInt } from "./lib/format";
 import { TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { blockHasTelegram } from "./lib/telegramStore";
 import { blockSize, isBlock } from "./lib/receiptBlocks";
@@ -82,6 +83,7 @@ function unsubscribeSecret(): string {
 }
 
 export function blockUrl(block: string, form?: string): string {
+  if (block === DAILY_MOVES) return `${SITE_URL}/uscis-receipt-blocks#moved-title`;
   return `${SITE_URL}/uscis-receipt-blocks/${block}${form ? `#form=${form}` : ""}`;
 }
 
@@ -224,8 +226,8 @@ export const subscribe = internalMutation({
   handler: async (ctx, args) => {
     const email = args.email.trim().toLowerCase();
     if (!isPlausibleEmail(email)) return { ok: false, message: "That email address doesn't look right." };
-    if (!isBlock(args.block)) return { ok: false, message: "That isn't a receipt block." };
-    const form = args.form && FORM_RE.test(args.form) ? args.form : undefined;
+    if (!isFollowable(args.block)) return { ok: false, message: "That isn't a receipt block." };
+    const form = args.block !== DAILY_MOVES && args.form && FORM_RE.test(args.form) ? args.form : undefined;
 
     const ip = args.ip?.trim();
     if (ip && ip !== "unknown" && !args.fromQueue) {
@@ -347,16 +349,21 @@ export const sendConfirmation = internalAction({
       const token = await makeUnsubscribeToken(args.email, unsubscribeSecret(), "block-confirm");
       const confirmUrl = actionUrl("/block-alert/confirm", token);
       const what = args.form ? `its ${args.form} cases` : "its cases";
+      const daily = args.block === DAILY_MOVES;
       const result = await sendOrQueue(ctx, "block-confirmation", getResend(), {
         from: FROM_EMAIL,
         to: args.email,
-        subject: `Confirm: follow block ${args.block} on PERM Tracker`,
+        subject: daily ? "Confirm: a daily email of the USCIS receipt blocks that moved" : `Confirm: follow block ${args.block} on PERM Tracker`,
         text: [
-          `You asked to follow USCIS receipt block ${args.block} on PERM Tracker (${what}).`,
+          ...(daily
+            ? [`You asked PERM Tracker to email you ${DAILY_MOVES_PROMISE}.`]
+            : [
+                `You asked to follow USCIS receipt block ${args.block} on PERM Tracker (${what}).`,
+                "",
+                "We'll email you when every number in the block has been checked, when the share approved passes a quarter, a half and three quarters, and once a week with what moved.",
+              ]),
           "",
-          "We'll email you when every number in the block has been checked, when the share approved passes a quarter, a half and three quarters, and once a week with what moved.",
-          "",
-          ...(also.length > 0 ? [`The same click also confirms your follow of: ${also.join(", ")}`, ""] : []),
+          ...(also.length > 0 ? [`The same click also confirms your follow of: ${also.map(blockFollowName).join(", ")}`, ""] : []),
           "Confirm here:",
           confirmUrl,
           "",
@@ -674,6 +681,106 @@ export const sendForBlock = internalAction({
       });
       if (result.status === "sent" || result.status === "queued") {
         await ctx.runMutation(internal.blockAlerts.recordTold, { id: f.id, keys, title: news.subject, line: news.lines[0] });
+        sent++;
+      }
+    }
+    return sent;
+  },
+});
+
+// ============================================================================
+// The daily email of the blocks that moved (B3, Dec 1 2026)
+// ============================================================================
+
+const dayTopValidator = v.object({ block: v.string(), moves: v.number(), approved: v.number(), denied: v.number() });
+
+/**
+ * The newest whole day's moves from the server (POST /block-day-moves). A day already stored changes nothing, so a
+ * repeated post never sends twice; a new day is kept and its email scheduled. The last few days are kept.
+ */
+export const recordDayMoves = internalMutation({
+  args: { day: v.string(), total: v.number(), blocks: v.number(), top: v.array(dayTopValidator) },
+  returns: v.object({ stored: v.boolean() }),
+  handler: async (ctx, args) => {
+    const had = await ctx.db.query("blockDayMoves").withIndex("by_day", (q) => q.eq("day", args.day)).first();
+    if (had) return { stored: false };
+    await ctx.db.insert("blockDayMoves", { ...args, createdAt: Date.now() });
+    const old = await ctx.db.query("blockDayMoves").withIndex("by_day").order("desc").collect();
+    for (const r of old.slice(DAY_MOVES_KEPT)) await ctx.db.delete(r._id);
+    await ctx.scheduler.runAfter(0, internal.blockAlerts.sendDayMoves, { day: args.day });
+    return { stored: true };
+  },
+});
+
+const DAY_MOVES_KEPT = 14;
+
+/** The day's moves and every live daily follow not yet told about that day. */
+export const dayMovesFollows = internalQuery({
+  args: { day: v.string() },
+  returns: v.object({
+    moves: v.union(v.null(), v.object({ total: v.number(), blocks: v.number(), top: v.array(dayTopValidator) })),
+    follows: v.array(v.object({ id: v.id("blockAlerts"), email: v.string() })),
+  }),
+  handler: async (ctx, args) => {
+    const m = await ctx.db.query("blockDayMoves").withIndex("by_day", (q) => q.eq("day", args.day)).first();
+    const key = `day:${args.day}`;
+    const rows = await ctx.db.query("blockAlerts").withIndex("by_block", (q) => q.eq("block", DAILY_MOVES)).take(FOLLOWS_PER_BLOCK);
+    return {
+      moves: m ? { total: m.total, blocks: m.blocks, top: m.top } : null,
+      follows: rows.filter((r) => isLive(r) && !(r.toldKeys ?? []).includes(key)).map((r) => ({ id: r._id, email: r.email })),
+    };
+  },
+});
+
+/** One block's line in the daily email: its changes, and the approvals and denials among them when there are any. */
+export function dayMovesLine(t: { block: string; moves: number; approved: number; denied: number }): string {
+  const parts = [`${formatInt(t.moves)} changed`];
+  if (t.approved > 0) parts.push(`${formatInt(t.approved)} approved`);
+  if (t.denied > 0) parts.push(`${formatInt(t.denied)} denied`);
+  return `${t.block}: ${parts.join(", ")}`;
+}
+
+/** Each daily follow told the day once, budget claimed before each send. */
+export const sendDayMoves = internalAction({
+  args: { day: v.string() },
+  returns: v.number(),
+  handler: async (ctx, args) => {
+    const { moves, follows } = await ctx.runQuery(internal.blockAlerts.dayMovesFollows, { day: args.day });
+    if (!moves || moves.total === 0) return 0;
+    const on = formatWeekdayDay(args.day) ?? args.day;
+    const subject = `What moved in USCIS receipt blocks on ${on}`;
+    const key = `day:${args.day}`;
+    let sent = 0;
+    for (const f of follows) {
+      const granted = await ctx.runMutation(internal.blockAlerts.claimAlertBudget, { want: 1 });
+      if (granted < 1) break;
+      const stop = actionUrl("/block-alert/unsubscribe", await makeUnsubscribeToken(f.email, unsubscribeSecret(), "block-unsubscribe"));
+      const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `block:${f.id}`);
+      const result = await deliverAlert(ctx, {
+        email: f.email,
+        kind: "block",
+        ref: `block:${f.id}:${key}`,
+        subject,
+        text: [
+          `The USCIS receipt blocks whose cases moved on ${on}, as PERM Tracker's sample saw them.`,
+          "",
+          `The sample saw ${formatInt(moves.total)} cases change status that day, in ${formatInt(moves.blocks)} blocks. The blocks with the most changes:`,
+          ...moves.top.map(dayMovesLine),
+          "",
+          `Every block, with what its cases changed to: ${blockUrl(DAILY_MOVES)}`,
+          "",
+          "Next:",
+          ...nextSteps(undefined).map((s) => `${s.label}: ${s.href}`),
+          "",
+          `Stop receipt block emails: ${stop}`,
+          `All your email settings: ${prefsUrl}`,
+          TEXT_LEGAL_LINE,
+        ].join("\n"),
+        listUnsubscribe: stop,
+        summary: { title: "Receipt blocks", line: subject, url: blockUrl(DAILY_MOVES), tone: "neutral" },
+      });
+      if (result.status === "sent" || result.status === "queued") {
+        await ctx.runMutation(internal.blockAlerts.recordTold, { id: f.id, keys: [key] });
         sent++;
       }
     }

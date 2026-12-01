@@ -56,3 +56,53 @@ export function parseBlockUpdate(body: unknown): BlockUpdate | null {
   }
   return { asOf, blocks: out };
 }
+
+// ---- The daily email of the blocks that moved (B3, Dec 1 2026) ----
+
+/**
+ * A follow of the whole day's list rather than one block: a blockAlerts row under this name, so it signs up, confirms,
+ * stops and shows in the preferences the way a block follow does. Never a block: no block name is letters alone.
+ */
+export const DAILY_MOVES = "DAILY";
+
+/** What the daily email promises, in the confirmation email and on the confirm page. */
+export const DAILY_MOVES_PROMISE = "once a day with the USCIS receipt blocks whose cases moved, the most-moved first";
+
+/** A follow as a person reads it: the block, or the daily list by what it is. */
+export function blockFollowName(block: string): string {
+  return block === DAILY_MOVES ? "the daily list of USCIS receipt blocks that moved" : block;
+}
+
+/** Whether a name can be followed: a block by the site's one rule, or the daily list. */
+export function isFollowable(name: string): boolean {
+  return name === DAILY_MOVES || isBlock(name);
+}
+
+const MAX_DAY_TOP = 20;
+
+/** The server's POST /block-day-moves body: the newest whole day's change count, its blocks, and the most-moved. */
+export interface BlockDayMoves {
+  day: string;
+  total: number;
+  blocks: number;
+  top: { block: string; moves: number; approved: number; denied: number }[];
+}
+
+/** The day's moves from the server, checked whole; null when anything in it is misshapen. */
+export function parseBlockDayMoves(body: unknown): BlockDayMoves | null {
+  if (typeof body !== "object" || body === null) return null;
+  const { day, total, blocks, top } = body as Record<string, unknown>;
+  const n = count(total);
+  const b = count(blocks);
+  if (typeof day !== "string" || !DAY_RE.test(day) || n === null || b === null || !Array.isArray(top) || top.length > MAX_DAY_TOP) return null;
+  const out: BlockDayMoves["top"] = [];
+  for (const row of top) {
+    if (typeof row !== "object" || row === null) return null;
+    const r = row as Record<string, unknown>;
+    const vals = [count(r.moves), count(r.approved), count(r.denied)];
+    if (typeof r.block !== "string" || !isBlock(r.block) || vals.some((x) => x === null)) return null;
+    const [moves, approved, denied] = vals as number[];
+    out.push({ block: r.block, moves: moves!, approved: approved!, denied: denied! });
+  }
+  return { day, total: n, blocks: b, top: out };
+}

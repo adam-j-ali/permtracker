@@ -303,3 +303,89 @@ describe("the preferences page", () => {
     expect(after?.blockAlerts[0]?.active).toBe(false);
   });
 });
+
+const DAY_BODY = {
+  day: "2026-11-30",
+  total: 60931,
+  blocks: 151,
+  top: [
+    { block: "IOE09391", moves: 17650, approved: 1050, denied: 20 },
+    { block: "EAC359021", moves: 3, approved: 0, denied: 3 },
+    { block: "IOE09387", moves: 2, approved: 0, denied: 0 },
+  ],
+};
+
+async function dayMoves(t: T, body: unknown, secret: string | null = SERVER) {
+  return await t.fetch("/block-day-moves", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(secret ? { Authorization: `Bearer ${secret}` } : {}) },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("the daily email of the blocks that moved", () => {
+  it("signs up through the block form as the daily list, named for what it is in every email and page", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    const ok = await t.fetch("/block-alert/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "daily@example.com", block: "daily", source: "blocks-moved" }),
+    });
+    expect(ok.status).toBe(200);
+    await finishScheduledNow(t);
+    const row = (await t.run(async (ctx) => ctx.db.query("blockAlerts").first()))!;
+    expect(row).toMatchObject({ pendingBlock: "DAILY" });
+    const confirm = sends.find((s) => s.subject.startsWith("Confirm:"))!;
+    expect(confirm.subject).toBe("Confirm: a daily email of the USCIS receipt blocks that moved");
+    expect(confirm.text).toContain("once a day with the USCIS receipt blocks whose cases moved");
+    expect(confirm.text).not.toContain("DAILY");
+    const token = await makeUnsubscribeToken("daily@example.com", SECRET, "block-confirm");
+    const page = await (await t.fetch(`/block-alert/confirm?token=${encodeURIComponent(token)}`)).text();
+    expect(page).toContain("once a day with the USCIS receipt blocks whose cases moved");
+    const done = await (await t.fetch(`/block-alert/confirm?token=${encodeURIComponent(token)}`, { method: "POST" })).text();
+    expect(done).toContain("the daily list of USCIS receipt blocks that moved");
+    expect(done).not.toContain("DAILY");
+  });
+
+  it("sends each daily follower one email for the day, the most-moved blocks first, and nothing for the same day again", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    await follow(t, "daily@example.com", "DAILY", { form: undefined });
+    await follow(t, "block@example.com");
+    const res = await dayMoves(t, DAY_BODY);
+    expect(res.status).toBe(200);
+    await finishScheduledNow(t);
+    const told = sends.filter((s) => !s.subject.startsWith("Confirm:"));
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({ to: "daily@example.com", subject: "What moved in USCIS receipt blocks on Monday, November 30" });
+    expect(told[0]!.text).toContain("The sample saw 60,931 cases change status that day, in 151 blocks.");
+    expect(told[0]!.text).toContain("IOE09391: 17,650 changed, 1,050 approved, 20 denied");
+    expect(told[0]!.text).toContain("EAC359021: 3 changed, 3 denied");
+    expect(told[0]!.text).toContain("IOE09387: 2 changed\n");
+    expect(told[0]!.text).toContain("/uscis-receipt-blocks#moved-title");
+    expect(told[0]!.text.indexOf("IOE09391")).toBeLessThan(told[0]!.text.indexOf("EAC359021"));
+
+    await dayMoves(t, DAY_BODY);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => !s.subject.startsWith("Confirm:"))).toHaveLength(1);
+  });
+
+  it("sends nothing to a daily follow someone stopped", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    await follow(t, "gone@example.com", "DAILY", { form: undefined, unsubscribedAt: Date.now() });
+    await dayMoves(t, DAY_BODY);
+    await finishScheduledNow(t);
+    expect(sends).toHaveLength(0);
+  });
+
+  it("is refused without the server's secret, and refused whole when misshapen", async () => {
+    const t = createTestContext();
+    stub();
+    expect((await dayMoves(t, DAY_BODY, null)).status).toBe(401);
+    expect((await dayMoves(t, { ...DAY_BODY, day: "Nov 30" })).status).toBe(400);
+    expect((await dayMoves(t, { ...DAY_BODY, top: [{ block: "<script>", moves: 1, approved: 0, denied: 0 }] })).status).toBe(400);
+    expect((await dayMoves(t, { ...DAY_BODY, top: Array.from({ length: 21 }, () => DAY_BODY.top[0]) })).status).toBe(400);
+  });
+});

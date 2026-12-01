@@ -182,6 +182,7 @@ describe("/uscis-receipt-blocks: what moved on the newest whole day", () => {
       ["/uscis-receipt-blocks/EAC359021", "EAC359021 3 changed, 3 denied"],
     ]);
     expect(section?.textContent).toContain("The other 1 block had 3 changes between them.");
+    expect(section?.querySelector("h3")?.textContent).toBe("Get this list each day");
   });
 
   it("names the 30 blocks with the most moves and counts the rest in one line", async () => {
