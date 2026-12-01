@@ -1820,10 +1820,16 @@ export default defineSchema({
    * Outbox), sent, or skipped with a reason.
    */
   congratsNotes: defineTable({
-    alertId: v.id("caseStatusAlerts"),
+    /** The DOL case alert the note is for; a receipt's note has `watchId` instead. */
+    alertId: v.optional(v.id("caseStatusAlerts")),
+    /** The USCIS receipt watch the note is for (Dec 1 2026). */
+    watchId: v.optional(v.id("uscisWatches")),
     email: v.string(),
+    /** A DOL case number, or a receipt number. */
     caseNumber: v.string(),
-    program: v.union(v.literal("perm"), v.literal("lca"), v.literal("pwd")),
+    program: v.union(v.literal("perm"), v.literal("lca"), v.literal("pwd"), v.literal("receipt")),
+    /** A receipt's form, as USCIS names it ("I-485"). */
+    form: v.optional(v.string()),
     /** The status the note congratulates, as our alert reported it. */
     status: v.string(),
     decidedAt: v.number(),
@@ -1839,6 +1845,7 @@ export default defineSchema({
     createdAt: v.number(),
   })
     .index("by_alert", ["alertId"])
+    .index("by_watch", ["watchId"])
     .index("by_email", ["email"])
     .index("by_state_due", ["state", "dueOn"]),
 

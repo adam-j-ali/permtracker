@@ -261,3 +261,109 @@ describe("congratsNotes.unhold", () => {
     expect(await t.mutation(internal.congratsNotes.unhold, { id, now: FRI })).toBe("refused: already written to");
   });
 });
+
+type ReceiptWatch = { email?: string; receipt?: string; confirmedAt?: number; told?: string; toldAt?: number };
+
+/** A confirmed receipt watch whose alert told `told` at `toldAt`, and the receipt's row at that status. */
+async function receiptWatch(
+  t: ReturnType<typeof createTestContext>,
+  over: ReceiptWatch & { group?: string; form?: string; status?: string } = {},
+) {
+  const receipt = over.receipt ?? "IOE0000000078";
+  const told = over.told ?? "Case Was Approved";
+  return t.run(async (ctx) => {
+    const id = await ctx.db.insert("uscisWatches", {
+      email: over.email ?? "receipt@example.com",
+      receipt,
+      createdAt: MON - 10 * DAY,
+      confirmedAt: "confirmedAt" in over ? over.confirmedAt : MON - 9 * DAY,
+      lastAlertedStatus: told,
+      ...("toldAt" in over ? (over.toldAt === undefined ? {} : { lastAlertedAt: over.toldAt }) : { lastAlertedAt: MON }),
+    });
+    const have = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", receipt)).first();
+    if (!have) {
+      await ctx.db.insert("uscisReceipts", {
+        receipt,
+        watchers: 1,
+        status: over.status ?? told,
+        group: over.group ?? "approved",
+        form: over.form ?? "I-485",
+        checkedAt: MON,
+        changedAt: MON,
+      });
+    }
+    return id;
+  });
+}
+
+describe("congratsNotes.due: USCIS receipts", () => {
+  it("congratulates an approval our receipt alert told, two business days on, with the form's next step", async () => {
+    const t = createTestContext();
+    await receiptWatch(t);
+    const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
+    expect(fri.notes).toHaveLength(1);
+    const note = fri.notes[0]!;
+    expect(note.program).toBe("receipt");
+    expect(note.dueOn).toBe("2026-10-21");
+    expect(note.body).toContain("You signed up for alerts on your I-485, IOE0000000078, and USCIS has approved it, so congratulations!");
+    expect(note.body).toContain("Your green card comes in the mail.");
+    expect(note.body).toContain("Three quick questions");
+  });
+
+  it("quotes USCIS's own words for a good status that doesn't say approved", async () => {
+    const t = createTestContext();
+    await receiptWatch(t, { told: "New Card Is Being Produced" });
+    const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
+    expect(fri.notes[0]!.body).toContain('your I-485, IOE0000000078, and USCIS now shows "New Card Is Being Produced", so congratulations!');
+  });
+
+  it("writes nothing for a status our alert didn't tell, one first seen at sign-up, or one that isn't good news", async () => {
+    const t = createTestContext();
+    await receiptWatch(t, { receipt: "IOE0000000001", toldAt: undefined }); // first seen: told nothing
+    await receiptWatch(t, { receipt: "IOE0000000002", confirmedAt: MON + DAY }); // confirmed after the change
+    await receiptWatch(t, { receipt: "IOE0000000003", told: "Case Was Denied", group: "denied" });
+    await receiptWatch(t, { receipt: "IOE0000000004", email: "late@example.com", toldAt: MON - 60 * DAY });
+    const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
+    expect(fri.added).toBe(0);
+    expect(fri.notes).toHaveLength(0);
+  });
+
+  it("one note per person: a DOL case and a receipt due together share one email, and nothing after it", async () => {
+    const t = createTestContext();
+    await watch(t, { email: "both@example.com" });
+    await receiptWatch(t, { email: "both@example.com", form: "I-140", told: "Case Was Approved" });
+    const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
+    expect(fri.notes).toHaveLength(1);
+    const note = fri.notes[0]!;
+    expect(note.ids).toHaveLength(2);
+    expect(note.body).toContain("your PERM case, G-100-26070-123456, and DOL has certified it. USCIS has also approved your I-140, IOE0000000078, so congratulations!");
+    expect(note.body).not.toContain("your employer has 180 days to file");
+    expect(note.body).toContain("Next comes the wait for your priority date.");
+    await t.mutation(internal.congratsNotes.markScheduled, { id: note.id, zohoMessageId: "z1", scheduledFor: "10/23/2026 10:00:00", now: FRI });
+    for (const id of note.ids.slice(1)) {
+      await t.mutation(internal.congratsNotes.markScheduled, { id, zohoMessageId: "z1", scheduledFor: "10/23/2026 10:00:00", now: FRI });
+    }
+    // A second receipt approved later for the same person: never a second note.
+    await receiptWatch(t, { email: "both@example.com", receipt: "IOE0000000009", toldAt: FRI });
+    const later = await t.mutation(internal.congratsNotes.due, { now: FRI + 7 * DAY });
+    expect(later.notes).toHaveLength(0);
+    const rows = await t.run((ctx) => ctx.db.query("congratsNotes").collect());
+    expect(rows.find((r) => r.caseNumber === "IOE0000000009")?.reason).toBe("already had a note (one per address)");
+  });
+
+  it("drops a waiting note when the receipt turns bad or the watch goes", async () => {
+    const t = createTestContext();
+    await receiptWatch(t, { receipt: "IOE0000000010", email: "a@example.com" });
+    const gone = await receiptWatch(t, { receipt: "IOE0000000011", email: "b@example.com" });
+    await t.mutation(internal.congratsNotes.due, { now: MON + DAY });
+    await t.run(async (ctx) => {
+      const r = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", "IOE0000000010")).first();
+      await ctx.db.patch(r!._id, { status: "Revocation Notice Was Sent", group: "revoked" });
+      await ctx.db.delete(gone);
+    });
+    const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
+    expect(fri.notes).toHaveLength(0);
+    const rows = await t.run((ctx) => ctx.db.query("congratsNotes").collect());
+    expect(rows.map((r) => r.reason).sort()).toEqual(["the alert is gone", "the case moved again"]);
+  });
+});

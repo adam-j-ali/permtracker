@@ -17,8 +17,11 @@ import { isApproval } from "../../src/lib/caseStatusVocabulary";
 import { isProgramApproval, programOf } from "../../src/lib/flagCaseNumber";
 import { isPermWageRequest } from "./alertNextSteps";
 
-/** The three notes, one per program that ends in something to congratulate. */
-export type NoteProgram = "perm" | "lca" | "pwd";
+/**
+ * The notes, one per kind of good news: DOL's three programs, and a USCIS receipt that reached a good status (owner's
+ * call, Dec 1 2026: "for the congrats notes, don't limit ... just make it approp ... they only ever get one").
+ */
+export type NoteProgram = "perm" | "lca" | "pwd" | "receipt";
 
 /**
  * Decisions from this moment on get a note: midnight Eastern, Saturday Oct 17 2026. Everyone our alerts told
@@ -39,7 +42,7 @@ export const NOTE_SUBJECT = "Congrats, and a quick question";
  * `verb` serve a note about several cases. `next` names what the site offers for the step that follows, each with its
  * address. The beta is never called paid or free.
  */
-const WORDS: Record<NoteProgram, { thing: string; things: string; done: string; verb: string; next: string }> = {
+const WORDS: Record<Exclude<NoteProgram, "receipt">, { thing: string; things: string; done: string; verb: string; next: string }> = {
   perm: {
     thing: "your PERM case",
     things: "your PERM cases",
@@ -124,13 +127,57 @@ export function composeNote(program: NoteProgram, caseNumber: string): { subject
   return composeNotes([{ program, caseNumber }]);
 }
 
-/** One case of a note. */
+/** One case of a note. A receipt's carries its form (as USCIS names it) and the status our alert told. */
 export interface NoteCase {
   program: NoteProgram;
   caseNumber: string;
+  form?: string;
+  status?: string;
 }
 
-const PROGRAM_ORDER: NoteProgram[] = ["perm", "lca", "pwd"];
+const PROGRAM_ORDER: Array<Exclude<NoteProgram, "receipt">> = ["perm", "lca", "pwd"];
+
+/** A receipt status that says USCIS approved the case ("Case Was Approved", "Case Approved", "... Approved And ..."). */
+export function isReceiptApproval(status: string | undefined): boolean {
+  return /\bapproved\b/i.test(status ?? "") && !/\b(reinstated|reversed|affirmed)\b/i.test(status ?? "");
+}
+
+/** A receipt as the note names it: "your I-485, " and the receipt number. */
+function receiptThing(c: NoteCase): string {
+  return `your ${c.form || "USCIS case"}, ${c.caseNumber}`;
+}
+
+/** What a receipt's status means next, by form: the card in the mail, or the bulletin after an I-140; null otherwise. */
+function receiptNext(c: NoteCase): string | null {
+  const form = (c.form ?? "").toUpperCase();
+  if (form === "I-140") {
+    return "Next comes the wait for your priority date. You can get an email when your visa bulletin cutoff moves, at permtracker.app/visa-bulletin.";
+  }
+  const card = { "I-485": "green card", "I-765": "work permit", "I-131": "travel document" }[form];
+  if (!card) return null;
+  const status = c.status ?? "";
+  if (/\b(delivered|picked up)\b/i.test(status)) return null;
+  if (/\bmailed\b/i.test(status)) return `Your ${card} is on its way in the mail.`;
+  return `Your ${card} comes in the mail. The alert keeps watching the receipt, so you'll hear when USCIS mails it.`;
+}
+
+/**
+ * The receipts' part of the opening: alone ("You signed up for alerts on ..."), or after a DOL sentence ("USCIS has also
+ * approved ..."). An approval says approved; any other good status is given in USCIS's own words, so it's never wrong.
+ */
+function receiptLine(rec: NoteCase[], afterDol: boolean): string {
+  const things = rec.map(receiptThing);
+  if (rec.every((c) => isReceiptApproval(c.status))) {
+    if (afterDol) return `USCIS has also approved ${listed(things)}`;
+    const it = rec.length === 1 ? "it" : rec.length === 2 ? "both" : "all of them";
+    return `You signed up for alerts on ${listed(things)}, and USCIS has approved ${it}`;
+  }
+  if (rec.length === 1 && !afterDol) return `You signed up for alerts on ${things[0]}, and USCIS now shows "${rec[0]!.status}"`;
+  const parts = rec.map((c, i) =>
+    isReceiptApproval(c.status) ? `${things[i]}, which USCIS has approved` : `${things[i]}, which USCIS now shows as "${c.status}"`,
+  );
+  return `${afterDol ? "You also signed up for alerts on" : "You signed up for alerts on"} ${listed(parts)}`;
+}
 
 /** "A", "A and B", "A, B and C". */
 function listed(items: string[]): string {
@@ -143,10 +190,16 @@ function listed(items: string[]): string {
  * in same email"). One case reads exactly as approved; several are named in one sentence, grouped by program, with
  * each program's next step once and the first program's question.
  */
-export function composeNotes(cases: NoteCase[]): { subject: string; body: string } {
+export function composeNotes(all: NoteCase[]): { subject: string; body: string } {
+  const cases = all.filter(
+    (c): c is NoteCase & { program: Exclude<NoteProgram, "receipt"> } => c.program !== "receipt",
+  );
+  const rec = all.filter((c) => c.program === "receipt");
   const programs = PROGRAM_ORDER.filter((p) => cases.some((c) => c.program === p));
   let line: string;
-  if (cases.length === 1) {
+  if (cases.length === 0) {
+    line = `${receiptLine(rec, false)}, so congratulations!`;
+  } else if (cases.length === 1) {
     const c = cases[0]!;
     const w = WORDS[c.program];
     line = `You signed up for alerts on ${w.thing}, ${c.caseNumber}, and ${w.done}, so congratulations!`;
@@ -161,10 +214,18 @@ export function composeNotes(cases: NoteCase[]): { subject: string; body: string
     // Each group ends in a comma, so a case number stands apart from the "and" that follows it.
     line = `You signed up for alerts on ${groups.join(" and ").replace(/,$/, "")}, and ${done}, so congratulations!`;
   }
+  if (cases.length > 0 && rec.length > 0) {
+    line = `${line.replace(/, so congratulations!$/, ".")} ${receiptLine(rec, true)}, so congratulations!`;
+  }
+  // A receipt is USCIS's later step: beside one, a DOL program's next step (file the I-140, start recruitment) is past.
+  const nexts = [
+    ...(rec.length > 0 ? [] : programs.map((p) => WORDS[p].next)),
+    ...[...new Set(rec.map(receiptNext).filter((x): x is string => x !== null))],
+  ];
   const body =
     `Hi,\n\n` +
     `I'm Adam, and I build PERM Tracker. ${line}\n\n` +
-    `${programs.map((p) => WORDS[p].next).join("\n\n")}\n\n` +
+    (nexts.length > 0 ? `${nexts.join("\n\n")}\n\n` : "") +
     `Three quick questions, if you have a minute:\n` +
     `1. How did you find PERM Tracker?\n` +
     `2. Did our email reach you before you heard from your lawyer or employer?\n` +
