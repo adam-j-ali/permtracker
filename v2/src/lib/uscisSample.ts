@@ -179,22 +179,39 @@ export function topForms(doc: SampleBlocksDoc, n = 5): string[] {
   return topFormsIn(doc.by_block, n);
 }
 
+/**
+ * One block on the approval chart, packed: the block, its sampled cases, those approved, then the approved share and its
+ * 95% margin to three decimals (a quarter of a pixel on the chart). The chart is drawn in the browser, so every point
+ * travels in the page's data: named keys and full-precision shares on ~1,500 points were 181 KB of the receipt blocks
+ * page (Dec 1 2026, over its 1.5 MB budget).
+ */
+export type PackedPoint = [block: string, counted: number, count: number, share: number, low: number, high: number];
+
+export interface ChartSeries {
+  form: string;
+  /** The last block with an approval in the sample, or null. */
+  stopAfter: string | null;
+  points: PackedPoint[];
+}
+
+const thousandths = (x: number) => Math.round(x * 1000) / 1000;
+
 /** What the approval chart draws for each form: one point per block and where approvals stop. I-485 leads when held. */
-export function chartSeries(doc: SampleBlocksDoc, forms: readonly string[]) {
+export function chartSeries(doc: SampleBlocksDoc, forms: readonly string[]): ChartSeries[] {
   const ordered = forms.includes("I-485") ? ["I-485", ...forms.filter((f) => f !== "I-485")] : [...forms];
   return ordered.map((form) => {
     const series = blockSeries(doc, form);
     return {
       form,
       stopAfter: approvalsStopAfter(series),
-      points: series.map((p) => ({
-        block: p.block,
-        counted: p.counted,
-        count: p.approved.count,
-        share: p.approved.share,
-        low: p.approved.low,
-        high: p.approved.high,
-      })),
+      points: series.map((p): PackedPoint => [
+        p.block,
+        p.counted,
+        p.approved.count,
+        thousandths(p.approved.share),
+        thousandths(p.approved.low),
+        thousandths(p.approved.high),
+      ]),
     };
   });
 }
