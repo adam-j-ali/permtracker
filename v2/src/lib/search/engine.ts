@@ -1,0 +1,192 @@
+/**
+ * The master search's engine (U1, Dec 2026): runs the planner's reads on the case index and puts the answer together.
+ *
+ * OWNS: reading both index tables when a search spans the main and the LCA databases, merging their pages in the
+ * search's own order (the same order SQL gives one table: plan.ts ORDER), the total over both, the series filled out
+ * to every period with the one in progress marked, and the facet counts over both. It reads through a Reader, so the
+ * site passes the database client (src/lib/db/client.ts `rows`, which also masks a name withheld at its owner's
+ * request) and the tests pass SQLite.
+ */
+
+import { dayNumber } from "@/lib/time";
+import { isCurrent, periodLabel, periodOf, periodsCovering, type Grain, type Period } from "./periods";
+import { planFacets, planList, planSeries, tablesFor, type FacetField, type IndexTable, type Lens, type ListPlan } from "./plan";
+import { STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
+
+type Arg = string | number;
+export type Reader = (sql: string, args: Arg[], table: IndexTable) => Promise<Record<string, unknown>[]>;
+
+/** A row of the case index, as the search shows it. */
+export interface SearchRow {
+  program: string;
+  case_number: string;
+  status: string | null;
+  status_group: StatusGroup;
+  filed_on: string | null;
+  decided_on: string | null;
+  decided_seen: number | null;
+  employer: string | null;
+  employer_slug: string | null;
+  job_title: string | null;
+  state: string | null;
+  wage_yearly: number | null;
+  firm: string | null;
+  firm_slug: string | null;
+  form: string | null;
+  sources: string | null;
+  [column: string]: unknown;
+}
+
+/**
+ * The deepest page a search spanning both databases goes to. Each database is read from its first row to the page's
+ * last, then merged, so the depth is bounded; a search on one program pages to the end.
+ */
+export const MERGED_PAGE_MAX = 20;
+
+export interface SearchAnswer {
+  rows: SearchRow[];
+  total: number;
+  page: number;
+  refused: string[];
+  direct?: ListPlan["direct"];
+  tables: IndexTable[];
+}
+
+const num = (v: unknown): number => (typeof v === "number" ? v : Number(v));
+
+/** Two rows in `sort`'s order, the same rule as plan.ts ORDER: unknowns last, then the key, then the case number. */
+export function compareRows(sort: Sort, a: SearchRow, b: SearchRow): number {
+  const desc = sort.endsWith("-desc");
+  const key = (r: SearchRow): string | number | null => {
+    switch (sort) {
+      case "filed-desc":
+      case "filed-asc":
+        return r.filed_on;
+      case "decided-desc":
+      case "decided-asc":
+        return r.decided_on;
+      case "wage-desc":
+      case "wage-asc":
+        return r.wage_yearly === null ? null : num(r.wage_yearly);
+      case "days-asc":
+      case "days-desc":
+        return r.decided_on && r.filed_on ? dayNumber(r.decided_on) - dayNumber(r.filed_on) : null;
+      case "employer-asc":
+      case "employer-desc":
+        // SQLite's NOCASE folds ASCII letters only.
+        return r.employer === null ? null : r.employer.replace(/[A-Z]/g, (c) => c.toLowerCase());
+    }
+  };
+  const ka = key(a);
+  const kb = key(b);
+  if (ka === null && kb !== null) return 1;
+  if (kb === null && ka !== null) return -1;
+  const byKey = ka === null || kb === null || ka === kb ? 0 : ka < kb ? -1 : 1;
+  const byNumber = a.case_number === b.case_number ? 0 : a.case_number < b.case_number ? -1 : 1;
+  const order = byKey !== 0 ? byKey : byNumber;
+  return desc ? -order : order;
+}
+
+/** One page of cases and the total, across every table the search reads. */
+export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchAnswer> {
+  const tables = tablesFor(q);
+  if (tables.length === 1) {
+    const table = tables[0]!;
+    const plan = planList(q, table);
+    const [rows, count] = await Promise.all([read(plan.sql, plan.args, table), read(plan.countSql, plan.countArgs, table)]);
+    return {
+      rows: rows as SearchRow[],
+      total: num(count[0]?.n ?? 0),
+      page: q.page,
+      refused: plan.refused,
+      ...(plan.direct ? { direct: plan.direct } : {}),
+      tables,
+    };
+  }
+
+  const refused: string[] = [];
+  let page = q.page;
+  if (page > MERGED_PAGE_MAX) {
+    refused.push(
+      `A search across every program pages to page ${MERGED_PAGE_MAX}; pick a program, a date range or a sort to reach the rest`,
+    );
+    page = MERGED_PAGE_MAX;
+  }
+  // Each table's first page*per rows, in order: the merged page can only come from those.
+  const wide: SearchQuery = { ...q, page: 1, per: page * q.per };
+  const parts = await Promise.all(
+    tables.map(async (table) => {
+      const plan = planList(wide, table);
+      const [rows, count] = await Promise.all([read(plan.sql, plan.args, table), read(plan.countSql, plan.countArgs, table)]);
+      return { plan, rows: rows as SearchRow[], total: num(count[0]?.n ?? 0) };
+    }),
+  );
+  const first = parts[0]!.plan;
+  for (const p of parts) for (const r of p.plan.refused) if (!refused.includes(r)) refused.push(r);
+  const sort = first.refused.some((r) => r.includes("listed by filing date")) ? "filed-desc" : q.sort;
+  const merged = parts.flatMap((p) => p.rows).sort((a, b) => compareRows(sort, a, b));
+  return {
+    rows: merged.slice((page - 1) * q.per, page * q.per),
+    total: parts.reduce((s, p) => s + p.total, 0),
+    page,
+    refused,
+    ...(first.direct ? { direct: first.direct } : {}),
+    tables,
+  };
+}
+
+export interface SeriesPoint {
+  period: Period;
+  label: string;
+  /** The period holding today: its counts are still growing. */
+  current: boolean;
+  counts: Record<StatusGroup, number>;
+  total: number;
+}
+
+const zeroCounts = (): Record<StatusGroup, number> =>
+  Object.fromEntries(STATUS_GROUPS.map((g) => [g, 0])) as Record<StatusGroup, number>;
+
+/**
+ * Counts by period and status group over every table the search reads, one point for every period from the range's
+ * first to its last (the search's own range for that lens, or the first and last period with cases), zeros included.
+ */
+export async function seriesOf(q: SearchQuery, grain: Grain, lens: Lens, read: Reader, today: string): Promise<SeriesPoint[]> {
+  const counts = new Map<string, Record<StatusGroup, number>>();
+  for (const table of tablesFor(q)) {
+    const plan = planSeries(q, grain, lens, table);
+    for (const r of await read(plan.sql, plan.args, table)) {
+      const start = String(r.start);
+      const group = String(r.status_group) as StatusGroup;
+      const c = counts.get(start) ?? zeroCounts();
+      if (group in c) c[group] += num(r.n);
+      counts.set(start, c);
+    }
+  }
+  const from = lens === "filed" ? q.filedFrom : q.decidedFrom;
+  const to = lens === "filed" ? q.filedTo : q.decidedTo;
+  const starts = [...counts.keys()].sort();
+  const first = from ?? starts[0];
+  const last = to ?? (starts.length ? periodOf(starts[starts.length - 1]!, grain).end : undefined);
+  if (!first || !last) return [];
+  return periodsCovering(first, last > today && !to ? today : last, grain).map((period) => {
+    const c = counts.get(period.start) ?? zeroCounts();
+    return {
+      period,
+      label: periodLabel(period),
+      current: isCurrent(period, today),
+      counts: c,
+      total: Object.values(c).reduce((s, n) => s + n, 0),
+    };
+  });
+}
+
+/** How many cases each value of `field` holds, within every other filter, over every table the search reads. */
+export async function facetsOf(q: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[]> {
+  const total = new Map<string, number>();
+  for (const table of tablesFor(q)) {
+    const plan = planFacets(q, field, table);
+    for (const r of await read(plan.sql, plan.args, table)) total.set(String(r.value), (total.get(String(r.value)) ?? 0) + num(r.n));
+  }
+  return [...total.entries()].map(([value, n]) => ({ value, n })).sort((a, b) => b.n - a.n || (a.value < b.value ? -1 : 1));
+}
