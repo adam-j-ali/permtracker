@@ -65,16 +65,17 @@ import {
   type LinePoint,
   type Slot,
 } from "@/lib/uscisForms";
-import { changeWords, i140ReadIsNewer, isCurrent, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory } from "@/lib/uscisPosted";
+import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory } from "@/lib/uscisPosted";
 import { PostedI140History } from "@/components/uscis/PostedI140History";
 import { WaitAnswers } from "@/components/uscis/WaitAnswers";
 import { waitFaqs } from "@/lib/uscisWaits";
-import { monthsLabel, quarterLabel } from "@/lib/uscisQuarterlyShape";
+import { monthsLabel, monthsPhrase, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
+import { sampleMix } from "@/lib/uscisMonthShare";
 import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -108,11 +109,6 @@ export async function generateMetadata({ params }: { params: Promise<{ form: str
     },
     "uscis-processing-times",
   );
-}
-
-/** "a month" for 1, else "N months", with USCIS's one decimal. */
-function monthsPhrase(m: number): string {
-  return m === 1 ? "1 month" : `${monthsLabel(m)} months`;
 }
 
 /**
@@ -203,16 +199,21 @@ function factsheetColumns(h: HistoricalMedians, basis: string): Column[] | null 
 
 /** The I-765 and I-131 pages each lead with the one row a pending I-485 waits on; other forms have none. */
 function keyRow(form: string, ead: PaperTime | null, ap: PaperTime | null) {
-  if (form === "I-765" && ead) return { time: ead, what: "a work permit based on a pending I-485 (category (c)(9))", at: `the ${ead.office}`, name: "Work permit, (c)(9)" };
-  if (form === "I-131" && ap) return { time: ap, what: "advance parole", at: ap.office, name: "Advance parole" };
+  if (form === "I-765" && ead) return { time: ead, what: "a work permit based on a pending I-485 (category (c)(9))", at: paperOffice("ead", ead), name: "Work permit, (c)(9)" };
+  if (form === "I-131" && ap) return { time: ap, what: "advance parole", at: paperOffice("ap", ap), name: "Advance parole" };
   return null;
 }
 
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const monthCount = (n: number | null) => (n === null ? "Not given" : formatInt(n));
 
-export default async function UscisFormPage({ params }: { params: Promise<{ form: string }> }) {
-  const page = formPage((await params).form);
+/**
+ * The page, and the same page marked at one receipt month when a shared link names it (the [month] route,
+ * /uscis-processing-times/i-765/2026-04): that month's row in our sample's section is marked and brought into view.
+ */
+export default async function UscisFormPage({ params }: { params: Promise<{ form: string; month?: string }> }) {
+  const { form, month: marked } = await params;
+  const page = formPage(form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
   const [rows, history, posted, monthly, summary, sample] = await Promise.all([
@@ -238,7 +239,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
         title={`How far USCIS has got with online ${page.form}s`}
         lede="Our own daily sample of USCIS's Case Status page, beside USCIS's figures."
       >
-        <SampleMonthProgress doc={sample} form={page.form} />
+        <SampleMonthProgress
+          doc={sample}
+          form={page.form}
+          share={{ slug: page.slug }}
+          marked={marked ?? null}
+          mix={sampleMix({ page, rows, posted, today: easternDay() })}
+        />
       </PageSection>
     ) : null;
   const reportedSteps = (FORM_STEPS[page.form] ?? []).flatMap((id) => summary?.steps.find((st) => st.id === id) ?? []);

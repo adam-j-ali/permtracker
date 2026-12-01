@@ -44,6 +44,14 @@ export interface FormPage {
   lines: readonly FormLine[];
   /** Where to go next on this site. */
   links: ReadonlyArray<{ href: string; label: string }>;
+  /**
+   * What one receipt month of our USCIS sample mixes, for a form whose cases come in kinds that move at different
+   * speeds. USCIS's status page never says which kind a case is, so a month's shares are every kind together, and
+   * a share of the I-765's months was read as the work permit beside a pending I-485 (Dec 1 2026). `noun` and `kinds`
+   * say so in words; `line` is this page's line whose median the month's share points to, and `paper` the posted
+   * time beside it (lib/uscisMonthShare.ts sampleMix).
+   */
+  sampleMix?: { noun: string; kinds: string; line?: string; paper?: "ead" | "ap" };
   /** Words people search with, for the site search. */
   terms: string;
 }
@@ -60,6 +68,7 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-140",
     form: "I-140",
+    sampleMix: { noun: "I-140", kinds: "EB-1, EB-2 (the NIW too) and EB-3" },
     name: "Immigrant Petition for Alien Workers",
     who: "An employer files it to sponsor a worker for a green card, usually after DOL certifies the PERM.",
     lines: [{ key: "all", label: "Every I-140", inSentence: "I-140s", titles: ["Immigrant Petition for Alien Workers"] }],
@@ -75,6 +84,7 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-485",
     form: "I-485",
+    sampleMix: { noun: "I-485", kinds: "employment, family, asylum, refugee and every other basis", line: "employment" },
     name: "Application to Register Permanent Residence or Adjust Status",
     who: "The person files it inside the U.S. to become a permanent resident once their priority date is current.",
     lines: [
@@ -122,6 +132,7 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-765",
     form: "I-765",
+    sampleMix: { noun: "work permit", kinds: "asylum, DACA, OPT, H-4, parole and a pending I-485", line: "adjustment", paper: "ead" },
     name: "Application for Employment Authorization",
     who: "The work permit (EAD): filed with or after a pending I-485, by asylum applicants, by H-4 and L-2 spouses and others.",
     lines: [
@@ -153,6 +164,7 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-131",
     form: "I-131",
+    sampleMix: { noun: "I-131", kinds: "advance parole, reentry permits, refugee travel documents and parole", line: "advance-parole", paper: "ap" },
     name: "Application for Travel Document",
     who: "Filed for advance parole (travel while an I-485 is pending), a reentry permit, a refugee travel document or parole.",
     lines: [
@@ -192,6 +204,7 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-129",
     form: "I-129",
+    sampleMix: { noun: "I-129", kinds: "H-1B, L-1, O-1 and other workers, new and extending" },
     name: "Petition for a Nonimmigrant Worker",
     who: "An employer files it for an H-1B, L-1, O-1 and other temporary workers, new or extending.",
     lines: [
@@ -212,6 +225,7 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-539",
     form: "I-539",
+    sampleMix: { noun: "I-539", kinds: "H-4 and L-2 spouses, visitors, students and others" },
     name: "Application to Extend or Change Nonimmigrant Status",
     who: "Filed to extend a stay or change to another status, often by an H-4 or L-2 spouse beside the worker's I-129.",
     lines: [{ key: "all", label: "Every I-539", inSentence: "I-539s", titles: ["Application To Extend/Change Nonimmigrant Status"] }],
@@ -221,6 +235,7 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-130",
     form: "I-130",
+    sampleMix: { noun: "I-130", kinds: "spouses, parents and children of citizens, and every other relative", line: "immediate" },
     name: "Petition for Alien Relative",
     who: "A citizen or permanent resident files it to sponsor a family member for a green card.",
     lines: [
@@ -240,6 +255,7 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-360",
     form: "I-360",
+    sampleMix: { noun: "I-360", kinds: "religious workers, VAWA self-petitioners, special immigrant juveniles and others" },
     name: "Petition for Amerasian, Widow(er), or Special Immigrant",
     who: "Filed for special immigrants: religious workers, VAWA self-petitioners, special immigrant juveniles and others.",
     lines: [{ key: "all", label: "Every I-360", inSentence: "I-360s", titles: ["Petition for Amerasian, Widow(er), or Special Immigrant"] }],
@@ -270,6 +286,7 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-290b",
     form: "I-290B",
+    sampleMix: { noun: "I-290B", kinds: "appeals and motions on many forms' decisions" },
     name: "Notice of Appeal or Motion",
     who: "Filed to appeal a USCIS denial or to ask USCIS to reopen or reconsider its decision.",
     lines: [{ key: "all", label: "Every I-290B", inSentence: "I-290Bs", titles: ["Notice of Appeal or Motion"] }],

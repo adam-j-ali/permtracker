@@ -13,6 +13,7 @@ import { CheckIcon, CodeIcon, CopyIcon, DownloadSimpleIcon, LinkIcon } from "@ph
 import { buttonVariants } from "@/components/ui/button";
 import { analytics } from "@/lib/analytics";
 import { SITE_URL } from "@/lib/constants/site";
+import { copyPicture } from "@/lib/share/copyPicture";
 
 type Action = "image" | "save" | "link" | "embed";
 
@@ -49,13 +50,7 @@ export function MonthShareBlock({ month, label, alt }: { month: string; label: s
 
   const copyImage = async () => {
     try {
-      if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) throw new Error("no picture clipboard");
-      // The fetch goes inside the item so Safari still counts it as part of the click.
-      const blob = fetch(src).then((r) => {
-        if (!r.ok) throw new Error(`picture answered ${r.status}`);
-        return r.blob();
-      });
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      await copyPicture(src);
       done("image", true, "Picture copied. Paste it into a chat or a post.");
     } catch {
       done("image", false, "This browser can't copy pictures. Save it instead.");

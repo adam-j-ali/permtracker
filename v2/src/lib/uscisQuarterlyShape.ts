@@ -45,6 +45,11 @@ export function monthsLabel(months: number | null): string {
   return Number.isInteger(months) ? String(months) : months.toFixed(1);
 }
 
+/** "1 month", else "N months", with USCIS's one decimal: a median in a sentence. */
+export function monthsPhrase(months: number): string {
+  return months === 1 ? "1 month" : `${monthsLabel(months)} months`;
+}
+
 // ---------------------------------------------------------------------------
 // Awaiting a visa number
 // ---------------------------------------------------------------------------

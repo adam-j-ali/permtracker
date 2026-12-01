@@ -336,6 +336,28 @@ export interface MonthProgress {
   approvedHigh: number;
   /** Every number in the month was checked, so the shares are a count, with no margin. */
   full: boolean;
+  /** Each part's cases, only for a full count: a sampled month's counts are the draw's, not the month's. */
+  counts: Record<ProgressPart, number> | null;
+}
+
+/** A month's four parts, in the order its bar draws them: decided by outcome, then the cases still open. */
+export const PROGRESS_PARTS = ["approved", "closed", "withdrawn", "open"] as const;
+export type ProgressPart = (typeof PROGRESS_PARTS)[number];
+
+/** Each part's word, on the page's legend, its share picture and the line people paste. */
+export const PROGRESS_PART_WORD: Record<ProgressPart, string> = {
+  approved: "Approved",
+  closed: "Denied or closed",
+  withdrawn: "Withdrawn",
+  open: "Still open",
+};
+
+/**
+ * A part of a month as text: the site's one share rule (formatShareOf), except that an exact none reads "0%", never
+ * "0.0%". The page's rows, the share picture and the pasted line all print a month's shares through this.
+ */
+export function progressShare(share: number, counted: number): string {
+  return share <= 0 ? "0%" : formatShareOf(share * counted, counted);
 }
 
 /**
@@ -353,6 +375,11 @@ export function monthProgress(doc: SampleMonthsDoc, form: string, n = 12): Month
       const m = doc.by_month[month];
       const walkedShare = m?._walked_share;
       const whole = m?._whole;
+      const count = (g: SampleGroup) => f.groups[g]?.count ?? 0;
+      // The sample marks a month as a count (its whole range read, nothing drawn: _whole, since Nov 30 2026); a file
+      // from before says only that every counted case was walked, which is all an older export can show.
+      const full = typeof whole === "number" ? whole === 1 && f.drawn_cases === 0
+        : f.drawn_cases === 0 && typeof walkedShare === "number" && walkedShare >= 0.999;
       return {
         month,
         counted: f.counted,
@@ -362,10 +389,15 @@ export function monthProgress(doc: SampleMonthsDoc, form: string, n = 12): Month
         open: share("waiting") + share("rfe"),
         approvedLow: f.groups.approved?.low ?? 0,
         approvedHigh: f.groups.approved?.high ?? 0,
-        // The kit says a month is a count (its whole range read, nothing drawn: _whole, since Nov 30 2026); a file
-        // from before says only that every counted case was walked, which is all an older export can show.
-        full: typeof whole === "number" ? whole === 1 && f.drawn_cases === 0
-          : f.drawn_cases === 0 && typeof walkedShare === "number" && walkedShare >= 0.999,
+        full,
+        counts: full
+          ? {
+              approved: count("approved"),
+              closed: count("denied") + count("revoked") + count("closed"),
+              withdrawn: count("withdrawn"),
+              open: count("waiting") + count("rfe"),
+            }
+          : null,
       };
     });
 }

@@ -8,6 +8,8 @@
  *   - a screenshot of one of our pages never reaches a card (it carries the figures of its day), and that rule
  *     matches scripts/article-heroes.json, where the captures are listed;
  *   - an article without a header, or with one that can't be read, still gets a card;
+ *   - a shared USCIS receipt month's card names its form and month and holds no other figure, not even the day, while
+ *     its dated picture (not a card) carries every figure and the day, and neither carries a receipt number;
  *   - every card is a 1200x630 JPEG under the size WhatsApp drops silently.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -17,7 +19,7 @@ import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 
 import { figureRuns, isBareFigure } from "../../../scripts/lib_card_mask.mjs";
-import { balancedWidth, cardText, HEADING_ADVANCE } from "@/lib/cardKit";
+import { balancedWidth, cardText, HEADING_ADVANCE, loadCardFonts } from "@/lib/cardKit";
 import { getPostBySlug, getPostSlugs } from "@/lib/content";
 import {
   articleCardElement,
@@ -32,6 +34,9 @@ import type { ContentType } from "@/lib/content/types";
 import { entityCardElement, generateEntityOG } from "@/lib/entityOg";
 import { ENTITY_KINDS } from "@/lib/entityPayload";
 import { SOCIAL_CARD_MAX_BYTES } from "@/lib/socialCard";
+import { buildFormMonthShare, formMonthCard, formMonthTitle } from "@/lib/uscisMonthShare";
+import { formMonthCardElement, formMonthPictureElement, generateFormMonthCard, renderFormMonthPicture } from "@/lib/uscisMonthShareImage";
+import type { MonthProgress } from "@/lib/uscisSample";
 
 const ROOT = process.cwd();
 const RENDER_MS = 60_000;
@@ -234,6 +239,74 @@ describe("an article card", () => {
   );
 });
 
+describe("a shared USCIS receipt month", () => {
+  // April 2026's I-765s as the sample held them on Nov 30 2026, every number checked.
+  const APRIL: MonthProgress = {
+    month: "2026-04",
+    counted: 85754,
+    approved: 39824 / 85754,
+    closed: 9189 / 85754,
+    withdrawn: 30 / 85754,
+    open: 36711 / 85754,
+    approvedLow: 39824 / 85754,
+    approvedHigh: 39824 / 85754,
+    full: true,
+    counts: { approved: 39824, closed: 9189, withdrawn: 30, open: 36711 },
+  };
+  const share = buildFormMonthShare({ form: "I-765", slug: "i-765", row: APRIL, asOf: "2026-11-30" });
+  const title = formMonthTitle("I-765", "2026-04");
+  /** A card's words with its title taken out: the title is what the card is of, as an entity card's name is. */
+  const outsideTitle = (texts: string[]) => {
+    const all = texts.join(" ");
+    expect(all).toContain(title);
+    return all.replace(title, "");
+  };
+
+  it("draws a card that names the form and the month, and holds no other figure, not even the day", () => {
+    const rest = outsideTitle(textsOf(formMonthCardElement(formMonthCard(share))));
+    expect(digitsIn([rest])).toEqual([]);
+    expect(figuresIn([rest])).toEqual([]);
+    expect(rest).toContain("Still open");
+  });
+
+  it("is checked by a test that would see a figure (a control: the dated picture's words fail it)", () => {
+    const rest = outsideTitle(textsOf(formMonthPictureElement(share)));
+    expect(figuresIn([rest])).toEqual(expect.arrayContaining(["46%", "39,824", "85,754", "November 30, 2026"]));
+    expect(digitsIn([rest]).length).toBeGreaterThan(0);
+  });
+
+  it("takes the form, the month and the bar's shares and nothing else, so no figure can be passed in as words", () => {
+    expect(Object.keys(formMonthCard(share)).sort()).toEqual(["form", "fractions", "month"]);
+  });
+
+  it("carries no receipt number or block code, on the card or the picture", () => {
+    for (const el of [formMonthCardElement(formMonthCard(share)), formMonthPictureElement(share)]) {
+      const words = textsOf(el).join(" ");
+      expect(words).not.toMatch(/\b[A-Z]{3}\d{10}\b/);
+      expect(words).not.toMatch(/\b(?:IOE|EAC|WAC|LIN|SRC|NBC|MSC|YSC)\d{5,}\b/);
+    }
+  });
+
+  it("dates the picture and names its page, so it says where and when it's from when pasted alone", () => {
+    const words = textsOf(formMonthPictureElement(share)).join(" ");
+    expect(words).toContain("as of November 30, 2026");
+    expect(words).toContain("permtracker.app/uscis-processing-times/i-765/2026-04");
+  });
+
+  it(
+    "renders the card as a 1200x630 JPEG under the size cap, and the picture as a 1200x630 PNG a clipboard takes",
+    async () => {
+      await expectCard(await generateFormMonthCard(formMonthCard(share)));
+      const png = Buffer.from(await renderFormMonthPicture(share, await loadCardFonts()).arrayBuffer());
+      const meta = await sharp(png).metadata();
+      expect(meta.format).toBe("png");
+      expect([meta.width, meta.height]).toEqual([1200, 630]);
+      expect(png.byteLength).toBeLessThan(SOCIAL_CARD_MAX_BYTES);
+    },
+    RENDER_MS,
+  );
+});
+
 describe("the card kit", () => {
   it("folds text to what the faces can draw", () => {
     expect(cardText("Société’s “H‑1B” — fees…")).toBe(`Societe's "H-1B" - fees...`);
@@ -293,10 +366,12 @@ describe("the card routes", () => {
   const app = join(ROOT, "src", "app", "(site)", "(public)");
   const routes = readdirSync(app, { recursive: true })
     .map(String)
-    .filter((f) => /(blog|guides|changelog|perm-employers|perm-attorneys|perm-wages)\/\[slug\]\/opengraph-image\.tsx$/.test(f));
+    .filter((f) =>
+      /((blog|guides|changelog|perm-employers|perm-attorneys|perm-wages)\/\[slug\]|uscis-processing-times\/\[form\]\/\[month\])\/opengraph-image\.tsx$/.test(f),
+    );
 
-  it("finds all six (a control)", () => {
-    expect(routes.length).toBe(6);
+  it("finds all seven (a control)", () => {
+    expect(routes.length).toBe(7);
   });
 
   it.each(routes)("%s says it serves a JPEG", (route) => {
