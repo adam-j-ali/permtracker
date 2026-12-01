@@ -11,6 +11,7 @@ import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { createTestContext } from "../../test-utils/convex";
 import { buildDefaultProfile } from "../lib/userDefaults";
+import { LATER_DATES_COUNTED, LATER_DATES_VERSION, countsLaterDates, laterDates } from "../lib/countedCaseDates";
 
 const SECRET = "test-watched-secret-0123456789";
 
@@ -121,5 +122,40 @@ describe("cases counted in the public figures", () => {
     expect(await count()).toBe(1);
     await me.mutation(api.users.setCountCaseDates, { on: false });
     expect(await count()).toBe(0);
+  });
+});
+
+describe("the steps after the I-140", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("count only with the switch on and the version naming them accepted", () => {
+    expect(countsLaterDates(LATER_DATES_VERSION, true)).toBe(true);
+    expect(countsLaterDates("2099-01-01", true)).toBe(true);
+    expect(countsLaterDates(undefined, true)).toBe(false);
+    expect(countsLaterDates("2026-11-29", true)).toBe(false);
+    expect(countsLaterDates(LATER_DATES_VERSION, false)).toBe(false);
+  });
+
+  it("hand over only the dates a case has, by the table's own names", () => {
+    expect(laterDates({ i485ReceiptDate: "2026-09-02", eadApprovalDate: "", cardReceivedDate: "2027-03-01" })).toEqual({
+      i485ReceiptDate: "2026-09-02",
+      cardReceivedDate: "2027-03-01",
+    });
+  });
+
+  it("stay out of the export while the policy doesn't name them, even for an account that accepted the newest version", async () => {
+    if (LATER_DATES_COUNTED) return;
+    vi.stubEnv("WATCHED_CASES_SECRET", SECRET);
+    const t = createTestContext();
+    await t.run(async (ctx) => {
+      const a = await ctx.db.insert("users", { email: "in@example.com", policyAcceptedVersion: "2099-01-01" });
+      await ctx.db.insert("userProfiles", { ...buildDefaultProfile(a), countCaseDates: true, countCaseDatesAt: 1 });
+      await ctx.db.insert("cases", caseRow(a, { i485ReceiptDate: "2026-09-02", eadApprovalDate: "2026-12-01" }));
+    });
+    const res = await t.fetch("/reported-export", { headers: { "x-watched-secret": SECRET } });
+    const body = (await res.json()) as { cases: Record<string, unknown>[] };
+    expect(body.cases).toHaveLength(1);
+    expect(body.cases[0]).not.toHaveProperty("i485ReceiptDate");
+    expect(body.cases[0]).not.toHaveProperty("eadApprovalDate");
   });
 });

@@ -11,6 +11,8 @@ import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { APPOINTMENT_SYNC_OPEN } from "@convex/lib/calendarTypes";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
+import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
+import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
 import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
 import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../extension/src/uscis/policy";
 
@@ -112,6 +114,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: /<strong>Telegram:<\/strong>\s+delivers\s+the\s+alerts\s+you\s+ask\s+for\s+in\s+Telegram/,
   },
   {
+    name: "LATER_DATES_COUNTED (a saved case's steps after the I-140 in the public figures)",
+    on: LATER_DATES_COUNTED,
+    heading: "Cases You Choose to Count in the Public Figures",
+    says: /the\s+day\s+an\s+I-485\s+was\s+filed/,
+  },
+  {
     name: "RECEIPT_LAST_STATUS_SHOWN",
     on: RECEIPT_LAST_STATUS_SHOWN,
     heading: "Our sample of USCIS cases",
@@ -127,6 +135,12 @@ describe("a switch is on only while the Privacy Policy describes it", () => {
       expect(POLICY).toMatch(s.says);
     });
   }
+
+  it("the later dates count only under a policy version people are asked to accept", () => {
+    if (!LATER_DATES_COUNTED) return;
+    expect(POLICY_CONSENT_VERSION >= LATER_DATES_VERSION, "POLICY_CONSENT_VERSION moves to LATER_DATES_VERSION").toBe(true);
+    expect(POLICY_CHANGE_SUMMARIES[LATER_DATES_VERSION], "the version says what changed").toMatch(/I-485/);
+  });
 
   it("the search words the policy names match the code's cap", async () => {
     const { SEARCH_MISS_MAX } = await import("@/lib/funnelEvents");

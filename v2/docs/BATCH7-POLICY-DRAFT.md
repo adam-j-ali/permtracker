@@ -36,14 +36,31 @@ Two cases on the same line share one alert. If your account's address hasn't bee
 email it once to ask first. The alert stops when you switch it off, use the link in an email, or
 delete your account.
 
-## Proposed text: Cases you choose to count in the public figures
+## Proposed text: Cases you choose to count in the public figures (drafted Tue Dec 1 2026, held for the owner's approval)
 
-No change yet. The owner's Nov 23 2026 decision adds the I-485, work permit and consulate dates to
-the "Count my cases in the public figures" switch once its consent step ships. That step isn't
-built on this branch, so the counted dates stay as the live policy lists them.
+Built and tested behind a switch that's off (`LATER_DATES_COUNTED`, convex/lib/countedCaseDates.ts): the hourly merge
+counts these dates only for an account that switched counting on AND accepted the policy version that names them.
+Nothing changes for anyone until the owner approves this text. The first bullet of "Cases You Choose to Count in the Public
+Figures" would read (the addition in bold):
+
+> If you switch on "Count my cases in the public figures" in Settings, the dates on the cases saved in your account are
+> included, each hour, in the figures our public pages show for how long each step takes: the day a prevailing wage
+> request was filed and issued, the day a PERM application was filed and decided, and the day an I-140 was filed and
+> decided, with the I-140's category and whether premium processing was used. **After the I-140, the day an I-485 was
+> filed, its biometrics appointment, its interview and the day it was decided, the day a work permit and a travel
+> document were approved, the day of a consulate's interview and the day the green card arrived count too, once you've
+> accepted this version of the policy.**
+
+The one sentence signed-in people see in the banner, on the accept page and in the change email:
+
+> If you count your cases in the public figures, their dates after the I-140 (the I-485, the work permit, the travel
+> document, the consulate's interview and the card) count too, once you accept this change.
 
 ## When it ships
 
 1. Put the text above into the policy page, with the page's own date.
 2. Raise `POLICY_CONSENT_VERSION` to that date, so signed-in people see the change and confirm it.
-3. Deploy Convex, then the site, the way CLAUDE.md says.
+3. For the counted dates: set `LATER_DATES_VERSION` to that date, `POLICY_CONSENT_VERSION` to it, the banner
+   sentence above as its entry in `POLICY_CHANGE_SUMMARIES`, and `LATER_DATES_COUNTED` to true, all in one commit
+   (src/lib/__tests__/policy-covers-switches.test.ts fails any of them missing).
+4. Deploy Convex, then the site, the way CLAUDE.md says.
