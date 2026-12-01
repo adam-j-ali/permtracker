@@ -444,6 +444,45 @@ def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | No
                     cadence="Daily", note=f"{cases:,} cases", max_age_days=3)
 
 
+# ---- The newest whole day's moves, by block (B3, Dec 1 2026) ----
+# A move carries the day the sample first saw the new status, so a day is whole once the next morning's load is in: the
+# day before the load's own Eastern day. Counted by the receipt's first nine characters, which hold its block by the
+# site's one rule (block_of), so no join to each receipt's case: that join took 6.4 s for Nov 30's 61,000 moves on the
+# live database, the prefix count 0.13 s.
+MOVES_BLOCKS_MAX = 1000
+DAY_MOVES_SQL = ("SELECT substr(receipt, 1, 9), to_grp, to_status, COUNT(*) FROM uscis_sample_events "
+                 "WHERE on_day = ? GROUP BY 1, 2, 3")
+
+
+def day_moves(rows) -> list[list]:
+    """[block, moves, [[group, status, n], ...]] for each block, most moves first; a number with no block is left out."""
+    by: dict[str, dict[tuple[str, str], int]] = {}
+    for prefix, grp, status, n in rows:
+        block = block_of((str(prefix or "") + "0000")[:13])
+        if not block:
+            continue
+        here = by.setdefault(block, {})
+        here[(grp, status)] = here.get((grp, status), 0) + int(n)
+    out = [[b, sum(c.values()), sorted(([g, s, n] for (g, s), n in c.items()), key=lambda x: (-x[2], x[0], x[1]))]
+           for b, c in by.items()]
+    return sorted(out, key=lambda x: (-x[1], x[0]))
+
+
+def write_day_moves(db, today: str) -> int:
+    """Write the day before `today`'s moves as uscis_sample_day_moves, the most-moved MOVES_BLOCKS_MAX blocks named and
+    the rest counted; return the day's moves. A day with none keeps the last document (a load that brought no moves)."""
+    from lib_db import query_rows, write_doc
+
+    day = (dt.date.fromisoformat(today) - dt.timedelta(days=1)).isoformat()
+    blocks = day_moves(query_rows(db, DAY_MOVES_SQL, [day]))
+    if not blocks:
+        return 0
+    total = sum(b[1] for b in blocks)
+    write_doc(db, "uscis_sample_day_moves", {"day": day, "total": total, "blocks": blocks[:MOVES_BLOCKS_MAX],
+                                             "more": max(0, len(blocks) - MOVES_BLOCKS_MAX)})
+    return total
+
+
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
     from lib_db import Database, add_missing_columns, read_doc, record_run, run_stmts, write_doc
 
@@ -489,9 +528,17 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
     shutil.copyfile(cases_path, prev_path + ".tmp")
     os.replace(prev_path + ".tmp", prev_path)
     note = f"{figures['as_of']}: {len(new):,} cases, {upserts:,} written, {deletes:,} deleted, {events:,} moves"
-    landed = record_run(db, SCRIPT, status="ok", rows_written=upserts + deletes + events, note=note,
+    status = "ok"
+    try:
+        from lib_days import today_et
+
+        note += f", {write_day_moves(db, today_et().isoformat()):,} moves in the day's block list"
+    except Exception as exc:  # noqa: BLE001 - the cases are in; the run still ends red, naming why
+        status = "failed"
+        note += f"; the day's moves by block failed: {type(exc).__name__}: {str(exc)[:120]}"
+    landed = record_run(db, SCRIPT, status=status, rows_written=upserts + deletes + events, note=note,
                         started_at=started)
-    return 0 if landed else 1
+    return 0 if landed and status == "ok" else 1
 
 
 TYPED_KINDS = frozenset({"typed", "around"})

@@ -480,8 +480,56 @@ def test_block_rows():
         lib_db.Database = was
 
 
+def test_day_moves():
+    """The newest whole day's moves, by block and by the status each moved to (B3, Dec 1 2026): read without a join (a
+    join to each receipt's case took 6.4 s for 61,000 moves on Nov 30, the prefix count 0.13 s), each block by the
+    site's one rule. A day still under way is left out, and a day with no moves keeps the last document."""
+    import json
+    import ingest_uscis_sample
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    db.script(ingest_uscis_sample.DDL)
+    moves = [
+        ("IOE0000000001", "2026-11-30", "approved", "Case Was Approved"),
+        ("IOE0000000002", "2026-11-30", "approved", "Case Was Approved"),
+        ("IOE0000000003", "2026-11-30", "rfe", "Request for Evidence Was Sent"),
+        ("WAC3590210001", "2026-11-30", "approved", "Case Was Approved"),
+        ("EAC3590210001", "2026-11-30", "denied", "Case Was Denied"),
+        ("EAC3590210002", "2026-11-30", "denied", "Case Was Denied"),
+        ("EAC3590210003", "2026-11-30", "denied", "Case Was Denied"),
+        ("XYZ0000000001", "2026-11-30", "approved", "Case Was Approved"),
+        ("IOE0000000004", "2026-12-01", "approved", "Case Was Approved"),
+        ("IOE0000000005", "2026-11-29", "approved", "Case Was Approved"),
+    ]
+    for r, day, grp, status in moves:
+        db.execute("INSERT INTO uscis_sample_events (receipt, on_day, from_grp, to_grp, from_status, to_status) "
+                   "VALUES (?, ?, 'waiting', ?, 'Case Was Received', ?)", [r, day, grp, status])
+    total = ingest_uscis_sample.write_day_moves(db, today="2026-12-01")
+    doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_day_moves'") or "{}")
+    check(total == 7 and doc.get("day") == "2026-11-30" and doc.get("total") == 7,
+          f"the newest whole day only, the day under way and the one before left out: {total}, {str(doc)[:80]}")
+    check(doc.get("blocks") == [
+        ["EAC359021", 3, [["denied", "Case Was Denied", 3]]],
+        ["IOE00000", 3, [["approved", "Case Was Approved", 2], ["rfe", "Request for Evidence Was Sent", 1]]],
+        ["WAC359021", 1, [["approved", "Case Was Approved", 1]]],
+    ] and doc.get("more") == 0, f"each block by the site's rule, most moves first, a number with no block left out: {doc.get('blocks')}")
+    again = ingest_uscis_sample.write_day_moves(db, today="2026-12-05")
+    doc2 = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_day_moves'") or "{}")
+    check(again == 0 and doc2.get("day") == "2026-11-30", "a day with no moves keeps the last document")
+    was = ingest_uscis_sample.MOVES_BLOCKS_MAX
+    ingest_uscis_sample.MOVES_BLOCKS_MAX = 2
+    try:
+        ingest_uscis_sample.write_day_moves(db, today="2026-12-01")
+        doc3 = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_day_moves'") or "{}")
+        check(len(doc3.get("blocks", [])) == 2 and doc3.get("more") == 1 and doc3.get("total") == 7,
+              f"past the cap, the rest counted as more and still in the total: {doc3.get('more')}, {doc3.get('total')}")
+    finally:
+        ingest_uscis_sample.MOVES_BLOCKS_MAX = was
+
+
 def main() -> int:
-    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_block_rows):
+    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_block_rows, test_day_moves):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

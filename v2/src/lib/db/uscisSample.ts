@@ -41,6 +41,20 @@ export const getSampleMonths = cache(async (): Promise<SampleMonthsDoc | null> =
 /** How far USCIS has got with a few forms, by receipt month ('uscis_sample_reached', counted by the nightly load). */
 export const getSampleReached = cache(async (): Promise<SampleReachedDoc | null> => doc<SampleReachedDoc>("uscis_sample_reached"));
 
+/**
+ * The newest whole day's moves by block ('uscis_sample_day_moves', counted by the nightly load): each block's cases that
+ * changed status that day, by the group and the status they changed to, most moves first; `more` counts the blocks past
+ * the load's cap, which are still in `total`.
+ */
+export interface SampleDayMovesDoc {
+  day: string;
+  total: number;
+  blocks: [block: string, moves: number, rows: [grp: string, status: string, n: number][]][];
+  more: number;
+}
+
+export const getSampleDayMoves = cache(async (): Promise<SampleDayMovesDoc | null> => doc<SampleDayMovesDoc>("uscis_sample_day_moves"));
+
 /** The census's runs that reached each block's newest number ('uscis_sample_issued'): cases issued between two runs. */
 export const getSampleIssued = cache(async (): Promise<IssuedRun[]> => {
   const d = await doc<{ as_of: string; runs: IssuedRun[] }>("uscis_sample_issued");

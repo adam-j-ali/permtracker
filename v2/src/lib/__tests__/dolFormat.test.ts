@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  formatWeekdayDay,
   formatMonth,
   formatAsOf,
   formatCount,
@@ -120,5 +121,17 @@ describe("formatDay", () => {
     expect(formatDay("")).toBeNull();
     expect(formatDay("not a day")).toBeNull();
     expect(formatDay("2026-13-45T03:00:00Z")).toBeNull();
+  });
+});
+
+describe("formatWeekdayDay", () => {
+  it("names the weekday it computes", () => {
+    expect(formatWeekdayDay("2026-11-30")).toBe("Monday, November 30");
+    expect(formatWeekdayDay("2026-12-01")).toBe("Tuesday, December 1");
+  });
+  it("refuses what isn't a date", () => {
+    expect(formatWeekdayDay("2026-11")).toBeNull();
+    expect(formatWeekdayDay(null)).toBeNull();
+    expect(formatWeekdayDay("2026-02-31T00")).toBeNull();
   });
 });
