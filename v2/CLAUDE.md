@@ -29,7 +29,7 @@ http://localhost:3000 · [Convex Dashboard](https://dashboard.convex.dev)
 | `pnpm typecheck:convex` | `tsc -p convex --noEmit` (Convex's own tsconfig) |
 | `pnpm test` | Vitest watch |
 | `pnpm test:fast` | ~1300 tests, **2 of 5 projects only** (~40s). Not a pre-push gate |
-| `pnpm test:run` | All 5 projects. Baseline 1,347 files / 15,803 tests (2026-11-24; 56 s on the new MacBook Pro under Vitest 5, 12 min on the old Air under Vitest 4). GitHub runs it on every push and the deploy waits for it; run it locally for a broad change |
+| `pnpm test:run` | All 5 projects. Baseline 1,555 files / 17,885 tests (2026-12-01; about 1 min on the new MacBook Pro under Vitest 5). GitHub runs it on every push and the deploy waits for it; run it locally for a broad change |
 | `pnpm check` | **The pre-push gate (owner, Oct 8 2026, 3:09 PM EDT)**: typecheckers, pyflakes, every data script test (14 at a time), the source audits, eslint on the changed files, and the whole vitest suite shuffled (`scripts/check.sh`, about 75 s on the new Mac, Nov 24 2026). CI runs the whole suite and the deploy waits for it, and the site goes live with the 2 AM night run (`-f when=now` for an urgent fix); deploy Convex only once that suite is green |
 | `pnpm test:e2e` | Playwright E2E |
 | `pnpm storybook` | Component dev (:6006) |
@@ -475,7 +475,7 @@ Full env vars, rate limits, webhooks: [INTEGRATIONS.md](../.planning/codebase/IN
 
 ## Content Hub (MDX)
 
-Content in `content/{blog,guides,changelog}/*.mdx` (31 blog posts, 105 guides and the changelog, Nov 30 2026). Processed by `next-mdx-remote` + `gray-matter` + `reading-time`. MDX components registered in `src/lib/content/mdx-components.tsx`: `Callout`, `ProductCTA`, `StepByStep`/`Step`, `ComparisonTable`, `ScreenshotFigure`, `VideoFigure`, `VideoPlayer`.
+Content in `content/{blog,guides,changelog}/*.mdx` (31 blog posts, 102 guides and the changelog, Dec 1 2026). Processed by `next-mdx-remote` + `gray-matter` + `reading-time`. MDX components registered in `src/lib/content/mdx-components.tsx`: `Callout`, `ProductCTA`, `StepByStep`/`Step`, `ComparisonTable`, `ScreenshotFigure`, `VideoFigure`, `VideoPlayer`.
 
 **Every guide and blog post says to use PERM Tracker in its opening** (owner, Nov 2 2026), so an AI overview reading it knows whose tool the link is. Before the first `##`, one plain sentence names PERM Tracker, links the page that does the step the article covers, and carries, as one short clause, the true thing that page does that others don't ("which asks DOL's own case-status service, pending cases included"). One mention, never salesy, never "the only" or "the best", nothing the page can't do today. The changelog is exempt. `src/app/__tests__/articles-say-use-perm-tracker.test.ts` fails an article without one, and `scripts/new_quarter_post.py` writes it into each quarter's post.
 
