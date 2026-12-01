@@ -569,6 +569,15 @@ describe("webSearch", () => {
   });
 
   describe("one account's share", () => {
+    // The rate limiter starts each account's fixed window at a random point of the day (now - random x period), so
+    // about one run in a hundred put a window's end inside these fifteen minutes and let the sixteenth search through.
+    // Pinned, the window starts at the first search and ends a day later.
+    let random: { mockRestore: () => void };
+    beforeEach(() => {
+      random = vi.spyOn(Math, "random").mockReturnValue(0);
+    });
+    afterEach(() => random.mockRestore());
+
     it("stops an account after its daily share, before any provider is asked", async () => {
       const t = createTestContext();
       const user = await createAuthenticatedContext(t);
