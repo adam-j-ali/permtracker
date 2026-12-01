@@ -23,8 +23,15 @@ export const POLICY_BASELINE_VERSION = "2026-11-18";
  */
 export const RECEIPT_NEWS_VERSION = "2026-11-29";
 
+/**
+ * The version that first counts a saved case's steps after the I-140 (the I-485, the work permit, the travel document,
+ * the consulate's interview, the card) in the public figures, for an account that counts its cases and accepted it
+ * (convex/lib/countedCaseDates.ts). The Privacy Policy dated December 2, 2026 names them.
+ */
+export const LATER_DATES_VERSION = "2026-12-02";
+
 /** The newest version that needs active consent. Equal to the baseline until a change affects information given. */
-export const POLICY_CONSENT_VERSION = RECEIPT_NEWS_VERSION;
+export const POLICY_CONSENT_VERSION = LATER_DATES_VERSION;
 
 /**
  * What each version above the baseline changes, in one plain sentence. The banner, the accept page and the change
@@ -34,7 +41,26 @@ export const POLICY_CONSENT_VERSION = RECEIPT_NEWS_VERSION;
 export const POLICY_CHANGE_SUMMARIES: Readonly<Record<string, string>> = {
   [RECEIPT_NEWS_VERSION]:
     "Changes to the USCIS receipts you watch and news about the receipt blocks you follow now also show in your account's notifications, and we keep each status a watched receipt has shown.",
+  [LATER_DATES_VERSION]:
+    "If you count your cases in the public figures, their dates after the I-140 (the I-485, the work permit, the travel document, the consulate's interview and the card) count too, once you accept this change.",
 };
+
+/**
+ * Every change someone who last accepted `accepted` hasn't seen, oldest first, as one text: accepting the current
+ * version accepts each of them, so each is shown. Null when there's nothing to accept.
+ */
+export function changesSince(
+  accepted: string | null | undefined,
+  current: string = POLICY_CONSENT_VERSION,
+  summaries: Readonly<Record<string, string>> = POLICY_CHANGE_SUMMARIES,
+): string | null {
+  const from = accepted ?? POLICY_BASELINE_VERSION;
+  const said = Object.keys(summaries)
+    .filter((v) => v > from && v <= current)
+    .sort()
+    .map((v) => summaries[v]);
+  return said.length > 0 ? said.join(" ") : null;
+}
 
 const VERSION_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 

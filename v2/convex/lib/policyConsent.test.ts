@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   POLICY_BASELINE_VERSION,
   POLICY_CHANGE_SUMMARIES,
+  LATER_DATES_VERSION,
   POLICY_CONSENT_VERSION,
   RECEIPT_NEWS_VERSION,
+  changesSince,
   isPolicyVersion,
   needsConsent,
   policyAcceptPurpose,
@@ -15,19 +17,25 @@ import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./unsubscribeToken
 const SECRET = "test-secret";
 
 describe("who must accept a policy change", () => {
-  it("asks an account still on the baseline to accept the receipt news change (Nov 29 2026), and nobody who accepted it", () => {
-    expect(POLICY_CONSENT_VERSION).toBe(RECEIPT_NEWS_VERSION);
-    expect(POLICY_CONSENT_VERSION > POLICY_BASELINE_VERSION).toBe(true);
+  it("asks every account to accept the later dates change (Dec 2 2026), those on the receipt news change too, and nobody who accepted it", () => {
+    expect(POLICY_CONSENT_VERSION).toBe(LATER_DATES_VERSION);
+    expect(LATER_DATES_VERSION > RECEIPT_NEWS_VERSION && RECEIPT_NEWS_VERSION > POLICY_BASELINE_VERSION).toBe(true);
     expect(needsConsent(undefined)).toBe(true);
     expect(needsConsent(null)).toBe(true);
     expect(needsConsent(POLICY_BASELINE_VERSION)).toBe(true);
-    expect(needsConsent(RECEIPT_NEWS_VERSION)).toBe(false);
+    expect(needsConsent(RECEIPT_NEWS_VERSION)).toBe(true);
+    expect(needsConsent(LATER_DATES_VERSION)).toBe(false);
   });
 
-  it("tells them what changed: the app's notifications and the receipt's kept statuses", () => {
-    const said = POLICY_CHANGE_SUMMARIES[POLICY_CONSENT_VERSION] ?? "";
-    expect(said).toMatch(/account's notifications/);
-    expect(said).toMatch(/each status a watched receipt has shown/);
+  it("tells them every change they haven't accepted, oldest first, and nothing once they have", () => {
+    const receipts = POLICY_CHANGE_SUMMARIES[RECEIPT_NEWS_VERSION] ?? "";
+    const later = POLICY_CHANGE_SUMMARIES[LATER_DATES_VERSION] ?? "";
+    expect(receipts).toMatch(/each status a watched receipt has shown/);
+    expect(later).toMatch(/their dates after the I-140 \(the I-485, the work permit, the travel document, the consulate's interview and the card\) count too/);
+    expect(changesSince(undefined)).toBe(`${receipts} ${later}`);
+    expect(changesSince(POLICY_BASELINE_VERSION)).toBe(`${receipts} ${later}`);
+    expect(changesSince(RECEIPT_NEWS_VERSION)).toBe(later);
+    expect(changesSince(LATER_DATES_VERSION)).toBeNull();
   });
 
   it("asks everyone who hasn't accepted a later version, the baseline holders included", () => {

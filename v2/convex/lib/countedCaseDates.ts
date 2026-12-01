@@ -10,12 +10,11 @@
  * src/lib/__tests__/policy-covers-switches.test.ts fails a switch that's on without them.
  */
 
-import { needsConsent } from "./policyConsent";
+import { LATER_DATES_VERSION, needsConsent } from "./policyConsent";
 
-export const LATER_DATES_COUNTED = false;
+export { LATER_DATES_VERSION };
 
-/** The policy version that names the later dates: the policy page's date when its text ships, set with the switch. */
-export const LATER_DATES_VERSION = "2026-12-02";
+export const LATER_DATES_COUNTED = true;
 
 /** Whether an account's later dates count: the switch on, and that version or a newer one accepted. */
 export function countsLaterDates(acceptedVersion: string | null | undefined, on: boolean = LATER_DATES_COUNTED): boolean {

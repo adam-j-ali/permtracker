@@ -159,3 +159,26 @@ describe("the steps after the I-140", () => {
     expect(body.cases[0]).not.toHaveProperty("eadApprovalDate");
   });
 });
+
+describe("the steps after the I-140, with the switch on", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("come through for an account that accepted the version naming them, and never for one that hasn't", async () => {
+    if (!LATER_DATES_COUNTED) return;
+    vi.stubEnv("WATCHED_CASES_SECRET", SECRET);
+    const t = createTestContext();
+    await t.run(async (ctx) => {
+      for (const [email, version] of [["yes@example.com", LATER_DATES_VERSION], ["no@example.com", "2026-11-29"]] as const) {
+        const u = await ctx.db.insert("users", { email, policyAcceptedVersion: version });
+        await ctx.db.insert("userProfiles", { ...buildDefaultProfile(u), countCaseDates: true, countCaseDatesAt: 1 });
+        await ctx.db.insert("cases", caseRow(u, { i485ReceiptDate: "2026-09-02", cardReceivedDate: "2027-03-01" }));
+      }
+    });
+    const res = await t.fetch("/reported-export", { headers: { "x-watched-secret": SECRET } });
+    const body = (await res.json()) as { cases: Record<string, unknown>[] };
+    expect(body.cases).toHaveLength(2);
+    expect(body.cases.filter((c) => c.i485ReceiptDate === "2026-09-02" && c.cardReceivedDate === "2027-03-01")).toHaveLength(1);
+    expect(body.cases.every((c) => c.pwdFilingDate === "2025-01-10")).toBe(true);
+  });
+});
+

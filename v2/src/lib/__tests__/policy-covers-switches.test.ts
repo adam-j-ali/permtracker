@@ -117,7 +117,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "LATER_DATES_COUNTED (a saved case's steps after the I-140 in the public figures)",
     on: LATER_DATES_COUNTED,
     heading: "Cases You Choose to Count in the Public Figures",
-    says: /the\s+day\s+an\s+I-485\s+was\s+filed/,
+    says: /After the I-140, the day an I-485/,
   },
   {
     name: "RECEIPT_LAST_STATUS_SHOWN",
