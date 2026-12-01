@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   approvalsStopAfter,
+  dayMoves,
   blockForms,
   blockFromInput,
   countedExactly,
@@ -272,5 +273,31 @@ describe("monthProgress and monthReached", () => {
     expect(got?.next?.month).toBe("2026-08");
     expect(got?.reached.decided).toBeCloseTo(0.55, 9);
     expect(monthReached([])).toBeNull();
+  });
+});
+
+describe("dayMoves", () => {
+  it("gives every move as one mix and each block its own, leading with the group most moved to", () => {
+    const { mix, rows } = dayMoves([
+      ["IOE09366", "3", [["approved", "Case Was Approved", "2"], ["rfe", "Request for Evidence Was Sent", 1]]],
+      ["EAC359021", 3, [["denied", "Case Was Denied", 3]]],
+      ["IOE09367", 1, [["approved", "Case Was Approved", 1]]],
+    ]);
+    expect(mix.total).toBe(7);
+    expect(mix.groups.map((g) => [g.key, g.n])).toEqual([["approved", 3], ["denied", 3], ["rfe", 1]]);
+    expect(rows.map((r) => [r.block, r.moves, r.lead])).toEqual([
+      ["IOE09366", 3, "2 approved"],
+      ["EAC359021", 3, "3 denied"],
+      ["IOE09367", 1, "1 approved"],
+    ]);
+  });
+
+  it("names a move between waiting steps as one", () => {
+    const { rows } = dayMoves([["IOE09391", 5, [["waiting", "Case Is Being Actively Reviewed By USCIS", 4], ["approved", "Case Was Approved", 1]]]]);
+    expect(rows[0]!.lead).toBe("4 to a waiting step");
+  });
+
+  it("an empty day is an empty mix", () => {
+    expect(dayMoves([])).toEqual({ mix: { total: 0, groups: [], waiting: [] }, rows: [] });
   });
 });

@@ -17,6 +17,8 @@ const getSampleIssued = vi.fn(async () => [] as IssuedRun[]);
 const getSampleBlocks = vi.fn(async () => ({ as_of: "2026-11-29", groups: [] as string[], by_block: {} as Record<string, Record<string, number>> }));
 const getBlockMixes = vi.fn(async () => ({}) as Record<string, Record<string, { grp: string; status: string; n: number }[]>>);
 const getMixBlockTotals = vi.fn(async () => ({}) as Record<string, number>);
+type DayMoves = { day: string; total: number; blocks: [string, number, [string, string, number][]][]; more: number } | null;
+const getSampleDayMoves = vi.fn(async (): Promise<DayMoves> => null);
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleMeta: async () => ({ as_of: "2026-11-29", cases: 52_000 }),
   getSampleBlocks,
@@ -34,6 +36,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getSampleIssued,
   getBlockMixes,
   getMixBlockTotals,
+  getSampleDayMoves,
 }));
 
 const { default: UscisReceiptBlocksPage } = await import("../page");
@@ -153,5 +156,49 @@ describe("/uscis-receipt-blocks: paper filings' blocks (Nov 29 2026)", () => {
     getMixBlockTotals.mockRejectedValue(new Error("down"));
     const again = render(await UscisReceiptBlocksPage());
     expect(again.container.querySelector("#paper-blocks")).toBeNull();
+  });
+});
+
+describe("/uscis-receipt-blocks: what moved on the newest whole day", () => {
+  beforeEach(() => getSampleDayMoves.mockReset());
+
+  it("names the day by its weekday, the total, and each block linked with what most of its cases moved to", async () => {
+    getSampleDayMoves.mockResolvedValue({
+      day: "2026-11-30",
+      total: 9,
+      blocks: [
+        ["IOE09366", 3, [["approved", "Case Was Approved", 2], ["rfe", "Request for Evidence Was Sent", 1]]],
+        ["EAC359021", 3, [["denied", "Case Was Denied", 3]]],
+      ],
+      more: 1,
+    });
+    const { container } = render(await UscisReceiptBlocksPage());
+    const section = container.querySelector('section[aria-labelledby="moved-title"]');
+    expect(section?.querySelector("h2")?.textContent).toBe("What moved on Monday, November 30");
+    expect(section?.textContent).toContain("The sample saw 9 cases change status that day, in 3 blocks.");
+    const links = [...(section?.querySelectorAll("#moved-blocks a") ?? [])];
+    expect(links.map((a) => [a.getAttribute("href"), a.textContent])).toEqual([
+      ["/uscis-receipt-blocks/IOE09366", "IOE09366 3 changed, 2 approved"],
+      ["/uscis-receipt-blocks/EAC359021", "EAC359021 3 changed, 3 denied"],
+    ]);
+    expect(section?.textContent).toContain("The other 1 block had 3 changes between them.");
+  });
+
+  it("names the 30 blocks with the most moves and counts the rest in one line", async () => {
+    const blocks = Array.from({ length: 34 }, (_, i): [string, number, [string, string, number][]] => [
+      `IOE0930${String(i).padStart(2, "0")}`, 40 - i, [["approved", "Case Was Approved", 40 - i]],
+    ]);
+    getSampleDayMoves.mockResolvedValue({ day: "2026-11-30", total: blocks.reduce((n, b) => n + b[1], 0) + 5, blocks, more: 2 });
+    const { container } = render(await UscisReceiptBlocksPage());
+    const section = container.querySelector('section[aria-labelledby="moved-title"]');
+    expect(section?.querySelectorAll("#moved-blocks > li")).toHaveLength(30);
+    // 4 named past the 30th (10 + 9 + 8 + 7 = 34 moves) and 2 past the load's cap (5 moves): 6 blocks, 39 changes.
+    expect(section?.textContent).toContain("The other 6 blocks had 39 changes between them.");
+  });
+
+  it("leaves the section out until the nightly load has written a day", async () => {
+    getSampleDayMoves.mockResolvedValue(null);
+    const { container } = render(await UscisReceiptBlocksPage());
+    expect(container.querySelector('section[aria-labelledby="moved-title"]')).toBeNull();
   });
 });

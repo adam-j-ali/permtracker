@@ -2,7 +2,7 @@ import { MONTH_NAMES } from "@convex/lib/months";
 import { blockOfInput, blockSize as sizeOfBlock, parseBlock, sameSeries } from "@convex/lib/receiptBlocks";
 import { wilsonInterval } from "@convex/lib/wilson";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatShareOf } from "@/lib/format";
+import { formatInt, formatShareOf } from "@/lib/format";
 import { decodeReceipt, normaliseReceipt } from "@/lib/uscis/receipt";
 import type { CaseStatusTint } from "@/lib/statusTone";
 
@@ -419,6 +419,36 @@ export function groupCounts(rows: readonly { grp: string }[]): { grp: string; n:
     .filter((g) => n.get(g))
     .map((g) => ({ grp: g, n: n.get(g) ?? 0 }))
     .concat([...n].filter(([g]) => !(g in SAMPLE_GROUP_WORD)).map(([g, k]) => ({ grp: g, n: k })));
+}
+
+/** What a block's cases changed to, after their count ("12 approved", "40 to a waiting step"). */
+const MOVED_TO: Record<BlockMixGroup["key"], string> = {
+  approved: "approved",
+  denied: "denied",
+  rfe: "sent an evidence request",
+  withdrawn: "withdrawn",
+  other: "to another outcome",
+  waiting: "to a waiting step",
+};
+
+/**
+ * A day's moves for the page: every move as one mix, and each block's moves as its own, most moves first, with the
+ * group most of them moved to as its lead ("12 approved"). Counts may arrive as strings.
+ */
+export function dayMoves(blocks: readonly (readonly [string, number | string, readonly (readonly [string, string, number | string])[]])[]) {
+  const all = new Map<string, { grp: string; status: string; n: number }>();
+  const rows = blocks.map(([block, moves, parts]) => {
+    const list = parts.map(([grp, status, n]) => ({ grp, status, n: Number(n) || 0 }));
+    for (const r of list) {
+      const key = `${r.grp}\u0000${r.status}`;
+      const had = all.get(key);
+      all.set(key, { ...r, n: (had?.n ?? 0) + r.n });
+    }
+    const mix = blockStatusMix(list);
+    const top = [...mix.groups].sort((a, b) => b.n - a.n)[0];
+    return { block, moves: Number(moves) || mix.total, mix, lead: top ? `${formatInt(top.n)} ${MOVED_TO[top.key]}` : "" };
+  });
+  return { mix: blockStatusMix([...all.values()]), rows };
 }
 
 /** The rows per page a block's list of numbers offers, the first being the default. */

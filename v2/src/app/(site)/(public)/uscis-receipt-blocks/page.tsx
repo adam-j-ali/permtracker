@@ -19,10 +19,10 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { CaveatBox } from "@/components/ui/note";
 import { andList } from "@/lib/describe";
-import { getBlockMixes, getMixBlockTotals, getSampleBlocks, getSampleIssued, getSampleMeta, getSampleReached } from "@/lib/db/uscisSample";
+import { getBlockMixes, getMixBlockTotals, getSampleBlocks, getSampleDayMoves, getSampleIssued, getSampleMeta, getSampleReached } from "@/lib/db/uscisSample";
 import { formatShareOf } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
-import { formatAsOf, formatMonthDay } from "@/lib/dolFormat";
+import { formatAsOf, formatMonthDay, formatWeekdayDay } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
@@ -35,6 +35,7 @@ import {
   blockStatusMix,
   blocksInMonth,
   chartSeries,
+  dayMoves,
   decidedThrough,
   parseBlock,
   topForms,
@@ -64,6 +65,8 @@ export const metadata: Metadata = withSocialCard(
 export const revalidate = 3600;
 
 const int = (n: number) => n.toLocaleString("en-US");
+/** The blocks the day's moves name; the rest are counted in one line. */
+const MOVED_BLOCKS_SHOWN = 30;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 const NOW_FORMS = [
@@ -102,6 +105,14 @@ export default async function UscisReceiptBlocksPage() {
     .sort((a, b) => a.slice(0, 3).localeCompare(b.slice(0, 3)) || b.localeCompare(a))
     .map((block) => ({ block, total: paperTotals[block] ?? 0, office: RECEIPT_PREFIXES[block.slice(0, 3)]?.name ?? block.slice(0, 3) }));
   const reachedDoc = await getSampleReached().catch(softFail<SampleReachedDoc | null>("getSampleReached", null));
+  const movesDoc = await getSampleDayMoves().catch(softFail<Awaited<ReturnType<typeof getSampleDayMoves>>>("getSampleDayMoves", null));
+  const movedOn = movesDoc && movesDoc.total > 0 ? formatWeekdayDay(movesDoc.day) : null;
+  const moved = movedOn && movesDoc ? dayMoves(movesDoc.blocks) : null;
+  // The page is past its markup budget already (1.53 MB live, Dec 1 2026): the most-moved blocks are named, the rest counted.
+  const movedShown = moved ? moved.rows.slice(0, MOVED_BLOCKS_SHOWN) : [];
+  const movedRest = moved && movesDoc
+    ? { blocks: moved.rows.length - movedShown.length + movesDoc.more, cases: movesDoc.total - movedShown.reduce((n, r) => n + r.moves, 0) }
+    : { blocks: 0, cases: 0 };
   // By the month cases were filed (scripts/ingest_uscis_sample.py reached_by_month), newest first: every case counted,
   // decided or not, placed by where its receipt number falls among the received dates around it.
   const monthSeries = reachedDoc
@@ -224,6 +235,38 @@ export default async function UscisReceiptBlocksPage() {
               ) : null}
             </div>
           </section>
+
+          {moved && movesDoc ? (
+            <section className="mt-12" aria-labelledby="moved-title">
+              <h2 id="moved-title" className="font-heading text-2xl font-bold">
+                What moved on {movedOn}
+              </h2>{" "}
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+                {`The sample saw ${int(movesDoc.total)} cases change status that day, in ${int(moved.rows.length + movesDoc.more)} blocks. Each bar shows what they changed to.`}
+              </p>{" "}
+              <div className="mt-4 max-w-3xl">
+                <BlockMixBar mix={moved.mix} label={`Every case the sample saw change status on ${movedOn}`} />
+              </div>{" "}
+              <ul id="moved-blocks" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+                {movedShown.map(({ block, moves, mix, lead }) => (
+                  <li key={block} className="flex flex-col gap-1">
+                    {" "}
+                    <Link href={`/uscis-receipt-blocks/${block}`} className="blk-row flex-1">
+                      <span className="blk-id">{block}</span>{" "}
+                      <span className="blk-meta">{`${int(moves)} changed, ${lead}`}</span>
+                    </Link>{" "}
+                    <BlockMixBar mix={mix} label={`${block}: the ${int(moves)} cases that changed status`} size="sm" />
+                  </li>
+                ))}
+              </ul>{" "}
+              <ListPages listId="moved-blocks" total={movedShown.length} perPage={15} phonePerPage={10} noun="blocks" />
+              {movedRest.blocks > 0 ? (
+                <p className="mt-2 text-base text-muted-foreground">
+                  {`The other ${int(movedRest.blocks)} ${movedRest.blocks === 1 ? "block" : "blocks"} had ${int(movedRest.cases)} ${movedRest.cases === 1 ? "change" : "changes"} between them. Each block's page shows its own.`}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
 
           {counted.length ? (
             <section className="mt-12" aria-labelledby="whole-title">
