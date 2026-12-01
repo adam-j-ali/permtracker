@@ -155,10 +155,12 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
 
   "/perm-queue": "sweep",
   "/perm-queue/[month]": "sweep",
+  "/perm-queue/[month]/[day]": "sweep",
   "/perm-rfi-audit": "sweep",
   "/perm-rfi-audit/[stage]": "sweep",
   "/perm-decision-activity": "sweep",
   "/perm-updates": "sweep",
+  "/perm-updates/[day]": "sweep",
   "/perm-employers/under-review": "sweep",
   // Pages that print the sweep's live record (a case lookup, the case lists, the boards): dated by the day the
   // record was last read, never by their code's last change (a lookup read "Updated November 4" on Nov 6).

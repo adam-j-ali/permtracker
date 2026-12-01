@@ -265,7 +265,7 @@ export default async function VisaBulletinPage() {
       <JsonLdScript schema={faqSchema} />
 
       <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
-        The {monthLabel(next)} visa bulletin, and every {monthName(targetMonth)} before it
+        The {monthLabel(last.bulletinMonth)} visa bulletin, and what every {monthName(targetMonth)} has moved
       </h1>{" "}
       {/* The answer to a search for "visa bulletin" first: the bulletin that's out, with its cutoffs a
           click away, then the picture of what it moved (owner, Oct 28 2026: pictures, not text). */}
