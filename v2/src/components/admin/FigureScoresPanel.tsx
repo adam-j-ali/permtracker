@@ -58,7 +58,7 @@ export function FigureScoresPanel() {
                   <td className="px-3 py-2 text-right tabular-nums">{num(l.ours)}{" "}</td>
                   <td className="px-3 py-2 text-right tabular-nums">
                     {num(l.theirs)}{" "}
-                    <span className="block text-muted-foreground">{l.agency}&apos;s</span>{" "}
+                    <span className="block text-muted-foreground">from {l.agency}</span>{" "}
                   </td>
                   <td className="px-3 py-2 tabular-nums">{l.gapText}{" "}</td>
                   <td className={l.within ? "px-3 py-2 font-bold text-data-good-ink" : "px-3 py-2 font-bold text-data-bad-ink"}>
