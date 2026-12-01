@@ -1,0 +1,50 @@
+/**
+ * The search tests' cases: a table built to the index contract (SEARCH-DESIGN-2026-12-01.md, "The index contract") and
+ * ten cases that cover the overlaps: a case in DOL's file and live, one only live, an older three-part number from the
+ * history, a seasonal case with its job posting, a USCIS sample receipt (a safe IOE00000000 number), and a people's
+ * report with no DOL number. Two LCAs live in their own table.
+ */
+
+import type { DatabaseSync } from "node:sqlite";
+
+export const COLUMNS = `program TEXT, case_number TEXT, status TEXT, status_group TEXT, is_final INTEGER, filed_on TEXT,
+  decided_on TEXT, decided_seen INTEGER, employer TEXT, employer_slug TEXT, job_title TEXT, soc TEXT, soc_group TEXT,
+  state TEXT, city TEXT, wage REAL, wage_unit TEXT, wage_yearly REAL, firm TEXT, firm_slug TEXT, visa_class TEXT,
+  form TEXT, category TEXT, country TEXT, sources TEXT, status_from TEXT, detail_from TEXT, updated_at INTEGER,
+  PRIMARY KEY (program, case_number)`;
+
+export type Row = Partial<Record<string, string | number | null>> & { program: string; case_number: string };
+export const ROWS: Row[] = [
+  { program: "perm", case_number: "G-100-26045-000001", status_group: "approved", filed_on: "2026-02-14", decided_on: "2026-09-10", employer: "Acme Corp", employer_slug: "acme-corp", job_title: "Software Engineer", firm: "Fragomen", firm_slug: "fragomen", state: "CA", soc_group: "15-1252", wage_yearly: 150000, sources: "file,live" },
+  { program: "perm", case_number: "G-100-26100-000002", status_group: "waiting", filed_on: "2026-04-10", employer: "Acme Corp", employer_slug: "acme-corp", job_title: "Data Analyst", state: "CA", sources: "live" },
+  { program: "perm", case_number: "G-100-26101-000003", status_group: "denied", filed_on: "2026-04-11", decided_on: "2026-11-20", employer: "Beta LLC", employer_slug: "beta-llc", job_title: "Accountant", state: "TX", wage_yearly: 90000, sources: "file" },
+  { program: "pwd", case_number: "P-100-26050-000004", status_group: "approved", filed_on: "2026-02-19", decided_on: "2026-08-01", employer: "Acme Corp", employer_slug: "acme-corp", job_title: "Software Engineer", state: "CA", wage_yearly: 140000, sources: "live" },
+  { program: "h2a", case_number: "H-300-26070-000005", status_group: "approved", filed_on: "2026-03-11", decided_on: "2026-04-01", employer: "Green Farms", employer_slug: "green-farms", job_title: "Farmworker", state: "GA", wage_yearly: 30000, sources: "file,posting" },
+  { program: "uscis", case_number: "IOE0000000001", status_group: "waiting", filed_on: "2026-04-03", form: "I-765", sources: "sample" },
+  { program: "report", case_number: "report:42", status_group: "approved", filed_on: "2025-12-01", decided_on: "2026-06-01", sources: "report" },
+  { program: "perm", case_number: "A-23043-00641", status_group: "approved", filed_on: "2023-02-12", decided_on: "2023-10-01", employer: "Old Co", employer_slug: "old-co", job_title: "Chemist", state: "NY", wage_yearly: 100000, sources: "file,history" },
+  { program: "perm", case_number: "G-100-26200-000009", status_group: "withdrawn", filed_on: "2026-07-19", decided_on: "2026-08-01", employer: "Acme Corp", employer_slug: "acme-corp", job_title: "Designer", sources: "live" },
+  { program: "perm", case_number: "G-100-26120-000010", status_group: "approved", filed_on: "2026-04-30", decided_on: "2026-11-30", employer: "Gamma Inc", employer_slug: "gamma-inc", job_title: "Engineer", state: "CA", wage_yearly: 200000, sources: "live" },
+];
+
+export const LCA_ROWS: Row[] = [
+  { program: "lca", case_number: "I-200-26100-000011", status_group: "approved", filed_on: "2026-04-10", decided_on: "2026-04-17", employer: "Acme Corp", employer_slug: "acme-corp", job_title: "Software Engineer", state: "CA", wage_yearly: 160000, sources: "file" },
+  { program: "lca", case_number: "I-200-26150-000012", status_group: "withdrawn", filed_on: "2026-05-30", decided_on: "2026-06-02", employer: "Delta Co", employer_slug: "delta-co", job_title: "Analyst", state: "WA", wage_yearly: 95000, sources: "file" },
+];
+
+/** Make the index tables and their word tables in `db`, and fill `table` with `rows`. */
+export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_search"; rows: Row[] }[]): void {
+  for (const t of ["case_search", "lca_search"]) {
+    db.exec(`CREATE TABLE ${t} (${COLUMNS})`);
+    db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, content='${t}')`);
+  }
+  for (const { table, rows } of fill) {
+    for (const r of rows) {
+      const keys = Object.keys(r);
+      db.prepare(`INSERT INTO ${table} (${keys.join(",")}) VALUES (${keys.map(() => "?").join(",")})`).run(
+        ...keys.map((k) => r[k] ?? null),
+      );
+    }
+    db.exec(`INSERT INTO ${table}_text(rowid, employer, job_title, firm) SELECT rowid, employer, job_title, firm FROM ${table}`);
+  }
+}
