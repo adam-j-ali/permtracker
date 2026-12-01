@@ -152,7 +152,7 @@ export default async function Page() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Layoffs reported on PERM applications</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Every PERM application asks whether the employer laid off workers in the job&apos;s occupation, in the area, in the
-          six months before filing. DOL publishes each answer once the case is decided.
+          six months before filing.
         </p>{" "}
         <p className="mt-3 text-base leading-relaxed">
           Laid off yourself?{" "}
@@ -167,7 +167,7 @@ export default async function Page() {
           <section className="mt-10" aria-label="The year in figures">
             <p className="mb-3 text-base text-soft">
               {yearComplete(y) ? `Fiscal year ${y.fy}` : `Fiscal year ${y.fy} so far`}: applications DOL decided from {span(doc)}, its
-              newest published file.
+              newest published file. DOL publishes each answer once the case is decided.
             </p>{" "}
             <FigureRow>
               <Figure kind="measured"

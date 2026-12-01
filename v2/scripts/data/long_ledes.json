@@ -1,33 +1,9 @@
 {
   "note": "Fixed pages whose opening line under the H1 ran over 25 words on Dec 1 2026 (docs/DESIGN_SYSTEM.md, 'One page shape'), each with its length then. A page may only shrink, and comes off this list at 25 or fewer (audit_headings.py).",
   "pages": {
-    "/bright-outlook-jobs": 39,
-    "/compare": 44,
     "/consular-posts": 36,
-    "/debarments": 31,
-    "/debarments/settlements": 31,
-    "/developers": 27,
-    "/extension": 44,
-    "/filings-by-day": 28,
-    "/glossary": 33,
-    "/h1b-cap-exempt-employers": 30,
-    "/h1b-employers": 27,
-    "/h1b-lottery-odds": 28,
     "/i140-awaiting-visa": 39,
     "/i485-by-field-office": 29,
-    "/layoffs": 80,
-    "/lca-cases": 26,
-    "/lca-wage-sources": 39,
-    "/perm-by-the-numbers": 30,
-    "/perm-case-alerts": 31,
-    "/perm-case-statuses": 27,
-    "/perm-denial-risk": 43,
-    "/perm-layoff-disclosures": 32,
-    "/perm-queue": 28,
-    "/perm-recruitment": 29,
-    "/policy-changes": 45,
-    "/soc-codes": 26,
-    "/sponsor-finder": 27,
     "/uscis-account-reader": 38,
     "/uscis-case-status": 34,
     "/uscis-case-statuses": 29,
@@ -36,7 +12,6 @@
     "/visa-bulletin": 26,
     "/visa-bulletin/family": 26,
     "/visa-issuances": 28,
-    "/visa-refusals": 27,
-    "/wage-violations": 28
+    "/visa-refusals": 27
   }
 }

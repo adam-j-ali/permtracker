@@ -162,8 +162,13 @@ export default async function ExtensionPage() {
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-soft">
             <KeepWhole>
               {"Look up a PERM case, a wage request, an H-1B filing, a USCIS receipt or the visa bulletin from your " +
-                "toolbar, follow your saved cases once you sign in, and see on a job posting whether that employer " +
-                "sponsors green cards and H-1Bs. Free."}
+                "toolbar. Free."}
+            </KeepWhole>
+          </p>{" "}
+          <p className="mt-3 max-w-xl text-base leading-relaxed text-soft">
+            <KeepWhole>
+              {"Once you sign in, it follows your saved cases. On a job posting, it shows whether that employer " +
+                "sponsors green cards and H-1Bs."}
             </KeepWhole>
           </p>{" "}
           <div className="mt-6">

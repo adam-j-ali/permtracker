@@ -58,9 +58,10 @@ describe("the line's words", () => {
     expect(permLineNote(line, { month: "2025-12", asOf: "October 21, 2026" })).toBe(
       "42% decided by our check of DOL's records on Nov 2. DOL's own table says December 2025, as of October 21, 2026.",
     );
-    expect(permLineSentence(line, { month: "2025-12-01", asOf: "October 21, 2026" })).toBe(
-      "By our daily check of DOL's case status on November 2, 2026, DOL is deciding PERM cases filed in January 2026. DOL's own table, dated October 21, 2026, names December 2025.",
-    );
+  });
+
+  it("quotes the month first, dated by our check, and leaves DOL's table to the note", () => {
+    expect(permLineSentence(line)).toBe("DOL is deciding PERM cases filed in January 2026, by our daily check of November 2, 2026.");
   });
 
   it("stands alone when DOL's table can't be read", () => {

@@ -119,11 +119,11 @@ export default function Page() {
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Email alerts when your PERM case changes</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-soft">
-          Free alerts for your case, your USCIS receipt and its block, your filing month, your wage request, the visa
-          bulletin and any employer, and a weekly digest. No account, and one click to stop.
+          Free alerts for your case, USCIS receipt and its block, filing month, wage request, the visa bulletin and
+          any employer. No account needed.
         </p>{" "}
         <p className="mt-3 text-base text-soft">
-          Already signed up?{" "}
+          There&apos;s a weekly digest too, and one click stops any email. Already signed up?{" "}
           <Link href="/email-preferences" className="link">
             See and change everything your address gets
           </Link>

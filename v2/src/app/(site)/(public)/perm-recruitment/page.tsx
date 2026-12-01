@@ -175,9 +175,14 @@ export default async function PermRecruitmentPage() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM recruitment: where employers recruit, and when</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           {doc
-            ? `From the ${formatInt(doc.cases)} decided PERM cases filed on DOL's current form${doc.asOf ? `, through ${longDate(doc.asOf)}` : ""}: the newspapers, the additional steps, the notice of filing and how long before filing the recruiting began.`
+            ? `From the ${formatInt(doc.cases)} decided PERM cases filed on DOL's current form${doc.asOf ? `, through ${longDate(doc.asOf)}` : ""}: the newspapers, the additional steps and the notice of filing.`
             : "From DOL's own record of each PERM case's recruitment: the newspapers, the additional steps, the notice of filing and the timing."}
-        </p>
+        </p>{" "}
+        {doc ? (
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+            It also shows how long before filing the recruiting began.
+          </p>
+        ) : null}
       </header>
 
       {!doc ? (

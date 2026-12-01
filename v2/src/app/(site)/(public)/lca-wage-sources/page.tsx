@@ -68,9 +68,15 @@ export default async function LcaWageSourcesPage() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{"H-1B wage sources: where prevailing wages come from"}</KeepWhole></h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           {keepWhole(latest
-            ? `In FY${latest.fy}, ${formatShare(latest.OES / latest.total)} of LCAs set their prevailing wage from DOL's OES data and ${formatShare(latest.Survey / latest.total)} from a private salary survey. A union contract's rate applies where one covers the job. Otherwise the employer picks the source, and DOL's file says which.`
+            ? `In FY${latest.fy}, ${formatShare(latest.OES / latest.total)} of LCAs set their prevailing wage from DOL's OES data and ${formatShare(latest.Survey / latest.total)} from a private salary survey.`
             : "Each H-1B labor condition application names where its prevailing wage came from: DOL's OES data, a private survey or a union contract.")}
-        </p>
+        </p>{" "}
+        {latest ? (
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+            A union contract&apos;s rate applies where one covers the job. Otherwise the employer picks the source, and
+            DOL&apos;s file says which.
+          </p>
+        ) : null}
       </header>
 
       {!doc ? (

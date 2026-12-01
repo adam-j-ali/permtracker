@@ -118,9 +118,11 @@ export default async function FilingsByDayPage() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Cases filed each day</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {"How many PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings reached DOL on each " +
-              "day, from its live case-status service and its published files."}
+            {"How many PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings reached DOL each day."}
           </KeepWhole>
+        </p>{" "}
+        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+          The counts come from DOL&apos;s live case-status service and its published files.
         </p>
       </header>{" "}
       <section aria-label="PERM filings now" className="mt-8 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4 [&>*]:min-w-0">

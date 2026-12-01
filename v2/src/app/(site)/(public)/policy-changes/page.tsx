@@ -114,9 +114,12 @@ export default async function PolicyChangesPage() {
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">
         <KeepWhole>
           {"Every rule, notice, presidential action, bill and court decision on PERM, prevailing wages, H-1B, " +
-            "H-2A, H-2B and green cards, from the White House, the Federal Register, Congress, the courts, USCIS, " +
-            "DOL, OFLC and the State Department, read from each source as often as it allows."}
+            "H-2A, H-2B and green cards."}
         </KeepWhole>
+      </p>{" "}
+      <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
+        They come from the White House, the Federal Register, Congress, the courts, USCIS, DOL, OFLC and the State
+        Department, each read as often as it allows.
       </p>{" "}
 
       {empty ? (

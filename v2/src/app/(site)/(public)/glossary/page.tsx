@@ -93,7 +93,10 @@ export default function GlossaryPage() {
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Every term this site uses, placed where it comes up on the way to a
-          green card, then A to Z. The status words DOL prints on a case have{" "}
+          green card, then A to Z.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          The status words DOL prints on a case have{" "}
           <Link
             href="/perm-case-statuses"
             className="link"

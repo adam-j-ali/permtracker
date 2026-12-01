@@ -92,8 +92,8 @@ export default function H1bLotteryOddsPage() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{"H-1B lottery odds, year by year"}</KeepWhole></h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {"How many H-1B cap registrations USCIS received and selected each year, from its own table, and how " +
-              "the odds change now that the draw is weighted by wage."}
+            {"How many H-1B cap registrations USCIS received and selected each year, and how the odds change now " +
+              "that the draw is weighted by wage."}
           </KeepWhole>
         </p>
       </header>
@@ -105,7 +105,8 @@ export default function H1bLotteryOddsPage() {
         </h2>{" "}
         <p className="mt-1 font-heading text-xl font-bold">of eligible registrations selected</p>{" "}
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-soft">
-          {newest.selected.toLocaleString("en-US")} of {newest.eligible.toLocaleString("en-US")}.
+          {newest.selected.toLocaleString("en-US")} of {newest.eligible.toLocaleString("en-US")}, from USCIS&apos;s own
+          table.
           {newest.uniqueBeneficiaries && perBen
             ? ` USCIS counted about ${newest.uniqueBeneficiaries.toLocaleString("en-US")} unique beneficiaries, with ${perBen.toFixed(2)} registrations each on average, so one person's chance was close to this rate.`
             : ""}{" "}

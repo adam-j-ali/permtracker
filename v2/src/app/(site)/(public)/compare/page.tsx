@@ -131,12 +131,12 @@ export default async function ComparePage() {
           <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM trackers compared</h1>{" "}
           {/* The answer first (Google: say which suits which use; Ahrefs: never crown yourself). */}
           <p className="mt-4 text-lg leading-relaxed">
-            The {trackers.length} sites here track PERM cases or the green card steps around them. They differ most in
-            where their data comes from and which DOL programs they cover, so the best one depends on what you need. The
-            table says who each one suits.
+            The {trackers.length} sites here differ most in where their data comes from and which DOL programs they
+            cover. The best one depends on what you need.
           </p>{" "}
           <p className="mt-3 text-base leading-relaxed text-soft">
-            PERM Tracker made this page, picked its questions and is one of the sites on it. Every mark on another
+            Each tracks PERM cases or the green card steps around them, and the table says who each one suits. PERM
+            Tracker made this page, picked its questions and is one of the sites on it. Every mark on another
             site rests on that site&apos;s own page, quoted at the end, as read on {checked}. Where another site does
             something we don&apos;t, its entry says so.
           </p>
