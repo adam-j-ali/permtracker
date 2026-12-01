@@ -20,10 +20,9 @@ import {
   CASE_STATUS_ORDER,
   isRecruitmentComplete,
   calculateAutoStatus,
-  calculateGreenCardStatus,
   isFamilyBased,
   type CaseStatus,
-  type GreenCardFields,
+  type StatusCalculationInput,
 } from "./perm";
 
 // ============================================================================
@@ -480,41 +479,9 @@ export function filterBySearch(
 // ============================================================================
 
 /**
- * RFI/RFE entry shape for status determination.
+ * Case data needed for determining reopen status: what the central status rule reads.
  */
-interface RfiRfeEntry {
-  receivedDate?: string;
-  responseSubmittedDate?: string;
-}
-
-/**
- * Case data needed for determining reopen status.
- * Contains the minimum fields needed to determine what status
- * a closed case should have when reopened.
- */
-export interface CaseDataForReopenStatus extends GreenCardFields {
-  // Past the I-140: the path, the I-485 or consulate dates, the card (lib/perm/greenCard.ts)
-  // I-140 stage fields
-  i140ApprovalDate?: string;
-  i140FilingDate?: string;
-  // ETA 9089 stage fields
-  eta9089CertificationDate?: string;
-  eta9089FilingDate?: string;
-  // Recruitment stage fields
-  jobOrderStartDate?: string;
-  jobOrderEndDate?: string;
-  sundayAdFirstDate?: string;
-  sundayAdSecondDate?: string;
-  noticeOfFilingStartDate?: string;
-  noticeOfFilingEndDate?: string;
-  additionalRecruitmentEndDate?: string;
-  // PWD stage fields
-  pwdDeterminationDate?: string;
-  pwdFilingDate?: string;
-  // RFI/RFE entries
-  rfiEntries?: RfiRfeEntry[];
-  rfeEntries?: RfiRfeEntry[];
-}
+export type CaseDataForReopenStatus = StatusCalculationInput;
 
 /**
  * Result of status determination for reopening a case.
@@ -525,129 +492,21 @@ export interface ReopenStatusResult {
 }
 
 /**
- * Determine appropriate case status and progress status when reopening a closed case.
+ * The case and progress status a closed case takes when it's reopened: the one its dates give everywhere else
+ * (calculateAutoStatus), with the denial that closed it set aside, since reopening says the case goes on. Reopening
+ * hands the stage back to the dates (progressStatusOverride false), so a rule of its own here would move the case to
+ * another stage on its next edit.
  *
- * Business rules (checked in reverse order - most advanced stage first). A family-based case reopens at the stage
- * its I-130 and the steps after it reach, its denial set aside.
- * 0. Past the I-140 → complete, or the I-485 or consulate stage its dates reach (calculateGreenCardStatus)
- * 1. I-140 Approved → i140 / approved
- * 2. I-140 Filed → i140 / filed (or rfi_rfe if active RFE)
- * 3. ETA 9089 Certified → i140 / working
- * 4. ETA 9089 Filed → eta9089 / filed (or rfi_rfe if active RFI)
- * 5. Recruitment ended + 30 days passed → eta9089 / working
- * 6. Recruitment ended but < 30 days → recruitment / working
- * 7. PWD determined + any recruitment started → recruitment / working
- * 8. PWD determined but no recruitment → recruitment / working
- * 9. PWD filed but not determined → pwd / filed
- * 10. Default → pwd / working
- *
- * @param caseData - Case data to analyze
- * @param today - Today's date (for calculating 30-day window)
- * @returns Appropriate case status and progress status
+ * - An I-140 denial closes a case (statusCalculation.ts); set aside, the case reopens at the I-140 filed.
+ * - A family case's I-130 denial closes it the same way; set aside, it reopens at the I-130.
  *
  * @example
- * determineReopenStatus({
- *   i140ApprovalDate: "2024-06-15",
- *   i140FilingDate: "2024-03-01",
- *   // ... other fields
- * }, new Date("2024-07-01"))
- * // Returns: { caseStatus: "i140", progressStatus: "approved" }
+ * determineReopenStatus({ eta9089CertificationDate: "2024-05-01", i140FilingDate: "2024-06-01", i140DenialDate: "2024-09-01" })
+ * // { caseStatus: "i140", progressStatus: "filed" }
  */
-export function determineReopenStatus(
-  caseData: CaseDataForReopenStatus,
-  today: Date = new Date()
-): ReopenStatusResult {
-  // A family case reopens where its own dates put it, the denial set aside: reopening says the case goes on
-  // (calculateAutoStatus reads a family case's I-130 and the steps after it).
-  if (isFamilyBased(caseData)) {
-    const s = calculateAutoStatus({ ...caseData, i130DenialDate: undefined });
-    return { caseStatus: s.caseStatus === "closed" ? "i130" : s.caseStatus, progressStatus: s.progressStatus };
-  }
-
-  // Check for active RFI (ETA 9089 stage)
-  const hasActiveRfi = (caseData.rfiEntries ?? []).some(
-    (e) => !!e.receivedDate && !e.responseSubmittedDate
-  );
-
-  // Check for active RFE (I-140 stage)
-  const hasActiveRfe = (caseData.rfeEntries ?? []).some(
-    (e) => !!e.receivedDate && !e.responseSubmittedDate
-  );
-
-  // Check in reverse order - most advanced stage first
-  const greenCard = calculateGreenCardStatus(caseData);
-  if (greenCard && greenCard.caseStatus !== "closed") {
-    return { caseStatus: greenCard.caseStatus, progressStatus: greenCard.progressStatus };
-  }
-
-  if (caseData.i140ApprovalDate) {
-    // I-140 Approved - reopen as I-140 approved
-    return { caseStatus: "i140", progressStatus: "approved" };
-  }
-
-  if (caseData.i140FilingDate) {
-    // I-140 Filed - check for active RFE
-    return { caseStatus: "i140", progressStatus: hasActiveRfe ? "rfi_rfe" : "filed" };
-  }
-
-  if (caseData.eta9089CertificationDate) {
-    // ETA 9089 Certified - move to I-140 working
-    return { caseStatus: "i140", progressStatus: "working" };
-  }
-
-  if (caseData.eta9089FilingDate) {
-    // ETA 9089 Filed - check for active RFI
-    return { caseStatus: "eta9089", progressStatus: hasActiveRfi ? "rfi_rfe" : "filed" };
-  }
-
-  // Check recruitment progress to determine if in ETA 9089 or Recruitment stage
-  const recruitmentEndDates = [
-    caseData.jobOrderEndDate,
-    caseData.sundayAdSecondDate,
-    caseData.noticeOfFilingEndDate,
-    caseData.additionalRecruitmentEndDate,
-  ].filter((d): d is string => !!d);
-
-  const lastRecruitmentDate = recruitmentEndDates.length > 0
-    ? recruitmentEndDates.sort().pop()
-    : undefined;
-
-  if (lastRecruitmentDate) {
-    // Recruitment has ended - check if 30-day waiting period has passed
-    const endDate = new Date(lastRecruitmentDate);
-    const windowOpensDate = new Date(endDate);
-    windowOpensDate.setDate(windowOpensDate.getDate() + 30);
-
-    if (today >= windowOpensDate) {
-      // 30 days have passed - ETA 9089 window is open
-      return { caseStatus: "eta9089", progressStatus: "working" };
-    } else {
-      // Still in waiting period
-      return { caseStatus: "recruitment", progressStatus: "working" };
-    }
-  }
-
-  if (caseData.pwdDeterminationDate) {
-    // PWD determined but no recruitment completed - check if any started
-    const hasAnyRecruitment = !!(
-      caseData.jobOrderStartDate ||
-      caseData.sundayAdFirstDate ||
-      caseData.noticeOfFilingStartDate
-    );
-
-    // Either in progress or ready to start - both are "working" on recruitment
-    if (hasAnyRecruitment) {
-      return { caseStatus: "recruitment", progressStatus: "working" };
-    } else {
-      return { caseStatus: "recruitment", progressStatus: "working" };
-    }
-  }
-
-  if (caseData.pwdFilingDate) {
-    // PWD filed but not determined
-    return { caseStatus: "pwd", progressStatus: "filed" };
-  }
-
-  // Default: PWD working
-  return { caseStatus: "pwd", progressStatus: "working" };
+export function determineReopenStatus(caseData: CaseDataForReopenStatus): ReopenStatusResult {
+  const s = calculateAutoStatus({ ...caseData, i140DenialDate: undefined, i130DenialDate: undefined });
+  // With neither denial left the rule closes nothing; the guard keeps the type honest.
+  const petition = isFamilyBased(caseData) ? "i130" : "i140";
+  return { caseStatus: s.caseStatus === "closed" ? petition : s.caseStatus, progressStatus: s.progressStatus };
 }
