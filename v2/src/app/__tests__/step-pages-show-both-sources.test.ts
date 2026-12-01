@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { ROAD_MENU_GROUPS } from "@/lib/road";
 import { SECTIONS, type DataGroup } from "@/lib/siteMap";
 import { STEP_PAGES } from "@/lib/stepSources";
 
@@ -12,8 +13,11 @@ import { STEP_PAGES } from "@/lib/stepSources";
  * it's classified, and a listed page that drops the section fails too.
  */
 
-/** The site map's groups that are steps of the green card path, and the two H-1B pages that are a step too. */
-const STEP_GROUPS: readonly DataGroup[] = ["Wage request", "Recruitment", "PERM", "I-140", "Green card line"];
+/**
+ * The site map's groups that are steps of the green card path, from the road itself (src/lib/road.ts), and the pages
+ * outside them that are a step too. A copied list of the groups had missed the I-485 and the consulate since Nov 25 2026.
+ */
+const STEP_GROUPS: readonly DataGroup[] = ROAD_MENU_GROUPS;
 const ALSO = ["/lca-cases", "/h1b-lottery-odds", "/green-card-timelines", "/tools/green-card-timeline", "/perm-case-status"];
 
 const pageFile = (href: string) => join(process.cwd(), "src/app/(site)/(public)", href, "page.tsx");
