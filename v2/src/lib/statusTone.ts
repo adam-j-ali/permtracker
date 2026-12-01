@@ -9,7 +9,9 @@
 export type StatusTone = "good" | "bad" | "warn" | "flat";
 
 const GOOD = /^(CERTIFIED|DETERMINATION ISSUED|REDETERMINATION|FULL CERTIFICATION|PARTIAL CERTIFICATION|APPROVED)\b/;
-const BAD = /^(DENIED|NOR ISSUED)\b|REJECTED|REVOKED/;
+// A denial wherever DOL's words put it: its seasonal file prints "DETERMINATION ISSUED - DENIED", which GOOD's
+// leading words would otherwise claim (measured Dec 1 2026). An LCA DOL invalidated is its verdict, like a revocation.
+const BAD = /\bDENIED\b|^NOR ISSUED\b|REJECTED|REVOKED|INVALIDATED/;
 const WARN = /RFI|ON HOLD|\bNOD\b|\bNORD\b|AUDIT|APPEAL|REVIEW REQUESTED|REQUEST FOR REVIEW/;
 
 export function statusTone(status: string | null | undefined): StatusTone {
@@ -48,16 +50,30 @@ const DECIDED_OTHER = /^(ARCHIVED|CLOSED|RETURNED)\b|\b(AFFIRMED|DISMISSED|OVERT
 const DETERMINATION_STANDS = /(AFFIRMED|MODIFIED) DETERMINATION$/;
 const OUT_OF_ORDER = /RECONSIDERATION|BALCA|CENTER DIRECTOR REVIEW|\bNRM\b/;
 
+/**
+ * `caseStatusTint` as data: tried in order on the upper-cased status, the first match wins, no match is "wait" and
+ * an empty status "flat". The case index's builder applies the same list (exported to scripts/data/status_groups.json
+ * by src/lib/caseIndex/statusGroups.ts), so the list is the rule and the function only walks it. Every pattern is
+ * plain enough to read the same in Python's `re`.
+ */
+export const CASE_STATUS_TINT_RULES: readonly { re: RegExp; tint: CaseStatusTint }[] = [
+  { re: BAD, tint: "bad" },
+  { re: /WITHDRAWN/, tint: "withdrawn" },
+  { re: GOOD, tint: "good" },
+  { re: DETERMINATION_STANDS, tint: "good" },
+  // A Board ruling ("BALCA AFFIRMED") is decided; "PENDING BALCA" is not.
+  { re: DECIDED_OTHER, tint: "flat" },
+  { re: WARN, tint: "aside" },
+  { re: OUT_OF_ORDER, tint: "aside" },
+];
+
+/** A word no rule matches reads as waiting, the same safe default the sweep uses for a status it doesn't know. */
+export const CASE_STATUS_TINT_FALLBACK: CaseStatusTint = "wait";
+
 export function caseStatusTint(status: string | null | undefined): CaseStatusTint {
   const u = (status ?? "").trim().toUpperCase();
   if (!u) return "flat";
-  if (BAD.test(u)) return "bad";
-  if (u.includes("WITHDRAWN")) return "withdrawn";
-  if (GOOD.test(u) || DETERMINATION_STANDS.test(u)) return "good";
-  // A Board ruling ("BALCA AFFIRMED") is decided; "PENDING BALCA" is not.
-  if (DECIDED_OTHER.test(u)) return "flat";
-  if (WARN.test(u) || OUT_OF_ORDER.test(u)) return "aside";
-  return "wait";
+  return CASE_STATUS_TINT_RULES.find((r) => r.re.test(u))?.tint ?? CASE_STATUS_TINT_FALLBACK;
 }
 
 /** Each tint's fill: a pastel wash under ink words, in both themes. */
