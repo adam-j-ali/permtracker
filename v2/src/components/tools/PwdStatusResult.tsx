@@ -5,7 +5,7 @@ import { AddToMyCases } from "@/components/tools/AddToMyCases";
 import { getPwdDetail, type PwdDetail } from "@/lib/db/pwdDetail";
 import { getPwdLikely } from "@/lib/db/pwdLikely";
 import { naicsTitle } from "@/lib/naicsTitles";
-import { estimatePwdDay, estimatePwdQueue, monthInDolTable } from "@/lib/perm";
+import { estimatePwdDetermination, monthInDolTable } from "@/lib/perm";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { getPwdEstimatorData } from "@/lib/db/estimate";
 import { getPwdDayData, getPwdLine } from "@/lib/db/pwdDayQueue";
@@ -46,12 +46,13 @@ import { softFail } from "@/lib/softRead";
  * A prevailing wage request (ETA-9141) by number: DOL's own status for it,
  * and where its filing month sits in DOL's wage queue.
  *
- * The estimate half composes `estimatePwdQueue`, the same calculator the
- * PWD queue page uses, from the same DOL processing-times snapshot, so a
+ * The estimate half is `estimatePwdDetermination`, the one rule the PWD
+ * queue calculator and the scorecard use too (the day rule, DOL's month
+ * table only when our count is missing or stale), from the same reads, so a
  * number here and a month picked on the calculator page cannot disagree.
  * DOL runs two wage queues (OEWS survey wages and everything else) and a
  * case record does not say which one it is in, so both frontiers are
- * printed and the arithmetic is anchored on the OEWS one, which is the
+ * printed and the month table is anchored on the OEWS one, which is the
  * common case and the later of the two.
  */
 
@@ -308,31 +309,27 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   }
 
   const month = row.filingDate?.slice(0, 7) ?? null;
-  const estimate =
-    month && est && est.asOf && est.backlog.length > 0
-      ? estimatePwdQueue({
-          requestMonth: month,
-          frontierMonth: est.frontier?.oewsMonth ?? null,
-          backlog: est.backlog,
-          asOf: est.asOf,
-          clearancePerMonth: est.clearancePerMonth,
-        })
-      : null;
   const notPerm = row.visaType !== null && row.visaType.toUpperCase() !== "PERM";
-  // THE DAY, for a PERM request still in line: the requests in process filed
-  // before it over DOL's pace a working day, counted in the days DOL works
-  // (estimatePwdDay). The month above stays the fallback when the count is
-  // missing or stale.
-  const dayEst =
-    !notPerm && dayData && row.filingDate && row.status.trim().toUpperCase() === "IN PROCESS"
-      ? estimatePwdDay({
-          filingDate: row.filingDate.slice(0, 10),
-          today: easternDay(),
-          queue: dayData.queue,
-          measuredRange: dayData.measuredRange,
-        })
-      : null;
-  const dated = dayEst && dayEst.kind === "estimate" ? dayEst : null;
+  // THE WAGE-REQUEST ESTIMATE (D6, estimatePwdDetermination): for a PERM request still in line, the day rule (the
+  // requests in process filed before it over DOL's pace a working day, counted in the days DOL works); DOL's month
+  // table's month when the count is missing or stale; the table's counts for the figures below.
+  const determination = row.filingDate
+    ? estimatePwdDetermination({
+        filingDate: row.filingDate.slice(0, 10),
+        today: easternDay(),
+        day:
+          !notPerm && dayData && row.status.trim().toUpperCase() === "IN PROCESS"
+            ? { queue: dayData.queue, measuredRange: dayData.measuredRange }
+            : null,
+        table:
+          est && est.asOf
+            ? { frontierMonth: est.frontier?.oewsMonth ?? null, backlog: est.backlog, asOf: est.asOf, clearancePerMonth: est.clearancePerMonth }
+            : null,
+      })
+    : null;
+  const estimate = determination?.table || null;
+  const dated = determination?.day || null;
+  const fallbackMonth = determination?.fallbackMonth || null;
 
   const pending = !row.isFinal;
   const upper = row.status.toUpperCase();
@@ -362,12 +359,12 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
                   ? null
                   : dated
                     ? `Around ${formatDay(dated.date)}`
-                    : estimate?.estimatedMonth
-                      ? formatMonth(estimate.estimatedMonth)
+                    : fallbackMonth
+                      ? formatMonth(fallbackMonth)
                       : null
               }
               note={
-                !notPerm && (dated || estimate?.estimatedMonth) ? (
+                !notPerm && (dated || fallbackMonth) ? (
                   <a href="#wage-queue" className="link inline-flex min-h-11 items-center">
                     How this is worked out
                   </a>

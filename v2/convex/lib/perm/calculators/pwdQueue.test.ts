@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   estimatePwdDay,
+  estimatePwdDetermination,
   estimatePwdQueue,
   measurePwdClearance,
   measureWorkdayPace,
@@ -308,3 +309,54 @@ describe("monthInDolTable", () => {
   });
 });
 
+describe('estimatePwdDetermination: one rule for dating a wage request (D6)', () => {
+  const pace: WorkdayPace = { perWorkday: 500, fast: 800, slow: 300, workdaysUsed: 20 };
+  const queue: PwdDayQueue = {
+    asOf: '2026-10-08',
+    byDay: [['2026-07-02', 2000], ['2026-07-01', 1000], ['2026-07-03', 500]],
+    pace,
+  };
+  // DOL's month table as of Jun 30, clearing 15,000 a month.
+  const table = { ...BASE, clearancePerMonth: 15_000 };
+  const ask = (over: Partial<Parameters<typeof estimatePwdDetermination>[0]> = {}) =>
+    estimatePwdDetermination({ filingDate: '2026-07-02', today: '2026-10-08', day: { queue }, table, ...over });
+
+  it('dates the request by the day rule when our count is fresh, with no month beside it', () => {
+    const r = ask();
+    expect(r.day).toEqual(estimatePwdDay({ filingDate: '2026-07-02', today: '2026-10-08', queue }));
+    expect(r.day?.date).toBe('2026-10-14');
+    expect(r.fallbackMonth).toBeNull();
+  });
+
+  it("keeps DOL's month table for its own counts, read for the request's filing month", () => {
+    const r = ask({ filingDate: '2026-05-20' });
+    expect(r.table).toEqual(estimatePwdQueue({ ...table, requestMonth: '2026-05' }));
+    expect(r.table?.requestsAhead).toBe(15_193);
+  });
+
+  it("falls back to the month table's month when our count is stale or missing", () => {
+    const month = estimatePwdQueue({ ...table, requestMonth: '2026-07' }).estimatedMonth;
+    expect(month).not.toBeNull();
+    const stale = ask({ today: '2026-10-12' });
+    expect(stale.day).toBeNull();
+    expect(stale.fallbackMonth).toBe(month);
+    const missing = ask({ day: null });
+    expect(missing.day).toBeNull();
+    expect(missing.fallbackMonth).toBe(month);
+  });
+
+  it('gives nothing without either source, and no month without a clearance rate', () => {
+    expect(ask({ day: null, table: null })).toEqual({ day: null, table: null, fallbackMonth: null });
+    expect(ask({ day: null, table: { ...table, backlog: [] } })).toEqual({ day: null, table: null, fallbackMonth: null });
+    const noRate = ask({ day: null, table: { ...table, clearancePerMonth: null } });
+    expect(noRate.table?.requestsAhead).toBeGreaterThan(0);
+    expect(noRate.fallbackMonth).toBeNull();
+  });
+
+  it('passes the measured range to the day rule', () => {
+    const measuredRange = [{ fromDays: 0, toDays: 10, earlyDays: -1, lateDays: 1 }];
+    const r = ask({ day: { queue, measuredRange } });
+    expect(r.day?.rangeFrom).toBe('measured');
+    expect([r.day?.earliest, r.day?.latest]).toEqual(['2026-10-13', '2026-10-15']);
+  });
+});

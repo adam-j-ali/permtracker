@@ -388,3 +388,42 @@ export function estimatePwdDay(input: PwdDayInput): PwdDayEstimate {
     rangeFrom: row ? 'measured' : 'pace',
   };
 }
+
+/** The day rule's answer when it dates a request. */
+export type PwdDayDate = Extract<PwdDayEstimate, { kind: 'estimate' }>;
+
+export interface PwdDeterminationInput {
+  /** The request's filing day, `YYYY-MM-DD`. */
+  filingDate: string;
+  today: string;
+  /** Our nightly count by filing day and DOL's pace, or null where it couldn't be read or doesn't apply. */
+  day: Pick<PwdDayInput, 'queue' | 'measuredRange'> | null;
+  /** DOL's month table, or null where it couldn't be read. */
+  table: Omit<PwdQueueInput, 'requestMonth'> | null;
+}
+
+export interface PwdDetermination {
+  /** The date by the day rule, when our count is fresh enough to give one. */
+  day: PwdDayDate | null;
+  /** DOL's month table read for the request's filing month: its exact counts, shown whatever dates the request. */
+  table: PwdQueueEstimate | null;
+  /** The month table's month at DOL's clearance rate, only when the day rule gives no date: the fallback. */
+  fallbackMonth: string | null;
+}
+
+/**
+ * THE WAGE-REQUEST ESTIMATE (D6, Nov 25 2026): one rule for every surface that dates a wage request (the calculator,
+ * a request's own page, the scorecard). The day rule first: it measured about 0 days off where DOL's month table at
+ * its clearance rate measured about 15. The month table's month stands in only when our count is missing or stale,
+ * and the table's own counts are kept for the pages that print them. src/lib/__tests__/one-home-per-rule.test.ts
+ * fails a call to estimatePwdQueue anywhere else.
+ */
+export function estimatePwdDetermination(input: PwdDeterminationInput): PwdDetermination {
+  const dayEstimate = input.day ? estimatePwdDay({ filingDate: input.filingDate, today: input.today, ...input.day }) : null;
+  const day = dayEstimate && dayEstimate.kind === 'estimate' ? dayEstimate : null;
+  const table =
+    input.table && input.table.backlog.length > 0
+      ? estimatePwdQueue({ ...input.table, requestMonth: input.filingDate.slice(0, 7) })
+      : null;
+  return { day, table, fallbackMonth: day || !table ? null : table.estimatedMonth };
+}

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { estimatePwdDay, estimatePwdQueue } from "@/lib/perm";
+import { estimatePwdDay, estimatePwdDetermination } from "@/lib/perm";
 import {
   decidedOnFromSeen,
   DOL_DAY_MODELS,
@@ -44,8 +44,9 @@ import { softFail } from "@/lib/softRead";
  * EVERY "OURS" ROW IS WHAT THE CASE PAGE WOULD HAVE SHOWN THAT DAY. It goes
  * through `buildCaseEstimate` with inputs from `caseEstimateInputs`, the same
  * two calls the page makes, so the scorecard grades a number a reader could
- * actually have been given. PWD rows go through `estimatePwdQueue` with the
- * inputs `PwdStatusResult` uses.
+ * actually have been given. PWD rows go through `estimatePwdDetermination`
+ * (the day rule, DOL's month table when our count is missing or stale) with
+ * the inputs `PwdStatusResult` uses.
  *
  * WRITTEN BEFORE THE OUTCOME. A row is inserted on the day it is predicted
  * and never edited afterwards except to add its outcome, so nothing here can
@@ -431,11 +432,19 @@ export async function predictOurs(today: string): Promise<{
       [PWD_MONTHS],
     );
     for (const c of await samplePwd(pending.map((r) => r.m))) {
-      // THE DAY, when the page would show one: the same call PwdStatusResult makes.
-      const d = pwdDay
-        ? estimatePwdDay({ filingDate: c.filingDate.slice(0, 10), today, queue: pwdDay.queue, measuredRange: pwdDay.measuredRange })
-        : null;
-      if (d && d.kind === "estimate") {
+      // What the request's page would show: the same call PwdStatusResult makes (estimatePwdDetermination).
+      const { day: d, table: q, fallbackMonth } = estimatePwdDetermination({
+        filingDate: c.filingDate.slice(0, 10),
+        today,
+        day: pwdDay ? { queue: pwdDay.queue, measuredRange: pwdDay.measuredRange } : null,
+        table: {
+          frontierMonth: pwdEst.frontier?.oewsMonth ?? null,
+          backlog: pwdEst.backlog,
+          asOf: pwdEst.asOf,
+          clearancePerMonth: pwdEst.clearancePerMonth,
+        },
+      });
+      if (d) {
         pwd.push({
           source: "ours",
           program: "pwd",
@@ -450,16 +459,9 @@ export async function predictOurs(today: string): Promise<{
         });
         continue;
       }
-      const q = estimatePwdQueue({
-        requestMonth: c.filingDate.slice(0, 7),
-        frontierMonth: pwdEst.frontier?.oewsMonth ?? null,
-        backlog: pwdEst.backlog,
-        asOf: pwdEst.asOf,
-        clearancePerMonth: pwdEst.clearancePerMonth,
-      });
-      if (!q.estimatedMonth) continue;
-      // The PWD estimate names a MONTH. It is graded against that month's
-      // middle, with the month itself as the band.
+      if (!fallbackMonth || !q) continue;
+      // The month table's estimate names a MONTH. It is graded against that
+      // month's middle, with the month itself as the band.
       pwd.push({
         source: "ours",
         program: "pwd",
@@ -467,9 +469,9 @@ export async function predictOurs(today: string): Promise<{
         filingDate: c.filingDate,
         status: c.status,
         model: PWD_MODEL,
-        predicted: `${q.estimatedMonth}-15`,
-        bandEarly: `${q.estimatedMonth}-01`,
-        bandLate: new Date(Date.UTC(Number(q.estimatedMonth.slice(0, 4)), Number(q.estimatedMonth.slice(5, 7)), 0))
+        predicted: `${fallbackMonth}-15`,
+        bandEarly: `${fallbackMonth}-01`,
+        bandLate: new Date(Date.UTC(Number(fallbackMonth.slice(0, 4)), Number(fallbackMonth.slice(5, 7)), 0))
           .toISOString()
           .slice(0, 10),
         casesAhead: q.requestsAhead,
