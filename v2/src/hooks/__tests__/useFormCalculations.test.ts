@@ -186,6 +186,39 @@ describe('useFormCalculations', () => {
       );
     });
 
+    // perm_flow.md, Date Validation 4: "(unless its already filled out and works, just ensure its always at least 10
+    // days but can be more)".
+    it('keeps an end that still runs 10 business days from the new start', () => {
+      const formData = createFormData({
+        noticeOfFilingStartDate: '2024-01-22', // +10 business days = Feb 5
+        noticeOfFilingEndDate: '2024-03-01',
+      });
+
+      const { result } = renderHook(() => useFormCalculations(formData, setFormData));
+
+      act(() => {
+        result.current.triggerCalculation('noticeOfFilingStartDate');
+      });
+
+      const calls = setFormData.mock.calls.map(([data]) => (data as CaseFormData).noticeOfFilingEndDate);
+      expect(calls.every((end) => end === '2024-03-01')).toBe(true);
+    });
+
+    it('moves an end the new start leaves short to 10 business days after it', () => {
+      const formData = createFormData({
+        noticeOfFilingStartDate: '2024-02-26', // +10 business days = Mar 11
+        noticeOfFilingEndDate: '2024-03-01',
+      });
+
+      const { result } = renderHook(() => useFormCalculations(formData, setFormData));
+
+      act(() => {
+        result.current.triggerCalculation('noticeOfFilingStartDate');
+      });
+
+      expect(setFormData).toHaveBeenCalledWith(expect.objectContaining({ noticeOfFilingEndDate: '2024-03-11' }));
+    });
+
     it('marks noticeOfFilingEndDate as auto-calculated', () => {
       const formData = createFormData({
         noticeOfFilingStartDate: '2024-01-15',
@@ -226,6 +259,39 @@ describe('useFormCalculations', () => {
           jobOrderEndDate: '2024-02-13',
         })
       );
+    });
+
+    // perm_flow.md, Date Validation 4: "can be manually override for longer not less, should only recalculate if
+    // within the 30 days, if not can stay".
+    it('keeps a longer end that still gives the order its 30 days', () => {
+      const formData = createFormData({
+        jobOrderStartDate: '2024-02-01', // day 30 = Mar 1
+        jobOrderEndDate: '2024-04-01',
+      });
+
+      const { result } = renderHook(() => useFormCalculations(formData, setFormData));
+
+      act(() => {
+        result.current.triggerCalculation('jobOrderStartDate');
+      });
+
+      const calls = setFormData.mock.calls.map(([data]) => (data as CaseFormData).jobOrderEndDate);
+      expect(calls.every((end) => end === '2024-04-01')).toBe(true);
+    });
+
+    it('moves an end that falls within the 30 days to the 30th day', () => {
+      const formData = createFormData({
+        jobOrderStartDate: '2024-02-15', // day 30 = Mar 15
+        jobOrderEndDate: '2024-03-01',
+      });
+
+      const { result } = renderHook(() => useFormCalculations(formData, setFormData));
+
+      act(() => {
+        result.current.triggerCalculation('jobOrderStartDate');
+      });
+
+      expect(setFormData).toHaveBeenCalledWith(expect.objectContaining({ jobOrderEndDate: '2024-03-15' }));
     });
   });
 
@@ -382,6 +448,49 @@ describe('useFormCalculations', () => {
           pwdExpirationDate: '',
         })
       );
+    });
+
+    // perm_flow.md, Date Validation 2: "auto change live realtime if pwd filing date changes and pwddd no longer
+    // works then clear".
+    it('clears the determination and its expiration when the filing date moves to or past it, and says why', () => {
+      for (const filing of ['2024-05-15', '2024-06-01']) {
+        setFormData.mockClear();
+        const formData = createFormData({
+          pwdFilingDate: '2024-03-01',
+          pwdDeterminationDate: '2024-05-15',
+          pwdExpirationDate: '2024-08-13',
+        });
+
+        const { result } = renderHook(() => useFormCalculations(formData, setFormData));
+
+        let cleared: Array<{ field: string; reason: string }> = [];
+        act(() => {
+          cleared = result.current.triggerCalculation('pwdFilingDate', filing);
+        });
+
+        expect(setFormData).toHaveBeenCalledWith(
+          expect.objectContaining({ pwdFilingDate: filing, pwdDeterminationDate: '', pwdExpirationDate: '' })
+        );
+        expect(cleared.map((c) => c.field)).toContain('pwdDeterminationDate');
+        expect(cleared.find((c) => c.field === 'pwdDeterminationDate')?.reason).toMatch(/after the filing date/);
+      }
+    });
+
+    it('keeps the determination while it is still after the new filing date', () => {
+      const formData = createFormData({
+        pwdFilingDate: '2024-03-01',
+        pwdDeterminationDate: '2024-05-15',
+        pwdExpirationDate: '2024-08-13',
+      });
+
+      const { result } = renderHook(() => useFormCalculations(formData, setFormData));
+
+      act(() => {
+        result.current.triggerCalculation('pwdFilingDate', '2024-04-01');
+      });
+
+      const kept = setFormData.mock.calls.map(([data]) => (data as CaseFormData).pwdDeterminationDate);
+      expect(kept.every((d) => d === '2024-05-15')).toBe(true);
     });
   });
 });

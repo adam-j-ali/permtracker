@@ -12,7 +12,42 @@ type CascadeField = keyof CaseData;
 
 interface CascadeRule {
   target: CascadeField;
-  calculate: (value: string) => string;
+  /** The target's new value from the source's new value and the case as it stands; null clears it. */
+  calculate: (value: string, state: CaseData) => string | null;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * An end date after its start moved: the end on the case while it still runs the minimum from the new start, else the
+ * minimum. perm_flow.md, Date Validation 4: the notice of filing's end is "always at least 10 days but can be more",
+ * and the job order's end "should only recalculate if within the 30 days, if not can stay".
+ */
+export function endAfterStartChange(minimumEnd: string, currentEnd: string | null | undefined): string {
+  return currentEnd && ISO_DAY.test(currentEnd) && currentEnd >= minimumEnd ? currentEnd : minimumEnd;
+}
+
+/** The notice of filing's end once it starts on `start`: kept while it runs 10 business days, else the 10th. */
+export function noticeOfFilingEndAfterStartChange(start: string, currentEnd: string | null | undefined): string {
+  return endAfterStartChange(calculateNoticeOfFilingEnd(start), currentEnd);
+}
+
+/** The job order's end once it starts on `start`: kept while the order runs 30 days, else the 30th day. */
+export function jobOrderEndAfterStartChange(start: string, currentEnd: string | null | undefined): string {
+  return endAfterStartChange(calculateJobOrderEnd(start), currentEnd);
+}
+
+/**
+ * The determination date once the PWD filing date is `filing`: kept while it's after the filing (V-PWD-01), and
+ * cleared when it no longer is or there's no filing date (perm_flow.md, Date Validation 2: "if pwd filing date changes
+ * and pwddd no longer works then clear"; the determination "cannot fill out before filling out filing date").
+ */
+export function determinationAfterFilingChange(
+  filing: string | null | undefined,
+  determination: string | null | undefined,
+): string | null {
+  if (!filing || !determination) return null;
+  return determination > filing ? determination : null;
 }
 
 /**
@@ -20,17 +55,21 @@ interface CascadeRule {
  * Maps source fields to their dependent target fields and calculation logic.
  */
 const CASCADE_RULES: Partial<Record<CascadeField, CascadeRule>> = {
+  pwd_filing_date: {
+    target: 'pwd_determination_date',
+    calculate: (filing, state) => determinationAfterFilingChange(filing, state.pwd_determination_date),
+  },
   pwd_determination_date: {
     target: 'pwd_expiration_date',
     calculate: calculatePWDExpiration,
   },
   notice_of_filing_start_date: {
     target: 'notice_of_filing_end_date',
-    calculate: calculateNoticeOfFilingEnd,
+    calculate: (start, state) => noticeOfFilingEndAfterStartChange(start, state.notice_of_filing_end_date),
   },
   job_order_start_date: {
     target: 'job_order_end_date',
-    calculate: calculateJobOrderEnd,
+    calculate: (start, state) => jobOrderEndAfterStartChange(start, state.job_order_end_date),
   },
   eta9089_certification_date: {
     target: 'eta9089_expiration_date',
@@ -62,9 +101,10 @@ function clearOutsideBasis(state: CaseData, basis: CaseBasis): CaseData {
  * Apply cascade rules for a single field change.
  *
  * Cascade rules (DAG structure, no cycles):
+ * - pwd_filing_date -> pwd_determination_date (kept while after the filing, else cleared, with its expiration)
  * - V-CASCADE-01: pwd_determination_date -> pwd_expiration_date
- * - V-CASCADE-04: notice_of_filing_start_date -> notice_of_filing_end_date
- * - V-CASCADE-05: job_order_start_date -> job_order_end_date
+ * - V-CASCADE-04: notice_of_filing_start_date -> notice_of_filing_end_date (an end still 10 business days on stays)
+ * - V-CASCADE-05: job_order_start_date -> job_order_end_date (an end still 30 days on stays)
  * - eta9089_certification_date -> eta9089_expiration_date
  * - rfi_received_date -> rfi_due_date (strict 30 days)
  * - case_basis -> clears the other basis's fields (the I-130's dates themselves derive nothing: the law sets no
@@ -88,15 +128,17 @@ export function applyCascade(
     return newState;
   }
 
-  // Handle null/boolean values by clearing target
-  if (change.value === null || typeof change.value === 'boolean') {
-    return { ...newState, [rule.target]: null };
+  // Handle null/boolean values by clearing target; otherwise calculate it
+  const targetValue =
+    change.value === null || typeof change.value === 'boolean' ? null : rule.calculate(change.value, newState);
+  const next = { ...newState, [rule.target]: targetValue };
+
+  // A target that changed passes the change on to its own target (filing -> determination -> expiration). The graph
+  // has no cycles, so this ends.
+  if (targetValue !== currentState[rule.target] && CASCADE_RULES[rule.target]) {
+    return applyCascade(next, { field: rule.target, value: targetValue } as CascadeChange);
   }
-
-  // Calculate new value
-  const calculatedValue = rule.calculate(change.value);
-
-  return { ...newState, [rule.target]: calculatedValue };
+  return next;
 }
 
 /**

@@ -94,6 +94,64 @@ describe('applyCascade', () => {
     });
   });
 
+  // perm_flow.md, Date Validation 2: "pwddd after filing date but not in future (auto change live realtime if pwd
+  // filing date changes and pwddd no longer works then clear)".
+  describe('PWD filing → PWD determination', () => {
+    it('keeps the determination while it is still after the new filing date', () => {
+      const currentState = createTestCase({
+        pwd_filing_date: '2024-03-01',
+        pwd_determination_date: '2024-05-15',
+        pwd_expiration_date: '2024-08-13',
+      });
+
+      const result = applyCascade(currentState, { field: 'pwd_filing_date', value: '2024-04-01' });
+
+      expect(result.pwd_determination_date).toBe('2024-05-15');
+      expect(result.pwd_expiration_date).toBe('2024-08-13');
+    });
+
+    it('clears the determination and its expiration when the filing date moves to or past it', () => {
+      for (const filing of ['2024-05-15', '2024-06-01']) {
+        const currentState = createTestCase({
+          pwd_filing_date: '2024-03-01',
+          pwd_determination_date: '2024-05-15',
+          pwd_expiration_date: '2024-08-13',
+        });
+
+        const result = applyCascade(currentState, { field: 'pwd_filing_date', value: filing });
+
+        expect(result.pwd_filing_date).toBe(filing);
+        expect(result.pwd_determination_date).toBe(null);
+        expect(result.pwd_expiration_date).toBe(null);
+      }
+    });
+
+    it('clears the determination and its expiration when the filing date is cleared', () => {
+      const currentState = createTestCase({
+        pwd_filing_date: '2024-03-01',
+        pwd_determination_date: '2024-05-15',
+        pwd_expiration_date: '2024-08-13',
+      });
+
+      const result = applyCascade(currentState, { field: 'pwd_filing_date', value: null });
+
+      expect(result.pwd_determination_date).toBe(null);
+      expect(result.pwd_expiration_date).toBe(null);
+    });
+
+    it('leaves an expiration typed by hand alone when the determination stays', () => {
+      const currentState = createTestCase({
+        pwd_filing_date: '2024-03-01',
+        pwd_determination_date: '2024-05-15',
+        pwd_expiration_date: '2024-09-01',
+      });
+
+      const result = applyCascade(currentState, { field: 'pwd_filing_date', value: '2024-03-02' });
+
+      expect(result.pwd_expiration_date).toBe('2024-09-01');
+    });
+  });
+
   describe('V-CASCADE-04: Notice of Filing start → end', () => {
     it('should calculate Notice end when start is set (+10 business days)', () => {
       const currentState = createTestCase();
@@ -123,7 +181,9 @@ describe('applyCascade', () => {
       expect(result.notice_of_filing_end_date).toBe('2024-02-02'); // New end (extended)
     });
 
-    it('should recalculate Notice end when start moves backward', () => {
+    // perm_flow.md, Date Validation 4: "if change the filing date will auto change the end date (unless its already
+    // filled out and works, just ensure its always at least 10 days but can be more)".
+    it('keeps the end when the start moves back and the end still runs 10 business days', () => {
       const currentState = createTestCase({
         notice_of_filing_start_date: '2024-01-20',
         notice_of_filing_end_date: '2024-02-05',
@@ -135,8 +195,23 @@ describe('applyCascade', () => {
       });
 
       expect(result.notice_of_filing_start_date).toBe('2024-01-15');
-      // 2024-01-15 (Mon) + 10 business days = 2024-01-29 (Mon)
-      expect(result.notice_of_filing_end_date).toBe('2024-01-29');
+      // 2024-01-15 (Mon) + 10 business days = 2024-01-29; Feb 5 is later, so it stays
+      expect(result.notice_of_filing_end_date).toBe('2024-02-05');
+    });
+
+    it('keeps a longer end the person chose when the start changes and it still works', () => {
+      const currentState = createTestCase({
+        notice_of_filing_start_date: '2024-01-15',
+        notice_of_filing_end_date: '2024-03-01',
+      });
+
+      const result = applyCascade(currentState, {
+        field: 'notice_of_filing_start_date',
+        value: '2024-01-22',
+      });
+
+      // 2024-01-22 + 10 business days = 2024-02-05; Mar 1 is later, so it stays
+      expect(result.notice_of_filing_end_date).toBe('2024-03-01');
     });
 
     it('should clear Notice end when start is cleared', () => {
@@ -182,7 +257,9 @@ describe('applyCascade', () => {
       expect(result.job_order_end_date).toBe('2024-02-18'); // day 1=Jan 20, day 30=Feb 18
     });
 
-    it('should recalculate Job Order end when start moves backward', () => {
+    // perm_flow.md, Date Validation 4: "can be manually override for longer not less, should only recalculate if
+    // within the 30 days, if not can stay".
+    it('keeps the end when the start moves back and the order still runs its 30 days', () => {
       const currentState = createTestCase({
         job_order_start_date: '2024-01-20',
         job_order_end_date: '2024-02-18',
@@ -194,7 +271,38 @@ describe('applyCascade', () => {
       });
 
       expect(result.job_order_start_date).toBe('2024-01-15');
-      expect(result.job_order_end_date).toBe('2024-02-13'); // day 1=Jan 15, day 30=Feb 13
+      // day 30 from Jan 15 is Feb 13; Feb 18 is later, so it stays
+      expect(result.job_order_end_date).toBe('2024-02-18');
+    });
+
+    it('keeps a longer end the person chose when the start changes and it still works', () => {
+      const currentState = createTestCase({
+        job_order_start_date: '2024-01-15',
+        job_order_end_date: '2024-04-01',
+      });
+
+      const result = applyCascade(currentState, {
+        field: 'job_order_start_date',
+        value: '2024-02-01',
+      });
+
+      // day 30 from Feb 1 is Mar 1; Apr 1 is later, so it stays
+      expect(result.job_order_end_date).toBe('2024-04-01');
+    });
+
+    it('moves an end the new start leaves short of 30 days to the 30th day', () => {
+      const currentState = createTestCase({
+        job_order_start_date: '2024-01-15',
+        job_order_end_date: '2024-03-01',
+      });
+
+      const result = applyCascade(currentState, {
+        field: 'job_order_start_date',
+        value: '2024-02-15',
+      });
+
+      // Feb 15 to Mar 1 is 16 days; day 30 from Feb 15 is Mar 15
+      expect(result.job_order_end_date).toBe('2024-03-15');
     });
 
     it('should clear Job Order end when start is cleared', () => {

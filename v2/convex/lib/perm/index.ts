@@ -121,6 +121,10 @@ export {
   type CascadeChange,
   applyCascade,
   applyCascadeMultiple,
+  endAfterStartChange,
+  noticeOfFilingEndAfterStartChange,
+  jobOrderEndAfterStartChange,
+  determinationAfterFilingChange,
 } from './cascade';
 
 // ============================================================================
