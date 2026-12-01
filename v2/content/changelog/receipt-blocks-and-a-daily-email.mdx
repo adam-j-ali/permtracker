@@ -1,0 +1,40 @@
+---
+title: "The receipt blocks page, a daily email of the blocks that moved, and the extension's popup"
+seoTitle: "USCIS receipt blocks and a daily blocks email"
+description: "Where USCIS approvals are, block by block, and a daily email of the blocks that moved. The browser extension now does every lookup from your toolbar."
+date: "2026-12-01"
+author: "PERM Tracker team"
+image: "/images/content/heroes/changelog/receipt-blocks-and-a-daily-email.webp"
+imageAlt: "What moved on Monday, November 30, on the USCIS receipt blocks page: the sample saw 60,931 cases change status in 151 blocks, 32% to approved and 66% to a waiting step, and below, the blocks with the most changes, each with its own bar, led by IOE09391 with 17,650 changes, 16,563 of them to a waiting step"
+imageCredit: "Screenshot of permtracker.app, December 1, 2026"
+category: "Release"
+tags: ["changelog", "release", "uscis", "receipts", "extension"]
+---
+
+These shipped over the past week. The receipt blocks page shows where USCIS approvals are, block by block, and can now email you the blocks that moved each day. The browser extension does every lookup from your toolbar, and the site goes on your phone's home screen like an app.
+
+## On the site
+
+- The [USCIS receipt blocks](/uscis-receipt-blocks) page answers which receipt block USCIS is working on. Each block shows the share of its sampled cases USCIS has approved, with the margin, from our daily check of USCIS's Case Status page. Type a receipt number or a block to open that block's page.
+- The same page has a card for the online receipt numbers USCIS issues a day, with the forms that had the most. It shows once the sample has a whole week of daily counts.
+- Employer, law firm and job pages show a map of their filings by state, near the top. Tap a state to read its count and follow its link.
+- The [PERM Tracker app](/app) page shows how to put the site on your phone's home screen or install it on a computer. Where your browser offers it, one button does it. Settings has the same box.
+- The [browser extension](/extension) reaches version 2.0.0. Its toolbar popup looks up a PERM, wage request, LCA, H-2A, H-2B or CW-1 case, a USCIS receipt, a receipt block, an employer and a visa bulletin line. Signed in, it shows your saved cases with their next deadlines, receipts and alerts. On a job posting it now reads Dice too, and quotes the posting when it says it won't sponsor. It isn't in the Chrome Web Store yet.
+
+## Answers where you'd look for them
+
+- The [homepage](/) answers how to check a PERM case status by employer name.
+- The [PERM case status](/perm-case-status) page answers how to check the status of your PERM case.
+- [What each case status means](/perm-case-statuses) answers what analyst review, on hold and RFI issued mean, with the day's share of waiting cases in analyst review.
+- The [USCIS receipt blocks](/uscis-receipt-blocks) page answers which receipt numbers USCIS is on for I-485s.
+- The [wage request wait](/tools/pwd-calculator) page answers how long DOL is taking to issue wage determinations, from DOL's own table.
+- The [I-140 processing time](/uscis-processing-times/i-140) page answers how long premium processing takes, in USCIS's own words.
+
+## Email
+
+- Under the day's moves on the [USCIS receipt blocks](/uscis-receipt-blocks#moved-title) page, you can get that list by email each day: the changes, the blocks with the most, and each one's approvals and denials.
+- When a USCIS receipt you have an alert on reaches good news, a short note of congratulations comes two business days later, as it does after a DOL certification. It says USCIS approved it only when USCIS's own words do. Each address gets one such note, ever.
+
+## For developers
+
+- Both SDKs, for JavaScript and Python, reached 0.5.0 on November 25, with a method for each figure the API reads: receipt blocks, receipt months, USCIS's I-140 and I-485 figures, consulates, the timelines people reported and how close our estimates land.

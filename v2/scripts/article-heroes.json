@@ -1850,5 +1850,14 @@
     },
     "credit": "Screenshot of permtracker.app, November 30, 2026",
     "alt": "How far USCIS has got with online I-140s: it has decided most filed through July 2026, 55% of that month's 24,458 cases, and 49% for August. A bar for each filing month shows October 2026 at 30% approved with 69% still open, rising to about 60% approved for the months back to January 2026."
+  },
+  "changelog/receipt-blocks-and-a-daily-email": {
+    "capture": {
+      "url": "/uscis-receipt-blocks",
+      "clip": "sel:section[aria-labelledby='moved-title']",
+      "maxHeight": 640
+    },
+    "credit": "Screenshot of permtracker.app, December 1, 2026",
+    "alt": "What moved on Monday, November 30, on the USCIS receipt blocks page: the sample saw 60,931 cases change status in 151 blocks, 32% to approved and 66% to a waiting step, and below, the blocks with the most changes, each with its own bar, led by IOE09391 with 17,650 changes, 16,563 of them to a waiting step"
   }
 }
