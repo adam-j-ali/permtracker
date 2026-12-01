@@ -29,6 +29,7 @@ import {
   POLICY_BASELINE_VERSION,
   POLICY_CHANGE_SUMMARIES,
   POLICY_CONSENT_VERSION,
+  changesSince,
   isPolicyVersion,
   liveRow,
   needsConsent,
@@ -75,7 +76,7 @@ export const myStatus = query({
     return {
       needed: needsConsent(user.policyAcceptedVersion, POLICY_CONSENT_VERSION),
       version: POLICY_CONSENT_VERSION,
-      summary: POLICY_CHANGE_SUMMARIES[POLICY_CONSENT_VERSION] ?? null,
+      summary: changesSince(user.policyAcceptedVersion, POLICY_CONSENT_VERSION, POLICY_CHANGE_SUMMARIES),
     };
   },
 });
