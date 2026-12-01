@@ -118,6 +118,25 @@ describe("localRead", () => {
     expect(objectsOf(await localRead(live, "SELECT v FROM r", [], 5000))).toEqual([{ v: "restored" }]);
   });
 
+  // Dec 1 2026: a 3 ms primary-key read of perm_entities and a 0.03 ms read of employer_page_map each failed at 20 s,
+  // and the error read the same as a slow statement would. Both waited in the queue while the server's two CPUs were
+  // saturated. Which of the two a deadline was decides the fix (a precompute, or the load), so the error says.
+  it("says whether a read that missed its deadline never started, and how many waited with it, or ran past it", async () => {
+    const { localRead } = await import("../localReads");
+    const forever = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n";
+    const slow = [localRead(file, forever, [], 1500), localRead(file, forever, [], 1500)];
+    const behind = [localRead(file, "SELECT b FROM t WHERE a = ?", [1], 300), localRead(file, "SELECT a FROM t", [], 300)];
+    const [first, second] = await Promise.allSettled(behind);
+    expect(first).toMatchObject({ status: "rejected" });
+    expect(second).toMatchObject({ status: "rejected" });
+    const queued = String((first as PromiseRejectedResult).reason?.message);
+    expect(queued).toMatch(/^database query deadline \(300ms, local read never started, waited 0\.\d s, 1 more waiting\): SELECT b FROM t/);
+    const ran = await Promise.allSettled(slow);
+    expect(String((ran[0] as PromiseRejectedResult).reason?.message)).toMatch(
+      /^database query deadline \(1500ms, local read ran 1\.\d s after waiting 0\.0 s\): WITH RECURSIVE/,
+    );
+  });
+
   it("stops a read at its deadline and keeps serving after", async () => {
     const { LocalDeadlineError, localRead, objectsOf } = await import("../localReads");
     const forever = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT COUNT(*) FROM n";

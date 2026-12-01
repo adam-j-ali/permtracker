@@ -89,6 +89,8 @@ interface Job {
   deadlineMs: number;
   /** When the read was asked: its deadline counts from here, the wait for a free process included. */
   askedAt: number;
+  /** When a process took it; unset while it waits. */
+  startedAt?: number;
   resolve: (r: LocalResult) => void;
   reject: (e: Error) => void;
 }
@@ -167,8 +169,20 @@ function replace(pool: Pool, slot: Slot): void {
   if (i >= 0) pool.slots[i] = spawn(pool);
 }
 
-function deadlineError(job: Job): LocalDeadlineError {
-  return new LocalDeadlineError(`database query deadline (${job.deadlineMs}ms, local read): ${job.sql.slice(0, 80)}`);
+const seconds = (ms: number) => (Math.max(0, ms) / 1000).toFixed(1);
+
+/**
+ * A read past its deadline, saying which kind it was. One that never started waited behind other reads (a busy
+ * server, or slow reads ahead of it: `waiting` is how many still wait); one that ran past it is a slow statement.
+ * They call for different fixes, a precompute for the second, so the message tells them apart.
+ */
+function deadlineError(job: Job, waiting: number): LocalDeadlineError {
+  const now = Date.now();
+  const how =
+    job.startedAt === undefined
+      ? `never started, waited ${seconds(now - job.askedAt)} s, ${waiting} more waiting`
+      : `ran ${seconds(now - job.startedAt)} s after waiting ${seconds(job.startedAt - job.askedAt)} s`;
+  return new LocalDeadlineError(`database query deadline (${job.deadlineMs}ms, local read ${how}): ${job.sql.slice(0, 80)}`);
 }
 
 /** A queued read whose deadline passed while it waited is refused, never started. */
@@ -178,7 +192,7 @@ function expireWaiting(pool: Pool, now: number): void {
     const job = queue[i] as Job;
     if (now - job.askedAt >= job.deadlineMs) {
       queue.splice(i, 1);
-      job.reject(deadlineError(job));
+      job.reject(deadlineError(job, queue.length));
     }
   }
 }
@@ -190,13 +204,14 @@ function pump(pool: Pool): void {
     if (slot.job || queue.length === 0) continue;
     const job = queue.shift() as Job;
     slot.job = job;
-    const left = Math.max(1, job.deadlineMs - (Date.now() - job.askedAt));
+    job.startedAt = Date.now();
+    const left = Math.max(1, job.deadlineMs - (job.startedAt - job.askedAt));
     slot.timer = setTimeout(() => {
       if (slot.job !== job) return;
       finish(slot);
       replace(pool, slot);
       slot.worker.kill("SIGKILL");
-      job.reject(deadlineError(job));
+      job.reject(deadlineError(job, pool.queue.length));
       pump(pool);
     }, left);
     slot.timer.unref?.();
@@ -223,7 +238,7 @@ export function localRead(path: string, sql: string, args: unknown[], deadlineMs
         const i = queue.indexOf(job);
         if (i < 0) return;
         queue.splice(i, 1);
-        job.reject(deadlineError(job));
+        job.reject(deadlineError(job, queue.length));
       }, deadlineMs);
       t.unref?.();
     }
