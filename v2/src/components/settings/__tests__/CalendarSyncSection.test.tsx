@@ -371,14 +371,35 @@ describe("CalendarSyncSection", () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText("PWD deadlines")).toBeInTheDocument();
-        expect(screen.getByText("ETA 9089 filing window")).toBeInTheDocument();
-        expect(screen.getByText("I-140 deadlines")).toBeInTheDocument();
-        expect(screen.getByText("RFE due dates")).toBeInTheDocument();
-        expect(screen.getByText("RFI due dates")).toBeInTheDocument();
+        expect(screen.getByText("PWD expiration")).toBeInTheDocument();
         expect(screen.getByText("Recruitment deadlines")).toBeInTheDocument();
-        expect(screen.getByText("Filing window")).toBeInTheDocument();
+        expect(screen.getByText("ETA 9089 filing window")).toBeInTheDocument();
+        expect(screen.getByText("ETA 9089 filing date and denial")).toBeInTheDocument();
+        expect(screen.getByText("I-140 filing deadline")).toBeInTheDocument();
+        expect(screen.getByText("RFE response deadline")).toBeInTheDocument();
+        expect(screen.getByText("RFI response deadline")).toBeInTheDocument();
       });
+    });
+
+    // perm_flow.md, Settings: "reorder the calendar sync options to be in order: pwded, recruitment window closes,
+    // eta 9089 filing window opens (rename to include eta 9089), eta 9089 filing deadline, i-140 filing deadline,
+    // rfe response deadline, rfi response deadline".
+    it("lists the switches in the workflow's order, the filing window named for the ETA 9089", async () => {
+      renderWithProviders(<CalendarSyncSection profile={enabledProfile} />);
+
+      await waitFor(() => {
+        const ids = screen.getAllByRole("switch").map((s) => s.id);
+        expect(ids.slice(1, 8)).toEqual([
+          "calendarSyncPwd",
+          "calendarSyncRecruitment",
+          "calendarSyncFilingWindow",
+          "calendarSyncEta9089",
+          "calendarSyncI140",
+          "calendarSyncRfe",
+          "calendarSyncRfi",
+        ]);
+      });
+      expect(screen.getByLabelText("ETA 9089 filing window").id).toBe("calendarSyncFilingWindow");
     });
 
     it("disables sub-toggles when master toggle is off", async () => {
@@ -416,7 +437,7 @@ describe("CalendarSyncSection", () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText("PWD deadlines")).toBeInTheDocument();
+        expect(screen.getByText("PWD expiration")).toBeInTheDocument();
       });
 
       // Find and click the PWD toggle
