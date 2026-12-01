@@ -45,6 +45,10 @@ minimumReleaseAgeExclude:
   # override's new floor; remove after Oct 26 2026.
   - "happy-dom@21.0.4"
   - "fast-uri@3.1.9"
+  # cross-spawn 7.1.2 (Nov 29 2026, 03:57 UTC) carries the fix for GHSA-ghv9-86vm-4v8m (critical, batch file
+  # arguments on Windows), first fixed in 7.1.0 the day before; 7.1.1 and 7.1.2 finish the same escaping work.
+  # It comes in through @ai-sdk/mcp and eslint, both asking for ^7.0.6. Remove after Dec 6 2026.
+  - "cross-spawn@7.1.2"
 trustPolicy: no-downgrade
 # A version excluded by name has been checked by hand: semver 6.3.1 is npm's
 # own 2023 patch to the old 6.x line (published Jul 10 2023 by a semver
