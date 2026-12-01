@@ -18,6 +18,67 @@ beforeEach(() => {
   vi.resetModules();
 });
 
+describe("every online block's figures", () => {
+  it("come from each block's row, the day and groups from the document stored without its by_block", async () => {
+    one.mockImplementation(async (sql: string, args: unknown[]) =>
+      args?.[0] === "uscis_sample_blocks" ? { json: JSON.stringify({ as_of: "2026-12-01", groups: ["approved"], blocks: 2 }) } : null,
+    );
+    rows.mockImplementation(async (sql: string) =>
+      sql.includes("uscis_sample_block_rows")
+        ? [
+            { block: "IOE09366", as_of: "2026-12-01", json: '{"_draws":5}' },
+            { block: "IOE09367", as_of: "2026-12-01", json: '{"_draws":7}' },
+          ]
+        : [],
+    );
+    const { getSampleBlocks } = await import("../uscisSample");
+    expect(await getSampleBlocks()).toEqual({
+      as_of: "2026-12-01",
+      groups: ["approved"],
+      by_block: { IOE09366: { _draws: 5 }, IOE09367: { _draws: 7 } },
+    });
+  });
+
+  it("come from the document's own by_block before the rows exist", async () => {
+    one.mockImplementation(async (sql: string, args: unknown[]) =>
+      args?.[0] === "uscis_sample_blocks"
+        ? { json: JSON.stringify({ as_of: "2026-11-29", groups: [], by_block: { IOE09366: { _draws: 3 } } }) }
+        : null,
+    );
+    rows.mockImplementation(async (sql: string) => {
+      if (sql.includes("uscis_sample_block_rows")) throw new Error("SQLite error: no such table: uscis_sample_block_rows");
+      return [];
+    });
+    const { getSampleBlocks } = await import("../uscisSample");
+    expect((await getSampleBlocks())?.by_block).toEqual({ IOE09366: { _draws: 3 } });
+  });
+});
+
+describe("every block's received days", () => {
+  it("come from each block's row, and from the document only before the rows exist", async () => {
+    rows.mockImplementation(async (sql: string) =>
+      sql.includes("uscis_sample_block_rows")
+        ? [
+            { block: "IOE09366", from_day: "2026-03-02", to_day: "2026-03-09" },
+            { block: "IOE09367", from_day: null, to_day: null },
+          ]
+        : [{ block: "IOE00001", from_day: "2020-01-01", to_day: "2020-01-02" }],
+    );
+    const { getBlockReceivedSpans } = await import("../uscisSample");
+    expect(await getBlockReceivedSpans()).toEqual({ IOE09366: { _received_from: "2026-03-02", _received_to: "2026-03-09" } });
+    expect(rows.mock.calls.every((c) => String(c[0]).includes("uscis_sample_block_rows"))).toBe(true);
+  });
+
+  it("read the document when the table isn't there yet", async () => {
+    rows.mockImplementation(async (sql: string) => {
+      if (sql.includes("uscis_sample_block_rows")) throw new Error("SQLite error: no such table: uscis_sample_block_rows");
+      return [{ block: "IOE09366", from_day: "2026-03-02", to_day: "2026-03-09" }];
+    });
+    const { getBlockReceivedSpans } = await import("../uscisSample");
+    expect(Object.keys(await getBlockReceivedSpans())).toEqual(["IOE09366"]);
+  });
+});
+
 describe("the block rows", () => {
   it("reads a paper block's figures from its row, never the document", async () => {
     rows.mockImplementation(async (sql: string) =>

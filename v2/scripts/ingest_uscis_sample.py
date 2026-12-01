@@ -414,10 +414,30 @@ def write_block_rows(db, as_of: str, kinds: dict[str, dict]) -> None:
         db.execute("DELETE FROM uscis_sample_block_rows WHERE kind = ? AND as_of <> ?", [kind, as_of])
 
 
+# SQLite refuses a value over 5,000,000 bytes ("string or blob too big"), and a refused document fails the whole load:
+# the paper blocks' document reached 4,739,629 bytes on Dec 1 2026. Past this size a document is stored without its
+# by_block, which the pages read from each block's own row (uscis_sample_block_rows), written first.
+DOC_SLIM_AT = 4_500_000
+
+
+def fit_doc(key: str, doc: dict) -> dict:
+    """The document as it's stored: whole, or past DOC_SLIM_AT without its by_block (its day, groups and block count
+    kept), each block then in its own row."""
+    size = len(json.dumps(doc, separators=(",", ":")))
+    if size <= DOC_SLIM_AT or not isinstance(doc.get("by_block"), dict):
+        return doc
+    print(f"{key}: {size:,} bytes, past {DOC_SLIM_AT:,}: stored without by_block, its {len(doc['by_block']):,} blocks in their rows")
+    return {**{k: v for k, v in doc.items() if k != "by_block"}, "blocks": len(doc["by_block"])}
+
+
 def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | None = None,
                   reached: dict[str, list[dict]] | None = None, eb: dict[str, dict] | None = None) -> None:
     from lib_db import stamp_freshness, write_doc
 
+    paper = figures.get("by_paper_block")
+    # Each block's rows first, so a document stored without its by_block always has them to stand on.
+    write_block_rows(db, figures["as_of"], {"online": figures["by_block"], "paper": paper if isinstance(paper, dict) else None,
+                                            **({"mix": mix} if mix is not None else {})})
     if eb is not None:
         write_doc(db, "uscis_sample_eb_split", {"as_of": figures["as_of"], "by_block": eb})
     if mix is not None:
@@ -427,17 +447,14 @@ def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | No
 
     write_doc(db, "uscis_sample_months", {"as_of": figures["as_of"], "groups": figures.get("groups"),
                                           "by_month": figures["by_month"]})
-    write_doc(db, "uscis_sample_blocks", {"as_of": figures["as_of"], "groups": figures.get("groups"),
-                                          "by_block": figures["by_block"]})
+    write_doc(db, "uscis_sample_blocks", fit_doc("uscis_sample_blocks", {"as_of": figures["as_of"], "groups": figures.get("groups"),
+                                                                         "by_block": figures["by_block"]}))
     # Paper lockbox blocks' estimates (Nov 29 2026) in a document of their own, so no online chart or list mixes them in.
-    paper = figures.get("by_paper_block")
     if isinstance(paper, dict):
-        write_doc(db, "uscis_sample_paper_blocks", {"as_of": figures["as_of"], "groups": figures.get("groups"),
-                                                    "by_block": paper})
+        write_doc(db, "uscis_sample_paper_blocks", fit_doc("uscis_sample_paper_blocks", {
+            "as_of": figures["as_of"], "groups": figures.get("groups"), "by_block": paper}))
     if figures.get("issued"):
         write_doc(db, "uscis_sample_issued", {"as_of": figures["as_of"], "runs": figures["issued"]})
-    write_block_rows(db, figures["as_of"], {"online": figures["by_block"], "paper": paper if isinstance(paper, dict) else None,
-                                            **({"mix": mix} if mix is not None else {})})
     write_doc(db, "uscis_sample", {"as_of": figures["as_of"], "cases": cases, "made_at": figures.get("made_at"),
                                    "loaded_at": int(time.time() * 1000)})
     stamp_freshness(db, DATASET, as_of=figures["as_of"], source="USCIS Case Status Online, a spread of receipt numbers",
