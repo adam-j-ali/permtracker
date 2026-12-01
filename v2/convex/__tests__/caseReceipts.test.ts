@@ -11,7 +11,7 @@ import {
 } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import { RECEIPT_NEWS_VERSION } from "../lib/policyConsent";
-import { MAX_RECEIPTS_PER_ADDRESS } from "../lib/uscisWatch";
+import { MAX_RECEIPTS_ON_SAVED_CASES, MAX_RECEIPTS_PER_ADDRESS } from "../lib/uscisWatch";
 
 setupSchedulerTests();
 
@@ -149,18 +149,34 @@ describe("a case's receipts in the app", () => {
     expect(await held(t)).toEqual([expect.objectContaining({ watchers: 1 })]);
   });
 
+  it("lets a firm watch its clients' receipts past the public sign-up's ceiling", async () => {
+    // A firm's saved client cases are checked like the account holder's own (the owner, Nov 23 2026): the public
+    // sign-up's 25 is for one person's filings, so a receipt saved on the account's own case has its own allowance.
+    const { t, user, email } = await owner(true);
+    const caseId = await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+    await t.run(async (ctx) => {
+      for (let i = 0; i < MAX_RECEIPTS_PER_ADDRESS + 5; i++) {
+        await ctx.db.insert("uscisWatches", { email, receipt: `EAC35${String(i).padStart(8, "0")}`, createdAt: 1 });
+      }
+    });
+    const reply = await user.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" });
+    expect(reply.state).toBe("on");
+    expect(MAX_RECEIPTS_ON_SAVED_CASES).toBeGreaterThan(MAX_RECEIPTS_PER_ADDRESS);
+  });
+
   it("refuses a new watch past the address's ceiling, and says so plainly to its own account", async () => {
     const { t, user, email } = await owner(true);
     const caseId = await user.mutation(api.cases.create, CASE);
     await finishScheduledFunctions(t);
     await t.run(async (ctx) => {
-      for (let i = 0; i < MAX_RECEIPTS_PER_ADDRESS; i++) {
+      for (let i = 0; i < MAX_RECEIPTS_ON_SAVED_CASES; i++) {
         await ctx.db.insert("uscisWatches", { email, receipt: `EAC35${String(i).padStart(8, "0")}`, createdAt: 1 });
       }
     });
     const reply = await user.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" });
     expect(reply.state).toBe("off");
-    expect(reply.message).toContain(String(MAX_RECEIPTS_PER_ADDRESS));
+    expect(reply.message).toContain(String(MAX_RECEIPTS_ON_SAVED_CASES));
     expect((await watches(t)).some((w) => w.receipt === "IOE0000000001")).toBe(false);
   });
 

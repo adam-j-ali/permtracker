@@ -11,7 +11,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { dropQueued } from "./alertOutboxStore";
 import { deleteSteps } from "./uscisReceiptHistory";
-import { MAX_RECEIPTS_PER_ADDRESS, WATCHED_RECEIPTS_CAP } from "./uscisWatch";
+import { MAX_RECEIPTS_ON_SAVED_CASES, WATCHED_RECEIPTS_CAP } from "./uscisWatch";
 
 type Reader = Pick<QueryCtx, "db">;
 
@@ -80,12 +80,13 @@ export async function deleteWatch(ctx: MutationCtx, row: Doc<"uscisWatches">): P
   if (row.confirmedAt !== undefined) await dropWatcher(ctx, row.receipt);
 }
 
-/** Every watch an address holds, confirmed or not. Bounded: one address holds MAX_RECEIPTS_PER_ADDRESS at most. */
+/** Every watch an address holds, confirmed or not. Bounded: one address holds MAX_RECEIPTS_ON_SAVED_CASES at most. */
 export async function watchesFor(ctx: Reader, email: string): Promise<Doc<"uscisWatches">[]> {
   return await ctx.db
     .query("uscisWatches")
     .withIndex("by_email", (q) => q.eq("email", email))
-    .take(MAX_RECEIPTS_PER_ADDRESS + 1);
+    // The larger of the two ceilings, so a count against either can reach it.
+    .take(MAX_RECEIPTS_ON_SAVED_CASES + 1);
 }
 
 /**

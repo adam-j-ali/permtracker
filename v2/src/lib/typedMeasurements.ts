@@ -303,6 +303,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/components/wages/LadderByYear.tsx", CUT_OFF, "COMPOSITION_RATIO"),
   ...not("src/components/wages/SplitLadderNote.tsx", CUT_OFF, "SPLIT_RATIO"),
   ...not("convex/lib/communityTimeline.ts", FLOOR, "METRIC_MIN_N"),
+  ...not("convex/lib/uscisWatch.ts", OUR_WORK, "MAX_RECEIPTS_ON_SAVED_CASES"),
   ...not("convex/lib/fuzzy.ts", "a search index's tuning: a letter triplet in more than this share of names says little about which one", "COMMON_GRAM_SHARE"),
   ...not("convex/lib/perm/calculators/decisionPace.ts", CUT_OFF, "COLLAPSE_FRACTION"),
   ...not(
