@@ -528,8 +528,43 @@ def test_day_moves():
         ingest_uscis_sample.MOVES_BLOCKS_MAX = was
 
 
+def test_big_documents_stay_under_the_value_cap():
+    """A document near SQLite's 5,000,000-byte value cap ('string or blob too big') would fail the whole load: the
+    paper blocks' reached 4,739,629 bytes on Dec 1 2026. Each block's rows go in first, and a document past
+    DOC_SLIM_AT is stored without its by_block, which the pages read from the rows."""
+    import json
+    import lib_db
+    import ingest_uscis_sample
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    was = lib_db.Database, ingest_uscis_sample.DOC_SLIM_AT
+    lib_db.Database = lambda: db
+    order = []
+    real_rows, real_doc = ingest_uscis_sample.write_block_rows, lib_db.write_doc
+    ingest_uscis_sample.write_block_rows = lambda *a, **k: (order.append("rows"), real_rows(*a, **k))[1]
+    lib_db.write_doc = lambda db_, key, doc, *a, **k: (order.append(key), real_doc(db_, key, doc, *a, **k))[1]
+    try:
+        ingest_uscis_sample.DOC_SLIM_AT = 300
+        big = {f"EAC3590{i:02d}": {"_draws": 40, "I-130": {"counted": 9}} for i in range(10, 30)}
+        figures = {"as_of": "2026-12-01", "groups": ["approved"], "by_month": {}, "by_block": {"IOE09366": {"_draws": 5}},
+                   "by_paper_block": big}
+        ingest_uscis_sample.write_figures(db, figures, cases=10)
+        paper = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_paper_blocks'") or "{}")
+        online = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_blocks'") or "{}")
+        n = int(db.scalar("SELECT count(*) FROM uscis_sample_block_rows WHERE kind = 'paper'"))
+        check("by_block" not in paper and paper.get("as_of") == "2026-12-01" and paper.get("blocks") == 20 and n == 20,
+              f"a document past the guard keeps its day and block count, its blocks in their rows: {sorted(paper)}, {n} rows")
+        check(online.get("by_block") == {"IOE09366": {"_draws": 5}}, "a small document keeps every block as before")
+        check(order.index("rows") < order.index("uscis_sample_paper_blocks") and order.index("rows") < order.index("uscis_sample_blocks"),
+              f"the rows go in before the documents: {order}")
+    finally:
+        lib_db.Database, ingest_uscis_sample.DOC_SLIM_AT = was
+        ingest_uscis_sample.write_block_rows, lib_db.write_doc = real_rows, real_doc
+
+
 def main() -> int:
-    for fn in (test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_block_rows, test_day_moves):
+    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_block_rows, test_day_moves):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

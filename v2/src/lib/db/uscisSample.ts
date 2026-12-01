@@ -34,7 +34,22 @@ export const getSampleMeta = cache(async (): Promise<SampleMeta | null> => {
   return d ? { as_of: String(d.as_of), cases: Number(d.cases) || 0 } : null;
 });
 
-export const getSampleBlocks = cache(async (): Promise<SampleBlocksDoc | null> => doc<SampleBlocksDoc>("uscis_sample_blocks"));
+/**
+ * Every online block's figures: its day and groups from 'uscis_sample_blocks', each block from its own row
+ * (uscis_sample_block_rows), since the document is stored without its by_block once it nears SQLite's 5 MB value cap
+ * (ingest_uscis_sample.py fit_doc, Dec 1 2026). Before the rows exist, the document's own by_block.
+ */
+export const getSampleBlocks = cache(async (): Promise<SampleBlocksDoc | null> => {
+  const d = await doc<Partial<SampleBlocksDoc>>("uscis_sample_blocks");
+  if (!d || !d.as_of) return null;
+  const own = await blockRows("online", "1 = 1", []);
+  if (own?.length) {
+    const by_block: Record<string, BlockFigures> = {};
+    for (const r of own) by_block[r.block] = JSON.parse(String(r.json)) as BlockFigures;
+    return { as_of: String(d.as_of), groups: d.groups ?? [], by_block };
+  }
+  return d.by_block ? { as_of: String(d.as_of), groups: d.groups ?? [], by_block: d.by_block } : null;
+});
 
 export const getSampleMonths = cache(async (): Promise<SampleMonthsDoc | null> => doc<SampleMonthsDoc>("uscis_sample_months"));
 
@@ -403,10 +418,23 @@ export const getBlockFiguresFor = cache(async (blocks: readonly string[]): Promi
  * without carrying the whole 4 MB document into the request.
  */
 export const getBlockReceivedSpans = cache(async (): Promise<Record<string, BlockFigures>> => {
-  const got = await rows<{ block: string; from_day: string | null; to_day: string | null }>(
-    `SELECT j.key AS block, json_extract(j.value, '$._received_from') AS from_day, json_extract(j.value, '$._received_to') AS to_day
-      FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j WHERE perm_docs.key = 'uscis_sample_blocks'`,
-  );
+  // Each block's own row first: the document is stored without its by_block past the size guard (fit_doc).
+  type Span = { block: string; from_day: string | null; to_day: string | null };
+  let got: Span[] | null = null;
+  try {
+    got = await rows<Span>(
+      `SELECT block, json_extract(json, '$._received_from') AS from_day, json_extract(json, '$._received_to') AS to_day
+        FROM uscis_sample_block_rows WHERE kind = 'online'`,
+    );
+  } catch (error) {
+    if (!/no such table/i.test(String(error instanceof Error ? error.message : error))) throw error;
+  }
+  if (!got?.length) {
+    got = await rows<Span>(
+      `SELECT j.key AS block, json_extract(j.value, '$._received_from') AS from_day, json_extract(j.value, '$._received_to') AS to_day
+        FROM perm_docs, json_each(perm_docs.json, '$.by_block') AS j WHERE perm_docs.key = 'uscis_sample_blocks'`,
+    );
+  }
   const out: Record<string, BlockFigures> = {};
   for (const r of got) {
     if (r.from_day === null || r.to_day === null) continue;
