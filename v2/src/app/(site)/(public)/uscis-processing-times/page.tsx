@@ -303,7 +303,10 @@ export default async function UscisProcessingTimesPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           How many months USCIS took to decide the typical case of every form
           {quarter ? ` in ${quarterLabel(quarter.fy, quarter.quarter)}` : " last quarter"}, from its own quarterly
-          workbook, beside the different figure on USCIS&apos;s processing-times page.
+          workbook.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          Beside each form is the different figure on USCIS&apos;s processing-times page.
         </p>
       </header>
 

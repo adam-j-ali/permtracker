@@ -192,19 +192,23 @@ export default async function UscisCaseStatusPage({
   const prefixes = Object.entries(RECEIPT_PREFIXES);
   // With a number typed, its answer comes first and this line follows it (first things first on a phone).
   const intro = (
-    <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-          <KeepWhole>
-            {"The number at the top of an I-797 notice. See which office issued it, what the digits mean, and"}
-          </KeepWhole>{" "}
-          {enabled
-            ? "the case's current status from USCIS."
-            : "where USCIS shows its status."}{" "}
-          <KeepWhole>{"A DOL number (G-100-…) goes on the"}</KeepWhole>{" "}
-          <Link href="/perm-case-status" className={link}>
-            PERM case page
-          </Link>
-          .
-        </p>
+    <>
+      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
+        <KeepWhole>
+          {"The number at the top of an I-797 notice. See which office issued it, what the digits mean, and"}
+        </KeepWhole>{" "}
+        {enabled
+          ? "the case's current status from USCIS."
+          : "where USCIS shows its status."}
+      </p>{" "}
+      <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
+        <KeepWhole>{"A DOL number (G-100-…) goes on the"}</KeepWhole>{" "}
+        <Link href="/perm-case-status" className={link}>
+          PERM case page
+        </Link>
+        .
+      </p>
+    </>
   );
 
   return (

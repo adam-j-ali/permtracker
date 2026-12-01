@@ -159,8 +159,8 @@ export default async function VisaIssuancesPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           State&apos;s consulates issued{" "}
           <span className="font-heading font-bold tabular-nums text-foreground">{formatInt(monthTotal)}</span> immigrant
-          visas in {monthName(newest)}, {formatInt(ebLatest)} of them employment-based. Green cards granted inside the
-          United States aren&apos;t counted here, and for employment categories that&apos;s most of them.
+          visas in {monthName(newest)}, {formatInt(ebLatest)} of them employment-based. Most employment green cards are
+          granted inside the United States, and those aren&apos;t counted here.
         </p>
       </header>
 

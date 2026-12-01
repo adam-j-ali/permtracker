@@ -58,7 +58,7 @@ export default function UscisCaseStatusesPage() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{TITLE}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg text-soft">
           <KeepWhole>
-            {`USCIS's case status page shows one of about ${Math.round(total / 10) * 10} statuses. They come down to ten kinds. Find yours below, see what it means and what, if anything, to do next.`}
+            {`USCIS's case status page shows one of about ${Math.round(total / 10) * 10} statuses. They come down to ten kinds. Find yours for what it means and what to do.`}
           </KeepWhole>
         </p>{" "}
         <p className="mt-4 text-base">

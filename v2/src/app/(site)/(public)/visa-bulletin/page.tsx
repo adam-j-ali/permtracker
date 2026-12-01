@@ -276,8 +276,8 @@ export default async function VisaBulletinPage() {
         </Link>
         .{" "}
         <span className="text-soft">
-          Then what it moved, and what each earlier {monthName(targetMonth)} bulletin did, from {series.length}{" "}
-          bulletins since {monthLabel(series[0]!.bulletinMonth)}.
+          Then what it and each earlier {monthName(targetMonth)} bulletin moved, from {series.length} bulletins since{" "}
+          {monthLabel(series[0]!.bulletinMonth)}.
         </span>
       </p>{" "}
       <p className="mt-3 max-w-3xl text-lg leading-relaxed">
