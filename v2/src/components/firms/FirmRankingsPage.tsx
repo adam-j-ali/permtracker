@@ -29,6 +29,7 @@ import {
   filingSplit,
   firmRanksAnswer,
   firmRanksAsOf,
+  firmRanksWhere,
   firstRankedYear,
   lastYearWords,
   ordinal,
@@ -358,7 +359,7 @@ export async function FirmRankingsPage({ state }: { state: string }) {
     return { fy, top: list[0] ?? null };
   };
   const [permLead, lcaLead] = await Promise.all([lead("perm"), lead("lca")]);
-  const answer = firmRanksAnswer(state, permLead, lcaLead);
+  const answer = firmRanksAnswer(permLead, lcaLead);
 
   const schemas: object[] = [
     datasetSchemaFor(SITE_URL, DATASETS, {
@@ -385,8 +386,8 @@ export async function FirmRankingsPage({ state }: { state: string }) {
           {answer ? <p className="mt-4 text-lg font-semibold leading-relaxed text-foreground">{answer}</p> : null}{" "}
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             <KeepWhole>
-              {"Ranked by the PERM and H-1B cases DOL decided with each firm named, from DOL's own files. Each " +
-                "firm links to its full record."}
+              {`Ranked by the PERM and H-1B cases DOL decided ${firmRanksWhere(state)}, with each firm named, from ` +
+                "DOL's own files. Each firm links to its full record."}
             </KeepWhole>
           </p>
         </header>{" "}

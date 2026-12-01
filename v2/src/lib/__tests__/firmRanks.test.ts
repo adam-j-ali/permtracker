@@ -5,6 +5,7 @@ import {
   certifiedShare,
   filingSplit,
   firmRanksAnswer,
+  firmRanksWhere,
   firmRanksAsOf,
   firstRankedYear,
   lastYearWords,
@@ -148,25 +149,40 @@ describe("firmRanksAnswer", () => {
 
   it("names the busiest firm for each program, once when one firm leads both", () => {
     expect(
-      firmRanksAnswer("TX", { fy: 2025, top: firm("Fragomen", 1234) }, { fy: 2025, top: firm("Fragomen", 5678) }),
-    ).toBe("In FY2025, Fragomen filed the most PERM cases for jobs in Texas (1,234), and the most certified H-1B LCAs (5,678).");
+      firmRanksAnswer({ fy: 2025, top: firm("Fragomen", 1234) }, { fy: 2025, top: firm("Fragomen", 5678) }),
+    ).toBe("In FY2025, Fragomen filed the most PERM cases (1,234) and the most certified H-1B LCAs (5,678).");
   });
 
   it("names a different firm for H-1B when another leads it", () => {
     expect(
-      firmRanksAnswer(NATION, { fy: 2025, top: firm("Fragomen", 9000) }, { fy: 2025, top: firm("Berry Appleman", 12000) }),
-    ).toBe(
-      "In FY2025, Fragomen filed the most PERM cases across the country (9,000). Berry Appleman filed the most certified H-1B LCAs (12,000).",
-    );
+      firmRanksAnswer({ fy: 2025, top: firm("Fragomen", 9000) }, { fy: 2025, top: firm("Berry Appleman", 12000) }),
+    ).toBe("Most PERM cases in FY2025: Fragomen (9,000). Most certified H-1B LCAs: Berry Appleman (12,000).");
   });
 
   it("names each program's own year when they differ, and drops a program with no ranking", () => {
-    expect(firmRanksAnswer("OH", { fy: 2025, top: firm("A", 10) }, { fy: 2026, top: firm("B", 20) })).toBe(
-      "In FY2025, A filed the most PERM cases for jobs in Ohio (10). In FY2026, B filed the most certified H-1B LCAs (20).",
+    expect(firmRanksAnswer({ fy: 2025, top: firm("A", 10) }, { fy: 2026, top: firm("B", 20) })).toBe(
+      "Most PERM cases in FY2025: A (10). Most certified H-1B LCAs in FY2026: B (20).",
     );
-    expect(firmRanksAnswer("OH", { fy: 2025, top: firm("A", 1) }, { fy: null, top: null })).toBe(
-      "In FY2025, A filed the most PERM cases for jobs in Ohio (1).",
+    expect(firmRanksAnswer({ fy: 2025, top: firm("A", 1) }, { fy: null, top: null })).toBe("Most PERM cases in FY2025: A (1).");
+    expect(firmRanksAnswer({ fy: null, top: null }, { fy: 2026, top: firm("B", 2) })).toBe(
+      "Most certified H-1B LCAs in FY2026: B (2).",
     );
-    expect(firmRanksAnswer("OH", { fy: null, top: null }, { fy: null, top: null })).toBeNull();
+    expect(firmRanksAnswer({ fy: null, top: null }, { fy: null, top: null })).toBeNull();
+  });
+
+  it("holds the page shape's 25 words with two long firm names, the longest pair DOL printed on Dec 1 2026", () => {
+    const words = (s: string | null) => (s ?? "").split(/\s+/).filter((w) => /[A-Za-z]/.test(w)).length;
+    const answer = firmRanksAnswer(
+      { fy: 2026, top: firm("LAW OFFICES OF YUN JUNG YANG LLC", 150) },
+      { fy: 2026, top: firm("Ogletree, Deakins, Nash, Smoak & Stewart, P.C.", 502) },
+    );
+    expect(words(answer)).toBeLessThanOrEqual(25);
+  });
+});
+
+describe("firmRanksWhere", () => {
+  it("says the place of the jobs, or the whole country", () => {
+    expect(firmRanksWhere("TX")).toBe("for jobs in Texas");
+    expect(firmRanksWhere(NATION)).toBe("across the country");
   });
 });

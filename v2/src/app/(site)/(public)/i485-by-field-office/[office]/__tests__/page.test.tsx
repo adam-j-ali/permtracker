@@ -136,7 +136,7 @@ describe("a USCIS office's page", () => {
   it("opens with the office's own counts and the day they're true for", async () => {
     const { container, text } = await page("hartford-connecticut");
     expect(container.querySelector("h1")?.textContent).toBe("I-485s at the Hartford field office");
-    expect(text).toContain("On June 30, 2026, USCIS's field office in Hartford, Connecticut held 2,699 employment-based I-485s. It approved 266 in the three months before.");
+    expect(text).toContain("The field office in Hartford, Connecticut held 2,699 employment-based I-485s on June 30, 2026, by USCIS's own count. It approved 266 in the three months before.");
   });
 
   it("lists its quarters newest first, and says where its pile stands among field offices", async () => {
