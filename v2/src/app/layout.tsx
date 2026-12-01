@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     template: "%s | PERM Tracker",
   },
   description:
-    "Free PERM tracking for applicants and attorneys: live DOL queue data, decision estimates, and every case deadline computed automatically.",
+    "Free tracking for PERM, wage requests, H-1B, H-2 visas and USCIS receipts: live case status, email alerts, employer records and attorney deadlines.",
   keywords: [
     "PERM",
     "immigration",
@@ -113,12 +113,12 @@ export const metadata: Metadata = {
     url: "/",
     title: "PERM Tracker - Live PERM Data and Deadline Tracking",
     description:
-      "Live DOL queue data for the wait, automatic deadlines for the work. Free.",
+      "Live DOL and USCIS case status, email alerts and attorney deadlines. Free.",
   },
   twitter: {
     card: "summary_large_image",
     title: "PERM Tracker - Free Case Tracking",
-    description: "Live PERM data for applicants, automatic deadlines for attorneys. Free.",
+    description: "Live DOL and USCIS case status, email alerts and attorney deadlines. Free.",
     // Object form, not a bare URL string: a string emits twitter:image alone and
     // silently drops twitter:image:alt, which is what screen readers announce
     // for a shared link. url + alt only, because Twitter's card spec defines no
