@@ -268,6 +268,15 @@ wide capture at every width (`HUB_WIDE`): the phone capture would change the pic
 default caption still carries the longer line for its other callers. **A badge made for both themes shows one tile,
 swapped by theme** (`FirmSiteSection`), never light and dark side by side.
 
+**Share cards lead with a picture** (owner: "not text heavy plz, more visuals esp pics"), and none carries a live
+figure. A page's card is its real screenshot, framed, figures masked where they move (`scripts/make-page-cards.mjs`).
+An article's card is its own header with the title on an ink band and the wordmark small (`lib/content/og-image.tsx`).
+A photo is cut to fill and credited only where a CC BY licence asks. Forms and sample screens stay whole. Our own
+pages' screenshots are drawn as the house window with grey bars instead, since each holds the figures of its day. An employer, firm or
+occupation card is its kind and name beside a drawn manila case folder with the kind's Phosphor icon
+(`lib/entityOg.tsx`), and takes no count. All are 1200x630 JPEGs from one kit (`lib/cardKit.tsx`), held by
+`social-share-cards.ssr.test.tsx`.
+
 ## The gates
 
 | Test | Holds |

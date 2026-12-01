@@ -1,7 +1,6 @@
 /**
- * The social card for one Employer page, generated from the entity's own row.
- * A shared link shows the name and the filing count instead of the site-wide
- * card. Cached for the page's own window.
+ * The social card for one Employer page: the kind and the employer's name beside a drawn case folder, and no
+ * figure (a card a platform caches never carries one; src/lib/entityOg.tsx). Cached for the page's own window.
  *
  * It resolves in the SAME order the page does: the published record first,
  * then the live-only record, then the record of an employer with no PERM
@@ -10,25 +9,25 @@
  * those pages advertise an og:image that answers 404 to every link-preview
  * agent. A slug in none of the three has no page either, so it stays a 404.
  */
-import { ENTITY_OG_SIZE, generateEntityOG, generateLiveEmployerOG, generateOtherEmployerOG } from "@/lib/entityOg";
-import { programsShort } from "@/lib/otherEmployers";
+import { ENTITY_OG_SIZE, generateEntityOG } from "@/lib/entityOg";
 import { resolveEntity } from "@/lib/db/entityDetail";
 import { liveEmployerRecord } from "@/lib/db/liveEmployers";
 import { otherEmployerRecord } from "@/lib/db/otherEmployers";
+import { SOCIAL_CARD_CONTENT_TYPE } from "@/lib/socialCard";
 
 export const runtime = "nodejs";
 export const revalidate = 2592000;
-export const alt = "Employer PERM filings, from DOL's disclosure files";
+export const alt = "The employer's name beside a case folder, from PERM Tracker";
 export const size = ENTITY_OG_SIZE;
-export const contentType = "image/png";
+export const contentType = SOCIAL_CARD_CONTENT_TYPE;
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const found = await resolveEntity("employer", slug);
-  if (found) return generateEntityOG("employer", found.row);
+  if (found) return generateEntityOG("employer", found.row.name);
   const live = await liveEmployerRecord(slug);
-  if (live) return generateLiveEmployerOG(live.name, live.cases);
+  if (live) return generateEntityOG("employer", live.name);
   const other = await otherEmployerRecord(slug);
-  if (other) return generateOtherEmployerOG(other.name, other.cases, programsShort(other));
+  if (other) return generateEntityOG("employer", other.name);
   return new Response("Not found", { status: 404 });
 }

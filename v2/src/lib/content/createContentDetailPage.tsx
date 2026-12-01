@@ -14,7 +14,6 @@ import { mdxComponents } from "@/lib/content/mdx-components";
 import { ArticleLayout } from "@/components/content";
 import StructuredData from "@/components/content/StructuredData";
 import { SiteBreadcrumbs } from "@/components/layout/SiteBreadcrumbs";
-import { HERO_SIZES, heroCrops } from "@/lib/content/heroCrops";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { MDX_OPTIONS } from "./mdxOptions";
 import type { ContentType } from "./types";
@@ -43,20 +42,18 @@ export function createContentDetailPage(type: ContentType) {
     // (with one, Next streams a 200 before any page code runs - measured).
     if (!post || !post.meta.published) notFound();
 
-    // The header's 16x9 copy is what the article shares (Google Discover: a large, relevant 16x9 picture, not
-    // a text card). With no header, `images` stays unset so the route's opengraph-image.tsx card still applies.
-    const crops = heroCrops(post.meta.image);
-    const shared = crops
-      ? [{ url: crops.wide, ...HERO_SIZES.wide, alt: post.meta.imageAlt ?? post.meta.title }]
-      : undefined;
+    // What a shared link shows is the route's own card (opengraph-image.tsx beside the page, lib/content/og-image.tsx):
+    // the header picture with the title on a band under it, as a JPEG under WhatsApp's ceiling. So `images` stays
+    // unset on both surfaces and Next merges that card in; X inherits it from Open Graph. Google Discover reads the
+    // header's own 16x9, 4x3 and 1x1 copies, with no words on them, from the Article's structured data (seo.ts).
     return {
       title: post.meta.seoTitle ?? post.meta.title,
       description: post.meta.seoDescription ?? post.meta.description,
       alternates: { canonical: `/${type}/${slug}` },
       openGraph: (() => {
-        // CRITICAL: omit `images` unless the header's copy is set (below), so Next.js can merge the per-slug
-        // file-based opengraph-image.tsx at this route segment for an article with no header. Next 16.2.6
-        // (node_modules/next/dist/lib/metadata/resolve-metadata.js:148) skips
+        // CRITICAL: omit `images`, so Next.js can merge the per-slug file-based opengraph-image.tsx at this
+        // route segment. Next 16.4.6 (node_modules/next/dist/lib/metadata/metadata-resolution-primitives.js,
+        // mergeStaticMetadata) skips
         // the file-based image merge whenever `source.openGraph.hasOwnProperty('images')`
         // is true — and that’s exactly what would happen if we spread
         // `openGraphBase` (which carries a default image) verbatim.
@@ -71,14 +68,14 @@ export function createContentDetailPage(type: ContentType) {
           modifiedTime: post.meta.updated ?? post.meta.date,
           authors: [post.meta.author],
           tags: post.meta.tags,
-          ...(shared ? { images: shared } : {}),
         };
       })(),
+      // Segment-level and without images, so the root layout's twitter.images doesn't win: X takes the card
+      // from Open Graph, as the entity pages' cards do (lib/entityPage.ts).
       twitter: {
         card: "summary_large_image",
         title: post.meta.title,
         description: post.meta.description,
-        ...(shared ? { images: shared } : {}),
       },
     };
   }
