@@ -107,7 +107,7 @@ Each was decided once and holds until the owner changes it. The reasons are in t
 - Meta's AI crawler, Perplexity, ClaudeBot and Applebot read at 30 pages a minute; people's AI assistants have their own room at the front door (Oct 2 to Oct 22).
 - Sign-in has no Cloudflare check; sign-up and password reset keep one (Oct 23).
 - Cloudflare Web Analytics stays off; never ask again (Oct 25, Oct 26).
-- Analytics: PostHog sends fewer events rather than paying (Nov 4): clicks and web vitals from one page load in four, no automatic field-change or form-submit events (Nov 5); click text is masked in the signed-in app (Oct 12).
+- Analytics: PostHog sends fewer events rather than paying (Nov 4): clicks, web vitals and the two came-into-view events from one page load in four, no automatic field-change or form-submit events (Nov 5, Dec 1); click text masked in the app (Oct 12).
 - The chat stays on Gemini's free tier, as the Privacy Policy discloses, with OpenRouter as its last fallback (Oct 29, Nov 5).
 
 **What the site says and shows**
@@ -131,7 +131,7 @@ Each was decided once and holds until the owner changes it. The reasons are in t
 - A box opened in an alert email saves its rating at once (Oct 12, Oct 24). A congratulations note goes two business days after a good decision, read by a person, one per address, never twice (Oct 22, Oct 23).
 - Reviews are the site's own: the owner approves each, declining only spam and abuse; a review needs no name (Oct 23, Nov 2). Visitor reports on consulate pages post at once and are moderated after (Nov 5).
 - A shared green card timeline waits for the owner's review before it counts (Nov 12).
-- A saved case's dates count in the public figures only by its account's own switch in Settings, off by default: dates and the I-140's kind only, never listed (Nov 19, built Nov 20); the app's later dates (I-485, work permit, consulate) join under the same switch once their consent step ships (Nov 23).
+- A saved case's dates count in the public figures only by its account's own switch in Settings, off by default: dates and the I-140's kind only, never listed (Nov 19); the later dates (I-485, work permit, consulate, card) too, for accounts that accepted the Dec 2 policy (on Dec 1).
 - A law firm's own words wait for the admin's review before they show (Oct 5).
 
 **Look and feel**

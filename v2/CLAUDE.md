@@ -75,6 +75,8 @@ One line each. The reasons, and the incident behind each, are in the notes file 
 - Check a rendered change on the dev server against production data, never by bulk-capturing production (795 page loads set off Under Attack Mode, Oct 11). The tunnel, both databases: `ssh -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -fN -L 127.0.0.1:18081:127.0.0.1:8080 -L 127.0.0.1:18082:127.0.0.1:8082 permtracker`, then `DATABASE_URL=http://127.0.0.1:18081 DATABASE_LCA_URL=http://127.0.0.1:18082` and the server's read-only token as `DATABASE_AUTH_TOKEN`, read into a variable and never printed ([testing](docs/notes/testing.md)).
 - A dev server can serve old modules: restart it before believing a render that contradicts the source. Its Turbopack cache fills the disk: stop it and `rm -rf .next/dev/cache` between long runs.
 - A change under `scripts/oracle/` (nginx, `bin/`) reaches the server only by hand after the push: install the repo copy, `nginx -t` before a reload, sha1 equal to the repo ([ops](docs/notes/ops.md)).
+- Every push builds against the live database, held for the night or not: batch daytime pushes (a 7:34 AM build stalled the site's reads beside a crawl, Dec 1) ([ops](docs/notes/ops.md)).
+- A consent version bump ships its policy text on the site first, then Convex: the banner reads Convex, so the reverse asks people to accept wording /privacy doesn't carry yet ([app](docs/notes/app.md)).
 
 **Data**
 - A failed read is never "no record": throw so the page keeps its last good render, or name what couldn't be read (`softFail` in `src/lib/softRead.ts` for reads a page can live without) ([ops](docs/notes/ops.md)).
@@ -103,6 +105,8 @@ One line each. The reasons, and the incident behind each, are in the notes file 
 - WCAG 2.1 AA, public text 14px or more, 44px tap targets, sentence case. Lime is the action and the picked option; a figure card's lime fill marks only where DOL is now or the reader's own figure, a total takes the ink card (`lime-figures-mark-now-or-you.test.ts`); text on paper uses the `-ink` tokens ([DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md)).
 - A grid holding form controls needs `grid-cols-1 [&>*]:min-w-0`; `sr-only` goes on a wrapper, never a `<table>`; a table that scrolls sideways is a `ScrollBox`.
 - A social card never carries a live figure (`"mask": "figures"` in `scripts/page-cards.json`), and every public page names its card through `withSocialCard`.
+- A client component's props are page weight: they travel whole in the page's data. Pack big arrays and round floats (the receipt blocks chart's points were 181 KB; the 1.5 MB budget counts them) ([ops](docs/notes/ops.md)).
+- A route that changes its answer keeps answering tabs opened before the change, in a form they can show: a 410 that says reload (`olderPageRefusal`, `src/lib/lists/serveList.ts`) ([ops](docs/notes/ops.md)).
 - A change to a box many pages share (the case box, the header, the footer, a list's header) gets `node scripts/phone_sweep.mjs <dev server> <a page carrying it>` through `solo-headless.sh` before the push: the deploy runs that sweep and `pnpm check` can't ([testing](docs/notes/testing.md)).
 - A new public page goes in the sitemap, the search palette, llms.txt, `scripts/known-routes.json` and the rail or menus, with one name in `src/lib/siteMap.ts` that its H1 holds (`audit_headings.py`); a page reached only from its parent goes in `scripts/data/child_pages.json` (`every-page-reachable.test.ts`). It needs its sitemap date (`node scripts/page_dates.mjs`, once the page is committed), and a page that prints the sweep's figures joins `src/app/api/revalidate-sweep/paths.ts`. A new sitemap family needs `sitemap.xml` resubmitted in Search Console the same day ([seo](docs/notes/seo.md)).
 
@@ -112,6 +116,7 @@ One line each. The reasons, and the incident behind each, are in the notes file 
 - Mail to the owner's inboxes goes through the Cloudflare mail Worker; sign-in codes stay on Resend.
 - Every email has its way out (one-click and `/prefs` for subscriber mail, Settings for account mail). Times in emails are Eastern; `email-voice.test.ts` holds the words.
 - A new alert kind: the typecheck names most surfaces, but not the emailed-link relay in nginx, next.config's rewrite or permtracker-defend's SECTION_NEVER ([email](docs/notes/email.md), Nov 26).
+- A reserved value in a shared table (`blockAlerts`' `DAILY`): every reader of the table names it or leaves it out, each with a test (the API listed it as a block, Dec 1) ([email](docs/notes/email.md)).
 
 **Words**
 - Other trackers are named only on `/compare`; everywhere else they're "a third party" ([business](docs/notes/business.md)).
