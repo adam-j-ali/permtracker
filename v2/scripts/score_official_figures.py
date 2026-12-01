@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Score our PERM figures against DOL's own, into figure_scores (D11, Batch 4, Nov 25 2026).
+"""Score our figures against the agency's own (DOL's and USCIS's), into figure_scores (D11, Batch 4, Nov 25 2026).
 
     python3 scripts/score_official_figures.py [--dry-run]
 
-Three scores so far, each on the official figure's own definition, window, day and scope (lib_figure_scores.py):
+Four scores so far, each on the official figure's own definition, window, day and scope (lib_figure_scores.py):
 - our census of open PERM cases against "applications remaining" on the day of DOL's newest Selected Statistics sheet
   (perm_docs['dol_selected_statistics'], from ingest_dol_selected_stats.py), counted two ways;
 - our mean days to a decision out of analyst review against DOL's "Last 30 Days" (and longer) averages on its
   processing-times page (processing_time_readings), over each window our history covers;
 - our PERM wage requests (P-100) still waiting on DOL's day, by receipt month, against the same page's table of
-  remaining requests, from DOL's Nov 30 2026 table on (PWD_SCORABLE_FROM).
+  remaining requests, from DOL's Nov 30 2026 table on (PWD_SCORABLE_FROM);
+- the USCIS sample's cases received in a month, by form, against USCIS's receipts that month in its monthly report to
+  Congress (uscis_monthly_forms, the I-485's bases summed), on the online numbers the sample dates by month
+  (perm_docs['uscis_sample_months']); USCIS counts every way a form is filed, and each row says what ours leaves out.
 A missing or late official figure scores nothing and the run says why. One row per figure, scope and as-of day,
 rewritten when recomputed. The server's daily quarterly job runs it after the sheet reader.
 """
@@ -31,6 +34,7 @@ from lib_figure_scores import (  # noqa: E402
     analyst_review_scores,
     pending_scores,
     pwd_pending_scores,
+    receipt_month_scores,
 )
 from lib_gov_data import log  # noqa: E402
 from lib_holidays import decided_on  # noqa: E402
@@ -130,9 +134,20 @@ def main() -> int:
         scores += got
         skipped += why
 
+    # USCIS's receipts a month by form (its monthly report to Congress) against the sample's month figures. The
+    # report's table is a few hundred rows; the sample's document is its month figures, one read.
+    official = [{"month": str(m), "form": str(f), "received": None if n is None else int(n), "source": str(src)}
+                for m, f, n, src in query_rows(db, "SELECT month, form, received, source FROM uscis_monthly_forms")]
+    read_rows = query_rows(db, "SELECT computed_at FROM perm_docs WHERE key = 'uscis_monthly_forms'")
+    got, why = receipt_month_scores(official, read_doc(db, "uscis_sample_months"),
+                                    read_on=et_date(read_rows[0][0]) if read_rows else None)
+    scores += got
+    skipped += why
+
     for s in scores:
-        log(f"  {s.figure} [{s.scope}] {s.as_of}: ours {s.ours:,} against {s.theirs:,}, gap {s.gap:+,} "
-            f"({s.gap_pct:+.2f}%), {'inside' if s.within else 'outside'} {s.tolerance:,} {s.unit}")
+        pct = "" if s.gap_pct is None else f" ({s.gap_pct:+.2f}%)"
+        log(f"  {s.figure} [{s.scope}] {s.as_of}: ours {s.ours:,} against {s.theirs:,}, gap {s.gap:+,}{pct}, "
+            f"{'inside' if s.within else 'outside'} {s.tolerance:,} {s.unit}")
     for k in skipped:
         log(f"  skipped: {k}")
     if args.dry_run:
