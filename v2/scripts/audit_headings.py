@@ -94,6 +94,42 @@ CHILD_PAGES: dict[str, str] = json.loads(
     (pathlib.Path(__file__).resolve().parent / "data" / "child_pages.json").read_text())["pages"]
 
 
+# The opening line under the H1: 25 words at most (docs/DESIGN_SYSTEM.md, "One page shape"). The fixed pages longer
+# than that on Dec 1 2026 are listed with their length: each may only shrink, and comes off the list at 25 or fewer.
+LEDE_MAX = 25
+LONG_LEDES: dict[str, int] = json.loads(
+    (pathlib.Path(__file__).resolve().parent / "data" / "long_ledes.json").read_text())["pages"]
+
+
+def lede_words(html: str) -> int | None:
+    """Words in the first paragraph after the H1, or None when the page has none."""
+    m = re.search(r"</h1>[\s\S]*?<p\b[^>]*>([\s\S]*?)</p>", html)
+    if not m:
+        return None
+    return sum(1 for w in detext(m.group(1)).split() if any(c.isalpha() for c in w))
+
+
+def lede_finding(path: str, n: int | None, listed: dict[str, int] | None = None) -> str | None:
+    """What's wrong with a page's opening line, or None."""
+    listed = LONG_LEDES if listed is None else listed
+    if n is None:
+        return None
+    cap = listed.get(path)
+    if cap is None:
+        return f"opening line is {n} words, over the {LEDE_MAX} the page shape allows" if n > LEDE_MAX else None
+    if n > cap:
+        return f"opening line grew to {n} words (listed at {cap} in scripts/data/long_ledes.json, {LEDE_MAX} allowed)"
+    if n <= LEDE_MAX:
+        return f"opening line is down to {n} words: take {path} off scripts/data/long_ledes.json"
+    return None
+
+
+def family_of(p: str) -> str | None:
+    """The templated family a path belongs to, or None for a fixed page."""
+    return next((t for t in TEMPLATED if p.startswith(t)), None) or next(
+        (name for rx, name in TEMPLATED_RE if rx.match(p)), None)
+
+
 def name_words(text: str) -> str:
     """A name or heading compared by its words: case, apostrophes, punctuation and a plural s set aside, so
     "Wage requests" is found in "Find a prevailing wage request"."""
@@ -158,8 +194,7 @@ def page_paths(base: str) -> list[str]:
 
     kept, seen = [], collections.Counter()
     for p in paths:
-        fam = next((t for t in TEMPLATED if p.startswith(t)), None) or next(
-            (name for rx, name in TEMPLATED_RE if rx.match(p)), None)
+        fam = family_of(p)
         if fam is None:
             kept.append(p)
             continue
@@ -245,6 +280,11 @@ def main() -> int:
         name = trail_name(html)
         if name and len(h1s) == 1 and p not in NAME_NOT_IN_H1 and not holds_name(h1s[0], name):
             msgs.append(f"the H1 {h1s[0][:60]!r} doesn't hold the page's name {name!r} (lib/siteMap.ts)")
+
+        if family_of(p) is None:
+            lede = lede_finding(p, lede_words(drop_hidden(html)))
+            if lede:
+                msgs.append(lede)
 
         if msgs:
             findings += 1

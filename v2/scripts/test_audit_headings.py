@@ -40,6 +40,17 @@ def main() -> int:
     check(all(p in got for p in static), "every static page is kept, the blocks index included")
     check(len([p for p in got if p.startswith("/perm-employers/")]) == a.SAMPLE_PER_TEMPLATE, "the older families still sample")
     check(len(got) == len(static) + 3 * a.SAMPLE_PER_TEMPLATE, f"{len(got)} pages from {len(static) + len(blocks) + len(employers)} in the sitemap")
+    # The opening line under the H1: 25 words at most (docs/DESIGN_SYSTEM.md, "One page shape"), the pages long on
+    # Dec 1 2026 held to their own length until they're cut (scripts/data/long_ledes.json).
+    page = "<h1>Title</h1><div><p>One two three four five.</p></div><p>Later words.</p>"
+    check(a.lede_words(page) == 5, "the opening line is the first paragraph after the H1")
+    check(a.lede_words("<h1>Title</h1><div>no paragraph</div>") is None, "a page with no paragraph after its H1 has no opening line")
+    check(a.lede_finding("/new-page", 26, {}) is not None and a.lede_finding("/new-page", 25, {}) is None,
+          "a page not on the list holds 25 words")
+    check(a.lede_finding("/long", 40, {"/long": 40}) is None and "grew" in (a.lede_finding("/long", 41, {"/long": 40}) or ""),
+          "a listed page may not grow past its length")
+    check("take" in (a.lede_finding("/long", 20, {"/long": 40}) or ""), "a listed page cut to 25 or fewer comes off the list")
+    check(all(isinstance(n, int) and n > 25 for n in a.LONG_LEDES.values()), "the list holds only pages over 25 words")
     print(f"\n{len(FAILS)} failure(s)")
     return 1 if FAILS else 0
 
