@@ -17,6 +17,17 @@
  * Clicks now come from the same one page load in four as its vitals, and the automatic field-change and form-submit
  * events stop: the site's own events (case_lookup_submitted, alert_signup and the rest) already count what those
  * did. Rage clicks, page views and every event of the site's own stay whole. About 27,000 a day, 800,000 a month.
+ *
+ * FEWER AGAIN (Dec 1 2026). Traffic grew into it: the period from Nov 21 was on course for about 1,052,000 at the last
+ * day's pace (40,500 events that day: page views 21,000, clicks 5,200, alert forms coming into view 4,900, vitals
+ * 4,500, estimates shown 2,800). The two events that only say something came into view, `alert_form_viewed` and
+ * `estimate_shown`, now come from one page load in four, like the vitals and clicks: the case page sent one of each for
+ * half or more of its views, and a quarter still counts them by the thousand a week. Starting an alert form, signing
+ * up, lookups, page views, rage clicks and errors stay whole. The draws nest, so a page load that sends its vitals
+ * sends its clicks and what came into view too. Every sampled event carries `sampled_one_in`, so a count multiplies
+ * back: sum(coalesce(toInt(properties.sampled_one_in), 1)) reads the whole across the change. About 27,100 events on an
+ * ordinary day (Nov 17 to 23 averaged 30,800) and 34,900 on a day like Nov 30; the vitals and clicks rates are the
+ * owner's (Nov 5), the next lever if heavy days hold.
  */
 
 /** The share of page loads (or signed-in sessions) whose web vitals are sent: one in this many. */
@@ -24,6 +35,12 @@ export const VITALS_ONE_IN = 4;
 
 /** The share of page loads whose automatic click events are sent: one in this many. */
 export const CLICKS_ONE_IN = 4;
+
+/** The share of page loads that send the site's own "came into view" events: one in this many. */
+export const SEEN_ONE_IN = 4;
+
+/** The site's own events that only say something came into view; the funnel's later steps are sent whole. */
+const SEEN_EVENTS = new Set(["alert_form_viewed", "estimate_shown"]);
 
 /** Automatic events of these kinds are never sent: the site's own events count the same moments. */
 const DROPPED_AUTOCAPTURE = new Set(["change", "submit"]);
@@ -50,16 +67,27 @@ export function keepsVitals(sessionId: unknown, draw: number = LOAD_DRAW): boole
   return draw < 1 / VITALS_ONE_IN;
 }
 
+type SampledEvent = { event?: string; properties?: Record<string, unknown> };
+
+/** One in how many events of this kind is sent; 1 for a kind that's sent whole. */
+function sampledOneIn(event: SampledEvent): number {
+  if (event.event === "$web_vitals") return VITALS_ONE_IN;
+  if (event.event === "$autocapture") return CLICKS_ONE_IN;
+  return SEEN_EVENTS.has(String(event.event)) ? SEEN_ONE_IN : 1;
+}
+
 /** Whether before_send drops this event to stay inside the free allowance. */
-export function droppedForAllowance(
-  event: { event?: string; properties?: Record<string, unknown> },
-  draw: number = LOAD_DRAW,
-): boolean {
+export function droppedForAllowance(event: SampledEvent, draw: number = LOAD_DRAW): boolean {
   if (event.event === "$pageleave") return true;
   if (event.event === "$web_vitals") return !keepsVitals(event.properties?.$session_id, draw);
-  if (event.event === "$autocapture") {
-    if (DROPPED_AUTOCAPTURE.has(String(event.properties?.$event_type ?? ""))) return true;
-    return draw >= 1 / CLICKS_ONE_IN;
-  }
-  return false;
+  if (event.event === "$autocapture" && DROPPED_AUTOCAPTURE.has(String(event.properties?.$event_type ?? ""))) return true;
+  return draw >= 1 / sampledOneIn(event);
+}
+
+/** Marks a kept event of a sampled kind with `sampled_one_in`, so a count of them can be multiplied back. */
+export function tagSampleRate(event: SampledEvent): void {
+  const oneIn = sampledOneIn(event);
+  if (oneIn === 1) return;
+  event.properties ??= {};
+  event.properties.sampled_one_in = oneIn;
 }
