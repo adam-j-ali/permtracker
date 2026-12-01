@@ -19,6 +19,8 @@ const getBlockMixes = vi.fn(async () => ({}) as Record<string, Record<string, { 
 const getMixBlockTotals = vi.fn(async () => ({}) as Record<string, number>);
 type DayMoves = { day: string; total: number; blocks: [string, number, [string, string, number][]][]; more: number } | null;
 const getSampleDayMoves = vi.fn(async (): Promise<DayMoves> => null);
+// Every test starts with no day's moves: a day left set by one test would add its blocks' links to the next (shuffled).
+beforeEach(() => getSampleDayMoves.mockResolvedValue(null));
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleMeta: async () => ({ as_of: "2026-11-29", cases: 52_000 }),
   getSampleBlocks,
@@ -160,8 +162,6 @@ describe("/uscis-receipt-blocks: paper filings' blocks (Nov 29 2026)", () => {
 });
 
 describe("/uscis-receipt-blocks: what moved on the newest whole day", () => {
-  beforeEach(() => getSampleDayMoves.mockReset());
-
   it("names the day by its weekday, the total, and each block linked with what most of its cases moved to", async () => {
     getSampleDayMoves.mockResolvedValue({
       day: "2026-11-30",
@@ -187,7 +187,7 @@ describe("/uscis-receipt-blocks: what moved on the newest whole day", () => {
 
   it("names the 30 blocks with the most moves and counts the rest in one line", async () => {
     const blocks = Array.from({ length: 34 }, (_, i): [string, number, [string, string, number][]] => [
-      `IOE0930${String(i).padStart(2, "0")}`, 40 - i, [["approved", "Case Was Approved", 40 - i]],
+      `IOE093${String(i).padStart(2, "0")}`, 40 - i, [["approved", "Case Was Approved", 40 - i]],
     ]);
     getSampleDayMoves.mockResolvedValue({ day: "2026-11-30", total: blocks.reduce((n, b) => n + b[1], 0) + 5, blocks, more: 2 });
     const { container } = render(await UscisReceiptBlocksPage());
