@@ -6,6 +6,7 @@ import {
   CalendarCheckIcon,
   CurrencyDollarIcon,
   EnvelopeSimpleIcon,
+  GridFourIcon,
   IdentificationCardIcon,
   NewspaperIcon,
 } from "@phosphor-icons/react/ssr";
@@ -19,6 +20,7 @@ import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { DigestSignupForm } from "@/components/tools/DigestSignupForm";
 import { FaqList } from "@/components/tools/FaqList";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
+import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
 import { currentMonthUtc } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -28,7 +30,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**
  * Every free email alert on one page: a case (or a pasted list of them), a USCIS receipt (the tracking beta,
- * convex/uscisAlerts.ts), a filing month, a wage request's
+ * convex/uscisAlerts.ts), a receipt block (convex/blockAlerts.ts), a filing month, a wage request's
  * month, the visa bulletin, an employer, and the weekly digest on its own (Oct
  * 29 2026: the wage-request queue and the digest had no place here). Built for the searches that never reached the site (Search
  * Console, 3 months to Oct 28 2026: no appearance at all for any search naming
@@ -41,7 +43,7 @@ export const revalidate = 86400;
 const PATH = "/perm-case-alerts";
 const TITLE = "Free PERM Case Status Alerts by Email";
 const DESCRIPTION =
-  "Get an email the moment DOL changes your PERM case or wage request, reaches your filing month, or the visa bulletin moves your line. Free, no account.";
+  "An email when DOL changes your PERM case or reaches your month, USCIS moves your receipt or block, or the visa bulletin moves your line. Free, no account.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -101,6 +103,7 @@ const FAQS = [
 const KINDS = [
   { id: "case", icon: BellRingingIcon, title: "Your case", note: "DOL changes its status" },
   { id: "uscis", icon: IdentificationCardIcon, title: "Your USCIS receipt", note: "USCIS changes its status" },
+  { id: "block", icon: GridFourIcon, title: "A receipt block", note: "its cases move" },
   { id: "month", icon: CalendarCheckIcon, title: "Your filing month", note: "DOL reaches it" },
   { id: "wage", icon: CurrencyDollarIcon, title: "Your wage request", note: "DOL reaches its month" },
   { id: "bulletin", icon: EnvelopeSimpleIcon, title: "The visa bulletin", note: "your line's cutoff moves" },
@@ -116,8 +119,8 @@ export default function Page() {
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Email alerts when your PERM case changes</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-soft">
-          Free alerts for your case, your USCIS receipt, your filing month, your wage request, the visa bulletin and
-          any employer, and a weekly digest. No account, and one click to stop.
+          Free alerts for your case, your USCIS receipt and its block, your filing month, your wage request, the visa
+          bulletin and any employer, and a weekly digest. No account, and one click to stop.
         </p>{" "}
         <p className="mt-3 text-base text-soft">
           Already signed up?{" "}
@@ -185,6 +188,22 @@ export default function Page() {
         <div className="max-w-2xl">
           <UscisWatchForm source="alerts-page" />
         </div>
+      </PageSection>{" "}
+      <PageSection
+        id="block"
+        title="A receipt block"
+        lede="A block is the run of receipt numbers yours sits in. Hear when its approved share passes a quarter, a half and three quarters, with a summary each Monday."
+      >
+        <div className="max-w-2xl">
+          <BlockFollowForm source="alerts-page" />
+        </div>{" "}
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+          Every block&apos;s figures are on{" "}
+          <Link href="/uscis-receipt-blocks" className="link">
+            the receipt blocks page
+          </Link>
+          .
+        </p>
       </PageSection>{" "}
       <PageSection id="month" title="Your filing month">
         <div className="max-w-2xl">
