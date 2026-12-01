@@ -1,0 +1,117 @@
+import { DatabaseSync } from "node:sqlite";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { LCA_ROWS, makeIndex, ROWS } from "@/lib/search/__tests__/fixture";
+
+/**
+ * /api/search over the shared test index: the main database's cases and the LCAs in a database of their own, read
+ * through the same client the site uses (mocked here to SQLite), so the route, the parser, the planner and the engine
+ * run whole.
+ */
+
+const main = new DatabaseSync(":memory:");
+const lca = new DatabaseSync(":memory:");
+makeIndex(main, [{ table: "case_search", rows: ROWS }]);
+makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
+const failing = { current: false };
+
+vi.mock("@/lib/db/client", () => ({
+  rows: vi.fn(async (sql: string, args: unknown[]) => {
+    if (failing.current) throw new Error("db down");
+    return (/\blca_search\b/.test(sql) ? lca : main).prepare(sql).all(...(args as never[]));
+  }),
+}));
+
+const { GET } = await import("../route");
+const { resetListPagingForTests, LIST_ROWS } = await import("@/lib/net/deepPaging");
+
+afterAll(() => {
+  main.close();
+  lca.close();
+});
+
+const get = (qs: string, ip = "203.0.113.9") =>
+  new Request(`https://permtracker.app/api/search?${qs}`, { headers: { "x-real-ip": ip } });
+const json = async (r: Response) => (await r.json()) as Record<string, unknown> & { rows: { caseNumber: string }[] };
+
+describe("GET /api/search", () => {
+  beforeEach(() => {
+    vi.stubEnv("SEARCH_API", "on");
+    failing.current = false;
+    resetListPagingForTests();
+  });
+
+  it("answers nothing until it's switched on, so no data is served before its guards are in place", async () => {
+    vi.stubEnv("SEARCH_API", "");
+    expect((await GET(get("programs=perm"))).status).toBe(404);
+  });
+
+  it("answers the owner's example: certified PERM cases filed from April 2026 on, no employer needed", async () => {
+    const r = await GET(get("programs=perm&groups=approved&filed_from=2026-04"));
+    expect(r.status).toBe(200);
+    const body = await json(r);
+    expect(body.rows.map((x) => x.caseNumber)).toEqual(["G-100-26120-000010"]);
+    expect(body.total).toBe(1);
+    expect(body.query).toBe("programs=perm&groups=approved&filed_from=2026-04-01");
+  });
+
+  it("answers one page across both databases with the total over both", async () => {
+    const body = await json(await GET(get("per=5&sort=wage-desc")));
+    expect(body.rows).toHaveLength(5);
+    expect(body.total).toBe(12);
+    expect(body.rows[0]).toMatchObject({ caseNumber: "G-100-26120-000010", program: "perm", wageYearly: 200000 });
+    expect(body.rows[1]).toMatchObject({ caseNumber: "I-200-26100-000011", program: "lca", sources: ["file"] });
+  });
+
+  it("says in words what it couldn't read, and searches the rest", async () => {
+    const body = await json(await GET(get("programs=perm,nonsense&state=CA")));
+    expect((body.refused as string[]).join(" ")).toMatch(/nonsense/);
+    expect(body.total).toBe(3);
+  });
+
+  it("sends a case number straight to its case", async () => {
+    const body = await json(await GET(get("q=G-100-26045-000001")));
+    expect(body.direct).toEqual({ caseNumber: "G-100-26045-000001", kind: "dol" });
+  });
+
+  it("answers counts by period, the period in progress marked", async () => {
+    const body = (await (await GET(get("view=series&grain=quarter&lens=decided&programs=perm&decided_from=2026-01-01&decided_to=2026-12-31"))).json()) as {
+      points: { label: string; total: number }[];
+    };
+    expect(body.points.map((p) => `${p.label} ${p.total}`)).toEqual([
+      "Jan to Mar 2026 0",
+      "Apr to Jun 2026 0",
+      "Jul to Sep 2026 2",
+      "Oct to Dec 2026 2",
+    ]);
+  });
+
+  it("answers each filter value's count", async () => {
+    const body = (await (await GET(get("view=facets&field=state"))).json()) as { values: { value: string; n: number }[] };
+    expect(body.values[0]).toEqual({ value: "CA", n: 5 });
+  });
+
+  it("refuses an unknown view, grain, lens or field with a 400 in words", async () => {
+    for (const qs of ["view=everything", "view=series&grain=decade", "view=series&lens=sideways", "view=facets&field=wage"]) {
+      const r = await GET(get(qs));
+      expect(r.status, qs).toBe(400);
+      expect(((await r.json()) as { error: string }).error.length).toBeGreaterThan(10);
+    }
+  });
+
+  it("counts each page against the reader's address and says when to come back", async () => {
+    const allowed = LIST_ROWS.caseSearch.hour;
+    let r: Response | null = null;
+    for (let i = 0; i < Math.ceil(allowed / 100) + 1; i++) r = await GET(get("per=100"));
+    expect(r!.status).toBe(429);
+    expect(r!.headers.get("Retry-After")).toBeTruthy();
+    // Another address is untouched.
+    expect((await GET(get("per=100", "198.51.100.4"))).status).toBe(200);
+  });
+
+  it("a failed read is a 503, never an empty answer that reads as no cases", async () => {
+    failing.current = true;
+    const r = await GET(get("programs=perm"));
+    expect(r.status).toBe(503);
+  });
+});
