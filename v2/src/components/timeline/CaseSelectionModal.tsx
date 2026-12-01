@@ -15,7 +15,7 @@ import { SelectInput, type SelectOption } from "@/components/forms/SelectInput";
 import { CaseSelectionItem, type CaseForSelection } from "./CaseSelectionItem";
 import { cn } from "@/lib/utils";
 import { CASE_STATUS_ORDER, isCaseComplete, type CaseStatus } from "@/lib/perm";
-import { rankFuzzy } from "@/lib/fuzzy";
+import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 
 // Re-export for consumers
 export type { CaseForSelection };
@@ -100,11 +100,7 @@ export function CaseSelectionModal({
     // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
-      const exact = result.filter(
-        (c) =>
-          c.employerName.toLowerCase().includes(query) ||
-          c.positionTitle.toLowerCase().includes(query)
-      );
+      const exact = result.filter((c) => hasEveryWord(query, [c.employerName, c.positionTitle]));
       // A misspelt name still finds its case: the closest by employer or
       // job title when no case holds the words exactly.
       result =

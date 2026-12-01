@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { CaretLeftIcon, CaretRightIcon, CheckIcon, CopyIcon, FileTextIcon, MagnifyingGlassIcon as Search, PencilIcon, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
+import { hasEveryWord } from "@/lib/fuzzy";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -111,12 +112,7 @@ export function TemplateManagementModal({
   // Filter templates by search query
   const filteredTemplates = useMemo(() => {
     if (!searchQuery.trim()) return templates;
-    const query = searchQuery.toLowerCase();
-    return templates.filter(
-      (t) =>
-        t.name.toLowerCase().includes(query) ||
-        t.description.toLowerCase().includes(query)
-    );
+    return templates.filter((t) => hasEveryWord(searchQuery, [t.name, t.description]));
   }, [templates, searchQuery]);
 
   // Sort templates alphabetically

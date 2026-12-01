@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterOptions, foldText, nextActive } from "../comboboxFilter";
+import { filterOptions, nextActive } from "../comboboxFilter";
 
 const OPTIONS = [
   { value: "Software Developers", label: "Software Developers (412)" },
@@ -10,11 +10,16 @@ const OPTIONS = [
   { value: "Accountants and Auditors", label: "Accountants and Auditors (9)" },
 ];
 
-describe("foldText", () => {
+describe("filterOptions: the site's one plain search", () => {
   it("drops case and accents so a reader needn't type either", () => {
-    // Arrange, Act, Assert
-    expect(foldText("São Paulo")).toBe("sao paulo");
-    expect(foldText("  MÉXICO ")).toBe("mexico");
+    // Arrange
+    const places = [
+      { value: "sp", label: "São Paulo" },
+      { value: "mx", label: "Ciudad de México" },
+    ];
+    // Act, Assert
+    expect(filterOptions(places, "sao paulo").map((o) => o.value)).toEqual(["sp"]);
+    expect(filterOptions(places, "  MÉXICO ").map((o) => o.value)).toEqual(["mx"]);
   });
 });
 

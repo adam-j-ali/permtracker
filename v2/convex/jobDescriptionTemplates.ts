@@ -20,6 +20,7 @@ import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib
 import { logCreate, logUpdate, logDelete } from "./lib/audit";
 import { rateLimiter } from "./rateLimitConfig";
 import { validateInputLengths, INPUT_LIMITS } from "./lib/validation";
+import { hasEveryWord } from "./lib/fuzzy";
 
 // ============================================================================
 // QUERIES
@@ -87,10 +88,8 @@ export const searchByName = query({
       .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .collect();
 
-    // Filter by name containing the search query
-    const matches = templates.filter((t) =>
-      t.name.toLowerCase().includes(searchQuery)
-    );
+    // Names holding every word of the search (the site's one plain search)
+    const matches = templates.filter((t) => hasEveryWord(searchQuery, [t.name]));
 
     // Sort by relevance (exact match first, then alphabetically)
     return matches.sort((a, b) => {

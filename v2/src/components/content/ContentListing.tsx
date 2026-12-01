@@ -18,7 +18,7 @@ import * as React from "react";
 import { Fragment } from "react";
 import type { ContentType, PostSummary } from "@/lib/content/types";
 import { topicsFor } from "@/lib/content/topics";
-import { rankFuzzy } from "@/lib/fuzzy";
+import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 import ContentGrid from "./ContentGrid";
 import ContentSearch from "./ContentSearch";
 import { choiceVariants } from "@/components/ui/choice";
@@ -61,13 +61,7 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
   const { matches, closest } = React.useMemo(() => {
     const pool = sortPosts(forAudience(posts, audience), sort);
     if (!search) return { matches: pool, closest: false };
-    const q = search.toLowerCase();
-    const exact = pool.filter(
-      (p) =>
-        p.meta.title.toLowerCase().includes(q) ||
-        p.meta.description.toLowerCase().includes(q) ||
-        p.meta.tags.some((t) => t.toLowerCase().includes(q)),
-    );
+    const exact = pool.filter((p) => hasEveryWord(search, [p.meta.title, p.meta.description, ...p.meta.tags]));
     if (exact.length > 0 || search.trim().length < 3) return { matches: exact, closest: false };
     const near = rankFuzzy(search, pool, (p) => [p.meta.title, ...p.meta.tags, p.meta.description], {
       limit: 12,

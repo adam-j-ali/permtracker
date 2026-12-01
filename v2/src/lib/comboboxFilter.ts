@@ -1,7 +1,11 @@
 /**
  * The search and the keys behind FilterCombobox, kept apart from the component
- * so they can be tested on their own.
+ * so they can be tested on their own. Which options a search keeps is the site's
+ * one plain search (hasEveryWord in convex/lib/fuzzy.ts); only the order is
+ * the picker's own.
  */
+
+import { hasEveryWord, normalizeText } from "@/lib/fuzzy";
 
 export interface ComboboxOption {
   /** What the form gets. */
@@ -12,33 +16,23 @@ export interface ComboboxOption {
   keywords?: string;
 }
 
-/** Lower case, no accents, single spaces: "São Paulo" and "sao paulo" are one search. */
-export function foldText(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /**
  * The options a search keeps, best first. Every typed word must appear in the
- * label or the keywords. A label that starts with the search comes first, then
- * one with a word that starts with it, then the rest; inside each group the
- * options keep the order they came in (busiest first, where the caller sorted
- * them that way). An empty search keeps everything.
+ * label or the keywords, case and accents aside ("sao paulo" finds São Paulo).
+ * A label that starts with the search comes first, then one with a word that
+ * starts with it, then the rest; inside each group the options keep the order
+ * they came in (busiest first, where the caller sorted them that way). An
+ * empty search keeps everything.
  */
 export function filterOptions<T extends ComboboxOption>(options: readonly T[], query: string): T[] {
-  const q = foldText(query);
+  const q = normalizeText(query);
   if (!q) return [...options];
-  const words = q.split(" ");
+  const first = q.split(" ")[0]!;
   const ranked: { o: T; rank: number; i: number }[] = [];
   options.forEach((o, i) => {
-    const label = foldText(o.label);
-    const hay = o.keywords ? `${label} ${foldText(o.keywords)}` : label;
-    if (!words.every((w) => hay.includes(w))) return;
-    const rank = label.startsWith(q) ? 0 : (` ${label}`).includes(` ${words[0]}`) ? 1 : 2;
+    if (!hasEveryWord(query, [o.label, o.keywords])) return;
+    const label = normalizeText(o.label);
+    const rank = label.startsWith(q) ? 0 : (` ${label}`).includes(` ${first}`) ? 1 : 2;
     ranked.push({ o, rank, i });
   });
   ranked.sort((a, b) => a.rank - b.rank || a.i - b.i);

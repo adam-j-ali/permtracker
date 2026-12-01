@@ -7,7 +7,7 @@ import type { Debarment, DebarmentPhase, DebarmentProgram } from "@/lib/db/debar
 import { DidYouMean } from "@/components/search/DidYouMean";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { formatInt } from "@/lib/format";
-import { rankFuzzy } from "@/lib/fuzzy";
+import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 import { shortDate } from "@convex/lib/months";
 import { Pagination } from "@/components/ui/pagination";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -58,13 +58,11 @@ const SORT_CHOICES: readonly { value: DebarmentSort; label: string }[] = [
  * is asked by name and "who was barred for failing an audit" by violation.
  */
 export function filterDebarments(rows: readonly DebarmentView[], q: DebarmentQuery): DebarmentView[] {
-  const needle = q.text.trim().toLowerCase();
   const kept = rows.filter(
     (d) =>
       (!q.status || d.phase === q.status) &&
       (!q.type || d.entityType === q.type) &&
-      (!needle ||
-        [d.entity, d.location, d.violation, d.citation].some((f) => f?.toLowerCase().includes(needle))),
+      hasEveryWord(q.text, [d.entity, d.location, d.violation, d.citation]),
   );
   const by: Record<DebarmentSort, (a: DebarmentView, b: DebarmentView) => number> = {
     start: (a, b) => b.startDate.localeCompare(a.startDate) || a.entity.localeCompare(b.entity),

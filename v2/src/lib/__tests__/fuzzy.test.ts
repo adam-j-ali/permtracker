@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { editDistance, everyWordScore, FUZZY_MATCH_MIN, FuzzyIndex, fuzzyScore, normalizeText, rankFuzzy } from "../fuzzy";
+import {
+  editDistance,
+  everyWordScore,
+  FUZZY_MATCH_MIN,
+  FuzzyIndex,
+  fuzzyScore,
+  hasEveryWord,
+  normalizeText,
+  opensWordRun,
+  rankFuzzy,
+} from "../fuzzy";
 
 /**
  * The one fuzzy matcher every search on the site falls back on when an exact
@@ -154,5 +164,51 @@ describe("everyWordScore", () => {
   it("is 0 for an empty query or no fields", () => {
     expect(everyWordScore("", acme)).toBe(0);
     expect(everyWordScore("acme", [undefined, null, ""])).toBe(0);
+  });
+});
+
+describe("hasEveryWord: the plain search every list filters by (D14)", () => {
+  it("keeps everything for an empty search, or one of punctuation only", () => {
+    expect(hasEveryWord("", ["Acme Corp"])).toBe(true);
+    expect(hasEveryWord("  - ", ["Acme Corp"])).toBe(true);
+  });
+
+  it("finds the typed text as one run anywhere, or every typed word opening a word in any order and any field", () => {
+    expect(hasEveryWord("devops acme", ["ACME CORP", "Senior DevOps Engineer"])).toBe(true);
+    expect(hasEveryWord("sao paulo", ["São Paulo"])).toBe(true);
+    expect(hasEveryWord("o'neil", ["O'NEIL & SONS, LLC"])).toBe(true);
+    expect(hasEveryWord("sons and", ["O'NEIL & SONS, LLC"])).toBe(true);
+    expect(hasEveryWord("vel", ["Software Developers"])).toBe(true);
+    expect(hasEveryWord("acme devops", ["ACME CORP", "Accountant"])).toBe(false);
+  });
+
+  it("counts a word inside a longer word only as part of the typed run", () => {
+    expect(hasEveryWord("employer 0001", ["Employer 00010"])).toBe(true);
+    expect(hasEveryWord("employer 0001", ["Employer 00001"])).toBe(false);
+    expect(hasEveryWord("ops acme", ["ACME CORP", "Senior DevOps Engineer"])).toBe(false);
+  });
+
+  it("finds a name written with gaps from the letters typed together, and only from a word's start", () => {
+    expect(hasEveryWord("h1b", ["H-1B"])).toBe(true);
+    expect(hasEveryWord("i140", ["Form I-140 petitions"])).toBe(true);
+    expect(hasEveryWord("ear", ["the arm"])).toBe(false);
+  });
+
+  it("never hides a row a plain case-insensitive substring found", () => {
+    const rows = ["Wal-Mart Associates, Inc.", "Amazon.com Services LLC", "Ernst & Young U.S. LLP", "C++ Developer"];
+    for (const q of ["wal-mart", "mart ass", ".com serv", "& young", "u.s.", "c++", "LLP"]) {
+      for (const r of rows) {
+        if (r.toLowerCase().includes(q.toLowerCase())) expect(hasEveryWord(q, [r]), `${q} in ${r}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("opensWordRun", () => {
+  it("says where typed letters open a run of words, whether at the first word, and whether they end on a word's end", () => {
+    expect(opensWordRun("h1b", ["h", "1b", "visa"])).toEqual({ first: true, whole: true });
+    expect(opensWordRun("i14", ["form", "i", "140"])).toEqual({ first: false, whole: false });
+    expect(opensWordRun("ear", ["the", "arm"])).toBeNull();
+    expect(opensWordRun("a", ["a"])).toBeNull();
   });
 });

@@ -108,6 +108,60 @@ const RULES: readonly Rule[] = [
     probe: "  const est = buildCaseEstimate({ filingDate: today, status: \"ANALYST REVIEW\", isFinal: false, estimator, today });",
     spare: 'import { buildCaseEstimate, type CaseEstimate } from "@/lib/caseEstimate";',
   },
+  {
+    name: "the road's steps, their names and their order (D2)",
+    // The road (src/lib/road.ts) names each step, its menu group and its place; the site map, the step pages and the
+    // journey read it. A copied list of the menu's step groups in a test missed the I-485 and the consulate for a
+    // week (Nov 25 to Dec 1 2026). The tests that pin the names a reader sees (the planner's stages begin with the same
+    // words) are homes: they hold the words, not a list anything reads.
+    homes: [
+      "src/lib/road.ts",
+      "src/lib/__tests__/road.test.ts",
+      "src/lib/__tests__/journey.test.ts",
+      "src/components/tools/planner/__tests__/GreenCardPlanner.test.tsx",
+    ],
+    copy: /"Wage request"[\s,|]*"Recruitment"|["']pwd["'],\s*["']recruitment["'],\s*["']perm["']|\bpwd:\s*["']The wage request["']/,
+    probe: 'export type DataGroup =\n  | "Your case"\n  | "Wage request"\n  | "Recruitment"\n  | "PERM"\n  | "I-140"',
+    spare: [
+      '  s("pwd-cases", "Wage request", "Wage requests", "/pwd-cases"),',
+      '      <StepBothSources here="/green-card-timelines" groups={["pwd", "perm", "i140", "i485", "consular"]} />',
+      'const EMPLOYMENT_STAGES: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i140"];',
+    ].join("\n"),
+  },
+  {
+    name: "a wage request's estimated determination (D6)",
+    // The day rule, with DOL's month table only when our count is missing or stale, is estimatePwdDetermination: the
+    // calculator, a request's own page and the scorecard each composed it by hand until Dec 1 2026. A new caller asks
+    // the one rule; the month table's own counts come back with it.
+    homes: ["convex/lib/perm/calculators/pwdQueue.ts", "convex/lib/perm/calculators/pwdQueue.test.ts"],
+    copy: /\bestimatePwdQueue\(/,
+    probe: "    month && est && est.asOf && est.backlog.length > 0\n      ? estimatePwdQueue({\n          requestMonth: month,",
+    spare: "  estimatePwdQueue,\n  monthInDolTable,\n  // the month table (estimatePwdQueue's month) stands in",
+  },
+  {
+    name: "which rows a typed search keeps (D14)",
+    // The site's one plain search is hasEveryWord (convex/lib/fuzzy.ts): every typed word, in any order, case, accents
+    // and punctuation aside. Twelve lists each matched the typed text as one lower-cased run of letters until Dec 1
+    // 2026, so "devops acme" or "sao paulo" found nothing in some and something in others. The API's name search is SQL
+    // LIKE (src/lib/db/like.ts, a home too), and its sandbox answers by that rule's JS twin, likeMatches.
+    homes: ["convex/lib/fuzzy.ts", "src/lib/fuzzy.ts", "src/lib/db/like.ts"],
+    copy: /\.to(?:Lower|Upper)Case\(\)\.(?:includes|indexOf|startsWith)\(\s*(?:q|query|needle|search|searchQuery|term|typed)\s*\)/,
+    probe: "      ? working.filter((r) => searchText(r).toLowerCase().includes(q))",
+    spare: [
+      '  const isMac = typeof navigator !== "undefined" && navigator.platform?.toLowerCase().includes("mac");',
+      "  const found = tables.find((t) => t.caption.toLowerCase().includes(lower));",
+    ].join("\n"),
+  },
+  {
+    name: "one fuzzy matcher: its text fold, edit distance and letter index (D14)",
+    // normalizeText, editDistance and the letter-triplet index live in convex/lib/fuzzy.ts; the picker's own accent
+    // fold (comboboxFilter.ts's foldText) was a second one until Dec 1 2026. A fold for SQL needles that only trims and
+    // upper-cases (caseSearchReads.ts) is a different job and passes.
+    homes: ["convex/lib/fuzzy.ts", "src/lib/fuzzy.ts"],
+    copy: /\bfunction\s+fold\w*\([^)]*\)[^{]*\{\s*return\s+\w+\s*\.normalize\(|\b(?:function|const)\s+(?:editDistance|[lL]evenshtein\w*|[dD]amerau\w*|trigrams)\b/,
+    probe: 'export function foldText(s: string): string {\n  return s\n    .normalize("NFD")\n    .replace(/[\\u0300-\\u036f]/g, "")',
+    spare: 'export function foldText(v: string): string {\n  return v.replace(/\\s+/g, " ").trim().toUpperCase();\n}',
+  },
 ];
 
 /** Where a file computes a rule outside its homes, as file:line (a copy may run over several lines). */

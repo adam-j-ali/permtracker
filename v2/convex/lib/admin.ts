@@ -7,6 +7,7 @@
 
 import { QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import { hasEveryWord } from "./fuzzy";
 import { getCurrentUserId } from "./auth";
 import { audienceOf, type Audience } from "./audience";
 import { isCaseOpen } from "./perm/statusTypes";
@@ -345,13 +346,7 @@ export async function getAdminDashboardDataHelper(
   // Search filter
   const filtered = search
     ? userSummaries.filter((u) =>
-        u.email.toLowerCase().includes(search) ||
-        u.name.toLowerCase().includes(search) ||
-        u.userType.toLowerCase().includes(search) ||
-        u.accountStatus.toLowerCase().includes(search) ||
-        u.audience.includes(search) ||
-        (u.role ?? "").toLowerCase().includes(search) ||
-        u.userId.toLowerCase().includes(search)
+        hasEveryWord(search, [u.email, u.name, u.userType, u.accountStatus, u.audience, u.role, u.userId]),
       )
     : userSummaries;
 

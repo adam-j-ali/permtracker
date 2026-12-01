@@ -14,7 +14,7 @@
  *
  * A plain module: the browser builds its requests with it and the routes read them with it.
  */
-import { rankFuzzy } from "@/lib/fuzzy";
+import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { compareNullsLast } from "@/lib/tableSort";
 
@@ -162,10 +162,10 @@ export function viewKey(ask: ListAsk): string {
   return `${ask.q.toLowerCase()}|${ask.sort}|${ask.desc ? "d" : "a"}|${f}|${x}`;
 }
 
-/** Whether a row holds the search's words, by the list's own rule. */
+/** Whether a row holds the search's words (the site's one plain search, hasEveryWord), in one field or its text. */
 function matchesSearch<T>(spec: ListSpec<T>, row: T, q: string): boolean {
-  if (spec.searchFields) return spec.searchFields(row).some((v) => (v ?? "").toLowerCase().includes(q));
-  return spec.searchText ? spec.searchText(row).toLowerCase().includes(q) : true;
+  if (spec.searchFields) return spec.searchFields(row).some((v) => hasEveryWord(q, [v]));
+  return spec.searchText ? hasEveryWord(q, [spec.searchText(row)]) : true;
 }
 
 /** Every row that matches the search and the facets, in the asked order. A stable sort, so ties keep the list's order. */
