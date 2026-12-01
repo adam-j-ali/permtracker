@@ -3,8 +3,36 @@ import {
   isRecruitmentComplete,
   isBasicRecruitmentComplete,
   isProfessionalRecruitmentComplete,
+  hasRecruitmentStep,
   type RecruitmentCheckInput,
 } from './isRecruitmentComplete';
+
+// perm_flow.md, Design, Dashboard: recruitment is "ready to start if nothing there, in progress if at least one
+// filled out".
+describe('hasRecruitmentStep', () => {
+  it('is false with no recruitment date', () => {
+    expect(hasRecruitmentStep({})).toBe(false);
+    expect(hasRecruitmentStep({ jobOrderStartDate: '', sundayAdFirstDate: null })).toBe(false);
+  });
+
+  it('is true once any basic step has a date, in either spelling', () => {
+    for (const input of [
+      { jobOrderStartDate: '2024-01-15' },
+      { sundayAdSecondDate: '2024-01-28' },
+      { noticeOfFilingStartDate: '2024-01-15' },
+      { notice_of_filing_end_date: '2024-01-29' },
+    ] satisfies RecruitmentCheckInput[]) {
+      expect(hasRecruitmentStep(input), JSON.stringify(input)).toBe(true);
+    }
+  });
+
+  it("counts an additional step only for a professional occupation", () => {
+    const methods = [{ method: 'job_website_ad', date: '', startDate: '2024-01-15' }];
+    expect(hasRecruitmentStep({ additionalRecruitmentMethods: methods })).toBe(false);
+    expect(hasRecruitmentStep({ isProfessionalOccupation: true, additionalRecruitmentMethods: methods })).toBe(true);
+    expect(hasRecruitmentStep({ isProfessionalOccupation: true, additionalRecruitmentMethods: [{ method: 'radio_ad', date: '' }] })).toBe(false);
+  });
+});
 
 const basicComplete: RecruitmentCheckInput = {
   jobOrderStartDate: '2024-01-15',

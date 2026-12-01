@@ -19,6 +19,7 @@ import {
 } from "./lib/dashboardHelpers";
 import { dateToISODate } from "./lib/dateTypes";
 import { loggers } from "./lib/logging";
+import { hasRecruitmentStep } from "./lib/perm/recruitment/isRecruitmentComplete";
 
 const log = loggers.dashboard;
 import type {
@@ -173,25 +174,22 @@ export const getSummary = query({
       switch (status) {
         case "pwd":
           counts.pwd.total++;
-          // working = working | waiting_intake | under_review
-          if (progress === "working" || progress === "waiting_intake" || progress === "under_review") {
-            counts.pwd.working++;
-          }
-          // filed = filed | approved
+          // perm_flow.md: "anything that isn't filed is working on it". Filed = filed | approved.
           if (progress === "filed" || progress === "approved") {
             counts.pwd.filed++;
+          } else {
+            counts.pwd.working++;
           }
           break;
 
         case "recruitment":
           counts.recruitment.total++;
-          // readyToStart = working | waiting_intake
-          if (progress === "working" || progress === "waiting_intake") {
-            counts.recruitment.readyToStart++;
-          }
-          // inProgress = filed | approved | under_review
-          if (progress === "filed" || progress === "approved" || progress === "under_review") {
+          // perm_flow.md: "ready to start if nothing there, in progress if at least one filled out", read from the
+          // recruitment dates themselves, never the progress picked.
+          if (hasRecruitmentStep(c)) {
             counts.recruitment.inProgress++;
+          } else {
+            counts.recruitment.readyToStart++;
           }
           break;
 

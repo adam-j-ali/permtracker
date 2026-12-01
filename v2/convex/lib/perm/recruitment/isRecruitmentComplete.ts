@@ -201,3 +201,25 @@ export function isProfessionalRecruitmentComplete(input: RecruitmentCheckInput):
 export function isRecruitmentComplete(input: RecruitmentCheckInput): boolean {
   return isBasicRecruitmentComplete(input) && isProfessionalRecruitmentComplete(input);
 }
+
+/**
+ * Whether any recruitment step has a date: the job order, either Sunday ad, the notice of filing and, for a
+ * professional occupation, an additional step. The dashboard's recruitment tile reads it: "ready to start if nothing
+ * there, in progress if at least one filled out" (perm_flow.md, Design, Dashboard).
+ */
+export function hasRecruitmentStep(input: RecruitmentCheckInput): boolean {
+  const basic = [
+    getField(input, 'jobOrderStartDate', 'job_order_start_date'),
+    getField(input, 'jobOrderEndDate', 'job_order_end_date'),
+    getField(input, 'sundayAdFirstDate', 'sunday_ad_first_date'),
+    getField(input, 'sundayAdSecondDate', 'sunday_ad_second_date'),
+    getField(input, 'noticeOfFilingStartDate', 'notice_of_filing_start_date'),
+    getField(input, 'noticeOfFilingEndDate', 'notice_of_filing_end_date'),
+  ];
+  if (basic.some(Boolean)) return true;
+  if (!getBoolField(input, 'isProfessionalOccupation', 'is_professional_occupation')) return false;
+  if (input.additionalRecruitmentStartDate || input.additionalRecruitmentEndDate) return true;
+  return (input.additionalRecruitmentMethods ?? []).some(
+    (m) => !!(m.date || m.startDate || m.endDate || m.subEntries?.some((s) => s.date)),
+  );
+}
