@@ -49,13 +49,8 @@ export function formatAsOf(value: string | null | undefined): string | null {
   return name ? `${name} ${Number(m[3])}, ${m[1]}` : null;
 }
 
-/** "2026-11-30" to "Monday, November 30"; null when it isn't a date. The weekday is computed, never typed. */
-export function formatWeekdayDay(value: string | null | undefined): string | null {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const at = new Date(`${value}T12:00:00Z`);
-  if (Number.isNaN(at.getTime())) return null;
-  return at.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
-}
+/** "2026-11-30" to "Monday, November 30" (convex/lib/time.ts, one rule for the pages and the emails). */
+export { formatWeekdayDay } from "../../convex/lib/time";
 
 /** A timestamp that names its zone ("...Z", "...+00:00"): an instant, whose day depends on where it's read. */
 const ZONED = /^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})$/;

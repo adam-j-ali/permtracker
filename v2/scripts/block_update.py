@@ -26,6 +26,8 @@ FORM = re.compile(r"^[A-Z]{1,3}-\d{1,4}[A-Z]{0,2}$")
 EVERY = 0.9995  # the site's own rule (blockCoverage in src/lib/uscisSample.ts)
 # Blocks per POST: each is one mutation in Convex, which reads and writes a few rows a block (convex/blockAlerts.ts).
 PER_SEND = 400
+# The most-moved blocks the daily email names (B3, Dec 1 2026; POST /block-day-moves, at most 20).
+DAY_TOP = 10
 
 
 def block_body(figures: dict, mix: dict | None = None) -> dict:
@@ -82,6 +84,25 @@ def read_mix() -> dict:
     return doc.get("by_block") or {}
 
 
+def read_day_moves() -> dict | None:
+    """The newest whole day's moves by block, as the load just wrote them (ingest_uscis_sample.write_day_moves)."""
+    from lib_db import Database, read_doc
+    return read_doc(Database(), "uscis_sample_day_moves")
+
+
+def day_moves_body(doc: dict | None) -> dict | None:
+    """The daily email's body: the day, its changes, how many blocks moved, and the DAY_TOP most-moved with their
+    approvals and denials (counts only); None when the day has no moves."""
+    if not doc or not doc.get("day") or not doc.get("blocks") or int(doc.get("total") or 0) <= 0:
+        return None
+    top = []
+    for block, moves, rows in doc["blocks"][:DAY_TOP]:
+        top.append({"block": block, "moves": int(moves),
+                    "approved": sum(int(n) for grp, _s, n in rows if grp == "approved"),
+                    "denied": sum(int(n) for grp, _s, n in rows if grp == "denied")})
+    return {"day": doc["day"], "total": int(doc["total"]), "blocks": len(doc["blocks"]) + int(doc.get("more") or 0), "top": top}
+
+
 def convex_site() -> str:
     site = os.environ.get("CONVEX_SITE_URL", "").strip()
     if not site:
@@ -91,13 +112,13 @@ def convex_site() -> str:
     return site.rstrip("/")
 
 
-def send(body: dict) -> dict:
+def send(body: dict, path: str = "/block-update") -> dict:
     secret = os.environ.get("WATCHED_CASES_SECRET", "").strip()
     if not secret and os.environ.get("WATCHED_CASES_SECRET_FILE"):
         secret = Path(os.environ["WATCHED_CASES_SECRET_FILE"]).read_text().strip()
     if not secret:
         raise SystemExit("WATCHED_CASES_SECRET is not set")
-    req = urllib.request.Request(convex_site() + "/block-update", method="POST", data=json.dumps(body).encode(),
+    req = urllib.request.Request(convex_site() + path, method="POST", data=json.dumps(body).encode(),
                                  headers={"Authorization": f"Bearer {secret}", "Content-Type": "application/json",
                                           "User-Agent": "permtracker-blocks/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -131,7 +152,18 @@ def main(argv: list[str]) -> int:
         scheduled += int(got.get("scheduled", 0) or 0)
         ok = ok and bool(got.get("ok"))
     print(f"block update: {stored} blocks stored, {scheduled} with followers")
-    return 0 if ok and not mix_failed else 1
+    # The day's moves for the daily email: after the blocks, and a failure here still ends the run red.
+    day_ok = True
+    try:
+        day = day_moves_body(read_day_moves())
+        if day is not None:
+            got = send(day, "/block-day-moves")
+            day_ok = bool(got.get("ok"))
+            print(f"day moves: {day['day']}, {day['total']} changes, {'stored' if got.get('stored') else 'already stored'}")
+    except Exception as exc:  # noqa: BLE001 - the blocks went; the run ends red, naming why
+        day_ok = False
+        print(f"the day's moves weren't sent: {exc}"[:300])
+    return 0 if ok and not mix_failed and day_ok else 1
 
 
 if __name__ == "__main__":

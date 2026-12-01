@@ -118,3 +118,11 @@ export function daysBetweenOrNull(from: string | null | undefined, to: string | 
   const days = daysBetween(from, to);
   return Number.isNaN(days) ? null : days;
 }
+
+/** "2026-11-30" to "Monday, November 30"; null when it isn't a date. The weekday is computed, never typed. */
+export function formatWeekdayDay(value: string | null | undefined): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const at = new Date(`${value}T12:00:00Z`);
+  if (Number.isNaN(at.getTime())) return null;
+  return at.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
+}

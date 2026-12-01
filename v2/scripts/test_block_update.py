@@ -67,8 +67,9 @@ def test_dry_run_sends_nothing(tmp=None):
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(FIGURES, f)
     called = []
-    bu.send = lambda body: called.append(body) or {"ok": True, "stored": len(body["blocks"])}
+    bu.send = lambda body, path="/block-update": called.append(body) or {"ok": True, "stored": len(body["blocks"])}
     bu.read_mix = lambda: MIX
+    bu.read_day_moves = lambda: None
     assert bu.main([f.name, "--dry"]) == 0 and called == []
     assert bu.main([f.name]) == 0 and len(called) == 1 and len(called[0]["blocks"]) == 3
 
@@ -80,7 +81,8 @@ def test_sends_in_parts_and_ends_red_when_the_stored_counts_cant_be_read():
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(many, f)
     called = []
-    bu.send = lambda body: called.append(body) or {"ok": True}
+    bu.send = lambda body, path="/block-update": called.append(body) or {"ok": True}
+    bu.read_day_moves = lambda: None
 
     def broken():
         raise OSError("connection refused")
@@ -90,7 +92,44 @@ def test_sends_in_parts_and_ends_red_when_the_stored_counts_cant_be_read():
     assert [len(c["blocks"]) for c in called] == [bu.PER_SEND, 5]
 
 
+DAY = {"day": "2026-11-30", "total": 60931, "more": 1, "blocks": [
+    ["IOE09391", 17650, [["waiting", "Case Is Being Actively Reviewed By USCIS", 16563], ["approved", "Case Was Approved", 1050],
+                         ["denied", "Case Was Denied", 20], ["approved", "Card Was Mailed To Me", 17]]],
+    ["EAC359021", 3, [["denied", "Case Was Denied", 3]]],
+] + [[f"IOE0938{i}", 2, [["waiting", "Case Was Received", 2]]] for i in range(10)]}
+
+
+def test_day_moves_body_names_the_most_moved_blocks_with_their_approvals_and_denials():
+    body = bu.day_moves_body(DAY)
+    assert body["day"] == "2026-11-30" and body["total"] == 60931 and body["blocks"] == 13
+    assert len(body["top"]) == bu.DAY_TOP == 10
+    assert body["top"][0] == {"block": "IOE09391", "moves": 17650, "approved": 1067, "denied": 20}
+    assert body["top"][1] == {"block": "EAC359021", "moves": 3, "approved": 0, "denied": 3}
+    assert bu.day_moves_body({}) is None and bu.day_moves_body({"day": "2026-11-30", "total": 0, "blocks": []}) is None
+
+
+def test_the_day_goes_after_the_blocks_and_a_failed_day_ends_red():
+    import json
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(FIGURES, f)
+    paths = []
+    bu.send = lambda body, path="/block-update": paths.append(path) or {"ok": True}
+    bu.read_mix = lambda: MIX
+    bu.read_day_moves = lambda: DAY
+    assert bu.main([f.name]) == 0 and paths == ["/block-update", "/block-day-moves"]
+
+    def broken():
+        raise OSError("connection refused")
+
+    paths.clear()
+    bu.read_day_moves = broken
+    assert bu.main([f.name]) == 1 and paths == ["/block-update"]
+
+
 if __name__ == "__main__":
+    test_day_moves_body_names_the_most_moved_blocks_with_their_approvals_and_denials()
+    test_the_day_goes_after_the_blocks_and_a_failed_day_ends_red()
     test_each_block_with_forms_and_its_counts()
     test_every_number_only_by_the_site_rule()
     test_paper_blocks_from_the_stored_counts()

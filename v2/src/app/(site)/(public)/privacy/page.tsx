@@ -74,7 +74,7 @@ export default function PrivacyPage() {
       <div>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: November 30, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 2, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -346,10 +346,11 @@ export default function PrivacyPage() {
                 You can ask for an email when DOL changes a case’s status, when
                 DOL’s queue reaches your filing month, when a visa bulletin
                 cutoff moves, when the cases of an employer you follow change status,
-                or when the cases in a USCIS receipt block you follow move.
+                when the cases in a USCIS receipt block you follow move, or once a day
+                with the USCIS receipt blocks whose cases moved.
                 No account is needed. For each, we keep your email address, what
                 you asked to follow (a case number, a filing month, a bulletin
-                category and country, an employer’s page, or a receipt block), the page you signed
+                category and country, an employer’s page, a receipt block, or the daily summary), the page you signed
                 up on, and when we confirmed, checked and emailed. The queue alert also asks, if you choose to say, whether you’re an
                 attorney, an applicant or an employer
               </li>{" "}

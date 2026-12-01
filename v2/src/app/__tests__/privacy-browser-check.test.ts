@@ -34,7 +34,9 @@ describe("the Privacy Policy on the browser check", () => {
     expect(CLEARANCE_PASSAGE_MS).toBe(30 * 60_000);
   });
 
-  it("is dated for the change", () => {
-    expect(page).toContain("Last Updated: November 30, 2026");
+  it("is dated for the change, or a later one", () => {
+    const m = /Last Updated: ([A-Z][a-z]+ \d{1,2}, \d{4})/.exec(page);
+    expect(m).not.toBeNull();
+    expect(Date.parse(m![1]!)).toBeGreaterThanOrEqual(Date.parse("November 30, 2026"));
   });
 });

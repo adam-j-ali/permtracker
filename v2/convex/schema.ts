@@ -2555,6 +2555,18 @@ export default defineSchema({
     .index("by_confirmed_created", ["confirmedAt", "createdAt"]),
 
   /** Each block's newest counts from the server's sample load, and the Monday's for the week's summary (blockAlerts.ts). */
+  /**
+   * The newest whole days' moves across the receipt blocks (B3, Dec 1 2026), from the server after each sample load
+   * (POST /block-day-moves): what the daily email tells. One row a day; a day already stored isn't sent again.
+   */
+  blockDayMoves: defineTable({
+    day: v.string(),
+    total: v.number(),
+    blocks: v.number(),
+    top: v.array(v.object({ block: v.string(), moves: v.number(), approved: v.number(), denied: v.number() })),
+    createdAt: v.number(),
+  }).index("by_day", ["day"]),
+
   blockSnapshots: defineTable({
     block: v.string(),
     asOf: v.string(),

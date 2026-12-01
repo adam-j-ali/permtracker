@@ -264,7 +264,13 @@ export default async function UscisReceiptBlocksPage() {
                 <p className="mt-2 text-base text-muted-foreground">
                   {`The other ${int(movedRest.blocks)} ${movedRest.blocks === 1 ? "block" : "blocks"} had ${int(movedRest.cases)} ${movedRest.cases === 1 ? "change" : "changes"} between them. Each block's page shows its own.`}
                 </p>
-              ) : null}
+              ) : null}{" "}
+              <div className="mt-6 max-w-2xl border-2 border-border bg-card p-5">
+                <h3 className="font-heading text-lg font-bold">Get this list each day</h3>{" "}
+                <div className="mt-2">
+                  <BlockFollowForm daily source="blocks-moved" />
+                </div>
+              </div>
             </section>
           ) : null}
 

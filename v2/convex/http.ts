@@ -29,8 +29,7 @@ import { reviewLinkFor, THANKS as SITE_REVIEW_THANKS } from "./siteReviews";
 import { normaliseFlagCaseNumber, programOf } from "../src/lib/flagCaseNumber";
 import { LIST_ENTRIES_MAX } from "../src/lib/caseList";
 import { confirmOffers, isPermWageRequest, PWD_MATCH_SENTENCE } from "./lib/alertNextSteps";
-import { FORM_RE, WALK_BLOCK_RE, parseBlockUpdate } from "./lib/blockUpdate";
-import { isBlock } from "./lib/receiptBlocks";
+import { DAILY_MOVES, DAILY_MOVES_PROMISE, FORM_RE, WALK_BLOCK_RE, blockFollowName, isFollowable, parseBlockDayMoves, parseBlockUpdate } from "./lib/blockUpdate";
 import { parseBlockQueue } from "./lib/blockQueue";
 import { MAIL_KINDS, PREFS_KINDS, type PrefsKind } from "./lib/mailKinds";
 import { REMINDER_CONFIRM_PATH, REMINDER_DECLINE_PATH, REMINDER_STOP_PATH } from "./lib/reminderRecipients";
@@ -1769,7 +1768,7 @@ http.route({
       return json({ ok: false, message: "An email address and a receipt block are both required." }, 400);
     }
     const cleanBlock = block.slice(0, 12).toUpperCase();
-    if (!isBlock(cleanBlock)) return json({ ok: false, message: "That isn't a receipt block." }, 400);
+    if (!isFollowable(cleanBlock)) return json({ ok: false, message: "That isn't a receipt block." }, 400);
     const cleanForm = typeof form === "string" && FORM_RE.test(form.slice(0, 10)) ? form.slice(0, 10) : undefined;
     const result = await ctx.runMutation(internal.blockAlerts.subscribe, {
       email: email.slice(0, 320),
@@ -1789,10 +1788,14 @@ http.route({
     const token = new URL(req.url).searchParams.get("token");
     if (!token) return badLinkPage();
     const staged = await ctx.runQuery(internal.blockAlerts.pendingForToken, { token });
-    const which = staged.length > 0 ? staged.join(", ") : "this receipt block";
+    const daily = staged.includes(DAILY_MOVES);
+    const blocks = staged.filter((b) => b !== DAILY_MOVES);
+    const which = blocks.length > 0 ? blocks.join(", ") : "this receipt block";
+    const blockLine = `We'll email you when every number in ${escapeHtml(which)} has been checked, when its share approved passes a quarter, a half and three quarters, and each Monday with what moved.`;
+    const dailyLine = `We'll email you ${DAILY_MOVES_PROMISE}.`;
     return messagePage(
-      "Follow this receipt block?",
-      `We'll email you when every number in ${escapeHtml(which)} has been checked, when its share approved passes a quarter, a half and three quarters, and each Monday with what moved.`,
+      daily && blocks.length === 0 ? "Get the daily email of the blocks that moved?" : "Follow this receipt block?",
+      daily && blocks.length === 0 ? dailyLine : daily ? `${blockLine} ${dailyLine}` : blockLine,
       { post: `/block-alert/confirm?token=${encodeURIComponent(token)}`, label: "Confirm" },
     );
   }),
@@ -1806,7 +1809,7 @@ http.route({
     if (!token) return badLinkPage();
     const result = await ctx.runMutation(internal.blockAlerts.confirmByToken, { token });
     if (!result) return badLinkPage("This confirmation link is no longer valid.");
-    const list = escapeHtml(result.blocks.join(", "));
+    const list = escapeHtml(result.blocks.map(blockFollowName).join(", "));
     return messagePage(
       result.already ? "You're already following" : "You're following",
       result.already
@@ -1841,6 +1844,28 @@ http.route({
       "You'll stop receiving alerts for every receipt block this address follows.",
       { post: `/block-alert/unsubscribe?token=${encodeURIComponent(token)}` },
     );
+  }),
+});
+
+/** The newest whole day's moves after a sample load, from the server (convex/blockAlerts.ts recordDayMoves). */
+http.route({
+  path: "/block-day-moves",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const gate = await uscisCheckerGate(req);
+    if (gate) return gate;
+    const raw = await req.text();
+    if (raw.length > 20_000) return serverJson({ ok: false, message: "Too large." }, 413);
+    let body: unknown;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return serverJson({ ok: false, message: "Malformed request." }, 400);
+    }
+    const parsed = parseBlockDayMoves(body);
+    if (!parsed) return serverJson({ ok: false, message: "Malformed request." }, 400);
+    const got = await ctx.runMutation(internal.blockAlerts.recordDayMoves, parsed);
+    return serverJson({ ok: true, ...got }, 200);
   }),
 });
 
