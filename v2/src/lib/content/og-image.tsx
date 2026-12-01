@@ -73,7 +73,12 @@ export function cardPictureKind(meta: Pick<PostMeta, "image" | "imageCredit">): 
  */
 export function cardCredit(credit: string | undefined, kind: CardPictureKind): string | null {
   if (!credit || kind === "page") return null;
-  if (/\bCC BY\b/.test(credit)) return kind === "photo" ? `${cardText(credit)}, cropped` : cardText(credit);
+  if (/\bCC BY\b/.test(credit)) {
+    if (kind !== "photo") return cardText(credit);
+    // ShareAlike: the card is an adaptation (cropped, with a title band), offered under the photo's own licence. Said
+    // without naming it again: the card faces break a line at a hyphen, and "CC BY-" left at a line's end misreads.
+    return /\bCC BY-SA\b/.test(credit) ? `${cardText(credit)}, cropped; this card under the same licence` : `${cardText(credit)}, cropped`;
+  }
   if (/\bsample\b/i.test(credit)) return cardText(credit);
   return null;
 }
