@@ -10,6 +10,7 @@ indexes and the words table (.planning/build-2026-11-22/SEARCH-DESIGN-2026-12-01
     python3 scripts/build_case_index.py --cases G-100-...,P-100-...   # only these cases: a sweep after its moves
     python3 scripts/build_case_index.py --cases-file moved.txt        # the same, one number a line
     python3 scripts/build_case_index.py --dry-run            # read and compare; write nothing, say what would change
+    python3 scripts/build_case_index.py --family lca --from I-200-20 --to I-200-23   # one part of a family
     python3 scripts/build_case_index.py --indexes            # the indexes, the words table and its triggers
 
 A family is the sources one case can be in: PERM (DOL's file, its older file, the live record), wage requests,
@@ -20,9 +21,12 @@ ends at the nearest, so no read holds more than SLICE_ROWS rows of any table. A 
 the LCA database (lib_db.py); the LCAs' live rows are read from the main one separately, never joined.
 
 The first load runs with no indexes, which are cheaper built once over every row: `--indexes` builds them, one
-statement at a time with its time printed, then the words table (FTS5, external content) and the triggers that keep
-it in step. Writes are UPSERTs, so those triggers fire (INSERT OR REPLACE would delete without telling them). A run
-that would delete more than half of what a family holds stores nothing deleted and ends red (`--force` deletes).
+statement at a time with its time printed, then the words table (FTS5, external content, filled a window of row ids
+at a time) and the triggers that keep it in step. An index over a big table holds the write lock while it builds
+(the older PERM table's took six minutes on Nov 12 2026 and the database watchdog restarted sqld), so --indexes runs
+at night with the watchdog's timer stopped. Writes are UPSERTs, so the triggers fire (INSERT OR REPLACE would delete
+without telling them). A run that would delete more than half of what a family holds deletes nothing and ends red
+(`--force` deletes). `--from` and `--to` build one part of a family, so a first load can span nights.
 """
 from __future__ import annotations
 
@@ -66,40 +70,69 @@ def table_ddl(table: str) -> str:
 
 
 def index_ddl(table: str) -> list[str]:
-    """The contract's indexes: the questions people ask, each with its range column last."""
+    """The contract's indexes: the questions people ask, each with its range column last.
+
+    The four led by a field only DOL's cases carry (employer, firm, state, occupation) are partial, on that field
+    being there: the 12.5 million USCIS receipts and people's reports have none, and a query naming the field
+    implies it isn't null, so SQLite still uses them. Every other index holds every row.
+    """
     shapes = [
-        ("prog_grp_filed", "program, status_group, filed_on"),
-        ("prog_grp_decided", "program, status_group, decided_on"),
-        ("grp_filed", "status_group, filed_on"),
-        ("grp_decided", "status_group, decided_on"),
-        ("filed", "filed_on"),
-        ("decided", "decided_on"),
-        ("emp_filed", "employer_slug, filed_on"),
-        ("firm_decided", "firm_slug, decided_on"),
-        ("state_grp_decided", "state, status_group, decided_on"),
-        ("soc_grp_decided", "soc_group, status_group, decided_on"),
-        ("prog_wage", "program, wage_yearly"),
+        ("prog_grp_filed", "program, status_group, filed_on", ""),
+        ("prog_grp_decided", "program, status_group, decided_on", ""),
+        ("grp_filed", "status_group, filed_on", ""),
+        ("grp_decided", "status_group, decided_on", ""),
+        ("filed", "filed_on", ""),
+        ("decided", "decided_on", ""),
+        ("emp_filed", "employer_slug, filed_on", "employer_slug IS NOT NULL"),
+        ("firm_decided", "firm_slug, decided_on", "firm_slug IS NOT NULL"),
+        ("state_grp_decided", "state, status_group, decided_on", "state IS NOT NULL"),
+        ("soc_grp_decided", "soc_group, status_group, decided_on", "soc_group IS NOT NULL"),
+        ("prog_wage", "program, wage_yearly", ""),
     ]
-    return [f"CREATE INDEX IF NOT EXISTS {table}_{name} ON {table} ({cols})" for name, cols in shapes]
+    return [f"CREATE INDEX IF NOT EXISTS {table}_{name} ON {table} ({cols})" + (f" WHERE {where}" if where else "")
+            for name, cols, where in shapes]
+
+
+# A row with no words (a USCIS receipt, a report) never enters the words table.
+_HAS_WORDS = "{r}.employer IS NOT NULL OR {r}.job_title IS NOT NULL OR {r}.firm IS NOT NULL"
 
 
 def text_ddl(table: str) -> list[str]:
-    """The words table over employer, job title and firm, and the triggers that keep it in step with every write."""
+    """The words table over employer, job title and firm (FTS5 over the index's own rows, so nothing is stored twice),
+    and the triggers that keep it in step with every write. A row with no words is left out of it: the 'delete' a
+    trigger sends names the exact words a row went in with, and a row that went in with none is never deleted."""
     t = f"{table}_text"
-    new = "new.rowid, new.employer, new.job_title, new.firm"
-    old = "'delete', old.rowid, old.employer, old.job_title, old.firm"
+    put = f"INSERT INTO {t}(rowid, employer, job_title, firm) SELECT new.rowid, new.employer, new.job_title, new.firm"
+    take = (f"INSERT INTO {t}({t}, rowid, employer, job_title, firm) "
+            f"SELECT 'delete', old.rowid, old.employer, old.job_title, old.firm")
+    new_has, old_has = _HAS_WORDS.format(r="new"), _HAS_WORDS.format(r="old")
     return [
         f"CREATE VIRTUAL TABLE IF NOT EXISTS {t} USING fts5(employer, job_title, firm, "
         f"content='{table}', content_rowid='rowid')",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_ai AFTER INSERT ON {table} BEGIN "
-        f"INSERT INTO {t}(rowid, employer, job_title, firm) VALUES ({new}); END",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_ad AFTER DELETE ON {table} BEGIN "
-        f"INSERT INTO {t}({t}, rowid, employer, job_title, firm) VALUES ({old}); END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_ai AFTER INSERT ON {table} WHEN {new_has} BEGIN {put}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_ad AFTER DELETE ON {table} WHEN {old_has} BEGIN {take}; END",
         f"CREATE TRIGGER IF NOT EXISTS {table}_au AFTER UPDATE ON {table} WHEN old.employer IS NOT new.employer "
         f"OR old.job_title IS NOT new.job_title OR old.firm IS NOT new.firm BEGIN "
-        f"INSERT INTO {t}({t}, rowid, employer, job_title, firm) VALUES ({old}); "
-        f"INSERT INTO {t}(rowid, employer, job_title, firm) VALUES ({new}); END",
+        f"{take} WHERE {old_has}; {put} WHERE {new_has}; END",
     ]
+
+
+# Rows the words table is filled with a statement at a time, by row id, so no one statement holds the write lock for
+# the whole table.
+TEXT_FILL_ROWS = 100_000
+
+
+def fill_text(db, table: str, log=print) -> None:
+    """Fill a new words table from the rows already in the index, a window of row ids at a time."""
+    top = int(query_rows(db, f"SELECT MAX(rowid) FROM {table}")[0][0] or 0)
+    t0, n = time.time(), 0
+    for lo in range(0, top + 1, TEXT_FILL_ROWS):
+        # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+        db.execute(f"INSERT INTO {table}_text(rowid, employer, job_title, firm) SELECT rowid, employer, job_title, "
+                   f"firm FROM {table} WHERE rowid >= ? AND rowid < ? AND ({_HAS_WORDS.format(r=table)})",
+                   [lo, lo + TEXT_FILL_ROWS])
+        n += 1
+    log(f"  {time.time() - t0:7.2f} s  {table}_text filled from {table} in {n} windows of {TEXT_FILL_ROWS:,} row ids")
 
 
 # ---------------------------------------------------------------------------
@@ -223,16 +256,20 @@ def table_exists(db, name: str) -> bool:
     return bool(query_rows(db, f"PRAGMA table_info({name})"))
 
 
-def slices(db, fam: Family, with_target: bool = True):
-    """[lo, hi) key ranges in which no source and no stored program holds more than SLICE_ROWS rows; hi None is the
-    last. Each bound is the nearest SLICE_ROWS-th key of any table, so every slice moves forward."""
-    lo = ""
+def slices(db, fam: Family, with_target: bool = True, start: str = "", stop: str | None = None):
+    """[lo, hi) key ranges in which no source and no stored program holds more than SLICE_ROWS rows, from `start` to
+    `stop` (None: the end); hi None is the last. Each bound is the nearest SLICE_ROWS-th key of any table, so every
+    slice moves forward."""
+    lo = start
     while True:
         bounds = [next_bound(db, s.table, s.key, lo, s.where) for s in fam.sources if s.drives]
         for p in fam.programs if with_target else ():
             b = next_bound(db, fam.target, "case_number", fam.target_prefix + lo, extra="program = ? AND ", args=(p,))
             bounds.append(b[len(fam.target_prefix):] if b else None)
         hi = min((b for b in bounds if b is not None), default=None)
+        if stop is not None and (hi is None or hi >= stop):
+            yield lo, stop
+            return
         yield lo, hi
         if hi is None:
             return
@@ -417,12 +454,12 @@ def ensure_tables(db) -> None:
 
 
 def run_family(db, fam: Family, *, dry_run: bool, force: bool, watched_from_ms: int, pause: float,
-               unknown: Counter, log=print) -> Tally:
+               unknown: Counter, start: str = "", stop: str | None = None, log=print) -> Tally:
     tally = Tally()
     gone_all: list[tuple] = []
     # A dry run before the first build finds no index to compare with, and makes none.
     has_target = table_exists(db, fam.target)
-    for lo, hi in slices(db, fam, with_target=has_target):
+    for lo, hi in slices(db, fam, with_target=has_target, start=start, stop=stop):
         tally.slices += 1
         t = time.time()
         rows_by_role: dict[str, list[dict]] = defaultdict(list)
@@ -508,9 +545,7 @@ def build_indexes(db, log=print) -> None:
             log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
         if not had_text:
             # The words table was just made over rows already loaded: fill it once from them.
-            t = time.time()
-            db.execute(f"INSERT INTO {table}_text({table}_text) VALUES ('rebuild')")
-            log(f"  {time.time() - t:7.2f} s  {table}_text rebuilt from {table}")
+            fill_text(db, table, log)
 
 
 def main(argv: list[str] | None = None, db=None) -> int:
@@ -522,6 +557,8 @@ def main(argv: list[str] | None = None, db=None) -> int:
     ap.add_argument("--indexes", action="store_true", help="build the indexes, the words table and its triggers")
     ap.add_argument("--force", action="store_true", help="delete even when more than half a family would go")
     ap.add_argument("--pause", type=float, default=WRITE_PAUSE_S, help="seconds between write requests")
+    ap.add_argument("--from", dest="start", default="", help="the first case number of a part to build")
+    ap.add_argument("--to", dest="stop", default=None, help="the case number a part stops before")
     args = ap.parse_args(argv)
 
     from ingest_case_status_direct import WATCHED_FROM_MS  # noqa: PLC0415 - the PERM sweep's own catch-up line
@@ -553,7 +590,8 @@ def main(argv: list[str] | None = None, db=None) -> int:
             for name in wanted:
                 t = time.time()
                 tallies[name] = run_family(db, fams[name], dry_run=args.dry_run, force=args.force,
-                                           watched_from_ms=WATCHED_FROM_MS, pause=args.pause, unknown=unknown)
+                                           watched_from_ms=WATCHED_FROM_MS, pause=args.pause, unknown=unknown,
+                                           start=args.start, stop=args.stop)
                 tl = tallies[name]
                 per_k = (time.time() - t) / max(tl.built, 1) * 1000
                 print(f"{name}: {tl.built:,} cases in {tl.slices} slices, {tl.written:,} written, {tl.deleted:,} "

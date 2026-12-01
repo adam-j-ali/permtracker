@@ -310,7 +310,56 @@ def check_words_and_indexes() -> None:
     lca_hit = db.lca.conn.execute("SELECT count(*) FROM lca_search_text WHERE lca_search_text MATCH 'acme'").fetchone()[0]
     check("the LCAs' words table too", lca_hit, 2)
     code, out = run(db, "--indexes")
-    check("--indexes again is a no-op that rebuilds nothing", (code, "rebuilt" in out), (0, False))
+    check("--indexes again is a no-op that fills nothing", (code, "filled" in out), (0, False))
+    # An external-content table reads its rows from the index itself; what it indexed is in its docsize table.
+    in_text = {r[0] for r in m.execute("SELECT s.program FROM case_search_text_docsize d JOIN case_search s "
+                                       "ON s.rowid = d.id")}
+    with_words = m.execute("SELECT count(*) FROM case_search WHERE employer IS NOT NULL OR job_title IS NOT NULL "
+                           "OR firm IS NOT NULL").fetchone()[0]
+    check("a receipt or a report, with no words, never enters the words table",
+          (m.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0], "uscis" in in_text,
+           "report" in in_text, "perm" in in_text), (with_words, False, False, True))
+    m.execute("INSERT INTO uscis_sample_cases VALUES ('TST0000000009', 'waiting', 'Case Was Received', 'I-765', "
+              "'2026-11-30', '2026-11-30')")
+    m.commit()
+    run(db, "--cases", "TST0000000009")
+    check("a receipt written after the triggers exist stays out of the words table too",
+          (("uscis", "TST0000000009") in rows(m, "case_search"),
+           m.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0]), (True, with_words))
+    m.execute("DELETE FROM uscis_sample_cases WHERE receipt = 'TST0000000002'")
+    m.execute("DELETE FROM seasonal_cases WHERE case_number = 'H-400-25300-000007'")
+    m.execute("DELETE FROM seasonal_case_status WHERE case_number = 'H-400-25300-000007'")
+    m.commit()
+    run(db, "--cases", "TST0000000002,H-400-25300-000007")
+    check("deleting a row with no words and one with words keeps the words table whole",
+          (m.execute("INSERT INTO case_search_text(case_search_text) VALUES ('integrity-check')").rowcount >= 0,
+           m.execute("SELECT count(*) FROM case_search_text WHERE case_search_text MATCH 'quill'").fetchone()[0]),
+          (True, 0))
+    plan = " ".join(str(r) for r in m.execute(
+        "EXPLAIN QUERY PLAN SELECT case_number FROM case_search WHERE employer_slug = ? ORDER BY filed_on DESC",
+        ["acme"]))
+    check("a partial index still serves a query naming its field", "case_search_emp_filed" in plan, True)
+    partial = m.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search' "
+                        "AND sql LIKE '% WHERE % IS NOT NULL'").fetchone()[0]
+    check("the four field-led indexes are partial", partial, 4)
+
+
+def check_parts() -> None:
+    whole = seeded()
+    run(whole, "--family", "perm")
+    parts = seeded()
+    run(parts, "--family", "perm", "--to", "G-100-26")
+    first = sorted(k[1] for k in rows(parts.main.conn, "case_search"))
+    run(parts, "--family", "perm", "--from", "G-100-26")
+    check("a part builds only its own numbers", first, ["A-13001-00001", "G-100-25001-000001", "G-100-25001-000003"])
+    check("two parts build what one run builds", without_stamp(rows(parts.main.conn, "case_search")),
+          without_stamp(rows(whole.main.conn, "case_search")))
+    parts.main.conn.execute("DELETE FROM perm_case_status WHERE case_number = 'G-100-26001-000002'")
+    parts.main.conn.execute("DELETE FROM perm_live_recent WHERE case_number = 'G-100-26001-000002'")
+    parts.main.conn.commit()
+    run(parts, "--family", "perm", "--to", "G-100-26")
+    check("a part never deletes outside itself", ("perm", "G-100-26001-000002") in rows(parts.main.conn, "case_search"),
+          True)
 
 
 def check_failed_read_is_red() -> None:
@@ -342,6 +391,7 @@ def main() -> int:
     check_dry_run()
     check_shrink_guard()
     check_words_and_indexes()
+    check_parts()
     check_failed_read_is_red()
     check_family_of()
     print()
