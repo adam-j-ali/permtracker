@@ -64,8 +64,11 @@ export default function N400EarlyFilingPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"USCIS takes the application 90 days before your five years as a permanent resident are complete, or " +
-              "three if you're married to a U.S. citizen. Enter the date on your green card."}
+              "three if you're married to a U.S. citizen."}
           </KeepWhole>
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          Enter the date on your green card.
         </p>
       </header>
       <section className="mt-10">

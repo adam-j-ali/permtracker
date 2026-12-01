@@ -73,8 +73,10 @@ export default async function EadExtensionPage() {
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Was my work permit extended?</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          A renewal received on or after October 30, 2025 no longer extends an expiring EAD. Before that, most
-          employment-based cards were extended up to 540 days while the renewal was pending.
+          A renewal received on or after October 30, 2025 no longer extends an expiring EAD.
+        </p>{" "}
+        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+          Before that, most employment-based cards were extended up to 540 days while the renewal was pending.
         </p>
       </header>
 

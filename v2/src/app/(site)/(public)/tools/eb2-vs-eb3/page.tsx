@@ -69,8 +69,8 @@ export default async function Eb2VsEb3Page() {
       <header>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{"EB-2 or EB-3, for your date"}</KeepWhole></h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          The two lines side by side for one country and priority date: what this month&apos;s bulletin prints for each,
-          and how many people stand ahead of you in each.
+          The two lines side by side for one country and priority date: what this month&apos;s bulletin prints, and how
+          many people stand ahead of you.
         </p>
       </header>
 

@@ -69,7 +69,7 @@ export default function RfeResponseDeadlinePage() {
           USCIS RFE response deadline: the day your answer must arrive
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          The days your notice gives, 3 more when it came by mail, and on past a weekend or a federal holiday. Enter the
+          The days your notice gives, 3 more when it came by mail, and on past a weekend or federal holiday. Enter the
           date on the notice.
         </p>
       </header>

@@ -70,8 +70,11 @@ export default function H1bSixYearLimitPage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"The day H-1B status runs out, and the last day a PERM can be filed so the one-year extensions stay " +
-              "open. Every date comes with its citation, and nothing is predicted."}
+              "open."}
           </KeepWhole>
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          Every date comes with its citation, and nothing is predicted.
         </p>
       </header>
       <section data-embed="h1b-six-year" className="mt-10">

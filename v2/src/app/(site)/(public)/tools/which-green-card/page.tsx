@@ -58,8 +58,11 @@ export default function WhichGreenCardPage() {
       <header>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Which green card fits my job?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          A few questions about the job and about you, matched against the regulation&apos;s own definitions: which
-          categories could apply, whether each needs a PERM or an employer, and where its queue stands.
+          A few questions about the job and about you, matched against the regulation&apos;s own definitions, show which
+          categories could apply.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          For each, it says whether it needs a PERM or an employer, and where its queue stands.
         </p>
       </header>
 
