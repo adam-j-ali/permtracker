@@ -22,12 +22,12 @@ describe("what waits for what", () => {
     expect(waitAnswers("I-485").map((a) => a.id)).toEqual(["i485j-and-i485"]);
     expect(waitAnswers("I-129").map((a) => a.id)).toEqual(["h4-and-h1b-extension"]);
     expect(waitAnswers("I-539").map((a) => a.id)).toEqual(["h4-ead-and-extension"]);
-    expect(waitAnswers("I-140")).toEqual([]);
+    expect(waitAnswers("I-140").map((a) => a.id)).toEqual(["i140-premium"]);
   });
 
   it("names only forms that have a page", () => {
     const forms = new Set(FORM_PAGES.map((p) => p.form));
-    for (const form of ["I-765", "I-131", "I-485", "I-129", "I-539"]) expect(forms.has(form), form).toBe(true);
+    for (const form of ["I-765", "I-131", "I-485", "I-129", "I-539", "I-140"]) expect(forms.has(form), form).toBe(true);
   });
 
   it("quotes USCIS in under 15 words, from a USCIS page with its update and the day we read it", () => {

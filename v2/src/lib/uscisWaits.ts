@@ -34,6 +34,12 @@ export const WAIT_SOURCES = {
     updated: "2026-09-18",
     read: "2026-11-29",
   },
+  premium: {
+    name: "How Do I Request Premium Processing?",
+    href: "https://www.uscis.gov/forms/all-forms/how-do-i-request-premium-processing",
+    updated: "2026-11-10",
+    read: "2026-12-01",
+  },
 } as const satisfies Record<string, WaitSource>;
 
 export type WaitSourceKey = keyof typeof WAIT_SOURCES;
@@ -106,13 +112,41 @@ const I485J_AND_I485: WaitAnswer = {
   source: "i485j",
 };
 
+/**
+ * How long premium processing takes, asked of an AI more than any I-140 question (the Nov 30 2026 grounded check cited
+ * other sites). USCIS's promise is "adjudicative action", which an evidence request counts as, so people's reported
+ * premium times run well past the 15 days.
+ */
+const I140_PREMIUM: WaitAnswer = {
+  id: "i140-premium",
+  question: "How long does an I-140 take with premium processing?",
+  answer:
+    "USCIS promises to act within 15 business days for most I-140 categories, including EB-2 and EB-3 with a PERM. " +
+    "For multinational executives and managers and the national interest waiver it's 45 business days. Miss it, and " +
+    "USCIS refunds the fee. The clock starts when USCIS receives the premium request (Form I-907). Acting can mean an approval, a " +
+    "denial or a request for evidence, and an evidence request stops the clock: USCIS says " +
+    '"a new premium processing time period will begin" when it gets your answer. That, and premium asked for after ' +
+    "filing, is why the times people report on this page run longer.",
+  quote: "a new premium processing time period will begin",
+  source: "premium",
+};
+
 const BY_FORM: Readonly<Record<string, readonly WaitAnswer[]>> = {
+  "I-140": [I140_PREMIUM],
   "I-765": [H4_EAD, WORK_PERMIT_AND_I485],
   "I-131": [TRAVEL_DOCUMENT_AND_I485],
   "I-485": [I485J_AND_I485],
   "I-129": [H4_AND_H1B],
   "I-539": [H4_EAD],
 };
+
+/** The section a form's answers sit under: the I-140's are about premium processing, the others about one filing waiting for another. */
+export function waitSection(form: string): { title: string; lede: string } {
+  if (form === "I-140") {
+    return { title: "How fast premium processing is", lede: "What USCIS promises when you pay for premium processing, in its own words." };
+  }
+  return { title: "What waits for what", lede: "Two filings at once, and whether one holds up the other, in USCIS's own words." };
+}
 
 /** The questions a form's page answers, the one asked most first. */
 export function waitAnswers(form: string): readonly WaitAnswer[] {
