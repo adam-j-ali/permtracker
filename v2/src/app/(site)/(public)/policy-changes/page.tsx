@@ -9,6 +9,7 @@ import { PolicySearch } from "@/components/policy/PolicySearch";
 import { monthYear } from "@/components/policy/format";
 import { OflcArchive } from "@/components/policy/OflcArchive";
 import { PolicyStrip, StripLegend } from "@/components/policy/PolicyStrip";
+import { ruleExplainers } from "@/lib/policy/ruleExplainers";
 import { RulePipeline } from "@/components/policy/RulePipeline";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -128,7 +129,7 @@ export default async function PolicyChangesPage() {
         <>
           <RecordStrip record={record} label="Policies recorded" />{" "}
 
-          <RulePipeline rules={pipeline.rules} today={today} comments={comments} />{" "}
+          <RulePipeline rules={pipeline.rules} today={today} comments={comments} explainers={ruleExplainers()} />{" "}
 
           <section className="mt-12" id="coming">
             <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Coming next</h2>{" "}

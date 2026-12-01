@@ -1,4 +1,5 @@
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import {
@@ -92,11 +93,14 @@ export function RuleCard({
   today,
   count,
   as: Tag = "li",
+  explainer,
 }: {
   rule: RuleRecord;
   today: string;
   count?: CommentCount;
   as?: "li" | "div";
+  /** Our own article on the rule (ruleExplainers), first among its links. None on the article's own copy of the card. */
+  explainer?: string;
 }) {
   const moved = lastMoved(rule);
   const posted = postedLine(rule, today, count);
@@ -131,6 +135,13 @@ export function RuleCard({
       {posted ? <p className="mt-1 font-mono text-sm tabular-nums text-soft">{posted}</p> : null}{" "}
       <Track rule={rule} today={today} />{" "}
       <p className="mt-4 flex flex-wrap gap-x-5">
+        {explainer ? (
+          <span>
+            <Link href={explainer} className={`${LINK} font-bold`}>
+              What it would change, in plain words
+            </Link>{" "}
+          </span>
+        ) : null}
         {links.map((l) => (
           <span key={l.href}>
             <a href={l.href} className={LINK} target="_blank" rel="noopener">
@@ -248,11 +259,14 @@ export function RulePipeline({
   rules,
   today,
   comments,
+  explainers,
 }: {
   rules: RuleRecord[];
   today: string;
   /** regulations.gov's counts, by Federal Register document number. */
   comments?: ReadonlyMap<string, CommentCount>;
+  /** Our own article on a rule, by RIN (src/lib/policy/ruleExplainers.ts). */
+  explainers?: ReadonlyMap<string, string>;
 }) {
   const reviewed = rules.filter((r) => !isAgendaOnly(r));
   const ordered = orderRules(reviewed.filter((r) => isActiveRule(r, today)));
@@ -279,6 +293,7 @@ export function RulePipeline({
               rule={r}
               today={today}
               count={r.proposedDocument ? comments?.get(r.proposedDocument) : undefined}
+              explainer={explainers?.get(r.rin)}
             />
           ))}
         </ol>

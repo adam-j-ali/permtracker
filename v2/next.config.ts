@@ -340,6 +340,9 @@ const nextConfig: NextConfig = {
       // The salary explorer joined the wages page on Nov 24 2026 (one page per question): its address and its
       // filters in the query string (soc, state, fy, status, city, sector) land on the same filters there.
       { source: "/tools/salary-explorer", destination: "/perm-wages#explore", permanent: true },
+      // A short address to give out for DOL's PERM rule (RIN 1205-AC29): our explainer while it's a proposal.
+      // Temporary on purpose, so it can point at the final rule's page once DOL publishes one.
+      { source: "/perm-rule", destination: "/blog/proposed-perm-rule-rin-1205-ac29", permanent: false },
       { source: "/demo", destination: "/tools", permanent: true },
       { source: "/demo.html", destination: "/tools", permanent: true },
       { source: "/register.html", destination: "/signup", permanent: true },
