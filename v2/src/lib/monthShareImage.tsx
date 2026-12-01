@@ -6,12 +6,14 @@
  * says is in the model; this only lays it out, so the alt text and the picture
  * can't drift. It's a PNG of flat colour, a few tens of kilobytes.
  */
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
+import type { CardFont } from "@/lib/cardKit";
 import { formatInt } from "@/lib/format";
 import type { MonthPartKey, MonthShare } from "@/lib/monthShare";
+
+/** The site's faces for a drawn picture: one loader for every card (lib/cardKit.tsx). */
+export { loadCardFonts as loadShareFonts } from "@/lib/cardKit";
 
 export const MONTH_SHARE_SIZE = { width: 1200, height: 630 };
 
@@ -28,35 +30,6 @@ const FILL: Record<MonthPartKey, string> = {
   outside: "#9EC3F0",
 };
 
-type ShareFont = { name: string; data: ArrayBuffer; weight: 500 | 700; style: "normal" };
-
-/**
- * The site's own faces, as ASCII-only TTF files in public/fonts (Satori reads
- * TTF, not the woff2 next/font serves; OFL licences beside them). Read once a
- * process. A missing file draws in the renderer's plain face rather than
- * failing the picture, and says so in the log.
- */
-let fonts: Promise<ShareFont[]> | null = null;
-export function loadShareFonts(): Promise<ShareFont[]> {
-  fonts ??= Promise.all(
-    (
-      [
-        ["Space Grotesk", "space-grotesk-700.ttf", 700],
-        ["Inter", "inter-500.ttf", 500],
-        ["Inter", "inter-700.ttf", 700],
-      ] as const
-    ).map(async ([name, file, weight]): Promise<ShareFont> => {
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- the file names are the three fixed fonts listed above, all in public/fonts
-      const buf = await readFile(join(process.cwd(), "public", "fonts", file));
-      return { name, data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, weight, style: "normal" };
-    }),
-  ).catch((e: unknown) => {
-    console.warn("[month-share] the fonts are unreadable; drawing in the plain face", e);
-    return [];
-  });
-  return fonts;
-}
-
 const HEADING = "'Space Grotesk', Inter, sans-serif";
 
 /** "41%" stands tall; "under 0.1%" has to fit beside its tally. */
@@ -64,7 +37,7 @@ function shareSize(share: string): number {
   return share.length <= 4 ? 168 : share.length <= 6 ? 132 : 92;
 }
 
-export function renderMonthShare(m: MonthShare, faces: ShareFont[]) {
+export function renderMonthShare(m: MonthShare, faces: CardFont[]) {
   const total = m.parts.reduce((n, p) => n + p.count, 0);
   return new ImageResponse(
     (

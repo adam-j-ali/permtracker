@@ -9,8 +9,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  * It used to stop at the published record. A file-based image is attached to
  * every page in the segment, so all ~22,600 live-only employer pages advertised
  * an og:image that answered 404 to every link-preview agent (measured on
- * /perm-employers/the-wine-group-llc, 2026-09-23). The card generators are
- * mocked: this pins the ROUTING, which is where the defect was.
+ * /perm-employers/the-wine-group-llc, 2026-09-23). The card generator is
+ * mocked: this pins the ROUTING, which is where the defect was, and that each
+ * record hands the card its name and nothing else (a card carries no figure).
  */
 
 const published = { name: "Acme Corp", total: 12 };
@@ -20,21 +21,17 @@ const otherOnly = { slug: "shore-crabs", name: "Shore Crabs LLC", cases: 5, perm
 
 async function load({ found, record, other = null }: { found: unknown; record: unknown; other?: unknown }) {
   vi.resetModules();
-  const generateEntityOG = vi.fn(() => "published-card");
-  const generateLiveEmployerOG = vi.fn(() => "live-card");
-  const generateOtherEmployerOG = vi.fn(() => "other-card");
+  const generateEntityOG = vi.fn(() => "card");
   vi.doMock("@/lib/db/entityDetail", () => ({ resolveEntity: vi.fn().mockResolvedValue(found) }));
   vi.doMock("@/lib/db/liveEmployers", () => ({ liveEmployerRecord: vi.fn().mockResolvedValue(record) }));
   vi.doMock("@/lib/db/otherEmployers", () => ({ otherEmployerRecord: vi.fn().mockResolvedValue(other) }));
   vi.doMock("@/lib/entityOg", () => ({
     ENTITY_OG_SIZE: { width: 1200, height: 630 },
     generateEntityOG,
-    generateLiveEmployerOG,
-    generateOtherEmployerOG,
   }));
   const mod = await import("../(site)/(public)/perm-employers/[slug]/opengraph-image");
   const out = await mod.default({ params: Promise.resolve({ slug: "x" }) });
-  return { out, generateEntityOG, generateLiveEmployerOG, generateOtherEmployerOG };
+  return { out, generateEntityOG };
 }
 
 afterEach(() => {
@@ -45,22 +42,23 @@ afterEach(() => {
 });
 
 describe("employer social card", () => {
-  it("a published employer gets the published card", async () => {
+  it("a published employer gets its card, by the published record's name", async () => {
     const r = await load({ found: { row: published }, record: live });
-    expect(r.out).toBe("published-card");
-    expect(r.generateLiveEmployerOG).not.toHaveBeenCalled();
+    expect(r.out).toBe("card");
+    expect(r.generateEntityOG).toHaveBeenCalledTimes(1);
+    expect(r.generateEntityOG).toHaveBeenCalledWith("employer", "Acme Corp");
   });
 
-  it("a live-only employer gets the live card with its own name and count, not a 404", async () => {
+  it("a live-only employer gets its card with its own name and no count, not a 404", async () => {
     const r = await load({ found: null, record: live });
-    expect(r.out).toBe("live-card");
-    expect(r.generateLiveEmployerOG).toHaveBeenCalledWith("Okemos Software LLC", 1);
+    expect(r.out).toBe("card");
+    expect(r.generateEntityOG).toHaveBeenCalledWith("employer", "Okemos Software LLC");
   });
 
-  it("an employer with no PERM record gets its card, naming only the programs it files", async () => {
+  it("an employer with no PERM record gets its card, with its name and no count", async () => {
     const r = await load({ found: null, record: null, other: otherOnly });
-    expect(r.out).toBe("other-card");
-    expect(r.generateOtherEmployerOG).toHaveBeenCalledWith("Shore Crabs LLC", 5, "H-1B and H-2B");
+    expect(r.out).toBe("card");
+    expect(r.generateEntityOG).toHaveBeenCalledWith("employer", "Shore Crabs LLC");
   });
 
   it("a slug in none of the three is still a 404, like its page", async () => {
