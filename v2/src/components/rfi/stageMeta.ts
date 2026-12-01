@@ -1,3 +1,4 @@
+import { fitTitle, type FittedTitle } from "@/lib/pageTitle";
 import { statusAnchor } from "@/lib/statusDictionary";
 /**
  * The FLAG status strings, and the one distinction the page draws in colour.
@@ -171,6 +172,14 @@ export function stageInSentence(status: string): string {
 }
 
 /** The status a URL segment names, or null. */
+/**
+ * A stage page's title, fitted to what a search result shows: "PERM supervised recruitment: how long cases wait" is 48
+ * characters, so the brand gives way (fitTitle's standing order) instead of rendering at 63.
+ */
+export function stageTitle(status: string): FittedTitle {
+  return fitTitle(stageInSentence(status), [(n) => `PERM ${n}: how long cases wait`]);
+}
+
 export function stageFromSlug(slug: string): string | null {
   return reviewStages().find((s) => s.slug === slug)?.status ?? null;
 }

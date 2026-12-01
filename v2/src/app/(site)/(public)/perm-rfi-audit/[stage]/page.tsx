@@ -38,7 +38,8 @@ import { stageEntry } from "@/components/rfi/StageGlossary";
 import { stageBasics } from "@/components/rfi/stageBasics";
 import { MoveBar, MoveKey } from "@/components/rfi/StepByStep";
 import { StageWaitChart, StageWeekBars } from "@/components/rfi/StageWaitCharts";
-import { GROUP_STYLE, reviewStages, stageFromSlug, stageInSentence, stageMeta } from "@/components/rfi/stageMeta";
+import { GROUP_STYLE, reviewStages, stageFromSlug, stageInSentence, stageMeta, stageTitle } from "@/components/rfi/stageMeta";
+import { metadataTitle } from "@/lib/pageTitle";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { breadcrumbSchema } from "@/lib/breadcrumbs";
@@ -96,7 +97,8 @@ export async function generateMetadata({ params }: { params: Promise<{ stage: st
   if (!status) notFound();
   const entry = stageEntry(status);
 
-  const title = `PERM ${stageInSentence(status)}: how long cases wait`;
+  const fitted = stageTitle(status);
+  const title = fitted.title;
   // The definition's own first sentence, CFR-sourced where a regulation defines the stage, then what the page holds.
   const first = entry?.what.split(/(?<=\.)\s/)[0] ?? "";
   const description = `${first ? `${first} ` : ""}How long PERM cases wait at this step, every case answered since August 2026 and where it went, and every case still waiting.`.slice(
@@ -106,7 +108,7 @@ export async function generateMetadata({ params }: { params: Promise<{ stage: st
 
   return withSocialCard(
     {
-      title,
+      title: metadataTitle(fitted),
       description,
       alternates: { canonical: `/perm-rfi-audit/${stage}` },
       openGraph: { ...openGraphBase, title: `${title} | PERM Tracker`, description, url: `/perm-rfi-audit/${stage}` },

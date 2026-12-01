@@ -53,10 +53,20 @@ function staticPages(dir: string, route: string[] = []): Array<{ route: string; 
 
 const widen = (s: string) => s.replace(/\$\{[^}]+\}/g, PLACEHOLDER).replace(/\\"/g, '"');
 
-/** The full <title> this page renders, brand suffix included. */
+/**
+ * The full <title> this page renders, brand suffix included. A page's own `TITLE` constant is put in where its title
+ * names it (Dec 1 2026: `absolute: `${TITLE} | PERM Tracker`` measured as a placeholder and let a 63-character title
+ * through), and a title fitted with `metadataTitle(fitTitle(TITLE, [(n) => n]))` keeps the brand only when it fits.
+ */
 function titleOf(src: string): string | null {
+  const own = /const TITLE\s*=\s*\n?\s*["`]((?:[^"`\\]|\\.)*)["`]/.exec(src)?.[1];
+  const withOwn = (s: string) => (own === undefined ? s : s.replace(/\$\{TITLE\}/g, own));
+  if (own !== undefined && /metadataTitle\(fitTitle\(TITLE,\s*\[\(n\)\s*=>\s*n\]\)\)/.test(src)) {
+    const t = widen(own);
+    return t.length + SUFFIX.length <= CAP ? t + SUFFIX : t;
+  }
   const absolute = /title:\s*\{\s*absolute:\s*["`]((?:[^"`\\]|\\.)*)["`]/.exec(src);
-  if (absolute?.[1]) return widen(absolute[1]);
+  if (absolute?.[1]) return widen(withOwn(absolute[1]));
   for (const re of [
     /const TITLE\s*=\s*\n?\s*["`]((?:[^"`\\]|\\.)*)["`]/,
     /^\s{2}title:\s*\n?\s*["`]((?:[^"`\\]|\\.)*)["`]/m,
