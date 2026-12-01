@@ -405,14 +405,15 @@ describe("dashboard.getSummary", () => {
     // (>capacity 10) isn't throttled by the production per-user rate limit.
     await resetRateLimit(t, "caseCreate", auth.userId);
 
-    // Recruitment: 1 ready to start (working), 1 in progress (filed)
+    // Recruitment: 1 ready to start (no step entered), 1 in progress (steps entered)
     await auth.mutation(api.cases.create, {
-      ...fixtures.recruitment.recruitmentActive(),
+      ...fixtures.pwd.pwdWithExpiration(),
+      caseStatus: "recruitment",
       progressStatus: "working",
     });
     await auth.mutation(api.cases.create, {
       ...fixtures.recruitment.recruitmentComplete(),
-      progressStatus: "filed", // "in progress" = filed/approved/under_review
+      progressStatus: "filed",
     });
 
     await resetRateLimit(t, "caseCreate", auth.userId);
@@ -463,6 +464,50 @@ describe("dashboard.getSummary", () => {
 
     // I-140 per perm_flow.md: "X prep, Y RFE, Z filed"
     expect(result.i140.subtext).toBe("1 prep, 1 RFE, 1 filed");
+  });
+
+  // perm_flow.md, Design, Dashboard: recruitment's subtext is "ready to start if nothing there, in progress if at
+  // least one filled out", and PWD's counts "anything that isn't filed" as working.
+  test("counts recruitment by whether a step is entered, and every PWD case not filed as working", async () => {
+    const t = createTestContext();
+    const auth = await createAuthenticatedContext(t, "User A");
+
+    // Recruitment, nothing entered yet, whatever the progress picked by hand says
+    for (const progressStatus of ["working", "under_review"] as const) {
+      await auth.mutation(api.cases.create, {
+        ...fixtures.pwd.pwdWithExpiration(),
+        caseStatus: "recruitment",
+        progressStatus,
+      });
+    }
+    // Recruitment with steps entered, still working, and done and waiting
+    await auth.mutation(api.cases.create, {
+      ...fixtures.recruitment.recruitmentActive(),
+      progressStatus: "working",
+    });
+    await auth.mutation(api.cases.create, {
+      ...fixtures.recruitment.recruitmentComplete(),
+      progressStatus: "filed",
+    });
+    // A notice of filing alone is a step entered
+    await auth.mutation(api.cases.create, {
+      ...fixtures.pwd.pwdWithExpiration(),
+      caseStatus: "recruitment",
+      progressStatus: "working",
+      noticeOfFilingStartDate: daysAgo(40),
+      noticeOfFilingEndDate: daysAgo(5),
+    });
+    await resetRateLimit(t, "caseCreate", auth.userId);
+
+    // PWD: one filed, and one at a progress the tile names nowhere else
+    await auth.mutation(api.cases.create, { ...fixtures.pwd.pwdWithExpiration(), progressStatus: "filed" });
+    await auth.mutation(api.cases.create, { ...fixtures.pwd.pwdWorking(), progressStatus: "rfi_rfe" });
+    await finishScheduledFunctions(t);
+
+    const result = await auth.query(api.dashboard.getSummary, {});
+
+    expect(result.recruitment).toMatchObject({ count: 5, subtext: "2 ready to start, 3 in progress" });
+    expect(result.pwd).toMatchObject({ count: 2, subtext: "1 working, 1 filed" });
   });
 
   test("excludes soft-deleted cases from counts", async () => {

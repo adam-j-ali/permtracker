@@ -499,6 +499,7 @@ export {
   isRecruitmentComplete,
   isBasicRecruitmentComplete,
   isProfessionalRecruitmentComplete,
+  hasRecruitmentStep,
   type RecruitmentCheckInput,
 } from './recruitment/isRecruitmentComplete';
 
