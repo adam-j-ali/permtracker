@@ -128,7 +128,9 @@ export default async function PermTimelineCalculatorPage() {
           PERM timeline calculator
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Enter your filing date below for an estimate of when DOL will decide your case.{" "}
+          Enter your filing date below for an estimate of when DOL will decide your case.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           {queueLine(dolNow(times, permLine))}
         </p>
       </header>

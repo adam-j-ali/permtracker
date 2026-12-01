@@ -73,7 +73,7 @@ export default async function CspaAgeCalculatorPage() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Will my child age out?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The Child Status Protection Act age for a child on a parent&apos;s green card, from the dates on your notices and
-          the visa bulletin archive back to 2005.
+          every visa bulletin since 2005.
         </p>
       </header>
       <section data-embed="cspa-age" className="mt-10">

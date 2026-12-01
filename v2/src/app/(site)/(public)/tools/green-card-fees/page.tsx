@@ -71,9 +71,10 @@ export default function GreenCardFeesPage() {
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           What USCIS charges for the employment-based green card, line by line
-          from its own fee schedule, edition {FEE_SCHEDULE.edition}. The
-          attorney, the recruitment and the medical exam aren&apos;t in it, and the
-          page says so.
+          from its own fee schedule, edition {FEE_SCHEDULE.edition}.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          The attorney, the recruitment and the medical exam aren&apos;t in it, and the page says so.
         </p>
       </header>
       <section data-embed="green-card-fees" className="mt-10">

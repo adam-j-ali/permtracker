@@ -101,9 +101,11 @@ export default async function GreenCardLinePage() {
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"This counts everyone ahead of your priority date in EB-2, EB-3 or EB-3 Other Workers, from what " +
-              "USCIS and the State Department publish. It also shows what that means in years at the pace the line " +
-              "got green cards last year."}
+              "USCIS and the State Department publish."}
           </KeepWhole>
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          It also shows what that means in years at the pace the line got green cards last year.
         </p>
       </header>
       <ConsularPauseNote className="mt-6" />{" "}

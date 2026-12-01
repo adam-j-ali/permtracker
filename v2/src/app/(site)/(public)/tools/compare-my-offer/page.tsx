@@ -75,8 +75,8 @@ export default async function CompareMyOfferPage() {
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {"Pick the occupation and state on the filing, enter the offer, and see where it sits among what " +
-              "employers filed: certified H-1B LCAs and certified PERM offers, side by side."}
+            {"Pick the occupation and state on the filing, enter the offer, and see where it sits among certified " +
+              "H-1B LCAs and PERM offers."}
           </KeepWhole>
         </p>
       </header>
