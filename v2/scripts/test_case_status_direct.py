@@ -525,7 +525,8 @@ def main() -> int:
     src_text = pathlib.Path(csd.__file__).read_text()
     check("no document stamps today's date itself: each asks as_of_day",
           '"asOf": et_today()' not in src_text and "perm_day_queue_doc(rows, et_today())" not in src_text
-          and src_text.count('"asOf": as_of_day()') == 6)
+          # Seven since Dec 1 2026: the daytime pass's month recount of live_census stamps its doc too.
+          and src_text.count('"asOf": as_of_day()') == 7)
     import pathlib as _pl, re as _re
     wf = (_pl.Path(__file__).resolve().parents[2] / ".github/workflows/case-status-direct.yml").read_text()
     m_pass = _re.search(r'timeout (\d+)m python3 scripts/ingest_case_status_direct.py --"\$MODE"', wf)
