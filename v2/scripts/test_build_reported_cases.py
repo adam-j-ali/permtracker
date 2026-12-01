@@ -202,6 +202,25 @@ def main() -> int:
           and ar["perm_audit"] == "2026-01-20"
           and ar["i140_decided"] == "2026-09-01" and ar["i140_decision"] == "denied", "its steps and decisions")
     check(not {"employerName", "positionTitle", "caseNumber", "notes"} & set(ar), "nothing but dates and the I-140's kind")
+    check(not {k for k, v in ar.items() if v is not None} & {"i485_receipt", "ead", "card", "consular_interview"},
+          "a case with no later dates adds none")
+    # The later steps, sent only for an account that accepted the policy naming them (caseFigures.laterDates).
+    later = {**app, "i140DenialDate": None, "i140ApprovalDate": "2026-08-01", "i485ReceiptDate": "2026-09-02",
+             "i485FilingDate": "2026-08-30", "i485BiometricsDate": "2026-10-01", "i485InterviewDate": "2027-01-05",
+             "i485DenialDate": "2027-02-01", "eadApprovalDate": "2026-12-01", "apApprovalDate": "2026-12-15",
+             "cardReceivedDate": "2027-03-01"}
+    lr = b.app_record(later)
+    check(lr["i485_receipt"] == "2026-09-02" and lr["biometrics"] == "2026-10-01" and lr["interview"] == "2027-01-05"
+          and lr["ead"] == "2026-12-01" and lr["ap"] == "2026-12-15" and lr["card"] == "2027-03-01",
+          f"an I-485's steps, the work permit, the travel document and the card: {lr}")
+    check(lr["i485_decided"] == "2027-02-01" and lr["i485_decision"] == "denied", "an I-485 denial counts as one")
+    check(b.app_record({**later, "i485ReceiptDate": None})["i485_receipt"] == "2026-08-30",
+          "the filing day stands in when the receipt's day isn't saved")
+    won = b.app_record({**later, "i485ApprovalDate": "2027-02-10"})
+    check(won["i485_decided"] == "2027-02-10" and won["i485_decision"] == "approved", "an approval wins over a denial")
+    abroad = b.app_record({**app, "consularInterviewDate": "2027-04-04"})
+    check(abroad["consular_interview"] == "2027-04-04" and abroad.get("interview") is None,
+          "a consulate's interview is the consular one, never the field office's")
     app_cases, _ = b.build_cases({"app": [app]})
     check(len(app_cases) == 1 and app_cases[0]["figures"].get("pwd_issued") == "2025-07-01"
           and "app" not in b.case_row(app_cases[0], 0)["source_names"], f"it counts in the figures and is never named: {app_cases}")

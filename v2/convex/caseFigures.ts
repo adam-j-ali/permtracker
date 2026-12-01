@@ -1,5 +1,6 @@
 import { internalQuery } from "./_generated/server";
 import { v } from "convex/values";
+import { countsLaterDates, laterDates } from "./lib/countedCaseDates";
 import { isFamilyBased } from "./lib/perm/greenCard";
 
 /**
@@ -31,6 +32,17 @@ export const caseFigureRowV = v.object({
   i140DenialDate: v.optional(v.string()),
   i140Category: v.optional(v.string()),
   i140PremiumProcessing: v.optional(v.boolean()),
+  // The steps after the I-140: only for an account that accepted the policy naming them (lib/countedCaseDates.ts).
+  i485FilingDate: v.optional(v.string()),
+  i485ReceiptDate: v.optional(v.string()),
+  i485BiometricsDate: v.optional(v.string()),
+  i485InterviewDate: v.optional(v.string()),
+  i485ApprovalDate: v.optional(v.string()),
+  i485DenialDate: v.optional(v.string()),
+  eadApprovalDate: v.optional(v.string()),
+  apApprovalDate: v.optional(v.string()),
+  consularInterviewDate: v.optional(v.string()),
+  cardReceivedDate: v.optional(v.string()),
 });
 
 export const exportForMerge = internalQuery({
@@ -44,6 +56,7 @@ export const exportForMerge = internalQuery({
     const out: (typeof caseFigureRowV.type)[] = [];
     for (const p of profiles) {
       if (p.deletedAt !== undefined) continue;
+      const later = countsLaterDates((await ctx.db.get(p.userId))?.policyAcceptedVersion);
       const cases = await ctx.db
         .query("cases")
         .withIndex("by_user_and_deleted", (q) => q.eq("userId", p.userId).eq("deletedAt", undefined))
@@ -66,6 +79,7 @@ export const exportForMerge = internalQuery({
           i140DenialDate: c.i140DenialDate,
           i140Category: c.i140Category,
           i140PremiumProcessing: c.i140PremiumProcessing,
+          ...(later ? laterDates(c) : {}),
         });
       }
       if (out.length >= CASES_CAP) break;

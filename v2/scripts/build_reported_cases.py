@@ -197,6 +197,9 @@ def app_record(row: dict) -> dict:
         premium = "yes" if row["i140PremiumProcessing"] else "none"
     certified, denied = row.get("eta9089CertificationDate"), row.get("eta9089DenialDate")
     approved, refused = row.get("i140ApprovalDate"), row.get("i140DenialDate")
+    # The steps after the I-140 come only for an account that accepted the policy naming them (Convex's
+    # caseFigures.laterDates); absent, these stay None. An I-485 approval wins over a denial, as in the app.
+    card_ok, card_no = row.get("i485ApprovalDate"), row.get("i485DenialDate")
     return {
         "source": "app", "key": str(row["id"]), "checked": True, "shows": False,
         "as_of": _et_day(row.get("updatedAt")),
@@ -208,6 +211,12 @@ def app_record(row: dict) -> dict:
         "perm_decision": "approved" if certified else ("denied" if denied else None),
         "i140_receipt": row.get("i140FilingDate"), "i140_decided": approved or refused,
         "i140_decision": "approved" if approved else ("denied" if refused else None),
+        "i485_receipt": row.get("i485ReceiptDate") or row.get("i485FilingDate"),
+        "biometrics": row.get("i485BiometricsDate"), "interview": row.get("i485InterviewDate"),
+        "i485_decided": card_ok or card_no,
+        "i485_decision": "approved" if card_ok else ("denied" if card_no else None),
+        "ead": row.get("eadApprovalDate"), "ap": row.get("apApprovalDate"), "card": row.get("cardReceivedDate"),
+        "consular_interview": row.get("consularInterviewDate"),
     }
 
 
