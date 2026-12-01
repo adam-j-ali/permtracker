@@ -46,6 +46,7 @@ function telegramFetch(input: string | URL | Request, init?: RequestInit): Promi
   const url = String(input instanceof Request ? input.url : input);
   const m = /^https:\/\/api\.telegram\.org\/bot([^/]+)\/(\w+)$/.exec(url);
   if (!m) return Promise.reject(new Error(`unexpected fetch ${url}`));
+  // eslint-disable-next-line security/detect-possible-timing-attacks -- a test fake choosing its answer by the token it was handed
   if (m[1] !== TOKEN) return Promise.resolve(new Response(JSON.stringify({ ok: false, error_code: 401, description: "Unauthorized" }), { status: 401 }));
   const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
   calls.push({ method: m[2]!, body });
