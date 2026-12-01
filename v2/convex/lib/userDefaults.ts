@@ -14,8 +14,27 @@ import { DEFAULT_USER_TIMEZONE } from "./perm/deadlines/timezones";
  * Matches the effective date on the /terms page (YYYY-MM-DD).
  * Update this when terms change.
  */
-/** The days before a deadline a reminder goes out, unless the account changes them. */
-export const DEFAULT_REMINDER_DAYS = [1, 3, 7, 14, 30] as const;
+/**
+ * The days before a deadline a reminder goes out, unless the account changes them: a month, a week and a day
+ * (perm_flow.md, Notifications). A profile stores its own list when it's made, so changing this reaches new accounts
+ * and accounts with no profile; a list already stored is the person's and stays.
+ */
+export const DEFAULT_REMINDER_DAYS = [1, 7, 30] as const;
+
+/**
+ * The days Settings offers to pick from. Wider than the default, so a list an account already holds (the five days
+ * every account had before Dec 1 2026) still shows as chosen and can be changed.
+ */
+export const REMINDER_DAY_OPTIONS = [1, 3, 7, 14, 30] as const;
+
+/** Reminder days as copy says them, furthest first: "30, 7 and 1 day" for the default. */
+export function reminderDaysInWords(days: readonly number[] = DEFAULT_REMINDER_DAYS): string {
+  const furthestFirst = [...days].sort((a, b) => b - a);
+  const last = furthestFirst[furthestFirst.length - 1];
+  const unit = last === 1 ? "day" : "days";
+  if (furthestFirst.length < 2) return `${last} ${unit}`;
+  return `${furthestFirst.slice(0, -1).join(", ")} and ${last} ${unit}`;
+}
 
 /** A deadline this close counts as urgent, unless the account changes it. */
 export const DEFAULT_URGENT_DAYS = 7;

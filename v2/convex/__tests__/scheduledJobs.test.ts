@@ -1545,7 +1545,7 @@ describe("getCasesNeedingReminders reads through indexes", () => {
     const t = createTestContext();
     // A verified account with a profile that asks for 7 days' notice.
     const { userId: a } = await createTestUserWithProfile(t, "Alpha Firm", { reminderDaysBefore: [7] });
-    // A verified account with no profile: the defaults apply.
+    // A verified account with no profile: the defaults apply (a month, a week and a day before).
     const b = await t.run(async (ctx) => {
       const id = await ctx.db.insert("users", { name: "Bravo", email: "bravo@example.com" });
       await ctx.db.insert("authAccounts", { userId: id, provider: "google", providerAccountId: "bravo-google" });
@@ -1601,7 +1601,7 @@ describe("getCasesNeedingReminders reads through indexes", () => {
         updatedAt: now,
       });
     });
-    const b1 = await insertCase(t, b, "B live", { pwdExpirationDate: daysFromNow(3) });
+    const b1 = await insertCase(t, b, "B live", { pwdExpirationDate: daysFromNow(1) });
     await insertCase(t, c, "C unverified");
     await insertCase(t, d, "D deleted account");
 
@@ -1615,7 +1615,7 @@ describe("getCasesNeedingReminders reads through indexes", () => {
       ]);
     expect(pwd).toEqual([
       [a1, 7, "alpha.firm@example.com"],
-      [b1, 3, "bravo@example.com"],
+      [b1, 1, "bravo@example.com"],
     ]);
     // Every reminder belongs to the two reachable accounts, in case order.
     expect(new Set(all.map((r: { userId: Id<"users"> }) => r.userId))).toEqual(new Set([a, b]));

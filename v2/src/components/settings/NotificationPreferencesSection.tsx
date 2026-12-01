@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_REMINDER_DAYS, DEFAULT_URGENT_DAYS } from "@convex/lib/userDefaults";
+import { DEFAULT_REMINDER_DAYS, DEFAULT_URGENT_DAYS, REMINDER_DAY_OPTIONS } from "@convex/lib/userDefaults";
 import { useState, useEffect, useCallback } from "react";
 import { analytics } from "@/lib/analytics";
 import { useMutation, useAction } from "convex/react";
@@ -35,7 +35,7 @@ import { useInstallPrompt } from "@/components/pwa/InstallPrompt";
 // CONSTANTS
 // ============================================================================
 
-const REMINDER_OPTIONS = DEFAULT_REMINDER_DAYS;
+const REMINDER_OPTIONS = REMINDER_DAY_OPTIONS;
 const MIN_URGENT_DAYS = 1;
 const MAX_URGENT_DAYS = 30;
 

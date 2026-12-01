@@ -836,7 +836,7 @@ Reminder Configuration:
 
 1. Reminder Days
 - Set how many days before deadline to start reminders
-- Default: 30, 14, 7, 1 day sequence
+- Default for a new account: 30, 7 and 1 day before (a month, a week and a day); 14 and 3 can be added
 - Customize for your workflow
 
 2. Urgent Threshold

@@ -1,6 +1,6 @@
 import { ShieldCheckIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 
-import { DEFAULT_REMINDER_DAYS } from "@convex/lib/userDefaults";
+import { reminderDaysInWords } from "@convex/lib/userDefaults";
 import {
   CERTIFICATION_RULE_DAYS,
   FILING_WINDOW_CLOSE_DAYS,
@@ -17,8 +17,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * read from the same constants the deadline rules use.
  */
 
-const reminders = [...DEFAULT_REMINDER_DAYS].sort((a, b) => b - a);
-const reminderWords = `${reminders.slice(0, -1).join(", ")} and ${reminders[reminders.length - 1]} days before`;
+const reminderWords = `${reminderDaysInWords()} before`;
 
 const STAKES = [
   {
