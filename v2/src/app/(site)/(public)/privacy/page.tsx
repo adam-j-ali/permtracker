@@ -200,7 +200,10 @@ export default function PrivacyPage() {
                     "saved in your account are included, each hour, in the figures our public pages show for how " +
                     "long each step takes: the day a prevailing wage request was filed and issued, the day a PERM " +
                     "application was filed and decided, and the day an I-140 was filed and decided, with the " +
-                    "I-140's category and whether premium processing was used"}
+                    "I-140's category and whether premium processing was used. After the I-140, the day an I-485 " +
+                    "was filed, its biometrics appointment, its interview and the day it was decided, the day a work " +
+                    "permit and a travel document were approved, the day of a consulate's interview and the day the " +
+                    "green card arrived count too, once you've accepted this version of the policy"}
                 </KeepWhole>
               </li>{" "}
               <li>
