@@ -28,7 +28,9 @@ describe("the law firm rankings page", () => {
     expect(
       increasing(positions(page, ["<h1", "{answer ?", "<ChapterFold", 'aria-label="Rankings by state"', '<Ranking program="perm"', '<Ranking program="lca"']))
     ).toBe(true);
-    expect(page).toContain("firmRanksAnswer(state, permLead, lcaLead)");
+    expect(page).toContain("firmRanksAnswer(permLead, lcaLead)");
+    // The place the jobs are in is said in the line under the answer, so the answer holds 25 words.
+    expect(page).toContain("firmRanksWhere(state)");
   });
 
   it("gives each program three figures, none of them lime", () => {

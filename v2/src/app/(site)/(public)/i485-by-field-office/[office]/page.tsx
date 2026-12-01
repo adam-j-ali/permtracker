@@ -353,10 +353,11 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {current && current.row.empPending !== null ? (
             <>
-              On {formatAsOf(current.quarterEnd)}, USCIS&apos;s {center ? office.name : `field office in ${place}`} held{" "}
+              {/* 25 words at most with the longest place on the list (five words), the page shape's opening line. */}
+              The {center ? office.name : `field office in ${place}`} held{" "}
               <b className="font-bold text-foreground">{formatInt(current.row.empPending)}</b><KeepWhole>{" employment-based I-485s"}</KeepWhole>
+              {" on "}{formatAsOf(current.quarterEnd)}, by USCIS&apos;s own count
               {current.row.empApproved !== null ? <>. It approved {formatInt(current.row.empApproved)} in the three months before</> : null}.
-              These are USCIS&apos;s own counts.
             </>
           ) : (
             <>What USCIS&apos;s {center ? office.name : `field office in ${place}`} received, decided and still holds, from USCIS&apos;s own quarterly file.</>
