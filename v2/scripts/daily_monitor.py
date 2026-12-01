@@ -1233,6 +1233,47 @@ def traffic_unusual(views: float, prior: list[float], usual: str) -> tuple[str |
     return "Unusual: " + note, True
 
 
+# The week's funnel, a lookup to a saved case (requirements row P4). Each step is one PostHog event; a sampled event
+# carries sampled_one_in and counts that many (src/lib/analyticsSample.ts).
+FUNNEL_EVENTS = {"lookups": "case_lookup_submitted", "alerts": "alert_signup", "accounts": "signup_verified",
+                 "cases": "case_created"}
+
+
+def funnel_line(this: dict, last: dict | None) -> str:
+    """The last 7 days' funnel, with alert sign-ups per 100 lookups, and the 7 days before when known."""
+    def per100(a: int, n: int) -> str:
+        return f"{100 * a / n:.1f} per 100" if n else ""
+    share = per100(this["alerts"], this["lookups"])
+    line = (f"The week's funnel: {this['lookups']:,} case lookups, {this['alerts']:,} alert sign-ups"
+            f"{f' ({share} lookups)' if share else ''}, {this['accounts']:,} new accounts, {this['cases']:,} saved cases")
+    if last:
+        was = per100(last["alerts"], last["lookups"])
+        line += (f". The week before: {last['lookups']:,}, {last['alerts']:,}{f' ({was})' if was else ''}, "
+                 f"{last['accounts']:,}, {last['cases']:,}")
+    return line
+
+
+def funnel_counts(key: str) -> tuple[dict, dict]:
+    """The last 7 whole Eastern days and the 7 before, per funnel step."""
+    events = ", ".join(f"'{e}'" for e in FUNNEL_EVENTS.values())
+    q = ("SELECT event, dateDiff('day', toDate(toTimeZone(timestamp, 'America/New_York')), "
+         "toDate(toTimeZone(now(), 'America/New_York'))) <= 7 AS recent, "
+         "sum(coalesce(toInt(properties.sampled_one_in), 1)) FROM events "
+         f"WHERE event IN ({events}) AND timestamp > now() - INTERVAL 16 DAY "
+         "AND dateDiff('day', toDate(toTimeZone(timestamp, 'America/New_York')), "
+         "toDate(toTimeZone(now(), 'America/New_York'))) BETWEEN 1 AND 14 GROUP BY event, recent")
+    d = http_json(f"https://us.posthog.com/api/projects/{POSTHOG_PROJECT}/query/",
+                  {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                  json.dumps({"query": {"kind": "HogQLQuery", "query": q}}).encode())
+    step_of = {e: k for k, e in FUNNEL_EVENTS.items()}
+    this = {k: 0 for k in FUNNEL_EVENTS}
+    last = {k: 0 for k in FUNNEL_EVENTS}
+    for event, recent, n in d.get("results", []):
+        if event in step_of:
+            (this if recent else last)[step_of[event]] += int(n)
+    return this, last
+
+
 def traffic_section() -> dict:
     key = os.environ.get("POSTHOG_PERSONAL_API_KEY")
     if not key:
@@ -1279,6 +1320,10 @@ def traffic_section() -> dict:
             status = "warn"
     except Exception as e:  # noqa: BLE001
         lines.append(f"PostHog's event allowance could not be read ({type(e).__name__})")
+    try:
+        lines.append(funnel_line(*funnel_counts(key)))
+    except Exception as e:  # noqa: BLE001
+        lines.append(f"The week's funnel could not be read ({type(e).__name__})")
     try:
         ai_summary, ai_lines = ai_referrals(key)
         lines.append(ai_summary)
