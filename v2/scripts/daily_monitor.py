@@ -864,9 +864,10 @@ def bulletin_wait_line(waiting: tuple | list | None, read_at_ms, now_ms: int) ->
 
 
 def official_score_lines(rows: list | None) -> list[str]:
-    """Our figures against DOL's own (figure_scores, D11, score_official_figures.py): the newest row per figure and
-    scope, one plain line each. Never amber: counting every open case sits outside DOL's scope by design, and a gap is
-    a reading for a person, not a fault anyone can fix this morning."""
+    """Our figures against the agency's own, DOL's and USCIS's (figure_scores, D11, score_official_figures.py): the
+    newest row per figure and scope, one plain line each. Never amber: counting every open case sits outside DOL's
+    scope by design, the USCIS sample dates only online numbers by month, and a gap is a reading for a person, not a
+    fault anyone can fix this morning."""
     newest: dict[tuple[str, str], tuple] = {}
     for row in rows or []:
         figure, scope, as_of = str(row[0]), str(row[1]), str(row[2])
@@ -875,10 +876,16 @@ def official_score_lines(rows: list | None) -> list[str]:
     lines = []
     for figure, scope, as_of, unit, ours, theirs, gap, gap_pct, within in sorted(newest.values()):
         mean = re.fullmatch(r"perm\.analyst_review_mean_(\d+)d", figure)
+        receipts = re.fullmatch(r"uscis\.receipts\.(.+)", figure)
+        agency = "USCIS" if figure.startswith("uscis.") else "DOL"
+        when = dt.date.fromisoformat(as_of).strftime("%b %-d %Y")
         if figure == "perm.pending":
             name = f"PERM pending ({scope})"
         elif mean:
             name = f"PERM analyst review, mean of the last {mean.group(1)} days"
+        elif receipts:
+            # A month's receipts: dated by the month, not its last day.
+            name, when = f"{receipts.group(1)} receipts ({scope})", dt.date.fromisoformat(as_of).strftime("%B %Y")
         else:
             name = f"{figure} ({scope})"
         days = str(unit) == "days"
@@ -886,9 +893,9 @@ def official_score_lines(rows: list | None) -> list[str]:
         g = float(gap)
         side = "over" if g > 0 else "under" if g < 0 else "level"
         pct = f" ({abs(float(gap_pct)):.2f}%)" if gap_pct not in (None, "") else ""
-        when = dt.date.fromisoformat(as_of).strftime("%b %-d %Y")
-        lines.append(f"Against DOL: {name}, {when}: ours {show(ours)}{' days' if days else ''}, DOL's {show(theirs)}, "
-                     f"{show(abs(g))} {side}{pct}, {'inside' if str(within) in ('1', 'True') else 'outside'} tolerance")
+        lines.append(f"Against {agency}: {name}, {when}: ours {show(ours)}{' days' if days else ''}, {agency}'s "
+                     f"{show(theirs)}, {show(abs(g))} {side}{pct}, "
+                     f"{'inside' if str(within) in ('1', 'True') else 'outside'} tolerance")
     return lines
 
 
@@ -955,7 +962,7 @@ def data_section(now_ms: int) -> dict:
         for alarm in priv.get("alarms") or []:
             lines.append(f"Scorecard alarm: {alarm}")
             status = "warn"
-    # Our figures against DOL's own, one plain line each (figure_scores; the table appears with its first run).
+    # Our figures against DOL's and USCIS's own, one plain line each (figure_scores, made by its first run).
     try:
         lines.extend(official_score_lines(query_rows(
             db, "SELECT figure, scope, as_of, unit, ours, theirs, gap, gap_pct, within FROM figure_scores")))
