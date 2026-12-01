@@ -20,7 +20,9 @@ import {
   statusGist,
   type FlagStatusEntry,
 } from "@/lib/statusDictionary";
-import { getStatusMeaning, type StatusMeaning } from "@/lib/permStatus";
+import { getStatusMeaning, statusFaq, type StatusMeaning } from "@/lib/permStatus";
+import { FaqList } from "@/components/tools/FaqList";
+import { getFAQPageSchema } from "@/lib/structuredData";
 import { getLcaSummary } from "@/lib/db/lcaCases";
 import { getSeasonalSummary } from "@/lib/db/seasonalCases";
 import { getLiveCensus, statusTotalFrom } from "@/lib/db/liveCensus";
@@ -266,6 +268,8 @@ export default async function PermCaseStatusesPage() {
   const atReview = permCount("ANALYST REVIEW");
   const queue: QueueShare | null = atReview !== null && pendingTotal > 0 ? { n: atReview, total: pendingTotal } : null;
   const glance = PERM_AT_A_GLANCE.map((st) => getStatusMeaning(st)).filter((m): m is StatusMeaning => m !== null);
+  // The questions people ask, answered from the glossary's own entries with the live share (statusFaq).
+  const faqs = statusFaq(queue, permAsOf ? formatAsOf(permAsOf) : null);
   const anchors = dictionaryAnchors();
   const base = SITE_URL;
   const termSet = {
@@ -316,6 +320,7 @@ export default async function PermCaseStatusesPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={termSet} />
+      <JsonLdScript schema={getFAQPageSchema(faqs)} />
       <header>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
           What each case status means
@@ -580,6 +585,15 @@ export default async function PermCaseStatusesPage() {
             .
           </li>
         </ul>
+      </section>
+
+      <section className="mt-14 max-w-3xl" aria-labelledby="status-faq">
+        <h2 id="status-faq" className="font-heading text-2xl font-bold">
+          Questions people ask
+        </h2>{" "}
+        <div className="mt-4">
+          <FaqList items={faqs} />
+        </div>
       </section>
 
       <section className="mt-14 max-w-3xl">
