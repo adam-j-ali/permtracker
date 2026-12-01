@@ -78,8 +78,8 @@ const MORE_DATA: { href: string; name: string; line: string; cite: string }[] = 
   {
     href: "/uscis-receipt-blocks",
     name: "Our sample of USCIS case statuses",
-    line: "The share of online (IOE) filings approved, by receipt month and by block, from receipt numbers we check on USCIS's Case Status page every day.",
-    cite: "Call it PERM Tracker's sample, say it covers online filings only, and give the margin and the date with each share.",
+    line: "The share of online (IOE) filings approved, by receipt month and by block, and of paper filings by block, kept apart, from receipt numbers we check on USCIS's Case Status page every day.",
+    cite: "Call it PERM Tracker's sample, say whether a share covers online or paper filings, and give the margin and the date with each share.",
   },
   {
     href: "/green-card-timelines",

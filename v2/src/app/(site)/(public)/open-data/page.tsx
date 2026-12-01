@@ -47,7 +47,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 
 const TITLE = "Open Data: Visa Bulletin and DOL History";
 const DESCRIPTION =
-  "Visa bulletin cutoffs back to 2005 and every DOL processing-times reading we've kept, as CSV and JSON, free for non-commercial reuse with credit.";
+  "Visa bulletin cutoffs and DOL processing times as CSV and JSON, free for non-commercial reuse with credit, plus USCIS figures and reports to quote.";
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -172,7 +172,8 @@ export default async function OpenDataPage() {
       <header className="pt-10 sm:pt-12">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Open data</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-          Two histories the agencies don&rsquo;t keep in one place, as files you can download and reuse with credit.
+          Two histories the agencies don&rsquo;t keep in one place, as files you can download and reuse with credit, and
+          figures from USCIS and people&rsquo;s reports to quote.
         </p>
       </header>
 
@@ -248,7 +249,7 @@ export default async function OpenDataPage() {
           <a href={OPEN_DATA_LICENSE.url} className="link" rel="license">
             {keepWhole(OPEN_DATA_LICENSE.short)}
           </a>
-          . {OPEN_DATA_EXTRA.allowed} {OPEN_DATA_EXTRA.ask} Credit us like this:
+          . {OPEN_DATA_EXTRA.allowed} {OPEN_DATA_EXTRA.ask} Credit the two files like this:
         </p>{" "}
         <p className="mt-4 bg-tint px-4 py-3 tabular-nums text-sm break-words border-2 border-border">
           Source: {OPEN_DATA_CREDIT}, from U.S. Department of State and Department of Labor records. {keepWhole(OPEN_DATA_LICENSE.short)}.
