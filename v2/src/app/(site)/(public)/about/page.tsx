@@ -113,7 +113,7 @@ const HALVES = [
     key: "waiting",
     Icon: HourglassIcon,
     title: "Waiting on a case",
-    line: "Look up a PERM, wage request, LCA, H-2A or H-2B number, pending ones included, and get an email when DOL moves it. No account needed.",
+    line: "Look up a PERM, wage request, LCA, H-2A, H-2B or CW-1 number, pending ones included, or a USCIS receipt, and get an email when it moves. No account needed.",
     url: "permtracker.app/perm-case-status",
     shots: CASE_PAGE,
     alt: "A PERM case looked up on permtracker.app: DOL's status in plain English and the estimated decision date",
@@ -127,7 +127,7 @@ const HALVES = [
     key: "practice",
     Icon: BriefcaseIcon,
     title: "Running a practice",
-    line: "A free deadline app for attorneys, paralegals and HR teams: every date under 20 CFR 656 worked out per case, with reminders and calendar sync.",
+    line: "A free deadline app for attorneys, paralegals and HR teams: every date under 20 CFR 656 worked out per case, with reminders and calendar sync. It holds a person's own case too, with its USCIS receipts and family-based cases.",
     url: "permtracker.app/dashboard",
     shots: TOUR_SHOTS.hub,
     alt: "The Deadlines panel in the PERM Tracker app: each case's next date, sorted into overdue, this week, this month and later",
@@ -141,7 +141,7 @@ const HALVES = [
 
 const SOURCES = [
   { agency: "Department of Labor", what: "Every case's status, pending included, and the quarterly files with the wage" },
-  { agency: "USCIS", what: "I-140 and I-485 counts and processing times" },
+  { agency: "USCIS", what: "I-140 and I-485 counts, processing times, and the receipt statuses our daily sample reads" },
   { agency: "State Department", what: "Every visa bulletin since October 2014, and most back to June 2005" },
 ] as const;
 
@@ -160,6 +160,7 @@ const MILESTONES: readonly { when: string; what: string; href?: string }[] = [
   { when: "2026-08", what: "Every case number checked against DOL directly", href: "/changelog/case-status-and-first-party-data" },
   { when: "2026-09", what: "USCIS's own numbers, and following an employer", href: "/changelog/uscis-data-and-following-employers" },
   { when: "2026-10", what: "Open data, a free API, and H-2A, H-2B and CW-1", href: "/changelog/open-data-api-and-seasonal-visas" },
+  { when: "2026-11", what: "USCIS receipts, receipt blocks to follow, and family-based timelines", href: "/changelog/follow-a-receipt-block" },
 ];
 
 const NOT_THIS = [
@@ -318,7 +319,7 @@ export default async function AboutPage() {
                 <h.Icon aria-hidden="true" className="size-7 shrink-0 text-primary-text" />{" "}
                 <h3 className="font-heading text-2xl font-bold">{keepWhole(h.title)}</h3>
               </div>{" "}
-              <p className="mt-3 max-w-xl text-base leading-relaxed text-soft">{h.line}</p>{" "}
+              <p className="mt-3 max-w-xl text-base leading-relaxed text-soft">{keepWhole(h.line)}</p>{" "}
               <ul className="mt-5 flex flex-wrap gap-3">
                 {h.links.map((l) => (
                   <Fragment key={l.href}>
