@@ -11,6 +11,7 @@
  *
  * Pure and synchronous: no database, no Convex, no network.
  */
+import { likeMatches } from "@/lib/db/like";
 import type { ReadResult } from "./reads";
 
 export const SANDBOX_SOURCE = "PERM Tracker sandbox: fixed sample data for building and testing, not a real record";
@@ -195,13 +196,13 @@ export function sandboxCase(input: string, opts: { live?: boolean } = {}): ReadR
   };
 }
 
-/** Sample search results for a kind, matched by a case-insensitive substring. */
+/** Sample search results for a kind, matched as the API's name search matches (its LIKE, src/lib/db/like.ts). */
 export function sandboxSearch(kind: keyof typeof ENTITIES, q: string): ReadResult<Record<string, unknown>> {
   const needle = q.trim().toLowerCase();
   if (needle.length < 2 || needle.length > 120) {
     return { ok: false, status: 400, code: "bad_request", message: "Search with 2 to 120 characters." };
   }
-  const results = ENTITIES[kind].filter((e) => e.name.toLowerCase().includes(needle));
+  const results = ENTITIES[kind].filter((e) => likeMatches(e.name, needle));
   return { ok: true, data: { results, more: false }, meta: meta(`${PAGE_BY_KIND[kind]}?q=${encodeURIComponent(needle)}`) };
 }
 

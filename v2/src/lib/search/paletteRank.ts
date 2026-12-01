@@ -20,7 +20,7 @@
  * same band, the group's priority decides: the site's own pages before a list of names. Plain arithmetic, no React.
  */
 
-import { FuzzyIndex, normalizeText, scoreNormalized } from "@/lib/fuzzy";
+import { FuzzyIndex, normalizeText, opensWordRun, scoreNormalized } from "@/lib/fuzzy";
 
 /**
  * The lowest fuzzy score the palette shows, as its own filter had it: the site's matcher in place of cmdk's, so a
@@ -114,20 +114,6 @@ function fits(qWords: readonly string[], words: readonly string[]): number[] {
   });
 }
 
-/**
- * Where the typed letters, spaces taken out, open a run of the name's words also read without spaces: whether that
- * run starts the name, and whether it ends where a word ends. Null when no run of words starts with them.
- */
-function joinedRun(letters: string, words: readonly string[]): { first: boolean; whole: boolean } | null {
-  if (letters.length < 2) return null;
-  for (let k = 0; k < words.length; k++) {
-    let joined = "";
-    for (let m = k; m < words.length && joined.length < letters.length; m++) joined += words[m];
-    if (joined.startsWith(letters)) return { first: k === 0, whole: joined.length === letters.length };
-  }
-  return null;
-}
-
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
 /** The score of the typed text against one name (or one question): its band and closeness, 0 when it isn't there. */
@@ -143,7 +129,7 @@ function nameScore(nq: string, qWords: readonly string[], name: Text): number {
   }
   // The same, read without spaces, so "i140" and "h1b" find "I-140" and "H-1B".
   const letters = qWords.join("");
-  const run = joinedRun(letters, name.words);
+  const run = opensWordRun(letters, name.words);
   if (run) {
     return MATCH.phrase + (run.first ? 0.5 : 0) + (run.whole ? 0.25 : 0) + 0.24 * (letters.length / t.replace(/ /g, "").length);
   }

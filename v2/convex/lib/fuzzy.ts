@@ -172,6 +172,49 @@ export function everyWordScore(query: string, fields: readonly (string | null | 
   return weakest;
 }
 
+/**
+ * Where typed letters, spaces taken out, open a run of a name's words also read without spaces: whether the run
+ * starts at the name's first word, and whether it ends where a word ends. Null when no run of words starts with them,
+ * or for a single letter. "h1b" opens "h 1b"; "ear" doesn't open "the arm", though "thearm" holds it.
+ */
+export function opensWordRun(letters: string, words: readonly string[]): { first: boolean; whole: boolean } | null {
+  if (letters.length < 2) return null;
+  for (let k = 0; k < words.length; k++) {
+    let joined = "";
+    for (let m = k; m < words.length && joined.length < letters.length; m++) joined += words[m];
+    if (joined.startsWith(letters)) return { first: k === 0, whole: joined.length === letters.length };
+  }
+  return null;
+}
+
+/**
+ * THE PLAIN SEARCH (D14): whether a record's fields hold what was typed, the rule every list filters by (a table, the
+ * article and changelog listings, the debarments, a picker, the admin's lists). Text is read as normalizeText reads it
+ * (case, accents and punctuation gone, "&" as "and"), and a record matches in any of three ways:
+ *
+ * - the typed text as one run, anywhere ("vel" finds Developers): what every list matched before, so no row a plain
+ *   case-insensitive substring found is ever hidden;
+ * - every typed word opening a word, in any order and any field ("devops acme" finds an Acme case about DevOps);
+ * - the typed letters run together opening a run of words written with gaps ("h1b" finds "H-1B").
+ *
+ * A word inside a longer word counts only in the first way, so "employer 0001" finds Employer 00010 and not
+ * Employer 00001. A search of nothing, or of punctuation only, keeps everything.
+ * src/lib/__tests__/one-home-per-rule.test.ts fails a list that matches typed words its own way.
+ */
+export function hasEveryWord(query: string, fields: readonly (string | null | undefined)[]): boolean {
+  const nq = normalizeText(query);
+  if (!nq) return true;
+  const text = fields
+    .filter((f): f is string => typeof f === "string" && f.length > 0)
+    .map(normalizeText)
+    .join(" ");
+  if (!text) return false;
+  if (text.includes(nq)) return true;
+  const words = text.split(" ");
+  if (nq.split(" ").every((w) => words.some((t) => t.startsWith(w)))) return true;
+  return opensWordRun(nq.replace(/ /g, ""), words) !== null;
+}
+
 export interface Ranked<T> {
   item: T;
   score: number;

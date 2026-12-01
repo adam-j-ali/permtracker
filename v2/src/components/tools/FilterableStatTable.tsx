@@ -7,7 +7,7 @@ import { DidYouMean, nameSuggestionChips, useNameSuggestions } from "@/component
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { RequestFailed } from "@/components/tools/RequestFailed";
 import { failureFromError, type FetchFailure } from "@/lib/fetchFailure";
-import { rankFuzzy } from "@/lib/fuzzy";
+import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 import type { SuggestKind } from "@/lib/search/suggestTypes";
 import { buttonVariants } from "@/components/ui/button";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
@@ -281,9 +281,8 @@ export function FilterableStatTable<T>({
   const visible = useMemo(() => {
     // The route searched, filtered and sorted it: this is the page.
     if (serverPhase) return working;
-    const q = query.trim().toLowerCase();
-    let out = q
-      ? working.filter((r) => searchText(r).toLowerCase().includes(q))
+    let out = query.trim()
+      ? working.filter((r) => hasEveryWord(query, [searchText(r)]))
       : [...working];
 
     for (const f of facets) {

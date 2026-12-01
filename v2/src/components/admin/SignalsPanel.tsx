@@ -20,6 +20,7 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "@convex/_generated/api";
 import { between, sourceWords } from "./elapsed";
 import { EASTERN_TIMEZONE } from "@/lib/time";
+import { hasEveryWord } from "@/lib/fuzzy";
 
 export type Signals = FunctionReturnType<typeof api.adminSignals.getSignals>;
 type Sub = Signals["subscriptions"]["caseAlerts"][number];
@@ -101,9 +102,7 @@ function SubList({ title, rows, open, capped }: { title: string; rows: Sub[]; op
 export function SubscriptionsPanel({ signals }: { signals: Signals }) {
   const [q, setQ] = useState("");
   const lists = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const f = (rows: Sub[]) =>
-      needle ? rows.filter((r) => r.email.toLowerCase().includes(needle) || r.subject.toLowerCase().includes(needle)) : rows;
+    const f = (rows: Sub[]) => (q.trim() ? rows.filter((r) => hasEveryWord(q, [r.email, r.subject])) : rows);
     const s = signals.subscriptions;
     return [
       { title: "Case status alerts", rows: f(s.caseAlerts), capped: s.caseAlerts.length >= SUB_READ_CAP },

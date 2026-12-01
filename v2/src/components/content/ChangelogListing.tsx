@@ -6,6 +6,7 @@ import { SelectInput } from "@/components/forms/SelectInput";
 import { ListPages } from "@/components/ui/list-pages";
 import { useQueryParam } from "@/components/ui/pagination";
 import { SORTS, sortOf, sortPosts } from "@/lib/content/listing";
+import { hasEveryWord } from "@/lib/fuzzy";
 import type { PostSummary } from "@/lib/content/types";
 import ChangelogTimeline from "./ChangelogTimeline";
 import ContentSearch from "./ContentSearch";
@@ -27,13 +28,8 @@ export default function ChangelogListing({ posts }: { posts: PostSummary[] }) {
   const kind = (KINDS as readonly string[]).includes(kindParam) ? kindParam : "";
   const sort = sortOf(sortParam, "newest");
 
-  const q = search.trim().toLowerCase();
   const shown = sortPosts(
-    posts.filter(
-      (p) =>
-        (!kind || p.meta.category === kind) &&
-        (!q || p.meta.title.toLowerCase().includes(q) || p.meta.description.toLowerCase().includes(q)),
-    ),
+    posts.filter((p) => (!kind || p.meta.category === kind) && hasEveryWord(search, [p.meta.title, p.meta.description])),
     sort,
   );
 
@@ -74,7 +70,7 @@ export default function ChangelogListing({ posts }: { posts: PostSummary[] }) {
         </div>
       ) : (
         <p className="py-10 text-base text-soft">
-          {q ? <>Nothing in the changelog matches &ldquo;{search}&rdquo;.</> : <>No {kind.toLowerCase()}s yet.</>}
+          {search.trim() ? <>Nothing in the changelog matches &ldquo;{search}&rdquo;.</> : <>No {kind.toLowerCase()}s yet.</>}
         </p>
       )}
     </div>

@@ -3,7 +3,7 @@
 import { useState, useMemo, useDeferredValue } from "react";
 import type { CaseForSelection } from "./CaseSelectionItem";
 import { CASE_STATUS_ORDER, type CaseStatus } from "@/lib/perm";
-import { rankFuzzy } from "@/lib/fuzzy";
+import { hasEveryWord, rankFuzzy } from "@/lib/fuzzy";
 
 /**
  * Sort options for case list
@@ -100,11 +100,7 @@ export default function useCaseSelection({
     // Apply search filter (case-insensitive on employerName OR positionTitle)
     if (deferredSearchQuery.trim()) {
       const query = deferredSearchQuery.toLowerCase().trim();
-      const exact = result.filter(
-        (c) =>
-          c.employerName.toLowerCase().includes(query) ||
-          c.positionTitle.toLowerCase().includes(query)
-      );
+      const exact = result.filter((c) => hasEveryWord(query, [c.employerName, c.positionTitle]));
       // A misspelt name still finds its case: the closest by employer or
       // job title when no case holds the words exactly.
       result =
