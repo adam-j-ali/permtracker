@@ -767,6 +767,7 @@ def main() -> int:
     site_audit_says_what_grew()
     github_judges_each_workflow_by_its_newest_run()
     mac_section_reads_the_macs_own_check()
+    funnel_reads_the_week()
 
     # The API and the assistants: keyed calls by account, keyless ones by bucket.
     rows = [("2026-10-07", "acct_a", "k1", 30), ("2026-10-07", "acct_b", "k2", 5), ("2026-10-07", "anonymous", "mcp", 12),
@@ -1153,6 +1154,21 @@ def ai_assistant_visits_are_counted() -> None:
         dm.http_json = real_http
     check(seen and f"LIMIT {dm.AI_ROWS_CAP}" in seen[0], f"the AI query sets its own row cap ({seen[:1]})")
     check(any("row cap" in ln for ln in capped), f"a full answer says the cap was reached ({capped[-1:]})")
+
+
+def funnel_reads_the_week() -> None:
+    """The week's funnel, a lookup to a saved case, against the week before (requirements row P4)."""
+    this = {"lookups": 2454, "alerts": 231, "accounts": 24, "cases": 16}
+    last = {"lookups": 2301, "alerts": 210, "accounts": 19, "cases": 12}
+    got = dm.funnel_line(this, last)
+    check(got == "The week's funnel: 2,454 case lookups, 231 alert sign-ups (9.4 per 100 lookups), 24 new accounts, "
+          "16 saved cases. The week before: 2,301, 210 (9.1 per 100), 19, 12",
+          "the funnel line: each step, alerts per 100 lookups, and the week before", got)
+    got = dm.funnel_line({"lookups": 0, "alerts": 0, "accounts": 0, "cases": 0}, None)
+    check(got == "The week's funnel: 0 case lookups, 0 alert sign-ups, 0 new accounts, 0 saved cases",
+          "an empty week says its zeros, with no share of nothing and no week before", got)
+    check(set(dm.FUNNEL_EVENTS) == {"lookups", "alerts", "accounts", "cases"}
+          and all(isinstance(e, str) and e for e in dm.FUNNEL_EVENTS.values()), "every step names its event")
 
 
 def mac_section_reads_the_macs_own_check() -> None:
