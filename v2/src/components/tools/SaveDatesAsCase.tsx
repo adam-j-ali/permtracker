@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowsClockwiseIcon, BellRingingIcon, CalendarCheckIcon } from "@phosphor-icons/react";
 
+import { reminderDaysInWords } from "@convex/lib/userDefaults";
 import { AppWindow } from "@/components/marketing/AppWindow";
 import { TOUR_SHOTS } from "@/components/marketing/tourShots";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import { carriedHref, rememberCarried, type CarriedDates } from "@/lib/carriedCa
 const REASONS = [
   {
     Icon: BellRingingIcon,
-    text: "Reminders 30, 14, 7, 3 and 1 day before each deadline, by email and in the app.",
+    text: `Reminders ${reminderDaysInWords()} before each deadline, by email and in the app.`,
   },
   {
     Icon: ArrowsClockwiseIcon,

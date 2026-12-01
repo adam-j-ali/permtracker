@@ -32,7 +32,7 @@ const crons = cronJobs();
  * Daily deadline reminder check at 9 AM EST (14:00 UTC)
  *
  * Checks all active cases for upcoming deadlines and creates notifications
- * at user-configured intervals (default: 1, 3, 7, 14, 30 days before).
+ * at user-configured intervals (default: a month, a week and a day before; DEFAULT_REMINDER_DAYS).
  * Sends email reminders for users with email notifications enabled.
  *
  * Idempotent: Uses deduplication to prevent duplicate notifications

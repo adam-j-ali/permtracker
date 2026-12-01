@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
+import { reminderDaysInWords } from "@convex/lib/userDefaults";
 import { DeadlineDocket } from "@/components/home/DeadlineDocket";
 import { JobCodeSection } from "@/components/home/JobCodeSection";
 import { AppWindow } from "@/components/marketing/AppWindow";
@@ -100,7 +101,7 @@ const SECTIONS: TourSection[] = [
     id: "reminders",
     short: "Reminders",
     title: "Reminders before every deadline",
-    lead: "30, 14, 7, 3 and 1 day out by default, in the app and in one email a day with the most urgent first.",
+    lead: `${reminderDaysInWords()} out by default, in the app and in one email a day with the most urgent first.`,
     facts: [
       "Your own reminder days, set in Settings",
       "Browser notifications if you want them",
