@@ -58,7 +58,7 @@ import { buildWebhookSecret, checkWebhookUrl, normaliseEvents, secretHint } from
 import { SLUG_RE as EMPLOYER_SLUG_RE, employerNameFor } from "./employerAlerts";
 import { MAX_BLOCKS_PER_ADDRESS } from "./blockAlerts";
 import { disableForEmail } from "./emailPrefs";
-import { FORM_RE } from "./lib/blockUpdate";
+import { DAILY_MOVES, FORM_RE } from "./lib/blockUpdate";
 import { provedEmail } from "./lib/alertWebhooks";
 import { blockOfInput } from "./lib/receiptBlocks";
 import { MAX_RECEIPTS_PER_ADDRESS, watchableReceipt } from "./lib/uscisWatch";
@@ -648,8 +648,13 @@ async function blockRowsOf(ctx: MutationCtx, email: string): Promise<Doc<"blockA
     .take(MAX_BLOCKS_PER_ADDRESS * 2);
 }
 
-/** A follow as the API lists it: what a click would make live while one is staged, else the live follow. A stopped one: null. */
+/**
+ * A follow as the API lists it: what a click would make live while one is staged, else the live follow. A stopped one:
+ * null. The daily email of the blocks that moved shares the table under a reserved name but follows no block, so the
+ * block list leaves it out (it's on /prefs and in Settings with its own name).
+ */
 function toBlockFollow(r: Doc<"blockAlerts">): BlockFollowRow | null {
+  if (r.block === DAILY_MOVES || r.pendingBlock === DAILY_MOVES) return null;
   if (r.pendingBlock !== undefined) return { id: r._id as string, block: r.pendingBlock, form: r.pendingForm ?? null, state: "pending" };
   if (r.confirmedAt !== undefined && r.unsubscribedAt === undefined) return { id: r._id as string, block: r.block, form: r.form ?? null, state: "on" };
   return null;
