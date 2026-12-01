@@ -8,6 +8,7 @@
  * Expired by /api/revalidate-consular when a new table is stored.
  */
 
+import { fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { StepFigures } from "@/components/community/StepFigures";
 import { getEveryPostReports, getReportedSummary } from "@/lib/db/reportedSummary";
 import { stepsIn, type ReportedSummary } from "@/lib/reportedSummary";
@@ -47,7 +48,8 @@ const PATH = "/consular-posts";
 
 export const metadata: Metadata = withSocialCard(
   {
-    title: { absolute: `${TITLE} | PERM Tracker` },
+    // 63 characters with the brand: the brand gives way, the page's words stay (fitTitle's standing order).
+    title: metadataTitle(fitTitle(TITLE, [(n) => n])),
     description: DESCRIPTION,
     alternates: { canonical: PATH },
     openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
