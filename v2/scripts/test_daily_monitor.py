@@ -1212,6 +1212,14 @@ def mac_section_reads_the_macs_own_check() -> None:
         "outside tolerance",
     ], "official scores: the newest row per figure and scope, each in one plain line", str(got))
     check(dm.official_score_lines(None) == [] and dm.official_score_lines([]) == [], "no scores yet says nothing")
+    # USCIS's receipts a month (R4-USCIS step 1, Dec 1 2026): named for USCIS and the month, the newest month per form.
+    scope = "the sample's online IOE09 numbers, by received month"
+    uscis = [("uscis.receipts.I-765", scope, "2026-10-31", "receipts", 61181, 138705, -77524.0, -55.89, 0),
+             ("uscis.receipts.I-765", scope, "2026-09-30", "receipts", 55310, 137669, -82359.0, -59.82, 0)]
+    got = dm.official_score_lines(rows[:1] + uscis)
+    check(got[-1] == f"Against USCIS: I-765 receipts ({scope}), October 2026: ours 61,181, USCIS's 138,705, 77,524 "
+          "under (55.89%), outside tolerance" and len(got) == 2 and got[0].startswith("Against DOL: "),
+          "a USCIS score says USCIS and its month, a DOL score still says DOL", str(got))
 
 
 if __name__ == "__main__":

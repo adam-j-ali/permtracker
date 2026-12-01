@@ -1,7 +1,7 @@
 /**
- * Our figures scored against the agency's own (scripts/score_official_figures.py writes figure_scores; the admin's
- * Scorecard tab shows these lines). One line per figure, scope and day, newest first, in words. libSQL returns numbers
- * as strings, so every number goes through Number().
+ * Our figures scored against the agency's own, DOL's and USCIS's (scripts/score_official_figures.py writes
+ * figure_scores; the admin's Scorecard tab shows these lines). One line per figure, scope and day, newest first, in
+ * words. libSQL returns numbers as strings, so every number goes through Number().
  */
 export interface FigureScoreRow {
   figure: string;
@@ -23,6 +23,8 @@ export interface FigureScoreRow {
 export interface ScoreLine {
   key: string;
   title: string;
+  /** Whose count ours is scored against: a `uscis.` figure is USCIS's, the rest DOL's. */
+  agency: "DOL" | "USCIS";
   scope: string;
   asOf: string;
   ours: number;
@@ -40,6 +42,8 @@ function titleOf(figure: string): string {
   if (figure === "perm.pending") return "PERM cases pending";
   const m = /^perm\.analyst_review_mean_(\d+)d$/.exec(figure);
   if (m) return `Days to a decision out of analyst review, last ${m[1]} days`;
+  const receipts = /^uscis\.receipts\.(.+)$/.exec(figure);
+  if (receipts) return `${receipts[1]} receipts in the month`;
   return figure;
 }
 
@@ -54,6 +58,7 @@ export function scoreLines(rows: FigureScoreRow[]): ScoreLine[] {
       return {
         key: `${r.figure}|${r.scope}|${r.as_of}`,
         title: titleOf(r.figure),
+        agency: r.figure.startsWith("uscis.") ? ("USCIS" as const) : ("DOL" as const),
         scope: r.scope,
         asOf: r.as_of,
         ours: Number(r.ours),

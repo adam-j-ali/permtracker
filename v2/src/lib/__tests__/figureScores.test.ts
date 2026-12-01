@@ -1,5 +1,5 @@
 /**
- * The admin's view of our figures scored against DOL's own (figure_scores, scripts/score_official_figures.py): one
+ * The admin's view of our figures scored against DOL's and USCIS's own (figure_scores, score_official_figures.py): one
  * line per figure and scope, newest day first, in plain words, with whether it's inside its tolerance.
  */
 import { describe, expect, it } from "vitest";
@@ -27,6 +27,16 @@ describe("scoreLines", () => {
     ]);
     expect(lines[1]).toMatchObject({ scope: "DOL's apparent scope", within: true, gapText: "-152 cases (-0.17%)" });
     expect(lines[2]).toMatchObject({ within: false, gapText: "+2,810 cases (+3.12%)" });
+  });
+  it("names a USCIS receipts score by its form and month, and says the official count is USCIS's", () => {
+    const [receipts, pending] = scoreLines([
+      row({}),
+      row({ figure: "uscis.receipts.I-765", scope: "the sample's online IOE09 numbers, by received month",
+            as_of: "2026-10-31", unit: "receipts", ours: 61181, theirs: 138705, gap: -77524, gap_pct: -55.89 }),
+    ]);
+    expect(receipts).toMatchObject({ title: "I-765 receipts in the month", agency: "USCIS",
+                                     gapText: "-77,524 receipts (-55.89%)" });
+    expect(pending).toMatchObject({ title: "PERM cases pending", agency: "DOL" });
   });
   it("reads libSQL's string numbers the same as numbers", () => {
     const [l] = scoreLines([row({ ours: "92931", theirs: "90121", gap: "2810", gap_pct: "3.12", within: "0" })]);
