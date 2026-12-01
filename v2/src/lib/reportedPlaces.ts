@@ -6,5 +6,5 @@
  *
  * Its own module, re-exported by reportedCases.ts, so a client component can say it without bundling the sheets list.
  */
-export const REPORTED_COMMUNITY_PLACES = "Telegram and Facebook groups, community sheets, Reddit";
+export const REPORTED_COMMUNITY_PLACES = "Telegram, WhatsApp and Facebook groups, community sheets, Reddit";
 export const REPORTED_PLACES = `${REPORTED_COMMUNITY_PLACES}, VisaStats`;
