@@ -122,6 +122,7 @@ export {
   estimatePwdQueue,
   monthInDolTable,
   estimatePwdDay,
+  estimatePwdDetermination,
   measureWorkdayPace,
   PWD_MIN_WORKDAYS,
   PWD_DAY_MAX_AGE_DAYS,
@@ -131,6 +132,9 @@ export {
   type WorkdayPace,
   type PwdDayInput,
   type PwdDayEstimate,
+  type PwdDayDate,
+  type PwdDetermination,
+  type PwdDeterminationInput,
   type PwdQueueInput,
   type PwdQueueEstimate,
 } from './pwdQueue';

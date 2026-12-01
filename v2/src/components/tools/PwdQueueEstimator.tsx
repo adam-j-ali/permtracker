@@ -14,7 +14,7 @@
 import { useCallback, useId, useMemo, useState } from "react";
 import { ScalesIcon as Scale } from "@phosphor-icons/react";
 
-import { estimatePwdDay, estimatePwdQueue, type PwdBacklogMonth } from "@/lib/perm";
+import { estimatePwdDetermination, type PwdBacklogMonth } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
 import type { PwdDayData } from "@/lib/pwdDay";
 import { formatMonth } from "@/lib/dolFormat";
@@ -77,30 +77,25 @@ export function PwdQueueEstimator({
     if (shown) setMonth((m) => (m === shown ? m : shown));
   }, []);
 
-  const estimate = useMemo(
-    () =>
-      estimatePwdQueue({
-        requestMonth: month,
-        frontierMonth: frontier ? frontier.oewsMonth : null,
-        backlog,
-        asOf: asOf || "",
-        clearancePerMonth,
-      }),
-    [month, frontier, backlog, asOf, clearancePerMonth],
-  );
-
-  // THE DAY RULE (D6, Nov 25 2026): a request filed in the middle of the month picked, or today if that's still to
-  // come, dated by the requests in process filed before it over DOL's pace a working day. It measured about 0 days off
-  // where the month table at its clearance rate measured about 15.
+  // THE WAGE-REQUEST ESTIMATE (D6, estimatePwdDetermination): a request filed in the middle of the month picked, or
+  // today if that's still to come, dated by the day rule (the requests in process filed before it over DOL's pace a
+  // working day); DOL's month table at its clearance rate only when our count is missing or stale. The table's own
+  // counts head the card either way.
   const middle = `${month}-15`;
   const filedOn = today && middle > today ? today : middle;
-  const byDay = dayData && today
-    ? estimatePwdDay({ filingDate: filedOn, today, queue: dayData.queue, measuredRange: dayData.measuredRange })
-    : null;
-  const dated = byDay && byDay.kind === "estimate" ? byDay : null;
+  const { day: dated, table: estimate, fallbackMonth } = useMemo(
+    () =>
+      estimatePwdDetermination({
+        filingDate: filedOn,
+        today: today || "",
+        day: dayData && today ? { queue: dayData.queue, measuredRange: dayData.measuredRange } : null,
+        table: { frontierMonth: frontier ? frontier.oewsMonth : null, backlog, asOf: asOf || "", clearancePerMonth },
+      }),
+    [filedOn, today, dayData, frontier, backlog, asOf, clearancePerMonth],
+  );
   const reached = dated !== null && measured != null && filedOn <= measured.day;
 
-  if (backlog.length === 0) {
+  if (backlog.length === 0 || !estimate) {
     return (
       <div className={cn("object p-6", className)}>
         <p className="text-base leading-relaxed">
@@ -231,13 +226,13 @@ export function PwdQueueEstimator({
               `${formatInt(Math.round(dated.pace))} a working day.`}
           </p>
         </div>
-      ) : estimate.estimatedMonth ? (
+      ) : fallbackMonth ? (
         <div className="border-b-2 border-border p-6 sm:p-8">
           <p className="text-sm font-bold text-muted-foreground">
             Estimated determination
           </p>{" "}
           <p className="mt-2 font-heading text-3xl font-bold leading-none sm:text-4xl">
-            {formatMonth(estimate.estimatedMonth)}
+            {formatMonth(fallbackMonth)}
           </p>{" "}
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
             At the {Math.round(clearancePerMonth || 0).toLocaleString("en-US")}{" "}
