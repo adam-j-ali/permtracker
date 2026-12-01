@@ -485,8 +485,10 @@ case "$job" in
   # The first history load writes every row, so it runs by hand in the 1 to 5 AM window:
   #   sudo -u permtracker permtracker-uscis uscis-history [/srv/permtracker/inbox/uscis-sample]
   uscis-history)
-    timeout 60m nice -n 10 python3 scripts/ingest_uscis_sample.py history "${2:-/srv/permtracker/inbox/uscis-sample}" \
-      || { rc=1; fail "ingest_uscis_sample.py:history" "exited non-zero or ran past 60m; the last good history stands"; } ;;
+    # The first load writes every row (12.4 million on Dec 1 2026: 82% in 60 minutes, mostly waiting on the writes, the
+    # write test fine throughout), so it gets 110 minutes, inside the unit's 2 h start limit; the loads after it write only what changed (30m above).
+    timeout 110m nice -n 10 python3 scripts/ingest_uscis_sample.py history "${2:-/srv/permtracker/inbox/uscis-sample}" \
+      || { rc=1; fail "ingest_uscis_sample.py:history" "exited non-zero or ran past 110m; the last good history stands"; } ;;
   *) echo "unknown job $job"; exit 2 ;;
 esac
 exit $rc
