@@ -75,6 +75,7 @@ function describe(a: TitleAnswer): string {
  * goes to that code's own page, dotted or not; a code with no page is not found.
  */
 async function codeAddress(slug: string): Promise<void> {
+  // eslint-disable-next-line security/detect-unsafe-regex -- safe-regex counts the fixed {2} inside the optional part as nesting; the match is linear
   if (!/^\d{2}-\d{4}(?:\.\d{2})?$/.test(slug)) return;
   const group = socGroup(slug);
   const codes = await getSocCodes().catch(softFail("soc-codes/[title].codeAddress", null));

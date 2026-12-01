@@ -107,9 +107,11 @@ jobs:
         run: node scripts/every_test_file_runs.mjs
 
 
-  # eslint over the app and Convex. No workflow ran it until Oct 25 2026, so
-  # errors had piled up unseen more than once (8 by Sep 1, 8 again by Oct 24).
-  # Errors fail; warnings are listed and don't.
+  # eslint over the whole tree (the site, Convex, the scripts, the extension and
+  # the SDK). No workflow ran it until Oct 25 2026, so errors had piled up unseen
+  # more than once (8 by Sep 1, 8 again by Oct 24). Errors and warnings both fail:
+  # the warnings went to 0 on Nov 25 2026 and four came back by Dec 1 while they
+  # only listed (scripts/test_eslint_fails_on_warnings.py holds this line).
   lint:
     name: eslint
     runs-on: ubuntu-24.04
@@ -132,7 +134,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: eslint
-        run: pnpm exec eslint src convex
+        run: pnpm exec eslint --max-warnings 0 .
 
   # The whole vitest suite in three parts at once: about 6 minutes in one job,
   # about a third of that each here, so the suite finishes before the deploy's

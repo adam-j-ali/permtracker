@@ -56,8 +56,10 @@ export function readUpdate(update: unknown): { chatId: string; act: "start"; cod
   if (!chat || chat.type !== "private" || typeof chat.id !== "number" || !Number.isSafeInteger(chat.id)) return null;
   if (typeof text !== "string" || text.length > 200) return null;
   const chatId = String(chat.id);
+  // eslint-disable-next-line security/detect-unsafe-regex -- safe-regex counts the optional @bot name as nesting; it starts at a required '@' its class leaves out, and the text is capped at 200 above, so the match is linear
   const start = /^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{32})$/.exec(text.trim());
   if (start) return { chatId, act: "start", code: start[1]! };
+  // eslint-disable-next-line security/detect-unsafe-regex -- the same optional @bot name, linear for the same reason
   if (/^\/stop(?:@\w+)?$/i.test(text.trim())) return { chatId, act: "stop" };
   return null;
 }

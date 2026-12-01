@@ -9,7 +9,7 @@
     "build": "NODE_OPTIONS='--max-old-space-size=6144' next build --webpack",
     "analyze": "ANALYZE=true next build --webpack",
     "start": "next start",
-    "lint": "eslint --cache --cache-location node_modules/.cache/eslint",
+    "lint": "eslint --cache --cache-location node_modules/.cache/eslint --max-warnings 0",
     "lint:fix": "eslint --fix --cache --cache-location node_modules/.cache/eslint",
     "typecheck": "pnpm typecheck:app && pnpm typecheck:convex && pnpm typecheck:extension && pnpm typecheck:sdk",
     "typecheck:app": "tsgo --noEmit",
