@@ -256,8 +256,10 @@ export default async function PermByTheNumbersPage() {
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight">{H1}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-soft">
-          What DOL&rsquo;s own case records add up to, recounted each time we read its case-status search in full, up to four times a day. DOL doesn&rsquo;t
-          publish these totals itself.
+          Totals DOL doesn&rsquo;t publish, added up from its own case records up to four times a day.
+        </p>{" "}
+        <p className="mt-3 text-base leading-relaxed text-soft">
+          Each count comes from a full read of DOL&rsquo;s case-status search.
         </p>{" "}
         {coverage ? (
           <p className="mt-3 font-mono text-sm text-muted-foreground">Every waiting case read in full by {checkedLabel(coverage.checkedAt)}</p>

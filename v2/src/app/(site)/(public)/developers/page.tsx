@@ -138,8 +138,8 @@ export default function DevelopersPage() {
       <header className="pt-10 sm:pt-12">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">API and AI assistants</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-          The federal records behind this site, and the figures we build from them, as JSON for your code and as tools for
-          Claude, Cursor and other assistants.
+          The federal records behind this site and the figures we build from them, as JSON and as tools for Claude,
+          Cursor and other assistants.
         </p>
       </header>
     </div>{" "}

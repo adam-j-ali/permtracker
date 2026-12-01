@@ -84,8 +84,8 @@ export default async function SocCodesPage() {
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Find a SOC code for a job</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-soft">
-          Type a job title and see the codes employers filed it under in DOL&apos;s files, and how often. Or type a code to
-          see the job.
+          Type a job title to see the codes employers filed it under with DOL, and how often. Or type a code to see the
+          job.
         </p>
       </header>{" "}
       <section id="soc-finder" className="mt-8 max-w-3xl scroll-mt-24" data-embed="soc-codes">

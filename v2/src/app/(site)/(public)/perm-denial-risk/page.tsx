@@ -297,10 +297,10 @@ export default async function PermDenialRiskPage() {
         {approval ? (
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             {approval.files}
-            {approval.recent ? ` ${approval.recent}` : ""}
           </p>
         ) : null}{" "}
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+          {approval?.recent ? `${approval.recent} ` : ""}
           Below, the rates DOL&apos;s own files record: by what the form asks, by job,
           and by worksite.
         </p>

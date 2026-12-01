@@ -70,8 +70,8 @@ export default async function DebarmentsPage() {
         Debarments: who DOL won&apos;t accept a filing from
       </h1>{" "}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">
-        Employers, attorneys and agents DOL has barred from a program for a set period, as DOL publishes
-        them: the violation in DOL&apos;s words, and whether the bar is in force today.
+        Employers, attorneys and agents DOL has barred from a program for a set period, and whether each bar is in
+        force today.
       </p>{" "}
 
       {all.length === 0 ? (
@@ -97,6 +97,7 @@ export default async function DebarmentsPage() {
               ? `, and ${formatInt(upcoming)} ${upcoming === 1 ? "that has" : "that have"} been ordered but ${upcoming === 1 ? "has" : "have"} not begun`
               : ""}
             .
+            {" Each is listed as DOL publishes it, with the violation in DOL's words."}
             {summary?.pdfDate ? ` OFLC's document was last modified ${day(summary.pdfDate)}.` : ""}
             {keepWhole(summary?.h1bEffective ? ` The H-1B list is effective as of ${day(summary.h1bEffective)}.` : "")}
           </p>{" "}

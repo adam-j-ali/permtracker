@@ -327,8 +327,8 @@ export default async function PermCaseStatusesPage() {
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {"What each status DOL shows on a PERM, wage request, LCA, H-2A or H-2B case means, the rule behind " +
-              "it, and how many cases carry it today."}
+            {"What each status DOL shows on a PERM, wage request, LCA, H-2A or H-2B case means, its rule, and how " +
+              "many cases carry it today."}
           </KeepWhole>
         </p>
       </header>{" "}

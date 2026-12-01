@@ -209,9 +209,11 @@ export default async function Page() {
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             <KeepWhole>
               {"Colleges and universities, the nonprofits tied to them, and research organizations hire H-1B " +
-                "workers outside the lottery. These are the employers whose wage requests tell DOL they're one of " +
-                "those."}
+                "workers outside the lottery."}
             </KeepWhole>
+          </p>{" "}
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+            These are the employers whose wage requests tell DOL they&apos;re one of those.
           </p>
         </header>{" "}
         {doc ? (

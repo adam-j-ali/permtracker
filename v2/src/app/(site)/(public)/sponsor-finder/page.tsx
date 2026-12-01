@@ -253,7 +253,7 @@ export default async function SponsorFinderPage({
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Find a green card sponsor</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Employers that file PERM cases for your job, where you want to work, and what DOL&apos;s records show about
-          each. Every name links to its full record.
+          each.
         </p>
       </header>
 
@@ -388,7 +388,8 @@ export default async function SponsorFinderPage({
         <JobLine pick={pick} f={f} />{" "}
 
         <p className="mt-6 max-w-3xl border-l-4 border-primary pl-4 text-base text-soft">
-          These employers filed PERM cases. Whether one will sponsor you depends on the job and on them. DOL&apos;s
+          These employers filed PERM cases, and every name links to its full record. Whether one will sponsor you
+          depends on the job and on them. DOL&apos;s
           records can&apos;t say. Debarred employers are left out unless you ask for them.
         </p>
 

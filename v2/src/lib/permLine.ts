@@ -30,9 +30,10 @@ export function permLineNote(line: PermLine, dol: { month: string | null; asOf: 
     : `${ours} DOL's own table says ${formatMonth(dol.month.slice(0, 7)) ?? dol.month}${dated}.`;
 }
 
-/** The sentence an article or a page quotes. */
-export function permLineSentence(line: PermLine, dol: { month: string | null; asOf: string | null }): string {
-  const head = `By our daily check of DOL's case status on ${longDate(line.asOf)}, DOL is deciding PERM cases filed in ${formatMonth(line.month) ?? line.month}.`;
-  if (!dol.month || dol.month.slice(0, 7) === line.month) return head;
-  return `${head} DOL's own table${dol.asOf ? `, dated ${dol.asOf},` : ""} names ${formatMonth(dol.month.slice(0, 7)) ?? dol.month}.`;
+/**
+ * The sentence a page quotes, short enough for an opening line: the month first, dated by our check. DOL's own table
+ * goes beside it in the month's note (permLineNote), never in this sentence.
+ */
+export function permLineSentence(line: PermLine): string {
+  return `DOL is deciding PERM cases filed in ${formatMonth(line.month) ?? line.month}, by our daily check of ${longDate(line.asOf)}.`;
 }

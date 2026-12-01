@@ -152,10 +152,13 @@ export default async function Page() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Fast-growing jobs that get sponsored</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {"O*NET marks a job Bright Outlook when it's projected to grow fast, to have many openings, or is new " +
-              "and emerging. Here each one sits beside the PERM cases DOL decided for it and the H-1B LCAs " +
+            {"Here each Bright Outlook job sits beside the PERM cases DOL decided for it and the H-1B LCAs " +
               "employers filed."}
           </KeepWhole>
+        </p>{" "}
+        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+          O*NET marks a job Bright Outlook when it&apos;s projected to grow fast, to have many openings, or is new and
+          emerging.
         </p>
       </header>{" "}
       {jobs.length > 0 ? (

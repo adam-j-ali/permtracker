@@ -71,7 +71,7 @@ export default async function LcaCasesPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <IndexHeader
         title="Find an H-1B LCA"
-        lede="The employer files it with DOL before the H-1B petition. Search the employer to get the number, the job title, the filing date and the status."
+        lede="The employer files it with DOL before the H-1B petition. Search the employer for the number, the job title, the filing date and the status."
       />{" "}
 
       <div className="mt-10">

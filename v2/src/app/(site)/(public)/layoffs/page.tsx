@@ -44,10 +44,13 @@ export default async function LayoffsPage() {
       <div className="pt-10 sm:pt-12" />
       <header>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Layoff notices against sponsors</h1>{" "}
-        <MoreText gist={"Mass layoffs need 60 days' notice, filed with the state."} className="mt-4">
-          <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            The WARN Act makes an employer file 60 days&apos; notice of a mass layoff or closing with the state, and
-            some states publish the filings. DOL&apos;s PERM files hold only the employer&apos;s yes or no on a layoff in the
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          The WARN Act makes an employer file 60 days&apos; notice of a mass layoff or closing with the state, and some
+          states publish the filings.
+        </p>{" "}
+        <MoreText gist={"These notices are the only public record of the layoff itself."} className="mt-2">
+          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
+            DOL&apos;s PERM files hold only the employer&apos;s yes or no on a layoff in the
             job&apos;s occupation in the six months before it filed (see{" "}
             <Link href="/perm-layoff-disclosures" className="underline underline-offset-4">
               layoffs reported on PERM
