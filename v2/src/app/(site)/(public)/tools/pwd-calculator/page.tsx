@@ -10,6 +10,8 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { getPwdEstimatorData } from "@/lib/db/estimate";
+import { getProcessingTimes } from "@/lib/db/processingTimes";
+import { dolPwdNow, pwdWaitFaq } from "@/lib/dolNow";
 import { getPwdDayData, getPwdLine, getPwdNowDocs } from "@/lib/db/pwdDayQueue";
 import { PwdDateEstimate } from "@/components/pwd/PwdDateEstimate";
 import { softFail } from "@/lib/softRead";
@@ -73,17 +75,20 @@ const FAQS = [
 ];
 
 export default async function PwdCalculatorPage() {
-  const [data, line, dayData, nowDocs] = await Promise.all([
+  const [data, line, dayData, nowDocs, times] = await Promise.all([
     getPwdEstimatorData(),
     getPwdLine(),
     // Our daily count by filing day: the day rule (estimatePwdDay) that /pwd-cases and the case page date from.
     getPwdDayData().catch(softFail("tools/pwd-calculator.getPwdDayData", null)),
     getPwdNowDocs().catch(softFail("tools/pwd-calculator.getPwdNowDocs", { queue: null, trend: null })),
+    // DOL's own wage-request table, for the question people ask first (pwdWaitFaq): its month and wait, dated.
+    getProcessingTimes().catch(softFail("tools/pwd-calculator.getProcessingTimes", null)),
   ]);
   // The day the page rendered, Eastern; the sweep revalidates this page after each run (revalidate-sweep/paths.ts).
   const today = easternDay();
 
-  const faqSchema = getFAQPageSchema(FAQS);
+  const faqs = [pwdWaitFaq(dolPwdNow(times)), ...FAQS];
+  const faqSchema = getFAQPageSchema(faqs);
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
@@ -150,7 +155,7 @@ export default async function PwdCalculatorPage() {
       <StepBothSources here="/tools/pwd-calculator" groups={["pwd"]} />{" "}
       <section className="mt-12">
         <h2 className="font-heading text-2xl font-bold">FAQs</h2>
-        <FaqList items={FAQS} />
+        <FaqList items={faqs} />
       </section>
 
       <section className="mt-12 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border">
