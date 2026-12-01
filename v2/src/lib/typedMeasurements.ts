@@ -219,6 +219,7 @@ const OUR_WORK =
   "a limit on our own work (rows, pages, milliseconds, a rate limit, an alarm), set from a timing or a load on our own " +
   "server or browser, not a figure about cases";
 const STALE = "how old a reading may be before a page stops calling it today's: a freshness budget of our own, not a figure about cases";
+const UNIT = "a unit conversion, the calendar's own arithmetic (365.25 days over 12 months), not a measured figure";
 
 /** A constant that reads like a measurement but isn't one, and why. */
 export interface NotAMeasurement {
@@ -304,6 +305,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/components/wages/SplitLadderNote.tsx", CUT_OFF, "SPLIT_RATIO"),
   ...not("convex/lib/communityTimeline.ts", FLOOR, "METRIC_MIN_N"),
   ...not("convex/lib/uscisWatch.ts", OUR_WORK, "MAX_RECEIPTS_ON_SAVED_CASES"),
+  ...not("src/lib/db/officialHeadlines.ts", UNIT, "DAYS_A_MONTH"),
   ...not("convex/lib/fuzzy.ts", "a search index's tuning: a letter triplet in more than this share of names says little about which one", "COMMON_GRAM_SHARE"),
   ...not("convex/lib/perm/calculators/decisionPace.ts", CUT_OFF, "COLLAPSE_FRACTION"),
   ...not(
