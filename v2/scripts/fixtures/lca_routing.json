@@ -25,6 +25,14 @@
     { "sql": "  commit", "home": null, "joins": [] },
     { "sql": "SELECT 1 FROM lca_case_status s WHERE NOT EXISTS (SELECT 1 FROM lca_cases c WHERE c.case_number = s.case_number)", "home": "lca", "joins": ["lca_case_status"] },
     { "sql": "SELECT * FROM lca_cases l JOIN employer_page_map m ON m.source_slug = l.employer_slug", "home": "lca", "joins": ["employer_page_map"] },
-    { "sql": "SELECT employer_slug FROM lca_cases UNION SELECT employer_slug FROM pwd_cases", "home": "lca", "joins": ["pwd_cases"] }
+    { "sql": "SELECT employer_slug FROM lca_cases UNION SELECT employer_slug FROM pwd_cases", "home": "lca", "joins": ["pwd_cases"] },
+    { "sql": "SELECT case_number FROM lca_search WHERE program = ? AND status_group = ? ORDER BY filed_on DESC LIMIT 50", "home": "lca", "joins": [] },
+    { "sql": "SELECT rowid FROM lca_search_text WHERE lca_search_text MATCH ? LIMIT 50", "home": "lca", "joins": [] },
+    { "sql": "INSERT INTO lca_search (program, case_number) VALUES (?, ?) ON CONFLICT(program, case_number) DO UPDATE SET status = excluded.status", "home": "lca", "joins": [] },
+    { "sql": "CREATE TRIGGER IF NOT EXISTS lca_search_au AFTER UPDATE ON lca_search WHEN old.employer IS NOT new.employer BEGIN INSERT INTO lca_search_text(lca_search_text, rowid, employer) VALUES ('delete', old.rowid, old.employer); INSERT INTO lca_search_text(rowid, employer) VALUES (new.rowid, new.employer); END", "home": "lca", "joins": [] },
+    { "sql": "SELECT * FROM lca_search s JOIN lca_case_status l ON l.case_number = s.case_number", "home": "lca", "joins": ["lca_case_status"] },
+    { "sql": "SELECT 1 FROM case_search WHERE program = ?", "home": "main", "joins": [] },
+    { "sql": "SELECT rowid FROM case_search_text WHERE case_search_text MATCH ?", "home": "main", "joins": [] },
+    { "sql": "SELECT 1 FROM lca_searches", "home": "main", "joins": [] }
   ]
 }
