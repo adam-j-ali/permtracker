@@ -47,7 +47,7 @@ describe("/press points reporters at them", () => {
     for (const href of ["/uscis-receipt-blocks", "/uscis-processing-times", "/green-card-timelines", "/open-data#figures"]) {
       expect(press).toContain(`"${href}"`);
     }
-    expect(press).toContain("say it covers online filings only");
+    expect(press).toContain("say whether a share covers online or paper filings");
     expect(press).toContain("self-reported to PERM Tracker and unchecked");
   });
 

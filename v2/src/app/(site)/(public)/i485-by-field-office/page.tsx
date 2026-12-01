@@ -72,7 +72,7 @@ export const revalidate = 604800;
 const FAQS = [
   {
     q: "Which USCIS field office is fastest for an employment-based I-485?",
-    a: "USCIS doesn't publish a wait per office, so any page that gives one is guessing. It publishes each office's pending pile and its quarter's approvals and denials. This page divides the two into quarters of work at that quarter's pace: an office with 5,000 pending that decided 1,000 in the quarter has five quarters of work in front of it. That compares offices. It doesn't predict your interview date.",
+    a: "USCIS doesn't publish an employment-based wait per office, only a family-based one, so any page that gives an employment-based wait is guessing. It publishes each office's pending pile and its quarter's approvals and denials. This page divides the two into quarters of work at that quarter's pace: an office with 5,000 pending that decided 1,000 in the quarter has five quarters of work in front of it. That compares offices. It doesn't predict your interview date.",
   },
   {
     q: "Why does my field office show so few employment-based approvals?",

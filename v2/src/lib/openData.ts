@@ -57,7 +57,7 @@ export const CITABLE_FIGURES: ReadonlyArray<{ dataset: string; href: string; wha
   {
     dataset: "uscis-sample",
     href: "/uscis-receipt-blocks",
-    what: "The share of online (IOE) filings USCIS shows as approved, waiting or asked for more evidence, by receipt month and by block of 100,000 numbers. It also gives the receipt month USCIS has reached for each form and the receipts it issues a day. Each share has its 95% margin and the number of cases behind it.",
+    what: "The share of online (IOE) filings USCIS shows as approved, waiting or asked for more evidence, by receipt month and by block of 100,000 numbers, and of paper filings by block of 10,000 once the sample's random draw reaches it, kept apart. It also gives, for online filings, the receipt month USCIS has reached for each form and the receipts it issues a day. Each share has its 95% margin and the number of cases behind it.",
   },
   {
     dataset: "uscis-posted-times",
