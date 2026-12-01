@@ -52,7 +52,7 @@ import { PermStatusMore, STAGE_AGES, STATUS_LIMITS, type QueueShare } from "@/co
 // The meanings, not the lookup: "PERM case status" searches belong to /perm-case-status, which answers them (Search
 // Console, Oct 28 2026: this page took 833 of them at position 11.5 for one click). The title names the whole list
 // and no single status: one status's meaning has its own guide (on hold, RFI issued, NORD issued), which ranks for it.
-const TITLE = "What Each PERM Status Means";
+const TITLE = "What Each PERM and DOL Case Status Means";
 const DESCRIPTION =
   "Every status DOL shows on a PERM, wage request or LCA case, from Analyst Review and Application On Hold to Certified: what it means and who acts next.";
 const PATH = "/perm-case-statuses";
