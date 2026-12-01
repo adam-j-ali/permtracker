@@ -211,8 +211,10 @@ describe("/green-card-timelines", () => {
         "How long each step took, from 23,717 cases people reported, each person once. Self-reported, because USCIS doesn&#x27;t publish it case by case.",
       );
       expect(out).not.toContain("Cases people reported");
+      // Read as words: a label's program name sits in its own span (KeepWhole).
+      const text = htmlText(out);
       for (const label of ["I-485 filed to green card", "PERM filed to decided", "I-140 with premium processing"]) {
-        expect(out).toContain(label);
+        expect(text).toContain(label);
       }
     });
 
@@ -239,7 +241,8 @@ describe("/green-card-timelines", () => {
       const form = out.indexOf('id="share"');
       // The fold's own words, after the sentence above it that says them too.
       const add = out.indexOf("Add your dates", form);
-      const figures = out.indexOf("I-485 filed to green card");
+      // The step's name as drawn: its program name in its own span (KeepWhole).
+      const figures = out.search(/I-485(?:<\/span>)? filed to green card/);
       expect(lede).toBeGreaterThan(-1);
       expect(form).toBeGreaterThan(lede);
       expect(add).toBeGreaterThan(form);

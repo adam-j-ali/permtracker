@@ -33,7 +33,7 @@ export function sourcesLede(kinds: readonly SourceKind[], withReported: boolean)
       ? "Our own daily count of the agency's records"
       : "The agency's own count";
   return withReported
-    ? `${whose}, beside how long the cases people reported to us took. Each names where it comes from and when it was true.`
+    ? `${whose}, beside how long the cases people reported to us took.`
     : `${whose} for each step, dated, beside the reported steps on this page.`;
 }
 

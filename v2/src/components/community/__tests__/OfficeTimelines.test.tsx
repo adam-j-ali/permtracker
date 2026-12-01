@@ -103,8 +103,9 @@ describe("OfficeTimelines", () => {
     ));
     expect(listed).not.toContain("Median");
     expect(listed).toContain("No step here has enough cases for a figure yet");
-    expect(listed).toContain("I-485 filed to biometrics, 3 ever reported");
-    expect(listed).toContain("I-485 filed to green card, none reported yet");
+    // Each step's row: its name, then its count under it.
+    expect(listed).toMatch(/I-485 filed to biometrics\s+3 ever reported/);
+    expect(listed).toMatch(/I-485 filed to green card\s+none reported yet/);
     const none = htmlText(renderToStaticMarkup(<OfficeTimelines office={HAR} view={view} steps={[]} />));
     expect(none).toContain("Too few cases from the Hartford office yet for a figure: each step needs 5.");
     // The page already shows the office's figures above: nothing about them here, and the list stays.
