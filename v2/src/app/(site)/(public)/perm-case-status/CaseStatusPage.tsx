@@ -121,8 +121,8 @@ const HOW_LONG = "{{howLong}}";
 
 const FAQS = [
   {
-    q: "How do I track my PERM case?",
-    a: "Enter its case number above. The page shows DOL's status for it in plain English, how many cases filed before it are still waiting, and when DOL is likely to decide it. To hear the moment it changes, add your email under the answer. It's free and needs no account.",
+    q: "How do I check the status of my PERM case?",
+    a: "Enter its case number in the box at the top of this page. Without the number, the employer search just under the box finds it. The page reads DOL's own case-status record and shows the status in plain English, how many cases filed before it are still waiting, and when DOL is likely to decide it. To hear the moment it changes, add your email under the answer. It's free and needs no account.",
   },
   {
     q: "Can I get an email when my PERM case status changes?",
