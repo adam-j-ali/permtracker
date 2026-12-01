@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+"""build_case_index.py against real SQLite, split the way the server splits it.
+
+Two in-memory databases routed like the real client (lib_sqlite_shim.SplitSqlite): the LCA file and lca_search on
+one, everything else on the other. Values come back as libSQL sends them (integers as strings), so a diff that
+compared a stored '1' with a built 1 would rewrite every row and show here as a second run writing anything. Case
+numbers and receipts are made up.
+
+    python3 scripts/test_build_case_index.py
+"""
+from __future__ import annotations
+
+import contextlib
+import datetime as dt
+import io
+import pathlib
+import sys
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+import build_case_index as bci  # noqa: E402
+from lib_sqlite_shim import SplitSqlite  # noqa: E402
+
+FAILURES: list[str] = []
+ET = ZoneInfo("America/New_York")
+
+
+def check(name: str, got, want) -> None:
+    if got == want:
+        print(f"  ok   {name}")
+    else:
+        FAILURES.append(name)
+        print(f"  FAIL {name}\n         got  {got!r}\n         want {want!r}")
+
+
+def ms(day: str, hour: int = 12) -> int:
+    y, m, d = map(int, day.split("-"))
+    return int(dt.datetime(y, m, d, hour, tzinfo=ET).timestamp() * 1000)
+
+
+FILE_COLS = ("case_number TEXT PRIMARY KEY, case_status TEXT, received_date TEXT, decision_date TEXT, "
+             "employer_name TEXT, employer_slug TEXT, job_title TEXT, soc_code TEXT, wage REAL, wage_unit TEXT, "
+             "worksite_state TEXT, worksite_city TEXT, visa_class TEXT, attorney_name TEXT, attorney_slug TEXT")
+PERM_COLS = ("case_number TEXT PRIMARY KEY, status TEXT NOT NULL, received_date TEXT, decision_date TEXT, "
+             "employer_name TEXT, employer_slug TEXT, state TEXT, job_title TEXT, soc_code TEXT, attorney_name TEXT, "
+             "attorney_slug TEXT, wage REAL, worksite_city TEXT, citizenship TEXT, birth_country TEXT, visa_class TEXT")
+LIVE_COLS = ("case_number TEXT PRIMARY KEY, filing_date TEXT, current_status TEXT, is_final INTEGER, "
+             "employer_name TEXT, employer_slug TEXT, job_title TEXT, visa_type TEXT, fetched_at INTEGER NOT NULL")
+EVENT_COLS = ("case_number TEXT NOT NULL, changed_at INTEGER NOT NULL, from_status TEXT, to_status TEXT, "
+              "to_final INTEGER, PRIMARY KEY (case_number, changed_at))")
+
+
+def seeded() -> SplitSqlite:
+    db = SplitSqlite()
+    m, lca = db.main.conn, db.lca.conn
+    m.executescript(f"""
+        CREATE TABLE perm_cases ({PERM_COLS});
+        CREATE TABLE perm_cases_history ({PERM_COLS});
+        CREATE TABLE perm_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, current_status TEXT,
+            is_final INTEGER, employer_name TEXT, job_title TEXT, fetched_at INTEGER NOT NULL);
+        CREATE TABLE perm_live_recent (case_number TEXT PRIMARY KEY, employer_slug TEXT);
+        CREATE TABLE perm_case_events ({EVENT_COLS};
+        CREATE TABLE pwd_cases ({FILE_COLS});
+        CREATE TABLE pwd_case_status ({LIVE_COLS});
+        CREATE TABLE pwd_case_events ({EVENT_COLS};
+        CREATE TABLE seasonal_cases ({FILE_COLS});
+        CREATE TABLE seasonal_case_status ({LIVE_COLS});
+        CREATE TABLE seasonal_case_events ({EVENT_COLS};
+        CREATE TABLE seasonal_postings (case_number TEXT PRIMARY KEY, visa TEXT, employer_name TEXT,
+            employer_slug TEXT, job_title TEXT, soc_code TEXT, worksite_state TEXT, worksite_city TEXT, wage REAL,
+            wage_unit TEXT, submitted_date TEXT);
+        CREATE TABLE lca_case_status ({LIVE_COLS});
+        CREATE TABLE lca_case_events ({EVENT_COLS};
+        CREATE TABLE uscis_sample_cases (receipt TEXT PRIMARY KEY, grp TEXT, status TEXT, form TEXT, checked_on TEXT,
+            since_on TEXT);
+        CREATE TABLE uscis_sample_events (receipt TEXT NOT NULL, on_day TEXT NOT NULL, from_grp TEXT, to_grp TEXT,
+            from_status TEXT, to_status TEXT NOT NULL, PRIMARY KEY (receipt, on_day, to_status));
+        CREATE TABLE reported_cases (case_id TEXT PRIMARY KEY, shows INTEGER, category TEXT, chargeability TEXT,
+            perm_filed TEXT, perm_decided TEXT, perm_decision TEXT, i140_receipt TEXT, i140_decided TEXT,
+            i140_decision TEXT, i485_receipt TEXT, i485_decided TEXT, i485_decision TEXT, nvc_complete TEXT,
+            consular_scheduled TEXT, consular_interview TEXT, visa_issued TEXT, consular_outcome TEXT);
+        CREATE TABLE employer_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT NOT NULL);
+        CREATE TABLE firm_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT NOT NULL);
+    """)
+    lca.executescript(f"CREATE TABLE lca_cases ({FILE_COLS}); CREATE TABLE lca_cases_history ({FILE_COLS});")
+    ins = lambda conn, t, rows: conn.executemany(  # noqa: E731
+        f"INSERT INTO {t} VALUES ({','.join('?' * len(rows[0]))})", rows)
+    ins(m, "perm_cases(case_number, status, received_date, decision_date, employer_name, employer_slug, state, "
+           "job_title, soc_code, attorney_name, attorney_slug, wage, worksite_city, citizenship, birth_country, "
+           "visa_class)", [
+        ("G-100-25001-000001", "certified", "2025-01-01", "2026-04-24", "ACME LLC", "acme-llc", "CA", "Engineer",
+         "15-1252.00", "Smith Law", "smith-law", 150000.0, "San Jose", "INDIA", None, "H-1B"),
+        ("G-100-25001-000003", "denied", "2025-01-01", "2026-03-02", "Zeta Inc", "zeta-inc", "NY", "Analyst",
+         "13-1111", None, None, 90000.0, "Albany", None, None, None),
+    ])
+    ins(m, "perm_cases_history(case_number, status, received_date, decision_date, employer_name, employer_slug, "
+           "state, job_title, soc_code, attorney_name, attorney_slug, wage, worksite_city, citizenship, birth_country, "
+           "visa_class)", [
+        ("A-13001-00001", "certified", None, "2014-05-01", "Old Co", "old-co", "TX", "Cook", "35-2014", None, None,
+         30000.0, "Austin", "MEXICO", None, "EWI"),
+    ])
+    ins(m, "perm_case_status", [
+        ("G-100-25001-000001", "2025-01-01", "CERTIFIED", 1, "Acme LLC", "Engineer", ms("2026-08-28")),
+        ("G-100-26001-000002", "2026-01-01", "ANALYST REVIEW", 0, "Acme, Inc.", "Software Engineer", ms("2026-08-28")),
+        ("G-100-25001-000003", "2025-01-01", "BALCA APPEALS", 0, "Zeta Inc", "Analyst", ms("2026-08-28")),
+        ("G-100-26001-000004", "2026-01-01", "CERTIFIED", 1, "Acme LLC", "Engineer", ms("2026-10-02")),
+    ])
+    ins(m, "perm_live_recent", [("G-100-26001-000002", "acme-inc"), ("G-100-26001-000004", "acme-llc")])
+    ins(m, "perm_case_events", [("G-100-26001-000004", ms("2026-10-02"), "ANALYST REVIEW", "CERTIFIED", 1)])
+    file_row = ("DETERMINATION ISSUED", "2025-11-03", "2026-05-01", "Zeta Farms", "zeta-farms", "Analyst", "13-1111",
+                45.5, "Hour", "TX", "Austin", "PERM", "Smith Law", "smith-law")
+    ins(m, "pwd_cases", [("P-100-25307-000005", *file_row), ("P-400-26001-000006", *file_row)])
+    ins(m, "pwd_case_status", [("P-100-25307-000005", "2025-11-03", "DETERMINATION ISSUED", 1, "Zeta Farms",
+                                "zeta-farms", "Analyst", "PERM", ms("2026-05-02"))])
+    ins(m, "seasonal_cases", [("H-400-25300-000007", "DETERMINATION ISSUED - CERTIFICATION", "2025-10-27",
+                               "2025-12-01", "Zeta Farms", "zeta-farms", "Landscaper", "37-3011", 16.5, "Hour", "GA",
+                               "Tifton", "H-2B", None, None)])
+    ins(m, "seasonal_case_status", [
+        ("H-400-25300-000007", "2025-10-27", "IN PROCESS", 1, "Zeta Farms", "zeta-farms", "Landscaper", "H-2B",
+         ms("2026-10-01")),
+        ("C-500-26001-000008", "2026-01-01", "IN PROCESS", 0, "Island Co", "island-co", "Cook", "CW-1",
+         ms("2026-10-01")),
+    ])
+    ins(m, "seasonal_postings", [("H-300-26306-000009", "H-2A", "Zeta Farms", "zeta-farms", "Farmworker",
+                                  "45-2092.02", "GA", "Tifton", 15.5, "Hour", "2026-11-02T14:00:00Z")])
+    lca_row = ("CERTIFIED", "2025-04-10", "2025-04-17", "ACME LLC", "acme-llc", "Developer", "15-1252", 120000.0,
+               "Year", "CA", "San Jose", "H-1B", "Smith Law", "smith-law")
+    ins(lca, "lca_cases", [("I-200-25100-000010", *lca_row)])
+    ins(lca, "lca_cases_history", [("I-07135-0000011", *lca_row)])
+    ins(m, "lca_case_status", [("I-200-25100-000010", "2025-04-10", "CERTIFIED - WITHDRAWN", 1, "ACME LLC",
+                                "acme-llc", "Developer", "H-1B", ms("2026-02-01"))])
+    ins(m, "uscis_sample_cases", [
+        ("TST0000000001", "approved", "Case Was Approved", "I-485", "2026-11-30", "2026-11-30"),
+        ("TST0000000002", "rfe", "Request for Additional Evidence Was Sent", "I-140", "2026-11-30", "2026-11-29"),
+    ])
+    ins(m, "uscis_sample_events", [("TST0000000001", "2026-11-30", "waiting", "approved", "Case Was Received",
+                                    "Case Was Approved")])
+    ins(m, "reported_cases(case_id, shows, category, chargeability, i140_receipt, i140_decided, i140_decision)", [
+        ("sheet:1", 1, "EB-2", "India", "2024-02-01", "2024-03-01", "approved"),
+        ("private:1", 0, "EB-3", None, "2024-02-01", None, None),
+    ])
+    ins(m, "employer_page_map", [("acme-llc", "acme"), ("acme-inc", "acme"), ("zeta-farms", "zeta-farms"),
+                                 ("zeta-inc", "zeta"), ("island-co", "island-co")])
+    ins(m, "firm_page_map", [("smith-law", "smith-and-co")])
+    m.commit()
+    lca.commit()
+    return db
+
+
+def run(db, *argv: str) -> tuple[int, str]:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = bci.main(list(argv), db=db)
+    return code, out.getvalue()
+
+
+def rows(conn, table: str) -> dict[tuple, dict]:
+    cur = conn.execute(f"SELECT * FROM {table}")
+    cols = [d[0] for d in cur.description]
+    return {(r[0], r[1]): dict(zip(cols, r)) for r in cur.fetchall()}
+
+
+def without_stamp(rs: dict) -> dict:
+    return {k: {c: v for c, v in r.items() if c != "updated_at"} for k, r in rs.items()}
+
+
+def last_run(db) -> tuple:
+    return db.main.conn.execute("SELECT status, rows_written FROM ingest_runs ORDER BY id DESC LIMIT 1").fetchone()
+
+
+def check_first_build() -> SplitSqlite:
+    db = seeded()
+    code, out = run(db)
+    main_rows, lca_rows = rows(db.main.conn, "case_search"), rows(db.lca.conn, "lca_search")
+    check("a first build exits clean", code, 0)
+    progs = sorted({k[0] for k in main_rows})
+    check("the main index holds every program but the LCAs", progs, ["cw1", "h2a", "h2b", "perm", "pwd", "report",
+                                                                      "uscis"])
+    check("the LCAs' index is in the LCA database", sorted(lca_rows), [("lca", "I-07135-0000011"),
+                                                                       ("lca", "I-200-25100-000010")])
+    check("no LCA row in the main index", any(k[0] == "lca" for k in main_rows), False)
+    check("each case once: 4 PERM numbers, 1 older", sum(1 for k in main_rows if k[0] == "perm"), 5)
+    g3 = main_rows[("perm", "G-100-25001-000003")]
+    check("an appeal read after the published denial", (g3["status"], g3["is_final"], g3["decided_on"],
+                                                        g3["employer_slug"]), ("BALCA APPEALS", 0, "2026-03-02", "zeta"))
+    g2 = main_rows[("perm", "G-100-26001-000002")]
+    check("a live-only case's employer page comes through perm_live_recent's slug",
+          (g2["employer_slug"], g2["sources"]), ("acme", "live"))
+    g4 = main_rows[("perm", "G-100-26001-000004")]
+    check("a decision we watched", (g4["decided_on"], g4["decided_seen"]), ("2026-10-02", 1))
+    check("an H-2B wage request in DOL's wage request file is H-2B's, never a wage request",
+          (("h2b", "P-400-26001-000006") in main_rows, ("pwd", "P-400-26001-000006") in main_rows), (True, False))
+    h4 = main_rows[("h2b", "H-400-25300-000007")]
+    check("DOL's file stands over the live IN PROCESS the sweep settled", (h4["status"], h4["sources"]),
+          ("DETERMINATION ISSUED - CERTIFICATION", "file,live"))
+    h3 = main_rows[("h2a", "H-300-26306-000009")]
+    check("a posting alone", (h3["detail_from"], h3["wage_yearly"], h3["status_group"]), ("posting", 32240.0, "other"))
+    i1 = lca_rows[("lca", "I-200-25100-000010")]
+    check("an LCA's live withdrawal over its file, read from the two databases apart",
+          (i1["status"], i1["sources"], i1["firm_slug"], i1["wage_yearly"]),
+          ("CERTIFIED - WITHDRAWN", "file,live", "smith-and-co", 120000.0))
+    u1 = main_rows[("uscis", "TST0000000001")]
+    check("a receipt decided the day the sample saw it", (u1["decided_on"], u1["decided_seen"], u1["status_group"]),
+          ("2026-11-30", 1, "approved"))
+    check("a report that doesn't show is never listed",
+          (("report", "report:sheet:1") in main_rows, ("report", "report:private:1") in main_rows), (True, False))
+    check("the run is recorded with what it wrote", last_run(db), ("ok", len(main_rows) + len(lca_rows)))
+    check("its note counts each family", all(f in out for f in ("perm 5 built", "lca 2 built", "report 1 built")),
+          True)
+    return db
+
+
+def check_second_build_writes_nothing(db) -> None:
+    before = rows(db.main.conn, "case_search")
+    code, out = run(db)
+    check("a second run over the same sources writes nothing (integers come back as strings)",
+          (code, last_run(db)), (0, ("ok", 0)))
+    check("and leaves every row as it was", rows(db.main.conn, "case_search"), before)
+
+
+def check_slices_change_nothing() -> None:
+    whole = seeded()
+    run(whole)
+    small = seeded()
+    keep = bci.SLICE_ROWS
+    bci.SLICE_ROWS = 2
+    try:
+        code, out = run(small)
+    finally:
+        bci.SLICE_ROWS = keep
+    check("slices of two rows build the same index as one slice",
+          (code, without_stamp(rows(small.main.conn, "case_search")), without_stamp(rows(small.lca.conn, "lca_search"))),
+          (0, without_stamp(rows(whole.main.conn, "case_search")), without_stamp(rows(whole.lca.conn, "lca_search"))))
+    check("and read them in several slices", "in 4 slices" in out or "in 3 slices" in out, True)
+
+
+def check_cases_mode(db) -> None:
+    m = db.main.conn
+    m.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1, fetched_at = ? "
+              "WHERE case_number = 'G-100-26001-000002'", [ms("2026-11-30")])
+    m.execute("INSERT INTO perm_case_events VALUES ('G-100-26001-000002', ?, 'ANALYST REVIEW', 'CERTIFIED', 1)",
+              [ms("2026-11-30")])
+    m.execute("UPDATE pwd_case_status SET current_status = 'WITHDRAWN', fetched_at = ? "
+              "WHERE case_number = 'P-100-25307-000005'", [ms("2026-11-30")])
+    m.commit()
+    code, _ = run(db, "--cases", "G-100-26001-000002")
+    got = rows(m, "case_search")
+    check("--cases rewrites the case it names", (code, last_run(db), got[("perm", "G-100-26001-000002")]["status"],
+                                                 got[("perm", "G-100-26001-000002")]["decided_on"]),
+          (0, ("ok", 1), "CERTIFIED", "2026-11-30"))
+    check("and only it", got[("pwd", "P-100-25307-000005")]["status"], "DETERMINATION ISSUED")
+    code, _ = run(db)
+    check("the next full run finds the other move", (last_run(db), rows(m, "case_search")[("pwd",
+                                                                                             "P-100-25307-000005")]["status"]),
+          (("ok", 1), "WITHDRAWN"))
+    m.execute("DELETE FROM perm_case_status WHERE case_number = 'G-100-26001-000002'")
+    m.execute("DELETE FROM perm_live_recent WHERE case_number = 'G-100-26001-000002'")
+    m.commit()
+    code, _ = run(db, "--cases", "g-100-26001-000002,TST0000000002,report:sheet:1")
+    check("--cases deletes a case no source holds any more, any casing, any family",
+          (code, ("perm", "G-100-26001-000002") in rows(m, "case_search")), (0, False))
+
+
+def check_dry_run() -> None:
+    db = seeded()
+    code, out = run(db, "--dry-run")
+    made = db.main.conn.execute("SELECT name FROM sqlite_master WHERE name IN ('case_search', 'ingest_runs')").fetchall()
+    check("a dry run before the first build makes no table and records nothing", (code, made), (0, []))
+    check("and says what a run would write", "perm: 5 cases" in out and "5 written" in out, True)
+
+
+def check_shrink_guard() -> None:
+    db = seeded()
+    run(db)
+    m = db.main.conn
+    for t in ("perm_cases", "perm_cases_history", "perm_case_status"):
+        m.execute(f"DELETE FROM {t} WHERE case_number <> 'G-100-25001-000001'")
+    m.commit()
+    code, out = run(db, "--family", "perm")
+    left = sum(1 for k in rows(m, "case_search") if k[0] == "perm")
+    check("a run that would delete most of a family deletes nothing and ends red",
+          (code, left, last_run(db)[0], "REFUSED deleting 4" in out), (1, 5, "error", True))
+    code, _ = run(db, "--family", "perm", "--force")
+    check("--force deletes them", (code, sum(1 for k in rows(m, "case_search") if k[0] == "perm")), (0, 1))
+
+
+def check_words_and_indexes() -> None:
+    db = seeded()
+    run(db)
+    code, out = run(db, "--indexes")
+    m = db.main.conn
+    idx = {r[0] for r in m.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search'")}
+    check("--indexes builds the contract's eleven", (code, len([i for i in idx if not i.startswith("sqlite_")])),
+          (0, 11))
+    lca_idx = db.lca.conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'lca_search' "
+                                  "AND name NOT LIKE 'sqlite_%'").fetchone()[0]
+    check("and the same on the LCA database", lca_idx, 11)
+    hit = m.execute("SELECT s.case_number FROM case_search_text t JOIN case_search s ON s.rowid = t.rowid "
+                    "WHERE case_search_text MATCH 'zeta' ORDER BY 1").fetchall()
+    check("the words table is filled from the rows already there",
+          [r[0] for r in hit], ["G-100-25001-000003", "H-300-26306-000009", "H-400-25300-000007", "P-100-25307-000005",
+                                "P-400-26001-000006"])
+    m.execute("UPDATE seasonal_cases SET employer_name = 'Quill Orchards' WHERE case_number = 'H-400-25300-000007'")
+    m.commit()
+    run(db)
+    quill = m.execute("SELECT count(*) FROM case_search_text WHERE case_search_text MATCH 'quill'").fetchone()[0]
+    zeta = m.execute("SELECT count(*) FROM case_search_text WHERE case_search_text MATCH 'zeta'").fetchone()[0]
+    check("the triggers keep it in step with an UPSERT", (quill, zeta), (1, 4))
+    lca_hit = db.lca.conn.execute("SELECT count(*) FROM lca_search_text WHERE lca_search_text MATCH 'acme'").fetchone()[0]
+    check("the LCAs' words table too", lca_hit, 2)
+    code, out = run(db, "--indexes")
+    check("--indexes again is a no-op that rebuilds nothing", (code, "rebuilt" in out), (0, False))
+
+
+def check_failed_read_is_red() -> None:
+    db = seeded()
+    db.main.conn.execute("DROP TABLE pwd_case_status")
+    raised = False
+    try:
+        run(db, "--family", "pwd")
+    except Exception:  # noqa: BLE001
+        raised = True
+    check("a source that can't be read fails the run, recorded red, never 'no cases'", (raised, last_run(db)[0]),
+          (True, "error"))
+
+
+def check_family_of() -> None:
+    check("each number's family", [bci.family_of(n) for n in (
+        "G-100-26001-000001", "A-13001-00001", "C-08317-00001", "P-100-25307-000005", "P-203-26001-000001",
+        "P-400-26001-000006", "P-500-26001-000001", "JO-A-300-26001-000001", "H-300-26001-000001",
+        "I-200-25100-000010", "I-07135-0000011", "TST0000000001", "report:sheet:1")],
+        ["perm", "perm", "perm", "pwd", "pwd", "seasonal", "seasonal", "seasonal", "seasonal", "lca", "lca", "uscis",
+         "report"])
+
+
+def main() -> int:
+    db = check_first_build()
+    check_second_build_writes_nothing(db)
+    check_cases_mode(db)
+    check_slices_change_nothing()
+    check_dry_run()
+    check_shrink_guard()
+    check_words_and_indexes()
+    check_failed_read_is_red()
+    check_family_of()
+    print()
+    if FAILURES:
+        print(f"{len(FAILURES)} failure(s): {', '.join(FAILURES)}")
+        return 1
+    print("all checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

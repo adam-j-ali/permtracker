@@ -1,0 +1,584 @@
+#!/usr/bin/env python3
+"""Build the case index: one row per case, every program, for the one search every page reads.
+
+Owns: reading each source table in bounded slices, merging each case (scripts/lib_case_index.py), and writing only
+what changed to `case_search` on the main database and `lca_search` on the LCA database, with the contract's
+indexes and the words table (.planning/build-2026-11-22/SEARCH-DESIGN-2026-12-01.md, "The index contract").
+
+    python3 scripts/build_case_index.py                      # every family, as a diff against what's stored
+    python3 scripts/build_case_index.py --family perm,lca    # some families (perm pwd seasonal lca uscis report)
+    python3 scripts/build_case_index.py --cases G-100-...,P-100-...   # only these cases: a sweep after its moves
+    python3 scripts/build_case_index.py --cases-file moved.txt        # the same, one number a line
+    python3 scripts/build_case_index.py --dry-run            # read and compare; write nothing, say what would change
+    python3 scripts/build_case_index.py --indexes            # the indexes, the words table and its triggers
+
+A family is the sources one case can be in: PERM (DOL's file, its older file, the live record), wage requests,
+H-2A, H-2B and CW-1 (with their job postings and the H-2B and CW-1 wage requests in DOL's wage request file), LCAs,
+our USCIS sample, and people's reports with no number. Each family is read a slice of case numbers at a time:
+every source table's next SLICE_ROWS numbers are found on its primary key (an index walk, no row opened), the slice
+ends at the nearest, so no read holds more than SLICE_ROWS rows of any table. A statement naming an LCA table goes to
+the LCA database (lib_db.py); the LCAs' live rows are read from the main one separately, never joined.
+
+The first load runs with no indexes, which are cheaper built once over every row: `--indexes` builds them, one
+statement at a time with its time printed, then the words table (FTS5, external content) and the triggers that keep
+it in step. Writes are UPSERTs, so those triggers fire (INSERT OR REPLACE would delete without telling them). A run
+that would delete more than half of what a family holds stores nothing deleted and ends red (`--force` deletes).
+"""
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import pathlib
+import re
+import sys
+import time
+from collections import Counter, defaultdict
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from lib_case_index import (  # noqa: E402
+    COLUMNS, first_final_day, first_final_day_uscis, index_norm, merge_dol, merge_uscis, report_row,
+    seasonal_program,
+)
+from lib_db import Database, query_dicts, query_rows, record_run, run_stmts, stmt  # noqa: E402
+from lib_status_groups import is_known_dol_word  # noqa: E402
+
+SCRIPT = "build_case_index.py"
+MAIN_TABLE = "case_search"
+LCA_TABLE = "lca_search"
+# Rows a slice reads at most from any one table: about half a second at the slower rate measured on the live
+# database (lib_db.SLICE_ROWS, 2,500).
+SLICE_ROWS = 2000
+ROWS_PER_STMT = 400        # 27 bound values a row: 10,800 a statement, under SQLite's 32,766
+STMTS_PER_REQUEST = 4      # one transaction a request (run_stmts one_commit): 1,600 rows
+DELETE_CHUNK = 500
+KEEP_SHARE = 0.5
+WRITE_PAUSE_S = 0.1        # between write requests, so the site's reads get the database too
+
+INT_COLUMNS = {"is_final", "decided_seen", "updated_at"}
+REAL_COLUMNS = {"wage", "wage_yearly"}
+
+
+def table_ddl(table: str) -> str:
+    cols = ",\n  ".join(f"{c} {'INTEGER' if c in INT_COLUMNS else 'REAL' if c in REAL_COLUMNS else 'TEXT'}"
+                        + (" NOT NULL" if c in ("program", "case_number", "status_group", "is_final") else "")
+                        for c in COLUMNS)
+    return f"CREATE TABLE IF NOT EXISTS {table} (\n  {cols},\n  PRIMARY KEY (program, case_number))"
+
+
+def index_ddl(table: str) -> list[str]:
+    """The contract's indexes: the questions people ask, each with its range column last."""
+    shapes = [
+        ("prog_grp_filed", "program, status_group, filed_on"),
+        ("prog_grp_decided", "program, status_group, decided_on"),
+        ("grp_filed", "status_group, filed_on"),
+        ("grp_decided", "status_group, decided_on"),
+        ("filed", "filed_on"),
+        ("decided", "decided_on"),
+        ("emp_filed", "employer_slug, filed_on"),
+        ("firm_decided", "firm_slug, decided_on"),
+        ("state_grp_decided", "state, status_group, decided_on"),
+        ("soc_grp_decided", "soc_group, status_group, decided_on"),
+        ("prog_wage", "program, wage_yearly"),
+    ]
+    return [f"CREATE INDEX IF NOT EXISTS {table}_{name} ON {table} ({cols})" for name, cols in shapes]
+
+
+def text_ddl(table: str) -> list[str]:
+    """The words table over employer, job title and firm, and the triggers that keep it in step with every write."""
+    t = f"{table}_text"
+    new = "new.rowid, new.employer, new.job_title, new.firm"
+    old = "'delete', old.rowid, old.employer, old.job_title, old.firm"
+    return [
+        f"CREATE VIRTUAL TABLE IF NOT EXISTS {t} USING fts5(employer, job_title, firm, "
+        f"content='{table}', content_rowid='rowid')",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_ai AFTER INSERT ON {table} BEGIN "
+        f"INSERT INTO {t}(rowid, employer, job_title, firm) VALUES ({new}); END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_ad AFTER DELETE ON {table} BEGIN "
+        f"INSERT INTO {t}({t}, rowid, employer, job_title, firm) VALUES ({old}); END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_au AFTER UPDATE ON {table} WHEN old.employer IS NOT new.employer "
+        f"OR old.job_title IS NOT new.job_title OR old.firm IS NOT new.firm BEGIN "
+        f"INSERT INTO {t}({t}, rowid, employer, job_title, firm) VALUES ({old}); "
+        f"INSERT INTO {t}(rowid, employer, job_title, firm) VALUES ({new}); END",
+    ]
+
+
+# ---------------------------------------------------------------------------
+# The families: which tables one case can be in, aliased to the merge's shapes
+# ---------------------------------------------------------------------------
+
+PERM_FILE = ("status, received_date, decision_date, employer_name, employer_slug, job_title, soc_code, state, "
+             "worksite_city AS city, wage, NULL AS wage_unit, attorney_name, attorney_slug, visa_class, "
+             "COALESCE(citizenship, birth_country) AS country")
+FLAG_FILE = ("case_status AS status, received_date, decision_date, employer_name, employer_slug, job_title, soc_code, "
+             "worksite_state AS state, worksite_city AS city, wage, wage_unit, attorney_name, attorney_slug, "
+             "visa_class, NULL AS country")
+FLAG_LIVE = ("current_status AS status, is_final, filing_date, employer_name, employer_slug, job_title, visa_type, "
+             "fetched_at")
+PERM_LIVE = ("current_status AS status, is_final, filing_date, employer_name, NULL AS employer_slug, job_title, "
+             "NULL AS visa_type, fetched_at")
+EVENTS = "changed_at, from_status, to_status, to_final"
+POSTING = ("employer_name, employer_slug, job_title, soc_code, worksite_state AS state, worksite_city AS city, wage, "
+           "wage_unit, submitted_date, visa")
+# The H-2B and CW-1 wage requests are decided in DOL's wage request file, and every one of their numbers sorts from
+# P-400- on (src/lib/wageRequestRanges.ts, SEASONAL_WAGE_REQUEST_FROM).
+SEASONAL_WAGE_REQUEST_FROM = "P-400-"
+
+
+@dataclasses.dataclass(frozen=True)
+class Source:
+    role: str               # file | history | live | posting | events | slug | sample | report
+    table: str
+    select: str
+    key: str = "case_number"
+    where: str = ""         # an extra condition, on the key only, so the primary key still serves the read
+    drives: bool = True     # its rows bound a slice (events and slugs only ever add to a case another source has)
+
+
+@dataclasses.dataclass(frozen=True)
+class Family:
+    name: str
+    target: str
+    programs: tuple[str, ...]
+    sources: tuple[Source, ...]
+    target_prefix: str = ""  # the index's case number is the source key with this in front ("report:")
+
+
+def families() -> dict[str, Family]:
+    return {
+        "perm": Family("perm", MAIN_TABLE, ("perm",), (
+            Source("file", "perm_cases", PERM_FILE),
+            Source("history", "perm_cases_history", PERM_FILE),
+            Source("live", "perm_case_status", PERM_LIVE),
+            Source("slug", "perm_live_recent", "employer_slug", drives=False),
+            Source("events", "perm_case_events", EVENTS, drives=False),
+        )),
+        "pwd": Family("pwd", MAIN_TABLE, ("pwd",), (
+            Source("file", "pwd_cases", FLAG_FILE, where=f"case_number < '{SEASONAL_WAGE_REQUEST_FROM}'"),
+            Source("live", "pwd_case_status", FLAG_LIVE),
+            Source("events", "pwd_case_events", EVENTS, drives=False),
+        )),
+        "seasonal": Family("seasonal", MAIN_TABLE, ("h2a", "h2b", "cw1"), (
+            Source("file", "seasonal_cases", FLAG_FILE),
+            Source("file", "pwd_cases", FLAG_FILE, where=f"case_number >= '{SEASONAL_WAGE_REQUEST_FROM}'"),
+            Source("live", "seasonal_case_status", FLAG_LIVE),
+            Source("posting", "seasonal_postings", POSTING),
+            Source("events", "seasonal_case_events", EVENTS, drives=False),
+        )),
+        "lca": Family("lca", LCA_TABLE, ("lca",), (
+            Source("file", "lca_cases", FLAG_FILE),
+            Source("history", "lca_cases_history", FLAG_FILE),
+            Source("live", "lca_case_status", FLAG_LIVE),
+            Source("events", "lca_case_events", EVENTS, drives=False),
+        )),
+        "uscis": Family("uscis", MAIN_TABLE, ("uscis",), (
+            Source("sample", "uscis_sample_cases", "status, grp, form, checked_on, since_on", key="receipt"),
+            Source("events", "uscis_sample_events", "on_day, from_grp, to_grp, from_status, to_status", key="receipt",
+                   drives=False),
+        )),
+        "report": Family("report", MAIN_TABLE, ("report",), (
+            Source("report", "reported_cases", "*", key="case_id"),
+        ), target_prefix="report:"),
+    }
+
+
+FAMILY_ORDER = ("perm", "pwd", "seasonal", "lca", "uscis", "report")
+RECEIPT = re.compile(r"^[A-Z]{3}\d{10}$")
+
+
+def family_of(number: str) -> str:
+    """The family a case number belongs to, by its shape: a receipt, a report's id, a seasonal form, a wage request
+    (P-), an LCA (I-), else PERM (G- and the older A- and C- numbers)."""
+    n = number.strip().upper()
+    if number.startswith("report:"):
+        return "report"
+    if RECEIPT.match(n):
+        return "uscis"
+    if seasonal_program(n):
+        return "seasonal"
+    if n.startswith("P-"):
+        return "pwd"
+    if n.startswith("I-"):
+        return "lca"
+    return "perm"
+
+
+# ---------------------------------------------------------------------------
+# Reading
+# ---------------------------------------------------------------------------
+
+def _and(where: str) -> str:
+    return f" AND {where}" if where else ""
+
+
+def next_bound(db, table: str, key: str, lo: str, where: str = "", extra: str = "", args: tuple = ()) -> str | None:
+    """The SLICE_ROWS-th key at or after `lo`, read off the primary key, or None when fewer are left."""
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+    got = query_rows(db, f"SELECT {key} FROM {table} WHERE {extra}{key} >= ?{_and(where)} ORDER BY {key} "
+                         f"LIMIT 1 OFFSET {SLICE_ROWS - 1}", [*args, lo])
+    return str(got[0][0]) if got else None
+
+
+def table_exists(db, name: str) -> bool:
+    """Whether a table exists, asked of the database a statement naming it goes to (an LCA name asks the LCA one)."""
+    return bool(query_rows(db, f"PRAGMA table_info({name})"))
+
+
+def slices(db, fam: Family, with_target: bool = True):
+    """[lo, hi) key ranges in which no source and no stored program holds more than SLICE_ROWS rows; hi None is the
+    last. Each bound is the nearest SLICE_ROWS-th key of any table, so every slice moves forward."""
+    lo = ""
+    while True:
+        bounds = [next_bound(db, s.table, s.key, lo, s.where) for s in fam.sources if s.drives]
+        for p in fam.programs if with_target else ():
+            b = next_bound(db, fam.target, "case_number", fam.target_prefix + lo, extra="program = ? AND ", args=(p,))
+            bounds.append(b[len(fam.target_prefix):] if b else None)
+        hi = min((b for b in bounds if b is not None), default=None)
+        yield lo, hi
+        if hi is None:
+            return
+        lo = hi
+
+
+def read_range(db, src: Source, lo: str, hi: str | None) -> list[dict]:
+    cond = f"{src.key} >= ?" + (f" AND {src.key} < ?" if hi is not None else "")
+    args = [lo] + ([hi] if hi is not None else [])
+    # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+    return query_dicts(db, f"SELECT {src.key} AS _key, {src.select} FROM {src.table} WHERE {cond}{_and(src.where)}",
+                       args)
+
+
+def read_keys(db, src: Source, keys: list[str]) -> list[dict]:
+    out: list[dict] = []
+    for i in range(0, len(keys), DELETE_CHUNK):
+        chunk = keys[i:i + DELETE_CHUNK]
+        marks = ",".join("?" * len(chunk))
+        # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+        out += query_dicts(db, f"SELECT {src.key} AS _key, {src.select} FROM {src.table} "
+                               f"WHERE {src.key} IN ({marks}){_and(src.where)}", chunk)
+    return out
+
+
+def read_stored(db, fam: Family, lo: str | None = None, hi: str | None = None,
+                keys: list[str] | None = None) -> dict[tuple[str, str], dict]:
+    """What the index holds for a family's slice, or for the given case numbers."""
+    cols = ", ".join(COLUMNS)
+    out: dict[tuple[str, str], dict] = {}
+    for p in fam.programs:
+        if keys is not None:
+            rows: list[dict] = []
+            for i in range(0, len(keys), DELETE_CHUNK):
+                chunk = [fam.target_prefix + k for k in keys[i:i + DELETE_CHUNK]]
+                # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+                rows += query_dicts(db, f"SELECT {cols} FROM {fam.target} WHERE program = ? AND case_number IN "
+                                        f"({','.join('?' * len(chunk))})", [p, *chunk])
+        else:
+            cond = "case_number >= ?" + (" AND case_number < ?" if hi is not None else "")
+            args = [p, fam.target_prefix + (lo or "")] + ([fam.target_prefix + hi] if hi is not None else [])
+            # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+            rows = query_dicts(db, f"SELECT {cols} FROM {fam.target} WHERE program = ? AND {cond}", args)
+        for r in rows:
+            out[(str(r["program"]), str(r["case_number"]))] = r
+    return out
+
+
+def page_maps(db, rows_by_role: dict[str, list[dict]]) -> tuple[dict[str, str], dict[str, str]]:
+    """The employer and firm pages for every spelling a slice names, read from the two maps by key."""
+    emp = {str(r.get("employer_slug")) for rs in rows_by_role.values() for r in rs if r.get("employer_slug")}
+    firm = {str(r.get("attorney_slug")) for rs in rows_by_role.values() for r in rs if r.get("attorney_slug")}
+
+    def lookup(table: str, slugs: set[str]) -> dict[str, str]:
+        out: dict[str, str] = {}
+        items = sorted(slugs)
+        for i in range(0, len(items), DELETE_CHUNK):
+            chunk = items[i:i + DELETE_CHUNK]
+            # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+            for s, p in query_rows(db, f"SELECT source_slug, page_slug FROM {table} WHERE source_slug IN "
+                                       f"({','.join('?' * len(chunk))})", chunk):
+                out[str(s)] = str(p)
+        return out
+
+    return lookup("employer_page_map", emp), lookup("firm_page_map", firm)
+
+
+# ---------------------------------------------------------------------------
+# Merging a slice
+# ---------------------------------------------------------------------------
+
+def build_rows(fam: Family, rows_by_role: dict[str, list[dict]], employer_pages: dict[str, str],
+               firm_pages: dict[str, str], watched_from_ms: int, unknown: Counter) -> list[dict]:
+    """Every case a slice's driving sources hold, merged to its index row."""
+    by_case: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))
+    for role, rows in rows_by_role.items():
+        for r in rows:
+            by_case[str(r["_key"])][role].append(r)
+    driving = {s.role for s in fam.sources if s.drives}
+    out: list[dict] = []
+    for key in sorted(by_case):
+        got = by_case[key]
+        if not any(got.get(role) for role in driving):
+            continue
+        one = {role: (rs[0] if rs else None) for role, rs in got.items()}
+        if fam.name == "report":
+            row = report_row(one["report"])
+        elif fam.name == "uscis":
+            row = merge_uscis(key, one.get("sample"), seen_final_day=first_final_day_uscis(got.get("events", [])))
+        else:
+            program = seasonal_program(key) if fam.name == "seasonal" else fam.programs[0]
+            if program is None:
+                unknown[f"{fam.name}: a number with no seasonal form"] += 1
+                continue
+            live = one.get("live")
+            if live is not None and one.get("slug") and not live.get("employer_slug"):
+                live = {**live, "employer_slug": one["slug"].get("employer_slug")}
+            row = merge_dol(program, key, file=one.get("file"), history=one.get("history"), live=live,
+                            posting=one.get("posting"),
+                            seen_final_day=first_final_day(program, got.get("events", []),
+                                                           watched_from_ms if program == "perm" else 0),
+                            employer_pages=employer_pages, firm_pages=firm_pages)
+            if row and row["status"] and not is_known_dol_word(program, row["status"]):
+                unknown[f"{program}: {row['status']}"] += 1
+        if row is not None:
+            out.append(row)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Writing
+# ---------------------------------------------------------------------------
+
+def upsert_stmts(table: str, rows: list[dict]):
+    cols = list(COLUMNS)
+    mark = "(" + ",".join("?" * len(cols)) + ")"
+    sets = ", ".join(f"{c} = excluded.{c}" for c in cols if c not in ("program", "case_number"))
+    for i in range(0, len(rows), ROWS_PER_STMT):
+        chunk = rows[i:i + ROWS_PER_STMT]
+        # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+        yield stmt(f"INSERT INTO {table} ({','.join(cols)}) VALUES {','.join([mark] * len(chunk))} "
+                   f"ON CONFLICT(program, case_number) DO UPDATE SET {sets}", [r[c] for r in chunk for c in cols])
+
+
+def delete_stmts(table: str, keys: list[tuple[str, str]]):
+    by_program: dict[str, list[str]] = defaultdict(list)
+    for p, n in keys:
+        by_program[p].append(n)
+    for p, numbers in sorted(by_program.items()):
+        for i in range(0, len(numbers), DELETE_CHUNK):
+            chunk = numbers[i:i + DELETE_CHUNK]
+            # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+            yield stmt(f"DELETE FROM {table} WHERE program = ? AND case_number IN ({','.join('?' * len(chunk))})",
+                       [p, *chunk])
+
+
+@dataclasses.dataclass
+class Tally:
+    built: int = 0
+    stored: int = 0
+    written: int = 0
+    deleted: int = 0
+    slices: int = 0
+    read_s: float = 0.0
+    merge_s: float = 0.0
+    write_s: float = 0.0
+    refused_deletes: int = 0
+
+
+def diff(built: list[dict], stored: dict[tuple[str, str], dict], now_ms: int) -> tuple[list[dict], list[tuple]]:
+    """The rows to write (new or changed, stamped now) and the stored keys no source holds any more."""
+    changed = []
+    keys = set()
+    for r in built:
+        k = (r["program"], r["case_number"])
+        keys.add(k)
+        old = stored.get(k)
+        if old is None or index_norm(old) != index_norm(r):
+            changed.append({**r, "updated_at": now_ms})
+    gone = [k for k in stored if k not in keys]
+    return changed, gone
+
+
+def write(db, table: str, rows: list[dict], tally: Tally, pause: float) -> None:
+    if not rows:
+        return
+    t = time.time()
+    run_stmts(db, upsert_stmts(table, rows), per_request=STMTS_PER_REQUEST, one_commit=True)
+    tally.written += len(rows)
+    tally.write_s += time.time() - t
+    if pause:
+        time.sleep(pause)
+
+
+# ---------------------------------------------------------------------------
+# Runs
+# ---------------------------------------------------------------------------
+
+def ensure_tables(db) -> None:
+    db.execute(table_ddl(MAIN_TABLE))
+    db.execute(table_ddl(LCA_TABLE))
+
+
+def run_family(db, fam: Family, *, dry_run: bool, force: bool, watched_from_ms: int, pause: float,
+               unknown: Counter, log=print) -> Tally:
+    tally = Tally()
+    gone_all: list[tuple] = []
+    # A dry run before the first build finds no index to compare with, and makes none.
+    has_target = table_exists(db, fam.target)
+    for lo, hi in slices(db, fam, with_target=has_target):
+        tally.slices += 1
+        t = time.time()
+        rows_by_role: dict[str, list[dict]] = defaultdict(list)
+        for src in fam.sources:
+            rows_by_role[src.role] += read_range(db, src, lo, hi)
+        stored = read_stored(db, fam, lo, hi) if has_target else {}
+        emp, firm = page_maps(db, rows_by_role) if fam.name not in ("uscis", "report") else ({}, {})
+        tally.read_s += time.time() - t
+        t = time.time()
+        built = build_rows(fam, rows_by_role, emp, firm, watched_from_ms, unknown)
+        changed, gone = diff(built, stored, int(time.time() * 1000))
+        tally.merge_s += time.time() - t
+        tally.built += len(built)
+        tally.stored += len(stored)
+        gone_all += gone
+        if not dry_run:
+            write(db, fam.target, changed, tally, pause)
+        else:
+            tally.written += len(changed)
+        if tally.slices % 50 == 0:
+            log(f"  {fam.name}: {tally.slices} slices, {tally.built:,} built, {tally.written:,} to write, at {hi}")
+    finish_deletes(db, fam.target, gone_all, tally, dry_run=dry_run, force=force)
+    return tally
+
+
+def finish_deletes(db, table: str, gone: list[tuple], tally: Tally, *, dry_run: bool, force: bool) -> None:
+    """Delete the rows no source holds, unless that's more than KEEP_SHARE of what the family held."""
+    if not gone:
+        return
+    if tally.stored and len(gone) > KEEP_SHARE * tally.stored and not force:
+        tally.refused_deletes = len(gone)
+        return
+    if not dry_run:
+        t = time.time()
+        run_stmts(db, delete_stmts(table, gone), per_request=STMTS_PER_REQUEST, one_commit=True)
+        tally.write_s += time.time() - t
+    tally.deleted = len(gone)
+
+
+def run_cases(db, numbers: list[str], *, dry_run: bool, watched_from_ms: int, unknown: Counter) -> dict[str, Tally]:
+    """Rebuild only the given case numbers (a sweep's moves): each read by key, merged, compared, written or deleted."""
+    fams = families()
+    by_family: dict[str, list[str]] = defaultdict(list)
+    for n in numbers:
+        n = n.strip()
+        if n:
+            by_family[family_of(n)].append(n if n.startswith("report:") else n.upper())
+    out: dict[str, Tally] = {}
+    for name, keys in sorted(by_family.items()):
+        fam = fams[name]
+        tally = Tally()
+        src_keys = [k[len(fam.target_prefix):] if fam.target_prefix and k.startswith(fam.target_prefix) else k
+                    for k in keys]
+        t = time.time()
+        rows_by_role: dict[str, list[dict]] = defaultdict(list)
+        for src in fam.sources:
+            rows_by_role[src.role] += read_keys(db, src, src_keys)
+        stored = read_stored(db, fam, keys=src_keys) if table_exists(db, fam.target) else {}
+        emp, firm = page_maps(db, rows_by_role) if name not in ("uscis", "report") else ({}, {})
+        tally.read_s = time.time() - t
+        built = build_rows(fam, rows_by_role, emp, firm, watched_from_ms, unknown)
+        changed, gone = diff(built, stored, int(time.time() * 1000))
+        tally.built, tally.stored = len(built), len(stored)
+        if dry_run:
+            tally.written, tally.deleted = len(changed), len(gone)
+        else:
+            write(db, fam.target, changed, tally, 0)
+            if gone:
+                run_stmts(db, delete_stmts(fam.target, gone), per_request=STMTS_PER_REQUEST, one_commit=True)
+                tally.deleted = len(gone)
+        out[name] = tally
+    return out
+
+
+def build_indexes(db, log=print) -> None:
+    """The contract's indexes and the words table, one statement at a time, each one's time printed. For the night:
+    an index over a big table holds the write lock while it builds."""
+    for table in (MAIN_TABLE, LCA_TABLE):
+        had_text = table_exists(db, f"{table}_text")
+        for sql in index_ddl(table) + text_ddl(table):
+            t = time.time()
+            db.execute(sql)
+            log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
+        if not had_text:
+            # The words table was just made over rows already loaded: fill it once from them.
+            t = time.time()
+            db.execute(f"INSERT INTO {table}_text({table}_text) VALUES ('rebuild')")
+            log(f"  {time.time() - t:7.2f} s  {table}_text rebuilt from {table}")
+
+
+def main(argv: list[str] | None = None, db=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--family", help="comma-separated: " + ", ".join(FAMILY_ORDER))
+    ap.add_argument("--cases", help="comma-separated case numbers or receipts to rebuild alone")
+    ap.add_argument("--cases-file", help="a file of case numbers, one a line")
+    ap.add_argument("--dry-run", action="store_true", help="read and compare, write nothing")
+    ap.add_argument("--indexes", action="store_true", help="build the indexes, the words table and its triggers")
+    ap.add_argument("--force", action="store_true", help="delete even when more than half a family would go")
+    ap.add_argument("--pause", type=float, default=WRITE_PAUSE_S, help="seconds between write requests")
+    args = ap.parse_args(argv)
+
+    from ingest_case_status_direct import WATCHED_FROM_MS  # noqa: PLC0415 - the PERM sweep's own catch-up line
+
+    db = db or Database()
+    started = time.time()
+    unknown: Counter = Counter()
+    if not args.dry_run:
+        ensure_tables(db)
+    if args.indexes:
+        build_indexes(db)
+        record_run(db, SCRIPT, status="ok", rows_written=0, note="indexes and the words table", started_at=started)
+        return 0
+
+    numbers: list[str] = []
+    if args.cases:
+        numbers += args.cases.split(",")
+    if args.cases_file:
+        numbers += pathlib.Path(args.cases_file).read_text().split()
+    fams = families()
+    wanted = args.family.split(",") if args.family else list(FAMILY_ORDER)
+    if [f for f in wanted if f not in fams]:
+        ap.error(f"the families are {', '.join(FAMILY_ORDER)}")
+    try:
+        if numbers:
+            tallies = run_cases(db, numbers, dry_run=args.dry_run, watched_from_ms=WATCHED_FROM_MS, unknown=unknown)
+        else:
+            tallies = {}
+            for name in wanted:
+                t = time.time()
+                tallies[name] = run_family(db, fams[name], dry_run=args.dry_run, force=args.force,
+                                           watched_from_ms=WATCHED_FROM_MS, pause=args.pause, unknown=unknown)
+                tl = tallies[name]
+                per_k = (time.time() - t) / max(tl.built, 1) * 1000
+                print(f"{name}: {tl.built:,} cases in {tl.slices} slices, {tl.written:,} written, {tl.deleted:,} "
+                      f"deleted (stored {tl.stored:,}); read {tl.read_s:.1f} s, merge {tl.merge_s:.1f} s, write "
+                      f"{tl.write_s:.1f} s; {per_k:.2f} s per 1,000 cases"
+                      + (f"; REFUSED deleting {tl.refused_deletes:,}" if tl.refused_deletes else ""), flush=True)
+    except Exception as exc:  # noqa: BLE001 - recorded red, then raised: a failed read is never "no record"
+        if not args.dry_run:
+            record_run(db, SCRIPT, status="error", rows_written=None, note=f"{type(exc).__name__}: {exc}"[:500],
+                       started_at=started)
+        raise
+    refused = {n: t.refused_deletes for n, t in tallies.items() if t.refused_deletes}
+    note = "; ".join(f"{n} {t.built:,} built, {t.written:,} written, {t.deleted:,} deleted" for n, t in tallies.items())
+    if unknown:
+        note += "; words the site doesn't list: " + ", ".join(f"{w} ({c:,})" for w, c in unknown.most_common(8))
+    if refused:
+        note += "; deletes refused (more than half a family): " + ", ".join(f"{n} {c:,}" for n, c in refused.items())
+    print(note)
+    if args.dry_run:
+        return 0
+    written = sum(t.written + t.deleted for t in tallies.values())
+    ok = record_run(db, SCRIPT, status="error" if refused else "ok", rows_written=written, note=note[:2000],
+                    started_at=started)
+    return 1 if refused or not ok else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
