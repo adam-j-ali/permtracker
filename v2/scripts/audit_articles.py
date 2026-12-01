@@ -34,7 +34,29 @@ BANNED = [
     (r"\u2014", "em-dash (house style forbids it)"),
     (r"\bdive into\b|\btapestry\b|\btestament to\b|\bseamless\b|\belevate\b", "marketing filler"),
     (r"!(?!\[)(?![=~])", "exclamation mark"),
+    (r"it.s worth noting|\brobust\b|\bunlock(s|ed|ing)?\b|\bleverag(e|es|ed|ing)\b", "filler the house style bans"),
 ]
+
+# Article pictures: a photo first (the owner, Nov 2 2026). Every header comes from the photo headers
+# (scripts/article-heroes.json writes /images/content/heroes/); a screenshot leads only when the screen itself is the
+# point, listed here with its reason.
+HERO_SCREENSHOTS: dict[str, str] = {}
+
+# A link in and out (requirements row A10): every published article is linked from another article or page, and links
+# to one of ours. A link is a path in a Markdown link or a quoted href, never an image path that contains the slug.
+ARTICLE_LINK = re.compile(r"""[("'`]/(?:guides|blog)/([a-z0-9-]+)(?=[)"'`#?/])""")
+
+
+def inbound_links(slugs: set) -> dict:
+    """Each article's links in from any other article or source file."""
+    found = {s: set() for s in slugs}
+    others = list(ROOT.joinpath("content").rglob("*.mdx")) + [
+        p for p in ROOT.joinpath("src").rglob("*") if p.suffix in (".ts", ".tsx", ".json") and p.is_file()]
+    for p in others:
+        for m in ARTICLE_LINK.finditer(p.read_text(errors="replace")):
+            if m.group(1) in found and p.stem != m.group(1):
+                found[m.group(1)].add(str(p))
+    return found
 
 # Statements that trip a rule and are TRUE, each with the reason it is allowed.
 # Classified rather than suppressed: an entry here is a claim that the phrase is
@@ -108,6 +130,7 @@ def main():
         if "[" in t and not t.startswith(("/cases", "/blog", "/guides", "/changelog"))
     ]
 
+    inbound = inbound_links(slugs)
     print(f"scanned {len(files)} articles, {len(shots)} screenshots available")
     print(f"{len(ALLOWED)} classified false positive(s), each with a stated reason")
     problems = []
@@ -136,6 +159,15 @@ def main():
             stem = hero.rsplit("/", 1)[-1].removesuffix(".webp")
             if stem not in shots:
                 problems.append((rel, f"missing hero image: {stem}.webp"))
+
+        if f.stem not in drafts:
+            if not hero.startswith("/images/content/heroes/") and f.stem not in HERO_SCREENSHOTS:
+                problems.append((rel, f"header isn't a photo header ({hero or 'none'}): add it to scripts/article-heroes.json, "
+                                      "or list a screenshot that is the point in HERO_SCREENSHOTS with its reason"))
+            if not re.search(r"\]\((/[\w\-/#?=&.]*)\)", body):
+                problems.append((rel, "links to nothing of ours: name the page or article that does the step"))
+            if not inbound.get(f.stem):
+                problems.append((rel, "no other article or page links to it: add a sentence in the closest article"))
 
         # Internal links must point at a route or a guide that exists.
         for href in re.findall(r"\]\((/[\w\-/]*)\)", body):
