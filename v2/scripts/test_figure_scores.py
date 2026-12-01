@@ -2,23 +2,29 @@
 """Our figures against the agency's own (lib_figure_scores.py, D11, Batch 4, Nov 25 2026).
 
 The pending case uses the real Sep 30 2026 figures: DOL's sheet says 90,121 applications remaining, and our census
-that day held 92,931 open cases (v2/docs/notes/data.md).
+that day held 92,931 open cases (v2/docs/notes/data.md). The receipts case uses USCIS's real September 2026 report and
+the sample's real September 2026 counts (R4-USCIS step 1, Dec 1 2026).
 
     python3 scripts/test_figure_scores.py
 """
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_figure_scores import (  # noqa: E402
     DAYS_TOLERANCE,
     PWD_SCORABLE_FROM,
+    RECEIPT_FORMS,
+    RECEIPT_SCOPE,
     analyst_review_scores,
     pending_scores,
     pwd_pending_scores,
+    receipt_month_scores,
 )
+from lib_wilson import wilson_interval  # noqa: E402
 
 fails: list[str] = []
 
@@ -126,10 +132,136 @@ def test_pwd_pending_missing_table():
     check(scores == [] and "as-of" in skipped[0], "a reading without its as-of day scores nothing and says so")
 
 
+# USCIS's monthly report to Congress for September 2026 as stored in uscis_monthly_forms (read Dec 1 2026): the I-485
+# by basis, then the other five forms.
+SEP_FILE = "appropriation_requirement_september_2026_v1.csv"
+USCIS_SEP = [{"month": "2026-09", "form": f, "received": n, "source": SEP_FILE} for f, n in (
+    ("I-485", 6391), ("I-485", 1149), ("I-485", 17190), ("I-485", 40845), ("I-485", 5647), ("I-485", 2464),
+    ("I-765", 137669), ("I-130", 65887), ("I-360", 6970), ("I-751", 13073), ("N-400", 52297))]
+
+
+def cell(groups: dict[str, float], drawn: int = 0, rest_share: float | None = None) -> dict:
+    """A form's row in the sample's month figures, as the export writes it (only the fields the score reads)."""
+    return {"counted": round(sum(groups.values())), "drawn_cases": drawn, "rest_share": rest_share,
+            "groups": {g: {"estimated": n} for g, n in groups.items()}}
+
+
+# The sample's September 2026: every online (IOE09) number in the month's range read, nothing drawn (its export of
+# Dec 1 2026, nine forms of the month's many; the score shares out the set-aside cases over these nine).
+SAMPLE_SEP = {"_skipped": 1839, "_draws": 0, "_walked_share": 1.0, "_whole": 1,
+              "I-485": cell({"waiting": 30561.0, "approved": 20000.0}), "I-765": cell({"waiting": 55310.0}),
+              "I-130": cell({"waiting": 36980.0}), "I-751": cell({"waiting": 12037.0}), "N-400": cell({"waiting": 16579.0}),
+              "I-129": cell({"approved": 25551.0}), "I-140": cell({"approved": 24826.0}),
+              "I-131": cell({"waiting": 20207.0}), "I-90": cell({"waiting": 17995.0})}
+SEP_TOTAL = 260046  # the nine forms' cases
+
+
+def test_receipts_month_read_in_full():
+    sample = {"as_of": "2026-12-01", "by_month": {"2026-09": SAMPLE_SEP}}
+    scores, skipped = receipt_month_scores(USCIS_SEP, sample, read_on="2026-11-18")
+    by = {s.figure: s for s in scores}
+    check(skipped == [] and sorted(by) == [f"uscis.receipts.{f}" for f in sorted(RECEIPT_FORMS)],
+          "one score per form USCIS reports, nothing skipped")
+    i485 = by["uscis.receipts.I-485"]
+    check((i485.ours, i485.theirs) == (50561, 73686),
+          "the I-485: the sample's cases received in September, every group, against USCIS's six bases summed")
+    check(i485.as_of == "2026-09-30" and i485.unit == "receipts" and i485.scope == RECEIPT_SCOPE,
+          "dated the month's last day, counted in receipts, on the sample's online numbers")
+    check(i485.tolerance == round(1839 * 50561 / SEP_TOTAL),
+          "a month read in full has no sampling margin: the tolerance is its share of the cases whose form wasn't read")
+    check(not i485.within and i485.gap == -23125, "23,125 under USCIS's count, outside")
+    check(by["uscis.receipts.I-765"].theirs == 137669 and by["uscis.receipts.I-765"].ours == 55310,
+          "the I-765: 55,310 against 137,669")
+    i360 = by["uscis.receipts.I-360"]
+    check((i360.ours, i360.tolerance) == (0, 0),
+          "a form the month read in full never shows holds none of ours: 0, never missing")
+    check(all("isn't in ours" in s.note and "IOE09" in s.note for s in scores),
+          "every row says a form filed outside the online numbers the sample dates isn't in ours")
+    check("by basis" in i485.note, "the I-485's row says USCIS's lines by basis were summed")
+    check(all(SEP_FILE in s.theirs_source and s.theirs_read_on == "2026-11-18" for s in scores),
+          "USCIS's own file is named, with the day we read it")
+    check(all("every number" in s.ours_source and "2026-12-01" in s.ours_source for s in scores),
+          "ours says the month was read in full, and the sample's day")
+    check(all(not re.search(r"[A-Z]{3}[0-9]{10}", " ".join(map(str, vars(s).values()))) for s in scores),
+          "no receipt number in any row")
+
+
+# A month estimated from draws (figures invented to keep the arithmetic plain): part of each form walked, the rest
+# stood for by drawn cases. The cases from draws: 0.75 of 200,000, all of 50,000 and 0.8 of 250,000.
+SAMPLE_DRAWN = {"_skipped": 0, "_draws": 1000, "_walked_share": 0.2, "_whole": 0,
+                "I-765": cell({"waiting": 150000.0, "approved": 50000.0}, drawn=300, rest_share=0.75),
+                "I-485": cell({"waiting": 50000.0}, drawn=100, rest_share=1.0),
+                "I-129": cell({"approved": 250000.0}, drawn=600, rest_share=0.8)}
+USCIS_MAY23 = [{"month": "2023-05", "form": f, "received": n, "source": "x.csv"} for f, n in (
+    ("I-485", 50000), ("I-485", 26063), ("I-765", 320289), ("N-400", 68364))]
+
+
+def test_receipts_month_estimated_from_draws():
+    sample = {"as_of": "2026-12-01", "by_month": {"2023-05": SAMPLE_DRAWN}}
+    scores, skipped = receipt_month_scores(USCIS_MAY23, sample, read_on=None)
+    by = {s.figure: s for s in scores}
+    drawn_cases = 150000 + 50000 + 200000
+    lo, hi = wilson_interval(100, 1000)
+    check(by["uscis.receipts.I-485"].ours == 50000 and by["uscis.receipts.I-485"].theirs == 76063,
+          "the I-485's estimate against its two bases summed")
+    check(by["uscis.receipts.I-485"].tolerance == round(drawn_cases * max(hi / 100 - 0.1, 0.1 - lo / 100)),
+          "the tolerance is the form's Wilson margin among the month's drawn cases, times the cases they stand for")
+    lo7, hi7 = wilson_interval(300, 1000)
+    check(by["uscis.receipts.I-765"].tolerance == round(drawn_cases * max(hi7 / 100 - 0.3, 0.3 - lo7 / 100)),
+          "the I-765's margin on its own share")
+    n400 = by["uscis.receipts.N-400"]
+    check(n400.ours == 0 and n400.tolerance == round(drawn_cases * wilson_interval(0, 1000)[1] / 100),
+          "a form none of the draws found: 0, open to the share the draws can't rule out")
+    check(all("estimated from 1,000 drawn cases" in s.ours_source for s in scores), "ours says it's an estimate")
+    check(skipped == [], "nothing skipped")
+
+
+def test_receipts_months_that_score_nothing():
+    sample = {"as_of": "2026-12-01", "by_month": {"2026-09": SAMPLE_SEP, "2026-10": SAMPLE_SEP,
+                                                  "2026-11": SAMPLE_SEP, "2026-12": SAMPLE_SEP}}
+    oct_ = [dict(r, month="2026-10") for r in USCIS_SEP]
+    blank = [dict(r, received=None) if r["received"] == 6391 else r for r in USCIS_SEP]
+    scores, skipped = receipt_month_scores(blank + oct_, sample, read_on=None)
+    months = {(s.figure, s.as_of[:7]) for s in scores}
+    check(("uscis.receipts.I-485", "2026-09") not in months and ("uscis.receipts.I-765", "2026-09") in months,
+          "a basis line USCIS printed blank: no I-485 score that month, never a partial sum; the other forms score")
+    check(any("I-485" in k and "2026-09" in k and "1 of its 6" in k for k in skipped), "and the run says why")
+    check(("uscis.receipts.I-485", "2026-10") in months, "October scores in full")
+    check(any("2026-11" in k and "isn't out yet" in k and "2026-10" in k for k in skipped),
+          "a month the sample holds whole but USCIS hasn't reported scores nothing, and says USCIS's newest month")
+    check(not any("2026-12" in k for k in skipped), "the sample's own month, still filling, isn't called late")
+
+    early = [dict(r, month="2022-11") for r in USCIS_SEP]
+    scores, skipped = receipt_month_scores(early, {"as_of": "2026-10-02", "by_month": {"2026-09": SAMPLE_SEP}},
+                                           read_on=None)
+    check(scores == [] and skipped[0] == "uscis.receipts 2022-11: the sample holds no cases received that month"
+          and sum(k.startswith("uscis.receipts 2022-11") for k in skipped) == 1,
+          "a month the sample doesn't hold scores nothing, named once")
+
+    part = {k: v for k, v in SAMPLE_SEP.items() if k != "_whole"}
+    scores, skipped = receipt_month_scores(USCIS_SEP, {"as_of": "2026-12-01", "by_month": {"2026-09": part}},
+                                           read_on=None)
+    check(scores == [] and "drew none" in skipped[0],
+          "a month read in part with no draws has no estimate for the rest: no score, never a short count")
+
+    filling = [dict(r, month="2026-12") for r in USCIS_SEP]
+    scores, skipped = receipt_month_scores(filling, sample, read_on=None)
+    check(scores == [] and len(skipped) == 1 and "still filling" in skipped[0], "the sample's own month never scores")
+
+    for doc in (None, {}, {"as_of": "2026-12-01"}):
+        scores, skipped = receipt_month_scores(USCIS_SEP, doc, read_on=None)
+        check(scores == [] and skipped == ["uscis.receipts: the sample's month figures haven't loaded"],
+              f"no month figures ({doc}): no scores, and why")
+    scores, skipped = receipt_month_scores([], sample, read_on=None)
+    check(scores == [] and skipped == ["uscis.receipts: USCIS's monthly report hasn't been read"],
+          "no USCIS report: no scores, and why")
+
+
 def main() -> int:
     for fn in (test_pending_two_ways, test_no_census_scores_nothing, test_analyst_review_windows, test_analyst_review_edges,
                test_pwd_pending_waits_for_a_month_end_after_the_fix, test_pwd_pending_by_month,
-               test_pwd_pending_missing_table):
+               test_pwd_pending_missing_table, test_receipts_month_read_in_full, test_receipts_month_estimated_from_draws,
+               test_receipts_months_that_score_nothing):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

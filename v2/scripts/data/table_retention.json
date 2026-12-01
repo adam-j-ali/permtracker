@@ -113,7 +113,7 @@
   },
   "main:figure_scores": {
    "kind": "record",
-   "rule": "kept: one row per figure, scope and DOL date scored (the scorecard of our figures)",
+   "rule": "kept: one row per figure, scope and official date scored, DOL's or USCIS's (the scorecard of our figures)",
    "by": "scripts/score_official_figures.py"
   },
   "main:firm_email_domains": {
