@@ -228,6 +228,11 @@ def families() -> dict[str, Family]:
 
 
 FAMILY_ORDER = ("perm", "pwd", "seasonal", "lca", "uscis", "report")
+# A plain run builds every family but the USCIS sample: its 12.5 million receipts would be 79% of case_search (Dec 1
+# 2026), their uses (one receipt's lookup, the month and block figures) have tables of their own, and listing receipt
+# numbers in a general search would publish them beyond the block pages the Privacy Policy names. `--family uscis`
+# builds it when that changes.
+DEFAULT_FAMILIES = tuple(f for f in FAMILY_ORDER if f != "uscis")
 RECEIPT = re.compile(r"^[A-Z]{3}\d{10}$")
 
 
@@ -598,7 +603,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
     if args.cases_file:
         numbers += pathlib.Path(args.cases_file).read_text().split()
     fams = families()
-    wanted = args.family.split(",") if args.family else list(FAMILY_ORDER)
+    wanted = args.family.split(",") if args.family else list(DEFAULT_FAMILIES)
     if [f for f in wanted if f not in fams]:
         ap.error(f"the families are {', '.join(FAMILY_ORDER)}")
     try:
