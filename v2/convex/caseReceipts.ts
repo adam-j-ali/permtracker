@@ -24,7 +24,7 @@ import { caseTitle } from "./lib/caseLabel";
 import { CASE_RECEIPT_FIELDS, RECEIPT_ALERT_ONE_CLICK, receiptsOfCase, type CaseReceiptField } from "./lib/caseReceipts";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
-import { MAX_RECEIPTS_PER_ADDRESS, watchableReceipt } from "./lib/uscisWatch";
+import { MAX_RECEIPTS_ON_SAVED_CASES, watchableReceipt } from "./lib/uscisWatch";
 import { addWatcher, deleteWatch, receiptRow, watchesFor } from "./lib/uscisWatchStore";
 import { ALERT_NEWS_IN_APP, notifyBlockNews, notifyReceiptChange } from "./lib/receiptNotifications";
 import { readUserCases } from "./lib/userCases";
@@ -83,7 +83,7 @@ const OFF = { state: "off" as const, status: null, group: null, checkedAt: null,
 
 /**
  * The account's watches by receipt, each with what the checker last read: the address's own rows (one address holds
- * MAX_RECEIPTS_PER_ADDRESS at most), so a firm's thousands of receipts cost no read each.
+ * MAX_RECEIPTS_ON_SAVED_CASES at most), so a firm's thousands of receipts cost no read each.
  */
 async function watchesByReceipt(ctx: QueryCtx, email: string | null): Promise<Map<string, ReceiptRow["watch"]>> {
   const out = new Map<string, ReceiptRow["watch"]>();
@@ -213,10 +213,10 @@ export async function startReceiptAlert(
     if (existing?.confirmedAt !== undefined) {
       return { state: "on", message: `We already email ${email} when ${receipt} changes.` };
     }
-    if (!existing && (await watchesFor(ctx, email)).length >= MAX_RECEIPTS_PER_ADDRESS) {
+    if (!existing && (await watchesFor(ctx, email)).length >= MAX_RECEIPTS_ON_SAVED_CASES) {
       return {
         state: "off",
-        message: `Your address already watches ${MAX_RECEIPTS_PER_ADDRESS} receipts, the most one address can. Stop one to watch this.`,
+        message: `Your address already watches ${MAX_RECEIPTS_ON_SAVED_CASES} receipts, the most one account can. Stop one to watch this.`,
       };
     }
     // The receipt's row first: a full beta writes nothing, the way a confirm click on a full beta does.

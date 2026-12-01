@@ -21,8 +21,15 @@ import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./time";
 
 /** Receipts the beta watches at most, in all; the list the checker reads stops here. */
 export const WATCHED_RECEIPTS_CAP = 2_000;
-/** Receipts one address may watch: a household's filings and some, never a firm's caseload. */
+/** Receipts one address may watch from the public sign-up: a household's filings and some, never a firm's caseload. */
 export const MAX_RECEIPTS_PER_ADDRESS = 25;
+/**
+ * Receipts one signed-in address may watch when each is saved on one of its own cases: a firm's clients' receipts
+ * are checked like the account holder's own (the owner, Nov 23 2026). Measured Dec 1 2026: the largest account holds
+ * 38 cases and a case carries up to about five receipts, so 500 covers a firm of about 100 cases, inside the beta's
+ * WATCHED_RECEIPTS_CAP.
+ */
+export const MAX_RECEIPTS_ON_SAVED_CASES = 500;
 /** Results one POST may carry. */
 export const RESULTS_PER_CALL_MAX = 500;
 /** A results body longer than this is refused before it's parsed. 500 results run to about 100 KB. */
