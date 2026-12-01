@@ -133,7 +133,7 @@ export function daytimeChecksRunning(ms: number): boolean {
 const COUNT_WORDS = ["no", "once", "twice", "three times", "four times", "five times", "six times"] as const;
 
 /** "7 AM" for "07:00", "7:45 PM" for "19:45": a time on the hour without its minutes, for prose. */
-function proseClock(at: string): string {
+export function proseClock(at: string): string {
   return clockLabel(at).replace(":00 ", " ");
 }
 

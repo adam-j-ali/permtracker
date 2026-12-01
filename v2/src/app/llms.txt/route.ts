@@ -34,6 +34,7 @@ import { FORM_PAGES } from "@/lib/uscisForms";
 import { USCIS_OFFICES } from "@/lib/uscisOffices";
 import { queryStatic } from "@/lib/convexStatic";
 import { softFail } from "@/lib/softRead";
+import { caseChecksPerDay, DAYTIME_CHECKS, proseClock } from "@/lib/sweepSchedule";
 
 const BASE_URL = SITE_URL;
 
@@ -251,7 +252,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/perm-case-alerts",
     label: "Free PERM case status email alerts",
     blurb:
-      "Free email alerts with no account: a PERM, wage request, LCA, H-2A, H-2B or CW-1 case number (checked against DOL's record every 5 minutes on weekdays, a status change emailed at once), a pasted list of up to 100 case numbers confirmed by one email, a filing month DOL reaches, a visa bulletin line that moves, or an employer's PERM cases (every status change of every case, or only the days DOL moves them as a group).",
+      "Free email alerts with no account: a PERM, wage request, LCA, H-2A, H-2B or CW-1 case number (checked against DOL's record every 5 minutes on weekdays, a status change emailed at once), a pasted list of up to 100 case numbers confirmed by one email, a USCIS receipt's status (a beta), a receipt block's news or a daily email of the blocks that moved, a filing month DOL reaches, a visa bulletin line that moves, or an employer's PERM cases (every status change of every case, or only the days DOL moves them as a group). A case, a receipt, a receipt block and a bulletin line can send a browser notification instead.",
   },
   {
     path: "/h1b-cap-exempt-employers",
@@ -307,12 +308,12 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
   {
     path: "/open-data",
     label: "Open data",
-    blurb: "Two datasets as CSV and JSON, free for non-commercial reuse with credit under CC BY-NC 4.0 (news, research and teaching may use them in any publication): every visa bulletin cutoff (employment and family, final action and dates for filing, by category and country) back to June 2005, every one since October 2014, and every reading of DOL's PERM and prevailing wage processing-times page we've kept.",
+    blurb: "Two datasets as CSV and JSON, free for non-commercial reuse with credit under CC BY-NC 4.0 (news, research and teaching may use them in any publication): every visa bulletin cutoff (employment and family, final action and dates for filing, by category and country) back to June 2005, every one since October 2014, and every reading of DOL's PERM and prevailing wage processing-times page we've kept. Beside them, totals to quote with credit and a link, offered as no file: our USCIS case status sample, USCIS's posted processing times and quarterly figures, and the timelines people report.",
   },
   {
     path: "/developers",
     label: "API and MCP server",
-    blurb: `A search for agents at ${SITE_URL}/.well-known/search?q=your+words, answering in Markdown with the matching pages, employers, law firms and articles. A free JSON API at ${API_BASE}, with keys from Settings. OpenAPI 3.1 describes it in full at ${API_BASE}/openapi.json. An MCP server at ${MCP_URL} needs no key, and its ${MCP_TOOLS.length} read-only tools match the read endpoints one for one. They look up a PERM, prevailing wage, H-1B LCA or H-2A/H-2B case by number, or find one without its number. A PERM decision date can be estimated, and DOL's queues and the visa bulletin read. Employer, law firm and occupation records come with the SOC codes for a job title. USCIS's I-140 and I-485 figures sit beside the approval shares by receipt block and month from our USCIS sample. Last come each consulate's interview line, the timelines people reported, and how close our estimates land.`,
+    blurb: `A search for agents at ${SITE_URL}/.well-known/search?q=your+words, answering in Markdown with the matching pages, employers, law firms and articles. A free JSON API at ${API_BASE}, with keys from Settings. OpenAPI 3.1 describes it in full at ${API_BASE}/openapi.json. An MCP server at ${MCP_URL} needs no key, and its ${MCP_TOOLS.length} read-only tools match the read endpoints one for one. They look up a PERM, prevailing wage, H-1B LCA, H-2A, H-2B or CW-1 case by number, or find one without its number. A PERM decision date can be estimated, and DOL's queues and the visa bulletin read. Employer, law firm and occupation records come with the SOC codes for a job title. USCIS's I-140 and I-485 figures sit beside the approval shares by receipt block and month from our USCIS sample, and the step times from the receipts it watched move. Last come each consulate's interview line, the timelines people reported (family-based ones apart), and how close our estimates land. With a key, /v1/watches follows a case or an employer for the account's webhooks, and asks for a USCIS receipt alert or a receipt block follow, whose moves reach the same webhooks once confirmed.`,
   },
   {
     path: "/app",
@@ -322,7 +323,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
   {
     path: "/extension",
     label: "Browser extension",
-    blurb: "A free Chrome extension. Its toolbar popup looks up a PERM, prevailing wage, H-1B LCA, H-2A, H-2B or CW-1 case by number, a USCIS receipt (its block's figures, its status on the receipt page), a receipt block, an employer and a visa bulletin line, and, signed in with a PERM Tracker account, shows the saved cases with their next deadlines, receipts and alerts. On a job posting (LinkedIn, Indeed, Glassdoor, Handshake, Wellfound, Dice, and any page with JobPosting structured data on a click) it shows the employer's PERM and H-1B record from DOL's files, and quotes the posting when it says it won't sponsor.",
+    blurb: "A free Chrome extension, not in the Chrome Web Store yet. Its toolbar popup looks up a PERM, prevailing wage, H-1B LCA, H-2A, H-2B or CW-1 case by number, a USCIS receipt (its block's figures, its status on the receipt page), a receipt block, an employer and a visa bulletin line, and, signed in with a PERM Tracker account, shows the saved cases with their next deadlines, receipts and alerts. On a job posting (LinkedIn, Indeed, Glassdoor, Handshake, Wellfound, Dice, and any page with JobPosting structured data on a click) it shows the employer's PERM and H-1B record from DOL's files, and quotes the posting when it says it won't sponsor.",
   },
   {
     path: "/badges",
@@ -447,7 +448,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
   {
     path: "/tools/wage-levels",
     label: "Prevailing wage levels",
-    blurb: "DOL's four OEWS prevailing wage levels for any occupation in any metro or non-metro area, read live from the OFLC wage search with the series year each figure belongs to.",
+    blurb: "DOL's four OEWS prevailing wage levels for any occupation in any metro or non-metro area, read live from the OFLC wage search with the series year each figure belongs to. It also estimates which level a job will likely get from what it requires, by DOL's written steps.",
   },
   {
     path: "/bright-outlook-jobs",
@@ -576,7 +577,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/i485-by-field-office/hartford-connecticut",
     label: "One page per USCIS field office and service center",
     blurb:
-      `A page for each of the ${USCIS_OFFICES.length} offices in USCIS's quarterly I-485 file at /i485-by-field-office/<office> (for example hartford-connecticut, newark-new-jersey, national-benefits-center): employment-based I-485s received, approved, denied and pending there for the last four quarters, where the office's pending pile ranks among the others, and the one processing time USCIS posts for employment-based cases at field offices. USCIS's own counts; no wait per office is published, and none is invented. Under them, the timelines people shared from that office (days from filing the I-485 to biometrics, the interview and the green card), self-reported, labelled as such, and shown as a median only once five people have shared.`,
+      `A page for each of the ${USCIS_OFFICES.length} offices in USCIS's quarterly I-485 file at /i485-by-field-office/<office> (for example hartford-connecticut, newark-new-jersey, national-benefits-center): employment-based and family-based I-485s received, approved, denied and pending there for the last four quarters, each kind with its own pace and table, where the office's pending pile ranks among the others, the one processing time USCIS posts for employment-based cases at every field office together, and, for a field office, the family-based time USCIS posts for it, with every posting since March 2022. USCIS's own counts; no employment-based wait per office is published, and none is invented. Under them, the timelines people shared from that office, family-based ones apart (days from filing the I-485 to biometrics, the interview and the green card), self-reported, labelled as such, and shown as a median only once five people have shared.`,
   },
   {
     path: "/i140-awaiting-visa",
@@ -647,12 +648,12 @@ export async function GET() {
   const lines: string[] = [
     "# PERM Tracker",
     "",
-    "> PERM Tracker (permtracker.app) is a free web app for the US Department of Labor PERM (Program Electronic Review Management) labor certification process, for both the person waiting on a case and the attorney managing one. Without an account, you can look a case up by NUMBER for its live DOL status and a stage-aware decision estimate, with email alerts on changes. The lookup takes every DOL program: PERM (G-), prevailing wage request (P-), labor condition application for H-1B, H-1B1 or E-3 (I-200 to I-203) and H-2A, H-2B and CW-1 (H-300/H-400/C-500). With no case number at all, you can find a case by employer name and filing date (the finder under every case-number box lists what that employer filed that day), or by law firm, worksite state or occupation. Past PERM, a USCIS receipt number (an I-140, I-485 or I-765) shows the last status our daily sample of USCIS's Case Status page saw for it, and an email alert follows its changes. Each online receipt block shows how the cases filed with it are moving. Timeline calculators cover every green-card stage (PWD, PERM, I-140, I-485), the visa bulletin and each consulate's line are tracked, and DOL's own disclosure and queue data can be browsed as searchable datasets. With a free account: case-management software that computes every interdependent PERM deadline per case.",
+    "> PERM Tracker (permtracker.app) is a free web app for the US Department of Labor PERM (Program Electronic Review Management) labor certification process, for both the person waiting on a case and the attorney managing one. Without an account, you can look a case up by NUMBER for its live DOL status and a stage-aware decision estimate, with email alerts on changes. The lookup takes every DOL program: PERM (G-), prevailing wage request (P-), labor condition application for H-1B, H-1B1 or E-3 (I-200 to I-203) and H-2A, H-2B and CW-1 (H-300/H-400/C-500). With no case number at all, you can find a case by employer name and filing date (the finder under every case-number box lists what that employer filed that day), or by law firm, worksite state or occupation. Past PERM, a USCIS receipt number (an I-140, I-485 or I-765) shows the last status our daily sample of USCIS's Case Status page saw for it, and an email alert follows its changes. Each receipt block, online or paper, shows how the cases filed with it are moving. Timeline calculators cover every green-card stage (PWD, PERM, I-140, I-485), the visa bulletin and each consulate's line are tracked, and DOL's own disclosure and queue data can be browsed as searchable datasets. With a free account: case-management software that computes every interdependent PERM deadline per case, and keeps each case's USCIS receipts with one-click alerts, family-based cases from the I-130, and biometrics and interview appointments on its calendar.",
     "",
     DISAMBIGUATION,
     "",
     ...(newest ? [`Last updated: ${longDate(newest)}.`, ""] : []),
-    "Where the figures come from: the Department of Labor's own records (its FLAG case-status service, read every night for every pending case and every 15 minutes through DOL's working day for the cases it's deciding; its quarterly OFLC disclosure files; its published processing times), the State Department's visa bulletins, and USCIS's published reports. Each figure carries the date or window it covers, and how each is counted is on the methodology page. Where the data can't support a number, the site says so instead of guessing one. There's no per-case denial-risk score.",
+    `Where the figures come from: the Department of Labor's own records (its FLAG case-status service, read ${caseChecksPerDay()} for every pending case and every ${DAYTIME_CHECKS.everyMinutes} minutes through DOL's working day for the cases it's deciding; its quarterly OFLC disclosure files; its published processing times), the State Department's visa bulletins, and USCIS's published reports. Each figure carries the date or window it covers, and how each is counted is on the methodology page. Where the data can't support a number, the site says so instead of guessing one. There's no per-case denial-risk score.`,
     "",
     `How figures are made: ${BASE_URL}/methodology. Corrections, each dated: ${BASE_URL}/changelog/corrections. Who runs it: ${BASE_URL}/about.`,
     "",
@@ -663,8 +664,8 @@ export async function GET() {
     `- Name: PERM Tracker, at ${BASE_URL}. Not affiliated with other sites of similar names.`,
     `- Run by: PERM Tracker. The person named on the site is ${SABRINA.name}, an ${SABRINA.jobTitle.toLowerCase()}.`,
     `- Online since: ${monthYear(LIVE_SINCE)}.`,
-    "- Cost: free. A case lookup, the calculators and the data pages need no account. The attorney deadline app needs a free one.",
-    "- Source of every case status: the Department of Labor's own FLAG case-status service, read every night for every pending case and every 15 minutes on weekdays from 7 AM to 7 PM Eastern for the cases DOL is deciding, plus DOL's quarterly OFLC disclosure files for decided cases. A USCIS receipt's status is the one USCIS's public Case Status page showed our sample, with the day it was read.",
+    "- Cost: free. A case lookup, the calculators and the data pages need no account. The case app (every PERM deadline, a case's USCIS receipts with one-click alerts, family-based cases) needs a free one.",
+    `- Source of every case status: the Department of Labor's own FLAG case-status service, read ${caseChecksPerDay()} for every pending case and every ${DAYTIME_CHECKS.everyMinutes} minutes on weekdays from ${proseClock(DAYTIME_CHECKS.first)} to ${proseClock(DAYTIME_CHECKS.last)} Eastern for the cases DOL is deciding, plus DOL's quarterly OFLC disclosure files for decided cases. A USCIS receipt's status is the one USCIS's public Case Status page showed our sample, with the day it was read.`,
     "- Programs covered: PERM, prevailing wage requests, H-1B, H-1B1 and E-3 labor condition applications, and H-2A, H-2B and CW-1 applications. Past PERM: USCIS receipts (I-140, I-485, I-765, I-131 and the other forms on USCIS's Case Status page), the visa bulletin and the consulates.",
     `- Not legal advice: ${NOT_LEGAL_SERVICES}`,
     `- Contact: ${PRESS_EMAIL} for the press, and corrections through ${BASE_URL}/contact.`,

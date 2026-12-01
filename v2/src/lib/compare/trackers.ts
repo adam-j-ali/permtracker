@@ -15,6 +15,7 @@
 
 import { longDate, MONTH_NAMES } from "@convex/lib/months";
 import { SABRINA } from "@/lib/constants/about";
+import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
 
 export type Mark = "yes" | "partial" | "no" | "unknown";
 
@@ -121,7 +122,7 @@ export const PERM_TRACKER: Tracker = {
   price: "Free",
   group: "perm",
   checkedOn: "2026-11-26",
-  newestData: { day: null, note: "Read from DOL each night. Watched cases are read every 5 minutes, 7 AM to 9 PM Eastern on weekdays, and every half hour otherwise" },
+  newestData: { day: null, note: `Read from DOL ${caseChecksPerDay()}, and every ${DAYTIME_CHECKS.everyMinutes} minutes on weekdays for the cases DOL is deciding. Watched cases are read every 5 minutes, 7 AM to 9 PM Eastern on weekdays, and every half hour otherwise` },
   cells: {
     lookup: { mark: "yes", note: "Any PERM, wage request, LCA, H-2A, H-2B or CW-1 number", evidence: { url: `${OURS}/perm-case-status` } },
     pending: { mark: "yes", note: "Every pending case DOL's case-status service returns", evidence: { url: `${OURS}/perm-queue` } },
@@ -131,7 +132,7 @@ export const PERM_TRACKER: Tracker = {
     lca: { mark: "yes", note: "Every LCA in DOL's files since October 2015", evidence: { url: `${OURS}/lca-cases` } },
     seasonal: { mark: "yes", evidence: { url: `${OURS}/seasonal-cases` } },
     alerts: { mark: "yes", note: "Free. A DOL status change is emailed at once, a USCIS receipt's within hours, and a receipt block's moves as they're checked", evidence: { url: `${OURS}/perm-case-status` } },
-    push: { mark: "yes", note: "A browser notification when a DOL case changes, or when a new bulletin is out for your line. No account needed", evidence: { url: `${OURS}/perm-case-status` } },
+    push: { mark: "yes", note: "A browser notification when a DOL case or a USCIS receipt changes, when a receipt block moves, or when a new bulletin is out for your line. No account needed", evidence: { url: `${OURS}/perm-case-status` } },
     bulletinAlerts: { mark: "yes", note: "An email when your category's cutoff moves, or a browser notification each new bulletin", evidence: { url: `${OURS}/visa-bulletin/categories/eb2-india` } },
     employers: { mark: "yes", note: "Every employer in DOL's files, PERM or not", evidence: { url: `${OURS}/perm-employers` } },
     bulletin: { mark: "yes", note: "Every bulletin since October 2014, most back to June 2005", evidence: { url: `${OURS}/visa-bulletin` } },
