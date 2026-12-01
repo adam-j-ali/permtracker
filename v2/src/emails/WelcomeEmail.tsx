@@ -44,7 +44,8 @@ export function WelcomeEmail({
       <Text className="em-text-secondary" style={styles.eyebrow}>Welcome to PERM Tracker</Text>
       <Text className="em-text" style={styles.heading}>{`Hi ${userName}, your account is ready.`}</Text>
       <Text className="em-text-body" style={styles.bodyText}>
-        It keeps every PERM case in one place and works out each deadline from the dates you enter.
+        It keeps every case in one place, PERM or family-based, and works out each deadline from the dates you
+        enter. Each case&apos;s USCIS receipts sit beside it, with an alert one click away.
       </Text>
 
       {/* What it does, on a black panel: dark in every client, white and lime on it. */}
@@ -125,7 +126,7 @@ export function WelcomeEmail({
         </Text>
         {/* The other half of the site, for anyone who signed up while waiting on their own case. */}
         <Text className="em-text-body" style={styles.bodyText}>
-          Waiting on a case of your own? You don&apos;t need the app for that:{" "}
+          Waiting on a case of your own? Save it here too. With no account at all, you can{" "}
           <Link
             href={`${baseUrl}/perm-case-status`}
             className="em-link-blue"
