@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CASE_STATUS_FILL, caseStatusTint, statusTone } from "../statusTone";
+import { CASE_STATUS_FILL, CASE_STATUS_TINT_RULES, caseStatusTint, statusTone } from "../statusTone";
 
 describe("statusTone", () => {
   it.each([
@@ -12,6 +12,9 @@ describe("statusTone", () => {
     ["DENIED", "bad"],
     ["NOR ISSUED", "bad"],
     ["DETERMINATION ISSUED - REJECTED", "bad"],
+    // DOL's seasonal file words: a denial its leading words would have read as good (Dec 1 2026).
+    ["DETERMINATION ISSUED - DENIED", "bad"],
+    ["INVALIDATED", "bad"],
     ["RFI ISSUED", "warn"],
     ["APPLICATION ON HOLD", "warn"],
     ["RECONSIDERATION APPEALS", "warn"],
@@ -55,6 +58,14 @@ describe("caseStatusTint", () => {
     ["DETERMINATION ISSUED - REJECTED", "bad"],
     ["NOR ISSUED", "bad"],
     ["CERTIFIED - REVOKED", "bad"],
+    // DOL's quarterly files print their own words (seasonal_cases and the older LCA file, Dec 1 2026).
+    ["DETERMINATION ISSUED - DENIED", "bad"],
+    ["DETERMINATION ISSUED - CERTIFICATION", "good"],
+    ["DETERMINATION ISSUED - CERTIFICATION (RETURNED)", "good"],
+    ["DETERMINATION ISSUED - PARTIAL CERTIFICATION (EXPIRED)", "good"],
+    ["DETERMINATION ISSUED - WITHDRAWN", "withdrawn"],
+    ["INVALIDATED", "bad"],
+    ["PENDING QUALITY AND COMPLIANCE REVIEW - UNASSIGNED", "wait"],
     // Out of filing order: soft blue.
     ["APPLICATION ON HOLD", "aside"],
     ["RFI ISSUED", "aside"],
@@ -73,6 +84,16 @@ describe("caseStatusTint", () => {
     ["SOMETHING NEW", "wait"],
   ])("%s is %s", (status, tint) => {
     expect(caseStatusTint(status)).toBe(tint);
+  });
+
+  it("keeps its rules stateless and plain, so Python reads them the same", () => {
+    for (const { re } of CASE_STATUS_TINT_RULES) {
+      // A global or sticky regex remembers lastIndex between test() calls, and a flag Python lacks changes meaning.
+      expect(re.flags).toBe("");
+      expect(re.source).not.toMatch(/\(\?<|\\[pPk]/);
+    }
+    // A denial is read before anything else, so "DENIED - BALCA AFFIRMED" never reaches the Board's ruling.
+    expect(CASE_STATUS_TINT_RULES[0]!.tint).toBe("bad");
   });
 
   it("gives every tint a soft fill", () => {
