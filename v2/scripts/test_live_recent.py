@@ -23,7 +23,8 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from build_entity_detail import (  # noqa: E402
-    LIVE_COLS, employer_waits, et_date, live_norm, live_only_rows, pending_diff, pending_norm, wait_summary)
+    LIVE_COLS, decided_seen_days, employer_waits, et_date, live_norm, live_only_rows, pending_diff, pending_norm,
+    wait_summary)
 
 FAILURES: list[str] = []
 
@@ -164,8 +165,35 @@ def check_pending_diff() -> None:
                         "stages": "{}", "oldest": None}))
 
 
+def check_decided_seen_days() -> None:
+    """The live list dates a watched decision by the case index's one rule (lib_case_index.first_final_day)."""
+    import datetime as _dt
+    ms = lambda y, mo, d, h, mi: int(_dt.datetime(y, mo, d, h, mi, tzinfo=_dt.timezone.utc).timestamp() * 1000)  # noqa: E731
+    watched = ms(2026, 8, 30, 4, 0)
+    events = [
+        # Certified at 10:30 PM Eastern on Nov 19, which is already Nov 20 in UTC.
+        {"case_number": "G-100-26001-000001", "changed_at": ms(2026, 11, 20, 3, 30), "from_status": "IN PROCESS",
+         "to_status": "CERTIFIED", "to_final": 1},
+        # The catch-up read every case anew on Aug 28: a first sighting, not a decision we watched.
+        {"case_number": "G-100-26001-000002", "changed_at": ms(2026, 8, 28, 15, 0), "from_status": "ANALYST REVIEW",
+         "to_status": "CERTIFIED", "to_final": 1},
+        # Two moves into a final status: the first one we watched counts.
+        {"case_number": "G-100-26001-000003", "changed_at": ms(2026, 10, 5, 16, 0), "from_status": "ANALYST REVIEW",
+         "to_status": "DENIED", "to_final": 1},
+        {"case_number": "G-100-26001-000003", "changed_at": ms(2026, 11, 2, 16, 0), "from_status": "RECONSIDERATION",
+         "to_status": "DENIED", "to_final": 1},
+        # From no status at all: the first word read for it, not a move.
+        {"case_number": "G-100-26001-000004", "changed_at": ms(2026, 11, 3, 16, 0), "from_status": "",
+         "to_status": "WITHDRAWN", "to_final": 1},
+    ]
+    check("a watched decision is dated by its Eastern day, catch-up sightings and first reads left out",
+          decided_seen_days(events, watched),
+          {"G-100-26001-000001": "2026-11-19", "G-100-26001-000003": "2026-10-05"})
+
+
 def main() -> int:
     print("live_recent diff normaliser")
+    check_decided_seen_days()
 
     # THE REGRESSION. These two describe the same row and must compare equal;
     # they did not, and that was the whole bug.
