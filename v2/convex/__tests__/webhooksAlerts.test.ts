@@ -9,6 +9,7 @@ import { createTestContext } from "../../test-utils/convex";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { hashApiKey } from "../lib/apiKeyFormat";
+import { DAILY_MOVES } from "../lib/blockUpdate";
 import { MAX_RECEIPTS_PER_ADDRESS, WATCHED_RECEIPTS_CAP } from "../lib/uscisWatch";
 import { FULL_REPLY } from "../uscisAlerts";
 
@@ -187,6 +188,19 @@ describe("block follows through the API", () => {
     for (const r of rows) expect(r!.pendingBlock).toBeUndefined();
     expect(await t.mutation(api.webhooks.apiList, door)).toMatchObject({ ok: true, blocks: [] });
     expect(await t.mutation(api.webhooks.apiRemoveAlert, { ...door, kind: "block", target: "IOE09366" })).toEqual({ ok: true, removed: false });
+  });
+
+  it("leaves the daily email of the blocks that moved out of the block list, since it follows no block", async () => {
+    const t = createTestContext();
+    const userId = await makeUser(t, "dev@example.com");
+    const door = { keyHash: await keyFor(t, userId), serverSecret: SERVER };
+    const block = await t.run(async (ctx) => {
+      await ctx.db.insert("blockAlerts", { email: "dev@example.com", block: DAILY_MOVES, confirmedAt: 1, createdAt: 1 });
+      return await ctx.db.insert("blockAlerts", { email: "dev@example.com", block: "IOE09366", confirmedAt: 1, createdAt: 1 });
+    });
+    const listed = await t.mutation(api.webhooks.apiList, door);
+    expect(listed.ok && listed.blocks).toEqual([{ id: block, block: "IOE09366", form: null, state: "on" }]);
+    expect(await t.mutation(api.webhooks.apiRemoveAlert, { ...door, kind: "block", target: DAILY_MOVES })).toEqual({ ok: true, removed: false });
   });
 
   it("refuses a name that isn't a block, and a form that isn't one", async () => {
