@@ -47,6 +47,12 @@ def main() -> int:
     check("day_of a datetime", day_of(dt.datetime(2026, 1, 1, 9, 30)), "2026-01-01")
     check("day_of nothing", (day_of(None), day_of("")), (None, None))
     check("a row's two stamps", days_between(day_of("2026-01-01T09:30:00Z"), day_of(dt.date(2026, 1, 10))), 9)
+    from lib_days import real_day
+    check("real_day of a day", real_day("2026-01-01"), "2026-01-01")
+    check("real_day of a stamp", real_day("2026-01-01T09:30:00Z"), "2026-01-01")
+    check("real_day of a date", real_day(dt.date(2026, 1, 1)), "2026-01-01")
+    check("real_day of a month, a blank, nothing, February 30",
+          (real_day("2026-01"), real_day(""), real_day(None), real_day("2026-02-30")), (None, None, None, None))
     # Today is the Eastern day whatever the machine's clock: 1:30 AM UTC on Nov 24 is still 8:30 PM on the 23rd in New
     # York, and in July (EDT) 3:59 AM UTC is still the day before.
     from lib_days import today_et

@@ -37,6 +37,13 @@ def day_of(value: object) -> str | None:
     return str(value)[:10]
 
 
+def real_day(value: object) -> str | None:
+    """The day a value names when it's a real calendar day ("YYYY-MM-DD", or a stamp's first ten characters), else
+    None: a month alone, a blank, February 30. For a column that must hold a day or nothing."""
+    d = _day(day_of(value))
+    return d.isoformat() if d else None
+
+
 def days_between(a: object, b: object) -> int | None:
     """Days from a to b, each a "YYYY-MM-DD" day or a date; None when either isn't one."""
     start, end = _day(a), _day(b)
