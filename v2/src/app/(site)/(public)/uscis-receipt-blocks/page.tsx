@@ -40,6 +40,9 @@ import {
   topForms,
   type SampleReachedDoc,
 } from "@/lib/uscisSample";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { SITE_URL } from "@/lib/constants/site";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
 
 const TITLE = "USCIS Receipt Blocks: Where Approvals Are Now";
@@ -128,8 +131,19 @@ export default async function UscisReceiptBlocksPage() {
       })
     : [];
 
+  const dataset = meta
+    ? datasetSchemaFor(SITE_URL, ["uscis-sample"], {
+        name: "Case statuses in USCIS receipt blocks",
+        description: DESCRIPTION,
+        url: `${SITE_URL}${PATH}`,
+        ...(/^\d{4}-\d{2}-\d{2}$/.test(meta.as_of) ? { dateModified: meta.as_of } : {}),
+        variableMeasured: ["USCIS case status", "USCIS form", "USCIS receipt block"],
+      })
+    : null;
+
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      {dataset ? <JsonLdScript schema={dataset} /> : null}
       <div className="pt-10 sm:pt-12" />
       <header>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
