@@ -78,6 +78,23 @@ export const HOME_FAQS: HomeFaqItem[] = [
       </>
     ),
   },
+  {
+    question: "How do I check a PERM case status by employer name?",
+    answer:
+      "Open \"Find it by employer and filing date\" under the case number box at the top of this page. Type the employer's name, and the day the case was filed or a span of up to three months if you know it. It lists the matching cases from DOL's record, pending ones included, and picking one shows its status. Without dates, the case search finds every filing by the employer's name.",
+    rich: (
+      <>
+        <KeepWhole>
+          {"Open \"Find it by employer and filing date\" under the case number box at the top of this page. Type the " +
+            "employer's name, and the day the case was filed or a span of up to three months if you know it. It lists " +
+            "the matching cases from DOL's record, pending ones included, and picking one shows its status. Without " +
+            "dates, "}
+        </KeepWhole>
+        <Link href="/case-search" className="link">the case search</Link>{" "}
+        finds every filing by the employer&apos;s name.
+      </>
+    ),
+  },
   // ---- for the practice ----
   {
     question: "What does the case-management app do for attorneys and HR teams?",
