@@ -159,3 +159,13 @@ describe("the date table", () => {
     }
   });
 });
+
+describe("live day pages", () => {
+  // Dec 1 2026: the April 1 day page said "Updated October 28, 2026" (its code's date) while its statuses were
+  // this afternoon's. A page listing the sweep's statuses takes the sweep's day, as its month page does.
+  it("take the sweep's day, like the month and the day's own parent pages", () => {
+    for (const route of ["/perm-queue/[month]/[day]", "/perm-updates/[day]"]) {
+      expect(DATE_SOURCE[route], route).toBe("sweep");
+    }
+  });
+});
