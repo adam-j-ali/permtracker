@@ -119,7 +119,15 @@ describe("topForms and chartSeries", () => {
     const series = chartSeries(DOC, ["I-765", "I-485"]);
     expect(series.map((s) => s.form)).toEqual(["I-485", "I-765"]);
     expect(series[0]).toMatchObject({ stopAfter: "IOE09365" });
-    expect(series[0]!.points[0]).toEqual({ block: "IOE09364", counted: 10, count: 5, share: 0.5, low: 0.3, high: 0.7 });
+    expect(series[0]!.points[0]).toEqual(["IOE09364", 10, 5, 0.5, 0.3, 0.7]);
+  });
+
+  it("packs each point and keeps three decimals, so the page's data stays small", async () => {
+    const { chartSeries } = await import("../uscisSample");
+    const doc = { ...DOC, by_block: { IOE09364: { "I-485": { ...form(3, 2), groups: { ...form(3, 2).groups, approved: { count: 2, share: 2 / 3, low: 0.2076549551264879, high: 0.9385096847238394 } } } } } };
+    const [s] = chartSeries(doc as typeof DOC, ["I-485"]);
+    expect(s!.points).toEqual([["IOE09364", 3, 2, 0.667, 0.208, 0.939]]);
+    expect(JSON.stringify(s!.points[0]).length).toBeLessThan(40);
   });
 });
 

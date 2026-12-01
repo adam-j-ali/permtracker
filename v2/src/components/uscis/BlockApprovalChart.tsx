@@ -5,23 +5,7 @@ import { useState } from "react";
 import { ChartHit } from "@/components/data/ChartHit";
 import { ChartTips } from "@/components/data/ChartTips";
 import { ChoiceRow } from "@/components/ui/choice-row";
-
-/** One block on the chart: its sampled cases of the form and the approved share with its 95% margin. */
-export interface BlockPoint {
-  block: string;
-  counted: number;
-  count: number;
-  share: number;
-  low: number;
-  high: number;
-}
-
-export interface FormSeries {
-  form: string;
-  points: BlockPoint[];
-  /** The last block with an approval in the sample, or null. */
-  stopAfter: string | null;
-}
+import type { ChartSeries } from "@/lib/uscisSample";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -29,16 +13,17 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
  * The approved share of each receipt block, one form at a time: a dot per block with its margin drawn as a line, and a
  * mark after the last block where the sample saw an approval. `highlight` rings one block (the block page's own).
  */
-export function BlockApprovalChart({ series, highlight }: { series: FormSeries[]; highlight?: string }) {
+export function BlockApprovalChart({ series, highlight }: { series: ChartSeries[]; highlight?: string }) {
   const [form, setForm] = useState(series[0]?.form ?? "");
   const s = series.find((x) => x.form === form) ?? series[0];
   if (!s) return null;
-  const pts = s.points;
+  const pts = s.points.map(([block, counted, count, share, low, high]) => ({ block, counted, count, share, low, high }));
   const step = 10;
   const L = 48, R = 12, T = 12, B = 44, H = 300;
   const W = Math.max(640, L + R + pts.length * step);
   const plotH = H - T - B;
-  const y = (v: number) => T + (1 - v) * plotH;
+  // Tenths of a unit: a margin's ends at full float precision were a fifth of each point's markup.
+  const y = (v: number) => Math.round((T + (1 - v) * plotH) * 10) / 10;
   const x = (i: number) => L + i * step + step / 2;
   const stopAt = s.stopAfter ? pts.findIndex((p) => p.block === s.stopAfter) : -1;
   const label = `${s.form}: share approved in each receipt block`;

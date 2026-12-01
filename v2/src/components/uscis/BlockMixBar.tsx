@@ -23,8 +23,10 @@ export function BlockMixBar({ mix, label, size = "lg" }: { mix: BlockMix; label:
               ? [`${g.label}: ${formatInt(g.n)} cases, ${formatShareOf(g.n, mix.total)}`, ...(g.parts.length > 1 ? g.parts.map(([w, n]) => `${w} ${formatInt(n)}`) : [])].join("\n")
               : undefined
           }
-          className={`flex min-w-[3px] items-center overflow-hidden ${g.fill}`}
-          style={{ flex: `${g.n} 1 0px` }}
+          // A small bar's groups hold no label, so they need only their length and fill: these lines repeat on every
+          // row of the long block lists, in the HTML and again in the page's data.
+          className={large ? `flex min-w-[3px] items-center overflow-hidden ${g.fill}` : `min-w-[3px] ${g.fill}`}
+          style={{ flex: g.n }}
         >
           {large && g.share >= 0.1 && g.key !== "other" ? (
             <span className="whitespace-nowrap px-2 font-mono text-sm font-bold text-black">{formatShareOf(g.n, mix.total)}</span>
