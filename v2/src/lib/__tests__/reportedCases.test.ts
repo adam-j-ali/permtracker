@@ -141,8 +141,8 @@ describe("a stored row", () => {
 
 describe("the places reported cases come from, said once", () => {
   it("names every place the merge reads, VisaStats' tracker last", () => {
-    expect(REPORTED_PLACES).toBe("Telegram and Facebook groups, community sheets, Reddit, VisaStats");
-    expect(REPORTED_COMMUNITY_PLACES).toBe("Telegram and Facebook groups, community sheets, Reddit");
+    expect(REPORTED_PLACES).toBe("Telegram, WhatsApp and Facebook groups, community sheets, Reddit, VisaStats");
+    expect(REPORTED_COMMUNITY_PLACES).toBe("Telegram, WhatsApp and Facebook groups, community sheets, Reddit");
     expect(REPORTED_PLACES.startsWith(REPORTED_COMMUNITY_PLACES)).toBe(true);
   });
 
