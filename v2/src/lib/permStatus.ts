@@ -30,6 +30,7 @@
 // and it already owns the acronym rules that turn RFI into Rfi if you get
 // them wrong. A second copy here is exactly the drift this repo gates for.
 import { prettyStatus } from "@/components/queue/stages";
+import { formatInt, formatShareOf } from "@/lib/format";
 
 export type StatusKind = "queue" | "action" | "appeal" | "decided";
 
@@ -239,3 +240,28 @@ export const KIND_LABEL: Record<StatusKind, string> = {
   appeal: "Under appeal",
   decided: "Decided",
 };
+
+/**
+ * The questions people ask an AI about PERM statuses, answered from this module's own entries, so the status page's
+ * FAQ (shown, and given as FAQPage data) never says something its glossary doesn't. The first carries the live share
+ * in analyst review with its day, or no figure when the count couldn't be read.
+ */
+export function statusFaq(queue: { n: number; total: number } | null, asOf: string | null): { q: string; a: string }[] {
+  const review = getStatusMeaning("ANALYST REVIEW")!;
+  const hold = getStatusMeaning("APPLICATION ON HOLD")!;
+  const rfi = getStatusMeaning("RFI ISSUED")!;
+  const share =
+    queue && asOf
+      ? ` As of ${asOf}, ${formatInt(queue.n)} of the ${formatInt(queue.total)} PERM cases waiting at DOL (${formatShareOf(queue.n, queue.total)}) were in analyst review.`
+      : "";
+  const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+  return [
+    { q: "What does analyst review mean for a pending PERM application?", a: `${review.summary}${share}` },
+    { q: "What does application on hold mean on a PERM case?", a: [hold.summary, hold.action].filter(Boolean).join(" ") },
+    {
+      q: "What does RFI issued mean on a PERM case?",
+      a: [rfi.summary, rfi.action, rfi.deadline ? `Its deadline: ${lowerFirst(rfi.deadline)}` : null].filter(Boolean).join(" "),
+    },
+  ];
+}
+
