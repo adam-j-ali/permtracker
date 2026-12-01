@@ -38,6 +38,22 @@ describe("BrowserPushAlert", () => {
     expect(screen.queryByText(/home screen first/)).toBeNull();
   });
 
+  it("says notifications are blocked when the reader turns the browser's prompt down, and sends nothing", async () => {
+    // Arrange: a desktop browser with the push API whose permission prompt answers "denied"
+    ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/155.0 Safari/537.36");
+    Object.defineProperty(window, "PushManager", { value: function PushManager() {}, configurable: true });
+    Object.defineProperty(navigator, "serviceWorker", { value: { ready: Promise.resolve({}) }, configurable: true });
+    Object.defineProperty(window, "Notification", { value: { permission: "default", requestPermission: async () => "denied" }, configurable: true });
+    const fetchSpy = vi.spyOn(global, "fetch");
+    render(<CasePushAlert caseNumber="G-100-26020-571111" />);
+    // Act
+    fireEvent.click(await screen.findByRole("button", { name: "Notify this browser" }));
+    // Assert: the reason in the browser's terms, the button still there to try again, and no request to the server
+    expect((await screen.findByRole("alert")).textContent).toContain("Notifications are blocked for this site in the browser's settings.");
+    expect(screen.getByRole("button", { name: "Notify this browser" })).toBeTruthy();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("stops only its own kind of alert, says what the server did, and keeps the other kind's Stop", async () => {
     // Arrange: a browser watching a case, saved before each kind had its own key, opens a bulletin page
     ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/155.0 Safari/537.36");
