@@ -3,7 +3,7 @@ import { ArrowSquareOutIcon, HourglassMediumIcon } from "@phosphor-icons/react/s
 import { PageSection } from "@/components/data/PageSection";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { longDate } from "@convex/lib/months";
-import { WAIT_SOURCES, waitAnswers } from "@/lib/uscisWaits";
+import { WAIT_SOURCES, waitAnswers, waitSection } from "@/lib/uscisWaits";
 
 /**
  * The "does X wait for Y" answers for a form's page (src/lib/uscisWaits.ts): each question, the answer with USCIS's own
@@ -12,8 +12,9 @@ import { WAIT_SOURCES, waitAnswers } from "@/lib/uscisWaits";
 export function WaitAnswers({ form }: { form: string }) {
   const answers = waitAnswers(form);
   if (answers.length === 0) return null;
+  const section = waitSection(form);
   return (
-    <PageSection id="waits" title="What waits for what" lede="Two filings at once, and whether one holds up the other, in USCIS's own words.">
+    <PageSection id="waits" title={section.title} lede={section.lede}>
       <ul className="grid max-w-3xl grid-cols-1 gap-4">
         {answers.map((a) => {
           const source = WAIT_SOURCES[a.source];
