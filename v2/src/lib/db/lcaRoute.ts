@@ -19,9 +19,17 @@ export type DatabaseHome = "lca" | "main";
 
 // The LCA database holds FY2020 on (`lca_cases`), DOL's FY2008 to FY2019 files (`lca_cases_history`) and
 // each employer's counts by fiscal year from both (`lca_cases_years`, scripts/build_lca_years.py), and each
-// spelling's LCA profile (`lca_cases_profile`, scripts/build_lca_profile.py).
-const LCA_TABLES = new Set(["lca_cases", "lca_cases_history", "lca_cases_years", "lca_cases_profile"]);
-const LCA_TABLE_RE = /\blca_cases(?:_history|_years|_profile)?\b/;
+// spelling's LCA profile (`lca_cases_profile`, scripts/build_lca_profile.py), and the LCAs' half of the case index
+// (`lca_search` and its words, `lca_search_text`, scripts/build_case_index.py).
+const LCA_TABLES = new Set([
+  "lca_cases",
+  "lca_cases_history",
+  "lca_cases_years",
+  "lca_cases_profile",
+  "lca_search",
+  "lca_search_text",
+]);
+const LCA_TABLE_RE = /\blca_(?:cases(?:_history|_years|_profile)?|search(?:_text)?)\b/;
 const TXN_CONTROL = /^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
 // A table a statement reads or writes: the name after FROM, JOIN, INTO or
 // UPDATE, unless a parenthesis follows (a table-valued function like json_each).
@@ -29,8 +37,8 @@ const TABLE_REF = /\b(?:FROM|JOIN|INTO|UPDATE)\s+([A-Za-z_]\w*)\b(?!\s*\()/gi;
 // A name the statement defines for itself: `WITH f AS (` or `, f AS (`.
 // eslint-disable-next-line security/detect-unsafe-regex -- each optional part starts with a fixed word, so no two runs can claim the same text
 const CTE_NAME = /(?:\bWITH(?:\s+RECURSIVE)?|,)\s*([A-Za-z_]\w*)\s+AS\s*(?:NOT\s+)?(?:MATERIALIZED\s*)?\(/gi;
-// Words that can follow those four and aren't tables (`ON CONFLICT DO UPDATE SET`).
-const NOT_TABLES = new Set(["set", "select", "values", "where", "default", "or", "ignore", "replace"]);
+// Words that can follow those four and aren't tables (`ON CONFLICT DO UPDATE SET`, a trigger's `AFTER UPDATE ON`).
+const NOT_TABLES = new Set(["set", "select", "values", "where", "default", "or", "ignore", "replace", "on", "of"]);
 
 /** "lca" for a statement on the LCA table, "main" for any other, null for
  *  transaction control, which goes wherever the rest of its request goes. */

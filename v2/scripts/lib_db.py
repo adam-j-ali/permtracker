@@ -72,9 +72,10 @@ DB_SETTINGS = {
 # main file needs to know about published LCAs is in `lca_case_numbers` there.
 # The LCA database holds FY2020 on (`lca_cases`), DOL's FY2008 to FY2019 files (`lca_cases_history`) and
 # each employer's counts by fiscal year from both (`lca_cases_years`, scripts/build_lca_years.py), and each
-# spelling's LCA profile (`lca_cases_profile`, scripts/build_lca_profile.py).
-LCA_TABLES = ("lca_cases", "lca_cases_history", "lca_cases_years", "lca_cases_profile")
-LCA_TABLE_RE = re.compile(r"\blca_cases(?:_history|_years|_profile)?\b")
+# spelling's LCA profile (`lca_cases_profile`, scripts/build_lca_profile.py), and the LCAs' half of the case index
+# (`lca_search` and its words, `lca_search_text`, scripts/build_case_index.py).
+LCA_TABLES = ("lca_cases", "lca_cases_history", "lca_cases_years", "lca_cases_profile", "lca_search", "lca_search_text")
+LCA_TABLE_RE = re.compile(r"\blca_(?:cases(?:_history|_years|_profile)?|search(?:_text)?)\b")
 _TXN_CONTROL = re.compile(r"^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b", re.I)
 
 
@@ -104,8 +105,8 @@ def request_sqls(requests: list[dict]) -> Iterator[str]:
 _TABLE_REF = re.compile(r"\b(?:FROM|JOIN|INTO|UPDATE)\s+([A-Za-z_]\w*)\b(?!\s*\()", re.I)
 # A name the statement defines for itself: `WITH f AS (` or `, f AS (`.
 _CTE_NAME = re.compile(r"(?:\bWITH(?:\s+RECURSIVE)?|,)\s*([A-Za-z_]\w*)\s+AS\s*(?:NOT\s+)?(?:MATERIALIZED\s*)?\(", re.I)
-# Words that can follow those four and aren't tables (`ON CONFLICT DO UPDATE SET`).
-_NOT_TABLES = {"set", "select", "values", "where", "default", "or", "ignore", "replace"}
+# Words that can follow those four and aren't tables (`ON CONFLICT DO UPDATE SET`, a trigger's `AFTER UPDATE ON`).
+_NOT_TABLES = {"set", "select", "values", "where", "default", "or", "ignore", "replace", "on", "of"}
 _warned_joins: set[str] = set()
 
 
