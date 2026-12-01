@@ -163,8 +163,21 @@ class Source:
     table: str
     select: str
     key: str = "case_number"
-    where: str = ""         # an extra condition, on the key only, so the primary key still serves the read
+    # The source's own share of its table, as a key range folded into each read's bound parameters: a constant
+    # condition beside them let the planner pick pwd_cases' partial date index and walk it (a probe took 1.62 s on
+    # Dec 1 2026), where two bounds on the key leave it the primary key alone.
+    key_from: str = ""
+    key_to: str | None = None
     drives: bool = True     # its rows bound a slice (events and slugs only ever add to a case another source has)
+
+    def clip(self, lo: str, hi: str | None) -> tuple[str, str | None] | None:
+        """[lo, hi) inside the source's own range, or None when they don't meet."""
+        a = max(lo, self.key_from)
+        b = hi if self.key_to is None else (self.key_to if hi is None else min(hi, self.key_to))
+        return None if b is not None and a >= b else (a, b)
+
+    def holds(self, key: str) -> bool:
+        return key >= self.key_from and (self.key_to is None or key < self.key_to)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -186,13 +199,13 @@ def families() -> dict[str, Family]:
             Source("events", "perm_case_events", EVENTS, drives=False),
         )),
         "pwd": Family("pwd", MAIN_TABLE, ("pwd",), (
-            Source("file", "pwd_cases", FLAG_FILE, where=f"case_number < '{SEASONAL_WAGE_REQUEST_FROM}'"),
+            Source("file", "pwd_cases", FLAG_FILE, key_to=SEASONAL_WAGE_REQUEST_FROM),
             Source("live", "pwd_case_status", FLAG_LIVE),
             Source("events", "pwd_case_events", EVENTS, drives=False),
         )),
         "seasonal": Family("seasonal", MAIN_TABLE, ("h2a", "h2b", "cw1"), (
             Source("file", "seasonal_cases", FLAG_FILE),
-            Source("file", "pwd_cases", FLAG_FILE, where=f"case_number >= '{SEASONAL_WAGE_REQUEST_FROM}'"),
+            Source("file", "pwd_cases", FLAG_FILE, key_from=SEASONAL_WAGE_REQUEST_FROM),
             Source("live", "seasonal_case_status", FLAG_LIVE),
             Source("posting", "seasonal_postings", POSTING),
             Source("events", "seasonal_case_events", EVENTS, drives=False),
@@ -239,16 +252,19 @@ def family_of(number: str) -> str:
 # Reading
 # ---------------------------------------------------------------------------
 
-def _and(where: str) -> str:
-    return f" AND {where}" if where else ""
-
-
-def next_bound(db, table: str, key: str, lo: str, where: str = "", extra: str = "", args: tuple = ()) -> str | None:
-    """The SLICE_ROWS-th key at or after `lo`, read off the primary key, or None when fewer are left."""
+def next_bound(db, table: str, key: str, lo: str, hi: str | None = None, extra: str = "",
+               args: tuple = ()) -> str | None:
+    """The SLICE_ROWS-th key in [lo, hi), read off the primary key, or None when fewer are left."""
+    upper = f" AND {key} < ?" if hi is not None else ""
     # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
-    got = query_rows(db, f"SELECT {key} FROM {table} WHERE {extra}{key} >= ?{_and(where)} ORDER BY {key} "
-                         f"LIMIT 1 OFFSET {SLICE_ROWS - 1}", [*args, lo])
+    got = query_rows(db, f"SELECT {key} FROM {table} WHERE {extra}{key} >= ?{upper} ORDER BY {key} "
+                         f"LIMIT 1 OFFSET {SLICE_ROWS - 1}", [*args, lo] + ([hi] if hi is not None else []))
     return str(got[0][0]) if got else None
+
+
+def source_bound(db, src: Source, lo: str) -> str | None:
+    span = src.clip(lo, None)
+    return next_bound(db, src.table, src.key, span[0], span[1]) if span else None
 
 
 def table_exists(db, name: str) -> bool:
@@ -262,7 +278,7 @@ def slices(db, fam: Family, with_target: bool = True, start: str = "", stop: str
     slice moves forward."""
     lo = start
     while True:
-        bounds = [next_bound(db, s.table, s.key, lo, s.where) for s in fam.sources if s.drives]
+        bounds = [source_bound(db, s, lo) for s in fam.sources if s.drives]
         for p in fam.programs if with_target else ():
             b = next_bound(db, fam.target, "case_number", fam.target_prefix + lo, extra="program = ? AND ", args=(p,))
             bounds.append(b[len(fam.target_prefix):] if b else None)
@@ -277,21 +293,24 @@ def slices(db, fam: Family, with_target: bool = True, start: str = "", stop: str
 
 
 def read_range(db, src: Source, lo: str, hi: str | None) -> list[dict]:
-    cond = f"{src.key} >= ?" + (f" AND {src.key} < ?" if hi is not None else "")
-    args = [lo] + ([hi] if hi is not None else [])
+    span = src.clip(lo, hi)
+    if span is None:
+        return []
+    a, b = span
+    cond = f"{src.key} >= ?" + (f" AND {src.key} < ?" if b is not None else "")
     # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
-    return query_dicts(db, f"SELECT {src.key} AS _key, {src.select} FROM {src.table} WHERE {cond}{_and(src.where)}",
-                       args)
+    return query_dicts(db, f"SELECT {src.key} AS _key, {src.select} FROM {src.table} WHERE {cond}",
+                       [a] + ([b] if b is not None else []))
 
 
 def read_keys(db, src: Source, keys: list[str]) -> list[dict]:
+    mine = [k for k in keys if src.holds(k)]
     out: list[dict] = []
-    for i in range(0, len(keys), DELETE_CHUNK):
-        chunk = keys[i:i + DELETE_CHUNK]
-        marks = ",".join("?" * len(chunk))
+    for i in range(0, len(mine), DELETE_CHUNK):
+        chunk = mine[i:i + DELETE_CHUNK]
         # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
         out += query_dicts(db, f"SELECT {src.key} AS _key, {src.select} FROM {src.table} "
-                               f"WHERE {src.key} IN ({marks}){_and(src.where)}", chunk)
+                               f"WHERE {src.key} IN ({','.join('?' * len(chunk))})", chunk)
     return out
 
 
