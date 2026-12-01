@@ -1,19 +1,19 @@
 import type { CaseStatus, PlanStage } from "@/lib/perm";
 import type { StepGroup } from "@/lib/reportedSummary";
-import type { DataGroup } from "@/lib/siteMap";
 
 /**
  * The road to a green card through an employer, in order: one list, and everything that walks the steps follows it
  * (D2, Nov 25 2026). The planner's stages, the Data menu's step groups, the names of people's reported cases on each
  * step page (src/lib/stepSources.ts) and the journey guide's steps (src/lib/journey.ts) are read from here, so a step
  * can't be added, renamed or reordered in one place and missed in another. src/lib/__tests__/road.test.ts pins every
- * name a reader sees.
+ * name a reader sees, and src/lib/__tests__/one-home-per-rule.test.ts fails a second list of the steps anywhere else.
+ * The Data menu's step groups are named here too: siteMap.ts's DataGroup reads them (RoadMenuGroup).
  */
 
 export interface RoadStep {
   id: PlanStage;
-  /** The Data menu's group that holds the step's pages. */
-  menu: DataGroup;
+  /** The Data menu's group that holds the step's pages, by its name in the menu. */
+  menu: string;
   /** People's reported cases for the step, and the words a link to the agency's figures starts with, or null. */
   reported: { group: StepGroup; name: string } | null;
   /** The planner's stages that make up the step, in order (the I-140 is prepared, then filed). */
@@ -36,6 +36,9 @@ export const ROAD = [
 
 export type RoadStepId = (typeof ROAD)[number]["id"];
 
+/** The Data menu's step groups, by name: siteMap.ts's DataGroup is these and the groups beside the road. */
+export type RoadMenuGroup = (typeof ROAD)[number]["menu"];
+
 /**
  * Where many people start: an H-1B and its LCA. People report its steps, so step pages name it, but it's no stage of
  * the planner or the app.
@@ -48,7 +51,7 @@ export const BESIDE_THE_ROAD = {
 } as const satisfies { id: string; reported: { group: StepGroup; name: string }; planner: readonly PlanStage[]; app: null };
 
 /** The Data menu's step groups, in the road's order, each once. */
-export const ROAD_MENU_GROUPS: readonly DataGroup[] = ROAD.reduce<DataGroup[]>(
+export const ROAD_MENU_GROUPS: readonly RoadMenuGroup[] = ROAD.reduce<RoadMenuGroup[]>(
   (out, s) => (out.includes(s.menu) ? out : [...out, s.menu]),
   [],
 );

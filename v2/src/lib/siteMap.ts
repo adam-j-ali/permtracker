@@ -1,4 +1,4 @@
-import { ROAD_MENU_GROUPS } from "@/lib/road";
+import { ROAD_MENU_GROUPS, type RoadMenuGroup } from "@/lib/road";
 
 /**
  * The public site's map: every page's one name, and where each one sits.
@@ -25,16 +25,13 @@ export interface SitePage {
   name: string;
 }
 
-/** The Data menu's groups: the reader's own case, then the steps of the process in order, then the rest. */
+/**
+ * The Data menu's groups: the reader's own case, then the steps of the process (named once, in src/lib/road.ts), then
+ * the rest.
+ */
 export type DataGroup =
   | "Your case"
-  | "Wage request"
-  | "Recruitment"
-  | "PERM"
-  | "I-140"
-  | "Green card line"
-  | "I-485"
-  | "Consulate"
+  | RoadMenuGroup
   | "After the green card"
   | "Employers and firms"
   | "Breakdowns"

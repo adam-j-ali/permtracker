@@ -26,6 +26,7 @@ import {
  */
 
 import { FORM_PAGES } from "@/lib/uscisForms";
+import { ROAD_MENU_GROUPS } from "@/lib/road";
 
 const PUBLIC = resolve(__dirname, "..", "(site)", "(public)");
 
@@ -95,7 +96,7 @@ describe("sectionForPath", () => {
 
 describe("the map itself", () => {
   it("gives every section one of the groups, the steps in the order a case takes them, and no group is empty", () => {
-    const steps = ["Wage request", "Recruitment", "PERM", "I-140", "Green card line"] as const;
+    const steps = ROAD_MENU_GROUPS;
     expect(steps.map((g) => GROUPS.indexOf(g))).toEqual([...steps.map((g) => GROUPS.indexOf(g))].sort((a, b) => a - b));
     for (const s of SECTIONS) expect(GROUPS, s.key).toContain(s.group);
     for (const g of GROUPS) expect(SECTIONS.filter((s) => s.group === g).length, g).toBeGreaterThan(0);
