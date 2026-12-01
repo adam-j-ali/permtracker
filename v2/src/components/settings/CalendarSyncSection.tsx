@@ -160,41 +160,46 @@ const SYNC_MS_PER_CASE = 150;
 const CLEAR_MS_PER_EVENT = 200;
 const CLEAR_MIN_MS = 3000;
 
+/**
+ * The switches in the order a case meets them, each named for the events it puts in the calendar
+ * (EVENT_TYPE_TO_PREF in convex/lib/calendarTypes.ts). The order and the ETA 9089 filing window's name are the PERM
+ * workflow spec's (perm_flow.md, Settings).
+ */
 const DEADLINE_TYPES = [
   {
     id: "calendarSyncPwd",
-    label: "PWD deadlines",
-    description: "PWD filing and expiration dates",
-  },
-  {
-    id: "calendarSyncEta9089",
-    label: "ETA 9089 filing window",
-    description: "ETA 9089 filing window and certification dates",
-  },
-  {
-    id: "calendarSyncI140",
-    label: "I-140 deadlines",
-    description: "I-140 filing deadlines (the ETA 9089 expiration date)",
-  },
-  {
-    id: "calendarSyncRfe",
-    label: "RFE due dates",
-    description: "Request for Evidence response deadlines",
-  },
-  {
-    id: "calendarSyncRfi",
-    label: "RFI due dates",
-    description: "Request for Information response deadlines",
+    label: "PWD expiration",
+    description: "The day the prevailing wage determination expires",
   },
   {
     id: "calendarSyncRecruitment",
     label: "Recruitment deadlines",
-    description: "Job order, Sunday ads, and recruitment end dates",
+    description: "When the recruitment window closes, and the last day for each step: the job order, the notice and the Sunday ads",
   },
   {
     id: "calendarSyncFilingWindow",
-    label: "Filing window",
-    description: "30-180 day filing window open/close dates",
+    label: "ETA 9089 filing window",
+    description: "The day the ETA 9089 filing window opens, and its filing deadline",
+  },
+  {
+    id: "calendarSyncEta9089",
+    label: "ETA 9089 filing date and denial",
+    description: "The filing date you plan, and the deadlines to ask for reconsideration or BALCA review after a denial",
+  },
+  {
+    id: "calendarSyncI140",
+    label: "I-140 filing deadline",
+    description: "The last day to file the I-140, the ETA 9089 expiration date",
+  },
+  {
+    id: "calendarSyncRfe",
+    label: "RFE response deadline",
+    description: "When the answer to a request for evidence is due",
+  },
+  {
+    id: "calendarSyncRfi",
+    label: "RFI response deadline",
+    description: "When the answer to a request for information is due",
   },
 ] as const;
 
