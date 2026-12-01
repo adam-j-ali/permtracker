@@ -5,8 +5,9 @@ import { captureError } from "@/lib/sentry";
 import { format } from "date-fns";
 import {
   calculatePWDExpiration,
-  calculateNoticeOfFilingEnd,
-  calculateJobOrderEnd,
+  noticeOfFilingEndAfterStartChange,
+  jobOrderEndAfterStartChange,
+  determinationAfterFilingChange,
   calculateETA9089Expiration,
   calculateAutoStatus as calculateAutoStatusFromPerm,
   pickGreenCardFields,
@@ -16,8 +17,9 @@ import type { CaseStatus, ProgressStatus } from "@/lib/perm";
 
 /** Field dependencies for auto-calculation cascade. Only fields with dependencies are listed. */
 const FIELD_DEPENDENCIES: Partial<Record<keyof CaseFormData, (keyof CaseFormData)[]>> = {
-  // Clear-only: clearing parent clears user-entered child (prevents soft-lock on disabled fields)
+  // The determination stays while it's after the filing date, and is cleared otherwise (cascade.ts)
   pwdFilingDate: ["pwdDeterminationDate"],
+  // Clear-only: clearing parent clears user-entered child (prevents soft-lock on disabled fields)
   sundayAdFirstDate: ["sundayAdSecondDate"],
   eta9089FilingDate: ["eta9089AuditDate", "eta9089CertificationDate", "eta9089DenialDate"],
   eta9089DenialDate: ["eta9089ReconsiderationDate", "eta9089BalcaRequestDate"],
@@ -110,20 +112,25 @@ function calculateDependentValue(
       return calculatePWDExpiration(formData.pwdDeterminationDate);
     }
 
-    // Notice of Filing end calculation (+10 business days)
+    // The determination: kept while it's after the filing date, cleared when it no longer is or the filing is gone
+    if (sourceField === "pwdFilingDate" && dependentField === "pwdDeterminationDate") {
+      return determinationAfterFilingChange(formData.pwdFilingDate, formData.pwdDeterminationDate) ?? undefined;
+    }
+
+    // Notice of Filing end: an end still 10 business days on stays, otherwise the 10th business day
     if (sourceField === "noticeOfFilingStartDate" && dependentField === "noticeOfFilingEndDate") {
       if (!formData.noticeOfFilingStartDate) {
         return undefined;
       }
-      return calculateNoticeOfFilingEnd(formData.noticeOfFilingStartDate);
+      return noticeOfFilingEndAfterStartChange(formData.noticeOfFilingStartDate, formData.noticeOfFilingEndDate);
     }
 
-    // Job order end calculation (+30 days)
+    // Job order end: an end still 30 days on stays, otherwise the 30th day
     if (sourceField === "jobOrderStartDate" && dependentField === "jobOrderEndDate") {
       if (!formData.jobOrderStartDate) {
         return undefined;
       }
-      return calculateJobOrderEnd(formData.jobOrderStartDate);
+      return jobOrderEndAfterStartChange(formData.jobOrderStartDate, formData.jobOrderEndDate);
     }
 
     // ETA 9089 expiration: certification + 179 days, the date DOL prints
@@ -247,19 +254,25 @@ export function useFormCalculations(
         (updates as Record<string, unknown>)[dependentField] = newValue;
 
         if (newValue !== undefined) {
-          newAutoFields.add(dependentField);
+          // A value the rule kept as it was (a determination still after the filing, a longer end) is the
+          // person's own, so it's marked auto-calculated only when the rule changed it or it already was.
+          if (newValue !== oldValue || autoCalculatedFields.has(dependentField)) newAutoFields.add(dependentField);
         } else {
           newAutoFields.delete(dependentField);
           if (oldValue) {
             // Track for recursive cascade (e.g., filing→determination→expiration)
             fieldsToRecurse.push(dependentField);
-            // Track cleared I-140 approval/denial for toast notification
+            // Say why a date the person entered went away
             const clearReasons: Record<string, string> = {
               "i140ApprovalDate:i140DenialDate":
                 "I-140 Denial date cleared because approval date was entered",
               "i140DenialDate:i140ApprovalDate":
                 "I-140 Approval date cleared because denial date was entered",
             };
+            if (effectiveFormData.pwdFilingDate) {
+              clearReasons["pwdFilingDate:pwdDeterminationDate"] =
+                "PWD determination date cleared: it has to come after the filing date";
+            }
             const key = `${fieldName}:${dependentField}`;
             if (clearReasons[key]) {
               clearedFields.push({ field: dependentField, reason: clearReasons[key] });
