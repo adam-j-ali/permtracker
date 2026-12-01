@@ -95,6 +95,18 @@ describe("comparableWage", () => {
     expect(comparableWage(95_000, "HOUR")).toBeNull();
     expect(comparableWage(null, "YEAR")).toBeNull();
   });
+
+  it("answers every shared case as scripts/lib_wage.py does (scripts/data/wage_cases.json)", () => {
+    const { cases } = JSON.parse(
+      readFileSync(join(__dirname, "..", "..", "..", "scripts", "data", "wage_cases.json"), "utf8"),
+    ) as { cases: { wage: number | null; unit: string | null; yearly: number | null }[] };
+    expect(cases.length).toBeGreaterThanOrEqual(15);
+    for (const c of cases) {
+      const got = comparableWage(c.wage, c.unit);
+      if (c.yearly === null) expect(got, `${c.wage} ${c.unit}`).toBeNull();
+      else expect(got, `${c.wage} ${c.unit}`).toBeCloseTo(c.yearly, 6);
+    }
+  });
 });
 
 describe("the shared table", () => {

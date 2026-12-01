@@ -1,0 +1,25 @@
+{
+  "about": "Shared answers for the yearly figure a wage compares by: comparableWage in src/lib/wageFormat.ts and comparable_wage in scripts/lib_wage.py both test against this file, and both read the periods from scripts/data/pay_periods.json. A row with no unit is yearly already (the PERM file stores it so); a unit names the period; null is an unknown unit, no amount, an amount of zero or less with a unit, or an amount that can't be pay for its period (a yearly salary filed under the wrong unit).",
+  "cases": [
+    {"wage": 120000, "unit": null, "yearly": 120000},
+    {"wage": 120000, "unit": "", "yearly": 120000},
+    {"wage": 0, "unit": null, "yearly": 0},
+    {"wage": null, "unit": "HOUR", "yearly": null},
+    {"wage": null, "unit": null, "yearly": null},
+    {"wage": 50, "unit": "HOUR", "yearly": 104000},
+    {"wage": 22.5, "unit": "Hour", "yearly": 46800},
+    {"wage": 50, "unit": " hour ", "yearly": 104000},
+    {"wage": 9999, "unit": "HOUR", "yearly": 20797920},
+    {"wage": 10000, "unit": "HOUR", "yearly": null},
+    {"wage": 95000, "unit": "HR", "yearly": null},
+    {"wage": 1500, "unit": "WEEK", "yearly": 78000},
+    {"wage": 2000, "unit": "BI-WEEKLY", "yearly": 52000},
+    {"wage": 3000, "unit": "MONTH", "yearly": 36000},
+    {"wage": 40000, "unit": "MONTH", "yearly": null},
+    {"wage": 90000, "unit": "YEAR", "yearly": 90000},
+    {"wage": 1500000, "unit": "YEAR", "yearly": 1500000},
+    {"wage": 0, "unit": "YEAR", "yearly": null},
+    {"wage": -5, "unit": "HOUR", "yearly": null},
+    {"wage": 65, "unit": "PIECE", "yearly": null}
+  ]
+}
