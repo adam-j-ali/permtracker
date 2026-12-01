@@ -1,7 +1,7 @@
 # Convex API Reference
 
 **Version:** 2.0.0
-**Last Updated:** 2026-11-25
+**Last Updated:** 2026-12-01
 **Status:** Production
 
 ---
@@ -80,7 +80,7 @@ counted separately, as the `crons.daily`, `crons.hourly`, `crons.weekly`, `crons
 | **Internal mutations** | 14 | Server-side writes |
 | **Internal actions** | 12 | Server-side actions: email, push, the scheduled runs |
 | **Total functions** | 116 | |
-| **Crons that call these modules** | 8 | Of the 36 crons in `convex/crons.ts` |
+| **Crons that call these modules** | 8 | Of the 40 crons in `convex/crons.ts` |
 
 ### Module Overview
 
