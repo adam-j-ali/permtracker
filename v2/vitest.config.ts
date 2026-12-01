@@ -266,10 +266,10 @@ const ISOLATED_UNIT_FILES = [
 export default defineConfig({
   plugins: [react()],
   ...sharedConfig,
-  // Cache directory for Vite (vitest uses cacheDir/vitest internally)
-  // VITEST_CACHE_DIR gives a worktree that links the main tree's node_modules its own folder: a shared one is
-  // rebuilt under each run by the others, and test files fail to load (docs/notes/testing.md, Nov 9 2026).
-  cacheDir: process.env.VITEST_CACHE_DIR || "./node_modules/.vite",
+  // Cache directory for Vite (vitest uses cacheDir/vitest internally). Each checkout keeps its own, inside its own
+  // folder: a worktree links the main tree's node_modules, so a cache under node_modules is shared, rebuilt under
+  // each run by the others, and test files fail to load (docs/notes/testing.md, Nov 9 and Dec 1 2026).
+  cacheDir: process.env.VITEST_CACHE_DIR || "./.vitest-cache",
   test: {
     // Reporter configuration
     reporters: process.env.CI ? ["json", "github-actions"] : ["default"],
