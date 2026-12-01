@@ -22,7 +22,7 @@ minutes on the old Air), and `pnpm check` runs it before every push:
 | **Working on one file** | `pnpm test path/to/file.test.ts` | ~2s | That file |
 | **Before commit** | `pnpm test:fast` | ~40s | 1359 |
 | **Before a push** | `pnpm check` | ~75s | The whole suite, shuffled, plus typecheck, data tests and audits |
-| **Whole suite alone** | `pnpm test:run` | ~1 min | About 15,800 |
+| **Whole suite alone** | `pnpm test:run` | ~1 min | About 17,900 (Dec 1 2026) |
 
 ```bash
 # While coding - watch mode re-tests on save (recommended)
