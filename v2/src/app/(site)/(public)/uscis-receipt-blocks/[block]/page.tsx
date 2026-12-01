@@ -14,6 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { BlockApprovalChart } from "@/components/uscis/BlockApprovalChart";
 import { BlockCheckRequest } from "@/components/uscis/BlockCheckRequest";
@@ -35,6 +36,9 @@ import {
   getSampleBlocks,
   getSampleMeta,
 } from "@/lib/db/uscisSample";
+import { breadcrumbSchema } from "@/lib/breadcrumbs";
+import { SITE_URL } from "@/lib/constants/site";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
@@ -94,15 +98,21 @@ async function heldForSearch(block: string): Promise<boolean> {
   return total >= PAPER_BLOCK_INDEX_MIN;
 }
 
+/** What the block's page holds, for its search snippet and its Dataset node alike. */
+function blockDescription(block: string, parsed: ReturnType<typeof parseBlock>): string {
+  return parsed && parsed.series !== "online"
+    ? `Every case we've checked in USCIS receipt block ${block}, paper filings: how many are approved, denied or waiting, form by form.`
+    : `Every case's status in USCIS receipt block ${block}: how many are approved, denied or waiting, and the share approved for each form.`;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 export async function generateMetadata({ params }: { params: Promise<{ block: string }> }): Promise<Metadata> {
   const { block } = await params;
   const parsed = parseBlock(block);
   const held = parsed ? await heldForSearch(block) : false;
   const title = `USCIS Receipt Block ${block}: Case Statuses`;
-  const description =
-    parsed && parsed.series !== "online"
-      ? `Every case we've checked in USCIS receipt block ${block}, paper filings: how many are approved, denied or waiting, form by form.`
-      : `Every case's status in USCIS receipt block ${block}: how many are approved, denied or waiting, and the share approved for each form.`;
+  const description = blockDescription(block, parsed);
   const path = `/uscis-receipt-blocks/${block}`;
   return withSocialCard(
     {
@@ -157,9 +167,22 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
   const hasMix = Boolean(mix && mix.total > 0);
   const formCount = mixRows ? Object.entries(mixRows.byForm).filter(([f, rows]) => f !== "" && rows.some((r) => r.n > 0)).length : 0;
   const hasCases = Boolean(lead) || hasMix;
+  const path = `/uscis-receipt-blocks/${block}`;
+  // A Dataset only where the page has cases to describe; the shared bar can't name a block, so its trail is here too.
+  const dataset = hasCases
+    ? datasetSchemaFor(SITE_URL, ["uscis-sample"], {
+        name: `Case statuses in USCIS receipt block ${block}`,
+        description: blockDescription(block, parsed),
+        url: `${SITE_URL}${path}`,
+        ...(meta && ISO_DAY.test(meta.as_of) ? { dateModified: meta.as_of } : {}),
+        variableMeasured: ["USCIS case status", "USCIS form"],
+      })
+    : null;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <JsonLdScript schema={breadcrumbSchema(path, `USCIS receipt block ${block}`)} />
+      {dataset ? <JsonLdScript schema={dataset} /> : null}
       <div className="pt-10 sm:pt-12" />
       <p className="text-base">
         <Link href="/uscis-receipt-blocks" className="link">
