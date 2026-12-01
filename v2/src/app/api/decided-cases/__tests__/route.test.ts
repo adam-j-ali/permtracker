@@ -30,10 +30,18 @@ const { GET } = await import("../route");
 const { resetWholeListsForTests } = await import("@/lib/lists/wholeLists");
 const { resetListViewsForTests } = await import("@/lib/lists/serveList");
 const { LIST_ROWS, resetListPagingForTests } = await import("@/lib/net/deepPaging");
+const { failureFromResponse } = await import("@/lib/fetchFailure");
 
 const today = new Date().toISOString().slice(0, 10);
 
+/** An ask as the page sends it: `listPageUrl` always names the order, so a test that leaves it out gets the table's. */
 function get(qs: string, ip?: string): Request {
+  const page = /(^|&)sort=/.test(qs) ? qs : `${qs}&sort=decided&dir=desc`;
+  return raw(page, ip);
+}
+
+/** An ask exactly as given. */
+function raw(qs: string, ip?: string): Request {
   return new Request(`https://permtracker.app/api/decided-cases?${qs}`, { headers: ip ? { "x-real-ip": ip } : {} });
 }
 
@@ -224,6 +232,20 @@ describe("one page at a time (Nov 29 2026)", () => {
     expect(body.rows.map((r: { wage: number }) => r.wage)).toEqual([100_108]);
     // The panel's filters never reached the database read.
     expect(getDecidedFeed.mock.calls[0]?.[0].narrow.state).toBeUndefined();
+  });
+
+  it("tells a page opened before the route answered a page at a time to reload, and reads nothing for it", async () => {
+    // A tab open since before Nov 30 2026 asks for the whole range (`limit=1000`, no order) and reads its rows out of
+    // `feed.cases`, which today's figures don't carry, so its table threw on `.length`. Its own failure line prints
+    // the route's sentence, so that is the answer.
+    getDecidedFeed.mockResolvedValue(feed({ cases: decidedCases(300) }));
+    const res = await GET(raw("from=2025-03-03&to=2025-03-12&limit=1000"));
+    expect(res.status).toBe(410);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    const failure = await failureFromResponse(res);
+    expect(failure.message).toMatch(/^This page was updated after you opened it\. Reload it/);
+    expect(getDecidedFeed).not.toHaveBeenCalled();
+    expect(await res.json()).not.toHaveProperty("feed");
   });
 
   it("counts every page against the address and refuses past its rows", async () => {

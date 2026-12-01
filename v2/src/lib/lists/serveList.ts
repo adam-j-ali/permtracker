@@ -20,6 +20,23 @@ import {
   type ListSpec,
 } from "./serverList";
 
+/** What a page opened before its list was paged on the server prints in its own failure line. */
+export const OLDER_PAGE_SENTENCE = "This page was updated after you opened it. Reload it to see the cases.";
+
+/**
+ * A 410 for a page that was opened before its list was paged on the server, or null for a page's ask.
+ *
+ * A page asks for a page of a list through `listPageUrl`, which always names the order (`sort`). A page built before
+ * the list was paged asked for the whole list with no order and read the rows out of the answer's figures, which no
+ * longer carry them, so its table threw on `.length` of nothing. A tab stays open for days, so that page still asks.
+ * It gets the sentence its own failure line prints, telling the reader to reload, and the whole list is never sent.
+ * Checked before any read, so the refusal costs nothing.
+ */
+export function olderPageRefusal(p: URLSearchParams): NextResponse | null {
+  if (p.has("sort")) return null;
+  return NextResponse.json({ error: OLDER_PAGE_SENTENCE }, { status: 410, headers: { "Cache-Control": "no-store" } });
+}
+
 /** What a page answer carries besides its rows. */
 export interface ListPageMeta {
   /** Where the page starts in the matching rows. */

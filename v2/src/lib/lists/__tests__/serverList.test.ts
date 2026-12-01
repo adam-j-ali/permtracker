@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { DEEP_FROM_ROW, LIST_ROWS, resetListPagingForTests } from "@/lib/net/deepPaging";
 
+import { listPageUrl } from "../fetchListSlice";
 import { ListCache } from "../listCache";
-import { resetListViewsForTests, serveListPage, type ListPageBody } from "../serveList";
+import { OLDER_PAGE_SENTENCE, olderPageRefusal, resetListViewsForTests, serveListPage, type ListPageBody } from "../serveList";
 import {
   CSV_ROW_CAP,
   LIST_PAGE_MAX,
@@ -176,6 +177,27 @@ describe("serveListPage: one page per request, counted against the address", () 
   it("answers a CSV request on a list without one with a 400", async () => {
     const res = await serveListPage(req(""), { ...args("format=csv"), csv: undefined });
     expect(res.status).toBe(400);
+  });
+});
+
+describe("olderPageRefusal: a page opened before its list was paged on the server", () => {
+  it("lets every ask the page writes through, its page and its CSV, the default order included", () => {
+    const base = { q: "", sort: "", desc: false, offset: 0, limit: 25, facets: {} };
+    for (const p of [
+      new URLSearchParams(listPageUrl("/api/x?date=2026-11-28", base, 0, 25).split("?")[1]),
+      new URLSearchParams(listPageUrl("/api/x?from=2026-01-01", { ...base, sort: "decided", desc: true }, 100, 250).split("?")[1]),
+      listAskParams({ ...base, csv: true }),
+    ]) {
+      expect(p.has("sort")).toBe(true);
+      expect(olderPageRefusal(p)).toBeNull();
+    }
+  });
+
+  it("answers an ask with no order 410, with the sentence the old page prints and nothing kept", async () => {
+    const res = olderPageRefusal(new URLSearchParams("date=2026-11-28&limit=5000"));
+    expect(res?.status).toBe(410);
+    expect(res?.headers.get("Cache-Control")).toBe("no-store");
+    expect(await res?.json()).toEqual({ error: OLDER_PAGE_SENTENCE });
   });
 });
 

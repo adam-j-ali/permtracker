@@ -26,11 +26,19 @@ const { GET } = await import("../route");
 const { resetWholeListsForTests } = await import("@/lib/lists/wholeLists");
 const { resetListViewsForTests } = await import("@/lib/lists/serveList");
 const { LIST_ROWS, resetListPagingForTests } = await import("@/lib/net/deepPaging");
+const { failureFromResponse } = await import("@/lib/fetchFailure");
 
 const today = new Date().toISOString().slice(0, 10);
 const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 
+/** An ask as the page sends it: `listPageUrl` always names the order, so a test that leaves it out gets the table's. */
 function get(qs: string, ip?: string): Request {
+  const page = /(^|&)sort=/.test(qs) ? qs : `${qs}&sort=employer&dir=asc`;
+  return raw(page, ip);
+}
+
+/** An ask exactly as given. */
+function raw(qs: string, ip?: string): Request {
   return new Request(`https://permtracker.app/api/case-changes?${qs}`, { headers: ip ? { "x-real-ip": ip } : {} });
 }
 
@@ -153,6 +161,21 @@ describe("GET /api/case-changes", () => {
       expect((await GET(get(`date=${yesterday}&limit=100`, "203.0.113.90"))).status).toBe(200);
     }
     expect((await GET(get(`date=${yesterday}&limit=100`, "203.0.113.90"))).status).toBe(429);
+  });
+
+  it("tells a page opened before the route answered a page at a time to reload, and reads nothing for it", async () => {
+    // A tab open since before Nov 30 2026 asks for the whole day, with no order, and reads the day's rows out of
+    // `day.changes`. Handed today's figures, which carry no rows, its table threw "Cannot read properties of
+    // undefined (reading 'length')". Its own failure line prints the route's sentence, so that is the answer.
+    getChangeDay.mockResolvedValue(dayOf(yesterday, 300));
+    const res = await GET(raw(`date=${yesterday}&limit=5000`));
+    expect(res.status).toBe(410);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    const failure = await failureFromResponse(res);
+    expect(failure.message).toMatch(/^This page was updated after you opened it\. Reload it/);
+    expect(getChangeDay).not.toHaveBeenCalled();
+    // The whole day is never sent again, to that page or anyone else.
+    expect(await res.json()).not.toHaveProperty("day");
   });
 
   it("caches a settled day hard and today's briefly", async () => {

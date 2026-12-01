@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { RANGE_DAYS_MAX } from "@/lib/changeFeedRange";
 import { CHANGE_SPEC } from "@/lib/lists/activityList";
-import { serveListPage } from "@/lib/lists/serveList";
+import { olderPageRefusal, serveListPage } from "@/lib/lists/serveList";
 import { readListAsk } from "@/lib/lists/serverList";
 import { wholeChangeRange } from "@/lib/lists/wholeLists";
 import { MS_PER_DAY } from "@/lib/time";
@@ -73,6 +73,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       );
     }
   }
+  // A page opened before Nov 30 2026 asks for the whole day (`?date=...&limit=5000`) and reads `day.changes`.
+  const older = olderPageRefusal(p);
+  if (older) return older;
   const unique = [...new Set(dates)].sort().reverse();
   const range = await wholeChangeRange(unique, todayIso);
   const { changes, ...day } = range;

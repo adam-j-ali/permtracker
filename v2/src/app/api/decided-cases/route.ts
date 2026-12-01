@@ -14,7 +14,7 @@ import {
 } from "@/lib/db/decidedDays";
 import { DECIDED_FILTER_FIELDS, facetOptions } from "@/lib/decidedFilter";
 import { DECIDED_SPEC } from "@/lib/lists/activityList";
-import { serveListPage } from "@/lib/lists/serveList";
+import { olderPageRefusal, serveListPage } from "@/lib/lists/serveList";
 import { readListAsk } from "@/lib/lists/serverList";
 import { wholeDecidedFeed } from "@/lib/lists/wholeLists";
 import { MS_PER_DAY } from "@/lib/time";
@@ -114,6 +114,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       { status: 400 },
     );
   }
+  // A page opened before Nov 30 2026 asks for the whole range (`&limit=1000`) and reads `feed.cases`.
+  const older = olderPageRefusal(p);
+  if (older) return older;
 
   const asked = p.getAll("program").filter(isChangeProgram);
   const programs: readonly ChangeProgram[] =
