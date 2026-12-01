@@ -527,6 +527,9 @@ describe("sitemap.ts", () => {
       // Each block's list of checked receipt numbers: kept out of search engines, as the Privacy Policy says
       // ("Our sample of USCIS cases"); the block's own page carries the figures and is in the sitemap.
       "uscis-receipt-blocks/[block]/numbers": "a block's receipt-number lists",
+      // A shared receipt month: the form's own page with that month marked, noindex and canonical to the form page,
+      // which is in the sitemap.
+      "uscis-processing-times/[form]/[month]": "shared receipt months",
     };
     // Every public page whose route has a dynamic segment, as its pattern ("perm-employers/[slug]"). Patterns,
     // not the folder above a [param]: a [param] segment at the root would have the whole site above it, which

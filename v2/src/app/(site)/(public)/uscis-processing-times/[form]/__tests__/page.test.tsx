@@ -30,6 +30,7 @@ const getSampleMonths = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths }));
 
 const { default: UscisFormPage } = await import("../page");
+const { default: MonthPage, generateMetadata, generateStaticParams, revalidate } = await import("../[month]/page");
 
 const row = (form: string, subtype: string, office: string, posted: number, label: string, officeLabel: string) => ({
   form, subtype, office, posted, postedText: null, requestDate: null, label, officeLabel,
@@ -306,5 +307,82 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     const { container } = render(await UscisFormPage({ params: Promise.resolve({ form: "i-129" }) }));
     expect(container.querySelector("#sample")).toBeNull();
     expect(container.querySelector("h1")?.textContent).toBe("I-129 processing time");
+  });
+
+  it("gives each ended month a Share button and a row a link can land on, and marks none on the plain page", async () => {
+    const { container, getAllByRole } = render(await UscisFormPage({ params: Promise.resolve({ form: "i-129" }) }));
+    const section = container.querySelector("#sample")!;
+    expect(getAllByRole("button", { name: /^Share / }).map((b) => b.textContent)).toEqual(["Share October 2026", "Share September 2026"]);
+    expect(section.querySelector("#month-2026-10")).not.toBeNull();
+    expect(section.querySelector("[data-marked]")).toBeNull();
+    expect(section.textContent).not.toContain("Shared with you");
+  });
+});
+
+describe("a shared receipt month's address, /uscis-processing-times/<form>/<month>", () => {
+  const figure = (counted: number, approved: number) => ({
+    counted, walked_cases: counted, drawn_cases: 0, rest_unknown: false, rest_share: null,
+    groups: {
+      approved: { count: approved, estimated: approved, share: approved / counted, low: approved / counted, high: approved / counted },
+      denied: { count: 0, estimated: 0, share: 0, low: 0, high: 0 }, withdrawn: { count: 0, estimated: 0, share: 0, low: 0, high: 0 },
+      closed: { count: 0, estimated: 0, share: 0, low: 0, high: 0 }, revoked: { count: 0, estimated: 0, share: 0, low: 0, high: 0 },
+      rfe: { count: 0, estimated: 0, share: 0, low: 0, high: 0 },
+      waiting: { count: counted - approved, estimated: counted - approved, share: (counted - approved) / counted, low: 0, high: 1 },
+    },
+  });
+  const SAMPLE = {
+    as_of: "2026-11-30",
+    groups: [],
+    by_month: {
+      "2026-03": { _whole: 1, "I-765": figure(75185, 40695) },
+      "2026-04": { _whole: 1, "I-765": figure(85754, 39824) },
+      "2026-11": { _whole: 1, "I-765": figure(58221, 2599) },
+    },
+  };
+  const params = (form: string, month: string) => ({ params: Promise.resolve({ form, month }) });
+  beforeEach(() => {
+    getSampleMonths.mockReset();
+    getSampleMonths.mockResolvedValue(SAMPLE);
+  });
+
+  it("opens the form's own page with that month's row marked and named, and only that row", async () => {
+    const { container } = render(await MonthPage(params("i-765", "2026-04")));
+    expect(container.querySelector("h1")?.textContent).toBe("I-765 processing time");
+    const marked = [...container.querySelectorAll("[data-marked]")];
+    expect(marked.map((el) => el.id)).toEqual(["month-2026-04"]);
+    expect(marked[0]!.textContent).toContain("Shared with you");
+    expect(marked[0]!.textContent).toContain("46% approved");
+    expect(container.querySelector("#month-2026-03")?.hasAttribute("data-marked")).toBe(false);
+  });
+
+  it("says the I-765's months count every kind of work permit, and gives the (c)(9) figure from the page's own posting", async () => {
+    const { container } = render(await MonthPage(params("i-765", "2026-04")));
+    const text = (container.querySelector("#sample")?.textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("Every kind of work permit counts here: asylum, DACA, OPT, H-4, parole and a pending I-485. USCIS's status page doesn't show which.");
+    // POSTED above: the (c)(9) row at the National Benefits Center, 12 months as of Oct 19 2026.
+    expect(text).toContain("For I-765s filed with a pending I-485, USCIS posts 12 months at the National Benefits Center for 8 cases in 10.");
+  });
+
+  it("answers 404 for a month the sample holds no ended figure for, a month that isn't one, and a form without a page", async () => {
+    for (const [form, month] of [["i-765", "2026-11"], ["i-765", "2025-01"], ["i-765", "2026-13"], ["i-999", "2026-04"], ["i-485", "2026-04"]]) {
+      await expect(MonthPage(params(form!, month!)), `${form} ${month}`).rejects.toThrow("NOT_FOUND");
+    }
+  });
+
+  it("is kept out of search, points at the form page, and its preview words carry no figure", async () => {
+    const meta = await generateMetadata(params("i-765", "2026-04"));
+    expect(meta.robots).toEqual({ index: false, follow: true });
+    expect(meta.alternates?.canonical).toBe("/uscis-processing-times/i-765");
+    expect(meta.openGraph?.url).toBe("/uscis-processing-times/i-765/2026-04");
+    // No image of its own named here: the opengraph-image beside the page is the preview.
+    expect((meta.openGraph as { images?: unknown }).images).toBeUndefined();
+    expect(meta.title).toBe("I-765 cases filed online in April 2026");
+    const words = `${meta.description} ${(meta.openGraph as { title?: string }).title}`.replace(/I-765|April 2026/g, "");
+    expect(words).not.toMatch(/\d/);
+  });
+
+  it("is built on a link's first visit and kept in the form page's window", () => {
+    expect(generateStaticParams()).toEqual([]);
+    expect(revalidate).toBe(604800);
   });
 });

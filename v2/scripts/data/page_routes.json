@@ -194,5 +194,10 @@
     "/wage-violations",
     "/~offline"
   ],
-  "added": {}
+  "added": {
+    "/uscis-processing-times/[form]/[month]": {
+      "day": "2026-12-01",
+      "reason": "The address a shared receipt month carries: the form's own page with that month marked and brought into view, kept out of search and canonical to the form page, so a shared figure opens where it lives. It answers no question of its own."
+    }
+  }
 }

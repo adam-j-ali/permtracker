@@ -197,8 +197,11 @@ export function Wordmark({ size }: { size: number }) {
   );
 }
 
-/** The page cards' black footer: the wordmark on the left, the address on the right. */
-export function CardFooter() {
+/**
+ * The page cards' black footer: the wordmark on the left, the address on the right. A picture that travels on its
+ * own (a dated share picture) names its page's full address, so it still says where it came from when pasted alone.
+ */
+export function CardFooter({ address = "permtracker.app" }: { address?: string }) {
   return (
     <div
       style={{
@@ -215,7 +218,7 @@ export function CardFooter() {
       }}
     >
       <Wordmark size={30} />
-      <div style={{ display: "flex", fontFamily: TEXT_FACE, fontWeight: 700, fontSize: 22, color: CARD_COLOR.onInk }}>permtracker.app</div>
+      <div style={{ display: "flex", fontFamily: TEXT_FACE, fontWeight: 700, fontSize: 22, color: CARD_COLOR.onInk }}>{address}</div>
     </div>
   );
 }

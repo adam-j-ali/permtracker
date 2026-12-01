@@ -1,23 +1,33 @@
 import Link from "next/link";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { LandOn } from "@/components/ui/land-on";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { NoteBanner } from "@/components/ui/note";
+import { ReceiptMonthShare, type ReceiptMonthShareProps } from "@/components/uscis/ReceiptMonthShare";
 import { formatAsOf } from "@/lib/dolFormat";
-import { formatInt, formatShareOf } from "@/lib/format";
-import { monthProgress, monthReached, type MonthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { formatInt } from "@/lib/format";
+import { buildFormMonthShare, monthRowId, type SampleMix } from "@/lib/uscisMonthShare";
+import {
+  monthProgress,
+  monthReached,
+  PROGRESS_PART_WORD,
+  progressShare as shareOf,
+  type MonthProgress,
+  type SampleMonthsDoc,
+} from "@/lib/uscisSample";
+import { cn } from "@/lib/utils";
 import { MONTH_NAMES } from "@convex/lib/months";
 
 const monthWords = (m: string) => `${MONTH_NAMES[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
-// The site's one share rule, but an exact none reads "0%", never "0.0%".
-const shareOf = (share: number, counted: number) => (share <= 0 ? "0%" : formatShareOf(share * counted, counted));
 const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case" : "cases"}`;
 
 // The site's one status code: approved green, denied red, withdrawn purple; the bar's empty part is still open. The
 // -ink tokens hold 3:1 against the page (the plain warn and good fills don't), in light and dark.
 const PARTS = [
-  { key: "approved", word: "Approved", fill: "bg-data-good-ink" },
-  { key: "closed", word: "Denied or closed", fill: "bg-data-bad-ink" },
-  { key: "withdrawn", word: "Withdrawn", fill: "bg-data-purple-ink" },
+  { key: "approved", fill: "bg-data-good-ink" },
+  { key: "closed", fill: "bg-data-bad-ink" },
+  { key: "withdrawn", fill: "bg-data-purple-ink" },
 ] as const;
 
 const tip = (r: MonthProgress) =>
@@ -35,11 +45,38 @@ const tip = (r: MonthProgress) =>
  * months alone, which always read low because their cases had barely started): the newest month at least half
  * decided first, then a bar per month that has ended, its filled part the decided cases by outcome and its empty part
  * the cases still open. Every figure is in the row's text, so the bar is never the only way to read it.
+ *
+ * On a form's own page (`share`), each month has a Share button (ReceiptMonthShare), and the month a shared link
+ * names (`marked`) carries a lime edge on the tint, says so in words, and is brought into view.
  */
-export function SampleMonthProgress({ doc, form, note }: { doc: SampleMonthsDoc; form: string; note?: string }) {
+export function SampleMonthProgress({
+  doc,
+  form,
+  note,
+  share,
+  marked,
+  mix = null,
+}: {
+  doc: SampleMonthsDoc;
+  form: string;
+  note?: string;
+  /** The form page's slug, for each month's share: only the form's own page, where the link lands. */
+  share?: { slug: string };
+  /** The month a shared link opened, `YYYY-MM`. */
+  marked?: string | null;
+  /** For a form whose months mix kinds: that they do, and the page's own figures for one kind (`sampleMix`). */
+  mix?: SampleMix | null;
+}) {
   const rows = monthProgress(doc, form);
   if (rows.length === 0) return null;
   const reached = monthReached(rows);
+  const dated = formatAsOf(doc.as_of);
+  const shareFor = (r: MonthProgress): ReceiptMonthShareProps | null => {
+    if (!share || !dated || r.counted <= 0) return null;
+    const s = buildFormMonthShare({ form, slug: share.slug, row: r, asOf: doc.as_of, mix });
+    return { form: s.form, slug: s.slug, month: s.month, label: s.label, text: s.text, url: s.url, path: s.path, alt: s.alt };
+  };
+  const landOn = marked && rows.some((r) => r.month === marked) ? marked : null;
   return (
     <div>
       {reached ? (
@@ -53,47 +90,75 @@ export function SampleMonthProgress({ doc, form, note }: { doc: SampleMonthsDoc;
           {keepWhole(`No month has half its online ${form}s decided yet, among months with 30 or more cases in our sample.`)}
         </p>
       )}{" "}
+      {mix ? (
+        <NoteBanner alert className="mt-4 max-w-3xl">
+          <p>{keepWhole(mix.note)}</p>{" "}
+          {mix.pointer ? <p className="mt-1">{keepWhole(mix.pointer)}</p> : null}
+        </NoteBanner>
+      ) : null}{" "}
       <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="What the bars show">
         {PARTS.map((p) => (
           <li key={p.key} className="inline-flex items-center gap-2">
             <span className={`inline-block h-3.5 w-3.5 ${p.fill}`} aria-hidden="true" />
-            {p.word}{" "}
+            {PROGRESS_PART_WORD[p.key]}{" "}
           </li>
         ))}{" "}
         <li className="inline-flex items-center gap-2">
           <span className="inline-block h-3.5 w-3.5 border-2 border-foreground bg-background" aria-hidden="true" />
-          Still open (the bar&apos;s empty part)
+          {PROGRESS_PART_WORD.open} (the bar&apos;s empty part)
         </li>
       </ul>{" "}
       <ChartTips label={`Online ${form}s by the month filed: where they stand`} className="mt-4">
         <ol className="space-y-4">
-          {rows.map((r) => (
-            <li key={r.month} data-source-kind="measured" className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[7.5rem_1fr_9rem] sm:items-center [&>*]:min-w-0">
-              <p className="font-heading text-base font-bold">{monthWords(r.month)}</p>{" "}
-              <div
-                className="flex h-5 w-full gap-[2px] border-2 border-foreground bg-background"
-                data-tip={tip(r)}
-                aria-hidden="true"
-              >
-                {PARTS.map((p) =>
-                  r[p.key] > 0 ? (
-                    <div key={p.key} className={`h-full ${p.fill}`} style={{ width: `${r[p.key] * 100}%` }} />
-                  ) : null,
+          {rows.map((r) => {
+            const shared = shareFor(r);
+            const on = r.month === landOn;
+            return (
+              <li
+                key={r.month}
+                id={monthRowId(r.month)}
+                data-source-kind="measured"
+                data-marked={on ? "" : undefined}
+                className={cn(
+                  "grid scroll-mt-24 gap-x-4 gap-y-1 sm:items-center [&>*]:min-w-0",
+                  shared ? "grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[7.5rem_1fr_9rem_auto]" : "grid-cols-1 sm:grid-cols-[7.5rem_1fr_9rem]",
+                  on && "-mx-4 border-l-4 border-primary bg-tint py-3 pl-3 pr-4",
                 )}
-              </div>{" "}
-              <p className="font-mono text-base font-bold sm:text-right">{`${shareOf(r.approved, r.counted)} approved`}</p>{" "}
-              <p className="text-sm text-soft sm:col-start-2 sm:col-end-4">
-                {r.full
-                  ? `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)}, every one checked.`
-                  : `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)} checked. Approved: likely ${shareOf(r.approvedLow, r.counted)} to ${shareOf(r.approvedHigh, r.counted)}.`}
-              </p>{" "}
-            </li>
-          ))}
+              >
+                <div>
+                  <p className="font-heading text-base font-bold">{monthWords(r.month)}</p>{" "}
+                  {on ? <p className="text-sm font-bold">Shared with you</p> : null}
+                </div>{" "}
+                <div
+                  className={cn("flex h-5 w-full gap-[2px] border-2 border-foreground bg-background", shared && "col-span-2 sm:col-span-1")}
+                  data-tip={tip(r)}
+                  aria-hidden="true"
+                >
+                  {PARTS.map((p) =>
+                    r[p.key] > 0 ? (
+                      <div key={p.key} className={`h-full ${p.fill}`} style={{ width: `${r[p.key] * 100}%` }} />
+                    ) : null,
+                  )}
+                </div>{" "}
+                <p className={cn("font-mono text-base font-bold sm:text-right", shared && "col-span-2 sm:col-span-1")}>
+                  {`${shareOf(r.approved, r.counted)} approved`}
+                </p>{" "}
+                <p className={cn("text-sm text-soft", shared ? "col-span-2 sm:col-start-2 sm:col-end-5" : "sm:col-start-2 sm:col-end-4")}>
+                  {r.full
+                    ? `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)}, every one checked.`
+                    : `${shareOf(r.open, r.counted)} still open, of ${cases(r.counted)} checked. Approved: likely ${shareOf(r.approvedLow, r.counted)} to ${shareOf(r.approvedHigh, r.counted)}.`}
+                </p>{" "}
+                {/* After the text, so the fold opens under it; the button itself sits at the row's top right. */}
+                {shared ? <ReceiptMonthShare share={shared} className="col-start-2 row-start-1 justify-self-end sm:col-start-4" /> : null}
+              </li>
+            );
+          })}
         </ol>
       </ChartTips>{" "}
+      {landOn ? <LandOn id={monthRowId(landOn)} /> : null}{" "}
       <p className="mt-4 max-w-3xl text-sm leading-relaxed text-soft">
         {keepWhole(
-          `Online (IOE) ${form}s only: paper filings aren't in the sample. ${note ? `${note} ` : ""}From the receipt numbers we check on USCIS's Case Status page, each counted at its newest status, as of ${formatAsOf(doc.as_of) ?? doc.as_of}. A month our check read number by number is a full count. The rest come from a random daily draw, with the range the draw allows.`,
+          `Online (IOE) ${form}s only: paper filings aren't in the sample. ${note ? `${note} ` : ""}From the receipt numbers we check on USCIS's Case Status page, each counted at its newest status, as of ${dated ?? doc.as_of}. A month our check read number by number is a full count. The rest come from a random daily draw, with the range the draw allows.`,
         )}{" "}
         <Link href="/uscis-receipt-blocks" className="link font-bold">
           Where approvals stand, block by block

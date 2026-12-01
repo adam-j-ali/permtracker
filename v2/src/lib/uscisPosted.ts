@@ -223,6 +223,11 @@ export function h4EadTimes(doc: UscisPosted | null, today: string): H4EadTimes |
   return rows.length === H4_ROUTES.length ? { published: doc.published, rows } : null;
 }
 
+/** Where USCIS posts a paper's time, as a sentence says it: "the National Benefits Center", "Service Center Operations (SCOPS)". */
+export function paperOffice(paper: "ead" | "ap", time: PaperTime): string {
+  return paper === "ead" ? `the ${time.office}` : time.office;
+}
+
 export interface WaitPapers {
   published: string;
   /** The work permit based on a pending I-485 (I-765 category (c)(9)), at the National Benefits Center when posted. */
