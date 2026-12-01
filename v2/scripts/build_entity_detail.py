@@ -46,6 +46,7 @@ from lib_db import (  # noqa: E402
     stamp_freshness, write_doc,
 )
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
+from lib_case_index import first_final_day  # noqa: E402
 
 # An entity gets facets from this many filings. Every entity has a page from one
 # (MIN_TOTAL_FOR_PAGE in src/lib/entityPayload.ts); a facet of one or two cases
@@ -229,27 +230,36 @@ def ensure_live_recent_columns(db: Database) -> None:
         log("  added column perm_live_recent.decided_seen")
 
 
-def decided_seen_map(db: Database) -> dict[str, str]:
-    """case_number -> the day OUR sweep first recorded a final status.
+def decided_seen_days(events, watched_from_ms: int) -> dict[str, str]:
+    """case_number -> the Eastern day OUR sweep first watched it move from an open status into a final one.
 
-    An observation date, never DOL's decision date: DOL's per-case lookup
-    does not return one. Only cases whose decision the sweep actually watched
-    have an entry; the rest were already decided when first recorded and stay
-    null. `CERTIFIED - EXPIRED` is a clock running out, not a decision, so the
-    three real outcomes are named explicitly.
+    The case index's one rule (lib_case_index.first_final_day): an Eastern day, never UTC; a first sighting during the
+    Aug 28 and 29 2026 catch-up (before `watched_from_ms`) is no decision we saw, nor is a case's first word read. An
+    observation date, never DOL's decision date: DOL's per-case lookup does not return one.
     """
+    by_case: dict[str, list] = defaultdict(list)
+    for e in events:
+        by_case[str(e["case_number"])].append(e)
     out: dict[str, str] = {}
-    for r in raw_rows(db.execute(
-            "SELECT case_number, MIN(changed_at) FROM perm_case_events "
-            "WHERE to_final = 1 AND to_status IN ('CERTIFIED', 'DENIED', 'WITHDRAWN') "
-            "GROUP BY case_number")):
-        ms = cell(r[1])
-        if ms is None:
-            continue
-        secs = int(ms) / 1000 if int(ms) > 10_000_000_000 else int(ms)
-        out[str(cell(r[0]))] = datetime.datetime.fromtimestamp(
-            secs, tz=datetime.timezone.utc).strftime("%Y-%m-%d")
+    for case, evs in by_case.items():
+        seen = first_final_day("perm", evs, watched_from_ms)
+        if seen:
+            out[case] = seen
     return out
+
+
+def decided_seen_map(db: Database) -> dict[str, str]:
+    """decided_seen_days over the PERM events table. `CERTIFIED - EXPIRED` is a clock running out, not a decision, so
+    the three real outcomes are named."""
+    from ingest_case_status_direct import WATCHED_FROM_MS  # noqa: PLC0415 - the PERM sweep's own catch-up line
+    events = [
+        {"case_number": cell(r[0]), "changed_at": cell(r[1]), "from_status": cell(r[2]), "to_status": cell(r[3]),
+         "to_final": cell(r[4])}
+        for r in raw_rows(db.execute(
+            "SELECT case_number, changed_at, from_status, to_status, to_final FROM perm_case_events "
+            "WHERE to_final = 1 AND to_status IN ('CERTIFIED', 'DENIED', 'WITHDRAWN')"))
+    ]
+    return decided_seen_days(events, WATCHED_FROM_MS)
 
 
 LIVE_REMAINDER_DOC = "live_remainder"
