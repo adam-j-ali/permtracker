@@ -1,27 +1,69 @@
 import Link from "next/link";
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
 import { SourceSwitch } from "@/components/community/SourceSwitch";
-import { StepFigures } from "@/components/community/StepFigures";
-import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
+import { StepFigures, WaitingSteps, waitingLine, type AgencyMark } from "@/components/community/StepFigures";
+import { getOfficialHeadlines, type OfficialHeadline } from "@/lib/db/officialHeadlines";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { softFail } from "@/lib/softRead";
-import { stepsIn, windowText, type ReportedSummary, type StepGroup } from "@/lib/reportedSummary";
+import { stepsIn, type ReportedSummary, type StepGroup } from "@/lib/reportedSummary";
 import { kindsOf, type SourceKind } from "@/lib/sourceKind";
-import { figuresLinkText, sourcesLede } from "@/lib/stepSources";
+import { STEP_GROUP_NAMES, figuresLinkText, sourcesLede } from "@/lib/stepSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**
  * Both sources for a step, on every page about it: the step's headline figure (the agency's own, or our daily count
- * of its records, each marked with its kind and dated
- * and linked to its page) beside how long people's own cases took (the hourly summary of every reported case,
- * src/lib/db/reportedSummary.ts). Every step before, during and after PERM shows both (the owner's call, Nov 20 2026),
- * and scripts and tests hold every step page to it (src/lib/stepSources.ts, STEP_PAGES).
+ * of its records, each marked with its kind and dated and linked to its page) beside how long people's own cases
+ * took (the hourly summary of every reported case, src/lib/db/reportedSummary.ts). Every step before, during and
+ * after PERM shows both (the owner's call, Nov 20 2026), and scripts and tests hold every step page to it
+ * (src/lib/stepSources.ts, STEP_PAGES).
+ *
+ * Picture first (Dec 1 2026): each step group is one pair, the agency's figure card beside people's steps drawn as
+ * bars on one scale of days (StepFigures). Where the agency's figure is itself a wait for the same span (USCIS's
+ * median for the I-140, DOL's wage request wait), it's a dashed mark on those bars, so the two sources compare by
+ * eye. The card shows its figure and its date. The sentence behind that figure sits in the card's fold.
  *
  * Each side reads on its own: a failed read loses only its side and says so. A step people rarely report (the wage
- * request) shows the headline figure and says how few reported it, never a 0 that reads as a measurement.
+ * request) shows the headline figure and a hatched row with its count, never a 0 that reads as a measurement.
  */
+
+/** The agency's figure as a card: the figure and its date, the sentence behind it in a fold, and its page. */
+function AgencyFigure({ g, h, here }: { g: StepGroup; h: OfficialHeadline; here?: string }) {
+  return (
+    <Figure
+      label={h.label}
+      value={h.value}
+      kind={h.kind}
+      note={
+        <>
+          {keepWhole(h.when)}{" "}
+          {h.href === here ? null : (
+            <>
+              <br />
+              <Link href={h.href} className="link">
+                <KeepWhole>{figuresLinkText(g, h.kind)}</KeepWhole>
+              </Link>
+            </>
+          )}
+        </>
+      }
+      more={
+        <FinePrint summary="How it's counted">
+          <p>
+            <KeepWhole>{h.note}</KeepWhole>
+          </p>
+        </FinePrint>
+      }
+    />
+  );
+}
+
+const NO_FIGURE = "This step's figures can't be read right now.";
+/** Under a step people rarely report, in its fold: which figure to read until they do. */
+const GO_BY_THE_CARD = "Until then, go by the figure in the card: it covers every case.";
+
 export async function StepBothSources({
   groups,
   reported: withReported = true,
@@ -41,64 +83,113 @@ export async function StepBothSources({
     getOfficialHeadlines(groups),
     withReported ? getReportedSummary().catch(softFail<ReportedSummary | null>("StepBothSources.summary", null)) : null,
   ]);
-  const reported = summary ? groups.flatMap((g) => stepsIn(summary.steps, g)) : [];
-  const measured = reported.filter((s) => s.median !== null);
-  const few = reported.filter((s) => s.median === null && s.n > 0);
   const officials = groups.flatMap((g) => (official[g] ? [{ g, h: official[g]! }] : []));
   // The kinds the box holds, for the sources switch: each figure's own, and people's reports where the box shows them.
   const kinds = [...new Set<SourceKind>([...officials.flatMap(({ h }) => kindsOf(h.kind)), ...(withReported ? (["community"] as const) : [])])];
+  const lede = sourcesLede(officials.length ? officials.map(({ h }) => h.kind) : ["official"], withReported);
+
+  // The agency's figures alone: a page that draws people's steps itself, or a summary that couldn't be read.
+  if (!withReported || summary === null) {
+    return (
+      <PageSection id={id} title={title} lede={lede}>
+        <SourceSwitch kinds={kinds}>
+          {officials.length ? (
+            <FigureRow>
+              {officials.map(({ g, h }) => (
+                <AgencyFigure key={g} g={g} h={h} here={here} />
+              ))}
+            </FigureRow>
+          ) : (
+            <p className="text-base text-muted-foreground">{NO_FIGURE}</p>
+          )}{" "}
+          {withReported ? (
+            <p data-source-kind="community" className="mt-6 text-base text-muted-foreground">
+              The cases people reported can&apos;t be read right now.
+            </p>
+          ) : null}
+        </SourceSwitch>
+      </PageSection>
+    );
+  }
+
+  const measuredAll = groups.flatMap((g) => stepsIn(summary.steps, g)).filter((s) => s.median !== null);
+  // The key says what the tick and the bar mean once, over the first group that draws any.
+  const keyed = groups.find((g) => measuredAll.some((s) => s.group === g));
+  const marks: AgencyMark[] = officials.flatMap(({ h }) => (h.span ? [h.span] : []));
 
   return (
-    <PageSection
-      id={id}
-      title={title}
-      lede={sourcesLede(officials.length ? officials.map(({ h }) => h.kind) : ["official"], withReported)}
-    >
+    <PageSection id={id} title={title} lede={lede}>
       <SourceSwitch kinds={kinds}>
-        {officials.length ? (
-          <FigureRow>
-            {officials.map(({ g, h }) => (
-              <Figure
-                key={g}
-                label={h.label}
-                value={h.value}
-                kind={h.kind}
-                note={
-                  <>
-                    {keepWhole(h.note)}{" "}
-                    {h.href === here ? null : (
-                      <Link href={h.href} className="link">
-                        <KeepWhole>{figuresLinkText(g, h.kind)}</KeepWhole>
-                      </Link>
+        <div className="grid grid-cols-1 gap-10">
+          {groups.map((g) => {
+            const h = official[g];
+            const steps = stepsIn(summary.steps, g);
+            const measured = steps.filter((s) => s.median !== null);
+            const waiting = steps.filter((s) => s.median === null);
+            const few = waiting.filter((s) => s.n > 0);
+            return (
+              <div key={g} role="group" aria-label={STEP_GROUP_NAMES[g]}>
+                {groups.length > 1 ? (
+                  <h3 className="mb-3 font-heading text-xl font-bold">
+                    <KeepWhole>{STEP_GROUP_NAMES[g]}</KeepWhole>
+                  </h3>
+                ) : null}{" "}
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+                  <div className="lg:w-60 lg:flex-none">
+                    {h ? (
+                      <FigureRow>
+                        <AgencyFigure g={g} h={h} here={here} />
+                      </FigureRow>
+                    ) : (
+                      <p data-source-kind="official" className="text-base text-muted-foreground">
+                        {NO_FIGURE}
+                      </p>
                     )}
-                  </>
-                }
-              />
-            ))}
-          </FigureRow>
-        ) : (
-          <p className="text-base text-muted-foreground">This step&apos;s figures can&apos;t be read right now.</p>
-        )}{" "}
-        {!withReported ? null : (
-          <div data-source-kind="community">
-            {summary === null ? (
-              <p className="mt-6 text-base text-muted-foreground">The cases people reported can&apos;t be read right now.</p>
-            ) : measured.length ? (
-              <div className="mt-6">
-                <StepFigures steps={measured} allHref="/green-card-timelines" label="How long people's own cases took at this step" />
+                  </div>{" "}
+                  <div data-source-kind="community" className="min-w-0 flex-1">
+                    {measured.length ? (
+                      <StepFigures
+                        steps={measured}
+                        scaleFrom={measuredAll}
+                        marks={marks}
+                        legend={g === keyed}
+                        label={`How long people's own cases took: ${STEP_GROUP_NAMES[g]}`}
+                      />
+                    ) : few.length ? (
+                      <WaitingSteps
+                        steps={few}
+                        summary="Too few cases yet for a figure"
+                        agency={Object.fromEntries(few.map((s) => [s.id, GO_BY_THE_CARD]))}
+                        open
+                      />
+                    ) : (
+                      <p className="text-base text-muted-foreground">
+                        Few people report this step&apos;s dates, so go by the figure in the card.
+                      </p>
+                    )}{" "}
+                    {measured.length && waiting.length ? (
+                      <div className="mt-3">
+                        <WaitingSteps steps={waiting} summary={waitingLine(waiting.length, true)} />
+                      </div>
+                    ) : null}{" "}
+                    {measured.length ? null : (
+                      <p className="mt-3 text-base">
+                        <Link href="/green-card-timelines#add-h" className="link inline-flex min-h-11 items-center font-bold">
+                          Add your own dates
+                        </Link>
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
-            ) : (
-              <p className="mt-6 max-w-3xl text-base leading-relaxed">
-                {keepWhole(few.length
-                  ? `Only ${few.map((s) => `${s.n} ${s.n === 1 ? "case" : "cases"} for "${s.label}"`).join(", ")} were reported in ${windowText(few[0]!.windowDays)}, too few for a typical wait. This figure covers every case.`
-                  : "Few people report this step's dates, so this figure is the one to go by.")}{" "}
-                <Link href="/green-card-timelines#add-h" className="link font-bold">
-                  Add your own dates
-                </Link>
-              </p>
-            )}
-          </div>
-        )}
+            );
+          })}{" "}
+          <p data-source-kind="community" className="text-base">
+            <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center font-bold">
+              Every step, from every source
+            </Link>
+          </p>
+        </div>
       </SourceSwitch>
     </PageSection>
   );

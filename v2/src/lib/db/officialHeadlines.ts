@@ -28,10 +28,21 @@ export interface OfficialHeadline {
   label: string;
   /** What it is and when it was true, as a reader's sentence. */
   note: string;
+  /** When it was true, in a few words: shown under the figure, with the sentence above in its fold. */
+  when: string;
   href: string;
   /** Our own check of DOL's case-status service is measured; a figure the agency prints is official. */
   kind: SourceKind;
+  /**
+   * A figure that's itself a wait, in days, and the reported steps that measure the same span: drawn as a dashed mark
+   * on those steps' bars, so the agency's figure and people's median sit on one scale. Only where the two measure the
+   * same thing: a count of cases waiting has no place on a scale of days.
+   */
+  span?: { days: number; steps: readonly string[]; name: string; value: string };
 }
+
+/** A month is 30.4375 days on average: how a median in months goes on a scale of days. */
+const DAYS_A_MONTH = 30.4375;
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -51,8 +62,10 @@ async function pwd(): Promise<OfficialHeadline | null> {
     note: line
       ? `DOL is issuing determinations on requests filed ${formatDay(line.day)}, about ${fmt(line.waitDays)} days after filing, by our check of ${checked}.`
       : `By our check of DOL's case-status service on ${checked}.`,
+    when: `Checked ${checked}`,
     href: "/pwd-cases",
     kind: "measured",
+    ...(line ? { span: { days: line.waitDays, steps: ["pwd"], name: "DOL's wait now", value: `${fmt(line.waitDays)} days` } } : {}),
   };
 }
 
@@ -71,10 +84,14 @@ async function perm(): Promise<OfficialHeadline | null> {
     note: line
       ? `DOL is deciding cases filed in ${formatMonth(line.month)}, by our check of every case on ${checked}.`
       : `By our check of every case in DOL's case-status service on ${checked}.`,
+    when: `Checked ${checked}`,
     href: "/perm-queue",
     kind: "measured",
   };
 }
+
+/** The reported steps each USCIS median measures: filing to decision, premium or not, since USCIS's median counts both. */
+const MEDIAN_STEPS: Record<"I-140" | "I-129", readonly string[]> = { "I-140": ["i140-premium", "i140-regular"], "I-129": ["h1b"] };
 
 async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<OfficialHeadline | null> {
   const m = await getUscisFormMedian(form).catch(softFail(`officialHeadlines.median.${form}`, null));
@@ -85,8 +102,10 @@ async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<Offic
     value: `${m.medianMonths} months`,
     label: `USCIS's median for the ${form}`,
     note: `Half of the ${form}s USCIS decided in the quarter that ended ${through} took less time than this.`,
+    when: `Quarter ended ${through}`,
     href,
     kind: "official",
+    span: { days: Math.round(m.medianMonths * DAYS_A_MONTH), steps: MEDIAN_STEPS[form], name: "USCIS's median", value: `${m.medianMonths} months` },
   };
 }
 
@@ -101,6 +120,7 @@ async function i485(): Promise<OfficialHeadline | null> {
     value: fmt(newest.pending),
     label: "Employment-based I-485s pending at USCIS",
     note: `At the end of ${month}, from USCIS's monthly report to Congress.`,
+    when: `End of ${month}`,
     href: "/uscis-processing-times/i-485",
     kind: "official",
   };
@@ -118,6 +138,7 @@ async function consular(): Promise<OfficialHeadline | null> {
     value: `${fmt(caughtUp)} of ${fmt(listed.length)}`,
     label: "Consulates scheduling employment cases on time",
     note: `From State's immigrant visa scheduling tool, updated ${when}.`,
+    when: `Updated ${when}`,
     href: "/consular-posts",
     kind: "official",
   };
@@ -135,6 +156,7 @@ async function h1b(): Promise<OfficialHeadline | null> {
     value: fmt(lca.pending),
     label: "LCAs waiting at DOL",
     note: `By our check of DOL's case-status service on ${checked}.`,
+    when: `Checked ${checked}`,
     href: "/lca-cases",
     kind: "measured",
   };

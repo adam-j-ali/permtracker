@@ -16,10 +16,10 @@ describe("the words around a step's figures", () => {
 
   it("says whose figures the section holds", () => {
     expect(sourcesLede(["official"], true)).toBe(
-      "The agency's own count, beside how long the cases people reported to us took. Each names where it comes from and when it was true.",
+      "The agency's own count, beside how long the cases people reported to us took.",
     );
     expect(sourcesLede(["measured"], true)).toBe(
-      "Our own daily count of the agency's records, beside how long the cases people reported to us took. Each names where it comes from and when it was true.",
+      "Our own daily count of the agency's records, beside how long the cases people reported to us took.",
     );
     expect(sourcesLede(["measured", "official"], true)).toMatch(/^The agency's figures and our own daily count of its records, beside/);
     expect(sourcesLede(["official"], false)).toBe(

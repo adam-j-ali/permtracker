@@ -1,152 +1,352 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
+import { CaretRightIcon } from "@phosphor-icons/react/ssr";
 
-import { ChartTips } from "@/components/data/ChartTips";
 import { TrendChip } from "@/components/data/FigureRow";
 import { formatInt } from "@/lib/format";
 import { stepTrend, stepsIn, windowText, type SideFigure, type StepFigure, type StepGroup, type StepMonth } from "@/lib/reportedSummary";
-
-/** A card draws a step or a figure beside the case (an RFE, a spouse's H-4) the same way. */
-type Figure = StepFigure | SideFigure;
 import { cn } from "@/lib/utils";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
+/** A row draws a step or a figure beside the case (an RFE, a spouse's H-4) the same way. */
+type Figure = StepFigure | SideFigure;
+
 /**
- * How long each step took, from every case people reported (src/lib/reportedSummary.ts): one card per step with the
- * middle half of the cases as a bar and the median marked, which way it moved against the 6 months before, and a
- * line of the last 12 months by the month each case finished. Every bar shares one scale, so two steps compare by
- * eye. A step with too few cases says how many it has, never a figure. Server-rendered, no client code.
+ * How long each step took, from every case people reported (src/lib/reportedSummary.ts), drawn first and said
+ * second (the owner's rule: pictures before words). One row per step on one scale of days, so the steps compare by
+ * eye down the list: the middle half of the cases as a bar, the median as a solid tick, and a small chart of the
+ * median by the month each case finished. The row's own lines hold the step, its count, the median and which way
+ * it moved. Everything else about the step (its window, whose record, the middle half and the 6 months before in
+ * numbers, each month's median and count) sits in the row's fold, a native `<details>`, so it stays in the page for
+ * search and screen readers, open or shut. A step with too few cases shows a hatched bar (the site's mark for "not
+ * known yet") and says how many it has, never a figure. Server-rendered, no client code.
  *
  * Used wherever a step is the page's subject: the timelines page draws them all, a step's own page its group, an
- * office or a consulate its own summary. Each card names its window and its count.
+ * office or a consulate its own summary, the both-sources section beside the agency's figure (StepBothSources).
  */
 
+/**
+ * The agency's own figure for a span people's steps also measure (USCIS's median for the I-140, DOL's wage request
+ * wait), drawn as a dashed mark on those steps' bars so the two sources sit on one scale (StepBothSources).
+ */
+export interface AgencyMark {
+  days: number;
+  /** The mark's short name in the key: "USCIS's median". */
+  name: string;
+  /** The figure as the agency's card prints it: "3.9 months". */
+  value: string;
+  /** The reported steps it measures, by id. */
+  steps: readonly string[];
+}
+
 const days = (n: number) => `${formatInt(n)} ${n === 1 ? "day" : "days"}`;
+const cases = (n: number) => `${formatInt(n)} ${n === 1 ? "case" : "cases"}`;
 const monthName = (ym: string) =>
   new Date(`${ym}-15T12:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "short", timeZone: "UTC" });
 
-function MonthLine({ s }: { s: Figure }) {
-  const top = Math.max(1, ...s.months.map((m) => m.median ?? 0));
-  const shown = s.months.filter((m) => m.median !== null);
-  if (shown.length < 2) return null;
-  const tip = (m: StepMonth) =>
-    m.median === null
-      ? `${monthName(m.month)}\n${m.n === 0 ? "No cases finished" : `${formatInt(m.n)} ${m.n === 1 ? "case" : "cases"}, too few for a median`}`
-      : `${monthName(m.month)}\nMedian ${days(m.median)}\n${formatInt(m.n)} cases finished`;
+/** A row's last line: the bar, then its months. The key's scale uses the same columns, so every bar meets it. */
+const BAR_LINE = "grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-4 sm:grid-cols-[minmax(0,1fr)_6rem]";
+
+/** One scale for a set of steps and the agency's marks on them: up to a whole 60 days past the widest, so the axis reads as chosen. */
+function scaleOf(steps: readonly Figure[], marks: readonly AgencyMark[]): number {
+  const ids = new Set(steps.map((s) => s.id));
+  const top = Math.max(60, ...steps.map((s) => s.p75 ?? 0), ...marks.filter((m) => m.steps.some((id) => ids.has(id))).map((m) => m.days));
+  return Math.ceil(top / 60) * 60;
+}
+
+/** The step's bar: the middle half of its cases, the median, and any agency mark on the same span. */
+function Bar({ s, pct, marks }: { s: Figure; pct: (d: number) => string; marks: readonly AgencyMark[] }) {
   return (
-    <div className="mt-4">
-      <p className="text-sm font-bold">By the month each case finished</p>{" "}
-      <div className="mt-2 flex h-14 items-end gap-[3px]" aria-hidden="true">
-        {s.months.map((m) => (
-          <span
-            key={m.month}
-            data-tip={tip(m)}
-            className={cn(
-              "flex-1",
-              m.median === null ? "h-2 border border-dashed border-foreground/40" : "bg-chart-blue",
-            )}
-            style={m.median === null ? undefined : { height: `${Math.max(6, (m.median / top) * 100)}%` }}
-          />
-        ))}
-      </div>{" "}
-      <p className="mt-1 flex justify-between text-sm text-muted-foreground" aria-hidden="true">
-        <span>{monthName(s.months[0]!.month)}</span> <span>{monthName(s.months[s.months.length - 1]!.month)}</span>
-      </p>{" "}
-      <p className="sr-only">
-        {`The median by month: ${shown.map((m) => `${monthName(m.month)}, ${days(m.median!)}`).join("; ")}.`}
-      </p>
-    </div>
+    <span aria-hidden="true" className="relative block h-5 border border-input bg-card">
+      <span
+        className="absolute inset-y-0 border-x-2 border-data-info-ink bg-chart-blue"
+        style={{ left: pct(s.p25!), width: `calc(${pct(s.p75!)} - ${pct(s.p25!)})` }}
+      />{" "}
+      {marks.map((m) => (
+        <span
+          key={m.name}
+          className="absolute -inset-y-1.5 w-0 -translate-x-px border-l-2 border-dashed border-foreground"
+          style={{ left: pct(m.days) }}
+        />
+      ))}{" "}
+      <span className="absolute -inset-y-1 w-[3px] -translate-x-1/2 bg-foreground ring-2 ring-card" style={{ left: pct(s.median!) }} />
+    </span>
   );
 }
 
-function StepCard({ s, pct }: { s: Figure; pct: (d: number) => string }) {
-  const trend = stepTrend(s);
-  const measured = s.median !== null && s.p25 !== null && s.p75 !== null;
+/**
+ * The median by the month each case finished, as small bars. A month with too few cases is an empty slot, a gap and
+ * never a zero (a dashed stub at this size read as a bracket glyph).
+ */
+function MonthBars({ months }: { months: readonly StepMonth[] }) {
+  const shown = months.filter((m) => m.median !== null);
+  if (shown.length < 2) return <span aria-hidden="true" />;
+  const top = Math.max(1, ...shown.map((m) => m.median!));
   return (
-    // Every card here is a median of the cases people reported, so its kind is fixed: community.
-    <li data-source-kind="community" className="min-w-0 bg-sage p-4 border-2 border-border">
-      <p className="font-heading text-base font-bold"><KeepWhole>{s.label}</KeepWhole></p>{" "}
-      <p className="mt-1 text-sm text-muted-foreground">
-        {measured
-          ? `${formatInt(s.n)} ${s.n === 1 ? "case" : "cases"} finished in ${windowText(s.windowDays)}, ${s.verified ? "DOL's record" : "self-reported"}`
-          : s.allTime > 0
-            ? `${formatInt(s.n)} in the last 12 months, ${formatInt(s.allTime)} ever reported`
-            : "None reported yet"}
-      </p>{" "}
-      {measured ? (
-        <>
-          <div
-            className="relative mt-3 h-6 border-input bg-card border"
-            aria-hidden="true"
-            data-tip={`${s.label}\nMedian ${days(s.median!)}\nMiddle half ${formatInt(s.p25!)} to ${days(s.p75!)}\n${formatInt(s.n)} cases, ${windowText(s.windowDays)}`}
-          >
-            <span
-              className={cn("absolute inset-y-0 border-x-2 border-input", s.verified ? "bg-primary" : "bg-card bg-hatch text-primary-text")}
-              style={{ left: pct(s.p25!), width: `calc(${pct(s.p75!)} - ${pct(s.p25!)})` }}
-            />{" "}
-            <span className="absolute inset-y-[-4px] w-1 bg-data-warn-ink ring-2 ring-card" style={{ left: pct(s.median!) }} />
-          </div>{" "}
-          <p className="mt-2 text-base">
-            <b>Median {days(s.median!)}</b>,{" "}
-            <span className="text-muted-foreground">the middle half {formatInt(s.p25!)} to {days(s.p75!)}</span>
+    <span aria-hidden="true" className="flex h-7 items-end gap-px">
+      {months.map((m) => (
+        <span
+          key={m.month}
+          // The info blue, 4.5:1 on the tint in light and 6.4:1 in dark, past a chart mark's 3:1. The pale chart blue was 1.6:1.
+          className={cn("flex-1", m.median === null ? null : "bg-data-info")}
+          style={m.median === null ? undefined : { height: `${Math.max(12, (m.median / top) * 100)}%` }}
+        />
+      ))}
+    </span>
+  );
+}
+
+const monthLine = (m: StepMonth) =>
+  m.median !== null
+    ? `${monthName(m.month)}: ${days(m.median)}, ${cases(m.n)}`
+    : m.n === 0
+      ? `${monthName(m.month)}: none finished`
+      : `${monthName(m.month)}: ${cases(m.n)}, too few for a median`;
+
+/**
+ * A row's head: the step, its count under it, and its figure on the right. On a phone the step takes the whole
+ * first line and the count and the figure share the second, so a row is three lines with its bar.
+ */
+function Head({ s, count, figure }: { s: Figure; count: string; figure: ReactNode }) {
+  return (
+    // On a phone the count keeps its own width and the figure takes the rest, wrapping its chip under it. Wider, the
+    // step takes the rest and the figure its own width. An auto column for the figure on a phone took its whole
+    // one-line width and left the count one letter wide.
+    <span className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-0.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <span className="col-span-2 flex min-w-0 items-start gap-1.5 sm:col-span-1">
+        <CaretRightIcon className="mt-1 size-3.5 shrink-0 text-muted-foreground group-open/row:rotate-90" weight="bold" aria-hidden="true" />{" "}
+        <span className="min-w-0 font-heading text-base font-bold leading-snug">
+          <KeepWhole>{s.label}</KeepWhole>
+        </span>
+      </span>{" "}
+      <span className="col-start-1 whitespace-nowrap pl-5 text-sm text-muted-foreground sm:row-start-2">{count}</span>{" "}
+      <span className="col-start-2 row-start-2 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 justify-self-end text-right sm:row-span-2 sm:row-start-1">
+        {figure}
+      </span>
+    </span>
+  );
+}
+
+const SUMMARY =
+  "block cursor-pointer list-none px-3 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden";
+const FOLD = "px-3 pb-4 pl-8 text-sm leading-relaxed text-soft [&>*+*]:mt-1.5";
+
+function StepRow({ s, pct, marks }: { s: Figure; pct: (d: number) => string; marks: readonly AgencyMark[] }) {
+  const trend = stepTrend(s);
+  const own = marks.filter((m) => m.steps.includes(s.id));
+  return (
+    // Every row here is a median of the cases people reported, so its kind is fixed: community.
+    <li data-source-kind="community" className="bg-tint">
+      <details className="group/row">
+        <summary className={SUMMARY}>
+          <Head
+            s={s}
+            count={`${cases(s.n)}${s.verified ? ", DOL's record" : ""}`}
+            figure={
+              <>
+                <span className="whitespace-nowrap">
+                  <span className="text-sm text-muted-foreground">median</span>{" "}
+                  <span className="font-heading text-lg font-bold tabular-nums">{days(s.median!)}</span>
+                </span>{" "}
+                {trend ? <TrendChip trend={trend} className="whitespace-nowrap" /> : null}
+              </>
+            }
+          />{" "}
+          <span className={cn(BAR_LINE, "mt-2")}>
+            <Bar s={s} pct={pct} marks={own} />{" "}
+            <MonthBars months={s.months} />
+          </span>
+        </summary>{" "}
+        <div className={FOLD}>
+          <p>{`${cases(s.n)} finished in ${windowText(s.windowDays)}, ${s.verified ? "DOL's record" : "self-reported"}.`}</p>{" "}
+          <p>{`Median ${days(s.median!)}, the middle half ${formatInt(s.p25!)} to ${days(s.p75!)}.`}</p>{" "}
+          {trend ? <p>{`${trend.text} than the 6 months before (${days(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
+          {own.map((m) => (
+            <Fragment key={m.name}>
+              <p>{`The dashed line is ${m.name}: ${m.value}.`}</p>{" "}
+            </Fragment>
+          ))}{" "}
+          {s.months.length ? (
+            <>
+              <p className="font-bold text-foreground">By the month each case finished</p>{" "}
+              {/* Two columns at most: a month's line stays on one line ("Jan 2026: 120 days, 7 cases"), where three
+                  columns broke it before its count. */}
+              <ul className="grid grid-cols-1 gap-x-8 tabular-nums sm:w-fit sm:grid-cols-2 [&>li]:sm:whitespace-nowrap">
+                {s.months.map((m) => (
+                  <li key={m.month}>
+                    {monthLine(m)}{" "}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
+      </details>
+    </li>
+  );
+}
+
+/** A step with too few cases for a figure: its name and count, a hatched bar, and why, with the agency's line where one is given. */
+function WaitingRow({ s, agency }: { s: Figure; agency?: string }) {
+  const count = s.allTime === 0 ? "none reported yet" : `${formatInt(s.allTime)} ever reported`;
+  return (
+    <li data-source-kind="community" className="bg-tint">
+      <details className="group/row">
+        <summary className={SUMMARY}>
+          <Head s={s} count={count} figure={<span className="text-sm text-muted-foreground">too few yet</span>} />{" "}
+          <span className={cn(BAR_LINE, "mt-2")}>
+            <span aria-hidden="true" className="block h-5 border border-input bg-card bg-hatch text-muted-foreground" />{" "}
+            <span aria-hidden="true" />
+          </span>
+        </summary>{" "}
+        <div className={FOLD}>
+          <p>
+            {`A figure needs 5 cases finished in the last 12 months${s.n > 0 ? `, and this step has ${formatInt(s.n)}` : ""}.`}
           </p>{" "}
-          {trend ? (
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-              <TrendChip trend={trend} />{" "}
-              <span>{`than the 6 months before (${days(s.before!.median)}, ${formatInt(s.before!.n)} cases)`}</span>
+          {agency ? (
+            <p data-source-kind="agency" className="text-foreground">
+              <KeepWhole>{agency}</KeepWhole>
             </p>
           ) : null}
-          <MonthLine s={s} />
-        </>
-      ) : (
-        <p className="mt-2 text-base text-muted-foreground">
-          {`A figure needs 5 cases finished in the last 12 months${s.n > 0 ? `, and this step has ${formatInt(s.n)}` : ""}.`}
-        </p>
-      )}
+        </div>
+      </details>
     </li>
+  );
+}
+
+/** The key and the scale over the rows: what the tick, the bar and any dashed mark mean, and the days they sit on. */
+function Key({ span, marks, months, legend }: { span: number; marks: readonly AgencyMark[]; months: boolean; legend: boolean }) {
+  return (
+    <div aria-hidden="true" className="bg-tint px-3 pb-2 pt-3 text-sm text-muted-foreground">
+      {legend || marks.length ? (
+        <span className="mb-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+          {legend ? (
+            <>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-4 w-[3px] bg-foreground" /> median
+              </span>{" "}
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-3 w-6 border-x-2 border-data-info-ink bg-chart-blue" /> middle half
+              </span>{" "}
+            </>
+          ) : null}
+          {marks.map((m) => (
+            <Fragment key={m.name}>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-4 w-0 border-l-2 border-dashed border-foreground" /> {`${m.name}, ${m.value}`}
+              </span>{" "}
+            </Fragment>
+          ))}
+        </span>
+      ) : null}{" "}
+      <span className={BAR_LINE}>
+        {/* The site's own rule sets the figures in ticks in mono (docs/DESIGN_SYSTEM.md, Type). */}
+        <span className="relative block h-5 font-mono tabular-nums" /* taste-skill-ignore */>
+          <span className="absolute left-0">0</span>{" "}
+          <span className="absolute left-1/2 -translate-x-1/2">{formatInt(span / 2)}</span>{" "}
+          <span className="absolute right-0">{`${formatInt(span)} days`}</span>
+        </span>{" "}
+        <span className="text-right">{months ? "by month" : null}</span>
+      </span>
+    </div>
   );
 }
 
 export function StepFigures({
   steps,
   scaleFrom,
+  marks = [],
+  legend = true,
   label = "Days each step took, the median and the middle half",
   allHref,
   className,
 }: {
   steps: readonly Figure[];
-  /** The steps the shared scale is set from, when these cards are one stage of a longer list. */
+  /** The steps the shared scale is set from, when these rows are one part of a longer list. */
   scaleFrom?: readonly Figure[];
+  /** The agency's figures for the same spans, drawn on the steps they measure. */
+  marks?: readonly AgencyMark[];
+  /** What the tick and the bar mean, over the scale: said once when several lists share one scale. */
+  legend?: boolean;
+  /** What the list shows, for a screen reader. */
   label?: string;
   /** A link to every step from every source, when this is one page's part of it. */
   allHref?: string;
   className?: string;
 }) {
   if (steps.length === 0) return null;
-  // One scale for every bar, rounded up to a whole 60 days so the axis reads as chosen.
-  const top = Math.max(60, ...(scaleFrom ?? steps).map((s) => s.p75 ?? 0));
-  const span = Math.ceil(top / 60) * 60;
+  const span = scaleOf(scaleFrom ?? steps, marks);
   const pct = (d: number) => `${Math.min(100, (d / span) * 100)}%`;
+  const ids = new Set(steps.map((s) => s.id));
+  const shownMarks = marks.filter((m) => m.steps.some((id) => ids.has(id)));
   return (
     <div className={className}>
-      <ChartTips label={label}>
-        <ul className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 [&>*]:min-w-0">
+      {/* Each row is its own tint on the page's ground, 2px apart: the ground between them parts the rows, as the
+          figure row's frame does, with no rule drawn. */}
+      <div className="grid gap-0.5">
+        <Key
+          span={span}
+          marks={shownMarks}
+          legend={legend}
+          months={steps.some((s) => s.months.filter((m) => m.median !== null).length >= 2)}
+        />{" "}
+        <ul aria-label={label} className="grid gap-0.5">
           {steps.map((s) => (
             <Fragment key={s.id}>
               {" "}
-              <StepCard s={s} pct={pct} />
+              <StepRow s={s} pct={pct} marks={shownMarks} />
             </Fragment>
           ))}
         </ul>
-      </ChartTips>{" "}
+      </div>{" "}
       {allHref ? (
         <p className="mt-4 text-base">
-          <Link href={allHref} className="link font-bold">
+          <Link href={allHref} className="link inline-flex min-h-11 items-center font-bold">
             Every step, from every source
           </Link>
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Steps with too few cases for a figure, as rows with a hatched bar. They stand in the open (`open`) when nothing
+ * else is there to read. Otherwise they sit in a fold under the steps that have one, named by how many it holds.
+ */
+export function WaitingSteps({
+  steps,
+  agency = {},
+  summary,
+  open = false,
+}: {
+  steps: readonly Figure[];
+  agency?: Readonly<Record<string, string>>;
+  /** The fold's line: what it holds. */
+  summary: string;
+  /** Rows in the open, no fold: the steps are all there is. */
+  open?: boolean;
+}): ReactNode {
+  if (steps.length === 0) return null;
+  const rows = (
+    <ul aria-label="Steps with too few cases for a figure" className="grid gap-0.5">
+      {steps.map((s) => (
+        <Fragment key={s.id}>
+          {" "}
+          <WaitingRow s={s} agency={agency[s.id]} />
+        </Fragment>
+      ))}
+    </ul>
+  );
+  if (open) return rows;
+  return (
+    <details className="group/more">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <CaretRightIcon className="size-3.5 shrink-0 group-open/more:rotate-90" weight="bold" aria-hidden="true" />{" "}
+        <KeepWhole>{summary}</KeepWhole>
+      </summary>{" "}
+      {rows}
+    </details>
   );
 }
 
@@ -158,10 +358,18 @@ export const STAGE_GROUPS: readonly { groups: readonly StepGroup[]; title: strin
   { groups: ["consular"], title: "At the consulate" },
 ];
 
+const stepCount = (n: number) => `${formatInt(n)} ${n === 1 ? "step" : "steps"}`;
+
+/** The fold's line over the steps with too few cases: how many, said against whether any step above has a figure. */
+export const waitingLine = (count: number, anyShown: boolean) =>
+  anyShown
+    ? `Too few cases yet for a figure: ${stepCount(count)}`
+    : `No step here has enough cases for a figure yet: ${stepCount(count)}`;
+
 /**
- * Every step, stage by stage: a card for each step with a figure, and one line naming the steps that don't have
- * enough cases yet, each with its count, so a reader sees what's measured and what's coming without a page of
- * empty cards.
+ * Every step, stage by stage: a row for each step with a figure, all on one scale, and the steps that don't have
+ * enough cases yet in a fold under them, each with its count, so a reader sees what's measured first and what's
+ * coming when they ask.
  */
 export function StepsByStage({
   steps,
@@ -178,6 +386,8 @@ export function StepsByStage({
   const H = headingLevel === 3 ? "h3" : "h4";
   // One scale for the whole page, so a PERM bar and an I-485 bar compare by eye.
   const measured = steps.filter((s) => s.median !== null);
+  // The key says what the tick and the bar mean once, over the first stage that draws any.
+  const keyed = stages.find((st) => stepsIn(measured, ...st.groups).length > 0)?.title;
   return (
     <div className="grid grid-cols-1 gap-8">
       {stages.map((st) => {
@@ -188,27 +398,10 @@ export function StepsByStage({
         return (
           <section key={st.title} aria-label={st.title}>
             <H className="font-heading text-xl font-bold"><KeepWhole>{st.title}</KeepWhole></H>{" "}
-            {shown.length ? <StepFigures steps={shown} scaleFrom={measured} className="mt-3" /> : null}{" "}
+            {shown.length ? <StepFigures steps={shown} scaleFrom={measured} legend={st.title === keyed} className="mt-3" /> : null}{" "}
             {waiting.length ? (
-              <div className="mt-3 max-w-3xl">
-                <p className="text-base text-muted-foreground">
-                  {shown.length ? "Too few cases yet for a figure:" : "No step here has enough cases for a figure yet:"}
-                </p>{" "}
-                <ul className="mt-1 list-disc pl-5 text-base text-muted-foreground">
-                  {waiting.map((s) => {
-                    const note = agency[s.id];
-                    return (
-                      <li key={s.id}>
-                        <KeepWhole>{`${s.label}, ${s.allTime === 0 ? "none reported yet" : `${formatInt(s.allTime)} ever reported`} `}</KeepWhole>
-                        {note ? (
-                          <span data-source-kind="agency" className="mt-1 block text-sm text-foreground">
-                            <KeepWhole>{note}</KeepWhole>{" "}
-                          </span>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
+              <div className="mt-3">
+                <WaitingSteps steps={waiting} agency={agency} summary={waitingLine(waiting.length, shown.length > 0)} />
               </div>
             ) : null}
           </section>

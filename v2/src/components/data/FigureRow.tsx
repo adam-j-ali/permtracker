@@ -77,9 +77,12 @@ export function Figure({
   icon,
   trend,
   visual,
+  more,
 }: {
   label: string;
   value: ReactNode;
+  /** A fold under the note (a FinePrint): the longer sentence behind a short note, shut until it's asked for. */
+  more?: ReactNode;
   /**
    * The kind of source the figure comes from: official, measured or community, or the kinds it blends. Required, so
    * no figure ships without one; it's written on the card as `data-source-kind` for the sources switch to read.
@@ -123,7 +126,8 @@ export function Figure({
       {trend ? <TrendChip trend={trend} className="mt-2" /> : null}{" "}
       {note ? (
         <p className={cn("mt-1.5 text-sm leading-snug", tone === "paper" ? "text-muted-foreground" : "opacity-85")}>{keepWhole(note)}</p>
-      ) : null}
+      ) : null}{" "}
+      {more ? <div className="mt-1">{more}</div> : null}
     </div>
   );
 }
