@@ -40,3 +40,29 @@ def annual_wage_sql() -> str:
 
 
 ANNUAL_WAGE_SQL = annual_wage_sql()
+
+_PERIOD: dict[str, dict] = {s: p for p in PERIODS for s in p["spellings"]}
+
+
+def annualised(wage: float | None, unit: str | None) -> float | None:
+    """`annualised` in src/lib/wageFormat.ts: yearly dollars when the unit names a period and the amount can be pay
+    for it; None for no amount, zero or less, an unknown unit, or a yearly salary filed under a shorter period."""
+    if wage is None:
+        return None
+    w = float(wage)
+    if w != w or w in (float("inf"), float("-inf")) or w <= 0:
+        return None
+    period = _PERIOD.get((unit or "").strip().upper())
+    if period is None:
+        return None
+    if period["looksYearlyFrom"] is not None and w >= period["looksYearlyFrom"]:
+        return None
+    return w * period["perYear"]
+
+
+def comparable_wage(wage: float | None, unit: str | None) -> float | None:
+    """`comparableWage` in src/lib/wageFormat.ts: the figure one row's wage compares with another's by, yearly. A row
+    with no unit is yearly already (the PERM file stores it so); scripts/data/wage_cases.json holds both halves."""
+    if wage is None:
+        return None
+    return annualised(wage, unit) if unit else float(wage)
