@@ -106,6 +106,9 @@ export const NEXT_PATHS = {
   uscisLookup: "/uscis-case-status",
   uscisStatuses: "/uscis-case-statuses",
   rfeDeadline: "/tools/rfe-response-deadline",
+  workAndTravelGuide: "/guides/ead-and-advance-parole-timelines",
+  i485StepsGuide: "/guides/i485-timeline-each-step",
+  eadRenewalGuide: "/guides/ead-renewal-no-automatic-extension",
   denialGuide: "/guides/perm-denied-what-happens-next",
   appealGuide: "/guides/perm-appeal-reconsideration-balca",
   rfiSteps: "/perm-rfi-audit#step-by-step",
@@ -560,20 +563,51 @@ function receiptSteps(r: ReceiptMove): NextStep[] {
     ];
   }
   if (r.isFinal) return [];
+  return [waitStep(form), ...(WHILE_IT_WAITS[form || ""] || [])];
+}
+
+/** How long the form takes: its own processing-time page, or the index for a form without one. */
+function waitStep(form: string | null): NextStep {
   if (form === "I-140") {
-    return [{ title: "How long the I-140 takes", body: "USCIS publishes its own figures, and premium processing runs on a clock of its own.", link: NEXT_LINKS.i140Wait }];
+    return { title: "How long the I-140 takes", body: "USCIS publishes its own figures, and premium processing runs on a clock of its own.", link: NEXT_LINKS.i140Wait };
   }
   if (form && USCIS_FORMS_WITH_PAGES.includes(form)) {
-    return [
-      {
-        title: `How long the ${form} takes`,
-        body: "USCIS publishes how long it takes to decide one, quarter by quarter.",
-        link: { href: at(`${NEXT_PATHS.uscisTimes}/${form.toLowerCase()}`), text: `${form} processing time: USCIS's own figures` },
-      },
-    ];
+    return {
+      title: `How long the ${form} takes`,
+      body: "USCIS publishes how long it takes to decide one, quarter by quarter.",
+      link: { href: at(`${NEXT_PATHS.uscisTimes}/${form.toLowerCase()}`), text: `${form} processing time: USCIS's own figures` },
+    };
   }
-  return [{ title: "How long it takes", body: "USCIS publishes how long each form takes to decide.", link: NEXT_LINKS.uscisTimes }];
+  return { title: "How long it takes", body: "USCIS publishes how long each form takes to decide.", link: NEXT_LINKS.uscisTimes };
 }
+
+/**
+ * What the wait itself means, for the forms where it changes what a person may do: someone past PERM is told about
+ * the step they're on, never sent back to it. Travel while an I-485 waits ends the application unless there's a travel
+ * document or, under 8 CFR 245.2(a)(4)(ii)(C), H-1B or L-1 status (an H-4 or L-2 family member's too); a work permit
+ * renewal filed since October 30, 2025 no longer extends the old card (8 CFR 274a.13, final October 14, 2026).
+ */
+const WHILE_IT_WAITS: Readonly<Record<string, readonly NextStep[]>> = {
+  "I-485": [
+    {
+      title: "Work and travel while it waits",
+      body: "Leaving the US without the travel document can end the application, though H-1B and L-1 status carries an exception.",
+      link: { href: at(NEXT_PATHS.workAndTravelGuide), text: "The work permit and travel document while an I-485 waits" },
+    },
+    {
+      title: "The steps still ahead",
+      body: "Biometrics, the work permit, a move to a field office and the interview each take their own time.",
+      link: { href: at(NEXT_PATHS.i485StepsGuide), text: "I-485 timeline: how long each step takes now" },
+    },
+  ],
+  "I-765": [
+    {
+      title: "If it's a renewal",
+      body: "A renewal filed since October 30, 2025 doesn't extend the old card while it waits.",
+      link: { href: at(NEXT_PATHS.eadRenewalGuide), text: "EAD renewals no longer extend automatically: who it hits" },
+    },
+  ],
+};
 
 /**
  * What comes next after one or more receipts moved, or null when nothing honest follows (a denial, a withdrawal, an

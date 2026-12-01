@@ -134,6 +134,23 @@ describe("what counts as news", () => {
       expect(hrefs[0]).toMatch(/\/uscis-case-status$/);
     }
   });
+
+  it("gives a block's followers the steps a receipt waiting on that form gets, each link named for what it opens", () => {
+    const at = (path: string) => `https://permtracker.app${path}`;
+    expect(nextSteps("I-485").map((s) => s.href)).toEqual([
+      at("/uscis-case-status"),
+      at("/uscis-processing-times/i-485"),
+      at("/guides/ead-and-advance-parole-timelines"),
+      at("/guides/i485-timeline-each-step"),
+    ]);
+    // Until Nov 30 2026 the I-765 link promised how long a work permit takes and opened the renewal checker.
+    expect(nextSteps("I-765").map((s) => s.href)).toEqual([
+      at("/uscis-case-status"),
+      at("/uscis-processing-times/i-765"),
+      at("/guides/ead-renewal-no-automatic-extension"),
+    ]);
+    expect(nextSteps(undefined).map((s) => s.href)).toEqual([at("/uscis-case-status"), at("/uscis-processing-times")]);
+  });
 });
 
 describe("the server's update body", () => {

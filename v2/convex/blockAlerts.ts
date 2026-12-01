@@ -54,6 +54,7 @@ import { blockHasTelegram } from "./lib/telegramStore";
 import { blockSize, isBlock } from "./lib/receiptBlocks";
 import { ALERT_NEWS_IN_APP } from "./lib/receiptNotifications";
 import { blockNewsKinds, hookAccountsByEmail } from "./lib/alertWebhooks";
+import { allLinks, receiptNextSteps } from "./lib/alertNextSteps";
 import { enqueueEvent } from "./lib/webhookQueue";
 
 const log = createLogger("BlockAlerts");
@@ -195,13 +196,14 @@ export function blockNews(
   return { subject: subject.slice(0, 78), lines };
 }
 
-/** The next things to read for the form a reader follows: never back to PERM for someone past it. */
+/**
+ * The next things to read for the form a reader follows: their own receipt, then what a receipt still waiting on that
+ * form is told (`receiptNextSteps`, one list for both emails). Never back to PERM for someone past it.
+ */
 export function nextSteps(form: string | undefined): { label: string; href: string }[] {
   const own = { label: "Watch your own receipt number", href: `${SITE_URL}/uscis-case-status` };
-  if (form === "I-765") return [own, { label: "How long a work permit takes, and its automatic extension", href: `${SITE_URL}/tools/ead-extension` }];
-  if (form === "I-485")
-    return [own, { label: "From the I-485 interview to the green card", href: `${SITE_URL}/guides/i485-interview-to-green-card` }];
-  return [own, { label: "USCIS processing times by form", href: `${SITE_URL}/uscis-processing-times` }];
+  const waiting = allLinks(receiptNextSteps([{ form: form ?? null, tone: "neutral", isFinal: false }]));
+  return [own, ...waiting.map((l) => ({ label: l.text, href: l.href }))];
 }
 
 // ============================================================================
