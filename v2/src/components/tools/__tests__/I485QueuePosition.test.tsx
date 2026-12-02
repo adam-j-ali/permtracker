@@ -113,6 +113,15 @@ describe("I485QueuePosition", () => {
     expect(screen.getAllByText("16,711")).toHaveLength(1);
   });
 
+  it("names the span by the line's own first year: before 2017 for the rest of the world, before 2006 for India's EB-2", () => {
+    // Dec 2 2026: every line read "before 2006", India's EB-2 and EB-3 sheet's first year.
+    renderTool();
+    expect(document.body.textContent).toContain("before 2006 through");
+    select(/country of chargeability/i, "Rest of the World");
+    expect(document.body.textContent).toContain("before 2017 through");
+    expect(document.body.textContent).not.toContain("before 2006 through");
+  });
+
   it("gives one figure, not a range of one value, where nothing was suppressed", () => {
     // India EB1 has no withheld cell anywhere, so "at least X, at most X"
     // would be an absurd way to report an exact count.

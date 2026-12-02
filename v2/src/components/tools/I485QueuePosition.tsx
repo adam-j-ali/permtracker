@@ -306,9 +306,14 @@ export function I485QueuePosition({
   }
 
   const split = certaintySplit(position);
+  // "Prior Years" means before the line's own first published year: 2006 on India's EB-2 and EB-3 sheet, 2017 on every
+  // other (Dec 2 2026: the rest of the world's EB-2 read "before 2006").
+  const firstPublished = Math.min(
+    ...(cells[pairKey(country, activeCategory)] ?? []).map((c) => c[0]).filter((y) => y > 0),
+  );
   const coverageLabel =
     position.coverage.earliest === 0
-      ? `before ${FIRST_YEAR} through ${position.coverage.latest}`
+      ? `before ${Number.isFinite(firstPublished) ? firstPublished : FIRST_YEAR} through ${position.coverage.latest}`
       : `${position.coverage.earliest} through ${position.coverage.latest}`;
   const latestPublishedLabel = `${MONTH_NAMES[position.latestPublished[1] - 1]} ${position.latestPublished[0]}`;
   // The low tick's label is dropped, never its tick, when it would run into
