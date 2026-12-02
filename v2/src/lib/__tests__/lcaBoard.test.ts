@@ -10,6 +10,7 @@ import {
   lcaTodayText,
   lcaWaits,
   wholeMonthDays,
+  workdayRunning,
   workdaysAfter,
 } from "@/lib/lcaBoard";
 import { lineFromDays } from "@/lib/pwdLine";
@@ -185,5 +186,32 @@ describe("lineFromDays on LCAs", () => {
     expect(line.decidedShare).toBeCloseTo(170 / 1571, 5);
     expect(line.before).toEqual({ day: "2026-11-23", decidedShare: 1 });
     expect(line.waitDays).toBe(7);
+  });
+});
+
+describe("workdayRunning", () => {
+  // Every working day of October and November 2026 with LCAs, and Dec 1's batch.
+  const moves: { t: number; to: string; n: number }[] = [];
+  for (let d = Date.UTC(2026, 9, 1); d <= Date.UTC(2026, 11, 1); d += 86_400_000) {
+    const day = new Date(d).toISOString().slice(0, 10);
+    const weekday = new Date(d).getUTCDay();
+    if (weekday !== 0 && weekday !== 6) moves.push({ t: est(day, 5, 48), to: "CERTIFIED", n: day === "2026-12-01" ? 1356 : 1400 });
+  }
+  const days = wholeMonthDays(lcaDays(moves, "2026-12-01"));
+
+  it("sets a running month against the other month's first working days, never its first calendar days", () => {
+    const bars = workdayRunning(decidedBars(days, "month", "2026-12-01"), days, "month");
+    const dec = bars.find((b) => b.key === "2026-12-01")!;
+    // Tue Dec 1 is one working day; November's first is Mon Nov 2 (Nov 1 was a Sunday).
+    expect(dec.previous).toEqual({ label: "Nov 1 to Nov 2, 2026", total: 1400 });
+    // The record doesn't reach December 2025.
+    expect(dec.lastYear).toBeNull();
+  });
+
+  it("leaves a whole period's comparison as the shared rule made it", () => {
+    const shared = decidedBars(days, "month", "2026-12-01");
+    const nov = workdayRunning(shared, days, "month").find((b) => b.key === "2026-11-01")!;
+    expect(nov.previous).toEqual(shared.find((b) => b.key === "2026-11-01")!.previous);
+    expect(nov.previous).not.toBeNull();
   });
 });
