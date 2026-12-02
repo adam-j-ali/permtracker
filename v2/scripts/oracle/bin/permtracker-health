@@ -422,16 +422,14 @@ def main():
                      "lcaLogBytes": lca_log}
         lca_sig = f"{st.st_size}:{int(st.st_mtime)}:{lca_log or 0}"
     lca_ok = lca_backup(APP / "backups" / "LCA_OK", lca_sig)
-    # The case index's own database (permtracker-db-search, since Dec 2 2026): the same three parts. It's rebuilt
-    # from the other two, so it has no backup; the morning report holds its folder to its data file plus a margin.
-    search_dir = APP / "db-search" / "data.sqld" / "dbs" / "default"
+    # The case index's own file (Dec 2 2026), read and written directly with no database server: its size and its
+    # write-ahead log's, which the morning report holds to a ceiling. Rebuilt from the other two, so no backup.
+    search_file = APP / "db-search" / "search.db"
     search_parts = {}
-    if (search_dir / "data").exists():
-        search_parts = {"searchDataBytes": (search_dir / "data").stat().st_size,
-                        "searchSnapshotBytes": sum(p.stat().st_size for p in (search_dir / "snapshots").glob("*")
-                                                   if p.is_file()),
-                        "searchLogBytes": (search_dir / "wallog").stat().st_size
-                        if (search_dir / "wallog").exists() else None}
+    if search_file.exists():
+        wal = search_file.with_name("search.db-wal")
+        search_parts = {"searchDataBytes": search_file.stat().st_size,
+                        "searchWalBytes": wal.stat().st_size if wal.exists() else 0}
 
     # The watchdog's repairs (bin/permtracker-watchdog), last 24 hours.
     repairs = []
@@ -493,8 +491,7 @@ def main():
         # The live slot's second copy (one per CPU) is a service too; the old
         # slot's second copy is stopped on purpose and not listed.
         "services": {u: active(u) for u in SERVICES + ([f"permtracker-web@{slot}2"] if slot else [])
-                     + (["permtracker-db-lca"] if pathlib.Path("/etc/systemd/system/permtracker-db-lca.service").exists() else [])
-                     + (["permtracker-db-search"] if pathlib.Path("/etc/systemd/system/permtracker-db-search.service").exists() else [])},
+                     + (["permtracker-db-lca"] if pathlib.Path("/etc/systemd/system/permtracker-db-lca.service").exists() else [])},
         "failedUnits": [ln.split()[0] for ln in failed if ln.strip()],
         "stoppedUnits": stopped,
         # The defense writes to the same log; it is not a restart, so it is

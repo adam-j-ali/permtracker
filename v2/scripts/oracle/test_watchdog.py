@@ -48,13 +48,6 @@ case "$url" in
       *"SELECT 1"*) [ "${LCA_READ:-ok}" = down ] && exit 7 ;;
     esac
     echo '{"results":[{"type":"ok"},{"type":"ok"},{"type":"ok"}]}'; exit 0 ;;
-  *:8083/v2/pipeline)
-    # The case index's database: SEARCH_WRITE and SEARCH_READ, as above.
-    case "$*" in
-      *"BEGIN IMMEDIATE"*) [ "${SEARCH_WRITE:-ok}" = locked ] && { echo '{"results":[{"type":"error","error":{"message":"database is locked"}}]}'; exit 0; } ;;
-      *"SELECT 1"*) [ "${SEARCH_READ:-ok}" = down ] && exit 7 ;;
-    esac
-    echo '{"results":[{"type":"ok"},{"type":"ok"},{"type":"ok"}]}'; exit 0 ;;
   *:8081/__pt/nginx-alive) [ "${NGINX_ALIVE:-1}" = 1 ] && exit 0 || exit 7 ;;
   *:8081/*) [ "${APP_VIA_NGINX:-1}" = 1 ] && exit 0 || exit 22 ;;
   *:3001/api/health|*:3011/api/health) exit 0 ;;
@@ -64,8 +57,7 @@ esac
 FAKE_SYSTEMCTL = r"""#!/bin/bash
 case "$1" in
   is-active) case "$3" in permtracker-web@blue|permtracker-web@blue2) exit 0 ;; *) exit 3 ;; esac ;;
-  is-enabled) [ "$3" = permtracker-db-lca ] && [ "${LCA_UNIT:-0}" = 1 ] && exit 0
-              [ "$3" = permtracker-db-search ] && [ "${SEARCH_UNIT:-0}" = 1 ] && exit 0; exit 1 ;;
+  is-enabled) [ "$3" = permtracker-db-lca ] && [ "${LCA_UNIT:-0}" = 1 ] && exit 0; exit 1 ;;
   restart) echo "$2" >> "$WD_ROOT/restarts" ;;
 esac
 exit 0
@@ -182,29 +174,6 @@ def main() -> int:
         got = run(root, 3, LCA_UNIT="1", DB_WRITE="locked")
         check("a locked main database restarts the main one, not the LCA one", got == ["permtracker-db"], str(got))
 
-    # Dec 2 2026: the case index's own database. Its builds hold the write lock on purpose and nothing a visitor does
-    # writes to it, so its write check waits an hour like the LCA database's; a read that stops answering doesn't.
-    with tempfile.TemporaryDirectory() as tmp:
-        root = pathlib.Path(tmp)
-        setup(root)
-        got = run(root, 29, SEARCH_UNIT="1", SEARCH_WRITE="locked")
-        check("a rebuild holding the search database's lock for 58 minutes restarts nothing", got == [], str(got))
-        got = run(root, 1, SEARCH_UNIT="1", SEARCH_WRITE="locked")
-        check("...an hour of it restarts the search database, and only it", got == ["permtracker-db-search"], str(got))
-
-    with tempfile.TemporaryDirectory() as tmp:
-        root = pathlib.Path(tmp)
-        setup(root)
-        got = run(root, 3, SEARCH_UNIT="1", SEARCH_READ="down", SEARCH_WRITE="locked")
-        check("a search database that stopped answering: one restart", got == ["permtracker-db-search"], str(got))
-
-    with tempfile.TemporaryDirectory() as tmp:
-        root = pathlib.Path(tmp)
-        setup(root)
-        got = run(root, 3, SEARCH_UNIT="0", SEARCH_READ="down")
-        check("with no search unit installed, its port is never judged", got == [], str(got))
-        got = run(root, 3, SEARCH_UNIT="1", LCA_UNIT="1", DB_WRITE="locked")
-        check("a locked main database restarts the main one, never the search one", got == ["permtracker-db"], str(got))
 
     print(f"{len(failures)} failure(s)")
     return 1 if failures else 0

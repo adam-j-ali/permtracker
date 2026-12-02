@@ -27,9 +27,16 @@ const LCA_TABLE_RE = /\blca_cases(?:_history|_years|_profile)?\b/;
 // (scripts/build_case_index.py) go to DATABASE_SEARCH_URL, so a heavy search or a rebuild never holds the lock the
 // pages read behind, and the index can be built elsewhere and put in place whole. Left unset, each goes where it
 // went before (`searchFallback`).
-const SEARCH_TABLES = new Set(["case_search", "case_search_text", "lca_search", "lca_search_text"]);
-const SEARCH_TABLE_RE = /\b(?:case|lca)_search(?:_text)?\b/;
-const LCA_SEARCH_RE = /\blca_search(?:_text)?\b/;
+const SEARCH_TABLES = new Set([
+  "case_search",
+  "case_search_text",
+  "case_search_counts",
+  "lca_search",
+  "lca_search_text",
+  "lca_search_counts",
+]);
+const SEARCH_TABLE_RE = /\b(?:case|lca)_search(?:_text|_counts)?\b/;
+const LCA_SEARCH_RE = /\blca_search(?:_text|_counts)?\b/;
 const TXN_CONTROL = /^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
 // A table a statement reads or writes: the name after FROM, JOIN, INTO or
 // UPDATE, unless a parenthesis follows (a table-valued function like json_each).

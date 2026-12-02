@@ -38,6 +38,9 @@
     {"sql": "SELECT * FROM case_search s JOIN perm_cases p ON p.case_number = s.case_number", "home": "search", "joins": ["perm_cases"], "fallback": "main"},
     {"sql": "SELECT COUNT(*) AS n FROM case_search WHERE rowid IN (SELECT rowid FROM case_search_text WHERE case_search_text MATCH ?)", "home": "search", "joins": [], "fallback": "main"},
     {"sql": "SELECT 1 FROM case_searches", "home": "main", "joins": []},
-    {"sql": "SELECT 1 FROM showcase_search", "home": "main", "joins": []}
+    {"sql": "SELECT 1 FROM showcase_search", "home": "main", "joins": []},
+    {"sql": "SELECT COALESCE(SUM(n), 0) AS n FROM case_search_counts WHERE program IN (?)", "home": "search", "joins": [], "fallback": "main"},
+    {"sql": "SELECT program AS value, SUM(n) AS n FROM lca_search_counts GROUP BY program", "home": "search", "joins": [], "fallback": "lca"},
+    {"sql": "SELECT 1 FROM case_search_countsx", "home": "main", "joins": []}
   ]
 }

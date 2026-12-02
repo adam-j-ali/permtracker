@@ -145,16 +145,16 @@ jobs:
           ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
           DATABASE_AUTH_TOKEN: ${{ secrets.ORACLE_DB_RO_TOKEN }}
         run: |
-          # Three ports: the main database, since Oct 19 2026 the H-1B LCA
+          # Two ports: the main database and, since Oct 19 2026, the H-1B LCA
           # filings' own (permtracker-db-lca), which the build reads once the
-          # repository variable ORACLE_DB_LCA is "on", and since Dec 2 2026 the
-          # case index's own (permtracker-db-search), which the page checks'
-          # searches read once SEARCH_API is "on". The deploy key's permitopen
-          # allows exactly these three.
-          search_port=""
-          if [ "${{ vars.SEARCH_API }}" = "on" ]; then search_port="-L 18083:127.0.0.1:8083"; fi
+          # repository variable ORACLE_DB_LCA is "on". The deploy key's
+          # permitopen allows exactly these two. The case index (Dec 2 2026) is
+          # a file on the server with no database server, so the build can't
+          # reach it: the page checks see the full search's own message for a
+          # search that couldn't be read, and the live search is checked on the
+          # server after the release.
           ssh -i ~/.ssh/deploy -o BatchMode=yes -o ExitOnForwardFailure=yes \
-            -o ServerAliveInterval=20 -f -N -L 18080:127.0.0.1:8080 -L 18082:127.0.0.1:8082 $search_port "deploy@$ORACLE_HOST"
+            -o ServerAliveInterval=20 -f -N -L 18080:127.0.0.1:8080 -L 18082:127.0.0.1:8082 "deploy@$ORACLE_HOST"
           # The build's own login asks SELECT 1, which proves the tunnel and the
           # token at once. Until Oct 31 2026 this sent no login on purpose and
           # expected a 401, which wrote an ERROR line in the database's log on
@@ -170,9 +170,6 @@ jobs:
           probe 18080 "the database tunnel"
           if [ "${{ vars.ORACLE_DB_LCA }}" = "on" ]; then
             probe 18082 "the LCA database tunnel"
-          fi
-          if [ "${{ vars.SEARCH_API }}" = "on" ]; then
-            probe 18083 "the case index database tunnel"
           fi
 
       - name: Date each page by its last change (the sitemap's lastmod)
@@ -202,9 +199,8 @@ jobs:
           DATABASE_URL: http://127.0.0.1:18080
           DATABASE_LCA_URL: ${{ vars.ORACLE_DB_LCA == 'on' && 'http://127.0.0.1:18082' || '' }}
           # The full search (src/lib/search/switch.ts): a prerendered page draws it only when its build sees the
-          # switch on, and its searches read the case index's own database.
+          # switch on, as the server's copies do.
           SEARCH_API: ${{ vars.SEARCH_API }}
-          DATABASE_SEARCH_URL: ${{ vars.SEARCH_API == 'on' && 'http://127.0.0.1:18083' || '' }}
           DATABASE_AUTH_TOKEN: ${{ secrets.ORACLE_DB_RO_TOKEN }}
           # Names withheld at their owner's request (src/lib/privacy/withheld.ts):
           # the build prerenders pages too, so it needs the lists the server has.
@@ -292,9 +288,8 @@ jobs:
           DATABASE_URL: http://127.0.0.1:18080
           DATABASE_LCA_URL: ${{ vars.ORACLE_DB_LCA == 'on' && 'http://127.0.0.1:18082' || '' }}
           # The full search (src/lib/search/switch.ts): a prerendered page draws it only when its build sees the
-          # switch on, and its searches read the case index's own database.
+          # switch on, as the server's copies do.
           SEARCH_API: ${{ vars.SEARCH_API }}
-          DATABASE_SEARCH_URL: ${{ vars.SEARCH_API == 'on' && 'http://127.0.0.1:18083' || '' }}
           DATABASE_AUTH_TOKEN: ${{ secrets.ORACLE_DB_RO_TOKEN }}
           WITHHELD_EMPLOYERS: ${{ secrets.WITHHELD_EMPLOYERS }}
           WITHHELD_FIRMS: ${{ secrets.WITHHELD_FIRMS }}

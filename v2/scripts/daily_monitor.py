@@ -1704,32 +1704,26 @@ def db_folder_warnings(n: dict) -> list[str]:
 LCA_BACKUP_LAG_H = 30
 
 
-# The case index's database folder may hold this much beyond its data file (sqld's log and snapshots) before the
-# report warns: it shares the server's disk with the page caches, which shrink to keep 35 GB free.
-SEARCH_FOLDER_MARGIN_BYTES = 6_000_000_000
+# The case index's write-ahead log may reach this before the report warns. Each write's pages wait there until a
+# checkpoint copies them into the file, which happens on its own after each write; a log this big means checkpoints
+# stopped (a reader holding the file open for hours), and it shares the disk with the page caches.
+SEARCH_WAL_CAP_BYTES = 1_000_000_000
 
 
 def search_db_checks(doc: dict) -> tuple[list[str], list[str], list[str]]:
-    """(fails, warns, lines) for the case index's own database (permtracker-db-search, since Dec 2 2026). Says
-    nothing for a server that doesn't have one."""
-    svc = doc.get("services") or {}
+    """(fails, warns, lines) for the case index's own file (Dec 2 2026, no database server). Says nothing for a server
+    that doesn't have one; whether it's current is the ingest health check's (check_case_index_fresh)."""
     n = doc.get("now") or {}
-    if "permtracker-db-search" not in svc and not n.get("searchDataBytes"):
-        return [], [], []
-    fails, warns, lines = [], [], []
-    if svc.get("permtracker-db-search") != "active":
-        fails.append("not running: permtracker-db-search (the full search's database) is "
-                     f"{svc.get('permtracker-db-search')}")
     data = n.get("searchDataBytes")
-    if data:
-        snaps, log = n.get("searchSnapshotBytes") or 0, n.get("searchLogBytes") or 0
-        lines.append(f"Search database parts: data {data / 1e9:.1f} GB, snapshots {snaps / 1e9:.1f} GB, "
-                     f"log {log / 1e9:.1f} GB")
-        if snaps + log > SEARCH_FOLDER_MARGIN_BYTES:
-            warns.append(f"the search database's log and snapshots hold {(snaps + log) / 1e9:.1f} GB beside its "
-                         f"{data / 1e9:.1f} GB of data: put a fresh index in place whole (scripts/oracle/README.md, "
-                         "the case index) to give the disk back")
-    return fails, warns, lines
+    if not data:
+        return [], [], []
+    wal = n.get("searchWalBytes") or 0
+    lines = [f"Search index file: {data / 1e9:.1f} GB, its write-ahead log {wal / 1e6:.0f} MB"]
+    warns = []
+    if wal > SEARCH_WAL_CAP_BYTES:
+        warns.append(f"the search index's write-ahead log is {wal / 1e9:.1f} GB: checkpoints have stopped "
+                     "(scripts/oracle/README.md, the case index)")
+    return [], warns, lines
 
 
 def lca_db_checks(doc: dict, now_ms: int) -> tuple[list[str], list[str], list[str]]:

@@ -99,7 +99,8 @@ case "$job" in
   # The case index's own database (Dec 2 2026): every 15 minutes, the cases DOL's live record moved in the last two
   # hours (the overlap makes up a missed run); at 5:40 AM, a full comparison with every source, which also finds what
   # a DOL file's load changed. Both read the main and LCA databases a slice at a time and write only to the index's
-  # database (8083), so neither holds a lock the pages read behind. Each writes its own run row.
+  # own file (DATABASE_SEARCH_LOCAL_PATH, no database server), so neither holds a lock the pages read behind. Each
+  # writes its own run row.
   search-catchup) timeout 12m nice -n 5 python3 scripts/build_case_index.py --changed-since-hours 2 || { rc=1; fail "build_case_index.py --changed-since-hours" "exited non-zero or ran past 12m"; } ;;
   search-nightly) timeout 150m nice -n 5 python3 scripts/build_case_index.py || { rc=1; fail build_case_index.py "exited non-zero or ran past 150m"; } ;;
   firm-programs) timeout 15m nice -n 5 python3 scripts/build_firm_programs.py || { rc=1; fail build_firm_programs.py "exited non-zero or ran past 15m"; } ;;

@@ -80,6 +80,25 @@ def routing() -> None:
     raises("a request naming the index and a main table is refused",
            lambda: three.url_for([stmt("SELECT 1 FROM case_search"), stmt("SELECT 1 FROM perm_docs")]),
            "send them separately")
+    # The index as a file no database server holds (Dec 2 2026): its statements run on the file, the rest go out.
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "search.db"
+        filed = Database("https://main.example", "t", lca_url="https://lca.example", search_path=str(path))
+        filed.execute("CREATE TABLE case_search (program TEXT, case_number TEXT)")
+        filed.execute("INSERT INTO case_search VALUES (?, ?)", ["perm", "G-100-26001-000001"])
+        check("with the index's file set, its statements run on the file",
+              filed.scalar("SELECT COUNT(*) FROM case_search"), "1")
+        import sqlite3
+        check("and the file is in WAL mode, so the pages read while it's written",
+              sqlite3.connect(path).execute("PRAGMA journal_mode").fetchone()[0], "wal")
+        check("while every other statement still goes to its server",
+              filed.url_for([stmt("SELECT 1 FROM perm_docs")]), "https://main.example")
+        raises("a request naming the index and a main table is still refused",
+               lambda: filed.pipeline([stmt("SELECT 1 FROM case_search"), stmt("SELECT 1 FROM perm_docs"),
+                                       {"type": "close"}]), "send them separately")
+        raises("a statement error on the file raises with the database's words",
+               lambda: filed.execute("SELECT nope FROM case_search"), "no such column")
 
 
 def fixture() -> None:

@@ -686,18 +686,14 @@ def main() -> int:
              2: [{"name": dm.SHIP_STEP, "conclusion": "skipped", "completed_at": "2026-10-18T14:30:00Z"}]}
     check(dm.switch_times(steps) == [ms(2026, 10, 19, 6, 11, 20)], "only a run whose ship step ran has a switch time")
 
-    # The case index's own database (Dec 2 2026).
-    sbase = {"services": {"permtracker-db-search": "active"},
-             "now": {"searchDataBytes": 8_503_353_344, "searchSnapshotBytes": 0, "searchLogBytes": 120_000_000}}
-    f, w, ln = dm.search_db_checks(sbase)
-    check(f == [] and w == [] and any("Search database parts: data 8.5 GB" in x for x in ln),
-          f"a healthy search database is a line ({f}, {w}, {ln})")
-    check(dm.search_db_checks({"services": {}, "now": {}}) == ([], [], []), "no search database, nothing said")
-    check(any("permtracker-db-search" in x for x in dm.search_db_checks({**sbase, "services": {
-        "permtracker-db-search": "inactive"}})[0]), "a stopped search database fails")
-    grown = {**sbase, "now": {**sbase["now"], "searchSnapshotBytes": 5_000_000_000, "searchLogBytes": 1_500_000_000}}
-    check(any("6.5 GB beside its 8.5 GB" in x for x in dm.search_db_checks(grown)[1]),
-          "a search folder 6.5 GB past its data warns, with the fix")
+    # The case index's own file (Dec 2 2026).
+    f, w, ln = dm.search_db_checks({"now": {"searchDataBytes": 8_503_353_344, "searchWalBytes": 4_120_000}})
+    check(f == [] and w == [] and ln == ["Search index file: 8.5 GB, its write-ahead log 4 MB"],
+          f"a healthy search index is a line ({f}, {w}, {ln})")
+    check(dm.search_db_checks({"services": {}, "now": {}}) == ([], [], []), "no search index, nothing said")
+    w = dm.search_db_checks({"now": {"searchDataBytes": 8_503_353_344, "searchWalBytes": 1_600_000_000}})[1]
+    check(any("write-ahead log is 1.6 GB" in x for x in w), "a search index log past its cap warns")
+
 
     # The H-1B LCA filings' own database (Oct 19 2026).
     now_ms = int(dt.datetime(2026, 10, 20, 11, 30, tzinfo=dt.timezone.utc).timestamp() * 1000)
