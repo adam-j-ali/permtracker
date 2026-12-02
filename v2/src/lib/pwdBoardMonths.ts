@@ -136,8 +136,11 @@ export function pwdFiledBars(
   });
 }
 
-/** The last month DOL's files hold whole: the month of `filesThrough`, or the one before when it ends mid-month. */
-function lastWholeMonth(filesThrough: string): string | null {
+/**
+ * The last month DOL's files hold whole: the month of `filesThrough`, or the one before when it ends mid-month, as its
+ * first day; null for a stamp that isn't a day. The step page's record of determinations reads the files to it.
+ */
+export function lastWholeMonth(filesThrough: string): string | null {
   if (!DAY.test(filesThrough)) return null;
   const month = periodOf(filesThrough, "month");
   return month.end === filesThrough ? month.start : shiftPeriod(month, -1).start;

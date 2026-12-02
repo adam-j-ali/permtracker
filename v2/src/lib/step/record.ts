@@ -50,6 +50,11 @@ export interface SeriesWire {
 export interface SeriesInput extends Omit<SeriesWire, "days" | "months"> {
   /** A day's values, or null when no record holds it. */
   valueOn: (day: string) => readonly number[] | null;
+  /**
+   * A whole month's values before dayFrom, for a record that holds its older years by month only (DOL's published
+   * files of wage determinations); null for a month it doesn't hold. Left out, a month is its days added up.
+   */
+  monthOn?: (ym: string) => readonly number[] | null;
 }
 
 const addDays = (day: string, n: number) => dayFromNumber(dayNumber(day) + n);
@@ -71,11 +76,15 @@ function unpackOne(entry: string, width: number): number[] | null {
 
 /** A record packed for the page. */
 export function packSeries(input: SeriesInput): SeriesWire {
-  const { valueOn, ...rest } = input;
+  const { valueOn, monthOn, ...rest } = input;
   const days: string[] = [];
   if (input.last) for (let d = input.dayFrom; d <= input.last; d = addDays(d, 1)) days.push(packOne(valueOn(d)));
   const months: string[] = [];
   for (let m = monthOf(input.first); m < monthOf(input.dayFrom); m = monthFromIndex(monthIndex(m) + 1)) {
+    if (monthOn) {
+      months.push(packOne(monthOn(m)));
+      continue;
+    }
     const sum = new Array<number>(input.width).fill(0);
     let held = true;
     const from = m === monthOf(input.first) ? input.first : `${m}-01`;

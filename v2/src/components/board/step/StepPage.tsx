@@ -31,6 +31,12 @@ export interface StepPageProps {
   /** The page's own parts, after the five the layout names: their anchors, for the chapter bar. */
   chapters?: readonly ChapterItem[];
   yourCase: ReactNode;
+  /**
+   * For a page whose case box and list of cases are one search (the wage request list): the search draws itself first
+   * as the case box, `middle` (right now, the pick and the pictures) between, then its pages of cases. The layout keeps
+   * its order and anchors; `yourCase` is left out.
+   */
+  around?: (middle: ReactNode) => ReactNode;
   now: ReactNode;
   pick: ReactNode;
   pictures: ReactNode;
@@ -49,25 +55,9 @@ export const STEP_SECTIONS = [
 
 const h2 = "font-heading text-3xl font-bold leading-tight sm:text-4xl";
 
-export function StepPage({ title, lead, notice, head, chapters = [], yourCase, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
-  return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16" data-step-page="">
-      <div className="pt-10 sm:pt-12" />
-      {head}
-      <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{title}</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">{lead}</p>
-      </header>{" "}
-      {notice ? <div className="mt-6">{notice}</div> : null}{" "}
-      <ChapterNav items={[...STEP_SECTIONS, ...chapters, { id: "how", label: "How this works" }]} className="mt-8" />{" "}
-
-      <section id="your-case" aria-labelledby="your-case-h" className="mt-8 scroll-mt-24" data-step-part="your-case">
-        <h2 id="your-case-h" className="font-heading text-2xl font-bold sm:text-3xl">
-          Your case
-        </h2>{" "}
-        <div className="mt-3">{yourCase}</div>
-      </section>{" "}
-
+export function StepPage({ title, lead, notice, head, chapters = [], yourCase, around, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
+  const middle = (
+    <>
       <section id="right-now" aria-labelledby="right-now-h" className="mt-10 scroll-mt-24" data-step-part="right-now">
         <h2 id="right-now-h" className="font-heading text-2xl font-bold sm:text-3xl">
           Right now
@@ -80,6 +70,36 @@ export function StepPage({ title, lead, notice, head, chapters = [], yourCase, n
       <section id="pictures" aria-label="Pictures" className="scroll-mt-24" data-step-part="pictures">
         {pictures}
       </section>{" "}
+    </>
+  );
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16" data-step-page="">
+      <div className="pt-10 sm:pt-12" />
+      {head}
+      <header>
+        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{title}</h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">{lead}</p>
+      </header>{" "}
+      {notice ? <div className="mt-6">{notice}</div> : null}{" "}
+      <ChapterNav items={[...STEP_SECTIONS, ...chapters, { id: "how", label: "How this works" }]} className="mt-8" />{" "}
+
+      {around ? (
+        // The search names itself: its own heading is the case box's, and #your-case lands on it.
+        <div className="mt-8">
+          <div id="your-case" className="scroll-mt-24" data-step-part="your-case" />
+          {around(middle)}
+        </div>
+      ) : (
+        <>
+          <section id="your-case" aria-labelledby="your-case-h" className="mt-8 scroll-mt-24" data-step-part="your-case">
+            <h2 id="your-case-h" className="font-heading text-2xl font-bold sm:text-3xl">
+              Your case
+            </h2>{" "}
+            <div className="mt-3">{yourCase}</div>
+          </section>{" "}
+          {middle}
+        </>
+      )}{" "}
 
       <section aria-label="Explanations" className="mt-16 border-t-2 border-border pt-8" data-step-part="explanations">
         <h2 className={h2}>More about these figures</h2>{" "}

@@ -9,9 +9,13 @@ import { PwdTodaySection } from "@/components/board/pwd/TodaySection";
 import { PwdWaitSection } from "@/components/board/pwd/WaitSection";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
-import { ChapterNav } from "@/components/entities/Chapters";
+import { StepPage } from "@/components/board/step/StepPage";
+import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/StepPick";
+import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { pwdRecords } from "@/lib/step/pwdRecords";
+import { PWD_STEP } from "@/lib/step/schemes";
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { BOARD_GRAINS, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
@@ -41,8 +45,11 @@ import { longDate } from "@convex/lib/months";
  * request takes, and every request, findable by employer before its number is known. The PERM board's shape
  * (src/components/board/perm/PermBoard.tsx); the wait tool stays its own page (/tools/pwd-calculator).
  *
- * In reading order: the search box (the request list's own, so a search opens its answer in place), then the strip of
- * figures, the filing months, today, each day, the wait, and the list of requests in short pages.
+ * On the step pages' one layout (src/components/board/step/StepPage.tsx, Dec 2 2026): your case (the request list's
+ * own search, so a search opens its answer in place), right now (where DOL is, today so far, the last full day against
+ * the same weekday a week before, still waiting, the wait, DOL's files), the pick (any period of determinations and
+ * filings, set beside another, src/lib/step/), the pictures (the pick drawn, the filing months, today, each day, the
+ * wait) and the list of requests in short pages, then the explanations folded at the foot.
  *
  * TWO RECORDS, SAID APART. Our check of DOL's case-status service holds every request DOL has confirmed, pending ones
  * included, with no wage; DOL's quarterly file holds every decided request with the wage DOL set, through the last
@@ -127,8 +134,12 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
     url: `${SITE_URL}/pwd-cases`,
   });
 
+  // The step pages' one layout: the pick reads the day DOL is in, today's reading's own day (7 AM to 7 AM).
+  const stepToday = reading?.day ?? today;
+  const step = pwdRecords({ today: stepToday, queue: nowDocs.queue, trend: nowDocs.trend, filedMonths: summary?.byMonth ?? [], reading });
+  const records = [step.decided, step.filed] as const;
+
   const sections = [
-    { id: "now", label: "Now" },
     { id: "months", label: "Filing months" },
     ...(reading && (reading.today || reading.last) ? [{ id: "today", label: "Today" }] : []),
     { id: "days", label: "Each day" },
@@ -136,151 +147,205 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
     ...(cases ? [{ id: "browse", label: "Requests" }] : []),
   ];
 
-  const body = (
-    <>
-      <ChapterNav items={sections} />{" "}
-      {/* Where DOL is, today so far with the read's time and the last whole day, what's still waiting, the wait, and
-          DOL's files: the PERM board's strip, DOL's line in lime, the colour that marks it on the bars below. */}
-      <section aria-label="Wage requests at DOL in five figures">
-        <PwdNowStrip
-          now={now}
-          reading={reading}
-          working={
-            line && lineDay
-              ? {
-                  kind: "measured",
-                  value: lineDay,
-                  split: {
-                    parts: [
-                      { value: Math.round(line.filed * line.decidedShare), tone: "good" as const },
-                      { value: line.filed - Math.round(line.filed * line.decidedShare), tone: "wait" as const },
-                    ],
-                    label: `${Math.round(line.decidedShare * 100)}% of the ${formatInt(line.filed)} requests filed that day are decided.`,
-                  },
-                  // No link on the lime card: a link's colour on lime falls under the contrast floor. The wait tool is a
-                  // next step under the months.
-                  note: `${Math.round(line.decidedShare * 100)}% of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.${
-                    dol.frontier ? ` DOL's own figure${dol.asOf ? ` of ${dol.asOf}` : ""}: ${dol.frontier}.` : ""
-                  }`,
-                }
-              : dol.frontier
-                ? { kind: "official", value: dol.frontier, note: dol.asOf ? `DOL's own table, as of ${dol.asOf}` : "DOL's own table" }
-                : null
-          }
-          waiting={
-            summary
-              ? {
-                  n: summary.pending,
-                  trend: backlogTrend(pwdBoard?.flow),
-                  note: summary.otherFormsPending
-                    ? `PERM wage requests, from DOL's case-status service. H-1B, H-1B1 and E-3 ones: ${formatInt(summary.otherFormsPending)} more, counted apart`
-                    : "From DOL's case-status service",
-                  ...(split ? { split } : {}),
-                }
-              : null
-          }
-          wait={wait}
-          file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
-        />{" "}
-        <FinePrint summary="How these are measured" className="mt-3">
-          <div className="space-y-3 text-base leading-relaxed text-soft">
-            {line ? <p>{lineSentence(line, { frontier: dol.frontier, asOf: dol.asOf })}</p> : null}{" "}
-            <p>
-              The day DOL is deciding is the earliest busy filing day it hasn&apos;t decided half of, from our check of
-              every PERM wage request still in process. Today&apos;s count is the requests our check saw leave the line
-              since 7 AM Eastern, when DOL&apos;s working day starts, and the wait is how long the requests DOL decided
-              on its last working day had waited from filing.
-            </p>{" "}
-            <p>
-              The decided count is DOL&apos;s own published files, which carry the wage DOL set on every decided request
-              through the last published quarter.
-            </p>
-          </div>
-        </FinePrint>
-      </section>{" "}
-
-      <PwdMonthsSection
-        bars={bars}
-        months={monthDays}
-        frontDay={line?.day ?? null}
-        frontMonth={frontMonth}
-        where={where}
-        filesThrough={nowDocs.trend?.filesThrough ?? null}
-      />{" "}
-
-      {/* Someone reading where the line stands is waiting on a month of their own: the email box sits under the months. */}
-      <section id="month-alert" className="mt-8 scroll-mt-24">
-        <QueueAlertForm source="pwd-cases" newestMonth={currentMonthUtc()} queue="pwd-oews" allowPwdChoice />
-      </section>{" "}
-      <SectionNext
-        label="Next steps for a filing month"
-        steps={[
-          { href: "#month-alert", label: "Email me when DOL reaches my month" },
-          { href: "/perm-case-alerts", label: "Email me the day my request is decided" },
-          { href: "/tools/pwd-calculator", label: "Estimate when mine will be decided" },
-        ]}
-      />{" "}
-
-      <PwdTodaySection reading={reading} queue={nowDocs.queue} />{" "}
-
-      <PwdWaitSection
-        line={line}
-        dayData={dayData}
-        queue={nowDocs.queue}
-        trend={nowDocs.trend}
-        dol={{ frontier: dol.frontier, asOf: dol.asOf }}
-        others={others}
-        reviews={times?.pwdReviews ?? []}
-      />{" "}
-
-      <section className="mt-12 max-w-3xl" aria-labelledby="your-wage-h">
-        <h2 id="your-wage-h" className="font-heading text-xl font-bold">
-          What wage will your job get?
-        </h2>{" "}
-        <p className="mt-2 text-base leading-relaxed">
-          DOL sets one of four levels for the job&apos;s occupation and area.{" "}
-          <Link href="/tools/wage-levels" className="link font-bold">
-            See the four wages and the level your job will likely get
-          </Link>
-          , by DOL&apos;s own method.{" "}
-          <Link href="/guides/how-dol-sets-a-prevailing-wage" className="link">
-            How DOL sets a prevailing wage
-          </Link>{" "}
-          explains each step, and{" "}
-          <Link href="/tools/pwd-validity" className="link">
-            how long a determination lasts
-          </Link>{" "}
-          once it&apos;s issued.
-        </p>
-      </section>{" "}
-      <SectionNext
-        label="Next steps after the wage request"
-        steps={[
-          { href: "/tools/perm-deadline-calculator", label: "My recruitment and filing windows" },
-          { href: "/perm-queue", label: "The step after: where the PERM backlog stands" },
-        ]}
-      />
-    </>
-  );
-
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={datasetSchema} />
+    <StepPage
+      head={<JsonLdScript schema={datasetSchema} />}
+      title="Where wage requests stand at DOL"
+      lead={`${lede} Search by the employer's name to find one: you rarely see its number.`}
+      chapters={sections}
+      // The request list's own search is the case box: a search opens its answer in place, and its pages of requests
+      // follow the pictures. Without the list (a frame of the board), a lookup box stands in.
+      around={cases ? (middle) => cases(middle, { summary, disclosure }) : undefined}
+      yourCase={
+        <>
+          <CaseLookupForm
+            className="max-w-2xl"
+            compact
+            label="Wage request number or employer"
+            names
+            help={null}
+            source="pwd-cases"
+            finderProgram="pwd"
+            flatFinder
+          />{" "}
+          <SectionNext
+            label="Follow by email"
+            steps={[
+              { href: "/perm-case-alerts", label: "Email me the day my request is decided" },
+              { href: "#month-alert", label: "Email me when DOL reaches my month" },
+            ]}
+          />
+        </>
+      }
+      now={
+        // Where DOL is, today so far with the read's time, the last whole day against the same weekday a week before,
+        // what's still waiting, the wait, and DOL's files: DOL's line in lime, the colour that marks it on the bars.
+        <section aria-label="Wage requests at DOL in six figures">
+          <PwdNowStrip
+            now={now}
+            reading={reading}
+            weekBefore={step.weekBefore}
+            working={
+              line && lineDay
+                ? {
+                    kind: "measured",
+                    value: lineDay,
+                    split: {
+                      parts: [
+                        { value: Math.round(line.filed * line.decidedShare), tone: "good" as const },
+                        { value: line.filed - Math.round(line.filed * line.decidedShare), tone: "wait" as const },
+                      ],
+                      label: `${Math.round(line.decidedShare * 100)}% of the ${formatInt(line.filed)} requests filed that day are decided.`,
+                    },
+                    // No link on the lime card: a link's colour on lime falls under the contrast floor. The wait tool is a
+                    // next step under the months.
+                    note: `${Math.round(line.decidedShare * 100)}% of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.${
+                      dol.frontier ? ` DOL's own figure${dol.asOf ? ` of ${dol.asOf}` : ""}: ${dol.frontier}.` : ""
+                    }`,
+                  }
+                : dol.frontier
+                  ? { kind: "official", value: dol.frontier, note: dol.asOf ? `DOL's own table, as of ${dol.asOf}` : "DOL's own table" }
+                  : null
+            }
+            waiting={
+              summary
+                ? {
+                    n: summary.pending,
+                    trend: backlogTrend(pwdBoard?.flow),
+                    note: summary.otherFormsPending
+                      ? `PERM wage requests, from DOL's case-status service. H-1B, H-1B1 and E-3 ones: ${formatInt(summary.otherFormsPending)} more, counted apart`
+                      : "From DOL's case-status service",
+                    ...(split ? { split } : {}),
+                  }
+                : null
+            }
+            wait={wait}
+            file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
+          />
+        </section>
+      }
+      pick={
+        <SearchParamsBoundary>
+          <StepPickPanel
+            scheme={PWD_STEP}
+            records={records}
+            today={stepToday}
+            intro={<p>Any day, week, month, quarter, year, fiscal year or range of PERM wage requests, set beside the one before, a year earlier or any other.</p>}
+          />
+        </SearchParamsBoundary>
+      }
+      pictures={
+        <>
+          <StepPicturesBoundary scheme={PWD_STEP} records={records} today={stepToday} />{" "}
 
-      <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Where wage requests stand at DOL</h1>{" "}
-        {/* The answer first: the sentence a search result or an AI answer quotes. */}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          {`${lede} Search by the employer's name to find one: you rarely see its number.`}
-        </p>
-      </header>{" "}
+          <PwdMonthsSection
+            bars={bars}
+            months={monthDays}
+            frontDay={line?.day ?? null}
+            frontMonth={frontMonth}
+            where={where}
+            filesThrough={nowDocs.trend?.filesThrough ?? null}
+          />{" "}
 
-      <div className="mt-10">{cases ? cases(body, { summary, disclosure }) : <div className="space-y-10">{body}</div>}</div>{" "}
+          {/* Someone reading where the line stands is waiting on a month of their own: the email box sits under the months. */}
+          <section id="month-alert" className="mt-8 scroll-mt-24">
+            <QueueAlertForm source="pwd-cases" newestMonth={currentMonthUtc()} queue="pwd-oews" allowPwdChoice />
+          </section>{" "}
+          <SectionNext
+            label="Next steps for a filing month"
+            steps={[
+              { href: "#month-alert", label: "Email me when DOL reaches my month" },
+              { href: "/perm-case-alerts", label: "Email me the day my request is decided" },
+              { href: "/tools/pwd-calculator", label: "Estimate when mine will be decided" },
+            ]}
+          />{" "}
 
-      <StepBothSources here="/pwd-cases" groups={["pwd"]} />{" "}
-      <PageBasics page="pwd-cases" />{" "}
-      <DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]} className="mt-8 border-t-2 border-border pt-4" />
-    </div>
+          <PwdTodaySection reading={reading} queue={nowDocs.queue} />{" "}
+
+          <PwdWaitSection
+            line={line}
+            dayData={dayData}
+            queue={nowDocs.queue}
+            trend={nowDocs.trend}
+            dol={{ frontier: dol.frontier, asOf: dol.asOf }}
+            others={others}
+            reviews={times?.pwdReviews ?? []}
+          />{" "}
+
+          <section className="mt-12 max-w-3xl" aria-labelledby="your-wage-h">
+            <h2 id="your-wage-h" className="font-heading text-xl font-bold">
+              What wage will your job get?
+            </h2>{" "}
+            <p className="mt-2 text-base leading-relaxed">
+              DOL sets one of four levels for the job&apos;s occupation and area.{" "}
+              <Link href="/tools/wage-levels" className="link font-bold">
+                See the four wages and the level your job will likely get
+              </Link>
+              , by DOL&apos;s own method.{" "}
+              <Link href="/guides/how-dol-sets-a-prevailing-wage" className="link">
+                How DOL sets a prevailing wage
+              </Link>{" "}
+              explains each step, and{" "}
+              <Link href="/tools/pwd-validity" className="link">
+                how long a determination lasts
+              </Link>{" "}
+              once it&apos;s issued.
+            </p>
+          </section>{" "}
+          <SectionNext
+            label="Next steps after the wage request"
+            steps={[
+              { href: "/tools/perm-deadline-calculator", label: "My recruitment and filing windows" },
+              { href: "/perm-queue", label: "The step after: where the PERM backlog stands" },
+            ]}
+          />
+        </>
+      }
+      how={
+        <div className="space-y-6">
+          <div>
+            <h3 className="font-heading text-lg font-bold">How the figures are measured</h3>{" "}
+            <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
+              {line ? <p>{lineSentence(line, { frontier: dol.frontier, asOf: dol.asOf })}</p> : null}{" "}
+              <p>
+                The day DOL is deciding is the earliest busy filing day it hasn&apos;t decided half of, from our check of
+                every PERM wage request still in process. Today&apos;s count is the requests our check saw leave the line
+                since 7 AM Eastern, when DOL&apos;s working day starts, and the wait is how long the requests DOL decided
+                on its last working day had waited from filing.
+              </p>{" "}
+              <p>
+                The decided count is DOL&apos;s own published files, which carry the wage DOL set on every decided request
+                through the last published quarter.
+              </p>
+            </div>
+          </div>{" "}
+          <div>
+            <h3 className="font-heading text-lg font-bold">How a picked period is counted</h3>{" "}
+            <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
+              <p>
+                Days are Eastern days. A determination counts in the month DOL issued it, from DOL&apos;s published files
+                through their last whole month, and on the day our own daily check saw it after that. A day neither record
+                holds is said as not counted, never as a zero.
+              </p>{" "}
+              <p>
+                Filings count by the day each request was filed, from our check of DOL&apos;s case-status service. They keep
+                growing after a month ends, because DOL&apos;s service shows a request once DOL indexes it.
+              </p>{" "}
+              <p>
+                A month still under way is set beside the same number of DOL&apos;s working days of the other. Two periods
+                with different numbers of working days are compared per working day.
+              </p>
+            </div>
+          </div>
+        </div>
+      }
+      questions={<PageBasics page="pwd-cases" />}
+      sources={
+        <>
+          <StepBothSources here="/pwd-cases" groups={["pwd"]} />{" "}
+          <DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]} className="mt-8 border-t-2 border-border pt-4" />
+        </>
+      }
+    />
   );
 }
