@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { FaqList } from "@/components/tools/FaqList";
+import { getFAQPageSchema } from "@/lib/structuredData";
 import { buttonVariants } from "@/components/ui/button";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -91,6 +94,22 @@ function topHolder(rows: readonly EmployerStageRow[], status: string): EmployerS
   }
   return best;
 }
+/** The questions people ask about holds and suspensions (none named an employer: DOL hasn't published a list). */
+const FAQS = [
+  {
+    q: "Which employers were suspended from PERM?",
+    a: "DOL hasn't published a list or a notice. Its own case system shows which pending cases it holds, and this page counts them by employer, so an employer whose cases DOL holds is listed here with how many and since when.",
+  },
+  {
+    q: "What does on hold mean for my case?",
+    a: "DOL's case system lists the case as on hold, outside the normal queue, and DOL hasn't said when or how holds end. What it means at each stage, from a case not yet filed to a pending I-485, is in the guide for people whose employer was suspended.",
+  },
+  {
+    q: "How current are these counts?",
+    a: "They're rebuilt from DOL's own case statuses each day. The date beside the nationwide figures says which day they read.",
+  },
+];
+
 const BUTTON = buttonVariants({ size: "lg" });
 const QUIET_BUTTON = buttonVariants({ variant: "outline", size: "lg" });
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
@@ -486,6 +505,16 @@ export default async function EmployersUnderReviewPage() {
           </details>
         </>
       )}{" "}
+
+      <section aria-labelledby="hold-questions" className="mt-12">
+        <JsonLdScript schema={getFAQPageSchema(FAQS)} />
+        <h2 id="hold-questions" className="font-heading text-xl font-bold">
+          Questions about holds and suspensions
+        </h2>{" "}
+        <div className="mt-4">
+          <FaqList items={FAQS} openFirst={false} />
+        </div>
+      </section>{" "}
 
       <CitedBy path="/perm-employers/under-review" />{" "}
 

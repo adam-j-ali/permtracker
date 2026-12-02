@@ -14,6 +14,9 @@ import { getEveryPostReports, getReportedSummary } from "@/lib/db/reportedSummar
 import { stepsIn, type ReportedSummary } from "@/lib/reportedSummary";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { FaqList } from "@/components/tools/FaqList";
+import { getFAQPageSchema } from "@/lib/structuredData";
 import { CheckCircleIcon, HourglassMediumIcon, StampIcon } from "@phosphor-icons/react/ssr";
 
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
@@ -46,6 +49,17 @@ const TITLE = "US Consulates: Immigrant Visa Interviews by Post";
 const DESCRIPTION =
   "Where each US consulate stands on immigrant visas: the month NVC is scheduling, the visas it issued, and the interview pause, from State's own records.";
 const PATH = "/consular-posts";
+/** The two things people ask most about a consulate interview. */
+const FAQS = [
+  {
+    q: "When will my consulate interview be scheduled?",
+    a: "NVC schedules interviews at each consulate in the order cases became documentarily complete. State publishes the month each consulate is scheduling, and each consulate's page here works out when it should reach yours from how fast that month has moved there.",
+  },
+  {
+    q: "What does documentarily complete mean?",
+    a: "NVC has received and accepted the fees, the DS-260 and every civil document the case needs, so it can be scheduled for an interview. A preference case also needs a current priority date in the visa bulletin.",
+  },
+];
 
 export const metadata: Metadata = withSocialCard(
   {
@@ -253,6 +267,15 @@ export default async function ConsularPostsPage() {
         {asOf ? `, update of ${longDate(asOf)}` : ""}, and its monthly immigrant visa issuances by post
         {index.issuedTo ? ` through ${monthName(index.issuedTo)}` : ""}.
       </p>
+      <section aria-labelledby="interview-questions" className="mt-12">
+        <JsonLdScript schema={getFAQPageSchema(FAQS)} />
+        <h2 id="interview-questions" className="font-heading text-2xl font-bold">
+          Questions about the interview
+        </h2>{" "}
+        <div className="mt-4">
+          <FaqList items={FAQS} openFirst={false} />
+        </div>
+      </section>{" "}
       <ToolPageFooter
         currentHref={PATH}
         reading={[
