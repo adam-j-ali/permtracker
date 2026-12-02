@@ -46,9 +46,13 @@ function record(taps: Map<string, number>, paths: string[], n: number) {
   for (const p of paths) if ((taps.get(p) ?? Infinity) > n) taps.set(p, n);
 }
 
+/** A section of a page ("/perm-queue#today") is reached when its page is. */
+const pageOf = (page: string) => page.split("#")[0]!;
+
 function judge(taps: Map<string, number>, budget: (r: Row) => number): string[] {
-  return ROWS.filter((r) => (taps.get(r.page) ?? Infinity) > budget(r)).map(
-    (r) => `${r.question} -> ${r.page}: ${taps.has(r.page) ? `${taps.get(r.page)} taps` : "no menu or page reaches it"}, at most ${budget(r)}`,
+  return ROWS.filter((r) => (taps.get(pageOf(r.page)) ?? Infinity) > budget(r)).map(
+    (r) =>
+      `${r.question} -> ${r.page}: ${taps.has(pageOf(r.page)) ? `${taps.get(pageOf(r.page))} taps` : "no menu or page reaches it"}, at most ${budget(r)}`,
   );
 }
 

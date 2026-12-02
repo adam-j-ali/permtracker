@@ -130,6 +130,11 @@ export interface DataNavSection extends SitePage {
   tool?: true;
   /** A calculator's job in a few words, wherever the calculators are listed with what they do. */
   does?: string;
+  /**
+   * Older addresses whose pages still belong here: a section of a page (href "/perm-queue#today") matches no address
+   * of its own, so the pages left under its old one (/perm-updates/<day>) are named here.
+   */
+  paths?: readonly string[];
 }
 
 const s = (key: DataSection, group: DataNavSection["group"], name: string, href: string): DataNavSection => ({
@@ -174,15 +179,17 @@ export const SECTIONS: DataNavSection[] = [
   s("layoff-answers", "Recruitment", "Layoffs reported on PERM", "/perm-layoff-disclosures"),
 
   s("cases", "PERM", "Browse decided PERM cases", "/perm-cases"),
-  s("processing-times", "PERM", "PERM processing times", "/perm-processing-times"),
+  // Three sections of the PERM board (since Dec 1 2026; the old addresses answer 308 to them): each keeps its name in
+  // the menu, so a reader who knew it finds it where it was.
+  s("processing-times", "PERM", "PERM processing times", "/perm-queue#wait"),
   t("timeline-calculator", "PERM", "Timeline calculator", "/tools/perm-timeline-calculator", "The likely decision day and its range."),
   s("queue", "PERM", "PERM backlog", "/perm-queue"),
   // One day on one screen, and under it the long record (DOL's pace by week, every day and both sources). The
   // long record was moved to Breakdowns for a day to keep this group at nine, and a reader who knew where it was
   // didn't find it: a page keeps its place in the menu, and the group holds ten.
-  s("updates", "PERM", "Today's decisions", "/perm-updates"),
+  { ...s("updates", "PERM", "Today's decisions", "/perm-queue#today"), paths: ["/perm-updates"] },
   s("activity", "PERM", "Decisions over time", "/perm-decision-activity"),
-  s("filings", "PERM", "Filed each day", "/filings-by-day"),
+  s("filings", "PERM", "Filed each day", "/perm-queue#filings"),
   s("risk", "PERM", "Denial rates", "/perm-denial-risk"),
   s("rfi-audit", "PERM", "RFIs, audits and appeals", "/perm-rfi-audit"),
   t("rfi-deadline", "PERM", "RFI and audit deadline", "/tools/rfi-deadline", "Thirty days from the date on DOL's letter."),
@@ -436,8 +443,11 @@ function normalisePath(pathname: string): string {
  */
 export function sectionForPath(pathname: string): DataNavSection | null {
   const path = normalisePath(pathname);
-  const candidates = [...SECTIONS, CALCULATORS].sort((a, b) => b.href.length - a.href.length);
-  const hit = candidates.find((x) => path === x.href || path.startsWith(`${x.href}/`));
+  // A section of a page answers to its older addresses only; the page itself answers to its own entry.
+  const candidates = [...SECTIONS, CALCULATORS]
+    .flatMap((x) => [...(x.href.includes("#") ? [] : [x.href]), ...(x.paths ?? [])].map((at) => ({ at, x })))
+    .sort((a, b) => b.at.length - a.at.length);
+  const hit = candidates.find(({ at }) => path === at || path.startsWith(`${at}/`))?.x;
   if (hit) return hit;
   if (path.startsWith(`${OVERVIEW.href}/`)) return CALCULATORS;
   return null;

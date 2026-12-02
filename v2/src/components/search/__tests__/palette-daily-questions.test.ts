@@ -15,7 +15,8 @@ describe("the palette's answers to the daily questions", () => {
   it.each(["how many decided today", "decided today", "today's decisions", "how many certified today", "perm decisions today"])(
     "%s → the day's decisions",
     (q) => {
-      expect(first(q)).toBe("/perm-updates");
+      // The day's decisions are the PERM board's today section since Dec 1 2026 (/perm-updates answers 308 to it).
+      expect(first(q)).toBe("/perm-queue#today");
     },
   );
 
