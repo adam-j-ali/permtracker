@@ -1859,5 +1859,14 @@
     },
     "credit": "Screenshot of permtracker.app, December 1, 2026",
     "alt": "The day's moves on the USCIS receipt blocks page for Monday, November 30: 60,931 cases changed status in 151 blocks, 32% to approved and 66% to a waiting step. Below, each of the busiest blocks has its own bar, led by IOE09391 with 17,650 changes."
+  },
+  "changelog/one-perm-board-and-telegram-alerts": {
+    "capture": {
+      "url": "/perm-queue",
+      "clip": "sel:#months",
+      "maxHeight": 900
+    },
+    "credit": "Screenshot of permtracker.app, December 2, 2026",
+    "alt": "The PERM board's filing months: a bar for each month PERM cases were filed, January 2025 to December 2026, certified in green, denied in red, withdrawn in purple and still waiting in yellow, with DOL marked at March 2026. Under it, November 2026: 8,034 filed and 7,911 still waiting."
   }
 }
