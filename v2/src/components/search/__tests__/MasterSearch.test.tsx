@@ -72,14 +72,14 @@ describe("MasterSearch", () => {
     render(<MasterSearch />);
     expect(asked().at(-1)).toBe("/api/search?programs=perm&groups=approved&filed_from=2026-04-01");
     expect(screen.getByRole("region", { name: "How many cases match, by status" })).toHaveTextContent(/^5 cases match/);
-    expect(screen.getByRole("button", { name: /^Remove Certified or approved/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Remove Certified\b/ })).toBeInTheDocument();
     expect(within(screen.getByRole("table")).getByRole("link", { name: "G-100-26120-000010" })).toBeInTheDocument();
   });
 
   it("puts each change in the address: a chip taken off, a sort, a view", () => {
     setAddress("?programs=perm&groups=approved");
     render(<MasterSearch />);
-    fireEvent.click(screen.getByRole("button", { name: /^Remove Certified or approved/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Remove Certified\b/ }));
     expect(window.location.search).toBe("?programs=perm");
     fireEvent.change(screen.getByRole("combobox", { name: "Sort" }), { target: { value: "wage-desc" } });
     expect(window.location.search).toBe("?programs=perm&sort=wage-desc");

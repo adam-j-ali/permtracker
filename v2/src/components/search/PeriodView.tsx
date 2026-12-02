@@ -6,12 +6,14 @@ import { GROUP_FILL } from "./searchParts";
 import { ChartTips } from "@/components/data/ChartTips";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { formatInt } from "@/lib/format";
-import { GRAIN_LABEL, GROUP_LABEL, GROUP_ORDER, LENS_LABEL, type SearchView } from "@/lib/search/address";
+import { GRAIN_LABEL, GROUP_ORDER, LENS_LABEL, type SearchView } from "@/lib/search/address";
 import type { SeriesPoint } from "@/lib/search/engine";
 import { GRAINS, type Grain, type Period } from "@/lib/search/periods";
 import type { Lens } from "@/lib/search/plan";
 import { MONTH_ABBR } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
+import type { Program } from "@/lib/search/query";
+import { groupLabel } from "@/lib/search/words";
 
 /**
  * The search as bars: one column per period at any grain, each split by status, counted by the day the cases were
@@ -62,7 +64,10 @@ export function PeriodView({
   onPick,
   note,
   marked,
+  programs = [],
 }: {
+  /** The programs picked, so each status reads in their own word. */
+  programs?: readonly Program[];
   points: SeriesPoint[] | undefined;
   failed: boolean;
   view: SearchView;
@@ -103,7 +108,7 @@ export function PeriodView({
           <div aria-hidden="true" className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {GROUP_ORDER.map((g) => (
               <span key={g} className="inline-flex items-center gap-1.5">
-                <span className={cn("size-3 border border-foreground", GROUP_FILL[g])} /> {GROUP_LABEL[g]}{" "}
+                <span className={cn("size-3 border border-foreground", GROUP_FILL[g])} /> {groupLabel(g, programs)}{" "}
               </span>
             ))}
           </div>{" "}
@@ -143,7 +148,7 @@ export function PeriodView({
                   const tip = [
                     `${verb} ${p.label}${p.current ? ", so far" : ""}`,
                     `${formatInt(p.total)} cases`,
-                    ...GROUP_ORDER.filter((g) => p.counts[g] > 0).map((g) => `${formatInt(p.counts[g])} ${GROUP_LABEL[g].toLowerCase()}`),
+                    ...GROUP_ORDER.filter((g) => p.counts[g] > 0).map((g) => `${formatInt(p.counts[g])} ${groupLabel(g, programs).toLowerCase()}`),
                     "Press to list them",
                   ].join("\n");
                   return (
@@ -208,7 +213,7 @@ export function PeriodView({
                     {GROUP_ORDER.map((g) => (
                       <Fragment key={g}>
                         <th scope="col" className="px-2 py-2 text-right">
-                          {GROUP_LABEL[g]}{" "}
+                          {groupLabel(g, programs)}{" "}
                         </th>
                       </Fragment>
                     ))}

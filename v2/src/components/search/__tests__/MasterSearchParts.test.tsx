@@ -71,14 +71,23 @@ describe("StatusMix", () => {
   it("leads with the total and names every status with its count", () => {
     render(<StatusMix total={1204} counts={{ approved: 900, denied: 104, waiting: 200 }} picked={[]} onToggle={vi.fn()} />);
     expect(screen.getByText("1,204")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Certified or approved 900/ })).toHaveAttribute("aria-pressed", "false");
+    // With no program picked the approved group names every program's word.
+    expect(screen.getByRole("button", { name: /Certified, determined or approved 900/ })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: /Waiting 200/ })).toBeInTheDocument();
+  });
+
+  it("names the approved group in the picked programs' own word (Dec 2 2026)", () => {
+    const { unmount } = render(<StatusMix total={900} counts={{ approved: 900 }} picked={[]} onToggle={vi.fn()} programs={["perm"]} />);
+    expect(screen.getByRole("button", { name: /^Certified 900/ })).toBeInTheDocument();
+    unmount();
+    render(<StatusMix total={900} counts={{ approved: 900 }} picked={[]} onToggle={vi.fn()} programs={["pwd"]} />);
+    expect(screen.getByRole("button", { name: /^Determined 900/ })).toBeInTheDocument();
   });
 
   it("is the status filter: a press picks or drops that status", () => {
     const onToggle = vi.fn();
     render(<StatusMix total={900} counts={{ approved: 900, denied: 104 }} picked={["approved"]} onToggle={onToggle} />);
-    const certified = screen.getByRole("button", { name: /Certified or approved/ });
+    const certified = screen.getByRole("button", { name: /Certified, determined or approved/ });
     expect(certified).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: /Denied/ }));
     expect(onToggle).toHaveBeenCalledWith("denied");

@@ -8,6 +8,7 @@
  * typed case number or receipt goes. A plain module: the page reads it in the browser, the tests on their own.
  */
 
+import { groupLabel } from "./words";
 import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { caseHref } from "@/lib/caseLinks";
 import { searchStageFromSlug } from "@/lib/searchStages";
@@ -72,14 +73,7 @@ export const PROGRAM_ONE: Record<Program, string> = {
   report: "Reported timeline",
 };
 
-export const GROUP_LABEL: Record<StatusGroup, string> = {
-  waiting: "Waiting",
-  approved: "Certified or approved",
-  denied: "Denied",
-  withdrawn: "Withdrawn",
-  closed: "Closed",
-  other: "Other",
-};
+export { GROUP_LABEL } from "./words";
 
 /** The order a status mix is drawn in, the good news first and the cases still waiting last. */
 export const GROUP_ORDER: readonly StatusGroup[] = ["approved", "denied", "withdrawn", "closed", "other", "waiting"];
@@ -333,7 +327,7 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
   const add = (id: string, label: string, over: Partial<SearchQuery>) => chips.push({ id, label, without: { ...q, ...over, page: 1 } });
   if (q.text) add("text", `Words: ${q.text}`, { text: null });
   for (const p of q.programs) add(`program:${p}`, PROGRAM_LABEL[p], { programs: q.programs.filter((x) => x !== p) });
-  for (const g of q.groups) add(`group:${g}`, GROUP_LABEL[g], { groups: q.groups.filter((x) => x !== g) });
+  for (const g of q.groups) add(`group:${g}`, groupLabel(g, q.programs), { groups: q.groups.filter((x) => x !== g) });
   if (q.status) add("status", `Status: ${prettyStatus(q.status)}`, { status: null });
   if (q.filedFrom || q.filedTo) add("filed", `Filed ${rangeWords(q.filedFrom, q.filedTo)}`, { filedFrom: null, filedTo: null });
   if (q.decidedFrom || q.decidedTo) add("decided", `Decided ${rangeWords(q.decidedFrom, q.decidedTo)}`, { decidedFrom: null, decidedTo: null });

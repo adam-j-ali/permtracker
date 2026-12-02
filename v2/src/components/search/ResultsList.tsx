@@ -16,6 +16,7 @@ import type { Program, Sort, Source } from "@/lib/search/query";
 import { daysBetween } from "@/lib/time";
 import { shortDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
+import { statusShown } from "@/lib/search/words";
 
 /**
  * A page of cases: on a wide screen a table whose date, wage, days and employer columns sort both ways; on a phone a
@@ -153,7 +154,7 @@ export function ResultsList({
             <li key={`${c.program}:${c.caseNumber}`} className="py-3">
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <CaseNumber c={c} />{" "}
-                {c.status ? <CaseStatusChip status={c.status} /> : null}
+                {c.status ? <CaseStatusChip status={statusShown(c.program, c.status)} /> : null}
               </div>{" "}
               <p className="text-base">
                 <Employer c={c} />
@@ -197,7 +198,7 @@ export function ResultsList({
                     <td className={TD}>
                       <CaseNumber c={c} />{" "}
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        {c.status ? <CaseStatusChip status={c.status} /> : null}{" "}
+                        {c.status ? <CaseStatusChip status={statusShown(c.program, c.status)} /> : null}{" "}
                         <span className="text-sm text-soft">{keepWhole(programOf(c))}</span>
                       </span>{" "}
                       <Sources list={c.sources} />{" "}

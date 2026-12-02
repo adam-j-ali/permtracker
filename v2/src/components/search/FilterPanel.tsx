@@ -6,7 +6,6 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { GROUP_FILL } from "./searchParts";
 import {
-  GROUP_LABEL,
   GROUP_ORDER,
   PICKABLE_PROGRAMS,
   PICKABLE_SOURCES,
@@ -18,6 +17,7 @@ import type { Program, SearchQuery, Source, StatusGroup } from "@/lib/search/que
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { groupLabel } from "@/lib/search/words";
 
 export type FacetCounts = Partial<Record<FacetField, { value: string; n: number }[]>>;
 
@@ -65,11 +65,13 @@ export function FilterPanel({
         ))}
       </Group>{" "}
       <Group legend="Status">
-        {GROUP_ORDER.map((g) => (
+        {/* A status the picked programs can't hold (none counted once the counts are in) isn't offered: shown as zero
+            it reads as "none yet". One already picked always stays, so it can be taken off. */}
+        {GROUP_ORDER.filter((g) => query.groups.includes(g) || !facets.status_group || (countOf("status_group", g) ?? 0) > 0).map((g) => (
           <Tick
             key={g}
             id={`${idPrefix}-group-${g}`}
-            label={GROUP_LABEL[g]}
+            label={groupLabel(g, query.programs)}
             swatch={GROUP_FILL[g]}
             count={countOf("status_group", g)}
             checked={query.groups.includes(g)}

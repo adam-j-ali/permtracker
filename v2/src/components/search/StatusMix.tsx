@@ -6,9 +6,11 @@ import { choiceVariants } from "@/components/ui/choice";
 import { formatInt, formatShareOf } from "@/lib/format";
 import { checkedLabel } from "@/lib/time";
 import { GROUP_FILL } from "./searchParts";
-import { GROUP_LABEL, GROUP_ORDER } from "@/lib/search/address";
+import { GROUP_ORDER } from "@/lib/search/address";
 import type { StatusGroup } from "@/lib/search/query";
 import { cn } from "@/lib/utils";
+import type { Program } from "@/lib/search/query";
+import { groupLabel } from "@/lib/search/words";
 
 /**
  * The answer first: how many cases match, and where they stand, as one bar.
@@ -24,6 +26,7 @@ export function StatusMix({
   onToggle,
   busy = false,
   updatedAt = null,
+  programs = [],
 }: {
   /** Cases matching the whole search; null while it's being counted. */
   total: number | null;
@@ -34,6 +37,8 @@ export function StatusMix({
   busy?: boolean;
   /** When the case index was last brought up to date (ms); said under the count, so no status reads fresher than it is. */
   updatedAt?: number | null;
+  /** The programs picked, so each status reads in their own word ("Determined" for wage requests). */
+  programs?: readonly Program[];
 }) {
   const shown = GROUP_ORDER.filter((g) => (counts?.[g] ?? 0) > 0 || picked.includes(g));
   const whole = shown.reduce((s, g) => s + (counts?.[g] ?? 0), 0);
@@ -78,7 +83,7 @@ export function StatusMix({
                   className={cn(choiceVariants({ on: pickedHere }), "px-3")}
                 >
                   <span aria-hidden="true" className={cn("size-3.5 shrink-0 border border-foreground", GROUP_FILL[g])} />{" "}
-                  <span>{GROUP_LABEL[g]}</span>{" "}
+                  <span>{groupLabel(g, programs)}</span>{" "}
                   <span className="font-mono tabular-nums">{formatInt(counts?.[g] ?? 0)}</span>
                   {pickedHere ? <CheckIcon aria-hidden="true" className="size-4" weight="bold" /> : null}
                 </button>{" "}

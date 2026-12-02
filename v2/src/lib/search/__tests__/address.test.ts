@@ -157,7 +157,8 @@ describe("chipsOf", () => {
     expect(chips.map((c) => c.label)).toEqual([
       "PERM",
       "Wage requests",
-      "Certified or approved",
+      // PERM's word and the wage requests' (Dec 2 2026).
+      "Certified or determined",
       "Filed in Apr 2026",
       "Decided in FY2026",
       "California",

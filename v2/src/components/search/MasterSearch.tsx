@@ -194,6 +194,7 @@ export function MasterSearch({
             }
             busy={!counts.settled && !counts.failed}
             updatedAt={answer?.updatedAt ?? null}
+            programs={query.programs}
           />{" "}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} className="lg:hidden" />{" "}
@@ -317,6 +318,7 @@ export function MasterSearch({
           ) : (
             <div className="mt-6">
               <PeriodView
+                programs={query.programs}
                 points={bars.data?.points}
                 failed={bars.failed}
                 view={view}
@@ -328,7 +330,7 @@ export function MasterSearch({
                 note={series?.note}
                 marked={marked}
               />{" "}
-              <ComparePanel view={view} onView={(v) => show(query, v)} points={bars.data?.points} answer={compare.data} failed={compare.failed} />
+              <ComparePanel programs={query.programs} view={view} onView={(v) => show(query, v)} points={bars.data?.points} answer={compare.data} failed={compare.failed} />
             </div>
           )}{" "}
           {/* The next step after an answer: keep it (a link that reopens exactly this search) and, for one employer,
