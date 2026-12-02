@@ -42,6 +42,8 @@ RUNNERS = [
 HAND_ONLY = {
     "scripts/audit_visible_text.py": "a measurement for design work (words a reader faces against the DOM, prose "
     "against data); it has no pass or fail",
+    "scripts/audit_first_screen.mjs": "report only until its first run is read (Dec 2 2026): where each page's heading "
+    "and the start of its answer sit on a phone's first screen, for a person to act on",
     "scripts/oracle/bin/permtracker-db-compact": "the database's offline compaction, run once by hand in the night "
     "window when the data file has shrunk (Oct 21 2026); never on a timer",
     "scripts/oracle/bin/permtracker-db-stats": "prints the database's costliest statements for a person reading them",
