@@ -322,6 +322,7 @@ import type * as rateLimitConfig from "../rateLimitConfig.js";
 import type * as recruitmentApplicants from "../recruitmentApplicants.js";
 import type * as recruitmentShares from "../recruitmentShares.js";
 import type * as reengagement from "../reengagement.js";
+import type * as reminderDaysBackfill from "../reminderDaysBackfill.js";
 import type * as reminderRecipients from "../reminderRecipients.js";
 import type * as retention from "../retention.js";
 import type * as scheduledJobs from "../scheduledJobs.js";
@@ -673,6 +674,7 @@ declare const fullApi: ApiFromModules<{
   recruitmentApplicants: typeof recruitmentApplicants;
   recruitmentShares: typeof recruitmentShares;
   reengagement: typeof reengagement;
+  reminderDaysBackfill: typeof reminderDaysBackfill;
   reminderRecipients: typeof reminderRecipients;
   retention: typeof retention;
   scheduledJobs: typeof scheduledJobs;

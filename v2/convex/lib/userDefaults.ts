@@ -17,9 +17,19 @@ import { DEFAULT_USER_TIMEZONE } from "./perm/deadlines/timezones";
 /**
  * The days before a deadline a reminder goes out, unless the account changes them: a month, a week and a day
  * (perm_flow.md, Notifications). A profile stores its own list when it's made, so changing this reaches new accounts
- * and accounts with no profile; a list already stored is the person's and stays.
+ * and accounts with no profile. A list already stored is never rewritten on read; the accounts still holding the old
+ * five days were moved once, by hand (convex/reminderDaysBackfill.ts, owner, Dec 1 2026).
  */
 export const DEFAULT_REMINDER_DAYS = [1, 7, 30] as const;
+
+/** The five days every account stored before Dec 1 2026: 30, 14, 7, 3 and 1 day before. */
+export const OLD_REMINDER_DAYS = [1, 3, 7, 14, 30] as const;
+
+/** Whether a stored list is exactly the old five days, in any order. */
+export function isOldReminderDays(days: readonly (number | bigint)[]): boolean {
+  const held = [...new Set(days.map(Number))].sort((a, b) => a - b);
+  return held.length === OLD_REMINDER_DAYS.length && held.every((d, i) => d === OLD_REMINDER_DAYS[i]) && days.length === held.length;
+}
 
 /**
  * The days Settings offers to pick from. Wider than the default, so a list an account already holds (the five days
