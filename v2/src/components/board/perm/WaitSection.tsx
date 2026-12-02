@@ -87,7 +87,8 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
-export const WAIT_DATASETS = ["processing-times"] as const;
+import { WAIT_DATASETS } from "./datasets";
+export { WAIT_DATASETS };
 
 const DOL_SOURCE = "https://flag.dol.gov/processingtimes";
 // Same expression as layout.tsx, sitemap.ts, feed.xml and seo.ts. A bare

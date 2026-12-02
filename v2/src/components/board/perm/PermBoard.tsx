@@ -1,0 +1,563 @@
+import type { ReactNode } from "react";
+import { DECISIONS_DATASETS, FILINGS_DATASETS, WAIT_DATASETS } from "@/components/board/perm/datasets";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
+import Link from "next/link";
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { CaseNextStep } from "@/components/tools/CaseNextStep";
+import { FinePrint } from "@/components/data/FinePrint";
+import { PageBasics } from "@/components/data/PageBasics";
+import { QueueDayPicker } from "@/components/queue/QueueDayPicker";
+import { CaveatBox, NoteBanner } from "@/components/ui/note";
+import { SourceNote } from "@/components/queue/SourceNote";
+import { OctoberNote, OCTOBER_2025 } from "@/components/queue/OctoberNote";
+import { PendingCensus } from "@/components/queue/PendingCensus";
+import { AlphabetEffect } from "@/components/queue/AlphabetEffect";
+import { StageBar, StageLegend } from "@/components/queue/StageBar";
+import { ChartTips } from "@/components/data/ChartTips";
+import { groupByStage } from "@/components/queue/stages";
+import { currentMonthUtc, formatAsOf, formatMonth } from "@/lib/dolFormat";
+import { findFront } from "@/lib/liveQueue";
+import { findVolumeAnomalies } from "@/lib/queueAhead";
+import { MIRROR_COMPLETE, PROVISIONAL_NOTICE } from "@/lib/liveQueueGate";
+import { censusFrom, getBacklogCensus, getCensusDays, getCensusOn, getStatusByDay } from "@/lib/db/backlog";
+import { LineChart } from "@/components/numbers/LineChart";
+import { ANALYST_REVIEW } from "@/lib/searchStages";
+import { queueLead, statusShift } from "@/lib/backlogMonths";
+import { SinceDay } from "@/components/queue/SinceDay";
+import { monthDay } from "@convex/lib/months";
+import { easternDay } from "@convex/lib/time";
+import { getEstimatorData } from "@/lib/db/estimate";
+import { getPermBoard } from "@/lib/db/board";
+import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
+import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
+import { queueMoveTrend } from "@/lib/dolTrends";
+import { backlogTrend } from "@/lib/homeTrends";
+import { getAlphabet } from "@/lib/db/alphabet";
+import { MoreText } from "@/components/data/MoreText";
+import { formatInt } from "@/lib/format";
+import { SITE_URL } from "@/lib/constants/site";
+import { EbSplit } from "@/components/queue/EbSplit";
+import { getEbSplit } from "@/lib/db/ebSplit";
+import { statusCasesHref } from "@/components/queue/statusLinks";
+import { getPermLine } from "@/lib/db/permLine";
+import { permLineNote } from "@/lib/permLine";
+import { softFail } from "@/lib/softRead";
+import { NextMonthStart } from "@/components/queue/NextMonthStart";
+import { getNextStart } from "@/lib/db/monthStarts";
+import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
+import { StepBothSources } from "@/components/community/StepBothSources";
+import { ChapterNav } from "@/components/entities/Chapters";
+import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { MonthBars } from "@/components/board/MonthBars";
+import { NowStrip, SectionNext } from "@/components/board/perm/BoardParts";
+import { WaitSection } from "@/components/board/perm/WaitSection";
+import { DailyUpdateView } from "@/components/updates/DailyUpdateView";
+import { loadDailyUpdate } from "@/components/updates/loadDailyUpdate";
+import { BOARD_GRAINS, decidedBars, filedBars, mergeDays, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
+import { getActivitySeries } from "@/lib/db/activity";
+import { getTodaySoFar } from "@/lib/db/todaySoFar";
+import { waitLead } from "@/lib/dolNow";
+import { getProcessingTimes } from "@/lib/db/processingTimes";
+import { startedOn, startedSentence } from "@/lib/todaySoFar";
+
+/** The queue's own datasets, for its Dataset node; the source line names every section's. */
+const DATASETS = ["perm-case-status", "processing-times", "perm-cases"] as const;
+const ALL_DATASETS = [...new Set([...DATASETS, ...DECISIONS_DATASETS, ...FILINGS_DATASETS, ...WAIT_DATASETS])];
+
+/**
+ * The PERM board (U1 stage 4, Dec 2026): one page for where DOL is, what it decided today, every filing month, its
+ * decisions and the filings day by day, and how long PERM takes. Four pages fold into its sections, and each old
+ * address answers with a 308 to its section (next.config.ts): /perm-updates to #today, /perm-decision-activity to
+ * #decisions, /filings-by-day to #filings, /perm-processing-times to #wait. The month pages (/perm-queue/[month]) and
+ * their day pages stay the drill-down, and every day keeps its own page (/perm-updates/[day]).
+ *
+ * In reading order: the search box, the four figures (where DOL is, today so far, still waiting, the wait), every
+ * filing month as bars (filed in or decided in, by month, quarter or fiscal year, each against the period before or a
+ * year earlier), then today, the decisions, the filings and the wait. Today's count on every surface comes from one
+ * reading (src/lib/db/todaySoFar.ts).
+ *
+ * Where DOL's PERM queue stands right now, from a per-case scan.
+ *
+ * This is the one surface on the site whose figures DOL does not publish. Its
+ * quarterly disclosure files carry a decision date on every record and no
+ * pending rows at all, so "how much is still waiting, and in which queue" is
+ * underivable from them at any level of effort.
+ *
+ * THREE THINGS THIS PAGE HOLDS TOGETHER, from three different sources, and
+ * saying which is which is most of the work:
+ *
+ *   1. The live per-case scan, which is the only place a pending case exists.
+ *   2. DOL's published analyst-review position, which is DOL's own figure and
+ *      is quoted with DOL's own as-of stamp.
+ *   3. The reconstructed frontier, taken from the canonical estimator rather
+ *      than recomputed here, so this page and the timeline calculator cannot
+ *      quote different rates for the same thing.
+ *
+ * NOINDEX WHILE THE MIRROR LOADS. Not merely unlisted: a page carrying
+ * provisional counts should not be the answer a search engine gives someone,
+ * and the same constant that hides it from the sitemap sets the robots
+ * directive, so the two cannot disagree.
+ */
+
+/**
+ * The board itself, shared by the page and its embed. The decisions and the filings sections come in as slots: their
+ * lists read data routes behind the browser check, which a frame on another site can't pass, so the embed
+ * (src/app/embed/perm-queue) never imports them (scripts/test_data_routes.py follows the imports).
+ */
+export async function PermBoard({ decisions, filings }: { decisions?: ReactNode; filings?: ReactNode } = {}) {
+  const [census, estimator, alphabet, pastDays, ebSplit, reviewByDay, permBoard, dolHistory, line, nextStart, reading, series, daily, snapshot] = await Promise.all([
+    getBacklogCensus(),
+    getEstimatorData(),
+    // Its own document and its own writer, so a missing one is a missing
+    // panel rather than a missing page.
+    getAlphabet().catch(softFail("perm-queue/page.getAlphabet", null)),
+    // The days the wall can be shown on. Without them the wall shows today alone.
+    getCensusDays().catch((e: unknown) => {
+      console.warn("[perm-queue] past days unreadable", e);
+      return [] as string[];
+    }),
+    // Its own document (scripts/build_eb_split.py); a missing one is a missing panel.
+    getEbSplit().catch(softFail("perm-queue/page.getEbSplit", null)),
+    // DOL's line at the end of each replayed day; without it the wall carries no line chart.
+    getStatusByDay(ANALYST_REVIEW).catch((e: unknown) => {
+      console.warn("[perm-queue] the line by day is unreadable", e);
+      return [] as { date: string; value: number }[];
+    }),
+    // The cards' directions: the homepage's own 30-day flow, and DOL's kept readings.
+    getPermBoard().catch(softFail("perm-queue/page.getPermBoard", null)),
+    getProcessingTimesHistory(24).catch(softFail("perm-queue/page.getProcessingTimesHistory", [])),
+    // Where DOL is by our own daily check; DOL's table can sit unchanged for weeks (lib/permLine.ts).
+    getPermLine().catch(softFail("perm-queue/page.getPermLine", null)),
+    // When DOL will likely start the next month, from the past-day census; without it, no such section.
+    getNextStart().catch(softFail("perm-queue/page.getNextStart", null)),
+    // Today so far and the last whole day: the one reading the homepage and the month pages print too.
+    getTodaySoFar().catch(softFail("perm-queue/page.getTodaySoFar", null)),
+    // Both records of decisions, for the decided-in bars (the decisions section reads the same, once).
+    getActivitySeries().catch(softFail("perm-queue/page.getActivitySeries", [])),
+    // The newest DOL day on one screen: the today section (once /perm-updates). Its failure drops the section.
+    loadDailyUpdate(null).catch(softFail("perm-queue/page.loadDailyUpdate", null)),
+    // DOL's posted figures, for the strip's wait beside our own.
+    getProcessingTimes().catch(softFail("perm-queue/page.getProcessingTimes", null)),
+  ]);
+
+  // The whole line at the end of the newest replayed day before today, for "since".
+  const today = easternDay();
+  const sinceDay = pastDays.filter((d) => d < today).at(-1) ?? null;
+  const pastCensus = sinceDay
+    ? await getCensusOn(sinceDay).catch((e: unknown) => {
+        console.warn("[perm-queue] the past day is unreadable", e);
+        return null;
+      })
+    : null;
+  const since = sinceDay && pastCensus ? statusShift(census.statuses, censusFrom(pastCensus).statuses) : null;
+  // The line over time: each replayed day's end, then today's live count.
+  const reviewNow = census.statuses.find((x) => x.status === ANALYST_REVIEW)?.count ?? null;
+  const reviewLine =
+    reviewByDay.length > 0 && reviewNow !== null && (reviewByDay.at(-1)?.date ?? "") < today
+      ? [...reviewByDay, { date: today, value: reviewNow }]
+      : reviewByDay;
+
+  const { stages } = groupByStage(census.statuses);
+  const front = findFront(
+    census.months.map((m) => ({
+      month: m.month,
+      total: m.total,
+      pending: m.pending,
+      decided: m.decided,
+      decidedPct: m.decidedPct,
+    })),
+  );
+  // Detected with the same function the timeline calculator's chart uses, so
+  // the two surfaces cannot disagree about which months are cliffs. It needs
+  // `filingMonth`, which is this layer's `month` under another name.
+  const anomalies = findVolumeAnomalies(
+    census.months.map((m) => ({
+      filingMonth: m.month,
+      total: m.total,
+      pending: m.pending,
+      decided: m.decided,
+      decidedPct: m.decidedPct,
+    })),
+  );
+  const newest = census.months.at(-1)?.month ?? null;
+  // DOL's own month only: our check stands in for it in the estimator once DOL stopped printing one (Oct 31 2026).
+  const dolMonth = estimator.frontier && estimator.frontier.from !== "check" ? estimator.frontier.analystQueueMonth : null;
+  const dolAsOf = estimator.frontier ? formatAsOf(estimator.frontier.asOf) : null;
+  const advance = estimator.frontierAdvance;
+
+  // DOL's published position and our independently measured work front are
+  // two different measurements of one thing. When they agree that is worth
+  // saying out loud, and when they diverge it is worth saying even louder.
+  const agrees = dolMonth !== null && front !== null && dolMonth === front.month;
+
+  // The most recent determination month in the reconstructed series, which is
+  // the honest denominator for "how fast is this being cleared".
+  const lastClearance = estimator.frontierHistory.at(-1) ?? null;
+
+  // A MEASURED DATASET, and this was one of two data pages whose markup
+  // did not say so. Five of seven carried `Dataset`; this one and the other
+  // did not, which is the kind of gap that is invisible in review because
+  // every page looks finished on its own. It is the AEO lever for a data
+  // page: it is what tells an answer engine the numbers have a named federal
+  // source, a licence and a coverage window rather than being prose.
+  const datasetSchema = datasetSchemaFor(SITE_URL, DATASETS, {
+    name: "PERM pending queue census by filing month",
+    description:
+      "How many PERM cases remain undecided in each filing month, which DOL review queue they sit in, and how far each month has been worked through. Read per case from DOL's own case-status search.",
+    url: `${SITE_URL}/perm-queue`,
+    isBasedOn: "https://flag.dol.gov/processingtimes",
+  });
+
+  // The period bars, both lenses at every grain, worked out here so the page carries a few hundred numbers.
+  const frontMonth = line?.month ?? dolMonth;
+  const fileDays = series.find((x) => x.source === "dol-disclosure")?.days ?? [];
+  const checkDays = series.find((x) => x.source === "sweep-observed")?.days ?? [];
+  const merged = mergeDays(fileDays, checkDays);
+  const through = merged.at(-1)?.date ?? null;
+  const grains = (f: (g: BoardGrain) => BoardBar[]) =>
+    Object.fromEntries(BOARD_GRAINS.map((g) => [g, f(g)])) as Record<BoardGrain, BoardBar[]>;
+  const bars = {
+    filed: grains((g) => filedBars(census.months, g, frontMonth, today)),
+    decided: grains((g) => (through ? decidedBars(merged, g, through) : [])),
+  };
+  // The strip's wait: what the cases DOL decided on its last working day had waited, by our check.
+  const lead = waitLead(permBoard, snapshot, line);
+  // The render's clock comes with today's reading, so every "today" and "so far" on the board is said against one.
+  const now = reading?.now ?? Date.parse(`${today}T12:00:00Z`);
+  // The forecast gives way to the start itself the moment today's reading sees it.
+  const started = nextStart ? startedOn(nextStart.est.month, reading) : null;
+  const startedText =
+    nextStart && started && reading ? startedSentence(formatMonth(nextStart.est.month) ?? nextStart.est.month, started, reading, now) : null;
+  const sections = [
+    { id: "now", label: "Now" },
+    { id: "months", label: "Filing months" },
+    ...(daily?.kind === "day" ? [{ id: "today", label: "Today" }] : []),
+    { id: "decisions", label: "Decisions" },
+    { id: "filings", label: "Filings" },
+    { id: "wait", label: "How long" },
+  ];
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
+      <JsonLdScript schema={datasetSchema} />
+
+      <header>
+        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+          Where the PERM backlog stands
+        </h1>{" "}
+        {/* The answer first: the sentence a search result or an AI answer quotes. */}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          {queueLead(census.pending, dolMonth, dolAsOf, line)}
+        </p>{" "}
+        {/* The search comes first: most people arrive asking about one case, or one employer. */}
+        <CaseLookupForm className="mt-5 max-w-2xl" compact label="Case number or employer" names help={null} source="perm-queue" flatFinder />{" "}
+        {/* The page opens on its figures (the owner's call, Oct 27 2026); how the count is read is folded under them. */}
+        <FinePrint summary="How this count is read" className="mt-3">
+          <div className="mt-2 grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-6 [&>*]:min-w-0">
+            <NoteBanner>
+              <p>
+                DOL has never published how many cases wait in its line, and since
+                October 31, 2026 it doesn&rsquo;t print which month it&rsquo;s working
+                either. Its disclosure files carry no pending rows, so the backlog
+                can&rsquo;t be derived from them. PERM Tracker counts it from DOL&rsquo;s
+                own case statuses, case by case.
+              </p>
+            </NoteBanner>{" "}
+            <SourceNote />
+          </div>
+        </FinePrint>
+      </header>
+
+      {/* The provisional notice sits ABOVE every figure it qualifies, for the
+          same reason a withheld statistic states its reason first: a number
+          the reader has already absorbed cannot be un-absorbed by a footnote. */}
+      {!MIRROR_COMPLETE ? (
+        <CaveatBox className="mt-8">
+          <p>{PROVISIONAL_NOTICE}</p>
+        </CaveatBox>
+      ) : null}
+
+      <ChapterNav items={sections} className="mt-8" />{" "}
+
+      {/* Where DOL is, today so far with the read's time and the last whole day, what's still waiting, and the wait:
+          four figures, DOL's month in lime, the colour that marks DOL's line on the bars below. How each is measured
+          is folded under them (owner, Oct 28 2026: pictures, not text boxes). */}
+      <section aria-label="The PERM queue in four figures" className="mt-8">
+        <NowStrip
+          now={now}
+          reading={reading}
+          working={
+            line || dolMonth
+              ? {
+                  value: line ? (formatMonth(line.month) ?? line.month) : (formatMonth(dolMonth) ?? dolMonth ?? ""),
+                  note: line
+                    ? permLineNote(line, { month: dolMonth, asOf: dolAsOf })
+                    : dolAsOf
+                      ? `DOL's own position, as of ${dolAsOf}`
+                      : "DOL printed no readable month",
+                  trend: dolMonth ? queueMoveTrend(dolHistory, (h) => ({ month: analystReviewQueue(h.permQueues)?.priorityDate, asOf: h.permAsOf })) : undefined,
+                }
+              : null
+          }
+          waiting={{ n: census.pending, months: census.months.length, on: census.asOf ?? null, trend: backlogTrend(permBoard?.flow) }}
+          wait={lead.measured && lead.headline ? { headline: lead.headline, on: lead.measured.on } : null}
+        />{" "}
+        <FinePrint summary="How these are measured" className="mt-3">
+          <div className="space-y-3 text-base leading-relaxed text-soft">
+            {front ? (
+              <p>
+                The oldest filing month that isn&rsquo;t substantially decided is{" "}
+                <b className="font-bold">{formatMonth(front.month)}</b>, which is{" "}
+                {front.decidedPct !== null ? `${front.decidedPct.toFixed(0)}% decided ` : ""}
+                and still holds {formatInt(front.pendingHere)} undecided cases.{" "}
+                {newest ? (
+                  <>
+                    It sits {front.monthsBack}{" "}
+                    {front.monthsBack === 1 ? "month" : "months"} behind{" "}
+                    {formatMonth(newest)}, the newest month with filings.
+                  </>
+                ) : null}
+              </p>
+            ) : null}
+
+            {agrees ? (
+              <p>
+                That&rsquo;s the month DOL publishes as its analyst-review
+                position, reached from the opposite direction. DOL states where it
+                is, and this scan finds the oldest month that hasn&rsquo;t cleared.
+                Two measurements give one answer.
+              </p>
+            ) : dolMonth !== null && front !== null ? (
+              <p>
+                DOL publishes {formatMonth(dolMonth)} as its analyst-review
+                position, and this scan measures {formatMonth(front.month)}. Both are
+                shown unadjusted, and neither has been moved towards the other.
+              </p>
+            ) : dolMonth === null ? (
+              // Said, so the missing figure isn't a blank: this paragraph used to set DOL's own month beside the scan.
+              <p>
+                DOL&rsquo;s own page stopped printing a month for this queue on October 31, 2026, so there&rsquo;s no
+                published figure to set beside this scan.
+              </p>
+            ) : null}
+
+            {advance ? (
+              <p>
+                DOL clears about {advance.rate.toFixed(1)} filing months a month
+                {formatMonth(advance.toMonth) ? `, to ${formatMonth(advance.toMonth)}` : ""}. Anything above 1.0 means DOL is clearing filing dates faster
+                than new ones arrive.
+                {advance.slowest !== null && advance.fastest !== null ? (
+                  <>
+                    {" "}
+                    Across the whole series that rate has run between{" "}
+                    {`${advance.slowest.toFixed(2)}x`} and{" "}
+                    {`${advance.fastest.toFixed(2)}x`}, which is why it
+                    isn&rsquo;t a rate to plan around.
+                  </>
+                ) : null}
+              </p>
+            ) : null}{" "}
+
+            {/* How the rate is measured, not what it means: the sentence above
+                is the part that changes how the figure reads. */}
+            {advance ? (
+                <p>
+                  Over the {advance.pointsUsed} determination months to{" "}
+                  {formatMonth(advance.toMonth) ?? advance.toMonth}, the median
+                  filing date on DOL&rsquo;s determinations moved forward{" "}
+                  {advance.rate.toFixed(1)} months for every calendar month that
+                  passed.
+                </p>
+            ) : null}
+
+            {lastClearance ? (
+              <p>
+                DOL issued {formatInt(lastClearance.decisions)} determinations in{" "}
+                {formatMonth(lastClearance.decisionMonth)}, the last full month in
+                its disclosure window, against {formatInt(census.pending)} still
+                undecided. Those two figures don&rsquo;t get divided into a wait:
+                new applications keep arriving and DOL reprioritises. The{" "}
+                <Link
+                  href="/tools/perm-timeline-calculator"
+                  className="link"
+                >
+                  timeline calculator
+                </Link>{" "}
+                works from the percentile spread of decided cases instead.
+              </p>
+            ) : null}
+          </div>
+        </FinePrint>
+      </section>{" "}
+
+      {/* The question asked every day in the applicants' groups, answered from DOL's own record: when it'll start the
+          month after the one it's working. Under the figures it dates, above the email box for a month of one's own. */}
+      {/* Every filing month as one bar, or every month of decisions: the board's picture of the whole line. Each
+          filing month opens its own page, its days and its cases. */}
+      <section id="months" aria-labelledby="months-h" className="mt-12 scroll-mt-24">
+        <h2 id="months-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+          Every filing month
+        </h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          Count PERM cases by the month they were filed, to see how each month stands now, or by the month DOL decided
+          them. Each bar is set against the period before it or the same period a year earlier.
+        </p>{" "}
+        <div className="mt-6">
+          <MonthBars bars={bars} />
+        </div>
+      </section>{" "}
+
+      {nextStart ? <NextMonthStart est={nextStart.est} current={nextStart.current} started={startedText} /> : null}{" "}
+
+      {/* Someone reading where the queue stands is waiting on a month of their own, so the email box sits right
+          under the overview. The reached months are marked from our own daily check. */}
+      <section id="month-alert" className="mt-8 scroll-mt-24">
+        <QueueAlertForm source="perm-queue" newestMonth={currentMonthUtc()} frontierMonth={line?.month ?? undefined} />
+      </section>{" "}
+
+      <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
+        <h2 className="font-heading text-2xl font-bold sm:text-3xl">
+          What those {formatInt(census.pending)} cases were doing
+        </h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          Analyst review moves in filing order, and the other two don&rsquo;t.
+        </p>{" "}
+        {/* The whole line as one bar, each queue its share. */}
+        <ChartTips label="Pending PERM cases by queue" className="mt-6">
+          <StageBar stages={stages} scale="composition" tipHeading="Every pending case" height="h-12" />
+        </ChartTips>{" "}
+        <StageLegend stages={stages} className="mt-5" />{" "}
+        <FinePrint summary="Every DOL status, with its count" className="mt-6">
+          <div className="mt-2">
+            <PendingCensus
+              stages={stages}
+              caption="Every DOL status a pending PERM case was last seen in, grouped by queue"
+              hrefFor={(status) => statusCasesHref(status)}
+            />
+          </div>
+        </FinePrint>
+      </section>{" "}
+
+      <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
+        <h2 className="font-heading text-2xl font-bold sm:text-3xl">
+          The wall, by filing month
+        </h2>{" "}
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+          Each bar is one filing month&rsquo;s cases still waiting, in the colours above. Open a month to see its cases day by day.
+        </p>{" "}
+
+        {since && sinceDay ? <SinceDay className="mt-5" shift={since} since={sinceDay} hrefFor={(status) => statusCasesHref(status)} /> : null}{" "}
+
+        <div data-embed="perm-queue" className="mt-6">
+          <QueueDayPicker
+            days={pastDays}
+            today={{
+              months: census.months,
+              // Today's wall marks the month our daily check sees, as the lead says; a past day keeps DOL's table then.
+              frontierMonth: line?.month ?? dolMonth,
+              frontierAsOf: line ? `${monthDay(line.asOf) ?? line.asOf}, our check` : dolAsOf,
+              frontMonth: front?.month ?? null,
+              anomalies,
+              noteAnchors: { [OCTOBER_2025.month]: OCTOBER_2025.anchorId },
+            }}
+          />
+        </div>{" "}
+
+        {reviewLine.length >= 2 ? (
+          <div className="mt-8">
+            <h3 className="font-heading text-lg font-bold">DOL&rsquo;s line, day by day</h3>{" "}
+            <p className="mt-1 text-base text-soft">Cases in analyst review at the end of each day, and now.</p>{" "}
+            <LineChart
+              className="mt-4"
+              points={reviewLine}
+              label="PERM cases in analyst review at the end of each day"
+              noun="cases"
+              nowLabel={reviewLine.at(-1)?.date === today ? "Now" : undefined}
+            />
+          </div>
+        ) : null}
+      </section>{" "}
+
+      {ebSplit ? <EbSplit split={ebSplit} className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border" /> : null}{" "}
+
+      {alphabet ? (
+        <section className="mt-6 border-2 shadow-hard p-4 sm:p-8 bg-card border-border">
+          <h2 className="font-heading text-2xl font-bold sm:text-3xl">
+            Your employer&rsquo;s first letter: small, and not in our estimates
+          </h2>{" "}
+          <MoreText gist={"DOL works a month roughly A to Z, too loosely for any estimate here to use."} className="mt-2">
+            <p className="max-w-3xl text-base leading-relaxed text-soft">
+              Across decided cases DOL tended to work a filing month roughly
+              alphabetically:{" "}
+              <b>
+                about {Math.round(alphabet.spreadDays)} days from A to Z
+              </b>
+              , and in {alphabet.monthsReversed} of {alphabet.monthsMeasured}{" "}
+              filing months the back half was decided <b>faster</b>. At the front
+              of the queue in September 2026 it didn&rsquo;t show at all, so no
+              estimate here uses it.
+            </p>
+          </MoreText>{" "}
+
+          <div className="mt-8 border-t-2 border-border pt-6">
+            <AlphabetEffect data={alphabet} />
+          </div>
+        </section>
+      ) : null}{" "}
+
+      <SectionNext
+        label="Next steps for a filing month"
+        steps={[
+          { href: "#month-alert", label: "Email me when DOL reaches my month" },
+          { href: "/tools/perm-timeline-calculator", label: "Estimate my decision date" },
+        ]}
+      />{" "}
+
+      {/* Today: the newest DOL day on one screen (once /perm-updates), its figures from today's one reading. */}
+      {daily?.kind === "day" ? (
+        <>
+          <DailyUpdateView {...daily.props} cases={[]} soFar={reading} variant="section" />{" "}
+          <SectionNext
+            label="Next steps for today's decisions"
+            steps={[
+              { href: "/perm-case-alerts", label: "Email me the day my case is decided" },
+              { href: "/today", label: "Where every step stands today" },
+            ]}
+          />
+        </>
+      ) : null}{" "}
+
+      {/* Every decision, day by day and over the years: the page's slot (an embed leaves it out). */}
+      {decisions}{" "}
+
+      {/* How many were filed each day: the page's slot (an embed leaves it out). */}
+      {filings}{" "}
+
+      {/* How long PERM takes: our measured wait first, then DOL's own figures (once /perm-processing-times). */}
+      <WaitSection />{" "}
+      <SectionNext
+        label="Next steps after PERM"
+        steps={[
+          { href: "#month-alert", label: "Email me when DOL reaches my month" },
+          { href: "/tools/i140-calculator", label: "The step after PERM: the I-140 wait" },
+        ]}
+      />{" "}
+
+      <div className="mt-12">
+        <OctoberNote />
+      </div>{" "}
+
+      <StepBothSources here="/perm-queue" groups={["perm"]} />{" "}
+      <PageBasics page="perm-queue" title="Questions about the backlog" />{" "}
+      <DataProvenance
+        datasets={ALL_DATASETS}
+        className="mt-8 border-t-2 border-border pt-4"
+      />{" "}
+      {/* The page ends on the reader's own next step: where their case sits in this queue. */}
+      <CaseNextStep question="Where's your own case in this queue?" source="perm-queue-end" className="mt-12 max-w-2xl" />
+    </div>
+  );
+}
+
+/** One headline figure: its label, the number, and what the number counts. */

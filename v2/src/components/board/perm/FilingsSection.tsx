@@ -38,7 +38,8 @@ import { longDate, weekdayName } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
 /** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
-export const FILINGS_DATASETS = ["perm-case-status", "pwd-status", "lca-status", "seasonal-status", "perm-cases", "pw-disclosure", "lca-disclosure"] as const;
+import { FILINGS_DATASETS } from "./datasets";
+export { FILINGS_DATASETS };
 
 
 const DESCRIPTION =

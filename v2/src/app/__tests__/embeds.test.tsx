@@ -8,6 +8,7 @@ import { EmbedGallery } from "@/components/badges/EmbedGallery";
 import { EmbedFrame, embedCss, embedMetadata } from "@/components/embed/EmbedFrame";
 import { EMBEDS, embedBySlug, embedFrameHeight, embedSiteFor, embedSnippet, siteKeyOf } from "@/lib/embeds";
 import RfiDeadlinePage from "../(site)/(public)/tools/rfi-deadline/page";
+import { pageSource } from "../../../test-utils/pageSource";
 
 /**
  * The embed registry, its routes, and the page sections they frame, held
@@ -42,7 +43,7 @@ describe("the embed registry", () => {
       const m = /import ToolPage from "@\/app\/\(site\)\/\(public\)(\/[^"]+)\/page";/.exec(src);
       // The page whose marked section shows: the one the route imports, or (for a shared component) the one it links.
       const pagePath = m ? m[1]! : def.href.split("#")[0]!;
-      const page = readFileSync(join(PUBLIC, ...pagePath.split("/").filter(Boolean), "page.tsx"), "utf8");
+      const page = pageSource(join(PUBLIC, ...pagePath.split("/").filter(Boolean), "page.tsx"));
       // A section component the embed frames carries its own marker (the PERM board's wait section, Dec 2026).
       const framed = m ? null : /import \{ (\w+) \} from "@\/(components\/board\/[^"]+)";/.exec(src);
       const framedSrc = framed ? readFileSync(join(__dirname, "..", "..", `${framed[2]}.tsx`), "utf8") : "";
@@ -63,7 +64,8 @@ describe("the embed registry", () => {
         if (framed) {
           // The component marks its own section, and the page renders the component whole.
           expect(framedSrc, `${c![1]} marks its section ${slug}`).toContain(`data-embed="${slug}"`);
-          expect(page, `${pagePath} renders ${c![1]}`).toContain(`<${c![1]} />`);
+          // Whole: no props, or only the page's own slots (the PERM board passes its two sections in).
+          expect(page, `${pagePath} renders ${c![1]}`).toMatch(new RegExp(`<${c![1]}[\\s/>]`));
         } else {
           expect(page, `${pagePath} renders ${c![1]} inside its marked section`).toMatch(section);
         }

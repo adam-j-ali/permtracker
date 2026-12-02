@@ -1,10 +1,11 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ROAD_MENU_GROUPS } from "@/lib/road";
 import { SECTIONS, type DataGroup } from "@/lib/siteMap";
 import { STEP_PAGES } from "@/lib/stepSources";
+import { pageSource } from "../../../test-utils/pageSource";
 
 /**
  * Every page about a green card step shows both sources: the agency's own figure and people's reported cases
@@ -39,7 +40,7 @@ describe("every step page shows both sources", () => {
         offenders.push(`${href}: no page file at ${file}`);
         continue;
       }
-      const src = readFileSync(file, "utf8");
+      const src = pageSource(file);
       if (!src.includes("<StepBothSources")) {
         offenders.push(`${href}: no <StepBothSources>`);
         continue;

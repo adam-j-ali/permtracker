@@ -23,7 +23,14 @@
       "callers": ["embed/case-status", "embed/perm-timeline", "embed/pwd-queue"],
       "why": "The case box's name search (CaseFinder) asks it, and the case box is the case-status, perm-timeline and pwd-queue frames."
     },
-    { "nginx": "filed-on", "paths": ["/api/filed-on"], "challenge": true },
+    {
+      "nginx": "filed-on",
+      "paths": ["/api/filed-on"],
+      "challenge": true,
+      "hiddenIn": {
+        "embed/perm-queue": "The PERM board's today section draws the day's list (DailyUpdateView) with FiledOnDay given no day and no tabs, so it shows only the PERM rows it was handed and never asks /api/filed-on; only the day pages, never framed, pass a day."
+      }
+    },
     { "nginx": "filings-by-day", "paths": ["/api/filings-by-day"], "challenge": true },
     {
       "nginx": "queue-day",

@@ -115,7 +115,8 @@ describe("today's decisions, one reading on every surface", () => {
     const root = process.cwd();
     for (const file of [
       "src/app/(site)/(public)/page.tsx",
-      "src/app/(site)/(public)/perm-queue/page.tsx",
+      // The board page renders PermBoard, which reads it.
+      "src/components/board/perm/PermBoard.tsx",
       "src/app/(site)/(public)/perm-queue/[month]/page.tsx",
     ]) {
       expect(readFileSync(join(root, file), "utf8"), file).toContain("getTodaySoFar(");
