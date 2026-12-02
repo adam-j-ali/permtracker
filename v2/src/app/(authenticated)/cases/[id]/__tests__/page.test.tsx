@@ -190,6 +190,12 @@ vi.mock("@/components/status/progress-status-badge", () => ({
   ),
 }));
 
+// The hint itself is tested in ClosureHint.test.tsx; here, only whether the page shows it.
+vi.mock("@/components/cases/detail/ClosureHint", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/cases/detail/ClosureHint")>()),
+  ClosureHint: ({ reason }: { reason: string }) => <div data-testid="closure-hint">{reason}</div>,
+}));
+
 vi.mock("@/components/cases/detail/next-up-section.utils", () => ({
   getStageIndex: (status: string) => {
     const stages: Record<string, number> = { pwd: 0, recruitment: 1, eta9089: 2, i140: 3 };
@@ -378,6 +384,29 @@ describe("CaseDetailPage - Case Details Rendering", () => {
     await renderPageAndWait("test-id");
 
     expect(screen.getByTestId("progress-status-badge")).toHaveTextContent("filed");
+  });
+
+  // Auto-close is off unless the person turns it on (owner, Dec 1 2026): the case says it can be closed instead.
+  it("says a case whose wage determination expired can be closed, only while auto-close is off", async () => {
+    const day = (n: number) => readerToday(new Date(Date.now() + n * 86_400_000));
+    mockCaseData.mockReturnValue(createMockCaseData({ caseStatus: "pwd", pwdExpirationDate: day(-10) }));
+
+    mockUserProfile.mockReturnValue({ autoDeadlineEnforcementEnabled: false });
+    const off = await renderPageAndWait("test-id");
+    expect(screen.getByTestId("closure-hint")).toHaveTextContent(/^PWD expired on/);
+    off.unmount();
+
+    mockUserProfile.mockReturnValue({ autoDeadlineEnforcementEnabled: true });
+    await renderPageAndWait("test-id");
+    expect(screen.queryByTestId("closure-hint")).not.toBeInTheDocument();
+  });
+
+  it("shows no closure hint while the determination is valid", async () => {
+    const day = (n: number) => readerToday(new Date(Date.now() + n * 86_400_000));
+    mockCaseData.mockReturnValue(createMockCaseData({ caseStatus: "pwd", pwdExpirationDate: day(40) }));
+    mockUserProfile.mockReturnValue({ autoDeadlineEnforcementEnabled: false });
+    await renderPageAndWait("test-id");
+    expect(screen.queryByTestId("closure-hint")).not.toBeInTheDocument();
   });
 
   it("shows the waiting period and its days left after recruitment, never Filed", async () => {

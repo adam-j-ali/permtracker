@@ -881,6 +881,9 @@ export const getActiveCasesForEnforcement = internalQuery({
 export const enforceDeadlinesForAllUsers = internalAction({
   args: {},
   handler: async (ctx): Promise<{ processed: number; closed: number; skipped: number }> => {
+    // Accounts with auto-close off: their cases this run would close are told they can be closed, in the app only.
+    await ctx.scheduler.runAfter(0, internal.deadlineEnforcement.noteClosableCases, {});
+
     const users = await ctx.runQuery(
       internal.scheduledJobs.getUsersForDeadlineEnforcement
     );

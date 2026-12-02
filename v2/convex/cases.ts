@@ -246,6 +246,7 @@ const caseInput = caseTable.omit(
   "recruitmentWindowCloses",
   "closureReason",
   "closedAt",
+  "closureHintFor",
   "createdAt",
   "updatedAt",
   "deletedAt",
