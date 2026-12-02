@@ -41,7 +41,8 @@ function measure() {
     if (r.width === 0 || r.height === 0) return false;
     const s = getComputedStyle(el);
     if (s.visibility === "hidden" || s.display === "none") return false;
-    return !el.closest('[aria-hidden="true"], [hidden], details:not([open]) > :not(summary), nav, header');
+    // A page's own <header> holds its h1, so only the site's banner is left out (it sits outside <main> anyway).
+    return !el.closest('[aria-hidden="true"], [hidden], details:not([open]) > :not(summary), nav, [role="banner"]');
   };
   const top = (el) => Math.round(el.getBoundingClientRect().top + window.scrollY);
   const h1 = [...main.querySelectorAll("h1")].find(seen) ?? null;
