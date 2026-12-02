@@ -284,6 +284,8 @@ export interface DecidedMonth {
   approved_high?: number;
   closed?: number;
   waiting?: number;
+  /** Every number in the month was checked: its shares are a count, and its range is the share itself. */
+  full?: boolean;
 }
 
 /** perm_docs 'uscis_sample_reached': each form's newest receipt months, oldest first. */
@@ -307,11 +309,11 @@ export function decidedThrough(doc: SampleReachedDoc, form: string, min = 30): {
   return { reached: rows[at]!, next: rows[at + 1] ?? null };
 }
 
-/** The online blocks whose cases were received in a month (from each block's received dates), first and last. */
-export function blocksInMonth(doc: { by_block: Record<string, BlockFigures> }, month: string): [string, string] | null {
+/** Every online block whose cases were received in a month (from each block's received dates), in block order. */
+export function blocksOfMonth(doc: { by_block: Record<string, BlockFigures> }, month: string): string[] {
   const start = `${month}-01`;
   const end = `${month}-31`;
-  const hits = Object.keys(doc.by_block)
+  return Object.keys(doc.by_block)
     .filter((b) => {
       const f = doc.by_block[b];
       const from = f?._received_from;
@@ -319,6 +321,11 @@ export function blocksInMonth(doc: { by_block: Record<string, BlockFigures> }, m
       return typeof from === "string" && typeof to === "string" && from <= end && to >= start;
     })
     .sort();
+}
+
+/** The online blocks whose cases were received in a month (from each block's received dates), first and last. */
+export function blocksInMonth(doc: { by_block: Record<string, BlockFigures> }, month: string): [string, string] | null {
+  const hits = blocksOfMonth(doc, month);
   return hits.length ? [hits[0]!, hits[hits.length - 1]!] : null;
 }
 
@@ -353,6 +360,21 @@ export const PROGRESS_PART_WORD: Record<ProgressPart, string> = {
 };
 
 /**
+ * A form's figure (a month's or a block's) folded into the four parts, by `pick` (the share, or the count): approved;
+ * denied, revoked or closed; withdrawn; still waiting or on an evidence request. The one rule for which group goes
+ * where, so a month's bar and a block's column split alike.
+ */
+export function progressParts(f: FormFigure, pick: "share" | "count"): Record<ProgressPart, number> {
+  const v = (g: SampleGroup) => f.groups[g]?.[pick] ?? 0;
+  return {
+    approved: v("approved"),
+    closed: v("denied") + v("revoked") + v("closed"),
+    withdrawn: v("withdrawn"),
+    open: v("waiting") + v("rfe"),
+  };
+}
+
+/**
  * A part of a month as text: the site's one share rule (formatShareOf), except that an exact none reads "0%", never
  * "0.0%". The page's rows, the share picture and the pasted line all print a month's shares through this.
  */
@@ -371,11 +393,9 @@ export function monthProgress(doc: SampleMonthsDoc, form: string, n = 12): Month
     .filter(({ month }) => month < filling)
     .slice(0, n)
     .map(({ month, figure: f }) => {
-      const share = (g: SampleGroup) => f.groups[g]?.share ?? 0;
       const m = doc.by_month[month];
       const walkedShare = m?._walked_share;
       const whole = m?._whole;
-      const count = (g: SampleGroup) => f.groups[g]?.count ?? 0;
       // The sample marks a month as a count (its whole range read, nothing drawn: _whole, since Nov 30 2026); a file
       // from before says only that every counted case was walked, which is all an older export can show.
       const full = typeof whole === "number" ? whole === 1 && f.drawn_cases === 0
@@ -383,21 +403,11 @@ export function monthProgress(doc: SampleMonthsDoc, form: string, n = 12): Month
       return {
         month,
         counted: f.counted,
-        approved: share("approved"),
-        closed: share("denied") + share("revoked") + share("closed"),
-        withdrawn: share("withdrawn"),
-        open: share("waiting") + share("rfe"),
+        ...progressParts(f, "share"),
         approvedLow: f.groups.approved?.low ?? 0,
         approvedHigh: f.groups.approved?.high ?? 0,
         full,
-        counts: full
-          ? {
-              approved: count("approved"),
-              closed: count("denied") + count("revoked") + count("closed"),
-              withdrawn: count("withdrawn"),
-              open: count("waiting") + count("rfe"),
-            }
-          : null,
+        counts: full ? progressParts(f, "count") : null,
       };
     });
 }
@@ -422,6 +432,7 @@ export function monthReached(rows: readonly MonthProgress[], min = 30): { reache
       approved_high: r.approvedHigh,
       closed: r.closed + r.withdrawn,
       waiting: r.open,
+      full: r.full,
     };
   });
   return decidedThrough({ as_of: "", forms: { _: months } }, "_", min);
