@@ -30,3 +30,9 @@ describe("the salary explorer's words lead to the wages page that holds its filt
     expect(first(q)).toBe("/perm-wages");
   });
 });
+
+describe("the suspension's words lead to the page that counts the held cases by employer", () => {
+  it.each(["suspended employers", "perm suspension", "employers suspended from perm"])("%s → /perm-employers/under-review", (q) => {
+    expect(first(q)).toBe("/perm-employers/under-review");
+  });
+});

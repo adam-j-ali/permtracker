@@ -220,6 +220,9 @@ export default async function EmployersUnderReviewPage() {
                 </Link>{" "}
                 <Link href="/guides/perm-application-on-hold-meaning" className={QUIET_BUTTON}>
                   What &ldquo;on hold&rdquo; means
+                </Link>{" "}
+                <Link href="/guides/employer-suspended-from-perm" className={QUIET_BUTTON}>
+                  If your employer was suspended
                 </Link>
               </div>
             </section>
