@@ -22,12 +22,14 @@ import * as React from "react";
 import { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { CaretDownIcon, CircleNotchIcon, ListIcon, XIcon } from "@phosphor-icons/react";
+import { StepNumber } from "@/components/layout/StepNumber";
 
 import { IntentLink } from "@/components/ui/intent-link";
 import { SiteSearch } from "@/components/search/SiteSearch";
 import { LogoMark } from "./LogoMark";
 import {
   DATA_MENU_FOOTER,
+  FOR_PROFESSIONALS,
   HEADER_PAGES,
   LEARN_PAGES,
   MENU_BESIDE,
@@ -119,14 +121,6 @@ function MenuLink({ page, pathname, onPick, big = false }: { page: SitePage; pat
   );
 }
 
-/** A step's number: an ink square, as the road's stations are drawn. */
-function StepNumber({ n }: { n: number }) {
-  return (
-    <span aria-hidden="true" className="inline-grid size-6 shrink-0 place-items-center bg-foreground font-mono text-sm font-bold text-background">
-      {n}
-    </span>
-  );
-}
 
 /** A group's heading: its step number on the road, when it has one, and its name. */
 function GroupName({ group }: { group: DataGroup }) {
@@ -351,14 +345,20 @@ export default function SiteHeader() {
         </IntentLink>{" "}
         {/* The one box: a field from 1280px, a search button narrower (it opens the same box). */}
         <div className="ml-auto flex min-w-0 items-center lg:ml-0 xl:ml-2 xl:flex-1">
-          <SiteSearch className="w-full min-w-[17rem] max-w-[26rem]" />
+          {/* 13rem at 1280px leaves the bar room for its six links; wider screens give the field more. */}
+          <SiteSearch className="w-full min-w-[13rem] max-w-[26rem] 2xl:min-w-[17rem]" />
         </div>{" "}
-        <nav aria-label="Main" className="hidden items-center lg:ml-auto lg:flex xl:ml-0">
+        <nav aria-label="Main" className="hidden items-center lg:ml-auto lg:flex xl:ml-3">
           {BAR_PAGES.map((p) => (
             <React.Fragment key={p.href}>
               <BarLink page={p} current={under(pathname, p.href)} />{" "}
             </React.Fragment>
           ))}
+          {/* The professionals' page, from 1280px: narrower, the bar's five fill the row, and the menu carries it at
+              every width. */}
+          <span className="hidden xl:contents">
+            <BarLink page={FOR_PROFESSIONALS} current={under(pathname, FOR_PROFESSIONALS.href)} />
+          </span>
         </nav>{" "}
         <div className="flex items-center gap-1 lg:gap-2">
           {pathname !== "/login" ? (

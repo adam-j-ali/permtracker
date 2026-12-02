@@ -65,13 +65,18 @@ describe("header, footer and dialog stacking", () => {
     expect(zIndexIn(dialogClasses)!).toBeGreaterThan(zIndexIn(headerClasses)!);
   });
 
-  it("keeps the open menu's dimmed backdrop under the header, so the header and its menu stay on top", () => {
-    // The data rail's phone handle sat at 41 over a header at 40 (Oct 15 to Oct 24 2026) and drew on top of the open
-    // phone menu's first row. The rail is gone (U1, Dec 1 2026); the header's own backdrop is the layer to hold.
-    const header = read("src/components/layout/SiteHeader.tsx");
-    const backdrop = header.match(/"(fixed inset-x-0 bottom-0 top-\[var\(--site-header-h\)\][^"]*)"/)?.[1] ?? "";
-    expect(backdrop, "the backdrop's classes").not.toBe("");
-    // Inside the header's own stacking context: no z-index of its own that could climb over the bar.
-    expect(zIndexIn(backdrop)).toBeNull();
+  it("keeps the data menu's phone handle and panel under the header and its menu", () => {
+    // The handle sat at 41 over a header at 40 (Oct 15 to Oct 24 2026) and drew
+    // on top of the open phone menu's first row.
+    const rail = read("src/components/tools/DataRail.tsx");
+    // The handle is fixed to the screen whether the panel is shut or open (again since
+    // Nov 12 2026), so its z-index is in play on every data page at every scroll position.
+    const handle = rail.match(/"(fixed left-\[env\(safe-area-inset-left,0px\)\] z-[^"]*)"/)?.[1] ?? "";
+    const panel = rail.match(/"(fixed bottom-0 left-0 z-[^"]*)"/)?.[1] ?? "";
+    expect(zIndexIn(handle), "handle z-index").not.toBeNull();
+    expect(zIndexIn(panel), "panel z-index").not.toBeNull();
+    expect(zIndexIn(handle)!).toBeLessThan(zIndexIn(headerClasses)!);
+    expect(zIndexIn(panel)!).toBeLessThan(zIndexIn(headerClasses)!);
+    expect(zIndexIn(handle)!).toBeGreaterThan(zIndexIn(panel)!);
   });
 });

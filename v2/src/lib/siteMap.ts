@@ -312,12 +312,13 @@ export const AFTER_PERM: SitePage = { href: "/after-perm", name: "After PERM" };
  */
 export const HEADER_PAGES = {
   caseStatus: { href: "/perm-case-status", name: "Case status" },
+  // Then the road's steps in the order a case takes them (Dec 2 2026): the wage request, PERM, what comes after.
+  wageRequests: { href: "/pwd-cases", name: "Wage requests" },
   // Has DOL reached my month: the PERM board, where DOL is now and what it decided today.
   backlog: { href: "/perm-queue", name: "PERM backlog" },
-  wageRequests: { href: "/pwd-cases", name: "Wage requests" },
-  // The front door for "does this employer sponsor", the second question asked most.
-  employers: { href: "/perm-employers", name: "Employers" },
   afterPerm: AFTER_PERM,
+  // The front door for "does this employer sponsor", the second question asked most: beside the road, so after it.
+  employers: { href: "/perm-employers", name: "Employers" },
 } as const satisfies Record<string, SitePage>;
 
 /** The attorney app's page: "For professionals" names attorneys, paralegals, HR and employers in one word. */

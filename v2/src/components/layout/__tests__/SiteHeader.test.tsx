@@ -16,12 +16,15 @@ import { DATA_MENU_FOOTER, HEADER_PAGES, LEARN_PAGES, MENU_BESIDE, MENU_EXTRA, M
 const menuButton = () => document.querySelector<HTMLButtonElement>('header button[aria-controls="site-menu"]')!;
 
 describe("SiteHeader", () => {
-  it("names the top tasks, Sign in and Menu, and nothing else", () => {
+  it("names the top tasks in the road's order, then For professionals, Sign in and Menu, and nothing else", () => {
     pathname.value = "/";
     render(<SiteHeader />);
     const main = screen.getByRole("navigation", { name: "Main" });
     const names = within(main).getAllByRole("link").map((a) => a.textContent);
-    expect(names).toEqual(["Case status", "PERM backlog", "Wage requests", "Employers", "After PERM"]);
+    // The lookup first, then the road's steps as a case takes them (Dec 2 2026), then the employers beside the road
+    // and the professionals' page (wide screens show it; the menu has it at every width).
+    expect(names).toEqual(["Case status", "Wage requests", "PERM backlog", "After PERM", "Employers", "For professionals"]);
+    expect(within(main).getByRole("link", { name: "For professionals" })).toHaveAttribute("href", "/for-attorneys");
     for (const p of Object.values(HEADER_PAGES)) expect(within(main).getByRole("link", { name: p.name })).toHaveAttribute("href", p.href);
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
     // No sign-up in the header (owner, Oct 27 2026): /for-attorneys carries it.
