@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRightIcon, CaretLeftIcon, CaretRightIcon, ShareNetworkIcon, CheckIcon } from "@phosphor-icons/react";
 
 import { choiceVariants } from "@/components/ui/choice";
@@ -534,6 +534,31 @@ function ShareButton({ title, text, url }: { title: string; text: string; url: s
 
 const pictureTitle = (sc: StepSeriesScheme, unit: string) =>
   sc.title[(unit === "quarter" || unit === "fy" ? "month" : unit) as keyof StepSeriesScheme["title"]] ?? sc.title.day;
+
+/**
+ * The pictures, drawn in the browser: a prerendered page can't read its address, and two pictures of bars, each with
+ * its table, were 70 KB of HTML that the browser drew again anyway. The page carries a frame of the same size in
+ * their place, so nothing below moves when they arrive.
+ */
+export function StepPicturesBoundary(props: StepPickProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="mt-8 grid grid-cols-1 gap-6" aria-busy="true">
+          {props.scheme.series.map((s) => (
+            <Fragment key={s.key}>
+              <div className="min-h-[36rem] border-2 border-border bg-card p-4 shadow-hard-sm sm:min-h-[34rem] sm:p-6">
+                <p className="font-heading text-xl font-bold sm:text-2xl">{s.title.day}</p>
+              </div>{" "}
+            </Fragment>
+          ))}
+        </div>
+      }
+    >
+      <StepPictures {...props} />
+    </Suspense>
+  );
+}
 
 /** Each record of the pick drawn as bars, with its key, its table and the ways on. */
 export function StepPictures(props: StepPickProps) {

@@ -63,7 +63,7 @@ import { getPermStep } from "@/lib/db/stepPerm";
 import { PERM_STEP } from "@/lib/step/schemes";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { StepPage } from "@/components/board/step/StepPage";
-import { StepPickPanel, StepPictures } from "@/components/board/step/StepPick";
+import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/StepPick";
 
 /** The queue's own datasets, for its Dataset node; the source line names every section's. */
 const DATASETS = ["perm-case-status", "processing-times", "perm-cases"] as const;
@@ -314,9 +314,7 @@ export async function PermBoard({ decisions, filings }: { decisions?: ReactNode;
       }
       pictures={
         <>
-          <SearchParamsBoundary>
-            <StepPictures scheme={PERM_STEP} records={records} today={stepToday} />
-          </SearchParamsBoundary>{" "}
+          <StepPicturesBoundary scheme={PERM_STEP} records={records} today={stepToday} />{" "}
 
           {/* Every filing month as one bar, or every month of decisions: the board's picture of the whole line. Each
               filing month opens its own page, its days and its cases. */}
@@ -592,8 +590,9 @@ export async function PermBoard({ decisions, filings }: { decisions?: ReactNode;
                 another day only counted to the same time of day.
               </p>{" "}
               <p>
-                Weekends, federal holidays and the October 2025 shutdown are days DOL didn&rsquo;t work. Filings keep
-                growing after a month ends, because DOL&rsquo;s service shows a case once DOL indexes it.
+                A period&rsquo;s working days leave out weekends, federal holidays and the October 2025 shutdown. What
+                DOL decided on those days still counts. Filings keep growing after a month ends, because DOL&rsquo;s
+                service shows a case once DOL indexes it.
               </p>
             </div>
           </div>

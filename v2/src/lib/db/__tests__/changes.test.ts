@@ -404,3 +404,20 @@ describe("the employer's slug on each change", () => {
     expect(keepLinkableSlugs).toHaveBeenCalled();
   });
 });
+
+describe("a day's moves to a time of day", () => {
+  it("reads only what was seen before the time asked, inside the day, and the whole day without one", async () => {
+    const { getPermDayMoves } = await import("../changes");
+    rows.mockResolvedValue([]);
+    const { lo, hi } = dolDayBounds("2026-12-01")!;
+    const until = lo + 2 * 3_600_000 + 41 * 60_000;
+    await getPermDayMoves("2026-12-01", until);
+    const bounded = rows.mock.calls.filter((c) => String(c[0]).includes("e.changed_at >= ? AND e.changed_at < ?"));
+    expect(bounded.at(-1)?.[1]?.slice(0, 2)).toEqual([lo, until]);
+    // A time past the day's end reads the whole day, never into the next.
+    await getPermDayMoves("2026-12-01", hi + 3_600_000);
+    expect(rows.mock.calls.filter((c) => String(c[0]).includes("e.changed_at >= ?")).at(-1)?.[1]?.slice(0, 2)).toEqual([lo, hi]);
+    await getPermDayMoves("2026-12-01");
+    expect(rows.mock.calls.filter((c) => String(c[0]).includes("e.changed_at >= ?")).at(-1)?.[1]?.slice(0, 2)).toEqual([lo, hi]);
+  });
+});
