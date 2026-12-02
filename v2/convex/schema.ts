@@ -673,6 +673,9 @@ export default defineSchema({
       v.literal("other")
     )),
     closedAt: v.optional(v.number()),
+    // The closure the "This case can be closed" notice last told of (closureHintKey), so it's told once, even after
+    // the notice is deleted. Server-set (deadlineEnforcement.noteClosableCases).
+    closureHintFor: v.optional(v.string()),
 
     // Timestamps
     createdAt: v.number(),

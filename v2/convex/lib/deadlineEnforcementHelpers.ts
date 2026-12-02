@@ -666,3 +666,37 @@ export function generateClosureTitle(violation: DeadlineViolation): string {
       return "Deadline missed";
   }
 }
+
+// ============================================================================
+// THE CLOSURE HINT (auto-close off)
+// ============================================================================
+
+/** The title of the notice that a case can be closed. */
+export const CLOSURE_HINT_TITLE = "This case can be closed";
+
+/**
+ * Whether to tell a person their open case can be closed: auto-close is their own setting, off unless they turn it on
+ * (owner, Dec 1 2026), and with it off the app never closes a case whose wage determination has expired. The case
+ * says so instead, with a way to close it or turn auto-close on. Returns the violation that would close it, or null.
+ * Every violation that closes a case means the determination has expired (actionForViability closes only then).
+ */
+export function closureHint(
+  caseData: CaseDataForEnforcement,
+  autoCloseOn: boolean,
+  todayISO?: string,
+  userTimezone: string = DEFAULT_USER_TIMEZONE,
+): DeadlineViolation | null {
+  if (autoCloseOn) return null;
+  const violation = checkDeadlineViolations(caseData, todayISO, userTimezone);
+  return violation && violation.suggestedAction === "close" ? violation : null;
+}
+
+/** Which closure a notice told of, so each is told once: the violation and the expiry it rests on. */
+export function closureHintKey(violation: DeadlineViolation, caseData: CaseDataForEnforcement): string {
+  return `${violation.type}:${caseData.pwdExpirationDate ?? ""}`;
+}
+
+/** The notice's words: why the case can be closed, and the two ways to act. */
+export function closureHintMessage(violation: DeadlineViolation): string {
+  return `${violation.reason} The case can be closed. Close it from its page, or turn on auto-close in Settings and cases like it close on their own.`;
+}

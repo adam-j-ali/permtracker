@@ -10,8 +10,9 @@
 /**
  * DeadlineEnforcementToggle Component
  *
- * Settings toggle for enabling/disabling automatic deadline enforcement.
- * When enabled, cases with expired deadlines are automatically closed on login.
+ * Settings toggle for enabling/disabling automatic deadline enforcement, off unless the person turns it on (owner,
+ * Dec 1 2026). On, cases the expired wage determination ends are closed each morning and when the dashboard opens;
+ * off, such a case stays open and says it can be closed (ClosureHint, deadlineEnforcement.noteClosableCases).
  *
  * @see /convex/deadlineEnforcement.ts - Backend enforcement logic
  * @see /perm_flow.md - Business rules for deadline enforcement
@@ -83,8 +84,8 @@ export default function DeadlineEnforcementToggle() {
           </Label>
           <p className="mt-1 text-sm text-muted-foreground">
             {isEnabled
-              ? "On. Cases are checked each time you sign in."
-              : "Off. Cases stay open whatever their deadlines."}
+              ? "On. Cases are checked each morning and when you open the dashboard."
+              : "Off. Cases stay open, and a case whose wage determination expired says it can be closed."}
           </p>
         </div>
         <Switch

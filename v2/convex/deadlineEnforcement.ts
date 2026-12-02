@@ -15,17 +15,27 @@
 
 import { emailStamp } from "./lib/time";
 import { query, mutation, internalMutation } from "./_generated/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
+import { getCurrentUserId, getCurrentUserIdOrNull, verifyOwnership } from "./lib/auth";
 import {
   checkDeadlineViolations,
+  CLOSURE_HINT_TITLE,
+  closureHint,
+  closureHintKey,
+  closureHintMessage,
   generateClosureMessage,
   generateClosureTitle,
   mapCaseToEnforcementData,
   VIOLATION_TO_DEADLINE_TYPE,
 } from "./lib/deadlineEnforcementHelpers";
+import { noticeOwnChange } from "./lib/caseActivityNotice";
+import { caseInSentence } from "./lib/caseLabel";
+import { formatCaseStatus } from "./lib/notificationHelpers";
+import { logUpdate } from "./lib/audit";
+import { scheduleCalendarSync } from "./lib/calendarSyncHelpers";
+import { rateLimiter } from "./rateLimitConfig";
 import { shouldSendEmail, formatDeadlineType, buildUserNotificationPrefs } from "./lib/notificationHelpers";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
@@ -445,5 +455,154 @@ export const closeCaseAndNotify = internalMutation({
       createdAt: args.closedAt,
       updatedAt: args.closedAt,
     });
+  },
+});
+
+// ============================================================================
+// AUTO-CLOSE OFF: SAY THE CASE CAN BE CLOSED
+// ============================================================================
+
+/** Live cases a page of the morning pass reads. */
+const HINT_PAGE = 200;
+
+/**
+ * The morning pass for accounts with auto-close off (scheduled by scheduledJobs.enforceDeadlinesForAllUsers): each
+ * open case the app would close if it were on gets one notice in the app that it can be closed, never an email, and
+ * stays open. `closureHintFor` on the case keeps it to once per closure, even after the notice is deleted. Pages
+ * through live cases and schedules the next page itself.
+ */
+export const noteClosableCases = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  returns: v.object({ read: v.number(), noted: v.number(), done: v.boolean() }),
+  handler: async (ctx, args) => {
+    const page = await ctx.db
+      .query("cases")
+      .withIndex("by_deleted_at", (q) => q.eq("deletedAt", undefined))
+      .paginate({ numItems: HINT_PAGE, cursor: args.cursor ?? null });
+
+    // Each account's switch and timezone, read once a page.
+    const owners = new Map<Id<"users">, { autoCloseOn: boolean; timezone: string }>();
+    let noted = 0;
+    for (const c of page.page) {
+      if (c.caseStatus === "closed" || c.isSample === true) continue;
+      let owner = owners.get(c.userId);
+      if (!owner) {
+        const profile = await ctx.db
+          .query("userProfiles")
+          .withIndex("by_user_id", (q) => q.eq("userId", c.userId))
+          .first();
+        owner = {
+          autoCloseOn: profile?.autoDeadlineEnforcementEnabled === true,
+          timezone: profile?.timezone || DEFAULT_USER_TIMEZONE,
+        };
+        owners.set(c.userId, owner);
+      }
+      const data = mapCaseToEnforcementData(c);
+      const violation = closureHint(data, owner.autoCloseOn, undefined, owner.timezone);
+      if (!violation) continue;
+      const key = closureHintKey(violation, data);
+      if (c.closureHintFor === key) continue;
+
+      const now = Date.now();
+      await ctx.db.insert("notifications", {
+        userId: c.userId,
+        caseId: c._id,
+        type: "system",
+        title: CLOSURE_HINT_TITLE,
+        message: closureHintMessage(violation),
+        priority: "high",
+        deadlineType: violation.type,
+        isRead: false,
+        emailSent: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+      // Not an edit: updatedAt stays.
+      await ctx.db.patch(c._id, { closureHintFor: key });
+      noted++;
+    }
+
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.deadlineEnforcement.noteClosableCases, { cursor: page.continueCursor });
+    }
+    if (noted > 0) log.info("Closable cases noted", { noted });
+    return { read: page.page.length, noted, done: page.isDone };
+  },
+});
+
+/**
+ * Close a case from its "can be closed" hint: checked again here, so only a case the expired determination ends is
+ * closed, with that as its reason. The case's hint notices are marked read; the change is told in the app like any
+ * other (convex/lib/caseActivityNotice.ts).
+ */
+export const closeExpiredCase = mutation({
+  args: { caseId: v.id("cases") },
+  returns: v.object({ closureReason: v.string() }),
+  handler: async (ctx, { caseId }) => {
+    const caseDoc = await ctx.db.get(caseId);
+    await verifyOwnership(ctx, caseDoc, "case");
+    const c = caseDoc!;
+    await rateLimiter.limit(ctx, "caseUpdate", { key: c.userId, throws: true });
+    if (c.deletedAt !== undefined || c.caseStatus === "closed" || c.isSample === true) {
+      throw new ConvexError("This case is already closed, or can't be closed from here.");
+    }
+
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", c.userId))
+      .first();
+    const violation = checkDeadlineViolations(
+      mapCaseToEnforcementData(c),
+      undefined,
+      profile?.timezone || DEFAULT_USER_TIMEZONE,
+    );
+    if (!violation || violation.suggestedAction !== "close") {
+      throw new ConvexError("This case's wage determination still lets it go on, so it wasn't closed.");
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(caseId, {
+      caseStatus: "closed",
+      // Closed by hand: a later edit of its dates doesn't reopen it (as closing from the cases page).
+      progressStatusOverride: true,
+      closureReason: violation.type,
+      closedAt: now,
+      updatedAt: now,
+    });
+
+    try {
+      await logUpdate(ctx, "cases", caseId, c as Record<string, unknown>, (await ctx.db.get(caseId)) as Record<string, unknown>);
+    } catch (auditError) {
+      await recordError(ctx, "mutation", "deadlineEnforcement.closeExpiredCase.audit", auditError, {
+        userId: c.userId,
+        resourceId: caseId,
+      });
+    }
+
+    // The hint is answered.
+    for await (const n of ctx.db.query("notifications").withIndex("by_case_id", (q) => q.eq("caseId", caseId))) {
+      if (n.title === CLOSURE_HINT_TITLE && !n.isRead) await ctx.db.patch(n._id, { isRead: true, readAt: now, updatedAt: now });
+    }
+
+    await noticeOwnChange(ctx, {
+      userId: c.userId,
+      caseId,
+      type: "status_change",
+      title: "Case status updated",
+      message: `${caseInSentence(c, "Your case")} moved from ${formatCaseStatus(c.caseStatus)} to Closed.`,
+      priority: "normal",
+    });
+
+    // Its deadlines leave Google Calendar the way any closed case's do (best effort).
+    try {
+      await scheduleCalendarSync(ctx, c.userId, caseId);
+    } catch (calendarError) {
+      await recordError(ctx, "mutation", "deadlineEnforcement.closeExpiredCase.calendar", calendarError, {
+        userId: c.userId,
+        resourceId: caseId,
+      });
+    }
+
+    return { closureReason: violation.type };
   },
 });

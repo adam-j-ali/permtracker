@@ -105,7 +105,7 @@ Page Structure:
 1. Header Section
 - Beneficiary and employer names prominently displayed
 - Status badge (PWD, Recruitment, ETA 9089, I-140, Closed)
-- Progress status tag (Working on it, Filed, Approved, RFI/RFE)
+- Progress status tag (Working on it, Waiting period with the days left until the ETA 9089 may be filed, Filed, Approved, RFI/RFE)
 - Favorite star toggle
 - Actions menu (Edit, Export, Archive, Delete)
 
@@ -555,7 +555,7 @@ Filter Options:
 - Shows count of cases matching each status
 
 2. Progress Status Filter
-- Filter by: Working on it, Waiting for intake, Filed, Approved, Under review, RFI/RFE
+- Filter by: Working on it, Waiting for intake, Waiting period, Filed, Approved, Under review, RFI/RFE
 - Combines with status filter for precise filtering
 
 3. Search Box
@@ -808,13 +808,13 @@ Email Notification Toggles:
 - Enable/disable email alerts for approaching deadlines
 - Configure reminder timing: 30 days, 14 days, 7 days, 1 day before
 
-2. Status Changes
-- Alerts when case status changes (PWD -> Recruitment, etc.)
-- Optional progress status change notifications
+2. Case updates
+- Making, changing or deleting a case shows a notice in the app, never an email
+- The "Case updates" email is for a change DOL or your USCIS account shows on a case
 
-3. RFI/RFE Alerts
-- Immediate notification when RFI/RFE is added
-- Reminder notifications as due date approaches
+3. RFI and RFE response reminders
+- An RFI's reminders follow the "RFI response" switch
+- An RFE answers the I-140, so its reminders follow the "I-140" switch
 
 4. System Notifications
 - Account-related updates
@@ -844,9 +844,9 @@ Reminder Configuration:
 - Urgent notifications have different styling
 - Default: 7 days
 
-3. Overdue Notifications
-- Toggle for notifications after deadline passes
-- Frequency: Daily until resolved
+3. On the day, and the day after
+- A reminder goes on a deadline's own day
+- One more goes the day after it passes, then no more
 
 4. Reminders for someone else
 - A case's deadline reminders can also go to one more person, set on that case's Overview tab ("Reminders for someone else"). They confirm by email first, and get that case's reminders by the switches here: "Email notifications", "Deadline reminders" and each deadline's switch. Turning yours off turns theirs off too
@@ -902,7 +902,16 @@ Related: Notification Settings, Notifications Page`,
   // Section 17: Deadline Enforcement
   {
     title: "Automatic Case Closure Feature",
-    content: `The Auto-Close feature automatically closes cases when critical deadlines are missed, preventing continued work on invalid cases.
+    content: `Auto-close closes a case on its own when its wage determination (PWD) has expired and the case can't go on. It's each account's own setting, off unless you turn it on in Settings (Deadline enforcement).
+
+With auto-close off (the default):
+- The case stays open
+- Its page says the wage determination has expired and the case can be closed, with a "Close case" button and a "Turn on auto-close" button
+- You get one notice in the app saying so, never an email
+
+With auto-close on:
+- Cases are checked each morning and when you open the dashboard
+- A case it closes gets a notice in the app and an email, with the reason
 
 Auto-Close Triggers:
 
@@ -917,38 +926,10 @@ Auto-Close Triggers:
 - All recruitment becomes invalid
 - Case requires restart or closure
 
-How Auto-Close Works:
-
-1. Detection
-- System checks deadlines daily (and on case access)
-- Compares current date against critical deadlines
-- Evaluates if required steps were completed
-
-2. Notification
-- Email notification sent before auto-close (warning)
-- Pop-up alert on next login
-- Explanation of why case will be/was closed
-
-3. Closure Action
-- Case status changes to "Closed"
-- Progress status changes to "Auto-Closed"
-- Case moves to Archived in dashboard
-- Reason recorded in case history
-
-Settings (in Settings > Auto-Close tab):
-
-1. Enable/Disable Auto-Close
-- Toggle to turn feature on/off
-- When disabled, expired cases remain open (but flagged)
-
-2. Warning Period
-- Days before auto-close to send warning
-- Default: 7 days, 1 day warnings
-
-3. View Auto-Closed Cases
-- List of cases closed by this feature
-- Date closed and reason shown
-- Option to reopen (if appropriate)
+When a case is closed:
+- Its stage becomes "Closed", with the reason (for example "PWD expired")
+- It moves to Closed in the cases list
+- Deadline reminders before the wage determination expires come at your reminder days, as for any deadline
 
 Reopening Auto-Closed Cases:
 - Navigate to case detail

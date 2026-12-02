@@ -42,6 +42,7 @@ import { DocumentsTab } from "@/components/cases/detail/DocumentsTab";
 import { CaseEmployerLine, useEmployerPage } from "@/components/cases/detail/CaseEmployerLine";
 import { onTimeline } from "@convex/lib/timelineShow";
 import { NotesTab } from "@/components/cases/detail/NotesTab";
+import { ClosureHint, caseClosureHint } from "@/components/cases/detail/ClosureHint";
 import { NotLegalAdviceNotice } from "@/components/legal/NotLegalAdviceNotice";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
@@ -506,6 +507,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const isSample = caseData.isSample;
   // After recruitment, the 30 days before filing read "Waiting period" with the days left, counted from the reader's day.
   const shownStatus = shownProgress(caseData, readerToday());
+  // With auto-close off, an open case whose wage determination expired says it can be closed (ClosureHint).
+  const closableReason = caseClosureHint(caseData, userProfile);
 
   return (
     <div className="space-y-8">
@@ -656,6 +659,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} basis={caseBasisOf(caseData)} />
         ) : null}
       </header>
+
+      {closableReason ? <ClosureHint caseId={caseId} reason={closableReason} /> : null}
 
       <CaseDetailTabs activeTab={activeTab} onTabChange={setActiveTab} hidden={hiddenTabs}>
         <TabPanel id="overview" activeTab={activeTab}>
