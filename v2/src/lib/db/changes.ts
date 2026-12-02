@@ -526,12 +526,17 @@ export async function getChangeDay(
 /**
  * One DOL day's PERM moves, grouped by status pair and filing month, with the feed's two filters applied (no
  * certification lapses, no catch-up stamps): what today's reading (src/lib/db/todaySoFar.ts) counts. A grouped read
- * of one day's rows, so it costs a fraction of the day's whole list. Null for a day that isn't one.
+ * of one day's rows, so it costs a fraction of the day's whole list. Null for a day that isn't one. With `until`
+ * (epoch ms), only what was seen before it: an earlier day counted to the same time as today's reading.
  */
-export async function getPermDayMoves(date: string): Promise<{ from: string; to: string; month: string | null; n: number }[] | null> {
+export async function getPermDayMoves(
+  date: string,
+  until?: number,
+): Promise<{ from: string; to: string; month: string | null; n: number }[] | null> {
   const bounds = dayBounds(date);
   if (!bounds) return null;
-  const { lo, hi } = bounds;
+  const lo = bounds.lo;
+  const hi = until === undefined ? bounds.hi : Math.max(lo, Math.min(bounds.hi, until));
   const bulk = (await rollUp("perm", lo, hi)).filter((s) => s.n > BULK_WRITE_ROWS).map((s) => s.ts);
   const drop = bulk.length ? ` AND e.changed_at NOT IN (${bulk.map(() => "?").join(", ")})` : "";
   const r = await rows<Record<string, unknown>>(

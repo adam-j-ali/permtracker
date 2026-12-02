@@ -5,9 +5,11 @@ import { Fragment, type ReactNode } from "react";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { formatInt } from "@/lib/format";
-import { dayName, soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
+import { change } from "@/lib/search/compare";
+import { changeWords } from "@/lib/step/summary";
+import { dayName, soFarLabel, type DayTally, type TodaySoFar } from "@/lib/todaySoFar";
 import { easternDay } from "@convex/lib/time";
-import { monthDay } from "@convex/lib/months";
+import { monthDay, weekdayName } from "@convex/lib/months";
 
 /**
  * The PERM board's own small parts (/perm-queue): the strip of four figures that opens it, and the row of next steps
@@ -24,11 +26,44 @@ export interface NowStripProps {
   waiting: { n: number; months: number; on: string | null; trend?: FigureTrend } | null;
   /** The measured wait: "about 9½ months" and the day of the decisions it was read from. */
   wait: { headline: string; on: string } | null;
+  /**
+   * The step page's strip (src/components/board/step/StepPage.tsx): the last whole day gets its own figure, set
+   * beside the same weekday a week before it, counted by the same rule. Null when that day couldn't be counted or DOL
+   * didn't work it; left out, the last whole day stays a line under today's figure.
+   */
+  weekBefore?: DayTally | null;
 }
 
-/** Today's figure, and the last whole day under it with a link to its page. */
-function todayFigure(reading: TodaySoFar, now: number): { label: string; value: string; note: ReactNode } {
+/** "up 8% on the Tuesday before (1,120)", by the step pages' change words. */
+function weekWords(now: number, before: DayTally): { text: string; dir: FigureTrend["dir"] } {
+  const m = { now, before: before.counts.decided, change: change(now, before.counts.decided), rateNow: null, rateBefore: null };
+  const day = weekdayName(before.day) ?? "same day";
+  return {
+    text: `${changeWords(m, true)} on the ${day} before`,
+    dir: m.change.direction === "up" ? "up" : m.change.direction === "down" ? "down" : "level",
+  };
+}
+
+/** The last whole day as its own figure, against the same weekday a week before. */
+function lastFigure(reading: TodaySoFar, weekBefore: DayTally | null): { label: string; value: string; note: ReactNode; trend?: FigureTrend } | null {
   const last = reading.last;
+  if (!last) return null;
+  const vs = weekBefore ? weekWords(last.counts.decided, weekBefore) : null;
+  return {
+    label: `Last full day, ${weekdayName(last.day)?.slice(0, 3) ?? ""} ${monthDay(last.day) ?? last.day}`,
+    value: formatInt(last.counts.decided),
+    trend: vs ? { text: vs.text, dir: vs.dir, tone: "info" } : undefined,
+    note: (
+      <Link href={`/perm-updates/${last.day}`} className="link -my-3 inline-flex min-h-11 items-center">
+        {`${dayName(last.day)}: ${formatInt(last.counts.certified)} certified`}
+      </Link>
+    ),
+  };
+}
+
+/** Today's figure, and the last whole day under it with a link to its page (left off when the strip has its own). */
+function todayFigure(reading: TodaySoFar, now: number, ownLast = false): { label: string; value: string; note: ReactNode } {
+  const last = ownLast ? null : reading.last;
   const lastLink = last ? (
     <Link href={`/perm-updates/${last.day}`} className="link -my-3 inline-flex min-h-11 items-center">
       {`${dayName(last.day)}: ${formatInt(last.counts.decided)}`}
@@ -54,8 +89,10 @@ function todayFigure(reading: TodaySoFar, now: number): { label: string; value: 
   };
 }
 
-export function NowStrip({ working, reading, now, waiting, wait }: NowStripProps) {
-  const today = reading ? todayFigure(reading, now) : null;
+export function NowStrip({ working, reading, now, waiting, wait, weekBefore }: NowStripProps) {
+  const ownLast = weekBefore !== undefined;
+  const today = reading ? todayFigure(reading, now, ownLast) : null;
+  const last = reading && ownLast ? lastFigure(reading, weekBefore) : null;
   return (
     <FigureRow id="now" className="scroll-mt-24">
       {working ? (
@@ -71,6 +108,16 @@ export function NowStrip({ working, reading, now, waiting, wait }: NowStripProps
       ) : null}{" "}
       {today ? (
         <Figure kind="measured" label={today.label} icon={<CheckCircleIcon weight="bold" className="text-primary-text" />} value={today.value} note={today.note} />
+      ) : null}{" "}
+      {last ? (
+        <Figure
+          kind="measured"
+          label={last.label}
+          icon={<CalendarCheckIcon weight="bold" className="text-primary-text" />}
+          value={last.value}
+          trend={last.trend}
+          note={last.note}
+        />
       ) : null}{" "}
       {waiting ? (
         <Figure

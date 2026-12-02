@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ActivityDay } from "@/lib/activityStats";
-import { PERIOD_SPANS, periodsAgainstLastYear, typicalYear, weekStanding } from "@/lib/decisionPeriods";
+import { PERIOD_SPANS, decidedOn, periodsAgainstLastYear, typicalYear, weekStanding } from "@/lib/decisionPeriods";
 
 /**
  * PERM decisions by day, week, month or year, each against a year earlier. One rule for all four: a period counts the
@@ -273,5 +273,19 @@ describe("the newest whole week against the weeks before it (most since, fewest 
     const s = weekStanding(fileDays, later, "2026-11-23")!;
     expect(s).toMatchObject({ kind: "most", since: null, back: "2026-09-28", weeks: 7 });
     expect(s.weekdaysOnly?.start).toBe("2026-09-28");
+  });
+});
+
+describe("one lookup for the decided record", () => {
+  it("takes a day from the file where it holds it, our check after, and holds no day between them", () => {
+    const r = decidedOn(file, checks, TODAY);
+    // Our check's last row is Wednesday Nov 11, and no non-working day follows it before today.
+    expect([r.first, r.last]).toEqual(["2024-10-01", "2026-11-11"]);
+    expect(r.on("2026-06-30")?.total).toBe(500);
+    // A weekend inside the file decided nothing: held, and zero.
+    expect(r.on("2026-06-27")?.total).toBe(0);
+    expect(r.on("2026-07-15")).toBeNull();
+    expect(r.on("2026-11-11")?.total).toBe(700);
+    expect(r.on(TODAY)).toBeNull();
   });
 });

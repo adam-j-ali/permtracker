@@ -1,0 +1,99 @@
+import type { ReactNode } from "react";
+
+import { ChapterFold } from "@/components/entities/ChapterFold";
+import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
+
+/**
+ * The one layout every step page uses (U1, Dec 2 2026): the wage request, PERM, the I-140,
+ * the I-485 or the consulate, and the LCA and seasonal boards, each in its own words. A fix here lands on all of them.
+ *
+ * THE ORDER NEVER CHANGES, and a page can't reorder it, because each part is a slot this layout places:
+ *
+ *   1. Your case     the case box and the follow by email          #your-case
+ *   2. Right now     where the agency is, today so far, the last full day, the wait   #right-now
+ *   3. Pick          one row of controls and the picked period's figures            #pick (the slot's own)
+ *   4. Pictures      the pick drawn, then the page's own pictures                   #pictures
+ *   5. Explanations  folded at the bottom: How this works, Questions, Sources and dates   #how #questions #sources
+ *
+ * A page's older parts sit inside these slots under their own anchors, so every old address and #anchor still lands.
+ * `end` closes the page on the reader's own next step.
+ */
+
+export interface StepPageProps {
+  /** The page's one name, as its H1. */
+  title: ReactNode;
+  /** The answer first: the sentence a search result or an AI answer quotes. */
+  lead: ReactNode;
+  /** Said above every figure it qualifies, when the page's figures are provisional. */
+  notice?: ReactNode;
+  /** Structured data and anything else the page carries unseen. */
+  head?: ReactNode;
+  /** The page's own parts, after the five the layout names: their anchors, for the chapter bar. */
+  chapters?: readonly ChapterItem[];
+  yourCase: ReactNode;
+  now: ReactNode;
+  pick: ReactNode;
+  pictures: ReactNode;
+  how: ReactNode;
+  questions: ReactNode;
+  sources: ReactNode;
+  end?: ReactNode;
+}
+
+/** The layout's own anchors, in its order: a step page's chapter bar starts with these. */
+export const STEP_SECTIONS = [
+  { id: "your-case", label: "Your case" },
+  { id: "right-now", label: "Right now" },
+  { id: "pick", label: "Pick a period" },
+] as const;
+
+const h2 = "font-heading text-3xl font-bold leading-tight sm:text-4xl";
+
+export function StepPage({ title, lead, notice, head, chapters = [], yourCase, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16" data-step-page="">
+      <div className="pt-10 sm:pt-12" />
+      {head}
+      <header>
+        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{title}</h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">{lead}</p>
+      </header>{" "}
+      {notice ? <div className="mt-6">{notice}</div> : null}{" "}
+      <ChapterNav items={[...STEP_SECTIONS, ...chapters, { id: "how", label: "How this works" }]} className="mt-8" />{" "}
+
+      <section id="your-case" aria-labelledby="your-case-h" className="mt-8 scroll-mt-24" data-step-part="your-case">
+        <h2 id="your-case-h" className="font-heading text-2xl font-bold sm:text-3xl">
+          Your case
+        </h2>{" "}
+        <div className="mt-3">{yourCase}</div>
+      </section>{" "}
+
+      <section id="right-now" aria-labelledby="right-now-h" className="mt-10 scroll-mt-24" data-step-part="right-now">
+        <h2 id="right-now-h" className="font-heading text-2xl font-bold sm:text-3xl">
+          Right now
+        </h2>{" "}
+        <div className="mt-4">{now}</div>
+      </section>{" "}
+
+      <div data-step-part="pick">{pick}</div>{" "}
+
+      <section id="pictures" aria-label="Pictures" className="scroll-mt-24" data-step-part="pictures">
+        {pictures}
+      </section>{" "}
+
+      <section aria-label="Explanations" className="mt-16 border-t-2 border-border pt-8" data-step-part="explanations">
+        <h2 className={h2}>More about these figures</h2>{" "}
+        <div id="how" className="scroll-mt-24">
+          <ChapterFold summary="How this works">{how}</ChapterFold>
+        </div>{" "}
+        <div id="questions" className="scroll-mt-24">
+          <ChapterFold summary="Questions">{questions}</ChapterFold>
+        </div>{" "}
+        <div id="sources" className="scroll-mt-24">
+          <ChapterFold summary="Sources and dates">{sources}</ChapterFold>
+        </div>
+      </section>{" "}
+      {end}
+    </div>
+  );
+}

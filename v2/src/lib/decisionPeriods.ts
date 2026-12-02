@@ -121,6 +121,30 @@ function recFor(file: Rec | null, checks: Rec | null, day: string): Rec | null {
   return null;
 }
 
+/**
+ * The decided record as one lookup, by this module's rule: a day's counts from the file where it holds the day, else
+ * from our check (a held day with no row decided nothing), and null for a day neither holds. Days on or after `before`
+ * are never held. The step pages pack their record with it (src/lib/step/record.ts).
+ */
+export function decidedOn(
+  fileDays: readonly ActivityDay[],
+  checkDays: readonly ActivityDay[],
+  before: string,
+): { on: (day: string) => ActivityDay | null; first: string | null; last: string | null } {
+  const file = record(fileDays, "file", before);
+  const checks = record(checkDays, "checks", before);
+  const first = [file?.min, checks?.min].filter((x): x is string => !!x).sort()[0] ?? null;
+  const last = [file?.reach, checks?.reach].filter((x): x is string => !!x).sort().at(-1) ?? null;
+  return {
+    first,
+    last,
+    on: (day) => {
+      const rec = recFor(file, checks, day);
+      return rec ? (rec.byDay.get(day) ?? { date: day, total: 0, certified: 0, denied: 0, withdrawn: 0 }) : null;
+    },
+  };
+}
+
 function tally(days: readonly string[], file: Rec | null, checks: Rec | null): PeriodCount | null {
   if (days.length === 0) return null;
   const sum = { total: 0, certified: 0, denied: 0, withdrawn: 0 };
