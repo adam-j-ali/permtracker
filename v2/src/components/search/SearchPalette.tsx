@@ -47,18 +47,16 @@ import { KIND_NOUN } from "@/lib/search/suggestTypes";
 // by shape the P- and I- numbers that share the current layout).
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { looksLikeReceipt, normaliseReceipt } from "@/lib/uscis/receipt";
-import type { EntityPayload } from "@/lib/entityPayload";
 import { trackPaletteSelected, trackSearchMiss, trackSearchSent, type SearchKind } from "@/lib/funnelEvents";
 import { readQuery } from "@/lib/universalQuery";
 import { easternDay } from "@convex/lib/time";
 import { longDate, monthYear } from "@convex/lib/months";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
-import { entityHref } from "@/lib/entityPayload";
 import { recordSearch } from "@/lib/search/recentSearches";
 import { ClearRecentButton, RECENT_CLEARED, RECENT_HEADING, recentSearchCount, useRecentSearches } from "@/components/search/RecentSearches";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { dataFetch } from "@/lib/net/dataFetch";
+import { lookupNames } from "@/lib/search/nameLookup";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
 
 export interface SearchArticle {
@@ -81,12 +79,6 @@ function estimableMonth(month: string): boolean {
   const year = Number(month.slice(0, 4));
   return year >= 2020 && year <= 2035;
 }
-
-const ENTITY_KINDS = [
-  { kind: "employer", base: "/perm-employers", label: "Employer", plural: "employers" },
-  { kind: "attorney", base: "/perm-attorneys", label: "Law firm", plural: "law firms" },
-  { kind: "occupation", base: "/perm-wages", label: "Occupation", plural: "occupations" },
-] as const;
 
 /** One row of the palette's matched groups, ranked by `rankGroups`. */
 interface PaletteRow extends Rankable {
@@ -290,51 +282,25 @@ export function SearchPalette({
     let cancelled = false;
     setSearchingEntities(true);
     const t = setTimeout(async () => {
-      const results = await Promise.all(
-        ENTITY_KINDS.map(async ({ kind, base, label, plural }) => {
-          try {
-            const needle = q.slice(0, SEARCH_TEXT_MAX);
-            const res = await dataFetch(
-              `/api/perm-entities/${kind}?q=${encodeURIComponent(needle)}&limit=${PALETTE_PER_KIND}`,
-            );
-            if (!res.ok) return { rows: [] as EntityHit[], failed: true };
-            const payload = (await res.json()) as EntityPayload;
-            // A row without a slug has no page: String(null) would link "/null".
-            const rows: EntityHit[] = payload.rows
-              .slice(0, PALETTE_PER_KIND)
-              .filter((r) => typeof r[0] === "string" && r[0] !== "")
-              .map((r) => ({
-                name: String(r[1]),
-                href: `${base}/${String(r[0])}`,
-                total: Number(r[3]) || 0,
-                kindLabel: label,
-              }));
-            // Employers DOL hasn't published yet (23% of the employers held).
-            // They were in the answer and the palette dropped them.
-            for (const h of (payload.live ?? []).slice(0, 3)) {
-              if (!h.slug) continue;
-              rows.push({
-                name: h.name,
-                href: entityHref("employer", h.slug),
-                total: h.cases,
-                kindLabel: "Employer, not published yet",
-              });
-            }
-            if (payload.more || payload.liveMore) {
-              rows.push({
-                name: `Every ${plural.replace(/s$/, "")} matching \u201c${needle}\u201d`,
-                href: `${base}?q=${encodeURIComponent(needle)}`,
-                total: 0,
-                kindLabel: label,
-                more: true,
-              });
-            }
-            return { rows, failed: false };
-          } catch {
-            return { rows: [] as EntityHit[], failed: true };
-          }
-        }),
-      );
+      const needle = q.slice(0, SEARCH_TEXT_MAX);
+      const results = (await lookupNames(needle, PALETTE_PER_KIND)).map(({ kind: { base, label, plural }, rows, more, failed }) => {
+        const hits: EntityHit[] = rows.map((r) => ({
+          name: r.name,
+          href: r.href,
+          total: r.total,
+          kindLabel: r.live ? "Employer, not published yet" : label,
+        }));
+        if (more) {
+          hits.push({
+            name: `Every ${plural.replace(/s$/, "")} matching \u201c${needle}\u201d`,
+            href: `${base}?q=${encodeURIComponent(needle)}`,
+            total: 0,
+            kindLabel: label,
+            more: true,
+          });
+        }
+        return { rows: hits, failed };
+      });
       if (!cancelled) {
         const rows = results.flatMap((r) => r.rows);
         setEntityHits(rows);
