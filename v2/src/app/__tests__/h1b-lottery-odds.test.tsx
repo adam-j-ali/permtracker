@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import Page, { metadata } from "../(site)/(public)/h1b-lottery-odds/page";
 
-/** The page is static and reads only `lib/h1bLottery.ts`; these pin what it says with it. */
+/** The page's lottery figures come only from `lib/h1bLottery.ts`; these pin what it says with them. */
 const html = renderToStaticMarkup(<Page />);
 const text = html
   .replace(/<[^>]+>/g, " ")
