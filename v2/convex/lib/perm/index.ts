@@ -196,6 +196,7 @@ export {
   formatFilingWindow,
   calculateRecruitmentWindowCloses,
   calculateRecruitmentWindowFromCase,
+  calculateRecruitmentExpiration,
   getFirstRecruitmentDate,
   getLastRecruitmentDate,
   calculateFilingWindowFromCase,

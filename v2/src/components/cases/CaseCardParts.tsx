@@ -90,6 +90,7 @@ export function CaseDates({ dates, notes }: { dates: CaseCardData["dates"]; note
         title="Recruitment"
         dates={[
           { label: "Started", value: dates.recruitmentStart },
+          { label: "Expires", value: dates.recruitmentExpires },
           { label: "Ended", value: dates.recruitmentEnd },
         ]}
       />

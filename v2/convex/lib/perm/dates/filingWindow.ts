@@ -282,6 +282,24 @@ export interface RecruitmentWindow {
 }
 
 /**
+ * The day a case's recruitment runs out: the first recruitment step + 180 days, the last day the ETA 9089 can be filed
+ * on it (20 CFR 656.17(e)). It's the filing window's natural close; the PWD can close the window earlier
+ * (calculateFilingWindow), but the recruitment itself is good until this day. The case card's "Expires" under
+ * Recruitment (owner, Dec 1 2026: + 180).
+ *
+ * @param firstRecruitmentDate - The first recruitment step (getFirstRecruitmentDate), ISO
+ * @returns ISO date, or null without a first step
+ *
+ * @example
+ * calculateRecruitmentExpiration("2024-01-15") // "2024-07-13"
+ */
+export function calculateRecruitmentExpiration(firstRecruitmentDate: string | null | undefined): string | null {
+  const firstDate = safeParseISO(firstRecruitmentDate ?? undefined);
+  if (!firstDate) return null;
+  return formatUTC(addDaysUTC(firstDate, FILING_WINDOW_CLOSE_DAYS));
+}
+
+/**
  * Calculate when all recruitment must complete.
  *
  * Formula: MIN(firstRecruitment + 150, pwdExpiration - 30)
