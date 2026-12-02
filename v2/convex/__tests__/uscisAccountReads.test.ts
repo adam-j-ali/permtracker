@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createTestContext, finishScheduledFunctions } from "../../test-utils/convex";
+import { clearNotifications, createTestContext, finishScheduledFunctions } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { hashApiKey } from "../lib/apiKeyFormat";
@@ -78,6 +78,7 @@ describe("reading a USCIS account", () => {
     const a = await makeUser(t, "a@example.com");
     const caseId = await as(t, a).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer" });
     await finishScheduledFunctions(t);
+    await clearNotifications(t);
     const hash = await signIn(t, a);
     await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
 

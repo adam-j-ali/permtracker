@@ -75,6 +75,16 @@ export async function finishScheduledFunctions(
   await t.finishAllScheduledFunctions(vi.runAllTimers);
 }
 
+/**
+ * Delete every notification, so a test reads only the ones its own step raised: making a case leaves its "New case
+ * created" notice (convex/lib/caseActivityNotice.ts).
+ */
+export async function clearNotifications(t: ReturnType<typeof createTestContext>) {
+  await t.run(async (ctx) => {
+    for (const n of await ctx.db.query("notifications").collect()) await ctx.db.delete(n._id);
+  });
+}
+
 /** Run a mutation then finish all scheduled functions */
 export async function withScheduler<T>(
   t: ReturnType<typeof createTestContext>,

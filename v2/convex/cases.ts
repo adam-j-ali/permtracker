@@ -1,5 +1,4 @@
 import { query, mutation, internalQuery } from "./_generated/server";
-import { emailStamp } from "./lib/time";
 import type { MutationCtx } from "./_generated/server";
 import { v, ConvexError, type ObjectType } from "convex/values";
 import type { WithoutSystemFields } from "convex/server";
@@ -34,7 +33,8 @@ import {
   type GreenCardTextField,
   type I140Category,
 } from "./lib/perm/greenCard";
-import { shouldSendEmail, formatCaseStatus, formatProgressStatus, buildUserNotificationPrefs } from "./lib/notificationHelpers";
+import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelpers";
+import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
 import { scheduleCalendarSync, scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
@@ -715,45 +715,18 @@ export const create = mutation({
 
     const caseId = await insertCaseByCreateRules(ctx, userId, args, plan, "cases.createCase");
 
-    // Create notification for case creation (v1 parity)
-    // Check if user has emailStatusUpdates enabled before creating notification
+    // A new case is told in the app, never by email (convex/lib/caseActivityNotice.ts). The sample case is demo data
+    // and never notifies.
     try {
-      const userProfile = await ctx.db
-        .query("userProfiles")
-        .withIndex("by_user_id", (q) => q.eq("userId", userId))
-        .first();
-
-      const userPrefs = buildUserNotificationPrefs(userProfile);
-      // The sample case is demo data: it never notifies or emails.
-      if (userPrefs.emailStatusUpdates && !args.isSample) {
-        const notificationId = await ctx.runMutation(internal.notifications.createNotification, {
-          userId: userId,
-          caseId: caseId,
+      if (!args.isSample) {
+        await noticeOwnChange(ctx, {
+          userId,
+          caseId,
           type: "status_change",
           title: "New case created",
-          message: `A case for ${caseInSentence(args, "you")} was added.`,
+          message: `A case for ${caseInSentence(args, "you")} was added at ${formatCaseStatus(effectiveCaseStatus)}.`,
           priority: "normal",
         });
-
-        // Schedule email if preferences allow
-        if (notificationId && shouldSendEmail("status_change", "normal", userPrefs)) {
-          // Get user email from users table
-          const user = await ctx.db.get(userId);
-          if (user?.email) {
-            await ctx.scheduler.runAfter(0, internal.notificationActions.sendStatusChangeEmail, {
-              notificationId,
-              to: user.email,
-              beneficiaryName: args.beneficiaryIdentifier ?? "",
-              companyName: args.employerName ?? "",
-              previousStatus: "",
-              newStatus: formatCaseStatus(effectiveCaseStatus),
-              changeType: "stage",
-              changedAt: emailStamp(),
-              caseId: caseId.toString(),
-              caseNumber: args.internalCaseNumber,
-            });
-          }
-        }
       }
     } catch (notificationError) {
       // Log notification failure but don't fail the operation - case was created successfully
@@ -1162,74 +1135,47 @@ export const update = mutation({
       args.jobDescription !== undefined &&
       (args.jobDescription ?? "") !== (oldDoc!.jobDescription ?? "");
 
+    // One notice a save, in the app and never by email (convex/lib/caseActivityNotice.ts), naming the biggest change:
+    // the stage, else the progress, else the job description, else that something changed. A save that changed
+    // nothing leaves none. The sample case is demo data and never notifies.
     try {
-      const userProfile = await ctx.db
-        .query("userProfiles")
-        .withIndex("by_user_id", (q) => q.eq("userId", oldDoc!.userId))
-        .first();
-      const userPrefs = buildUserNotificationPrefs(userProfile);
-      // The sample case is demo data: none of the three notices below, and no email.
-      const quiet = oldDoc!.isSample === true;
-
-      // 1. Case status change notification
-      if (caseStatusChanged && !quiet) {
-        if (userPrefs.emailStatusUpdates) {
-          const notificationId = await ctx.runMutation(internal.notifications.createNotification, {
-            userId: oldDoc!.userId,
-            caseId: args.id,
-            type: "status_change",
-            title: "Case status updated",
-            message: `${caseLabel} moved from ${formatCaseStatus(oldDoc!.caseStatus)} to ${formatCaseStatus(actualNewCaseStatus)}.`,
-            priority: "normal",
-          });
-
-          // Schedule email if preferences allow
-          if (notificationId && shouldSendEmail("status_change", "normal", userPrefs)) {
-            const user = await ctx.db.get(oldDoc!.userId);
-            if (user?.email) {
-              await ctx.scheduler.runAfter(0, internal.notificationActions.sendStatusChangeEmail, {
-                notificationId,
-                to: user.email,
-                beneficiaryName: oldDoc!.beneficiaryIdentifier ?? "",
-                companyName: oldDoc!.employerName,
-                previousStatus: formatCaseStatus(oldDoc!.caseStatus),
-                newStatus: formatCaseStatus(actualNewCaseStatus),
-                changeType: "stage",
-                changedAt: emailStamp(),
-                caseId: args.id.toString(),
-                caseNumber: oldDoc!.internalCaseNumber,
-              });
-            }
-          }
-        }
-      }
-
-      // 2. Progress status change notification (only if caseStatus didn't also change)
-      if (progressStatusChanged && !caseStatusChanged && !quiet) {
-        if (userPrefs.emailStatusUpdates) {
-          await ctx.runMutation(internal.notifications.createNotification, {
-            userId: oldDoc!.userId,
-            caseId: args.id,
-            type: "status_change",
-            title: "Case progress updated",
-            message: `${caseLabel}: progress moved from ${formatProgressStatus(oldDoc!.progressStatus)} to ${formatProgressStatus(actualNewProgressStatus)}.`,
-            priority: "low",
-          });
-          // Note: Not sending email for progress-only changes to reduce noise
-        }
-      }
-
-      // 3. Job description change notification
-      if (jobDescriptionChanged && !quiet) {
-        await ctx.runMutation(internal.notifications.createNotification, {
-          userId: oldDoc!.userId,
-          caseId: args.id,
+      const newDoc = oldDoc!.isSample === true ? null : await ctx.db.get(args.id);
+      const changed = newDoc ? changedCaseFields(oldDoc!, newDoc) : [];
+      const notice = { userId: oldDoc!.userId, caseId: args.id };
+      if (changed.length === 0) {
+        // Nothing to tell.
+      } else if (caseStatusChanged) {
+        await noticeOwnChange(ctx, {
+          ...notice,
+          type: "status_change",
+          title: "Case status updated",
+          message: `${caseLabel} moved from ${formatCaseStatus(oldDoc!.caseStatus)} to ${formatCaseStatus(actualNewCaseStatus)}.`,
+          priority: "normal",
+        });
+      } else if (progressStatusChanged) {
+        await noticeOwnChange(ctx, {
+          ...notice,
+          type: "status_change",
+          title: "Case progress updated",
+          message: `${caseLabel}: progress moved from ${formatProgressStatus(oldDoc!.progressStatus)} to ${formatProgressStatus(actualNewProgressStatus)}.`,
+          priority: "low",
+        });
+      } else if (jobDescriptionChanged) {
+        await noticeOwnChange(ctx, {
+          ...notice,
           type: "system",
           title: "Job description updated",
           message: `The job description for ${caseLabel} was updated.`,
           priority: "low",
         });
-        // Note: Not sending email for job description changes to reduce noise
+      } else {
+        await noticeOwnChange(ctx, {
+          ...notice,
+          type: "system",
+          title: "Case updated",
+          message: `Your changes to ${caseLabel} were saved.`,
+          priority: "low",
+        });
       }
     } catch (notificationError) {
       // Log notification failure but don't fail the operation - case was updated successfully
@@ -1522,6 +1468,17 @@ export const remove = mutation({
     await deleteCaseFiles(ctx, userId, caseDoc!, "cases.deleteCase.storage");
     await ctx.db.delete(args.id);
 
+    // Told in the app, never by email, with no link to the case: it's gone, and its own notices went with it.
+    if (!caseDoc!.isSample) {
+      await noticeOwnChange(ctx, {
+        userId,
+        type: "system",
+        title: "Case deleted",
+        message: `The case for ${caseInSentence(caseDoc!, "you")} was deleted. ${DELETED_KEPT_LINE}`,
+        priority: "low",
+      });
+    }
+
     return args.id;
   },
 });
@@ -1547,6 +1504,8 @@ export const bulkRemove = mutation({
     let failedCount = 0;
     const errors: string[] = [];
     const deletedCaseIds: Id<"cases">[] = [];
+    // The deleted cases a notice names (the sample case never notifies).
+    const deletedLabels: string[] = [];
 
     for (const id of args.ids) {
       try {
@@ -1607,6 +1566,7 @@ export const bulkRemove = mutation({
         await ctx.db.delete(id);
 
         deletedCaseIds.push(id);
+        if (!caseDoc.isSample) deletedLabels.push(caseInSentence(caseDoc, "a case of yours"));
         successCount++;
       } catch (error) {
         failedCount++;
@@ -1621,6 +1581,18 @@ export const bulkRemove = mutation({
       await clearCaseReferences(ctx, userId, deletedCaseIds, {
         source: "cases.bulkRemove",
         suffix: " in bulk",
+      });
+    }
+
+    // One notice for the lot, in the app and never by email.
+    if (deletedLabels.length > 0) {
+      const one = deletedLabels.length === 1;
+      await noticeOwnChange(ctx, {
+        userId,
+        type: "system",
+        title: one ? "Case deleted" : `${deletedLabels.length} cases deleted`,
+        message: `${one ? "The case for" : "The cases for"} ${namedCases(deletedLabels)} ${one ? "was" : "were"} deleted. ${DELETED_KEPT_LINE}`,
+        priority: "low",
       });
     }
 
@@ -1750,17 +1722,11 @@ export const bulkUpdateStatus = mutation({
           await recordError(ctx, "mutation", "cases.bulkUpdateStatus.audit", auditError, { userId, resourceId: id.toString() });
         }
 
-        // Create notification for status change (v1 parity)
+        // Each case's stage change is told in the app, never by email (convex/lib/caseActivityNotice.ts). The sample
+        // case is demo data and never notifies.
         try {
-          const userProfile = await ctx.db
-            .query("userProfiles")
-            .withIndex("by_user_id", (q) => q.eq("userId", oldDoc.userId))
-            .first();
-          const bulkPrefs = buildUserNotificationPrefs(userProfile);
-
-          // The sample case is demo data: it never notifies or emails.
-          if (bulkPrefs.emailStatusUpdates && !oldDoc.isSample) {
-            const notificationId = await ctx.runMutation(internal.notifications.createNotification, {
+          if (!oldDoc.isSample) {
+            await noticeOwnChange(ctx, {
               userId: oldDoc.userId,
               caseId: id,
               type: "status_change",
@@ -1768,27 +1734,6 @@ export const bulkUpdateStatus = mutation({
               message: `${caseInSentence(oldDoc, "Your case")} moved from ${formatCaseStatus(oldDoc.caseStatus)} to ${formatCaseStatus(newStatus.caseStatus)}.`,
               priority: "normal",
             });
-
-            // Schedule email if preferences allow - limit bulk emails to first 10 cases
-            // to prevent overwhelming the user with too many emails at once
-            if (notificationId && successCount < 10 && shouldSendEmail("status_change", "normal", bulkPrefs)) {
-              // Get user email from users table
-              const user = await ctx.db.get(oldDoc.userId);
-              if (user?.email) {
-                await ctx.scheduler.runAfter(0, internal.notificationActions.sendStatusChangeEmail, {
-                  notificationId,
-                  to: user.email,
-                  beneficiaryName: oldDoc.beneficiaryIdentifier ?? "",
-                  companyName: oldDoc.employerName,
-                  previousStatus: formatCaseStatus(oldDoc.caseStatus),
-                  newStatus: formatCaseStatus(newStatus.caseStatus),
-                  changeType: "stage",
-                  changedAt: emailStamp(),
-                  caseId: id.toString(),
-                  caseNumber: oldDoc.internalCaseNumber,
-                });
-              }
-            }
           }
         } catch (notificationError) {
           log.error('Failed to create bulk status change notification', { resourceId: id, error: notificationError instanceof Error ? notificationError.message : String(notificationError) });
