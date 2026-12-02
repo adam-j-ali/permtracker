@@ -82,6 +82,61 @@ WHD_HTML = """
 """
 
 
+def pages_that_print_a_debarment_are_found() -> None:
+    """The employer and law firm pages keep a render for 30 days, so a load names the ones whose debarments moved or
+    turned (started, ended), by the page's own matching rule (src/lib/db/debarments.ts, debarmentsForSlug)."""
+    import datetime as dt
+    from lib_sqlite_shim import SqliteTurso
+
+    def row(entity, start, end, **kw):
+        return {"program": "perm", "entity": entity, "entity_type": "Employer", "location": "Austin, TX",
+                "start_date": start, "end_date": end, "violation": "v", "citation": "c", "source_url": "u", **kw}
+
+    today = dt.date(2026, 12, 2)
+    same = row("Hercules Staffing LLC", "2025-01-01", "2028-01-01")
+    changed = row("Acme Widgets Inc", "2025-02-01", "2028-02-01")
+    held = {(r["program"], r["entity"], r["start_date"]): {**r, "entity_slug": deb.slugify(r["entity"])}
+            for r in (same, changed)}
+    moved = deb.moved_entities(held, [same, {**changed, "end_date": "2029-02-01"},
+                                      row("Brand New Corp", "2025-03-01", "2028-03-01")], today)
+    check("a new or changed debarment moves its pages; one the lists repeat as held doesn't",
+          moved == ["acme-widgets-inc", "brand-new-corp"], str(moved))
+    starts = row("Starting Today Co", "2026-12-02", "2029-12-01")
+    ended = row("Ended Yesterday Co", "2023-12-02", "2026-12-01")
+    long_ago = row("Ended Long Ago Co", "2020-01-01", "2023-01-01")
+    held = {(r["program"], r["entity"], r["start_date"]): {**r, "entity_slug": deb.slugify(r["entity"])}
+            for r in (starts, ended, long_ago)}
+    turned = deb.moved_entities(held, [starts, ended, long_ago], today)
+    check("a debarment that starts today, or ended yesterday, turns its pages' phase; an old one doesn't",
+          turned == ["ended-yesterday-co", "starting-today-co"], str(turned))
+    check("a start in the last three days still counts (a missed run or two), one before them doesn't",
+          deb.moved_entities({}, [], today) == []
+          and deb.moved_entities({("p", "a", "s"): {**row("X Co", "2026-11-30", "2030-01-01"), "entity_slug": "x-company-a"}},
+                                 [], today) == ["x-company-a"]
+          and deb.moved_entities({("p", "a", "s"): {**row("X Co", "2026-11-29", "2030-01-01"), "entity_slug": "x-company-a"}},
+                                 [], today) == [], "")
+
+    check("the page rule matches debarmentsForSlug: a stem of 8 or more, either way round, suffix dropped",
+          deb.shows("hercules-staffing", "hercules-staffing-llc") and deb.shows("hercules-staffing-llc", "hercules-staffing-llc")
+          and deb.shows("hercules-staffing-inc", "hercules-staffing-llc")
+          and not deb.shows("acme-llc", "acme-staffing-of-texas")
+          and not deb.shows("hercules-other", "hercules-staffing-llc"), "")
+
+    db = SqliteTurso()
+    db.execute("CREATE TABLE perm_entities (kind TEXT, slug TEXT, PRIMARY KEY (kind, slug))")
+    db.execute("CREATE TABLE perm_live_only_index (slug TEXT PRIMARY KEY)")
+    for kind, slug in [("employer", "hercules-staffing"), ("employer", "hercules-steel-works"),
+                       ("attorney", "hercules-staffing-law-pllc"), ("attorney", "hercules-staffing-pllc"),
+                       ("job", "hercules-staffing-llc")]:
+        db.execute("INSERT INTO perm_entities VALUES (?, ?)", [kind, slug])
+    db.execute("INSERT INTO perm_live_only_index VALUES ('hercules-staffing-llc')")
+    employers, attorneys = deb.debarment_pages(db, ["hercules-staffing-llc", "acme"])
+    # employer_other_index is missing here: a table not built yet is skipped, never an error.
+    check("the employer pages (published and live-only) and the firm pages that print it, and nothing else",
+          (employers, attorneys) == (["hercules-staffing", "hercules-staffing-llc"], ["hercules-staffing-pllc"]),
+          f"{employers} {attorneys}")
+
+
 def main() -> int:
     rows = deb.parse_oflc_pages(PAGES)
     by = {}
@@ -155,6 +210,7 @@ def main() -> int:
           len(again) == 1 and again[0]["end_date"] == "2029-12-31" and again[0]["first_seen_at"] == first["New Co"]
           and int(again[0]["fetched_at"]) > int(first["New Co"]), str(again))
 
+    pages_that_print_a_debarment_are_found()
     print(f"\n{'ALL PASS' if not failures else f'{len(failures)} FAILED'}")
     return 1 if failures else 0
 

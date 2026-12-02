@@ -34,6 +34,7 @@ fixtures rather than on the live fetch.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import html
 import io
 import re
@@ -42,7 +43,8 @@ import time
 import urllib.request
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
-from lib_db import Database, query_dicts, record_run, stamp_freshness, write_doc  # noqa: E402
+import lib_dol_records as dol  # noqa: E402
+from lib_db import Database, query_dicts, query_rows, record_run, stamp_freshness, write_doc  # noqa: E402
 from lib_slugs import slugify  # noqa: E402
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
@@ -305,6 +307,92 @@ def write(db: Database, rows: list[dict]) -> int:
     return n
 
 
+# Which pages print a debarment, and when they must be rebuilt.
+# ---------------------------------------------------------------------------
+#
+# `/perm-employers/[slug]` and `/perm-attorneys/[slug]` keep a render for 30 days and print each debarment with its
+# phase (upcoming, in force, ended) as of the day they rendered. So a page is rebuilt when a debarment it shows is new
+# or changed, and when one starts or ends: the phase turns with no change in the lists.
+
+# The fields a page prints; a row whose fields differ from the held copy is a change.
+SHOWN = ("entity_slug", "entity_type", "location", "end_date", "violation", "citation")
+# A start or an end this many days back still refreshes its pages, so a missed run or two is made up.
+PHASE_DAYS = 3
+# The suffixes src/lib/db/debarments.ts (debarmentsForSlug) strips from a page's slug before matching.
+SUFFIX = re.compile(r"-(llc|inc|corp|corporation|co|ltd|lp|llp|pc|pllc)$", re.I)
+# A page whose stem is shorter shows no debarment at all (the same file's guard against "acme" claiming strangers).
+MIN_STEM = 8
+
+
+def held_rows(db: Database) -> dict[tuple[str, str, str], dict]:
+    """The rows the table holds now, by key, before this run writes: what the change is measured against."""
+    if not db.scalar("SELECT name FROM sqlite_master WHERE type='table' AND name='debarments'"):
+        return {}
+    cols = ", ".join(("program", "entity", "start_date", *SHOWN))
+    return {(r["program"], r["entity"], r["start_date"]): r
+            for r in query_dicts(db, f"SELECT {cols} FROM debarments", [])}
+
+
+def moved_entities(held: dict[tuple[str, str, str], dict], rows: list[dict], today: dt.date) -> list[str]:
+    """The entity slugs whose pages must be rebuilt: a debarment new or changed in this load (under its old slug and
+    its new one), or one that started or ended in the last PHASE_DAYS days, held or new."""
+    out: set[str] = set()
+    for r in rows:
+        row = {**r, "entity_slug": slugify(r["entity"])}
+        old = held.get((r["program"], r["entity"], r["start_date"]))
+        if old is None or any(str(old.get(k) or "") != str(row.get(k) or "") for k in SHOWN):
+            out.add(row["entity_slug"])
+            if old is not None:
+                out.add(str(old["entity_slug"]))
+    since = today - dt.timedelta(days=PHASE_DAYS)
+
+    def turned(day: str | None, after: int = 0) -> bool:
+        try:
+            d = dt.date.fromisoformat(str(day)) + dt.timedelta(days=after)
+        except ValueError:
+            return False
+        return since < d <= today
+
+    every = [*held.values(), *({**r, "entity_slug": slugify(r["entity"])} for r in rows)]
+    for r in every:
+        # In force from its start date; ended the day after its end date (debarments.ts, phase()).
+        if turned(r.get("start_date")) or turned(r.get("end_date"), after=1):
+            out.add(str(r["entity_slug"]))
+    return sorted(s for s in out if s)
+
+
+def shows(page_slug: str, entity_slug: str) -> bool:
+    """Whether a page prints this debarment: debarmentsForSlug's rule, line for line."""
+    stem = SUFFIX.sub("", page_slug)
+    if len(stem) < MIN_STEM:
+        return False
+    return entity_slug.startswith(stem) or entity_slug == page_slug
+
+
+def debarment_pages(db: Database, entity_slugs: list[str]) -> tuple[list[str], list[str]]:
+    """(employer page slugs, attorney page slugs) that print a debarment of these entities. A page shares its first
+    MIN_STEM characters with every entity it shows, so each entity reads one slug range from each page table, on its
+    primary key."""
+    employers: set[str] = set()
+    attorneys: set[str] = set()
+    # A table not built yet is skipped, never an error: its pages don't exist either.
+    others = [t for t in ("perm_live_only_index", "employer_other_index")
+              if query_rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", [t])]
+    for e in entity_slugs:
+        if len(e) < MIN_STEM:
+            continue
+        lo, hi = e[:MIN_STEM], e[:MIN_STEM - 1] + chr(ord(e[MIN_STEM - 1]) + 1)
+        for kind, slug in query_rows(db, "SELECT kind, slug FROM perm_entities WHERE kind IN ('employer', 'attorney') "
+                                         "AND slug >= ? AND slug < ?", [lo, hi]):
+            if shows(str(slug), e):
+                (attorneys if kind == "attorney" else employers).add(str(slug))
+        # The live-only employers and the employers with no PERM page are /perm-employers pages too.
+        for table in others:
+            found = query_rows(db, f"SELECT slug FROM {table} WHERE slug >= ? AND slug < ?", [lo, hi])
+            employers.update(str(s) for (s,) in found if shows(str(s), e))
+    return sorted(employers), sorted(attorneys)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--pdf", help="parse a saved OFLC PDF instead of fetching")
@@ -337,9 +425,15 @@ def main() -> int:
     db = Database()
     before = int(db.scalar("SELECT COUNT(*) FROM debarments") or 0) if db.scalar(
         "SELECT name FROM sqlite_master WHERE type='table' AND name='debarments'") else 0
+    held = held_rows(db)
     n = write(db, rows)
     after = int(db.scalar("SELECT COUNT(*) FROM debarments") or 0)
-    as_of = today_et().isoformat()
+    today = today_et()
+    as_of = today.isoformat()
+    # The employer and law firm pages that print a debarment that's new, changed, or started or ended this week.
+    moved = moved_entities(held, rows, today)
+    employers, attorneys = debarment_pages(db, moved)
+    refreshed = dol.refresh_pages(employers, "debarments", attorneys=attorneys)
     doc = {"asOf": as_of, "pdfDate": pdf_date, "h1bEffective": effective,
            "counts": {p: sum(1 for r in rows if r["program"] == p) for p in ("perm", "h1b", "h2a", "h2b")},
            "sources": {"oflc": OFLC_URL, "whd": WHD_URL}}
@@ -351,9 +445,11 @@ def main() -> int:
     stamp_freshness(db, DATASET, source="dol.gov OFLC program debarments PDF + WHD H-1B page",
                     cadence="daily", note=f"OFLC document modified {pdf_date}; H-1B list effective {effective}",
                     max_age_days=10)
-    record_run(db, SCRIPT, status="ok", rows_written=n,
-               note=f"{len(oflc)} OFLC + {len(whd)} H-1B rows; table {before} -> {after}; {time.time() - t0:.0f}s")
-    log(f"wrote {n} rows; table {before} -> {after}; freshness {as_of}")
+    note = (f"{len(oflc)} OFLC + {len(whd)} H-1B rows; table {before} -> {after}; {len(moved)} moved or turned "
+            f"({len(employers)} employer, {len(attorneys)} attorney pages); {refreshed}; {time.time() - t0:.0f}s")
+    # Stored but not shown is a run someone hears about: partial, with the reason in the note.
+    record_run(db, SCRIPT, status="partial" if dol.refresh_refused(refreshed) else "ok", rows_written=n, note=note)
+    log(f"wrote {n} rows; table {before} -> {after}; freshness {as_of}; {refreshed}")
     return 0
 
 

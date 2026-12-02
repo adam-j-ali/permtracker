@@ -66,6 +66,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from collections import Counter
 import io
 import json
 import os
@@ -78,7 +79,8 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_slugs import slugify  # noqa: E402
 from lib_gov_data import BROWSER_HEADERS, fetch, log, quarter_end  # noqa: E402
-from lib_db import Database, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
+from lib_db import Database, query_rows, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
+import lib_dol_records as dol  # noqa: E402 - the employer page refresh every loader shares
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 SCRIPT = "ingest_uscis_h1b_hub.py"
@@ -349,8 +351,65 @@ def store(db: Database, fy: int, rows: list[dict]) -> int:
     return held
 
 
+# ---------------------------------------------------------------------------
+# The employer pages a load moved
+# ---------------------------------------------------------------------------
+#
+# Each employer page prints its H-1B record from this table and keeps the render 30 days, so a load names the pages
+# whose figures it changed, busiest first, and asks the site to rebuild them (lib_dol_records.refresh_pages).
+
+def slug_totals(rows: list[dict]) -> dict[str, tuple[int, ...]]:
+    """Each spelling's twelve counts for a year, summed over its addresses: what its page prints for that year."""
+    out: dict[str, list[int]] = {}
+    for r in rows:
+        acc = out.setdefault(str(r.get("employer_slug") or ""), [0] * len(COUNT_COLUMNS))
+        for i, c in enumerate(COUNT_COLUMNS):
+            acc[i] += int(r[c])
+    return {k: tuple(v) for k, v in out.items()}
+
+
+def held_totals(db: Database, fy: int) -> dict[str, tuple[int, ...]]:
+    """The same sums for the year the table holds now, before a load replaces it. A table not built yet holds none."""
+    if not query_rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", [TABLE]):
+        return {}
+    sums = ", ".join(f"SUM({c})" for c in COUNT_COLUMNS)
+    return {str(r[0] or ""): tuple(int(x or 0) for x in r[1:])
+            for r in query_rows(db, f"SELECT employer_slug, {sums} FROM {TABLE} WHERE fy = ? GROUP BY employer_slug",
+                                [int(fy)])}
+
+
+def moved_slugs(before: dict[str, tuple[int, ...]], after: dict[str, tuple[int, ...]]) -> Counter:
+    """Each spelling whose counts changed, weighed by how many approvals moved (at least one), so the busiest
+    employers' pages are refreshed first."""
+    appr = [COUNT_COLUMNS.index(c) for c in APPROVAL_COLUMNS]
+    zero = (0,) * len(COUNT_COLUMNS)
+    out: Counter = Counter()
+    for slug in set(before) | set(after):
+        b, a = before.get(slug, zero), after.get(slug, zero)
+        if slug and a != b:
+            out[slug] = max(1, abs(sum(a[i] for i in appr) - sum(b[i] for i in appr)))
+    return out
+
+
+def pages_of(db: Database, moved: Counter) -> list[str]:
+    """The employer pages that print these spellings, busiest first. A page reads the spellings the nightly map gives
+    it (employer_page_map, src/lib/db/employerSlugs.ts), or its own slug when the map doesn't list it."""
+    page_of: dict[str, str] = {}
+    if moved and query_rows(db, "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'employer_page_map'"):
+        slugs = list(moved)
+        for i in range(0, len(slugs), 400):
+            part = slugs[i:i + 400]
+            for src, page in query_rows(db, "SELECT source_slug, page_slug FROM employer_page_map WHERE source_slug IN "
+                                            f"({','.join('?' * len(part))})", part):
+                page_of[str(src)] = str(page)
+    weights: Counter = Counter()
+    for slug, w in moved.items():
+        weights[page_of.get(slug, slug)] += w
+    return [page for page, _ in weights.most_common()]
+
+
 def load_year(db: Database | None, fy: int, rows: list[dict], loads: dict, quarter: int, *,
-              accept_drift: bool, dry_run: bool) -> int:
+              accept_drift: bool, dry_run: bool, moved: Counter | None = None) -> int:
     t = totals(rows)
     appr = sum(t[c] for c in APPROVAL_COLUMNS)
     log(f"  FY{fy}: {len(rows):,} petitioner rows, {appr:,} workers approved, "
@@ -360,7 +419,10 @@ def load_year(db: Database | None, fy: int, rows: list[dict], loads: dict, quart
         raise Refusal(f"FY{fy} looks broken against its last load: {'; '.join(problems)}")
     if dry_run or db is None:
         return 0
+    before = held_totals(db, fy) if moved is not None else {}
     n = store(db, fy, rows)
+    if moved is not None:
+        moved.update(moved_slugs(before, slug_totals(rows)))
     loads[str(fy)] = {"rows": len(rows), "approvals": appr, "quarter": quarter,
                       "loaded_at": today_et().isoformat()}
     write_doc(db, LOADS_DOC, json.dumps(loads, sort_keys=True))
@@ -419,6 +481,7 @@ def main(argv: list[str] | None = None) -> int:
     loads = (read_doc(db, LOADS_DOC) or {}) if db else {}
     written = 0
     loaded: list[int] = []
+    moved: Counter = Counter()
     try:
         # The default export is the current year, and its header names the
         # Fiscal Year field the filter needs. Find the data sheet by its header.
@@ -452,7 +515,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 got_fy, rows = parse(export(sheet, field, fy), fy)
             written += load_year(db, got_fy, rows, loads, quarter_of(fy),
-                                 accept_drift=args.accept_drift, dry_run=args.dry_run)
+                                 accept_drift=args.accept_drift, dry_run=args.dry_run, moved=moved)
             loaded.append(got_fy)
     except Refusal as e:
         log(f"REFUSED: {e}")
@@ -465,9 +528,16 @@ def main(argv: list[str] | None = None) -> int:
                         cadence="Quarterly",
                         note=f"FY{first_fy} to FY{last_fy} Q{last_q}; loaded FY{', FY'.join(map(str, loaded))}",
                         max_age_days=200)
-        record_run(db, SCRIPT, status="ok", rows_written=written,
-                   note=f"loaded FY{', FY'.join(map(str, loaded))} (hub through FY{last_fy} Q{last_q})",
-                   started_at=started)
+        # The employer pages whose H-1B record moved, the busiest MAX_REFRESH of them; the rest refresh within their
+        # own 30 days, and the note says how many that is.
+        pages = pages_of(db, moved)
+        refreshed = dol.refresh_pages(pages, "h1b-hub")
+        rest = max(0, len(pages) - dol.MAX_REFRESH)
+        note = (f"loaded FY{', FY'.join(map(str, loaded))} (hub through FY{last_fy} Q{last_q}); "
+                f"{len(pages):,} employer pages moved, {refreshed}"
+                + (f"; the other {rest:,} refresh within their 30-day window" if rest else ""))
+        record_run(db, SCRIPT, status="partial" if dol.refresh_refused(refreshed) else "ok", rows_written=written,
+                   note=note, started_at=started)
     log(f"done: {written:,} rows written for {loaded}")
     return 0
 

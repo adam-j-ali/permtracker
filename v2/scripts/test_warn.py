@@ -14,9 +14,10 @@ import io
 import os
 import sys
 import warnings
+from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ingest_warn import fallback, page_matcher, CA_PAGE, PRUNE_MIN_COVERAGE, TX_DATA_PAGE, TX_PAGE, _cmp, _site, assign_ids, prune_plan, rank_of, sponsor_matcher, SMALL_EXACT, BUSIER_BY, BUSY_FLOOR, parse_california, parse_new_york, parse_texas, parse_texas_api, parse_washington_page, write  # noqa: E402
+from ingest_warn import fallback, page_matcher, prune, CA_PAGE, PRUNE_MIN_COVERAGE, TX_DATA_PAGE, TX_PAGE, _cmp, _site, assign_ids, prune_plan, rank_of, sponsor_matcher, SMALL_EXACT, BUSIER_BY, BUSY_FLOOR, parse_california, parse_new_york, parse_texas, parse_texas_api, parse_washington_page, write  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURE = os.path.join(HERE, "fixtures", "ca_warn_2026-09-08.xlsx")
@@ -242,6 +243,20 @@ def main() -> int:
     db = FakeDb([], all_cols[:-1])
     write(db, [], "CA")
     check(any(q == "ALTER TABLE warn_notices ADD COLUMN site TEXT" for q, _ in db.sql), "a live table without the column gets it added", f)
+    # The employer pages a load moved: their render is kept 30 days, so the loader names them for the refresh.
+    moved = Counter()
+    db = FakeDb([("a", "5", "old-co", CA_PAGE, "1 Main St, Town CA 90000")], all_cols)
+    write(db, [dict(row, employees=6, employer_slug="new-co")], "CA", moved)
+    check(moved == Counter({"old-co": 1, "new-co": 1}), "a notice that changed names the page it left and the page it joined", f)
+    moved = Counter()
+    write(FakeDb([("a", "5", "acme-co", CA_PAGE, "1 Main St, Town CA 90000")], all_cols),
+          [dict(row, employer_slug="acme-co")], "CA", moved)
+    check(not moved, "a notice the state repeats as held moves no page", f)
+    moved = Counter()
+    pdb = FakeDb([("a", "Acme", "2026-03-05", "acme-co"), ("b", "Beta", "2026-03-06", "beta-co")], all_cols)
+    n = prune(pdb, [dict(base, id="a2", company="Acme", notice_date="2026-03-05"),
+                    dict(base, id="b", company="Beta", notice_date="2026-03-06")], "CA", moved)
+    check(n == 1 and moved == Counter({"acme-co": 1}), "a notice the state no longer lists names the page it leaves", f)
     # A tiny namesake gives way to the company people mean (Oct 6 2026: Washington's
     # "Amazon" notice had matched a one-filing "AMAZON").
     m = sponsor_matcher([

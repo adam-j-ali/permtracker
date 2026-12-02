@@ -234,7 +234,9 @@ def main() -> int:
                 f"{got['written']:,} written, {got['deleted']:,} removed; {dol.refresh_pages(moved, 'sam')}")
         stamp_freshness(db, DATASET, as_of=dated, source=SOURCE, cadence="SAM refreshes daily; read weekly",
                         note=note, max_age_days=21)
-        record_run(db, SCRIPT, status="ok", rows_written=got["written"], note=note, started_at=started)
+        # Stored but not shown is a run someone hears about (lib_dol_records.refresh_refused).
+        record_run(db, SCRIPT, status="partial" if dol.refresh_refused(note) else "ok", rows_written=got["written"],
+                   note=note, started_at=started)
         log(note)
         return 0
     except Exception as exc:  # noqa: BLE001 - recorded, then raised

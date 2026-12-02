@@ -48,6 +48,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from collections.abc import Callable
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -570,15 +571,18 @@ INSERT_COLS = ("id, state, notice_date, effective_date, company, kind, employees
                "industry, employer_slug, source_url, fetched_at, site")
 
 
-def write(db: Database, rows: list[dict], state: str) -> int:
+def write(db: Database, rows: list[dict], state: str, moved: Counter | None = None) -> int:
+    """Store a state's notices: the new ones and the changed ones. `moved` counts, per employer page, the notices
+    this write added, changed or moved off it (a page's old slug and its new one), for the page refresh."""
     db.script(DDL)
     add_missing_columns(db, "warn_notices", EXTRA_COLUMNS)
-    have, held_rank, held_site = {}, {}, {}
+    have, held_rank, held_site, held_slug = {}, {}, {}, {}
     for nid, employees, slug, source_url, site in query_rows(
             db, "SELECT id, employees, employer_slug, source_url, site FROM warn_notices WHERE state = ?", [state]):
         have[nid] = _cmp(employees, slug, site)
         held_rank[nid] = rank_of(str(source_url or ""))
         held_site[nid] = site
+        held_slug[nid] = slug
     now = int(time.time() * 1000)
     differs = [r for r in rows if have.get(r["id"]) != _cmp(r["employees"], r.get("employer_slug"), r.get("site"))]
     changed = [r for r in differs if rank_of(r["source_url"]) >= held_rank.get(r["id"], 0)]
@@ -607,6 +611,11 @@ def write(db: Database, rows: list[dict], state: str) -> int:
         args = [v for r in chunk for v in (r["id"], r["site"])] + [r["id"] for r in chunk]
         db.execute(f"UPDATE warn_notices SET site = CASE id {whens} END "
                    f"WHERE site IS NULL AND id IN ({','.join('?' * len(chunk))})", args)
+    if moved is not None:
+        for r in [*changed, *fills]:
+            for slug in {r.get("employer_slug"), held_slug.get(r["id"])}:
+                if slug:
+                    moved[str(slug)] += 1
     return len(changed) + len(fills)
 
 
@@ -653,15 +662,21 @@ def prune_plan(held: list[tuple[str, str, str]], rows: list[dict]) -> tuple[list
     return sorted(i for i, _, _ in in_range if i not in ids), coverage
 
 
-def prune(db: Database, rows: list[dict], state: str) -> int:
-    held = [tuple(r) for r in query_rows(
-        db, "SELECT id, company, notice_date FROM warn_notices WHERE state = ?", [state])]
+def prune(db: Database, rows: list[dict], state: str, moved: Counter | None = None) -> int:
+    """Delete the notices a snapshot load no longer lists; `moved` counts the pages they leave, as in write()."""
+    found = query_rows(db, "SELECT id, company, notice_date, employer_slug FROM warn_notices WHERE state = ?", [state])
+    held = [tuple(r[:3]) for r in found]
     stale, coverage = prune_plan(held, rows)
     if not stale:
         if coverage < PRUNE_MIN_COVERAGE:
             log(f"::warning::{state}: this load covers {coverage:.0%} of the notices held in its range; "
                 f"treated as truncated, nothing pruned")
         return 0
+    if moved is not None:
+        gone = set(stale)
+        for r in found:
+            if r[0] in gone and r[3]:
+                moved[str(r[3])] += 1
     for i in range(0, len(stale), 200):
         chunk = stale[i:i + 200]
         db.execute(f"DELETE FROM warn_notices WHERE id IN ({','.join('?' * len(chunk))})", chunk)
@@ -903,10 +918,11 @@ def main() -> int:
             print(json.dumps(r))
         return 0
     written = pruned = 0
+    moved: Counter = Counter()
     for st, rows in parsed.items():
-        written += write(db, rows, st.upper())
+        written += write(db, rows, st.upper(), moved)
         if STATES[st].get("snapshot"):
-            pruned += prune(db, rows, st.upper())
+            pruned += prune(db, rows, st.upper(), moved)
         # One freshness row per state, stamped only when that state wrote, so
         # the health check sees a single state go quiet. Dated by what the table
         # holds, not by this batch: a portal run (which trails the spreadsheet)
@@ -947,10 +963,16 @@ def main() -> int:
                         cadence="Weekly", note=note, max_age_days=MAX_AGE_DAYS)
     if pruned:
         note += f"; pruned {pruned} the source no longer lists"
+    # The employer pages whose notices moved keep a render for 30 days otherwise. Imported here: lib_dol_records
+    # imports this module for its name matcher.
+    from lib_dol_records import refresh_pages, refresh_refused  # noqa: PLC0415
+    refreshed = refresh_pages([slug for slug, _ in moved.most_common()], "warn")
+    note += f"; {len(moved)} employer pages moved, {refreshed}"
     # A one-state run is recorded under its own name, with no space, so a clean load of one state
     # can't supersede the full run's failure (check_ingest_health clears a bare filename's failure
-    # with any later clean "<filename> --mode" run).
-    record_run(db, script, status="partial" if failed else "ok", rows_written=written, note=f"{note}; {matched} matched", started_at=started)
+    # with any later clean "<filename> --mode" run). Notices stored but not shown are a run someone hears about.
+    status = "partial" if failed or refresh_refused(refreshed) else "ok"
+    record_run(db, script, status=status, rows_written=written, note=f"{note}; {matched} matched", started_at=started)
     log(f"wrote {written}; {note}")
     return 0
 
