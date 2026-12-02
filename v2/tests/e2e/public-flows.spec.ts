@@ -37,7 +37,8 @@ test("the case lookup answers a real case number", async ({ page }) => {
     await expect(page.getByText("Employer", { exact: true })).toBeVisible();
     return;
   }
-  await expect(page.getByText("The record", { exact: false })).toBeVisible();
+  // A case page can name its record in more than one place (Dec 2 2026, two matches): any one shows the page rendered.
+  await expect(page.getByText("The record", { exact: false }).first()).toBeVisible();
   await expect(page.locator("h1")).toBeVisible();
 });
 

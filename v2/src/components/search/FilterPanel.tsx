@@ -1,7 +1,7 @@
 "use client";
 
 import { keepWhole } from "@/components/ui/keep-whole";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { GROUP_FILL } from "./searchParts";
@@ -147,18 +147,19 @@ export function FilterPanel({
             const start = w.days === null ? null : dayFromNumber(dayNumber(easternDay()) - (w.days - 1));
             const on = query.changedEnd === null && query.changedStart === start && (w.days !== null || changedAsked(query));
             return (
-              <button
-                key={w.label}
-                type="button"
-                aria-pressed={on}
-                onClick={() => set({ changedStart: start, changedEnd: null })}
-                className={cn(
-                  "min-h-11 border-2 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  on ? "border-foreground bg-primary font-semibold text-primary-foreground" : "border-border bg-card hover:border-foreground",
-                )}
-              >
-                {w.label}
-              </button>
+              <Fragment key={w.label}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set({ changedStart: start, changedEnd: null })}
+                  className={cn(
+                    "min-h-11 border-2 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    on ? "border-foreground bg-primary font-semibold text-primary-foreground" : "border-border bg-card hover:border-foreground",
+                  )}
+                >
+                  {w.label}
+                </button>{" "}
+              </Fragment>
             );
           })}
         </div>{" "}

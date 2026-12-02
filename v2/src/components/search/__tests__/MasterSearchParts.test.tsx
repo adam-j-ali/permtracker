@@ -178,6 +178,8 @@ describe("FilterPanel", () => {
     expect(onNeed).toHaveBeenCalledWith("changed_to");
     fireEvent.click(within(fold).getByRole("checkbox", { name: /Certified/ }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ changedTo: ["CERTIFIED"], page: 1 }));
+    // The quick picks read as separate words (the rendered glued-text check failed "TodayLast 7 days", Dec 2 2026).
+    expect(fold.textContent).toContain("Today Last 7 days Last 30 days Any day");
     fireEvent.click(within(fold).getByRole("button", { name: "Last 7 days" }));
     const last = onChange.mock.calls.at(-1)![0];
     expect(last.changedEnd).toBeNull();
