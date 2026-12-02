@@ -52,6 +52,7 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   "perm-case-status": { basedOn: DOL_CASE_STATUS },
   "pwd-status": { basedOn: DOL_CASE_STATUS },
   "lca-status": { basedOn: DOL_CASE_STATUS },
+  "seasonal-status": { basedOn: DOL_CASE_STATUS },
   // O*NET's occupations, joined to DOL's files here.
   onet: { basedOn: "https://www.onetonline.org/" },
   // USCIS's Case Status page, checked for a spread of receipt numbers every day.

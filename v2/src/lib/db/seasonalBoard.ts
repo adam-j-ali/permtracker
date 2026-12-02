@@ -1,0 +1,119 @@
+import "server-only";
+
+import { cache } from "react";
+
+import { getFreshness } from "@/lib/db/publicData";
+import type { FormDayRow, SeasonalMoveRow } from "@/lib/seasonalBoard";
+import { MS_PER_DAY } from "@/lib/time";
+
+import { rows } from "./client";
+
+/**
+ * The seasonal and CNMI work board's reads (/seasonal-cases), from our check of DOL's case-status service on the main
+ * database: each filing day's H-2A, H-2B and CW-1 filings by form, those still waiting by form, the moves out of DOL's
+ * line with each case's filing day, and when the check last read DOL. The rules over them are src/lib/seasonalBoard.ts;
+ * the decided months are DOL's own files (daily_decisions, read by getDailyDecisions).
+ *
+ * MEASURED on production, one statement at a time through the tunnel (Dec 2 2026, with a round trip of about 0.22 s
+ * in each): every statement is an index search. The filing days from October 2024 walk the filing-day index without
+ * opening a row (0.69 s from December 2024, the longest); the filings still waiting, the finished-and-filed index
+ * (0.51 s); the moves, the status-and-time index for each status over five weeks, each joined to its case by key for
+ * the filing day (0.45 s). The moves open their rows for the form and the status before, so their window is held to
+ * MOVE_DAYS: two months without the join already took 0.82 s.
+ *
+ * A failed read throws: the board keeps its last good render rather than drawing a quiet day.
+ */
+
+/** Days of moves read: the four weeks the day charts show, a week's room, and the morning a move is dated back by. */
+export const MOVE_DAYS = 36;
+
+/** The statuses a filing leaves DOL's line for. A job order's (APPROVED, ARCHIVED) and the later changes to a decision
+ * (expired, revoked, withdrawn after it) aren't read: none is a decision on the day it's seen. */
+export const DECISION_STATUSES = [
+  "FULL CERTIFICATION",
+  "PARTIAL CERTIFICATION",
+  "DETERMINATION ISSUED",
+  "REDETERMINATION AFFIRMED",
+  "REDETERMINATION MODIFIED",
+  "CENTER DIRECTOR REVIEW AFFIRMED DETERMINATION",
+  "CENTER DIRECTOR REVIEW MODIFIED DETERMINATION",
+  "DENIED",
+  "NOR ISSUED",
+  "WITHDRAWN",
+  "RETURNED UNPROCESSED",
+  "BALCA AFFIRMED",
+  "BALCA OVERTURNED",
+  "BALCA DISMISSED",
+] as const;
+
+export interface SeasonalBoardReads {
+  /** Filings each day from `since`, by form code ("H-300", "JO-A-" for the job order). */
+  filed: FormDayRow[];
+  /** Filings still waiting, by filing day and form code, every filing day. */
+  inProcess: FormDayRow[];
+  /** Moves out of DOL's line in the last MOVE_DAYS, with each case's filing day. */
+  moves: SeasonalMoveRow[];
+  /** The first filing day the filed rows hold ("YYYY-MM-DD"). */
+  since: string;
+  /** When our check's newest pass over these forms finished, epoch ms (data_freshness 'seasonal-status'); null when unknown. */
+  asOf: number | null;
+  /** The clock the reads were taken at, epoch ms: what the board says "today" against. */
+  now: number;
+}
+
+/**
+ * The first filing day the board reads: October 1 of the fiscal year before last, so the newest whole fiscal year can
+ * be set against the one before it, and each month and quarter against a year earlier.
+ */
+export function filedSince(now: number): string {
+  const d = new Date(now);
+  // The federal fiscal year starts October 1; its number is the calendar year it ends in.
+  const fy = d.getUTCMonth() >= 9 ? d.getUTCFullYear() + 1 : d.getUTCFullYear();
+  return `${fy - 3}-10-01`;
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const formDays = (r: { d: string; p: string; n: number }[]): FormDayRow[] =>
+  r.filter((x) => typeof x.d === "string" && DAY.test(x.d)).map((x) => ({ d: x.d, code: String(x.p ?? ""), n: Number(x.n) || 0 }));
+
+export const getSeasonalBoardReads = cache(async (now: number = Date.now()): Promise<SeasonalBoardReads> => {
+  const since = filedSince(now);
+  const statuses = DECISION_STATUSES.map((s) => `'${s}'`).join(", ");
+  const [filed, inProcess, moves, freshness] = await Promise.all([
+    rows<{ d: string; p: string; n: number }>(
+      "SELECT filing_date AS d, substr(case_number, 1, 5) AS p, COUNT(*) AS n FROM seasonal_case_status " +
+        "WHERE filing_date >= ? GROUP BY filing_date, p",
+      [since],
+    ),
+    rows<{ d: string; p: string; n: number }>(
+      "SELECT filing_date AS d, substr(case_number, 1, 5) AS p, COUNT(*) AS n FROM seasonal_case_status " +
+        "WHERE is_final = 0 GROUP BY filing_date, p",
+    ),
+    // The status-and-time index, one range per status; each case joined by its key for the filing day.
+    rows<{ t: number; p: string; f: string | null; s: string; d: string | null; n: number }>(
+      `SELECT e.changed_at AS t, substr(e.case_number, 1, 5) AS p, e.from_status AS f, e.to_status AS s, st.filing_date AS d,
+              COUNT(*) AS n FROM seasonal_case_events e JOIN seasonal_case_status st ON st.case_number = e.case_number
+        WHERE e.to_status IN (${statuses}) AND e.changed_at >= ?
+        GROUP BY t, p, f, s, d`,
+      [now - MOVE_DAYS * MS_PER_DAY],
+    ),
+    getFreshness(),
+  ]);
+  // libSQL hands integers back as strings: one Number() for both.
+  const fetched = Number(freshness["seasonal-status"]?.fetchedAt);
+  return {
+    filed: formDays(filed),
+    inProcess: formDays(inProcess),
+    moves: moves.map((r) => ({
+      t: Number(r.t),
+      code: String(r.p ?? ""),
+      from: r.f === null || r.f === undefined ? null : String(r.f),
+      to: String(r.s ?? ""),
+      filed: typeof r.d === "string" && DAY.test(r.d) ? r.d : null,
+      n: Number(r.n) || 0,
+    })),
+    since,
+    asOf: Number.isFinite(fetched) && fetched > 0 ? fetched : null,
+    now,
+  };
+});

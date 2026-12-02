@@ -178,7 +178,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/seasonal-cases",
     label: "H-2A, H-2B and CW-1 case search",
     blurb:
-      "Find an H-2A application (ETA-9142A, H-300- numbers) or job order (ETA-790A, JO-A-300-), an H-2B application (ETA-9142B, H-400-), a CW-1 application (ETA-9142C, C-500-) or an H-2B or CW-1 prevailing wage request (P-400-, P-500-) by employer, job title and filing month, with DOL's current status. Read daily from DOL's case-status service, pending included. These records carry no wage or worker count.",
+      "The seasonal and CNMI work board, one page for H-2A, H-2B and CW-1 with a picker for one program or all three (?program=h-2a, h-2b or cw-1): the filing day DOL is deciding H-2B and CW-1 prevailing wage requests on by PERM Tracker's check of DOL's case status, what DOL decided on its newest working day (read early the next morning) with the time of the read, every filing month as bars (applications filed in, by our check, or decided in, by DOL's published files, by month, quarter or fiscal year, each against the same period a year earlier), a filing month opened to its days, what DOL did each day and the filings each day, how long these take, each form and DOL's decisions week by week, and every H-2A application (ETA-9142A, H-300-) or job order (ETA-790A, JO-A-300-), H-2B application (ETA-9142B, H-400-), CW-1 application (ETA-9142C, C-500-) and H-2B or CW-1 wage request (P-400-, P-500-), found by employer, job title and filing month, with DOL's current status. Its sections: #now, #months, #today, #days, #wait, #forms, #browse.",
   },
   {
     path: "/case-search",
