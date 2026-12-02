@@ -92,6 +92,51 @@ describe("reminder days", () => {
     expect(reminders.some((r) => r.caseId === caseAt[3])).toBe(false);
   });
 
+  // Kept by the owner's Dec 1 2026 answer: a reminder on the deadline's own day, and one more the day after it passes.
+  it("reminds on a deadline's own day, once the day after it passes, and not again", async () => {
+    const t = createTestContext();
+    const authT = await createAuthenticatedContext(t, "Due Day");
+    const userId = authT.userId;
+    const email = "due.day@example.com";
+    await t.run(async (ctx) => {
+      await ctx.db.patch(userId, { email });
+      await ctx.db.insert("authAccounts", { userId, provider: "password", providerAccountId: email, emailVerified: email });
+    });
+    await t.mutation(internal.users.ensureUserProfileInternal, { userId });
+
+    const caseAt: Record<number, Id<"cases">> = {};
+    for (const days of [0, -1, -2, 2]) {
+      caseAt[days] = await authT.mutation(api.cases.create, {
+        employerName: `Employer ${days}`,
+        beneficiaryIdentifier: `Person ${days}`,
+        positionTitle: "Engineer",
+        caseStatus: "pwd",
+        pwdExpirationDate: daysFromNowET(days),
+        rfiEntries: [],
+        rfeEntries: [],
+      });
+    }
+    await finishScheduledFunctions(t);
+
+    const reminders = (await t.query(internal.scheduledJobs.getCasesNeedingReminders, {})).filter(
+      (r) => r.userId === userId && r.deadlineType === "pwd_expiration",
+    );
+    const dayOf = (days: number) => reminders.filter((r) => r.caseId === caseAt[days]).map((r) => r.daysUntilDeadline);
+    expect(dayOf(0)).toEqual([0]);
+    expect(dayOf(-1)).toEqual([-1]);
+    expect(dayOf(-2)).toEqual([]);
+    // Two days out is none of a month, a week or a day: no reminder.
+    expect(dayOf(2)).toEqual([]);
+
+    // Each goes once: a second run the same day finds the first run's notice and skips it.
+    await t.action(internal.deadlineDigest.runDeadlineReminders, {});
+    await finishScheduledFunctions(t);
+    const again = (await t.query(internal.scheduledJobs.getCasesNeedingReminders, {})).filter(
+      (r) => r.userId === userId && r.deadlineType === "pwd_expiration",
+    );
+    expect(again).toEqual([]);
+  });
+
   it("a list an account already holds is kept: the old five days are still reminded at 14 and 3", async () => {
     const t = createTestContext();
     const userId = await t.run((ctx) => ctx.db.insert("users", { name: "Older", email: "older@example.com" }));

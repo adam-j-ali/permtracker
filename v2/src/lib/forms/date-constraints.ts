@@ -37,6 +37,7 @@ import {
   FILING_WINDOW_CLOSE_DAYS,
   NOTICE_MIN_BUSINESS_DAYS,
   JOB_ORDER_MIN_DAYS,
+  calculateJobOrderEnd,
   subtractBusinessDays,
   calculateI140FilingDeadline,
   calculateDenialReviewDeadline,
@@ -324,11 +325,11 @@ export function getRecruitmentDateConstraints(values: Partial<CaseFormData>) {
         : "Job order posting start. Enter PWD determination first.",
     },
     jobOrderEndDate: {
-      // Inclusive counting: posting date = day 1, so add (MIN_DAYS - 1) for 30 calendar days
-      min: jobOrderStartDate ? addDaysToDateStr(jobOrderStartDate, JOB_ORDER_MIN_DAYS - 1) : undefined,
+      // Inclusive counting: the start day is day 1, so the 30th calendar day is start + 29 (calculateJobOrderEnd)
+      min: jobOrderStartDate ? calculateJobOrderEnd(jobOrderStartDate) : undefined,
       hint: jobOrderStartDate
-        ? `Minimum ${JOB_ORDER_MIN_DAYS} calendar days required. Earliest: ${formatDateForDisplay(addDaysToDateStr(jobOrderStartDate, JOB_ORDER_MIN_DAYS - 1))}`
-        : `Auto-calculated +${JOB_ORDER_MIN_DAYS} days from start. Enter start date first.`,
+        ? `Minimum ${JOB_ORDER_MIN_DAYS} calendar days required. Earliest: ${formatDateForDisplay(calculateJobOrderEnd(jobOrderStartDate))}`
+        : `Fills in as the ${JOB_ORDER_MIN_DAYS}th calendar day, counting the start day. Enter the start date first.`,
     },
     noticeOfFilingStartDate: {
       min: minAfterPwd,
