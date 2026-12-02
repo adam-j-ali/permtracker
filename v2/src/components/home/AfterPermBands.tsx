@@ -5,8 +5,7 @@ import { SectionNext } from "@/components/board/perm/BoardParts";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { HOME_WIDTH } from "@/components/home/homeWidth";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
-import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
-import type { DecidedMonth } from "@/lib/uscisSample";
+import { UscisMonthsPicture, type FormStrip } from "@/components/home/UscisMonthsPicture";
 
 /**
  * The homepage past PERM (Dec 2 2026), in the order people come for it: a USCIS receipt and where USCIS is with each
@@ -15,16 +14,7 @@ import type { DecidedMonth } from "@/lib/uscisSample";
  * hold, with the links to them: every figure here is one those pages print, from the same records.
  */
 
-/** One form's "which receipt month USCIS has reached" card, as the USCIS board draws it. */
-export interface HomeReached {
-  form: string;
-  name: string;
-  reached: DecidedMonth;
-  next: DecidedMonth | null;
-  blocks: [string, string] | null;
-}
-
-export function UscisBand({ reached }: { reached: readonly HomeReached[] }) {
+export function UscisBand({ strips }: { strips: readonly FormStrip[] }) {
   return (
     <section aria-labelledby="home-uscis-h" className="border-b-3 border-border">
       <div className={`mx-auto ${HOME_WIDTH} px-4 py-12 sm:px-8 sm:py-16`}>
@@ -32,21 +22,15 @@ export function UscisBand({ reached }: { reached: readonly HomeReached[] }) {
           Your USCIS receipt, and where USCIS is
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">
-          Type a receipt to see the last status our sample saw for it and how the cases near it are moving. Each card is
-          the newest receipt month USCIS has decided at least half of.
+          Every bar is the cases filed in one month, by how they stand now. The lime month is the newest one USCIS has
+          decided at least half of. Type your receipt to see where yours is.
         </p>{" "}
-        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0">
-          <div className="object p-5 sm:p-6">
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] [&>*]:min-w-0">
+          <UscisMonthsPicture strips={strips} />{" "}
+          <div className="object self-start p-5 sm:p-6">
             <h3 className="font-heading text-xl font-bold leading-tight">Check a USCIS receipt</h3>{" "}
             <UscisReceiptForm className="mt-4" />
-          </div>{" "}
-          {reached.length ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
-              {reached.map((r) => (
-                <ReachedMonthCard key={r.form} form={r.form} name={r.name} reached={r.reached} next={r.next} blocks={r.blocks} />
-              ))}
-            </div>
-          ) : null}
+          </div>
         </div>{" "}
         <SectionNext
           label="More on USCIS receipts"
