@@ -208,7 +208,7 @@ EDGE_PAD = 300
 # own cluster, and no window may exceed MAX_WINDOW.
 CLUSTER_GAP = 50_000
 MAX_WINDOW = 20_000
-_KNOWN_CACHE: dict[str, set[int]] = {}
+_KNOWN_CACHE: dict[str, dict[int, set[str]]] = {}
 PROGRESS_KEY = "flag_backfill_progress"
 
 
@@ -312,10 +312,14 @@ def cluster_serials(serials: list[int], gap: int = CLUSTER_GAP) -> list[tuple[in
     return out
 
 
-def cached_known(db: Database, code: str) -> set[int]:
+def cached_claims(db: Database, code: str) -> dict[int, set[str]]:
     if code not in _KNOWN_CACHE:
-        _KNOWN_CACHE[code] = known_serials(db, code)
+        _KNOWN_CACHE[code] = known_claims(db, code)
     return _KNOWN_CACHE[code]
+
+
+def cached_known(db: Database, code: str) -> set[int]:
+    return set(cached_claims(db, code))
 
 
 def day_windows(db: Database, codes: list[str]) -> dict[str, list[tuple[int, int]]]:
@@ -368,9 +372,19 @@ def day_windows(db: Database, codes: list[str]) -> dict[str, list[tuple[int, int
     return windows
 
 
-def known_serials(db: Database, code: str) -> set[int]:
-    """Every serial already claimed for a day, across ALL programs."""
-    known: set[int] = set()
+# Since October 2026 DOL gives each H-2A application (H-300) the serial of its job order (JO-A-300), so one serial
+# names two cases. Measured Dec 2 2026: 38 of the 1,221 H-2A applications in DOL's jobs feed since Nov 20 were in our
+# record, because the jobs feed loads the job order first and a serial one form claimed was never asked under another.
+# The two forms of the pair don't block each other; every other claim still does.
+PAIRED_PREFIXES: dict[str, frozenset[str]] = {
+    "H-300-": frozenset({"JO-A-300-"}),
+    "JO-A-300-": frozenset({"H-300-"}),
+}
+
+
+def known_claims(db: Database, code: str) -> dict[int, set[str]]:
+    """Every serial already claimed for a day, across ALL programs, with the prefixes that claimed it."""
+    claims: dict[int, set[str]] = {}
     pairs: list[tuple[str, str]] = [("perm_case_status", PERM_PREFIX)]
     for cfg in PROGRAMS.values():
         pairs += [(cfg["table"], pfx) for pfx in cfg["prefixes"]]
@@ -379,8 +393,19 @@ def known_serials(db: Database, code: str) -> set[int]:
         for (s,) in query_rows(db, f"SELECT CAST(substr(case_number, -6) AS INTEGER) FROM {table} "
                               f"WHERE case_number >= ? AND case_number < ?",
                           [f"{prefix}{code}-", f"{prefix}{code}-~"]):
-            known.add(int(s))
-    return known
+            claims.setdefault(int(s), set()).add(prefix)
+    return claims
+
+
+def known_serials(db: Database, code: str) -> set[int]:
+    """Every serial already claimed for a day, across ALL programs."""
+    return set(known_claims(db, code))
+
+
+def blocked_for(claims: dict[int, set[str]], prefix: str) -> set[int]:
+    """The serials not asked under `prefix`: claimed by the prefix itself or by any form other than its pair."""
+    free = PAIRED_PREFIXES.get(prefix, frozenset())
+    return {s for s, by in claims.items() if any(p not in free for p in by)}
 
 
 def candidate_batches(code: str, lo: int, hi: int, known: set[int], prefix: str = PREFIX):
@@ -488,15 +513,16 @@ def probe_days(db: Database, windows: dict[str, list[tuple[int, int]]], cap: int
     added = {name: 0 for name in PROGRAMS}
     done: list[str] = []
     for code in sorted(windows):
-        known = cached_known(db, code)
+        claims = {s: set(by) for s, by in cached_claims(db, code).items()}
         spans = windows[code]
         log(f"  {code}: {', '.join(f'{lo:,}-{hi:,}' for lo, hi in spans)}, "
-            f"{len(known):,} already known")
+            f"{len(claims):,} already known")
         stopped = False
-        claimed: set[int] = set(known)
         for prefix in DISCOVERY_ORDER:
             program = PREFIX_TO_PROGRAM[prefix]
-            for chunk in (c for lo, hi in spans for c in candidate_batches(code, lo, hi, claimed, prefix)):
+            # Each prefix skips what's claimed, except by its own pair (an H-2A application and its job order).
+            blocked = blocked_for(claims, prefix)
+            for chunk in (c for lo, hi in spans for c in candidate_batches(code, lo, hi, blocked, prefix)):
                 if requests >= cap:
                     log(f"  request cap {cap} reached inside {code} ({prefix}); resume later")
                     stopped = True
@@ -514,7 +540,8 @@ def probe_days(db: Database, windows: dict[str, list[tuple[int, int]]], cap: int
                 for v in hits:
                     s = serial_of(v["caseNumber"])
                     if s is not None:
-                        claimed.add(s)
+                        claims.setdefault(s, set()).add(prefix)
+                        blocked.add(s)
                 time.sleep(PACE_S)
             if stopped:
                 break
