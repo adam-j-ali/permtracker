@@ -91,6 +91,21 @@ def main() -> int:
                   dol.refresh_refused(note), note)
         except Exception as e:  # noqa: BLE001 - the failure being tested for
             check("a site that doesn't answer is a note too, never an exception after the write", False, repr(e))
+        # The other half: a server job's loaders say they changed what pages print, and the job refreshes only then.
+        from lib_db import PAGES_CHANGED_ENV, note_pages_changed  # noqa: PLC0415
+        import tempfile  # noqa: PLC0415
+        with tempfile.TemporaryDirectory() as tmp:
+            flag = os.path.join(tmp, "changed")
+            os.environ.pop(PAGES_CHANGED_ENV, None)
+            check("run by hand, a change is said and nothing is written", note_pages_changed("x") is False
+                  and not os.path.exists(flag))
+            os.environ[PAGES_CHANGED_ENV] = flag
+            note_pages_changed("uscis quarterly: one\nfile")
+            note_pages_changed("uscis rfe: FY2026")
+            lines = open(flag, encoding="utf-8").read().splitlines()
+            check("under a job, each change is one line in the job's file",
+                  lines == ["uscis quarterly: one file", "uscis rfe: FY2026"], str(lines))
+            os.environ.pop(PAGES_CHANGED_ENV, None)
     finally:
         server.shutdown()
         for k in ("REVALIDATE_SECRET", "REVALIDATE_BASE"):

@@ -127,7 +127,8 @@ from lib_gov_data import (  # noqa: E402
     RobotsDisallowed, fetch, iter_rows, log, quarter_end, read_shared_strings,
 )
 from lib_db import (  # noqa: E402
-    Database, et_today, insert_rows, query_rows, read_doc, record_run, rows_of, stamp_freshness, write_doc,
+    Database, et_today, insert_rows, note_pages_changed, query_rows, read_doc, record_run, rows_of, stamp_freshness,
+    write_doc,
 )
 
 # THE FULL LISTING, NOT THE LANDING PAGE. The bare page shows ten items and
@@ -2196,6 +2197,7 @@ def main(argv: list[str] | None = None) -> int:
         log(f"    stored {n:,} rows")
 
     factsheet_note = ""
+    factsheet_moved = False
     if not args.skip_factsheet:
         try:
             doc = fetch_factsheet()
@@ -2203,6 +2205,8 @@ def main(argv: list[str] | None = None) -> int:
             for g in doc["glued"]:
                 log(f"  factsheet footnote glue read past: {g}")
             if db is not None:
+                if read_doc(db, FACTSHEET_DOC) != doc:
+                    factsheet_moved = True
                 write_doc(db, FACTSHEET_DOC, doc)
             log(f"  factsheet: {len(doc['rows'])} rows, data as of {doc['asOf']}")
         except (Exception, SystemExit) as exc:  # noqa: BLE001 - optional step, named in the run note
@@ -2254,6 +2258,9 @@ def main(argv: list[str] | None = None) -> int:
     unpaged_n400 = offices_without_a_page(newest_office_rows(db, "uscis_n400_offices"))
     if unpaged_n400:
         note += f"; N-400 offices with no page on the site: {', '.join(unpaged_n400)}"
+    # The pages that print these figures are rebuilt only after a run that changed them (permtracker-uscis quarterly).
+    if loaded_names or factsheet_moved:
+        note_pages_changed(f"uscis quarterly: {', '.join(loaded_names) or 'the historical times factsheet'}")
     record_run(db, "ingest_uscis_quarterly.py", status="failed" if trouble else "ok",
                rows_written=written, note=note, started_at=started)
     log(f"done: {note}")

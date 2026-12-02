@@ -11,7 +11,9 @@ alarm emailed for each. These hold:
   unit's exit 0, with a warning naming the source;
 * every source failing in one run fails the unit (the server, not a source,
   is broken then);
-* the FLAG notice's limit is longer than its own two tries can take.
+* the FLAG notice's limit is longer than its own two tries can take;
+* the quarterly, I-140 and H-1B hub jobs ask the site to rebuild their pages only after a loader said it changed what
+  they print, and a refused refresh fails the unit with a failure row.
 
 Run: python3 scripts/oracle/test_uscis_runner.py
 """
@@ -31,15 +33,19 @@ NOTICE = HERE.parent / "ingest_flag_notice.py"
 failures: list[str] = []
 
 # A python3 that "runs" a script: it fails the scripts named in FAIL_SCRIPTS
-# (or all of them when FAIL_SCRIPTS is "*"), and logs every failure row it is
-# asked to record.
+# (or all of them when FAIL_SCRIPTS is "*"), says it changed its pages for the
+# scripts named in CHANGE_SCRIPTS (as lib_db.note_pages_changed does), and logs
+# every failure row it is asked to record.
 FAKE_PYTHON = r"""#!/bin/bash
+# A script given --out writes its payload there, as the I-140 reader does.
+prev=""; for a in "$@"; do [ "$prev" = --out ] && echo '{}' > "$a"; prev="$a"; done
 for a in "$@"; do
   case "$a" in
     scripts/record_ingest_failure.py) echo "$*" >> "$RUN_ROOT/failures"; exit 0 ;;
     scripts/*.py)
       name="${a#scripts/}"
       echo "$name" >> "$RUN_ROOT/ran"
+      case " ${CHANGE_SCRIPTS:-} " in *" $name "*) [ -n "${PAGES_CHANGED:-}" ] && echo "$name" >> "$PAGES_CHANGED" ;; esac
       if [ "${FAIL_SCRIPTS:-}" = "*" ]; then exit 1; fi
       case " ${FAIL_SCRIPTS:-} " in *" $name "*) exit 1 ;; esac
       exit 0 ;;
@@ -48,8 +54,16 @@ done
 exit 0
 """
 FAKE_TIMEOUT = '#!/bin/bash\nshift\nexec "$@"\n'
+# flock -w 120 FILE cmd...: runs the command, as the real one does once it holds the lock.
+FAKE_FLOCK = '#!/bin/bash\nwhile [ $# -gt 0 ]; do case "$1" in -w) shift 2 ;; -*) shift ;; *) break ;; esac; done\nshift\nexec "$@"\n'
 FAKE_NICE = '#!/bin/bash\n[ "$1" = -n ] && shift 2\nexec "$@"\n'
 FAKE_OK = "#!/bin/bash\nexit 0\n"
+# curl: logs the address it was asked, and answers CURL_CODE (200 unless set) where -w asks for the status.
+FAKE_CURL = r"""#!/bin/bash
+for a in "$@"; do case "$a" in http*) echo "$a" >> "$RUN_ROOT/curl" ;; esac; done
+case "$*" in *http_code*) printf '%s' "${CURL_CODE:-200}" ;; esac
+exit 0
+"""
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
@@ -58,10 +72,12 @@ def check(name: str, ok: bool, detail: str = "") -> None:
         failures.append(name)
 
 
-def run(root: pathlib.Path, job: str, fail: str) -> tuple[int, str, list[str], list[str]]:
-    for f in ("ran", "failures"):
+def run(root: pathlib.Path, job: str, fail: str, *, change: str = "", curl_code: str = "200") -> tuple[int, str, list[str], list[str]]:
+    for f in ("ran", "failures", "curl"):
         (root / f).unlink(missing_ok=True)
-    env = {**os.environ, "PATH": f"{root / 'bin'}:/usr/bin:/bin", "RUN_ROOT": str(root), "FAIL_SCRIPTS": fail}
+    env = {**os.environ, "PATH": f"{root / 'bin'}:/usr/bin:/bin", "RUN_ROOT": str(root), "FAIL_SCRIPTS": fail,
+           "CHANGE_SCRIPTS": change, "CURL_CODE": curl_code}
+    env.pop("PAGES_CHANGED", None)
     r = subprocess.run(["bash", str(root / "permtracker-uscis"), job], capture_output=True, text=True, env=env, timeout=60)
     read = lambda f: (root / f).read_text().splitlines() if (root / f).exists() else []  # noqa: E731
     return r.returncode, r.stdout + r.stderr, read("ran"), read("failures")
@@ -76,7 +92,7 @@ def setup(root: pathlib.Path) -> None:
     bin_dir = root / "bin"
     bin_dir.mkdir()
     for name, body in (("python3", FAKE_PYTHON), ("timeout", FAKE_TIMEOUT), ("nice", FAKE_NICE),
-                       ("git", FAKE_OK), ("curl", FAKE_OK)):
+                       ("git", FAKE_OK), ("curl", FAKE_CURL), ("flock", FAKE_FLOCK)):
         (bin_dir / name).write_text(body)
         (bin_dir / name).chmod(0o755)
     text = SCRIPT.read_text().replace("/srv/permtracker", str(srv))
@@ -123,6 +139,22 @@ def main() -> int:
         worst = 30 + attempts * per_try + 20 * sum(3 ** i for i in range(attempts - 1))
         check("the FLAG notice's two tries fit inside its limit",
               limit is not None and worst < int(limit.group(1)) * 60, f"worst {worst}s, limit {limit and limit.group(1)}m")
+
+        print("quarterly figures' pages")
+        curl_log = lambda: (root / "curl").read_text().splitlines() if (root / "curl").exists() else []  # noqa: E731
+        for job, script in (("quarterly", "ingest_uscis_quarterly.py"), ("i140", "ingest_i140_trends.py"),
+                            ("h1b-hub", "ingest_uscis_h1b_hub.py")):
+            rc, out, ran, recorded = run(root, job, "")
+            asked = [u for u in curl_log() if "revalidate-uscis-quarterly" in u]
+            check(f"{job}: a run that changed nothing asks no refresh", rc == 0 and not asked, f"{rc} {curl_log()}")
+            rc, out, ran, recorded = run(root, job, "", change=script)
+            asked = [u for u in curl_log() if "revalidate-uscis-quarterly" in u]
+            check(f"{job}: a run that changed its figures asks the site to rebuild their pages, through nginx",
+                  rc == 0 and asked == ["http://127.0.0.1:8081/api/revalidate-uscis-quarterly"] and not recorded,
+                  f"{rc} {asked} {recorded}")
+            rc, out, ran, recorded = run(root, job, "", change=script, curl_code="403")
+            check(f"{job}: a refused refresh fails the unit and records why",
+                  rc == 1 and any("refused the refresh (403)" in r for r in recorded), f"{rc} {recorded}")
     finally:
         shutil.rmtree(root, ignore_errors=True)
     if failures:

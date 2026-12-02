@@ -28,7 +28,7 @@ import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_gov_data import POLITE_PAUSE_S, fetch, iter_rows, log, read_shared_strings  # noqa: E402
-from lib_db import Database, query_rows, stamp_freshness  # noqa: E402
+from lib_db import Database, note_pages_changed, query_rows, stamp_freshness  # noqa: E402
 
 DATA_PAGE = ("https://www.uscis.gov/tools/reports-and-studies/"
              "immigration-and-citizenship-data")
@@ -109,6 +109,14 @@ def parse(blob: bytes) -> tuple[int | None, list[dict]]:
     return fy, out
 
 
+def fingerprint(db: Database) -> tuple:
+    """What the trend pages print, summed: a run that changes any of it changes this."""
+    return tuple(str(v) for v in query_rows(
+        db, "SELECT count(*), coalesce(sum(received), 0), coalesce(sum(approved), 0), coalesce(sum(denied), 0), "
+            "coalesce(sum(pending), 0), max(fiscal_year || 'Q' || quarter), group_concat(DISTINCT category_label) "
+            "FROM i140_trends")[0])
+
+
 def main() -> int:
     db = Database()
     db.execute("""CREATE TABLE IF NOT EXISTS i140_trends (
@@ -120,6 +128,7 @@ def main() -> int:
 
     stamp = int(time.time() * 1000)
     total = 0
+    before = fingerprint(db)
     for url in discover():
         log(f"  {url.rsplit('/', 1)[-1]}")
         try:
@@ -152,6 +161,9 @@ def main() -> int:
         db, "SELECT min(fiscal_year), max(fiscal_year), count(DISTINCT fiscal_year || '-' || quarter) FROM i140_trends")[0]
     log(f"  VERIFY {held:,} rows | {cats} categories | FY{lo}-FY{hi}, {quarters} quarters")
 
+    # Every run rewrites the rows it read; the pages are rebuilt only when what they print moved.
+    if fingerprint(db) != before:
+        note_pages_changed(f"i140 trends: {held:,} rows, FY{lo}-FY{hi}")
     newest = db.scalar("SELECT max(fiscal_year || 'Q' || quarter) FROM i140_trends")
     stamp_freshness(db, "i140-trends", as_of=str(newest), source=SOURCE, cadence="Quarterly",
                     note=f"{held:,} rows across {cats} preference categories and subcategories",

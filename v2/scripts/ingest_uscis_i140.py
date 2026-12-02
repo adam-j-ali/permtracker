@@ -50,7 +50,7 @@ from lib_gov_data import (  # noqa: E402
     log,
     read_shared_strings,
 )
-from lib_db import Database, read_doc, stamp_freshness, write_doc  # noqa: E402
+from lib_db import Database, note_pages_changed, read_doc, stamp_freshness, write_doc  # noqa: E402
 
 DATA_PAGE = "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data"
 HOST = "https://www.uscis.gov"
@@ -235,6 +235,8 @@ def main() -> int:
     log(f"perm_docs[{DOC_KEY}]  {result}")
     if result.startswith("refused"):
         raise SystemExit(f"FATAL: {result}. Refusing to report success.")
+    if result == "stored":
+        note_pages_changed(f"uscis i140 counts: {payload.get('asOfQuarter')}")
     stamp_freshness(db, "uscis-i140-counts", as_of=quarter_key,
                     source="USCIS quarterly I-140 spreadsheets (www.uscis.gov)", cadence="Quarterly",
                     note=f"{len(subtypes)} preference subtypes", max_age_days=135)

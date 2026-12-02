@@ -79,7 +79,7 @@ from lib_gov_data import (  # noqa: E402
     POLITE_PAUSE_S, fetch, iter_rows, log, quarter_end, read_shared_strings,
 )
 from lib_db import (  # noqa: E402
-    Database, add_missing_columns, insert_rows, query_rows, record_run, stamp_freshness, write_doc,
+    Database, add_missing_columns, insert_rows, note_pages_changed, query_rows, record_run, stamp_freshness, write_doc,
 )
 
 DATA_PAGE = ("https://www.uscis.gov/tools/reports-and-studies/"
@@ -831,6 +831,8 @@ def main(argv: list[str] | None = None) -> int:
                         max_age_days=MAX_AGE_DAYS)
     note = (f"loaded {', '.join(loaded)} from {', '.join(sorted({taken[int(f[2:])].listed.name for f in loaded}))}"
             if loaded else f"nothing new; newest {newest.name if newest else 'none'} already held")
+    if loaded:
+        note_pages_changed(f"uscis rfe: {', '.join(loaded)}")
     record_run(db, "ingest_uscis_rfe.py", status="ok", rows_written=written, note=note, started_at=started)
     log(f"done: {note}")
     return 0

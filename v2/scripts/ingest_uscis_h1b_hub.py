@@ -79,7 +79,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib_slugs import slugify  # noqa: E402
 from lib_gov_data import BROWSER_HEADERS, fetch, log, quarter_end  # noqa: E402
-from lib_db import Database, query_rows, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
+from lib_db import Database, note_pages_changed, query_rows, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
 import lib_dol_records as dol  # noqa: E402 - the employer page refresh every loader shares
 from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
@@ -532,6 +532,9 @@ def main(argv: list[str] | None = None) -> int:
         # own 30 days, and the note says how many that is.
         pages = pages_of(db, moved)
         refreshed = dol.refresh_pages(pages, "h1b-hub")
+        # The busiest H-1B employers' pages (rebuilt by build_h1b_ranks.py after this) follow the same rows.
+        if moved:
+            note_pages_changed(f"uscis h1b hub: {len(moved):,} employers moved in FY{', FY'.join(map(str, loaded))}")
         rest = max(0, len(pages) - dol.MAX_REFRESH)
         note = (f"loaded FY{', FY'.join(map(str, loaded))} (hub through FY{last_fy} Q{last_q}); "
                 f"{len(pages):,} employer pages moved, {refreshed}"
