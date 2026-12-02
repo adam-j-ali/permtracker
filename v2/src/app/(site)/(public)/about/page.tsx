@@ -44,7 +44,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { SCHEMA_IDS } from "@/lib/structuredData";
 import { pageDate } from "@/lib/pageDates";
-import { getRecordCounts } from "@/lib/db/recordCounts";
+import { getRecordLedger } from "@/lib/db/recordCounts";
 import {
   ABOUT_ONE_LINER,
   FOUNDED,
@@ -208,7 +208,7 @@ function SectionHead({ id, title, line }: { id: string; title: string; line?: st
 
 export default async function AboutPage() {
   const baseUrl = SITE_URL;
-  const record = await getRecordCounts();
+  const record = await getRecordLedger();
   // AboutPage whose subject is the Organization node every page already
   // carries, by @id, so Google attaches these facts to the same entity rather
   // than to a second, inline copy of it. It's this page's one page node: the

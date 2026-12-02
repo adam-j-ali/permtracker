@@ -16,6 +16,8 @@ import { BADGE_KINDS } from "@/lib/badge";
 
 export const USCIS_QUARTERLY_PAGES = [
   "/",
+  // The record ledger counts the offices in USCIS's I-485 quarter (getRecordLedger, Dec 2 2026).
+  "/about",
   "/today",
   "/green-card-timelines",
   "/i140-awaiting-visa",

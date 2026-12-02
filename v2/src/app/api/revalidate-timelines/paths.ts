@@ -41,6 +41,8 @@ export const ARTICLE_PAGES: readonly string[] = [
  */
 export const STEP_PAGES: readonly string[] = [
   "/",
+  // The record ledger counts the reported timelines (getRecordLedger, Dec 2 2026).
+  "/about",
   "/badges",
   "/h1b-lottery-odds",
   "/i140-awaiting-visa",

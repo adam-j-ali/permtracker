@@ -18,7 +18,7 @@ vi.mock("../employerSlugs", () => ({
 const { getH1bSummary } = await import("../h1bRanks");
 const { getProcessingTimesArchive } = await import("../openData");
 const { getCoverageWindows } = await import("../decidedDays");
-const { getRecordCounts } = await import("../recordCounts");
+const { getRecordCounts, getRecordLedger } = await import("../recordCounts");
 const { liveOnlyLastChanged } = await import("../publicData");
 const { readStored, touchRead } = await import("../uscisCaseStatus");
 const { firstSeenDecided, getCaseFieldOptions } = await import("../caseSearchReads");
@@ -94,8 +94,13 @@ describe("reads a page can live without", () => {
     exec.mockRejectedValue(LOCKED());
   });
 
-  it("the record keeps what it can and names every read that failed", async () => {
+  it("the record's figures keep what they can and name both reads", async () => {
     expect(await getRecordCounts()).toEqual([]);
+    expect(recorded().sort()).toEqual(["recordCounts.bulletins", "recordCounts.docs"]);
+  });
+
+  it("the whole ledger keeps what it can and names every read that failed", async () => {
+    expect(await getRecordLedger()).toEqual([]);
     expect(recorded().sort()).toEqual([
       "recordCounts.bulletins",
       "recordCounts.consulates",
