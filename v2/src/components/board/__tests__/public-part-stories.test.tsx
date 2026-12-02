@@ -10,10 +10,13 @@ import { composeStories } from "@storybook/react";
 import * as board from "@/components/board/BoardParts.stories";
 import * as consular from "@/components/consular/InterviewEstimate.stories";
 import * as figures from "@/components/data/FigureRow.stories";
+import * as faq from "@/components/tools/FaqList.stories";
+import * as share from "@/components/updates/ShareLine.stories";
+import * as search from "@/components/search/CaseSearchBox.stories";
 
 afterEach(cleanup);
 
-const FILES = { board, consular, figures };
+const FILES = { board, consular, figures, faq, share, search };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
