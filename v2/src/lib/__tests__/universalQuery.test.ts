@@ -17,12 +17,12 @@ describe("readQuery", () => {
   });
 
   it("sends a USCIS receipt to the receipt lookup", () => {
-    expect(readQuery("IOE0912345678", TODAY)).toEqual({
+    expect(readQuery("IOE0000000012", TODAY)).toEqual({
       kind: "receipt",
-      value: "IOE0912345678",
-      href: "/uscis-case-status?receipt=IOE0912345678",
+      value: "IOE0000000012",
+      href: "/uscis-case-status?receipt=IOE0000000012",
     });
-    expect(readQuery("eac 21 123 45678", TODAY).kind).toBe("receipt");
+    expect(readQuery("eac 35 123 45678", TODAY).kind).toBe("receipt");
   });
 
   it("reads a month however it's written, and sends it to that filing month's page", () => {

@@ -44,7 +44,9 @@ export function SectionMenu({ className }: { className?: string }) {
       {/* One row: the step's name, then its pages. On a phone the row scrolls sideways; wider, it wraps. */}
       <div
         ref={row}
-        className="flex min-w-0 snap-x items-stretch overflow-x-auto border-b border-border [scrollbar-width:none] sm:overflow-visible [&::-webkit-scrollbar]:hidden"
+        // `relative`: the screen reader's words (sr-only, absolutely placed) stay inside the row that scrolls; without it
+        // they sat at their place in the long row, past the phone's edge, and widened the page.
+        className="relative flex min-w-0 snap-x items-stretch overflow-x-auto border-b border-border [scrollbar-width:none] sm:overflow-visible [&::-webkit-scrollbar]:hidden"
       >
         <p className="flex shrink-0 items-center gap-2 pr-3 font-heading text-base font-bold">
           {step ? (

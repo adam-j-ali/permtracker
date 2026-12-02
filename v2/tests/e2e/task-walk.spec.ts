@@ -27,6 +27,10 @@ async function visiblePaths(page: Page, scope = "body"): Promise<string[]> {
   const hrefs = await page.$$eval(`${scope} a[href]`, (links) =>
     links
       .filter((a) => {
+        // A link inside a shut fold still reports a box in Chromium (Dec 1 2026: 358x44 for a closed <details>'s link),
+        // so a fold that isn't open hides its links here by rule, its own summary aside.
+        const shut = a.closest("details:not([open])");
+        if (shut && !a.closest("summary")) return false;
         const box = a.getBoundingClientRect();
         return box.width > 0 && box.height > 0 && getComputedStyle(a).visibility !== "hidden";
       })

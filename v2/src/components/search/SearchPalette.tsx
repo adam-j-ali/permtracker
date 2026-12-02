@@ -749,16 +749,19 @@ export function SearchPalette({
             </Command.Item>
           ) : null}
 
-          <Command.Empty className="px-3 py-6 text-sm text-muted-foreground">
-            {/* The searching and failure cases are stated above, once, for the
-                whole list. Repeating "searching" here made an empty result and
-                an in-flight one look the same. */}
-            {searchingEntities
-              ? null
-              : suggesting
-                ? `Nothing matches “${query.trim()}” exactly. Looking for close names…`
-                : `Nothing matches “${query.trim()}”. Try an employer, a law firm, a page name, or a case number.`}
-          </Command.Empty>
+          {/* A number, a receipt, a month or a day has its own row above: "Nothing matches" would contradict it. */}
+          {actionId === null ? (
+            <Command.Empty className="px-3 py-6 text-sm text-muted-foreground">
+              {/* The searching and failure cases are stated above, once, for the
+                  whole list. Repeating "searching" here made an empty result and
+                  an in-flight one look the same. */}
+              {searchingEntities
+                ? null
+                : suggesting
+                  ? `Nothing matches “${query.trim()}” exactly. Looking for close names…`
+                  : `Nothing matches “${query.trim()}”. Try an employer, a law firm, a page name, or a case number.`}
+            </Command.Empty>
+          ) : null}
 
           {shown.map((g, i) => (
             <React.Fragment key={g.heading}>
