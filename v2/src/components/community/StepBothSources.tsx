@@ -70,6 +70,7 @@ export async function StepBothSources({
   title = "How long this step is taking, from both sides",
   id = "both-sources",
   here,
+  lede: ledeOverride,
 }: {
   groups: readonly StepGroup[];
   /** The page's own path: a figure whose page this is links nowhere. */
@@ -78,6 +79,8 @@ export async function StepBothSources({
   reported?: boolean;
   title?: string;
   id?: string;
+  /** The words under the title, for a page whose own words differ (the homepage shows no reported steps beside it). */
+  lede?: string;
 }) {
   const [official, summary] = await Promise.all([
     getOfficialHeadlines(groups),
@@ -86,7 +89,7 @@ export async function StepBothSources({
   const officials = groups.flatMap((g) => (official[g] ? [{ g, h: official[g]! }] : []));
   // The kinds the box holds, for the sources switch: each figure's own, and people's reports where the box shows them.
   const kinds = [...new Set<SourceKind>([...officials.flatMap(({ h }) => kindsOf(h.kind)), ...(withReported ? (["community"] as const) : [])])];
-  const lede = sourcesLede(officials.length ? officials.map(({ h }) => h.kind) : ["official"], withReported);
+  const lede = ledeOverride ?? sourcesLede(officials.length ? officials.map(({ h }) => h.kind) : ["official"], withReported);
 
   // The agency's figures alone: a page that draws people's steps itself, or a summary that couldn't be read.
   if (!withReported || summary === null) {

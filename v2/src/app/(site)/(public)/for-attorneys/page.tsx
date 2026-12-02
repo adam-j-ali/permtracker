@@ -5,6 +5,7 @@ import { StakesSection, SecuritySection, CTASection } from "@/components/home";
 import { AttorneyHero } from "@/components/home/AttorneyHero";
 import { AttorneyTour } from "@/components/home/AttorneyTour";
 import { FirmSiteSection } from "@/components/home/FirmSiteSection";
+import { JobLookupBand } from "@/components/home/JobLookupBand";
 import { SectionDivider } from "@/components/home/SectionDivider";
 import { openGraphBase } from "@/lib/openGraphBase";
 
@@ -38,6 +39,9 @@ export default function ForAttorneysPage() {
     <>
       <AttorneyHero />
       <AttorneyTour />
+      {/* What DOL calls a job, for the person preparing the case: moved here from the homepage (Dec 2 2026), which
+          leads with the steps people wait on. */}
+      <JobLookupBand />
       <FirmSiteSection />
       <StakesSection />
       {/* Stepped seams between the grey stakes, the ink security band and the
