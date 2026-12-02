@@ -20,7 +20,7 @@ export const USCIS_PUSH_ON = true;
  * The bot itself is the owner's to make (Telegram's @BotFather, free); its token goes in Convex as
  * TELEGRAM_BOT_TOKEN, and convex/telegramSetup.ts does the rest.
  */
-export const TELEGRAM_ON = false;
+export const TELEGRAM_ON = true;
 
 /** Where Telegram alerts stop, said the same in Settings and on /prefs (convex/lib/mailPages.ts) while the switch is on. */
 export const TELEGRAM_STOP_LINE =
