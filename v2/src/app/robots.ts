@@ -61,6 +61,8 @@ export default function robots(): MetadataRoute.Robots {
     // PerplexityBot 2,112, Google 143) while visitors met timeouts. The bare
     // pages stay open.
     '/case-search?',
+    // The homepage box's answer (src/app/find/route.ts): a redirect per typed line, each reading the name index.
+    '/find?',
     '/lca-cases?',
     '/pwd-cases?',
     // Reads searchParams, so every ?job= and page variant renders per request; each names the bare page canonical.

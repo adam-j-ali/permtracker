@@ -1,0 +1,143 @@
+/**
+ * Where a line typed into the homepage's one box goes (U1, Dec 2026): GET /find?q= answers with this page.
+ *
+ * In order: a DOL case number or a USCIS receipt opens its record. A number cut short opens the page that says what
+ * one looks like. Then the names, before any filter, so "Texas Instruments" is the employer and never Texas: the
+ * words that are an employer's or a law firm's name, its legal ending aside, open its page, and so do words that a
+ * single name holds nearly all the filings of ("Fragomen"). A name several fit, a typo and anything else go to the
+ * full search, with the words that name a state, a time, a program or an outcome read as those filters; the search
+ * lists the names close to its words, a typo's "did you mean" among them. A name typed with filters ("Texas
+ * Instruments 2025") is the search narrowed to that name.
+ *
+ * Pure but for `reads`, which the route fills from the database (src/lib/db/findNames.ts) and the tests by hand.
+ */
+import { programKey } from "@/lib/entitySlug";
+import { caseSearchHref, CASE_SEARCH_PATH } from "@/lib/caseSearchPlan";
+import { looksLikeReceipt } from "@/lib/uscis/receipt";
+import { softFail } from "@/lib/softRead";
+import { targetFor } from "./address";
+import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "./limits";
+import { searchToParams, type SearchQuery } from "./query";
+import { understand } from "./understand";
+
+/** The longest line read: the search's own cap, applied before anything walks the words. */
+export const FIND_TEXT_MAX = SEARCH_TEXT_MAX;
+
+export { FIND_PATH } from "./address";
+
+/** An employer or a law firm whose name holds the typed words. */
+export interface FindName {
+  kind: "employer" | "attorney";
+  name: string;
+  slug: string;
+  /** Filings behind its page. */
+  cases: number;
+}
+
+export interface FindReads {
+  /** Employers and law firms whose names hold the words, busiest first. */
+  names(text: string): Promise<FindName[]>;
+  /** Filings under the words as a job title; 0 when they're none. */
+  jobFilings(text: string): Promise<number>;
+}
+
+export type FindReason = "empty" | "record" | "number" | "name" | "name-search" | "search";
+
+export interface FindAnswer {
+  href: string;
+  /** Why it goes there, for the tests and the route's log. */
+  reason: FindReason;
+}
+
+/** A name opens its page when it holds at least this share of the filings of every name holding the words. */
+export const ONE_NAME_SHARE = 0.8;
+
+const PAGE_BASE: Record<FindName["kind"], string> = { employer: "/perm-employers", attorney: "/perm-attorneys" };
+
+const byCases = (a: FindName, b: FindName) => b.cases - a.cases;
+
+/** Two letters or more, and more letters than digits: words, not a number. The case page's own test. */
+function wordsMoreThanDigits(text: string): boolean {
+  const letters = (text.match(/[A-Za-z]/g) ?? []).length;
+  const digits = (text.match(/\d/g) ?? []).length;
+  return letters >= 2 && letters > digits;
+}
+
+/**
+ * The one name the words mean, or null. Of the names holding the words as whole words:
+ * - the name the words are, its legal ending aside ("Microsoft" is MICROSOFT CORPORATION), unless a name at least
+ *   twice as busy also holds them (the 53 filings under a bare "Fragomen" beside the firm's 55,719, read Dec 2 2026)
+ *   or another name the words are is about as busy (a firm and an employer of one name);
+ * - else the one holding nearly all their filings ("Fragomen"), for words that aren't only filters ("texas" is a
+ *   state unless a name is exactly "Texas").
+ * A job title busier than the name is the job ("Software Engineer").
+ */
+function theName(text: string, hits: readonly FindName[], jobFilings: number): FindName | null {
+  const key = programKey(text);
+  if (key.length < SEARCH_TEXT_MIN) return null;
+  const fits = hits.filter((h) => ` ${programKey(h.name)} `.includes(` ${key} `)).sort(byCases);
+  const busiest = fits[0];
+  if (!busiest || busiest.cases <= 0) return null;
+  let found: FindName | null = null;
+  const [exact, nextExact] = fits.filter((h) => programKey(h.name) === key);
+  if (exact && exact.cases * 2 >= busiest.cases && !(nextExact && exact.cases < 2 * nextExact.cases)) found = exact;
+  if (!found) {
+    const read = understand(text);
+    if (read.kind === "search" && !read.query.text) return null;
+    const total = fits.reduce((n, h) => n + h.cases, 0);
+    if (busiest.cases >= ONE_NAME_SHARE * total) found = busiest;
+  }
+  return found && jobFilings <= found.cases ? found : null;
+}
+
+/** The full search's address for a query; the bare page when nothing is in it. */
+function searchHref(q: SearchQuery): string {
+  const params = searchToParams(q).toString();
+  return params ? `${CASE_SEARCH_PATH}?${params}` : CASE_SEARCH_PATH;
+}
+
+/**
+ * Where `raw` goes. `master` says whether /case-search draws the master search (src/lib/search/switch.ts); while it
+ * doesn't, a search goes as the earlier search's words, exactly as the homepage's box sent them before.
+ */
+export async function findTarget(raw: string, reads: FindReads, { master }: { master: boolean }): Promise<FindAnswer> {
+  // The cap first: everything after it walks the string.
+  const line = raw.slice(0, FIND_TEXT_MAX * 2).replace(/\s+/g, " ").trim().slice(0, FIND_TEXT_MAX).trim();
+  if (!line) return { href: CASE_SEARCH_PATH, reason: "empty" };
+
+  const record = targetFor(line);
+  if (record) return { href: record, reason: "record" };
+  // A receipt or a case number cut short: its page says what the whole one looks like.
+  if (looksLikeReceipt(line)) return { href: `/uscis-case-status?receipt=${encodeURIComponent(line)}`, reason: "number" };
+  const plain = understand(line, { states: false });
+  // Never a record here: targetFor reads numbers and receipts by the same rule.
+  if (plain.kind !== "search") return { href: CASE_SEARCH_PATH, reason: "search" };
+  if (!wordsMoreThanDigits(line) && plain.taken.length === 0 && /\d/.test(line)) {
+    return { href: `/perm-case-status?case=${encodeURIComponent(line)}`, reason: "number" };
+  }
+
+  // The names, read on the words with the times, programs and outcomes taken out and any state left in.
+  const words = plain.query.text;
+  if (words && words.length >= SEARCH_TEXT_MIN) {
+    const [hits, jobs] = await Promise.all([
+      // Names that can't be read leave the words to the search, which reads them itself; the failure is recorded.
+      reads.names(words).catch(softFail("find.names", [] as FindName[])),
+      reads.jobFilings(words).catch(softFail("find.jobFilings", 0)),
+    ]);
+    const one = theName(words, hits, jobs);
+    if (one) {
+      if (plain.taken.length === 0) return { href: `${PAGE_BASE[one.kind]}/${one.slug}`, reason: "name" };
+      const narrowed: SearchQuery = {
+        ...plain.query,
+        text: null,
+        employers: one.kind === "employer" ? [one.slug] : [],
+        firms: one.kind === "attorney" ? [one.slug] : [],
+      };
+      return { href: master ? searchHref(narrowed) : caseSearchHref({ q: line }), reason: "name-search" };
+    }
+  }
+
+  if (!master) return { href: caseSearchHref({ q: line }), reason: "search" };
+  const full = understand(line);
+  return { href: full.kind === "search" ? searchHref(full.query) : CASE_SEARCH_PATH, reason: "search" };
+}
