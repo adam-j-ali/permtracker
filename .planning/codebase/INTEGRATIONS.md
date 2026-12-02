@@ -3,6 +3,8 @@
 **Analysis Date:** 2026-02-21
 **Last Updated:** 2026-05-24 (SDK version refresh)
 
+> **Dec 2 2026:** Vercel was retired on Sep 28 2026: the site runs on an Oracle server behind Cloudflare (v2/scripts/oracle/README.md), and its crons are the server's timers. The sections below that name Vercel (Analytics, cron dispatch, env vars, BotID's host) are the snapshot's history, kept for reference.
+
 ## APIs & External Services
 
 ### Convex (Backend-as-a-Service)
