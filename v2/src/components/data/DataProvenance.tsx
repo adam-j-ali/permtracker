@@ -25,6 +25,11 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * Every data page also says how its figures are counted and how to report a
  * mistake, the same line an article ends with (Oct 28 2026, E-E-A-T:
  * scripts/audit_trust.py finds this block by `data-provenance`).
+ *
+ * Each dataset's name carries the date the page was rendered with, as
+ * `data-dataset` and `data-as-of` (stamped()): scripts/check_page_dates.py
+ * reads them from the live pages each morning and names any page a day or
+ * more behind the date the database holds.
  */
 export async function DataProvenance({ datasets, className }: { datasets: readonly string[]; className?: string }) {
   const all: Record<string, DatasetFreshness> = await getFreshness().catch(softFail<Record<string, DatasetFreshness>>("DataProvenance.getFreshness", {}));
@@ -56,7 +61,9 @@ export async function DataProvenance({ datasets, className }: { datasets: readon
         {fresh.map((r, i) => (
           <Fragment key={r.dataset}>
             {i > 0 ? ", " : ""}
-            <span className="font-semibold text-soft">{keepWhole(label(r.dataset))}</span>
+            <span className="font-semibold text-soft" {...stamped(r)}>
+              {keepWhole(label(r.dataset))}
+            </span>
             {when(r)}
           </Fragment>
         ))}
@@ -107,6 +114,14 @@ export async function DataProvenance({ datasets, className }: { datasets: readon
   );
 }
 
+/**
+ * The dataset and the date this render printed for it, as attributes a checker can read from the page's HTML without
+ * parsing its words: `as_of` exactly as the registry holds it ("2026-11-30", "2026-11", "2026Q3").
+ */
+function stamped(r: DatasetFreshness): { "data-dataset": string; "data-as-of": string } {
+  return { "data-dataset": r.dataset, "data-as-of": r.asOf ?? "" };
+}
+
 /** The newest date any of the page's datasets runs to, as the lines print it. */
 function latest(rows: DatasetFreshness[]): string | null {
   const dates = rows.map((r) => r.asOf).filter((d): d is string => !!d && /^\d{4}-\d{2}/.test(d));
@@ -123,7 +138,10 @@ function latest(rows: DatasetFreshness[]): string | null {
  */
 function StaleLine({ r }: { r: DatasetFreshness }) {
   return (
-    <p className="mt-2 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-3 py-2 text-sm text-soft first:mt-0">
+    <p
+      className="mt-2 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-3 py-2 text-sm text-soft first:mt-0"
+      {...stamped(r)}
+    >
       <WarningIcon className="mt-0.5 h-4 w-4 shrink-0 text-data-warn-ink" weight="fill" aria-hidden="true" />{" "}
       <span>
         <b className="font-bold text-data-warn-ink">
