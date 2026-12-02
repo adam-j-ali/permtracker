@@ -11,6 +11,7 @@ const getSampleMonths = vi.fn();
 const getBlockMoves = vi.fn();
 const getBlockMix = vi.fn();
 const getEbSplit = vi.fn();
+const getPaperBlockFigures = vi.fn();
 const getMixBlockTotals = vi.fn();
 const getSampleSteps = vi.fn();
 vi.mock("@/lib/db/uscisSample", () => ({
@@ -22,6 +23,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getEbSplit: (...a: unknown[]) => getEbSplit(...a),
   getMixBlockTotals: (...a: unknown[]) => getMixBlockTotals(...a),
   getSampleSteps: () => getSampleSteps(),
+  getPaperBlockFigures: (...a: unknown[]) => getPaperBlockFigures(...a),
 }));
 const getI140Snapshot = vi.fn();
 vi.mock("@/lib/db/uscisI140", () => ({ getI140Snapshot: (...a: unknown[]) => getI140Snapshot(...a) }));
@@ -245,6 +247,7 @@ beforeEach(() => {
   getBlockMix.mockReset().mockResolvedValue({ as_of: "2026-11-25", byForm: {} });
   getEbSplit.mockReset().mockResolvedValue(null);
   getMixBlockTotals.mockReset().mockResolvedValue({});
+  getPaperBlockFigures.mockReset().mockResolvedValue(null);
   getSampleSteps.mockReset().mockResolvedValue(STEPS_DOC);
   getOfficeFamilySummary.mockReset().mockImplementation(async (code: string) => (code === "SFV" ? { today: "2026-11-25", cases: 12, steps: [STEP] } : null));
   getI140Snapshot.mockReset().mockResolvedValue({
@@ -359,13 +362,25 @@ describe("the receipt-number sample", () => {
     fits("getReceiptBlock", r);
     if (!r.ok) return;
     expect(r.data).toMatchObject({ block: "EAC359021", series: "lockbox", numbers: 10_000, estimated: false, forms: [], employmentBasedI485: null });
-    expect(r.data.countsNote).toMatch(/doesn't cover paper receipt numbers yet/);
+    expect(r.data.countsNote).toMatch(/hasn't reached this paper block yet/);
     expect(r.data.countsNote).toMatch(/no estimated share/);
     // The neighbours come from the stored counts of the same run: a block with none is passed over.
     expect(r.data).toMatchObject({ before: "EAC359020", after: "EAC359024" });
     expect(getMixBlockTotals).toHaveBeenCalledWith("EAC359");
     // The employment-based split is read for online blocks only.
     expect(getEbSplit).not.toHaveBeenCalled();
+    expect(JSON.stringify(r)).not.toMatch(RECEIPT_SHAPE);
+  });
+
+  it("gives a paper lockbox block the sample's estimate once its random draw reaches it, read the page's way", async () => {
+    getBlockMix.mockResolvedValue(MIX);
+    getPaperBlockFigures.mockResolvedValue({ _skipped: 0, _walked_share: 0, _draws: 40, "I-485": form(12, 3) });
+    const r = await readReceiptBlock("EAC359021");
+    fits("getReceiptBlock", r);
+    if (!r.ok) return;
+    expect(getPaperBlockFigures).toHaveBeenCalledWith("EAC359021");
+    expect(r.data).toMatchObject({ block: "EAC359021", series: "lockbox", estimated: true, countsNote: null });
+    expect((r.data.forms as { form: string }[]).map((f) => f.form)).toEqual(["I-485"]);
     expect(JSON.stringify(r)).not.toMatch(RECEIPT_SHAPE);
   });
 
