@@ -126,7 +126,7 @@ export function StepBars({
           {bars.map((b, i) => (
             <span key={b.key} className={cn("block overflow-visible whitespace-nowrap text-center", wide ? "w-3 shrink-0" : "min-w-[3px] flex-1")}>
               {/* Every `every`th name on a wide screen, half as many on a phone, so names never run together. */}
-              {i % every === 0 ? <span className={i % (every * 2) === 0 ? undefined : "hidden sm:inline"}>{b.tick}</span> : null}
+              {i % every === 0 ? <span className={i % (every * 2) === 0 ? undefined : "hidden sm:inline"}>{b.tick}</span> : null}{" "}
             </span>
           ))}
         </div>
