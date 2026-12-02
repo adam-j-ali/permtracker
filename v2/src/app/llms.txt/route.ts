@@ -172,7 +172,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/lca-cases",
     label: "LCA case search",
     blurb:
-      "Find an H-1B labor condition application (ETA-9035) by employer, job title and filing month, with the case number, filing date and DOL's current status. Read daily from DOL's case-status service.",
+      "The H-1B LCA board, one page: the filing day DOL is deciding labor condition applications on by PERM Tracker's check of DOL's case status, today's certifications (DOL issues them in one batch each working morning) with the time of the read, every filing month as bars (filed in or decided in, by month, quarter or fiscal year, each against the period before or a year earlier), a filing month opened to its days, what DOL did each day and the LCAs filed each day, how many working days LCAs take, and every H-1B, H-1B1 and E-3 LCA (ETA-9035), found by employer, job title and filing month, with the case number, filing date, DOL's current status and the wage offered. Its sections: #now, #months, #today, #days, #wait, #browse.",
   },
   {
     path: "/seasonal-cases",
