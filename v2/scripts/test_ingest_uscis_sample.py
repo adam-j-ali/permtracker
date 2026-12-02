@@ -734,8 +734,59 @@ def test_the_current_status_last_day_is_left_to_the_cases_table():
     check(len(list(m.merge_keyed(prev, seen_again))) == 2, "without settling, every changed day is written")
 
 
+def test_the_cases_table_loads_only_in_the_night_window():
+    """Outside 1 to 5 AM Eastern a load writes the figures and leaves the cases table for the night (Dec 2 2026: a load
+    started at 5:22 AM by a finished block request wrote for 14 minutes, stalled the site's reads and timed out; about
+    three million cases change a day). --full loads the table at any hour; --figures-only never does."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    import ingest_uscis_sample as m
+    et = ZoneInfo("America/New_York")
+    at = lambda h, mi=0: dt.datetime(2026, 12, 2, h, mi, tzinfo=et)  # noqa: E731
+    check(m.figures_only_now(False, False, at(7)) is True, "7 AM: figures only")
+    check(m.figures_only_now(False, False, at(17, 30)) is True, "5:30 PM: figures only")
+    check(m.figures_only_now(False, False, at(3, 40)) is False, "3:40 AM: the whole load")
+    check(m.figures_only_now(False, False, at(1)) is False and m.figures_only_now(False, False, at(4, 59)) is False,
+          "1:00 and 4:59 AM are inside the window")
+    check(m.figures_only_now(False, False, at(5)) is True and m.figures_only_now(False, False, at(0, 59)) is True,
+          "5:00 and 12:59 AM are outside it")
+    check(m.figures_only_now(False, True, at(7)) is False, "--full loads the table at any hour")
+    check(m.figures_only_now(True, False, at(3)) is True, "--figures-only never loads it")
+    # A UTC clock is read in Eastern time: 08:40 UTC is 3:40 AM EST.
+    check(m.figures_only_now(False, False, dt.datetime(2026, 12, 2, 8, 40, tzinfo=dt.timezone.utc)) is False,
+          "the server's UTC clock read as Eastern")
+
+
+def test_a_figures_only_load_writes_the_figures_and_no_case():
+    """The daytime load (figures_only_now): the figures every page reads, never a row of the cases table, and its own
+    record, so the night's whole load still sees the day as new."""
+    import json
+    import lib_db
+    import ingest_uscis_sample as m
+    with tempfile.TemporaryDirectory() as folder:
+        rows = "".join(f"IOE00000{i:05d},I-765,waiting,Case Was Received,2026-11-25,2026-11-20,2026-10,daily\n" for i in range(50))
+        with open(os.path.join(folder, "sample-cases.csv"), "w") as f:
+            f.write(HEAD + rows)
+        with open(os.path.join(folder, "sample-figures.json"), "w") as f:
+            json.dump({"as_of": "2026-11-25", "cases": 50, "by_month": {}, "by_block": {"IOE00000": {}}}, f)
+        db = _shim_db()
+        was = lib_db.Database
+        lib_db.Database = lambda: db
+        try:
+            check(m.load(folder, dry_run=False, figures_only=True) == 0, "the figures-only load runs")
+            has_cases = db.scalar("SELECT count(*) FROM sqlite_master WHERE name = 'uscis_sample_cases'")
+            n = int(db.scalar("SELECT count(*) FROM uscis_sample_cases")) if int(has_cases or 0) else 0
+            check(n == 0, f"no case written: {n}")
+            mix = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_block_mix'") or "{}")
+            check(mix.get("as_of") == "2026-11-25", f"the block cards' figures written: {str(mix)[:80]}")
+            check(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_load'") is None,
+                  "the whole load's record untouched, so the night's load still sees the day as new")
+        finally:
+            lib_db.Database = was
+
+
 def main() -> int:
-    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_block_rows, test_day_moves):
+    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_block_rows, test_day_moves):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

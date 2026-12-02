@@ -841,6 +841,24 @@ def load_history(folder: str) -> int:
                            note=note, started_at=started) else 1
 
 
+# The cases table loads in the night window only, 1:00 to 4:59 AM Eastern, as the site's deploys do. About three million
+# cases change a day once every case is seen again within two days, and a load started at 5:22 AM on Dec 2 2026 (a
+# finished block request) wrote for 14 minutes, stalled the site's reads and timed out. Outside the window a load writes
+# the figures, which every page and block page reads; the 3:40 AM run loads the table. A typed receipt has its own load.
+NIGHT_HOURS = range(1, 5)
+
+
+def figures_only_now(figures_only: bool, full: bool, now: dt.datetime | None = None) -> bool:
+    """Whether this load writes the figures only: asked to, or outside the night window unless --full."""
+    from zoneinfo import ZoneInfo
+    if figures_only:
+        return True
+    if full:
+        return False
+    when = (now or dt.datetime.now(dt.timezone.utc)).astimezone(ZoneInfo("America/New_York"))
+    return when.hour not in NIGHT_HOURS
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -848,6 +866,7 @@ def main() -> int:
     p.add_argument("folder")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--figures-only", action="store_true", help="write the figures, leave the cases table for the night")
+    p.add_argument("--full", action="store_true", help="load the cases table outside the night window too (by hand)")
     t = sub.add_parser("typed", help="the typed numbers' answers (typed-cases.csv), put in place in minutes")
     t.add_argument("folder")
     h = sub.add_parser("history", help="each receipt's statuses (sample-history.csv) and the step times worked out from them")
@@ -858,7 +877,10 @@ def main() -> int:
     if args.cmd == "history":
         return load_history(args.folder)
     try:
-        return load(args.folder, args.dry_run, args.figures_only)
+        figures_only = figures_only_now(args.figures_only, args.full)
+        if figures_only and not args.figures_only:
+            print("outside the night window: the figures now, the cases table at the 3:40 AM run")
+        return load(args.folder, args.dry_run, figures_only)
     except SampleError as exc:
         print(f"refused: {exc}", file=sys.stderr)
         from lib_db import Database, record_run
