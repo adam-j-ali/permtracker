@@ -1,0 +1,34 @@
+// @vitest-environment jsdom
+/**
+ * The stories for the shared public parts render as they are (Storybook's portable stories), so a story that drifts
+ * from its part's props fails here, not only in a Storybook build nobody runs on a push.
+ */
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { composeStories } from "@storybook/react";
+
+import * as board from "@/components/board/BoardParts.stories";
+import * as consular from "@/components/consular/InterviewEstimate.stories";
+import * as figures from "@/components/data/FigureRow.stories";
+
+afterEach(cleanup);
+
+const FILES = { board, consular, figures };
+
+describe("the shared public parts' stories", () => {
+  for (const [name, file] of Object.entries(FILES)) {
+    const stories = composeStories(file);
+    for (const [story, Story] of Object.entries(stories)) {
+      it(`${name}: ${story} renders`, () => {
+        const { container } = render(<Story />);
+        expect(container.textContent?.trim().length).toBeGreaterThan(0);
+      });
+    }
+  }
+
+  it("draws the wait as a labelled figure", () => {
+    const { ShortWait } = composeStories(board);
+    render(<ShortWait />);
+    expect(screen.getByRole("figure", { name: "From July 21, filed, to October 20, decided" })).toBeTruthy();
+  });
+});
