@@ -112,6 +112,7 @@
       "callers": ["embed/green-card-timeline"],
       "why": "The green card planner asks it, and the planner is a frame."
     },
-    { "nginx": "uscis-case-status", "paths": ["/api/uscis-case-status"], "challenge": true }
+    { "nginx": "uscis-case-status", "paths": ["/api/uscis-case-status"], "challenge": true },
+    { "nginx": "search", "paths": ["/api/search"], "challenge": true }
   ]
 }
