@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { FormField } from "@/components/forms/FormField";
 import { DateInput } from "@/components/forms/DateInput";
@@ -188,12 +188,9 @@ function RequestEntryComponent({
     name: `${kind}Entries.${index}.responseSubmittedDate`,
   });
 
-  // State for inline validation errors (e.g., responseSubmittedDate > responseDueDate)
-  const [inlineErrors, setInlineErrors] = useState<Record<string, string>>({});
-
-  // Get errors for this entry (merging RHF errors with inline validation errors)
+  // The form's own errors for this entry
   const entryErrors = errors[`${kind}Entries`]?.[index];
-  const fieldErrors: Record<string, string> = { ...inlineErrors };
+  const fieldErrors: Record<string, string> = {};
   if (entryErrors) {
     for (const [key, value] of Object.entries(entryErrors)) {
       if (value && typeof value === "object" && "message" in value) {
@@ -220,8 +217,7 @@ function RequestEntryComponent({
     [setValue, kind, index]
   );
 
-  // Stable handler for date input changes. A calculated due date follows the
-  // received date; either way, a new due date makes the submitted-date check stale.
+  // Stable handler for date input changes. A calculated due date follows the received date.
   const handleDateChange = useCallback(
     (field: EntryKey) => (event: React.ChangeEvent<HTMLInputElement>) => {
       const value = event.target.value;
@@ -240,30 +236,8 @@ function RequestEntryComponent({
           { shouldDirty: true }
         );
       }
-      if (field === (calculateDueDate ? "receivedDate" : "responseDueDate")) {
-        setInlineErrors((prev) => {
-          const { responseSubmittedDate: _, ...rest } = prev;
-          return rest;
-        });
-      }
-
-      // Validate responseSubmittedDate against responseDueDate
-      if (field === "responseSubmittedDate" && value) {
-        const currentDueDate = responseDueDate;
-        if (currentDueDate && value > currentDueDate) {
-          setInlineErrors((prev) => ({
-            ...prev,
-            responseSubmittedDate: `Response submitted date can't be after due date (${currentDueDate})`,
-          }));
-        } else {
-          setInlineErrors((prev) => {
-            const { responseSubmittedDate: _, ...rest } = prev;
-            return rest;
-          });
-        }
-      }
     },
-    [setValue, kind, index, responseDueDate]
+    [setValue, kind, index]
   );
 
   // Stable handler for remove button
@@ -298,15 +272,17 @@ function RequestEntryComponent({
     return `Date ${copy.label} was received`;
   }, [receivedDisabled, minReceivedDate, maxReceivedDate, copy]);
 
+  // An answer sent on the day the request arrived, or after its due date, is what happened, so it's kept as entered
+  // (owner, Dec 1 2026; V-RFI-04 and V-RFE-04 warn and never refuse). A late one says so, as a warning.
   const submittedHint = useMemo(() => {
     if (!receivedDate) return "Enter received date first";
-    if (responseDueDate) {
-      return `Must be between received (${receivedDate}) and due (${responseDueDate})`;
-    }
-    return dueIsCalculated
-      ? `Date response was submitted to ${copy.agency}`
-      : "Enter response due date first";
-  }, [receivedDate, responseDueDate, dueIsCalculated, copy]);
+    if (!dueIsCalculated && !responseDueDate) return "Enter response due date first";
+    return `On or after the received date (${receivedDate})`;
+  }, [receivedDate, responseDueDate, dueIsCalculated]);
+  const submittedLate =
+    responseSubmittedDate && responseDueDate && responseSubmittedDate > responseDueDate
+      ? `Sent after the due date (${responseDueDate}). It's saved as sent.`
+      : undefined;
 
   return (
     <div
@@ -415,6 +391,7 @@ function RequestEntryComponent({
             label="Response submitted"
             name={fieldId("responseSubmittedDate")}
             error={fieldErrors?.responseSubmittedDate}
+            warning={submittedLate}
             hint={submittedHint}
           >
             <DateInput
@@ -423,7 +400,6 @@ function RequestEntryComponent({
               value={responseSubmittedDate || ""}
               onChange={handleDateChange("responseSubmittedDate")}
               minDate={receivedDate}
-              maxDate={responseDueDate}
               error={!!fieldErrors?.responseSubmittedDate}
               disabled={!receivedDate || (!dueIsCalculated && !responseDueDate)}
             />
