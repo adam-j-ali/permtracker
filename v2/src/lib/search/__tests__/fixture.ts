@@ -49,7 +49,7 @@ export const MOVES: { table: "case_search" | "lca_search"; row: [string, string,
 export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_search"; rows: Row[] }[]): void {
   for (const t of ["case_search", "lca_search"]) {
     db.exec(`CREATE TABLE ${t} (${COLUMNS})`);
-    db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, content='${t}')`);
+    db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, employer_slug, content='${t}')`);
   }
   for (const { table, rows } of fill) {
     for (const r of rows) {
@@ -58,7 +58,7 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
         ...keys.map((k) => r[k] ?? null),
       );
     }
-    db.exec(`INSERT INTO ${table}_text(rowid, employer, job_title, firm) SELECT rowid, employer, job_title, firm FROM ${table}`);
+    db.exec(`INSERT INTO ${table}_text(rowid, employer, job_title, firm, employer_slug) SELECT rowid, employer, job_title, firm, employer_slug FROM ${table}`);
   }
   // Each half's cases counted by program and status group, as scripts/build_case_index.py's build_counts fills them.
   for (const t of ["case_search", "lca_search"]) {

@@ -44,7 +44,7 @@ const LCA_SEARCH_RE = /\blca_search(?:_text|_counts|_moves|_daily)?\b/;
 const TXN_CONTROL = /^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
 // A DROP of an index or trigger names no table: one named for the case index goes to its database (Dec 2 2026).
 // eslint-disable-next-line security/detect-unsafe-regex -- each optional part starts with a fixed word, so no two runs can claim the same text
-const DROP_NAMED_RE = /^\s*DROP\s+(?:INDEX|TRIGGER)\s+(?:IF\s+EXISTS\s+)?"?((?:case|lca)_search_\w+)/i;
+const DROP_NAMED_RE = /^\s*DROP\s+(?:INDEX|TRIGGER|TABLE)\s+(?:IF\s+EXISTS\s+)?"?((?:case|lca)_search_\w+)/i;
 // A table a statement reads or writes: the name after FROM, JOIN, INTO or
 // UPDATE, unless a parenthesis follows (a table-valued function like json_each).
 const TABLE_REF = /\b(?:FROM|JOIN|INTO|UPDATE)\s+([A-Za-z_]\w*)\b(?!\s*\()/gi;

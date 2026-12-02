@@ -364,7 +364,10 @@ def check_words_and_indexes() -> None:
     check("the words table is filled from the rows already there",
           [r[0] for r in hit], ["G-100-25001-000003", "H-300-26306-000009", "H-400-25300-000007", "P-100-25307-000005",
                                 "P-400-26001-000006"])
-    m.execute("UPDATE seasonal_cases SET employer_name = 'Quill Orchards' WHERE case_number = 'H-400-25300-000007'")
+    # A renamed employer: its name and its page in DOL's file and its live record alike.
+    for source in ("seasonal_cases", "seasonal_case_status"):
+        m.execute(f"UPDATE {source} SET employer_name = 'Quill Orchards', employer_slug = 'quill-orchards' "
+                  "WHERE case_number = 'H-400-25300-000007'")
     m.commit()
     run(db)
     quill = ix.execute("SELECT count(*) FROM case_search_text WHERE case_search_text MATCH 'quill'").fetchone()[0]
@@ -460,6 +463,36 @@ def check_counts_table() -> None:
           counted(ix, "case_search"), truth(ix, "case_search"))
     code, _ = run(db, "--indexes")
     check("--indexes again leaves them as they are", (code, counted(ix, "case_search")), (0, truth(ix, "case_search")))
+
+
+def check_words_hold_the_employer_page() -> None:
+    """Dec 2 2026: the old search found "jpmorgan" in rows DOL wrote as "JP MORGAN CHASE & CO", through the employer's
+    page; the words table held the name as written only. It holds the page's address too (jpmorgan-chase-co reads as
+    the words jpmorgan, chase, co), and an older words table is rebuilt beside it and swapped in whole."""
+    db = seeded()
+    run(db)
+    ix = db.search.conn
+    # A words table as builds before Dec 2 2026 made it: three columns, and its three triggers.
+    with ix:
+        ix.execute("CREATE VIRTUAL TABLE case_search_text USING fts5(employer, job_title, firm, content='case_search', "
+                   "content_rowid='rowid')")
+        ix.execute("INSERT INTO case_search_text(rowid, employer, job_title, firm) SELECT rowid, employer, job_title, firm "
+                   "FROM case_search WHERE employer IS NOT NULL OR job_title IS NOT NULL OR firm IS NOT NULL")
+    code, _ = run(db, "--indexes")
+    cols = [r[1] for r in ix.execute("PRAGMA table_info(case_search_text)")]
+    check("an older words table is rebuilt with the employer page's address", (code, cols),
+          (0, ["employer", "job_title", "firm", "employer_slug"]))
+    with ix:
+        ix.execute("UPDATE case_search SET employer = 'JP MORGAN CHASE & CO', employer_slug = 'jpmorgan-chase-co' "
+                   "WHERE case_number = 'G-100-26001-000004'")
+    hit = [r[0] for r in ix.execute("SELECT s.case_number FROM case_search_text t JOIN case_search s ON s.rowid = t.rowid "
+                                    "WHERE case_search_text MATCH '\"jpmorgan\"*'")]
+    check("the words people type find every spelling DOL used", hit, ["G-100-26001-000004"])
+    old = [r[0] for r in ix.execute("SELECT s.case_number FROM case_search_text t JOIN case_search s ON s.rowid = t.rowid "
+                                    "WHERE case_search_text MATCH '\"acme\"*' AND s.case_number = 'G-100-26001-000004'")]
+    check("and the words a row left are gone from it", old, [])
+    leftovers = [r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE name LIKE 'case_search_text_next%'")]
+    check("the rebuild leaves nothing beside it", leftovers, [])
 
 
 def check_daily_table() -> None:
@@ -598,6 +631,7 @@ def main() -> int:
     check_counts_table()
     check_moves_table()
     check_daily_table()
+    check_words_hold_the_employer_page()
     check_parts()
     check_failed_read_is_red()
     check_family_of()
