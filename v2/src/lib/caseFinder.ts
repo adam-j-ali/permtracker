@@ -219,3 +219,31 @@ export function matchFound(rows: readonly FoundCase[], ask: Pick<FinderAsk, "emp
 export function closeNamesAmong(names: readonly CloseName[], typed: string): CloseName[] {
   return rankFuzzy(typed, groupEmployers(names), (n) => n.employer, { limit: CLOSE_NAMES }).map((r) => r.item);
 }
+
+/** What a finder answer can say about why it found nothing, for its event: never a name, a day or a case. */
+export interface FinderFacts {
+  /** Read from the asked days, or from the name index when no day was given. */
+  by: "window" | "index";
+  /** How long ago the asked days ended, Eastern. */
+  age: "none" | "future" | "0-30" | "31-90" | "91-365" | "over-365";
+  span: "none" | "one-day" | "up-to-31" | "longer";
+  /** How many filings DOL lists on the asked days. */
+  filedThere: "unknown" | "0" | "1-99" | "100+";
+  /** The days were the finder's own guess, since none were given. */
+  assumed: boolean;
+}
+
+export function finderFacts(
+  answer: { by: "window" | "index"; window?: { from: string; to: string; assumed: boolean }; period?: { filed: number } },
+  today: string,
+): FinderFacts {
+  const w = answer.window;
+  const filed = answer.period?.filed;
+  const filedThere = filed === undefined ? "unknown" : filed === 0 ? "0" : filed < 100 ? "1-99" : "100+";
+  if (!w) return { by: answer.by, age: "none", span: "none", filedThere, assumed: false };
+  const ago = daysBetween(w.to, today);
+  const age = ago < 0 ? "future" : ago <= 30 ? "0-30" : ago <= 90 ? "31-90" : ago <= 365 ? "91-365" : "over-365";
+  const days = windowDays(w.from, w.to);
+  const span = days <= 1 ? "one-day" : days <= 31 ? "up-to-31" : "longer";
+  return { by: answer.by, age, span, filedThere, assumed: w.assumed };
+}

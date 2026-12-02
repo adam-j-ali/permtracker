@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import { FINDER_SHOWN, NEARBY_DAYS, askedAnything, boxFilled, finderWindow, nearbyDays, nearbyDaysFromCounts, type CloseName, type FoundCase } from "@/lib/caseFinder";
+import { FINDER_SHOWN, NEARBY_DAYS, askedAnything, boxFilled, finderFacts, finderWindow, nearbyDays, nearbyDaysFromCounts, type CloseName, type FoundCase } from "@/lib/caseFinder";
 import { FILINGS_FROM } from "@/lib/filingDay";
 import { PROGRAM_NAMES, dayHref, shiftDay, type FilingProgram } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
@@ -196,8 +196,8 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
     const answered = `${from}|${to}|${program}|${outcome}`;
     if (told.current === answered) return;
     told.current = answered;
-    trackFinder(source, program, outcome);
-  }, [ready, settled, outcome, from, to, program, source]);
+    if (answer) trackFinder(source, program, outcome, finderFacts(answer, today));
+  }, [ready, settled, outcome, answer, today, from, to, program, source]);
 
   const key = `${from}|${to}|${program}|${name.toLowerCase()}|${title.toLowerCase()}|${firm.toLowerCase()}`;
   const shown = answer ? (allFor === key ? answer.cases : answer.cases.slice(0, FINDER_SHOWN)) : [];
