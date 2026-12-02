@@ -76,8 +76,8 @@ def table_ddl(table: str) -> str:
 def index_ddl(table: str) -> list[str]:
     """The contract's indexes: the questions people ask, each with its range column last.
 
-    The seven led by a field only DOL's cases carry (employer, firm, state, occupation, visa) are partial, on that
-    field being there: the 12.5 million USCIS receipts and people's reports have none, and a query naming the field
+    The ten led by a field only DOL's cases carry (employer, firm, state, occupation, visa, and the program-first
+    counts of the last three) are partial, on that field being there: the 12.5 million USCIS receipts and people's reports have none, and a query naming the field
     implies it isn't null, so SQLite still uses them. Every other index holds every row.
     """
     shapes = [
@@ -85,8 +85,10 @@ def index_ddl(table: str) -> list[str]:
         ("prog_grp_decided", "program, status_group, decided_on", ""),
         ("grp_filed", "status_group, filed_on", ""),
         ("grp_decided", "status_group, decided_on", ""),
-        ("filed", "filed_on", ""),
-        ("decided", "decided_on", ""),
+        # The date walks (Dec 2 2026): each carries every field a walk filters on and the case number that breaks a
+        # tie, so a walk reads only its page's rows (occupation 15-1252 in Texas read ~8,000 at random, 18.7 s live).
+        ("walk_filed", "filed_on, case_number, program, status_group, state, soc_group, visa_class", ""),
+        ("walk_decided", "decided_on, case_number, program, status_group, state, soc_group, visa_class", ""),
         ("emp_filed", "employer_slug, filed_on", "employer_slug IS NOT NULL"),
         ("firm_decided", "firm_slug, decided_on", "firm_slug IS NOT NULL"),
         ("state_grp_decided", "state, status_group, decided_on", "state IS NOT NULL"),
@@ -95,8 +97,13 @@ def index_ddl(table: str) -> list[str]:
         # A state's, occupation's or visa's count by program and status, from the index alone (Dec 2 2026: PERM in
         # California or Texas read 585,000 table rows to count them, 6.7 s cold; 0.03 s covered, 69 MB).
         ("state_prog_grp", "state, program, status_group", "state IS NOT NULL"),
-        ("soc_prog_grp", "soc_group, program, status_group", "soc_group IS NOT NULL"),
-        ("visa_prog_grp", "visa_class, program, status_group", "visa_class IS NOT NULL"),
+        ("soc_state_prog_grp", "soc_group, state, program, status_group", "soc_group IS NOT NULL"),
+        ("visa_state_prog_grp", "visa_class, state, program, status_group", "visa_class IS NOT NULL"),
+        # The panel's counts by state, occupation or visa within the picked programs (PERM's by state: 503 at 20 s live
+        # through prog_wage; 0.07 s covered).
+        ("prog_state_grp", "program, state, status_group", "state IS NOT NULL"),
+        ("prog_soc_grp", "program, soc_group, status_group", "soc_group IS NOT NULL"),
+        ("prog_visa_grp", "program, visa_class, status_group", "visa_class IS NOT NULL"),
     ]
     return [f"CREATE INDEX IF NOT EXISTS {table}_{name} ON {table} ({cols})" + (f" WHERE {where}" if where else "")
             for name, cols, where in shapes]
@@ -661,6 +668,10 @@ def build_counts(db, table: str, log=print) -> None:
     log(f"  {time.time() - t:7.2f} s  {table}_counts made, filled and connected")
 
 
+# Indexes a later one replaced (Dec 2 2026): dropped once their replacements exist.
+RETIRED_INDEXES = ("filed", "decided", "soc_prog_grp", "visa_prog_grp")
+
+
 def build_indexes(db, log=print) -> None:
     """The contract's indexes, the words table and the counts table, one statement at a time, each one's time
     printed. For the night: an index over a big table holds the write lock while it builds."""
@@ -670,6 +681,8 @@ def build_indexes(db, log=print) -> None:
             t = time.time()
             db.execute(sql)
             log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
+        for name in RETIRED_INDEXES:
+            db.execute(f"DROP INDEX IF EXISTS {table}_{name}")
         if not had_text:
             # The words table was just made over rows already loaded: fill it once from them.
             fill_text(db, table, log)
