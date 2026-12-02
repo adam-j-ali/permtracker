@@ -43,9 +43,9 @@ const DEADLINE_TYPES = [
   { key: "emailDeadlineReminderPwd", label: "PWD expiration", description: "Prevailing wage determination deadlines" },
   { key: "emailDeadlineReminderRecruitment", label: "Recruitment", description: "Job posting and recruitment deadlines" },
   { key: "emailDeadlineReminderEta9089", label: "ETA 9089", description: "Labor certification filing deadlines" },
-  { key: "emailDeadlineReminderI140", label: "I-140", description: "Immigration petition filing deadlines" },
+  // An RFE answers the I-140, so its response reminders ride on the I-140 switch (DEADLINE_REMINDER_SWITCH).
+  { key: "emailDeadlineReminderI140", label: "I-140", description: "Immigration petition filing deadlines and RFE response due dates" },
   { key: "emailDeadlineReminderRfi", label: "RFI response", description: "Request for information due dates" },
-  { key: "emailDeadlineReminderRfe", label: "RFE response", description: "Request for evidence due dates" },
 ] as const;
 
 type DeadlineTypeKey = typeof DEADLINE_TYPES[number]["key"];
@@ -66,7 +66,6 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderEta9089: boolean | undefined;
     emailDeadlineReminderI140: boolean | undefined;
     emailDeadlineReminderRfi: boolean | undefined;
-    emailDeadlineReminderRfe: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
     watchSavedCases: boolean | undefined;
@@ -215,7 +214,6 @@ export default function NotificationPreferencesSection({
     emailDeadlineReminderEta9089: profile.emailDeadlineReminderEta9089 ?? true,
     emailDeadlineReminderI140: profile.emailDeadlineReminderI140 ?? true,
     emailDeadlineReminderRfi: profile.emailDeadlineReminderRfi ?? true,
-    emailDeadlineReminderRfe: profile.emailDeadlineReminderRfe ?? true,
   });
 
   // An iPhone or iPad delivers push only to a site opened from the home screen, so its Safari has no push at all.

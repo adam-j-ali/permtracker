@@ -961,12 +961,23 @@ describe("Notifications", () => {
         }
       });
 
-      it("sends an RFI or RFE reminder by Deadline reminders and its own switch", () => {
+      it("sends an RFI reminder by Deadline reminders and its own switch", () => {
         expect(shouldSendEmail("rfi_alert", "high", basePrefs, "rfi_due")).toBe(true);
         expect(shouldSendEmail("rfi_alert", "high", { ...basePrefs, emailDeadlineReminderRfi: false }, "rfi_due")).toBe(false);
-        expect(shouldSendEmail("rfe_alert", "high", { ...basePrefs, emailDeadlineReminderRfe: false })).toBe(false);
         expect(shouldSendEmail("rfe_alert", "high", { ...basePrefs, emailDeadlineReminderRfi: false })).toBe(true);
         expect(shouldSendEmail("rfi_alert", "high", { ...basePrefs, emailDeadlineReminders: false }, "rfi_due")).toBe(false);
+      });
+
+      // An RFE answers the I-140, so its reminder goes to anyone with I-140 reminders on (owner, Dec 1 2026):
+      // perm_flow.md takes RFE out of the notification types, and a missed RFE reply means a denial.
+      it("sends an RFE reminder by the I-140 switch, whatever the retired RFE switch holds", () => {
+        expect(DEADLINE_REMINDER_SWITCH.rfe_due).toBe("emailDeadlineReminderI140");
+        expect(shouldSendEmail("rfe_alert", "high", basePrefs, "rfe_due")).toBe(true);
+        expect(shouldSendEmail("rfe_alert", "high", { ...basePrefs, emailDeadlineReminderRfe: false }, "rfe_due")).toBe(true);
+        expect(shouldSendEmail("rfe_alert", "high", { ...basePrefs, emailDeadlineReminderRfe: false })).toBe(true);
+        expect(shouldSendEmail("rfe_alert", "high", { ...basePrefs, emailDeadlineReminderI140: false }, "rfe_due")).toBe(false);
+        expect(shouldSendEmail("rfe_alert", "high", { ...basePrefs, emailDeadlineReminderI140: false })).toBe(false);
+        expect(shouldSendEmail("rfe_alert", "high", { ...basePrefs, emailDeadlineReminders: false }, "rfe_due")).toBe(false);
       });
 
       // The reminder email goes once a day at a fixed hour and each reminder

@@ -100,7 +100,6 @@ const defaultProfile = {
   emailDeadlineReminderEta9089: true,
   emailDeadlineReminderI140: true,
   emailDeadlineReminderRfi: true,
-  emailDeadlineReminderRfe: true,
   emailStatusUpdates: true,
   emailRfeAlerts: true,
   pushNotificationsEnabled: false,
@@ -246,22 +245,24 @@ describe("NotificationPreferencesSection", () => {
       expect(screen.getByText("Case updates")).toBeInTheDocument();
     });
 
-    it("renders RFI/RFE response toggles when deadline reminders expanded", async () => {
+    it("renders the RFI toggle, and the RFE response under the I-140 toggle, when deadline reminders expanded", async () => {
       const user = userEvent.setup();
       renderWithProviders(
         <NotificationPreferencesSection profile={defaultProfile} userEmail={TEST_EMAIL} />
       );
 
-      // RFI/RFE toggles are inside a collapsible section that starts collapsed
+      // The deadline toggles are inside a collapsible section that starts collapsed
       // First, expand the "Deadline reminders" section by clicking on it
       const deadlineRemindersButton = screen.getByRole("button", { name: /deadline reminders/i });
       await user.click(deadlineRemindersButton);
 
-      // Now the RFI/RFE toggles should be visible
+      // An RFE answers the I-140, so its reminders follow the I-140 switch: no switch of its own.
       await waitFor(() => {
         expect(screen.getByText("RFI response")).toBeInTheDocument();
-        expect(screen.getByText("RFE response")).toBeInTheDocument();
       });
+      expect(screen.queryByText("RFE response")).not.toBeInTheDocument();
+      expect(screen.queryByRole("switch", { name: /^RFE response$/i })).not.toBeInTheDocument();
+      expect(screen.getByText(/RFE response due dates/)).toBeInTheDocument();
     });
 
     it("disables sub-toggles when master toggle is off", async () => {
@@ -341,8 +342,8 @@ describe("NotificationPreferencesSection", () => {
         expect(screen.getByText("ETA 9089")).toBeInTheDocument();
         expect(screen.getByText("I-140")).toBeInTheDocument();
         expect(screen.getByText("RFI response")).toBeInTheDocument();
-        expect(screen.getByText("RFE response")).toBeInTheDocument();
       });
+      expect(screen.queryByText("RFE response")).not.toBeInTheDocument();
     });
 
     it("collapses deadline types when clicked again", async () => {
