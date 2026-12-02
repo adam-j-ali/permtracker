@@ -8,7 +8,6 @@
  * @module
  */
 
-import type * as progressRecompute from "../progressRecompute.js";
 import type * as ResendOTP from "../ResendOTP.js";
 import type * as ResendPasswordReset from "../ResendPasswordReset.js";
 import type * as abuseBlocklist from "../abuseBlocklist.js";
@@ -317,6 +316,7 @@ import type * as notifications from "../notifications.js";
 import type * as onboarding from "../onboarding.js";
 import type * as pipelineMatches from "../pipelineMatches.js";
 import type * as policyConsent from "../policyConsent.js";
+import type * as progressRecompute from "../progressRecompute.js";
 import type * as pushNotifications from "../pushNotifications.js";
 import type * as pushSubscriptions from "../pushSubscriptions.js";
 import type * as queueAlerts from "../queueAlerts.js";
@@ -362,7 +362,6 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  progressRecompute: typeof progressRecompute;
   ResendOTP: typeof ResendOTP;
   ResendPasswordReset: typeof ResendPasswordReset;
   abuseBlocklist: typeof abuseBlocklist;
@@ -671,6 +670,7 @@ declare const fullApi: ApiFromModules<{
   onboarding: typeof onboarding;
   pipelineMatches: typeof pipelineMatches;
   policyConsent: typeof policyConsent;
+  progressRecompute: typeof progressRecompute;
   pushNotifications: typeof pushNotifications;
   pushSubscriptions: typeof pushSubscriptions;
   queueAlerts: typeof queueAlerts;
