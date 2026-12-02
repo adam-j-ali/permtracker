@@ -59,3 +59,14 @@ export function dolDayBounds(day: string): { lo: number; hi: number } | null {
   const hi = dayStart(nextDay(day));
   return lo === null || hi === null ? null : { lo, hi };
 }
+
+/**
+ * The instant on DOL day `day` as far into it as `asOf` is into its own DOL day: today so far is set beside an
+ * earlier day counted to the same time of day. Both days start at 7 AM, after any clock change, so the same distance
+ * in is the same time by the clock. Null for a day that isn't one.
+ */
+export function sameTimeOn(day: string, asOf: number): number | null {
+  const own = dolDayBounds(dolDayOf(asOf));
+  const other = dolDayBounds(day);
+  return own && other ? Math.min(other.hi, other.lo + (asOf - own.lo)) : null;
+}

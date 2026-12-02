@@ -1,0 +1,87 @@
+/**
+ * Each step page's own words for the one layout (U1, Dec 2026): what its records count, what each measure is called,
+ * the colour each is drawn in, and which cases the full search opens for a picture. The layout and its rules are
+ * shared (src/components/board/step/, src/lib/step/); a step page differs from another only here and in its data.
+ *
+ * Plain data, so the server passes a scheme to the client picker as it is.
+ */
+
+import { EMPTY_QUERY, searchToParams, type Program, type Sort } from "@/lib/search/query";
+import type { Period } from "@/lib/search/periods";
+
+export interface StepMeasure {
+  key: string;
+  /** "Certified": the card's and the key's name. */
+  label: string;
+  /** The bar part's fill, in the site's one status code. */
+  fill: string;
+}
+
+export interface StepSeriesScheme {
+  /** The record's key, the same as its packed record's (src/lib/step/record.ts). */
+  key: string;
+  /** The picture's heading: "Decided each working day". The words change with the bars' unit (pictureTitle). */
+  title: Readonly<Record<"day" | "week" | "month" | "year", string>>;
+  /** The measures, in the order each day's values are packed. */
+  measures: readonly StepMeasure[];
+  /** The full search's filter for the picture's cases: these programs, by this date. */
+  search: { programs: readonly Program[]; date: "decided" | "filed"; sort: Sort };
+  /** A period ending this few days before the last whole day is still growing: the agency adds late cases. */
+  growingDays: number | null;
+  /** Said beside a count that's still growing. */
+  growingWords: string;
+}
+
+export interface StepScheme {
+  /** The page's own address: shared links and the bars' taps go here. */
+  path: string;
+  /** "PERM": the step, in the picker's words. */
+  name: string;
+  series: readonly StepSeriesScheme[];
+}
+
+/** PERM's fills: certified green, denied red, withdrawn purple (the ink shades, 3:1 against the card in both themes). */
+const PERM_DECIDED: StepSeriesScheme = {
+  key: "decided",
+  title: {
+    day: "Decided each working day",
+    week: "Decided each week",
+    month: "Decided each month",
+    year: "Decided each year",
+  },
+  measures: [
+    { key: "certified", label: "Certified", fill: "bg-data-good-ink" },
+    { key: "denied", label: "Denied", fill: "bg-data-bad-ink" },
+    { key: "withdrawn", label: "Withdrawn", fill: "bg-data-purple-ink" },
+  ],
+  search: { programs: ["perm"], date: "decided", sort: "decided-desc" },
+  growingDays: null,
+  growingWords: "",
+};
+
+/**
+ * Filed counts keep growing after the day: DOL's case-status service shows a case once DOL indexes it, and our walk
+ * of its case numbers finds it on a later pass. A month is treated as unfinished for one month after it ends; it's
+ * a cautious reading, not a measured settling time.
+ */
+const PERM_FILED: StepSeriesScheme = {
+  key: "filed",
+  title: { day: "Filed each day", week: "Filed each week", month: "Filed each month", year: "Filed each year" },
+  measures: [{ key: "filed", label: "Filed", fill: "bg-chart-yellow" }],
+  search: { programs: ["perm"], date: "filed", sort: "filed-desc" },
+  growingDays: 31,
+  growingWords: "still growing, DOL adds late cases",
+};
+
+export const PERM_STEP: StepScheme = { path: "/perm-queue", name: "PERM", series: [PERM_DECIDED, PERM_FILED] };
+
+/** The full search for a picture's cases: the scheme's programs, its date inside the period. */
+export function casesHref(s: StepSeriesScheme, p: Pick<Period, "start" | "end">): string {
+  const q = {
+    ...EMPTY_QUERY,
+    programs: [...s.search.programs],
+    sort: s.search.sort,
+    ...(s.search.date === "decided" ? { decidedFrom: p.start, decidedTo: p.end } : { filedFrom: p.start, filedTo: p.end }),
+  };
+  return `/case-search?${searchToParams(q).toString()}`;
+}

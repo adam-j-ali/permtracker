@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { DOL_DAY_STARTS_HOUR, dolDayBounds, dolDayOf } from "../dolDay";
+import { DOL_DAY_STARTS_HOUR, dolDayBounds, dolDayOf, sameTimeOn } from "../dolDay";
 
 /** The same fixture scripts/test_observed_decisions.py reads, so the chart and the feed agree. */
 const fx = JSON.parse(readFileSync(join(process.cwd(), "scripts/fixtures/dol_day.json"), "utf8")) as {
@@ -32,5 +32,19 @@ describe("DOL's day: 7 AM Eastern to 7 AM the next morning", () => {
     expect(dolDayBounds("2026-02-30")).toBeNull();
     expect(dolDayBounds("Oct 23")).toBeNull();
     expect(dolDayBounds("")).toBeNull();
+  });
+});
+
+describe("another DOL day, to the same time of day", () => {
+  it("is the instant as far into that day as the reading is into its own", () => {
+    // 9:41 AM EST on Wed Dec 2 2026, against Tue Dec 1: 9:41 AM EST that day.
+    const asOf = Date.parse("2026-12-02T14:41:00Z");
+    expect(sameTimeOn("2026-12-01", asOf)).toBe(Date.parse("2026-12-01T14:41:00Z"));
+    // Against a day before the clocks went back (Fri Oct 30 2026 was EDT): still 9:41 AM by the clock there.
+    expect(sameTimeOn("2026-10-30", asOf)).toBe(Date.parse("2026-10-30T13:41:00Z"));
+  });
+
+  it("is null for a reading outside any DOL day, or a day that isn't one", () => {
+    expect(sameTimeOn("2026-02-30", Date.parse("2026-12-02T14:41:00Z"))).toBeNull();
   });
 });
