@@ -555,7 +555,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     path: "/uscis/receipt-blocks/{block}",
     summary: "Get one receipt block's figures",
     description:
-      "One receipt block, online or paper. Where the sample's estimate covers it (online blocks), each form's share in each status group with its 95% margin. For every block, every case the sample checked there by status: every form together, then each form with at least 30 cases, never summed. Paper blocks have those counts and no estimate yet, and countsNote says so in words. Online blocks with I-485s add the employment-based I-485s apart from the rest, inferred from the receipt numbers. Also the nearest blocks either side that hold cases, and the newest status changes the sample saw, as counts. Send the block, never a whole receipt number.",
+      "One receipt block, online or paper. Where the sample's estimate covers it (online blocks, and a paper lockbox block once its random draw reaches it), each form's share in each status group with its 95% margin. For every block, every case the sample checked there by status: every form together, then each form with at least 30 cases, never summed. A paper block the draw hasn't reached has those counts and no estimate, and countsNote says so in words. Online blocks with I-485s add the employment-based I-485s apart from the rest, inferred from the receipt numbers. Also the nearest blocks either side that hold cases, and the newest status changes the sample saw, as counts. Send the block, never a whole receipt number.",
     example: "/uscis/receipt-blocks/IOE09366",
     params: [
       {

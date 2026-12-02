@@ -32,6 +32,7 @@ import {
   getEbSplit,
   getMixBlockTotals,
   getSampleBlocks,
+  getPaperBlockFigures,
   getSampleMeta,
   getSampleMonths,
   getSampleSteps,
@@ -246,7 +247,7 @@ function countsNote(series: string, every: boolean, estimated: boolean): string 
   const why =
     series === "online"
       ? "The estimate holds no form in this block yet"
-      : "PERM Tracker's estimate doesn't cover paper receipt numbers yet";
+      : "PERM Tracker's estimate reaches a paper block once its random draw does, and it hasn't reached this paper block yet";
   return `${why}, so there's no estimated share and no margin. These are counts of the cases checked so far. They aren't a random draw from the block, so they describe those cases only.`;
 }
 
@@ -254,7 +255,8 @@ function countsNote(series: string, every: boolean, estimated: boolean): string 
  * One block, online or paper, by the one block rule (convex/lib/receiptBlocks.ts): the estimate's forms with their
  * margins (online blocks the estimate holds), every case checked there by status (the card: every form together and
  * each form with enough cases, never summed), the employment-based I-485s (online), the newest moves and the blocks
- * either side. A paper block has counts and no estimate, and the answer says so in `countsNote`.
+ * either side. A paper lockbox block has the estimate once the draw reaches it; before that, counts, and the answer
+ * says so in `countsNote`.
  */
 export async function readReceiptBlock(blockInput: string): Promise<ReadResult<Record<string, unknown>>> {
   // The answer never repeats what was sent: a whole receipt number sent here stays out of every message.
@@ -266,19 +268,22 @@ export async function readReceiptBlock(blockInput: string): Promise<ReadResult<R
     // The estimate is an online block's answer, so its failure throws there; on paper the counts are the answer.
     // The rest are parts the answer can go without, each named in `unreadable` when it can't be read.
     const { unreadable, soft } = partsReader("block");
-    const [doc, moves, mixRows, eb, runTotals] = await Promise.all([
+    const [doc, paperFigs, moves, mixRows, eb, runTotals] = await Promise.all([
       online ? getSampleBlocks() : soft("forms", getSampleBlocks()),
+      // A paper lockbox block's own estimate, kept apart from the online blocks' (the page reads it the same way).
+      online ? Promise.resolve(null) : soft("forms", getPaperBlockFigures(block)),
       soft("recentMoves", getBlockMoves(block)),
       online ? soft("checked", getBlockMix(block)) : getBlockMix(block),
       online ? soft("employmentBasedI485", getEbSplit(block)) : Promise.resolve(null),
-      // A paper block's neighbours come from the stored counts: the estimate holds no paper block yet.
+      // A paper block's neighbours come from the stored counts of its run, drawn or not.
       online ? Promise.resolve(null) : soft("neighbours", getMixBlockTotals(parsed.head)),
     ]);
     if (online && !doc) return notLoaded("The sample's figures");
     // Null before the counts' first load (a block with none reads as an empty set): on paper they're the answer.
     if (!online && !mixRows) return notLoaded("The sample's block counts");
-    const forms = doc ? blockForms(doc.by_block[block] ?? {}) : [];
-    const coverage = blockCoverage(doc?.by_block[block], block);
+    const figs = online ? doc?.by_block[block] : (paperFigs ?? doc?.by_block[block]);
+    const forms = figs ? blockForms(figs) : [];
+    const coverage = blockCoverage(figs, block);
     const choices = mixRows ? blockFormChoices(mixRows.byForm) : [];
     const checkedCases = choices[0]?.mix.total ?? 0;
     const near = online
