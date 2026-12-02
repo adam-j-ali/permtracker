@@ -153,6 +153,26 @@ describe("how a list reads in date order (Dec 2 2026)", () => {
     expect(plain.sql).not.toMatch(/\+program/);
   });
 
+  it("leaves a dated search to its own index: program, status and a date range read the program-status-date index", () => {
+    // Dec 2 2026, live: walking the date index for PERM certified cases filed since April took 13 s on the server.
+    // The index contract's own index (scripts/build_case_index.py), which the fixture doesn't otherwise make.
+    db.exec("CREATE INDEX IF NOT EXISTS case_search_prog_grp_filed ON case_search (program, status_group, filed_on)");
+    const plan = planList(q({ programs: ["perm"], groups: ["approved"], filedFrom: "2026-04-01" }), "case_search");
+    expect(plan.sql).not.toMatch(/\+program|\+status_group/);
+    const shown = db.prepare(`EXPLAIN QUERY PLAN ${plan.sql}`).all(...plan.args).map((r) => String((r as { detail: string }).detail)).join(" ");
+    expect(shown).toMatch(/case_search_prog_grp_filed/);
+  });
+
+  it("counts words alone from the words table, and the same as counting the rows", () => {
+    const plan = planList(q({ text: "acme" }), "case_search");
+    expect(plan.countSql).toMatch(/^SELECT COUNT\(\*\) AS n FROM case_search_text WHERE case_search_text MATCH \?$/);
+    const fast = (db.prepare(plan.countSql).get(...plan.countArgs) as { n: number }).n;
+    const slow = (db.prepare("SELECT COUNT(*) AS n FROM case_search WHERE rowid IN (SELECT rowid FROM case_search_text WHERE case_search_text MATCH ?)").get(plan.countArgs[0]) as { n: number }).n;
+    expect(fast).toBe(slow);
+    // Words with any other filter count the rows themselves.
+    expect(planList(q({ text: "acme", programs: ["perm"] }), "case_search").countSql).toMatch(/^SELECT COUNT\(\*\) AS n FROM case_search WHERE/);
+  });
+
   it("walks the date index for broad words only, and answers the same cases", () => {
     const query = q({ text: "acme" });
     const narrow = planList(query, "case_search");

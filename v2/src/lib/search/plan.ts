@@ -203,7 +203,9 @@ const NEEDS_DECISION: readonly Sort[] = ["decided-desc", "decided-asc", "days-as
 
 /** One page of cases and the count of every match. `broadWords`: the words match over BROAD_WORDS cases here. */
 export function planList(q: SearchQuery, table: IndexTable, broadWords = false): ListPlan {
-  const where = whereOf(q, table, undefined, { datesFirst: DATE_SORTS.includes(q.sort), broadWords });
+  // Only a search filtered by nothing but programs and statuses walks the date index: with a date range or any other
+  // filter, that filter's own index is the narrow way in (Dec 2 2026, live: 13 s walked, 0.01 s by the index).
+  const where = whereOf(q, table, undefined, { datesFirst: DATE_SORTS.includes(q.sort) && countsOnly(q), broadWords });
   const refused = [...where.refused];
   let sort = q.sort;
   if (onlyWaiting(q) && NEEDS_DECISION.includes(sort)) {
@@ -211,13 +213,18 @@ export function planList(q: SearchQuery, table: IndexTable, broadWords = false):
     sort = "filed-desc";
   }
   const counted = countsOnly(q) ? countsWhere(q) : null;
+  // Words and nothing else: the words table holds a row for each case that has words, so it counts them alone
+  // (Dec 2 2026: "google" counted through the cases took 1 s on the Mac, 0.01 s here).
+  const wordsAlone = !where.direct && q.text && !q.programs.length && !q.groups.length && countsOnly({ ...q, text: null }) ? wordQuery(q.text) : null;
   return {
     sql: `SELECT * FROM ${table} ${where.clause} ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`,
     args: [...where.args, q.per, (q.page - 1) * q.per],
     countSql: counted
       ? `SELECT COALESCE(SUM(n), 0) AS n FROM ${table}_counts ${counted.clause}`
-      : `SELECT COUNT(*) AS n FROM ${table} ${where.clause}`,
-    countArgs: counted ? counted.args : [...where.args],
+      : wordsAlone
+        ? `SELECT COUNT(*) AS n FROM ${table}_text WHERE ${table}_text MATCH ?`
+        : `SELECT COUNT(*) AS n FROM ${table} ${where.clause}`,
+    countArgs: counted ? counted.args : wordsAlone ? [wordsAlone] : [...where.args],
     refused,
     ...(where.direct ? { direct: where.direct } : {}),
   };
