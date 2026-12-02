@@ -102,6 +102,7 @@ describe("reads a page can live without", () => {
       "recordCounts.docs",
       "recordCounts.i485Inventory",
       "recordCounts.i485Offices",
+      "recordCounts.permHistory",
       "recordCounts.reported",
       "recordCounts.reportedBuiltAt",
     ]);
