@@ -66,18 +66,11 @@ export interface SampleDayMovesDoc {
   total: number;
   blocks: [block: string, moves: number, rows: [grp: string, status: string, n: number][]][];
   more: number;
+  /** When the nightly load counted this list (ms); absent on a list counted before Dec 2 2026. */
+  counted_at?: number;
 }
 
 export const getSampleDayMoves = cache(async (): Promise<SampleDayMovesDoc | null> => doc<SampleDayMovesDoc>("uscis_sample_day_moves"));
-
-/**
- * When the cases table last loaded ('uscis_sample_load'): the nightly load counts the newest whole day's moves right
- * after it, so this is the time the day's moves were counted when their day is the one before this load's.
- */
-export const getSampleLoad = cache(async (): Promise<{ as_of: string; loaded_at: number } | null> => {
-  const d = await doc<{ as_of?: unknown; loaded_at?: unknown }>("uscis_sample_load");
-  return d && typeof d.loaded_at === "number" ? { as_of: String(d.as_of), loaded_at: d.loaded_at } : null;
-});
 
 /** The census's runs that reached each block's newest number ('uscis_sample_issued'): cases issued between two runs. */
 export const getSampleIssued = cache(async (): Promise<IssuedRun[]> => {

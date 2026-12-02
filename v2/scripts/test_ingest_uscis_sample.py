@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ingest_uscis_sample import (  # noqa: E402
@@ -509,6 +510,10 @@ def test_day_moves():
     doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_day_moves'") or "{}")
     check(total == 7 and doc.get("day") == "2026-11-30" and doc.get("total") == 7,
           f"the newest whole day only, the day under way and the one before left out: {total}, {str(doc)[:80]}")
+    # The list says when it was counted: a later load that fails before counting its day's moves leaves the load's own
+    # time newer than the list (Dec 1 2026: a 7:01 PM load beside moves counted at 7:01 AM).
+    at = doc.get("counted_at")
+    check(isinstance(at, int) and abs(at - time.time() * 1000) < 60_000, f"the time the moves were counted, in ms: {at}")
     check(doc.get("blocks") == [
         ["EAC359021", 3, [["denied", "Case Was Denied", 3]]],
         ["IOE00000", 3, [["approved", "Case Was Approved", 2], ["rfe", "Request for Evidence Was Sent", 1]]],
