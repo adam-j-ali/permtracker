@@ -85,11 +85,14 @@ LCA_TABLE_RE = re.compile(r"\blca_cases(?:_history|_years|_profile)?\b")
 # sqld's replication log and snapshots would have doubled its size. DATABASE_SEARCH_URL, when set, is a server for it
 # instead. Left unset, each half goes where it went before: the LCAs' to the LCA database, the rest to the main one
 # (`search_fallback`).
-SEARCH_TABLES = ("case_search", "case_search_text", "case_search_counts", "case_search_moves",
-                 "lca_search", "lca_search_text", "lca_search_counts", "lca_search_moves")
-SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca)_search(?:_text|_counts|_moves)?\b")
-_LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text|_counts|_moves)?\b")
+SEARCH_TABLES = ("case_search", "case_search_text", "case_search_counts", "case_search_moves", "case_search_daily",
+                 "lca_search", "lca_search_text", "lca_search_counts", "lca_search_moves", "lca_search_daily")
+SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca)_search(?:_text|_counts|_moves|_daily)?\b")
+_LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text|_counts|_moves|_daily)?\b")
 _OWN_TABLES = {"lca": LCA_TABLES, "search": SEARCH_TABLES}
+# A DROP of an index or trigger names no table: one named for the case index goes to its database (Dec 2 2026: four
+# retired indexes were dropped on the main database, where they weren't, and stayed in the index's file).
+_DROP_NAMED_RE = re.compile(r"^\s*DROP\s+(?:INDEX|TRIGGER)\s+(?:IF\s+EXISTS\s+)?\"?((?:case|lca)_search_\w+)", re.I)
 _TXN_CONTROL = re.compile(r"^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b", re.I)
 
 
@@ -98,7 +101,7 @@ def statement_home(sql: str) -> str | None:
     transaction control, which goes wherever the rest of its request goes."""
     if _TXN_CONTROL.match(sql or ""):
         return None
-    if SEARCH_TABLE_RE.search(sql or ""):
+    if SEARCH_TABLE_RE.search(sql or "") or _DROP_NAMED_RE.match(sql or ""):
         return "search"
     return "lca" if LCA_TABLE_RE.search(sql or "") else "main"
 
@@ -106,6 +109,9 @@ def statement_home(sql: str) -> str | None:
 def search_fallback(sql: str) -> str:
     """Where a statement on the case index goes while DATABASE_SEARCH_URL is unset: 'lca' for the LCAs' half,
     'main' for the rest, as before the index had a database of its own."""
+    dropped = _DROP_NAMED_RE.match(sql or "")
+    if dropped:
+        return "lca" if dropped.group(1).lower().startswith("lca_") else "main"
     return "lca" if _LCA_SEARCH_RE.search(sql or "") else "main"
 
 

@@ -64,6 +64,11 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
   for (const t of ["case_search", "lca_search"]) {
     db.exec(`CREATE TABLE ${t}_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, status_group))`);
     db.exec(`INSERT INTO ${t}_counts SELECT program, status_group, COUNT(*) FROM ${t} GROUP BY program, status_group`);
+    // The daily counts as build_daily fills them: by program, filing or decision day, and status group.
+    db.exec(`CREATE TABLE ${t}_daily (program TEXT NOT NULL, lens TEXT NOT NULL, day TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, lens, day, status_group)) WITHOUT ROWID`);
+    for (const [lens, col] of [["filed", "filed_on"], ["decided", "decided_on"]] as const) {
+      db.exec(`INSERT INTO ${t}_daily SELECT program, '${lens}', ${col}, status_group, COUNT(*) FROM ${t} WHERE ${col} IS NOT NULL GROUP BY program, ${col}, status_group`);
+    }
     // The moves table as moves_ddl makes it, with the moves of the cases this half holds.
     db.exec(`CREATE TABLE ${t}_moves (program TEXT NOT NULL, case_number TEXT NOT NULL, changed_at INTEGER NOT NULL, day TEXT NOT NULL, from_status TEXT NOT NULL, to_status TEXT NOT NULL, PRIMARY KEY (program, case_number, changed_at)) WITHOUT ROWID`);
     const filled = fill.some((f) => f.table === t);

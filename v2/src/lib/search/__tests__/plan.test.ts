@@ -335,6 +335,34 @@ describe("planSeries", () => {
   });
 });
 
+describe("planSeries reads the daily counts when it can (Dec 2 2026)", () => {
+  const series = (p: { sql: string; args: (string | number)[] }) =>
+    (db.prepare(p.sql).all(...p.args) as { start: string; status_group: string; n: number }[]).map((r) => `${r.start} ${r.status_group} ${Number(r.n)}`);
+
+  it("a chart of programs, statuses and its own dates reads the daily table, and counts what the cases count", () => {
+    for (const [query, lens] of [
+      [q({ programs: ["perm"], filedFrom: "2026-01-01", filedTo: "2026-12-31" }), "filed"],
+      [q({ programs: ["perm", "pwd"], groups: ["approved"] }), "decided"],
+      [q({}), "filed"],
+    ] as const) {
+      for (const grain of ["day", "week", "month", "quarter", "fy", "year"] as const) {
+        const fast = planSeries(query, grain, lens, "case_search");
+        expect(fast.sql).toMatch(/FROM case_search_daily/);
+        // The same chart counted from the cases themselves.
+        const slow = planSeries({ ...query, sources: ["file", "history", "live", "posting", "sample", "report", "app"] }, grain, lens, "case_search");
+        expect(slow.sql).not.toMatch(/_daily/);
+        expect(series(fast)).toEqual(series(slow));
+      }
+    }
+  });
+
+  it("any other filter, or the other date's range, counts the cases", () => {
+    expect(planSeries(q({ states: ["CA"] }), "month", "filed", "case_search").sql).not.toMatch(/_daily/);
+    expect(planSeries(q({ decidedFrom: "2026-01-01" }), "month", "filed", "case_search").sql).not.toMatch(/_daily/);
+    expect(planSeries(q({ text: "acme" }), "month", "filed", "case_search").sql).not.toMatch(/_daily/);
+  });
+});
+
 describe("planFacets", () => {
   it("with only programs and statuses asked, counts from the counts table, with the same answers (Dec 2 2026)", () => {
     for (const query of [q({}), q({ programs: ["perm"] }), q({ groups: ["approved", "waiting"] }), q({ programs: ["perm", "pwd"], groups: ["approved"] })]) {

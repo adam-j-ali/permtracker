@@ -32,14 +32,19 @@ const SEARCH_TABLES = new Set([
   "case_search_text",
   "case_search_counts",
   "case_search_moves",
+  "case_search_daily",
   "lca_search",
   "lca_search_text",
   "lca_search_counts",
   "lca_search_moves",
+  "lca_search_daily",
 ]);
-const SEARCH_TABLE_RE = /\b(?:case|lca)_search(?:_text|_counts|_moves)?\b/;
-const LCA_SEARCH_RE = /\blca_search(?:_text|_counts|_moves)?\b/;
+const SEARCH_TABLE_RE = /\b(?:case|lca)_search(?:_text|_counts|_moves|_daily)?\b/;
+const LCA_SEARCH_RE = /\blca_search(?:_text|_counts|_moves|_daily)?\b/;
 const TXN_CONTROL = /^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
+// A DROP of an index or trigger names no table: one named for the case index goes to its database (Dec 2 2026).
+// eslint-disable-next-line security/detect-unsafe-regex -- each optional part starts with a fixed word, so no two runs can claim the same text
+const DROP_NAMED_RE = /^\s*DROP\s+(?:INDEX|TRIGGER)\s+(?:IF\s+EXISTS\s+)?"?((?:case|lca)_search_\w+)/i;
 // A table a statement reads or writes: the name after FROM, JOIN, INTO or
 // UPDATE, unless a parenthesis follows (a table-valued function like json_each).
 const TABLE_REF = /\b(?:FROM|JOIN|INTO|UPDATE)\s+([A-Za-z_]\w*)\b(?!\s*\()/gi;
@@ -53,13 +58,15 @@ const NOT_TABLES = new Set(["set", "select", "values", "where", "default", "or",
  *  transaction control, which goes wherever the rest of its request goes. */
 export function statementHome(sql: string): DatabaseHome | null {
   if (TXN_CONTROL.test(sql)) return null;
-  if (SEARCH_TABLE_RE.test(sql)) return "search";
+  if (SEARCH_TABLE_RE.test(sql) || DROP_NAMED_RE.test(sql)) return "search";
   return LCA_TABLE_RE.test(sql) ? "lca" : "main";
 }
 
 /** Where a statement on the case index goes while DATABASE_SEARCH_URL is unset: the LCAs' half to the LCA database,
  *  the rest to the main one, as before the index had a database of its own. */
 export function searchFallback(sql: string): "lca" | "main" {
+  const dropped = DROP_NAMED_RE.exec(sql);
+  if (dropped) return dropped[1]!.toLowerCase().startsWith("lca_") ? "lca" : "main";
   return LCA_SEARCH_RE.test(sql) ? "lca" : "main";
 }
 

@@ -409,9 +409,14 @@ def check_words_and_indexes() -> None:
         "GROUP BY state"))
     check("PERM's counts by state read the program-first index alone", "COVERING INDEX case_search_prog_state_grp" in plan,
           True)
+    # The ones the new indexes replace, as a build before Dec 2 2026 left them: dropped by the next --indexes. A DROP
+    # names no table, so it reaches the index's own database by the index's name (it went to the main one, Dec 2).
+    with ix:
+        ix.execute("CREATE INDEX case_search_filed ON case_search (filed_on)")
+        ix.execute("CREATE INDEX lca_search_soc_prog_grp ON lca_search (soc_group, program, status_group)")
+    run(db, "--indexes")
     gone = {r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND name IN "
-                                     "('case_search_filed', 'case_search_decided', 'case_search_soc_prog_grp', "
-                                     "'case_search_visa_prog_grp')")}
+                                     "('case_search_filed', 'lca_search_soc_prog_grp')")}
     check("the indexes the new ones replace are dropped", gone, set())
 
 
@@ -442,6 +447,43 @@ def check_counts_table() -> None:
           counted(ix, "case_search"), truth(ix, "case_search"))
     code, _ = run(db, "--indexes")
     check("--indexes again leaves them as they are", (code, counted(ix, "case_search")), (0, truth(ix, "case_search")))
+
+
+def check_daily_table() -> None:
+    """Dec 2 2026: the step pages' charts count cases by day, filed or decided, by program and status. Each half keeps
+    those counts in its daily table, exact after every write, so a chart of a program reads a few thousand rows."""
+    def daily(ix, table: str) -> dict:
+        return {tuple(r[:4]): r[4] for r in ix.execute(
+            f"SELECT program, lens, day, status_group, n FROM {table}_daily WHERE n > 0")}
+
+    def truth(ix, table: str) -> dict:
+        out = {}
+        for lens, col in (("filed", "filed_on"), ("decided", "decided_on")):
+            for p, d, g, n in ix.execute(f"SELECT program, {col}, status_group, COUNT(*) FROM {table} "
+                                         f"WHERE {col} IS NOT NULL GROUP BY 1, 2, 3"):
+                out[(p, lens, d, g)] = n
+        return out
+    db = seeded()
+    run(db)
+    code, _ = run(db, "--indexes")
+    ix = db.search.conn
+    check("--indexes counts each half by program, day and status, filed and decided",
+          (code, daily(ix, "case_search"), daily(ix, "lca_search")), (0, truth(ix, "case_search"), truth(ix, "lca_search")))
+    check("and the counts aren't empty", len(daily(ix, "case_search")) > 3, True)
+    m = db.main.conn
+    m.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1, fetched_at = ? "
+              "WHERE case_number = 'G-100-26001-000002'", [ms("2026-11-30")])
+    m.execute("DELETE FROM seasonal_cases WHERE case_number = 'H-400-25300-000007'")
+    m.execute("DELETE FROM seasonal_case_status WHERE case_number = 'H-400-25300-000007'")
+    m.commit()
+    run(db, "--cases", "G-100-26001-000002,H-400-25300-000007")
+    check("a decision, a status that moved and a case that went keep them exact", daily(ix, "case_search"),
+          truth(ix, "case_search"))
+    with ix:
+        ix.execute("UPDATE case_search SET filed_on = '2026-02-02' WHERE case_number = 'G-100-26001-000004'")
+    check("a filing day corrected keeps them exact", daily(ix, "case_search"), truth(ix, "case_search"))
+    code, _ = run(db, "--indexes")
+    check("--indexes again leaves them as they are", (code, daily(ix, "case_search")), (0, truth(ix, "case_search")))
 
 
 def check_moves_table() -> None:
@@ -542,6 +584,7 @@ def main() -> int:
     check_words_and_indexes()
     check_counts_table()
     check_moves_table()
+    check_daily_table()
     check_parts()
     check_failed_read_is_red()
     check_family_of()
