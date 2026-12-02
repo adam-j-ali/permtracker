@@ -40,6 +40,11 @@ const DESCRIPTION =
   "H-1B lottery odds for every cap year since FY2021, from USCIS's own registration counts, and DHS's estimate of the odds by wage level from FY2027.";
 const PATH = "/h1b-lottery-odds";
 
+// The lottery's counts are typed in (lib/h1bLottery), but the "both sources" block reads our check of DOL's H-1B
+// filings, the reported cases and USCIS's medians. With no window the page was built once per release and kept those
+// until the next one; a day is the longest it now waits, and the sweep, timelines and quarterly refreshes name it.
+export const revalidate = 86400;
+
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
   description: DESCRIPTION,

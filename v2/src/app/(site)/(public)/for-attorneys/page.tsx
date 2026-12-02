@@ -14,9 +14,11 @@ import { openGraphBase } from "@/lib/openGraphBase";
  * the stakes and the security table, addressed to attorneys and paralegals.
  * The homepage leads with the person waiting on a case and links here.
  *
- * Fully static: every section is presentational, so this prerenders and
- * revalidates on the public tree's default schedule.
+ * Prerendered, with a day's window: the job lookup band prints the busiest
+ * occupation codes from DOL's files (JobLookupBand), and with no window the
+ * page kept the figures it was built with until the next release.
  */
+export const revalidate = 86400;
 
 export const metadata: Metadata = withSocialCard({
   title: "Free PERM Case Management App for Attorneys",
