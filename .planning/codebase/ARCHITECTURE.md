@@ -1,14 +1,14 @@
 # Architecture
 
 **Analysis Date:** 2026-02-21
-**Last Updated:** 2026-05-24 (version refresh)
+**Last Updated:** 2026-12-02 (hosting and versions; the diagrams below still show the Vercel layout of the snapshot)
 
 ## Pattern Overview
 
-**Overall:** Serverless full-stack application with a real-time backend (Convex) and a Next.js App Router frontend deployed on Vercel.
+**Overall:** A real-time backend (Convex) and a Next.js App Router frontend served from one Oracle server behind Cloudflare since Sep 28 2026 (Vercel is retired; runbook: v2/scripts/oracle/README.md), with self-hosted libSQL (sqld) for the public data.
 
 **Key Characteristics:**
-- **Frontend/Backend split**: Next.js 16.2 (Vercel) + Convex 1.39 (serverless backend-as-a-service)
+- **Frontend/Backend split**: Next.js 16.4 (Oracle, behind Cloudflare) + Convex 1.51 (serverless backend-as-a-service)
 - **Real-time data**: Convex provides live-updating queries via WebSocket subscriptions
 - **Centralized business logic**: All PERM business rules live in `v2/convex/lib/perm/` (single source of truth)
 - **Multi-provider AI chat**: Streaming AI chatbot with 5-model fallback chain and 25+ tools

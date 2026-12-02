@@ -179,7 +179,7 @@
 - `@edge-runtime/vm` 5.0.0 — Edge runtime simulation for Convex tests
 - `@vitejs/plugin-react` 6.3.0 — React support for Vite/Vitest
 - `@vitest/coverage-v8` 5.1.1 — Code coverage via V8
-- `@vitest/browser-playwright` 4.1.7 — Browser-based testing
+- (`@vitest/browser-playwright` is no longer a dependency: not in package.json on Dec 2 2026)
 - `babel-plugin-react-compiler` 1.0.0 — React Compiler babel plugin (available but compiler disabled)
 - `tw-animate-css` 1.4.0 — Tailwind animation utilities
 

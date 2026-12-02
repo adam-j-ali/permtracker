@@ -7,7 +7,7 @@
 
 **Runner:**
 - Vitest 5.1.1 (unit/component/integration)
-- Playwright 1.60.0 (E2E)
+- Playwright 1.65 (E2E; package.json, Dec 2 2026)
 - Config: `v2/vitest.config.ts`, `v2/playwright.config.ts`
 
 **Assertion Library:**
