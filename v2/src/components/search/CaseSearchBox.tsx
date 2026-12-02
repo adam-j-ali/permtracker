@@ -1,0 +1,90 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+
+import { RecentSearchesField } from "@/components/search/RecentSearches";
+import { buttonVariants } from "@/components/ui/button";
+import { SEARCH_PATH, targetFor } from "@/lib/search/address";
+import { TEXT_MAX } from "@/lib/search/query";
+import { formText } from "@/lib/forms/formText";
+import { cn } from "@/lib/utils";
+
+/**
+ * The master search's box: words, or a number.
+ *
+ * A DOL case number opens that case's page, and a USCIS receipt the receipt lookup, at once: a number names one
+ * case, and a list of one is a detour. Anything else is words, searched in employers, job titles and law firms.
+ *
+ * A plain GET form to the search's own address, so it searches before the page's code has loaded and the address it
+ * lands on can be shared. The box is read from the form at submit as well as from state, since a phone's autofill can
+ * fill it without the event React listens for (formText).
+ */
+export function CaseSearchBox({
+  value,
+  onSearch,
+  className,
+}: {
+  /** The words the search holds now. */
+  value: string;
+  onSearch: (words: string) => void;
+  className?: string;
+}) {
+  const id = useId();
+  const [text, setText] = useState(value);
+  // A new search from elsewhere (a chip removed, Back) shows its words.
+  useEffect(() => setText(value), [value]);
+
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const words = formText(e.currentTarget, "q", text).trim().slice(0, TEXT_MAX);
+    setText(words);
+    const target = targetFor(words);
+    if (target) {
+      window.location.assign(target);
+      return;
+    }
+    onSearch(words);
+  };
+
+  return (
+    <form role="search" method="get" action={SEARCH_PATH} onSubmit={submit} className={cn("object p-4 sm:p-6", className)}>
+      <label htmlFor={id} className="font-heading text-xl font-bold leading-tight">
+        Search by case number, employer, law firm or job title
+      </label>{" "}
+      <p id={`${id}-note`} className="mt-1 text-sm leading-relaxed text-soft">
+        A case number opens its case. A receipt number opens the USCIS lookup.
+      </p>{" "}
+      <div className="mt-3 flex gap-2">
+        <RecentSearchesField
+          record="submit"
+          value={text}
+          hrefFor={(q) => `${SEARCH_PATH}?q=${encodeURIComponent(q)}`}
+          onRestore={(q) => {
+            setText(q);
+            onSearch(q);
+          }}
+          className="min-w-0 flex-1"
+        >
+          <input
+            id={id}
+            name="q"
+            type="search"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={TEXT_MAX}
+            autoComplete="off"
+            enterKeyHint="search"
+            aria-describedby={`${id}-note`}
+            placeholder="G-100-26045-123456, Acme, software engineer"
+            className="h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        </RecentSearchesField>{" "}
+        <button type="submit" className={cn(buttonVariants({ size: "lg" }), "shrink-0")}>
+          <MagnifyingGlassIcon aria-hidden="true" className="size-5" weight="bold" />{" "}
+          <span>Search</span>
+        </button>
+      </div>
+    </form>
+  );
+}

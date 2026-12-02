@@ -1,0 +1,62 @@
+/**
+ * What the master search's parts share: the route's answers as the page receives them, and the one colour per status
+ * group (certified green, denied red, withdrawn purple, waiting yellow, the rest grey), so the mix, the bars, the
+ * comparison and the legend can't drift apart. A plain module.
+ */
+
+import type { CompareAnswer, SeriesPoint } from "@/lib/search/engine";
+import type { StatusGroup } from "@/lib/search/query";
+
+/** One case as /api/search answers it (the route's caseOf). */
+export interface SearchCase {
+  program: string;
+  caseNumber: string;
+  status: string | null;
+  statusGroup: StatusGroup;
+  filedOn: string | null;
+  decidedOn: string | null;
+  /** The decision day is the day our check first saw it final, not DOL's own date. */
+  decidedSeen: boolean;
+  employer: string | null;
+  employerSlug: string | null;
+  jobTitle: string | null;
+  state: string | null;
+  wageYearly: number | null;
+  firm: string | null;
+  firmSlug: string | null;
+  form: string | null;
+  sources: string[];
+}
+
+export interface ListAnswer {
+  rows: SearchCase[];
+  total: number;
+  page: number;
+  per: number;
+  refused: string[];
+  direct?: { caseNumber: string; kind: "dol" | "receipt" };
+  /** The search's shortest address, as the route read it. */
+  query: string;
+}
+
+export interface SeriesAnswer {
+  points: SeriesPoint[];
+  refused: string[];
+}
+
+export interface FacetsAnswer {
+  values: { value: string; n: number }[];
+  refused: string[];
+}
+
+export type CompareWire = CompareAnswer & { refused: string[] };
+
+/** Each group's fill, as a mark in a chart or the swatch beside its name. */
+export const GROUP_FILL: Record<StatusGroup, string> = {
+  approved: "bg-chart-green",
+  denied: "bg-chart-red",
+  withdrawn: "bg-chart-purple",
+  waiting: "bg-chart-yellow",
+  closed: "bg-data-none",
+  other: "bg-hatch text-data-none",
+};

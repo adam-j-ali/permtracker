@@ -160,7 +160,7 @@ export const SECTIONS: DataNavSection[] = [
   // Named for the phrase people search: on Oct 28 2026 Search Console showed "perm case status" finding the homepage first.
   s("case-status", "Your case", "PERM case status", "/perm-case-status"),
   s("case-alerts", "Your case", "Email alerts", "/perm-case-alerts"),
-  s("all-cases", "Your case", "Find a case", "/case-search"),
+  s("all-cases", "Your case", "Search every case", "/case-search"),
   t("green-card-timeline", "Your case", "Green card timeline and planner", "/tools/green-card-timeline", "Every step dated from your own dates, with the fees."),
   t("which-green-card", "Your case", "Which green card fits", "/tools/which-green-card", "The categories your job points to."),
   t("fees", "Your case", "Green card government fees", "/tools/green-card-fees", "USCIS's fees for the whole case."),

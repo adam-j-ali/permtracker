@@ -21,6 +21,8 @@ import { MoreText } from "@/components/data/MoreText";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { caseChecksPerDay } from "@/lib/sweepSchedule";
+import { searchOn } from "@/lib/search/switch";
+import { MasterSearchPage } from "./MasterSearchPage";
 
 /**
  * One search over every DOL filing this site holds.
@@ -59,6 +61,12 @@ export const metadata: Metadata = withSocialCard({
 export const revalidate = 86400;
 
 export default async function CaseSearchPage() {
+  // The master search once its index and route are on; until then the earlier search, exactly as it was.
+  return searchOn() ? <MasterSearchPage /> : <EarlierCaseSearchPage />;
+}
+
+/** The search before the case index (needs an employer, firm, state, occupation or stage to lead). */
+async function EarlierCaseSearchPage() {
   const [permMeta, permLive, pwd, pwdFile, lca, lcaFile, seasonal, seasonalFiles, history, fieldOptions] = await Promise.all([
     getMeta().catch(softFail("case-search/page.getMeta", null)),
     getLiveRemainderSummary().catch(softFail("case-search/page.getLiveRemainderSummary", null)),
@@ -145,7 +153,7 @@ export default async function CaseSearchPage() {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <IndexHeader
-        title="Find a case by employer"
+        title="Search every case by employer, firm, state or job"
         lede={
           <>
             <KeepWhole>{"PERM, wage requests, H-1B LCAs and seasonal work in one search, open and decided"}</KeepWhole>

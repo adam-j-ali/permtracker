@@ -37,6 +37,17 @@ import { formatInt } from "@/lib/format";
 import { filedLastMonth, waitingSplit } from "@/lib/figureVisuals";
 import { SITE_URL } from "@/lib/constants/site";
 import { StepBothSources } from "@/components/community/StepBothSources";
+import { MasterSearch } from "@/components/search/MasterSearch";
+import { searchOn } from "@/lib/search/switch";
+import type { SearchQuery } from "@/lib/search/query";
+
+/**
+ * The page's list once the master search is on: decided PERM cases, newest decision first, as a preset of the one
+ * search, so every filter, sort, view and comparison there works here, and a reader can take "decided" off to see the
+ * cases still waiting. The page's old addresses (?status=certified, ?fy=, ?soc=, ?state=, ?employer=, ?filed=) read
+ * as the same search (src/lib/search/address.ts).
+ */
+const DECIDED_PERM: Partial<SearchQuery> = { programs: ["perm"], groups: ["approved", "denied", "withdrawn"], sort: "decided-desc" };
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -139,7 +150,7 @@ export default async function PermCasesPage() {
             kind: "measured" as const,
             label: "Newer, from DOL's live service",
             value: formatInt(liveSummary.total),
-            href: "#live",
+            href: searchOn() ? "/case-search?programs=perm&groups=waiting" : "#live",
             note: `${formatInt(liveSummary.pending)} still waiting`,
             ...(waitingSplit(liveSummary, "newer PERM cases") ? { split: waitingSplit(liveSummary, "newer PERM cases") } : {}),
           },
@@ -148,11 +159,17 @@ export default async function PermCasesPage() {
     // How busy the last complete month was. (The way to every other program is in the box beside these, once.)
     ...(lastMonth ? [{ ...lastMonth, note: "PERM cases in DOL's live service, by the month filed" }] : []),
   ];
-  const chapters: ChapterItem[] = [
-    { id: "decided", label: "Decided cases" },
-    { id: "live", label: "Newer cases, live" },
-    { id: "by-day", label: "Decisions by month" },
-  ];
+  const master = searchOn();
+  const chapters: ChapterItem[] = master
+    ? [
+        { id: "decided", label: "Decided cases" },
+        { id: "by-day", label: "Decisions by month" },
+      ]
+    : [
+        { id: "decided", label: "Decided cases" },
+        { id: "live", label: "Newer cases, live" },
+        { id: "by-day", label: "Decisions by month" },
+      ];
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -181,6 +198,27 @@ export default async function PermCasesPage() {
         <>
           <ChapterNav items={chapters} className="mt-10" />
 
+          {master ? (
+            <Chapter
+              id="decided"
+              title="Decided cases"
+              dek={
+                <>
+                  Newest decision first, from DOL&apos;s files and its live record. Take Decided off to see cases still
+                  waiting, or open{" "}
+                  <Link href="/case-search" className="link">
+                    the search of every case
+                  </Link>{" "}
+                  for every program.
+                </>
+              }
+            >
+              {/* The live list's anchor, which this page's figure and older links point at: the search holds those
+                  cases now, one filter away. */}
+              <span id="live" className="block scroll-mt-24" />
+              <MasterSearch defaults={DECIDED_PERM} />
+            </Chapter>
+          ) : (
           <SearchParamsBoundary>
             <Chapter
               id="decided"
@@ -216,6 +254,7 @@ export default async function PermCasesPage() {
               <LiveCaseBrowser summary={liveSummary} publishedThrough={meta.lastDecisionDate} />
             </div>
           </SearchParamsBoundary>
+          )}
 
           {/* First things first: the lists come before this chart. THE CHART STILL SITS OUTSIDE THE SEARCH-PARAMS BOUNDARY, and that is the
               point: it takes server-computed props and reads no search params,

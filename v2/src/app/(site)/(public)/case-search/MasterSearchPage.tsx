@@ -1,0 +1,106 @@
+import Link from "next/link";
+
+import { FinePrint } from "@/components/data/FinePrint";
+import { PageBasics } from "@/components/data/PageBasics";
+import { MasterSearch } from "@/components/search/MasterSearch";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { getMeta } from "@/lib/db/cases";
+import { listByKind } from "@/lib/db/entities";
+import { getCheckTimes } from "@/lib/db/sweepCoverage";
+import { softFail } from "@/lib/softRead";
+import { checkedLabel } from "@/lib/time";
+import { longDate } from "@convex/lib/months";
+
+/**
+ * /case-search as the master search (U1, Dec 2026): "Search every case". Drawn once SEARCH_API is on (page.tsx).
+ *
+ * The page is prerendered: the search itself runs in the browser against /api/search, and everything it shows is in
+ * the address. The server reads three small things, each a point read or a cached list: when our checks of DOL's
+ * live record last ran and how far DOL's published PERM file reaches (the two dates every answer depends on), and the
+ * busiest occupations' names, so the occupation filter reads as words rather than codes. The page is refreshed after
+ * each sweep (src/app/api/revalidate-sweep/paths.ts), so the first date stays current.
+ */
+
+/** How many occupation names the filter carries: the busiest, which is where nearly every case is. */
+const OCCUPATION_NAMES = 300;
+
+export async function MasterSearchPage() {
+  const [checks, meta, occupations] = await Promise.all([
+    getCheckTimes().catch(softFail("case-search/master.getCheckTimes", null)),
+    getMeta().catch(softFail("case-search/master.getMeta", null)),
+    listByKind("occupation", OCCUPATION_NAMES).catch(softFail("case-search/master.listByKind", [])),
+  ]);
+  const socNames: Record<string, string> = {};
+  for (const o of occupations) if (o.code) socNames[o.code.slice(0, 7)] ??= o.name;
+  const fileThrough = meta?.lastDecisionDate ? longDate(meta.lastDecisionDate) : null;
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <header className="pt-8 sm:pt-10">
+        <h1 className="text-balance font-heading text-4xl font-bold leading-tight sm:text-5xl">Search every case</h1>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
+          <KeepWhole>{"Every PERM, wage request, H-1B LCA, H-2A, H-2B and CW-1 case we hold, open or decided, filtered and sorted any way."}</KeepWhole>
+        </p>{" "}
+        <p className="mt-3 max-w-xl text-sm text-soft">
+          {checks?.newest ? <>Statuses as of our last check of DOL&apos;s live record, {checkedLabel(checks.newest)}.</> : null}{" "}
+          {fileThrough ? <>DOL&apos;s published PERM file, with wages and law firms, runs through {fileThrough}.</> : null}
+        </p>
+      </header>{" "}
+      <MasterSearch socNames={socNames} />{" "}
+      <section className="mt-16 max-w-3xl">
+        <h2 className="font-heading text-2xl font-bold">How this search works</h2>{" "}
+        <div className="mt-4 space-y-4 text-base leading-relaxed text-soft">
+          <p>
+            Every case is listed once, however many places hold it, and tagged with each one: DOL&apos;s published file,
+            its older yearly files, its live record, a job posting, or a reader&apos;s report. The status shown is the
+            newest reading, except that a decision DOL published in its file always stands.
+          </p>{" "}
+          <FinePrint summary="Dates, wages and the decisions marked seen">
+            <p>
+              Filed is DOL&apos;s filing date from its file, or the live record&apos;s before then. Decided is DOL&apos;s own
+              date once it publishes the case. Before that, a decision is dated by the day our check first saw it final
+              and marked seen.
+            </p>{" "}
+            <p>
+              A wage, a law firm, a worksite and an occupation arrive when DOL publishes a decided case in its quarterly
+              file, so a case still waiting has none and a wage filter leaves it out. Wages are counted per year by the
+              same rule on every page.
+            </p>{" "}
+            <p>
+              The bars count each case once, in the period it was filed or decided. The period still under way is
+              hatched: its count keeps growing. A comparison of a period under way counts both periods to the same day.
+            </p>
+          </FinePrint>{" "}
+          <FinePrint summary="Case numbers, receipts and sharing a search">
+            <p>
+              A DOL case number opens that case&apos;s page, which asks DOL live and shows each source side by side. A
+              USCIS receipt opens the{" "}
+              <Link href="/uscis-case-status" className="link">
+                receipt lookup
+              </Link>
+              : receipts aren&apos;t listed here. Every filter, sort and view is in the page&apos;s address, so copying it
+              shares exactly this search.
+            </p>
+          </FinePrint>
+        </div>
+      </section>{" "}
+      <PageBasics
+        page="case-search"
+        entries={[
+          {
+            q: "Can I find certified cases filed after a date, from any employer?",
+            a: "Yes. Tick PERM and Certified or approved, set Filed from to the day you want, and sort by the newest filing or decision. No employer is needed for any filter.",
+          },
+          {
+            q: "Why does a case show two or three sources?",
+            a: "DOL keeps a case in its live record while it moves and publishes it in a quarterly file once decided, and some seasonal cases also have a job posting. The case is listed once, tagged with each place that holds it.",
+          },
+          {
+            q: "Can I compare this month with last month, or with a year ago?",
+            a: "Yes. Show the search as bars by period, pick any grain from a day to a fiscal year, then pick a comparison. Each change shows as a number, a percent and the two periods by name.",
+          },
+        ]}
+      />
+    </div>
+  );
+}
