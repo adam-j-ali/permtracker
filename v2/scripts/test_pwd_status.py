@@ -27,6 +27,45 @@ def check(name: str, got, want) -> None:
         print(f"  FAIL {name}\n         got  {got!r}\n         want {want!r}")
 
 
+def h2a_application_shares_its_job_orders_serial() -> None:
+    """Since October 2026 an H-2A application (H-300) carries its job order's serial (JO-A-300). A serial the job
+    order claimed must still be asked under H-300, and every other claim still blocks it (Dec 2 2026)."""
+    import ingest_pwd_status_direct as m
+
+    claims = {5: {"JO-A-300-"}, 6: {"H-300-"}, 7: {"P-100-"}, 8: {"JO-A-300-", "P-400-"}}
+    check("H-300 is free of its job order's serial, blocked by its own and every other claim",
+          m.blocked_for(claims, "H-300-"), {6, 7, 8})
+    check("JO-A-300 is free of its application's serial", m.blocked_for(claims, "JO-A-300-"), {5, 7, 8})
+    check("any other form is blocked by every claim", m.blocked_for(claims, "P-100-"), {5, 6, 7, 8})
+
+    # One day, serials 1 to 10: a job order already holds serial 3, and DOL answers H-300 for serial 3 only.
+    code = "26322"
+    asked: list[str] = []
+
+    def lookup(chunk: list[str]) -> list[dict]:
+        asked.extend(chunk)
+        return [{"caseNumber": n} for n in chunk if n == f"H-300-{code}-000003"]
+
+    saved = (m.lookup_with_retry, m.insert_hits, m.PACE_S, m.log, dict(m._KNOWN_CACHE))
+    try:
+        m.lookup_with_retry = lookup
+        m.insert_hits = lambda db, hits, source: len(hits)
+        m.PACE_S = 0
+        m.log = lambda *a, **k: None
+        m._KNOWN_CACHE.clear()
+        m._KNOWN_CACHE[code] = {3: {"JO-A-300-"}}
+        _, added, done = m.probe_days(None, {code: [(1, 10)]}, cap=10_000, source="test")
+    finally:
+        m.lookup_with_retry, m.insert_hits, m.PACE_S, m.log, cache = saved
+        m._KNOWN_CACHE.clear()
+        m._KNOWN_CACHE.update(cache)
+    check("the H-2A application on its job order's serial is asked", f"H-300-{code}-000003" in asked, True)
+    check("and found", added[m.PREFIX_TO_PROGRAM["H-300-"]], 1)
+    check("the job order's serial isn't asked again under JO-A-300", f"JO-A-300-{code}-000003" in asked, False)
+    check("a serial the application then holds isn't asked under a later form", f"P-200-{code}-000003" in asked, False)
+    check("the day is done", done, [code])
+
+
 def sweep_heals_stale_flags() -> None:
     """A row stored before its status joined the final set is fixed by the
     next pass with no event, and a row whose flag already agrees is not
@@ -235,6 +274,7 @@ def main() -> int:
 
     print("sweep corrects a stale final flag")
     sweep_heals_stale_flags()
+    h2a_application_shares_its_job_orders_serial()
 
     print("backfill resumer")
     H = 3_600_000
