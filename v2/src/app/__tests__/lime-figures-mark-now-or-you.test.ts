@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
  */
 const ALLOWED: Record<string, string> = {
   "src/components/board/perm/BoardParts.tsx": "DOL is working: where the line is now (the PERM board's strip)",
+  "src/components/board/pwd/BoardParts.tsx": "DOL is deciding requests filed: where the wage request line is now (the wage request board's strip)",
   "src/app/(site)/(public)/perm-queue/[month]/page.tsx": "DOL is working: where the line is now",
   "src/app/(site)/(public)/tools/page.tsx": "DOL is deciding cases filed: where the line is now",
   "src/components/tools/CaseStatusResult.tsx": "the cases ahead of the reader's own case",

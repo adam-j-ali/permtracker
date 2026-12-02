@@ -343,19 +343,37 @@ export function FlowPair({
 // The day at DOL.
 // ---------------------------------------------------------------------------
 
+// A wage request's three ends (src/lib/pwdToday.ts) sit beside PERM's: a wage set is the good green, a withdrawal the
+// employer's purple, and a return or a denial a plain grey.
 const DECIDED_FILL: Record<string, string> = {
   CERTIFIED: "bg-data-good-ink",
   DENIED: "bg-data-bad-ink",
   WITHDRAWN: "bg-data-purple-ink",
+  "DETERMINATION ISSUED": "bg-data-good-ink",
+  OTHER: "bg-muted-foreground",
 };
-const DECIDED_WORDS: Record<string, string> = { CERTIFIED: "certified", DENIED: "denied", WITHDRAWN: "withdrawn" };
+const DECIDED_WORDS: Record<string, string> = {
+  CERTIFIED: "certified",
+  DENIED: "denied",
+  WITHDRAWN: "withdrawn",
+  "DETERMINATION ISSUED": "with a wage set",
+  OTHER: "returned or ended another way",
+};
 
-/** The day's decisions as one bar, split by outcome, with the total large. */
-export function DecidedBar({ parts, dayLabel }: { parts: { status: string; n: number }[]; dayLabel: string }) {
+/** The day's decisions as one bar, split by outcome, with the total large. `what` names the record: "PERM cases". */
+export function DecidedBar({
+  parts,
+  dayLabel,
+  what = "PERM cases",
+}: {
+  parts: { status: string; n: number }[];
+  dayLabel: string;
+  what?: string;
+}) {
   const total = parts.reduce((a, p) => a + p.n, 0);
   if (!total) return null;
   return (
-    <figure aria-label={`PERM cases DOL decided on ${dayLabel}`}>
+    <figure aria-label={`${what} DOL decided on ${dayLabel}`}>
       <p className="flex flex-wrap items-baseline gap-x-3 font-heading font-bold">
         <span className="text-5xl tabular-nums sm:text-6xl">{n(total)}</span>{" "}
         <span className="text-xl text-soft">decided on {dayLabel}</span>

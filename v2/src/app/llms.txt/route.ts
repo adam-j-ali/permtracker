@@ -166,7 +166,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/pwd-cases",
     label: "PWD case search",
     blurb:
-      "Find a prevailing wage request (ETA-9141) by employer, job title and filing month, with the case number, filing date and DOL's current status. Read daily from DOL's case-status service.",
+      "The wage request board, one page: the filing day DOL is deciding PERM prevailing wage requests on by PERM Tracker's check of DOL's case status, today's determinations so far with the time of the read, every filing month as bars (filed in, by our check, or decided in, by DOL's published files, by month, quarter or fiscal year, each against the period before or a year earlier), a filing month opened to its days, what DOL did each day and the requests filed each day, how long requests take, and every request (ETA-9141), found by employer, job title and filing month, with the case number, filing date, DOL's current status and the wage DOL set. Its sections: #now, #months, #today, #days, #wait, #browse.",
   },
   {
     path: "/lca-cases",

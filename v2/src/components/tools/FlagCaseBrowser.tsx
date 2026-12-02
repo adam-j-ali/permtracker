@@ -644,11 +644,20 @@ export function FlagCaseBrowser({
 
   // --- browse -----------------------------------------------------------
   const [kind, setKind] = useState<FlagKind>("all");
-  const [month, setMonth] = useState("");
+  // A board's filing month opens its requests here (`?month=2026-08#browse`, the wage request board's month picker),
+  // so the list follows the address's month when it changes, and the reader's own pick otherwise.
+  const urlMonth = /^\d{4}-\d{2}$/.test(params.get("month") ?? "") ? (params.get("month") ?? "") : "";
+  const [month, setMonth] = useState(urlMonth);
+  const [seenMonth, setSeenMonth] = useState(urlMonth);
   // The API reads `order=oldest` from the same index; the oldest filings
   // still in process are the ones people are most likely to be asking about.
   const [order, setOrder] = useState<"newest" | "oldest">("newest");
   const [cursors, setCursors] = useState<string[]>([]);
+  if (urlMonth !== seenMonth) {
+    setSeenMonth(urlMonth);
+    setMonth(urlMonth);
+    setCursors([]);
+  }
   // 25 rows on a wide screen, 10 on a phone, until the reader picks. A cursor is a place in a list of one page
   // size, so a new size starts the list again.
   const list = useListSize({ wide: LIST_PAGE_SIZE });

@@ -147,8 +147,8 @@ async function readPermBoard(): Promise<PermBoard | null> {
 // ---------------------------------------------------------------------------
 
 /** PERM wage requests: the P-100 office, visa class PERM or not yet stated. */
-const PWD_RANGE = ["P-100-", "P-100."] as const;
-const PERM_WAGE = "(s.visa_type IS NULL OR upper(s.visa_type) = 'PERM')";
+export const PWD_RANGE = ["P-100-", "P-100."] as const;
+export const PERM_WAGE = "(s.visa_type IS NULL OR upper(s.visa_type) = 'PERM')";
 
 export interface PwdBoard {
   /** DOL's last working day with determinations in our record, `YYYY-MM-DD`. */
