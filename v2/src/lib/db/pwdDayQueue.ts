@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import { parsePwdDayData, type PwdDayData } from "@/lib/pwdDay";
 import { sweepPwdLine, type PwdLine } from "@/lib/pwdLine";
-import { parsePwdQueueDoc, parseWaitTrend, type PwdQueueDoc, type WaitTrend } from "@/lib/pwdNow";
+import { parsePwdQueueDoc, parseWaitTrend, type PwdQueueDay, type PwdQueueDoc, type WaitTrend } from "@/lib/pwdNow";
 import { rows } from "./client";
 import { softFail } from "@/lib/softRead";
 
@@ -29,13 +29,21 @@ export const getPwdLine = cache(async (): Promise<PwdLine | null> => {
  * the monthly wait from DOL's files (build_wait_trends.py). A failed read
  * leaves a card out; it never stands in for "nothing happened".
  */
-export const getPwdNowDocs = cache(async (): Promise<{ queue: PwdQueueDoc | null; trend: WaitTrend | null }> => {
-  const [queue, trend] = await Promise.all([
-    rows<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'pwd_day_queue'").catch(softFail("pwdDayQueue.rows", null)),
-    rows<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'pwd_wait_trend'").catch(softFail("pwdDayQueue.rows", null)),
-  ]);
-  return { queue: parsePwdQueueDoc(queue?.[0]?.json ?? null), trend: parseWaitTrend(trend?.[0]?.json ?? null) };
-});
+export const getPwdNowDocs = cache(
+  async (): Promise<{ queue: PwdQueueDoc | null; trend: WaitTrend | null; history: PwdQueueDay[] | null }> => {
+    const [queue, trend, history] = await Promise.all([
+      rows<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'pwd_day_queue'").catch(softFail("pwdDayQueue.rows", null)),
+      rows<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'pwd_wait_trend'").catch(softFail("pwdDayQueue.rows", null)),
+      // The whole daily record (ingest_pwd_status_direct.py, day_history_doc): the same days, kept past 28.
+      rows<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'pwd_day_history'").catch(softFail("pwdDayQueue.history", null)),
+    ]);
+    return {
+      queue: parsePwdQueueDoc(queue?.[0]?.json ?? null),
+      trend: parseWaitTrend(trend?.[0]?.json ?? null),
+      history: parsePwdQueueDoc(history?.[0]?.json ?? null)?.days ?? null,
+    };
+  },
+);
 
 /** How long each month's PERM decisions waited: DOL's files, then our sweep (build_wait_trends.py). */
 export const getPermWaitTrend = cache(async (): Promise<WaitTrend | null> => {

@@ -136,7 +136,14 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
 
   // The step pages' one layout: the pick reads the day DOL is in, today's reading's own day (7 AM to 7 AM).
   const stepToday = reading?.day ?? today;
-  const step = pwdRecords({ today: stepToday, queue: nowDocs.queue, trend: nowDocs.trend, filedMonths: summary?.byMonth ?? [], reading });
+  const step = pwdRecords({
+    today: stepToday,
+    queue: nowDocs.queue,
+    trend: nowDocs.trend,
+    filedMonths: summary?.byMonth ?? [],
+    reading,
+    history: nowDocs.history,
+  });
   const records = [step.decided, step.filed] as const;
 
   const sections = [

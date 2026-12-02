@@ -16,7 +16,7 @@
 
 import { isWorkday } from "@/lib/decisionPeriods";
 import { chartMonths } from "@/lib/filingMonths";
-import type { PwdQueueDoc, WaitTrend } from "@/lib/pwdNow";
+import type { PwdQueueDay, PwdQueueDoc, WaitTrend } from "@/lib/pwdNow";
 import { lastWholeMonth } from "@/lib/pwdBoardMonths";
 import type { PwdDayTally, PwdTodaySoFar } from "@/lib/pwdToday";
 import { dayFromNumber, dayNumber } from "@/lib/time";
@@ -36,6 +36,11 @@ export interface PwdRecordsInput {
   /** The census's filing months, PERM wage requests (the live summary's byMonth). */
   filedMonths: readonly { month: string; total: number; pending: number }[];
   reading: PwdTodaySoFar | null;
+  /**
+   * The whole daily record (perm_docs['pwd_day_history']): the same count by day as the 28-day check, kept from early
+   * September 2026, so a month the check no longer reaches is still held. The check's own day wins where both hold it.
+   */
+  history?: readonly PwdQueueDay[] | null;
 }
 
 export interface PwdRecords {
@@ -45,14 +50,32 @@ export interface PwdRecords {
   weekBefore: PwdDayTally | null;
 }
 
-export function pwdRecords({ today, queue, trend, filedMonths, reading }: PwdRecordsInput): PwdRecords {
-  return { decided: decided(today, queue, trend, reading), filed: filed(today, queue, filedMonths, reading), weekBefore: weekBefore(today, queue, reading) };
+export function pwdRecords({ today, queue, trend, filedMonths, reading, history }: PwdRecordsInput): PwdRecords {
+  return {
+    decided: decided(today, queue, trend, reading, history ?? null),
+    filed: filed(today, queue, filedMonths, reading),
+    weekBefore: weekBefore(today, queue, reading),
+  };
 }
 
-function decided(today: string, queue: PwdQueueDoc | null, trend: WaitTrend | null, reading: PwdTodaySoFar | null): SeriesWire | null {
+/** The whole record's days, then the 28-day check's over them: the check's day wins where both hold it. */
+function decidedDays(queue: PwdQueueDoc | null, history: readonly PwdQueueDay[] | null): PwdQueueDay[] {
+  const byDate = new Map<string, PwdQueueDay>();
+  for (const d of history ?? []) byDate.set(d.date, d);
+  for (const d of queue?.days ?? []) byDate.set(d.date, d);
+  return [...byDate.values()];
+}
+
+function decided(
+  today: string,
+  queue: PwdQueueDoc | null,
+  trend: WaitTrend | null,
+  reading: PwdTodaySoFar | null,
+  history: readonly PwdQueueDay[] | null,
+): SeriesWire | null {
   const lastFileMonth = trend ? lastWholeMonth(trend.filesThrough) : null;
   const files = new Map((trend?.months ?? []).filter((m) => !lastFileMonth || `${m.m}-01` <= lastFileMonth).map((m) => [m.m, m.n]));
-  const days = (queue?.days ?? []).filter((d) => d.date < today).sort((a, b) => a.date.localeCompare(b.date));
+  const days = decidedDays(queue, history).filter((d) => d.date < today).sort((a, b) => a.date.localeCompare(b.date));
   const byDay = new Map(days.map((d) => [d.date, d]));
   const checkFrom = days[0]?.date ?? null;
   const checkTo = days.at(-1)?.date ?? null;

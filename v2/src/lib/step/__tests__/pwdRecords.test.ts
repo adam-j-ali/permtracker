@@ -83,6 +83,25 @@ describe("the wage request step's records", () => {
     expect(built().weekBefore).toEqual({ day: "2026-11-24", counts: { issued: 300, withdrawn: 20, other: 10, decided: 330 } });
   });
 
+  it("reads the whole daily record where the 28-day check no longer reaches, the check winning a day both hold", () => {
+    // The whole record from Sep 4 2026 (perm_docs['pwd_day_history']), 250 a weekday issued.
+    const history: PwdQueueDoc["days"] = [];
+    for (let t = Date.parse("2026-09-04T12:00:00Z"); t < Date.parse("2026-10-08T12:00:00Z"); t += 86_400_000) {
+      const d = new Date(t).toISOString().slice(0, 10);
+      const wd = new Date(t).getUTCDay();
+      history.push(wd === 0 || wd === 6 ? { date: d, n: 0, issued: 0, withdrawn: 0, other: 0 } : { date: d, n: 260, issued: 250, withdrawn: 6, other: 4 });
+    }
+    const s = readSeries(pwdRecords({ today: TODAY, queue: queue(), trend, filedMonths, reading, history }).decided!);
+    // October's first days come from the whole record, so the month is held whole.
+    expect(s.day("2026-10-02")).toEqual([250]);
+    // A day both hold: the 28-day check's count.
+    expect(s.day("2026-10-06")).toEqual([300]);
+    // The check's unsplit day stays unread, never filled from the other record.
+    expect(s.day("2026-10-13")).toBeNull();
+    // DOL's files still hold September by its month.
+    expect(s.month("2026-09")).toEqual([8800]);
+  });
+
   it("carries nothing it can't read", () => {
     const none = pwdRecords({ today: TODAY, queue: null, trend: null, filedMonths: [], reading: null });
     expect(none).toEqual({ decided: null, filed: null, weekBefore: null });
