@@ -192,6 +192,9 @@ case "$job" in
   pwd-full) pwd_status full ;;
   pwd-active) pwd_status active ;;
   ingest-health)
+    # The date each page prints against the date the database holds, first, so the health check after it reads
+    # today's row (check_page_dates.py names any page a day or more behind).
+    timeout 10m python3 scripts/check_page_dates.py || failed+=("check_page_dates.py")
     python3 scripts/check_ingest_health.py || failed+=("check_ingest_health.py")
     python3 scripts/check_invariants.py || failed+=("check_invariants.py") ;;
   *) echo "usage: permtracker-sweep <case-status-full|case-status-pending|case-status-active|case-status-docs|pwd-pending|pwd-full|pwd-active|ingest-health>"; exit 2 ;;

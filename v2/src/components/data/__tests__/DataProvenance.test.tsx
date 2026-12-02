@@ -164,4 +164,25 @@ describe("DataProvenance", () => {
     // Named once in its source line and once in the coverage fold.
     expect(screen.getAllByText("Case data:")).toHaveLength(2);
   });
+
+  it("stamps each dataset with the date it rendered, fresh or stale, for the morning's date check", async () => {
+    // scripts/check_page_dates.py reads these from the live page and names a page a day or more behind the database.
+    await renderProvenance({
+      "perm-month-stats": row({ asOf: "2026-08-20" }),
+      "visa-bulletin": row({ dataset: "visa-bulletin", asOf: "2026-12", stale: true, ageDays: 70 }),
+      "uscis-h1b-hub": row({ dataset: "uscis-h1b-hub", asOf: null }),
+    });
+    const stamps = [...document.querySelectorAll("[data-dataset]")].map((e) => [
+      e.getAttribute("data-dataset"),
+      e.getAttribute("data-as-of"),
+    ]);
+    expect(stamps).toEqual(
+      expect.arrayContaining([
+        ["perm-month-stats", "2026-08-20"],
+        ["visa-bulletin", "2026-12"],
+        ["uscis-h1b-hub", ""],
+      ]),
+    );
+    expect(stamps).toHaveLength(3);
+  });
 });
