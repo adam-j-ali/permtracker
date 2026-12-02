@@ -293,6 +293,36 @@ describe("RFEEntry", () => {
     });
   });
 
+  // An answer recorded on the day the RFE arrived, or after its due date, is what happened: it's kept (owner, Dec 1
+  // 2026). A late one carries a warning, never an error, and the box sets no latest day.
+  describe("Answers on the day it arrived, or late", () => {
+    it("accepts an answer sent the day the RFE arrived", () => {
+      renderRFEEntry({});
+      const submitted = screen.getByLabelText(/response submitted/i);
+      expect(submitted).toHaveAttribute("min", "2024-01-15");
+      fireEvent.change(submitted, { target: { value: "2024-01-15" } });
+      expect((submitted as HTMLInputElement).value).toBe("2024-01-15");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(submitted).not.toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("accepts an answer sent after the due date, with a warning and no error", () => {
+      renderRFEEntry({});
+      const submitted = screen.getByLabelText(/response submitted/i);
+      expect(submitted).not.toHaveAttribute("max");
+      fireEvent.change(submitted, { target: { value: "2024-04-20" } });
+      expect((submitted as HTMLInputElement).value).toBe("2024-04-20");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(submitted).not.toHaveAttribute("aria-invalid", "true");
+      expect(screen.getByText(/after the due date/i)).toBeInTheDocument();
+    });
+
+    it("says nothing of lateness for an answer sent by the due date", () => {
+      renderRFEEntry({ entry: createEntry({ responseSubmittedDate: "2024-04-12" }) });
+      expect(screen.queryByText(/after the due date/i)).not.toBeInTheDocument();
+    });
+  });
+
   describe("Date Constraints", () => {
     it("applies min date constraint to received date", () => {
       renderRFEEntry({ minReceivedDate: "2024-01-10" });
