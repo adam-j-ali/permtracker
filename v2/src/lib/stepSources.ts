@@ -60,6 +60,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/perm-queue#today": { exempt: "a section of /perm-queue, which shows both sources" },
   "/perm-decision-activity": { groups: ["perm"], reported: true },
   "/perm-queue#filings": { exempt: "a section of /perm-queue, which shows both sources" },
+  "/consular-posts#interview": { exempt: "a section of /consular-posts that opens a consulate's page, which shows both sources" },
   "/perm-denial-risk": { exempt: "outcomes by employer and job, not how long a step takes" },
   "/perm-rfi-audit": { groups: ["perm"], reported: true },
   "/tools/rfi-deadline": { exempt: "a deadline from the date on DOL's letter" },

@@ -72,6 +72,12 @@ export const LOOK: Partial<Record<DataGroup, BandLook>> = {
     url: "permtracker.app/tools/i485-queue-position",
     caption: "Captured November 25, 2026, for a sample India EB-2 priority date of January 2013.",
   },
+  Consulate: {
+    lead: "Abroad, NVC schedules the interview once the documents are accepted. Each consulate's page says when it should reach yours, from that consulate's own pace.",
+    picture: DATA_SHOTS.consular,
+    url: "permtracker.app/consular-posts",
+    caption: "Captured November 25, 2026: the consulates page, where each consulate's estimate starts.",
+  },
   "After the green card": {
     lead: "A two-year card's conditions come off in a 90-day window, and citizenship can be asked for 90 days early. Each date comes from the card, with its rule.",
     picture: CALCULATOR_SHOTS.citizenship,

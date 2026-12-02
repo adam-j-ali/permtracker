@@ -236,6 +236,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ...not("src/lib/capExempt.ts", CUT_OFF, "CAP_EXEMPT_SHARE"),
   ...not("src/lib/caseFinder.ts", OUR_WORK, "WINDOW_MAX_DAYS"),
   ...not("src/lib/casePosition.ts", CUT_OFF, "MATURE_PCT", "UNTOUCHED_PCT"),
+  ...not("src/lib/consular/interviewEstimate.ts", WINDOW, "PACE_WINDOWS", "PACE_MIN_SPAN"),
   ...not("src/lib/db/caseContext.ts", FLOOR, "MIN_WAGE_SAMPLE", "MIN_DURATION_SAMPLE"),
   ...not("src/lib/db/caseSearchReads.ts", OUR_WORK, "SLICE_CAP"),
   ...not("src/lib/db/cases.ts", OUR_WORK, "MAX_OFFSET"),

@@ -84,6 +84,7 @@ export type DataSection =
   | "nvc-waiting-list"
   | "visa-issuances"
   | "consular-posts"
+  | "consulate-interview"
   | "visa-wait-times"
   | "visa-refusals"
   | "risk"
@@ -224,6 +225,7 @@ export const SECTIONS: DataNavSection[] = [
   s("nvc-waiting-list", "Consulate", "NVC waiting list", "/nvc-waiting-list"),
   s("visa-issuances", "Consulate", "Visas issued", "/visa-issuances"),
   s("consular-posts", "Consulate", "Consulates", "/consular-posts"),
+  t("consulate-interview", "Consulate", "When will my interview be scheduled?", "/consular-posts#interview", "When NVC should reach the month your documents were accepted, at your consulate."),
 
   // The steps past the green card: removing the conditions on a two-year card, then citizenship.
   t("i751-window", "After the green card", "I-751 filing window", "/tools/i751-filing-window", "The 90 days to file to remove conditions."),

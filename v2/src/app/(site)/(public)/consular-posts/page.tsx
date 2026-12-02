@@ -19,6 +19,7 @@ import { CheckCircleIcon, HourglassMediumIcon, StampIcon } from "@phosphor-icons
 import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import { NivByPost } from "@/components/consular/NivByPost";
 import { ConsularPostsTable } from "@/components/consular/ConsularPostsTable";
+import { InterviewPostPicker } from "@/components/consular/InterviewPostPicker";
 import { ReportedPosts } from "@/components/consular/ReportedPosts";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
@@ -155,6 +156,8 @@ export default async function ConsularPostsPage() {
           }
         />
       </FigureRow>
+
+      <InterviewPostPicker className="mt-10 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />
 
       {charts.some((c) => c.rows.length) ? (
         <FigurePlate
