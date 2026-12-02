@@ -25,10 +25,17 @@ import { spawn as spawnProcess, type ChildProcess } from "node:child_process";
  * new file in place by rename, and a kept-open handle would otherwise go on reading the old one until a restart.
  */
 
-export type LocalHome = "main" | "lca";
+export type LocalHome = "main" | "lca" | "search";
 
+/** The file a copy reads directly for `home`: DATABASE_LOCAL_PATH, DATABASE_LCA_LOCAL_PATH or, for the case index's
+ *  own database (Dec 2 2026), DATABASE_SEARCH_LOCAL_PATH. */
 export function localPathFor(home: LocalHome): string | undefined {
-  const v = home === "lca" ? process.env.DATABASE_LCA_LOCAL_PATH : process.env.DATABASE_LOCAL_PATH;
+  const v =
+    home === "lca"
+      ? process.env.DATABASE_LCA_LOCAL_PATH
+      : home === "search"
+        ? process.env.DATABASE_SEARCH_LOCAL_PATH
+        : process.env.DATABASE_LOCAL_PATH;
   return v || undefined;
 }
 

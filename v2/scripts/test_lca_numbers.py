@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import ingest_flag_disclosure as fd  # noqa: E402
 import lca_numbers  # noqa: E402
-from lib_db import Database, lca_joins, pipeline_home, statement_home, stmt  # noqa: E402
+from lib_db import Database, lca_joins, pipeline_home, search_fallback, statement_home, stmt  # noqa: E402
 from lib_sqlite_shim import SplitSqlite  # noqa: E402
 
 FAILED: list[str] = []
@@ -62,6 +62,24 @@ def routing() -> None:
     solo = Database("https://main.example", "t")
     check("with no LCA server set, LCA reads stay in the main file",
           solo.url_for([stmt("SELECT 1 FROM lca_cases")]), "https://main.example")
+    # The case index's own database (Dec 2 2026), and where it goes while that isn't set.
+    three = Database("https://main.example", "t", lca_url="https://lca.example", search_url="libsql://search.example")
+    check("the index's PERM half goes to the search server",
+          three.url_for([stmt("SELECT 1 FROM case_search")]), "https://search.example")
+    check("and its LCA half too", three.url_for([stmt("SELECT 1 FROM lca_search_text WHERE lca_search_text MATCH ?")]),
+          "https://search.example")
+    check("while the LCA filings stay on theirs", three.url_for([stmt("SELECT 1 FROM lca_cases")]), "https://lca.example")
+    two = Database("https://main.example", "t", lca_url="https://lca.example")
+    check("with no search server, the PERM half stays in the main file",
+          two.url_for([stmt("SELECT 1 FROM case_search")]), "https://main.example")
+    check("and the LCA half in the LCA file", two.url_for([stmt("SELECT 1 FROM lca_search")]), "https://lca.example")
+    raises("with no search server, one request can't name both halves",
+           lambda: two.url_for([stmt("SELECT 1 FROM case_search"), stmt("SELECT 1 FROM lca_search")]), "both halves")
+    check("with a search server it can", three.url_for([stmt("SELECT 1 FROM case_search"),
+                                                        stmt("SELECT 1 FROM lca_search")]), "https://search.example")
+    raises("a request naming the index and a main table is refused",
+           lambda: three.url_for([stmt("SELECT 1 FROM case_search"), stmt("SELECT 1 FROM perm_docs")]),
+           "send them separately")
 
 
 def fixture() -> None:
@@ -72,6 +90,8 @@ def fixture() -> None:
         short = " ".join(c["sql"].split())[:60]
         check(f"fixture home: {short}", statement_home(c["sql"]), c["home"])
         check(f"fixture joins: {short}", sorted(lca_joins(c["sql"])), c["joins"])
+        if c["home"] == "search":
+            check(f"fixture fallback: {short}", search_fallback(c["sql"]), c["fallback"])
 
 
 def joins() -> None:

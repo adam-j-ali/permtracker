@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { lcaJoins, statementHome } from "../lcaRoute";
+import { lcaJoins, searchFallback, statementHome } from "../lcaRoute";
 
 /**
  * The routing rule for the LCA filings' own database file, held to the same
@@ -12,7 +12,7 @@ import { lcaJoins, statementHome } from "../lcaRoute";
  */
 const fixture = JSON.parse(
   readFileSync(path.resolve(process.cwd(), "scripts/fixtures/lca_routing.json"), "utf8"),
-) as { cases: { sql: string; home: "lca" | "main" | null; joins: string[] }[] };
+) as { cases: { sql: string; home: "lca" | "main" | "search" | null; joins: string[]; fallback?: "lca" | "main" }[] };
 
 describe("LCA routing, from the shared fixture", () => {
   it("holds its cases", () => {
@@ -24,6 +24,7 @@ describe("LCA routing, from the shared fixture", () => {
     (_name, c) => {
       expect(statementHome(c.sql)).toBe(c.home);
       expect(lcaJoins(c.sql)).toEqual(c.joins);
+      if (c.home === "search") expect(searchFallback(c.sql)).toBe(c.fallback);
     },
   );
 });
