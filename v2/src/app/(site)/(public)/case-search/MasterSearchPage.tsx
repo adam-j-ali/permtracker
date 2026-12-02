@@ -42,7 +42,12 @@ export async function MasterSearchPage() {
           <KeepWhole>{"Every PERM, wage request, H-1B LCA, H-2A, H-2B and CW-1 case we hold, open or decided, filtered and sorted any way."}</KeepWhole>
         </p>{" "}
         <p className="mt-3 max-w-xl text-sm text-soft">
-          {checks?.newest ? <>Statuses as of our last check of DOL&apos;s live record, {checkedLabel(checks.newest)}.</> : null}{" "}
+          {checks?.newest ? (
+            <>
+              Our newest check of DOL&apos;s live record ran at {checkedLabel(checks.newest)}, and the search takes in
+              what moved within 15 minutes.
+            </>
+          ) : null}{" "}
           {fileThrough ? <>DOL&apos;s published PERM file, with wages and law firms, runs through {fileThrough}.</> : null}
         </p>
       </header>{" "}

@@ -4,6 +4,7 @@ import { CheckIcon } from "@phosphor-icons/react";
 
 import { choiceVariants } from "@/components/ui/choice";
 import { formatInt, formatShareOf } from "@/lib/format";
+import { checkedLabel } from "@/lib/time";
 import { GROUP_FILL } from "./searchParts";
 import { GROUP_LABEL, GROUP_ORDER } from "@/lib/search/address";
 import type { StatusGroup } from "@/lib/search/query";
@@ -22,6 +23,7 @@ export function StatusMix({
   picked,
   onToggle,
   busy = false,
+  updatedAt = null,
 }: {
   /** Cases matching the whole search; null while it's being counted. */
   total: number | null;
@@ -30,6 +32,8 @@ export function StatusMix({
   picked: readonly StatusGroup[];
   onToggle: (group: StatusGroup) => void;
   busy?: boolean;
+  /** When the case index was last brought up to date (ms); said under the count, so no status reads fresher than it is. */
+  updatedAt?: number | null;
 }) {
   const shown = GROUP_ORDER.filter((g) => (counts?.[g] ?? 0) > 0 || picked.includes(g));
   const whole = shown.reduce((s, g) => s + (counts?.[g] ?? 0), 0);
@@ -41,6 +45,7 @@ export function StatusMix({
         <span className="font-mono text-4xl font-bold tabular-nums sm:text-5xl">{total === null ? "…" : formatInt(total)}</span>{" "}
         <span className="text-lg text-soft">{total === 1 ? "case matches" : "cases match"}</span>
       </p>{" "}
+      {updatedAt ? <p className="mt-1 text-sm text-soft">Statuses as of {checkedLabel(updatedAt)}</p> : null}{" "}
       {whole > 0 ? (
         <div aria-hidden="true" className="mt-4 flex h-7 w-full overflow-hidden border-2 border-input bg-muted">
           {shown.map((g) => {
