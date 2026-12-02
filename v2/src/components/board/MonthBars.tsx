@@ -41,6 +41,14 @@ export interface MonthBarsScheme {
   gapKey?: string;
   /** Said under the decided lens: where its record ends. */
   decidedNote?: string;
+  /** The lenses the chart offers, both when left out; with one, there's nothing to switch and no switch. */
+  lenses?: readonly BoardLens[];
+  /** The periods the chart offers, all three when left out. */
+  grains?: readonly BoardGrain[];
+  /** The agency the lime bar marks ("DOL is here"), DOL when left out. */
+  agency?: string;
+  /** What a filing month's own page holds, said under the bars when each month has one. */
+  monthPagesNote?: string;
 }
 
 /** The PERM board's scheme, the default. */
@@ -88,7 +96,8 @@ const COMPARE_OPTIONS = [
   { value: "last-year", label: "A year earlier" },
 ] as const;
 
-const FILL: Record<BarPart, string> = {
+/** Each part's fill, in the site's one status code: the bars, the keys and any chart that splits a count alike. */
+export const PART_FILL: Record<BarPart, string> = {
   certified: "bg-data-good-ink",
   denied: "bg-data-bad-ink",
   withdrawn: "bg-data-purple-ink",
@@ -127,7 +136,7 @@ function columnsOf(bars: readonly BoardBar[], lens: BoardLens, compare: BoardCom
       lines.push(scheme.gapKey ?? "Not counted");
       return { key: b.key, value: 0, label: b.label, tip: lines.join("\n"), gap: true };
     }
-    if (b.front) lines.push("DOL is deciding this month");
+    if (b.front) lines.push(`${scheme.agency ?? "DOL"} is deciding this month`);
     for (const p of parts) lines.push(`${formatInt(b[p.key])} ${p.text.toLowerCase()}`);
     const short = uncountedText(b);
     if (short) lines.push(short);
@@ -140,17 +149,19 @@ function columnsOf(bars: readonly BoardBar[], lens: BoardLens, compare: BoardCom
       now: lens === "filed" ? b.front : b.current,
       partial: b.current,
       href: b.href ?? undefined,
-      top: b.front ? "DOL is here" : undefined,
+      top: b.front ? `${scheme.agency ?? "DOL"} is here` : undefined,
       mark: other?.total,
       // A part with none draws nothing: the waiting part's ink cap alone read as a sliver still waiting.
-      parts: parts.map((p) => ({ value: b[p.key], fill: b[p.key] ? FILL[p.key] : "", label: p.text })),
+      parts: parts.map((p) => ({ value: b[p.key], fill: b[p.key] ? PART_FILL[p.key] : "", label: p.text })),
     };
   });
 }
 
 export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previous" }: MonthBarsProps) {
-  const [lens, setLens] = useState<BoardLens>("filed");
-  const [grain, setGrain] = useState<BoardGrain>("month");
+  const lensOptions = LENS_OPTIONS.filter((o) => !scheme.lenses || scheme.lenses.includes(o.value));
+  const grainOptions = GRAIN_OPTIONS.filter((o) => !scheme.grains || scheme.grains.includes(o.value));
+  const [lens, setLens] = useState<BoardLens>(lensOptions[0]?.value ?? "filed");
+  const [grain, setGrain] = useState<BoardGrain>(grainOptions[0]?.value ?? "month");
   const [compare, setCompare] = useState<BoardCompare>(initialCompare);
   const shown = bars[lens][grain];
   const columns = columnsOf(shown, lens, compare, scheme);
@@ -163,8 +174,10 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
   return (
     <div>
       <div className="flex flex-wrap gap-x-8 gap-y-4">
-        <ChoiceRow label="Count cases by when they were" options={LENS_OPTIONS} value={lens} onChange={setLens} />{" "}
-        <ChoiceRow label="Period" options={GRAIN_OPTIONS} value={grain} onChange={setGrain} />{" "}
+        {lensOptions.length > 1 ? (
+          <ChoiceRow label="Count cases by when they were" options={lensOptions} value={lens} onChange={setLens} />
+        ) : null}{" "}
+        <ChoiceRow label="Period" options={grainOptions} value={grain} onChange={setGrain} />{" "}
         <ChoiceRow label="Set each against" options={COMPARE_OPTIONS} value={compare} onChange={setCompare} />
       </div>{" "}
       {shown.length ? (
@@ -187,7 +200,7 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
               <Fragment key={k.key}>
                 {" "}
                 <li className="flex items-center gap-2">
-                  <span aria-hidden="true" className={cn("inline-block size-3", FILL[k.key])} />
+                  <span aria-hidden="true" className={cn("inline-block size-3", PART_FILL[k.key])} />
                   {k.text}
                 </li>
               </Fragment>
@@ -197,7 +210,9 @@ export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previo
             {newestWhole ? <p className="font-semibold">{barReadout(newestWhole, lens, compare, scheme)}</p> : null}{" "}
             {running ? <p className="text-soft">{barReadout(running, lens, compare, scheme)}</p> : null}{" "}
             {lens === "filed" && grain === "month" && scheme.monthPages ? (
-              <p className="text-sm text-soft">Each filing month opens its own page: its days, every status and its cases.</p>
+              <p className="text-sm text-soft">
+                {scheme.monthPagesNote ?? "Each filing month opens its own page: its days, every status and its cases."}
+              </p>
             ) : null}{" "}
             {lens === "decided" && scheme.decidedNote ? <p className="text-sm text-soft">{scheme.decidedNote}</p> : null}
           </div>{" "}
