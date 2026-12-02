@@ -318,6 +318,9 @@ function DrillRow({ row, pathname, onOpen, setRef }: { row: MenuRow; pathname: s
   );
 }
 
+/** A tile of the phone menu's grid: a link to a top task, or a part that opens its pages. */
+const TILE = "relative flex h-full min-h-11 items-center border-2 px-3 py-1.5 text-base font-semibold leading-snug";
+
 const BESIDE_ID = "menu-beside";
 const MORE_ID = "menu-more";
 
@@ -370,7 +373,7 @@ function PhoneMenu({ pathname, onPick }: { pathname: string; onPick: () => void 
           </>
         ) : here === MORE_ID ? (
           <>
-            <p className="mt-2 font-heading text-xl font-bold">All data, calculators and the app</p>{" "}
+            <p className="mt-2 font-heading text-xl font-bold">All data and calculators</p>{" "}
             <ul className="mt-1">
               {[...DATA_MENU_FOOTER, APP_PAGE].map((p) => (
                 <li key={p.href}>
@@ -392,49 +395,55 @@ function PhoneMenu({ pathname, onPick }: { pathname: string; onPick: () => void 
       </nav>
     );
   }
-  const tiles: readonly SitePage[] = [...BAR_PAGES, FOR_PROFESSIONALS, EMAIL_PREFERENCES, ...(pathname !== "/login" ? [{ href: "/login", name: "Sign in" }] : [])];
   const besideHere = BESIDE_ROWS.some((r) => rowHolds(r, pathname));
+  const linkTile = (p: SitePage) => (
+    <li key={p.href} className="min-w-0">
+      <IntentLink
+        href={p.href}
+        onClick={onPick}
+        aria-current={pathname === p.href ? "page" : undefined}
+        className={cn(TILE, pathname === p.href || under(pathname, p.href) ? "border-primary bg-tint" : "border-border")}
+      >
+        {keepWhole(p.name)}
+        <LinkPending kind="row" />
+      </IntentLink>{" "}
+    </li>
+  );
+  const openTile = (row: MenuRow, holds: boolean) => (
+    <li key={row.id} className="min-w-0">
+      <button
+        ref={setRow}
+        data-row={row.id}
+        type="button"
+        onClick={() => open(row.id)}
+        className={cn(TILE, "w-full gap-2 text-left", holds ? "border-primary bg-tint" : "border-border")}
+      >
+        <RowName row={row} />
+        <CaretRightIcon aria-hidden="true" className="ml-auto size-4 shrink-0" />
+      </button>{" "}
+    </li>
+  );
   return (
     <nav aria-label="Menu" className="pt-2">
-      <ul className="grid grid-cols-2 gap-2">
-        {tiles.map((p) => (
-          <li key={p.href} className="min-w-0">
-            <IntentLink
-              href={p.href}
-              onClick={onPick}
-              aria-current={pathname === p.href ? "page" : undefined}
-              className={cn(
-                "relative flex min-h-11 items-center border-2 px-3 py-1.5 text-base font-semibold leading-snug",
-                pathname === p.href || under(pathname, p.href) ? "border-primary bg-tint" : "border-border",
-              )}
-            >
-              {keepWhole(p.name)}
-              <LinkPending kind="row" />
-            </IntentLink>{" "}
-          </li>
-        ))}
-      </ul>{" "}
+      <ul className="grid grid-cols-2 gap-2">{[...BAR_PAGES, FOR_PROFESSIONALS].map(linkTile)}</ul>{" "}
       <p className="mt-4 text-sm font-semibold text-muted-foreground">The road, step by step</p>{" "}
-      <div className="divide-y divide-border">
-        {ROAD_ROWS.map((r) => (
-          <DrillRow key={r.id} row={r} pathname={pathname} onOpen={() => open(r.id)} setRef={setRow} />
-        ))}
-      </div>{" "}
-      <div className="mt-2 divide-y divide-border border-t-2 border-border">
-        <DrillRow
-          row={{ id: BESIDE_ID, name: "Beside the road", groups: MENU_BESIDE }}
-          pathname={besideHere ? pathname : ""}
-          onOpen={() => open(BESIDE_ID)}
-          setRef={setRow}
-        />
-        <DrillRow row={LEARN_ROW} pathname={pathname} onOpen={() => open(LEARN_ROW.id)} setRef={setRow} />
-        <DrillRow
-          row={{ id: MORE_ID, name: "All data, calculators and the app", groups: [] }}
-          pathname=""
-          onOpen={() => open(MORE_ID)}
-          setRef={setRow}
-        />
-      </div>
+      <ul className="mt-1.5 grid grid-cols-2 gap-2">{ROAD_ROWS.map((r) => openTile(r, rowHolds(r, pathname)))}</ul>{" "}
+      <ul className="mt-4 grid grid-cols-2 gap-2">
+        {openTile({ id: BESIDE_ID, name: "Beside the road", groups: MENU_BESIDE }, besideHere)}
+        {openTile(LEARN_ROW, rowHolds(LEARN_ROW, pathname))}
+        {openTile({ id: MORE_ID, name: "All data and calculators", groups: [] }, false)}
+        {linkTile(EMAIL_PREFERENCES)}
+      </ul>{" "}
+      {pathname !== "/login" ? (
+        <IntentLink
+          href="/login"
+          onClick={onPick}
+          className="relative mt-4 flex min-h-12 items-center justify-center border-2 border-[var(--object-border)] bg-[#141414] px-3 text-base font-semibold text-white"
+        >
+          Sign in
+          <LinkPending kind="row" />
+        </IntentLink>
+      ) : null}
     </nav>
   );
 }

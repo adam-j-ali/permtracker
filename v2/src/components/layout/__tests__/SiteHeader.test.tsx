@@ -91,7 +91,7 @@ describe("SiteHeader", () => {
     expect(document.querySelectorAll('header button[aria-controls="site-menu"]')[1]!.className).toContain("border-transparent");
   });
 
-  it("opens the phone menu on one screen: the top tasks, then a row per step that opens its pages, and back", () => {
+  it("opens the phone menu on one screen: the top tasks, the steps as tiles that open their pages, Sign in last", () => {
     pathname.value = "/tools/i140-calculator";
     render(<SiteHeader />);
     fireEvent.click(menuButton());
@@ -101,11 +101,13 @@ describe("SiteHeader", () => {
     }
     const rows = within(sheet).getAllByRole("button").map((b) => (b.textContent ?? "").replace(/^\d\s*/, "").trim());
     const road = MENU_ROAD.filter((g) => g !== "Consulate").map((g) => (g === "I-485" ? "Step 6: I-485 or consulate" : `Step ${ROAD_STEP[g]}: ${g}`));
-    expect(rows).toEqual(["Your case", ...road, "Beside the road", "Learn", "All data, calculators and the app"]);
-    // No page links beyond the top tasks until a row is opened: the list fits a phone's screen.
-    expect(within(sheet).getAllByRole("link")).toHaveLength(8);
+    expect(rows).toEqual(["Your case", ...road, "Beside the road", "Learn", "All data and calculators"]);
+    // No page links beyond the top tasks until a step is opened: the menu fits a phone's screen. Sign in comes last.
+    const links = within(sheet).getAllByRole("link");
+    expect(links).toHaveLength(8);
+    expect(links.at(-1)).toHaveTextContent("Sign in");
     const i140 = within(sheet).getByRole("button", { name: /I-140/ });
-    expect(i140.className).toContain("before:bg-primary");
+    expect(i140.className).toContain("border-primary");
     fireEvent.click(i140);
     sheet = screen.getByRole("navigation", { name: "Menu" });
     expect(within(sheet).getByRole("link", { name: /I-140 wait/ })).toBeTruthy();
