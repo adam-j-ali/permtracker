@@ -14,11 +14,11 @@ import {
   blockFormChoices,
   blockShareLine,
   blocksInMonth,
-  decidedThrough,
+  formReached,
   type BlockFigures,
   type BlockMix,
   type DecidedMonth,
-  type SampleReachedDoc,
+  type SampleMonthsDoc,
 } from "@/lib/uscisSample";
 
 /** The newest status the sample saw for one number (the lookup's own row). */
@@ -45,7 +45,7 @@ export interface ReceiptBlockView {
   line: string;
 }
 
-/** How far USCIS has got with the receipt's form, by the month its cases were received (`decidedThrough`). */
+/** How far USCIS has got with the receipt's form, by the month its cases were received (`formReached`). */
 export interface ReceiptReachedView {
   form: string;
   name: string;
@@ -160,14 +160,14 @@ export function receiptBlockView(
   };
 }
 
-/** The receipt month USCIS has reached for a form, with the blocks that month's online cases fell in. */
+/** The receipt month USCIS has reached for a form (the blocks page's rule), with the blocks its online cases fell in. */
 export function receiptReachedView(
   form: string,
-  doc: SampleReachedDoc | null,
+  doc: SampleMonthsDoc | null,
   spans: Record<string, BlockFigures> | null,
 ): ReceiptReachedView | null {
   if (!doc) return null;
-  const r = decidedThrough(doc, form);
+  const r = formReached(doc, form);
   if (!r) return null;
   return {
     form,
@@ -184,7 +184,7 @@ export interface ReceiptSources {
   mixAsOf: string | null;
   mixes: Record<string, Record<string, readonly { grp: string; status: string; n: number }[]>>;
   blockFigures: Record<string, BlockFigures>;
-  reached: SampleReachedDoc | null;
+  reached: SampleMonthsDoc | null;
   spans: Record<string, BlockFigures> | null;
 }
 

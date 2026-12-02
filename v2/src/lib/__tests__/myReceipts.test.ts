@@ -9,7 +9,8 @@ import {
   shownStatus,
   type ReceiptSources,
 } from "@/lib/myReceipts";
-import type { SampleReachedDoc } from "@/lib/uscisSample";
+import { formView } from "@/lib/uscisBoard";
+import type { SampleMonthsDoc } from "@/lib/uscisSample";
 
 describe("shownStatus", () => {
   // 2026-11-28 15:00 UTC is 10 AM Eastern on the 28th; 2026-11-29 03:00 UTC is still the 28th in Eastern time.
@@ -65,16 +66,27 @@ const rows = (approved: number, waiting: number) => [
 
 const BY_FORM = { "I-485": rows(40, 20), "I-765": rows(10, 5), "I-131": rows(30, 10) };
 
-const REACHED: SampleReachedDoc = {
-  as_of: "2026-11-29",
-  forms: {
-    "I-485": [
-      { month: "2026-03", counted: 200, decided: 0.62, low: 0.55, high: 0.68 },
-      { month: "2026-04", counted: 180, decided: 0.41, low: 0.34, high: 0.48 },
-    ],
-    "I-765": [{ month: "2026-05", counted: 10, decided: 0.9, low: 0.6, high: 0.98 }],
-  },
+/** A form's figure in a month the sample read number by number, from counts by group. */
+const counted = (approved: number, waiting: number) => {
+  const n = approved + waiting;
+  const g = (k: number) => ({ count: k, estimated: k, share: k / n, low: k / n, high: k / n });
+  return {
+    counted: n, walked_cases: n, drawn_cases: 0, rest_unknown: false, rest_share: null,
+    groups: { approved: g(approved), denied: g(0), withdrawn: g(0), closed: g(0), revoked: g(0), rfe: g(0), waiting: g(waiting) },
+  };
 };
+
+/** The sample's months record, the one the blocks page and each form's month pages read (Dec 2 2026). */
+const MONTHS: SampleMonthsDoc = {
+  as_of: "2026-11-29",
+  groups: [],
+  by_month: {
+    "2026-03": { _whole: 1, _walked_share: 1, "I-485": counted(124, 76) },
+    "2026-04": { _whole: 1, _walked_share: 1, "I-485": counted(74, 106) },
+    // Too few cases to say a month is half decided.
+    "2026-05": { _whole: 1, _walked_share: 1, "I-765": counted(9, 1) },
+  },
+} as unknown as SampleMonthsDoc;
 
 const SPANS = {
   IOE09340: { _received_from: "2026-03-02", _received_to: "2026-03-09" },
@@ -134,20 +146,24 @@ describe("receiptBlockView", () => {
 
 describe("receiptReachedView", () => {
   it("names the month USCIS has reached for the form, the month after, and its blocks", () => {
-    const view = receiptReachedView("I-485", REACHED, SPANS);
+    const view = receiptReachedView("I-485", MONTHS, SPANS);
     expect(view).toMatchObject({ form: "I-485", name: "I-485, green card", asOf: "2026-11-29", blocks: ["IOE09340", "IOE09341"] });
     expect(view!.reached.month).toBe("2026-03");
     expect(view!.next?.month).toBe("2026-04");
   });
 
   it("is nothing when no month is half decided over enough cases", () => {
-    expect(receiptReachedView("I-765", REACHED, SPANS)).toBeNull();
-    expect(receiptReachedView("I-131", REACHED, SPANS)).toBeNull();
+    expect(receiptReachedView("I-765", MONTHS, SPANS)).toBeNull();
+    expect(receiptReachedView("I-131", MONTHS, SPANS)).toBeNull();
     expect(receiptReachedView("I-485", null, SPANS)).toBeNull();
   });
 
   it("still names the month when the blocks couldn't be read", () => {
-    expect(receiptReachedView("I-485", REACHED, null)!.blocks).toBeNull();
+    expect(receiptReachedView("I-485", MONTHS, null)!.blocks).toBeNull();
+  });
+
+  it("names the month the blocks page names, from the same record (Dec 2 2026: the app said January for the I-131, the page December)", () => {
+    expect(receiptReachedView("I-485", MONTHS, SPANS)!.reached.month).toBe(formView(MONTHS, "I-485", "I-485").reached!.reached.month);
   });
 });
 
@@ -159,7 +175,7 @@ describe("receiptFigures", () => {
     mixAsOf: "2026-11-29",
     mixes: { IOE00000: BY_FORM },
     blockFigures: { IOE00000: { _walked_share: 1 } },
-    reached: REACHED,
+    reached: MONTHS,
     spans: SPANS,
   };
 

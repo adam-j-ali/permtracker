@@ -439,6 +439,15 @@ export function monthReached(rows: readonly MonthProgress[], min = 30): { reache
 }
 
 /**
+ * The month USCIS has reached for a form, from the sample's months record: the one rule the blocks page, each form's
+ * month pages and the signed-in app's receipt card all read, so none can name another month (Dec 2 2026: the app read
+ * a second record and said January 2026 for the I-131 where the page said December 2025).
+ */
+export function formReached(doc: SampleMonthsDoc, form: string, min = 30): { reached: DecidedMonth; next: DecidedMonth | null } | null {
+  return monthReached(monthProgress(doc, form, Number.POSITIVE_INFINITY), min);
+}
+
+/**
  * Whether a typed receipt shows the last status the sample saw for that exact number. On since Nov 25 2026, when the
  * Privacy Policy gained "Our sample of USCIS cases" (section 18), which describes this display.
  */
