@@ -2,9 +2,9 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { explain, modules, readersOf, windowOf } from "../../../../../test-utils/pageReads";
+import { explain, missingFrom, modules, partsReading, readersOf, windowOf } from "../../../../../test-utils/pageReads";
 
-import { DISCLOSURE_PAGES } from "../paths";
+import { DISCLOSURE_PAGE_FAMILIES, DISCLOSURE_PAGES, DISCLOSURE_PARTS } from "../paths";
 
 /**
  * The list must not drift from the app tree.
@@ -72,5 +72,22 @@ describe("the disclosure revalidation list tracks the app tree", () => {
       .filter((r) => !(DISCLOSURE_PAGES as readonly string[]).includes(r))
       .sort();
     expect(missing, `read quarterly data on a long window but aren't expired by a load:\n${explain(missing, READS)}`).toEqual([]);
+  });
+
+  it("expires every article that prints the quarterly figures: the posts by their family, the rest by their parts", () => {
+    const READS = modules(...QUARTERLY.map((m) => `lib/db/${m}`));
+    const articles = readersOf(READS).filter((p) => p.kind === "article");
+    expect(articles.length).toBeGreaterThan(0);
+    const missing = missingFrom(articles, { pages: [], families: DISCLOSURE_PAGE_FAMILIES, parts: DISCLOSURE_PARTS })
+      .filter((r) => !r.startsWith("/blog/"));
+    expect(missing, explain(missing, READS)).toEqual([]);
+    expect([...DISCLOSURE_PARTS].sort()).toEqual(partsReading(READS));
+  });
+
+  it("each family is the file path of a real page, route groups included", () => {
+    for (const f of DISCLOSURE_PAGE_FAMILIES) {
+      expect(f).toMatch(/^\/\(/);
+      expect(statSync(join(process.cwd(), "src", "app", f, "page.tsx")).isFile(), `${f}/page.tsx`).toBe(true);
+    }
   });
 });
