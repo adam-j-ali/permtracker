@@ -681,6 +681,42 @@ export const getActionMode = query({
 });
 
 /**
+ * Whether the signed-in person has agreed to the chat's terms for its AI providers (Privacy Policy section 6): the
+ * chat shows its "I agree" card until they have, and /api/chat sends nothing to a model before it.
+ */
+export const getAiChatConsent = query({
+  args: {},
+  returns: v.union(v.null(), v.object({ accepted: v.boolean() })),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (userId === null) return null;
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", userId))
+      .unique();
+    return { accepted: profile?.aiChatConsentAt !== undefined };
+  },
+});
+
+/** The person tapped "I agree" on the chat's card: kept with when, once (a repeat keeps the first time). */
+export const acceptAiChat = mutation({
+  args: {},
+  returns: v.object({ acceptedAt: v.number() }),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserId(ctx);
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", userId))
+      .unique();
+    if (!profile) throw new Error("User profile not found. Please ensure your profile exists.");
+    if (profile.aiChatConsentAt !== undefined) return { acceptedAt: profile.aiChatConsentAt };
+    const now = Date.now();
+    await ctx.db.patch(profile._id, { aiChatConsentAt: now, updatedAt: now });
+    return { acceptedAt: now };
+  },
+});
+
+/**
  * Update the current user's action mode preference.
  *
  * Controls how the chatbot handles actions that modify case data:

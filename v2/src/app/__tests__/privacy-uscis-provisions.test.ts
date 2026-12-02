@@ -48,3 +48,18 @@ describe("the privacy page carries the USCIS attestation's provisions", () => {
     expect(changes).toMatch(/it will not apply to that information until you actively agree to it/);
   });
 });
+
+describe("the privacy page's third-party promise", () => {
+  const services = between('id="thirdparty-services"', 'id="data-retention-deletion"');
+  const chat = between('id="ai-chat-assistant"', 'id="product-analytics"');
+
+  it("binds the providers to the policy and allows no other use without active consent", () => {
+    expect(services).toMatch(/under contracts that require it to protect your information consistently with this policy/);
+    expect(services).toMatch(/No one else may use or disclose your information, de-identified or anonymized copies included, without your active consent/);
+  });
+
+  it("says the chat asks first, which the chat's consent card and route make true", () => {
+    expect(services).toMatch(/the chat asks you to agree to that before your first message/);
+    expect(chat).toMatch(/The chat asks you to agree to this before your first message, and sends nothing to a provider until you do/);
+  });
+});
