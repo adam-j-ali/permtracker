@@ -9,111 +9,111 @@ export const DATA_SHOTS: Record<DataShot, { shots: WindowShots; alt: string; cap
       light: { src: "/images/data/cases-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/cases-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The PERM cases page: 373,939 decided cases in DOL's published files, October 2023 to June 2026, and 160,716 newer from DOL's live service, with the cases DOL decides each month since 2015.",
-    captured: "2026-10-21",
+    alt: "The decided PERM cases page: a case number box, the count of decisions in DOL's published files and of newer cases from DOL's live service, and a search of every decided case by employer or law firm.",
+    captured: "2026-12-02",
   },
   "wait": {
     shots: {
       light: { src: "/images/data/wait-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/wait-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The PERM processing times page: about 336 days from filing to a decision by DOL's figure of October 21, 2026, DOL deciding cases filed in January 2026, the audit review queue at December 2025 and wage requests at June 2026.",
-    captured: "2026-10-28",
+    alt: "The PERM backlog's processing times: how long the cases DOL decided lately waited, DOL's analyst review queue drawn as a bar of filing months with the month DOL is deciding marked, and DOL's own averages.",
+    captured: "2026-12-02",
   },
   "pwd": {
     shots: {
       light: { src: "/images/data/pwd-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/pwd-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The wage request page: PERM wage requests taking 3 to 4 months by DOL's figure of September 30, 2026, 47,494 waiting and 886,809 decided, DOL deciding requests filed in June 2026, and a search by employer.",
-    captured: "2026-10-28",
+    alt: "The wage requests page: a search by employer or case number, and the figures for where DOL stands, the month it's deciding, what it decided and what's still waiting.",
+    captured: "2026-12-02",
   },
   "recruitment": {
     shots: {
       light: { src: "/images/data/recruitment-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/recruitment-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The PERM recruitment page, from 276,788 decided cases through June 30, 2026: a median 120 days from the first step to filing, 97% Sunday newspapers, 65% a job search website, 98% the notice posted at the workplace, and how long before filing each step ran.",
-    captured: "2026-10-28",
+    alt: "The PERM recruitment page: how long before filing employers start recruiting, and the newspapers and extra steps they use. Each figure comes from DOL's decided cases.",
+    captured: "2026-12-02",
   },
   "employers": {
     shots: {
       light: { src: "/images/data/employers-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/employers-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "Google LLC's employer page: 1,617 PERM filings, 1,608 certified, a 99.8% approval rate, a median wage of $119,350, a median 347 days, and 15 cases waiting at DOL now.",
-    captured: "2026-10-21",
+    alt: "Google LLC's employer page: its PERM filings, approval rate and days to a decision beside the field's. A case box for its applicants sits beside them.",
+    captured: "2026-12-02",
   },
   "places": {
     shots: {
       light: { src: "/images/data/places-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/places-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The PERM filings by state page: a map of the United States shaded by filings at each worksite state, from 51 to 67,742, with 361,922 filings across 55 states and territories in the current disclosure window, 332,545 of them certified.",
-    captured: "2026-10-28",
+    alt: "PERM filings state by state: a map of the United States shaded by how many cases list a worksite in each state, with filters for the measure and the minimum cases.",
+    captured: "2026-12-02",
   },
   "wages": {
     shots: {
       light: { src: "/images/data/wages-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/wages-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The PERM salary explorer: 343,211 cases with a usable wage, a median of $103,272, the 5th percentile at $24,960 and the 95th at $199,597, and where the wages land in $10,000 bands.",
-    captured: "2026-10-21",
+    alt: "The PERM wages page: a job filter, the median certified offer and the wage ladder from the 10th to the 90th percentile. Below it, a filter by occupation and state.",
+    captured: "2026-12-02",
   },
   "line": {
     shots: {
       light: { src: "/images/data/line-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/line-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The visa bulletin page: what the November 2026 bulletin did to every employment category and country, EB-2 rest of world moving 90 days to April 1, 2025, then what every earlier December bulletin did.",
-    captured: "2026-10-28",
-  },
-  "i485": {
-    shots: {
-      light: { src: "/images/data/i485-light.webp", width: 1800, height: 1724 },
-      dark: { src: "/images/data/i485-dark.webp", width: 1800, height: 1724 },
-    },
-    alt: "The I-485 by field office page for FY2026 Q3: 268,408 employment-based I-485 applications pending at every office, 25% more than the quarter before, 42,076 approved, 3,160 denied and 97,501 received, about 5.9 quarters of work at the quarter's pace.",
-    captured: "2026-11-25",
-  },
-  "consular": {
-    shots: {
-      light: { src: "/images/data/consular-light.webp", width: 1800, height: 1724 },
-      dark: { src: "/images/data/consular-dark.webp", width: 1800, height: 1724 },
-    },
-    alt: "The consulates page: immigrant visa interviews paused since about August 25, 2026, with what the State Department has said, and the first figures on where each post stands.",
-    captured: "2026-11-25",
+    alt: "The visa bulletin page: the newest bulletin's charts for filing an I-485, a notice about consulate interviews, and a table of what the bulletin did to every employment category and country.",
+    captured: "2026-12-02",
   },
   "i140": {
     shots: {
       light: { src: "/images/data/i140-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/i140-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The USCIS processing times page for April to June 2026: 3.9 months to decide an I-140, 6 for an employment-based I-485, 6.4 for a work permit and 5.8 for advance parole, with 12,807,907 applications pending at USCIS.",
-    captured: "2026-10-28",
+    alt: "The USCIS processing times page: how many months USCIS takes to decide each employment form by its own figures, set against the quarter before, with every form's median drawn as a bar.",
+    captured: "2026-12-02",
   },
   "students": {
     shots: {
       light: { src: "/images/data/students-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/students-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The OPT and CPT employers page: the 200 employers with the most F-1 students on practical training each year, as ICE lists them, with Amazon busiest in 2024 at 10,167 students on OPT or STEM OPT and the 10 busiest holding 26% of the 2024 list.",
-    captured: "2026-10-31",
+    alt: "The OPT and CPT employers page: how much of the list the 10 busiest employers hold, and the employers with the most F-1 students on practical training, as ICE lists them.",
+    captured: "2026-12-02",
   },
   "citizenship": {
     shots: {
       light: { src: "/images/data/citizenship-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/citizenship-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The N-400 early filing calculator for a green card holder resident since March 15, 2022: five years complete on March 15, 2027, so the first day to apply for citizenship is Tuesday, December 15, 2026, 20 days away.",
-    captured: "2026-11-25",
+    alt: "The N-400 early filing calculator: the rule to apply under, the resident since date, and a bar to the first day USCIS accepts the application, 90 days before the five years are complete.",
+    captured: "2026-12-02",
   },
   "visas": {
     shots: {
       light: { src: "/images/data/visas-light.webp", width: 1800, height: 1725 },
       dark: { src: "/images/data/visas-dark.webp", width: 1800, height: 1725 },
     },
-    alt: "The H-1B LCAs page: 5,975 waiting at DOL now, 3,754,961 decided with the wage offered and published through June 30, 2026, and LCAs by the month they were filed.",
-    captured: "2026-10-28",
+    alt: "The H-1B LCA page: a search by employer or case number, and the figures for where DOL stands, what it decided today, what's waiting and how long it takes.",
+    captured: "2026-12-02",
+  },
+  "i485": {
+    shots: {
+      light: { src: "/images/data/i485-light.webp", width: 1800, height: 1725 },
+      dark: { src: "/images/data/i485-dark.webp", width: 1800, height: 1725 },
+    },
+    alt: "The I-485 by field office page: employment-based I-485 applications pending at each USCIS office, with what each office approved, denied and received in the quarter.",
+    captured: "2026-12-02",
+  },
+  "consular": {
+    shots: {
+      light: { src: "/images/data/consular-light.webp", width: 1800, height: 1725 },
+      dark: { src: "/images/data/consular-dark.webp", width: 1800, height: 1725 },
+    },
+    alt: "The consulates page: where immigrant visa interviews stand at each post, with what the State Department has said about them.",
+    captured: "2026-12-02",
   },
 };
