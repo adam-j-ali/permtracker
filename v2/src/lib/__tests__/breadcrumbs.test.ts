@@ -15,16 +15,20 @@ describe("breadcrumbTrail", () => {
     ["/perm-employers/browse/a", ["Home", "Data", "Employers", "Browse employers A to Z", "A"]],
     ["/perm-queue/2025-11", ["Home", "Data", "PERM backlog", "November 2025"]],
     ["/perm-queue/2026-01/15", ["Home", "Data", "PERM backlog", "January 2026", "January 15"]],
-    ["/visa-bulletin/2026-10", ["Home", "Data", "Visa bulletin", "October 2026"]],
-    ["/visa-bulletin/categories/eb2-india", ["Home", "Data", "Visa bulletin", "By category", "EB-2, India"]],
+    // The steps past PERM sit under After PERM (U1, Dec 1 2026).
+    ["/visa-bulletin/2026-10", ["Home", "After PERM", "Visa bulletin", "October 2026"]],
+    ["/visa-bulletin/categories/eb2-india", ["Home", "After PERM", "Visa bulletin", "By category", "EB-2, India"]],
     ["/perm-rfi-audit/rfi-issued", ["Home", "Data", "RFIs, audits and appeals", "RFI issued"]],
     ["/perm-processing-times", ["Home", "Data", "PERM processing times"]],
-    ["/uscis-processing-times", ["Home", "Data", "USCIS processing times"]],
+    ["/uscis-processing-times", ["Home", "After PERM", "USCIS processing times"]],
+    ["/uscis-receipt-blocks", ["Home", "After PERM", "USCIS receipt blocks"]],
+    ["/pwd-cases", ["Home", "Data", "Wage requests"]],
     ["/tools/perm-timeline-calculator", ["Home", "Data", "Timeline calculator"]],
     ["/tools/rfi-deadline", ["Home", "Data", "RFI and audit deadline"]],
     // A calculator nothing files under a step still has the calculators index above it.
     ["/tools/not-a-real-calculator", ["Home", "Data", "Calculators"]],
-    ["/tools/priority-date-calculator", ["Home", "Data", "Priority date calculator"]],
+    // A calculator past PERM sits under After PERM alone, though its address is under /tools.
+    ["/tools/priority-date-calculator", ["Home", "After PERM", "Priority date calculator"]],
     // An article's own page renders the bar with its title (SiteBreadcrumbs pageName).
     ["/guides/what-emma-told-you", ["Home", "Guides"]],
     ["/privacy/", ["Home", "Privacy policy"]],

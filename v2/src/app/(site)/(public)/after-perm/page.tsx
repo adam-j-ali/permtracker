@@ -5,7 +5,7 @@ import { CalculatorIcon } from "@phosphor-icons/react/ssr";
 import { AfterPermRoad } from "@/components/afterPerm/AfterPermRoad";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { AFTER_PERM_STEPS, UPDATE_PAGES, pageLine, stepPages } from "@/lib/afterPerm";
 import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -86,7 +86,7 @@ export default function AfterPermPage() {
               <li key={p.href}>
                 <Link href={p.href} className="group flex h-full min-h-11 flex-col bg-tint p-4 hover:bg-muted">
                   <span className="font-heading text-lg font-bold leading-snug group-hover:underline">{p.title}</span>{" "}
-                  <span className="mt-1 text-base leading-snug text-soft">{p.line}</span>
+                  <span className="mt-1 text-base leading-snug text-soft">{keepWhole(p.line)}</span>
                 </Link>{" "}
               </li>
             ))}
@@ -109,7 +109,7 @@ export default function AfterPermPage() {
                   </span>
                 </h2>{" "}
                 {step.where ? <p className="mt-2 text-sm font-semibold text-muted-foreground">{step.where}</p> : null}{" "}
-                <p className="mt-2 max-w-md text-base leading-relaxed text-soft">{step.lede}</p>
+                <p className="mt-2 max-w-md text-base leading-relaxed text-soft">{keepWhole(step.lede)}</p>
               </div>{" "}
               <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
                 {pages.map((p) => {
@@ -121,7 +121,7 @@ export default function AfterPermPage() {
                         <KeepWhole>{p.name}</KeepWhole>
                         {p.tool ? <span className="sr-only"> (calculator)</span> : null}
                       </Link>{" "}
-                      {line ? <p className="text-base leading-snug text-soft">{line}</p> : null}
+                      {line ? <p className="text-base leading-snug text-soft">{keepWhole(line)}</p> : null}
                     </li>
                   );
                 })}

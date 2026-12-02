@@ -63,7 +63,7 @@ describe("site_search_submitted from the header's box", () => {
 
   it("sends the kind of thing typed and the kind of page it opened, never the thing", () => {
     trackSearchSent("case", "/perm-case-status?case=G-100-26254-230507");
-    trackSearchSent("receipt", "/uscis-case-status?receipt=IOE0912345678");
+    trackSearchSent("receipt", "/uscis-case-status?receipt=IOE0000000012");
     trackSearchSent("name", "/perm-employers/acme-corp");
     trackSearchSent("month", "/perm-queue/2026-04");
     trackSearchSent("date", "/perm-queue/2026-04/15");
@@ -78,7 +78,7 @@ describe("site_search_submitted from the header's box", () => {
     ]);
     // Nothing typed travels: no number, receipt, slug or words in any event.
     const sent = JSON.stringify(capture.mock.calls);
-    for (const typed of ["G-100", "IOE09", "acme", "jane", "2026-04"]) expect(sent, typed).not.toContain(typed);
+    for (const typed of ["G-100", "IOE00", "acme", "jane", "2026-04"]) expect(sent, typed).not.toContain(typed);
   });
 
   it("names the page kinds a search can open", () => {

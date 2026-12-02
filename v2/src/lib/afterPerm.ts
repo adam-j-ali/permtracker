@@ -49,7 +49,7 @@ export interface AfterPermStep {
 
 export const AFTER_PERM_STEPS: readonly AfterPermStep[] = [
   {
-    id: "i-140",
+    id: "i140",
     n: 4,
     group: "I-140",
     name: "The I-140",
@@ -65,7 +65,7 @@ export const AFTER_PERM_STEPS: readonly AfterPermStep[] = [
     short: "You wait for your priority date.",
   },
   {
-    id: "i-485",
+    id: "i485",
     n: 6,
     group: "I-485",
     name: "The I-485",

@@ -91,7 +91,8 @@ function TimingChart({ lead }: { lead: RecruitmentSummary["lead"] }) {
         <span />
         <span className="relative block h-5 text-sm text-muted-foreground">
           {AXIS_TICKS.map((d) => (
-            <span key={d} className="absolute -translate-x-1/2 tabular-nums" style={{ left: at(d) }}>
+            // The filing day ends the axis, so its label ends there too: centred, half of it ran past a phone's edge.
+            <span key={d} className={`absolute tabular-nums ${d === 0 ? "-translate-x-full" : "-translate-x-1/2"}`} style={{ left: at(d) }}>
               {d === 0 ? "Filing " : `${d} `}
             </span>
           ))}

@@ -11,7 +11,7 @@
  * links are the questions asked most (the demand study, Dec 1 2026). Menu opens every page in the road's order:
  * the reader's own case, the seven steps numbered, the groups beside the road, then Learn.
  *
- * No Sign up in the header (owner, Oct 27 2026): "For professionals", in the menu and the footer, carries its own.
+ * No Sign up in the header (owner, Oct 27 2026). The For professionals page, in the menu and the footer, carries its own.
  *
  * The menu is drawn only while it's open. It used to sit in every page's HTML, closed, about 100 links that weighed
  * on every page; the footer and the hub pages (/today, /tools, /after-perm) carry the whole site for search engines.
@@ -41,6 +41,7 @@ import {
   type SitePage,
 } from "@/lib/siteMap";
 import { isArticlePath } from "@/lib/breadcrumbNames";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 
 const BAR_PAGES: readonly SitePage[] = Object.values(HEADER_PAGES);
@@ -112,7 +113,7 @@ function MenuLink({ page, pathname, onPick, big = false }: { page: SitePage; pat
           : !big && "text-soft",
       )}
     >
-      {page.name}
+      {keepWhole(page.name)}
       <LinkPending kind="row" />
     </IntentLink>
   );
@@ -135,7 +136,7 @@ function GroupName({ group }: { group: DataGroup }) {
       {n ? <StepNumber n={n} /> : null}{" "}
       <span>
         {n ? <span className="sr-only">Step {n}: </span> : null}
-        {group}
+        {keepWhole(group)}
       </span>
     </>
   );

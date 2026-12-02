@@ -1,6 +1,6 @@
 import { CheckIcon } from "@phosphor-icons/react/ssr";
 
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { AFTER_PERM_STEPS, type AfterPermStep } from "@/lib/afterPerm";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +15,7 @@ export function AfterPermRoad({ className }: { className?: string }) {
   const [i140, bulletin, i485, consulate, card] = AFTER_PERM_STEPS as [AfterPermStep, AfterPermStep, AfterPermStep, AfterPermStep, AfterPermStep];
   return (
     <figure className={cn("relative", className)}>
-      <figcaption className="sr-only">The steps after PERM, in order: the I-140, the visa bulletin, the I-485 or a consulate, then the green card.</figcaption>
+      <figcaption className="sr-only"><KeepWhole>{"The steps after PERM, in order: the I-140, the visa bulletin, the I-485 or a consulate, then the green card."}</KeepWhole></figcaption>
       {/* The track: one ink line behind the stations, across on a wide screen, down on a phone. */}
       <div aria-hidden="true" className="absolute bottom-6 left-[11px] top-6 w-[2px] bg-foreground md:bottom-auto md:left-6 md:right-6 md:top-[11px] md:h-[2px] md:w-auto" />
       <ol className="relative grid gap-5 md:grid-cols-[minmax(0,0.8fr)_repeat(2,minmax(0,1fr))_minmax(0,1.25fr)_minmax(0,1fr)] md:gap-4">
@@ -73,7 +73,7 @@ function Station({ step }: { step: AfterPermStep }) {
           <span className="sr-only">Step {step.n}: </span>
           <KeepWhole>{step.name}</KeepWhole>
         </a>{" "}
-        <span className="block text-sm leading-snug text-soft">{step.short}</span>
+        <span className="block text-sm leading-snug text-soft">{keepWhole(step.short)}</span>
       </span>
     </li>
   );

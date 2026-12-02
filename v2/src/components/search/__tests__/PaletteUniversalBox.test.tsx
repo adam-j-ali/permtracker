@@ -74,6 +74,8 @@ describe("the header's one box", () => {
   it("sends a case number to its record, and the event never carries the number", async () => {
     const user = await typeIn("G-100-26254-230507");
     expect(screen.getAllByRole("option")[0]).toHaveTextContent("Check case G-100-26254-230507");
+    // Its row answers what was typed, so the list never also says nothing matches.
+    expect(screen.queryByText(/Nothing matches/)).toBeNull();
     await user.keyboard("{Enter}");
     await waitFor(() => expect(push).toHaveBeenCalledWith("/perm-case-status?case=G-100-26254-230507"));
     expect(sent()).toEqual([["site_search_submitted", { surface: "header", kind: "case", to: "case" }]]);
@@ -81,12 +83,12 @@ describe("the header's one box", () => {
   });
 
   it("sends a receipt to the receipt lookup, and the event never carries the receipt", async () => {
-    const user = await typeIn("IOE0912345678");
-    expect(screen.getAllByRole("option")[0]).toHaveTextContent("Look up USCIS receipt IOE0912345678");
+    const user = await typeIn("IOE0000000012");
+    expect(screen.getAllByRole("option")[0]).toHaveTextContent("Look up USCIS receipt IOE0000000012");
     await user.keyboard("{Enter}");
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/uscis-case-status?receipt=IOE0912345678"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/uscis-case-status?receipt=IOE0000000012"));
     expect(sent()).toEqual([["site_search_submitted", { surface: "header", kind: "receipt", to: "receipt" }]]);
-    expect(JSON.stringify(capture.mock.calls)).not.toContain("0912345678");
+    expect(JSON.stringify(capture.mock.calls)).not.toContain("0000000012");
   });
 
   it("sends other words to the search of every case, as words", async () => {
