@@ -17,7 +17,9 @@ set -uo pipefail
 job="${1:-}"; R="${PT_REPO:-/srv/permtracker/repo}"; V2=$R/v2; ENV_DIR="${PT_ENV_DIR:-/srv/permtracker/app/env}"
 exec 9>"/run/lock/permtracker-sweep-${job%%-*}.lock" 2>/dev/null || exec 9>"/tmp/permtracker-sweep-${job%%-*}.lock"
 flock -n 9 || { echo "$job: another ${job%%-*} sweep is still running; skipping this one"; exit 0; }
-git -C "$R" fetch -q origin main && git -C "$R" reset -q --hard origin/main
+# Jobs that start on the same minute each refresh the shared checkout: one lock between them, or the second
+# fails on git's own index.lock (12:00 UTC Dec 2 2026: three runners at one second).
+flock -w 120 "$R/.git/pt-update.lock" sh -c 'git -C "$1" fetch -q origin main && git -C "$1" reset -q --hard origin/main' _ "$R"
 set -a; . "$ENV_DIR/uscis.env"; set +a
 cd "$V2"
 note="oracle timer ($job)"

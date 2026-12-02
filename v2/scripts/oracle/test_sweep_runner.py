@@ -37,6 +37,15 @@ failures: list[str] = []
 RECORD = r"""#!/bin/bash
 echo "$(basename "$0") $*" >> "$SWEEP_LOG"
 """
+# flock as the real one: with a command after the lock file (`flock -w 120 FILE cmd ...`) it runs the command; with a
+# descriptor (`flock -n 9`) it only takes the lock.
+FAKE_FLOCK = r"""#!/bin/bash
+echo "flock $*" >> "$SWEEP_LOG"
+while [ $# -gt 0 ]; do case "$1" in -w|-E) shift 2 ;; -*) shift ;; *) break ;; esac; done
+shift
+[ $# -gt 0 ] && exec "$@"
+exit 0
+"""
 # With $SWEEP_SLUGS set, the employer-page builder names that many changed pages, as build_entity_detail.py does.
 FAKE_PYTHON = r"""#!/bin/bash
 echo "python3 $*" >> "$SWEEP_LOG"
@@ -83,8 +92,9 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
         (t / "env" / "production.env").write_text('REVALIDATE_SECRET="test-secret"\n')
         stand_ins = {"python3": FAKE_PYTHON, "timeout": FAKE_TIMEOUT, "nice": FAKE_NICE,
                      "systemctl": FAKE_SYSTEMCTL, "date": FAKE_DATE}
-        for name in ("node", "curl", "git", "flock"):
+        for name in ("node", "curl", "git"):
             stand_ins[name] = RECORD
+        stand_ins["flock"] = FAKE_FLOCK
         for name, body in stand_ins.items():
             f = t / "bin" / name
             f.write_text(body)
@@ -205,6 +215,8 @@ def main() -> int:
           any(c.startswith("flock -n 9") for c in calls) and "permtracker-sweep-case.lock" in SCRIPT.read_text().replace("${job%%-*}", "case"))
     check("it reads the scripts at origin/main first, as every sweep does",
           any("fetch" in c for c in calls if c.startswith("git")) and any("reset" in c for c in calls if c.startswith("git")))
+    check("and refreshes the shared checkout under the one lock every runner takes",
+          any(c.startswith("flock -w 120 ") and "pt-update.lock sh -c" in c for c in calls), str(calls[:4]))
 
     # 3. It gives way to a sweep that is about to run.
     code, calls, out = run("case-status-docs", next_sweep_min=20)
