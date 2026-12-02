@@ -29,6 +29,8 @@ function dateLabel(iso: string): string {
 function asOfLine(f: RecordFigure): string {
   if (f.asOfKind === "checked") return `checked ${dateLabel(f.asOf)}`;
   if (f.asOfKind === "newest") return `newest ${dateLabel(f.asOf)}`;
+  if (f.asOfKind === "asOf") return `as of ${dateLabel(f.asOf)}`;
+  if (f.asOfKind === "updated") return `updated ${dateLabel(f.asOf)}`;
   return `through ${dateLabel(f.asOf)}`;
 }
 

@@ -94,9 +94,17 @@ describe("reads a page can live without", () => {
     exec.mockRejectedValue(LOCKED());
   });
 
-  it("the record's size keeps what it can and names both reads", async () => {
+  it("the record keeps what it can and names every read that failed", async () => {
     expect(await getRecordCounts()).toEqual([]);
-    expect(recorded().sort()).toEqual(["recordCounts.bulletins", "recordCounts.docs"]);
+    expect(recorded().sort()).toEqual([
+      "recordCounts.bulletins",
+      "recordCounts.consulates",
+      "recordCounts.docs",
+      "recordCounts.i485Inventory",
+      "recordCounts.i485Offices",
+      "recordCounts.reported",
+      "recordCounts.reportedBuiltAt",
+    ]);
   });
 
   it.each<[string, () => Promise<unknown>, unknown]>([
