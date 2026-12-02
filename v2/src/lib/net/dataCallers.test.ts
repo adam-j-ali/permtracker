@@ -61,7 +61,8 @@ describe("data requests go through dataFetch", () => {
   });
 
   it("the shared readers that take a route from their caller ask through dataFetch", () => {
-    for (const path of ["src/lib/lists/fetchListSlice.ts", "src/lib/fetchEntities.ts", "src/hooks/usePublicQuery.ts", "src/components/search/SearchPalette.tsx"]) {
+    // The palette's and the homepage box's name lookup (src/lib/search/nameLookup.ts) asks for both since Dec 2 2026.
+    for (const path of ["src/lib/lists/fetchListSlice.ts", "src/lib/fetchEntities.ts", "src/hooks/usePublicQuery.ts", "src/lib/search/nameLookup.ts"]) {
       const src = code(join(ROOT, path));
       expect(src, path).toContain("dataFetch(");
       expect(BARE_FETCH.test(src), path).toBe(false);
