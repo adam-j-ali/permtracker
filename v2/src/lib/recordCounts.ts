@@ -27,6 +27,16 @@ export interface RecordDocs {
   /** Bulletin archive: how many months, and the newest. */
   bulletinCount: number | null;
   bulletinLatest: string | null;
+  /** perm_docs['uscis_sample']: the USCIS sample's newest load (as_of, cases). */
+  uscisSample?: string | null;
+  /** USCIS's employment-based I-485 inventory: its newest release and the applications it counts. */
+  i485Inventory?: { asOf: string; total: number } | null;
+  /** USCIS's I-485 counts by office: how many offices the newest quarter holds, and the quarter's end. */
+  fieldOffices?: { offices: number; quarterEnd: string } | null;
+  /** State's interview figures: how many consulates, and State's newest update. */
+  consulates?: { posts: number; asOf: string | null } | null;
+  /** People's reported green card timelines, each person once, and the Eastern day the list was built. */
+  timelines?: { people: number; builtOn: string | null } | null;
 }
 
 export interface RecordFigure {
@@ -36,8 +46,11 @@ export interface RecordFigure {
   label: string;
   /** The date the value is true for, YYYY-MM-DD or YYYY-MM. */
   asOf: string;
-  /** What the date means: "through" for a file's last decision, "checked" for a sweep. */
-  asOfKind: "through" | "checked" | "newest";
+  /**
+   * What the date means: "through" for a file's last decision, "checked" for a sweep or the sample's load, "newest" for
+   * the bulletin archive, "asOf" for the day an agency's own count is for, "updated" for a list we rebuild.
+   */
+  asOfKind: "through" | "checked" | "newest" | "asOf" | "updated";
   /** How the figure moved since an earlier one, when the page holds it. */
   trend?: FigureTrend;
 }
@@ -115,6 +128,58 @@ export function deriveRecordCounts(docs: RecordDocs): RecordFigure[] {
       label: "Monthly visa bulletins",
       asOf: docs.bulletinLatest.slice(0, 7),
       asOfKind: "newest",
+    });
+  }
+
+  // The steps after PERM, in the road's order (Dec 2 2026).
+  const sample = parse(docs.uscisSample ?? null);
+  if (sample && isCount(sample.cases) && isDate(sample.as_of)) {
+    out.push({
+      href: "/uscis-receipt-blocks",
+      value: sample.cases,
+      label: "USCIS receipts checked in our daily sample",
+      asOf: sample.as_of.slice(0, 10),
+      asOfKind: "checked",
+    });
+  }
+  const inv = docs.i485Inventory;
+  if (inv && isCount(inv.total) && isDate(inv.asOf)) {
+    out.push({
+      href: "/tools/i485-queue-position",
+      value: inv.total,
+      label: "Employment-based I-485s pending at USCIS",
+      asOf: inv.asOf.slice(0, 10),
+      asOfKind: "asOf",
+    });
+  }
+  const fo = docs.fieldOffices;
+  if (fo && isCount(fo.offices) && isDate(fo.quarterEnd)) {
+    out.push({
+      href: "/i485-by-field-office",
+      value: fo.offices,
+      label: "USCIS offices with I-485 counts",
+      asOf: fo.quarterEnd.slice(0, 10),
+      asOfKind: "through",
+    });
+  }
+  const cons = docs.consulates;
+  if (cons && isCount(cons.posts) && isDate(cons.asOf)) {
+    out.push({
+      href: "/consular-posts",
+      value: cons.posts,
+      label: "Consulates with State's interview figures",
+      asOf: cons.asOf.slice(0, 10),
+      asOfKind: "asOf",
+    });
+  }
+  const tl = docs.timelines;
+  if (tl && isCount(tl.people) && isDate(tl.builtOn)) {
+    out.push({
+      href: "/green-card-timelines",
+      value: tl.people,
+      label: "Green card timelines people reported",
+      asOf: tl.builtOn.slice(0, 10),
+      asOfKind: "updated",
     });
   }
 

@@ -26,6 +26,44 @@ describe("deriveRecordCounts", () => {
     expect(new Set(figures.map((f) => f.href)).size).toBe(5);
   });
 
+  it("adds the steps after PERM, each with its own date: the USCIS sample, USCIS's I-485 inventory, field offices, consulates and timelines", () => {
+    // Dec 2 2026: the homepage's record named DOL's files and the bulletin only, months after the rest arrived.
+    const figures = deriveRecordCounts({
+      ...docs,
+      uscisSample: JSON.stringify({ as_of: "2026-12-02", cases: 13390858, made_at: "2026-12-02T01:52:35-05:00" }),
+      i485Inventory: { asOf: "2026-11-09", total: 299810 },
+      fieldOffices: { offices: 88, quarterEnd: "2026-06-30" },
+      consulates: { posts: 142, asOf: "2026-11-30" },
+      timelines: { people: 4821, builtOn: "2026-12-02" },
+    });
+    expect(figures.slice(5).map((f) => [f.href, f.value, f.asOf, f.asOfKind])).toEqual([
+      ["/uscis-receipt-blocks", 13390858, "2026-12-02", "checked"],
+      ["/tools/i485-queue-position", 299810, "2026-11-09", "asOf"],
+      ["/i485-by-field-office", 88, "2026-06-30", "through"],
+      ["/consular-posts", 142, "2026-11-30", "asOf"],
+      ["/green-card-timelines", 4821, "2026-12-02", "updated"],
+    ]);
+    expect(figures.map((f) => f.label).slice(5)).toEqual([
+      "USCIS receipts checked in our daily sample",
+      "Employment-based I-485s pending at USCIS",
+      "USCIS offices with I-485 counts",
+      "Consulates with State's interview figures",
+      "Green card timelines people reported",
+    ]);
+  });
+
+  it("leaves out a later step whose record is missing, empty or undated", () => {
+    const hrefs = deriveRecordCounts({
+      ...docs,
+      uscisSample: "{not json",
+      i485Inventory: { asOf: "", total: 299810 },
+      fieldOffices: { offices: 0, quarterEnd: "2026-06-30" },
+      consulates: { posts: 142, asOf: null },
+      timelines: null,
+    }).map((f) => f.href);
+    expect(hrefs).toHaveLength(5);
+  });
+
   it("counts the FY2008 to FY2019 LCA files with the newer ones, dated by the newer", () => {
     // Nov 20 2026: the homepage printed 3,754,961 (FY2020 on) while the older files held 5,839,865 more.
     const lca = deriveRecordCounts({
