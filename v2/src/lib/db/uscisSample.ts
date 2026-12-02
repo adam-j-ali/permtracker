@@ -6,7 +6,7 @@ import type { EbSplit } from "@/lib/uscisEbSplit";
 import { isBlock, parseBlock, receiptBlock } from "@convex/lib/receiptBlocks";
 import type { IssuedRun } from "@/lib/uscisIssued";
 import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc } from "@/lib/uscisSample";
-import type { RoadVisit, StepTimesDoc } from "@/lib/uscisSteps";
+import { withNewestCheck, type RoadVisit, type StepTimesDoc } from "@/lib/uscisSteps";
 
 import { one, rows } from "./client";
 
@@ -155,13 +155,16 @@ export async function getReceiptVisits(receipt: string, newest: ReceiptLastStatu
     if (got.length > 1) {
       return {
         source: "history",
-        visits: got.map((r) => ({
-          status: String(r.status),
-          grp: String(r.grp),
-          firstSeen: dayOrNull(r.first_seen),
-          lastSeen: dayOrNull(r.last_seen),
-          uscOn: dayOrNull(r.usc_on),
-        })),
+        visits: withNewestCheck(
+          got.map((r) => ({
+            status: String(r.status),
+            grp: String(r.grp),
+            firstSeen: dayOrNull(r.first_seen),
+            lastSeen: dayOrNull(r.last_seen),
+            uscOn: dayOrNull(r.usc_on),
+          })),
+          newest,
+        ),
       };
     }
     if (got.length === 1) return null;

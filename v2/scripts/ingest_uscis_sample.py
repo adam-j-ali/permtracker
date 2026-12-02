@@ -641,22 +641,37 @@ def iter_history(path: str):
             yield key, (receipt, form, status, grp, usc_on, first, last, office)
 
 
-def merge_keyed(prev_items, new_items):
+def _marking_last(items):
+    """Each keyed history row with whether it's its receipt's last (newest) row in the stream."""
+    it = iter(items)
+    cur = next(it, None)
+    while cur is not None:
+        nxt = next(it, None)
+        yield cur, nxt is None or nxt[0][0] != cur[0][0]
+        cur = nxt
+
+
+def merge_keyed(prev_items, new_items, settle_current: bool = False):
     """("put", row) for a new row, ("change", row) for a changed one and ("delete", key) for one gone, over two keyed
-    streams in key order."""
-    prev_items, new_items = iter(prev_items), iter(new_items)
-    p, n = next(prev_items, None), next(new_items, None)
-    while p is not None or n is not None:
+    streams in key order. With `settle_current`, a receipt's newest row whose only change is its last day is left as it
+    is: every open case is seen again within two days, and the lookup takes that day from the cases table's checked day
+    (getReceiptVisits). A row that is no longer the newest always gets its final last day."""
+    prev_items, new_items = iter(prev_items), _marking_last(new_items)
+    p, nm = next(prev_items, None), next(new_items, None)
+    while p is not None or nm is not None:
+        n, newest = nm if nm is not None else (None, False)
         if n is None or (p is not None and p[0] < n[0]):
             yield "delete", p[0]
             p = next(prev_items, None)
         elif p is None or n[0] < p[0]:
             yield "put", n[1]
-            n = next(new_items, None)
+            nm = next(new_items, None)
         else:
             if p[1] != n[1]:
-                yield "change", n[1]
-            p, n = next(prev_items, None), next(new_items, None)
+                only_day = p[1][:6] == n[1][:6] and p[1][7:] == n[1][7:]
+                if not (settle_current and newest and only_day):
+                    yield "change", n[1]
+            p, nm = next(prev_items, None), next(new_items, None)
 
 
 def history_statements(changes, counts: dict):
@@ -802,7 +817,8 @@ def load_history(folder: str) -> int:
     else:
         prev = table_history(db)
     counts: dict[str, int] = {}
-    stopped = run_guarded(db, history_statements(merge_keyed(prev, iter_history(path)), counts), started)
+    changes = merge_keyed(prev, iter_history(path), settle_current=True)
+    stopped = run_guarded(db, history_statements(changes, counts), started)
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
                 f"deleted")

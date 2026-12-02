@@ -432,10 +432,12 @@ def test_history_load():
             check(m.load_history(folder) == 1 and int(db.scalar("SELECT count(*) FROM uscis_sample_history")) == 3,
                   "a file a third smaller is refused and the last load stands")
             with open(path, "w") as f:
-                f.write(HHEAD + rows.replace("2026-12-23,National", "2026-12-30,National"))
+                f.write(HHEAD + rows.replace("2026-12-23,National Benefits Center\n",
+                                             "2026-12-30,National Benefits Center\nEAC3512345678,I-485,Case Was Approved,approved,,2026-12-31,2026-12-31,\n"))
             check(m.load_history(folder) == 0 and
-                  db.scalar("SELECT last_seen FROM uscis_sample_history WHERE status LIKE 'Biometrics%'") == "2026-12-30",
-                  "a later load writes what changed")
+                  db.scalar("SELECT last_seen FROM uscis_sample_history WHERE status LIKE 'Biometrics%'") == "2026-12-30" and
+                  int(db.scalar("SELECT count(*) FROM uscis_sample_history")) == 4,
+                  "a later load writes what changed: the new status, and the one before it closed with its last day")
             with open(path, "w") as f:
                 f.write(HHEAD + rows.splitlines()[1] + "\n" + rows.splitlines()[0] + "\n" + rows.splitlines()[2] + "\n")
             check(m.load_history(folder) == 1, "a file out of order is refused")
@@ -585,7 +587,7 @@ def test_history_resumes_from_the_table_and_guards_the_database():
         put = ("INSERT INTO uscis_sample_history (receipt, form, status, grp, usc_on, first_seen, last_seen, office) "
                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
         # What a stopped load left: a and b written (b with an older last day), d from an older file, no record, no copy.
-        for row in (a, b.replace("2026-12-23,National", "2026-12-16,National"), d):
+        for row in (a.replace("2026-12-02,", "2026-11-25,"), b, d):
             db.execute(put, [v or None for v in row.split(",")])
         with open(os.path.join(folder, "sample-history.csv"), "w") as f:
             f.write(HHEAD + "\n".join((a, b, c)) + "\n")
@@ -606,9 +608,9 @@ def test_history_resumes_from_the_table_and_guards_the_database():
             check(slept and all(x == m.HISTORY_PAUSE_S for x in slept) and m.HISTORY_PAUSE_S > 0,
                   f"a pause after each write request, so the database's log keeps up (Oct 3 2026): {slept}")
             check(sorted(sent) == ["DELETE", "INSERT", "UPSERT"],
-                  f"one insert (c), one update (b's last day), one delete (d), and nothing for a: {sent}")
-            got = db.scalar("SELECT last_seen FROM uscis_sample_history WHERE status LIKE 'Biometrics%'")
-            check(got == "2026-12-23", f"b's last day updated in place: {got}")
+                  f"one insert (c), one update (a's last day, a row no longer the newest), one delete (d), nothing for b: {sent}")
+            got = db.scalar("SELECT last_seen FROM uscis_sample_history WHERE status = 'Case Was Received' AND receipt = 'EAC3512345678'")
+            check(got == "2026-12-02", f"a's last day updated in place: {got}")
             check(int(db.scalar("SELECT count(*) FROM uscis_sample_history")) == 3, "a, b and c, d gone")
             check(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'") is not None, "a whole load writes the step times")
 
@@ -646,13 +648,20 @@ def test_history_resumes_from_the_table_and_guards_the_database():
                 raise AssertionError("the table was read on the daily path")
             m.table_history = no_table
             with open(os.path.join(folder, "sample-history.csv"), "w") as f:
-                f.write(HHEAD + "\n".join((a, b, c, d.replace("2026-12-20", "2026-12-24"))) + "\n")
+                f.write(HHEAD + "\n".join((a, b, c, d.replace("waiting,,2026-11-26", "waiting,2026-11-25,2026-11-26"))) + "\n")
             try:
                 check(m.load_history(folder) == 0, "the daily load runs from the last load's file")
             finally:
                 m.table_history = table
-            got = db.scalar("SELECT last_seen FROM uscis_sample_history WHERE receipt = 'WAC5590000001'")
-            check(got == "2026-12-24", f"and writes what changed: {got}")
+            got = db.scalar("SELECT usc_on FROM uscis_sample_history WHERE receipt = 'WAC5590000001'")
+            check(got == "2026-11-25", f"and writes what changed: {got}")
+            # The next day, every receipt seen again and nothing else changed: the load writes nothing.
+            sent.clear()
+            with open(os.path.join(folder, "sample-history.csv"), "w") as f:
+                f.write(HHEAD + "\n".join((a, b.replace("2026-12-23,National", "2026-12-27,National"),
+                                           c.replace("2026-12-23,", "2026-12-27,"),
+                                           d.replace("waiting,,2026-11-26,2026-12-20", "waiting,2026-11-25,2026-11-26,2026-12-27"))) + "\n")
+            check(m.load_history(folder) == 0 and sent == [], f"newest rows seen again only: nothing written: {sent}")
 
             # A load that stops sets that file aside, so the next one reads the table instead of a file it outran.
             m.write_probe = lambda db_: 9.0
@@ -705,8 +714,28 @@ def test_a_changed_row_is_updated_in_place():
     check(db.scalar("SELECT last_seen FROM uscis_sample_history") == "2026-12-16", "a change the table lacks is still written")
 
 
+def test_the_current_status_last_day_is_left_to_the_cases_table():
+    """A receipt's newest history row whose only change is its last day isn't written (Dec 2 2026: every open case is
+    seen again within two days, about 2.6 million such changes a day); the lookup shows that day from the cases table's
+    checked day. A row that is no longer the newest still gets its final last day, and any other change is written."""
+    import ingest_uscis_sample as m
+    a = ("EAC3512345678", "I-485", "Case Was Received", "waiting", "2026-11-03", "2026-11-04", "2026-11-20", "")
+    b = ("EAC3512345678", "I-485", "Biometrics Appointment Was Scheduled", "waiting", "", "2026-11-21", "2026-11-25", "")
+    c = ("LIN5590000001", "I-765", "Case Was Received", "waiting", "", "2026-11-25", "2026-11-25", "")
+    k = lambda r: ((r[0], r[5], r[2]), r)  # noqa: E731
+    prev = [k(a), k(b), k(c)]
+    seen_again = [k(a), k(b[:6] + ("2026-12-01", "")), k(c[:6] + ("2026-12-01", ""))]
+    check(list(m.merge_keyed(prev, seen_again, settle_current=True)) == [],
+          "the newest rows seen again on a later day: nothing to write")
+    closed = [k(a[:6] + ("2026-11-22", "")), k(b), k(c[:3] + ("approved",) + c[4:6] + ("2026-12-01", ""))]
+    got = list(m.merge_keyed(prev, closed, settle_current=True))
+    check([kind for kind, _ in got] == ["change", "change"] and got[0][1][6] == "2026-11-22" and got[1][1][3] == "approved",
+          f"an older row's final last day and a newest row's new group are written: {got}")
+    check(len(list(m.merge_keyed(prev, seen_again))) == 2, "without settling, every changed day is written")
+
+
 def main() -> int:
-    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_block_rows, test_day_moves):
+    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_block_rows, test_day_moves):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
