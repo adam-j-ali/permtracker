@@ -77,6 +77,8 @@ const WITHOUT_RECENT: Readonly<Record<string, string>> = {
   "src/components/tools/UscisWatchForm.tsx":
     "a sign-up for receipt alerts, not a search: it takes the one receipt to watch, and receipt numbers are never kept in the browser",
   "src/components/timeline/CaseSelectionModal.tsx": "it picks one of the account's own cases for the timeline: a picker, not a search",
+  "src/components/search/FilterPanel.tsx":
+    "its find boxes narrow a filter's own list of values (states, occupations, visas, statuses) as you type: a picker, not a search",
 };
 
 describe("search boxes keep no history", () => {

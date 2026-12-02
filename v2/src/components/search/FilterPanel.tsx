@@ -18,6 +18,10 @@ import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { groupLabel } from "@/lib/search/words";
+import { changedAsked } from "@/lib/search/plan";
+import { prettyStatus } from "@/lib/statusTone";
+import { dayFromNumber, dayNumber, easternDay } from "@convex/lib/time";
+import { hasEveryWord } from "@/lib/fuzzy";
 
 export type FacetCounts = Partial<Record<FacetField, { value: string; n: number }[]>>;
 
@@ -94,34 +98,98 @@ export function FilterPanel({
         onChange={(decidedFrom, decidedTo) => set({ decidedFrom, decidedTo })}
       />{" "}
       <WageRange id={`${idPrefix}-wage`} min={query.wageMin} max={query.wageMax} onChange={(wageMin, wageMax) => set({ wageMin, wageMax })} />{" "}
-      <Fold title="Worksite state" active={query.state !== null} onOpen={() => onNeed("state")}>
-        <Pick
+      <Fold title="Worksite state" active={query.states.length > 0} onOpen={() => onNeed("state")}>
+        <PickMany
           id={`${idPrefix}-state`}
-          label="Worksite state"
-          value={query.state}
+          legend="Worksite state"
+          noun="state"
+          values={query.states}
           options={facets.state}
           name={(v) => US_STATE_NAMES[v] ?? v}
-          onChange={(state) => set({ state })}
+          onChange={(states) => set({ states })}
         />
       </Fold>{" "}
-      <Fold title="Occupation" active={query.soc !== null} onOpen={() => onNeed("soc_group")}>
-        <Pick
+      <Fold title="Occupation" active={query.socs.length > 0} onOpen={() => onNeed("soc_group")}>
+        <PickMany
           id={`${idPrefix}-soc`}
-          label="Occupation"
-          value={query.soc}
+          legend="Occupation"
+          noun="occupation"
+          values={query.socs}
           options={facets.soc_group}
           name={(v) => (socNames[v] ? `${socNames[v]} (${v})` : v)}
-          onChange={(soc) => set({ soc })}
+          onChange={(socs) => set({ socs })}
         />
       </Fold>{" "}
-      <Fold title="Visa held when filed" active={query.visa !== null} onOpen={() => onNeed("visa_class")}>
-        <Pick
+      <Fold title="Visa held when filed" active={query.visas.length > 0} onOpen={() => onNeed("visa_class")}>
+        <PickMany
           id={`${idPrefix}-visa`}
-          label="Visa held when filed"
-          value={query.visa}
+          legend="Visa held when filed"
+          noun="visa"
+          values={query.visas}
           options={facets.visa_class}
           name={(v) => v}
-          onChange={(visa) => set({ visa })}
+          onChange={(visas) => set({ visas })}
+        />
+      </Fold>{" "}
+      <Fold
+        title="Changed status"
+        active={changedAsked(query)}
+        onOpen={() => {
+          onNeed("changed_from");
+          onNeed("changed_to");
+        }}
+      >
+        <p className="text-sm text-soft">
+          Cases our daily check of DOL&apos;s live record saw move, from Aug 30, 2026 on.
+        </p>{" "}
+        <div className="mt-2 flex flex-wrap gap-2">
+          {CHANGE_WINDOWS.map((w) => {
+            const start = w.days === null ? null : dayFromNumber(dayNumber(easternDay()) - (w.days - 1));
+            const on = query.changedEnd === null && query.changedStart === start && (w.days !== null || changedAsked(query));
+            return (
+              <button
+                key={w.label}
+                type="button"
+                aria-pressed={on}
+                onClick={() => set({ changedStart: start, changedEnd: null })}
+                className={cn(
+                  "min-h-11 border-2 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  on ? "border-foreground bg-primary font-semibold text-primary-foreground" : "border-border bg-card hover:border-foreground",
+                )}
+              >
+                {w.label}
+              </button>
+            );
+          })}
+        </div>{" "}
+        <div className="mt-3">
+          <DateRange
+            legend="Changed between"
+            id={`${idPrefix}-changed`}
+            from={query.changedStart}
+            to={query.changedEnd}
+            onChange={(changedStart, changedEnd) => set({ changedStart, changedEnd })}
+          />
+        </div>{" "}
+        <p aria-hidden="true" className="mt-4 font-heading text-base font-bold">Changed from</p>{" "}
+        <PickMany
+          id={`${idPrefix}-changed-from`}
+          legend="Changed from"
+          noun="status"
+          values={query.changedFrom}
+          options={facets.changed_from}
+          name={prettyStatus}
+          onChange={(changedFrom) => set({ changedFrom })}
+        />{" "}
+        <p aria-hidden="true" className="mt-4 font-heading text-base font-bold">Changed to</p>{" "}
+        <PickMany
+          id={`${idPrefix}-changed-to`}
+          legend="Changed to"
+          noun="status"
+          values={query.changedTo}
+          options={facets.changed_to}
+          name={prettyStatus}
+          onChange={(changedTo) => set({ changedTo })}
         />
       </Fold>{" "}
       <Group legend="Where the case comes from">
@@ -274,37 +342,73 @@ function Fold({ title, active, onOpen, children }: { title: string; active: bool
   );
 }
 
-function Pick({
+/** The quick picks for a change's days: today, the last week and month counting today, or any day on record. */
+const CHANGE_WINDOWS: { label: string; days: number | null }[] = [
+  { label: "Today", days: 1 },
+  { label: "Last 7 days", days: 7 },
+  { label: "Last 30 days", days: 30 },
+  { label: "Any day", days: null },
+];
+
+/** Lists longer than this get a box to find a value by name. */
+const FIND_FROM = 12;
+
+/**
+ * Any number of a field's values, each a tick box with the cases it holds within the other filters. The order is the
+ * counts' and stays put while values are ticked (a row that moved would lose the keyboard's place); a picked value
+ * this search counts none of is listed first, so it can be taken off.
+ */
+function PickMany({
   id,
-  label,
-  value,
+  legend,
+  noun,
+  values,
   options,
   name,
   onChange,
 }: {
   id: string;
-  label: string;
-  value: string | null;
+  legend: string;
+  noun: string;
+  values: readonly string[];
   options: { value: string; n: number }[] | undefined;
   name: (value: string) => string;
-  onChange: (value: string | null) => void;
+  onChange: (values: string[]) => void;
 }) {
+  const [find, setFind] = useState("");
   const list = options ?? [];
-  const hasValue = value !== null && list.some((o) => o.value === value);
+  const missing = values.filter((v) => !list.some((o) => o.value === v)).map((value) => ({ value, n: undefined as number | undefined }));
+  const needle = find.trim();
+  // The site's one plain match: every typed word, in any order, case and accents aside.
+  const shown = [...missing, ...list].filter((o) => !needle || values.includes(o.value) || hasEveryWord(needle, [name(o.value), o.value]));
+  const toggle = (v: string) => onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v]);
+  const idOf = (v: string) => `${id}-${v.replace(/[^A-Za-z0-9]+/g, "_")}`;
   return (
-    <>
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>{" "}
-      <select id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={FIELD} aria-busy={options === undefined || undefined}>
-        <option value="">{options === undefined ? "Counting…" : `Any (${list.length} with cases)`}</option>
-        {value !== null && !hasValue ? <option value={value}>{name(value)}</option> : null}
-        {list.map((o) => (
-          <option key={o.value} value={o.value}>
-            {`${name(o.value)}: ${formatInt(o.n)}`}
-          </option>
+    <fieldset aria-busy={options === undefined || undefined}>
+      <legend className="sr-only">{legend}</legend>{" "}
+      {list.length > FIND_FROM ? (
+        <label htmlFor={`${id}-find`} className="block text-sm">
+          Find {/^[aeiou]/i.test(noun) ? "an" : "a"} {noun}{" "}
+          <input id={`${id}-find`} type="search" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} className={cn(FIELD, "mt-1 block")} />
+        </label>
+      ) : null}{" "}
+      {options === undefined ? <p className="mt-2 text-sm text-soft">Counting…</p> : null}{" "}
+      {options !== undefined && shown.length === 0 ? (
+        <p className="mt-2 text-sm text-soft">{needle ? `No ${noun} matches "${find.trim()}".` : `None of these cases has one.`}</p>
+      ) : null}{" "}
+      {/* Only a long list scrolls in its own box; a short one shows every value. */}
+      <div className={cn("mt-2", list.length > FIND_FROM && "max-h-80 overflow-y-auto")}>
+        {shown.map((o) => (
+          <Tick
+            key={o.value}
+            id={idOf(o.value)}
+            label={name(o.value)}
+            count={o.n}
+            checked={values.includes(o.value)}
+            onChange={() => toggle(o.value)}
+          />
         ))}
-      </select>
-    </>
+      </div>
+    </fieldset>
   );
 }

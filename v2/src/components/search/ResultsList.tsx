@@ -17,6 +17,7 @@ import { daysBetween } from "@/lib/time";
 import { shortDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 import { statusShown } from "@/lib/search/words";
+import { prettyStatus } from "@/lib/statusTone";
 
 /**
  * A page of cases: on a wide screen a table whose date, wage, days and employer columns sort both ways; on a phone a
@@ -52,6 +53,17 @@ export function nextSort(column: Column, sort: Sort): Sort {
 const day = (d: string | null) => (d ? shortDate(d) : null);
 const daysTaken = (c: SearchCase) => (c.filedOn && c.decidedOn ? daysBetween(c.filedOn, c.decidedOn) : null);
 const programOf = (c: SearchCase) => PROGRAM_ONE[c.program as Program] ?? c.program.toUpperCase();
+
+/** On a search about moves: the move that matched this case, in its program's words, and its day. */
+function Moved({ c }: { c: SearchCase }) {
+  if (!c.moved) return null;
+  const words = (status: string) => prettyStatus(statusShown(c.program, status));
+  return (
+    <p className="mt-1 text-sm">
+      {keepWhole(`Moved from ${words(c.moved.from)} to ${words(c.moved.to)}, ${day(c.moved.day) ?? c.moved.day}`)}
+    </p>
+  );
+}
 
 function Sources({ list }: { list: string[] }) {
   const known = list.filter((s): s is Source => s in SOURCE_LABEL && s !== "app");
@@ -170,6 +182,7 @@ export function ResultsList({
                   .filter(Boolean)
                   .join(", "))}
               </p>{" "}
+              <Moved c={c} />{" "}
               <Sources list={c.sources} />{" "}
             </li>
           );
@@ -201,6 +214,7 @@ export function ResultsList({
                         {c.status ? <CaseStatusChip status={statusShown(c.program, c.status)} /> : null}{" "}
                         <span className="text-sm text-soft">{keepWhole(programOf(c))}</span>
                       </span>{" "}
+                      <Moved c={c} />{" "}
                       <Sources list={c.sources} />{" "}
                     </td>
                     <td className={cn(TD, "min-w-32")}>

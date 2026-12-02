@@ -23,13 +23,13 @@ describe("readAddress", () => {
   it("reads a month page's first-letter link: the month and the letter, with a chip that removes the letter (Dec 2 2026)", () => {
     const { query, refused } = readAddress(p("filed=2026-02&letter=a"));
     expect(refused).toEqual([]);
-    expect(query).toMatchObject({ filedFrom: "2026-02-01", filedTo: "2026-02-28", letter: "A" });
-    const chip = chipsOf(query, {}).find((c) => c.id === "letter");
+    expect(query).toMatchObject({ filedFrom: "2026-02-01", filedTo: "2026-02-28", letters: ["A"] });
+    const chip = chipsOf(query, {}).find((c) => c.id === "letter:A");
     expect(chip?.label).toBe("Employers from A");
-    expect(chip?.without.letter).toBeNull();
+    expect(chip?.without.letters).toEqual([]);
     const other = readAddress(p("letter=%23")).query;
-    expect(other.letter).toBe("#");
-    expect(chipsOf(other, {}).find((c) => c.id === "letter")?.label).toBe("Employers from 0-9 and symbols");
+    expect(other.letters).toEqual(["#"]);
+    expect(chipsOf(other, {}).find((c) => c.id === "letter:#")?.label).toBe("Employers from 0-9 and symbols");
     expect(readAddress(p("letter=AB")).refused).toEqual([expect.stringMatching(/isn't a first letter/)]);
     expect(addressOf(query, DEFAULT_VIEW)).toMatch(/letter=A/);
   });
@@ -79,27 +79,27 @@ describe("readAddress", () => {
   });
 
   it("reads a law firm's page as its slug, and a firm's typed words as words", () => {
-    expect(readAddress(p("firm=fragomen-del-rey")).query).toMatchObject({ firm: "fragomen-del-rey", text: null });
-    expect(readAddress(p("q=Acme&firm=Fragomen Del Rey")).query).toMatchObject({ firm: null, text: "Acme Fragomen Del Rey" });
+    expect(readAddress(p("firm=fragomen-del-rey")).query).toMatchObject({ firms: ["fragomen-del-rey"], text: null });
+    expect(readAddress(p("q=Acme&firm=Fragomen Del Rey")).query).toMatchObject({ firms: [], text: "Acme Fragomen Del Rey" });
     expect(readAddress(p("title=software engineer")).query.text).toBe("software engineer");
   });
 
   it("reads a review stage as its program and its status, exactly", () => {
-    expect(readAddress(p("stage=pwd-rfi-issued")).query).toMatchObject({ programs: ["pwd"], status: "RFI ISSUED" });
+    expect(readAddress(p("stage=pwd-rfi-issued")).query).toMatchObject({ programs: ["pwd"], statuses: ["RFI ISSUED"] });
     const unknown = readAddress(p("stage=nowhere"));
-    expect(unknown.query.status).toBeNull();
+    expect(unknown.query.statuses).toEqual([]);
     expect(unknown.refused.join(" ")).toMatch(/nowhere/);
   });
 
   it("reads the decided-case list's links: an outcome word, a fiscal year, an employer, a job code, a filing month", () => {
     expect(readAddress(p("status=certified&fy=2025&state=CA&soc=15-1252")).query).toMatchObject({
       groups: ["approved"],
-      status: null,
+      statuses: [],
       decidedFrom: "2024-10-01",
-      state: "CA",
-      soc: "15-1252",
+      states: ["CA"],
+      socs: ["15-1252"],
     });
-    expect(readAddress(p("employer=acme-corp")).query.employer).toBe("acme-corp");
+    expect(readAddress(p("employer=acme-corp")).query.employers).toEqual(["acme-corp"]);
     expect(readAddress(p("filed=2026-04")).query).toMatchObject({ filedFrom: "2026-04-01", filedTo: "2026-04-30" });
     expect(readAddress(p("case=G-100-26045-000001")).query.text).toBe("G-100-26045-000001");
   });
@@ -108,7 +108,7 @@ describe("readAddress", () => {
     const { carried, refused } = readAddress(p("occupation=software-developers&naics=54&city=Austin&cit=India&wsrc=OEWS"));
     expect(carried.get("occupation")).toBe("software-developers");
     expect(refused).toHaveLength(4);
-    expect(readAddress(p("occupation=15-1252")).query.soc).toBe("15-1252");
+    expect(readAddress(p("occupation=15-1252")).query.socs).toEqual(["15-1252"]);
   });
 });
 
@@ -148,7 +148,7 @@ describe("chipsOf", () => {
       filedTo: "2026-04-30",
       decidedFrom: "2025-10-01",
       decidedTo: "2026-09-30",
-      state: "CA",
+      states: ["CA"],
       wageMin: 100000,
       sources: ["live"],
       page: 4,
@@ -168,15 +168,30 @@ describe("chipsOf", () => {
     const withoutPerm = chips[0]!.without;
     expect(withoutPerm.programs).toEqual(["pwd"]);
     expect(withoutPerm.page).toBe(1);
-    expect(chips[3]!.without).toMatchObject({ filedFrom: null, filedTo: null, state: "CA" });
+    expect(chips[3]!.without).toMatchObject({ filedFrom: null, filedTo: null, states: ["CA"] });
   });
 
   it("names an employer, a firm and an occupation by their names when it has them", () => {
-    const chips = chipsOf(q({ employer: "acme-corp", firm: "fragomen", soc: "15-1252", text: "engineer" }), {
-      employer: "Acme Corp",
-      soc: "Software Developers",
+    const chips = chipsOf(q({ employers: ["acme-corp"], firms: ["fragomen"], socs: ["15-1252"], text: "engineer" }), {
+      employers: { "acme-corp": "Acme Corp" },
+      socs: { "15-1252": "Software Developers" },
     });
     expect(chips.map((c) => c.label)).toEqual(["Words: engineer", "Employer: Acme Corp", "Law firm: fragomen", "Occupation: Software Developers (15-1252)"]);
+  });
+
+  it("names a move's sides and its days, each its own chip", () => {
+    const chips = chipsOf(q({ changedFrom: ["ANALYST REVIEW"], changedTo: ["CERTIFIED"], changedStart: "2026-11-25" }), {});
+    expect(chips.map((c) => c.label)).toEqual(["Changed from Analyst Review", "Changed to Certified", "Changed since Nov 25, 2026"]);
+    expect(chips[2]!.without).toMatchObject({ changedStart: null, changedEnd: null, changedFrom: ["ANALYST REVIEW"] });
+    expect(chipsOf(q({ changedStart: "2026-11-01", changedEnd: "2026-11-30" }), {})[0]!.label).toBe("Changed in Nov 2026");
+  });
+
+  it("gives each value of a filter its own chip, which takes off that value alone (Dec 2 2026)", () => {
+    const chips = chipsOf(q({ states: ["CA", "TX"], employers: ["acme-corp", "beta-llc"], page: 3 }), { employers: { "beta-llc": "Beta LLC" } });
+    expect(chips.map((c) => c.label)).toEqual(["Employer: acme-corp", "Employer: Beta LLC", "California", "Texas"]);
+    const texas = chips.find((c) => c.id === "state:TX")!;
+    expect(texas.without).toMatchObject({ states: ["CA"], employers: ["acme-corp", "beta-llc"], page: 1 });
+    expect(chips.find((c) => c.id === "employer:acme-corp")!.without.employers).toEqual(["beta-llc"]);
   });
 
   it("says a one-sided range in words", () => {

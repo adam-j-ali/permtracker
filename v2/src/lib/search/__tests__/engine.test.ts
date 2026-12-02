@@ -57,7 +57,7 @@ describe("searchCases across the two databases", () => {
   });
 
   it("filters the same way in both databases", async () => {
-    const asked = q({ state: "CA", sort: "wage-desc" });
+    const asked = q({ states: ["CA"], sort: "wage-desc" });
     const merged = await searchCases(asked, split);
     expect(numbers(merged.rows)).toEqual([
       "G-100-26120-000010",
@@ -93,7 +93,7 @@ describe("searchCases across the two databases", () => {
   });
 
   it("an empty answer is a total of 0, not an error", async () => {
-    const none = await searchCases(q({ employer: "nobody" }), split);
+    const none = await searchCases(q({ employers: ["nobody"] }), split);
     expect(none.rows).toEqual([]);
     expect(none.total).toBe(0);
   });
@@ -124,7 +124,7 @@ describe("seriesOf", () => {
   });
 
   it("is empty when nothing matches", async () => {
-    expect(await seriesOf(q({ employer: "nobody" }), "month", "filed", split, "2026-12-01")).toEqual([]);
+    expect(await seriesOf(q({ employers: ["nobody"] }), "month", "filed", split, "2026-12-01")).toEqual([]);
   });
 });
 

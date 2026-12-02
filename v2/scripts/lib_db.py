@@ -85,10 +85,10 @@ LCA_TABLE_RE = re.compile(r"\blca_cases(?:_history|_years|_profile)?\b")
 # sqld's replication log and snapshots would have doubled its size. DATABASE_SEARCH_URL, when set, is a server for it
 # instead. Left unset, each half goes where it went before: the LCAs' to the LCA database, the rest to the main one
 # (`search_fallback`).
-SEARCH_TABLES = ("case_search", "case_search_text", "case_search_counts",
-                 "lca_search", "lca_search_text", "lca_search_counts")
-SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca)_search(?:_text|_counts)?\b")
-_LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text|_counts)?\b")
+SEARCH_TABLES = ("case_search", "case_search_text", "case_search_counts", "case_search_moves",
+                 "lca_search", "lca_search_text", "lca_search_counts", "lca_search_moves")
+SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca)_search(?:_text|_counts|_moves)?\b")
+_LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text|_counts|_moves)?\b")
 _OWN_TABLES = {"lca": LCA_TABLES, "search": SEARCH_TABLES}
 _TXN_CONTROL = re.compile(r"^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b", re.I)
 

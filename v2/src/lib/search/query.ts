@@ -37,32 +37,44 @@ export const TEXT_MAX = 120;
 export const PER_DEFAULT = 25;
 export const PER_MAX = 100;
 export const PAGE_MAX = 1000;
+/** Values one filter takes at most (every state is 56): a longer list is cut here and the cut said in words. */
+export const LIST_MAX = 60;
 
 export interface SearchQuery {
   /** Words: a case number, a receipt, an employer, a law firm or a job title. */
   text: string | null;
   programs: Program[];
   groups: StatusGroup[];
-  /** One status in the agency's own words, upper case ("ANALYST REVIEW"): a review stage, exactly. */
-  status: string | null;
+  /** Statuses in the agency's own words, upper case ("ANALYST REVIEW"): review stages, exactly. Any of them. */
+  statuses: string[];
   filedFrom: string | null;
   filedTo: string | null;
   decidedFrom: string | null;
   decidedTo: string | null;
   /**
-   * Employers whose name starts with this: A to Z, or "#" for a number or symbol, the month pages' first-letter grid
-   * (src/lib/employerInitial.ts). Dec 2 2026: their links carried it to /perm-cases, which this search now draws.
+   * Employers whose name starts with any of these: A to Z, or "#" for a number or symbol, the month pages' first-letter
+   * grid (src/lib/employerInitial.ts). Dec 2 2026: their links carried one to /perm-cases, which this search now draws.
    */
-  letter: string | null;
-  /** The employer page's slug, the law firm's slug: exact, from a picked suggestion. */
-  employer: string | null;
-  firm: string | null;
-  /** Two-letter state; the first 7 characters of a SOC code. */
-  state: string | null;
-  soc: string | null;
+  letters: string[];
+  /** Employer pages' slugs, law firms' slugs: exact, from picked suggestions. Any of them. */
+  employers: string[];
+  firms: string[];
+  /** Two-letter states; the first 7 characters of SOC codes. Any of them. */
+  states: string[];
+  socs: string[];
   wageMin: number | null;
   wageMax: number | null;
-  visa: string | null;
+  /** Visa classes held when filed ("H-1B"), as the file prints them. Any of them. */
+  visas: string[];
+  /**
+   * "Changed from" and "changed to" (Dec 2 2026): cases DOL's live record saw move from any of these statuses, to any
+   * of these, within the change's days (Eastern). Either side alone, or both; the days alone find any move in them.
+   * The record dates moves from Aug 30 2026 (scripts/build_case_index.py MOVE_SOURCES).
+   */
+  changedFrom: string[];
+  changedTo: string[];
+  changedStart: string | null;
+  changedEnd: string | null;
   sources: Source[];
   sort: Sort;
   page: number;
@@ -73,19 +85,23 @@ export const EMPTY_QUERY: SearchQuery = {
   text: null,
   programs: [],
   groups: [],
-  status: null,
+  statuses: [],
   filedFrom: null,
   filedTo: null,
   decidedFrom: null,
   decidedTo: null,
-  letter: null,
-  employer: null,
-  firm: null,
-  state: null,
-  soc: null,
+  letters: [],
+  employers: [],
+  firms: [],
+  states: [],
+  socs: [],
   wageMin: null,
   wageMax: null,
-  visa: null,
+  visas: [],
+  changedFrom: [],
+  changedTo: [],
+  changedStart: null,
+  changedEnd: null,
   sources: [],
   sort: DEFAULT_SORT,
   page: 1,
@@ -103,7 +119,9 @@ const LEGACY_OUTCOME: Record<string, StatusGroup> = {
 };
 
 /** The shape of a status DOL or USCIS prints: "ANALYST REVIEW", "DETERMINATION ISSUED - DENIED", "CERTIFIED-EXPIRED". */
-const STATUS_RE = /^[A-Za-z][A-Za-z0-9 ,.()/'-]{1,79}$/;
+const STATUS_RE = /^[A-Za-z][A-Za-z0-9 .()/'-]{1,79}$/;
+/** An employer's or a law firm's page slug: lower-case letters and digits, joined by hyphens. */
+export const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}[a-z0-9]$/;
 
 const lastDayOf = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -139,6 +157,32 @@ function listOf<T extends string>(raw: string | null, allowed: readonly T[], nam
     } else {
       refused.push(`"${part}" isn't a ${name} this search knows (${allowed.join(", ")})`);
     }
+  }
+  return out;
+}
+
+/**
+ * A filter that takes several values: comma-joined in one parameter or the parameter repeated, each value read by
+ * `read` (null refuses it, in words), duplicates dropped, at most LIST_MAX kept.
+ */
+function valuesOf(
+  params: URLSearchParams,
+  key: string,
+  read: (v: string) => string | null,
+  refusal: (v: string) => string,
+  refused: string[],
+): string[] {
+  const out: string[] = [];
+  for (const raw of params.getAll(key)) {
+    for (const part of raw.split(",").map((v) => v.trim()).filter(Boolean)) {
+      const v = read(part);
+      if (v === null) refused.push(refusal(part.slice(0, 40)));
+      else if (!out.includes(v)) out.push(v);
+    }
+  }
+  if (out.length > LIST_MAX) {
+    refused.push(`Only the first ${LIST_MAX} values of "${key}" are used`);
+    return out.slice(0, LIST_MAX);
   }
   return out;
 }
@@ -210,22 +254,29 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     }
   }
 
-  const state = get("state");
-  const stateOk = state && /^[A-Za-z]{2}$/.test(state) ? state.toUpperCase() : null;
-  if (state && !stateOk) refused.push(`"${state}" isn't a two-letter state`);
-
-  const soc = get("soc");
-  const socOk = soc && /^\d{2}-\d{4}/.test(soc) ? soc.slice(0, 7) : null;
-  if (soc && !socOk) refused.push(`"${soc}" isn't an occupation code (like 15-1252)`);
-
+  const values = (key: string, read: (v: string) => string | null, refusal: (v: string) => string) =>
+    valuesOf(params, key, read, refusal, refused);
+  const states = values("state", (v) => (/^[A-Za-z]{2}$/.test(v) ? v.toUpperCase() : null), (v) => `"${v}" isn't a two-letter state`);
+  const socs = values("soc", (v) => (/^\d{2}-\d{4}/.test(v) ? v.slice(0, 7) : null), (v) => `"${v}" isn't an occupation code (like 15-1252)`);
   // A status as the agency prints it: letters, digits, spaces and its few marks, never more than its longest name.
-  const status = get("status");
-  const statusOk = status && STATUS_RE.test(status) ? status.toUpperCase() : null;
-  if (status && !statusOk) refused.push(`"${status.slice(0, 40)}" isn't a status this search knows`);
-
-  const letterRaw = get("letter");
-  const letter = letterRaw && INITIAL_RE.test(letterRaw.toUpperCase()) ? letterRaw.toUpperCase() : null;
-  if (letterRaw && !letter) refused.push(`"${letterRaw.slice(0, 10)}" isn't a first letter (A to Z, or # for a number or symbol)`);
+  const statusWords = (key: string) => values(key, (v) => (STATUS_RE.test(v) ? v.toUpperCase() : null), (v) => `"${v}" isn't a status this search knows`);
+  const statuses = statusWords("status");
+  const letters = values(
+    "letter",
+    (v) => (INITIAL_RE.test(v.toUpperCase()) ? v.toUpperCase() : null),
+    (v) => `"${v.slice(0, 10)}" isn't a first letter (A to Z, or # for a number or symbol)`,
+  );
+  const slugs = (key: string, noun: string) => values(key, (v) => (SLUG_RE.test(v) ? v : null), (v) => `"${v}" isn't ${noun} this search knows`);
+  const employers = slugs("employer", "an employer");
+  const firms = slugs("firm_slug", "a law firm");
+  const changedFrom = statusWords("changed_from");
+  let changedTo = statusWords("changed_to");
+  if (changedFrom.length === 1 && changedTo.length === 1 && changedFrom[0] === changedTo[0]) {
+    refused.push(`A case can't change from ${changedFrom[0]!.toLowerCase()} to the same status, so "changed to" was left out`);
+    changedTo = [];
+  }
+  const [changedStart, changedEnd] = rangeOf(get("changed_start"), get("changed_end"), "change", refused);
+  const visas = values("visa", (v) => (/^[A-Za-z0-9][A-Za-z0-9 .()/'-]{0,39}$/.test(v) ? v.toUpperCase() : null), (v) => `"${v}" isn't a visa class`);
 
   const sortRaw = get("sort") ?? get("order");
   let sort: Sort = DEFAULT_SORT;
@@ -241,19 +292,23 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     text: text ? text.slice(0, TEXT_MAX) : null,
     programs,
     groups,
-    status: statusOk,
+    statuses,
     filedFrom,
     filedTo,
     decidedFrom,
     decidedTo,
-    letter,
-    employer: get("employer"),
-    firm: get("firm_slug"),
-    state: stateOk,
-    soc: socOk,
+    letters,
+    employers,
+    firms,
+    states,
+    socs,
     wageMin: numberOf(get("wage_min"), "wage", refused),
     wageMax: numberOf(get("wage_max"), "wage", refused),
-    visa: get("visa"),
+    visas,
+    changedFrom,
+    changedTo,
+    changedStart,
+    changedEnd,
     sources: listOf(get("sources"), SOURCES, "source", refused),
     sort,
     page,
@@ -268,23 +323,30 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   const set = (k: string, v: string | number | null) => {
     if (v !== null && v !== "") out.set(k, String(v));
   };
+  const many = (k: string, v: readonly string[]) => {
+    if (v.length) out.set(k, v.join(","));
+  };
   set("q", q.text);
-  set("letter", q.letter);
-  if (q.programs.length) out.set("programs", q.programs.join(","));
-  if (q.groups.length) out.set("groups", q.groups.join(","));
-  set("status", q.status);
+  many("letter", q.letters);
+  many("programs", q.programs);
+  many("groups", q.groups);
+  many("status", q.statuses);
   set("filed_from", q.filedFrom);
   set("filed_to", q.filedTo);
   set("decided_from", q.decidedFrom);
   set("decided_to", q.decidedTo);
-  set("employer", q.employer);
-  set("firm_slug", q.firm);
-  set("state", q.state);
-  set("soc", q.soc);
+  many("employer", q.employers);
+  many("firm_slug", q.firms);
+  many("state", q.states);
+  many("soc", q.socs);
   set("wage_min", q.wageMin);
   set("wage_max", q.wageMax);
-  set("visa", q.visa);
-  if (q.sources.length) out.set("sources", q.sources.join(","));
+  many("visa", q.visas);
+  many("changed_from", q.changedFrom);
+  many("changed_to", q.changedTo);
+  set("changed_start", q.changedStart);
+  set("changed_end", q.changedEnd);
+  many("sources", q.sources);
   if (q.sort !== DEFAULT_SORT) out.set("sort", q.sort);
   if (q.page !== 1) out.set("page", String(q.page));
   if (q.per !== PER_DEFAULT) out.set("per", String(q.per));

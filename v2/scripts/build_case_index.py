@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import datetime as dt
 import pathlib
 import re
 import sys
@@ -479,6 +480,71 @@ def write(db, table: str, rows: list[dict], tally: Tally, pause: float) -> None:
 def ensure_tables(db) -> None:
     db.execute(table_ddl(MAIN_TABLE))
     db.execute(table_ddl(LCA_TABLE))
+    for table in (MAIN_TABLE, LCA_TABLE):
+        for sql in moves_ddl(table):
+            db.execute(sql)
+
+
+# "Changed from" and "changed to" (Dec 2 2026): each move DOL's live record logged, copied into the index beside the
+# cases, so a search can ask for cases that moved from one status to another within any days. Each table's program
+# (a seasonal number's by its form code) and the half of the index its cases are in.
+MOVE_SOURCES: tuple[tuple[str, str | None, str], ...] = (
+    ("perm_case_events", "perm", MAIN_TABLE),
+    ("pwd_case_events", "pwd", MAIN_TABLE),
+    ("seasonal_case_events", None, MAIN_TABLE),
+    ("lca_case_events", "lca", LCA_TABLE),
+)
+MOVE_COLUMNS = ("program", "case_number", "changed_at", "day", "from_status", "to_status")
+
+
+def moves_ddl(table: str) -> list[str]:
+    """The moves table and its three ways in: where a case went, where it came from, and the day. Small (about 330,000
+    rows on Dec 2 2026), so made with the tables, never left for the night."""
+    return [
+        f"CREATE TABLE IF NOT EXISTS {table}_moves (program TEXT NOT NULL, case_number TEXT NOT NULL, "
+        "changed_at INTEGER NOT NULL, day TEXT NOT NULL, from_status TEXT NOT NULL, to_status TEXT NOT NULL, "
+        "PRIMARY KEY (program, case_number, changed_at)) WITHOUT ROWID",
+        f"CREATE INDEX IF NOT EXISTS {table}_moves_to ON {table}_moves (to_status, day)",
+        f"CREATE INDEX IF NOT EXISTS {table}_moves_from ON {table}_moves (from_status, day)",
+        f"CREATE INDEX IF NOT EXISTS {table}_moves_day ON {table}_moves (day)",
+    ]
+
+
+def eastern_day(ms: int) -> str:
+    """The Eastern day a moment in epoch milliseconds falls on (the server's clock is UTC)."""
+    return today_et(dt.datetime.fromtimestamp(ms / 1000, dt.timezone.utc)).isoformat()
+
+
+def sync_moves(db, since_ms: int, watched_from_ms: int) -> int:
+    """Copy each move logged at or after `since_ms` into its half of the index, and return how many were new. Never one
+    from before `watched_from_ms` (the Aug 28 and 29 catch-up only says where cases stood), nor a first sighting, which
+    has no status before it. Keyed by case and moment, so a repeat copies nothing twice. A table that can't be read
+    raises: a failed read is never "nothing moved"."""
+    floor = max(since_ms, watched_from_ms)
+    before = {t: int(query_rows(db, f"SELECT COUNT(*) FROM {t}_moves")[0][0]) for t in (MAIN_TABLE, LCA_TABLE)}
+    for source, program, table in MOVE_SOURCES:
+        last = 0
+        while True:
+            got = query_rows(db, f"SELECT rowid, case_number, changed_at, from_status, to_status FROM {source} "
+                                 "WHERE rowid > ? AND changed_at >= ? ORDER BY rowid LIMIT ?", [last, floor, SLICE_ROWS])
+            if not got:
+                break
+            last = int(got[-1][0])
+            rows = []
+            for _rid, number, at, came, went in got:
+                if not came or not went:
+                    continue
+                prog = program or seasonal_program(number)
+                if prog:
+                    rows.append((prog, number, int(at), eastern_day(int(at)), came, went))
+            stmts = [stmt(f"INSERT OR IGNORE INTO {table}_moves ({', '.join(MOVE_COLUMNS)}) VALUES "
+                          + ", ".join(["(?, ?, ?, ?, ?, ?)"] * len(chunk)), [v for r in chunk for v in r])
+                     for chunk in (rows[i:i + ROWS_PER_STMT] for i in range(0, len(rows), ROWS_PER_STMT))]
+            if stmts:
+                run_stmts(db, stmts, per_request=STMTS_PER_REQUEST, one_commit=True)
+            if len(got) < SLICE_ROWS:
+                break
+    return sum(int(query_rows(db, f"SELECT COUNT(*) FROM {t}_moves")[0][0]) - n for t, n in before.items())
 
 
 def run_family(db, fam: Family, *, dry_run: bool, force: bool, watched_from_ms: int, pause: float,
@@ -690,6 +756,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
     wanted = args.family.split(",") if args.family else list(DEFAULT_FAMILIES)
     if [f for f in wanted if f not in fams]:
         ap.error(f"the families are {', '.join(FAMILY_ORDER)}")
+    moved = 0
     try:
         if numbers:
             tallies = run_cases(db, numbers, dry_run=args.dry_run, watched_from_ms=WATCHED_FROM_MS, unknown=unknown)
@@ -706,6 +773,9 @@ def main(argv: list[str] | None = None, db=None) -> int:
                       f"deleted (stored {tl.stored:,}); read {tl.read_s:.1f} s, merge {tl.merge_s:.1f} s, write "
                       f"{tl.write_s:.1f} s; {per_k:.2f} s per 1,000 cases"
                       + (f"; REFUSED deleting {tl.refused_deletes:,}" if tl.refused_deletes else ""), flush=True)
+        if not args.dry_run and not args.cases and not args.cases_file:
+            # The catch-up copies the moves of its window; a full run every move, filling any gap the catch-ups left.
+            moved = sync_moves(db, since if args.changed_since_hours is not None else 0, WATCHED_FROM_MS)
     except Exception as exc:  # noqa: BLE001 - recorded red, then raised: a failed read is never "no record"
         if not args.dry_run:
             record_run(db, script, status="error", rows_written=None, note=f"{type(exc).__name__}: {exc}"[:500],
@@ -713,6 +783,8 @@ def main(argv: list[str] | None = None, db=None) -> int:
         raise
     refused = {n: t.refused_deletes for n, t in tallies.items() if t.refused_deletes}
     note = "; ".join(f"{n} {t.built:,} built, {t.written:,} written, {t.deleted:,} deleted" for n, t in tallies.items())
+    if not args.dry_run and not args.cases and not args.cases_file:
+        note += f"; {moved:,} moves added"
     if unknown:
         note += "; words the site doesn't list: " + ", ".join(f"{w} ({c:,})" for w, c in unknown.most_common(8))
     if refused:

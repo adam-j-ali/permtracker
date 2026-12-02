@@ -32,10 +32,22 @@ function run(query: SearchQuery): { numbers: string[]; total: number; refused: s
 
 describe("planList", () => {
   it("employers starting with a letter, by the month pages' rule, alone or with a month (Dec 2 2026)", () => {
-    expect(run(q({ letter: "G" })).numbers.sort()).toEqual(["05", "10"]);
-    expect(run(q({ letter: "G", filedFrom: "2026-04-01", filedTo: "2026-04-30" })).numbers).toEqual(["10"]);
+    expect(run(q({ letters: ["G"] })).numbers.sort()).toEqual(["05", "10"]);
+    expect(run(q({ letters: ["G"], filedFrom: "2026-04-01", filedTo: "2026-04-30" })).numbers).toEqual(["10"]);
     // "#" is a number or symbol; a case with no employer is in no letter.
-    expect(run(q({ letter: "#" })).total).toBe(0);
+    expect(run(q({ letters: ["#"] })).total).toBe(0);
+    // Several letters, "#" among them: any of them.
+    expect(run(q({ letters: ["B", "O", "#"] })).numbers.sort()).toEqual(["03", "41"]);
+  });
+
+  it("several values on one filter find cases holding any of them, and one value is plain equality (Dec 2 2026)", () => {
+    expect(run(q({ programs: ["perm", "pwd"], states: ["CA", "TX"] })).numbers.sort()).toEqual(["01", "02", "03", "04", "10"]);
+    expect(run(q({ employers: ["beta-llc", "gamma-inc"] })).numbers.sort()).toEqual(["03", "10"]);
+    expect(run(q({ statuses: ["ANALYST REVIEW", "DENIED"] })).numbers.sort()).toEqual(["02", "03"]);
+    // Two filters with several values each: any value of each, both filters at once.
+    expect(run(q({ states: ["CA", "TX"], employers: ["beta-llc", "gamma-inc"] })).numbers.sort()).toEqual(["03", "10"]);
+    expect(planList(q({ states: ["CA"] }), "case_search").sql).toMatch(/state = \?/);
+    expect(planList(q({ states: ["CA", "TX"] }), "case_search").sql).toMatch(/state IN \(\?, \?\)/);
   });
 
   it("with nothing asked, lists every case newest filing first", () => {
@@ -51,7 +63,7 @@ describe("planList", () => {
   });
 
   it("any filter alone and together: programs and a state", () => {
-    expect(run(q({ programs: ["perm", "pwd"], state: "CA" })).numbers.sort()).toEqual(["01", "02", "04", "10"]);
+    expect(run(q({ programs: ["perm", "pwd"], states: ["CA"] })).numbers.sort()).toEqual(["01", "02", "04", "10"]);
   });
 
   it("a range takes its first and last day whole, and nothing after", () => {
@@ -65,9 +77,9 @@ describe("planList", () => {
   });
 
   it("one status in the agency's words, alone or with its program", () => {
-    expect(run(q({ status: "ANALYST REVIEW" })).numbers).toEqual(["02"]);
-    expect(run(q({ programs: ["perm"], status: "DENIED" })).numbers).toEqual(["03"]);
-    expect(run(q({ programs: ["pwd"], status: "DENIED" })).total).toBe(0);
+    expect(run(q({ statuses: ["ANALYST REVIEW"] })).numbers).toEqual(["02"]);
+    expect(run(q({ programs: ["perm"], statuses: ["DENIED"] })).numbers).toEqual(["03"]);
+    expect(run(q({ programs: ["pwd"], statuses: ["DENIED"] })).total).toBe(0);
   });
 
   it("a wage floor", () => {
@@ -75,8 +87,8 @@ describe("planList", () => {
   });
 
   it("an employer and a law firm by their pages", () => {
-    expect(run(q({ employer: "acme-corp" })).numbers.sort()).toEqual(["01", "02", "04", "09"]);
-    expect(run(q({ firm: "fragomen" })).numbers).toEqual(["01"]);
+    expect(run(q({ employers: ["acme-corp"] })).numbers.sort()).toEqual(["01", "02", "04", "09"]);
+    expect(run(q({ firms: ["fragomen"] })).numbers).toEqual(["01"]);
   });
 
   it("by source: cases one source holds, or any of several", () => {
@@ -142,6 +154,56 @@ describe("planList", () => {
   });
 });
 
+describe("changed from and changed to (Dec 2 2026)", () => {
+  const moved = (query: SearchQuery) => {
+    const plan = planList(query, "case_search");
+    return Object.fromEntries(
+      (db.prepare(plan.sql).all(...plan.args) as { case_number: string; moved: string | null }[]).map((r) => [short(r.case_number), r.moved]),
+    );
+  };
+
+  it("finds cases by where they went, where they came from, or both, any of several on each side", () => {
+    expect(run(q({ changedTo: ["CERTIFIED"] })).numbers).toEqual(["10"]);
+    expect(run(q({ changedFrom: ["ANALYST REVIEW"] })).numbers.sort()).toEqual(["02", "03", "10"]);
+    expect(run(q({ changedFrom: ["ANALYST REVIEW"], changedTo: ["DENIED", "CERTIFIED"] })).numbers.sort()).toEqual(["03", "10"]);
+    expect(run(q({ changedFrom: ["IN PROCESS"] })).numbers).toEqual(["04"]);
+  });
+
+  it("the change's days alone find any move in them, a case once however often it moved", () => {
+    expect(run(q({ changedStart: "2026-11-28", changedEnd: "2026-11-30" })).numbers.sort()).toEqual(["02", "03", "10"]);
+    expect(run(q({ changedStart: "2026-11-21" })).total).toBe(3);
+    expect(run(q({ changedTo: ["ANALYST REVIEW"], changedStart: "2026-11-25" })).numbers).toEqual(["02"]);
+    expect(run(q({ changedTo: ["RFI ISSUED"], changedStart: "2026-11-25" })).total).toBe(0);
+  });
+
+  it("with any other filter, both at once", () => {
+    expect(run(q({ changedFrom: ["ANALYST REVIEW"], employers: ["beta-llc"] })).numbers).toEqual(["03"]);
+    expect(run(q({ changedFrom: ["ANALYST REVIEW"], groups: ["waiting"] })).numbers).toEqual(["02"]);
+    expect(run(q({ changedTo: ["CERTIFIED"], programs: ["pwd"] })).total).toBe(0);
+  });
+
+  it("each row says the newest move that matched it", () => {
+    expect(moved(q({ changedFrom: ["ANALYST REVIEW"] }))).toMatchObject({ "02": "ANALYST REVIEW|RFI ISSUED|2026-11-20", "10": "ANALYST REVIEW|CERTIFIED|2026-11-30" });
+    expect(moved(q({ changedStart: "2026-11-21" }))["02"]).toBe("RFI ISSUED|ANALYST REVIEW|2026-11-28");
+    // A search that isn't about moves reads no move.
+    expect(planList(q({ programs: ["perm"] }), "case_search").sql).not.toMatch(/_moves/);
+  });
+
+  it("counts the statuses cases moved from and to, within the other side's pick and every filter", () => {
+    const facet = (query: SearchQuery, field: "changed_from" | "changed_to") => {
+      const plan = planFacets(query, field, "case_search");
+      return Object.fromEntries((db.prepare(plan.sql).all(...plan.args) as { value: string; n: number }[]).map((r) => [r.value, Number(r.n)]));
+    };
+    expect(facet(q({}), "changed_from")).toEqual({ "ANALYST REVIEW": 3, "RFI ISSUED": 1, "IN PROCESS": 1 });
+    expect(facet(q({ changedFrom: ["ANALYST REVIEW"] }), "changed_to")).toEqual({ "RFI ISSUED": 1, DENIED: 1, CERTIFIED: 1 });
+    // Its own side's pick is left out, so the other values still show what picking them would add.
+    expect(facet(q({ changedFrom: ["ANALYST REVIEW"] }), "changed_from")).toEqual({ "ANALYST REVIEW": 3, "RFI ISSUED": 1, "IN PROCESS": 1 });
+    expect(facet(q({ programs: ["perm"] }), "changed_from")).toEqual({ "ANALYST REVIEW": 3, "RFI ISSUED": 1 });
+    expect(facet(q({ states: ["TX"] }), "changed_to")).toEqual({ DENIED: 1 });
+    expect(facet(q({ changedStart: "2026-11-25" }), "changed_to")).toEqual({ "ANALYST REVIEW": 1, DENIED: 1, CERTIFIED: 1 });
+  });
+});
+
 describe("how a list reads in date order (Dec 2 2026)", () => {
   it("walks the date's own index for a program or status list: the terms can't take an index of their own", () => {
     const plan = planList(q({ programs: ["perm", "pwd"], groups: ["approved"] }), "case_search");
@@ -200,7 +262,7 @@ describe("tablesFor", () => {
   });
 
   it("reads the same plan from either table", () => {
-    const plan = planList(q({ programs: ["lca"], state: "CA", text: "acme" }), "lca_search");
+    const plan = planList(q({ programs: ["lca"], states: ["CA"], text: "acme" }), "lca_search");
     expect(plan.sql).toMatch(/FROM lca_search/);
     expect(plan.sql).toMatch(/lca_search_text/);
     expect(() => db.prepare(plan.sql)).not.toThrow();
@@ -242,7 +304,7 @@ describe("planFacets", () => {
       for (const field of ["program", "status_group"] as const) {
         const facet = planFacets(query, field, "case_search");
         expect(facet.sql).toMatch(/FROM case_search_counts/);
-        const scanned = planFacets({ ...query, letter: "A" }, field, "case_search");
+        const scanned = planFacets({ ...query, letters: ["A"] }, field, "case_search");
         expect(scanned.sql).not.toMatch(/_counts/);
       }
     }
@@ -260,7 +322,7 @@ describe("planFacets", () => {
   });
 
   it("counts each value of a filter within every other filter, leaving out the filter's own choice", () => {
-    const plan = planFacets(q({ state: "CA", groups: ["approved"] }), "status_group", "case_search");
+    const plan = planFacets(q({ states: ["CA"], groups: ["approved"] }), "status_group", "case_search");
     const rows = db.prepare(plan.sql).all(...plan.args) as { value: string; n: number }[];
     expect(Object.fromEntries(rows.map((r) => [r.value, r.n]))).toEqual({ approved: 3, waiting: 1 });
   });

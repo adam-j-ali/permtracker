@@ -25,6 +25,7 @@ import {
   parseSearch,
   PROGRAMS,
   searchToParams,
+  SLUG_RE,
   type Program,
   type SearchQuery,
   type Sort,
@@ -145,7 +146,6 @@ export function readView(params: URLSearchParams): { view: SearchView; refused: 
   return { view: { mode, grain, lens, compare, focus }, refused };
 }
 
-const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}[a-z0-9]$/;
 /** The /perm-cases list's outcome words, which it wrote as `status`. */
 const LIST_OUTCOME: Record<string, StatusGroup> = { certified: "approved", denied: "denied", withdrawn: "withdrawn" };
 /** Filters the earlier search had that this one doesn't, named when a link carries them. */
@@ -298,11 +298,11 @@ export interface Chip {
   without: SearchQuery;
 }
 
-/** Names the page knows for the search's exact filters (from its rows or the occupation list). */
+/** Names the page knows for the search's exact filters, by slug or job code (from its rows or the occupation list). */
 export interface ChipNames {
-  employer?: string;
-  firm?: string;
-  soc?: string;
+  employers?: Record<string, string>;
+  firms?: Record<string, string>;
+  socs?: Record<string, string>;
 }
 
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -328,14 +328,16 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
   if (q.text) add("text", `Words: ${q.text}`, { text: null });
   for (const p of q.programs) add(`program:${p}`, PROGRAM_LABEL[p], { programs: q.programs.filter((x) => x !== p) });
   for (const g of q.groups) add(`group:${g}`, groupLabel(g, q.programs), { groups: q.groups.filter((x) => x !== g) });
-  if (q.status) add("status", `Status: ${prettyStatus(q.status)}`, { status: null });
+  const drop = <K extends keyof SearchQuery>(key: K, v: string) =>
+    ({ [key]: (q[key] as readonly string[]).filter((x) => x !== v) }) as Partial<SearchQuery>;
+  for (const st of q.statuses) add(`status:${st}`, `Status: ${prettyStatus(st)}`, drop("statuses", st));
   if (q.filedFrom || q.filedTo) add("filed", `Filed ${rangeWords(q.filedFrom, q.filedTo)}`, { filedFrom: null, filedTo: null });
   if (q.decidedFrom || q.decidedTo) add("decided", `Decided ${rangeWords(q.decidedFrom, q.decidedTo)}`, { decidedFrom: null, decidedTo: null });
-  if (q.letter) add("letter", `Employers from ${q.letter === OTHER_INITIAL ? "0-9 and symbols" : q.letter}`, { letter: null });
-  if (q.employer) add("employer", `Employer: ${names.employer ?? q.employer}`, { employer: null });
-  if (q.firm) add("firm", `Law firm: ${names.firm ?? q.firm}`, { firm: null });
-  if (q.state) add("state", US_STATE_NAMES[q.state] ?? q.state, { state: null });
-  if (q.soc) add("soc", `Occupation: ${names.soc ? `${names.soc} (${q.soc})` : q.soc}`, { soc: null });
+  for (const l of q.letters) add(`letter:${l}`, `Employers from ${l === OTHER_INITIAL ? "0-9 and symbols" : l}`, drop("letters", l));
+  for (const e of q.employers) add(`employer:${e}`, `Employer: ${names.employers?.[e] ?? e}`, drop("employers", e));
+  for (const f of q.firms) add(`firm:${f}`, `Law firm: ${names.firms?.[f] ?? f}`, drop("firms", f));
+  for (const st of q.states) add(`state:${st}`, US_STATE_NAMES[st] ?? st, drop("states", st));
+  for (const c of q.socs) add(`soc:${c}`, `Occupation: ${names.socs?.[c] ? `${names.socs[c]} (${c})` : c}`, drop("socs", c));
   if (q.wageMin !== null || q.wageMax !== null) {
     const words =
       q.wageMin !== null && q.wageMax !== null
@@ -345,7 +347,18 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
           : `up to ${formatDollars(q.wageMax!)}`;
     add("wage", `Wage ${words} a year`, { wageMin: null, wageMax: null });
   }
-  if (q.visa) add("visa", `Visa: ${q.visa}`, { visa: null });
+  for (const v of q.visas) add(`visa:${v}`, `Visa: ${v}`, drop("visas", v));
+  for (const st of q.changedFrom) add(`changed_from:${st}`, `Changed from ${prettyStatus(st)}`, drop("changedFrom", st));
+  for (const st of q.changedTo) add(`changed_to:${st}`, `Changed to ${prettyStatus(st)}`, drop("changedTo", st));
+  if (q.changedStart || q.changedEnd) {
+    const when =
+      q.changedStart && q.changedEnd
+        ? rangeWords(q.changedStart, q.changedEnd)
+        : q.changedStart
+          ? `since ${shortDate(q.changedStart)}`
+          : `by ${shortDate(q.changedEnd!)}`;
+    add("changed", `Changed ${when}`, { changedStart: null, changedEnd: null });
+  }
   for (const s of q.sources) add(`source:${s}`, `Source: ${SOURCE_LABEL[s]}`, { sources: q.sources.filter((x) => x !== s) });
   return chips;
 }

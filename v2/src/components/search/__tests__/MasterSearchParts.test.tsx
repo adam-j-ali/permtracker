@@ -142,6 +142,48 @@ describe("FilterPanel", () => {
     expect(onNeed).toHaveBeenCalledWith("state");
   });
 
+  it("takes any number of states, each a tick box with its count, in an order that stays put (Dec 2 2026)", () => {
+    const onChange = vi.fn();
+    const facets = { state: [{ value: "CA", n: 900 }, { value: "TX", n: 400 }, { value: "NY", n: 300 }] };
+    const { rerender } = render(<FilterPanel query={EMPTY_QUERY} onChange={onChange} facets={facets} onNeed={vi.fn()} idPrefix="t" />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Texas/ }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ states: ["TX"], page: 1 }));
+    rerender(<FilterPanel query={{ ...EMPTY_QUERY, states: ["TX"] }} onChange={onChange} facets={facets} onNeed={vi.fn()} idPrefix="t" />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /California/ }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ states: ["TX", "CA"] }));
+    const names = screen.getAllByRole("checkbox").map((b) => b.closest("label")?.textContent ?? "").filter((t) => /California|Texas|New York/.test(t));
+    expect(names.map((t) => t.replace(/[\d,]+$/, "").trim())).toEqual(["California", "Texas", "New York"]);
+    // A picked state this search counts none of still shows, first, so it can be taken off.
+    rerender(<FilterPanel query={{ ...EMPTY_QUERY, states: ["WY"] }} onChange={onChange} facets={facets} onNeed={vi.fn()} idPrefix="t" />);
+    expect(screen.getByRole("checkbox", { name: /Wyoming/ })).toBeChecked();
+  });
+
+  it("finds a value by name in a long list", () => {
+    const facets = { soc_group: Array.from({ length: 20 }, (_, i) => ({ value: `15-12${String(i).padStart(2, "0")}`, n: 100 - i })) };
+    render(<FilterPanel query={EMPTY_QUERY} onChange={vi.fn()} facets={facets} onNeed={vi.fn()} idPrefix="t" socNames={{ "15-1205": "Data Scientists" }} />);
+    fireEvent.change(screen.getByLabelText("Find an occupation"), { target: { value: "data" } });
+    expect(screen.getByRole("checkbox", { name: /Data Scientists/ })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /15-1200/ })).toBeNull();
+  });
+
+  it("asks for both sides' counts when the changed status is opened, and picks a side and the days", () => {
+    const onNeed = vi.fn();
+    const onChange = vi.fn();
+    const facets = { changed_from: [{ value: "ANALYST REVIEW", n: 1210 }], changed_to: [{ value: "CERTIFIED", n: 1102 }, { value: "DENIED", n: 71 }] };
+    render(<FilterPanel query={EMPTY_QUERY} onChange={onChange} facets={facets} onNeed={onNeed} idPrefix="t" />);
+    const fold = screen.getByText("Changed status", { selector: "summary span" }).closest("details")!;
+    fold.open = true;
+    fireEvent(fold, new Event("toggle"));
+    expect(onNeed).toHaveBeenCalledWith("changed_from");
+    expect(onNeed).toHaveBeenCalledWith("changed_to");
+    fireEvent.click(within(fold).getByRole("checkbox", { name: /Certified/ }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ changedTo: ["CERTIFIED"], page: 1 }));
+    fireEvent.click(within(fold).getByRole("button", { name: "Last 7 days" }));
+    const last = onChange.mock.calls.at(-1)![0];
+    expect(last.changedEnd).toBeNull();
+    expect(last.changedStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
   it("reads a typed wage when the box is left", () => {
     const onChange = vi.fn();
     render(<FilterPanel query={EMPTY_QUERY} onChange={onChange} facets={{}} onNeed={vi.fn()} idPrefix="t" />);
@@ -172,6 +214,11 @@ const CASE: SearchCase = {
 };
 
 describe("ResultsList", () => {
+  it("says the move that matched a search about moves, in the program's words", () => {
+    render(<ResultsList rows={[{ ...CASE, moved: { from: "ANALYST REVIEW", to: "CERTIFIED", day: "2026-11-30" } }]} sort="filed-desc" onSort={vi.fn()} busy={false} />);
+    expect(screen.getAllByText(/Moved from Analyst Review to Certified, Nov 30, 2026/).length).toBeGreaterThan(0);
+  });
+
   it("links each case to its page and its employer, tags its sources and marks a decision seen", () => {
     render(<ResultsList rows={[CASE]} sort="filed-desc" onSort={vi.fn()} />);
     const table = screen.getByRole("table");

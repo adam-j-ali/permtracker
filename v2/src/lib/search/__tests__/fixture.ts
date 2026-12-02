@@ -32,6 +32,19 @@ export const LCA_ROWS: Row[] = [
   { program: "lca", case_number: "I-200-26150-000012", status_group: "withdrawn", filed_on: "2026-05-30", decided_on: "2026-06-02", employer: "Delta Co", employer_slug: "delta-co", job_title: "Analyst", state: "WA", wage_yearly: 95000, sources: "file" },
 ];
 
+/**
+ * The moves DOL's live record logged for some of those cases (scripts/build_case_index.py MOVE_SOURCES): case 02 went
+ * to an RFI and back, 03 was denied and 10 certified on Nov 30, the wage request 04 was determined, and one LCA moved.
+ */
+export const MOVES: { table: "case_search" | "lca_search"; row: [string, string, number, string, string, string] }[] = [
+  { table: "case_search", row: ["perm", "G-100-26100-000002", 1, "2026-11-20", "ANALYST REVIEW", "RFI ISSUED"] },
+  { table: "case_search", row: ["perm", "G-100-26100-000002", 2, "2026-11-28", "RFI ISSUED", "ANALYST REVIEW"] },
+  { table: "case_search", row: ["perm", "G-100-26101-000003", 3, "2026-11-30", "ANALYST REVIEW", "DENIED"] },
+  { table: "case_search", row: ["perm", "G-100-26120-000010", 4, "2026-11-30", "ANALYST REVIEW", "CERTIFIED"] },
+  { table: "case_search", row: ["pwd", "P-100-26050-000004", 5, "2026-08-01", "IN PROCESS", "DETERMINATION ISSUED"] },
+  { table: "lca_search", row: ["lca", "I-200-26100-000011", 6, "2026-04-17", "IN PROCESS", "CERTIFIED"] },
+];
+
 /** Make the index tables and their word tables in `db`, and fill `table` with `rows`. */
 export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_search"; rows: Row[] }[]): void {
   for (const t of ["case_search", "lca_search"]) {
@@ -51,5 +64,9 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
   for (const t of ["case_search", "lca_search"]) {
     db.exec(`CREATE TABLE ${t}_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, status_group))`);
     db.exec(`INSERT INTO ${t}_counts SELECT program, status_group, COUNT(*) FROM ${t} GROUP BY program, status_group`);
+    // The moves table as moves_ddl makes it, with the moves of the cases this half holds.
+    db.exec(`CREATE TABLE ${t}_moves (program TEXT NOT NULL, case_number TEXT NOT NULL, changed_at INTEGER NOT NULL, day TEXT NOT NULL, from_status TEXT NOT NULL, to_status TEXT NOT NULL, PRIMARY KEY (program, case_number, changed_at)) WITHOUT ROWID`);
+    const filled = fill.some((f) => f.table === t);
+    for (const m of MOVES) if (filled && m.table === t) db.prepare(`INSERT INTO ${t}_moves VALUES (?, ?, ?, ?, ?, ?)`).run(...m.row);
   }
 }

@@ -26,6 +26,8 @@ export interface SearchCase {
   firmSlug: string | null;
   form: string | null;
   sources: string[];
+  /** On a search about moves: the newest move that matched it, in DOL's words, and its Eastern day. */
+  moved?: { from: string; to: string; day: string } | null;
 }
 
 export interface ListAnswer {

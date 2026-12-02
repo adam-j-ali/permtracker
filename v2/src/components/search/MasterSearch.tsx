@@ -113,12 +113,26 @@ export function MasterSearch({
   const show = (next: SearchQuery, nextView: SearchView = view) => go(next, nextView);
   const names = useMemo(() => {
     const rows = answer?.rows ?? [];
-    return {
-      employer: rows.find((r) => r.employerSlug === query.employer)?.employer ?? undefined,
-      firm: rows.find((r) => r.firmSlug === query.firm)?.firm ?? undefined,
-      soc: query.soc ? socNames[query.soc] : undefined,
+    type Row = (typeof rows)[number];
+    // A picked employer's or firm's name, from a row of theirs on this page; the slug stands in until one shows.
+    const byRow = (slugs: readonly string[], slugOf: (r: Row) => string | null, nameOf: (r: Row) => string | null) => {
+      const out: Record<string, string> = {};
+      for (const slug of slugs) {
+        const row = rows.find((r) => slugOf(r) === slug);
+        const name = row ? nameOf(row) : null;
+        if (name) out[slug] = name;
+      }
+      return out;
     };
-  }, [answer, query.employer, query.firm, query.soc, socNames]);
+    return {
+      employers: byRow(query.employers, (r) => r.employerSlug, (r) => r.employer),
+      firms: byRow(query.firms, (r) => r.firmSlug, (r) => r.firm),
+      socs: Object.fromEntries(query.socs.flatMap((c) => (socNames[c] ? [[c, socNames[c]!]] : []))),
+    };
+  }, [answer, query.employers, query.firms, query.socs, socNames]);
+  // The email alert follows one employer: offered when exactly one is picked.
+  const oneEmployer = query.employers.length === 1 ? query.employers[0]! : null;
+  const addTo = (list: readonly string[], v: string) => (list.includes(v) ? [...list] : [...list, v]);
 
   const total = view.mode === "list" ? (answer?.total ?? null) : counts.total;
   const groupCounts = Object.fromEntries((counts.facets.status_group ?? []).map((v) => [v.value, v.n])) as Partial<Record<StatusGroup, number>>;
@@ -132,7 +146,7 @@ export function MasterSearch({
   const words = query.text && !target ? query.text : "";
   const suggest = useNameSuggestions("all", words, live && list.data?.total === 0 && words.length >= 2);
   // Words that name an employer: one press narrows to that employer's page, which is what its email alert follows.
-  const employers = useNameSuggestions("employer", words, live && words.length >= 2 && !query.employer && (list.data?.total ?? 0) > 0);
+  const employers = useNameSuggestions("employer", words, live && words.length >= 2 && query.employers.length === 0 && (list.data?.total ?? 0) > 0);
   const marked = compare.data
     ? { base: compare.data.base.period.start, against: compare.data.against.period.start }
     : null;
@@ -208,7 +222,7 @@ export function MasterSearch({
                   <li key={s.slug}>
                     <button
                       type="button"
-                      onClick={() => show({ ...query, text: null, employer: s.slug, page: 1 })}
+                      onClick={() => show({ ...query, text: null, employers: addTo(query.employers, s.slug), page: 1 })}
                       className="inline-flex min-h-11 items-center gap-2 border-2 border-border bg-card px-3 text-sm hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span>{s.name}</span>{" "}
@@ -284,7 +298,11 @@ export function MasterSearch({
                           ...query,
                           text: null,
                           page: 1,
-                          ...(s.kind === "employer" ? { employer: s.slug } : s.kind === "attorney" ? { firm: s.slug } : { text: s.name }),
+                          ...(s.kind === "employer"
+                            ? { employers: addTo(query.employers, s.slug) }
+                            : s.kind === "attorney"
+                              ? { firms: addTo(query.firms, s.slug) }
+                              : { text: s.name }),
                         }),
                     }))}
                   />
@@ -339,13 +357,13 @@ export function MasterSearch({
             <p className="text-base font-semibold">Keep this search</p>{" "}
             {shareUrl ? <CopyButton text={shareUrl} label="Copy its link" /> : null}
           </div>{" "}
-          {query.employer ? (
+          {oneEmployer ? (
             <details className="mt-6 border-l-4 border-primary bg-tint p-4 sm:p-6">
               <summary className="flex min-h-11 cursor-pointer items-center font-heading text-lg font-bold">
-                Get an email when cases at {names.employer ?? "this employer"} move
+                Get an email when cases at {names.employers[oneEmployer] ?? "this employer"} move
               </summary>{" "}
               <div className="mt-4 max-w-xl">
-                <EmployerFollowForm slug={query.employer} source="case-search" />
+                <EmployerFollowForm slug={oneEmployer} source="case-search" />
               </div>
             </details>
           ) : null}
