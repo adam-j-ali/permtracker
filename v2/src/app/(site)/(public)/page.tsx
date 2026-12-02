@@ -54,7 +54,7 @@ import { deriveFigures } from "@/components/home/dataPageFigures";
 import { getCasesMeta, getDisclosureStats } from "@/lib/db/publicData";
 import { approvalRate, type CasesMeta } from "@/lib/approvalRate";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
-import { getRecordCounts } from "@/lib/db/recordCounts";
+import { getRecordLedger } from "@/lib/db/recordCounts";
 import { getSiteReviews } from "@/lib/reviews/read";
 import { getObservedDays } from "@/lib/db/pulse";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
@@ -167,7 +167,7 @@ export default async function HomePage() {
   const [snapshot, disclosure, record, observed, checks, siteReviews, backlog, permBoard, line, pwdSummary, casesMeta, i140Median, wageDocs, series, todaySoFar] = await Promise.all([
     getProcessingTimes(),
     getDisclosureStats(),
-    getRecordCounts(),
+    getRecordLedger(),
     getObservedDays().catch(softFail("home/page.getObservedDays", [])),
     getCheckTimes().catch(softFail("home/page.getCheckTimes", null)),
     // The site's approved reviews; never throws (falls back to the last recorded rating).
