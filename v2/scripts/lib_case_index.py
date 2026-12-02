@@ -120,6 +120,21 @@ def empty_row(program: str, case_number: str) -> dict:
     return row
 
 
+# The earliest day a case in these records can carry: DOL's oldest files start in the 1990s (the PERM program itself in
+# 2005), so anything before is a typing slip in a source, never a filing.
+EARLIEST_DAY = "1990-01-01"
+
+
+def plausible_days(row: dict, today: str) -> dict:
+    """The row with a filing or decision day that can't be real (after `today`, the Eastern day, or before EARLIEST_DAY)
+    left empty: a reader's timeline once said a case was filed on Oct 21, 2924, and it led every newest-first list."""
+    for column in ("filed_on", "decided_on"):
+        d = row.get(column)
+        if d and (d > today or d < EARLIEST_DAY):
+            row[column] = None
+    return row
+
+
 def index_norm(row: Mapping) -> tuple:
     """One row as comparable values, a built dict or a stored one: every DIFF column through lib_db.canon, so '0'
     and 0, 93205.0 and 93205, None and '' compare equal and the diff writes only what changed."""

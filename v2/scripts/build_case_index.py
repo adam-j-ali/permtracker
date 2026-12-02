@@ -40,9 +40,10 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_case_index import (  # noqa: E402
-    COLUMNS, first_final_day, first_final_day_uscis, index_norm, merge_dol, merge_uscis, report_row,
+    COLUMNS, first_final_day, first_final_day_uscis, index_norm, merge_dol, merge_uscis, plausible_days, report_row,
     seasonal_program,
 )
+from lib_days import today_et  # noqa: E402
 from lib_db import Database, query_dicts, query_rows, record_run, run_stmts, stmt  # noqa: E402
 from lib_status_groups import is_known_dol_word  # noqa: E402
 
@@ -374,6 +375,7 @@ def build_rows(fam: Family, rows_by_role: dict[str, list[dict]], employer_pages:
             by_case[str(r["_key"])][role].append(r)
     driving = {s.role for s in fam.sources if s.drives}
     out: list[dict] = []
+    today = today_et().isoformat()
     for key in sorted(by_case):
         got = by_case[key]
         if not any(got.get(role) for role in driving):
@@ -399,7 +401,7 @@ def build_rows(fam: Family, rows_by_role: dict[str, list[dict]], employer_pages:
             if row and row["status"] and not is_known_dol_word(program, row["status"]):
                 unknown[f"{program}: {row['status']}"] += 1
         if row is not None:
-            out.append(row)
+            out.append(plausible_days(row, today))
     return out
 
 
