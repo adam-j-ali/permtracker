@@ -9,6 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
+import { TELEGRAM_ON } from "../../src/lib/alertChannels";
 
 const SECRET = "test-watched-secret-0123456789";
 
@@ -77,11 +78,15 @@ describe("the watched-case routes", () => {
     const res = await t.fetch("/watched-cases/sweep", { method: "POST", headers: { "x-watched-secret": SECRET } });
     expect(res.status).toBe(202);
     const jobs = await t.run(async (ctx) => await ctx.db.system.query("_scheduled_functions").collect());
-    expect(jobs.map((j) => j.name).sort()).toEqual([
-      "appCaseWatch:sweepAppCaseStatuses",
-      "caseAlerts:sweepCaseChanges",
-      "casePushAlertsSweep:sweep",
-      "webhookSweeps:sweepCaseWatches",
-    ]);
+    // Telegram's sweep runs only while its switch is on (src/lib/alertChannels.ts).
+    expect(jobs.map((j) => j.name).sort()).toEqual(
+      [
+        "appCaseWatch:sweepAppCaseStatuses",
+        "caseAlerts:sweepCaseChanges",
+        "casePushAlertsSweep:sweep",
+        ...(TELEGRAM_ON ? ["telegramSend:sweepCases"] : []),
+        "webhookSweeps:sweepCaseWatches",
+      ].sort(),
+    );
   });
 });
