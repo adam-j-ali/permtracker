@@ -36,11 +36,23 @@ export_published(){
 }
 case "$job" in
   i485)
+    # Each run that changes the inventory (a new release, a corrected one, an older month) says so in this file, and the
+    # pages that print the inventory are expired after the runs, the day USCIS posts (Dec 2 2026).
+    changed=$(mktemp); export I485_CHANGED="$changed"
     python3 scripts/ingest_i485_inventory.py || { rc=1; fail ingest_i485_inventory.py "ingest exited non-zero"; }
     # Older months, from the Internet Archive's copies of USCIS's files (Oct 28 2026). It loads only
     # months not held and names any the Archive won't serve in its own run row, so a busy Archive costs
     # a month's wait, never this job's status.
     timeout 30m python3 scripts/ingest_i485_inventory.py --archive || true
+    if [ -s "$changed" ]; then
+      REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1)"
+      code=$(curl -s -m 60 -o /dev/null -w "%{http_code}" -X POST -H "Host: permtracker.app" \
+        -H "x-revalidate-secret: $REVALIDATE_SECRET" http://127.0.0.1:8081/api/revalidate-i485 || echo 000)
+      echo "inventory pages refresh $code"
+      # A new inventory the pages don't show is a failure someone hears about, never a quiet one.
+      [ "$code" = 200 ] || { rc=1; fail ingest_i485_inventory.py "the inventory changed but its pages refused the refresh ($code)"; }
+    fi
+    rm -f "$changed"; unset I485_CHANGED
     # USCIS's monthly report to Congress (Nov 18 2026): six forms' receipts, approvals, denials and pending each month,
     # every month the data page still lists, so a revised month replaces the older copy. It writes its own run row.
     timeout 15m python3 scripts/ingest_uscis_monthly_forms.py || { rc=1; fail ingest_uscis_monthly_forms.py "ingest exited non-zero or ran past 15m"; }

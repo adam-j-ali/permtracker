@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import os
 import pathlib
 import re
 import sys
@@ -114,7 +115,8 @@ def discover_workbooks() -> list[tuple[str, str]]:
     return [(HOST + p, f"{y}-{m:02d}") for y, m, p in ordered]
 
 
-def rows_from(z: zipfile.ZipFile, shared: list[str], sheet_path: str) -> tuple[str | None, list[dict]]:
+def rows_from(z: zipfile.ZipFile, shared: list[str], sheet_path: str,
+              sheet_country: str = "") -> tuple[str | None, list[dict]]:
     rows = list(iter_rows(z, sheet_path, shared))
     as_of = None
     for r in rows[:6]:
@@ -148,7 +150,9 @@ def rows_from(z: zipfile.ZipFile, shared: list[str], sheet_path: str) -> tuple[s
         if not cat or not month:
             continue
         status = "available" if str(r.get(2, "")).strip() == "Available" else "awaiting"
-        country = str(r.get(0, "")).strip()
+        # USCIS left a row's country cell blank in October 2026 (China's sheet, 15 EB-3 applications): the sheet
+        # names the country ("India (EB2 EB3)" is India), so a blank cell takes it rather than storing no country.
+        country = str(r.get(0, "")).strip() or sheet_country
         for col, year in years.items():
             cell = str(r.get(col, "")).strip()
             if cell == "":
@@ -280,11 +284,29 @@ def parse_workbook(blob: bytes) -> tuple[str | None, list[dict]]:
         path = f"xl/worksheets/sheet{i}.xml"
         if path not in z.namelist():
             continue
-        sheet_asof, rows = rows_from(z, shared, path)
+        sheet_asof, rows = rows_from(z, shared, path, name.split(" (")[0].strip())
         if rows:
             as_of = as_of or sheet_asof
             records.extend(rows)
     return as_of, records
+
+
+def table_fingerprint(db: Database) -> tuple:
+    """What the pages print, summed: a load that changes any of it changes this."""
+    return tuple(str(v) for v in query_rows(db, "SELECT count(*), coalesce(sum(count), 0), coalesce(sum(suppressed), 0), "
+                                                 "max(as_of) FROM i485_inventory")[0])
+
+
+def note_if_changed(db: Database, before: tuple) -> bool:
+    """Write "changed" to the file $I485_CHANGED names when the table moved, so the runner expires the inventory's pages
+    (/api/revalidate-i485) only after a load that changed what they print (Dec 2 2026: the November release sat in the
+    table for hours while the queue position page printed October's)."""
+    changed = table_fingerprint(db) != before
+    target = os.environ.get("I485_CHANGED")
+    if changed and target:
+        with open(target, "a", encoding="utf-8") as f:
+            f.write("changed\n")
+    return changed
 
 
 def main() -> int:
@@ -301,8 +323,14 @@ def main() -> int:
     db.execute("""CREATE INDEX IF NOT EXISTS i485_lookup
         ON i485_inventory (country, category, as_of, pd_year, pd_month)""")
 
+    # Rows stored with no country before the parser took the sheet's (October 2026's China row) are dropped; the run
+    # below stores them again under their country.
+    db.execute("DELETE FROM i485_inventory WHERE country = ''")
+    before = table_fingerprint(db)
     if args.archive:
-        return load_archive(db)
+        rc = load_archive(db)
+        note_if_changed(db, before)
+        return rc
 
     newest_as_of, newest_total, newest_sup = None, 0, 0
     for url, label in discover_workbooks():
@@ -346,6 +374,8 @@ def main() -> int:
     )
     record_run(db, "ingest_i485_inventory.py", status="ok",
                rows_written=newest_total, note=f"as of {newest_as_of}")
+    if note_if_changed(db, before):
+        log("  the inventory changed: its pages refresh")
     return 0
 
 

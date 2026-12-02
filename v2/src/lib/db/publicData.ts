@@ -34,6 +34,7 @@ import { socGroupClause } from "@/lib/socCode";
 import { alsoCoveredNote, predecessorsOf, type EarlierSocCode } from "@/lib/socCrosswalk";
 import { getLiveCensus, type CensusMatrixRow } from "./liveCensus";
 import { softFail } from "@/lib/softRead";
+import { buildI485Change, type I485ChangeRow, type I485ChangeTable } from "@/lib/i485/change";
 import { budgetFor } from "@/lib/freshnessBudget";
 
 interface EntityDbRow {
@@ -875,6 +876,22 @@ export async function getI485Trend(): Promise<
     by.set(x.as_of, row);
   }
   return [...by.values()];
+}
+
+/**
+ * What moved between the two newest releases, for every country and category, by priority-date year, with each line's
+ * total in the three newest (`src/lib/i485/change.ts` shapes it; the calculator shows the reader's line). About 2,000
+ * grouped rows a release; a row with no country (USCIS left one blank in October 2026) is left to the loader's fix.
+ */
+export async function getI485Change(): Promise<I485ChangeTable> {
+  const r = await rows<I485ChangeRow>(
+    `SELECT as_of, country, category, pd_year,
+            coalesce(sum(count), 0) AS c, coalesce(sum(suppressed), 0) AS s
+       FROM i485_inventory
+      WHERE as_of IN (SELECT DISTINCT as_of FROM i485_inventory ORDER BY as_of DESC LIMIT 3)
+      GROUP BY as_of, country, category, pd_year`,
+  );
+  return buildI485Change(r);
 }
 
 /**

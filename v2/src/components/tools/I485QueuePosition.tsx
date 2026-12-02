@@ -50,6 +50,8 @@ import { formatInt } from "@/lib/format";
 import { buttonVariants } from "@/components/ui/button";
 import { MONTH_NAMES } from "@convex/lib/months";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { I485ReleaseChange } from "@/components/tools/I485ReleaseChange";
+import { lineChange, type I485ChangeTable } from "@/lib/i485/change";
 
 export interface I485QueuePositionProps {
   /** How the past-pace arithmetic held on past bulletins (scripts/backtest_bulletin.py). */
@@ -60,6 +62,8 @@ export interface I485QueuePositionProps {
   asOf: string | null;
   /** Counted pending inventory per release, oldest first, split by USCIS's two pending statuses. */
   trend: readonly { asOf: string; total: number; available?: number; awaiting?: number }[];
+  /** The two newest releases by priority-date year, for "since the last release" (`src/lib/i485/change.ts`). */
+  change?: I485ChangeTable | null;
   /**
    * The measured final-action pace per `country|category` pair (USCIS
    * spellings), from the bulletin archive. Feeds the one "when" line the tool
@@ -162,6 +166,7 @@ export function I485QueuePosition({
   options,
   asOf,
   trend,
+  change = null,
   filingChart,
   filingChartMonth,
   pace,
@@ -239,6 +244,18 @@ export function I485QueuePosition({
   );
 
   const asOfLabel = formatAsOf(asOf);
+
+  /** Releases that counted a line at under half of both neighbours (`lineChange`'s rule), named under the chart. */
+  const oddCounts = useMemo(() => {
+    if (!change) return [];
+    const by = new Map<string, Set<string>>();
+    for (const key of Object.keys(change.lines)) {
+      const [c, cat] = key.split("|");
+      const odd = c && cat ? lineChange(change, c, cat)?.oddRelease : null;
+      if (odd && cat) (by.get(odd) ?? by.set(odd, new Set()).get(odd)!).add(label(cat));
+    }
+    return [...by].map(([asOf, lines]) => ({ asOf, lines: [...lines].sort().join(" and ") }));
+  }, [change]);
 
   /** The Dates for Filing cutoff for this pair, when the bulletin carries one. */
   const filing = useMemo(() => {
@@ -596,6 +613,10 @@ export function I485QueuePosition({
         </>
       )}{" "}
 
+      {change ? (
+        <I485ReleaseChange change={change} country={country} category={activeCategory} categoryLabel={label(activeCategory)} />
+      ) : null}{" "}
+
       {trend.length > 1 ? (
         <div className="border-b-2 border-border p-6 sm:p-8">
           <h3 className="font-heading text-lg font-bold">
@@ -659,8 +680,15 @@ export function I485QueuePosition({
           <p className="mt-4 text-sm text-muted-foreground">
             Lime: pending with a visa number available (USCIS&apos;s part). Yellow: waiting for a number (the
             bulletin&apos;s part). Each release counts what was pending that day, so a month moves with both
-            new filings and decisions. USCIS keeps no archive, so the series grows forward only.
-          </p>
+            new filings and decisions. Releases USCIS no longer lists come from the Internet Archive&apos;s copies of its
+            files.
+          </p>{" "}
+          {oddCounts.length ? (
+            <p className="mt-3 border-l-4 border-data-warn pl-3 text-base leading-relaxed">
+              {oddCounts.map((o) => `USCIS's ${formatAsOf(o.asOf)} file counted far fewer ${o.lines} applications than the files before and after it`).join(". ")}
+              , so that release&apos;s dip is mostly how USCIS counted that month.
+            </p>
+          ) : null}
         </div>
       ) : null}{" "}
 
