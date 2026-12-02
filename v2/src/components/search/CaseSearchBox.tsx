@@ -76,7 +76,7 @@ export function CaseSearchBox({
             autoComplete="off"
             enterKeyHint="search"
             aria-describedby={`${id}-note`}
-            placeholder="G-100-26045-123456, Acme, software engineer"
+            placeholder="Case number or employer"
             className="h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </RecentSearchesField>{" "}
