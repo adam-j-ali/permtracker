@@ -1,40 +1,26 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { PlusIcon } from "@phosphor-icons/react/ssr";
+import { withSocialCard } from "@/lib/socialCard";
 
-import { ChartTips } from "@/components/data/ChartTips";
-import { PageBasics } from "@/components/data/PageBasics";
-import { DataProvenance } from "@/components/data/DataProvenance";
-import { IndexFigures, IndexHeader, type IndexFigure } from "@/components/data/IndexHeader";
+import { SeasonalBoard } from "@/components/board/seasonal/SeasonalBoard";
 import { FlagCaseBrowser, SEASONAL_PROGRAM } from "@/components/tools/FlagCaseBrowser";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { withSocialCard } from "@/lib/socialCard";
-import { getSeasonalPublishedSummary, getSeasonalSummary } from "@/lib/db/seasonalCases";
-import { getDailyDecisions, type DailyDecisions } from "@/lib/db/publicData";
-import { DailyDecisionsChart } from "@/components/tools/DailyDecisionsChart";
-import { SEASONAL_FORMS } from "@/lib/seasonalForms";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
-import { formatInt } from "@/lib/format";
-import { filedLastMonth, waitingSplit } from "@/lib/figureVisuals";
-import { longDate } from "@convex/lib/months";
-import { softFail } from "@/lib/softRead";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**
- * H-2A, H-2B and CW-1 filings, findable by employer as DOL confirms them.
+ * The seasonal and CNMI work board (/seasonal-cases): H-2A, H-2B and CW-1 on one page, with a picker for one program
+ * or all three. Where DOL is in the wage request line, what it decided on its newest working day, every filing month,
+ * each day, the wait, each form and what DOL decides, and every filing, findable by employer as DOL confirms them.
  *
- * FLAG serves three temporary-labor forms from the same counter as PERM, PWD
- * and LCA: H-2A applications (`H-300-`, ETA-9142A), H-2B
- * applications (`H-400-`, ETA-9142B) and the prevailing wage requests filed
- * for H-2B jobs (`P-400-`), plus the CW-1 wage request (`P-500-`, the
- * Northern Mariana Islands' program). Live statuses only: DOL's quarterly H-2A and
- * H-2B disclosure files (the wage, the worker count, the worksite) are not
- * loaded, and the page says so.
+ * FLAG serves these forms from the same counter as PERM, PWD and LCA: H-2A applications (`H-300-`, ETA-9142A) and job
+ * orders (`JO-A-300-`), H-2B applications (`H-400-`, ETA-9142B) and the prevailing wage requests filed for H-2B jobs
+ * (`P-400-`), and the CW-1 application (`C-500-`) and wage request (`P-500-`), the Northern Mariana Islands' program.
+ * The list is the board's slot (src/components/board/seasonal/SeasonalBoard.tsx): its search comes first, the board's
+ * picker, figures and pictures between it and its pages of filings.
  */
 
 const TITLE = "H-2A, H-2B and CW-1 Case Search";
 const DESCRIPTION =
-  "Find an H-2A, H-2B or CW-1 filing by employer: DOL's current status, and the wage, workers and work period from its published files.";
+  "Where DOL is with H-2A, H-2B and CW-1 filings: its newest day's decisions, every filing month, the wait, and any filing by employer with DOL's status.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -48,222 +34,18 @@ export const metadata: Metadata = withSocialCard({
   },
 }, "seasonal-cases");
 
-export const revalidate = 86400;
-
-/** The forms in the order a reader meets them: farm work and its job order, other seasonal work and its wage, then CW-1. */
-const FORM_ORDER = ["H-300", "JO-A-300", "H-400", "P-400", "C-500", "P-500"] as const;
-
-/** DOL's decisions per day in its H-2A, H-2B and CW-1 files (scripts/build_daily_decisions.py). */
-const DECIDED_SERIES = [
-  { visa: "H-2A", source: "dol-disclosure-h2a" },
-  { visa: "H-2B", source: "dol-disclosure-h2b" },
-  { visa: "CW-1", source: "dol-disclosure-cw1" },
-] as const;
-
-/** The three visas' days summed into one series, for the one chart. */
-function combine(series: readonly (readonly DailyDecisions[])[]): DailyDecisions[] {
-  const by = new Map<string, DailyDecisions>();
-  for (const days of series) {
-    for (const d of days) {
-      const t = by.get(d.date) ?? { date: d.date, total: 0, certified: 0, denied: 0, withdrawn: 0 };
-      t.total += d.total;
-      t.certified += d.certified;
-      t.denied += d.denied;
-      t.withdrawn += d.withdrawn;
-      by.set(d.date, t);
-    }
-  }
-  return [...by.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
-}
+// An hour: the board carries DOL's newest day, and every pass of our check expires it through /api/revalidate-sweep,
+// so the hour only bounds the night. The lists themselves are fetched by the browser.
+export const revalidate = 3600;
 
 export default async function SeasonalCasesPage() {
-  const [summary, published, ...decided] = await Promise.all([
-    getSeasonalSummary(),
-    getSeasonalPublishedSummary().catch(softFail("seasonal-cases/page.getSeasonalPublishedSummary", [])),
-    // No catch: one visa's series missing would make the combined chart and its rates leave that visa out, so a
-    // failed read fails the render and the last good page stays.
-    ...DECIDED_SERIES.map((s) => getDailyDecisions(s.source)),
-  ]);
-  // Each visa's outcomes over the whole file: the chart above them carries the
-  // rate, so one rate is printed and the cards can't disagree with it.
-  const perVisa = DECIDED_SERIES.map((s, i) => {
-    const days = decided[i] ?? [];
-    const sum = (k: "total" | "certified" | "denied" | "withdrawn") => days.reduce((n, d) => n + d[k], 0);
-    return { visa: s.visa, total: sum("total"), certified: sum("certified"), denied: sum("denied"), withdrawn: sum("withdrawn") };
-  }).filter((v) => v.total > 0);
-  const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0);
-  const allDecided = combine(decided);
-  const earliest = summary?.byMonth.length
-    ? [...summary.byMonth].map((m) => m.month).sort()[0] ?? null
-    : null;
-  const hasForms = !!summary && FORM_ORDER.some((p) => (summary.byPrefix[p] ?? 0) > 0);
-
-  // The overview, drawn between the search and the list.
-  const figures: IndexFigure[] = summary
-            ? [
-                {
-                  kind: "measured",
-                  label: "Waiting at DOL now",
-                  value: formatInt(summary.pending),
-                  ...(longDate(summary.asOf) ? { note: `Checked ${longDate(summary.asOf)}` } : {}),
-                  ...(waitingSplit(summary, "filings") ? { split: waitingSplit(summary, "filings") } : {}),
-                },
-                {
-                  kind: "measured",
-                  label: "Decided",
-                  value: formatInt(summary.decided),
-                  ...(earliest && longDate(`${earliest}-01`) ? { note: `Filed since ${longDate(`${earliest}-01`)}` } : {}),
-                },
-                // How busy the last complete month was, against the eleven before it.
-                ...(summary.asOf && filedLastMonth(summary.byMonth, summary.asOf)
-                  ? [{ ...filedLastMonth(summary.byMonth, summary.asOf)!, note: "H-2A, H-2B and CW-1 filings, by the month filed" }]
-                  : []),
-              ]
-            : [];
-
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <IndexHeader
-        title="Find an H-2A, H-2B or CW-1 filing"
-        lede="Seasonal farm and non-farm work. Search the employer to get the number, the job and DOL's status."
-      />
-
-      {/* First things first: the employer search and the list it opens, straight after the header. The form-by-form
-          counts, the note on which numbers the box takes and the decisions chart come after the list. */}
-      <div className="mt-10">
+    <SeasonalBoard
+      cases={(body, { summary }) => (
         <SearchParamsBoundary>
-          <FlagCaseBrowser summary={summary} program={SEASONAL_PROGRAM} between={<IndexFigures figures={figures} />} />
+          <FlagCaseBrowser summary={summary} program={SEASONAL_PROGRAM} between={body} />
         </SearchParamsBoundary>
-      </div>
-
-      {summary && hasForms ? (
-        <section aria-label="DOL's filings, form by form" className="mt-12">
-            <ChartTips label="Each form's share of the filings DOL has confirmed">
-            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-              {FORM_ORDER.map((p) => {
-                const f = SEASONAL_FORMS[p];
-                const n = summary.byPrefix[p] ?? 0;
-                const pending = summary.pendingByPrefix[p] ?? 0;
-                const share = summary.total > 0 ? Math.round((n / summary.total) * 100) : 0;
-                if (!f) return null;
-                return (
-                  <li key={p} className="bg-sage p-4 border-2 shadow-hard border-border">
-                    <p className="font-mono text-sm font-bold">
-                      {p}- <span className="text-muted-foreground">{f.form}</span>
-                    </p>{" "}
-                    <p className="mt-1 font-heading text-lg font-bold">{keepWhole(f.label)}</p>{" "}
-                    <p className="mt-2 font-heading text-3xl font-bold">{formatInt(n)}</p>{" "}
-                    <p className="text-sm text-muted-foreground">{formatInt(pending)} still waiting</p>{" "}
-                    {/* Drawn to measure: the bar is this form's share of every filing held. */}
-                    <div
-                      className="mt-3 h-2 w-full bg-background"
-                      aria-hidden="true"
-                      data-tip={`${p}- ${f.label}\n${share}% of the ${formatInt(summary.total)} filings held\n${formatInt(n)} filings, ${formatInt(pending)} still waiting`}
-                    >
-                      <div className="h-2 bg-primary" style={{ width: `${share}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-            </ChartTips>
-        </section>
-      ) : null}
-
-      {/* Which numbers the box at the top takes, and where each status is explained; where the figures come
-          from folds under one line. It had been a tinted block of five paragraphs above the search. */}
-      <section className="mt-8 max-w-3xl">
-        <p className="text-base leading-relaxed text-soft">
-          The box at the top takes any H-300, JO-A-300, H-400, P-400, C-500 or P-500 number. What each status means,
-          and when DOL decides:{" "}
-          <Link href="/guides/h2a-case-status-and-timing" className="link">
-            <KeepWhole>{"H-2A"}</KeepWhole>
-          </Link>{" "}
-          and{" "}
-          <Link href="/guides/h2b-and-cw1-case-status-and-timing" className="link">
-            <KeepWhole>{"H-2B and CW-1"}</KeepWhole>
-          </Link>
-          .
-        </p>{" "}
-        <details className="group mt-4 bg-sage">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 px-4 font-heading text-base font-bold [&::-webkit-details-marker]:hidden">
-            Where these figures come from{" "}
-            <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
-          </summary>
-          <div className="border-t-2 border-border p-4">
-            <p className="text-base leading-relaxed text-soft">
-              <KeepWhole>
-                {"Every status comes from DOL's case system, pending ones included. The wage, the workers and the " +
-                  "worksite come from DOL's quarterly H-2A, H-2B and CW-1 files once a case is decided. For an " +
-                  "application DOL has accepted but not yet decided, they come from its SeasonalJobs feed."}
-              </KeepWhole>
-            </p>{" "}
-            {published.length > 0 ? (
-              <ul className="mt-3 space-y-1 text-sm text-soft">
-                {published.map(({ visa, summary: pub }) => (
-                  <li key={visa}>
-                    <span className="font-bold">{visa}:</span> {formatInt(pub.rows)} decided cases in DOL&apos;s file
-                    {pub.latestDecision ? `, decided through ${longDate(pub.latestDecision) ?? pub.latestDecision}` : ""}.
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        </details>
-      </section>
-
-      {allDecided.length > 0 ? (
-        <section aria-labelledby="seasonal-decided" className="mt-14">
-          <h2 id="seasonal-decided" className="font-heading text-2xl font-bold">
-            What DOL decides, week by week
-          </h2>{" "}
-          <p className="mt-1 text-sm text-muted-foreground">
-            <KeepWhole>{"H-2A, H-2B and CW-1 together, by DOL's own decision date in its published files,"}</KeepWhole>{" "}
-            {longDate(allDecided[0]!.date) ?? allDecided[0]!.date} to{" "}
-            {longDate(allDecided[allDecided.length - 1]!.date) ?? allDecided[allDecided.length - 1]!.date}.
-            {/* Measured Oct 7 2026: no H-2A, H-2B or CW-1 decision from Oct 1 to Oct 30, 2025, the
-                weeks DOL's own notice says OFLC stopped all processing for the shutdown. */}
-            {allDecided.some((d) => d.date.startsWith("2025-10"))
-              ? " The drop in October 2025 is the government shutdown, when DOL stopped processing."
-              : null}
-          </p>{" "}
-          <DailyDecisionsChart points={allDecided} className="mt-4" />{" "}
-          <ChartTips label="How each visa's decisions came out">
-            <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
-              {perVisa.map((v) => {
-                const parts = [
-                  { key: "certified", n: v.certified, word: "certified", cls: "bg-chart-green" },
-                  { key: "denied", n: v.denied, word: "denied or rejected", cls: "bg-chart-red" },
-                  { key: "withdrawn", n: v.withdrawn, word: "withdrawn", cls: "bg-chart-purple" },
-                ];
-                return (
-                  <li key={v.visa} className="bg-sage p-4 border-2 border-border">
-                    <p className="font-heading text-lg font-bold">{v.visa}</p>{" "}
-                    <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{pct(v.certified, v.total)}%</p>{" "}
-                    <p className="text-sm text-muted-foreground">certified, of {formatInt(v.total)} decided</p>{" "}
-                    {/* Drawn to measure: each segment is that outcome's share of the visa's decisions. */}
-                    <div className="mt-3 flex h-3 w-full overflow-hidden border border-input" aria-hidden="true">
-                      {parts.map((part) =>
-                        part.n > 0 ? (
-                          <div
-                            key={part.key}
-                            className={part.cls}
-                            style={{ width: `${(part.n / v.total) * 100}%` }}
-                            data-tip={`${v.visa}: ${formatInt(part.n)} ${part.word}\n${pct(part.n, v.total)}% of ${formatInt(v.total)} decided`}
-                          />
-                        ) : null,
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </ChartTips>
-        </section>
-      ) : null}{" "}
-
-      <PageBasics page="seasonal-cases" />{" "}
-      <DataProvenance datasets={["seasonal-status"]} />
-    </div>
+      )}
+    />
   );
 }

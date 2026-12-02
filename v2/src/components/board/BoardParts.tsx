@@ -344,12 +344,14 @@ export function FlowPair({
 // ---------------------------------------------------------------------------
 
 // A wage request's three ends (src/lib/pwdToday.ts) sit beside PERM's: a wage set is the good green, a withdrawal the
-// employer's purple, and a return or a denial a plain grey.
+// employer's purple, and a return or a denial a plain grey. Where one day holds both certifications and wage requests
+// (the seasonal board), the wage set is the pale green beside the certification's ink: "WAGE SET".
 const DECIDED_FILL: Record<string, string> = {
   CERTIFIED: "bg-data-good-ink",
   DENIED: "bg-data-bad-ink",
   WITHDRAWN: "bg-data-purple-ink",
   "DETERMINATION ISSUED": "bg-data-good-ink",
+  "WAGE SET": "bg-chart-green border-x-2 border-data-good-ink",
   OTHER: "bg-muted-foreground",
 };
 const DECIDED_WORDS: Record<string, string> = {
@@ -357,6 +359,7 @@ const DECIDED_WORDS: Record<string, string> = {
   DENIED: "denied",
   WITHDRAWN: "withdrawn",
   "DETERMINATION ISSUED": "with a wage set",
+  "WAGE SET": "wage requests with a wage set",
   OTHER: "returned or ended another way",
 };
 
