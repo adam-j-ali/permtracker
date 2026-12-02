@@ -9,7 +9,9 @@
  * The working day is the earliest busy filing day (BUSY_DAY requests or more)
  * that DOL hasn't decided half of. Quiet days (weekends, holidays) are skipped,
  * because a handful of requests can't say where the line is. Plain module so
- * the unit project tests it; the reader is src/lib/db/pwdDayQueue.ts.
+ * the unit project tests it; the reader is src/lib/db/pwdDayQueue.ts. The LCA
+ * board finds its line by the same rule (`lineFromDays`, from its own reads in
+ * src/lib/db/lcaBoard.ts).
  */
 
 import { longDate } from "@convex/lib/months";
@@ -52,12 +54,22 @@ export function sweepPwdLine(queueJson: string | null): PwdLine | null {
     return null;
   }
   if (typeof q.asOf !== "string" || !DAY.test(q.asOf) || !Array.isArray(q.filedByDay) || !Array.isArray(q.byDay)) return null;
+  return lineFromDays(q.filedByDay as unknown[], q.byDay as unknown[], q.asOf);
+}
+
+/**
+ * The line from a record's two day counts: each filing day's cases, and each filing day's cases still in process
+ * (`[day, count]` pairs; a malformed pair is skipped). `asOf` is the day the check ran. Null when the record can't say
+ * where the line is: no busy day still mostly waiting, or the first busy day on record already is.
+ */
+export function lineFromDays(filedByDay: readonly unknown[], inProcessByDay: readonly unknown[], asOf: string): PwdLine | null {
+  if (!DAY.test(asOf)) return null;
   const waiting = new Map<string, number>();
-  for (const r of q.byDay as unknown[]) {
+  for (const r of inProcessByDay) {
     if (Array.isArray(r) && typeof r[0] === "string") waiting.set(r[0], Number(r[1]) || 0);
   }
   const busy: { day: string; filed: number; share: number }[] = [];
-  for (const r of q.filedByDay as unknown[]) {
+  for (const r of filedByDay) {
     if (!Array.isArray(r) || typeof r[0] !== "string" || !DAY.test(r[0])) continue;
     const filed = Number(r[1]);
     if (!Number.isFinite(filed) || filed < BUSY_DAY) continue;
@@ -75,8 +87,8 @@ export function sweepPwdLine(queueJson: string | null): PwdLine | null {
     filed: now.filed,
     decidedShare: now.share,
     before: { day: prev.day, decidedShare: prev.share },
-    asOf: q.asOf,
-    waitDays: daysBetween(now.day, q.asOf),
+    asOf,
+    waitDays: daysBetween(now.day, asOf),
   };
 }
 
