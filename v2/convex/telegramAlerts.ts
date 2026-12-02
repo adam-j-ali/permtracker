@@ -7,6 +7,7 @@ import { CATEGORIES, COUNTRIES } from "./bulletinAlerts";
 import {
   FOLLOWS_PER_CHAT,
   TELEGRAM_BUDGETS,
+  TELEGRAM_CHAT_FOLLOW_LIMIT,
   TELEGRAM_CHAT_REPLY_LIMIT,
   TELEGRAM_LINK_IP_LIMIT,
   telegramWindowFor,
@@ -21,9 +22,12 @@ import {
   ALREADY_REPLY,
   CHAT_FULL_REPLY,
   EXPIRED_REPLY,
+  HELP_REPLY,
   linkedReply,
+  listReply,
   NOTHING_TO_STOP_REPLY,
   STOPPED_REPLY,
+  UNKNOWN_REPLY,
 } from "./lib/telegramWords";
 import { watchableReceipt } from "./lib/uscisWatch";
 import { addWatcher, betaFull, receiptRow } from "./lib/uscisWatchStore";
@@ -43,8 +47,11 @@ import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
  * person taps Start, and `linkChat` turns it into a follow and deletes it. Telegram sees the code, never what it
  * stands for. A code works once, for an hour.
  *
- * WHAT A CHAT CAN DO. Two things: start with a code, and /stop, which closes every follow of the chat. Nothing else
- * a chat sends is acted on, and the name and username Telegram sends with each message are never stored.
+ * WHAT A CHAT CAN DO. Start with a code; send a DOL case number, a USCIS receipt, a receipt block or a visa bulletin
+ * line to follow it (`followText`, under the same checks as a form's link, the chat's hourly share standing in for the
+ * address's); /list what it follows; /stop, which closes every follow of the chat. A bare /start, /help or any other
+ * command gets the help; anything else gets the help with "I didn't recognize that". Nothing a chat sends is kept
+ * beyond the follow it asks for, and the name and username Telegram sends with each message are never stored.
  *
  * WAYS OUT. /stop in the chat (it works whatever the switch says), blocking the bot (the next send is refused and
  * closes the chat's follows), five failed sends in a row, DOL deciding a case, and a receipt's watches retiring a year
@@ -93,6 +100,45 @@ export function checkTarget(a: TelegramTarget): { ok: true; target: TelegramTarg
         ? { ok: true, target: { kind: "bulletin", category: a.category, country: a.country } }
         : { ok: false, message: "Pick a category and a country from the list." };
   }
+}
+
+/** Category words, most specific first: "EB-3 other workers" is EW3, never EB3. Text arrives with single spaces. */
+const CATEGORY_WORDS: [RegExp, (typeof CATEGORIES)[number]][] = [
+  [/\b(?:ew-?3|ew|other workers?|eb-?3 other workers?)\b/, "EW3"],
+  [/\beb-? ?1\b/, "EB1"],
+  [/\beb-? ?2\b/, "EB2"],
+  [/\beb-? ?3\b/, "EB3"],
+  [/\beb-? ?4\b/, "EB4"],
+  [/\beb-? ?5\b/, "EB5"],
+];
+const COUNTRY_WORDS: [RegExp, (typeof COUNTRIES)[number]][] = [
+  [/\bindia\b/, "india"],
+  [/\b(?:china|mainland china)\b/, "china"],
+  [/\bmexico\b/, "mexico"],
+  [/\bphilippines?\b/, "philippines"],
+  [/\b(?:worldwide|world|row|rest of world|rest of the world|all chargeability|all countries)\b/, "worldwide"],
+];
+
+/**
+ * What a chat's message asks to follow, read the way the forms read it: a USCIS receipt, a receipt block (with a form
+ * after it, if any), a DOL case number, or a visa bulletin line by its category and country. Null for anything else.
+ */
+export function parseChatText(text: string): TelegramTarget | null {
+  const plain = text.trim().replace(/\s+/g, " ");
+  if (!plain || plain.length > 120) return null;
+  const receipt = watchableReceipt(plain);
+  if (receipt) return { kind: "receipt", receipt };
+  const words = plain.toUpperCase().split(" ");
+  if (words.length <= 2 && isBlock(words[0]!)) {
+    if (words.length === 1) return { kind: "block", block: words[0]! };
+    return FORM_RE.test(words[1]!) ? { kind: "block", block: words[0]!, form: words[1]! } : null;
+  }
+  const ref = normaliseFlagCaseNumber(plain);
+  if (ref) return { kind: "case", caseNumber: ref.caseNumber };
+  const lower = plain.toLowerCase();
+  const category = CATEGORY_WORDS.find(([re]) => re.test(lower))?.[1];
+  const country = COUNTRY_WORDS.find(([re]) => re.test(lower))?.[1];
+  return category && country ? { kind: "bulletin", category, country } : null;
 }
 
 const linkResult = v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()), full: v.optional(v.boolean()) });
@@ -179,32 +225,98 @@ export const linkChat = internalMutation({
       country: link.country,
     };
 
-    const mine = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
-    const same = mine.find((r) => sameTarget({ ...r }, target));
-    if (same && same.closedAt === undefined) return await say(ALREADY_REPLY);
-    if (mine.filter((r) => r.closedAt === undefined).length >= FOLLOWS_PER_CHAT) return await say(CHAT_FULL_REPLY);
+    return await say(await startFollow(ctx, a.chatId, target));
+  },
+});
 
-    // Each kind's baseline, so the first message is the next change, never what the page already showed.
-    const now = Date.now();
-    // Every detector reset: a chat back after /stop starts again, never told about the gap.
-    const fresh: { lastSeenStatus?: string; toldKeys?: string[]; lastSeenBulletin?: string; lastSeenCutoff?: string } = {
-      lastSeenStatus: undefined,
-      toldKeys: undefined,
-      lastSeenBulletin: undefined,
-      lastSeenCutoff: undefined,
-    };
-    if (target.kind === "receipt") {
-      const holding = await addWatcher(ctx, target.receipt!);
-      if (!holding) return await say(FULL_REPLY);
-      fresh.lastSeenStatus = holding.status;
-    } else if (target.kind === "block") {
-      const snap = await ctx.db.query("blockSnapshots").withIndex("by_block", (q) => q.eq("block", target.block!)).first();
-      fresh.toldKeys = earnedKeys(snap, target.form);
-    }
+/**
+ * Make (or reopen) one follow for a chat and say what it'll hear about: shared by a code's start and a message.
+ * Every detector is reset, so the first message is the next change, never what the chat already knew.
+ */
+async function startFollow(ctx: MutationCtx, chatId: string, target: TelegramTarget): Promise<string> {
+  const mine = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", chatId)).take(CHAT_READ);
+  const same = mine.find((r) => sameTarget({ ...r }, target));
+  if (same && same.closedAt === undefined) return ALREADY_REPLY;
+  if (mine.filter((r) => r.closedAt === undefined).length >= FOLLOWS_PER_CHAT) return CHAT_FULL_REPLY;
 
-    if (same) await ctx.db.patch(same._id, { ...fresh, failures: 0, createdAt: now, closedAt: undefined });
-    else await ctx.db.insert("telegramFollows", { chatId: a.chatId, kind: target.kind, ...targetFields(target), ...fresh, failures: 0, createdAt: now });
-    return await say(linkedReply(target));
+  // Each kind's baseline, so the first message is the next change, never what the page already showed.
+  const now = Date.now();
+  // Every detector reset: a chat back after /stop starts again, never told about the gap.
+  const fresh: { lastSeenStatus?: string; toldKeys?: string[]; lastSeenBulletin?: string; lastSeenCutoff?: string } = {
+    lastSeenStatus: undefined,
+    toldKeys: undefined,
+    lastSeenBulletin: undefined,
+    lastSeenCutoff: undefined,
+  };
+  if (target.kind === "receipt") {
+    const holding = await addWatcher(ctx, target.receipt!);
+    if (!holding) return FULL_REPLY;
+    fresh.lastSeenStatus = holding.status;
+  } else if (target.kind === "block") {
+    const snap = await ctx.db.query("blockSnapshots").withIndex("by_block", (q) => q.eq("block", target.block!)).first();
+    fresh.toldKeys = earnedKeys(snap, target.form);
+  }
+
+  if (same) await ctx.db.patch(same._id, { ...fresh, failures: 0, createdAt: now, closedAt: undefined });
+  else await ctx.db.insert("telegramFollows", { chatId, kind: target.kind, ...targetFields(target), ...fresh, failures: 0, createdAt: now });
+  return linkedReply(target);
+}
+
+const chatArgs = {
+  chatId: v.string(),
+  /** The chat ID's keyed hash, for the per-chat limits: the limiter never stores the ID itself. */
+  chatHash: v.string(),
+};
+
+/** A message that names something to follow: checked like a form's link, the chat's hourly share in the address's place. */
+export const followText = internalMutation({
+  args: { ...chatArgs, text: v.string() },
+  returns: replyResult,
+  handler: async (ctx, a) => {
+    if (!TELEGRAM_ON) return { reply: null };
+    if (a.chatHash.length !== 64 || !chatIdOk(a.chatId) || a.text.length > 200) return { reply: null };
+    const say = async (text: string) => ({ reply: (await mayReply(ctx, a.chatHash)) ? text : null });
+
+    // Shape first, before any limit is charged.
+    const asked = parseChatText(a.text);
+    if (!asked) return await say(UNKNOWN_REPLY);
+    const checked = checkTarget(asked);
+    if (!checked.ok) return await say(checked.message);
+    const target = checked.target;
+
+    const perChat = await checkAndRecordRateLimit(ctx, a.chatHash, "telegram-chat-follow", TELEGRAM_CHAT_FOLLOW_LIMIT);
+    if (!perChat.allowed) return await say("That's enough for one hour. Try again later.");
+    if (target.kind === "receipt" && !(await receiptRow(ctx, target.receipt!)) && (await betaFull(ctx))) return await say(FULL_REPLY);
+    // Charged last of the checks and before the write: a refusal leaves nothing behind.
+    const budget = await checkAndRecordRateLimit(ctx, "all", TELEGRAM_BUDGETS.link.key, telegramWindowFor("link"));
+    if (!budget.allowed) return await say("New Telegram alerts are paused for today. Try again tomorrow.");
+    return await say(await startFollow(ctx, a.chatId, target));
+  },
+});
+
+/** /list: what the chat follows now. */
+export const listChat = internalMutation({
+  args: chatArgs,
+  returns: replyResult,
+  handler: async (ctx, a) => {
+    if (!TELEGRAM_ON) return { reply: null };
+    if (a.chatHash.length !== 64 || !chatIdOk(a.chatId)) return { reply: null };
+    const rows = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
+    const open = rows
+      .filter((r) => r.closedAt === undefined)
+      .map((r): TelegramTarget => ({ kind: r.kind, caseNumber: r.caseNumber, receipt: r.receipt, block: r.block, form: r.form, category: r.category, country: r.country }));
+    return { reply: (await mayReply(ctx, a.chatHash)) ? listReply(open) : null };
+  },
+});
+
+/** A bare /start, /help or any other command: what the bot follows and how to ask. */
+export const helpChat = internalMutation({
+  args: chatArgs,
+  returns: replyResult,
+  handler: async (ctx, a) => {
+    if (!TELEGRAM_ON) return { reply: null };
+    if (a.chatHash.length !== 64 || !chatIdOk(a.chatId)) return { reply: null };
+    return { reply: (await mayReply(ctx, a.chatHash)) ? HELP_REPLY : null };
   },
 });
 

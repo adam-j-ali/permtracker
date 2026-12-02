@@ -21,7 +21,7 @@ const log = createLogger("TelegramSetup");
 
 export const WEBHOOK_PATH = "/telegram/webhook";
 const DESCRIPTION =
-  "PERM Tracker's alerts in Telegram: a DOL case's status, a USCIS receipt's, a receipt block's news and a visa bulletin line. Start from an alert on permtracker.app. Send /stop to stop every alert here.";
+  "PERM Tracker's alerts in Telegram: a DOL case's status, a USCIS receipt's, a receipt block's news and a visa bulletin line. Send a case number, a receipt, a receipt block or a line such as EB-2 India, or start from an alert on permtracker.app. /list shows what you follow, and /stop stops every alert here.";
 const SHORT_DESCRIPTION = "Alerts from PERM Tracker: a case, a receipt, a receipt block or a visa bulletin line.";
 
 export const connect = internalAction({
@@ -61,7 +61,7 @@ export const connect = internalAction({
     }
     // The menu and the words shown before Start. A refusal here costs nothing that matters, so it's only logged.
     for (const [method, body] of [
-      ["setMyCommands", { commands: [{ command: "stop", description: "Stop every alert in this chat" }] }],
+      ["setMyCommands", { commands: [{ command: "list", description: "What this chat follows" }, { command: "help", description: "How to follow a case, a receipt, a block or a bulletin line" }, { command: "stop", description: "Stop every alert in this chat" }] }],
       ["setMyDescription", { description: DESCRIPTION }],
       ["setMyShortDescription", { short_description: SHORT_DESCRIPTION }],
     ] as const) {

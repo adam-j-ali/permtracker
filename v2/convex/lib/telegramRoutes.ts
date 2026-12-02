@@ -8,8 +8,10 @@
  *   TELEGRAM_ON is off, before anything is read.
  * - The bot's webhook: POST /telegram/webhook, which Telegram calls on the deployment's own .convex.site host (set by
  *   convex/telegramSetup.ts), never through the site. It refuses any request without the secret header, compared in
- *   constant time; then acts on two things only, a private chat's `/start <code>` and `/stop`, and answers 200 to
- *   everything else so Telegram doesn't send it again. The bot's reply goes out through the one sender, scheduled.
+ *   constant time; then reads a private chat's message as one of: `/start <code>`, `/stop`, `/list`, a bare `/start`,
+ *   `/help` or any other command (the help), or text naming something to follow. A group's message, or anything not
+ *   text, gets nothing, and every update answers 200 so Telegram doesn't send it again. The bot's reply goes out
+ *   through the one sender, scheduled.
  */
 import type { HttpRouter } from "convex/server";
 
@@ -47,8 +49,15 @@ function newCode(): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-/** What a webhook update asks for: a private chat's start with a code, or its stop. Anything else is null. */
-export function readUpdate(update: unknown): { chatId: string; act: "start"; code: string } | { chatId: string; act: "stop" } | null {
+export type ChatAsk =
+  | { chatId: string; act: "start"; code: string }
+  | { chatId: string; act: "stop" }
+  | { chatId: string; act: "list" }
+  | { chatId: string; act: "help" }
+  | { chatId: string; act: "follow"; text: string };
+
+/** What a private chat's message asks for. A group's message, a non-text update or an empty text is null. */
+export function readUpdate(update: unknown): ChatAsk | null {
   if (typeof update !== "object" || update === null) return null;
   const message = (update as { message?: unknown }).message;
   if (typeof message !== "object" || message === null) return null;
@@ -61,7 +70,11 @@ export function readUpdate(update: unknown): { chatId: string; act: "start"; cod
   if (start) return { chatId, act: "start", code: start[1]! };
   // eslint-disable-next-line security/detect-unsafe-regex -- the same optional @bot name, linear for the same reason
   if (/^\/stop(?:@\w+)?$/i.test(text.trim())) return { chatId, act: "stop" };
-  return null;
+  // eslint-disable-next-line security/detect-unsafe-regex -- the same optional @bot name, linear for the same reason
+  if (/^\/list(?:@\w+)?$/i.test(text.trim())) return { chatId, act: "list" };
+  // A bare /start, /help, a /start with anything but a code, or any other command: the help.
+  if (text.trim().startsWith("/")) return { chatId, act: "help" };
+  return text.trim() ? { chatId, act: "follow", text: text.trim() } : null;
 }
 
 export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string | null) => Record<string, string>): void {
@@ -133,10 +146,25 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
       const asked = readUpdate(update);
       if (!asked) return new Response(null, { status: 200 });
       const chatHash = await ipHash("telegram-chat", asked.chatId);
-      const out =
-        asked.act === "start"
-          ? await ctx.runMutation(internal.telegramAlerts.linkChat, { codeHash: await sha256Hex(asked.code), chatId: asked.chatId, chatHash })
-          : await ctx.runMutation(internal.telegramAlerts.stopChat, { chatId: asked.chatId, chatHash });
+      const chat = { chatId: asked.chatId, chatHash };
+      let out: { reply: string | null };
+      switch (asked.act) {
+        case "start":
+          out = await ctx.runMutation(internal.telegramAlerts.linkChat, { codeHash: await sha256Hex(asked.code), ...chat });
+          break;
+        case "stop":
+          out = await ctx.runMutation(internal.telegramAlerts.stopChat, chat);
+          break;
+        case "list":
+          out = await ctx.runMutation(internal.telegramAlerts.listChat, chat);
+          break;
+        case "help":
+          out = await ctx.runMutation(internal.telegramAlerts.helpChat, chat);
+          break;
+        case "follow":
+          out = await ctx.runMutation(internal.telegramAlerts.followText, { ...chat, text: asked.text });
+          break;
+      }
       if (out.reply) await ctx.scheduler.runAfter(0, internal.telegramSend.reply, { chatId: asked.chatId, text: out.reply });
       return new Response(null, { status: 200 });
     }),
