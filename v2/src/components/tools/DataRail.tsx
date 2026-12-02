@@ -129,6 +129,13 @@ export const GROUP_ICONS: Record<DataGroup, Icon> = {
 /** The groups in the menu's order: your case, the road's steps in order, then the groups beside the road. */
 const RAIL_GROUPS: readonly DataGroup[] = ["Your case", ...MENU_ROAD, ...MENU_BESIDE];
 
+/**
+ * A step's second way: a consulate is step 6 as the I-485 is, so its row reads "or Consulate" under "6 I-485", as the
+ * menu's one "I-485 or consulate" tile does, rather than a second row numbered 6 (Dec 2 2026).
+ */
+const OR_STEP: ReadonlySet<DataGroup> = new Set<DataGroup>(["Consulate"]);
+const railName = (g: DataGroup) => (OR_STEP.has(g) ? `or ${g}` : g);
+
 export function DataRail() {
   const pathname = usePathname();
   const found = sectionForPath(pathname);
@@ -255,7 +262,7 @@ export function DataRail() {
                 id={`${where}-head-${slug(g)}`}
                 // The spoken name says what the bare number means; it keeps
                 // the visible words, so voice control still finds it.
-                aria-label={`${step ? `Step ${step}: ` : ""}${g}, ${pageCount} pages`}
+                aria-label={`${step ? `Step ${step}: ` : ""}${railName(g)}, ${pageCount} pages`}
                 aria-expanded={isOpen}
                 aria-controls={`${where}-${slug(g)}`}
                 onClick={() => setOpen(isOpen ? null : g)}
@@ -282,14 +289,16 @@ export function DataRail() {
                 {/* The rail-marker box Overview's house sits in, so the group
                     names line up with "Overview" above them. */}
                 {/* Blue marks the group (information; lime stays the page you're on). */}
-                {step ? (
+                {step && !OR_STEP.has(g) ? (
                   <StepNumber n={step} />
+                ) : step ? (
+                  <span aria-hidden="true" className="rail-marker rail-marker-wide" />
                 ) : (
                   <span aria-hidden="true" className="rail-marker rail-marker-wide">
                     <GroupIcon className="size-3.5 text-data-info-ink" weight="bold" />
                   </span>
                 )}{" "}
-                <span className="flex-1">{g}</span>{" "}
+                <span className="flex-1">{railName(g)}</span>{" "}
                 {/* How many pages are inside, before it opens. */}
                 <span aria-hidden="true" className="font-mono text-sm font-medium tabular-nums text-muted-foreground">
                   {pageCount}
@@ -480,7 +489,7 @@ export function DataRail() {
                       }}
                       className={cn("rail-square", here ? "bg-primary text-black" : "text-data-info-ink hover:bg-rail-hover")}
                     >
-                      {step ? (
+                      {step && !OR_STEP.has(g) ? (
                         <span aria-hidden="true" className="font-mono text-sm font-bold">
                           {step}
                         </span>
