@@ -75,6 +75,41 @@ const PERM_FILED: StepSeriesScheme = {
 
 export const PERM_STEP: StepScheme = { path: "/perm-queue", name: "PERM", series: [PERM_DECIDED, PERM_FILED] };
 
+/**
+ * PERM wage requests: the determinations DOL issued (the wage set), from its published files by the month it decided
+ * them and our daily check by day after; and the requests filed. Withdrawals aren't a measure here: DOL's files of
+ * decided requests carry determinations only, and a measure the older years can't count would read as none.
+ */
+const PWD_DECIDED: StepSeriesScheme = {
+  key: "decided",
+  title: {
+    day: "Determinations each working day",
+    week: "Determinations each week",
+    month: "Determinations each month",
+    year: "Determinations each year",
+  },
+  measures: [{ key: "issued", label: "Determinations", fill: "bg-data-good-ink" }],
+  search: { programs: ["pwd"], date: "decided", sort: "decided-desc" },
+  growingDays: null,
+  growingWords: "",
+};
+
+const PWD_FILED: StepSeriesScheme = {
+  key: "filed",
+  title: {
+    day: "Requests filed each day",
+    week: "Requests filed each week",
+    month: "Requests filed each month",
+    year: "Requests filed each year",
+  },
+  measures: [{ key: "filed", label: "Filed", fill: "bg-chart-yellow" }],
+  search: { programs: ["pwd"], date: "filed", sort: "filed-desc" },
+  growingDays: 31,
+  growingWords: "still growing, DOL adds late requests",
+};
+
+export const PWD_STEP: StepScheme = { path: "/pwd-cases", name: "PERM wage requests", series: [PWD_DECIDED, PWD_FILED] };
+
 /** The full search for a picture's cases: the scheme's programs, its date inside the period. */
 export function casesHref(s: StepSeriesScheme, p: Pick<Period, "start" | "end">): string {
   const q = {

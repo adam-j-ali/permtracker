@@ -35,7 +35,13 @@ export interface NowStripProps {
 }
 
 /** "up 8% on the Tuesday before (1,120)", by the step pages' change words. */
-function weekWords(now: number, before: DayTally): { text: string; dir: FigureTrend["dir"] } {
+/** A day's decisions, as both boards' readings tally them. */
+interface DayDecided {
+  day: string;
+  counts: { decided: number };
+}
+
+function weekWords(now: number, before: DayDecided): { text: string; dir: FigureTrend["dir"] } {
   const m = { now, before: before.counts.decided, change: change(now, before.counts.decided), rateNow: null, rateBefore: null };
   const day = weekdayName(before.day) ?? "same day";
   return {
@@ -44,9 +50,15 @@ function weekWords(now: number, before: DayTally): { text: string; dir: FigureTr
   };
 }
 
-/** The last whole day as its own figure, against the same weekday a week before. */
-function lastFigure(reading: TodaySoFar, weekBefore: DayTally | null): { label: string; value: string; note: ReactNode; trend?: FigureTrend } | null {
-  const last = reading.last;
+/**
+ * The last whole day as its own figure, against the same weekday a week before (the step pages' strip, PERM's and the
+ * wage request board's): the day's decisions, the change in words, and a link to the day.
+ */
+export function lastFigure(
+  last: DayDecided | null,
+  weekBefore: DayDecided | null,
+  link: { href: string; text: string },
+): { label: string; value: string; note: ReactNode; trend?: FigureTrend } | null {
   if (!last) return null;
   const vs = weekBefore ? weekWords(last.counts.decided, weekBefore) : null;
   return {
@@ -54,8 +66,8 @@ function lastFigure(reading: TodaySoFar, weekBefore: DayTally | null): { label: 
     value: formatInt(last.counts.decided),
     trend: vs ? { text: vs.text, dir: vs.dir, tone: "info" } : undefined,
     note: (
-      <Link href={`/perm-updates/${last.day}`} className="link -my-3 inline-flex min-h-11 items-center">
-        {`${dayName(last.day)}: ${formatInt(last.counts.certified)} certified`}
+      <Link href={link.href} className="link -my-3 inline-flex min-h-11 items-center">
+        {link.text}
       </Link>
     ),
   };
@@ -92,7 +104,13 @@ function todayFigure(reading: TodaySoFar, now: number, ownLast = false): { label
 export function NowStrip({ working, reading, now, waiting, wait, weekBefore }: NowStripProps) {
   const ownLast = weekBefore !== undefined;
   const today = reading ? todayFigure(reading, now, ownLast) : null;
-  const last = reading && ownLast ? lastFigure(reading, weekBefore) : null;
+  const last =
+    reading?.last && ownLast
+      ? lastFigure(reading.last, weekBefore ?? null, {
+          href: `/perm-updates/${reading.last.day}`,
+          text: `${dayName(reading.last.day)}: ${formatInt(reading.last.counts.certified)} certified`,
+        })
+      : null;
   return (
     <FigureRow id="now" className="scroll-mt-24">
       {working ? (

@@ -41,6 +41,15 @@ describe("packing a record", () => {
     expect(wire.days).toContain(",0.0.1,");
   });
 
+  it("takes a record's older months as whole months where it holds them by month only", () => {
+    const files: Record<string, number> = { "2025-09": 9000, "2025-10": 120 };
+    const s = readSeries(packSeries(decided({ width: 1, valueOn: () => [400], monthOn: (ym) => (ym in files ? [files[ym]!] : null) })));
+    expect([s.month("2025-09"), s.month("2025-10")]).toEqual([[9000], [120]]);
+    expect(s.day("2025-11-03")).toEqual([400]);
+    const none = readSeries(packSeries(decided({ width: 1, valueOn: () => [400], monthOn: () => null })));
+    expect(none.month("2025-09")).toBeNull();
+  });
+
   it("holds a month with a day it can't read as not held, never as a short month", () => {
     const wire = packSeries(decided({ valueOn: (day) => (day === "2025-09-17" ? null : [1, 0, 0]) }));
     expect(readSeries(wire).month("2025-09")).toBeNull();

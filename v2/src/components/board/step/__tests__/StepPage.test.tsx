@@ -88,6 +88,41 @@ describe("StepPage", () => {
     ]);
   });
 
+  it("keeps its order when a search draws the case box and its list around the middle", () => {
+    const { container } = render(
+      <StepPage
+        title="A step"
+        lead="Its answer."
+        yourCase={<p>Never drawn</p>}
+        around={(middle) => (
+          <>
+            <p>Search part</p>
+            {middle}
+            <p>List part</p>
+          </>
+        )}
+        now={<p>Now part</p>}
+        pick={<p>Pick part</p>}
+        pictures={<p>Pictures part</p>}
+        how="h"
+        questions="q"
+        sources={<p>Sources part</p>}
+      />,
+    );
+    const text = container.textContent ?? "";
+    const order = ["Search part", "Now part", "Pick part", "Pictures part", "List part", "Sources part"].map((t) => text.indexOf(t));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(text).not.toContain("Never drawn");
+    expect([...container.querySelectorAll("[data-step-part]")].map((el) => el.getAttribute("data-step-part"))).toEqual([
+      "your-case",
+      "right-now",
+      "pick",
+      "pictures",
+      "explanations",
+    ]);
+  });
+
   it("folds the explanations at the foot, each under its own anchor", () => {
     const { container } = render(
       <StepPage title="t" lead="l" yourCase={null} now={null} pick={null} pictures={null} how="h" questions="q" sources="s" />,
@@ -146,6 +181,13 @@ describe("StepPickPanel", () => {
     panel();
     expect(document.body.textContent).toMatch(/counted to the same time/);
     expect(document.querySelector('[data-measure="certified"]')?.textContent).toContain("40");
+  });
+
+  it("says how many working days a count leaves out, so a short count never reads as the whole period", () => {
+    const holed = packSeries({ ...decided, valueOn: (day) => (day >= "2026-11-02" && day <= "2026-11-03" ? null : [100, 5, 2]) });
+    render(<StepPickPanel scheme={PERM_STEP} records={[holed, records[1]]} today={TODAY} />);
+    expect(document.querySelector('[data-measure="certified"]')?.textContent).toContain("2 working days not counted");
+    expect(document.querySelector('[data-measure="filed"]')?.textContent).not.toContain("not counted");
   });
 
   it("offers another period to pick when comparing with another", () => {

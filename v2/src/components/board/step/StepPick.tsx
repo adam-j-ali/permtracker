@@ -385,7 +385,13 @@ function Figures({ loaded }: { loaded: Loaded }) {
               {keepWhole(`and ${formatInt(v.soFar.values[i] ?? 0)} today, ${soFarWords(v.soFar.asOf)}`)}
             </p>
           ) : null}{" "}
-          {growing ? <p className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(growing)}</p> : null}
+          {growing ? <p className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(growing)}</p> : null}{" "}
+          {/* A count with days nobody counted says how many, so it's never read as the whole period. */}
+          {v.tally && v.tally.missing > 0 ? (
+            <p className="mt-1 text-sm leading-snug text-muted-foreground">
+              {keepWhole(`${formatInt(v.tally.missing)} ${s.workdays ? "working " : ""}${v.tally.missing === 1 ? "day" : "days"} not counted`)}
+            </p>
+          ) : null}
         </div>,
       );
     });

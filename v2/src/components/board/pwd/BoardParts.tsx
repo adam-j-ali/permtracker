@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { SplitBar, type SplitPart } from "@/components/data/FigureVisual";
+import { lastFigure } from "@/components/board/perm/BoardParts";
 import { formatInt } from "@/lib/format";
-import { pwdTodayText, type PwdTodaySoFar } from "@/lib/pwdToday";
+import { pwdTodayText, type PwdDayTally, type PwdTodaySoFar } from "@/lib/pwdToday";
+import { dayName } from "@/lib/todaySoFar";
 import { monthDay } from "@convex/lib/months";
 
 /**
@@ -27,12 +29,26 @@ export interface PwdNowStripProps {
   wait: { headline: string; on: string } | null;
   /** DOL's published files: the determinations they hold and the day they run through. */
   file: { rows: number; through: string | null } | null;
+  /**
+   * The step page's strip: the last whole day gets its own figure, set beside the same weekday a week before. Null
+   * when that day isn't on record; left out, the last whole day stays a line under today's figure.
+   */
+  weekBefore?: PwdDayTally | null;
 }
 
 const ICON = "text-primary-text";
 
-export function PwdNowStrip({ working, reading, now, waiting, wait, file }: PwdNowStripProps) {
-  const today = reading ? pwdTodayText(reading, now) : null;
+export function PwdNowStrip({ working, reading, now, waiting, wait, file, weekBefore }: PwdNowStripProps) {
+  const ownLast = weekBefore !== undefined;
+  const text = reading ? pwdTodayText(reading, now) : null;
+  const today = text && ownLast ? { ...text, last: null } : text;
+  const last =
+    ownLast && reading?.last
+      ? lastFigure(reading.last, weekBefore ?? null, {
+          href: "#days",
+          text: `${dayName(reading.last.day)}: ${formatInt(reading.last.counts.issued)} with a wage set`,
+        })
+      : null;
   return (
     <FigureRow id="now" className="scroll-mt-24">
       {working ? (
@@ -66,6 +82,16 @@ export function PwdNowStrip({ working, reading, now, waiting, wait, file }: PwdN
               ) : null}
             </>
           }
+        />
+      ) : null}{" "}
+      {last ? (
+        <Figure
+          kind="measured"
+          label={last.label}
+          icon={<CalendarCheckIcon weight="bold" className={ICON} />}
+          value={last.value}
+          trend={last.trend}
+          note={last.note}
         />
       ) : null}{" "}
       {waiting ? (
