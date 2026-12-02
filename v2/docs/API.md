@@ -80,7 +80,7 @@ counted separately, as the `crons.daily`, `crons.hourly`, `crons.weekly`, `crons
 | **Internal mutations** | 14 | Server-side writes |
 | **Internal actions** | 12 | Server-side actions: email, push, the scheduled runs |
 | **Total functions** | 116 | |
-| **Crons that call these modules** | 8 | Of the 40 crons in `convex/crons.ts` |
+| **Crons that call these modules** | 8 | Of the 41 crons in `convex/crons.ts` |
 
 ### Module Overview
 
@@ -2540,11 +2540,11 @@ Background tasks on the Convex cron scheduler.
 
 ### Cron Configuration
 
-`convex/crons.ts` registers 36 crons in all: 16 `crons.daily`, 11 `crons.cron`, 5 `crons.hourly`,
-3 `crons.interval` and 1 `crons.weekly`, counted as the lines that start with one of those calls
+`convex/crons.ts` registers 41 crons in all: 18 `crons.daily`, 13 `crons.cron`, 5 `crons.hourly`,
+4 `crons.interval` and 1 `crons.weekly`, counted as the lines that start with one of those calls
 (`grep -cE "^crons\.(daily|hourly|weekly|monthly|cron|interval)\(" convex/crons.ts`). The eight below call
-functions this reference covers. The other 28 belong to modules outside it (alerts, webhooks, the bulletin,
-retention, reviews, the server watch).
+functions this reference covers. The other 33 belong to modules outside it (alerts, webhooks, the bulletin,
+retention, reviews, the server watch, the recruitment stage's daily status pass).
 
 Cron times are fixed in UTC, so the Eastern time moves an hour with daylight saving.
 

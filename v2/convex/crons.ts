@@ -67,6 +67,18 @@ crons.daily(
   internal.scheduledJobs.enforceDeadlinesForAllUsers
 );
 
+/**
+ * The recruitment stage's waiting period kept true in the stored case (convex/progressRecompute.ts): a case whose 30
+ * days after recruitment ended moves on to the ETA 9089 stage that Eastern morning, without anyone saving it, so the
+ * lists, filters and alerts read the stage the case is in. Before the deadline enforcement, which reads the stage too.
+ */
+crons.daily(
+  "progress-recompute",
+  { hourUTC: 9, minuteUTC: 30 },
+  internal.progressRecompute.recomputeAll,
+  {}
+);
+
 // ============================================================================
 // NOTIFICATION CLEANUP
 // ============================================================================
