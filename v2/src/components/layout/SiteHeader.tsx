@@ -299,25 +299,6 @@ function WideMenu({ pathname, onPick }: { pathname: string; onPick: () => void }
   );
 }
 
-/** A row of the phone's menu that opens a list: its name, the lime edge when it holds the page you're on, an arrow. */
-function DrillRow({ row, pathname, onOpen, setRef }: { row: MenuRow; pathname: string; onOpen: () => void; setRef: (el: HTMLButtonElement | null) => void }) {
-  return (
-    <button
-      ref={setRef}
-      data-row={row.id}
-      type="button"
-      onClick={onOpen}
-      className={cn(
-        "relative flex min-h-11 w-full items-center gap-2 text-left text-lg font-semibold",
-        rowHolds(row, pathname) && "pl-3 before:absolute before:inset-y-2 before:left-0 before:w-1 before:bg-primary before:content-['']",
-      )}
-    >
-      <RowName row={row} />
-      <CaretRightIcon aria-hidden="true" className="ml-auto size-5 shrink-0" />
-    </button>
-  );
-}
-
 /** A tile of the phone menu's grid: a link to a top task, or a part that opens its pages. */
 const TILE = "relative flex h-full min-h-11 items-center border-2 px-3 py-1.5 text-base font-semibold leading-snug";
 
