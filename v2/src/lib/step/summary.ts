@@ -203,7 +203,12 @@ export function compareOf(s: StepSeries, pick: Pick, today: string, set?: Period
   ] as const) {
     const all = (s.workdays ? side.workdays : side.days) + side.missing;
     if (side.missing > 0 && (s.workdays ? side.workdays : side.days) * 2 < all) {
-      return refuse(`Our record holds only ${formatInt(all - side.missing)} of the ${formatInt(all)} ${unit} in ${name}, so it isn't compared.`);
+      const held = all - side.missing;
+      return refuse(
+        held === 0
+          ? `Our record holds none of the ${formatInt(all)} ${unit} in ${name}, so it isn't compared.`
+          : `Our record holds only ${formatInt(held)} of the ${formatInt(all)} ${unit} in ${name}, so it isn't compared.`,
+      );
     }
   }
   // Two days outside the working week (a Saturday and the Saturday before) are set beside each other by their counts;

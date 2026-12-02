@@ -117,7 +117,7 @@ describe("two periods side by side", () => {
     const old = compareOf(S, pick("pick=month&at=2007-10"), TODAY);
     expect(old?.kind === "refused" ? old.reason : "").toContain("Oct 1, 2007");
     const july = compareOf(S, pick("pick=month&at=2026-08"), TODAY);
-    expect(july?.kind === "refused" ? july.reason : "").toMatch(/holds only 0 of the 22 working days in Jul 2026/);
+    expect(july?.kind === "refused" ? july.reason : "").toMatch(/holds none of the 22 working days in Jul 2026/);
     const sat = compareOf(S, pick("pick=day&at=2026-11-28&vs=other&other=2026-11-27"), TODAY);
     expect(sat?.kind === "refused" ? sat.reason : "").toBe("Nov 28, 2026 was a Saturday, outside DOL's working week. It isn't set beside a working day.");
   });
