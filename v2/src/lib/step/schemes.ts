@@ -97,10 +97,11 @@ const PWD_DECIDED: StepSeriesScheme = {
 const PWD_FILED: StepSeriesScheme = {
   key: "filed",
   title: {
-    day: "Requests filed each day",
-    week: "Requests filed each week",
-    month: "Requests filed each month",
-    year: "Requests filed each year",
+    // The PERM board's words: "Requests filed each day" is the four-week card's heading on the same page.
+    day: "Filed each day",
+    week: "Filed each week",
+    month: "Filed each month",
+    year: "Filed each year",
   },
   measures: [{ key: "filed", label: "Filed", fill: "bg-chart-yellow" }],
   search: { programs: ["pwd"], date: "filed", sort: "filed-desc" },
