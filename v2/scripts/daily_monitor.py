@@ -1704,6 +1704,34 @@ def db_folder_warnings(n: dict) -> list[str]:
 LCA_BACKUP_LAG_H = 30
 
 
+# The case index's database folder may hold this much beyond its data file (sqld's log and snapshots) before the
+# report warns: it shares the server's disk with the page caches, which shrink to keep 35 GB free.
+SEARCH_FOLDER_MARGIN_BYTES = 6_000_000_000
+
+
+def search_db_checks(doc: dict) -> tuple[list[str], list[str], list[str]]:
+    """(fails, warns, lines) for the case index's own database (permtracker-db-search, since Dec 2 2026). Says
+    nothing for a server that doesn't have one."""
+    svc = doc.get("services") or {}
+    n = doc.get("now") or {}
+    if "permtracker-db-search" not in svc and not n.get("searchDataBytes"):
+        return [], [], []
+    fails, warns, lines = [], [], []
+    if svc.get("permtracker-db-search") != "active":
+        fails.append("not running: permtracker-db-search (the full search's database) is "
+                     f"{svc.get('permtracker-db-search')}")
+    data = n.get("searchDataBytes")
+    if data:
+        snaps, log = n.get("searchSnapshotBytes") or 0, n.get("searchLogBytes") or 0
+        lines.append(f"Search database parts: data {data / 1e9:.1f} GB, snapshots {snaps / 1e9:.1f} GB, "
+                     f"log {log / 1e9:.1f} GB")
+        if snaps + log > SEARCH_FOLDER_MARGIN_BYTES:
+            warns.append(f"the search database's log and snapshots hold {(snaps + log) / 1e9:.1f} GB beside its "
+                         f"{data / 1e9:.1f} GB of data: put a fresh index in place whole (scripts/oracle/README.md, "
+                         "the case index) to give the disk back")
+    return fails, warns, lines
+
+
 def lca_db_checks(doc: dict, now_ms: int) -> tuple[list[str], list[str], list[str]]:
     """(fails, warns, lines) for the H-1B LCA filings' own database
     (permtracker-db-lca, since Oct 19 2026). Says nothing for a server that
@@ -1942,6 +1970,9 @@ def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = N
     lca_fails, lca_warns, lca_lines = lca_db_checks(doc, now_ms)
     fails.extend(lca_fails)
     warns.extend(lca_warns)
+    search_fails, search_warns, search_lines = search_db_checks(doc)
+    fails.extend(search_fails)
+    warns.extend(search_warns)
     if doc.get("stoppedUnits"):
         warns.append("stopped after an error and not restarted: " + ", ".join(doc["stoppedUnits"][:5]))
     # Every timer the repo defines must be enabled on the server: the backups,
@@ -2029,6 +2060,7 @@ def server_verdict(doc: dict | None, now_ms: int, switches: list[int] | None = N
                      f"{n['dbSnapshotBytes'] / 1e9:.1f} GB (merged at 2x the data), log "
                      f"{(n.get('dbLogBytes') or 0) / 1e9:.1f} GB (compacted at {SQLD_LOG_CAP_BYTES / 1e9:.1f} GB)")
     lines.extend(lca_lines)
+    lines.extend(search_lines)
     if slot:
         lines.append(f"Live copy: {slot} ({(doc.get('slot') or {}).get('release')})")
     busy_line(doc, now_ms, warns, lines, switches)

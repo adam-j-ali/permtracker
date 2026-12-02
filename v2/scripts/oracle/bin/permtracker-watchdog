@@ -35,8 +35,9 @@ token=$(cat /srv/permtracker/secrets/db_ro.jwt)
 rw_token=$(cat /srv/permtracker/secrets/db_rw.jwt)
 port_of() { sed -n 's/^PORT=//p' "/srv/permtracker/app/env/$1.env" 2>/dev/null; }
 
-# Each database server by its port: the main one (8080) and, since Oct 19 2026,
-# the H-1B LCA filings' own (8082, permtracker-db-lca).
+# Each database server by its port: the main one (8080), since Oct 19 2026 the
+# H-1B LCA filings' own (8082, permtracker-db-lca), and since Dec 2 2026 the
+# case index's own (8083, permtracker-db-search).
 db_ok()     { curl -sf -m 10 -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
                 -d '{"requests":[{"type":"execute","stmt":{"sql":"SELECT 1"}},{"type":"close"}]}' \
                 "http://127.0.0.1:$1/v2/pipeline" >/dev/null; }
@@ -76,6 +77,9 @@ check_db db 8080
 lca_on=0
 systemctl is-enabled --quiet permtracker-db-lca && lca_on=1
 if [ "$lca_on" = 1 ]; then check_db db_lca 8082; else fails[db_lca]=0; fails[db_lca_write]=0; fi
+search_on=0
+systemctl is-enabled --quiet permtracker-db-search && search_on=1
+if [ "$search_on" = 1 ]; then check_db db_search 8083; else fails[db_search]=0; fails[db_search_write]=0; fi
 # Both copies: the live one serves visitors, the idle one is the instant
 # rollback, and a rollback onto a hung copy would take the site down.
 # blue2/green2 are each slot's second copy (one per CPU); a stopped one is the
@@ -93,8 +97,10 @@ if systemctl is-enabled --quiet cloudflared; then tunnel_ok && note tunnel 1 || 
 # (30 checks): nothing on the site writes to it, so a held write lock there
 # turns no visitor away, and the loaders' long writes hold it on purpose. On
 # Oct 26 2026 a planned 320-second index build held it, three checks failed,
-# and the restart killed the build. Its read check keeps the usual three.
-need() { case "$1" in db_lca_write) echo 30 ;; *) echo 3 ;; esac; }
+# and the restart killed the build. Its read check keeps the usual three. The
+# case index's database is the same: only its builds write, and they hold the
+# lock on purpose.
+need() { case "$1" in db_lca_write|db_search_write) echo 30 ;; *) echo 3 ;; esac; }
 
 repair() { # name, unit
   local n=$1 unit=$2
@@ -115,6 +121,7 @@ repair_db() { # name, unit
 }
 repair_db db permtracker-db
 [ "$lca_on" = 1 ] && repair_db db_lca permtracker-db-lca
+[ "$search_on" = 1 ] && repair_db db_search permtracker-db-search
 repair web_blue permtracker-web@blue
 repair web_green permtracker-web@green
 repair web_blue2 permtracker-web@blue2

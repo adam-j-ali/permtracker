@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|i140|uscis-typed|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|i140|uscis-typed|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -96,6 +96,12 @@ case "$job" in
   # Each law firm's H-1B, wage-request and seasonal lines, worked out once for every firm page (Oct 31 2026): read
   # live, one big firm's page build took 21 s on the LCA database. Here, with no tunnel, every firm takes under a
   # minute. It runs after the 4:10 AM sweep has rebuilt the firm map, and writes its own run row.
+  # The case index's own database (Dec 2 2026): every 15 minutes, the cases DOL's live record moved in the last two
+  # hours (the overlap makes up a missed run); at 5:40 AM, a full comparison with every source, which also finds what
+  # a DOL file's load changed. Both read the main and LCA databases a slice at a time and write only to the index's
+  # database (8083), so neither holds a lock the pages read behind. Each writes its own run row.
+  search-catchup) timeout 12m nice -n 5 python3 scripts/build_case_index.py --changed-since-hours 2 || { rc=1; fail "build_case_index.py --changed-since-hours" "exited non-zero or ran past 12m"; } ;;
+  search-nightly) timeout 150m nice -n 5 python3 scripts/build_case_index.py || { rc=1; fail build_case_index.py "exited non-zero or ran past 150m"; } ;;
   firm-programs) timeout 15m nice -n 5 python3 scripts/build_firm_programs.py || { rc=1; fail build_firm_programs.py "exited non-zero or ran past 15m"; } ;;
   # DOL's Wage and Hour cases (Oct 31 2026): one 200 MB file from data.dol.gov, which answers the server where
   # www.dol.gov doesn't. DOL updates it quarterly; read weekly, and a week with nothing new writes nothing.
