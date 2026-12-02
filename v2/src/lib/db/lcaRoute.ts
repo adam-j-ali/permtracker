@@ -15,21 +15,21 @@
  * scripts/fixtures/lca_routing.json.
  */
 
-export type DatabaseHome = "lca" | "main";
+export type DatabaseHome = "lca" | "main" | "search";
 
 // The LCA database holds FY2020 on (`lca_cases`), DOL's FY2008 to FY2019 files (`lca_cases_history`) and
 // each employer's counts by fiscal year from both (`lca_cases_years`, scripts/build_lca_years.py), and each
-// spelling's LCA profile (`lca_cases_profile`, scripts/build_lca_profile.py), and the LCAs' half of the case index
-// (`lca_search` and its words, `lca_search_text`, scripts/build_case_index.py).
-const LCA_TABLES = new Set([
-  "lca_cases",
-  "lca_cases_history",
-  "lca_cases_years",
-  "lca_cases_profile",
-  "lca_search",
-  "lca_search_text",
-]);
-const LCA_TABLE_RE = /\blca_(?:cases(?:_history|_years|_profile)?|search(?:_text)?)\b/;
+// spelling's LCA profile (`lca_cases_profile`, scripts/build_lca_profile.py).
+const LCA_TABLES = new Set(["lca_cases", "lca_cases_history", "lca_cases_years", "lca_cases_profile"]);
+const LCA_TABLE_RE = /\blca_cases(?:_history|_years|_profile)?\b/;
+
+// THE CASE INDEX HAS A DATABASE OF ITS OWN (Dec 2 2026): `case_search` and `lca_search` with their words tables
+// (scripts/build_case_index.py) go to DATABASE_SEARCH_URL, so a heavy search or a rebuild never holds the lock the
+// pages read behind, and the index can be built elsewhere and put in place whole. Left unset, each goes where it
+// went before (`searchFallback`).
+const SEARCH_TABLES = new Set(["case_search", "case_search_text", "lca_search", "lca_search_text"]);
+const SEARCH_TABLE_RE = /\b(?:case|lca)_search(?:_text)?\b/;
+const LCA_SEARCH_RE = /\blca_search(?:_text)?\b/;
 const TXN_CONTROL = /^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
 // A table a statement reads or writes: the name after FROM, JOIN, INTO or
 // UPDATE, unless a parenthesis follows (a table-valued function like json_each).
@@ -40,23 +40,32 @@ const CTE_NAME = /(?:\bWITH(?:\s+RECURSIVE)?|,)\s*([A-Za-z_]\w*)\s+AS\s*(?:NOT\s
 // Words that can follow those four and aren't tables (`ON CONFLICT DO UPDATE SET`, a trigger's `AFTER UPDATE ON`).
 const NOT_TABLES = new Set(["set", "select", "values", "where", "default", "or", "ignore", "replace", "on", "of"]);
 
-/** "lca" for a statement on the LCA table, "main" for any other, null for
+/** "search" for a statement on the case index, "lca" for one on the LCA tables, "main" for any other, null for
  *  transaction control, which goes wherever the rest of its request goes. */
 export function statementHome(sql: string): DatabaseHome | null {
   if (TXN_CONTROL.test(sql)) return null;
+  if (SEARCH_TABLE_RE.test(sql)) return "search";
   return LCA_TABLE_RE.test(sql) ? "lca" : "main";
 }
 
-/** The main-file tables a statement on `lca_cases` also names. Empty means the
- *  statement can run on the LCA database alone. */
+/** Where a statement on the case index goes while DATABASE_SEARCH_URL is unset: the LCAs' half to the LCA database,
+ *  the rest to the main one, as before the index had a database of its own. */
+export function searchFallback(sql: string): "lca" | "main" {
+  return LCA_SEARCH_RE.test(sql) ? "lca" : "main";
+}
+
+/** The tables outside its own database that a statement on the LCA tables or the case index also names. Empty means
+ *  the statement can run on its own database alone; a statement on the main file always can. */
 export function lcaJoins(sql: string): string[] {
-  if (!LCA_TABLE_RE.test(sql)) return [];
+  const home = statementHome(sql);
+  if (home !== "lca" && home !== "search") return [];
+  const ownTables = home === "search" ? SEARCH_TABLES : LCA_TABLES;
   const own = new Set(Array.from(sql.matchAll(CTE_NAME), (m) => m[1]!.toLowerCase()));
   const found = new Set<string>();
   for (const m of sql.matchAll(TABLE_REF)) {
     const t = m[1]!;
     const lower = t.toLowerCase();
-    if (!LCA_TABLES.has(lower) && !own.has(lower) && !NOT_TABLES.has(lower)) found.add(t);
+    if (!ownTables.has(lower) && !own.has(lower) && !NOT_TABLES.has(lower)) found.add(t);
   }
   return [...found].sort();
 }

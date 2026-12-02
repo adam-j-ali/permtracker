@@ -58,6 +58,7 @@ DB_SETTINGS = {
     "token": ("DATABASE_AUTH_TOKEN", "TURSO_AUTH_TOKEN"),
     "write_token": ("DATABASE_RW_AUTH_TOKEN", "TURSO_RW_AUTH_TOKEN"),
     "lca_url": ("DATABASE_LCA_URL",),
+    "search_url": ("DATABASE_SEARCH_URL",),
 }
 
 # THE H-1B LCA FILINGS LIVE IN A DATABASE FILE OF THEIR OWN (Oct 19 2026). The
@@ -72,19 +73,35 @@ DB_SETTINGS = {
 # main file needs to know about published LCAs is in `lca_case_numbers` there.
 # The LCA database holds FY2020 on (`lca_cases`), DOL's FY2008 to FY2019 files (`lca_cases_history`) and
 # each employer's counts by fiscal year from both (`lca_cases_years`, scripts/build_lca_years.py), and each
-# spelling's LCA profile (`lca_cases_profile`, scripts/build_lca_profile.py), and the LCAs' half of the case index
-# (`lca_search` and its words, `lca_search_text`, scripts/build_case_index.py).
-LCA_TABLES = ("lca_cases", "lca_cases_history", "lca_cases_years", "lca_cases_profile", "lca_search", "lca_search_text")
-LCA_TABLE_RE = re.compile(r"\blca_(?:cases(?:_history|_years|_profile)?|search(?:_text)?)\b")
+# spelling's LCA profile (`lca_cases_profile`, scripts/build_lca_profile.py).
+LCA_TABLES = ("lca_cases", "lca_cases_history", "lca_cases_years", "lca_cases_profile")
+LCA_TABLE_RE = re.compile(r"\blca_cases(?:_history|_years|_profile)?\b")
+
+# THE CASE INDEX HAS A DATABASE OF ITS OWN (Dec 2 2026). `case_search` and `lca_search`, with their words tables
+# (scripts/build_case_index.py), go to DATABASE_SEARCH_URL, so a build or a heavy search never holds the lock the
+# site's pages read behind, and the index can be built elsewhere and put in place whole. Left unset, each goes where
+# it went before: the LCAs' half to the LCA database, the rest to the main one (`search_fallback`).
+SEARCH_TABLES = ("case_search", "case_search_text", "lca_search", "lca_search_text")
+SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca)_search(?:_text)?\b")
+_LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text)?\b")
+_OWN_TABLES = {"lca": LCA_TABLES, "search": SEARCH_TABLES}
 _TXN_CONTROL = re.compile(r"^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b", re.I)
 
 
 def statement_home(sql: str) -> str | None:
-    """'lca' for a statement on the LCA table, 'main' for any other, None for
+    """'search' for a statement on the case index, 'lca' for one on the LCA tables, 'main' for any other, None for
     transaction control, which goes wherever the rest of its request goes."""
     if _TXN_CONTROL.match(sql or ""):
         return None
+    if SEARCH_TABLE_RE.search(sql or ""):
+        return "search"
     return "lca" if LCA_TABLE_RE.search(sql or "") else "main"
+
+
+def search_fallback(sql: str) -> str:
+    """Where a statement on the case index goes while DATABASE_SEARCH_URL is unset: 'lca' for the LCAs' half,
+    'main' for the rest, as before the index had a database of its own."""
+    return "lca" if _LCA_SEARCH_RE.search(sql or "") else "main"
 
 
 def request_sqls(requests: list[dict]) -> Iterator[str]:
@@ -111,14 +128,16 @@ _warned_joins: set[str] = set()
 
 
 def lca_joins(sql: str) -> set[str]:
-    """The main-file tables a statement on `lca_cases` also names. Empty means
-    the statement can run on the LCA database alone."""
+    """The tables outside its own database that a statement on the LCA tables or the case index also names. Empty
+    means the statement can run on its own database alone; a statement on the main file always can."""
     sql = sql or ""
-    if not LCA_TABLE_RE.search(sql):
+    home = statement_home(sql)
+    if home not in _OWN_TABLES:
         return set()
+    own_tables = _OWN_TABLES[home]
     own = {m.group(1).lower() for m in _CTE_NAME.finditer(sql)}
     return {t for t in (m.group(1) for m in _TABLE_REF.finditer(sql))
-            if t.lower() not in own and t.lower() not in _NOT_TABLES and t not in LCA_TABLES}
+            if t.lower() not in own and t.lower() not in _NOT_TABLES and t.lower() not in own_tables}
 
 
 _READ = re.compile(r"^\s*(SELECT|WITH|EXPLAIN)\b", re.I)
@@ -143,8 +162,9 @@ def pipeline_home(requests: list[dict], *, strict: bool = True) -> str:
         others = lca_joins(sql)
         if not others:
             continue
-        msg = (f"a statement joins lca_cases (the LCA database) to {', '.join(sorted(others))} "
-               f"(the main database); read them separately: {' '.join(sql.split())[:160]}")
+        where = "the case index (the search database)" if statement_home(sql) == "search" else "lca_cases (the LCA database)"
+        msg = (f"a statement joins {where} to {', '.join(sorted(others))} "
+               f"(another database); read them separately: {' '.join(sql.split())[:160]}")
         if strict:
             raise RuntimeError(msg)
         if msg not in _warned_joins:
@@ -152,10 +172,10 @@ def pipeline_home(requests: list[dict], *, strict: bool = True) -> str:
             print(f"::warning::{msg}", file=sys.stderr, flush=True)
     homes = {h for h in (statement_home(s) for s in request_sqls(requests)) if h}
     if len(homes) > 1:
-        sample = next(s for s in request_sqls(requests) if statement_home(s) == "lca")
+        sample = next(s for s in request_sqls(requests) if statement_home(s) != "main")
         raise RuntimeError(
-            "one database request names lca_cases (the LCA database) and tables in the "
-            f"main database; send them separately: {' '.join(sample.split())[:160]}")
+            f"one database request names tables in {' and '.join(sorted(homes))} databases; "
+            f"send them separately: {' '.join(sample.split())[:160]}")
     return homes.pop() if homes else "main"
 
 
@@ -599,17 +619,27 @@ def transient_code(err) -> str | None:
 
 class Database:
     def __init__(self, url: str | None = None, token: str | None = None,
-                 lca_url: str | None = None):
+                 lca_url: str | None = None, search_url: str | None = None):
         self.url = (url or db_setting("url")).replace("libsql://", "https://")
         self.token = token or db_setting("token")
         # Read from the environment only when the main URL was too, so a client
         # built for one explicit server never wanders to another.
         lca = lca_url or (db_setting("lca_url", required=False) if url is None else None)
         self.lca_url = lca.replace("libsql://", "https://") if lca else None
+        search = search_url or (db_setting("search_url", required=False) if url is None else None)
+        self.search_url = search.replace("libsql://", "https://") if search else None
 
     def url_for(self, requests: list[dict]) -> str:
-        """The server a pipeline goes to (see LCA_TABLE_RE)."""
-        home = pipeline_home(requests, strict=bool(self.lca_url))
+        """The server a pipeline goes to (see LCA_TABLE_RE and SEARCH_TABLE_RE)."""
+        home = pipeline_home(requests, strict=bool(self.lca_url or self.search_url))
+        if home == "search":
+            if self.search_url:
+                return self.search_url
+            fallback = {search_fallback(s) for s in request_sqls(requests) if statement_home(s) == "search"}
+            if len(fallback) > 1:
+                raise RuntimeError("one database request names both halves of the case index, which live in two "
+                                   "databases while DATABASE_SEARCH_URL is unset; send them separately")
+            home = fallback.pop() if fallback else "main"
         return self.lca_url if home == "lca" and self.lca_url else self.url
 
     def pipeline(self, requests: list[dict], *, timeout: int = 180,

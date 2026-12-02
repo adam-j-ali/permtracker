@@ -67,18 +67,22 @@ class SqliteTurso:
 
 
 class SplitSqlite:
-    """Two in-memory databases routed the way the real client routes them: a
-    statement naming `lca_cases` to `lca`, every other to `main`, and a request
-    naming both refused (lib_db.pipeline_home). The LCA filings live in a
-    database file of their own since Oct 19 2026."""
+    """Three in-memory databases routed the way the real client routes them: a statement naming `lca_cases` to
+    `lca`, one naming the case index (`case_search`, `lca_search`) to `search`, every other to `main`, and a request
+    naming two refused (lib_db.pipeline_home). The LCA filings have their own database since Oct 19 2026, the case
+    index since Dec 2 2026."""
 
     def __init__(self) -> None:
         self.main = SqliteTurso()
         self.lca = SqliteTurso()
+        self.search = SqliteTurso()
+
+    def _side(self, home: str) -> SqliteTurso:
+        return {"lca": self.lca, "search": self.search}.get(home, self.main)
 
     def _for(self, sql: str) -> SqliteTurso:
-        # pipeline_home also refuses a statement joining the two files.
-        return self.lca if pipeline_home([{"type": "execute", "stmt": {"sql": sql}}]) == "lca" else self.main
+        # pipeline_home also refuses a statement joining two files.
+        return self._side(pipeline_home([{"type": "execute", "stmt": {"sql": sql}}]))
 
     def execute(self, sql: str, args: list | None = None, **kw):
         return self._for(sql).execute(sql, args, **kw)
@@ -91,5 +95,4 @@ class SplitSqlite:
             self._for(s).script([s])
 
     def pipeline(self, reqs: list[dict], **kw):
-        side = self.lca if pipeline_home(reqs) == "lca" else self.main
-        return side.pipeline(reqs, **kw)
+        return self._side(pipeline_home(reqs)).pipeline(reqs, **kw)

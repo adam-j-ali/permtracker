@@ -29,24 +29,33 @@ import { createClient, type Client } from "@libsql/client/http";
 
 import { maskRowsIndexed, prepareStatement, type MaskOptions } from "@/lib/privacy/withheld";
 
-import { lcaJoins, statementHome, type DatabaseHome } from "./lcaRoute";
+import { lcaJoins, searchFallback, statementHome, type DatabaseHome } from "./lcaRoute";
 import { LocalDeadlineError, localPathFor, localRead, objectsOf } from "./localReads";
 
 let client: Client | null = null;
 let lcaClient: Client | null = null;
+let searchClient: Client | null = null;
 
 /**
  * The connection settings. `DATABASE_*` are the names; the `TURSO_*` names
  * date from the hosted database this replaced and still work, so a server
  * whose environment has not been renamed keeps serving.
  */
-export function databaseEnv(): { url?: string; authToken?: string; writeToken?: string; lcaUrl?: string } {
+export function databaseEnv(): {
+  url?: string;
+  authToken?: string;
+  writeToken?: string;
+  lcaUrl?: string;
+  searchUrl?: string;
+} {
   return {
     url: process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL,
     authToken: process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN,
     writeToken: process.env.DATABASE_RW_AUTH_TOKEN || process.env.TURSO_RW_AUTH_TOKEN,
     // The H-1B LCA filings' own database (see lcaRoute.ts). Unset: the main one.
     lcaUrl: process.env.DATABASE_LCA_URL || undefined,
+    // The case index's own database (see lcaRoute.ts). Unset: the index's tables stay where they were before.
+    searchUrl: process.env.DATABASE_SEARCH_URL || undefined,
   };
 }
 
@@ -77,6 +86,16 @@ function lcaDatabase(): Client {
   return lcaClient;
 }
 
+/** The case index's database, read with the same token. Only asked for when DATABASE_SEARCH_URL is set. */
+function searchDatabase(): Client {
+  const { searchUrl, authToken } = databaseEnv();
+  if (!searchUrl) return database();
+  if (searchClient) return searchClient;
+  if (!authToken) return database(); // throws the missing-settings error
+  searchClient = createClient({ url: searchUrl, authToken });
+  return searchClient;
+}
+
 const warnedJoins = new Set<string>();
 
 /**
@@ -86,18 +105,22 @@ const warnedJoins = new Set<string>();
  * up before the move; anywhere else it fails at once.
  */
 function homeOf(sql: string): DatabaseHome {
+  const home = statementHome(sql);
   const joins = lcaJoins(sql);
   if (joins.length > 0) {
+    const what = home === "search" ? "the case index (the search database)" : "lca_cases (the LCA database)";
     const msg =
-      `a statement joins lca_cases (the LCA database) to ${joins.join(", ")} (the main database); ` +
+      `a statement joins ${what} to ${joins.join(", ")} (another database); ` +
       `read them separately: ${sql.replace(/\s+/g, " ").slice(0, 160)}`;
-    if (databaseEnv().lcaUrl || process.env.NODE_ENV !== "production") throw new Error(msg);
+    const env = databaseEnv();
+    if (env.lcaUrl || env.searchUrl || process.env.NODE_ENV !== "production") throw new Error(msg);
     if (!warnedJoins.has(msg)) {
       warnedJoins.add(msg);
       console.error(`[lcaRoute] ${msg}`);
     }
   }
-  return statementHome(sql) === "lca" ? "lca" : "main";
+  if (home === "search") return databaseEnv().searchUrl ? "search" : searchFallback(sql);
+  return home === "lca" ? "lca" : "main";
 }
 
 /**
@@ -285,7 +308,7 @@ function forSqld(sql: string): string {
 }
 
 async function httpRows(home: DatabaseHome, sql: string, args: unknown[], what: string): Promise<Record<string, unknown>[]> {
-  const db = home === "lca" ? lcaDatabase() : database();
+  const db = home === "lca" ? lcaDatabase() : home === "search" ? searchDatabase() : database();
   const rs = await withDeadline(() => db.execute({ sql: forSqld(sql), args: args as never[] }), what.slice(0, 80), {
     retryTransient: true,
   });
@@ -363,6 +386,7 @@ export async function one<T = Record<string, unknown>>(
 
 let rwClient: Client | null = null;
 let lcaRwClient: Client | null = null;
+let searchRwClient: Client | null = null;
 
 /**
  * The write-capable connection, used by exec() alone.
@@ -376,7 +400,12 @@ let lcaRwClient: Client | null = null;
  * credential; absent (local dev), the default token serves both roles.
  */
 function writeDatabase(home: DatabaseHome = "main"): Client {
-  const { url, writeToken, lcaUrl } = databaseEnv();
+  const { url, writeToken, lcaUrl, searchUrl } = databaseEnv();
+  if (home === "search" && searchUrl) {
+    if (!writeToken) return searchDatabase();
+    searchRwClient ??= createClient({ url: searchUrl, authToken: writeToken });
+    return searchRwClient;
+  }
   if (home === "lca" && lcaUrl) {
     if (!writeToken) return lcaDatabase();
     lcaRwClient ??= createClient({ url: lcaUrl, authToken: writeToken });

@@ -12,6 +12,8 @@ indexes and the words table (.planning/build-2026-11-22/SEARCH-DESIGN-2026-12-01
     python3 scripts/build_case_index.py --dry-run            # read and compare; write nothing, say what would change
     python3 scripts/build_case_index.py --family lca --from I-200-20 --to I-200-23   # one part of a family
     python3 scripts/build_case_index.py --indexes            # the indexes, the words table and its triggers
+    python3 scripts/build_case_index.py --local DIR          # read DIR/main.db and DIR/lca.db, write DIR/search.db
+    python3 scripts/build_case_index.py --changed-since-hours 2   # the catch-up: the cases that moved lately
 
 A family is the sources one case can be in: PERM (DOL's file, its older file, the live record), wage requests,
 H-2A, H-2B and CW-1 (with their job postings and the H-2B and CW-1 wage requests in DOL's wage request file), LCAs,
@@ -574,6 +576,21 @@ def build_indexes(db, log=print) -> None:
             fill_text(db, table, log)
 
 
+# Where DOL's live record writes each move, a first sighting included, per family (changed_at in milliseconds). A
+# DOL file's load changes cases without a move here; the nightly full run finds those.
+CHANGE_TABLES = ("perm_case_events", "pwd_case_events", "seasonal_case_events", "lca_case_events")
+
+
+def changed_since(db, since_ms: int) -> list[str]:
+    """Every case one of CHANGE_TABLES moved at or after `since_ms`. A table that can't be read raises: a failed
+    read is never 'nothing moved'."""
+    out: set[str] = set()
+    for table in CHANGE_TABLES:
+        out.update(r[0] for r in query_rows(db, f"SELECT DISTINCT case_number FROM {table} WHERE changed_at >= ?",
+                                            [since_ms]))
+    return sorted(out)
+
+
 def main(argv: list[str] | None = None, db=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--family", help="comma-separated: " + ", ".join(FAMILY_ORDER))
@@ -585,10 +602,24 @@ def main(argv: list[str] | None = None, db=None) -> int:
     ap.add_argument("--pause", type=float, default=WRITE_PAUSE_S, help="seconds between write requests")
     ap.add_argument("--from", dest="start", default="", help="the first case number of a part to build")
     ap.add_argument("--to", dest="stop", default=None, help="the case number a part stops before")
+    ap.add_argument("--changed-since-hours", type=float, default=None,
+                    help="rebuild the cases DOL's live record moved in the last N hours (the catch-up timer's run)")
+    ap.add_argument("--local", default=None,
+                    help="build from SQLite copies on this machine: DIR/main.db and DIR/lca.db in, DIR/search.db out "
+                         "(lib_local_db.py), with no pause between writes")
     args = ap.parse_args(argv)
 
     from ingest_case_status_direct import WATCHED_FROM_MS  # noqa: PLC0415 - the PERM sweep's own catch-up line
 
+    if args.local and db is None:
+        from lib_local_db import LocalDatabase  # noqa: PLC0415 - only a local build needs it
+        d = pathlib.Path(args.local)
+        missing = [n for n in ("main.db", "lca.db") if not (d / n).is_file()]
+        if missing:
+            print(f"--local {d}: no {' or '.join(missing)} there", file=sys.stderr)
+            return 2
+        db = LocalDatabase(d / "main.db", d / "lca.db", d / "search.db", fast_search_writes=True)
+        args.pause = 0.0
     db = db or Database()
     started = time.time()
     unknown: Counter = Counter()
@@ -599,7 +630,24 @@ def main(argv: list[str] | None = None, db=None) -> int:
         record_run(db, SCRIPT, status="ok", rows_written=0, note="indexes and the words table", started_at=started)
         return 0
 
+    # The catch-up's runs carry their own name, so the health check judges how fresh the index is by them alone.
+    script = SCRIPT if args.changed_since_hours is None else f"{SCRIPT} --changed-since-hours"
     numbers: list[str] = []
+    if args.changed_since_hours is not None:
+        since = int((time.time() - args.changed_since_hours * 3600) * 1000)
+        try:
+            numbers += changed_since(db, since)
+        except Exception as exc:  # noqa: BLE001 - recorded red, then raised
+            if not args.dry_run:
+                record_run(db, script, status="error", rows_written=None,
+                           note=f"the moves couldn't be read: {type(exc).__name__}: {exc}"[:500], started_at=started)
+            raise
+        if not numbers:
+            print(f"nothing moved in the last {args.changed_since_hours:g} hours")
+            if not args.dry_run:
+                record_run(db, script, status="ok", rows_written=0,
+                           note=f"nothing moved in the last {args.changed_since_hours:g} hours", started_at=started)
+            return 0
     if args.cases:
         numbers += args.cases.split(",")
     if args.cases_file:
@@ -626,7 +674,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
                       + (f"; REFUSED deleting {tl.refused_deletes:,}" if tl.refused_deletes else ""), flush=True)
     except Exception as exc:  # noqa: BLE001 - recorded red, then raised: a failed read is never "no record"
         if not args.dry_run:
-            record_run(db, SCRIPT, status="error", rows_written=None, note=f"{type(exc).__name__}: {exc}"[:500],
+            record_run(db, script, status="error", rows_written=None, note=f"{type(exc).__name__}: {exc}"[:500],
                        started_at=started)
         raise
     refused = {n: t.refused_deletes for n, t in tallies.items() if t.refused_deletes}
@@ -639,7 +687,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
     if args.dry_run:
         return 0
     written = sum(t.written + t.deleted for t in tallies.values())
-    ok = record_run(db, SCRIPT, status="error" if refused else "ok", rows_written=written, note=note[:2000],
+    ok = record_run(db, script, status="error" if refused else "ok", rows_written=written, note=note[:2000],
                     started_at=started)
     return 1 if refused or not ok else 0
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 import contextlib
 import datetime as dt
 import io
+import time
 import pathlib
 import sys
 from zoneinfo import ZoneInfo
@@ -172,13 +173,13 @@ def last_run(db) -> tuple:
 def check_first_build() -> SplitSqlite:
     db = seeded()
     code, out = run(db)
-    plain = rows(db.main.conn, "case_search")
+    plain = rows(db.search.conn, "case_search")
     check("a plain build leaves the USCIS sample out", sorted({k[0] for k in plain}),
           ["cw1", "h2a", "h2b", "perm", "pwd", "report"])
     plain_run = last_run(db)
-    plain_written = len(plain) + len(rows(db.lca.conn, "lca_search"))
+    plain_written = len(plain) + len(rows(db.search.conn, "lca_search"))
     code_u, _ = run(db, "--family", "uscis")
-    main_rows, lca_rows = rows(db.main.conn, "case_search"), rows(db.lca.conn, "lca_search")
+    main_rows, lca_rows = rows(db.search.conn, "case_search"), rows(db.search.conn, "lca_search")
     check("a first build exits clean, the sample built by name", (code, code_u), (0, 0))
     progs = sorted({k[0] for k in main_rows})
     check("the main index holds every program but the LCAs", progs, ["cw1", "h2a", "h2b", "perm", "pwd", "report",
@@ -220,11 +221,11 @@ def check_first_build() -> SplitSqlite:
 
 
 def check_second_build_writes_nothing(db) -> None:
-    before = rows(db.main.conn, "case_search")
+    before = rows(db.search.conn, "case_search")
     code, out = run(db)
     check("a second run over the same sources writes nothing (integers come back as strings)",
           (code, last_run(db)), (0, ("ok", 0)))
-    check("and leaves every row as it was", rows(db.main.conn, "case_search"), before)
+    check("and leaves every row as it was", rows(db.search.conn, "case_search"), before)
 
 
 def check_slices_change_nothing() -> None:
@@ -238,13 +239,13 @@ def check_slices_change_nothing() -> None:
     finally:
         bci.SLICE_ROWS = keep
     check("slices of two rows build the same index as one slice",
-          (code, without_stamp(rows(small.main.conn, "case_search")), without_stamp(rows(small.lca.conn, "lca_search"))),
-          (0, without_stamp(rows(whole.main.conn, "case_search")), without_stamp(rows(whole.lca.conn, "lca_search"))))
+          (code, without_stamp(rows(small.search.conn, "case_search")), without_stamp(rows(small.search.conn, "lca_search"))),
+          (0, without_stamp(rows(whole.search.conn, "case_search")), without_stamp(rows(whole.search.conn, "lca_search"))))
     check("and read them in several slices", "in 4 slices" in out or "in 3 slices" in out, True)
 
 
 def check_cases_mode(db) -> None:
-    m = db.main.conn
+    m, ix = db.main.conn, db.search.conn
     m.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1, fetched_at = ? "
               "WHERE case_number = 'G-100-26001-000002'", [ms("2026-11-30")])
     m.execute("INSERT INTO perm_case_events VALUES ('G-100-26001-000002', ?, 'ANALYST REVIEW', 'CERTIFIED', 1)",
@@ -253,13 +254,13 @@ def check_cases_mode(db) -> None:
               "WHERE case_number = 'P-100-25307-000005'", [ms("2026-11-30")])
     m.commit()
     code, _ = run(db, "--cases", "G-100-26001-000002")
-    got = rows(m, "case_search")
+    got = rows(ix, "case_search")
     check("--cases rewrites the case it names", (code, last_run(db), got[("perm", "G-100-26001-000002")]["status"],
                                                  got[("perm", "G-100-26001-000002")]["decided_on"]),
           (0, ("ok", 1), "CERTIFIED", "2026-11-30"))
     check("and only it", got[("pwd", "P-100-25307-000005")]["status"], "DETERMINATION ISSUED")
     code, _ = run(db)
-    check("the next full run finds the other move", (last_run(db), rows(m, "case_search")[("pwd",
+    check("the next full run finds the other move", (last_run(db), rows(ix, "case_search")[("pwd",
                                                                                              "P-100-25307-000005")]["status"]),
           (("ok", 1), "WITHDRAWN"))
     m.execute("DELETE FROM perm_case_status WHERE case_number = 'G-100-26001-000002'")
@@ -267,13 +268,54 @@ def check_cases_mode(db) -> None:
     m.commit()
     code, _ = run(db, "--cases", "g-100-26001-000002,TST0000000002,report:sheet:1")
     check("--cases deletes a case no source holds any more, any casing, any family",
-          (code, ("perm", "G-100-26001-000002") in rows(m, "case_search")), (0, False))
+          (code, ("perm", "G-100-26001-000002") in rows(ix, "case_search")), (0, False))
+
+
+def check_changed_since() -> None:
+    """Dec 2 2026: the catch-up every 15 minutes rewrites the cases DOL's live record moved in the last hours."""
+    db = seeded()
+    run(db)
+    m, ix = db.main.conn, db.search.conn
+    now = int(time.time() * 1000)
+    m.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1, fetched_at = ? "
+              "WHERE case_number = 'G-100-26001-000002'", [now])
+    m.execute("INSERT INTO perm_case_events VALUES ('G-100-26001-000002', ?, 'ANALYST REVIEW', 'CERTIFIED', 1)",
+              [now - 60_000])
+    # A move three days ago is the nightly run's, not this one's.
+    m.execute("UPDATE pwd_case_status SET current_status = 'WITHDRAWN', fetched_at = ? "
+              "WHERE case_number = 'P-100-25307-000005'", [now])
+    m.execute("INSERT INTO pwd_case_events VALUES ('P-100-25307-000005', ?, 'IN PROCESS', 'WITHDRAWN', 1)",
+              [now - 3 * 86_400_000])
+    m.commit()
+    code, out = run(db, "--changed-since-hours", "2")
+    got = rows(ix, "case_search")
+    check("--changed-since-hours rewrites the cases that moved in that window",
+          (code, got[("perm", "G-100-26001-000002")]["status"]), (0, "CERTIFIED"))
+    check("and not one that moved before it", got[("pwd", "P-100-25307-000005")]["status"], "DETERMINATION ISSUED")
+    script = m.execute("SELECT script, status FROM ingest_runs ORDER BY id DESC LIMIT 1").fetchone()
+    check("its run is recorded under its own name, so its freshness is judged on its own",
+          script, ("build_case_index.py --changed-since-hours", "ok"))
+    code, out = run(db, "--changed-since-hours", "0.001")
+    check("a window with nothing moved is a clean run that says so",
+          (code, "nothing moved" in out, m.execute("SELECT status, rows_written FROM ingest_runs ORDER BY id DESC "
+                                                    "LIMIT 1").fetchone()), (0, True, ("ok", 0)))
+    m.execute("DROP TABLE seasonal_case_events")
+    m.commit()
+    raised = False
+    try:
+        run(db, "--changed-since-hours", "2")
+    except Exception:  # noqa: BLE001
+        raised = True
+    check("a change list that can't be read fails red, never 'nothing moved'",
+          (raised, m.execute("SELECT status FROM ingest_runs ORDER BY id DESC LIMIT 1").fetchone()[0]),
+          (True, "error"))
 
 
 def check_dry_run() -> None:
     db = seeded()
     code, out = run(db, "--dry-run")
-    made = db.main.conn.execute("SELECT name FROM sqlite_master WHERE name IN ('case_search', 'ingest_runs')").fetchall()
+    made = [r for c in (db.main.conn, db.search.conn) for r in c.execute(
+        "SELECT name FROM sqlite_master WHERE name IN ('case_search', 'lca_search', 'ingest_runs')").fetchall()]
     check("a dry run before the first build makes no table and records nothing", (code, made), (0, []))
     check("and says what a run would write", "perm: 5 cases" in out and "5 written" in out, True)
 
@@ -281,30 +323,30 @@ def check_dry_run() -> None:
 def check_shrink_guard() -> None:
     db = seeded()
     run(db)
-    m = db.main.conn
+    m, ix = db.main.conn, db.search.conn
     for t in ("perm_cases", "perm_cases_history", "perm_case_status"):
         m.execute(f"DELETE FROM {t} WHERE case_number <> 'G-100-25001-000001'")
     m.commit()
     code, out = run(db, "--family", "perm")
-    left = sum(1 for k in rows(m, "case_search") if k[0] == "perm")
+    left = sum(1 for k in rows(ix, "case_search") if k[0] == "perm")
     check("a run that would delete most of a family deletes nothing and ends red",
           (code, left, last_run(db)[0], "REFUSED deleting 4" in out), (1, 5, "error", True))
     code, _ = run(db, "--family", "perm", "--force")
-    check("--force deletes them", (code, sum(1 for k in rows(m, "case_search") if k[0] == "perm")), (0, 1))
+    check("--force deletes them", (code, sum(1 for k in rows(ix, "case_search") if k[0] == "perm")), (0, 1))
 
 
 def check_words_and_indexes() -> None:
     db = seeded()
     run(db)
     code, out = run(db, "--indexes")
-    m = db.main.conn
-    idx = {r[0] for r in m.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search'")}
+    m, ix = db.main.conn, db.search.conn
+    idx = {r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search'")}
     check("--indexes builds the contract's eleven", (code, len([i for i in idx if not i.startswith("sqlite_")])),
           (0, 11))
-    lca_idx = db.lca.conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'lca_search' "
+    lca_idx = db.search.conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'lca_search' "
                                   "AND name NOT LIKE 'sqlite_%'").fetchone()[0]
-    check("and the same on the LCA database", lca_idx, 11)
-    hit = m.execute("SELECT s.case_number FROM case_search_text t JOIN case_search s ON s.rowid = t.rowid "
+    check("and the same on the LCAs' half", lca_idx, 11)
+    hit = ix.execute("SELECT s.case_number FROM case_search_text t JOIN case_search s ON s.rowid = t.rowid "
                     "WHERE case_search_text MATCH 'zeta' ORDER BY 1").fetchall()
     check("the words table is filled from the rows already there",
           [r[0] for r in hit], ["G-100-25001-000003", "H-300-26306-000009", "H-400-25300-000007", "P-100-25307-000005",
@@ -312,42 +354,42 @@ def check_words_and_indexes() -> None:
     m.execute("UPDATE seasonal_cases SET employer_name = 'Quill Orchards' WHERE case_number = 'H-400-25300-000007'")
     m.commit()
     run(db)
-    quill = m.execute("SELECT count(*) FROM case_search_text WHERE case_search_text MATCH 'quill'").fetchone()[0]
-    zeta = m.execute("SELECT count(*) FROM case_search_text WHERE case_search_text MATCH 'zeta'").fetchone()[0]
+    quill = ix.execute("SELECT count(*) FROM case_search_text WHERE case_search_text MATCH 'quill'").fetchone()[0]
+    zeta = ix.execute("SELECT count(*) FROM case_search_text WHERE case_search_text MATCH 'zeta'").fetchone()[0]
     check("the triggers keep it in step with an UPSERT", (quill, zeta), (1, 4))
-    lca_hit = db.lca.conn.execute("SELECT count(*) FROM lca_search_text WHERE lca_search_text MATCH 'acme'").fetchone()[0]
+    lca_hit = db.search.conn.execute("SELECT count(*) FROM lca_search_text WHERE lca_search_text MATCH 'acme'").fetchone()[0]
     check("the LCAs' words table too", lca_hit, 2)
     code, out = run(db, "--indexes")
     check("--indexes again is a no-op that fills nothing", (code, "filled" in out), (0, False))
     # An external-content table reads its rows from the index itself; what it indexed is in its docsize table.
-    in_text = {r[0] for r in m.execute("SELECT s.program FROM case_search_text_docsize d JOIN case_search s "
+    in_text = {r[0] for r in ix.execute("SELECT s.program FROM case_search_text_docsize d JOIN case_search s "
                                        "ON s.rowid = d.id")}
-    with_words = m.execute("SELECT count(*) FROM case_search WHERE employer IS NOT NULL OR job_title IS NOT NULL "
+    with_words = ix.execute("SELECT count(*) FROM case_search WHERE employer IS NOT NULL OR job_title IS NOT NULL "
                            "OR firm IS NOT NULL").fetchone()[0]
     check("a receipt or a report, with no words, never enters the words table",
-          (m.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0], "uscis" in in_text,
+          (ix.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0], "uscis" in in_text,
            "report" in in_text, "perm" in in_text), (with_words, False, False, True))
     m.execute("INSERT INTO uscis_sample_cases VALUES ('TST0000000009', 'waiting', 'Case Was Received', 'I-765', "
               "'2026-11-30', '2026-11-30')")
     m.commit()
     run(db, "--cases", "TST0000000009")
     check("a receipt written after the triggers exist stays out of the words table too",
-          (("uscis", "TST0000000009") in rows(m, "case_search"),
-           m.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0]), (True, with_words))
+          (("uscis", "TST0000000009") in rows(ix, "case_search"),
+           ix.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0]), (True, with_words))
     m.execute("DELETE FROM uscis_sample_cases WHERE receipt = 'TST0000000002'")
     m.execute("DELETE FROM seasonal_cases WHERE case_number = 'H-400-25300-000007'")
     m.execute("DELETE FROM seasonal_case_status WHERE case_number = 'H-400-25300-000007'")
     m.commit()
     run(db, "--cases", "TST0000000002,H-400-25300-000007")
     check("deleting a row with no words and one with words keeps the words table whole",
-          (m.execute("INSERT INTO case_search_text(case_search_text) VALUES ('integrity-check')").rowcount >= 0,
-           m.execute("SELECT count(*) FROM case_search_text WHERE case_search_text MATCH 'quill'").fetchone()[0]),
+          (ix.execute("INSERT INTO case_search_text(case_search_text) VALUES ('integrity-check')").rowcount >= 0,
+           ix.execute("SELECT count(*) FROM case_search_text WHERE case_search_text MATCH 'quill'").fetchone()[0]),
           (True, 0))
-    plan = " ".join(str(r) for r in m.execute(
+    plan = " ".join(str(r) for r in ix.execute(
         "EXPLAIN QUERY PLAN SELECT case_number FROM case_search WHERE employer_slug = ? ORDER BY filed_on DESC",
         ["acme"]))
     check("a partial index still serves a query naming its field", "case_search_emp_filed" in plan, True)
-    partial = m.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search' "
+    partial = ix.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search' "
                         "AND sql LIKE '% WHERE % IS NOT NULL'").fetchone()[0]
     check("the four field-led indexes are partial", partial, 4)
 
@@ -357,16 +399,16 @@ def check_parts() -> None:
     run(whole, "--family", "perm")
     parts = seeded()
     run(parts, "--family", "perm", "--to", "G-100-26")
-    first = sorted(k[1] for k in rows(parts.main.conn, "case_search"))
+    first = sorted(k[1] for k in rows(parts.search.conn, "case_search"))
     run(parts, "--family", "perm", "--from", "G-100-26")
     check("a part builds only its own numbers", first, ["A-13001-00001", "G-100-25001-000001", "G-100-25001-000003"])
-    check("two parts build what one run builds", without_stamp(rows(parts.main.conn, "case_search")),
-          without_stamp(rows(whole.main.conn, "case_search")))
+    check("two parts build what one run builds", without_stamp(rows(parts.search.conn, "case_search")),
+          without_stamp(rows(whole.search.conn, "case_search")))
     parts.main.conn.execute("DELETE FROM perm_case_status WHERE case_number = 'G-100-26001-000002'")
     parts.main.conn.execute("DELETE FROM perm_live_recent WHERE case_number = 'G-100-26001-000002'")
     parts.main.conn.commit()
     run(parts, "--family", "perm", "--to", "G-100-26")
-    check("a part never deletes outside itself", ("perm", "G-100-26001-000002") in rows(parts.main.conn, "case_search"),
+    check("a part never deletes outside itself", ("perm", "G-100-26001-000002") in rows(parts.search.conn, "case_search"),
           True)
 
 
@@ -395,6 +437,7 @@ def main() -> int:
     db = check_first_build()
     check_second_build_writes_nothing(db)
     check_cases_mode(db)
+    check_changed_since()
     check_slices_change_nothing()
     check_dry_run()
     check_shrink_guard()

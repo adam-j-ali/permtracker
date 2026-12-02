@@ -31,6 +31,8 @@ beforeEach(() => {
   process.env.DATABASE_AUTH_TOKEN = "ro";
   delete process.env.DATABASE_RW_AUTH_TOKEN;
   delete process.env.DATABASE_LCA_URL;
+  delete process.env.DATABASE_SEARCH_URL;
+  delete process.env.DATABASE_SEARCH_LOCAL_PATH;
 });
 
 describe("with the LCA database set", () => {
@@ -99,5 +101,47 @@ describe("with no LCA database set", () => {
       log.mockRestore();
       vi.unstubAllEnvs();
     }
+  });
+});
+
+// Dec 2 2026: the case index has its own database, so a rebuild or a heavy search never holds the pages' lock.
+describe("with the search database set", () => {
+  beforeEach(() => {
+    process.env.DATABASE_LCA_URL = "http://lca.test";
+    process.env.DATABASE_SEARCH_URL = "http://search.test";
+  });
+
+  it("reads both halves of the case index there, and nothing else", async () => {
+    const { rows } = await import("../client");
+    await rows("SELECT * FROM case_search WHERE program = ? LIMIT 25", ["perm"]);
+    await rows("SELECT rowid FROM lca_search_text WHERE lca_search_text MATCH ?", ["acme"]);
+    await rows("SELECT COUNT(*) FROM lca_cases WHERE employer_slug = ?", ["x"]);
+    await rows("SELECT 1 FROM perm_docs");
+    expect(calls).toEqual(["http://search.test", "http://search.test", "http://lca.test", "http://main.test"]);
+  });
+
+  it("refuses a statement joining the index to another database's table, asking nothing", async () => {
+    const { rows } = await import("../client");
+    await expect(rows("SELECT * FROM case_search s JOIN perm_cases p ON p.case_number = s.case_number")).rejects.toThrow(
+      /case index.*perm_cases.*read them separately/,
+    );
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("with no search database set", () => {
+  it("reads each half of the index where it was before: the PERM half from the main file, the LCAs' from theirs", async () => {
+    process.env.DATABASE_LCA_URL = "http://lca.test";
+    const { rows } = await import("../client");
+    await rows("SELECT * FROM case_search LIMIT 1");
+    await rows("SELECT * FROM lca_search LIMIT 1");
+    expect(calls).toEqual(["http://main.test", "http://lca.test"]);
+  });
+
+  it("never reads a search file it was given without the search database's address", async () => {
+    process.env.DATABASE_SEARCH_LOCAL_PATH = "/nowhere/search.db";
+    const { rows } = await import("../client");
+    await rows("SELECT * FROM case_search LIMIT 1");
+    expect(calls).toEqual(["http://main.test"]);
   });
 });
