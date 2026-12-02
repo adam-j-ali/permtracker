@@ -25,8 +25,8 @@
  * the ~4 days a month DOL moves is not worth an exception that would later read
  * as an oversight.
  *
- * `route.test.ts` re-derives this list from the app tree, so a page added later
- * cannot quietly start serving a stale figure.
+ * `route.test.ts` re-derives this list from everything each page renders (test-utils/pageReads.ts: its parts, the
+ * shared components and the readers they call), so a page added later cannot quietly start serving a stale figure.
  */
 import { BADGE_KINDS } from "@/lib/badge";
 
@@ -41,6 +41,15 @@ export const DOL_PAGES = [
   // The one stage page that prints DOL's posted month: reconsideration requests, until DOL dropped the line.
   "/perm-rfi-audit/reconsideration-appeals",
   "/tools/pwd-calculator",
+  // Each status's line names DOL's own published month beside the census.
+  "/perm-case-statuses",
+  // The seasonal programs' board prints DOL's processing months for H-2A and H-2B.
+  "/seasonal-cases",
+  // The embeds other sites carry draw the same figures as the pages they come from.
+  "/embed/perm-processing-times",
+  "/embed/perm-queue",
+  "/embed/perm-timeline",
+  "/embed/pwd-queue",
   // Prints the month DOL is issuing wage determinations on, and flags it on its chart.
   "/pwd-cases",
   "/tools/green-card-timeline",
@@ -68,3 +77,10 @@ export const DOL_PAGES = [
   // moves is the cost mistake `/perm-queue/[month]` is already excluded for.
   ...BADGE_KINDS.map((k) => `/badge/${k}.svg`),
 ];
+
+/**
+ * The article parts that print DOL's figures (`<DolNow />` and the queue drawings among them). Every article using
+ * one is expired too, found by reading the articles each run (`postsUsing`), so a new article needs no entry here;
+ * `route.test.ts` derives this list from what each part renders.
+ */
+export const DOL_PARTS = ["DolNow", "PwdQueueFigure", "QueueFigure", "ReconsiderationNow"] as const;

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
+
+import { explain, isServed, missingFrom, modules, partsReading, readersOf, SHARED_EXCUSES, source, either } from "../../../../../test-utils/pageReads";
 
 /**
  * The guards on the bulletin revalidation route, and the two ways its lists can
@@ -13,7 +15,10 @@ const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath, revalidateTag: vi.fn() }));
 
 const { POST } = await import("../route");
-const { BULLETIN_PAGES, BULLETIN_PAGE_FAMILIES } = await import("../paths");
+const { BULLETIN_PAGES, BULLETIN_PAGE_FAMILIES, BULLETIN_PARTS } = await import("../paths");
+
+/** What reading the bulletin is: its two readers, or the archive's list of bulletins. */
+const READS_BULLETIN = either(modules("lib/db/bulletin", "lib/db/bulletinLine"), source(/\bgetVisaBulletins\b/));
 
 const SECRET = "test-secret-value";
 const appDir = join(process.cwd(), "src", "app");
@@ -23,22 +28,6 @@ function post(secret: string | null = SECRET): Request {
     method: "POST",
     headers: secret === null ? {} : { "x-revalidate-secret": secret },
   });
-}
-
-function walk(dir: string, out: string[] = []): string[] {
-  for (const e of readdirSync(dir)) {
-    const p = join(dir, e);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (e === "page.tsx" || e === "route.ts") out.push(p);
-  }
-  return out;
-}
-
-/** "/(site)/(public)/visa-bulletin/[month]" -> "/visa-bulletin/[month]" */
-const urlOf = (fileRoute: string) => "/" + fileRoute.replace(/\([^)]*\)\/?/g, "").replace(/^\/+|\/+$/g, "");
-
-function routeOf(file: string): string {
-  return urlOf(file.slice(appDir.length + 1).replace(/\/(page\.tsx|route\.ts)$/, ""));
 }
 
 beforeEach(() => {
@@ -60,7 +49,12 @@ describe("POST /api/revalidate-bulletin", () => {
     expect(res.status).toBe(200);
     for (const p of BULLETIN_PAGES) expect(revalidatePath).toHaveBeenCalledWith(p);
     for (const f of BULLETIN_PAGE_FAMILIES) expect(revalidatePath).toHaveBeenCalledWith(f, "page");
-    expect(revalidatePath).toHaveBeenCalledTimes(BULLETIN_PAGES.length + BULLETIN_PAGE_FAMILIES.length);
+    // And every article using a bulletin part, read from the articles: only articles beyond the lists.
+    const extra = revalidatePath.mock.calls
+      .filter((c) => c.length === 1 && !(BULLETIN_PAGES as readonly string[]).includes(c[0] as string))
+      .map((c) => c[0] as string);
+    expect(extra.length).toBeGreaterThan(0);
+    for (const a of extra) expect(a).toMatch(/^\/(blog|guides|changelog)\//);
   });
 });
 
@@ -74,42 +68,31 @@ describe("the lists match the pages that read the bulletin", () => {
     }
   });
 
-  it("covers every cached page that reads the bulletin", () => {
+  it("covers every cached page and article that prints the bulletin, through anything it renders", () => {
     const EXCLUDED: Record<string, string> = {
-      "/badge/[kind]":
-        "its bulletin badges' canonical URLs are listed; the style variants self-heal in their own day",
+      ...SHARED_EXCUSES,
+      "/badge/[kind]": "its bulletin badges' canonical URLs are listed; the style variants self-heal in their own day",
+      "/sitemaps/[name]": "its child that lists the month pages, /sitemaps/pages.xml, is listed; the others carry no bulletin date",
     };
-    const readsBulletin = (src: string) =>
-      /turso\/bulletin|getVisaBulletins|BulletinBoard|badgeData/.test(src);
-
-    const pages = walk(appDir);
-    expect(pages.length, "found no pages; the walk is blind").toBeGreaterThan(30);
-
-    const families = new Set(BULLETIN_PAGE_FAMILIES.map(urlOf));
-    const readers: string[] = [];
-    const missing: string[] = [];
-    for (const file of pages) {
-      const src = readFileSync(file, "utf8");
-      if (!readsBulletin(src) || !/export const revalidate\s*=/.test(src)) continue;
-      const route = routeOf(file);
-      readers.push(route);
-      if (route in EXCLUDED || families.has(route)) continue;
-      if (!(BULLETIN_PAGES as readonly string[]).includes(route)) missing.push(route);
-    }
+    const readers = readersOf(READS_BULLETIN);
     // Control: the known readers must be found, or a changed import makes the
     // whole check pass over nothing.
-    expect(readers).toEqual(expect.arrayContaining(["/visa-bulletin", "/visa-bulletin/[month]"]));
-    expect(missing, `read the bulletin but are not expired when one lands: ${missing.join(", ")}`).toEqual([]);
+    expect(readers.map((r) => r.route)).toEqual(expect.arrayContaining(["/visa-bulletin", "/visa-bulletin/[month]", "/embed/visa-bulletin"]));
+    const missing = missingFrom(readers, {
+      pages: BULLETIN_PAGES,
+      families: BULLETIN_PAGE_FAMILIES,
+      parts: BULLETIN_PARTS,
+      excused: EXCLUDED,
+    });
+    expect(missing, `read the bulletin but are not expired when one lands:\n${explain(missing, READS_BULLETIN)}`).toEqual([]);
+  });
+
+  it("names exactly the article parts that print the bulletin", () => {
+    expect([...BULLETIN_PARTS].sort()).toEqual(partsReading(READS_BULLETIN));
   });
 
   it("lists no path that no page serves", () => {
-    const routes = walk(appDir).map(routeOf);
-    const servedBy = (route: string, path: string) => {
-      const rs = route.split("/");
-      const ps = path.split("/");
-      return rs.length === ps.length && rs.every((seg, i) => (seg.startsWith("[") ? (ps[i] ?? "") !== "" : seg === ps[i]));
-    };
-    const orphans = (BULLETIN_PAGES as readonly string[]).filter((p) => !routes.some((r) => r === p || servedBy(r, p)));
+    const orphans = (BULLETIN_PAGES as readonly string[]).filter((p) => !isServed(p));
     expect(orphans, `listed with no page: ${orphans.join(", ")}`).toEqual([]);
   });
 

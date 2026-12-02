@@ -10,7 +10,9 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
-import { CONSULAR_PAGES, CONSULAR_PAGE_FAMILIES } from "./paths";
+import { postsUsing } from "@/lib/content";
+
+import { CONSULAR_PAGES, CONSULAR_PAGE_FAMILIES, CONSULAR_PARTS } from "./paths";
 import { secretMatches } from "@/lib/secretMatch";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -20,8 +22,9 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  for (const path of CONSULAR_PAGES) revalidatePath(path);
+  const paths = [...CONSULAR_PAGES, ...postsUsing(CONSULAR_PARTS)];
+  for (const path of paths) revalidatePath(path);
   for (const family of CONSULAR_PAGE_FAMILIES) revalidatePath(family, "page");
 
-  return NextResponse.json({ revalidated: CONSULAR_PAGES.length, families: CONSULAR_PAGE_FAMILIES, now: Date.now() });
+  return NextResponse.json({ revalidated: paths.length, families: CONSULAR_PAGE_FAMILIES, now: Date.now() });
 }

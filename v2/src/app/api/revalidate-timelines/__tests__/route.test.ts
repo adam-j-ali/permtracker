@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+
+import { explain, missingFrom, notReaders, readersOf, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
 
 /**
  * The refresh route for the shared timelines: shut without the secret; the board's fixed pages on every valid
@@ -14,6 +14,11 @@ vi.mock("next/cache", () => ({ revalidatePath }));
 
 const { POST } = await import("../route");
 const { FIXED_PAGES, LIST_PAGES, TIMELINE_PAGES, MAX_OFFICES } = await import("../paths");
+
+/** The merged list of reported cases and its summary (lib/db/communityReports, lib/db/reportedSummary). */
+const READS_LIST = source(/\bgetReported\w+|\bgetOfficeReportedCases\b/);
+/** The shared timelines' board, read from Convex. */
+const READS_BOARD = source(/api\.communityTimelines\.board\b/);
 
 const SECRET = "test-secret-value";
 const post = (body: unknown, secret: string | null = SECRET) =>
@@ -78,57 +83,30 @@ describe("the path list", () => {
     for (const page of [...LIST_PAGES, "/green-card-timelines"]) expect(called).toContain(page);
   });
 
-  it("names every public page that reads the merged list, outside the office pages", () => {
-    const appDir = join(process.cwd(), "src/app");
-    const pages: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const full = join(dir, name);
-        if (statSync(full).isDirectory()) walk(full);
-        else if (name === "page.tsx" && /getReported\w+|getOfficeReportedCases/.test(readFileSync(full, "utf8"))) pages.push(full);
-      }
+  it("names every cached page and article that reads the merged list, through anything it renders", () => {
+    const EXCLUDED: Record<string, string> = {
+      ...SHARED_EXCUSES,
+      "/i485-by-field-office/[office]": "each office's page is refreshed by its code, when its own figures move",
+      "/consular-posts/[post]":
+        "a consulate's page is refreshed by name when its own figures move (POST_PAGES); its every-consulate fallback for a thin post rides the page's own daily window, a day's lag on a six-month median (Nov 25 2026)",
+      // The form page draws the summary for each form people report (FORM_STEPS in that page): the five are listed.
+      "/uscis-processing-times/[form]": "its five forms' pages are listed by address (LIST_PAGES)",
+      "/uscis-processing-times/[form]/[month]":
+        "a month's page prints its form's figures, whose reported side rolls once a day: the family is expired with the posted times twice a day (revalidate-uscis-times)",
     };
-    walk(appDir);
-    const routes = pages
-      .map((f) => "/" + relative(appDir, f).replace(/\/?page\.tsx$/, "").split("/").filter((s) => !s.startsWith("(")).join("/"))
-      .filter((r) => !r.startsWith("/i485-by-field-office/"))
-      // A consulate's page is refreshed by name when its own figures move (POST_PAGES); its every-consulate fallback for
-      // a thin post rides the page's own daily window, a day's lag on a six-month median (Nov 25 2026).
-      .filter((r) => !r.startsWith("/consular-posts/"))
-      // The form page draws the summary for each form people report (FORM_STEPS in that page).
-      .flatMap((r) => (r.includes("/[form]") ? ["i-140", "i-485", "i-765", "i-131", "i-129"].map((f) => r.replace("/[form]", `/${f}`)) : [r]))
-      .sort();
-    expect(routes.length).toBeGreaterThan(0);
-    for (const route of routes) expect(FIXED_PAGES).toContain(route); // every page reading the list is refreshed
-    for (const page of LIST_PAGES) expect(routes).toContain(page); // and every listed page really reads it
-  });
-
-  it("names every article that draws the reported cases' figures, so its \"updated hourly\" holds", () => {
-    const root = join(process.cwd(), "content");
-    const articles = ["guides", "blog"].flatMap((type) =>
-      readdirSync(join(root, type))
-        .filter((f) => f.endsWith(".mdx") && /<Reported(Steps|Median)Now\b/.test(readFileSync(join(root, type, f), "utf8")))
-        .map((f) => `/${type}/${f.replace(/\.mdx$/, "")}`),
-    );
-    expect(articles.length).toBeGreaterThan(0);
-    for (const path of articles) expect(FIXED_PAGES).toContain(path);
+    const readers = readersOf(READS_LIST);
+    expect(readers.map((r) => r.route)).toEqual(expect.arrayContaining(["/green-card-timelines", "/uscis-processing-times/[form]"]));
+    expect(readers.some((r) => r.kind === "article")).toBe(true);
+    const missing = missingFrom(readers, { pages: FIXED_PAGES, excused: EXCLUDED });
+    expect(missing, `read the merged list but aren't refreshed when it changes:\n${explain(missing, READS_LIST)}`).toEqual([]);
+    // And every listed page really reads it.
+    expect(notReaders(LIST_PAGES, READS_LIST)).toEqual([]);
   });
 
   it("names every public page that reads the board", () => {
-    const appDir = join(process.cwd(), "src/app");
-    const pages: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const full = join(dir, name);
-        if (statSync(full).isDirectory()) walk(full);
-        else if (name === "page.tsx" && readFileSync(full, "utf8").includes("api.communityTimelines.board")) pages.push(full);
-      }
-    };
-    walk(appDir);
-    const routes = pages
-      .map((f) => "/" + relative(appDir, f).replace(/\/?page\.tsx$/, "").split("/").filter((s) => !s.startsWith("(")).join("/"))
-      .sort();
-    expect(routes.length).toBeGreaterThan(0);
-    expect(routes).toEqual([...TIMELINE_PAGES].sort());
+    const readers = readersOf(READS_BOARD).map((r) => r.route);
+    expect(readers.length).toBeGreaterThan(0);
+    expect(missingFrom(readersOf(READS_BOARD), { pages: TIMELINE_PAGES, excused: SHARED_EXCUSES })).toEqual([]);
+    expect(notReaders(TIMELINE_PAGES, READS_BOARD)).toEqual([]);
   });
 });

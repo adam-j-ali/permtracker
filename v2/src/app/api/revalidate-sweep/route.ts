@@ -17,7 +17,9 @@ import { NextResponse } from "next/server";
 
 import { writeBoardDoc } from "@/lib/db/board";
 
-import { SWEEP_PAGES } from "./paths";
+import { postsUsing } from "@/lib/content";
+
+import { SWEEP_PAGES, SWEEP_PARTS, SWEEP_UNLISTED } from "./paths";
 import { secretMatches } from "@/lib/secretMatch";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -33,6 +35,9 @@ export async function POST(request: Request): Promise<NextResponse> {
       return "failed" as const;
     },
   );
-  for (const path of SWEEP_PAGES) revalidatePath(path);
-  return NextResponse.json({ revalidated: SWEEP_PAGES.length, paths: SWEEP_PAGES, board, now: Date.now() });
+  // The articles that print the sweep's figures, read from the articles each run: a new one needs no list. They go
+  // in `paths` with the pages (IndexNow, Cloudflare's purge); the embeds and badges are expired apart.
+  const paths = [...new Set([...SWEEP_PAGES, ...postsUsing(SWEEP_PARTS)])];
+  for (const path of [...paths, ...SWEEP_UNLISTED]) revalidatePath(path);
+  return NextResponse.json({ revalidated: paths.length + SWEEP_UNLISTED.length, paths, unlisted: SWEEP_UNLISTED, board, now: Date.now() });
 }

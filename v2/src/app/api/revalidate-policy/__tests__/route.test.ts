@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+
+import { explain, missingFrom, modules, partsReading, readersOf, SHARED_EXCUSES } from "../../../../../test-utils/pageReads";
 
 /**
  * The guards on the policy revalidation route, and the way its list can rot:
@@ -15,7 +17,8 @@ const { POST } = await import("../route");
 const { POLICY_PAGES, RULE_PARTS } = await import("../paths");
 
 const SECRET = "test-secret-value";
-const appDir = join(process.cwd(), "src", "app");
+/** What reading the rule watch is: anything used from the rule pipeline's or the policy feed's reader. */
+const READS_POLICY = modules("lib/db/rulePipeline", "lib/db/policyNotices");
 
 function post(secret: string | null = SECRET): Request {
   return new Request("https://permtracker.app/api/revalidate-policy", {
@@ -23,18 +26,6 @@ function post(secret: string | null = SECRET): Request {
     headers: secret === null ? {} : { "x-revalidate-secret": secret },
   });
 }
-
-function walk(dir: string, out: string[] = []): string[] {
-  for (const e of readdirSync(dir)) {
-    const p = join(dir, e);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (e === "page.tsx" || e === "route.ts") out.push(p);
-  }
-  return out;
-}
-
-const routeOf = (file: string) =>
-  "/" + file.slice(appDir.length + 1).replace(/\/(page\.tsx|route\.ts)$/, "").replace(/\([^)]*\)\/?/g, "").replace(/^\/+|\/+$/g, "");
 
 beforeEach(() => {
   revalidatePath.mockReset();
@@ -64,15 +55,15 @@ describe("POST /api/revalidate-policy", () => {
     }
   });
 
-  it("lists every cached page that reads the rule pipeline", () => {
-    const readers = walk(appDir)
-      .filter((f) => {
-        const src = readFileSync(f, "utf8");
-        return /db\/(rulePipeline|policyNotices)/.test(src) && /export const revalidate\s*=/.test(src);
-      })
-      .map(routeOf);
+  it("lists every cached page that reads the rule pipeline, through anything it renders", () => {
+    const readers = readersOf(READS_POLICY);
     // Control: the known reader must be found, or the check passes over nothing.
-    expect(readers).toContain("/policy-changes");
-    expect(readers.filter((r) => !(POLICY_PAGES as readonly string[]).includes(r))).toEqual([]);
+    expect(readers.map((r) => r.route)).toContain("/policy-changes");
+    const missing = missingFrom(readers, { pages: POLICY_PAGES, parts: RULE_PARTS, excused: SHARED_EXCUSES });
+    expect(missing, `read the rule watch but aren't expired when a rule moves:\n${explain(missing, READS_POLICY)}`).toEqual([]);
+  });
+
+  it("names exactly the article parts that read the rule watch", () => {
+    expect([...RULE_PARTS].sort()).toEqual(partsReading(READS_POLICY));
   });
 });
