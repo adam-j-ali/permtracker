@@ -841,6 +841,38 @@ def main() -> int:
     line, warn = dm.posthog_allowance_line(560_000, dt.datetime(2026, 11, 5, 14, 0, tzinfo=utc), last_day=40_000)
     check(warn and "stops recording in about 11 days" in line, f"a heavy last day still warns ({line})")
 
+    # Dec 2 2026: a weekday morning projected every day left at a weekday's pace, weekends included (1.06 million
+    # where the weekday and weekend mix gave about 880,000). The days left split by kind, in Eastern time.
+    wk_left, we_left = dm.period_days_left(dt.datetime(2026, 12, 2, 12, 30, tzinfo=utc),
+                                           dt.datetime(2026, 12, 21, 12, 39, 55, tzinfo=utc))
+    check(abs(wk_left - 13.0069) < 0.001 and abs(we_left - 6.0) < 0.001,
+          f"Wed Dec 2 7:30 AM to Mon Dec 21 7:39 AM is 13.0 weekdays and 6 weekend days ({wk_left:.4f}, {we_left:.4f})")
+
+    def fortnight(last: dt.date, weekday: int, weekend: int, yesterday: int) -> dict:
+        out = {last - dt.timedelta(days=i): (weekend if (last - dt.timedelta(days=i)).weekday() >= 5 else weekday)
+               for i in range(1, 15)}
+        out[last] = yesterday
+        return out
+
+    wed = dt.datetime(2026, 12, 2, 12, 30, tzinfo=utc)
+    pace = dm.day_paces(fortnight(dt.date(2026, 12, 1), 30_000, 15_000, 30_000))
+    check(pace == (30_000, 15_000), f"a weekday yesterday keeps weekends at their usual share ({pace})")
+    projected = dm.posthog_projection(300_000, wed, fortnight(dt.date(2026, 12, 1), 30_000, 15_000, 30_000))
+    check(abs(projected - (300_000 + 30_000 * 13.006887 + 15_000 * 6)) < 2,
+          f"the rest is projected day by day, weekdays and weekends at their own pace ({projected:,.0f})")
+    pace = dm.day_paces(fortnight(dt.date(2026, 12, 6), 30_000, 15_000, 15_000))
+    check(pace == (30_000, 15_000), f"a Sunday yesterday (Monday's report) doesn't drag the weekdays down ({pace})")
+    pace = dm.day_paces(fortnight(dt.date(2026, 12, 1), 30_000, 15_000, 18_000))
+    check(pace == (18_000, 9_000), f"a quieter weekday after a fix lowers both at once ({pace})")
+    only_weekdays = {d: n for d, n in fortnight(dt.date(2026, 12, 1), 30_000, 15_000, 30_000).items() if d.weekday() < 5}
+    check(dm.day_paces(only_weekdays) == (30_000, 30_000), "with no weekend in the history, every day at yesterday's pace")
+    check(dm.day_paces({}) is None, "no days, no pace")
+    line, warn = dm.posthog_allowance_line(300_000, wed, days=fortnight(dt.date(2026, 12, 1), 30_000, 15_000, 30_000))
+    check(not warn and "about 780,206 by Dec 21" in line and "30,000 a weekday and 15,000 a weekend day" in line,
+          f"the line names both paces and doesn't warn inside the million ({line})")
+    line, warn = dm.posthog_allowance_line(300_000, wed, days=fortnight(dt.date(2026, 12, 1), 50_000, 25_000, 50_000))
+    check(warn and "stops recording in about" in line, f"a heavy week still warns and says when it runs out ({line})")
+
     print(f"\n{len(FAILS)} failure(s)")
     return 1 if FAILS else 0
 

@@ -1201,23 +1201,78 @@ def posthog_period(now: dt.datetime) -> tuple[dt.datetime, dt.datetime]:
     return start, start + POSTHOG_PERIOD
 
 
-def posthog_allowance_line(used: int, now: dt.datetime, last_day: int | None = None) -> tuple[str, bool]:
+def period_days_left(now: dt.datetime, end: dt.datetime) -> tuple[float, float]:
+    """The days left before `end`, as (weekdays, weekend days), each counted by the Eastern calendar."""
+    t, stop = now.astimezone(ET), end.astimezone(ET)
+    weekdays = weekend = 0.0
+    while t < stop:
+        midnight = dt.datetime.combine(t.date() + dt.timedelta(days=1), dt.time(), ET)
+        step = min(midnight, stop)
+        share = (step - t).total_seconds() / 86400
+        if t.weekday() >= 5:
+            weekend += share
+        else:
+            weekdays += share
+        t = step
+    return weekdays, weekend
+
+
+def day_paces(days: dict[dt.date, int]) -> tuple[int, int] | None:
+    """(events a weekday, events a weekend day) for the rest of the period, from whole Eastern days.
+
+    Yesterday sets the pace, so a change to what the site sends shows the next morning (Nov 5 2026); the days before it
+    set only the weekend's share of a weekday, so Monday's report, reading a Sunday, doesn't project a quiet week, and a
+    weekday's report doesn't project busy weekends (Dec 2 2026). A holiday among those days makes weekends read a
+    little busier, which errs toward warning. With no weekend day or no weekday to compare, every day at yesterday's."""
+    if not days:
+        return None
+    last = max(days)
+    yesterday = days[last]
+    rest = [(d, n) for d, n in days.items() if d != last]
+    weekdays = [n for d, n in rest if d.weekday() < 5]
+    weekends = [n for d, n in rest if d.weekday() >= 5]
+    if not weekdays or not weekends or not sum(weekdays) or not sum(weekends):
+        return yesterday, yesterday
+    share = (sum(weekends) / len(weekends)) / (sum(weekdays) / len(weekdays))
+    if last.weekday() < 5:
+        return yesterday, round(yesterday * share)
+    return round(yesterday / share), yesterday
+
+
+def posthog_projection(used: int, now: dt.datetime, days: dict[dt.date, int]) -> float | None:
+    """The period's events by its end: `used` plus each day left at its kind's pace (`day_paces`)."""
+    paces = day_paces(days)
+    if paces is None:
+        return None
+    _, end = posthog_period(now)
+    weekdays, weekend = period_days_left(now, end)
+    return used + paces[0] * weekdays + paces[1] * weekend
+
+
+def posthog_allowance_line(used: int, now: dt.datetime, last_day: int | None = None,
+                           days: dict[dt.date, int] | None = None) -> tuple[str, bool]:
     """The month's events against the free million, and whether to warn.
 
-    With `last_day` (the events of the last 24 hours) the rest of the period is projected at that pace: a change to
-    what the site sends shows the next morning, where the period's own average would warn for weeks after a fix
-    (Nov 5 2026). Without it, the period's average pace."""
+    With `days` (events per whole Eastern day, yesterday the newest) the rest is projected weekday by weekend
+    (`day_paces`). With only `last_day` (the events of the last 24 hours), every day at that pace: a change to what the
+    site sends shows the next morning, where the period's own average would warn for weeks after a fix (Nov 5 2026).
+    With neither, the period's average pace."""
     start, end = posthog_period(now)
     elapsed = max((now - start).total_seconds(), 3600) / 86400
     total = (end - start).total_seconds() / 86400
     left = max(total - elapsed, 0)
-    per_day = last_day if last_day is not None else (used / elapsed)
-    projected = int(used + per_day * left)
-    pace = "the last day's pace" if last_day is not None else "this period's pace"
+    paces = day_paces(days) if days else None
+    if paces is not None:
+        projected = int(posthog_projection(used, now, days) or used)
+        per_day = (projected - used) / left if left else 0
+        pace = f"yesterday's pace, {paces[0]:,} a weekday and {paces[1]:,} a weekend day"
+    else:
+        per_day = last_day if last_day is not None else (used / elapsed)
+        projected = int(used + per_day * left)
+        pace = ("the last day's pace" if last_day is not None else "this period's pace") + f" ({int(per_day):,} a day)"
     warn = projected >= POSTHOG_WARN_SHARE * POSTHOG_FREE_EVENTS
     line = (f"PostHog events this billing period (from {start:%b} {start.day}): {used:,} of the free "
-            f"{POSTHOG_FREE_EVENTS:,}, on course for about {projected:,} by {end:%b} {end.day} at {pace} "
-            f"({int(per_day):,} a day)")
+            f"{POSTHOG_FREE_EVENTS:,}, on course for about {projected:,} by {end:%b} {end.day} at {pace}")
     if projected >= POSTHOG_FREE_EVENTS:
         over = POSTHOG_FREE_EVENTS - used
         days = over / per_day if per_day else 0
@@ -1321,7 +1376,18 @@ def traffic_section() -> dict:
         used, last_day = http_json(f"https://us.posthog.com/api/projects/{POSTHOG_PROJECT}/query/",
                                    {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
                                    json.dumps({"query": {"kind": "HogQLQuery", "query": q}}).encode())["results"][0][:2]
-        line, over = posthog_allowance_line(int(used), dt.datetime.now(dt.timezone.utc), int(last_day))
+        # The last 15 whole Eastern days, yesterday the newest, so weekends are projected as weekends.
+        today = dt.datetime.now(ET).date()
+        q = ("SELECT toString(toDate(toTimeZone(timestamp, 'America/New_York'))) AS d, count() FROM events "
+             "WHERE timestamp > now() - INTERVAL 17 DAY GROUP BY d")
+        rows = http_json(f"https://us.posthog.com/api/projects/{POSTHOG_PROJECT}/query/",
+                         {"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                         json.dumps({"query": {"kind": "HogQLQuery", "query": q}}).encode()).get("results", [])
+        days = {dt.date.fromisoformat(str(d)[:10]): int(n) for d, n in rows}
+        days = {d: n for d, n in days.items() if today - dt.timedelta(days=15) <= d < today}
+        if today - dt.timedelta(days=1) not in days:
+            days = {}
+        line, over = posthog_allowance_line(int(used), dt.datetime.now(dt.timezone.utc), int(last_day), days or None)
         lines.append(line)
         if over:
             status = "warn"
