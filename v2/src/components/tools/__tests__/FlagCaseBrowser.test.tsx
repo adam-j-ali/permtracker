@@ -14,8 +14,10 @@ import type { FlagCaseRow, FlagDisclosedRow } from "@/lib/db/flagCases";
 const usePublicQuery = vi.fn();
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
 const push = vi.fn();
+// The address's query, which a test may change: a board's filing month opens the list with ?month=.
+const address = vi.hoisted(() => ({ query: "q=acme" }));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams("q=acme"),
+  useSearchParams: () => new URLSearchParams(address.query),
   useRouter: () => ({ push }),
 }));
 
@@ -43,6 +45,7 @@ const SEARCH = {
 };
 
 beforeEach(() => {
+  address.query = "q=acme";
   usePublicQuery.mockReset();
   usePublicQuery.mockImplementation((url: string) =>
     typeof url === "string" && url.includes("action=search")
@@ -330,5 +333,31 @@ describe("a row's dates", () => {
     render(<FlagCaseBrowser summary={null} program={PWD_PROGRAM} />);
     expect(document.body.textContent).toContain("Filed 2026-07-31, in this status since 2026-11-16");
     expect(document.body.textContent).not.toContain("checked with DOL");
+  });
+});
+
+describe("the list's filing month from the address", () => {
+  const listUrls = () =>
+    usePublicQuery.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("action=list"));
+  // With no name in the address there's no search to ask: the hook answers a skipped ask with nothing.
+  beforeEach(() => {
+    usePublicQuery.mockImplementation((url: string) =>
+      url === "skip" ? { data: undefined, failed: false } : { data: { rows: [], isDone: true, continueCursor: "0" }, failed: false },
+    );
+  });
+
+  it("opens on the month a board's link carries, and follows the address when it changes", () => {
+    address.query = "month=2026-07";
+    const { rerender } = render(<FlagCaseBrowser summary={null} program={PWD_PROGRAM} />);
+    expect(listUrls().at(-1)).toContain("month=2026-07");
+    address.query = "month=2026-08";
+    rerender(<FlagCaseBrowser summary={null} program={PWD_PROGRAM} />);
+    expect(listUrls().at(-1)).toContain("month=2026-08");
+  });
+
+  it("ignores a month that isn't one", () => {
+    address.query = "month=July";
+    render(<FlagCaseBrowser summary={null} program={PWD_PROGRAM} />);
+    expect(listUrls().at(-1)).not.toContain("month=");
   });
 });
