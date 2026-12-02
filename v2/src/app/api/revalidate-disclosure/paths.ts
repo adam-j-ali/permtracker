@@ -50,3 +50,16 @@ export const DISCLOSURE_PAGES = [
   "/perm-recruitment",
   "/perm-layoff-disclosures",
 ] as const;
+
+/**
+ * Every blog post, by its FILE path (route groups included: without them `revalidatePath(family, "page")` matches
+ * nothing and says nothing, see `revalidate-bulletin/paths.ts`). Each quarter's post reads its quarter's report, which
+ * a load rebuilds; a post otherwise kept its old figures for its day-long window (Nov 23 2026).
+ */
+export const DISCLOSURE_PAGE_FAMILIES = ["/(site)/(public)/blog/[slug]"] as const;
+
+/**
+ * The article parts that print the quarterly files' figures (the recruitment record, every step's length). Every
+ * article using one is expired too, read from the articles each run, so a guide gets the new quarter with the posts.
+ */
+export const DISCLOSURE_PARTS = ["JourneyNow", "RecruitmentNow"] as const;

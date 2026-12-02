@@ -25,7 +25,9 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
-import { DISCLOSURE_PAGES } from "./paths";
+import { postsUsing } from "@/lib/content";
+
+import { DISCLOSURE_PAGE_FAMILIES, DISCLOSURE_PAGES, DISCLOSURE_PARTS } from "./paths";
 import { secretMatches } from "@/lib/secretMatch";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -43,17 +45,20 @@ export async function POST(request: Request): Promise<NextResponse> {
   // `revalidateTag` warns and is deprecated in Next 16.
   revalidateTag("entities", { expire: 0 });
 
-  for (const path of DISCLOSURE_PAGES) {
+  // The pages, then the articles that print the quarterly figures through a part (read from the articles each run).
+  const paths = [...DISCLOSURE_PAGES, ...postsUsing(DISCLOSURE_PARTS)];
+  for (const path of paths) {
     revalidatePath(path);
   }
   // Each quarter's post reads its quarter's report (build_quarter_report.py), which a load rebuilds; a post otherwise
   // kept its old figures for up to its day-long window (Nov 23 2026: the July to September post would have shown
-  // its wage and LCA counts as 0 until the next day).
-  revalidatePath("/blog/[slug]", "page");
+  // its wage and LCA counts as 0 until the next day). By the file path: "/blog/[slug]" alone matched no page.
+  for (const family of DISCLOSURE_PAGE_FAMILIES) revalidatePath(family, "page");
 
   return NextResponse.json({
-    revalidated: DISCLOSURE_PAGES.length,
-    paths: DISCLOSURE_PAGES,
+    revalidated: paths.length,
+    paths,
+    families: DISCLOSURE_PAGE_FAMILIES,
     now: Date.now(),
   });
 }
