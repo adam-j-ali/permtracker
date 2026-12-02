@@ -73,6 +73,40 @@ describe("MonthBars", () => {
     expect(screen.getByText("Too few in DOL's files to count")).toBeTruthy();
   });
 
+  it("offers only the lenses and periods its scheme names, and marks its own agency and month pages", () => {
+    const filed = [
+      bar("2026-03-01", "Mar 2026", { certified: 40, denied: 5, withdrawn: 1, waiting: 54, decided: 46, total: 100, front: true, href: "/m/2026-03" }),
+    ];
+    const scheme: MonthBarsScheme = {
+      nouns: "online I-485s",
+      parts: {
+        filed: [
+          { key: "certified", text: "Approved" },
+          { key: "denied", text: "Denied or closed" },
+          { key: "withdrawn", text: "Withdrawn" },
+          { key: "waiting", text: "Still waiting" },
+        ],
+        decided: [],
+      },
+      units: { filed: "Cases received", decided: "" },
+      decidedWord: "decided",
+      monthPages: true,
+      lenses: ["filed"],
+      grains: ["month", "quarter"],
+      agency: "USCIS",
+      monthPagesNote: "Each month opens the form's page at that month.",
+    };
+    const { container } = render(<MonthBars bars={{ filed: grains(filed), decided: grains([]) }} scheme={scheme} />);
+    expect(screen.queryByRole("button", { name: "Decided in" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Filed in" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Fiscal year" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Quarter" })).toBeTruthy();
+    expect(container.textContent).toContain("USCIS is here");
+    expect(container.textContent).not.toContain("DOL is");
+    expect(screen.getByText("Each month opens the form's page at that month.")).toBeTruthy();
+    expect(headers()).toEqual(["Month", "Cases received", "Approved", "Denied or closed", "Withdrawn", "Still waiting", "Against the one before"]);
+  });
+
   it("opens on a year earlier for a record that follows the seasons, and still switches to the period before", () => {
     const filed = [
       bar("2026-01-01", "Jan 2026", {
