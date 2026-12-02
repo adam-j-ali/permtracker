@@ -1416,6 +1416,23 @@ export default function PrivacyPage() {
               again, and deleted 90 days after it stopped.
             </p>{" "}
 
+            <h3 id="telegram-messages" className="font-heading text-lg font-bold mt-6 mb-3">
+              Telegram Messages
+            </h3>{" "}
+            <p className="text-soft leading-relaxed">
+              Our Telegram bot can send you an alert as a message, without an account or an email address. It can
+              follow one DOL case, one USCIS receipt, one receipt block or one visa bulletin line. The link on our page
+              carries a one-time code that works once, within an hour, and never what you follow. Once you start the
+              chat, we keep its Telegram chat ID and what you asked to follow. We also keep the last status or news we
+              told you about. Telegram also sends us your name and username, which we don&apos;t keep. Your IP address
+              is used only to limit how many links one address can make, and that record is deleted within a day. Send
+              /stop in the chat to stop every alert there. Alerts also stop if you block the bot or if messages to the
+              chat keep failing. A case&apos;s alerts stop when DOL decides the case, and a receipt&apos;s a year after
+              USCIS&apos;s final decision. A stopped alert is kept in our records, marked stopped and never used again,
+              and deleted 90 days after it stopped. Telegram delivers the messages and can read them, under its own
+              privacy policy.
+            </p>{" "}
+
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">
               What We Collect
             </h3>{" "}
@@ -1611,6 +1628,10 @@ export default function PrivacyPage() {
                 When we write to you by hand from it, such as a note after DOL
                 certifies a case you watched or a reply to a message you sent,
                 the message and your address are kept in that mailbox
+              </li>{" "}
+              <li>
+                <strong>Telegram:</strong> delivers the alerts you ask for in Telegram. It receives the chat ID and
+                each message&apos;s text
               </li>{" "}
               <li>
                 <strong>Senja:</strong> the review form we used before October 23,
