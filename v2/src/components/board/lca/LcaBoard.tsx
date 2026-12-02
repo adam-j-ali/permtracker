@@ -216,8 +216,11 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
         {/* The answer first: the sentence a search result or an AI answer quotes. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {lede ? <>{keepWhole(lede)} </> : null}
-          The employer files it with DOL before the <KeepWhole>H-1B</KeepWhole> petition. Search by the employer&apos;s name
-          for the number, the job title, the filing date and the status.
+          Search by the employer&apos;s name to find one.
+        </p>{" "}
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          The employer files it with DOL before the <KeepWhole>H-1B</KeepWhole> petition. The search gives its number, the
+          job title, the filing date and the status.
         </p>
       </header>{" "}
 
