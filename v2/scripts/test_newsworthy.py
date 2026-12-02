@@ -180,7 +180,7 @@ def main() -> int:
     r = filed(jcg_sunday, {"jcg-foods-of-georgia-llc": {"date": "2026-07-18", "n": 40}})
     check("a batch bigger than that is, on its weekday, with the file's biggest day", r == [
         "DOL certified 50 PERM cases at JCG Foods of Georgia LLC in one day, Sunday, Nov 22, 2026. "
-        "That's more than any day in DOL's own file over the last year: the most was 40, on Saturday, Jul 18, 2026."], str(r))
+        "That's more than on any day for this employer in DOL's own file over the last year: the most was 40, on Saturday, Jul 18, 2026."], str(r))
     r = filed(jcg_sunday, {"jcg-foods-of-georgia-llc": None})
     check("an employer with no decision in DOL's file over the year says so", r == [
         "DOL certified 50 PERM cases at JCG Foods of Georgia LLC in one day, Sunday, Nov 22, 2026. "

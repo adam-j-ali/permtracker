@@ -482,7 +482,7 @@ def _employer_items(inputs: Inputs, since_ms: int) -> list[dict]:
             what = (f"{act} {n:,} PERM cases at {m['name']} in one day, {when}." if one else
                     f"{act} {n:,} PERM cases at {m['name']} over {when}.")
             if in_file and file_day:
-                what += (f" That's more than any day in DOL's own file over the last year: the most was "
+                what += (f" That's more than on any day for this employer in DOL's own file over the last year: the most was "
                          f"{int(file_day['n']):,}, on {work_day_label(file_day.get('date'))}.")
             elif in_file:
                 what += " DOL's own file holds no decision for it over the last year."
