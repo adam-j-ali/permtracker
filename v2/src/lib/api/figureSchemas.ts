@@ -121,7 +121,7 @@ export const ReceiptBlockSchema = z
     countsNote: z
       .string()
       .nullable()
-      .describe("Plain words for a block with counts and no estimate (every paper block for now): what the counts in checked are, and what they aren't. Null when the estimate covers the block."),
+      .describe("Plain words for a block with counts and no estimate (a paper block the sample's draw hasn't reached): what the counts in checked are, and what they aren't. Null when the estimate covers the block."),
     checked: z
       .looseObject({
         asOf: day("The day the counts were made"),

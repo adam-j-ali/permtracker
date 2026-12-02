@@ -253,7 +253,8 @@ class PermTracker:
     def receipt_block(self, block: str) -> Answer:
         """One receipt block, online (IOE09366) or paper (EAC359021, SRC25304): the estimate's shares where it covers
         the block, every case checked there by status, the employment-based I-485s, the blocks either side and the
-        newest moves, as counts. A paper block has counts and no estimate, and countsNote says so."""
+        newest moves, as counts. A paper lockbox block has the estimate once the sample's random draw reaches it;
+        before that, counts, and countsNote says so."""
         return self.get("/uscis/receipt-blocks/" + urllib.parse.quote(block.strip().upper(), safe=""))
 
     def step_times(self, form: Optional[str] = None, office: Optional[str] = None) -> Answer:
