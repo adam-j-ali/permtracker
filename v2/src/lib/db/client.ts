@@ -47,6 +47,7 @@ export function databaseEnv(): {
   writeToken?: string;
   lcaUrl?: string;
   searchUrl?: string;
+  searchLocalPath?: string;
 } {
   return {
     url: process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL,
@@ -54,8 +55,10 @@ export function databaseEnv(): {
     writeToken: process.env.DATABASE_RW_AUTH_TOKEN || process.env.TURSO_RW_AUTH_TOKEN,
     // The H-1B LCA filings' own database (see lcaRoute.ts). Unset: the main one.
     lcaUrl: process.env.DATABASE_LCA_URL || undefined,
-    // The case index's own database (see lcaRoute.ts). Unset: the index's tables stay where they were before.
+    // The case index's own database (see lcaRoute.ts): on the server a file read directly, with no database server
+    // (DATABASE_SEARCH_LOCAL_PATH), or a server (DATABASE_SEARCH_URL). Neither: its tables stay where they were before.
     searchUrl: process.env.DATABASE_SEARCH_URL || undefined,
+    searchLocalPath: process.env.DATABASE_SEARCH_LOCAL_PATH || undefined,
   };
 }
 
@@ -119,7 +122,10 @@ function homeOf(sql: string): DatabaseHome {
       console.error(`[lcaRoute] ${msg}`);
     }
   }
-  if (home === "search") return databaseEnv().searchUrl ? "search" : searchFallback(sql);
+  if (home === "search") {
+    const env = databaseEnv();
+    return env.searchUrl || env.searchLocalPath ? "search" : searchFallback(sql);
+  }
   return home === "lca" ? "lca" : "main";
 }
 
@@ -308,6 +314,11 @@ function forSqld(sql: string): string {
 }
 
 async function httpRows(home: DatabaseHome, sql: string, args: unknown[], what: string): Promise<Record<string, unknown>[]> {
+  // The index read from its file has no server to fall back to: a failed read there is an error, never the main
+  // database's answer (which has no such table, or an old one).
+  if (home === "search" && !databaseEnv().searchUrl) {
+    throw new Error(`the case index's file couldn't be read, and it has no server: ${what.slice(0, 80)}`);
+  }
   const db = home === "lca" ? lcaDatabase() : home === "search" ? searchDatabase() : database();
   const rs = await withDeadline(() => db.execute({ sql: forSqld(sql), args: args as never[] }), what.slice(0, 80), {
     retryTransient: true,
@@ -401,6 +412,7 @@ let searchRwClient: Client | null = null;
  */
 function writeDatabase(home: DatabaseHome = "main"): Client {
   const { url, writeToken, lcaUrl, searchUrl } = databaseEnv();
+  if (home === "search" && !searchUrl) throw new Error("the case index's file is written by its builder, never by the site");
   if (home === "search" && searchUrl) {
     if (!writeToken) return searchDatabase();
     searchRwClient ??= createClient({ url: searchUrl, authToken: writeToken });

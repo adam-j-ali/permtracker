@@ -59,6 +59,7 @@ DB_SETTINGS = {
     "write_token": ("DATABASE_RW_AUTH_TOKEN", "TURSO_RW_AUTH_TOKEN"),
     "lca_url": ("DATABASE_LCA_URL",),
     "search_url": ("DATABASE_SEARCH_URL",),
+    "search_path": ("DATABASE_SEARCH_LOCAL_PATH",),
 }
 
 # THE H-1B LCA FILINGS LIVE IN A DATABASE FILE OF THEIR OWN (Oct 19 2026). The
@@ -78,12 +79,16 @@ LCA_TABLES = ("lca_cases", "lca_cases_history", "lca_cases_years", "lca_cases_pr
 LCA_TABLE_RE = re.compile(r"\blca_cases(?:_history|_years|_profile)?\b")
 
 # THE CASE INDEX HAS A DATABASE OF ITS OWN (Dec 2 2026). `case_search` and `lca_search`, with their words tables
-# (scripts/build_case_index.py), go to DATABASE_SEARCH_URL, so a build or a heavy search never holds the lock the
-# site's pages read behind, and the index can be built elsewhere and put in place whole. Left unset, each goes where
-# it went before: the LCAs' half to the LCA database, the rest to the main one (`search_fallback`).
-SEARCH_TABLES = ("case_search", "case_search_text", "lca_search", "lca_search_text")
-SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca)_search(?:_text)?\b")
-_LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text)?\b")
+# (scripts/build_case_index.py), go to their own file, so a build or a heavy search never holds the lock the site's
+# pages read behind, and the index can be built elsewhere and put in place whole. On the server that file is
+# DATABASE_SEARCH_LOCAL_PATH, read and written directly (lib_local_db.open_search_file), with no database server:
+# sqld's replication log and snapshots would have doubled its size. DATABASE_SEARCH_URL, when set, is a server for it
+# instead. Left unset, each half goes where it went before: the LCAs' to the LCA database, the rest to the main one
+# (`search_fallback`).
+SEARCH_TABLES = ("case_search", "case_search_text", "case_search_counts",
+                 "lca_search", "lca_search_text", "lca_search_counts")
+SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca)_search(?:_text|_counts)?\b")
+_LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text|_counts)?\b")
 _OWN_TABLES = {"lca": LCA_TABLES, "search": SEARCH_TABLES}
 _TXN_CONTROL = re.compile(r"^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b", re.I)
 
@@ -619,7 +624,7 @@ def transient_code(err) -> str | None:
 
 class Database:
     def __init__(self, url: str | None = None, token: str | None = None,
-                 lca_url: str | None = None, search_url: str | None = None):
+                 lca_url: str | None = None, search_url: str | None = None, search_path: str | None = None):
         self.url = (url or db_setting("url")).replace("libsql://", "https://")
         self.token = token or db_setting("token")
         # Read from the environment only when the main URL was too, so a client
@@ -628,6 +633,20 @@ class Database:
         self.lca_url = lca.replace("libsql://", "https://") if lca else None
         search = search_url or (db_setting("search_url", required=False) if url is None else None)
         self.search_url = search.replace("libsql://", "https://") if search else None
+        self.search_path = search_path or (db_setting("search_path", required=False) if url is None else None)
+        self._search_conn = None
+
+    def _search_file_answer(self, requests: list[dict]) -> dict | None:
+        """The answer from the case index's own file, for a pipeline on the index when the file is set and no server
+        is; None for any other pipeline."""
+        if not self.search_path or self.search_url:
+            return None
+        if pipeline_home(requests, strict=True) != "search":
+            return None
+        from lib_local_db import open_search_file, run_pipeline  # noqa: PLC0415 - lib_local_db imports this module
+        if self._search_conn is None:
+            self._search_conn = open_search_file(self.search_path)
+        return run_pipeline(self._search_conn, requests)
 
     def url_for(self, requests: list[dict]) -> str:
         """The server a pipeline goes to (see LCA_TABLE_RE and SEARCH_TABLE_RE)."""
@@ -652,6 +671,9 @@ class Database:
         end briefly out of memory, say) is retried like a transport error, because
         the same statement usually succeeds a few seconds later.
         """
+        local = self._search_file_answer(requests)
+        if local is not None:
+            return local
         body = json.dumps({"requests": requests}).encode()
         url = self.url_for(requests)
         last: BaseException | None = None

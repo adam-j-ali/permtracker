@@ -138,10 +138,16 @@ describe("with no search database set", () => {
     expect(calls).toEqual(["http://main.test", "http://lca.test"]);
   });
 
-  it("never reads a search file it was given without the search database's address", async () => {
+  it("with only the index's file set, a read that fails there is an error, never another database's answer", async () => {
     process.env.DATABASE_SEARCH_LOCAL_PATH = "/nowhere/search.db";
-    const { rows } = await import("../client");
-    await rows("SELECT * FROM case_search LIMIT 1");
-    expect(calls).toEqual(["http://main.test"]);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { rows } = await import("../client");
+      await expect(rows("SELECT * FROM case_search LIMIT 1")).rejects.toThrow(/case index's file couldn't be read/);
+      await rows("SELECT 1 FROM perm_docs");
+      expect(calls).toEqual(["http://main.test"]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
