@@ -11,9 +11,9 @@ import { embedBySlug } from "@/lib/embeds";
  * section (/perm-queue#wait): the board carries one email box, under its figures and its filing months, and the wait
  * section keeps a way to it. The answer and its figures can still be pasted into another site.
  */
-const PUBLIC = join(__dirname, "..", "(site)", "(public)");
 const times = readFileSync(join(__dirname, "..", "..", "components", "board", "perm", "WaitSection.tsx"), "utf8");
-const queue = readFileSync(join(PUBLIC, "perm-queue", "page.tsx"), "utf8");
+// The board page renders PermBoard (shared with its embed), so its body is read there.
+const queue = readFileSync(join(__dirname, "..", "..", "components", "board", "perm", "PermBoard.tsx"), "utf8");
 
 describe("the processing times, the board's wait section", () => {
   it("leads with our own measured wait, then DOL's posted average, then its figures", () => {

@@ -3,7 +3,7 @@
  * table, or this site's compilation) decides the creator and the licence; the page says only what its slice is.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -88,7 +88,12 @@ describe("the pages that build a Dataset", () => {
       const src = readFileSync(f, "utf8");
       const leads = [...src.matchAll(/datasetSchemaFor\(\s*\w+,\s*(?:(\w+)|\[\s*"([^"]+)")/g)].map((m) => {
         if (m[2]) return m[2];
-        const list = new RegExp(`const ${m[1]} = \\[\\s*"([^"]+)"`).exec(src);
+        const own = new RegExp(`const ${m[1]} = \\[\\s*"([^"]+)"`);
+        // A list kept in a sibling module (the PERM board's sections read theirs from ./datasets, so the board's embed
+        // can name them without importing a section) is read there.
+        const from = new RegExp(`import \\{[^}]*\\b${m[1]}\\b[^}]*\\} from "(\\.\\/[\\w-]+)";`).exec(src);
+        const there = from ? readFileSync(join(dirname(f), `${from[1]}.ts`), "utf8") : "";
+        const list = own.exec(src) ?? own.exec(there);
         return list?.[1] ?? `(${m[1]} isn't a list in this file)`;
       });
       for (const lead of leads) if (!DATASET_ORIGINS[lead]) missing.push(`${relative(ROOT, f)}: ${lead}`);

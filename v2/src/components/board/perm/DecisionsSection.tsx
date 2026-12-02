@@ -62,7 +62,8 @@ import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
-export const DECISIONS_DATASETS = ["daily-decisions", "perm-case-status"] as const;
+import { DECISIONS_DATASETS } from "./datasets";
+export { DECISIONS_DATASETS };
 
 
 const DESCRIPTION =

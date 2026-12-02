@@ -12,13 +12,14 @@ const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
 /** The source of a page's default export, from its signature to the end of the file. */
 function pageOf(rel: string): string {
   const src = read(rel);
-  const at = src.indexOf("export default");
+  // A page whose body is a shared component (the PERM board's PermBoard, which its embed renders too) is read there.
+  const at = src.search(/export (default|async function PermBoard)/);
   expect(at, rel).toBeGreaterThan(-1);
   return src.slice(at);
 }
 
 describe.each([
-  ["/perm-queue", "src/app/(site)/(public)/perm-queue/page.tsx", "perm-queue-end"],
+  ["/perm-queue", "src/components/board/perm/PermBoard.tsx", "perm-queue-end"],
   ["/perm-by-the-numbers", "src/app/(site)/(public)/perm-by-the-numbers/page.tsx", "by-the-numbers-end"],
 ])("%s", (_path, rel, source) => {
   it("ends on the case box, after its sources", () => {
