@@ -303,7 +303,8 @@ export const LEARN_PAGES: readonly SitePage[] = [
  * bulletin, the I-485 with its work permit and travel document, the field office and the consulate. Two thirds of the
  * questions people ask each other are about these steps (the demand study, Dec 1 2026), so the header carries it.
  */
-export const AFTER_PERM: SitePage = { href: "/after-perm", name: "After PERM" };
+// "USCIS and visas" (Dec 2 2026): the steps past PERM are USCIS's and State's, and people waiting on a receipt look for USCIS.
+export const AFTER_PERM: SitePage = { href: "/after-perm", name: "USCIS and visas" };
 
 /**
  * The header's top tasks, beside the one search box and the menu (U1, Dec 1 2026): the questions asked most, in the
@@ -368,7 +369,10 @@ export const DATA_MENU_FOOTER: readonly SitePage[] = [
 export const APP_PAGE: SitePage = { href: "/app", name: "PERM Tracker app" };
 
 /** The menu's own last rows: the attorney app's page and the app on a home screen. */
-export const MENU_EXTRA: readonly SitePage[] = [FOR_PROFESSIONALS, APP_PAGE];
+/** Every alert and email in one place (the header's gear from 1280px; the menu at every width). */
+export const EMAIL_PREFERENCES: SitePage = { href: "/email-preferences", name: "Email preferences" };
+
+export const MENU_EXTRA: readonly SitePage[] = [FOR_PROFESSIONALS, EMAIL_PREFERENCES, APP_PAGE];
 
 /** Pages named here and nowhere else in the menus. */
 const OTHER_PAGES: readonly SitePage[] = [

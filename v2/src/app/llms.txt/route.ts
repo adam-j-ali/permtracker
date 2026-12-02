@@ -74,7 +74,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
   },
   {
     path: "/after-perm",
-    label: "After PERM: what a USCIS update means, and the steps left",
+    label: "USCIS and visas: your receipt, its block, and the steps after PERM",
     blurb:
       "The hub for the steps after PERM. It opens with what a USCIS update means: a receipt's last status in our sample, a silent update or an account code like FTA0, how the cases filed near a receipt are moving, and what each USCIS status means. Then each step in order, with its pages and calculators: the I-140, the visa bulletin, the I-485 with its work permit and travel document and the field offices, the consulate, and the dates after the green card.",
   },

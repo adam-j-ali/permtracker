@@ -76,7 +76,7 @@ export const PAGE_CARD_ALT = {
   "ead-extension": "Was my work permit extended? Whether a renewal automatically extended an expiring EAD, and to when, from 8 CFR 274a.13.",
   "wage-levels": "Prevailing wage levels by occupation and area. DOL's four wage levels for an occupation in a metro or non-metro area, read live from the OFLC wage search.",
   "about": "About PERM Tracker. A free, independent site on DOL's own data, run by an immigration attorney.",
-  "after-perm": "After PERM. What a USCIS update means, from silent updates to receipt blocks, then each step after PERM: the I-140, the visa bulletin, the I-485 and the consulate.",
+  "after-perm": "USCIS and visas. What a USCIS update means, from silent updates to receipt blocks, then each step after PERM: the I-140, the visa bulletin, the I-485 and the consulate.",
   "today": "Where every step stands today. A card each for the wage request, PERM, the I-140 and the visa bulletin, each with the day being worked and whether its line is growing.",
   "compare": "PERM trackers compared. A grid of PERM case trackers and green card sites against fourteen questions, checked on each site's own pages on October 27 and 28, 2026.",
   "press": "Press and data for journalists. What DOL's records can tell a reporter, and how to credit PERM Tracker.",
