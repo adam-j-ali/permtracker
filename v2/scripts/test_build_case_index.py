@@ -394,6 +394,35 @@ def check_words_and_indexes() -> None:
     check("the four field-led indexes are partial", partial, 4)
 
 
+def check_counts_table() -> None:
+    """Dec 2 2026: the opening search counted every one of 13 million rows (8 s on the Mac). Each half of the index keeps
+    its cases counted by program and status group, exact after every write, so the search reads a few rows instead."""
+    def counted(ix, table: str) -> dict:
+        return {(r[0], r[1]): r[2] for r in ix.execute(f"SELECT program, status_group, n FROM {table}_counts WHERE n > 0")}
+
+    def truth(ix, table: str) -> dict:
+        return {(r[0], r[1]): r[2] for r in ix.execute(f"SELECT program, status_group, COUNT(*) FROM {table} "
+                                                       "GROUP BY program, status_group")}
+    db = seeded()
+    run(db)
+    code, _ = run(db, "--indexes")
+    ix = db.search.conn
+    check("--indexes counts each half by program and status", (code, counted(ix, "case_search"),
+                                                                counted(ix, "lca_search")),
+          (0, truth(ix, "case_search"), truth(ix, "lca_search")))
+    m = db.main.conn
+    m.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1, fetched_at = ? "
+              "WHERE case_number = 'G-100-26001-000002'", [ms("2026-11-30")])
+    m.execute("DELETE FROM seasonal_cases WHERE case_number = 'H-400-25300-000007'")
+    m.execute("DELETE FROM seasonal_case_status WHERE case_number = 'H-400-25300-000007'")
+    m.commit()
+    run(db, "--cases", "G-100-26001-000002,H-400-25300-000007")
+    check("a status that moved and a case that went keep the counts exact",
+          counted(ix, "case_search"), truth(ix, "case_search"))
+    code, _ = run(db, "--indexes")
+    check("--indexes again leaves them as they are", (code, counted(ix, "case_search")), (0, truth(ix, "case_search")))
+
+
 def check_parts() -> None:
     whole = seeded()
     run(whole, "--family", "perm")
@@ -442,6 +471,7 @@ def main() -> int:
     check_dry_run()
     check_shrink_guard()
     check_words_and_indexes()
+    check_counts_table()
     check_parts()
     check_failed_read_is_red()
     check_family_of()

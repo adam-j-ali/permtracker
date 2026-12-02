@@ -6,6 +6,7 @@
  * from the earlier case search). It knows nothing about SQL or indexes: src/lib/search/plan.ts turns a query into a
  * read. Any filter works on its own; nothing here asks for an employer first.
  */
+import { INITIAL_RE } from "@/lib/employerInitial";
 
 export const PROGRAMS = ["perm", "pwd", "lca", "h2a", "h2b", "cw1", "uscis", "report"] as const;
 export type Program = (typeof PROGRAMS)[number];
@@ -48,6 +49,11 @@ export interface SearchQuery {
   filedTo: string | null;
   decidedFrom: string | null;
   decidedTo: string | null;
+  /**
+   * Employers whose name starts with this: A to Z, or "#" for a number or symbol, the month pages' first-letter grid
+   * (src/lib/employerInitial.ts). Dec 2 2026: their links carried it to /perm-cases, which this search now draws.
+   */
+  letter: string | null;
   /** The employer page's slug, the law firm's slug: exact, from a picked suggestion. */
   employer: string | null;
   firm: string | null;
@@ -72,6 +78,7 @@ export const EMPTY_QUERY: SearchQuery = {
   filedTo: null,
   decidedFrom: null,
   decidedTo: null,
+  letter: null,
   employer: null,
   firm: null,
   state: null,
@@ -216,6 +223,10 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   const statusOk = status && STATUS_RE.test(status) ? status.toUpperCase() : null;
   if (status && !statusOk) refused.push(`"${status.slice(0, 40)}" isn't a status this search knows`);
 
+  const letterRaw = get("letter");
+  const letter = letterRaw && INITIAL_RE.test(letterRaw.toUpperCase()) ? letterRaw.toUpperCase() : null;
+  if (letterRaw && !letter) refused.push(`"${letterRaw.slice(0, 10)}" isn't a first letter (A to Z, or # for a number or symbol)`);
+
   const sortRaw = get("sort") ?? get("order");
   let sort: Sort = DEFAULT_SORT;
   if (sortRaw) {
@@ -235,6 +246,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     filedTo,
     decidedFrom,
     decidedTo,
+    letter,
     employer: get("employer"),
     firm: get("firm_slug"),
     state: stateOk,
@@ -257,6 +269,7 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
     if (v !== null && v !== "") out.set(k, String(v));
   };
   set("q", q.text);
+  set("letter", q.letter);
   if (q.programs.length) out.set("programs", q.programs.join(","));
   if (q.groups.length) out.set("groups", q.groups.join(","));
   set("status", q.status);

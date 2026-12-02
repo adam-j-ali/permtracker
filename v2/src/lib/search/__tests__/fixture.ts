@@ -47,4 +47,9 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
     }
     db.exec(`INSERT INTO ${table}_text(rowid, employer, job_title, firm) SELECT rowid, employer, job_title, firm FROM ${table}`);
   }
+  // Each half's cases counted by program and status group, as scripts/build_case_index.py's build_counts fills them.
+  for (const t of ["case_search", "lca_search"]) {
+    db.exec(`CREATE TABLE ${t}_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, status_group))`);
+    db.exec(`INSERT INTO ${t}_counts SELECT program, status_group, COUNT(*) FROM ${t} GROUP BY program, status_group`);
+  }
 }

@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { planFacets, planList, planSeries, tablesFor } from "../plan";
+import { planFacets, planList, planSeries, planWordCount, tablesFor } from "../plan";
 import { EMPTY_QUERY, type SearchQuery } from "../query";
 import { makeIndex, ROWS } from "./fixture";
 
@@ -31,6 +31,13 @@ function run(query: SearchQuery): { numbers: string[]; total: number; refused: s
 }
 
 describe("planList", () => {
+  it("employers starting with a letter, by the month pages' rule, alone or with a month (Dec 2 2026)", () => {
+    expect(run(q({ letter: "G" })).numbers.sort()).toEqual(["05", "10"]);
+    expect(run(q({ letter: "G", filedFrom: "2026-04-01", filedTo: "2026-04-30" })).numbers).toEqual(["10"]);
+    // "#" is a number or symbol; a case with no employer is in no letter.
+    expect(run(q({ letter: "#" })).total).toBe(0);
+  });
+
   it("with nothing asked, lists every case newest filing first", () => {
     const { numbers, total } = run(q({}));
     expect(total).toBe(10);
@@ -135,6 +142,35 @@ describe("planList", () => {
   });
 });
 
+describe("how a list reads in date order (Dec 2 2026)", () => {
+  it("walks the date's own index for a program or status list: the terms can't take an index of their own", () => {
+    const plan = planList(q({ programs: ["perm", "pwd"], groups: ["approved"] }), "case_search");
+    expect(plan.sql).toMatch(/\+program IN \(\?, \?\) AND \+status_group IN \(\?\)/);
+    const shown = db.prepare(`EXPLAIN QUERY PLAN ${plan.sql}`).all(...plan.args).map((r) => String((r as { detail: string }).detail)).join(" ");
+    expect(shown).toMatch(/case_search_filed|SCAN case_search/);
+    // The same answers either way.
+    const plain = planList(q({ programs: ["perm", "pwd"], groups: ["approved"], sort: "wage-desc" }), "case_search");
+    expect(plain.sql).not.toMatch(/\+program/);
+  });
+
+  it("walks the date index for broad words only, and answers the same cases", () => {
+    const query = q({ text: "acme" });
+    const narrow = planList(query, "case_search");
+    const broad = planList(query, "case_search", true);
+    expect(narrow.sql).toMatch(/ rowid IN \(SELECT rowid FROM case_search_text/);
+    expect(broad.sql).toMatch(/\+rowid IN \(SELECT rowid FROM case_search_text/);
+    expect(db.prepare(broad.sql).all(...broad.args)).toEqual(db.prepare(narrow.sql).all(...narrow.args));
+  });
+
+  it("counts a search's words so the list knows which way to read, and none for a case number", () => {
+    const count = planWordCount(q({ text: "acme corp" }), "case_search");
+    expect(count?.sql).toMatch(/FROM case_search_text WHERE case_search_text MATCH \?/);
+    expect((db.prepare(count!.sql).get(...count!.args) as { n: number }).n).toBeGreaterThan(0);
+    expect(planWordCount(q({ text: "G-100-26045-000001" }), "case_search")).toBeNull();
+    expect(planWordCount(q({}), "case_search")).toBeNull();
+  });
+});
+
 describe("tablesFor", () => {
   it("reads LCAs from their own database and everything else from the main one", () => {
     expect(tablesFor(q({}))).toEqual(["case_search", "lca_search"]);
@@ -176,6 +212,33 @@ describe("planSeries", () => {
 });
 
 describe("planFacets", () => {
+  it("with only programs and statuses asked, counts from the counts table, with the same answers (Dec 2 2026)", () => {
+    for (const query of [q({}), q({ programs: ["perm"] }), q({ groups: ["approved", "waiting"] }), q({ programs: ["perm", "pwd"], groups: ["approved"] })]) {
+      const plan = planList(query, "case_search");
+      expect(plan.countSql).toMatch(/FROM case_search_counts/);
+      const fast = (db.prepare(plan.countSql).get(...plan.countArgs) as { n: number }).n;
+      const slow = (db.prepare(`SELECT COUNT(*) AS n FROM case_search ${plan.sql.split(" ORDER BY")[0].split("FROM case_search ")[1] ?? ""}`).get(...plan.args.slice(0, -2)) as { n: number }).n;
+      expect(fast).toBe(slow);
+      for (const field of ["program", "status_group"] as const) {
+        const facet = planFacets(query, field, "case_search");
+        expect(facet.sql).toMatch(/FROM case_search_counts/);
+        const scanned = planFacets({ ...query, letter: "A" }, field, "case_search");
+        expect(scanned.sql).not.toMatch(/_counts/);
+      }
+    }
+    // Any other filter counts the rows themselves.
+    expect(planList(q({ programs: ["perm"], filedFrom: "2026-04-01" }), "case_search").countSql).toMatch(/COUNT\(\*\) AS n FROM case_search WHERE/);
+    expect(planFacets(q({}), "state", "case_search").sql).not.toMatch(/_counts/);
+  });
+
+  it("counts each program and status from the counts table exactly as counting the rows does", () => {
+    for (const field of ["program", "status_group"] as const) {
+      const fast = planFacets(q({ programs: ["perm", "pwd", "h2a"] }), field, "case_search");
+      const slowSql = `SELECT ${field} AS value, COUNT(*) AS n FROM case_search WHERE ${field === "program" ? "1" : "program IN ('perm','pwd','h2a')"} GROUP BY ${field} ORDER BY n DESC, value`;
+      expect(db.prepare(fast.sql).all(...fast.args)).toEqual(db.prepare(slowSql).all());
+    }
+  });
+
   it("counts each value of a filter within every other filter, leaving out the filter's own choice", () => {
     const plan = planFacets(q({ state: "CA", groups: ["approved"] }), "status_group", "case_search");
     const rows = db.prepare(plan.sql).all(...plan.args) as { value: string; n: number }[];

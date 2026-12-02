@@ -242,8 +242,15 @@ test("a filing month says what moved since the last replayed day, and its first 
   const letterA = page.locator(`a[href^="/perm-cases?filed=${worked}&letter=A"]`);
   await expect(letterA).toBeVisible();
   await letterA.click();
-  await expect(page).toHaveURL((url) => url.pathname === "/perm-cases" && url.searchParams.get("filed") === worked && url.searchParams.get("letter") === "A");
-  const chip = page.getByRole("button", { name: /Showing employers from A; show every employer/ });
+  // The list (or, with the full search on, the search, which writes the month as its first day: Dec 2 2026) keeps
+  // the month and the letter, and a chip removes the letter.
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/perm-cases" &&
+      url.searchParams.get("letter") === "A" &&
+      (url.searchParams.get("filed") === worked || (url.searchParams.get("filed_from") ?? "").startsWith(worked!)),
+  );
+  const chip = page.getByRole("button", { name: /Showing employers from A; show every employer|Remove Employers from A/ });
   await expect(chip).toBeVisible();
   await chip.click();
   await expect(chip).toHaveCount(0);

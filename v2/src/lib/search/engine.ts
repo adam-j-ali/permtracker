@@ -12,7 +12,18 @@
 import { dayNumber } from "@/lib/time";
 import { change, comparisonFor, type Change, type Preset } from "./compare";
 import { isCurrent, periodLabel, periodOf, periodsCovering, type Grain, type Period } from "./periods";
-import { planFacets, planList, planSeries, tablesFor, type FacetField, type IndexTable, type Lens, type ListPlan } from "./plan";
+import {
+  BROAD_WORDS,
+  planFacets,
+  planList,
+  planSeries,
+  planWordCount,
+  tablesFor,
+  type FacetField,
+  type IndexTable,
+  type Lens,
+  type ListPlan,
+} from "./plan";
 import { STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
 
 type Arg = string | number;
@@ -90,11 +101,19 @@ export function compareRows(sort: Sort, a: SearchRow, b: SearchRow): number {
 }
 
 /** One page of cases and the total, across every table the search reads. */
+/** Whether a search's words match more than BROAD_WORDS cases in `table` (see ListShape in plan.ts). */
+async function broadWordsIn(q: SearchQuery, table: IndexTable, read: Reader): Promise<boolean> {
+  const count = planWordCount(q, table);
+  if (!count) return false;
+  const got = await read(count.sql, count.args, table);
+  return num(got[0]?.n ?? 0) > BROAD_WORDS;
+}
+
 export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchAnswer> {
   const tables = tablesFor(q);
   if (tables.length === 1) {
     const table = tables[0]!;
-    const plan = planList(q, table);
+    const plan = planList(q, table, await broadWordsIn(q, table, read));
     const [rows, count] = await Promise.all([read(plan.sql, plan.args, table), read(plan.countSql, plan.countArgs, table)]);
     return {
       rows: rows as SearchRow[],
@@ -118,7 +137,7 @@ export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchA
   const wide: SearchQuery = { ...q, page: 1, per: page * q.per };
   const parts = await Promise.all(
     tables.map(async (table) => {
-      const plan = planList(wide, table);
+      const plan = planList(wide, table, await broadWordsIn(wide, table, read));
       const [rows, count] = await Promise.all([read(plan.sql, plan.args, table), read(plan.countSql, plan.countArgs, table)]);
       return { plan, rows: rows as SearchRow[], total: num(count[0]?.n ?? 0) };
     }),

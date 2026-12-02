@@ -8,6 +8,7 @@
  * .planning/build-2026-11-22/SEARCH-DESIGN-2026-12-01.md ("The index contract").
  */
 
+import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { boundEnd } from "@convex/lib/months";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber } from "@/lib/flagCaseNumber";
@@ -65,8 +66,33 @@ interface Where {
   direct?: ListPlan["direct"];
 }
 
-/** The filters as one WHERE, leaving out `omit` (a facet's own filter). */
-function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField): Where {
+/**
+ * How a list reads in date order (Dec 2 2026, measured on the 13-million-row index). Without statistics SQLite takes a
+ * program or status index for `program IN (...)` and then sorts every match: 5.5 s for all PERM cases. Written with a
+ * unary plus those terms can't pick an index, so it walks the date's own index in order and keeps the matches, which
+ * stops after a page: 0.01 s, and 0.09 s for a mix holding 4,880 cases. Words that match many cases read the same way
+ * (`broadWords`: "google" holds 109,518 LCAs, 2.8 s fetched and sorted, 0.02 s walked); words that match few are
+ * faster fetched from the words table first, so only a count over BROAD_WORDS walks.
+ */
+export interface ListShape {
+  datesFirst: boolean;
+  broadWords: boolean;
+}
+
+/** Words matching more cases than this read in date order (see ListShape). */
+export const BROAD_WORDS = 2000;
+
+const DATE_SORTS: readonly Sort[] = ["filed-desc", "filed-asc", "decided-desc", "decided-asc"];
+
+/** The words table's count of a search's words in `table`, so a list knows whether they're broad; null with none. */
+export function planWordCount(q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } | null {
+  if (!q.text || idOf(q.text)) return null;
+  const words = wordQuery(q.text);
+  return words ? { sql: `SELECT COUNT(*) AS n FROM ${table}_text WHERE ${table}_text MATCH ?`, args: [words] } : null;
+}
+
+/** The filters as one WHERE, leaving out `omit` (a facet's own filter); `shape` only changes how a list reads. */
+function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: ListShape): Where {
   const parts: string[] = [];
   const args: Arg[] = [];
   const refused: string[] = [];
@@ -75,14 +101,14 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField): Where {
     args.push(...values);
   };
   const list = (column: string, values: readonly string[]) =>
-    add(`${column} IN (${values.map(() => "?").join(", ")})`, ...values);
+    add(`${shape?.datesFirst ? "+" : ""}${column} IN (${values.map(() => "?").join(", ")})`, ...values);
 
   const direct = idOf(q.text);
   if (direct) return { clause: "WHERE case_number = ?", args: [direct.caseNumber], refused, direct };
 
   if (q.text) {
     const words = wordQuery(q.text);
-    if (words) add(`rowid IN (SELECT rowid FROM ${table}_text WHERE ${table}_text MATCH ?)`, words);
+    if (words) add(`${shape?.broadWords ? "+" : ""}rowid IN (SELECT rowid FROM ${table}_text WHERE ${table}_text MATCH ?)`, words);
     else refused.push(`"${q.text}" has no words to search for, so it was left out`);
   }
   if (q.programs.length && omit !== "program") list("program", q.programs);
@@ -93,6 +119,9 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField): Where {
   if (q.decidedFrom) add("decided_on >= ?", q.decidedFrom);
   if (q.decidedTo) add("decided_on < ?", boundEnd(q.decidedTo));
   if (q.employer) add("employer_slug = ?", q.employer);
+  // The month pages' rule (src/lib/db/liveCases.ts INITIAL_SQL): the name's first character, trimmed and upper case.
+  if (q.letter === OTHER_INITIAL) add("NOT (upper(substr(trim(employer), 1, 1)) BETWEEN 'A' AND 'Z')");
+  else if (q.letter) add("upper(substr(trim(employer), 1, 1)) = ?", q.letter);
   if (q.firm) add("firm_slug = ?", q.firm);
   if (q.state && omit !== "state") add("state = ?", q.state);
   if (q.soc && omit !== "soc_group") add("soc_group = ?", q.soc);
@@ -113,13 +142,56 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField): Where {
   return { clause: parts.length ? `WHERE ${parts.join(" AND ")}` : "", args, refused };
 }
 
+/**
+ * A search whose only filters are programs and status groups: its count and its program and status counts come from
+ * `<table>_counts`, which the index's triggers keep exact (scripts/build_case_index.py counts_ddl), so the opening
+ * search reads a few rows instead of counting 13 million (Dec 2 2026: 8 s on the Mac).
+ */
+function countsOnly(q: SearchQuery): boolean {
+  return (
+    !q.text &&
+    !q.status &&
+    !q.filedFrom &&
+    !q.filedTo &&
+    !q.decidedFrom &&
+    !q.decidedTo &&
+    !q.letter &&
+    !q.employer &&
+    !q.firm &&
+    !q.state &&
+    !q.soc &&
+    q.wageMin === null &&
+    q.wageMax === null &&
+    !q.visa &&
+    q.sources.length === 0
+  );
+}
+
+/** The programs and status groups as a WHERE over the counts table, leaving out `omit`. */
+function countsWhere(q: SearchQuery, omit?: FacetField): { clause: string; args: Arg[] } {
+  const parts: string[] = [];
+  const args: Arg[] = [];
+  if (q.programs.length && omit !== "program") {
+    parts.push(`program IN (${q.programs.map(() => "?").join(", ")})`);
+    args.push(...q.programs);
+  }
+  if (q.groups.length && omit !== "status_group") {
+    parts.push(`status_group IN (${q.groups.map(() => "?").join(", ")})`);
+    args.push(...q.groups);
+  }
+  return { clause: parts.length ? `WHERE ${parts.join(" AND ")}` : "", args };
+}
+
 const DAYS = "julianday(decided_on) - julianday(filed_on)";
+// A descending sort needs no "IS NULL" first: SQLite already puts nulls last going down, and with nothing in front of
+// the column the date's own index serves the sort (Dec 2 2026: the opening list sorted all 13 million rows, 1 to 5 s
+// a half; 0.01 s without it, the same rows first). Going up, nulls come first, so those sorts keep it.
 const ORDER: Record<Sort, string> = {
-  "filed-desc": "filed_on IS NULL, filed_on DESC, case_number DESC",
+  "filed-desc": "filed_on DESC, case_number DESC",
   "filed-asc": "filed_on IS NULL, filed_on ASC, case_number ASC",
-  "decided-desc": "decided_on IS NULL, decided_on DESC, case_number DESC",
+  "decided-desc": "decided_on DESC, case_number DESC",
   "decided-asc": "decided_on IS NULL, decided_on ASC, case_number ASC",
-  "wage-desc": "wage_yearly IS NULL, wage_yearly DESC, case_number DESC",
+  "wage-desc": "wage_yearly DESC, case_number DESC",
   "wage-asc": "wage_yearly IS NULL, wage_yearly ASC, case_number ASC",
   "days-asc": `decided_on IS NULL OR filed_on IS NULL, ${DAYS} ASC, case_number ASC`,
   "days-desc": `decided_on IS NULL OR filed_on IS NULL, ${DAYS} DESC, case_number DESC`,
@@ -129,20 +201,23 @@ const ORDER: Record<Sort, string> = {
 
 const NEEDS_DECISION: readonly Sort[] = ["decided-desc", "decided-asc", "days-asc", "days-desc"];
 
-/** One page of cases and the count of every match. */
-export function planList(q: SearchQuery, table: IndexTable): ListPlan {
-  const where = whereOf(q, table);
+/** One page of cases and the count of every match. `broadWords`: the words match over BROAD_WORDS cases here. */
+export function planList(q: SearchQuery, table: IndexTable, broadWords = false): ListPlan {
+  const where = whereOf(q, table, undefined, { datesFirst: DATE_SORTS.includes(q.sort), broadWords });
   const refused = [...where.refused];
   let sort = q.sort;
   if (onlyWaiting(q) && NEEDS_DECISION.includes(sort)) {
     refused.push("Cases still waiting aren't decided yet, so they're listed by filing date instead");
     sort = "filed-desc";
   }
+  const counted = countsOnly(q) ? countsWhere(q) : null;
   return {
     sql: `SELECT * FROM ${table} ${where.clause} ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`,
     args: [...where.args, q.per, (q.page - 1) * q.per],
-    countSql: `SELECT COUNT(*) AS n FROM ${table} ${where.clause}`,
-    countArgs: [...where.args],
+    countSql: counted
+      ? `SELECT COALESCE(SUM(n), 0) AS n FROM ${table}_counts ${counted.clause}`
+      : `SELECT COUNT(*) AS n FROM ${table} ${where.clause}`,
+    countArgs: counted ? counted.args : [...where.args],
     refused,
     ...(where.direct ? { direct: where.direct } : {}),
   };
@@ -166,6 +241,13 @@ export type FacetField = (typeof FACET_FIELDS)[number];
 /** How many cases each value of `field` holds within every other filter, the field's own choice left out. */
 export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable): { sql: string; args: Arg[] } {
   if (!(FACET_FIELDS as readonly string[]).includes(field)) throw new Error(`"${String(field)}" isn't a filter`);
+  if ((field === "program" || field === "status_group") && countsOnly(q)) {
+    const counted = countsWhere(q, field);
+    return {
+      sql: `SELECT ${field} AS value, SUM(n) AS n FROM ${table}_counts ${counted.clause} GROUP BY ${field} HAVING SUM(n) > 0 ORDER BY n DESC, value LIMIT 60`,
+      args: counted.args,
+    };
+  }
   const where = whereOf(q, table, field);
   const present = `${field} IS NOT NULL`;
   const clause = where.clause ? `${where.clause} AND ${present}` : `WHERE ${present}`;

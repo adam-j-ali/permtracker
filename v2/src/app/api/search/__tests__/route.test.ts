@@ -1,3 +1,4 @@
+import { searchFallback } from "@/lib/db/lcaRoute";
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -28,7 +29,8 @@ const failing = { current: false };
 vi.mock("@/lib/db/client", () => ({
   rows: vi.fn(async (sql: string, args: unknown[]) => {
     if (failing.current) throw new Error("db down");
-    return (/\blca_search\b/.test(sql) ? lca : main).prepare(sql).all(...(args as never[]));
+    // Each half where the site's own rule sends it while the index has no database of its own.
+    return (searchFallback(sql) === "lca" ? lca : main).prepare(sql).all(...(args as never[]));
   }),
 }));
 

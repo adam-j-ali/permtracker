@@ -20,6 +20,20 @@ const p = (s: string) => new URLSearchParams(s);
 const q = (over: Partial<SearchQuery>): SearchQuery => ({ ...EMPTY_QUERY, ...over });
 
 describe("readAddress", () => {
+  it("reads a month page's first-letter link: the month and the letter, with a chip that removes the letter (Dec 2 2026)", () => {
+    const { query, refused } = readAddress(p("filed=2026-02&letter=a"));
+    expect(refused).toEqual([]);
+    expect(query).toMatchObject({ filedFrom: "2026-02-01", filedTo: "2026-02-28", letter: "A" });
+    const chip = chipsOf(query, {}).find((c) => c.id === "letter");
+    expect(chip?.label).toBe("Employers from A");
+    expect(chip?.without.letter).toBeNull();
+    const other = readAddress(p("letter=%23")).query;
+    expect(other.letter).toBe("#");
+    expect(chipsOf(other, {}).find((c) => c.id === "letter")?.label).toBe("Employers from 0-9 and symbols");
+    expect(readAddress(p("letter=AB")).refused).toEqual([expect.stringMatching(/isn't a first letter/)]);
+    expect(addressOf(query, DEFAULT_VIEW)).toMatch(/letter=A/);
+  });
+
   it("reads certified PERM cases filed from April 2026, newest first, with no employer", () => {
     const { query, view, refused } = readAddress(p("programs=perm&groups=approved&filed_from=2026-04"));
     expect(refused).toEqual([]);
