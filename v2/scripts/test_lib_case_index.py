@@ -370,6 +370,21 @@ def check_rules_held_to_the_site() -> None:
     check("the SOC group is socGroup's pattern", m.group(1) if m else None, ci._SOC_GROUP.pattern)
 
 
+def check_plausible_days() -> None:
+    """A day no case can have (after today, or before the PERM program's records begin) is left empty, never listed."""
+    from lib_case_index import plausible_days
+    row = {"filed_on": "2924-10-21", "decided_on": "2026-06-01"}
+    check("a filing day after today is dropped", plausible_days(row, "2026-12-01"),
+          {"filed_on": None, "decided_on": "2026-06-01"})
+    check("a decision day after today is dropped",
+          plausible_days({"filed_on": "2026-01-02", "decided_on": "2027-01-05"}, "2026-12-01"),
+          {"filed_on": "2026-01-02", "decided_on": None})
+    check("a day before 1990 is dropped", plausible_days({"filed_on": "1925-03-01", "decided_on": None}, "2026-12-01"),
+          {"filed_on": None, "decided_on": None})
+    check("today and real past days stay", plausible_days({"filed_on": "2005-03-28", "decided_on": "2026-12-01"}, "2026-12-01"),
+          {"filed_on": "2005-03-28", "decided_on": "2026-12-01"})
+
+
 def main() -> int:
     check_contract_shape()
     check_perm_file_only()
@@ -384,6 +399,7 @@ def main() -> int:
     check_normaliser()
     check_value_rules()
     check_rules_held_to_the_site()
+    check_plausible_days()
     check("every program has a case here", sorted(SEEN_PROGRAMS), sorted(ci.PROGRAMS))
     print()
     if FAILURES:
