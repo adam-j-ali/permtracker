@@ -7,7 +7,8 @@ import Link from "next/link";
 import { FolderSimpleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { NoNumber } from "@/components/tools/CaseLookupForm";
+import { FindBox } from "@/components/search/FindBox";
 import { CasePromises } from "@/components/tools/CasePromises";
 import { HeroSteps } from "@/components/home/HeroSteps";
 import { aboutMonths } from "@/lib/board";
@@ -30,12 +31,13 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
  *   2. four figures from DOL's records, dated;
  *   3. the picture: PERM cases by filing month, decided and still waiting,
  *      with DOL's month marked;
- *   4. the case box, directly under it;
+ *   4. the one box, directly under it: a case number, a receipt, an employer,
+ *      a law firm or a job;
  *   5. what the site is, both halves, in two short lines.
  *
- * The form is a plain GET into /perm-case-status?case= (a name goes on to the
- * search from there), so it works before hydration and reads the same to a
- * crawler.
+ * The box is a plain GET into /find?q=, which answers with the page for what
+ * was typed (src/app/find/route.ts), so it works before hydration and reads
+ * the same to a crawler.
  *
  * Search engines read this page to learn what "PERM Tracker" is, so the
  * brand sits inside the H1 and the definition stays in this section, naming
@@ -194,7 +196,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
     // `hero-ground` in globals.css.
     <section id="hero" className="hero-ground">
       <div className={`mx-auto ${HOME_WIDTH} px-4 pb-12 pt-8 sm:px-8 lg:pb-14 lg:pt-10`}>
-        {/* THE FIRST SCREEN DOES ONE JOB: the answer, and the box that takes a case number or an employer, on a phone
+        {/* THE FIRST SCREEN DOES ONE JOB: the answer, and the box that takes a case number, a receipt or a name, on a phone
             and on a wide screen alike. One grid and one copy of each part: on a wide screen the answer and the
             month chart share the left column and the box stands beside them; on a phone the box follows the answer and
             the chart follows the box. The chart is the answer's own picture (its marker reads "DOL is here"), so it
@@ -231,19 +233,16 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
           <p className="font-heading text-lg font-bold">Check a case</p>{" "}
           {/* What the number gets: the two reasons people come (owner, Oct 15). */}
           <CasePromises compact className="mt-3" />{" "}
-          {/* Kept short: the field is 212px wide at 320 (hero-placeholder.test.ts). */}
-          <CaseLookupForm
-            className="mt-4"
-            compact
-            label="Case number or employer"
-            placeholder="Case number or employer"
-            names
-            help={null}
+          {/* The one box (U1, Dec 2026): a case number, a receipt, an employer, a law firm or a job, answered by /find.
+              The placeholder is kept short: the field is 212px wide at 320 (hero-placeholder.test.ts). */}
+          <FindBox className="mt-4" placeholder="For example, Microsoft" source="home-hero" />{" "}
+          <NoNumber
             searchHref="/tools/perm-timeline-calculator"
             searchLabel="Estimate your wait from your filing month"
             source="home-hero"
             footnote="Free, and no account needed."
             boxed
+            flatFinder={false}
           />
         </div>{" "}
           <HeroSteps className="mt-5" />

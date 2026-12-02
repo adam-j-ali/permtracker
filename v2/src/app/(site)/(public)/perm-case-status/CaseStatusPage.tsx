@@ -222,7 +222,8 @@ export async function CaseStatusPage({ raw }: { raw: string | undefined }) {
     seasonalNumber === null;
 
   // An employer name rather than a number: the search that can answer it,
-  // with no stop on a "wrong shape" page first. The homepage box posts here.
+  // with no stop on a "wrong shape" page first. Old links and bookmarks still send a name here; the homepage's box
+  // asks /find, which reads names itself.
   if (malformed && !looksLikeReceipt(typed) && looksLikeName(typed)) {
     redirect(caseSearchHref({ q: typed }));
   }

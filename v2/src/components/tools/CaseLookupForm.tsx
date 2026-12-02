@@ -288,13 +288,14 @@ const ROW_WORDS = "text-balance underline-offset-4 group-hover:underline";
 const ROW_MARK = "size-4 shrink-0 text-primary-text";
 
 /**
- * The ways in without a number: the finder, the page the box's host names, and any more the host adds.
+ * The ways in without a number: the finder, the page the box's host names, and any more the host adds. Exported for
+ * the homepage's one box (FindBox), which sits above the same foot.
  *
  * The finder opens in one of three places. Under a dock (a list page's or a profile's header, whose box is a
  * narrow side column) it opens in the dock's panel, below the header at the page's full width. In a box with no
  * dock it opens flat inside the box's foot. Standing free on a page, it opens under the form as its own card.
  */
-function NoNumber({
+export function NoNumber({
   searchHref,
   searchLabel,
   more = [],
