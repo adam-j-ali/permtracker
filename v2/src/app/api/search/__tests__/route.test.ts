@@ -13,6 +13,9 @@ const main = new DatabaseSync(":memory:");
 const lca = new DatabaseSync(":memory:");
 makeIndex(main, [{ table: "case_search", rows: ROWS }]);
 makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
+// The occupation pages an old link may name, by the slug their pages use.
+main.exec("CREATE TABLE perm_entities (kind TEXT, slug TEXT, code TEXT)");
+main.exec("INSERT INTO perm_entities VALUES ('occupation', 'software-developers', '15-1252.00')");
 const failing = { current: false };
 
 vi.mock("@/lib/db/client", () => ({
@@ -91,8 +94,36 @@ describe("GET /api/search", () => {
     expect(body.values[0]).toEqual({ value: "CA", n: 5 });
   });
 
-  it("refuses an unknown view, grain, lens or field with a 400 in words", async () => {
-    for (const qs of ["view=everything", "view=series&grain=decade", "view=series&lens=sideways", "view=facets&field=wage"]) {
+  it("answers a comparison: two periods counted by status, and the change as a number and a percent", async () => {
+    const body = (await (await GET(get("view=compare&preset=previous&grain=month&lens=filed&focus=2026-04-15"))).json()) as {
+      label: string;
+      base: { total: number };
+      against: { total: number };
+      change: { total: { delta: number; pct: number } };
+    };
+    expect(body.label).toBe("Apr 2026 vs Mar 2026");
+    expect([body.base.total, body.against.total]).toEqual([5, 1]);
+    expect(body.change.total).toMatchObject({ delta: 4, pct: 400 });
+  });
+
+  it("reads an old link's occupation page as its job code", async () => {
+    const body = await json(await GET(get("occupation=software-developers")));
+    expect(body.query).toBe("soc=15-1252");
+    expect(body.rows.map((r) => r.caseNumber)).toEqual(["G-100-26045-000001"]);
+    const unknown = await json(await GET(get("occupation=no-such-job&programs=perm")));
+    expect((unknown.refused as string[]).join(" ")).toMatch(/no-such-job/);
+    expect(unknown.total).toBe(6);
+  });
+
+  it("refuses an unknown view, grain, lens, field or comparison with a 400 in words", async () => {
+    for (const qs of [
+      "view=everything",
+      "view=series&grain=decade",
+      "view=series&lens=sideways",
+      "view=facets&field=wage",
+      "view=compare&preset=sideways",
+      "view=compare&preset=previous&focus=2099-01-01",
+    ]) {
       const r = await GET(get(qs));
       expect(r.status, qs).toBe(400);
       expect(((await r.json()) as { error: string }).error.length).toBeGreaterThan(10);

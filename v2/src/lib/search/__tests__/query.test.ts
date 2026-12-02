@@ -45,6 +45,15 @@ describe("parseSearch", () => {
     expect(refused.every((r) => typeof r === "string" && r.length > 10)).toBe(true);
   });
 
+  it("reads one status in the agency's own words, upper case, and refuses anything else", () => {
+    expect(parseSearch(p("status=Analyst%20Review")).query.status).toBe("ANALYST REVIEW");
+    expect(parseSearch(p("status=RFI%20ISSUED")).query.status).toBe("RFI ISSUED");
+    const { query, refused } = parseSearch(p(`status=${"X".repeat(200)}`));
+    expect(query.status).toBeNull();
+    expect(refused).toHaveLength(1);
+    expect(parseSearch(p("status=%3Cscript%3E")).query.status).toBeNull();
+  });
+
   it("puts the earlier date first when a range is given backwards", () => {
     expect(parseSearch(p("filed_from=2026-06-30&filed_to=2026-04-01")).query).toMatchObject({ filedFrom: "2026-04-01", filedTo: "2026-06-30" });
   });
@@ -62,6 +71,12 @@ describe("searchToParams", () => {
     const q: SearchQuery = parseSearch(p("programs=perm&groups=approved&filed_from=2026-04-01&sort=filed-desc")).query;
     const out = searchToParams(q).toString();
     expect(out).toBe("programs=perm&groups=approved&filed_from=2026-04-01");
+    expect(parseSearch(searchToParams(q)).query).toEqual(q);
+  });
+
+  it("writes a status back as it reads it", () => {
+    const q = parseSearch(p("programs=perm&status=audit%20issued")).query;
+    expect(searchToParams(q).toString()).toBe("programs=perm&status=AUDIT+ISSUED");
     expect(parseSearch(searchToParams(q)).query).toEqual(q);
   });
 

@@ -57,6 +57,12 @@ describe("planList", () => {
     expect(run(q({ decidedFrom: "2026-11-01", decidedTo: "2026-11-30" })).numbers.sort()).toEqual(["03", "10"]);
   });
 
+  it("one status in the agency's words, alone or with its program", () => {
+    expect(run(q({ status: "ANALYST REVIEW" })).numbers).toEqual(["02"]);
+    expect(run(q({ programs: ["perm"], status: "DENIED" })).numbers).toEqual(["03"]);
+    expect(run(q({ programs: ["pwd"], status: "DENIED" })).total).toBe(0);
+  });
+
   it("a wage floor", () => {
     expect(run(q({ wageMin: 100000 })).numbers.sort()).toEqual(["01", "04", "10", "41"]);
   });

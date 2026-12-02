@@ -3,17 +3,22 @@ import { NextResponse } from "next/server";
 import { easternDay } from "@/lib/time";
 import { rows } from "@/lib/db/client";
 import { listPagingRefusal, takeListPage } from "@/lib/net/deepPaging";
-import { facetsOf, searchCases, seriesOf, type Reader, type SearchRow } from "@/lib/search/engine";
+import { PRESETS, type Preset } from "@/lib/search/compare";
+import { compareOf, facetsOf, searchCases, seriesOf, type Reader, type SearchRow } from "@/lib/search/engine";
 import { GRAINS, type Grain } from "@/lib/search/periods";
 import { FACET_FIELDS, type FacetField, type Lens } from "@/lib/search/plan";
-import { parseSearch, searchToParams } from "@/lib/search/query";
+import { dayBound, parseSearch, searchToParams } from "@/lib/search/query";
+import { searchOn } from "@/lib/search/switch";
 
 /**
  * The master search's one route (U1, Dec 2026): every list, board and the API ask the case index through it.
  *
  * `view=list` (the default) answers one page of cases and the count of every match; `view=series` the counts by
  * period (`grain`: day, week, month, quarter, fy, year) and status group, by the filing or the decision date
- * (`lens`); `view=facets` how many cases each value of one filter (`field`) holds within the others. The search
+ * (`lens`); `view=facets` how many cases each value of one filter (`field`) holds within the others; `view=compare`
+ * two periods (`preset` from src/lib/search/compare.ts, centred on the `grain` period holding `focus`, today's when
+ * left out) counted by status, with the change between them. An old link's `occupation=<its page's slug>` is read
+ * as that occupation's job code, and the answer's address carries the code. The search
  * itself is the address the master search page writes (src/lib/search/query.ts), and the answer carries it back in its
  * shortest form.
  *
@@ -56,12 +61,40 @@ function caseOf(r: SearchRow) {
 
 const CACHE = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" };
 
+const OCCUPATION_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}[a-z0-9]$/;
+
+/**
+ * An occupation an old link names by its page (`occupation=software-developers`, from the wage and law firm pages),
+ * set as the job code the index holds, in place. A code given as the occupation is taken as it is. Returns what
+ * couldn't be read, in words.
+ */
+async function readOccupation(p: URLSearchParams): Promise<string[]> {
+  const occupation = (p.get("occupation") ?? "").trim().slice(0, 120);
+  if (!occupation || p.get("soc")) return [];
+  if (/^\d{2}-\d{4}/.test(occupation)) {
+    p.set("soc", occupation);
+    return [];
+  }
+  const found = OCCUPATION_SLUG_RE.test(occupation)
+    ? await rows<{ code: string | null }>("SELECT code FROM perm_entities WHERE kind = 'occupation' AND slug = ?", [occupation])
+    : [];
+  const code = found[0]?.code;
+  if (code && /^\d{2}-\d{4}/.test(code)) {
+    p.set("soc", code.slice(0, 7));
+    return [];
+  }
+  return [`No occupation page is called "${occupation}", so it was left out`];
+}
+
 export async function GET(request: Request): Promise<NextResponse> {
-  if (process.env.SEARCH_API !== "on") return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (!searchOn()) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const p = new URL(request.url).searchParams;
-  const { query, refused } = parseSearch(p);
   const view = p.get("view") ?? "list";
   try {
+    const occupationRefused = await readOccupation(p);
+    const parsed = parseSearch(p);
+    const query = parsed.query;
+    const refused = [...occupationRefused, ...parsed.refused];
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
@@ -95,9 +128,22 @@ export async function GET(request: Request): Promise<NextResponse> {
       const values = await facetsOf(query, field, read);
       return NextResponse.json({ values, refused }, { headers: CACHE });
     }
-    return bad(`"${view}" isn't a view this search has: list, series or facets`);
+    if (view === "compare") {
+      const preset = (p.get("preset") ?? "previous") as Preset;
+      const grain = (p.get("grain") ?? "month") as Grain;
+      const lens = (p.get("lens") ?? "filed") as Lens;
+      if (!(PRESETS as readonly string[]).includes(preset)) return bad(`"${preset}" isn't a comparison: ${PRESETS.join(", ")}`);
+      if (!(GRAINS as readonly string[]).includes(grain)) return bad(`"${grain}" isn't a period: day, week, month, quarter, fy or year`);
+      if (lens !== "filed" && lens !== "decided") return bad(`"${lens}" isn't a date to count by: filed or decided`);
+      const focusRaw = p.get("focus");
+      const focus = focusRaw ? dayBound(focusRaw, false) : null;
+      if (focusRaw && !focus) return bad(`"${focusRaw.slice(0, 40)}" isn't a day, a month or a year to compare`);
+      const answer = await compareOf(query, { preset, grain, lens, focus }, read, easternDay());
+      return NextResponse.json({ ...answer, refused, query: searchToParams(query).toString() }, { headers: CACHE });
+    }
+    return bad(`"${view}" isn't a view this search has: list, series, facets or compare`);
   } catch (err) {
-    if (err instanceof Error && /periods: pick a longer period/.test(err.message)) return bad(err.message);
+    if (err instanceof Error && /periods: pick a longer period|hasn't started/.test(err.message)) return bad(err.message);
     // Named, so a failure here reads apart from a miss in the logs.
     console.error("[search] failed", err);
     return NextResponse.json({ error: "search unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
