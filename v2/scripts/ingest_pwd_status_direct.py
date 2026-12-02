@@ -505,6 +505,33 @@ def insert_hits(db: Database, hits: list[dict], source: str) -> int:
     return sum(1 for n in run_stmts(db, stmts) if n) if stmts else 0
 
 
+def h2a_pair_candidates(db: Database, code: str) -> list[str]:
+    """A day's H-2A applications that were never asked: the serials an H-2A job order holds with no application."""
+    return [case_number("H-300-", code, s) for s, by in sorted(cached_claims(db, code).items())
+            if "JO-A-300-" in by and "H-300-" not in by]
+
+
+def h2a_pairs(db: Database, codes: list[str], cap: int) -> tuple[int, int]:
+    """Ask H-300 on every job order's serial with no application, day by day (--h2a-pairs, the backfill of the walk's
+    gap from October 2026, PAIRED_PREFIXES). Writes no backfill record. Returns (requests, applications added)."""
+    requests = added = 0
+    for code in codes:
+        wanted = h2a_pair_candidates(db, code)
+        for i in range(0, len(wanted), BATCH):
+            if requests >= cap:
+                log(f"h2a pairs: request cap {cap} reached at {code}; re-run to resume")
+                return requests, added
+            chunk = wanted[i:i + BATCH]
+            got = lookup_with_retry(chunk)
+            requests += 1
+            ask = set(chunk)
+            added += insert_hits(db, [v for v in got if v.get("caseNumber") in ask], DISCOVERY_SOURCE)
+            time.sleep(PACE_S)
+        if wanted:
+            log(f"  {code}: {len(wanted)} job orders' serials asked under H-300")
+    return requests, added
+
+
 def probe_days(db: Database, windows: dict[str, list[tuple[int, int]]], cap: int,
                source: str) -> tuple[int, dict[str, int], list[str]]:
     """Every unknown serial in each window, each prefix in turn, claimed
@@ -1045,6 +1072,8 @@ def main() -> int:
     ap.add_argument("--days", type=int, default=DISCOVERY_DAY_WINDOW)
     ap.add_argument("--backfill", action="store_true",
                     help="Probe every filing day in --from..--to (resumable), every program.")
+    ap.add_argument("--h2a-pairs", action="store_true",
+                    help="Ask H-300 on each job order's serial in --from..--to that holds no H-2A application.")
     ap.add_argument("--from", dest="from_", help="YYYY-MM-DD, backfill start")
     ap.add_argument("--to", dest="to", help="YYYY-MM-DD, backfill end (inclusive)")
     ap.add_argument("--cap", type=int, help="Override the run's request cap.")
@@ -1151,6 +1180,25 @@ def main() -> int:
                         + (f"; failed: {', '.join(k for k, _ in failed)}"
                            if failed else ""))
         return _tail_exit(failed, recorded)
+
+    if args.h2a_pairs:
+        if not (args.from_ and args.to):
+            raise SystemExit("--h2a-pairs needs --from and --to")
+        start = datetime.date.fromisoformat(args.from_)
+        end = datetime.date.fromisoformat(args.to)
+        codes = []
+        d = start
+        while d <= end:
+            codes.append(day_code(d))
+            d += datetime.timedelta(days=1)
+        log(f"H2A PAIRS {start}..{end}: {len(codes)} day codes")
+        requests, added = h2a_pairs(db, codes, args.cap or BACKFILL_REQUEST_CAP)
+        note = f"{requests} requests, {added} H-2A applications added ({start}..{end})"
+        log(f"h2a pairs: {note}")
+        failed = finish_docs()
+        record_run(db, "ingest_pwd_status_direct.py --h2a-pairs", status="failed" if failed else "ok",
+                   rows_written=added, note=note[:500])
+        return 1 if failed else 0
 
     if args.backfill:
         if not (args.from_ and args.to):
