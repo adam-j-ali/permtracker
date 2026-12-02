@@ -21,13 +21,14 @@
 import * as React from "react";
 import { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { CaretDownIcon, CircleNotchIcon, GearSixIcon, ListIcon, XIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon, CircleNotchIcon, GearSixIcon, ListIcon, XIcon } from "@phosphor-icons/react";
 import { StepNumber } from "@/components/layout/StepNumber";
 
 import { IntentLink } from "@/components/ui/intent-link";
 import { SiteSearch } from "@/components/search/SiteSearch";
 import { LogoMark } from "./LogoMark";
 import {
+  APP_PAGE,
   DATA_MENU_FOOTER,
   EMAIL_PREFERENCES,
   FOR_PROFESSIONALS,
@@ -123,20 +124,6 @@ function MenuLink({ page, pathname, onPick, big = false }: { page: SitePage; pat
 }
 
 
-/** A group's heading: its step number on the road, when it has one, and its name. */
-function GroupName({ group }: { group: DataGroup }) {
-  const n = ROAD_STEP[group];
-  return (
-    <>
-      {n ? <StepNumber n={n} /> : null}{" "}
-      <span>
-        {n ? <span className="sr-only">Step {n}: </span> : null}
-        {keepWhole(group)}
-      </span>
-    </>
-  );
-}
-
 /** A group's pages as a list, the calculators under their own quiet label. */
 function GroupList({ group, pathname, onPick }: { group: DataGroup; pathname: string; onPick: () => void }) {
   const { data, tools } = groupPages(group);
@@ -165,118 +152,289 @@ function GroupList({ group, pathname, onPick }: { group: DataGroup; pathname: st
   );
 }
 
-/** One group as a block of the wide menu: its heading and pages, never split across two columns. */
-function GroupBlock({ group, pathname, onPick }: { group: DataGroup; pathname: string; onPick: () => void }) {
+/**
+ * One row of the menu: the reader's case, a step of the road, a group beside it, or Learn. The I-485 and a consulate are
+ * one row, step 6, because a case takes one or the other (Dec 2 2026: two rows both numbered 6 read as a mistake).
+ */
+interface MenuRow {
+  id: string;
+  name: string;
+  step?: number;
+  groups: readonly DataGroup[];
+  learn?: boolean;
+}
+
+const rowId = (name: string) => `menu-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+
+const ROAD_ROWS: readonly MenuRow[] = [
+  { id: rowId("Your case"), name: "Your case", groups: ["Your case"] },
+  ...MENU_ROAD.filter((g) => g !== "Consulate").map((g): MenuRow =>
+    g === "I-485"
+      ? { id: rowId("I-485 or consulate"), name: "I-485 or consulate", step: ROAD_STEP["I-485"], groups: ["I-485", "Consulate"] }
+      : { id: rowId(g), name: g, step: ROAD_STEP[g], groups: [g] },
+  ),
+];
+const BESIDE_ROWS: readonly MenuRow[] = MENU_BESIDE.map((g) => ({ id: rowId(g), name: g, groups: [g] }));
+const LEARN_ROW: MenuRow = { id: rowId("Learn"), name: "Learn", groups: [], learn: true };
+const ALL_ROWS: readonly MenuRow[] = [...ROAD_ROWS, ...BESIDE_ROWS, LEARN_ROW];
+
+/** Whether a row holds the page you're on. */
+function rowHolds(row: MenuRow, pathname: string): boolean {
+  if (row.learn) return isLearnPath(pathname);
+  return SECTIONS.some((x) => (row.groups as readonly string[]).includes(x.group) && under(pathname, x.href));
+}
+
+/** A row's name, with its step number on the road when it has one. */
+function RowName({ row }: { row: MenuRow }) {
   return (
-    <div className="mb-6 break-inside-avoid">
-      <p className="flex items-center gap-2 pl-3 font-heading text-base font-bold text-foreground">
-        <GroupName group={group} />
-      </p>{" "}
-      <div className="mt-1">
-        <GroupList group={group} pathname={pathname} onPick={onPick} />
-      </div>
-    </div>
+    <>
+      {row.step ? <StepNumber n={row.step} /> : null}{" "}
+      <span>
+        {row.step ? <span className="sr-only">Step {row.step}: </span> : null}
+        {keepWhole(row.name)}
+      </span>
+    </>
   );
 }
 
-/** The wide screen's menu: every page, the road in its order down the columns, then the groups beside it and Learn. */
-function WideMenu({ pathname, onPick }: { pathname: string; onPick: () => void }) {
-  return (
-    <div className="mx-auto max-w-[1440px] px-6 pb-4 pt-6">
-      <p className="pl-3 text-sm font-semibold text-muted-foreground">Your case first, then every step to a green card</p>{" "}
-      <div className="mt-3 columns-4 gap-x-8">
-        {(["Your case", ...MENU_ROAD] as DataGroup[]).map((g) => (
-          <GroupBlock key={g} group={g} pathname={pathname} onPick={onPick} />
+/** A row's pages: each group under its own name when the row holds two (the I-485, then a consulate). */
+function RowPages({ row, pathname, onPick }: { row: MenuRow; pathname: string; onPick: () => void }) {
+  if (row.learn) {
+    return (
+      <ul>
+        {LEARN_PAGES.map((p) => (
+          <li key={p.href}>
+            <MenuLink page={p} pathname={pathname} onPick={onPick} />{" "}
+          </li>
         ))}
-      </div>{" "}
-      <div className="grid grid-cols-4 gap-x-8 border-t-2 border-border pt-5">
-        <div className="col-span-3">
-          <p className="pl-3 text-sm font-semibold text-muted-foreground">Beside the road</p>{" "}
-          <div className="mt-3 columns-3 gap-x-8">
-            {MENU_BESIDE.map((g) => (
-              <GroupBlock key={g} group={g} pathname={pathname} onPick={onPick} />
-            ))}
-          </div>
+      </ul>
+    );
+  }
+  return (
+    <>
+      {row.groups.map((g) => (
+        <div key={g} className="mb-4 break-inside-avoid">
+          {row.groups.length > 1 ? <p className="pl-3 font-heading text-base font-bold text-foreground">{keepWhole(g)}</p> : null}{" "}
+          <GroupList group={g} pathname={pathname} onPick={onPick} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The menu's last row: the hubs, the open files and the app. */
+function MenuFoot({ pathname, onPick, pages }: { pathname: string; onPick: () => void; pages: readonly SitePage[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-8 border-t-2 border-border pt-2">
+      {pages.map((p) => (
+        <li key={p.href}>
+          <MenuLink page={p} pathname={pathname} onPick={onPick} />{" "}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The wide screen's menu (Dec 2 2026: every page at once ran past the screen): every part of the site down the left in
+ * the road's order, and the pages of the one you point at or pick on the right. It opens on the part holding the page
+ * you're on. Enter on a part moves into its pages.
+ */
+function WideMenu({ pathname, onPick }: { pathname: string; onPick: () => void }) {
+  const [shown, setShown] = React.useState(() => (ALL_ROWS.find((r) => rowHolds(r, pathname)) ?? ROAD_ROWS[0]!).id);
+  const row = ALL_ROWS.find((r) => r.id === shown) ?? ROAD_ROWS[0]!;
+  const panel = React.useRef<HTMLDivElement>(null);
+  const hover = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(hover.current), []);
+  const choose = (id: string, intoPages: boolean) => {
+    setShown(id);
+    if (intoPages) window.setTimeout(() => panel.current?.querySelector<HTMLElement>("a[href]")?.focus(), 0);
+  };
+  const part = (rows: readonly MenuRow[]) =>
+    rows.map((r) => (
+      <li key={r.id}>
+        <button
+          type="button"
+          aria-expanded={r.id === shown}
+          aria-controls="menu-pages"
+          onClick={(e) => choose(r.id, e.detail === 0)}
+          onMouseEnter={() => {
+            window.clearTimeout(hover.current);
+            hover.current = window.setTimeout(() => setShown(r.id), 90);
+          }}
+          onMouseLeave={() => window.clearTimeout(hover.current)}
+          className={cn(
+            "relative flex min-h-10 w-full items-center gap-2 pl-3 pr-2 text-left text-base transition-colors hover:text-foreground",
+            r.id === shown ? "bg-tint font-semibold text-foreground" : "text-soft",
+            rowHolds(r, pathname) && "before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:bg-primary before:content-['']",
+          )}
+        >
+          <RowName row={r} />
+          <CaretRightIcon aria-hidden="true" className={cn("ml-auto size-4 shrink-0", r.id === shown ? "opacity-100" : "opacity-0")} />
+        </button>
+      </li>
+    ));
+  return (
+    <div className="mx-auto max-w-[1440px] px-6 pb-4 pt-5">
+      <div className="grid grid-cols-[18rem_minmax(0,1fr)] gap-x-10">
+        <div className="border-r-2 border-border pr-4">
+          <p className="pl-3 text-sm font-semibold text-muted-foreground">The road, step by step</p>{" "}
+          <ul className="mt-1">{part(ROAD_ROWS)}</ul>{" "}
+          <p className="mt-4 pl-3 text-sm font-semibold text-muted-foreground">Beside the road</p>{" "}
+          <ul className="mt-1">{part([...BESIDE_ROWS, LEARN_ROW])}</ul>
         </div>{" "}
-        <div>
-          <p className="pl-3 font-heading text-base font-bold text-foreground">Learn</p>{" "}
-          <ul className="mt-1">
-            {LEARN_PAGES.map((p) => (
-              <li key={p.href}>
-                <MenuLink page={p} pathname={pathname} onPick={onPick} />{" "}
-              </li>
-            ))}
-          </ul>
+        <div id="menu-pages" ref={panel} role="region" aria-label={row.step ? `Step ${row.step}: ${row.name}` : row.name}>
+          <p className="flex items-center gap-2 pl-3 font-heading text-lg font-bold text-foreground">
+            <RowName row={row} />
+          </p>{" "}
+          <div className="mt-2 columns-2 gap-x-8 xl:columns-3">
+            <RowPages row={row} pathname={pathname} onPick={onPick} />
+          </div>
         </div>
       </div>{" "}
-      <ul className="mt-2 flex flex-wrap gap-x-8 border-t-2 border-border pt-2">
-        {[...DATA_MENU_FOOTER, ...MENU_EXTRA].map((p) => (
-          <li key={p.href}>
-            <MenuLink page={p} pathname={pathname} onPick={onPick} />{" "}
-          </li>
-        ))}
-      </ul>
+      <div className="mt-3">
+        <MenuFoot pathname={pathname} onPick={onPick} pages={[...DATA_MENU_FOOTER, ...MENU_EXTRA]} />
+      </div>
     </div>
   );
 }
 
-/** A fold of the phone's menu: one group, shut until it's tapped, opened already when it holds the page you're on. */
-function Fold({ group, pathname, onPick }: { group: DataGroup; pathname: string; onPick: () => void }) {
-  const holdsHere = SECTIONS.some((s) => s.group === group && under(pathname, s.href));
+/** A row of the phone's menu that opens a list: its name, the lime edge when it holds the page you're on, an arrow. */
+function DrillRow({ row, pathname, onOpen, setRef }: { row: MenuRow; pathname: string; onOpen: () => void; setRef: (el: HTMLButtonElement | null) => void }) {
   return (
-    <details className="group" open={holdsHere || undefined}>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-        <GroupName group={group} />
-        <CaretDownIcon aria-hidden="true" className="ml-auto size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-      </summary>
-      <div className="pb-3">
-        <GroupList group={group} pathname={pathname} onPick={onPick} />
-      </div>
-    </details>
+    <button
+      ref={setRef}
+      data-row={row.id}
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        "relative flex min-h-11 w-full items-center gap-2 text-left text-lg font-semibold",
+        rowHolds(row, pathname) && "pl-3 before:absolute before:inset-y-2 before:left-0 before:w-1 before:bg-primary before:content-['']",
+      )}
+    >
+      <RowName row={row} />
+      <CaretRightIcon aria-hidden="true" className="ml-auto size-5 shrink-0" />
+    </button>
   );
 }
 
-/** The phone's menu: the top tasks, then one fold per step of the road and per group beside it, then Learn. */
+const BESIDE_ID = "menu-beside";
+const MORE_ID = "menu-more";
+
+/**
+ * The phone's menu (Dec 2 2026: a row for every step and group ran far past the screen): the top tasks as a grid, then
+ * one row per step of the road, Beside the road, Learn and the hubs. A row opens its pages in place of the list, with
+ * a way back; Back puts you on the row you opened.
+ */
 function PhoneMenu({ pathname, onPick }: { pathname: string; onPick: () => void }) {
+  const [trail, setTrail] = React.useState<string[]>([]);
+  const rows = React.useRef<Record<string, HTMLButtonElement | null>>({});
+  const back = React.useRef<HTMLButtonElement>(null);
+  const last = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (trail.length) back.current?.focus();
+    else if (last.current) rows.current[last.current]?.focus();
+  }, [trail]);
+  const open = (id: string) => {
+    last.current = id;
+    setTrail((t) => [...t, id]);
+  };
+  const goBack = () =>
+    setTrail((t) => {
+      last.current = t.at(-1) ?? null;
+      return t.slice(0, -1);
+    });
+  const setRow = React.useCallback((el: HTMLButtonElement | null) => {
+    if (el?.dataset.row) rows.current[el.dataset.row] = el;
+  }, []);
+  const here = trail.at(-1);
+  const hub = (name: string, n?: number) => (
+    <button ref={back} type="button" onClick={goBack} className="flex min-h-12 items-center gap-2 text-base font-semibold text-soft">
+      <CaretLeftIcon aria-hidden="true" className="size-5 shrink-0" />
+      {n ? `Back to ${name}` : "Back to the menu"}
+    </button>
+  );
+  if (here) {
+    const row = ALL_ROWS.find((r) => r.id === here);
+    return (
+      <nav aria-label="Menu" className="pt-1">
+        {hub(trail.length > 1 ? "Beside the road" : "", trail.length > 1 ? 1 : undefined)}{" "}
+        {here === BESIDE_ID ? (
+          <>
+            <p className="mt-2 font-heading text-xl font-bold">Beside the road</p>{" "}
+            <div className="mt-1 divide-y divide-border">
+              {BESIDE_ROWS.map((r) => (
+                <DrillRow key={r.id} row={r} pathname={pathname} onOpen={() => open(r.id)} setRef={setRow} />
+              ))}
+            </div>
+          </>
+        ) : here === MORE_ID ? (
+          <>
+            <p className="mt-2 font-heading text-xl font-bold">All data, calculators and the app</p>{" "}
+            <ul className="mt-1">
+              {[...DATA_MENU_FOOTER, APP_PAGE].map((p) => (
+                <li key={p.href}>
+                  <MenuLink page={p} pathname={pathname} onPick={onPick} />{" "}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : row ? (
+          <>
+            <p className="mt-2 flex items-center gap-2 font-heading text-xl font-bold">
+              <RowName row={row} />
+            </p>{" "}
+            <div className="mt-1">
+              <RowPages row={row} pathname={pathname} onPick={onPick} />
+            </div>
+          </>
+        ) : null}
+      </nav>
+    );
+  }
+  const tiles: readonly SitePage[] = [...BAR_PAGES, FOR_PROFESSIONALS, EMAIL_PREFERENCES, ...(pathname !== "/login" ? [{ href: "/login", name: "Sign in" }] : [])];
+  const besideHere = BESIDE_ROWS.some((r) => rowHolds(r, pathname));
   return (
-    <nav aria-label="Menu" className="divide-y divide-border">
-      {BAR_PAGES.map((p) => (
-        <MenuLink key={p.href} page={p} pathname={pathname} onPick={onPick} big />
-      ))}
-      <Fold group="Your case" pathname={pathname} onPick={onPick} />
-      <div className="pt-4">
-        <p className="text-sm font-semibold text-muted-foreground">The road, step by step</p>
-      </div>
-      {MENU_ROAD.map((g) => (
-        <Fold key={g} group={g} pathname={pathname} onPick={onPick} />
-      ))}
-      <div className="pt-4">
-        <p className="text-sm font-semibold text-muted-foreground">Beside the road</p>
-      </div>
-      {MENU_BESIDE.map((g) => (
-        <Fold key={g} group={g} pathname={pathname} onPick={onPick} />
-      ))}
-      <details className="group" open={isLearnPath(pathname) || undefined}>
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-          Learn
-          <CaretDownIcon aria-hidden="true" className="ml-auto size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-        </summary>
-        <ul className="pb-3">
-          {LEARN_PAGES.map((p) => (
-            <li key={p.href}>
-              <MenuLink page={p} pathname={pathname} onPick={onPick} />{" "}
-            </li>
-          ))}
-        </ul>
-      </details>
-      <ul className="py-2">
-        {[...DATA_MENU_FOOTER, ...MENU_EXTRA].map((p) => (
-          <li key={p.href}>
-            <MenuLink page={p} pathname={pathname} onPick={onPick} />{" "}
+    <nav aria-label="Menu" className="pt-2">
+      <ul className="grid grid-cols-2 gap-2">
+        {tiles.map((p) => (
+          <li key={p.href} className="min-w-0">
+            <IntentLink
+              href={p.href}
+              onClick={onPick}
+              aria-current={pathname === p.href ? "page" : undefined}
+              className={cn(
+                "relative flex min-h-11 items-center border-2 px-3 py-1.5 text-base font-semibold leading-snug",
+                pathname === p.href || under(pathname, p.href) ? "border-primary bg-tint" : "border-border",
+              )}
+            >
+              {keepWhole(p.name)}
+              <LinkPending kind="row" />
+            </IntentLink>{" "}
           </li>
         ))}
-      </ul>
-      {pathname !== "/login" ? <MenuLink page={{ href: "/login", name: "Sign in" }} pathname={pathname} onPick={onPick} big /> : null}
+      </ul>{" "}
+      <p className="mt-4 text-sm font-semibold text-muted-foreground">The road, step by step</p>{" "}
+      <div className="divide-y divide-border">
+        {ROAD_ROWS.map((r) => (
+          <DrillRow key={r.id} row={r} pathname={pathname} onOpen={() => open(r.id)} setRef={setRow} />
+        ))}
+      </div>{" "}
+      <div className="mt-2 divide-y divide-border border-t-2 border-border">
+        <DrillRow
+          row={{ id: BESIDE_ID, name: "Beside the road", groups: MENU_BESIDE }}
+          pathname={besideHere ? pathname : ""}
+          onOpen={() => open(BESIDE_ID)}
+          setRef={setRow}
+        />
+        <DrillRow row={LEARN_ROW} pathname={pathname} onOpen={() => open(LEARN_ROW.id)} setRef={setRow} />
+        <DrillRow
+          row={{ id: MORE_ID, name: "All data, calculators and the app", groups: [] }}
+          pathname=""
+          onOpen={() => open(MORE_ID)}
+          setRef={setRow}
+        />
+      </div>
     </nav>
   );
 }

@@ -42,7 +42,7 @@ describe("SiteHeader", () => {
     expect(container.querySelectorAll("header a[href]").length).toBeLessThanOrEqual(9);
   });
 
-  it("opens every page in the road's order, the steps numbered, and closes with Escape", () => {
+  it("lists every part of the site in the road's order, shows one part's pages at a time, and closes with Escape", () => {
     pathname.value = "/";
     const { container } = render(<SiteHeader />);
     const button = menuButton();
@@ -50,14 +50,23 @@ describe("SiteHeader", () => {
     fireEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
     const wide = screen.getByRole("navigation", { name: "Every page" });
-    for (const s of SECTIONS) expect(wide.querySelector(`a[href="${s.href}"]`), s.href).not.toBeNull();
-    for (const p of [...LEARN_PAGES, ...DATA_MENU_FOOTER, ...MENU_EXTRA]) expect(wide.querySelector(`a[href="${p.href}"]`), p.href).not.toBeNull();
-    // The road's groups come in its order, each with its number; the groups beside it after them.
-    const text = wide.textContent ?? "";
-    const at = MENU_ROAD.map((g) => text.indexOf(`Step ${ROAD_STEP[g]}: ${g}`));
-    expect(at.every((i) => i >= 0)).toBe(true);
-    expect(at).toEqual([...at].sort((a, b) => a - b));
-    for (const g of MENU_BESIDE) expect(text.indexOf(g)).toBeGreaterThan(at.at(-1)!);
+    // The parts down the left: the reader's case, the steps numbered in the road's order (the I-485 and a consulate as
+    // one step 6), the groups beside the road, then Learn (Dec 2 2026: every page at once ran past the screen).
+    const parts = [...wide.querySelectorAll<HTMLButtonElement>('button[aria-controls="menu-pages"]')];
+    const names = parts.map((b) => (b.textContent ?? "").replace(/^\d\s*/, "").trim());
+    const road = MENU_ROAD.filter((g) => g !== "Consulate").map((g) => (g === "I-485" ? "Step 6: I-485 or consulate" : `Step ${ROAD_STEP[g]}: ${g}`));
+    expect(names).toEqual(["Your case", ...road, ...MENU_BESIDE, "Learn"]);
+    expect(new Set(road.map((r) => r.match(/Step (\d)/)![1])).size).toBe(road.length);
+    // One part open at a time; together they reach every page.
+    expect(parts.filter((b) => b.getAttribute("aria-expanded") === "true")).toHaveLength(1);
+    const seen = new Set<string>();
+    for (const b of parts) {
+      fireEvent.click(b);
+      for (const a of wide.querySelectorAll<HTMLAnchorElement>("#menu-pages a[href]")) seen.add(a.getAttribute("href")!);
+    }
+    for (const s of SECTIONS) expect(seen.has(s.href), s.href).toBe(true);
+    for (const p of LEARN_PAGES) expect(seen.has(p.href), p.href).toBe(true);
+    for (const p of [...DATA_MENU_FOOTER, ...MENU_EXTRA]) expect(wide.querySelector(`a[href="${p.href}"]`), p.href).not.toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(container.querySelector("#site-menu")).toBeNull();
@@ -82,16 +91,35 @@ describe("SiteHeader", () => {
     expect(document.querySelectorAll('header button[aria-controls="site-menu"]')[1]!.className).toContain("border-transparent");
   });
 
-  it("opens the phone menu as one sheet: the top tasks, then a fold per step, the step you're on open", () => {
+  it("opens the phone menu on one screen: the top tasks, then a row per step that opens its pages, and back", () => {
     pathname.value = "/tools/i140-calculator";
     render(<SiteHeader />);
     fireEvent.click(menuButton());
-    const sheet = screen.getByRole("navigation", { name: "Menu" });
-    expect(within(sheet).getByRole("link", { name: "Case status" })).toHaveAttribute("href", "/perm-case-status");
-    const folds = [...sheet.querySelectorAll("details")];
-    const name = (d: HTMLDetailsElement) => (d.querySelector("summary")?.textContent ?? "").trim().replace(/^\d\s+/, "");
-    expect(folds.map(name)).toEqual(["Your case", ...MENU_ROAD.map((g) => `Step ${ROAD_STEP[g]}: ${g}`), ...MENU_BESIDE, "Learn"]);
-    expect(folds.filter((d) => d.open).map(name)).toEqual(["Step 4: I-140"]);
+    let sheet = screen.getByRole("navigation", { name: "Menu" });
+    for (const name of ["Case status", "Wage requests", "PERM backlog", "USCIS and visas", "Employers", "For professionals", "Email preferences", "Sign in"]) {
+      expect(within(sheet).getByRole("link", { name }), name).toBeTruthy();
+    }
+    const rows = within(sheet).getAllByRole("button").map((b) => (b.textContent ?? "").replace(/^\d\s*/, "").trim());
+    const road = MENU_ROAD.filter((g) => g !== "Consulate").map((g) => (g === "I-485" ? "Step 6: I-485 or consulate" : `Step ${ROAD_STEP[g]}: ${g}`));
+    expect(rows).toEqual(["Your case", ...road, "Beside the road", "Learn", "All data, calculators and the app"]);
+    // No page links beyond the top tasks until a row is opened: the list fits a phone's screen.
+    expect(within(sheet).getAllByRole("link")).toHaveLength(8);
+    const i140 = within(sheet).getByRole("button", { name: /I-140/ });
+    expect(i140.className).toContain("before:bg-primary");
+    fireEvent.click(i140);
+    sheet = screen.getByRole("navigation", { name: "Menu" });
+    expect(within(sheet).getByRole("link", { name: /I-140 wait/ })).toBeTruthy();
+    const back = within(sheet).getByRole("button", { name: /Back to the menu/ });
+    expect(back).toHaveFocus();
+    fireEvent.click(back);
+    const phone = () => screen.getByRole("navigation", { name: "Menu" });
+    expect(within(phone()).getByRole("button", { name: /I-140/ })).toHaveFocus();
+    // Beside the road opens its groups, each opening its pages; a consulate's pages sit under step 6.
+    fireEvent.click(within(phone()).getByRole("button", { name: "Beside the road" }));
+    expect(within(phone()).getAllByRole("button").map((b) => b.textContent?.trim())).toEqual(expect.arrayContaining([...MENU_BESIDE]));
+    fireEvent.click(within(phone()).getByRole("button", { name: /Back/ }));
+    fireEvent.click(within(phone()).getByRole("button", { name: /I-485 or consulate/ }));
+    expect(within(phone()).getByText("Consulate")).toBeTruthy();
   });
 
   // Oct 26 2026: on /for-attorneys, two phone visitors tapped "For attorneys" in the menu three times each. The same
