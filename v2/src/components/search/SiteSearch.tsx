@@ -1,18 +1,16 @@
 "use client";
 
 /**
- * The header's search: a box that reads "Case number, employer or firm", and
- * the Cmd+K / Ctrl+K shortcut.
+ * The header's one box: it takes whatever a person has (a DOL case number, a USCIS receipt, an employer or law firm, a
+ * month or a day, or any words), and the Cmd+K / Ctrl+K shortcut.
  *
- * A REAL FORM. Without scripts it submits to `/case-search?q=`, which answers a
- * case number by going to the case and a name with its results. With scripts,
- * focusing or typing in it opens the search palette with what's been typed, and
- * the palette takes it from there (suggestions, a case number straight to the
- * case, a month straight to the calculator).
+ * A REAL FORM. Without scripts it submits to `/case-search?q=`, the search of every case, which opens a case number's
+ * record and lists everything else. With scripts, focusing or typing in it opens the search palette with what's been
+ * typed, and the palette reads it (src/lib/universalQuery.ts): a number or a receipt straight to its record, a month
+ * or a day to its filings, a name to its matches, other words to the search of every case.
  *
- * ONE COMPONENT, BOTH TRIGGERS: the box from `xl`, a search button below it.
- * Two components would mean two Cmd+K listeners and two palettes opening at
- * once. The palette is loaded on first open, so the public pages ship a box
+ * ONE COMPONENT, BOTH TRIGGERS: the box from 1280px, a search button below it. Two components would mean two Cmd+K
+ * listeners and two palettes opening at once. The palette is loaded on first open, so the public pages ship a box
  * and a key listener and nothing else.
  */
 
@@ -25,8 +23,11 @@ import { trackPaletteOpened } from "@/lib/funnelEvents";
 
 const SearchPalette = dynamic(() => import("./SearchPalette"), { ssr: false });
 
-/** What the box asks for, everywhere it appears. */
-export const SEARCH_PLACEHOLDER = "Case number, employer or firm";
+/**
+ * What the box asks for, everywhere it appears: 210px of Inter at 16px, inside the 220px a phone's box has
+ * (scripts/audit_placeholders.py). The palette's line under its box names every kind it takes.
+ */
+export const SEARCH_PLACEHOLDER = "Case number, name or date";
 
 export function SiteSearch({ className }: { className?: string }) {
   const [open, setOpen] = React.useState(false);
@@ -74,7 +75,7 @@ export function SiteSearch({ className }: { className?: string }) {
         onClick={() => openPalette("button")}
         aria-label={loadingPalette ? "Opening search" : "Search"}
         aria-busy={loadingPalette}
-        className="flex size-11 items-center justify-center text-foreground hover:bg-accent min-[1400px]:hidden"
+        className="flex size-11 items-center justify-center text-foreground hover:bg-accent xl:hidden"
       >
         {icon}
       </button>{" "}
@@ -82,7 +83,7 @@ export function SiteSearch({ className }: { className?: string }) {
         action="/case-search"
         method="get"
         role="search"
-        className={cn("relative hidden items-center min-[1400px]:flex", className)}
+        className={cn("relative hidden items-center xl:flex", className)}
         onSubmit={(e) => {
           // With scripts, the palette answers instead of a page load.
           e.preventDefault();
@@ -102,9 +103,9 @@ export function SiteSearch({ className }: { className?: string }) {
           enterKeyHint="search"
           placeholder={SEARCH_PLACEHOLDER}
           onFocus={(e) => openPalette("button", e.currentTarget.value)}
-          className="h-10 w-full min-w-0 text-ellipsis border border-input bg-card pl-10 pr-12 text-base placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="h-10 w-full min-w-0 text-ellipsis border border-input bg-card pl-10 pr-3 text-base placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring min-[1440px]:pr-12"
         />
-        <kbd className="pointer-events-none absolute right-3 hidden font-mono text-sm text-muted-foreground min-[1400px]:inline">
+        <kbd className="pointer-events-none absolute right-3 hidden font-mono text-sm text-muted-foreground min-[1440px]:inline">
           ⌘K
         </kbd>
       </form>

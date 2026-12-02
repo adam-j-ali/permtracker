@@ -73,6 +73,12 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
       "Type a USCIS receipt number (three letters and ten digits, like EAC3512345678) for the last status our sample of USCIS's own Case Status page saw for that exact number, with the day it saw it. A number not checked yet gets a card saying it's queued and when its answer shows: a typed number joins the numbers the sample checks each week, with the 1,000 numbers around it. Below the answer: the numbers around yours with their statuses, the office behind the prefix and the conventional reading of the digits. A free email alert, in beta, checks the receipt with USCIS every 4 hours and writes when its status changes. USCIS's own Case Status Online gives today's answer. USCIS's record of the I-140, I-485 or I-765, distinct from the DOL PERM lookup.",
   },
   {
+    path: "/after-perm",
+    label: "After PERM: what a USCIS update means, and the steps left",
+    blurb:
+      "The hub for the steps after PERM. It opens with what a USCIS update means: a receipt's last status in our sample, a silent update or an account code like FTA0, how the cases filed near a receipt are moving, and what each USCIS status means. Then each step in order, with its pages and calculators: the I-140, the visa bulletin, the I-485 with its work permit and travel document and the field offices, the consulate, and the dates after the green card.",
+  },
+  {
     path: "/tools",
     label: "Data overview",
     blurb:

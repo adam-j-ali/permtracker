@@ -3,20 +3,16 @@ import { ROAD_MENU_GROUPS, type RoadMenuGroup } from "@/lib/road";
 /**
  * The public site's map: every page's one name, and where each one sits.
  *
- * ONE SOURCE (Oct 14 2026). The header, the Data menu, the "In this section"
- * list, the breadcrumbs, the search palette and the footer all read this, so a
- * page is called the same thing everywhere it appears. Before, the side menu,
- * the footer, the palette and each page's heading named pages separately, and
- * one page could be "Daily activity" in a menu, "Decision activity" in search
- * and something else in its H1.
+ * ONE SOURCE (Oct 14 2026). The header, the road menu, each data page's section menu, the breadcrumbs, the search
+ * palette and the footer all read this, so a page is called the same thing everywhere it appears. Before, the side
+ * menu, the footer, the palette and each page's heading named pages separately, and one page could be "Daily
+ * activity" in a menu, "Decision activity" in search and something else in its H1.
  *
- * The site's jobs, by how much they're used: check a case and hear when it
- * changes; find a case without the number; look up an employer or law firm;
- * how long it will take; the rest of the data; learn; the attorney app. The
- * header leads with the first two, and the Data menu holds the rest in the
- * steps of the process, in order (owner, Oct 27 2026: one list, by step), each
- * step's calculators beside its data, so the menu, the rail, /today, /tools and
- * the calculators index all read the same groups.
+ * The site's jobs, by how much they're asked for (the demand study, Dec 1 2026): my PERM case; does this employer
+ * sponsor; my wage request; has DOL reached my month; the visa bulletin; what my USCIS update means; the I-485. The
+ * header carries the first of them as its top tasks beside the one search box; the menu holds every page in the steps
+ * of the process, in order (owner, Oct 27 2026: one list, by step), each step's calculators beside its data, so the
+ * menu, the section menus, /today, /tools and the calculators index all read the same groups.
  */
 
 export interface SitePage {
@@ -164,7 +160,6 @@ export const SECTIONS: DataNavSection[] = [
   t("green-card-timeline", "Your case", "Green card timeline and planner", "/tools/green-card-timeline", "Every step dated from your own dates, with the fees."),
   t("which-green-card", "Your case", "Which green card fits", "/tools/which-green-card", "The categories your job points to."),
   t("fees", "Your case", "Green card government fees", "/tools/green-card-fees", "USCIS's fees for the whole case."),
-  t("ead-extension", "Your case", "Was my work permit extended?", "/tools/ead-extension", "Whether a renewal keeps work authorization."),
   s("uscis-case-status", "Your case", "USCIS case status", "/uscis-case-status"),
   s("uscis-blocks", "Your case", "USCIS receipt blocks", "/uscis-receipt-blocks"),
   s("timelines", "Your case", "Reported green card timelines", "/green-card-timelines"),
@@ -215,6 +210,8 @@ export const SECTIONS: DataNavSection[] = [
   s("i485-time", "I-485", "I-485 processing time", "/uscis-processing-times/i-485"),
   s("ead-time", "I-485", "I-765 processing time", "/uscis-processing-times/i-765"),
   s("ap-time", "I-485", "I-131 processing time", "/uscis-processing-times/i-131"),
+  // The work permit rides on the I-485, so the check of its extension sits with the I-765's time.
+  t("ead-extension", "I-485", "Was my work permit extended?", "/tools/ead-extension", "Whether a renewal keeps work authorization."),
   s("uscis-account-reader", "I-485", "Your USCIS account updates", "/uscis-account-reader"),
   t("i485-position", "I-485", "I-485 queue position", "/tools/i485-queue-position", "Adjustment applications pending ahead of you."),
   s("nvc-waiting-list", "Consulate", "NVC waiting list", "/nvc-waiting-list"),
@@ -292,16 +289,60 @@ export const LEARN_PAGES: readonly SitePage[] = [
   { href: "/changelog", name: "Changelog" },
 ];
 
-/** The header's links, beside the Data and Learn menus. */
+/**
+ * The page past PERM that holds the rest of the road: what a USCIS update means first, then the I-140, the visa
+ * bulletin, the I-485 with its work permit and travel document, the field office and the consulate. Two thirds of the
+ * questions people ask each other are about these steps (the demand study, Dec 1 2026), so the header carries it.
+ */
+export const AFTER_PERM: SitePage = { href: "/after-perm", name: "After PERM" };
+
+/**
+ * The header's top tasks, beside the one search box and the menu (U1, Dec 1 2026): the questions asked most, in the
+ * order asked. "Case status" is the short form of the lookup's name in a PERM site's header; the rest are the pages'
+ * own names.
+ */
 export const HEADER_PAGES = {
   caseStatus: { href: "/perm-case-status", name: "Case status" },
-  // The question asked most after "where's my case": how many DOL decided today. One tap from any page.
-  today: { href: "/perm-updates", name: "Today's decisions" },
-  processingTimes: { href: "/perm-processing-times", name: "Processing times" },
-  forAttorneys: { href: "/for-attorneys", name: "For professionals" },
+  // Has DOL reached my month: the PERM board, where DOL is now and what it decided today.
+  backlog: { href: "/perm-queue", name: "PERM backlog" },
+  wageRequests: { href: "/pwd-cases", name: "Wage requests" },
+  // The front door for "does this employer sponsor", the second question asked most.
+  employers: { href: "/perm-employers", name: "Employers" },
+  afterPerm: AFTER_PERM,
 } as const satisfies Record<string, SitePage>;
 
-/** The foot of the Data menu: the hubs and the open files. */
+/** The attorney app's page: "For professionals" names attorneys, paralegals, HR and employers in one word. */
+export const FOR_PROFESSIONALS: SitePage = { href: "/for-attorneys", name: "For professionals" };
+
+/**
+ * The road's steps as the menu numbers them: the I-485 and the consulate are one step taken one of two ways, and the
+ * card closes the road. Groups beside the road (employers, wages, other visas) carry no number.
+ */
+export const ROAD_STEP: Readonly<Partial<Record<DataGroup, number>>> = {
+  "Wage request": 1,
+  Recruitment: 2,
+  PERM: 3,
+  "I-140": 4,
+  "Green card line": 5,
+  "I-485": 6,
+  Consulate: 6,
+  "After the green card": 7,
+};
+
+/** The last step's number, for "step 3 of 7". */
+export const ROAD_STEPS = 7;
+
+/** The groups of the road, in its order, and the groups beside it, as the menu lays them out. */
+export const MENU_ROAD: readonly DataGroup[] = [...ROAD_MENU_GROUPS, "After the green card"];
+export const MENU_BESIDE: readonly DataGroup[] = GROUPS.filter((g) => g !== "Your case" && !MENU_ROAD.includes(g));
+
+/** The steps past PERM: their pages sit under the After PERM page in the trail, and the hub lists them. */
+export const AFTER_PERM_GROUPS: ReadonlySet<DataGroup> = new Set<DataGroup>(["I-140", "Green card line", "I-485", "Consulate", "After the green card"]);
+
+/** The USCIS pages a reader past PERM starts from, filed under "Your case" for the lookup: the hub leads with them. */
+export const AFTER_PERM_LOOKUPS: readonly string[] = ["/uscis-case-status", "/uscis-receipt-blocks", "/green-card-timelines"];
+
+/** The foot of the menu: the hubs and the open files. */
 export const DATA_MENU_FOOTER: readonly SitePage[] = [
   { href: OVERVIEW.href, name: "All data" },
   { href: "/today", name: "Where every step stands" },
@@ -311,17 +352,20 @@ export const DATA_MENU_FOOTER: readonly SitePage[] = [
 ];
 
 /**
- * How to put the site on a home screen: what people mean by "the PERM Tracker app". On a phone it's the last
- * link in the menu, two taps from any page; the header bar keeps its top tasks, and the footer has it too.
+ * How to put the site on a home screen: what people mean by "the PERM Tracker app". It's one of the menu's last rows,
+ * two taps from any page; the header bar keeps its top tasks, and the footer has it too.
  */
 export const APP_PAGE: SitePage = { href: "/app", name: "PERM Tracker app" };
+
+/** The menu's own last rows: the attorney app's page and the app on a home screen. */
+export const MENU_EXTRA: readonly SitePage[] = [FOR_PROFESSIONALS, APP_PAGE];
 
 /** Pages named here and nowhere else in the menus. */
 const OTHER_PAGES: readonly SitePage[] = [
   { href: "/", name: "Home" },
   { href: OVERVIEW.href, name: OVERVIEW.name },
   { href: CALCULATORS.href, name: CALCULATORS.name },
-  { href: "/for-attorneys", name: "For professionals" },
+  FOR_PROFESSIONALS,
   { href: "/for-employers", name: "For employers" },
   { href: "/visa-bulletin/family", name: "Family-sponsored cutoffs" },
   // Two form pages the steps' links name (src/lib/stageLinks.ts): PERM leads to the I-140, the green card to citizenship.
@@ -334,6 +378,7 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/open-data", name: "Open data" },
   { href: "/perm-by-the-numbers", name: "PERM by the numbers" },
   { href: "/today", name: "Where every step stands" },
+  AFTER_PERM,
   { href: "/badges", name: "Badges" },
   { href: "/developers", name: "API and AI assistants" },
   { href: "/extension", name: "PERM Tracker for Chrome" },
@@ -404,6 +449,27 @@ export function isDataPath(pathname: string): boolean {
   return path === OVERVIEW.href || sectionForPath(path) !== null;
 }
 
+/**
+ * The page a data page sits under in the trail: After PERM for the steps past PERM and the USCIS lookups it leads
+ * with, the Data hub for the rest.
+ */
+export function hubFor(pathname: string): SitePage {
+  const path = normalisePath(pathname);
+  const section = sectionForPath(path);
+  const past = section !== null && section.group !== "Calculators" && AFTER_PERM_GROUPS.has(section.group);
+  const lookup = AFTER_PERM_LOOKUPS.some((h) => path === h || path.startsWith(`${h}/`));
+  return past || lookup ? AFTER_PERM : { href: OVERVIEW.href, name: OVERVIEW.name };
+}
+
+/**
+ * A group's pages as the menus show them: what the step's data says first, then the calculators that work from the
+ * reader's own dates, each in the group's own order.
+ */
+export function groupPages(group: DataGroup): { data: DataNavSection[]; tools: DataNavSection[] } {
+  const pages = SECTIONS.filter((s) => s.group === group);
+  return { data: pages.filter((p) => !p.tool), tools: pages.filter((p) => p.tool) };
+}
+
 /** The pages listed beside a page as "In this section": its group's pages. */
 export function sectionPages(pathname: string): { title: string; pages: readonly SitePage[] } | null {
   const section = sectionForPath(pathname);
@@ -428,8 +494,10 @@ const named = (...hrefs: string[]): SitePage[] =>
 /** The footer's three columns. Every page is reachable from here or a menu. */
 export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   {
+    // The lookups, then the road's front doors in its order, then the hubs that list every page (crawlers find the
+    // whole site from these: the menus render only when opened).
     title: "Cases and data",
-    pages: named("/perm-case-status", "/perm-case-alerts", "/case-search", "/perm-processing-times", "/visa-bulletin", "/perm-employers", "/perm-attorneys", "/tools", "/calculators"),
+    pages: named("/perm-case-status", "/perm-case-alerts", "/case-search", "/pwd-cases", "/perm-queue", "/after-perm", "/visa-bulletin", "/perm-employers", "/perm-attorneys", "/today", "/tools", "/calculators"),
   },
   {
     // The Learn menu, less About (the next column has it), with the corrections log

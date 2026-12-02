@@ -195,6 +195,10 @@
     "/uscis-processing-times/[form]/[month]": {
       "day": "2026-12-01",
       "reason": "The address a shared receipt month carries: the form's own page with that month marked and brought into view, kept out of search and canonical to the form page, so a shared figure opens where it lives. It answers no question of its own."
+    },
+    "/after-perm": {
+      "day": "2026-12-01",
+      "reason": "The steps after PERM in one place, led by what a USCIS update means (a receipt's status, a silent update or an account code, the cases filed near a receipt), then the I-140, the visa bulletin, the I-485 with its work permit and travel document, the field office and the consulate. Those steps were spread over four menu groups and nothing in the header, though two thirds of the questions people ask are about them."
     }
   }
 }

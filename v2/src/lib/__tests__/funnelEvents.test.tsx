@@ -5,7 +5,16 @@ import { render, fireEvent, act } from "@testing-library/react";
 const capture = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/analytics", () => ({ analytics: { capture } }));
 
-import { SEARCH_MISS_ON, queryShape, hrefGroup, searchMissText, trackSearchMiss, useAlertFormTelemetry } from "../funnelEvents";
+import {
+  SEARCH_MISS_ON,
+  queryShape,
+  hrefGroup,
+  searchDestination,
+  searchMissText,
+  trackSearchMiss,
+  trackSearchSent,
+  useAlertFormTelemetry,
+} from "../funnelEvents";
 
 describe("search_miss", () => {
   beforeEach(() => capture.mockClear());
@@ -20,12 +29,12 @@ describe("search_miss", () => {
     expect(capture.mock.calls.length).toBe(SEARCH_MISS_ON ? 1 : 0);
   });
 
-  it("sends the words of a search that found nothing, cut to 60 characters, and nothing else", () => {
+  it("sends the kind and the words of a search that found nothing, cut to 60 characters, and nothing else", () => {
     trackSearchMiss("  green   card  for   chefs ", true);
-    expect(capture).toHaveBeenCalledWith("search_miss", { query: "green card for chefs" });
+    expect(capture).toHaveBeenCalledWith("search_miss", { kind: "words", query: "green card for chefs" });
     const long = "a".repeat(70);
     trackSearchMiss(long, true);
-    expect(capture).toHaveBeenLastCalledWith("search_miss", { query: "a".repeat(60) });
+    expect(capture).toHaveBeenLastCalledWith("search_miss", { kind: "words", query: "a".repeat(60) });
   });
 
   it("never sends a number or an address that could name a filing or a person", () => {
@@ -46,6 +55,37 @@ describe("search_miss", () => {
     expect(searchMissText("15-1252")).toBe("15-1252");
     trackSearchMiss("me@example.com", true);
     expect(capture).not.toHaveBeenCalled();
+  });
+});
+
+describe("site_search_submitted from the header's box", () => {
+  beforeEach(() => capture.mockClear());
+
+  it("sends the kind of thing typed and the kind of page it opened, never the thing", () => {
+    trackSearchSent("case", "/perm-case-status?case=G-100-26254-230507");
+    trackSearchSent("receipt", "/uscis-case-status?receipt=IOE0912345678");
+    trackSearchSent("name", "/perm-employers/acme-corp");
+    trackSearchSent("month", "/perm-queue/2026-04");
+    trackSearchSent("date", "/perm-queue/2026-04/15");
+    trackSearchSent("words", "/case-search?q=jane%20doe");
+    expect(capture.mock.calls).toEqual([
+      ["site_search_submitted", { surface: "header", kind: "case", to: "case" }],
+      ["site_search_submitted", { surface: "header", kind: "receipt", to: "receipt" }],
+      ["site_search_submitted", { surface: "header", kind: "name", to: "employer" }],
+      ["site_search_submitted", { surface: "header", kind: "month", to: "month" }],
+      ["site_search_submitted", { surface: "header", kind: "date", to: "day" }],
+      ["site_search_submitted", { surface: "header", kind: "words", to: "all-results" }],
+    ]);
+    // Nothing typed travels: no number, receipt, slug or words in any event.
+    const sent = JSON.stringify(capture.mock.calls);
+    for (const typed of ["G-100", "IOE09", "acme", "jane", "2026-04"]) expect(sent, typed).not.toContain(typed);
+  });
+
+  it("names the page kinds a search can open", () => {
+    expect(searchDestination("/perm-queue")).toBe("page");
+    expect(searchDestination("/perm-queue/2026-04/15?x=1")).toBe("day");
+    expect(searchDestination("/tools/perm-timeline-calculator?month=2026-04")).toBe("estimate");
+    expect(searchDestination("/perm-attorneys/fragomen")).toBe("firm");
   });
 });
 

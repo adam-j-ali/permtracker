@@ -271,7 +271,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
               <span className="hidden sm:inline">Each bar is one filing month. Tap one to see its cases.</span>{" "}
               {/* 44px tall to tap on a phone; the negative margin keeps the caption's line height. */}
               <Link href="/perm-queue" className="link -my-3 inline-flex min-h-11 items-center">
-                Where the line stands
+                PERM backlog
               </Link>
             </figcaption>
           </figure>

@@ -8,10 +8,11 @@
  * that navigates it is 15 flat chips; three different per-page search
  * patterns existed and nothing searched across them. This is the one box.
  *
- * A CASE NUMBER IS THE HIGHEST-INTENT QUERY and it is detected by SHAPE:
- * type one and the first action is the case-status lookup, exactly where the
- * hero's form goes. A "YYYY-MM" month routes to the timeline calculator's
- * prefill. Everything else is matched client-side against the page index,
+ * WHATEVER A PERSON HAS, read by its SHAPE (src/lib/universalQuery.ts), and the
+ * first row acts on it: a case number opens the case-status lookup, a receipt
+ * the receipt lookup, a month that filing month's page (with the timeline
+ * calculator's estimate beside it), a day the cases filed that day, and any
+ * words the search of every case. Everything else is matched client-side against the page index,
  * the consulates, the job titles, the cities and the articles, while the
  * entity lookup queries the same `?q=` endpoint the index pages use,
  * debounced, three kinds in parallel.
@@ -47,7 +48,10 @@ import { KIND_NOUN } from "@/lib/search/suggestTypes";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { looksLikeReceipt, normaliseReceipt } from "@/lib/uscis/receipt";
 import type { EntityPayload } from "@/lib/entityPayload";
-import { trackPaletteSelected, trackSearchMiss } from "@/lib/funnelEvents";
+import { trackPaletteSelected, trackSearchMiss, trackSearchSent, type SearchKind } from "@/lib/funnelEvents";
+import { readQuery } from "@/lib/universalQuery";
+import { easternDay } from "@convex/lib/time";
+import { longDate, monthYear } from "@convex/lib/months";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { entityHref } from "@/lib/entityPayload";
@@ -72,13 +76,10 @@ interface EntityHit {
   more?: boolean;
 }
 
-/** A bare "YYYY-MM" reads as a filing month. */
-function looksLikeMonth(q: string): string | null {
-  const m = /^(\d{4})-(\d{2})$/.exec(q.trim());
-  if (!m) return null;
-  const year = Number(m[1]);
-  const mo = Number(m[2]);
-  return year >= 2020 && year <= 2035 && mo >= 1 && mo <= 12 ? m[0] : null;
+/** The filing months the timeline calculator takes, as the palette offered them before (2020 to 2035). */
+function estimableMonth(month: string): boolean {
+  const year = Number(month.slice(0, 4));
+  return year >= 2020 && year <= 2035;
 }
 
 const ENTITY_KINDS = [
@@ -100,6 +101,8 @@ interface PaletteRow extends Rankable {
   whole?: boolean;
   /** Picking it keeps what was typed among recent searches, not the row's label ("Every employer matching ..."). */
   keepsQuery?: boolean;
+  /** What a search that ends on this row was: a name in DOL's data, or words that found a page. */
+  kind: SearchKind;
 }
 
 /**
@@ -198,13 +201,21 @@ export function SearchPalette({
   const receipt = caseNumber ? null : normaliseReceipt(query);
   // A receipt half typed is still nobody's name: never sent to the name search.
   const receiptish = !caseNumber && looksLikeReceipt(query);
-  const month = looksLikeMonth(query);
+  // A month or a day, however it's written: its filings' page, and for a month the estimate too.
+  const read = readQuery(query, easternDay());
+  const month = read.kind === "month" ? read.value : null;
+  const day = read.kind === "date" ? read.value : null;
+  const monthPage = month ? read.href : null;
+  const dayPage = day ? read.href : null;
+  const estimate = month && estimableMonth(month) ? month : null;
+  // A month or a day the site shows: never a name, so never sent to the name search.
+  const dated = Boolean(monthPage || dayPage || estimate);
   // The closest employer, firm and occupation names, asked for only once the
   // exact lookup has come back with none.
   const { suggestions, loading: suggesting, settled: suggestionsSettled } = useNameSuggestions(
     "all",
     query,
-    !caseNumber && !receiptish && !month && !searchingEntities && !entityError && entityHits.length === 0 && query.trim().length >= 3,
+    !caseNumber && !receiptish && !dated && !searchingEntities && !entityError && entityHits.length === 0 && query.trim().length >= 3,
   );
 
   /**
@@ -234,9 +245,14 @@ export function SearchPalette({
   }, [open]);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
+  /**
+   * `kind` says what the person typed, for the search's own event (site_search_submitted): never the typed text, only
+   * what kind of thing it was and the kind of page it opened. A pick made with nothing typed is a move, not a search.
+   */
   const go = React.useCallback(
-    (href: string, label: string, search?: string | null) => {
+    (href: string, label: string, search?: string | null, kind?: SearchKind) => {
       if (search) recordSearch({ label: search, href });
+      if (kind) trackSearchSent(kind, href);
       trackPaletteSelected(href);
       setNavTarget(label);
       startNav(() => {
@@ -258,7 +274,7 @@ export function SearchPalette({
   React.useEffect(() => {
     if (!open) return;
     const q = query.trim();
-    if (q.length < 2 || caseNumber || receiptish || month) {
+    if (q.length < 2 || caseNumber || receiptish || dated) {
       setEntityHits([]);
       // `setSearchingEntities(false)` HAS TO BE ON THIS PATH TOO. It was not,
       // and the flag is only ever set true by the branch below - so typing
@@ -334,7 +350,7 @@ export function SearchPalette({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [query, open, caseNumber, receiptish, month]);
+  }, [query, open, caseNumber, receiptish, dated]);
 
   // Escape closes, Tab stays inside, and focus goes back where it came from.
   //
@@ -390,6 +406,7 @@ export function SearchPalette({
         rows: pages
           .filter((p) => p.group === group)
           .map((p): PaletteRow & { main?: boolean } => ({
+            kind: "words",
             id: `page ${p.href}`,
             href: p.href,
             label: p.label,
@@ -403,27 +420,28 @@ export function SearchPalette({
     [pages, pageGroups],
   );
   const consulateRows = React.useMemo(
-    () => consulates.map((c): PaletteRow => ({ id: `consulate ${c.href}`, href: c.href, label: c.label, name: c.label, keywords: c.keywords, whole: true })),
+    () => consulates.map((c): PaletteRow => ({ kind: "words", id: `consulate ${c.href}`, href: c.href, label: c.label, name: c.label, keywords: c.keywords, whole: true })),
     [consulates],
   );
   const titleRows = React.useMemo(
     () =>
-      socTitles.map((t): PaletteRow => ({ id: `title ${t.href}`, href: t.href, label: socTitleLabel(t), name: t.title, keywords: t.code ?? "", whole: true })),
+      socTitles.map((t): PaletteRow => ({ kind: "words", id: `title ${t.href}`, href: t.href, label: socTitleLabel(t), name: t.title, keywords: t.code ?? "", whole: true })),
     [socTitles],
   );
   const cityRows = React.useMemo(
-    () => cities.map((c): PaletteRow => ({ id: `city ${c.href}`, href: c.href, label: c.label, name: c.label, keywords: c.keywords })),
+    () => cities.map((c): PaletteRow => ({ kind: "words", id: `city ${c.href}`, href: c.href, label: c.label, name: c.label, keywords: c.keywords })),
     [cities],
   );
   const articleRows = React.useMemo(
     () =>
-      articles.map((a): PaletteRow => ({ id: `article ${a.href}`, href: a.href, label: a.title, name: a.title, keywords: a.kind, note: a.kind, whole: true })),
+      articles.map((a): PaletteRow => ({ kind: "words", id: `article ${a.href}`, href: a.href, label: a.title, name: a.title, keywords: a.kind, note: a.kind, whole: true })),
     [articles],
   );
   const entityRows = React.useMemo(
     () =>
       entityHits.map(
         (h): PaletteRow => ({
+          kind: "name",
           id: `data ${h.href}`,
           href: h.href,
           label: h.name,
@@ -439,6 +457,7 @@ export function SearchPalette({
     () =>
       suggestions.map(
         (h): PaletteRow => ({
+          kind: "name",
           id: `suggest ${h.href}`,
           href: h.href,
           label: h.name,
@@ -479,8 +498,18 @@ export function SearchPalette({
 
   // The row the keys are on follows the best match: when an answer arriving later (the name lookup, a list) puts a
   // new row first, Enter opens that one, not whatever was first a moment before.
-  const actionId = caseNumber ? `case ${caseNumber}` : receipt ? `receipt ${receipt}` : month ? `month ${month}` : null;
-  const allResultsId = !caseNumber && !month && typed.length >= 2 ? `all programs ${typed}` : null;
+  const actionId = caseNumber
+    ? `case ${caseNumber}`
+    : receipt
+      ? `receipt ${receipt}`
+      : monthPage
+        ? `month ${month}`
+        : dayPage
+          ? `day ${day}`
+          : estimate
+            ? `estimate ${estimate}`
+            : null;
+  const allResultsId = !caseNumber && !dated && typed.length >= 2 ? `all programs ${typed}` : null;
   const topId = actionId ?? (showRecents ? `recent ${recents[0]!.href}` : (shown[0]?.rows[0]?.id ?? allResultsId));
   const [selected, setSelected] = React.useState("");
   React.useEffect(() => {
@@ -501,7 +530,7 @@ export function SearchPalette({
     !caseNumber &&
     !receipt &&
     !receiptish &&
-    !month &&
+    !dated &&
     entityFor === typed &&
     !entityError &&
     entityHits.length === 0 &&
@@ -525,7 +554,7 @@ export function SearchPalette({
     allResultsId !== null ? (
       <Command.Item
         value={allResultsId}
-        onSelect={() => go(caseSearchHref({ q: query }), `every filing by "${typed}"`, query)}
+        onSelect={() => go(caseSearchHref({ q: query }), `every case matching "${typed}"`, query, "words")}
         className={ACTION_ROW}
       >
         All results for &ldquo;{typed}&rdquo;
@@ -576,7 +605,7 @@ export function SearchPalette({
                This one is 214.5px, under the 220px floor `scripts/audit_
                placeholders.py` derives, so it fits every width. The full list
                is in the hint line below, which is where a list belongs. */
-            placeholder="Name, page or case number"
+            placeholder="Case number, name or date"
             className="min-h-[52px] w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
           />
         </div>
@@ -584,8 +613,8 @@ export function SearchPalette({
             the moment you type, and it is the only place that can hold the
             whole list of what this box accepts. */}
         <p className="border-b-2 border-border px-4 py-2 text-sm leading-snug text-muted-foreground">
-          Employers, law firms, occupations, job titles, cities, consulates, pages and articles.
-          Paste a G-, A-, P-, I- or H- case number and it goes straight to the lookup.
+          A DOL case number or a USCIS receipt goes straight to its record, and a month or a day to the cases filed then.
+          Employers, law firms, jobs, cities, consulates, pages and articles show as you type.
         </p>
         {navTarget !== null ? (
           <p
@@ -666,7 +695,7 @@ export function SearchPalette({
             <Command.Item
               forceMount
               value={`case ${caseNumber}`}
-              onSelect={() => go(`/perm-case-status?case=${encodeURIComponent(caseNumber)}`, `case ${caseNumber}`, caseNumber)}
+              onSelect={() => go(`/perm-case-status?case=${encodeURIComponent(caseNumber)}`, `case ${caseNumber}`, caseNumber, "case")}
               className={ACTION_ROW}
             >
               Check case {caseNumber}: live status and estimate
@@ -676,26 +705,47 @@ export function SearchPalette({
             <Command.Item
               forceMount
               value={`receipt ${receipt}`}
-              onSelect={() => go(`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`, `receipt ${receipt}`, receipt)}
+              onSelect={() => go(`/uscis-case-status?receipt=${encodeURIComponent(receipt)}`, `receipt ${receipt}`, receipt, "receipt")}
               className={ACTION_ROW}
             >
               Look up USCIS receipt {receipt}: what it says
             </Command.Item>
           ) : null}
-          {month ? (
+          {monthPage && month ? (
             <Command.Item
               forceMount
               value={`month ${month}`}
-              onSelect={() =>
-                go(
-                  `/tools/perm-timeline-calculator?month=${encodeURIComponent(month)}`,
-                  `cases filed ${month}`,
-                  month,
-                )
-              }
+              onSelect={() => go(monthPage, `cases filed in ${monthYear(month)}`, query, "month")}
               className={ACTION_ROW}
             >
-              Estimate for cases filed {month}
+              Cases filed in {monthYear(month)}: where they stand
+            </Command.Item>
+          ) : null}
+          {dayPage && day ? (
+            <Command.Item
+              forceMount
+              value={`day ${day}`}
+              onSelect={() => go(dayPage, `cases filed on ${longDate(day)}`, query, "date")}
+              className={ACTION_ROW}
+            >
+              Cases filed on {longDate(day)}
+            </Command.Item>
+          ) : null}
+          {estimate ? (
+            <Command.Item
+              forceMount
+              value={`estimate ${estimate}`}
+              onSelect={() =>
+                go(
+                  `/tools/perm-timeline-calculator?month=${encodeURIComponent(estimate)}`,
+                  `an estimate for ${monthYear(estimate)}`,
+                  query,
+                  "month",
+                )
+              }
+              className={monthPage ? ROW : ACTION_ROW}
+            >
+              Estimate for cases filed in {monthYear(estimate)}
             </Command.Item>
           ) : null}
 
@@ -717,7 +767,9 @@ export function SearchPalette({
                   <Command.Item
                     key={row.id}
                     value={row.id}
-                    onSelect={() => go(row.href, row.label, typed === "" ? null : row.keepsQuery ? query : row.label)}
+                    onSelect={() =>
+                      go(row.href, row.label, typed === "" ? null : row.keepsQuery ? query : row.label, typed === "" ? undefined : row.kind)
+                    }
                     className={ROW}
                   >
                     {row.note === undefined ? (
