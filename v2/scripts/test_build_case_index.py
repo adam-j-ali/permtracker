@@ -341,11 +341,11 @@ def check_words_and_indexes() -> None:
     code, out = run(db, "--indexes")
     m, ix = db.main.conn, db.search.conn
     idx = {r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search'")}
-    check("--indexes builds the contract's eleven", (code, len([i for i in idx if not i.startswith("sqlite_")])),
-          (0, 11))
+    check("--indexes builds the contract's fourteen", (code, len([i for i in idx if not i.startswith("sqlite_")])),
+          (0, 14))
     lca_idx = db.search.conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'lca_search' "
                                   "AND name NOT LIKE 'sqlite_%'").fetchone()[0]
-    check("and the same on the LCAs' half", lca_idx, 11)
+    check("and the same on the LCAs' half", lca_idx, 14)
     hit = ix.execute("SELECT s.case_number FROM case_search_text t JOIN case_search s ON s.rowid = t.rowid "
                     "WHERE case_search_text MATCH 'zeta' ORDER BY 1").fetchall()
     check("the words table is filled from the rows already there",
@@ -391,7 +391,12 @@ def check_words_and_indexes() -> None:
     check("a partial index still serves a query naming its field", "case_search_emp_filed" in plan, True)
     partial = ix.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search' "
                         "AND sql LIKE '% WHERE % IS NOT NULL'").fetchone()[0]
-    check("the four field-led indexes are partial", partial, 4)
+    check("the seven field-led indexes are partial", partial, 7)
+    # Dec 2 2026: PERM in California or Texas counted 585,000 rows a table read each (6.7 s cold); a state's,
+    # occupation's or visa's own covering index counts them from the index alone (0.03 s).
+    plan = " ".join(str(r[-1]) for r in ix.execute("EXPLAIN QUERY PLAN SELECT COUNT(*) FROM case_search "
+                                                    "WHERE +program IN ('perm') AND state IN ('CA', 'TX')"))
+    check("a state's count reads its covering index alone", "COVERING INDEX case_search_state_prog_grp" in plan, True)
 
 
 def check_counts_table() -> None:

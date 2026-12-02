@@ -77,12 +77,38 @@ interface Where {
 export interface ListShape {
   datesFirst: boolean;
   broadWords: boolean;
+  /**
+   * A state, occupation or visa filter is the way in (Dec 2 2026: PERM in California or Texas read every PERM case
+   * through the program index, over 20 s live): the program and status terms are written so they can't pick an index.
+   */
+  byAttribute?: boolean;
 }
+
+/** A state, occupation or visa search matching more cases than this reads in date order (planAttributeCount). */
+export const BROAD_ATTRS = 2000;
+
+/** The search filters by a state, occupation or visa: each has its own index. */
+const hasAttribute = (q: SearchQuery) => q.states.length > 0 || q.socs.length > 0 || q.visas.length > 0;
 
 /** Words matching more cases than this read in date order (see ListShape). */
 export const BROAD_WORDS = 2000;
 
 const DATE_SORTS: readonly Sort[] = ["filed-desc", "filed-asc", "decided-desc", "decided-asc"];
+
+/**
+ * For a search on states, occupations or visas (with programs, statuses, first letters or sources at most) in date
+ * order: its matches counted through the filter's own index, stopping one past BROAD_ATTRS. Over it, the list walks the
+ * date index and keeps the matches (PERM in California or Texas: 0.2 s, where fetching and sorting them took 6.8 s);
+ * under it, the few are fetched by that index and sorted. Null for any other search.
+ */
+export function planAttributeCount(q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } | null {
+  const narrowed =
+    q.text || q.employers.length || q.firms.length || q.statuses.length || q.filedFrom || q.filedTo || q.decidedFrom ||
+    q.decidedTo || q.wageMin !== null || q.wageMax !== null || changedAsked(q);
+  if (!hasAttribute(q) || narrowed || !DATE_SORTS.includes(q.sort)) return null;
+  const where = whereOf(q, table, undefined, { datesFirst: false, broadWords: false, byAttribute: true });
+  return { sql: `SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${table} ${where.clause} LIMIT ${BROAD_ATTRS + 1})`, args: where.args };
+}
 
 /** The words table's count of a search's words in `table`, so a list knows whether they're broad; null with none. */
 export function planWordCount(q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } | null {
@@ -101,10 +127,13 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
     args.push(...values);
   };
   const list = (column: string, values: readonly string[]) =>
-    add(`${shape?.datesFirst ? "+" : ""}${column} IN (${values.map(() => "?").join(", ")})`, ...values);
+    add(`${shape?.datesFirst || shape?.byAttribute ? "+" : ""}${column} IN (${values.map(() => "?").join(", ")})`, ...values);
   // Any of several values; one value reads as plain equality, which every index on the column serves.
   const anyOf = (column: string, values: readonly string[]) =>
     values.length === 1 ? add(`${column} = ?`, values[0]!) : add(`${column} IN (${values.map(() => "?").join(", ")})`, ...values);
+  // A state, occupation or visa: its own index is the way in, unless the list walks the date index.
+  const attribute = (column: string, values: readonly string[]) =>
+    shape?.datesFirst ? add(`+${column} IN (${values.map(() => "?").join(", ")})`, ...values) : anyOf(column, values);
 
   const direct = idOf(q.text);
   if (direct) return { clause: "WHERE case_number = ?", args: [direct.caseNumber], refused, direct };
@@ -132,11 +161,11 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
     add(either.length > 1 ? `(${either.join(" OR ")})` : either[0]!, ...az);
   }
   if (q.firms.length) anyOf("firm_slug", q.firms);
-  if (q.states.length && omit !== "state") anyOf("state", q.states);
-  if (q.socs.length && omit !== "soc_group") anyOf("soc_group", q.socs);
+  if (q.states.length && omit !== "state") attribute("state", q.states);
+  if (q.socs.length && omit !== "soc_group") attribute("soc_group", q.socs);
   if (q.wageMin !== null) add("wage_yearly >= ?", q.wageMin);
   if (q.wageMax !== null) add("wage_yearly <= ?", q.wageMax);
-  if (q.visas.length && omit !== "visa_class") anyOf("visa_class", q.visas.map((v) => v.toUpperCase()));
+  if (q.visas.length && omit !== "visa_class") attribute("visa_class", q.visas.map((v) => v.toUpperCase()));
   if (q.sources.length) {
     parts.push(`(${q.sources.map(() => "instr(',' || sources || ',', ?) > 0").join(" OR ")})`);
     args.push(...q.sources.map((s) => `,${s},`));
@@ -245,11 +274,19 @@ const ORDER: Record<Sort, string> = {
 
 const NEEDS_DECISION: readonly Sort[] = ["decided-desc", "decided-asc", "days-asc", "days-desc"];
 
-/** One page of cases and the count of every match. `broadWords`: the words match over BROAD_WORDS cases here. */
-export function planList(q: SearchQuery, table: IndexTable, broadWords = false): ListPlan {
-  // Only a search filtered by nothing but programs and statuses walks the date index: with a date range or any other
-  // filter, that filter's own index is the narrow way in (Dec 2 2026, live: 13 s walked, 0.01 s by the index).
-  const where = whereOf(q, table, undefined, { datesFirst: DATE_SORTS.includes(q.sort) && countsOnly(q), broadWords });
+/**
+ * One page of cases and the count of every match. `broadWords`: the words match over BROAD_WORDS cases here;
+ * `broadAttrs`: the states, occupations or visas match over BROAD_ATTRS (planAttributeCount).
+ */
+export function planList(q: SearchQuery, table: IndexTable, broadWords = false, broadAttrs = false): ListPlan {
+  // A search filtered by nothing but programs and statuses, or by states, occupations or visas that match many, walks
+  // the date index: with a date range or any other filter, that filter's own index is the narrow way in (Dec 2 2026,
+  // live: 13 s walked, 0.01 s by the index).
+  const byAttribute = hasAttribute(q);
+  const datesFirst = DATE_SORTS.includes(q.sort) && (countsOnly(q) || (broadAttrs && planAttributeCount(q, table) !== null));
+  const where = whereOf(q, table, undefined, { datesFirst, broadWords, byAttribute });
+  // The count never walks: it reads through the filter's own index.
+  const counting = datesFirst && !countsOnly(q) ? whereOf(q, table, undefined, { datesFirst: false, broadWords, byAttribute }) : where;
   const refused = [...where.refused];
   let sort = q.sort;
   if (onlyWaiting(q) && NEEDS_DECISION.includes(sort)) {
@@ -272,8 +309,8 @@ export function planList(q: SearchQuery, table: IndexTable, broadWords = false):
       ? `SELECT COALESCE(SUM(n), 0) AS n FROM ${table}_counts ${counted.clause}`
       : wordsAlone
         ? `SELECT COUNT(*) AS n FROM ${table}_text WHERE ${table}_text MATCH ?`
-        : `SELECT COUNT(*) AS n FROM ${table} ${where.clause}`,
-    countArgs: counted ? counted.args : wordsAlone ? [wordsAlone] : [...where.args],
+        : `SELECT COUNT(*) AS n FROM ${table} ${counting.clause}`,
+    countArgs: counted ? counted.args : wordsAlone ? [wordsAlone] : [...counting.args],
     refused,
     ...(where.direct ? { direct: where.direct } : {}),
   };
@@ -305,7 +342,11 @@ export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable)
       args: counted.args,
     };
   }
-  const where = whereOf(q, table, field);
+  // A state, occupation or visa left once this count leaves out its own field is the way in (Dec 2 2026: PERM's
+  // status counts in California or Texas, 6.2 s through the program index, 3.1 s through the state's).
+  const byAttribute =
+    (q.states.length > 0 && field !== "state") || (q.socs.length > 0 && field !== "soc_group") || (q.visas.length > 0 && field !== "visa_class");
+  const where = whereOf(q, table, field, { datesFirst: false, broadWords: false, byAttribute });
   const present = `${field} IS NOT NULL`;
   const clause = where.clause ? `${where.clause} AND ${present}` : `WHERE ${present}`;
   return {
