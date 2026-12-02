@@ -365,10 +365,9 @@ function PhoneMenu({ pathname, onPick }: { pathname: string; onPick: () => void 
         {here === BESIDE_ID ? (
           <>
             <p className="mt-2 font-heading text-xl font-bold">Beside the road</p>{" "}
-            <div className="mt-1 divide-y divide-border">
-              {BESIDE_ROWS.map((r) => (
-                <DrillRow key={r.id} row={r} pathname={pathname} onOpen={() => open(r.id)} setRef={setRow} />
-              ))}
+            {/* Every group's pages under its own name: a page is three taps from home, as each step's is. */}
+            <div className="mt-1">
+              <RowPages row={{ id: BESIDE_ID, name: "Beside the road", groups: MENU_BESIDE }} pathname={pathname} onPick={onPick} />
             </div>
           </>
         ) : here === MORE_ID ? (

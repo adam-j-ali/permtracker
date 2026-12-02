@@ -116,9 +116,12 @@ describe("SiteHeader", () => {
     fireEvent.click(back);
     const phone = () => screen.getByRole("navigation", { name: "Menu" });
     expect(within(phone()).getByRole("button", { name: /I-140/ })).toHaveFocus();
-    // Beside the road opens its groups, each opening its pages; a consulate's pages sit under step 6.
+    // Beside the road opens every group's pages under its own name, three taps from home like each step's.
     fireEvent.click(within(phone()).getByRole("button", { name: "Beside the road" }));
-    expect(within(phone()).getAllByRole("button").map((b) => b.textContent?.trim())).toEqual(expect.arrayContaining([...MENU_BESIDE]));
+    for (const g of MENU_BESIDE) expect(within(phone()).getByText(g), g).toBeTruthy();
+    for (const x of SECTIONS.filter((x) => (MENU_BESIDE as readonly string[]).includes(x.group))) {
+      expect(phone().querySelector(`a[href="${x.href}"]`), x.href).not.toBeNull();
+    }
     fireEvent.click(within(phone()).getByRole("button", { name: /Back/ }));
     fireEvent.click(within(phone()).getByRole("button", { name: /I-485 or consulate/ }));
     expect(within(phone()).getByText("Consulate")).toBeTruthy();

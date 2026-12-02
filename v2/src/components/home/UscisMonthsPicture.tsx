@@ -84,7 +84,7 @@ export function UscisMonthsPicture({ strips }: { strips: readonly FormStrip[] })
           {strips.map((s) => (
             <div key={s.form} className="grid grid-cols-1 gap-2 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:items-center sm:gap-4 [&>*]:min-w-0">
               <div>
-                <Link href={s.href} className="link font-heading text-base font-bold">
+                <Link href={s.href} className="link inline-flex min-h-11 items-center font-heading text-base font-bold">
                   {keepWhole(s.name)}
                 </Link>{" "}
                 {s.reached ? (
