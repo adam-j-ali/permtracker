@@ -10,10 +10,10 @@
  */
 import { BriefcaseIcon, BuildingsIcon, ScalesIcon } from "@phosphor-icons/react/ssr";
 import { ImageResponse } from "next/og";
-import { renderToStaticMarkup } from "react-dom/server";
 
 import { asJpeg, CARD, CARD_COLOR, CARD_FOOT, CARD_MARGIN, CardFooter, cardText, loadCardFonts, TEXT_FACE, Words } from "@/lib/cardKit";
 import type { EntityKind } from "@/lib/entityPayload";
+import { svgMarkup } from "@/lib/svgMarkup";
 
 export const ENTITY_OG_SIZE = CARD;
 
@@ -44,7 +44,7 @@ function nameSize(name: string): number {
 /** The kind's Phosphor icon as an SVG data URL: Satori draws an img, never a React icon component. */
 function iconSrc(kind: EntityKind, size: number): string {
   const { Icon } = KIND[kind];
-  const svg = renderToStaticMarkup(<Icon size={size} weight="duotone" color={CARD_COLOR.ink} />);
+  const svg = svgMarkup(<Icon size={size} weight="duotone" color={CARD_COLOR.ink} />);
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 
