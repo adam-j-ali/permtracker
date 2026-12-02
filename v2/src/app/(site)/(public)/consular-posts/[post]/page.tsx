@@ -19,6 +19,9 @@ import { ConsularReports } from "@/components/consular/ConsularReports";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { EmptyState } from "@/components/data/EmptyState";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { InterviewEstimate } from "@/components/consular/InterviewEstimate";
+import { schedulingReadings } from "@/lib/consular/interviewEstimate";
+import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { FinePrint } from "@/components/data/FinePrint";
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -212,6 +215,15 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           State&apos;s scheduling table doesn&apos;t list {post.name}, so there&apos;s no month to show for it yet.
         </EmptyState>
       )}
+
+      {now && asOf && post.history.length > 0 ? (
+        <InterviewEstimate
+          className="mt-10 scroll-mt-24"
+          post={post.name}
+          readings={schedulingReadings(post.history)}
+          pausedSince={pauseActive(CONSULAR_PAUSE) ? CONSULAR_PAUSE.sinceLabel : null}
+        />
+      ) : null}
 
       {embassy ? <EmbassyNoticeList data={embassy} /> : null}
 
