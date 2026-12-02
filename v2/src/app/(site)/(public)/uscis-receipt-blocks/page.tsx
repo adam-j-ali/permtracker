@@ -1,25 +1,45 @@
 /**
- * /uscis-receipt-blocks: "which receipt block is USCIS processing?" (Batch 3). A receipt or block typed in opens that
- * block's page; below, where approvals stop in the sample for each common form, one chart of the approved share by
- * block, every block with cases as a crawlable link, then how to read it and how the sample is drawn. Every figure is
- * the sample's and dated; the receipt numbers behind it never show.
+ * /uscis-receipt-blocks: the USCIS board (U1 stage 4), "which receipt block is USCIS processing?" (Batch 3). A
+ * receipt or block typed in opens that block's page. Below, in the boards' order: where USCIS is now (the newest
+ * receipt month at least half decided, per form, and where approvals stop), what moved on the newest whole day with
+ * the time it was counted, every receipt month as a bar (by month or quarter, against the period before or a year
+ * earlier, opening to its blocks and its own page), how long half a month's cases took, then the blocks: those
+ * counted whole, the approval chart, every block with cases as a crawlable link and the paper filings' blocks; then how
+ * to read it and how the sample is drawn.
+ *
+ * ONE RECORD FOR THE MONTHS. The cards, the bars, the month table, the wait and the words read the sample's months
+ * (perm_docs 'uscis_sample_months'), the document each form's month pages show (/uscis-processing-times/[form]/[month]),
+ * so the board and those pages agree (src/lib/uscisBoard.ts). Every figure is the sample's and dated; no receipt
+ * number shows here (the Privacy Policy, "Our sample of USCIS cases": each block's own page lists its checked numbers).
  */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
+import { TimerIcon } from "@phosphor-icons/react/ssr";
 
+import { ReceiptMonths } from "@/components/board/uscis/ReceiptMonths";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { ChapterNav } from "@/components/entities/Chapters";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { BlockApprovalChart } from "@/components/uscis/BlockApprovalChart";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { BlockSearch } from "@/components/uscis/BlockSearch";
-import { MonthTable } from "@/components/uscis/MonthTable";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
 import { CaveatBox } from "@/components/ui/note";
 import { andList } from "@/lib/describe";
-import { getBlockMixes, getMixBlockTotals, getSampleBlocks, getSampleDayMoves, getSampleIssued, getSampleMeta, getSampleReached } from "@/lib/db/uscisSample";
+import {
+  getBlockMixes,
+  getMixBlockTotals,
+  getSampleBlocks,
+  getSampleDayMoves,
+  getSampleIssued,
+  getSampleLoad,
+  getSampleMeta,
+  getSampleMonths,
+} from "@/lib/db/uscisSample";
 import { formatShareOf } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
 import { formatAsOf, formatMonthDay, formatWeekdayDay } from "@/lib/dolFormat";
@@ -27,8 +47,14 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
+import { checkedLabel, dayFromNumber, dayNumber, easternDay } from "@/lib/time";
+import { BOARD_FORMS, formView, monthLines, monthWait, monthWaitText, NOW_FORMS, packBlocks, packForm, type FormView } from "@/lib/uscisBoard";
+import { FORM_PAGES } from "@/lib/uscisForms";
 import { issuedWeek } from "@/lib/uscisIssued";
-import { blockCoverage, blockForms, blocksInMonth, blockStatusMix, chartSeries, dayMoves, decidedThrough, PAPER_BLOCK_INDEX_MIN, parseBlock, receiptBlocksFaq, type SampleReachedDoc, topForms } from "@/lib/uscisSample";
+import { formMonthPath, mixNote } from "@/lib/uscisMonthShare";
+import { openedMonths } from "@/lib/uscisMonthBars";
+import { blockCoverage, blockForms, blocksInMonth, blockStatusMix, chartSeries, dayMoves, PAPER_BLOCK_INDEX_MIN, parseBlock, receiptBlocksFaq, type SampleMonthsDoc, topForms } from "@/lib/uscisSample";
+import { monthYear } from "@convex/lib/months";
 import { FaqList } from "@/components/tools/FaqList";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -59,15 +85,9 @@ const int = (n: number) => n.toLocaleString("en-US");
 const MOVED_BLOCKS_SHOWN = 30;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-const NOW_FORMS = [
-  { form: "I-485", name: "I-485, green card" },
-  { form: "I-765", name: "I-765, work permit" },
-  { form: "I-131", name: "I-131, travel document" },
-  { form: "I-130", name: "I-130, family petition" },
-] as const;
-
 export default async function UscisReceiptBlocksPage() {
   const [meta, doc, issuedRuns] = await Promise.all([getSampleMeta(), getSampleBlocks(), getSampleIssued()]);
+  const today = easternDay();
   const issued = issuedWeek(issuedRuns);
   // The blocks the census checked one number at a time, newest first: the ones people pass around as a picture.
   const whole = doc ? Object.keys(doc.by_block).filter((b) => blockCoverage(doc.by_block[b]).every).sort().reverse() : [];
@@ -94,47 +114,58 @@ export default async function UscisReceiptBlocksPage() {
     })
     .sort((a, b) => a.slice(0, 3).localeCompare(b.slice(0, 3)) || b.localeCompare(a))
     .map((block) => ({ block, total: paperTotals[block] ?? 0, office: RECEIPT_PREFIXES[block.slice(0, 3)]?.name ?? block.slice(0, 3) }));
-  const reachedDoc = await getSampleReached().catch(softFail<SampleReachedDoc | null>("getSampleReached", null));
+  const [monthsDoc, load] = await Promise.all([
+    getSampleMonths().catch(softFail<SampleMonthsDoc | null>("uscis-receipt-blocks.getSampleMonths", null)),
+    getSampleLoad().catch(softFail<Awaited<ReturnType<typeof getSampleLoad>>>("uscis-receipt-blocks.getSampleLoad", null)),
+  ]);
   const movesDoc = await getSampleDayMoves().catch(softFail<Awaited<ReturnType<typeof getSampleDayMoves>>>("getSampleDayMoves", null));
   const movedOn = movesDoc && movesDoc.total > 0 ? formatWeekdayDay(movesDoc.day) : null;
   const moved = movedOn && movesDoc ? dayMoves(movesDoc.blocks) : null;
+  // The nightly load counts the day's moves right after it loads the cases, the day after the moves' own day; a load
+  // that brought no moves keeps the last day's list, and then its time isn't the list's.
+  const movedAt = movesDoc && load && easternDay(load.loaded_at) === dayFromNumber(dayNumber(movesDoc.day) + 1) ? load.loaded_at : null;
   // The page is past its markup budget already (1.53 MB live, Dec 1 2026): the most-moved blocks are named, the rest counted.
   const movedShown = moved ? moved.rows.slice(0, MOVED_BLOCKS_SHOWN) : [];
   const movedRest = moved && movesDoc
     ? { blocks: moved.rows.length - movedShown.length + movesDoc.more, cases: movesDoc.total - movedShown.reduce((n, r) => n + r.moves, 0) }
     : { blocks: 0, cases: 0 };
-  // By the month cases were filed (scripts/ingest_uscis_sample.py reached_by_month), newest first: every case counted,
-  // decided or not, placed by where its receipt number falls among the received dates around it.
-  const monthSeries = reachedDoc
-    ? Object.keys(reachedDoc.forms).map((form) => ({
-        form,
-        rows: [...(reachedDoc.forms[form] ?? [])]
-          .filter((r) => r.approved !== undefined)
-          .sort((x, y) => y.month.localeCompare(x.month))
-          .map((r) => ({
-            month: r.month,
-            counted: r.counted,
-            approved: r.approved ?? 0,
-            low: r.approved_low ?? 0,
-            high: r.approved_high ?? 0,
-            closed: r.closed ?? 0,
-            waiting: r.waiting ?? 0,
-          })),
-      })).filter((s) => s.rows.length > 0)
-    : [];
 
-  // How far USCIS has got with each form, by the month its cases were received (decidedThrough): the answer to "which
-  // month is USCIS on", the first thing under the search box.
-  const reachedForms = reachedDoc
-    ? NOW_FORMS.flatMap(({ form, name }) => {
-        const r = decidedThrough(reachedDoc, form);
-        return r ? [{ form, name, ...r, blocks: doc ? blocksInMonth(doc, r.reached.month) : null }] : [];
-      })
+  // Each form's receipt months, from the one record the form month pages show: where USCIS is, the bars, the table.
+  const views: FormView[] = monthsDoc ? BOARD_FORMS.map(({ form, name }) => formView(monthsDoc, form, name)).filter((v) => v.rows.length > 0) : [];
+  const pageOf = (form: string) => FORM_PAGES.find((p) => p.form === form) ?? null;
+  const packed = views.map((v) => {
+    const page = pageOf(v.form);
+    return packForm(v, page ? formMonthPath(page.slug, "{month}") : null, page ? mixNote(page) : null);
+  });
+  const opened = [...new Set(packed.flatMap((p) => openedMonths(p)))];
+  const packedBlocks = packBlocks(doc?.by_block ?? {}, opened, packed.map((p) => p.form));
+  const table = views.map((v) => ({ form: v.form, rows: monthLines(v) }));
+
+  // How far USCIS has got with each form (monthReached): the answer to "which month is USCIS on", the first thing
+  // under the search box.
+  const reachedForms = NOW_FORMS.flatMap((form) => {
+    const v = views.find((x) => x.form === form);
+    return v?.reached ? [{ form, name: v.name, ...v.reached, blocks: doc ? blocksInMonth(doc, v.reached.reached.month) : null }] : [];
+  });
+  // How long half a month's cases took: the reached month's age at the sample's day, form by form.
+  const waits = monthsDoc
+    ? views.flatMap((v) => (v.reached ? [{ v, reached: v.reached.reached, wait: monthWait(v.reached.reached.month, monthsDoc.as_of), page: pageOf(v.form) }] : []))
     : [];
 
   // The page's questions in words, from the I-485 card's own figures (receiptBlocksFaq), shown and given as FAQPage data.
   const i485Reached = reachedForms.find((r) => r.form === "I-485") ?? null;
   const faqs = receiptBlocksFaq(i485Reached ? { reached: i485Reached.reached, blocks: i485Reached.blocks } : null, meta?.as_of ?? "");
+  // The answer first, under the title: 25 words at most (scripts/audit_headings.py), the live sentence included.
+  const lede = i485Reached
+    ? `USCIS has decided most online I-485s filed through ${monthYear(i485Reached.reached.month)}. Type your receipt number or block to see how cases near yours are moving.`
+    : "Type your receipt number or its block to see how cases filed near yours are moving.";
+  const chapters = [
+    { id: "where-now", label: "Now" },
+    ...(moved && movesDoc ? [{ id: "moved-day", label: "What moved" }] : []),
+    ...(packed.length ? [{ id: "receipt-months", label: "Receipt months" }] : []),
+    ...(waits.length ? [{ id: "how-long", label: "How long" }] : []),
+    { id: counted.length ? "whole-blocks" : "every-block", label: "Blocks" },
+  ];
 
   const dataset = meta
     ? datasetSchemaFor(SITE_URL, ["uscis-sample"], {
@@ -155,9 +186,7 @@ export default async function UscisReceiptBlocksPage() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
           USCIS receipt blocks: where approvals are now
         </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          Type your receipt number or its block to see how cases filed near yours are moving.
-        </p>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">{keepWhole(lede)}</p>{" "}
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
           Each figure comes from a spread of receipt numbers we check on USCIS&apos;s own Case Status page.
         </p>
@@ -177,13 +206,15 @@ export default async function UscisReceiptBlocksPage() {
         </p>
       ) : (
         <>
-          {reachedForms.length > 0 ? (
+          <ChapterNav items={chapters} className="mt-8" />{" "}
+          <div id="where-now" className="scroll-mt-24">
+          {reachedForms.length > 0 && monthsDoc ? (
             <section className="mt-10" aria-labelledby="reached-title">
               <h2 id="reached-title" className="font-heading text-2xl font-bold">
                 Which receipt month USCIS has reached
               </h2>{" "}
               <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                {`The newest month whose cases are at least half decided, for cases filed online, ${formatAsOf(reachedDoc!.as_of)}. Field offices and service centers move at their own pace, so it isn't your place in a line.`}
+                {`The newest month whose cases are at least half decided, for cases filed online, ${formatAsOf(monthsDoc.as_of)}. Field offices and service centers move at their own pace, so it isn't your place in a line.`}
               </p>{" "}
               <div className="mt-4 grid grid-cols-1 gap-4 [&>*]:min-w-0 sm:grid-cols-2 lg:grid-cols-4">
                 {reachedForms.map((r) => (
@@ -232,14 +263,17 @@ export default async function UscisReceiptBlocksPage() {
               ) : null}
             </div>
           </section>
+          </div>
 
           {moved && movesDoc ? (
-            <section className="mt-12" aria-labelledby="moved-title">
+            <section id="moved-day" className="mt-12 scroll-mt-24" aria-labelledby="moved-title">
               <h2 id="moved-title" className="font-heading text-2xl font-bold">
                 What moved on {movedOn}
               </h2>{" "}
               <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                {`The sample saw ${int(movesDoc.total)} cases change status that day, in ${int(moved.rows.length + movesDoc.more)} blocks. Each bar shows what they changed to.`}
+                {`The sample saw ${int(movesDoc.total)} cases change status that day, in ${int(moved.rows.length + movesDoc.more)} blocks. ${
+                  movedAt ? `Counted ${checkedLabel(movedAt)}, once the day was whole. ` : ""
+                }Each bar shows what they changed to.`}
               </p>{" "}
               <div className="mt-4 max-w-3xl">
                 <BlockMixBar mix={moved.mix} label={`Every case the sample saw change status on ${movedOn}`} />
@@ -271,8 +305,65 @@ export default async function UscisReceiptBlocksPage() {
             </section>
           ) : null}
 
+          {packed.length && monthsDoc ? (
+            <section id="receipt-months" className="mt-12 scroll-mt-24" aria-labelledby="months-title">
+              <h2 id="months-title" className="font-heading text-2xl font-bold">
+                Every receipt month
+              </h2>{" "}
+              <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+                {keepWhole(
+                  `Every online case of a form by the month USCIS received it, each at its newest status on ${formatAsOf(monthsDoc.as_of)}. A decided case's page shows only the day of the decision, so its month comes from the receipt numbers around it. A month's share approved climbs as the month ages. Set each month or quarter against the one before or a year earlier, and open one to its receipt blocks.`,
+                )}
+              </p>{" "}
+              <div className="mt-6">
+                <ReceiptMonths forms={packed} blocks={packedBlocks} table={table} today={today} />
+              </div>
+            </section>
+          ) : null}
+
+          {waits.length && monthsDoc ? (
+            <section id="how-long" className="mt-12 scroll-mt-24" aria-labelledby="wait-title">
+              <h2 id="wait-title" className="font-heading text-2xl font-bold">
+                How long half a month&apos;s cases take
+              </h2>{" "}
+              <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+                {keepWhole(
+                  `Each card is a form's newest receipt month that USCIS has decided at least half of, and how long ago its cases were filed. The figures are as of ${formatAsOf(monthsDoc.as_of)}. Every kind of each form counts, since USCIS's status page doesn't say which kind a case is. USCIS's own figures are on each form's processing times page.`,
+                )}
+              </p>{" "}
+              <FigureRow className="mt-4">
+                {waits.map(({ v, reached, wait, page }) => (
+                  <Fragment key={v.form}>
+                    {" "}
+                    <Figure
+                      kind="measured"
+                      label={`${v.name}: half decided within`}
+                      icon={<TimerIcon weight="bold" className="text-primary-text" />}
+                      value={monthWaitText(wait)}
+                      note={
+                        <>
+                          {keepWhole(
+                            `Filed in ${monthYear(reached.month)}: ${pct(reached.decided)} of ${int(reached.counted)} decided.`,
+                          )}
+                          {page ? (
+                            <>
+                              {" "}
+                              <Link href={`/uscis-processing-times/${page.slug}`} className="link -my-3 inline-flex min-h-11 items-center">
+                                {keepWhole(`USCIS's own ${v.form} times`)}
+                              </Link>
+                            </>
+                          ) : null}
+                        </>
+                      }
+                    />
+                  </Fragment>
+                ))}
+              </FigureRow>
+            </section>
+          ) : null}
+
           {counted.length ? (
-            <section className="mt-12" aria-labelledby="whole-title">
+            <section id="whole-blocks" className="mt-12 scroll-mt-24" aria-labelledby="whole-title">
               <h2 id="whole-title" className="font-heading text-2xl font-bold">
                 Blocks with every number checked
               </h2>{" "}
@@ -330,23 +421,7 @@ export default async function UscisReceiptBlocksPage() {
             </FigurePlate>
           </section>
 
-          {monthSeries.length ? (
-            <section className="mt-12" aria-labelledby="months-title">
-              <h2 id="months-title" className="font-heading text-2xl font-bold">
-                By the month a case was filed
-              </h2>{" "}
-              <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
-                Every online case we checked, by the month it was filed, at its newest status. A decided case&apos;s
-                page shows only the day of the decision, so each case is placed by where its receipt number falls among
-                the received dates of the cases around it. A month&apos;s share approved climbs as the month ages.
-              </p>{" "}
-              <div className="mt-4">
-                <MonthTable series={monthSeries} />
-              </div>
-            </section>
-          ) : null}
-
-          <section className="mt-12" aria-labelledby="all-title">
+          <section id="every-block" className="mt-12 scroll-mt-24" aria-labelledby="all-title">
             <h2 id="all-title" className="font-heading text-2xl font-bold">
               Every block with cases
             </h2>{" "}

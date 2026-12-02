@@ -19,22 +19,43 @@ const getBlockMixes = vi.fn(async () => ({}) as Record<string, Record<string, { 
 const getMixBlockTotals = vi.fn(async () => ({}) as Record<string, number>);
 type DayMoves = { day: string; total: number; blocks: [string, number, [string, string, number][]][]; more: number } | null;
 const getSampleDayMoves = vi.fn(async (): Promise<DayMoves> => null);
+/** A form's month figure from counts by group; `drawn` is a month the sample drew from (its range is the share's ± 0.01). */
+const fig = (c: Partial<Record<string, number>>, drawn: boolean) => {
+  const counted = Object.values(c).reduce((a, b) => a + (b ?? 0), 0);
+  const gr = (k: number) => ({ count: k, estimated: k, share: k / counted, low: drawn ? k / counted - 0.01 : k / counted, high: drawn ? k / counted + 0.01 : k / counted });
+  return {
+    counted, walked_cases: drawn ? 0 : counted, drawn_cases: drawn ? counted : 0, rest_unknown: false, rest_share: drawn ? 1 : null,
+    groups: { approved: gr(c.approved ?? 0), denied: gr(c.denied ?? 0), withdrawn: gr(c.withdrawn ?? 0), closed: gr(c.closed ?? 0),
+              revoked: gr(c.revoked ?? 0), rfe: gr(c.rfe ?? 0), waiting: gr(c.waiting ?? 0) },
+  };
+};
+// The sample's months: November, January and February it read in full, December, March and April it drew from. The
+// board's cards, bars, table and wait all read this one document.
+const MONTHS = {
+  as_of: "2026-11-29",
+  groups: [],
+  by_month: {
+    "2025-11": { _whole: 1, "I-485": fig({ approved: 800, waiting: 200 }, false) },
+    "2025-12": { _whole: 0, "I-485": fig({ approved: 70, waiting: 30 }, true) },
+    "2026-01": { _whole: 1, "I-485": fig({ approved: 600, denied: 50, waiting: 350 }, false) },
+    "2026-02": { _whole: 1, "I-485": fig({ approved: 700, withdrawn: 20, waiting: 480 }, false) },
+    "2026-03": { _whole: 0, "I-485": fig({ approved: 5883, denied: 936, waiting: 6552 }, true), "I-130": fig({ approved: 342, waiting: 558 }, true) },
+    "2026-04": { _whole: 0, "I-485": fig({ approved: 3060, waiting: 5940 }, true) },
+  },
+};
+const getSampleMonths = vi.fn(async () => MONTHS as unknown);
+const getSampleLoad = vi.fn(async (): Promise<{ as_of: string; loaded_at: number } | null> => null);
 // Every test starts with no day's moves: a day left set by one test would add its blocks' links to the next (shuffled).
-beforeEach(() => getSampleDayMoves.mockResolvedValue(null));
+beforeEach(() => {
+  getSampleDayMoves.mockResolvedValue(null);
+  getSampleMonths.mockResolvedValue(MONTHS);
+  getSampleLoad.mockResolvedValue(null);
+});
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleMeta: async () => ({ as_of: "2026-11-29", cases: 52_000 }),
   getSampleBlocks,
-  getSampleMonths: async () => null,
-  getSampleReached: async () => ({
-    as_of: "2026-11-29",
-    forms: {
-      "I-485": [
-        { month: "2026-03", counted: 13371, decided: 0.51, low: 0.5, high: 0.52, approved: 0.44, approved_low: 0.43, approved_high: 0.45, closed: 0.07, waiting: 0.49 },
-        { month: "2026-04", counted: 9000, decided: 0.34, low: 0.33, high: 0.35 },
-      ],
-      "I-130": [{ month: "2026-03", counted: 900, decided: 0.38, low: 0.35, high: 0.41 }],
-    },
-  }),
+  getSampleMonths,
+  getSampleLoad,
   getSampleIssued,
   getBlockMixes,
   getMixBlockTotals,
@@ -80,6 +101,69 @@ describe("/uscis-receipt-blocks: which receipt month USCIS has reached", () => {
     expect(text).not.toContain("I-130, family petition");
     // The month table counts every case, decided or not: approved with its range, denied or closed, still waiting.
     expect(text).toContain("March 2026 13,371 44% (43% to 45%) 7% 49%");
+    // A month read in full is a count: no range.
+    expect(text).toContain("February 2026 1,200 58% 2% 40%");
+  });
+
+  it("leads with the answer under the title, in 25 words or fewer", async () => {
+    const { container } = render(await UscisReceiptBlocksPage());
+    const lede = container.querySelector("h1 + p")?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+    expect(lede).toBe("USCIS has decided most online I-485s filed through March 2026. Type your receipt number or block to see how cases near yours are moving.");
+    expect(lede.split(" ").length).toBeLessThanOrEqual(25);
+  });
+
+  it("says the card's month was counted in full when every number in it was checked", async () => {
+    getSampleMonths.mockResolvedValue({
+      ...MONTHS,
+      by_month: { "2026-02": { _whole: 1, "I-485": fig({ approved: 700, withdrawn: 20, waiting: 480 }, false) } },
+    });
+    const { container } = render(await UscisReceiptBlocksPage());
+    expect(container.textContent).toContain("60% decided, of 1,200 cases, every one checked.");
+  });
+
+  it("leaves the cards, the months and the wait out when the months can't be read, and keeps the rest", async () => {
+    getSampleMonths.mockRejectedValue(new Error("down"));
+    const { container } = render(await UscisReceiptBlocksPage());
+    const text = container.textContent ?? "";
+    expect(text).not.toContain("Which receipt month USCIS has reached");
+    expect(container.querySelector("#receipt-months")).toBeNull();
+    expect(container.querySelector("#how-long")).toBeNull();
+    expect(text).toContain("Type your receipt number or its block to see how cases filed near yours are moving.");
+    expect(text).toContain("Every block with cases");
+  });
+});
+
+describe("/uscis-receipt-blocks: the board's receipt months and wait", () => {
+  it("draws the months read in full as bars, each against the month before, the drawn months left as gaps", async () => {
+    const { container } = render(await UscisReceiptBlocksPage());
+    const section = container.querySelector("#receipt-months");
+    expect(section?.querySelector("h2")?.textContent).toBe("Every receipt month");
+    const text = (section?.textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("the newest month USCIS has decided at least half of is Mar 2026");
+    expect(text).toContain("Feb 2026: 1,200 filed, 480 still waiting, +20% on Jan 2026 (1,000)");
+    expect(text).toContain("Only sampled, not counted in full");
+    // Each counted month opens the form's own month page.
+    const months = [...(section?.querySelectorAll('a[href^="/uscis-processing-times/i-485/"]') ?? [])].map((a) => a.getAttribute("href"));
+    expect(months).toContain("/uscis-processing-times/i-485/2026-02");
+    expect(months).not.toContain("/uscis-processing-times/i-485/2026-04");
+  });
+
+  it("gives each form's wait as the age of the month it has half decided, with USCIS's own times a link away", async () => {
+    const { container } = render(await UscisReceiptBlocksPage());
+    const section = container.querySelector("#how-long");
+    const text = (section?.textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("I-485, green card: half decided within");
+    expect(text).toContain("7 to 8 months");
+    expect(text).toContain("Filed in March 2026: 51% of 13,371 decided.");
+    expect(section?.querySelector('a[href="/uscis-processing-times/i-485"]')).toBeTruthy();
+  });
+
+  it("names the board's parts in its section menu, each pointing at a part on the page", async () => {
+    const { container } = render(await UscisReceiptBlocksPage());
+    const nav = container.querySelector('nav[aria-label="On this page"]') ?? container.querySelector("nav");
+    const targets = [...(nav?.querySelectorAll('a[href^="#"]') ?? [])].map((a) => a.getAttribute("href")!.slice(1));
+    expect(targets).toEqual(expect.arrayContaining(["where-now", "receipt-months", "how-long"]));
+    for (const id of targets) expect(container.querySelector(`#${id}`)).toBeTruthy();
   });
 });
 
@@ -195,6 +279,18 @@ describe("/uscis-receipt-blocks: what moved on the newest whole day", () => {
     expect(section?.querySelectorAll("#moved-blocks > li")).toHaveLength(30);
     // 4 named past the 30th (10 + 9 + 8 + 7 = 34 moves) and 2 past the load's cap (5 moves): 6 blocks, 39 changes.
     expect(section?.textContent).toContain("The other 6 blocks had 39 changes between them.");
+  });
+
+  it("says when the day was counted, only when the load that counted it is the day after", async () => {
+    const day = { day: "2026-11-28", total: 3, blocks: [["IOE09366", 3, [["approved", "Case Was Approved", 3]]]] as [string, number, [string, string, number][]][], more: 0 };
+    getSampleDayMoves.mockResolvedValue(day);
+    getSampleLoad.mockResolvedValue({ as_of: "2026-11-29", loaded_at: Date.parse("2026-11-29T23:01:00Z") });
+    const { container } = render(await UscisReceiptBlocksPage());
+    expect(container.querySelector("#moved-day")?.textContent).toContain("Counted 6:01 PM ET, Nov 29, once the day was whole.");
+    // A later load that brought no moves keeps the old day's list: its own time isn't the list's.
+    getSampleLoad.mockResolvedValue({ as_of: "2026-11-30", loaded_at: Date.parse("2026-11-30T23:01:00Z") });
+    const later = render(await UscisReceiptBlocksPage());
+    expect(later.container.querySelector("#moved-day")?.textContent).not.toContain("Counted");
   });
 
   it("leaves the section out until the nightly load has written a day", async () => {
