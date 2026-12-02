@@ -120,6 +120,7 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderEta9089?: boolean;
   emailDeadlineReminderI140?: boolean;
   emailDeadlineReminderRfi?: boolean;
+  /** Retired Dec 1 2026: an RFE's reminder follows emailDeadlineReminderI140. Kept so stored profiles still read. */
   emailDeadlineReminderRfe?: boolean;
   /** Settings' "Urgent deadline threshold": days before a deadline it's urgent, 1 to 30, 7 when unset. */
   urgentDeadlineDays?: number;
@@ -130,12 +131,13 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderRecruitment"
   | "emailDeadlineReminderEta9089"
   | "emailDeadlineReminderI140"
-  | "emailDeadlineReminderRfi"
-  | "emailDeadlineReminderRfe";
+  | "emailDeadlineReminderRfi";
 
 /**
- * Which of Settings' six deadline switches covers each reminder, by the name the reminder is shown under
- * (formatDeadlineType): the certification's expiry reads "ETA 9089 expiration", so it's the ETA 9089 switch's.
+ * Which of Settings' deadline switches covers each reminder, by the name the reminder is shown under
+ * (formatDeadlineType): the certification's expiry reads "ETA 9089 expiration", so it's the ETA 9089 switch's. An RFE
+ * answers the I-140, so its response reminder is the I-140 switch's (owner, Dec 1 2026; perm_flow.md takes RFE out of
+ * the notification types): the RFE switch Settings showed until then is no longer read.
  */
 export const DEADLINE_REMINDER_SWITCH: Record<DeadlineNotificationType, DeadlineReminderSwitch> = {
   pwd_expiration: "emailDeadlineReminderPwd",
@@ -152,7 +154,7 @@ export const DEADLINE_REMINDER_SWITCH: Record<DeadlineNotificationType, Deadline
   balca_request_due: "emailDeadlineReminderEta9089",
   i140_filing_deadline: "emailDeadlineReminderI140",
   rfi_due: "emailDeadlineReminderRfi",
-  rfe_due: "emailDeadlineReminderRfe",
+  rfe_due: "emailDeadlineReminderI140",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -680,7 +682,7 @@ export function shouldSendEmail(
 
     case "rfi_alert":
     case "rfe_alert":
-      // The due-date reminders Settings lists under "Deadline reminders" ("RFI response", "RFE response").
+      // The due-date reminders Settings lists under "Deadline reminders": "RFI response", and an RFE's under "I-140".
       // emailRfeAlerts has no control in Settings and stays read for anyone who set it another way.
       if (!userPrefs.emailRfeAlerts || !userPrefs.emailDeadlineReminders) return false;
       if (!remindsAbout(deadlineType ?? (notificationType === "rfi_alert" ? "rfi_due" : "rfe_due"), userPrefs)) return false;
