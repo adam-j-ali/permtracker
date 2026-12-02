@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { planFacets, planList, planSeries, planWordCount, tablesFor } from "../plan";
+import { BROAD_ATTRS, planAttributeCount, planFacets, planList, planSeries, planWordCount, tablesFor } from "../plan";
 import { EMPTY_QUERY, type SearchQuery } from "../query";
 import { makeIndex, ROWS } from "./fixture";
 
@@ -151,6 +151,48 @@ describe("planList", () => {
     const sorted = run(q({ groups: ["waiting"], sort: "decided-desc" }));
     expect(sorted.refused.join(" ")).toMatch(/decided/);
     expect(sorted.numbers.length).toBe(2);
+  });
+});
+
+describe("a state, occupation or visa search reads the way its size calls for (Dec 2 2026)", () => {
+  // Live, PERM in California or Texas took over 20 s: the planner read every PERM case through the program index,
+  // then filtered and sorted them. The indexes the contract makes (scripts/build_case_index.py), for EXPLAIN.
+  const plan = (sql: string, args: (string | number)[]) =>
+    db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...args).map((r) => String((r as { detail: string }).detail)).join(" ");
+  beforeAll(() => {
+    db.exec("CREATE INDEX IF NOT EXISTS case_search_filed ON case_search (filed_on)");
+    db.exec("CREATE INDEX IF NOT EXISTS case_search_state_grp_decided ON case_search (state, status_group, decided_on) WHERE state IS NOT NULL");
+    db.exec("CREATE INDEX IF NOT EXISTS case_search_prog_wage ON case_search (program, wage_yearly)");
+  });
+
+  it("asks a capped count first, only for a search on those alone and in date order", () => {
+    const count = planAttributeCount(q({ programs: ["perm"], states: ["CA", "TX"] }), "case_search")!;
+    expect(count.sql).toMatch(new RegExp(`LIMIT ${BROAD_ATTRS + 1}\\)$`));
+    expect((db.prepare(count.sql).get(...count.args) as { n: number }).n).toBe(4);
+    expect(planAttributeCount(q({ programs: ["perm"] }), "case_search")).toBeNull();
+    expect(planAttributeCount(q({ states: ["CA"], employers: ["acme-corp"] }), "case_search")).toBeNull();
+    expect(planAttributeCount(q({ states: ["CA"], sort: "wage-desc" }), "case_search")).toBeNull();
+  });
+
+  it("a broad one walks the date index; a narrow one reads its own index; the count always reads its own", () => {
+    const asked = q({ programs: ["perm"], states: ["CA", "TX"] });
+    const broad = planList(asked, "case_search", false, true);
+    expect(plan(broad.sql, broad.args)).toMatch(/case_search_filed/);
+    const narrow = planList(asked, "case_search", false, false);
+    expect(plan(narrow.sql, narrow.args)).toMatch(/case_search_state_grp_decided/);
+    for (const p of [broad, narrow]) expect(plan(p.countSql, p.countArgs)).toMatch(/case_search_state_grp_decided/);
+    // Either way, the same cases.
+    const ids = (p: ReturnType<typeof planList>) => (db.prepare(p.sql).all(...p.args) as { case_number: string }[]).map((r) => r.case_number);
+    expect(ids(broad)).toEqual(ids(narrow));
+    expect(run(asked).numbers.sort()).toEqual(["01", "02", "03", "10"]);
+  });
+
+  it("the status counts read through the state's index, and the state's own counts never lose the program's", () => {
+    const status = planFacets(q({ programs: ["perm"], states: ["CA", "TX"] }), "status_group", "case_search");
+    expect(status.sql).toMatch(/\+program IN/);
+    expect(plan(status.sql, status.args)).toMatch(/case_search_state_grp_decided/);
+    const own = planFacets(q({ programs: ["perm"], states: ["CA"] }), "state", "case_search");
+    expect(own.sql).not.toMatch(/\+program/);
   });
 });
 

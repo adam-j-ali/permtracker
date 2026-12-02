@@ -13,7 +13,9 @@ import { dayNumber } from "@/lib/time";
 import { change, comparisonFor, type Change, type Preset } from "./compare";
 import { isCurrent, periodLabel, periodOf, periodsCovering, type Grain, type Period } from "./periods";
 import {
+  BROAD_ATTRS,
   BROAD_WORDS,
+  planAttributeCount,
   planFacets,
   planList,
   planSeries,
@@ -111,11 +113,20 @@ async function broadWordsIn(q: SearchQuery, table: IndexTable, read: Reader): Pr
   return num(got[0]?.n ?? 0) > BROAD_WORDS;
 }
 
+/** Whether a state, occupation or visa search matches more than BROAD_ATTRS cases in `table` (planAttributeCount). */
+async function broadAttrsIn(q: SearchQuery, table: IndexTable, read: Reader): Promise<boolean> {
+  const count = planAttributeCount(q, table);
+  if (!count) return false;
+  const got = await read(count.sql, count.args, table);
+  return num(got[0]?.n ?? 0) > BROAD_ATTRS;
+}
+
 export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchAnswer> {
   const tables = tablesFor(q);
   if (tables.length === 1) {
     const table = tables[0]!;
-    const plan = planList(q, table, await broadWordsIn(q, table, read));
+    const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
+    const plan = planList(q, table, words, attrs);
     const [rows, count] = await Promise.all([read(plan.sql, plan.args, table), read(plan.countSql, plan.countArgs, table)]);
     return {
       rows: rows as SearchRow[],
@@ -139,7 +150,8 @@ export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchA
   const wide: SearchQuery = { ...q, page: 1, per: page * q.per };
   const parts = await Promise.all(
     tables.map(async (table) => {
-      const plan = planList(wide, table, await broadWordsIn(wide, table, read));
+      const [words, attrs] = await Promise.all([broadWordsIn(wide, table, read), broadAttrsIn(wide, table, read)]);
+      const plan = planList(wide, table, words, attrs);
       const [rows, count] = await Promise.all([read(plan.sql, plan.args, table), read(plan.countSql, plan.countArgs, table)]);
       return { plan, rows: rows as SearchRow[], total: num(count[0]?.n ?? 0) };
     }),
