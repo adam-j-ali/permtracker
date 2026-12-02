@@ -28,6 +28,24 @@ site_refresh_env(){
   REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1)"
   export REVALIDATE_SECRET
 }
+# The pages a job's loaders feed are rebuilt only after a run that changed what they print: each loader that stored
+# something new writes a line to the file $PAGES_CHANGED names (lib_db.note_pages_changed), and the job asks the site
+# afterwards. A change the pages don't show is a failure someone hears about, never a quiet one (Dec 2 2026: the
+# quarterly, I-140 and H-1B hub pages waited out their week-long windows).
+watch_pages(){ PAGES_CHANGED="$(mktemp)"; export PAGES_CHANGED; }
+refresh_if_changed(){  # refresh_if_changed <route> <script the failure is recorded under>
+  if [ -s "$PAGES_CHANGED" ]; then
+    site_refresh_env
+    local code
+    code=$(curl -s -m 60 -o /dev/null -w "%{http_code}" -X POST -H "Host: permtracker.app" \
+      -H "x-revalidate-secret: $REVALIDATE_SECRET" "http://127.0.0.1:8081/api/$1" || echo 000)
+    echo "$1: refresh $code after $(wc -l < "$PAGES_CHANGED" | tr -d ' ') change(s)"
+    [ "$code" = 200 ] || { rc=1; fail "$2" "the figures changed but their pages refused the refresh ($code)"; }
+  else
+    echo "$1: nothing changed, no refresh"
+  fi
+  rm -f "$PAGES_CHANGED"; unset PAGES_CHANGED
+}
 # USCIS's published figures (the monthly report and the quarterly rows) as one file a reader fetches with no database
 # access, rewritten after each job that loads them (Nov 24 2026). A failed export keeps the last good file and records a
 # failure row for the morning report; it never fails the job, since the next run rewrites it.
@@ -305,6 +323,7 @@ case "$job" in
     site_refresh_env
     timeout 90m nice -n 10 python3 scripts/ingest_ppp.py || { rc=1; fail ingest_ppp.py "exited non-zero or ran past 90m"; } ;;
   i140)
+    watch_pages
     t=$(mktemp -d)
     # The ingest writes the quarter to the database (perm_docs['uscis_i140']),
     # which the two I-140 tool pages read. (Convex's copy was retired on
@@ -315,7 +334,8 @@ case "$job" in
       ok ingest_uscis_i140.py "$note"
     else rc=1; fail ingest_uscis_i140.py "fetch, reduce or database write failed"; fi
     rm -rf "$t"
-    python3 scripts/ingest_i140_trends.py || { rc=1; fail ingest_i140_trends.py "ingest exited non-zero"; } ;;
+    python3 scripts/ingest_i140_trends.py || { rc=1; fail ingest_i140_trends.py "ingest exited non-zero"; }
+    refresh_if_changed revalidate-uscis-quarterly ingest_uscis_i140.py ;;
   # USCIS's quarterly performance workbooks, then the I-129 request-for-evidence
   # files USCIS posts with them (Oct 16 2026). Each records its own ok row.
   # Since Nov 21 2026 the first reads every page of the listing and nine
@@ -324,13 +344,15 @@ case "$job" in
   # as USCIS's robots.txt asks: about 15 minutes the first time, then the
   # listing's 18 pages (about 3 minutes) plus each new file. Daily since Nov 24 2026 (it ran on the 15th to 17th), so a
   # quarter's file is read the day USCIS posts it, for one listing walk a day.
-  quarterly) python3 scripts/ingest_uscis_quarterly.py || { rc=1; fail ingest_uscis_quarterly.py "ingest exited non-zero"; }
+  quarterly) watch_pages
+    python3 scripts/ingest_uscis_quarterly.py || { rc=1; fail ingest_uscis_quarterly.py "ingest exited non-zero"; }
     python3 scripts/ingest_uscis_rfe.py || { rc=1; fail ingest_uscis_rfe.py "ingest exited non-zero"; }
     # DOL's quarterly Selected Statistics for PERM and wage requests (Nov 25 2026): one page read a day, the PDFs only
     # when a new quarter is listed. It records its own ok row, or the reason a sheet didn't read.
     python3 scripts/ingest_dol_selected_stats.py || { rc=1; fail ingest_dol_selected_stats.py "a sheet didn't read; the stored copy stands"; }
     # Then our figures scored against DOL's (figure_scores, D11): a few reads, a few rows.
     python3 scripts/score_official_figures.py || { rc=1; fail score_official_figures.py "scoring against DOL's figures failed"; }
+    refresh_if_changed revalidate-uscis-quarterly ingest_uscis_quarterly.py
     export_published ;;
   # The public community sheets people keep their own green card cases in, hourly (moved here from GitHub's runners on
   # Nov 23 2026, so their log stays on this server). Each sheet's parse settings are private, beside this job's other
@@ -360,9 +382,10 @@ case "$job" in
   # USCIS's H-1B Employer Data Hub (a Tableau export, 75 to 110 MB a year).
   # The ingest records its own ok row, or its refusal with the reason; this adds the timer's row on any non-zero exit.
   # Then the busiest H-1B employers by year and state, which read the hub's rows.
-  h1b-hub) site_refresh_env
+  h1b-hub) site_refresh_env; watch_pages
     nice -n 10 python3 scripts/ingest_uscis_h1b_hub.py || { rc=1; fail ingest_uscis_h1b_hub.py "ingest exited non-zero"; }
-    nice -n 10 python3 scripts/build_h1b_ranks.py || { rc=1; fail build_h1b_ranks.py "builder exited non-zero"; } ;;
+    nice -n 10 python3 scripts/build_h1b_ranks.py || { rc=1; fail build_h1b_ranks.py "builder exited non-zero"; }
+    refresh_if_changed revalidate-uscis-quarterly ingest_uscis_h1b_hub.py ;;
   # ICE's yearly top-200 OPT and CPT employer lists (a handful of small PDFs).
   sevp) python3 scripts/ingest_sevp_top_employers.py || { rc=1; fail ingest_sevp_top_employers.py "ingest exited non-zero"; } ;;
   # DOL's SeasonalJobs feeds: the H-2A and H-2B applications and job orders DOL

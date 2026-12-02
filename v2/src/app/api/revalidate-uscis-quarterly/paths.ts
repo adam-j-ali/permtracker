@@ -1,0 +1,62 @@
+/**
+ * The pages that print USCIS's quarterly figures, expired after a server job that changed them
+ * (`permtracker-uscis quarterly`, `i140` and `h1b-hub`): the quarterly performance workbooks (each form's median and
+ * counts, the I-485 field offices, the employment-based cases awaiting a visa, the I-140s by class and country), the
+ * I-129 requests for evidence, the I-140 counts and trends, and the busiest H-1B employers from the hub.
+ *
+ * Derived by following every reader of those tables (`lib/db/uscisQuarterly`, `lib/db/uscisRfe`, `lib/db/uscisI140`,
+ * `lib/db/h1bRanks`, `getI140Trends`) to its page through everything the page renders; `route.test.ts` derives the
+ * list the same way (test-utils/pageReads.ts), so a page that starts printing one can't keep last quarter's figures
+ * for its week-long window. Each employer's own page reads the hub's rows too: those are expired one by one by the
+ * hub's loader (`ingest_uscis_h1b_hub.py`, through `/api/revalidate-live-employers`).
+ *
+ * IN ITS OWN MODULE BECAUSE A `route.ts` MAY NOT EXPORT ANYTHING ELSE (see `revalidate-dol/paths.ts`).
+ */
+import { BADGE_KINDS } from "@/lib/badge";
+
+export const USCIS_QUARTERLY_PAGES = [
+  "/",
+  "/today",
+  "/green-card-timelines",
+  "/i140-awaiting-visa",
+  "/i485-by-field-office",
+  "/uscis-processing-times",
+  "/uscis-rfe-rates",
+  "/h1b-employers",
+  "/h1b-lottery-odds",
+  "/lca-cases",
+  "/perm-queue",
+  "/tools/i140-calculator",
+  "/tools/i140-trends",
+  "/tools/eb2-vs-eb3",
+  "/tools/green-card-line",
+  "/tools/green-card-timeline",
+  "/tools/uscis-case-inquiry",
+  // The badge catalogue and every badge's canonical address: one read draws them all (lib/badgeData).
+  "/badges",
+  ...BADGE_KINDS.map((k) => `/badge/${k}.svg`),
+  // The embeds other sites carry.
+  "/embed/green-card-timeline",
+  "/embed/i140-queue",
+  "/embed/i140-trends",
+  "/embed/i485-by-field-office",
+  "/embed/perm-processing-times",
+  "/embed/perm-queue",
+  "/embed/reported-timelines",
+];
+
+/**
+ * Whole families, by FILE path (route groups included), expired with the (route, "page") form: each H-1B state's
+ * busiest employers, each field office's I-485 figures, each form's page and its month pages, and each bulletin line
+ * (its EB awaiting-visa count). An expired page costs one render on its next visit, and these change four times a year.
+ */
+export const USCIS_QUARTERLY_PAGE_FAMILIES = [
+  "/(site)/(public)/h1b-employers/[state]",
+  "/(site)/(public)/i485-by-field-office/[office]",
+  "/(site)/(public)/uscis-processing-times/[form]",
+  "/(site)/(public)/uscis-processing-times/[form]/[month]",
+  "/(site)/(public)/visa-bulletin/categories/[line]",
+] as const;
+
+/** The article parts that print these figures; every article using one is expired too, read from the articles. */
+export const USCIS_QUARTERLY_PARTS = ["EbApprovalsNow", "EbLinesNow", "JourneyNow"] as const;

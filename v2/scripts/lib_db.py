@@ -482,6 +482,23 @@ def write_doc(db: "Database", key: str, doc, computed_at: int | None = None) -> 
     return text
 
 
+# The file a server job names for its loaders (`PAGES_CHANGED`, scripts/oracle/bin/permtracker-uscis): a loader that
+# stored something its pages print writes a line there, and the job asks the site to rebuild those pages only then.
+PAGES_CHANGED_ENV = "PAGES_CHANGED"
+
+
+def note_pages_changed(what: str) -> bool:
+    """Say that this run changed what some pages print, for the job that runs it. Returns whether a job was listening
+    (a run by hand has no file to write: nothing is refreshed, and the log says so)."""
+    target = os.environ.get(PAGES_CHANGED_ENV, "").strip()
+    if not target:
+        print(f"[pages] changed ({what}); no {PAGES_CHANGED_ENV} file, so no refresh is asked", flush=True)
+        return False
+    with open(target, "a", encoding="utf-8") as f:
+        f.write(what.replace("\n", " ") + "\n")
+    return True
+
+
 def read_doc(db: "Database", key: str) -> dict | None:
     """perm_docs[key] as a dict, or None when it's missing, unreadable or not
     a JSON object."""
