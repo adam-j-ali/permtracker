@@ -562,9 +562,37 @@ def run_cases(db, numbers: list[str], *, dry_run: bool, watched_from_ms: int, un
     return out
 
 
+def counts_ddl(table: str) -> list[str]:
+    """The table's cases counted by program and status group, kept exact by three triggers (Dec 2 2026: the opening
+    search counted all 13 million rows, 8 s on the Mac). Writes are UPSERTs, so an update fires the update trigger."""
+    up = (f"INSERT INTO {table}_counts (program, status_group, n) VALUES (new.program, new.status_group, 1) "
+          "ON CONFLICT(program, status_group) DO UPDATE SET n = n + 1")
+    down = f"UPDATE {table}_counts SET n = n - 1 WHERE program = old.program AND status_group = old.status_group"
+    return [
+        f"CREATE TRIGGER IF NOT EXISTS {table}_cnt_ai AFTER INSERT ON {table} BEGIN {up}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_cnt_ad AFTER DELETE ON {table} BEGIN {down}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_cnt_au AFTER UPDATE OF program, status_group ON {table} "
+        f"WHEN old.program IS NOT new.program OR old.status_group IS NOT new.status_group BEGIN {down}; {up}; END",
+    ]
+
+
+def build_counts(db, table: str, log=print) -> None:
+    """Make, fill and connect the counts table in one transaction, so no write lands between the count and its
+    triggers. A table that already has them is left alone."""
+    if table_exists(db, f"{table}_counts"):
+        return
+    t = time.time()
+    run_stmts(db, [stmt(f"CREATE TABLE {table}_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, "
+                        "n INTEGER NOT NULL, PRIMARY KEY (program, status_group))"),
+                   stmt(f"INSERT INTO {table}_counts (program, status_group, n) SELECT program, status_group, COUNT(*) "
+                        f"FROM {table} GROUP BY program, status_group"),
+                   *(stmt(s) for s in counts_ddl(table))], per_request=10, one_commit=True)
+    log(f"  {time.time() - t:7.2f} s  {table}_counts made, filled and connected")
+
+
 def build_indexes(db, log=print) -> None:
-    """The contract's indexes and the words table, one statement at a time, each one's time printed. For the night:
-    an index over a big table holds the write lock while it builds."""
+    """The contract's indexes, the words table and the counts table, one statement at a time, each one's time
+    printed. For the night: an index over a big table holds the write lock while it builds."""
     for table in (MAIN_TABLE, LCA_TABLE):
         had_text = table_exists(db, f"{table}_text")
         for sql in index_ddl(table) + text_ddl(table):
@@ -574,6 +602,12 @@ def build_indexes(db, log=print) -> None:
         if not had_text:
             # The words table was just made over rows already loaded: fill it once from them.
             fill_text(db, table, log)
+        build_counts(db, table, log)
+        # The planner's statistics for this table (a sample of each index where the connection sets analysis_limit,
+        # as lib_local_db.open_search_file does): its plans were measured with them (Dec 2 2026).
+        t = time.time()
+        db.execute(f"ANALYZE {table}")
+        log(f"  {time.time() - t:7.2f} s  ANALYZE {table}")
 
 
 # Where DOL's live record writes each move, a first sighting included, per family (changed_at in milliseconds). A

@@ -8,6 +8,7 @@
  * typed case number or receipt goes. A plain module: the page reads it in the browser, the tests on their own.
  */
 
+import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { caseHref } from "@/lib/caseLinks";
 import { searchStageFromSlug } from "@/lib/searchStages";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
@@ -336,6 +337,7 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
   if (q.status) add("status", `Status: ${prettyStatus(q.status)}`, { status: null });
   if (q.filedFrom || q.filedTo) add("filed", `Filed ${rangeWords(q.filedFrom, q.filedTo)}`, { filedFrom: null, filedTo: null });
   if (q.decidedFrom || q.decidedTo) add("decided", `Decided ${rangeWords(q.decidedFrom, q.decidedTo)}`, { decidedFrom: null, decidedTo: null });
+  if (q.letter) add("letter", `Employers from ${q.letter === OTHER_INITIAL ? "0-9 and symbols" : q.letter}`, { letter: null });
   if (q.employer) add("employer", `Employer: ${names.employer ?? q.employer}`, { employer: null });
   if (q.firm) add("firm", `Law firm: ${names.firm ?? q.firm}`, { firm: null });
   if (q.state) add("state", US_STATE_NAMES[q.state] ?? q.state, { state: null });
