@@ -62,7 +62,8 @@ export function trackFinder(source: string, program: string, found: "cases" | "c
   analytics.capture("case_finder_answered", { source, program, found });
 }
 
-/** A site-wide search box (header, palette, /case-search) was submitted. */
+/** A search page's box (/case-search) was submitted: the shape of what was typed, never the text. The header's box
+ * records through trackSearchSent, with the kind of page it opened. */
 export function trackSiteSearch(surface: string, raw: string): void {
   analytics.capture("site_search_submitted", { surface, shape: queryShape(raw) });
 }

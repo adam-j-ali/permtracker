@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { SEARCH_PATH, targetFor } from "@/lib/search/address";
 import { TEXT_MAX } from "@/lib/search/query";
 import { formText } from "@/lib/forms/formText";
+import { trackSiteSearch } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,6 +40,8 @@ export function CaseSearchBox({
     e.preventDefault();
     const words = formText(e.currentTarget, "q", text).trim().slice(0, TEXT_MAX);
     setText(words);
+    // Recorded by its shape only (a case number, a month, a name), never the words.
+    if (words) trackSiteSearch("case-search", words);
     const target = targetFor(words);
     if (target) {
       window.location.assign(target);
