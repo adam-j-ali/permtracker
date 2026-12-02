@@ -34,6 +34,7 @@ import re
 import shutil
 import sys
 import time
+from itertools import islice
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -648,29 +649,109 @@ def merge_keyed(prev_items, new_items):
             n = next(new_items, None)
         else:
             if p[1] != n[1]:
-                yield "put", n[1]
+                yield "change", n[1]
             p, n = next(prev_items, None), next(new_items, None)
 
 
 def history_statements(changes, counts: dict):
+    """The writes for merge_keyed's changes: a new row inserted, a changed one updated in place (its key stays, so an
+    UPDATE touches the row alone where a REPLACE deletes and reinserts it and its index entry), a gone one deleted."""
     from lib_db import stmt
     put = ("INSERT OR REPLACE INTO uscis_sample_history (receipt, form, status, grp, usc_on, first_seen, last_seen, "
            "office) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    change = ("UPDATE uscis_sample_history SET form = ?, grp = ?, usc_on = ?, last_seen = ?, office = ? "
+              "WHERE receipt = ? AND first_seen = ? AND status = ?")
     for kind, v in changes:
         counts[kind] = counts.get(kind, 0) + 1
         if kind == "put":
             r, form, status, grp, usc_on, first, last, office = v
             yield stmt(put, [r, form or None, status, grp, usc_on or None, first, last, office or None])
+        elif kind == "change":
+            r, form, status, grp, usc_on, first, last, office = v
+            yield stmt(change, [form or None, grp, usc_on or None, last, office or None, r, first, status])
         else:
             yield stmt("DELETE FROM uscis_sample_history WHERE receipt = ? AND first_seen = ? AND status = ?", list(v))
 
 
+# The history load's guard (Dec 2 2026: a first load writing 500 rows a request for 25 minutes stalled every other write
+# until the watchdog restarted the database). It reads what the table holds as it goes, so a stopped load resumes and an
+# unchanged row is never written; it tries a write every HISTORY_PROBE_EVERY requests and waits while one waits longer
+# than HISTORY_PROBE_SLOW_S; it stops for the night when the database stays busy or its budget, inside the runner's
+# 110 minutes, is spent.
+# A page of 1,000 rows read in 0.35 s on the server and 20,000 in 1.64 s (Dec 2 2026, 4:20 AM): 10,000 keeps each read
+# near a second, so no read holds the database long.
+HISTORY_PAGE = 10_000
+HISTORY_PROBE_EVERY = 20
+HISTORY_PROBE_SLOW_S = 0.5
+HISTORY_BACKOFF_S = 20
+HISTORY_BUSY_TRIES = 6
+HISTORY_BUDGET_S = 100 * 60
+_HISTORY_COLUMNS = "receipt, form, status, grp, usc_on, first_seen, last_seen, office"
+
+
+def table_history(db, page: int | None = None):
+    """The history table's rows as ((receipt, first_seen, status), row) in the file's shape and key order, read a page at
+    a time along the primary key, so a load diffs against what the table really holds."""
+    from lib_db import query_rows
+    size = page or HISTORY_PAGE
+    order = "ORDER BY receipt, first_seen, status LIMIT ?"
+    last: tuple | None = None
+    while True:
+        if last is None:
+            rows = query_rows(db, f"SELECT {_HISTORY_COLUMNS} FROM uscis_sample_history {order}", [size])
+        else:
+            rows = query_rows(db, f"SELECT {_HISTORY_COLUMNS} FROM uscis_sample_history "
+                                  f"WHERE (receipt, first_seen, status) > (?, ?, ?) {order}", [*last, size])
+        for r in rows:
+            receipt, form, status, grp, usc_on, first, seen, office = ("" if v is None else str(v) for v in r)
+            yield (receipt, first, status), (receipt, form, status, grp, usc_on, first, seen, office)
+        if len(rows) < size:
+            return
+        last = (str(rows[-1][0]), str(rows[-1][5]), str(rows[-1][2]))
+
+
+def write_probe(db) -> float:
+    """How long a write waited for the database: BEGIN IMMEDIATE then ROLLBACK, timed; inf when it failed."""
+    from lib_db import stmt
+    t = time.monotonic()
+    try:
+        res = db.pipeline([stmt("BEGIN IMMEDIATE"), stmt("ROLLBACK"), {"type": "close"}])
+    except Exception:  # noqa: BLE001 - a write that can't be made is a busy database
+        return float("inf")
+    results = (res.get("results") or []) if isinstance(res, dict) else []
+    return float("inf") if any(isinstance(r, dict) and r.get("type") == "error" for r in results) else time.monotonic() - t
+
+
+def run_guarded(db, stmts, started: float, per_request: int = 500) -> str | None:
+    """Write `stmts` a request at a time, each one transaction, minding the database (the guard above). None when all
+    were written, else why the load stopped; the statements past that point are never drawn."""
+    from lib_db import run_stmts
+    it = iter(stmts)
+    sent = 0
+    while True:
+        if time.time() - started > HISTORY_BUDGET_S:
+            return "its time budget ran out"
+        if sent % HISTORY_PROBE_EVERY == 0:
+            for _ in range(HISTORY_BUSY_TRIES):
+                if write_probe(db) <= HISTORY_PROBE_SLOW_S:
+                    break
+                time.sleep(HISTORY_BACKOFF_S)
+            else:
+                return "the database stayed busy"
+        chunk = list(islice(it, per_request))
+        if not chunk:
+            return None
+        run_stmts(db, chunk, per_request=len(chunk), one_commit=True)
+        sent += 1
+
+
 def load_history(folder: str) -> int:
-    """Load sample-history.csv: what changed since the last load into uscis_sample_history, then the step times worked
-    out from every history (scripts/lib_step_times.py) into perm_docs 'uscis_sample_steps'. The whole file is checked
+    """Load sample-history.csv: what differs from the table into uscis_sample_history (the guard above: a stopped load
+    resumes), then the step times worked out from every history (scripts/lib_step_times.py) into perm_docs
+    'uscis_sample_steps'. The whole file is checked
     first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
     arrives before its export is built) is nothing to do."""
-    from lib_db import Database, read_doc, record_run, run_stmts, write_doc
+    from lib_db import Database, read_doc, record_run, write_doc
     from lib_step_times import history_from_rows, step_figures
 
     started = time.time()
@@ -695,19 +776,39 @@ def load_history(folder: str) -> int:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
     prev_path = os.path.join(folder, LOADED, "sample-history.csv")
-    prev = iter_history(prev_path) if os.path.exists(prev_path) and last else iter(())
+    held = prev_path + ".prev"
     db.script(HISTORY_DDL)
+    # The day's load diffs against the last whole load's file, a local read. With none (the first load, or one that
+    # stopped) it diffs against the table. The file is set aside while this load writes and replaced only once the load
+    # is whole, so a load that stops leaves no file, and the next one reads the table rather than a file it outran.
+    if os.path.exists(held) and not os.path.exists(prev_path):
+        os.remove(held)
+    if os.path.exists(prev_path) and last:
+        os.replace(prev_path, held)
+        prev = iter_history(held)
+    else:
+        prev = table_history(db)
     counts: dict[str, int] = {}
-    run_stmts(db, history_statements(merge_keyed(prev, iter_history(path)), counts), per_request=500, one_commit=True)
+    stopped = run_guarded(db, history_statements(merge_keyed(prev, iter_history(path)), counts), started)
+    if stopped:
+        done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
+                f"deleted")
+        note = f"{as_of}: stopped, {stopped}, after {done}; the next load resumes from what the table holds"
+        record_run(db, f"{SCRIPT}:history", status="ok", rows_written=sum(counts.values()), note=note[:500],
+                   started_at=started)
+        print(note)
+        return 0
     write_doc(db, "uscis_sample_steps", figs)
     write_doc(db, "uscis_sample_history_load", {"as_of": as_of, "rows": count, "loaded_at": int(time.time() * 1000)})
     os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
     shutil.copyfile(path, prev_path + ".tmp")
     os.replace(prev_path + ".tmp", prev_path)
-    note = (f"{as_of}: {count:,} history rows, {counts.get('put', 0):,} written, {counts.get('delete', 0):,} deleted, "
-            f"{len(figs['figures'])} step figures")
+    if os.path.exists(held):
+        os.remove(held)
+    note = (f"{as_of}: {count:,} history rows, {counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, "
+            f"{counts.get('delete', 0):,} deleted, {len(figs['figures'])} step figures")
     print(note)
-    return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=counts.get("put", 0) + counts.get("delete", 0),
+    return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=sum(counts.values()),
                            note=note, started_at=started) else 1
 
 
