@@ -168,9 +168,27 @@ if (PURGE) {
     .filter(Boolean)
     .map((f) => `https://${host}/${encodeURI(f.replace(/^public\//, ""))}`);
   const files = [...(statics.includes("/") ? [`https://${host}/`] : []), ...assets];
+  // An address that stopped being a page keeps its stored copy as a 200 until it expires: a page file the push
+  // deleted, and a source the push added to next.config.ts's redirects (Dec 2 2026: /perm-processing-times kept
+  // serving the old page from Cloudflare for an hour after it became a redirect to /perm-queue#wait).
+  const gone = [
+    ...git(["diff", "--name-only", "--relative", "--no-renames", "--diff-filter=D", ...range, "--", "src"])
+      .split("\n")
+      .filter((f) => f.startsWith(PUBLIC) && /[\\/]page\.tsx$/.test(f))
+      .map((f) => routeOf(f)),
+    ...git(["diff", "--relative", ...range, "--", "next.config.ts"])
+      .split("\n")
+      .filter((l) => l.startsWith("+") && !l.startsWith("+++"))
+      .flatMap((l) => [...l.matchAll(/source:\s*"(\/[^"]*)"/g)].map((m) => m[1]))
+      // A source with a parameter goes by its fixed start ("/old/:slug" drops everything under "/old/").
+      .map((src) => (src.includes(":") ? src.slice(0, src.indexOf(":")) : src)),
+  ].filter((r) => r && r !== "/" && !r.includes("["));
   const prefixes = [
-    ...statics.filter((r) => r !== "/").map((r) => `${host}${r}`),
-    ...[...new Set(families)].map((f) => `${host}${f.slice(0, f.indexOf("["))}`),
+    ...new Set([
+      ...statics.filter((r) => r !== "/").map((r) => `${host}${r}`),
+      ...[...new Set(families)].map((f) => `${host}${f.slice(0, f.indexOf("["))}`),
+      ...gone.map((r) => `${host}${r}`),
+    ]),
   ];
   const dry = process.argv.includes("--dry-run");
   const token = process.env.CF_PURGE_TOKEN;
