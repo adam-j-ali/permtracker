@@ -58,6 +58,16 @@ describe("CaseSearchBox", () => {
 });
 
 describe("StatusMix", () => {
+  it("says when the statuses were last brought up to date, in Eastern time, and nothing when that isn't known", () => {
+    const { unmount } = render(
+      <StatusMix total={3} counts={{ approved: 3 }} picked={[]} onToggle={vi.fn()} updatedAt={Date.UTC(2026, 11, 2, 14, 52)} />,
+    );
+    expect(screen.getByText("Statuses as of 9:52 AM ET, Dec 2")).toBeInTheDocument();
+    unmount();
+    render(<StatusMix total={3} counts={{ approved: 3 }} picked={[]} onToggle={vi.fn()} updatedAt={null} />);
+    expect(screen.queryByText(/Statuses as of/)).toBeNull();
+  });
+
   it("leads with the total and names every status with its count", () => {
     render(<StatusMix total={1204} counts={{ approved: 900, denied: 104, waiting: 200 }} picked={[]} onToggle={vi.fn()} />);
     expect(screen.getByText("1,204")).toBeInTheDocument();

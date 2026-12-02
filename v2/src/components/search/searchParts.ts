@@ -35,6 +35,8 @@ export interface ListAnswer {
   per: number;
   refused: string[];
   direct?: { caseNumber: string; kind: "dol" | "receipt" };
+  /** When the case index was last brought up to date (ms), or null when that isn't known. */
+  updatedAt?: number | null;
   /** The search's shortest address, as the route read it. */
   query: string;
 }

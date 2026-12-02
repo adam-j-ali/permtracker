@@ -8,6 +8,7 @@ import { compareOf, facetsOf, searchCases, seriesOf, type Reader, type SearchRow
 import { GRAINS, type Grain } from "@/lib/search/periods";
 import { FACET_FIELDS, type FacetField, type Lens } from "@/lib/search/plan";
 import { dayBound, parseSearch, searchToParams } from "@/lib/search/query";
+import { indexUpdatedAt } from "@/lib/search/freshness";
 import { searchOn } from "@/lib/search/switch";
 
 /**
@@ -34,7 +35,7 @@ export const revalidate = 0;
 
 const bad = (error: string) => NextResponse.json({ error }, { status: 400, headers: { "Cache-Control": "no-store" } });
 
-/** The site's database client: statements naming lca_search go to the LCA database, names withheld are masked. */
+/** The site's database client: statements naming the case index go to its own database, names withheld are masked. */
 const read: Reader = (sql, args) => rows(sql, args);
 
 /** A case as the answer carries it: the index's columns under the site's names, the sources as a list. */
@@ -98,10 +99,11 @@ export async function GET(request: Request): Promise<NextResponse> {
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
-      const answer = await searchCases(query, read);
+      const [answer, updatedAt] = await Promise.all([searchCases(query, read), indexUpdatedAt()]);
       return NextResponse.json(
         {
           rows: answer.rows.map(caseOf),
+          updatedAt,
           total: answer.total,
           page: answer.page,
           per: query.per,
@@ -117,8 +119,8 @@ export async function GET(request: Request): Promise<NextResponse> {
       const lens = (p.get("lens") ?? "filed") as Lens;
       if (!(GRAINS as readonly string[]).includes(grain)) return bad(`"${grain}" isn't a period: day, week, month, quarter, fy or year`);
       if (lens !== "filed" && lens !== "decided") return bad(`"${lens}" isn't a date to count by: filed or decided`);
-      const points = await seriesOf(query, grain, lens, read, easternDay());
-      return NextResponse.json({ points, refused, query: searchToParams(query).toString() }, { headers: CACHE });
+      const [points, updatedAt] = await Promise.all([seriesOf(query, grain, lens, read, easternDay()), indexUpdatedAt()]);
+      return NextResponse.json({ points, updatedAt, refused, query: searchToParams(query).toString() }, { headers: CACHE });
     }
     if (view === "facets") {
       const field = p.get("field") as FacetField;
@@ -138,8 +140,11 @@ export async function GET(request: Request): Promise<NextResponse> {
       const focusRaw = p.get("focus");
       const focus = focusRaw ? dayBound(focusRaw, false) : null;
       if (focusRaw && !focus) return bad(`"${focusRaw.slice(0, 40)}" isn't a day, a month or a year to compare`);
-      const answer = await compareOf(query, { preset, grain, lens, focus }, read, easternDay());
-      return NextResponse.json({ ...answer, refused, query: searchToParams(query).toString() }, { headers: CACHE });
+      const [answer, updatedAt] = await Promise.all([
+        compareOf(query, { preset, grain, lens, focus }, read, easternDay()),
+        indexUpdatedAt(),
+      ]);
+      return NextResponse.json({ ...answer, updatedAt, refused, query: searchToParams(query).toString() }, { headers: CACHE });
     }
     return bad(`"${view}" isn't a view this search has: list, series, facets or compare`);
   } catch (err) {

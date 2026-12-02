@@ -16,6 +16,13 @@ makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
 // The occupation pages an old link may name, by the slug their pages use.
 main.exec("CREATE TABLE perm_entities (kind TEXT, slug TEXT, code TEXT)");
 main.exec("INSERT INTO perm_entities VALUES ('occupation', 'software-developers', '15-1252.00')");
+// The index's run record: its nightly build, then a catch-up, then a failed catch-up that must not count.
+main.exec("CREATE TABLE ingest_runs (script TEXT, status TEXT, finished_at INTEGER)");
+main.exec(
+  "INSERT INTO ingest_runs VALUES ('build_case_index.py', 'ok', 1796200000000), " +
+    "('build_case_index.py --changed-since-hours', 'ok', 1796225520000), " +
+    "('build_case_index.py --changed-since-hours', 'error', 1796225999000), ('other.py', 'ok', 1796299999000)",
+);
 const failing = { current: false };
 
 vi.mock("@/lib/db/client", () => ({
@@ -56,6 +63,13 @@ describe("GET /api/search", () => {
     expect(body.rows.map((x) => x.caseNumber)).toEqual(["G-100-26120-000010"]);
     expect(body.total).toBe(1);
     expect(body.query).toBe("programs=perm&groups=approved&filed_from=2026-04-01");
+  });
+
+  it("says when the index was last brought up to date, with every list, count and comparison", async () => {
+    for (const qs of ["programs=perm", "programs=perm&view=series&grain=month", "programs=perm&view=compare&grain=month"]) {
+      const body = await json(await GET(get(qs)));
+      expect(body.updatedAt, qs).toBe(1796225520000);
+    }
   });
 
   it("answers one page across both databases with the total over both", async () => {

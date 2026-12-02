@@ -193,6 +193,7 @@ export function MasterSearch({
               show({ ...query, groups: query.groups.includes(g) ? query.groups.filter((x) => x !== g) : [...query.groups, g], page: 1 })
             }
             busy={!counts.settled && !counts.failed}
+            updatedAt={answer?.updatedAt ?? null}
           />{" "}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} className="lg:hidden" />{" "}
