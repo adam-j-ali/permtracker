@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { join } from "node:path";
+
+import { explain, missingFrom, notReaders, readersOf, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
 
 /** The guards on the I-485 inventory refresh, and its list held to every page that prints the inventory. */
 
@@ -12,8 +14,7 @@ const { I485_PAGES, I485_PAGE_FAMILIES } = await import("../paths");
 
 const SECRET = "test-secret-value";
 const appDir = join(process.cwd(), "src", "app");
-const contentDir = join(process.cwd(), "content");
-const READS_INVENTORY = /\bgetI485(?:Cells|Options|Trend|Change|Position)\b|\bgetLineSnapshot\b|\bgetLineCounts\b/;
+const READS_INVENTORY = source(/\bgetI485(?:Cells|Options|Trend|Change|Position)\b|\bgetLineSnapshot\b|\bgetLineCounts\b/);
 
 const post = (secret: string | null = SECRET) =>
   new Request("https://permtracker.app/api/revalidate-i485", {
@@ -21,17 +22,6 @@ const post = (secret: string | null = SECRET) =>
     headers: secret === null ? {} : { "x-revalidate-secret": secret },
   });
 
-function walk(dir: string, name: (e: string) => boolean, out: string[] = []): string[] {
-  for (const e of readdirSync(dir)) {
-    const p = join(dir, e);
-    if (statSync(p).isDirectory()) walk(p, name, out);
-    else if (name(e)) out.push(p);
-  }
-  return out;
-}
-const routeOf = (file: string) =>
-  "/" + file.slice(appDir.length + 1).replace(/\/page\.tsx$/, "").replace(/\([^)]*\)\/?/g, "").replace(/^\/+|\/+$/g, "");
-const urlOf = (family: string) => family.replace(/\([^)]*\)\/?/g, "").replace(/\/+/g, "/");
 
 beforeEach(() => {
   revalidatePath.mockReset();
@@ -58,14 +48,11 @@ describe("POST /api/revalidate-i485", () => {
     for (const f of I485_PAGE_FAMILIES) expect(statSync(join(appDir, f, "page.tsx")).isFile()).toBe(true);
   });
 
-  it("lists every page and article that prints the inventory, and nothing else", () => {
-    const pages = walk(appDir, (e) => e === "page.tsx")
-      .filter((f) => READS_INVENTORY.test(readFileSync(f, "utf8")))
-      .map(routeOf);
-    const articles = walk(contentDir, (e) => e.endsWith(".mdx"))
-      .filter((f) => /<EbLinesNow\b/.test(readFileSync(f, "utf8")))
-      .map((f) => "/" + f.slice(contentDir.length + 1).replace(/\.mdx$/, ""));
-    expect(pages.length).toBeGreaterThan(0);
-    expect([...I485_PAGES, ...I485_PAGE_FAMILIES.map(urlOf)].sort()).toEqual([...pages, ...articles].sort());
+  it("lists every page and article that prints the inventory, through anything it renders, and nothing else", () => {
+    const readers = readersOf(READS_INVENTORY);
+    expect(readers.map((r) => r.route)).toEqual(expect.arrayContaining(["/tools/i485-queue-position", "/embed/i485-position"]));
+    const missing = missingFrom(readers, { pages: I485_PAGES, families: I485_PAGE_FAMILIES, excused: SHARED_EXCUSES });
+    expect(missing, `print the inventory but aren't expired when it changes:\n${explain(missing, READS_INVENTORY)}`).toEqual([]);
+    expect(notReaders(I485_PAGES, READS_INVENTORY), "listed but print no inventory").toEqual([]);
   });
 });

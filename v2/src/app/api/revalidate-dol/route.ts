@@ -37,7 +37,9 @@ import { NextResponse } from "next/server";
 // The list lives in ./paths because a `route.ts` may export ONLY the known
 // handler names; anything else fails Next's route type generation during
 // `next build` (and nowhere earlier). See that file for what is in it and why.
-import { DOL_PAGES } from "./paths";
+import { postsUsing } from "@/lib/content";
+
+import { DOL_PAGES, DOL_PARTS } from "./paths";
 import { secretMatches } from "@/lib/secretMatch";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -49,13 +51,15 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   // No tag to clear first: getFreshness is a per-request read, so a
   // regenerated page reads DOL's new stamp directly.
-  for (const path of DOL_PAGES) {
+  // The articles that print DOL's figures, read from the articles each run: a new one needs no list.
+  const paths = [...DOL_PAGES, ...postsUsing(DOL_PARTS)];
+  for (const path of paths) {
     revalidatePath(path);
   }
 
   return NextResponse.json({
-    revalidated: DOL_PAGES.length,
-    paths: DOL_PAGES,
+    revalidated: paths.length,
+    paths,
     now: Date.now(),
   });
 }

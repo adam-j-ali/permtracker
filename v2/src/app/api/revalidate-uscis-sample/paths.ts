@@ -1,7 +1,22 @@
+import { BADGE_KINDS } from "@/lib/badge";
+
 /** The pages that print the USCIS sample's figures, expired after each load (`permtracker-uscis uscis-sample`). */
-// "/": the homepage's USCIS band reads where USCIS is with each form (Dec 2 2026).
-// "/tools": the data hub's row of where USCIS is (Dec 2 2026).
-export const USCIS_SAMPLE_PAGES = ["/", "/green-card-timelines", "/tools", "/uscis-case-status", "/uscis-receipt-blocks"] as const;
+export const USCIS_SAMPLE_PAGES = [
+  // The homepage's USCIS band reads where USCIS is with each form (Dec 2 2026).
+  "/",
+  "/green-card-timelines",
+  // The data hub's row of where USCIS is (Dec 2 2026).
+  "/tools",
+  "/uscis-case-status",
+  "/uscis-receipt-blocks",
+  // The badge catalogue prints each badge's figure from one read, the sample's among them (lib/badgeData).
+  "/badges",
+  // The embeds other sites carry.
+  "/embed/reported-timelines",
+  "/embed/uscis-receipt-blocks",
+  // Every badge's canonical address: one read draws them all (see revalidate-dol/paths.ts on the variants).
+  ...BADGE_KINDS.map((k) => `/badge/${k}.svg`),
+];
 
 export const USCIS_SAMPLE_PAGE_FAMILIES = [
   "/(site)/(public)/uscis-receipt-blocks/[block]",

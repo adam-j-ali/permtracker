@@ -18,6 +18,13 @@ export const BULLETIN_PAGES = [
   "/tools/green-card-line",
   "/tools/i485-queue-position",
   "/tools/priority-date-calculator",
+  // EB-2 and EB-3 side by side for one country, from the newest bulletin.
+  "/tools/eb2-vs-eb3",
+  // The embeds other sites carry: the bulletin's board, the priority date check, the planner and the queue position.
+  "/embed/visa-bulletin",
+  "/embed/priority-date",
+  "/embed/green-card-timeline",
+  "/embed/i485-position",
   // Reads which categories the archive holds; its calculator asks /api/bulletin-line for one line.
   "/tools/cspa-age-calculator",
   "/badges",
@@ -59,6 +66,12 @@ export const BULLETIN_PAGES = [
  * the call matches nothing and says nothing; the test checks each pattern
  * against a real `page.tsx`.
  */
+/**
+ * The article parts that print the bulletin (its rows, the newest release, the cutoff drawing, EB-2 against EB-3, every
+ * step's length). Every article using one is expired too, read from the articles each run (`postsUsing`).
+ */
+export const BULLETIN_PARTS = ["BulletinFigure", "BulletinReleaseNow", "BulletinRowsNow", "EbLinesNow", "JourneyNow"] as const;
+
 export const BULLETIN_PAGE_FAMILIES = [
   "/(site)/(public)/visa-bulletin/[month]",
   "/(site)/(public)/visa-bulletin/categories/[line]",

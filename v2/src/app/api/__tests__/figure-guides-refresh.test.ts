@@ -3,11 +3,11 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * A drawing that reads live data sits inside a guide, a page the refresh routes' own tests can't see
- * (they walk page files for readers, and a guide is one `[slug]` page). Without its path on the
- * route for its data, a guide's drawing lags its data by up to the guide's daily window. Each data
- * figure names the routes its readers' data arrives through; every guide that uses one is listed
- * on each of them.
+ * A drawing that reads live data sits inside a guide, one `[slug]` page. Without the guide on the route for its
+ * data, its drawing lags its data by up to the guide's daily window. Each data figure names the routes its readers'
+ * data arrives through; every guide that uses one is refreshed by each of them: listed by address, or found by the
+ * route each run through a part it names (`postsUsing`). The routes' own tests derive the parts from what each part
+ * renders (test-utils/pageReads.ts); this table is a second, hand-kept reading of the same thing.
  */
 
 const FIGURE_ROUTES: Record<string, Array<"sweep" | "dol" | "bulletin">> = {
@@ -27,15 +27,17 @@ const FIGURE_ROUTES: Record<string, Array<"sweep" | "dol" | "bulletin">> = {
 };
 
 async function lists() {
-  const [{ SWEEP_PAGES }, { DOL_PAGES }, { BULLETIN_PAGES }] = await Promise.all([
-    import("../revalidate-sweep/paths"),
-    import("../revalidate-dol/paths"),
-    import("../revalidate-bulletin/paths"),
-  ]);
+  const [{ SWEEP_PAGES, SWEEP_PARTS }, { DOL_PAGES, DOL_PARTS }, { BULLETIN_PAGES, BULLETIN_PARTS }, { postsUsing }] =
+    await Promise.all([
+      import("../revalidate-sweep/paths"),
+      import("../revalidate-dol/paths"),
+      import("../revalidate-bulletin/paths"),
+      import("@/lib/content"),
+    ]);
   return {
-    sweep: SWEEP_PAGES as readonly string[],
-    dol: DOL_PAGES as readonly string[],
-    bulletin: BULLETIN_PAGES as readonly string[],
+    sweep: [...SWEEP_PAGES, ...postsUsing(SWEEP_PARTS)],
+    dol: [...DOL_PAGES, ...postsUsing(DOL_PARTS)],
+    bulletin: [...BULLETIN_PAGES, ...postsUsing(BULLETIN_PARTS)],
   };
 }
 

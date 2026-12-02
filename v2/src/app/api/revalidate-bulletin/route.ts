@@ -15,7 +15,9 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
-import { BULLETIN_PAGES, BULLETIN_PAGE_FAMILIES } from "./paths";
+import { postsUsing } from "@/lib/content";
+
+import { BULLETIN_PAGES, BULLETIN_PAGE_FAMILIES, BULLETIN_PARTS } from "./paths";
 import { secretMatches } from "@/lib/secretMatch";
 
 export async function POST(request: Request): Promise<NextResponse> {
@@ -25,11 +27,13 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  for (const path of BULLETIN_PAGES) revalidatePath(path);
+  // The articles that print the bulletin, read from the articles each run: a new one needs no list.
+  const paths = [...BULLETIN_PAGES, ...postsUsing(BULLETIN_PARTS)];
+  for (const path of paths) revalidatePath(path);
   for (const family of BULLETIN_PAGE_FAMILIES) revalidatePath(family, "page");
 
   return NextResponse.json({
-    revalidated: BULLETIN_PAGES.length,
+    revalidated: paths.length,
     families: BULLETIN_PAGE_FAMILIES,
     now: Date.now(),
   });

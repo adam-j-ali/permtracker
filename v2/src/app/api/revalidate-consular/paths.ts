@@ -10,6 +10,20 @@
  */
 export const CONSULAR_PAGES = [
   "/consular-posts",
+  // The pages whose "both sources" block shows the consulates' headline (StepBothSources, group "consular"): how many
+  // consulates are scheduling employment cases on time.
+  "/",
+  "/green-card-timelines",
+  "/nvc-waiting-list",
+  "/perm-queue",
+  "/visa-bulletin",
+  "/visa-issuances",
+  // The embeds other sites carry, the same blocks.
+  "/embed/consular-posts",
+  "/embed/green-card-timeline",
+  "/embed/perm-processing-times",
+  "/embed/perm-queue",
+  "/embed/reported-timelines",
   // The planner's consulate route names the reader's post and its scheduling month.
   "/tools/green-card-timeline",
   // The sitemap child that lists the consulate pages.
@@ -19,6 +33,9 @@ export const CONSULAR_PAGES = [
   // The site search's list of consulate pages (src/app/consulates.json), so a new post is found the day it lands.
   "/consulates.json",
 ];
+
+/** The article parts that print State's tables (every step's length); each article using one is expired too. */
+export const CONSULAR_PARTS = ["JourneyNow"] as const;
 
 /** Whole families, by FILE path (route groups included), expired with the (route, "page") form. */
 export const CONSULAR_PAGE_FAMILIES = ["/(site)/(public)/consular-posts/[post]"];

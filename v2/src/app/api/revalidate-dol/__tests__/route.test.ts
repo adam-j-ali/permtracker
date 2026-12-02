@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+
+import { explain, isServed, missingFrom, modules, partsReading, readersOf, SHARED_EXCUSES } from "../../../../../test-utils/pageReads";
 
 /**
  * The guards on the DOL revalidation route, plus the drift guard that is the
@@ -19,7 +19,10 @@ const revalidateTag = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath, revalidateTag }));
 
 const { POST } = await import("../route");
-const { DOL_PAGES } = await import("../paths");
+const { DOL_PAGES, DOL_PARTS } = await import("../paths");
+
+/** What reading DOL's snapshot is: anything used from the processing-times reader or the estimate built on it. */
+const READS_DOL = modules("lib/db/processingTimes", "lib/db/estimate");
 
 const SECRET = "test-secret-value";
 
@@ -54,8 +57,10 @@ describe("POST /api/revalidate-dol", () => {
   it("expires every listed path on a valid call", async () => {
     const res = await POST(post());
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toMatchObject({ revalidated: DOL_PAGES.length });
-    expect(revalidatePath).toHaveBeenCalledTimes(DOL_PAGES.length);
+    const { revalidated, paths } = (await res.json()) as { revalidated: number; paths: string[] };
+    expect(revalidated).toBe(paths.length);
+    expect(paths.length).toBeGreaterThan(DOL_PAGES.length);
+    expect(revalidatePath).toHaveBeenCalledTimes(paths.length);
     for (const p of DOL_PAGES) expect(revalidatePath).toHaveBeenCalledWith(p);
     // Paths only: freshness is read per request since Sep 27 2026, so no
     // cached data stands between a regenerated page and DOL's new stamp.
@@ -81,93 +86,48 @@ describe("the path list has not drifted from the pages that read the snapshot", 
    * identical from here.
    */
   const EXCLUDED: Record<string, string> = {
+    ...SHARED_EXCUSES,
     "/perm-queue/[month]":
       "~39 generated pages on a 1h window; they self-heal, and expiring a whole generated tail in one call is the employer-page cost mistake",
-    "/perm-case-status": "fully dynamic (no revalidate), so there is no cached copy to expire",
     "/badge/[kind]":
       "its three literal URLs are in DOL_PAGES; a dynamic segment cannot be handed to revalidatePath",
     "/perm-rfi-audit/[stage]":
       "only reconsideration-appeals prints DOL's posted month, and that literal URL is in DOL_PAGES; a dynamic segment cannot be handed to revalidatePath",
   };
 
-  function walk(dir: string, out: string[] = []): string[] {
-    for (const e of readdirSync(dir)) {
-      const p = join(dir, e);
-      if (statSync(p).isDirectory()) walk(p, out);
-      else if (e === "page.tsx" || e === "route.ts") out.push(p);
-    }
-    return out;
-  }
-
-  it("covers every ISR page that renders getProcessingTimes / estimate", () => {
-    const appDir = join(process.cwd(), "src", "app");
-    const pages = walk(appDir);
-
-    // Control: a run that found no pages would pass every assertion below
-    // while proving nothing, which is the shape of blind sweep this repo has
-    // shipped before.
-    expect(pages.length).toBeGreaterThan(30);
-
-    const missing: string[] = [];
-    for (const file of pages) {
-      const src = readFileSync(file, "utf8");
-      const readsDol =
-        src.includes("getProcessingTimes") || /from\s+["'][^"']*turso\/estimate["']/.test(src);
-      if (!readsDol) continue;
-
-      // Only ISR pages have anything to expire. A page with no `revalidate` is
-      // dynamic and renders fresh every time.
-      if (!/export const revalidate\s*=/.test(src)) continue;
-
-      const route =
-        "/" +
-        file
-          .slice(appDir.length + 1)
-          .replace(/\/(page\.tsx|route\.ts)$/, "")
-          .replace(/\([^)]*\)\/?/g, "") // strip route groups like (site)/(public)
-          .replace(/^\/+|\/+$/g, "");
-
-      const normalized = route === "/" ? "/" : route.replace(/\/$/, "");
-      if (normalized in EXCLUDED) continue;
-      if (!(DOL_PAGES as readonly string[]).includes(normalized)) missing.push(normalized);
-    }
-
+  it("covers every cached page and article that prints the snapshot, through anything it renders", () => {
+    // The walk follows each page's components, the readers they call and the article parts it uses
+    // (test-utils/pageReads.ts): a page that prints DOL's month through <DolNow /> or a board names no reader itself.
+    const readers = readersOf(READS_DOL);
+    // Control: the known readers must be found, or a changed import makes the check pass over nothing.
+    expect(readers.map((r) => r.route)).toEqual(expect.arrayContaining(["/", "/perm-queue", "/embed/perm-queue"]));
+    expect(readers.some((r) => r.kind === "article")).toBe(true);
+    const missing = missingFrom(readers, { pages: DOL_PAGES, parts: DOL_PARTS, excused: EXCLUDED });
     expect(
       missing,
-      `These pages render DOL's snapshot but are not in DOL_PAGES, so they will serve a stale ` +
-        `figure for a full revalidate window after DOL moves. Add them, or add an EXCLUDED entry ` +
-        `with the reason: ${missing.join(", ")}`,
+      `These pages render DOL's snapshot but are not in DOL_PAGES (nor an article using a DOL_PARTS part), so they will ` +
+        `serve a stale figure for a full revalidate window after DOL moves. Add them, or add an EXCLUDED entry with ` +
+        `the reason:\n${explain(missing, READS_DOL)}`,
     ).toEqual([]);
+  });
+
+  it("names exactly the article parts that print the snapshot", () => {
+    expect([...DOL_PARTS].sort()).toEqual(partsReading(READS_DOL));
   });
 
   it("lists no path that no page actually serves", () => {
     // The mirror failure: a path left behind after a page is renamed or
     // deleted. `revalidatePath` on a route that does not exist is silent, so
     // nothing would ever surface it.
-    const appDir = join(process.cwd(), "src", "app");
-    const pages = walk(appDir);
-    const routes = new Set(
-      pages.map(
-        (f) =>
-          "/" +
-          f
-            .slice(appDir.length + 1)
-            .replace(/\/(page\.tsx|route\.ts)$/, "")
-            .replace(/\([^)]*\)\/?/g, "")
-            .replace(/^\/+|\/+$/g, ""),
-      ),
-    );
-    // A literal path can be served by a dynamic route (the badges are
-    // /badge/<kind>.svg under /badge/[kind]): a bracketed segment matches one
-    // non-empty path segment, compared segment by segment.
-    const servedBy = (route: string, path: string) => {
-      const rs = route.split("/");
-      const ps = path.split("/");
-      return rs.length === ps.length && rs.every((seg, i) => (seg.startsWith("[") ? (ps[i] ?? "") !== "" : seg === ps[i]));
-    };
-    const served = (p: string) => routes.has(p) || [...routes].some((r) => servedBy(r, p));
-    const orphans = (DOL_PAGES as readonly string[]).filter((p) => !served(p));
+    const orphans = (DOL_PAGES as readonly string[]).filter((p) => !isServed(p));
     expect(orphans, `DOL_PAGES lists paths with no page: ${orphans.join(", ")}`).toEqual([]);
+  });
+
+  it("expires the articles that use a part, read from the articles", async () => {
+    const res = await POST(post());
+    const { paths } = (await res.json()) as { paths: string[] };
+    expect(paths).toContain("/guides/perm-vs-niw");
+    for (const p of paths.filter((x) => !(DOL_PAGES as readonly string[]).includes(x))) expect(p).toMatch(/^\/(blog|guides|changelog)\//);
   });
 });
 

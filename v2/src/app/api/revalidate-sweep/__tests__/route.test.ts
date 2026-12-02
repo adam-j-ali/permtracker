@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+
+import { explain, isServed, missingFrom, partsReading, readersOf, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
 
 /**
  * The sweep's revalidation route: the secret, the literal paths, and the drift
@@ -16,7 +17,7 @@ vi.mock("@/lib/db/board", () => ({ writeBoardDoc: () => writeBoardDoc() }));
 const { alwaysNoindex, inFamily, pageFiles, routeOf } = await import("../../../../../scripts/lib_page_inputs.mjs");
 
 const { POST } = await import("../route");
-const { SWEEP_PAGES } = await import("../paths");
+const { SWEEP_PAGES, SWEEP_PARTS, SWEEP_UNLISTED } = await import("../paths");
 
 const SECRET = "test-secret-value";
 const post = (secret: string | null = SECRET) =>
@@ -55,17 +56,26 @@ describe("POST /api/revalidate-sweep", () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const body = await (await POST(post())).json();
     expect(body.board).toBe("failed");
-    expect(revalidatePath).toHaveBeenCalledTimes(SWEEP_PAGES.length);
+    expect(revalidatePath).toHaveBeenCalledTimes(body.revalidated);
+    for (const p of SWEEP_PAGES) expect(revalidatePath).toHaveBeenCalledWith(p);
     expect(errors).toHaveBeenCalledWith("[revalidate-sweep] the board didn't save", expect.any(Error));
     errors.mockRestore();
   });
 
-  it("expires every listed literal path on a valid call", async () => {
+  it("expires every listed literal path on a valid call, and every article using a part", async () => {
     const res = await POST(post());
     expect(res.status).toBe(200);
-    expect(revalidatePath).toHaveBeenCalledTimes(SWEEP_PAGES.length);
+    const body = (await res.json()) as { revalidated: number; paths: string[]; unlisted: string[] };
+    expect(revalidatePath).toHaveBeenCalledTimes(body.revalidated);
     for (const call of revalidatePath.mock.calls) expect(call).toHaveLength(1);
-    for (const p of SWEEP_PAGES) expect(p).not.toContain("[");
+    for (const p of [...SWEEP_PAGES, ...SWEEP_UNLISTED]) expect(p).not.toContain("[");
+    for (const p of [...SWEEP_PAGES, ...SWEEP_UNLISTED]) expect(revalidatePath).toHaveBeenCalledWith(p);
+    // The articles go in `paths` beside the pages (IndexNow, Cloudflare's purge); the embeds and badges don't.
+    const articles = body.paths.filter((p) => !(SWEEP_PAGES as readonly string[]).includes(p));
+    expect(articles).toContain("/guides/perm-vs-niw");
+    for (const a of articles) expect(a).toMatch(/^\/(blog|guides|changelog)\//);
+    expect(body.unlisted).toEqual(SWEEP_UNLISTED);
+    for (const u of SWEEP_UNLISTED) expect(body.paths).not.toContain(u);
   });
 });
 
@@ -107,42 +117,33 @@ describe("the list covers every cached page that reads a sweep-written figure", 
     "/perm-case-status": "fully dynamic, so there is no cached copy to expire",
     "/perm-employers/[slug]":
       "a 30-day tail of ~100,000 pages; the ones whose figures moved are expired one by one by /api/revalidate-live-employers",
+    "/perm-queue/[month]/share.png": "a social card per month on a six-hour window, generated per month like the month pages",
+    "/perm-updates/[day]": "one page per day on a half-hour window, read only when someone opens one",
+    "/visa-bulletin/[month]":
+      "reads the sweep only for the date its page carries (getDateSources); its figures are the bulletin's, expired with each bulletin",
   };
 
-  function walk(dir: string, out: string[] = []): string[] {
-    for (const e of readdirSync(dir)) {
-      const p = join(dir, e);
-      if (statSync(p).isDirectory()) walk(p, out);
-      else if (e === "page.tsx") out.push(p);
-    }
-    return out;
-  }
+  const READS_SWEEP = source(new RegExp(`\\b(${READERS.join("|")})\\s*\\(`));
 
-  it("has no page missing", () => {
-    const appDir = join(process.cwd(), "src", "app");
-    const pages = walk(appDir);
-    expect(pages.length).toBeGreaterThan(30);
-    let readers = 0;
-    const missing: string[] = [];
-    for (const file of pages) {
-      const src = readFileSync(file, "utf8");
-      if (!READERS.some((r) => new RegExp(`\\b${r}\\s*\\(`).test(src))) continue;
-      readers += 1;
-      if (!/export const revalidate\s*=/.test(src)) continue;
-      const route =
-        "/" +
-        file
-          .slice(appDir.length + 1)
-          .replace(/\/page\.tsx$/, "")
-          .replace(/\([^)]*\)\/?/g, "")
-          .replace(/^\/+|\/+$/g, "");
-      const normalized = route === "/" ? "/" : route.replace(/\/$/, "");
-      if (normalized in EXCLUDED) continue;
-      if (!(SWEEP_PAGES as readonly string[]).includes(normalized)) missing.push(normalized);
-    }
+  it("has no page missing, through anything a page renders", () => {
+    const readers = readersOf(READS_SWEEP);
     // Control: a walk that matched no reader would pass while proving nothing.
-    expect(readers).toBeGreaterThan(4);
-    expect(missing, `pages reading sweep figures but not expired by the sweep: ${missing.join(", ")}`).toEqual([]);
+    expect(readers.map((r) => r.route)).toEqual(expect.arrayContaining(["/", "/perm-queue", "/embed/perm-queue"]));
+    const missing = missingFrom(readers, {
+      pages: [...SWEEP_PAGES, ...SWEEP_UNLISTED],
+      parts: SWEEP_PARTS,
+      excused: { ...SHARED_EXCUSES, ...EXCLUDED },
+    });
+    expect(missing, `pages reading sweep figures but not expired by the sweep:\n${explain(missing, READS_SWEEP)}`).toEqual([]);
+  });
+
+  it("names exactly the article parts that print the sweep's figures", () => {
+    expect([...SWEEP_PARTS].sort()).toEqual(partsReading(READS_SWEEP));
+  });
+
+  it("lists no path that no page serves", () => {
+    const orphans = [...SWEEP_PAGES, ...SWEEP_UNLISTED].filter((p) => !isServed(p));
+    expect(orphans, `listed with no page: ${orphans.join(", ")}`).toEqual([]);
   });
 });
 

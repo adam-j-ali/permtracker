@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { join } from "node:path";
+
+import { explain, missingFrom, modules, notReaders, readersOf, SHARED_EXCUSES } from "../../../../../test-utils/pageReads";
 
 /** The guards on the USCIS sample refresh, and its list held to the pages that read the sample. */
 
@@ -19,16 +21,7 @@ const post = (secret: string | null = SECRET) =>
     headers: secret === null ? {} : { "x-revalidate-secret": secret },
   });
 
-function walk(dir: string, out: string[] = []): string[] {
-  for (const e of readdirSync(dir)) {
-    const p = join(dir, e);
-    if (statSync(p).isDirectory()) walk(p, out);
-    else if (e === "page.tsx") out.push(p);
-  }
-  return out;
-}
-const routeOf = (file: string) =>
-  "/" + file.slice(appDir.length + 1).replace(/\/page\.tsx$/, "").replace(/\([^)]*\)\/?/g, "").replace(/^\/+|\/+$/g, "");
+const READS = modules("lib/db/uscisSample");
 
 beforeEach(() => {
   revalidatePath.mockReset();
@@ -58,13 +51,15 @@ describe("POST /api/revalidate-uscis-sample", () => {
     }
   });
 
-  it("lists every page that reads the sample, and nothing else", () => {
-    const readers = walk(appDir)
-      .filter((f) => /from "@\/lib\/db\/uscisSample"/.test(readFileSync(f, "utf8")))
-      .map(routeOf)
-      .sort();
-    expect(readers.length).toBeGreaterThan(0);
-    const urlOf = (family: string) => family.replace(/\([^)]*\)\/?/g, "").replace(/\/+/g, "/");
-    expect([...USCIS_SAMPLE_PAGES, ...USCIS_SAMPLE_PAGE_FAMILIES.map(urlOf)].sort()).toEqual(readers);
+  it("lists every page that reads the sample, through anything it renders, and nothing else", () => {
+    const readers = readersOf(READS);
+    expect(readers.length).toBeGreaterThan(3);
+    const EXCLUDED: Record<string, string> = {
+      ...SHARED_EXCUSES,
+      "/uscis-processing-times/[form]/[month]/share.png": "a social card per form and month, on an hour's window: it rebuilds within the hour",
+    };
+    const missing = missingFrom(readers, { pages: USCIS_SAMPLE_PAGES, families: USCIS_SAMPLE_PAGE_FAMILIES, excused: EXCLUDED });
+    expect(missing, `read the sample but aren't expired when it changes:\n${explain(missing, READS)}`).toEqual([]);
+    expect(notReaders(USCIS_SAMPLE_PAGES, READS), "listed but read none of it").toEqual([]);
   });
 });

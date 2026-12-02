@@ -5,7 +5,14 @@
  * IN ITS OWN MODULE BECAUSE A `route.ts` MAY NOT EXPORT ANYTHING ELSE (see `revalidate-dol/paths.ts`).
  * `route.test.ts` re-derives the list from the app tree.
  */
-export const USCIS_TIMES_PAGES = ["/green-card-timelines", "/tools/ead-extension", "/tools/uscis-case-inquiry", "/uscis-processing-times"] as const;
+export const USCIS_TIMES_PAGES = [
+  "/green-card-timelines",
+  "/tools/ead-extension",
+  "/tools/uscis-case-inquiry",
+  "/uscis-processing-times",
+  // The reported timelines embed other sites carry prints the posted times beside the reported ones.
+  "/embed/reported-timelines",
+] as const;
 
 /**
  * Each form's own page prints the posting's figures for its categories, and each USCIS office's page prints the
@@ -19,4 +26,6 @@ export const USCIS_TIMES_PAGES = ["/green-card-timelines", "/tools/ead-extension
 export const USCIS_TIMES_PAGE_FAMILIES = [
   "/(site)/(public)/i485-by-field-office/[office]",
   "/(site)/(public)/uscis-processing-times/[form]",
+  // Each form's month page prints that month's posting beside the reported cases.
+  "/(site)/(public)/uscis-processing-times/[form]/[month]",
 ] as const;

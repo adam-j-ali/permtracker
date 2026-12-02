@@ -1,8 +1,11 @@
+import { BADGE_KINDS } from "@/lib/badge";
+
 /**
  * Every page that reads the shared timelines' board (`communityTimelines.board`). A sibling module: a route file
  * may export only handlers. An office's own page reads `communityTimelines.office` and is refreshed by its code.
  */
-export const TIMELINE_PAGES: readonly string[] = ["/green-card-timelines"];
+// The embed other sites carry draws the same board.
+export const TIMELINE_PAGES: readonly string[] = ["/green-card-timelines", "/embed/reported-timelines"];
 
 /**
  * The other pages that read the merged list of reported cases (`src/lib/db/communityReports.ts`), refreshed with the
@@ -31,8 +34,53 @@ export const ARTICLE_PAGES: readonly string[] = [
   "/guides/waiting-on-your-green-card",
 ];
 
+/**
+ * The pages whose "both sources" block prints the reported cases' figures for its steps (StepBothSources, beside the
+ * agency's headline), the embeds that carry those blocks, and the badges, whose one read includes the summary
+ * (lib/badgeData). `route.test.ts` derives them from everything each page renders (test-utils/pageReads.ts).
+ */
+export const STEP_PAGES: readonly string[] = [
+  "/",
+  "/badges",
+  "/h1b-lottery-odds",
+  "/i140-awaiting-visa",
+  "/i485-by-field-office",
+  "/lca-cases",
+  "/nvc-waiting-list",
+  "/perm-cases",
+  "/perm-decision-activity",
+  "/perm-queue",
+  "/perm-recruitment",
+  "/perm-rfi-audit",
+  "/pwd-cases",
+  "/tools/eb2-vs-eb3",
+  "/tools/green-card-line",
+  "/tools/green-card-timeline",
+  "/tools/i140-calculator",
+  "/tools/i140-trends",
+  "/tools/i485-queue-position",
+  "/tools/perm-timeline-calculator",
+  "/tools/pwd-calculator",
+  "/tools/uscis-case-inquiry",
+  "/uscis-processing-times",
+  "/uscis-rfe-rates",
+  "/visa-bulletin",
+  "/visa-issuances",
+  "/embed/consular-posts",
+  "/embed/green-card-timeline",
+  "/embed/i140-queue",
+  "/embed/i140-trends",
+  "/embed/i485-by-field-office",
+  "/embed/i485-position",
+  "/embed/perm-processing-times",
+  "/embed/perm-queue",
+  "/embed/perm-timeline",
+  "/embed/pwd-queue",
+  ...BADGE_KINDS.map((k) => `/badge/${k}.svg`),
+];
+
 /** Every fixed page a valid call refreshes. */
-export const FIXED_PAGES: readonly string[] = [...TIMELINE_PAGES, ...LIST_PAGES, ...ARTICLE_PAGES];
+export const FIXED_PAGES: readonly string[] = [...TIMELINE_PAGES, ...LIST_PAGES, ...ARTICLE_PAGES, ...STEP_PAGES];
 
 /** The family each USCIS office's page lives under. */
 export const OFFICE_PAGES = "/i485-by-field-office";

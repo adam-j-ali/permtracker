@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+
+import { explain, missingFrom, notReaders, readersOf, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
 
 /**
  * The refresh route for the review pages: shut without the secret, both fixed paths on a valid call, and a list
@@ -42,21 +42,12 @@ describe("POST /api/revalidate-reviews", () => {
 });
 
 describe("the path list", () => {
-  it("names every public page that reads the reviews", () => {
-    const appDir = join(process.cwd(), "src/app");
-    const pages: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const full = join(dir, name);
-        if (statSync(full).isDirectory()) walk(full);
-        else if (name === "page.tsx" && readFileSync(full, "utf8").includes("getSiteReviews(")) pages.push(full);
-      }
-    };
-    walk(appDir);
-    const routes = pages
-      .map((f) => "/" + relative(appDir, f).replace(/\/?page\.tsx$/, "").split("/").filter((s) => !s.startsWith("(")).join("/"))
-      .sort();
-    expect(routes.length).toBeGreaterThan(0);
-    expect(routes).toEqual([...REVIEW_PAGES].sort());
+  it("names every public page that reads the reviews, through anything it renders", () => {
+    const READS = source(/\bgetSiteReviews\(/);
+    const readers = readersOf(READS);
+    expect(readers.map((r) => r.route)).toEqual(expect.arrayContaining(["/reviews"]));
+    const missing = missingFrom(readers, { pages: REVIEW_PAGES, excused: SHARED_EXCUSES });
+    expect(missing, `read the reviews but aren't refreshed when one is approved:\n${explain(missing, READS)}`).toEqual([]);
+    expect(notReaders(REVIEW_PAGES, READS)).toEqual([]);
   });
 });
