@@ -1,0 +1,19 @@
+# The sitemap's new and re-dated pages, told to IndexNow once a day (scripts/indexnow_sitemap.py): the catch-all for
+# pages neither the deploy nor a sweep named. It reads the sitemap through nginx on this machine and hands the pages
+# to indexnow_submit.py, whose rules and daily cap it shares; each outcome is in ingest_runs. Started by
+# permtracker-indexnow-sitemap.timer at 7:20 AM Eastern. Install: scripts/oracle/README.md, "IndexNow".
+[Unit]
+Description=PERM Tracker IndexNow: the sitemap's new and re-dated pages, once a day
+After=network-online.target permtracker-db.service nginx.service
+
+[Service]
+Type=oneshot
+User=permtracker
+WorkingDirectory=/srv/permtracker/repo/v2
+EnvironmentFile=/srv/permtracker/app/env/uscis.env
+ExecStart=/usr/bin/python3 scripts/indexnow_sitemap.py
+TimeoutStartSec=20min
+Nice=10
+CPUWeight=25
+IOWeight=25
+MemoryMax=512M
