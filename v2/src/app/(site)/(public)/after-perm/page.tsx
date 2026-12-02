@@ -12,16 +12,15 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 
 /**
- * After PERM: the hub for the steps past PERM (U1, Dec 1 2026). Two thirds of the questions people ask each other are
+ * USCIS and visas (named After PERM until Dec 2 2026): the hub for the steps past PERM (U1, Dec 1 2026). Two thirds of the questions people ask each other are
  * about these steps while they were 7% of the site's views, spread over four menu groups with nothing in the header.
  *
- * It opens on the road picture, then answers the question asked most at these steps, "what does my update mean"
- * (a receipt's status, a silent update or a code like FTA0, the cases filed near a receipt), then each step with its
- * pages. Every page here comes from the site map (lib/afterPerm.ts reads its groups), so a page added to a step joins
+ * It opens on the question asked most at these steps, "what does my update mean" (a receipt's status, a silent update
+ * or a code like FTA0, the cases filed near a receipt), then the road picture, then each step with its pages. Every page here comes from the site map (lib/afterPerm.ts reads its groups), so a page added to a step joins
  * it by itself. Static: no figure on it moves.
  */
 
-const TITLE = "After PERM: I-140, Visa Bulletin and I-485";
+const TITLE = "USCIS and Visas After PERM: Receipts, I-485";
 const DESCRIPTION =
   "What a USCIS update means, from silent updates to receipt blocks, and every step after PERM: the I-140, the visa bulletin, the I-485 and the consulate.";
 const PATH = "/after-perm";
@@ -57,15 +56,15 @@ export default function AfterPermPage() {
       <JsonLdScript schema={itemList} />
       <header className="pt-10 sm:pt-12">
         <h1 className="max-w-4xl font-heading text-4xl font-bold leading-tight sm:text-5xl">
-          After PERM: what your update means, and what comes next
+          USCIS and visas: what your receipt says, and what comes next
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           PERM is certified. Here&apos;s what a USCIS update means, and the steps left: the{" "}
           <KeepWhole>I-140</KeepWhole>, the visa bulletin, then the <KeepWhole>I-485</KeepWhole> or a consulate.
         </p>
       </header>{" "}
-      <AfterPermRoad className="mt-10" />{" "}
-      <section aria-labelledby="update" className="mt-16 scroll-mt-24">
+      {/* The receipt first: what people come here with is a USCIS update (Dec 2 2026). The road follows it. */}
+      <section aria-labelledby="update" className="mt-10 scroll-mt-24">
         <h2 id="update" className="font-heading text-2xl font-bold sm:text-3xl">
           What does my update mean?
         </h2>{" "}
@@ -93,6 +92,7 @@ export default function AfterPermPage() {
           </ul>
         </div>
       </section>{" "}
+      <AfterPermRoad className="mt-16" />{" "}
       {AFTER_PERM_STEPS.map((step) => {
         const pages = stepPages(step.group);
         return (

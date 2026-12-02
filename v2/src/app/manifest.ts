@@ -56,7 +56,7 @@ export default function manifest(): MetadataRoute.Manifest {
       // The PERM board: where DOL is, today's decisions so far, every filing month and the processing times.
       { name: 'PERM backlog', url: '/perm-queue' },
       { name: 'Wage requests', url: '/pwd-cases' },
-      { name: 'After PERM', url: '/after-perm' },
+      { name: 'USCIS and visas', url: '/after-perm' },
     ],
   }
 }

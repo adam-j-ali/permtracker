@@ -23,20 +23,23 @@ describe("SiteHeader", () => {
     const names = within(main).getAllByRole("link").map((a) => a.textContent);
     // The lookup first, then the road's steps as a case takes them (Dec 2 2026), then the employers beside the road
     // and the professionals' page (wide screens show it; the menu has it at every width).
-    expect(names).toEqual(["Case status", "Wage requests", "PERM backlog", "After PERM", "Employers", "For professionals"]);
+    expect(names).toEqual(["Case status", "Wage requests", "PERM backlog", "USCIS and visas", "Employers", "For professionals"]);
     expect(within(main).getByRole("link", { name: "For professionals" })).toHaveAttribute("href", "/for-attorneys");
     for (const p of Object.values(HEADER_PAGES)) expect(within(main).getByRole("link", { name: p.name })).toHaveAttribute("href", p.href);
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login");
+    // The gear: every alert and email, named as its page (Dec 2 2026).
+    expect(screen.getByRole("link", { name: "Email preferences" })).toHaveAttribute("href", "/email-preferences");
     // No sign-up in the header (owner, Oct 27 2026): /for-attorneys carries it.
     expect(screen.queryByRole("link", { name: "Sign up" })).toBeNull();
     expect(menuButton()).toHaveTextContent("Menu");
   });
 
-  it("draws the menu only while it's open: a closed header carries eight links at most", () => {
+  it("draws the menu only while it's open: a closed header carries nine links at most", () => {
     pathname.value = "/";
     const { container } = render(<SiteHeader />);
     expect(container.querySelector("#site-menu")).toBeNull();
-    expect(container.querySelectorAll("header a[href]").length).toBeLessThanOrEqual(8);
+    // The logo, six top links, the email preferences gear and Sign in (Dec 2 2026); the open menu holds the rest.
+    expect(container.querySelectorAll("header a[href]").length).toBeLessThanOrEqual(9);
   });
 
   it("opens every page in the road's order, the steps numbered, and closes with Escape", () => {

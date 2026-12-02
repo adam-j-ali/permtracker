@@ -4,7 +4,7 @@
  * The public site's header: one 64px bar, black in both themes, on every public page (Oct 14 2026; slimmed to the
  * top tasks and one search box on Dec 1 2026, U1 stage 5).
  *
- *   PERM Tracker | [ Case number, name or date ] Case status · PERM backlog · Wage requests · Employers · After PERM | Sign in | Menu
+ *   PERM Tracker | [ Case number, name or date ] Case status · Wage requests · PERM backlog · USCIS and visas · Employers · For professionals | Sign in | Menu
  *
  * The box takes whatever a person has (SiteSearch, src/lib/universalQuery.ts): a case number or a receipt opens its
  * record, a name offers its matches, a month or a day opens its filings, other words search every case. The five
@@ -21,7 +21,7 @@
 import * as React from "react";
 import { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { CaretDownIcon, CircleNotchIcon, ListIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CircleNotchIcon, GearSixIcon, ListIcon, XIcon } from "@phosphor-icons/react";
 import { StepNumber } from "@/components/layout/StepNumber";
 
 import { IntentLink } from "@/components/ui/intent-link";
@@ -29,6 +29,7 @@ import { SiteSearch } from "@/components/search/SiteSearch";
 import { LogoMark } from "./LogoMark";
 import {
   DATA_MENU_FOOTER,
+  EMAIL_PREFERENCES,
   FOR_PROFESSIONALS,
   HEADER_PAGES,
   LEARN_PAGES,
@@ -345,7 +346,7 @@ export default function SiteHeader() {
         </IntentLink>{" "}
         {/* The one box: a field from 1280px, a search button narrower (it opens the same box). */}
         <div className="ml-auto flex min-w-0 items-center lg:ml-0 xl:ml-2 xl:flex-1">
-          {/* 13rem at 1280px leaves the bar room for its six links; wider screens give the field more. */}
+          {/* 13rem from 1280px leaves the bar room for its links and the gear; wider screens give the field more. */}
           <SiteSearch className="w-full min-w-[13rem] max-w-[26rem] 2xl:min-w-[17rem]" />
         </div>{" "}
         <nav aria-label="Main" className="hidden items-center lg:ml-auto lg:flex xl:ml-3">
@@ -354,13 +355,24 @@ export default function SiteHeader() {
               <BarLink page={p} current={under(pathname, p.href)} />{" "}
             </React.Fragment>
           ))}
-          {/* The professionals' page, from 1280px: narrower, the bar's five fill the row, and the menu carries it at
-              every width. */}
-          <span className="hidden xl:contents">
+          {/* The professionals' page, from 1440px: narrower, the bar's five, the field and the gear fill the row, and
+              the menu carries it at every width. */}
+          <span className="hidden min-[1440px]:contents">
             <BarLink page={FOR_PROFESSIONALS} current={under(pathname, FOR_PROFESSIONALS.href)} />
           </span>
         </nav>{" "}
         <div className="flex items-center gap-1 lg:gap-2">
+          {/* The gear: every alert and email in one place, signed in or not (Dec 2 2026). From 1280px, where the bar
+              has room beside its links and the field; narrower, the menu carries it. */}
+          <IntentLink
+            href={EMAIL_PREFERENCES.href}
+            aria-label={EMAIL_PREFERENCES.name}
+            title={EMAIL_PREFERENCES.name}
+            aria-current={under(pathname, EMAIL_PREFERENCES.href) ? "page" : undefined}
+            className="relative hidden size-11 items-center justify-center text-white/80 transition-colors hover:text-white xl:flex [&[aria-current=page]]:text-primary"
+          >
+            <GearSixIcon className="size-6" weight="bold" aria-hidden="true" />
+          </IntentLink>{" "}
           {pathname !== "/login" ? (
             <IntentLink
               href="/login"
