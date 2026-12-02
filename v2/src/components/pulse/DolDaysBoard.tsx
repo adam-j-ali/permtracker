@@ -129,7 +129,7 @@ export function DolDaysBoard({
             <Link href="/perm-queue#today" className="link inline-flex min-h-11 items-center">
               Each day&apos;s PERM decisions, case by case
             </Link>{" "}
-            <Link href="/pwd-cases#pwd-now-h" className="link inline-flex min-h-11 items-center">
+            <Link href="/pwd-cases#days" className="link inline-flex min-h-11 items-center">
               What DOL did with wage requests each day
             </Link>
           </p>

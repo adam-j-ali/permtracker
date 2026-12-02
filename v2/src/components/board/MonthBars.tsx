@@ -12,17 +12,61 @@ import { cn } from "@/lib/utils";
 import { monthDay } from "@convex/lib/months";
 
 /**
- * The PERM board's period bars: every filing month (or quarter, or fiscal year) and how its cases stand now, or what
- * DOL decided in each, with each period set against the one before or the same one a year earlier. The figures are
- * worked out on the server (src/lib/boardMonths.ts); this part only switches between them.
+ * A board's period bars: every filing month (or quarter, or fiscal year) and how its cases stand now, or what the
+ * agency decided in each, with each period set against the one before or the same one a year earlier. The figures are
+ * worked out on the server (src/lib/boardMonths.ts for PERM, src/lib/pwdBoardMonths.ts for wage requests); this part
+ * only switches between them. The scheme names the board's record and the parts each bar is split into: PERM's three
+ * outcomes, or a wage request's decided and still waiting where DOL's service gives no split.
  *
  * Status colours are the site's: certified green, denied red, withdrawn purple, still waiting yellow. The lime column
  * is where DOL is now (filed) or the period still running (decided), the chart's "now". A filing month's column opens
- * the month's own page, its days and its cases.
+ * the month's own page, its days and its cases, where the board has month pages.
  */
+
+/** A part a bar is split into: a field of the bar (src/lib/boardMonths.ts). */
+export type BarPart = "certified" | "denied" | "withdrawn" | "decided" | "waiting";
+
+export interface MonthBarsScheme {
+  /** The record, for the chart's and the table's names: "PERM cases", "PERM wage requests". */
+  nouns: string;
+  /** The parts each lens splits a bar into, bottom first, with their names. */
+  parts: Readonly<Record<BoardLens, readonly { key: BarPart; text: string }[]>>;
+  /** Each lens's count in a table heading: "Cases filed", "Determinations". */
+  units: Readonly<Record<BoardLens, string>>;
+  /** The decided lens's figure in a sentence: "decided", "determinations". */
+  decidedWord: string;
+  /** Each filing month has its own page to open. */
+  monthPages: boolean;
+  /** The chart's key for a period no record counts. */
+  gapKey?: string;
+  /** Said under the decided lens: where its record ends. */
+  decidedNote?: string;
+}
+
+/** The PERM board's scheme, the default. */
+export const PERM_SCHEME: MonthBarsScheme = {
+  nouns: "PERM cases",
+  parts: {
+    filed: [
+      { key: "certified", text: "Certified" },
+      { key: "denied", text: "Denied" },
+      { key: "withdrawn", text: "Withdrawn" },
+      { key: "waiting", text: "Still waiting" },
+    ],
+    decided: [
+      { key: "certified", text: "Certified" },
+      { key: "denied", text: "Denied" },
+      { key: "withdrawn", text: "Withdrawn" },
+    ],
+  },
+  units: { filed: "Cases filed", decided: "Cases decided" },
+  decidedWord: "decided",
+  monthPages: true,
+};
 
 export interface MonthBarsProps {
   bars: Readonly<Record<BoardLens, Readonly<Record<BoardGrain, readonly BoardBar[]>>>>;
+  scheme?: MonthBarsScheme;
 }
 
 const LENS_OPTIONS = [
@@ -39,19 +83,14 @@ const COMPARE_OPTIONS = [
   { value: "last-year", label: "A year earlier" },
 ] as const;
 
-const FILL = {
+const FILL: Record<BarPart, string> = {
   certified: "bg-data-good-ink",
   denied: "bg-data-bad-ink",
   withdrawn: "bg-data-purple-ink",
+  // Decided with no split by outcome: the good green, as a wage request's determinations are drawn everywhere.
+  decided: "bg-data-good-ink",
   waiting: "bg-chart-yellow border-t-2 border-data-warn-ink",
-} as const;
-
-const KEY: { key: keyof typeof FILL; text: string; lenses: readonly BoardLens[] }[] = [
-  { key: "certified", text: "Certified", lenses: ["filed", "decided"] },
-  { key: "denied", text: "Denied", lenses: ["filed", "decided"] },
-  { key: "withdrawn", text: "Withdrawn", lenses: ["filed", "decided"] },
-  { key: "waiting", text: "Still waiting", lenses: ["filed"] },
-];
+};
 
 const GRAIN_WORD: Record<BoardGrain, string> = { month: "month", quarter: "quarter", fy: "fiscal year" };
 
@@ -60,29 +99,34 @@ function againstOf(b: BoardBar, compare: BoardCompare) {
   return compare === "previous" ? b.previous : b.lastYear;
 }
 
+/** "Not counted: Oct 2025": the months a bar's total runs short of. */
+const uncountedText = (b: BoardBar) => (b.uncounted?.length ? `Not counted: ${b.uncounted.join(", ")}` : null);
+
 /** "1,234 decided, +12% on Oct 2026": a bar's figure and its change, in words. */
-export function barReadout(b: BoardBar, lens: BoardLens, compare: BoardCompare): string {
-  const what = lens === "filed" ? `${formatInt(b.total)} filed, ${formatInt(b.waiting)} still waiting` : `${formatInt(b.total)} decided`;
+export function barReadout(b: BoardBar, lens: BoardLens, compare: BoardCompare, scheme: MonthBarsScheme = PERM_SCHEME): string {
+  if (b.gap) return `${b.label}: not counted`;
+  const what = lens === "filed" ? `${formatInt(b.total)} filed, ${formatInt(b.waiting)} still waiting` : `${formatInt(b.total)} ${scheme.decidedWord}`;
   const through = b.through ? ` through ${monthDay(b.through) ?? b.through}` : "";
   const other = againstOf(b, compare);
   const change = other ? `, ${changeText(b.total, other.total)} on ${other.label} (${formatInt(other.total)})` : "";
-  return `${b.label}${through}: ${what}${change}`;
+  const short = uncountedText(b);
+  return `${b.label}${through}: ${what}${change}${short ? `. ${short}` : ""}`;
 }
 
-function columnsOf(bars: readonly BoardBar[], lens: BoardLens, compare: BoardCompare): Column[] {
+function columnsOf(bars: readonly BoardBar[], lens: BoardLens, compare: BoardCompare, scheme: MonthBarsScheme): Column[] {
+  const parts = scheme.parts[lens];
   return bars.map((b) => {
     const other = againstOf(b, compare);
     const lines = [b.label + (b.current ? (lens === "filed" ? ", still taking filings" : ", so far") : "")];
+    if (b.gap) {
+      lines.push(scheme.gapKey ?? "Not counted");
+      return { key: b.key, value: 0, label: b.label, tip: lines.join("\n"), gap: true };
+    }
     if (b.front) lines.push("DOL is deciding this month");
-    lines.push(`${formatInt(b.certified)} certified`, `${formatInt(b.denied)} denied`, `${formatInt(b.withdrawn)} withdrawn`);
-    if (lens === "filed") lines.push(`${formatInt(b.waiting)} still waiting`);
+    for (const p of parts) lines.push(`${formatInt(b[p.key])} ${p.text.toLowerCase()}`);
+    const short = uncountedText(b);
+    if (short) lines.push(short);
     if (other) lines.push(`${changeText(b.total, other.total)} on ${other.label}`);
-    const parts = [
-      { value: b.certified, fill: FILL.certified, label: "Certified" },
-      { value: b.denied, fill: FILL.denied, label: "Denied" },
-      { value: b.withdrawn, fill: FILL.withdrawn, label: "Withdrawn" },
-      ...(lens === "filed" ? [{ value: b.waiting, fill: FILL.waiting, label: "Still waiting" }] : []),
-    ];
     return {
       key: b.key,
       value: b.total,
@@ -93,21 +137,23 @@ function columnsOf(bars: readonly BoardBar[], lens: BoardLens, compare: BoardCom
       href: b.href ?? undefined,
       top: b.front ? "DOL is here" : undefined,
       mark: other?.total,
-      parts,
+      // A part with none draws nothing: the waiting part's ink cap alone read as a sliver still waiting.
+      parts: parts.map((p) => ({ value: b[p.key], fill: b[p.key] ? FILL[p.key] : "", label: p.text })),
     };
   });
 }
 
-export function MonthBars({ bars }: MonthBarsProps) {
+export function MonthBars({ bars, scheme = PERM_SCHEME }: MonthBarsProps) {
   const [lens, setLens] = useState<BoardLens>("filed");
   const [grain, setGrain] = useState<BoardGrain>("month");
   const [compare, setCompare] = useState<BoardCompare>("previous");
   const shown = bars[lens][grain];
-  const columns = columnsOf(shown, lens, compare);
+  const columns = columnsOf(shown, lens, compare, scheme);
+  const parts = scheme.parts[lens];
   // The newest whole period leads the readout: one still running is read beside it, never instead of it.
   const newestWhole = [...shown].reverse().find((b) => !b.current) ?? null;
   const running = shown.at(-1)?.current ? shown.at(-1)! : null;
-  const unit = lens === "filed" ? "Cases filed" : "Cases decided";
+  const unit = scheme.units[lens];
 
   return (
     <div>
@@ -120,7 +166,7 @@ export function MonthBars({ bars }: MonthBarsProps) {
         <>
           <ColumnChart
             className="mt-6"
-            label={`PERM cases by the ${GRAIN_WORD[grain]} they were ${lens === "filed" ? "filed" : "decided"} in, by how they stand`}
+            label={`${scheme.nouns} by the ${GRAIN_WORD[grain]} they were ${lens === "filed" ? "filed" : "decided"} in, by how they stand`}
             unit={unit}
             first={shown[0]!.label}
             last={shown.at(-1)!.label}
@@ -129,9 +175,10 @@ export function MonthBars({ bars }: MonthBarsProps) {
             columns={columns}
             markKey={compare === "previous" ? `The ${GRAIN_WORD[grain]} before` : "A year earlier"}
             partialKey={lens === "filed" ? "Still taking filings" : "So far"}
+            {...(scheme.gapKey ? { gapKey: scheme.gapKey } : {})}
           />{" "}
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            {KEY.filter((k) => k.lenses.includes(lens)).map((k) => (
+            {parts.map((k) => (
               <Fragment key={k.key}>
                 {" "}
                 <li className="flex items-center gap-2">
@@ -142,26 +189,28 @@ export function MonthBars({ bars }: MonthBarsProps) {
             ))}
           </ul>{" "}
           <div className="mt-5 space-y-1 text-base">
-            {newestWhole ? <p className="font-semibold">{barReadout(newestWhole, lens, compare)}</p> : null}{" "}
-            {running ? <p className="text-soft">{barReadout(running, lens, compare)}</p> : null}{" "}
-            {lens === "filed" && grain === "month" ? (
+            {newestWhole ? <p className="font-semibold">{barReadout(newestWhole, lens, compare, scheme)}</p> : null}{" "}
+            {running ? <p className="text-soft">{barReadout(running, lens, compare, scheme)}</p> : null}{" "}
+            {lens === "filed" && grain === "month" && scheme.monthPages ? (
               <p className="text-sm text-soft">Each filing month opens its own page: its days, every status and its cases.</p>
-            ) : null}
+            ) : null}{" "}
+            {lens === "decided" && scheme.decidedNote ? <p className="text-sm text-soft">{scheme.decidedNote}</p> : null}
           </div>{" "}
           <details className="group mt-4">
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold underline decoration-2 underline-offset-4">
               {`Every ${GRAIN_WORD[grain]} in a table`}
             </summary>{" "}
-            <ScrollBox label={`PERM cases by ${GRAIN_WORD[grain]}`} className="mt-3">
+            <ScrollBox label={`${scheme.nouns} by ${GRAIN_WORD[grain]}`} className="mt-3">
               <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b-2 border-foreground">
                     <th scope="col" className="py-2 pr-3">{GRAIN_WORD[grain].replace(/^./, (c) => c.toUpperCase())}{" "}</th>
                     <th scope="col" className="py-2 pr-3 text-right">{unit}{" "}</th>
-                    <th scope="col" className="py-2 pr-3 text-right">Certified{" "}</th>
-                    <th scope="col" className="py-2 pr-3 text-right">Denied{" "}</th>
-                    <th scope="col" className="py-2 pr-3 text-right">Withdrawn{" "}</th>
-                    {lens === "filed" ? <th scope="col" className="py-2 pr-3 text-right">Still waiting{" "}</th> : null}
+                    {parts.map((k) => (
+                      <th key={k.key} scope="col" className="py-2 pr-3 text-right">
+                        {k.text}{" "}
+                      </th>
+                    ))}
                     <th scope="col" className="py-2 text-right">{compare === "previous" ? "Against the one before" : "Against a year earlier"}{" "}</th>
                   </tr>
                 </thead>
@@ -180,12 +229,15 @@ export function MonthBars({ bars }: MonthBarsProps) {
                           )}
                           {b.current ? <span className="font-normal text-soft">{lens === "filed" ? " (still taking filings)" : " (so far)"}</span> : null}{" "}
                         </th>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums">{formatInt(b.total)}{" "}</td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums">{formatInt(b.certified)}{" "}</td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums">{formatInt(b.denied)}{" "}</td>
-                        <td className="py-2 pr-3 text-right font-mono tabular-nums">{formatInt(b.withdrawn)}{" "}</td>
-                        {lens === "filed" ? <td className="py-2 pr-3 text-right font-mono tabular-nums">{formatInt(b.waiting)}{" "}</td> : null}
-                        <td className="py-2 text-right">{other ? `${changeText(b.total, other.total)} on ${other.label}` : "Not on record"}{" "}</td>
+                        <td className="py-2 pr-3 text-right font-mono tabular-nums">{b.gap ? "Not counted" : formatInt(b.total)}{" "}</td>
+                        {parts.map((k) => (
+                          <td key={k.key} className="py-2 pr-3 text-right font-mono tabular-nums">
+                            {b.gap ? "" : formatInt(b[k.key])}{" "}
+                          </td>
+                        ))}
+                        <td className="py-2 text-right">
+                          {other ? `${changeText(b.total, other.total)} on ${other.label}` : (uncountedText(b) ?? "Not on record")}{" "}
+                        </td>
                       </tr>
                     );
                   })}

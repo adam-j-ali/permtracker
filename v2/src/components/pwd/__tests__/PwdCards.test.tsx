@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 import { CatchingUp } from "../CatchingUp";
 import { PwdDateEstimate } from "../PwdDateEstimate";
-import { PwdNowBoard } from "../PwdNowBoard";
+import { PwdQueuesTile } from "@/components/board/pwd/WaitSection";
 import type { PwdDayData } from "@/lib/pwdDay";
 
 // The estimate reads today; pin it (Saturday Oct 31 2026, midday Eastern).
@@ -132,13 +132,9 @@ describe("CatchingUp", () => {
   });
 });
 
-describe("PwdNowBoard's second-look table", () => {
-  const board = (reviews: Parameters<typeof PwdNowBoard>[0]["reviews"]) => (
-    <PwdNowBoard
-      line={null}
-      dayData={null}
-      queue={null}
-      trend={null}
+describe("the wage request board's second-look table", () => {
+  const board = (reviews: Parameters<typeof PwdQueuesTile>[0]["reviews"]) => (
+    <PwdQueuesTile
       dol={{ frontier: "June 2026", asOf: "September 30, 2026" }}
       others={[{ program: "H-1B", month: "2026-06" }]}
       reviews={reviews}
