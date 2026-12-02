@@ -66,33 +66,72 @@ const bar = (p: Period, fields: Partial<BoardBar>): BoardBar => ({
   ...fields,
 });
 
+/** How a record's filing months are read, where the default (slivers left off by chartMonths) doesn't fit. */
+export interface FiledBarsOptions {
+  /**
+   * The first month the record holds whole ("YYYY-MM"): the bars start there, never trimmed. A seasonal record dips
+   * for months on end (H-2B filings fall from 10,573 in January to 81 in May), which chartMonths would take for slivers.
+   */
+  wholeFrom?: string;
+  /**
+   * Months the record is known to run short in ("YYYY-MM"). A period holding one is set against nothing, and nothing
+   * is set against it; it names them (`uncounted`), or `label` when only part of each month is missing ("H-2A
+   * applications"). A period whose months are all short, with no `label`, is a gap: an empty frame, never a zero.
+   */
+  notCounted?: { months: ReadonlySet<string>; label?: string };
+}
+
+/** The months a period holds, "YYYY-MM", oldest first. */
+function monthsOf(p: Period): string[] {
+  const out: string[] = [];
+  for (let m = periodOf(p.start, "month"); m.start <= p.end; m = shiftPeriod(m, 1)) out.push(m.start.slice(0, 7));
+  return out;
+}
+
 /**
  * Filed lens: each period's PERM wage requests and how they stand now, decided or still waiting. `frontMonth` is the
  * filing month DOL is deciding ("YYYY-MM"), `today` the Eastern day.
  */
-export function pwdFiledBars(months: readonly FiledMonth[], grain: BoardGrain, frontMonth: string | null, today: string): BoardBar[] {
-  const real = months.filter((m) => MONTH.test(m.month) && m.total > 0);
-  const held = chartMonths(real, BOARD_SPANS.month);
+export function pwdFiledBars(
+  months: readonly FiledMonth[],
+  grain: BoardGrain,
+  frontMonth: string | null,
+  today: string,
+  opts: FiledBarsOptions = {},
+): BoardBar[] {
+  const short = opts.notCounted?.months ?? new Set<string>();
+  const real = months.filter((m) => MONTH.test(m.month) && (m.total > 0 || short.has(m.month)));
+  const wholeFrom = opts.wholeFrom && MONTH.test(opts.wholeFrom) ? opts.wholeFrom : null;
+  const held = wholeFrom
+    ? [...real].filter((m) => m.month >= wholeFrom).sort((a, b) => (a.month < b.month ? -1 : 1))
+    : chartMonths(real, BOARD_SPANS.month);
   if (held.length === 0) return [];
-  const from = firstOfMonth(held[0]!.month);
+  const from = firstOfMonth(wholeFrom ?? held[0]!.month);
   const inside = (p: Period) => held.filter((m) => firstOfMonth(m.month) >= p.start && firstOfMonth(m.month) <= p.end);
+  const shortIn = (p: Period) => monthsOf(p).filter((m) => short.has(m));
   const filedIn = (p: Period) => inside(p).reduce((n, m) => n + m.total, 0);
-  const against = (p: Period): BarCompare | null => (p.start >= from ? { label: periodLabel(p), total: filedIn(p) } : null);
+  const against = (p: Period): BarCompare | null =>
+    p.start >= from && shortIn(p).length === 0 ? { label: periodLabel(p), total: filedIn(p) } : null;
 
   return whole(from, firstOfMonth(held.at(-1)!.month), grain).map((p) => {
     const ms = inside(p);
-    const total = ms.reduce((n, m) => n + m.total, 0);
-    const waiting = ms.reduce((n, m) => n + Math.min(m.pending, m.total), 0);
+    const missing = shortIn(p);
+    const gap = missing.length > 0 && !opts.notCounted?.label && missing.length === monthsOf(p).length;
+    const total = gap ? 0 : ms.reduce((n, m) => n + m.total, 0);
+    const waiting = gap ? 0 : ms.reduce((n, m) => n + Math.min(m.pending, m.total), 0);
     const current = isCurrent(p, today);
+    const uncounted = opts.notCounted?.label ? [opts.notCounted.label] : missing.map((m) => periodLabel(periodOf(`${m}-01`, "month")));
     return bar(p, {
       total,
       waiting,
       decided: total - waiting,
       current,
       front: frontMonth !== null && firstOfMonth(frontMonth) >= p.start && firstOfMonth(frontMonth) <= p.end,
-      // A period still taking filings has no whole count to set against another.
-      previous: current ? null : against(shiftPeriod(p, -1)),
-      lastYear: current ? null : against(lastYearOf(p, grain)),
+      ...(gap ? { gap: true } : {}),
+      ...(missing.length ? { uncounted } : {}),
+      // A period still taking filings has no whole count to set against another, and a short one none at all.
+      previous: current || missing.length ? null : against(shiftPeriod(p, -1)),
+      lastYear: current || missing.length ? null : against(lastYearOf(p, grain)),
     });
   });
 }

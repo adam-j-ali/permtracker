@@ -5,6 +5,7 @@ import { seasonalWageRequestSql } from "@/lib/wageRequestRanges";
 import { one } from "./client";
 import { makeFlagProgram, parseDisclosureSummaryDoc, type FlagDisclosureSummary } from "./flagCases";
 import { softFail } from "@/lib/softRead";
+import { SEASONAL_FINAL_STATUSES } from "@/lib/seasonalStatuses";
 
 /**
  * The temporary-labor programs on DOL's FLAG counter: H-2A applications
@@ -18,34 +19,9 @@ import { softFail } from "@/lib/softRead";
  * through a different one.
  */
 
-/** Must stay identical to PROGRAMS["seasonal"]["final"] in scripts/ingest_pwd_status_direct.py. */
-export const SEASONAL_FINAL_STATUSES: ReadonlySet<string> = new Set([
-  "FULL CERTIFICATION",
-  "FULL CERTIFICATION - EXPIRED",
-  "FULL CERTIFICATION - WITHDRAWN",
-  "FULL CERTIFICATION - REVOKED",
-  "PARTIAL CERTIFICATION",
-  "PARTIAL CERTIFICATION - EXPIRED",
-  "PARTIAL CERTIFICATION - WITHDRAWN",
-  "DENIED",
-  "WITHDRAWN",
-  "DETERMINATION ISSUED",
-  "REDETERMINATION AFFIRMED",
-  "REDETERMINATION MODIFIED",
-  "RETURNED UNPROCESSED",
-  "CENTER DIRECTOR REVIEW AFFIRMED DETERMINATION",
-  "CENTER DIRECTOR REVIEW MODIFIED DETERMINATION",
-  "BALCA OVERTURNED",
-  "BALCA AFFIRMED",
-  "BALCA DISMISSED",
-  // An H-2A job order's own decision (JO-A-300).
-  "APPROVED",
-  // A closed H-2A job order: filed 2022 to 2024, its work period over.
-  "ARCHIVED",
-  // A rejection: every NOR case DOL's H-2B and CW-1 files hold (547 of 547,
-  // filed Oct 2024 to May 2026) reads "DETERMINATION ISSUED - REJECTED".
-  "NOR ISSUED",
-]);
+/** Must stay identical to PROGRAMS["seasonal"]["final"] in scripts/ingest_pwd_status_direct.py. The set lives in a plain
+ * module (src/lib/seasonalStatuses.ts) so the board's rules read it too; this reader re-exports it. */
+export { SEASONAL_FINAL_STATUSES };
 
 export const seasonal = makeFlagProgram({
   key: "seasonal",

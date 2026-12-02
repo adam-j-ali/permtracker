@@ -67,6 +67,11 @@ export const PERM_SCHEME: MonthBarsScheme = {
 export interface MonthBarsProps {
   bars: Readonly<Record<BoardLens, Readonly<Record<BoardGrain, readonly BoardBar[]>>>>;
   scheme?: MonthBarsScheme;
+  /**
+   * What each bar is set against when the chart opens: the period before, or (for a record that follows the seasons,
+   * where a month is unlike the one before it) the same period a year earlier.
+   */
+  initialCompare?: BoardCompare;
 }
 
 const LENS_OPTIONS = [
@@ -143,10 +148,10 @@ function columnsOf(bars: readonly BoardBar[], lens: BoardLens, compare: BoardCom
   });
 }
 
-export function MonthBars({ bars, scheme = PERM_SCHEME }: MonthBarsProps) {
+export function MonthBars({ bars, scheme = PERM_SCHEME, initialCompare = "previous" }: MonthBarsProps) {
   const [lens, setLens] = useState<BoardLens>("filed");
   const [grain, setGrain] = useState<BoardGrain>("month");
-  const [compare, setCompare] = useState<BoardCompare>("previous");
+  const [compare, setCompare] = useState<BoardCompare>(initialCompare);
   const shown = bars[lens][grain];
   const columns = columnsOf(shown, lens, compare, scheme);
   const parts = scheme.parts[lens];

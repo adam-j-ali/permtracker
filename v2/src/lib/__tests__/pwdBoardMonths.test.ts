@@ -69,6 +69,20 @@ describe("pwdFiledBars", () => {
   it("draws nothing from an empty record", () => {
     expect(pwdFiledBars([], "month", null, "2026-12-02")).toEqual([]);
   });
+
+  it("names the months a record runs short in, compares nothing across them, and draws a wholly short period as a gap", () => {
+    const short = { months: new Set(["2026-10", "2026-11"]) };
+    const quarters = pwdFiledBars(months, "quarter", null, "2027-01-15", { notCounted: short });
+    const q4 = quarters.find((b) => b.key === "2026-10-01")!;
+    // December still counts, so the quarter isn't a gap: it says which months it lacks.
+    expect(q4).toMatchObject({ uncounted: ["Oct 2026", "Nov 2026"], previous: null, lastYear: null });
+    expect(q4.gap).toBeUndefined();
+    const monthly = pwdFiledBars(months, "month", null, "2027-01-15", { notCounted: short });
+    expect(monthly.find((b) => b.key === "2026-10-01")).toMatchObject({ gap: true, total: 0, uncounted: ["Oct 2026"] });
+    // December, whole by mid-January, is set against nothing: the month before it is short.
+    expect(monthly.find((b) => b.key === "2026-12-01")!.previous).toBeNull();
+    expect(monthly.find((b) => b.key === "2026-09-01")!.previous).toEqual({ label: "Aug 2026", total: 15516 });
+  });
 });
 
 describe("pwdDecidedBars", () => {

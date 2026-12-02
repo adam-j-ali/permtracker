@@ -45,6 +45,18 @@ describe("the last complete month's filings", () => {
     expect(f?.spark).toEqual([...f!.spark].sort((a, b) => a - b));
   });
 
+  it("sets a seasonal month against the same month a year earlier, and against nothing it doesn't hold", () => {
+    const seasons = [
+      { month: "2025-11", total: 9977 },
+      { month: "2026-10", total: 6113 },
+      { month: "2026-11", total: 6763 },
+    ];
+    expect(filedLastMonth(seasons, "2026-12-02", "last-year")?.trend).toEqual({ text: "32% fewer than November 2025", dir: "down", tone: "info" });
+    expect(filedLastMonth(seasons.slice(1), "2026-12-02", "last-year")?.trend).toBeUndefined();
+    // The month before stays the default.
+    expect(filedLastMonth(seasons, "2026-12-02")?.trend?.text).toBe("11% more than October");
+  });
+
   it("answers nothing when no month is complete", () => {
     expect(filedLastMonth([{ month: "2026-11", total: 5 }], "2026-11-10")).toBeUndefined();
     expect(filedLastMonth(null, "2026-11-10")).toBeUndefined();
