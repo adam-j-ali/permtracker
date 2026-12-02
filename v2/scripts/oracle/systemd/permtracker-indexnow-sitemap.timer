@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule for permtracker-indexnow-sitemap
+# 7:20 AM Eastern: after the night's loads and the 2 AM release have dated their pages, and before the morning report
+# (7:30 AM) reads ingest_runs. Persistent: a morning the server missed runs at its next boot.
+[Timer]
+OnCalendar=*-*-* 07:20:00 America/New_York
+Persistent=true
+Unit=permtracker-indexnow-sitemap.service
+
+[Install]
+WantedBy=timers.target
