@@ -58,6 +58,7 @@ import { DidYouMean, useNameSuggestions } from "@/components/search/DidYouMean";
 import { NameGroups, PageMatches } from "@/components/search/NameGroups";
 import { formatInt } from "@/lib/format";
 import { formText } from "@/lib/forms/formText";
+import { trackSiteSearch } from "@/lib/funnelEvents";
 import { choiceVariants } from "@/components/ui/choice";
 import { Pagination, useListSize } from "@/components/ui/pagination";
 import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
@@ -729,6 +730,8 @@ export function UnifiedCaseSearch({
     // autofill can fill it without the event React listens for (formText).
     const q = formText(e.currentTarget, "q", textInput);
     setTextInput(q);
+    // Recorded by its shape only (a case number, a month, a name), never the words.
+    if (q.trim()) trackSiteSearch("case-search", q);
     // The table shows the order that was asked for, whatever column a click
     // had chosen since.
     setSort(orderToSort(orderInput));

@@ -36,6 +36,8 @@ function asPage(url: string, got: { data?: { rows?: UnifiedCase[]; all?: number 
     data: { ...whole, rows: sorted.slice(ask.offset, ask.offset + ask.limit), matched: sorted.length, all: whole.rows.length },
   };
 }
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics", () => ({ analytics: { capture } }));
 const address = vi.hoisted(() => ({ params: new URLSearchParams() }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => address.params,
@@ -517,6 +519,17 @@ describe("the overview's place on the page", () => {
     // Assert: a result's row comes before the overview, and the overview is still on the page.
     const result = screen.getAllByText("G-100-24001-000002")[0]!;
     expect(order(result, screen.getByTestId("overview"))).toBe(true);
+  });
+});
+
+describe("a search here is recorded by its shape", () => {
+  it("records site_search_submitted for /case-search with the kind of thing typed, never the words", () => {
+    capture.mockClear();
+    renderIt();
+    fireEvent.change(screen.getByLabelText("Employer or case number"), { target: { value: "Acme Robotics" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    expect(capture).toHaveBeenCalledWith("site_search_submitted", { surface: "case-search", shape: "name" });
+    expect(JSON.stringify(capture.mock.calls)).not.toMatch(/Acme/i);
   });
 });
 
