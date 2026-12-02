@@ -35,6 +35,14 @@ export interface PwdLine {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * How many of one filing day's requests are out of DOL's line: those filed that day less those still in process, never
+ * below none. The line below and the board's filing-day columns count a day the same way.
+ */
+export function dayDecided(filed: number, inProcess: number): number {
+  return filed - Math.min(Math.max(0, inProcess), filed);
+}
+
 export function sweepPwdLine(queueJson: string | null): PwdLine | null {
   if (!queueJson) return null;
   let q: { asOf?: unknown; byDay?: unknown; filedByDay?: unknown };
@@ -53,8 +61,7 @@ export function sweepPwdLine(queueJson: string | null): PwdLine | null {
     if (!Array.isArray(r) || typeof r[0] !== "string" || !DAY.test(r[0])) continue;
     const filed = Number(r[1]);
     if (!Number.isFinite(filed) || filed < BUSY_DAY) continue;
-    const left = Math.min(waiting.get(r[0]) ?? 0, filed);
-    busy.push({ day: r[0], filed, share: (filed - left) / filed });
+    busy.push({ day: r[0], filed, share: dayDecided(filed, waiting.get(r[0]) ?? 0) / filed });
   }
   busy.sort((a, b) => (a.day < b.day ? -1 : 1));
   const at = busy.findIndex((d) => d.share < WORKING_BELOW);

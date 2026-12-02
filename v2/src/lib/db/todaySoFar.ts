@@ -3,9 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { dolDayBounds, dolDayOf } from "@/lib/dolDay";
-import { isDolWorkday } from "@/lib/pulseStats";
-import { tallyDay, type TodaySoFar } from "@/lib/todaySoFar";
-import { dayFromNumber, dayNumber } from "@/lib/time";
+import { lastWorkdayBefore, tallyDay, type TodaySoFar } from "@/lib/todaySoFar";
 
 import { getPermDayMoves } from "./changes";
 import { getLatestCheck } from "./sweepCoverage";
@@ -19,20 +17,6 @@ import { getLatestCheck } from "./sweepCoverage";
  * time (perm_docs['latest_check'], stamped by every pass, the 15-minute daytime pass included). A failed read throws,
  * so a page keeps its last good render instead of printing a quiet day.
  */
-
-/** How far back the last whole working day is looked for: past the longest run of closed days (a holiday weekend). */
-const LOOKBACK_DAYS = 10;
-
-const before = (day: string, n: number) => dayFromNumber(dayNumber(day) - n);
-
-/** DOL's newest working day before `day`. */
-export function lastWorkdayBefore(day: string): string | null {
-  for (let i = 1; i <= LOOKBACK_DAYS; i++) {
-    const d = before(day, i);
-    if (isDolWorkday(d)) return d;
-  }
-  return null;
-}
 
 export const getTodaySoFar = cache(async (now: number = Date.now()): Promise<TodaySoFar> => {
   const day = dolDayOf(now);
