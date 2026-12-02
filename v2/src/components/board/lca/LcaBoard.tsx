@@ -186,6 +186,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
         label="Next steps for a filed LCA"
         steps={[
           { href: "/perm-case-status", label: "Look up an LCA by its number" },
+          { href: "/perm-case-alerts", label: "Email me the day my LCA is decided" },
           { href: "#wait", label: "When mine will likely be certified" },
         ]}
       />{" "}

@@ -396,6 +396,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
           label="Next steps for a filing"
           steps={[
             { href: "/perm-case-status", label: "Look up a filing by its number" },
+            { href: "/perm-case-alerts", label: "Email me the day my filing is decided" },
             { href: "#wait", label: "When mine will likely be decided" },
           ]}
         />{" "}
