@@ -52,7 +52,7 @@ describe("PERM decisions and wage determinations, side by side", () => {
     expect(rows[4]!.querySelectorAll("[data-bar]")).toHaveLength(0);
   });
 
-  it("says not counted, never zero, for a day one record hasn't reached, and gives that week no figure", () => {
+  it("says not counted, never zero, for a day one record hasn't reached, and counts that record's week from its own newest day", () => {
     const late: DolDay[] = [{ date: "2026-11-11", perm: null, wage: 53 }, ...days.slice(1)];
     render(<DolDaysBoard days={late} />);
     const table = screen.getByRole("table", { name: /each day/ });
@@ -60,10 +60,12 @@ describe("PERM decisions and wage determinations, side by side", () => {
     expect(first.textContent).toContain("not counted");
     // The cell's words end with a space, so "not counted" never runs into the next cell's number.
     expect(first.querySelectorAll("td")[0]!.textContent).toMatch(/not counted\s$/);
-    expect(document.body.textContent).toContain("Not counted yet");
-    expect(document.body.textContent).toContain("Our check hasn't reached one of these seven days yet.");
-    // The wage side is whole, so it keeps its figure.
+    // A record a day behind the other (Dec 2 2026): its week ends on its own newest day, Nov 10, never "Not counted yet".
+    expect(document.body.textContent).not.toContain("Not counted yet");
+    expect(document.body.textContent).toContain("Certified, denied or withdrawn, through Nov 10.");
+    // The wage side is whole, so it keeps its figure through its own newest day.
     expect(document.body.textContent).toContain("2,972");
+    expect(document.body.textContent).toContain("Prevailing wages DOL issued for PERM, through Nov 11.");
   });
 
   it("draws the two figures only, with the way on, where a page asks for that", () => {

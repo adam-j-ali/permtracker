@@ -58,14 +58,22 @@ describe("a week against the week before", () => {
 
   it("adds the newest seven days and the seven before them", () => {
     const days = two([100, 100, 100, 100, 100, 0, 0, 80, 80, 80, 80, 80, 0, 0], [10, 10, 10, 10, 10, 0, 0, 20, 20, 20, 20, 20, 0, 0]);
-    expect(weekTotals(days, "perm")).toEqual({ last7: 500, prior7: 400 });
-    expect(weekTotals(days, "wage")).toEqual({ last7: 50, prior7: 100 });
+    expect(weekTotals(days, "perm")).toEqual({ last7: 500, prior7: 400, through: "2026-11-20" });
+    expect(weekTotals(days, "wage")).toEqual({ last7: 50, prior7: 100, through: "2026-11-20" });
+  });
+
+  it("counts a record a day behind the other from its own newest day, never 'not counted' (Dec 2 2026)", () => {
+    // The wage check reached Nov 20; our PERM check writes a day once it closes, so its newest is Nov 19.
+    const days = two([0, 100, 100, 100, 100, 100, 0, 0, 80, 80, 80, 80, 80, 0, 0], [10, 10, 10, 10, 10, 10, 0, 0]);
+    days[0]!.perm = null;
+    expect(weekTotals(days, "perm")).toEqual({ last7: 500, prior7: 400, through: "2026-11-19" });
+    expect(weekTotals(days, "wage")).toMatchObject({ last7: 60, through: "2026-11-20" });
   });
 
   it("gives no week when a day in it wasn't counted, and no earlier week without all seven of its days", () => {
     const days = two([100, 100, 100, 100, 100, 0, 0, 80, 80, 80], [10, 10, null, 10, 10, 0, 0]);
     expect(weekTotals(days, "wage")).toBeNull();
-    expect(weekTotals(days, "perm")).toEqual({ last7: 500, prior7: null });
+    expect(weekTotals(days, "perm")).toEqual({ last7: 500, prior7: null, through: "2026-11-20" });
   });
 
   it("words the change, and calls a week with a holiday in it neither good nor bad", () => {

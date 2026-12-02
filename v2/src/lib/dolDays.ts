@@ -57,13 +57,20 @@ export function dolDays(perm: readonly ActivityDay[], wage: readonly PwdQueueDay
 }
 
 export interface WeekTotals {
-  /** The newest seven days. */
+  /** The record's newest seven days. */
   last7: number;
   /** The seven days before them, or null when the record doesn't hold all seven. */
   prior7: number | null;
+  /** The record's own newest day, the last of the seven. */
+  through: string;
 }
 
-/** One record's newest week and the week before, from `dolDays` (newest first). Null when a day of the week wasn't counted. */
+/**
+ * One record's newest week and the week before, from `dolDays` (newest first). The week ends on the record's own newest
+ * day: the newest days it hasn't reached yet (our PERM check writes a day once it closes, a day behind the wage check)
+ * are left out, never read as a missing day (Dec 2 2026: the homepage read "Not counted yet" for a day's lag). Null when
+ * a day inside the week wasn't counted.
+ */
 export function weekTotals(days: readonly DolDay[], key: "perm" | "wage"): WeekTotals | null {
   const sum = (rows: readonly DolDay[]): number | null => {
     if (rows.length < 7) return null;
@@ -75,9 +82,12 @@ export function weekTotals(days: readonly DolDay[], key: "perm" | "wage"): WeekT
     }
     return total;
   };
-  const last7 = sum(days.slice(0, 7));
+  const start = days.findIndex((d) => d[key] !== null);
+  if (start < 0) return null;
+  const own = days.slice(start);
+  const last7 = sum(own.slice(0, 7));
   if (last7 === null) return null;
-  return { last7, prior7: sum(days.slice(7, 14)) };
+  return { last7, prior7: sum(own.slice(7, 14)), through: own[0]!.date };
 }
 
 /**

@@ -47,7 +47,6 @@ export function DolDaysBoard({
   const perm = weekTotals(days, "perm");
   const wage = weekTotals(days, "wage");
   const holidays = [...new Set(days.slice(0, 7).flatMap((d) => federalHolidayName(d.date) ?? []))];
-  const through = monthDay(newest.date) ?? newest.date;
   const max = Math.max(1, ...days.flatMap((d) => [d.perm ?? 0, d.wage ?? 0]));
   const Heading = level === 3 ? "h3" : "h2";
 
@@ -63,14 +62,14 @@ export function DolDaysBoard({
           icon={<ClipboardTextIcon weight="bold" className="text-primary-text" />}
           value={week(perm)}
           trend={perm ? (weekTrend(perm, holidays) ?? undefined) : undefined}
-          note={perm ? `Certified, denied or withdrawn, through ${through}.` : "Our check hasn't reached one of these seven days yet."}
+          note={perm ? `Certified, denied or withdrawn, through ${monthDay(perm.through) ?? perm.through}.` : "Our check hasn't reached one of these seven days yet."}
         />{" "}
         <Figure kind="measured"
           label="Wage determinations, last 7 days"
           icon={<CurrencyDollarIcon weight="bold" className="text-primary-text" />}
           value={week(wage)}
           trend={wage ? (weekTrend(wage, holidays) ?? undefined) : undefined}
-          note={wage ? `Prevailing wages DOL issued for PERM, through ${through}.` : "Our check hasn't reached one of these seven days yet."}
+          note={wage ? `Prevailing wages DOL issued for PERM, through ${monthDay(wage.through) ?? wage.through}.` : "Our check hasn't reached one of these seven days yet."}
         />
       </FigureRow>{" "}
       {rows ? (
