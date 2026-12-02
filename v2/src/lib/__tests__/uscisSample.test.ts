@@ -11,10 +11,12 @@ import {
   countedExactly,
   blockSeries,
   blocksInMonth,
+  blocksOfMonth,
   decidedThrough,
   neighbours,
   neighboursIn,
   paperBlockWords,
+  progressParts,
   type SampleBlocksDoc,
 } from "../uscisSample";
 
@@ -199,6 +201,36 @@ describe("which receipt month USCIS has reached", () => {
     expect(blocksInMonth(blocks, "2026-03")).toEqual(["IOE09358", "IOE09360"]);
     expect(blocksInMonth(blocks, "2026-08")).toBeNull();
   });
+
+  it("lists every block a month's cases fell in, in block order, by the same received dates", () => {
+    const blocks = {
+      by_block: {
+        IOE09362: { _received_from: "2026-03-28", _received_to: "2026-04-02" },
+        IOE09358: { _received_from: "2026-02-27", _received_to: "2026-03-05" },
+        IOE09360: { _received_from: "2026-03-13", _received_to: "2026-03-20" },
+        IOE09364: { _received_from: "2026-04-02", _received_to: "2026-04-09" },
+        IOE09359: { _walked_share: 1 },
+      },
+    } as never;
+    expect(blocksOfMonth(blocks, "2026-03")).toEqual(["IOE09358", "IOE09360", "IOE09362"]);
+    expect(blocksOfMonth(blocks, "2026-08")).toEqual([]);
+  });
+});
+
+describe("progressParts", () => {
+  it("folds the seven groups into approved, denied or closed, withdrawn and still open, by share or by count", () => {
+    const f = {
+      counted: 100, walked_cases: 100, drawn_cases: 0, rest_unknown: false, rest_share: null,
+      groups: {
+        approved: g(40, 0.4, 0.4, 0.4), denied: g(5, 0.05, 0, 0), withdrawn: g(3, 0.03, 0, 0), closed: g(2, 0.02, 0, 0),
+        revoked: g(1, 0.01, 0, 0), rfe: g(9, 0.09, 0, 0), waiting: g(40, 0.4, 0, 0),
+      },
+    };
+    expect(progressParts(f as never, "count")).toEqual({ approved: 40, closed: 8, withdrawn: 3, open: 49 });
+    const s = progressParts(f as never, "share");
+    expect(s.closed).toBeCloseTo(0.08, 9);
+    expect(s.open).toBeCloseTo(0.49, 9);
+  });
 });
 
 
@@ -280,7 +312,21 @@ describe("monthProgress and monthReached", () => {
     expect(got?.reached.month).toBe("2026-07");
     expect(got?.next?.month).toBe("2026-08");
     expect(got?.reached.decided).toBeCloseTo(0.55, 9);
+    expect(got?.reached.full).toBe(false);
     expect(monthReached([])).toBeNull();
+  });
+
+  it("says when the month it names was counted in full, so its share is printed with no range", async () => {
+    const { monthProgress, monthReached } = await import("../uscisSample");
+    const whole = {
+      ...doc,
+      by_month: { "2026-10": { _whole: 1, "I-140": fig({ approved: 600, denied: 20, waiting: 380 }, false) } },
+    };
+    const got = monthReached(monthProgress(whole, "I-140"));
+    expect(got?.reached).toMatchObject({ month: "2026-10", full: true });
+    expect(got?.reached.decided).toBeCloseTo(0.62, 9);
+    expect(got?.reached.low).toBe(got?.reached.decided);
+    expect(got?.reached.high).toBe(got?.reached.decided);
   });
 });
 

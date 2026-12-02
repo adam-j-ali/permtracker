@@ -78,6 +78,12 @@ export interface SampleMixInput {
   today: string;
 }
 
+/** That a mixed form's month counts every kind of the form, in words; null for a form whose months hold one kind. */
+export function mixNote(page: Pick<FormPage, "sampleMix">): string | null {
+  const mix = page.sampleMix;
+  return mix ? `Every kind of ${mix.noun} counts here: ${mix.kinds}. USCIS's status page doesn't show which.` : null;
+}
+
 /**
  * The line a mixed form's month carries (the form registry's `sampleMix`): that it counts every kind of the form, and,
  * where the page prints figures for the kind most readers here wait on (the work permit beside a pending I-485, say),
@@ -86,8 +92,8 @@ export interface SampleMixInput {
  */
 export function sampleMix({ page, rows, posted, today }: SampleMixInput): SampleMix | null {
   const mix = page.sampleMix;
-  if (!mix) return null;
-  const note = `Every kind of ${mix.noun} counts here: ${mix.kinds}. USCIS's status page doesn't show which.`;
+  const note = mixNote(page);
+  if (!mix || !note) return null;
   const line = mix.line ? (page.lines.find((l) => l.key === mix.line) ?? null) : null;
   if (!line) return { note, pointer: null, short: null };
 
