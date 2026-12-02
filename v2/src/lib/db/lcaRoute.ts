@@ -31,12 +31,14 @@ const SEARCH_TABLES = new Set([
   "case_search",
   "case_search_text",
   "case_search_counts",
+  "case_search_moves",
   "lca_search",
   "lca_search_text",
   "lca_search_counts",
+  "lca_search_moves",
 ]);
-const SEARCH_TABLE_RE = /\b(?:case|lca)_search(?:_text|_counts)?\b/;
-const LCA_SEARCH_RE = /\blca_search(?:_text|_counts)?\b/;
+const SEARCH_TABLE_RE = /\b(?:case|lca)_search(?:_text|_counts|_moves)?\b/;
+const LCA_SEARCH_RE = /\blca_search(?:_text|_counts|_moves)?\b/;
 const TXN_CONTROL = /^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
 // A table a statement reads or writes: the name after FROM, JOIN, INTO or
 // UPDATE, unless a parenthesis follows (a table-valued function like json_each).

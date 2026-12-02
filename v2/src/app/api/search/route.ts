@@ -57,7 +57,14 @@ function caseOf(r: SearchRow) {
     firmSlug: r.firm_slug,
     form: r.form,
     sources: r.sources ? r.sources.split(",") : [],
+    ...(typeof r.moved === "string" ? { moved: movedOf(r.moved) } : {}),
   };
+}
+
+/** A row's matching move ("from|to|day") as its parts; null for one that isn't three. */
+function movedOf(raw: string): { from: string; to: string; day: string } | null {
+  const [from, to, day] = raw.split("|");
+  return from && to && day ? { from, to, day } : null;
 }
 
 const CACHE = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" };

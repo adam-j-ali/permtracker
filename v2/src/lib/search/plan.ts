@@ -102,6 +102,9 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   };
   const list = (column: string, values: readonly string[]) =>
     add(`${shape?.datesFirst ? "+" : ""}${column} IN (${values.map(() => "?").join(", ")})`, ...values);
+  // Any of several values; one value reads as plain equality, which every index on the column serves.
+  const anyOf = (column: string, values: readonly string[]) =>
+    values.length === 1 ? add(`${column} = ?`, values[0]!) : add(`${column} IN (${values.map(() => "?").join(", ")})`, ...values);
 
   const direct = idOf(q.text);
   if (direct) return { clause: "WHERE case_number = ?", args: [direct.caseNumber], refused, direct };
@@ -113,24 +116,34 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   }
   if (q.programs.length && omit !== "program") list("program", q.programs);
   if (q.groups.length && omit !== "status_group") list("status_group", q.groups);
-  if (q.status) add("status = ?", q.status);
+  if (q.statuses.length) anyOf("status", q.statuses);
   if (q.filedFrom) add("filed_on >= ?", q.filedFrom);
   if (q.filedTo) add("filed_on < ?", boundEnd(q.filedTo));
   if (q.decidedFrom) add("decided_on >= ?", q.decidedFrom);
   if (q.decidedTo) add("decided_on < ?", boundEnd(q.decidedTo));
-  if (q.employer) add("employer_slug = ?", q.employer);
+  if (q.employers.length) anyOf("employer_slug", q.employers);
   // The month pages' rule (src/lib/db/liveCases.ts INITIAL_SQL): the name's first character, trimmed and upper case.
-  if (q.letter === OTHER_INITIAL) add("NOT (upper(substr(trim(employer), 1, 1)) BETWEEN 'A' AND 'Z')");
-  else if (q.letter) add("upper(substr(trim(employer), 1, 1)) = ?", q.letter);
-  if (q.firm) add("firm_slug = ?", q.firm);
-  if (q.state && omit !== "state") add("state = ?", q.state);
-  if (q.soc && omit !== "soc_group") add("soc_group = ?", q.soc);
+  if (q.letters.length) {
+    const first = "upper(substr(trim(employer), 1, 1))";
+    const az = q.letters.filter((l) => l !== OTHER_INITIAL);
+    const either: string[] = [];
+    if (az.length) either.push(az.length === 1 ? `${first} = ?` : `${first} IN (${az.map(() => "?").join(", ")})`);
+    if (q.letters.includes(OTHER_INITIAL)) either.push(`NOT (${first} BETWEEN 'A' AND 'Z')`);
+    add(either.length > 1 ? `(${either.join(" OR ")})` : either[0]!, ...az);
+  }
+  if (q.firms.length) anyOf("firm_slug", q.firms);
+  if (q.states.length && omit !== "state") anyOf("state", q.states);
+  if (q.socs.length && omit !== "soc_group") anyOf("soc_group", q.socs);
   if (q.wageMin !== null) add("wage_yearly >= ?", q.wageMin);
   if (q.wageMax !== null) add("wage_yearly <= ?", q.wageMax);
-  if (q.visa && omit !== "visa_class") add("visa_class = ?", q.visa.toUpperCase());
+  if (q.visas.length && omit !== "visa_class") anyOf("visa_class", q.visas.map((v) => v.toUpperCase()));
   if (q.sources.length) {
     parts.push(`(${q.sources.map(() => "instr(',' || sources || ',', ?) > 0").join(" OR ")})`);
     args.push(...q.sources.map((s) => `,${s},`));
+  }
+  if (changedAsked(q)) {
+    const moved = movesWhere(q);
+    add(`(program, case_number) IN (SELECT program, case_number FROM ${table}_moves ${moved.clause})`, ...moved.args);
   }
 
   if (onlyWaiting(q) && (q.wageMin !== null || q.wageMax !== null)) {
@@ -142,6 +155,36 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   return { clause: parts.length ? `WHERE ${parts.join(" AND ")}` : "", args, refused };
 }
 
+/** The search asks about moves: a status on either side, or the change's days. */
+export const changedAsked = (q: SearchQuery): boolean =>
+  q.changedFrom.length > 0 || q.changedTo.length > 0 || q.changedStart !== null || q.changedEnd !== null;
+
+/**
+ * The moves a search asks about, as a WHERE over `<table>_moves` (scripts/build_case_index.py moves_ddl): any of the
+ * "changed from" statuses, any of the "changed to", within the change's days. `omit` leaves one side out, for its
+ * counts. Each side's index (to_status, day) or (from_status, day) is the way in.
+ */
+function movesWhere(q: SearchQuery, omit?: "changed_from" | "changed_to", alias = ""): { clause: string; args: Arg[] } {
+  const parts: string[] = [];
+  const args: Arg[] = [];
+  const col = (c: string) => (alias ? `${alias}.${c}` : c);
+  const anyOf = (c: string, values: readonly string[]) => {
+    parts.push(values.length === 1 ? `${col(c)} = ?` : `${col(c)} IN (${values.map(() => "?").join(", ")})`);
+    args.push(...values);
+  };
+  if (q.changedFrom.length && omit !== "changed_from") anyOf("from_status", q.changedFrom);
+  if (q.changedTo.length && omit !== "changed_to") anyOf("to_status", q.changedTo);
+  if (q.changedStart) {
+    parts.push(`${col("day")} >= ?`);
+    args.push(q.changedStart);
+  }
+  if (q.changedEnd) {
+    parts.push(`${col("day")} <= ?`);
+    args.push(q.changedEnd);
+  }
+  return { clause: parts.length ? `WHERE ${parts.join(" AND ")}` : "", args };
+}
+
 /**
  * A search whose only filters are programs and status groups: its count and its program and status counts come from
  * `<table>_counts`, which the index's triggers keep exact (scripts/build_case_index.py counts_ddl), so the opening
@@ -150,19 +193,20 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
 function countsOnly(q: SearchQuery): boolean {
   return (
     !q.text &&
-    !q.status &&
+    !q.statuses.length &&
     !q.filedFrom &&
     !q.filedTo &&
     !q.decidedFrom &&
     !q.decidedTo &&
-    !q.letter &&
-    !q.employer &&
-    !q.firm &&
-    !q.state &&
-    !q.soc &&
+    !q.letters.length &&
+    !q.employers.length &&
+    !q.firms.length &&
+    !q.states.length &&
+    !q.socs.length &&
     q.wageMin === null &&
     q.wageMax === null &&
-    !q.visa &&
+    !q.visas.length &&
+    !changedAsked(q) &&
     q.sources.length === 0
   );
 }
@@ -216,9 +260,14 @@ export function planList(q: SearchQuery, table: IndexTable, broadWords = false):
   // Words and nothing else: the words table holds a row for each case that has words, so it counts them alone
   // (Dec 2 2026: "google" counted through the cases took 1 s on the Mac, 0.01 s here).
   const wordsAlone = !where.direct && q.text && !q.programs.length && !q.groups.length && countsOnly({ ...q, text: null }) ? wordQuery(q.text) : null;
+  // A search about moves says on each row which move matched it: the newest, as "from|to|day".
+  const moved = changedAsked(q) ? movesWhere(q, undefined, "m") : null;
+  const movedColumn = moved
+    ? `, (SELECT m.from_status || '|' || m.to_status || '|' || m.day FROM ${table}_moves AS m WHERE m.program = ${table}.program AND m.case_number = ${table}.case_number${moved.clause ? ` AND ${moved.clause.slice("WHERE ".length)}` : ""} ORDER BY m.changed_at DESC LIMIT 1) AS moved`
+    : "";
   return {
-    sql: `SELECT * FROM ${table} ${where.clause} ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`,
-    args: [...where.args, q.per, (q.page - 1) * q.per],
+    sql: `SELECT *${movedColumn} FROM ${table} ${where.clause} ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`,
+    args: [...(moved ? moved.args : []), ...where.args, q.per, (q.page - 1) * q.per],
     countSql: counted
       ? `SELECT COALESCE(SUM(n), 0) AS n FROM ${table}_counts ${counted.clause}`
       : wordsAlone
@@ -242,12 +291,13 @@ export function planSeries(q: SearchQuery, grain: Grain, lens: Lens, table: Inde
   };
 }
 
-export const FACET_FIELDS = ["program", "status_group", "state", "soc_group", "visa_class"] as const;
+export const FACET_FIELDS = ["program", "status_group", "state", "soc_group", "visa_class", "changed_from", "changed_to"] as const;
 export type FacetField = (typeof FACET_FIELDS)[number];
 
 /** How many cases each value of `field` holds within every other filter, the field's own choice left out. */
 export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable): { sql: string; args: Arg[] } {
   if (!(FACET_FIELDS as readonly string[]).includes(field)) throw new Error(`"${String(field)}" isn't a filter`);
+  if (field === "changed_from" || field === "changed_to") return planMoveFacets(q, field, table);
   if ((field === "program" || field === "status_group") && countsOnly(q)) {
     const counted = countsWhere(q, field);
     return {
@@ -261,5 +311,35 @@ export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable)
   return {
     sql: `SELECT ${field} AS value, COUNT(*) AS n FROM ${table} ${clause} GROUP BY ${field} ORDER BY n DESC, value LIMIT 60`,
     args: where.args,
+  };
+}
+
+/**
+ * How many cases moved from (or to) each status, within the change's days, the other side's pick and every filter on
+ * the cases. Counted from the moves table, a case once per status however often it went back and forth. A search
+ * filtered by programs alone reads the moves' own program; any other filter looks each move's case up by its key
+ * (Dec 2 2026, the 13-million-case index: 1.1 s for California's cases, where listing them first took 5.8 s).
+ */
+function planMoveFacets(q: SearchQuery, field: "changed_from" | "changed_to", table: IndexTable): { sql: string; args: Arg[] } {
+  const column = field === "changed_from" ? "from_status" : "to_status";
+  const moved = movesWhere(q, field, "m");
+  const parts = moved.clause ? [moved.clause.slice("WHERE ".length)] : [];
+  const args: Arg[] = [...moved.args];
+  const onCases: SearchQuery = { ...q, changedFrom: [], changedTo: [], changedStart: null, changedEnd: null };
+  if (countsOnly(onCases) && !onCases.groups.length) {
+    if (onCases.programs.length) {
+      parts.push(`m.program IN (${onCases.programs.map(() => "?").join(", ")})`);
+      args.push(...onCases.programs);
+    }
+  } else {
+    // The case's own filters, unqualified, read the case table: the innermost table answers a bare column first.
+    const cases = whereOf(onCases, table);
+    const own = cases.clause ? ` AND ${cases.clause.slice("WHERE ".length)}` : "";
+    parts.push(`EXISTS (SELECT 1 FROM ${table} WHERE ${table}.program = m.program AND ${table}.case_number = m.case_number${own})`);
+    args.push(...cases.args);
+  }
+  return {
+    sql: `SELECT m.${column} AS value, COUNT(DISTINCT m.program || ' ' || m.case_number) AS n FROM ${table}_moves AS m${parts.length ? ` WHERE ${parts.join(" AND ")}` : ""} GROUP BY m.${column} ORDER BY n DESC, value LIMIT 60`,
+    args,
   };
 }

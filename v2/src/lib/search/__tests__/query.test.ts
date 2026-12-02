@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { parseSearch, searchToParams, type SearchQuery } from "../query";
+import { LIST_MAX, parseSearch, searchToParams, type SearchQuery } from "../query";
 
 const p = (s: string) => new URLSearchParams(s);
 
@@ -40,18 +40,59 @@ describe("parseSearch", () => {
     expect(query.groups).toEqual([]);
     expect(query.filedFrom).toBeNull();
     expect(query.sort).toBe("filed-desc");
-    expect(query.state).toBeNull();
+    expect(query.states).toEqual([]);
     expect(refused.length).toBe(5);
     expect(refused.every((r) => typeof r === "string" && r.length > 10)).toBe(true);
   });
 
-  it("reads one status in the agency's own words, upper case, and refuses anything else", () => {
-    expect(parseSearch(p("status=Analyst%20Review")).query.status).toBe("ANALYST REVIEW");
-    expect(parseSearch(p("status=RFI%20ISSUED")).query.status).toBe("RFI ISSUED");
+  it("reads statuses in the agency's own words, upper case, and refuses anything else", () => {
+    expect(parseSearch(p("status=Analyst%20Review")).query.statuses).toEqual(["ANALYST REVIEW"]);
+    expect(parseSearch(p("status=RFI%20ISSUED,audit")).query.statuses).toEqual(["RFI ISSUED", "AUDIT"]);
     const { query, refused } = parseSearch(p(`status=${"X".repeat(200)}`));
-    expect(query.status).toBeNull();
+    expect(query.statuses).toEqual([]);
     expect(refused).toHaveLength(1);
-    expect(parseSearch(p("status=%3Cscript%3E")).query.status).toBeNull();
+    expect(parseSearch(p("status=%3Cscript%3E")).query.statuses).toEqual([]);
+  });
+
+  it("takes several values on every filter: comma-joined or the parameter repeated, each read alone (Dec 2 2026)", () => {
+    const { query, refused } = parseSearch(
+      p("state=ca,ny&state=TX&state=Texas&soc=15-1252,13-2011&letter=a,%23&employer=acme-corp,beta-llc&firm_slug=fragomen,Bad%20Slug&visa=h-1b,L-1&status=audit"),
+    );
+    expect(query).toMatchObject({
+      states: ["CA", "NY", "TX"],
+      socs: ["15-1252", "13-2011"],
+      letters: ["A", "#"],
+      employers: ["acme-corp", "beta-llc"],
+      firms: ["fragomen"],
+      visas: ["H-1B", "L-1"],
+      statuses: ["AUDIT"],
+    });
+    // "Texas" and "Bad Slug" are refused in words; the rest still search.
+    expect(refused).toHaveLength(2);
+    // A value given twice counts once.
+    expect(parseSearch(p("state=CA,ca&state=CA")).query.states).toEqual(["CA"]);
+  });
+
+  it("reads changed from, changed to and the change's days, and refuses a move to the same status", () => {
+    const { query, refused } = parseSearch(p("changed_from=Analyst%20Review&changed_to=certified,denied&changed_start=2026-11&changed_end=2026-11-30"));
+    expect(query).toMatchObject({
+      changedFrom: ["ANALYST REVIEW"],
+      changedTo: ["CERTIFIED", "DENIED"],
+      changedStart: "2026-11-01",
+      changedEnd: "2026-11-30",
+    });
+    expect(refused).toEqual([]);
+    const same = parseSearch(p("changed_from=DENIED&changed_to=denied"));
+    expect(same.query).toMatchObject({ changedFrom: ["DENIED"], changedTo: [] });
+    expect(same.refused.join(" ")).toMatch(/can't change from denied to the same status/);
+    expect(parseSearch(searchToParams(query)).query).toEqual(query);
+  });
+
+  it("keeps at most LIST_MAX values of one filter and says so", () => {
+    const many = Array.from({ length: LIST_MAX + 5 }, (_, i) => `e-${i}`).join(",");
+    const { query, refused } = parseSearch(p(`employer=${many}`));
+    expect(query.employers).toHaveLength(LIST_MAX);
+    expect(refused.join(" ")).toMatch(/first 60 values of "employer"/);
   });
 
   it("puts the earlier date first when a range is given backwards", () => {

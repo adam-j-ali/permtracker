@@ -10,8 +10,8 @@ import type { FacetField } from "@/lib/search/plan";
 import type { SearchQuery } from "@/lib/search/query";
 
 /**
- * The counts beside each filter's values for one search: program and status always, and state, occupation and visa
- * class once the reader opens them (`need`). Each answer is the route's facet view, which counts a field's values
+ * The counts beside each filter's values for one search: program and status always, and state, occupation, visa
+ * class and the statuses cases changed from and to once the reader opens them (`need`). Each answer is the route's facet view, which counts a field's values
  * within every other filter, so a ticked program still shows what the others hold.
  *
  * `total` is the cases the search matches, read from the program counts: every case has a program, so the counts of
@@ -27,6 +27,8 @@ export function useFacets(query: SearchQuery, carried: URLSearchParams | undefin
   const state = usePublicQuery<FacetsAnswer>(url("state", needed.includes("state")));
   const soc = usePublicQuery<FacetsAnswer>(url("soc_group", needed.includes("soc_group")));
   const visa = usePublicQuery<FacetsAnswer>(url("visa_class", needed.includes("visa_class")));
+  const changedFrom = usePublicQuery<FacetsAnswer>(url("changed_from", needed.includes("changed_from")));
+  const changedTo = usePublicQuery<FacetsAnswer>(url("changed_to", needed.includes("changed_to")));
 
   const facets: FacetCounts = {
     program: (program.data ?? program.previous)?.values,
@@ -34,6 +36,8 @@ export function useFacets(query: SearchQuery, carried: URLSearchParams | undefin
     ...(needed.includes("state") ? { state: state.data?.values } : {}),
     ...(needed.includes("soc_group") ? { soc_group: soc.data?.values } : {}),
     ...(needed.includes("visa_class") ? { visa_class: visa.data?.values } : {}),
+    ...(needed.includes("changed_from") ? { changed_from: changedFrom.data?.values } : {}),
+    ...(needed.includes("changed_to") ? { changed_to: changedTo.data?.values } : {}),
   };
   const programs = program.data?.values;
   const total = programs

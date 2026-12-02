@@ -47,6 +47,8 @@ export interface SearchRow {
   firm_slug: string | null;
   form: string | null;
   sources: string | null;
+  /** On a search about moves: the newest move that matched, as "from|to|day" (plan.ts planList). */
+  moved?: string | null;
   [column: string]: unknown;
 }
 

@@ -423,6 +423,54 @@ def check_counts_table() -> None:
     check("--indexes again leaves them as they are", (code, counted(ix, "case_search")), (0, truth(ix, "case_search")))
 
 
+def check_moves_table() -> None:
+    """Dec 2 2026, "changed from" and "changed to": each move DOL's live record logged from Aug 30 on is copied into the
+    index with its program and its Eastern day; a catch-up adds the new ones, a repeat adds none, and neither the Aug 28
+    and 29 catch-up sightings nor a first sighting (no status before it) counts as a move."""
+    from lib_case_index import seasonal_program  # noqa: PLC0415
+    db = seeded()
+    m, ix = db.main.conn, db.search.conn
+
+    def ins(conn, table: str, rows: list[tuple]) -> None:
+        conn.executemany(f"INSERT INTO {table} VALUES ({', '.join('?' * len(rows[0]))})", rows)
+    ins(m, "perm_case_events", [
+        ("G-100-26001-000002", ms("2026-08-29"), "BALCA APPEALS", "ANALYST REVIEW", 0),   # the catch-up: a sighting
+        ("G-100-25001-000003", ms("2026-09-20"), "", "BALCA APPEALS", 0),                  # a first sighting
+    ])
+    # 11 PM Eastern on Nov 3 is already Nov 4 in UTC: the day is the Eastern one.
+    ins(m, "pwd_case_events", [("P-100-25307-000005", ms("2026-11-03", 23), "IN PROCESS", "DETERMINATION ISSUED", 1)])
+    ins(m, "seasonal_case_events", [("H-400-25300-000007", ms("2026-09-15"), "IN PROCESS", "CERTIFIED", 1)])
+    ins(m, "lca_case_events", [("I-200-25100-000010", ms("2026-10-05"), "CERTIFIED", "CERTIFIED - WITHDRAWN", 1)])
+    m.commit()
+    code, out = run(db)
+    moves = lambda table: sorted(ix.execute(f"SELECT program, case_number, day, from_status, to_status FROM {table}"))  # noqa: E731
+    check("a full run copies each counted move into its half of the index, by its Eastern day", (code, moves("case_search_moves")), (0, sorted([
+        ("perm", "G-100-26001-000004", "2026-10-02", "ANALYST REVIEW", "CERTIFIED"),
+        ("pwd", "P-100-25307-000005", "2026-11-03", "IN PROCESS", "DETERMINATION ISSUED"),
+        (seasonal_program("H-400-25300-000007"), "H-400-25300-000007", "2026-09-15", "IN PROCESS", "CERTIFIED"),
+    ])))
+    check("the LCAs' moves go with lca_search", moves("lca_search_moves"),
+          [("lca", "I-200-25100-000010", "2026-10-05", "CERTIFIED", "CERTIFIED - WITHDRAWN")])
+    check("the run's note says how many moves it added", "4 moves added" in out, True)
+    code, out = run(db)
+    check("a second run adds none", (code, len(moves("case_search_moves")), "0 moves added" in out), (0, 3, True))
+    now = int(time.time() * 1000)
+    m.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1, fetched_at = ? "
+              "WHERE case_number = 'G-100-26001-000002'", [now])
+    m.execute("INSERT INTO perm_case_events VALUES ('G-100-26001-000002', ?, 'ANALYST REVIEW', 'CERTIFIED', 1)",
+              [now - 60_000])
+    m.commit()
+    code, out = run(db, "--changed-since-hours", "2")
+    check("the catch-up adds the move it rewrote the case for",
+          (code, [r for r in moves("case_search_moves") if r[1] == "G-100-26001-000002"][0][3:]),
+          (0, ("ANALYST REVIEW", "CERTIFIED")))
+    idx = {r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search_moves'")}
+    check("the moves are indexed by where they went, where they came from and their day",
+          {"case_search_moves_to", "case_search_moves_from", "case_search_moves_day"} <= idx, True)
+    check("and nothing about them lands in the main database",
+          m.execute("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE '%_moves%'").fetchone()[0], 0)
+
+
 def check_parts() -> None:
     whole = seeded()
     run(whole, "--family", "perm")
@@ -472,6 +520,7 @@ def main() -> int:
     check_shrink_guard()
     check_words_and_indexes()
     check_counts_table()
+    check_moves_table()
     check_parts()
     check_failed_read_is_red()
     check_family_of()
