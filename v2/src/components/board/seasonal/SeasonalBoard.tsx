@@ -442,7 +442,20 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
   };
 
   const panels = Object.fromEntries(SEASONAL_PROGRAMS.map((p) => [p, panel(views[p])])) as Record<SeasonalProgram, ReactNode>;
-  const body = <ProgramSwitch panels={panels} />;
+  // The wait and what the page covers open the board under the search box: in the header they pushed the box's field
+  // below a phone's first screen (886 px of 844, Dec 2 2026). The box itself says to search by employer or number.
+  const intro = lede ? (
+    <p className="max-w-2xl text-base leading-relaxed text-soft">
+      {waitLine}
+      {keepWhole("Seasonal farm and non-farm work and the Northern Mariana Islands' CW-1 are all here.")}
+    </p>
+  ) : null;
+  const body = (
+    <>
+      {intro}{" "}
+      <ProgramSwitch panels={panels} />
+    </>
+  );
 
   const datasetSchema = datasetSchemaFor(SITE_URL, BOARD_DATASETS, {
     name: "H-2A, H-2B and CW-1 filings by filing month",
@@ -463,12 +476,6 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         {/* The answer first: the sentence a search result or an AI answer quotes. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {lede ? keepWhole(`${lede} Search by employer below.`) : keepWhole("Seasonal farm and non-farm work, and the Northern Mariana Islands' CW-1.")}
-        </p>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-          {waitLine}
-          {lede
-            ? keepWhole("Seasonal farm and non-farm work and the Northern Mariana Islands' CW-1 are all here: search the employer to get the number, the job and DOL's status.")
-            : "Search the employer to get the number, the job and DOL's status."}
         </p>
       </header>{" "}
 
