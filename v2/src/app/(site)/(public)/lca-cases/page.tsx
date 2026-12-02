@@ -19,7 +19,7 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 
 const TITLE = "LCA Case Search and Status Tracking";
 const DESCRIPTION =
-  "Where DOL is in the H-1B LCA line, today's certifications, every filing month, and any labor condition application (ETA-9035) by employer, with its status and the wage offered.";
+  "Where DOL is in the H-1B LCA line, today's certifications, every filing month, and any LCA (ETA-9035) by employer, with its status and the wage offered.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
