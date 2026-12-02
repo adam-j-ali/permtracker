@@ -34,7 +34,10 @@ import {
   CTASection,
 } from "@/components/home";
 import { RoadSection } from "@/components/home/RoadSection";
-import { JobLookupBand } from "@/components/home/JobLookupBand";
+import { ShareYoursBand, StepsBand, UscisBand, type HomeReached } from "@/components/home/AfterPermBands";
+import { getBlockReceivedSpans, getSampleMonths } from "@/lib/db/uscisSample";
+import { BOARD_FORMS, NOW_FORMS } from "@/lib/uscisBoard";
+import { blocksInMonth, formReached, type BlockFigures, type SampleMonthsDoc } from "@/lib/uscisSample";
 import {
   getFAQPageSchema,
   getSoftwareApplicationSchema,
@@ -191,6 +194,19 @@ export default async function HomePage() {
     // A failed read leaves the last day's figure from the series above.
     getTodaySoFar().catch(softFail("home/page.getTodaySoFar", null)),
   ]);
+  // Past PERM (Dec 2 2026): where USCIS is with each common form, from the sample's months record, by the USCIS board's
+  // own rule (formReached), so the homepage, the board and each form's month pages name the same month.
+  const [monthsDoc, spans] = await Promise.all([
+    getSampleMonths().catch(softFail<SampleMonthsDoc | null>("home/page.getSampleMonths", null)),
+    getBlockReceivedSpans().catch(softFail<Record<string, BlockFigures>>("home/page.getBlockReceivedSpans", {})),
+  ]);
+  const uscisReached: HomeReached[] = monthsDoc
+    ? NOW_FORMS.flatMap((form) => {
+        const r = formReached(monthsDoc, form);
+        const name = BOARD_FORMS.find((f) => f.form === form)?.name ?? form;
+        return r ? [{ form, name, reached: r.reached, next: r.next, blocks: blocksInMonth({ by_block: spans }, r.reached.month) }] : [];
+      })
+    : [];
   const analyst = snapshot
     ? analystReviewQueue(snapshot.permQueues)
     : undefined;
@@ -259,9 +275,13 @@ export default async function HomePage() {
           className="mt-10"
         />
       </LiveDataBand>
+      {/* Past PERM, in the order people come for it (Dec 2 2026): a USCIS receipt and where USCIS is, how long each step
+          after PERM is taking with the field offices and consulates, then their own dates to compare and share. */}
+      <UscisBand reached={uscisReached} />
+      <StepsBand />
+      <ShareYoursBand />
       <RoadSection pwdPending={pwdPending} frontierMonth={workingMonth} i140MedianMonths={i140Median?.medianMonths ?? null} />
       <DataShelf figures={deriveFigures(disclosure)} />
-      <JobLookupBand />
       <AudienceBlocks />
       <AboutSection record={record} rating={siteReviews.rating} reviews={siteReviews.reviews} />
       <FAQSection />
