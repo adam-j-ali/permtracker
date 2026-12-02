@@ -568,8 +568,110 @@ def test_big_documents_stay_under_the_value_cap():
         ingest_uscis_sample.write_block_rows, lib_db.write_doc = real_rows, real_doc
 
 
+def test_history_resumes_from_the_table_and_guards_the_database():
+    """A history load diffs the file against what the table holds (Dec 2 2026: a stopped first load began again from row
+    one, rewrote 10 million rows that were already there and stalled the database's writes), so a stopped load resumes
+    and an unchanged row is never written; a row whose dates changed is updated in place. It probes the database's
+    writes as it goes and stops cleanly, recorded ok and named, when they stay slow or its time budget runs out."""
+    import lib_db
+    import ingest_uscis_sample as m
+    a = "EAC3512345678,I-485,Case Was Received,waiting,2026-11-03,2026-11-04,2026-12-02,"
+    b = "EAC3512345678,I-485,Biometrics Appointment Was Scheduled,waiting,2026-12-05,2026-12-09,2026-12-23,National Benefits Center"
+    c = "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,"
+    d = "WAC5590000001,I-130,Case Was Received,waiting,,2026-11-26,2026-12-20,"
+    with tempfile.TemporaryDirectory() as folder:
+        db = _shim_db()
+        db.script(m.HISTORY_DDL)
+        put = ("INSERT INTO uscis_sample_history (receipt, form, status, grp, usc_on, first_seen, last_seen, office) "
+               "VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        # What a stopped load left: a and b written (b with an older last day), d from an older file, no record, no copy.
+        for row in (a, b.replace("2026-12-23,National", "2026-12-16,National"), d):
+            db.execute(put, [v or None for v in row.split(",")])
+        with open(os.path.join(folder, "sample-history.csv"), "w") as f:
+            f.write(HHEAD + "\n".join((a, b, c)) + "\n")
+        was, probe, budget, sleep = lib_db.Database, m.write_probe, m.HISTORY_BUDGET_S, m.time.sleep
+        lib_db.Database = lambda: db
+        sent: list[str] = []
+        try:
+            import lib_db as L
+            orig = L.run_stmts
+            def spy(db_, stmts, **kw):
+                stmts = list(stmts)
+                sent.extend(s["stmt"]["sql"].split()[0] for s in stmts)
+                return orig(db_, stmts, **kw)
+            L.run_stmts = spy
+            m.time.sleep = lambda s: None
+            check(m.load_history(folder) == 0, "the load runs")
+            check(sorted(sent) == ["DELETE", "INSERT", "UPDATE"],
+                  f"one insert (c), one update (b's last day), one delete (d), and nothing for a: {sent}")
+            got = db.scalar("SELECT last_seen FROM uscis_sample_history WHERE status LIKE 'Biometrics%'")
+            check(got == "2026-12-23", f"b's last day updated in place: {got}")
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_history")) == 3, "a, b and c, d gone")
+            check(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'") is not None, "a whole load writes the step times")
+
+            # A database whose writes stay slow: the load stops before writing, recorded ok with the reason, no steps.
+            db.execute("DELETE FROM perm_docs WHERE key IN ('uscis_sample_steps', 'uscis_sample_history_load')")
+            with open(os.path.join(folder, "sample-history.csv"), "w") as f:
+                f.write(HHEAD + "\n".join((a, b, c, d)) + "\n")
+            sent.clear()
+            m.write_probe = lambda db_: 9.0
+            check(m.load_history(folder) == 0, "a busy database stops the load cleanly")
+            note = db.scalar("SELECT note FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:history' ORDER BY id DESC LIMIT 1")
+            status = db.scalar("SELECT status FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:history' ORDER BY id DESC LIMIT 1")
+            check(status == "ok" and "busy" in (note or ""), f"recorded ok, naming why it stopped: {status} {note}")
+            check(sent == [] and db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'") is None,
+                  f"nothing written and no step times from a stopped load: {sent}")
+            check(not os.path.exists(os.path.join(folder, m.LOADED, "sample-history.csv")) or
+                  open(os.path.join(folder, m.LOADED, "sample-history.csv")).read().count("WAC559") == 0,
+                  "a stopped load isn't marked loaded")
+
+            # Its time budget spent: the same clean stop, then a later run finishes what's left.
+            m.write_probe = lambda db_: 0.01
+            m.HISTORY_BUDGET_S = -1
+            check(m.load_history(folder) == 0, "a spent budget stops the load cleanly")
+            note = db.scalar("SELECT note FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:history' ORDER BY id DESC LIMIT 1")
+            check("budget" in (note or ""), f"the note names the budget: {note}")
+            m.HISTORY_BUDGET_S = budget
+            check(m.load_history(folder) == 0 and int(db.scalar("SELECT count(*) FROM uscis_sample_history")) == 4,
+                  "the next run resumes and writes d")
+            loaded = os.path.join(folder, m.LOADED, "sample-history.csv")
+            check(os.path.exists(loaded) and not os.path.exists(loaded + ".prev"), "a whole load leaves its file as the last load's")
+
+            # The day's load after a whole one diffs against that file, a local read, never the whole table.
+            table = m.table_history
+            def no_table(db_, page=None):
+                raise AssertionError("the table was read on the daily path")
+            m.table_history = no_table
+            with open(os.path.join(folder, "sample-history.csv"), "w") as f:
+                f.write(HHEAD + "\n".join((a, b, c, d.replace("2026-12-20", "2026-12-24"))) + "\n")
+            try:
+                check(m.load_history(folder) == 0, "the daily load runs from the last load's file")
+            finally:
+                m.table_history = table
+            got = db.scalar("SELECT last_seen FROM uscis_sample_history WHERE receipt = 'WAC5590000001'")
+            check(got == "2026-12-24", f"and writes what changed: {got}")
+
+            # A load that stops sets that file aside, so the next one reads the table instead of a file it outran.
+            m.write_probe = lambda db_: 9.0
+            check(m.load_history(folder) == 0 and not os.path.exists(loaded), "a stopped load leaves no last-load file")
+            m.write_probe = lambda db_: 0.01
+            read: list[int] = []
+            def counted(db_, page=None):
+                read.append(1)
+                yield from table(db_, page)
+            m.table_history = counted
+            try:
+                check(m.load_history(folder) == 0 and read and os.path.exists(loaded) and not os.path.exists(loaded + ".prev"),
+                      "the next load reads the table and leaves the file whole again")
+            finally:
+                m.table_history = table
+        finally:
+            lib_db.Database, m.write_probe, m.HISTORY_BUDGET_S, m.time.sleep = was, probe, budget, sleep
+            L.run_stmts = orig
+
+
 def main() -> int:
-    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_block_rows, test_day_moves):
+    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_block_rows, test_day_moves):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
