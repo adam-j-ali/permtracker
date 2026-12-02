@@ -43,6 +43,11 @@ export interface BoardBar {
   certified: number;
   denied: number;
   withdrawn: number;
+  /**
+   * Decided, every outcome together: the three above for PERM, and the whole count where the record has no split
+   * (the wage request board's filing months, from DOL's case-status service).
+   */
+  decided: number;
   /** Still waiting (the filed lens only). */
   waiting: number;
   /** Filed in the period (filed lens) or decided in it (decided lens). */
@@ -58,6 +63,10 @@ export interface BoardBar {
   lastYear: BarCompare | null;
   /** The decided days this bar counts run to here (the last whole day), for a period still running. */
   through: string | null;
+  /** No record counts any of the period: drawn as an empty frame, never as a zero. */
+  gap?: boolean;
+  /** Months inside the period the record doesn't count ("Oct 2025"), so its total runs short of them. */
+  uncounted?: readonly string[];
 }
 
 export const COMPARE_PRESETS = ["previous", "last-year"] as const satisfies readonly Preset[];
@@ -115,6 +124,7 @@ export function filedBars(months: readonly BacklogMonth[], grain: BoardGrain, fr
       key: p.start,
       label: periodLabel(p),
       ...sums,
+      decided: sums.certified + sums.denied + sums.withdrawn,
       current,
       front,
       href: grain === "month" ? `/perm-queue/${p.start.slice(0, 7)}` : null,
@@ -193,6 +203,7 @@ export function decidedBars(days: readonly ActivityDay[], grain: BoardGrain, thr
         key: p.start,
         label: periodLabel(p),
         ...s,
+        decided: s.total,
         waiting: 0,
         current,
         front: false,

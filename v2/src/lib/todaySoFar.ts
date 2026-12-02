@@ -17,7 +17,8 @@
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { outcomeOf } from "@/lib/dailyUpdate";
 import { START_JUMP } from "@/lib/monthStart";
-import { clockLabel, easternDay } from "@/lib/time";
+import { isDolWorkday } from "@/lib/pulseStats";
+import { clockLabel, dayFromNumber, dayNumber, easternDay } from "@/lib/time";
 import { monthDay, weekdayName } from "@convex/lib/months";
 
 /** One group of a day's PERM moves: from one status to another, for cases filed in one month. */
@@ -59,6 +60,18 @@ export interface TodaySoFar {
 }
 
 const zero = (): Outcomes => ({ certified: 0, denied: 0, withdrawn: 0, decided: 0 });
+
+/** How far back the last whole working day is looked for: past the longest run of closed days (a holiday weekend). */
+const LOOKBACK_DAYS = 10;
+
+/** DOL's newest working day before `day`: the last whole day every board's today reading sets beside today. */
+export function lastWorkdayBefore(day: string): string | null {
+  for (let i = 1; i <= LOOKBACK_DAYS; i++) {
+    const d = dayFromNumber(dayNumber(day) - i);
+    if (isDolWorkday(d)) return d;
+  }
+  return null;
+}
 
 /** One DOL day's moves, counted the way the day's own page counts its list. */
 export function tallyDay(day: string, moves: readonly DayMove[]): DayTally {

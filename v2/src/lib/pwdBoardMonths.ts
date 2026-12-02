@@ -1,0 +1,180 @@
+/**
+ * The wage request board's period bars (/pwd-cases, U1 stage 4): PERM wage requests by the period they were FILED in
+ * (how those requests stand now, by our check of DOL's case-status service) or the period DOL DECIDED them in (DOL's
+ * published files), by month, quarter or federal fiscal year, each against the period before and a year earlier; and a
+ * filing month's days, for the month opened in place.
+ *
+ * OWNS: folding those records into the board's periods. Periods, their names and their spans are the shared ones
+ * (src/lib/search/periods.ts, BOARD_SPANS), and the bars are the PERM board's shape (src/lib/boardMonths.ts), so the two
+ * boards name, draw and compare a period alike.
+ *
+ * WHAT THE RECORD COVERS. Our check holds every request from the first month it walked whole; before it the months are
+ * slivers (a few hundred of a month's thousands), so the filed bars start at the first month holding a quarter of the
+ * busiest (src/lib/filingMonths.ts, the rule FilingMonthBars draws by), and a period that starts before that month is
+ * left out, never drawn short. DOL's files time each month with 500 or more determinations (build_wait_trends.py,
+ * withdrawals left out): a month inside them with fewer (October 2025, the shutdown) is a gap, never a zero, and a
+ * period holding one names it and is set against nothing.
+ */
+
+import { BOARD_SPANS, type BarCompare, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
+import { chartMonths } from "@/lib/filingMonths";
+import { dayDecided } from "@/lib/pwdLine";
+import { periodLabel, periodOf, isCurrent, shiftPeriod, type Period } from "@/lib/search/periods";
+
+/** A filing month as DOL's case-status service holds it (the live summary's PERM block). */
+export interface FiledMonth {
+  month: string;
+  total: number;
+  pending: number;
+}
+
+/** DOL's files by the month they decided in: the wait trend's months (perm_docs['pwd_wait_trend']). */
+export interface DecidedFiles {
+  filesThrough: string;
+  months: readonly { m: string; n: number }[];
+}
+
+const MONTH = /^\d{4}-\d{2}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const firstOfMonth = (ym: string) => `${ym}-01`;
+
+/** The newest periods of `grain` from the one holding `from` to the one holding `to`, each held whole from `from`. */
+function whole(from: string, to: string, grain: BoardGrain): Period[] {
+  const out: Period[] = [];
+  let p = periodOf(to, grain);
+  for (let i = 0; i < BOARD_SPANS[grain] && p.start >= from; i++, p = shiftPeriod(p, -1)) out.unshift(p);
+  return out;
+}
+
+const lastYearOf = (p: Period, grain: BoardGrain) => shiftPeriod(p, grain === "month" ? -12 : grain === "quarter" ? -4 : -1);
+
+const bar = (p: Period, fields: Partial<BoardBar>): BoardBar => ({
+  key: p.start,
+  label: periodLabel(p),
+  certified: 0,
+  denied: 0,
+  withdrawn: 0,
+  decided: 0,
+  waiting: 0,
+  total: 0,
+  current: false,
+  front: false,
+  href: null,
+  previous: null,
+  lastYear: null,
+  through: null,
+  ...fields,
+});
+
+/**
+ * Filed lens: each period's PERM wage requests and how they stand now, decided or still waiting. `frontMonth` is the
+ * filing month DOL is deciding ("YYYY-MM"), `today` the Eastern day.
+ */
+export function pwdFiledBars(months: readonly FiledMonth[], grain: BoardGrain, frontMonth: string | null, today: string): BoardBar[] {
+  const real = months.filter((m) => MONTH.test(m.month) && m.total > 0);
+  const held = chartMonths(real, BOARD_SPANS.month);
+  if (held.length === 0) return [];
+  const from = firstOfMonth(held[0]!.month);
+  const inside = (p: Period) => held.filter((m) => firstOfMonth(m.month) >= p.start && firstOfMonth(m.month) <= p.end);
+  const filedIn = (p: Period) => inside(p).reduce((n, m) => n + m.total, 0);
+  const against = (p: Period): BarCompare | null => (p.start >= from ? { label: periodLabel(p), total: filedIn(p) } : null);
+
+  return whole(from, firstOfMonth(held.at(-1)!.month), grain).map((p) => {
+    const ms = inside(p);
+    const total = ms.reduce((n, m) => n + m.total, 0);
+    const waiting = ms.reduce((n, m) => n + Math.min(m.pending, m.total), 0);
+    const current = isCurrent(p, today);
+    return bar(p, {
+      total,
+      waiting,
+      decided: total - waiting,
+      current,
+      front: frontMonth !== null && firstOfMonth(frontMonth) >= p.start && firstOfMonth(frontMonth) <= p.end,
+      // A period still taking filings has no whole count to set against another.
+      previous: current ? null : against(shiftPeriod(p, -1)),
+      lastYear: current ? null : against(lastYearOf(p, grain)),
+    });
+  });
+}
+
+/** The last month DOL's files hold whole: the month of `filesThrough`, or the one before when it ends mid-month. */
+function lastWholeMonth(filesThrough: string): string | null {
+  if (!DAY.test(filesThrough)) return null;
+  const month = periodOf(filesThrough, "month");
+  return month.end === filesThrough ? month.start : shiftPeriod(month, -1).start;
+}
+
+/**
+ * Decided lens: each period's determinations on PERM wage requests, from DOL's files, through their last whole month.
+ * Null (no file read) draws nothing.
+ */
+export function pwdDecidedBars(files: DecidedFiles | null, grain: BoardGrain): BoardBar[] {
+  const counted = new Map((files?.months ?? []).filter((m) => MONTH.test(m.m) && m.n >= 0).map((m) => [m.m, m.n]));
+  const firstKey = [...counted.keys()].sort()[0];
+  const lastStart = files ? lastWholeMonth(files.filesThrough) : null;
+  if (!firstKey || !lastStart) return [];
+  const from = firstOfMonth(firstKey);
+  const lastEnd = periodOf(lastStart, "month").end;
+  const held = (p: Period) => p.start >= from && p.end <= lastEnd;
+  // A period's months: those the files count, and those inside the record they don't.
+  const read = (p: Period) => {
+    let total = 0;
+    const uncounted: string[] = [];
+    for (let m = periodOf(p.start, "month"); m.start <= p.end; m = shiftPeriod(m, 1)) {
+      const n = counted.get(m.start.slice(0, 7));
+      if (n === undefined) uncounted.push(periodLabel(m));
+      else total += n;
+    }
+    return { total, uncounted };
+  };
+  const against = (p: Period): BarCompare | null => {
+    if (!held(p)) return null;
+    const r = read(p);
+    return r.uncounted.length ? null : { label: periodLabel(p), total: r.total };
+  };
+
+  const periods = whole(from, lastStart, grain).filter((p) => p.end <= lastEnd);
+  return periods.map((p) => {
+    const r = read(p);
+    const gap = r.uncounted.length > 0 && r.total === 0;
+    const own = r.uncounted.length === 0;
+    return bar(p, {
+      total: r.total,
+      decided: r.total,
+      ...(gap ? { gap: true } : {}),
+      ...(r.uncounted.length ? { uncounted: r.uncounted } : {}),
+      previous: own ? against(shiftPeriod(p, -1)) : null,
+      lastYear: own ? against(lastYearOf(p, grain)) : null,
+    });
+  });
+}
+
+/** One filing day of a month opened in place: requests filed, how many are decided and how many still in process. */
+export interface FilingDay {
+  date: string;
+  filed: number;
+  waiting: number;
+  decided: number;
+}
+
+/**
+ * A filing month's days, from our check's count of requests filed each day and still in process each day
+ * (perm_docs['pwd_day_queue']). Null when the record doesn't reach the month's first day or holds none of its days.
+ */
+export function filingMonthDays(
+  filedByDay: readonly (readonly [string, number])[],
+  inProcessByDay: readonly (readonly [string, number])[],
+  month: string,
+): FilingDay[] | null {
+  const days = [...filedByDay].filter(([d]) => DAY.test(d)).sort(([a], [b]) => (a < b ? -1 : 1));
+  const first = days[0]?.[0];
+  if (!first || !MONTH.test(month) || firstOfMonth(month) < first) return null;
+  const waiting = new Map(inProcessByDay);
+  const out = days
+    .filter(([d]) => d.slice(0, 7) === month)
+    .map(([date, filed]) => {
+      const decided = dayDecided(filed, waiting.get(date) ?? 0);
+      return { date, filed, waiting: filed - decided, decided };
+    });
+  return out.length ? out : null;
+}
