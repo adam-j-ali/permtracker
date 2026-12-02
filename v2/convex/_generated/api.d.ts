@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as progressRecompute from "../progressRecompute.js";
 import type * as ResendOTP from "../ResendOTP.js";
 import type * as ResendPasswordReset from "../ResendPasswordReset.js";
 import type * as abuseBlocklist from "../abuseBlocklist.js";
@@ -361,6 +362,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  progressRecompute: typeof progressRecompute;
   ResendOTP: typeof ResendOTP;
   ResendPasswordReset: typeof ResendPasswordReset;
   abuseBlocklist: typeof abuseBlocklist;
