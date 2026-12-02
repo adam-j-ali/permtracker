@@ -66,6 +66,38 @@ def h2a_application_shares_its_job_orders_serial() -> None:
     check("the day is done", done, [code])
 
 
+def h2a_pairs_asks_only_the_job_orders_without_an_application() -> None:
+    """--h2a-pairs: for each day, H-300 is asked only on serials a job order holds and no H-2A application does, in
+    batches, and what DOL answers is written (Dec 2 2026)."""
+    import ingest_pwd_status_direct as m
+
+    code = "26322"
+    asked: list[list[str]] = []
+    written: list[str] = []
+
+    def lookup(chunk: list[str]) -> list[dict]:
+        asked.append(list(chunk))
+        return [{"caseNumber": n} for n in chunk if n.endswith("-000001")]
+
+    saved = (m.lookup_with_retry, m.insert_hits, m.PACE_S, m.log, dict(m._KNOWN_CACHE))
+    try:
+        m.lookup_with_retry = lookup
+        m.insert_hits = lambda db, hits, source: written.extend(h["caseNumber"] for h in hits) or len(hits)
+        m.PACE_S = 0
+        m.log = lambda *a, **k: None
+        m._KNOWN_CACHE.clear()
+        m._KNOWN_CACHE[code] = {1: {"JO-A-300-"}, 2: {"JO-A-300-", "H-300-"}, 3: {"P-100-"}, 4: {"JO-A-300-"}}
+        check("candidates are the job orders' serials with no application",
+              m.h2a_pair_candidates(None, code), [f"H-300-{code}-000001", f"H-300-{code}-000004"])
+        requests, added = m.h2a_pairs(None, [code], cap=100)
+    finally:
+        m.lookup_with_retry, m.insert_hits, m.PACE_S, m.log, cache = saved
+        m._KNOWN_CACHE.clear()
+        m._KNOWN_CACHE.update(cache)
+    check("one request for the day's two candidates", (requests, asked), (1, [[f"H-300-{code}-000001", f"H-300-{code}-000004"]]))
+    check("the application DOL answered is written", (added, written), (1, [f"H-300-{code}-000001"]))
+
+
 def sweep_heals_stale_flags() -> None:
     """A row stored before its status joined the final set is fixed by the
     next pass with no event, and a row whose flag already agrees is not
@@ -275,6 +307,7 @@ def main() -> int:
     print("sweep corrects a stale final flag")
     sweep_heals_stale_flags()
     h2a_application_shares_its_job_orders_serial()
+    h2a_pairs_asks_only_the_job_orders_without_an_application()
 
     print("backfill resumer")
     H = 3_600_000
