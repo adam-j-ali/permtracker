@@ -600,8 +600,11 @@ def test_history_resumes_from_the_table_and_guards_the_database():
                 sent.extend("UPSERT" if "ON CONFLICT" in s["stmt"]["sql"] else s["stmt"]["sql"].split()[0] for s in stmts)
                 return orig(db_, stmts, **kw)
             L.run_stmts = spy
-            m.time.sleep = lambda s: None
+            slept: list[float] = []
+            m.time.sleep = lambda s: slept.append(s)
             check(m.load_history(folder) == 0, "the load runs")
+            check(slept and all(x == m.HISTORY_PAUSE_S for x in slept) and m.HISTORY_PAUSE_S > 0,
+                  f"a pause after each write request, so the database's log keeps up (Oct 3 2026): {slept}")
             check(sorted(sent) == ["DELETE", "INSERT", "UPSERT"],
                   f"one insert (c), one update (b's last day), one delete (d), and nothing for a: {sent}")
             got = db.scalar("SELECT last_seen FROM uscis_sample_history WHERE status LIKE 'Biometrics%'")

@@ -683,9 +683,9 @@ def history_statements(changes, counts: dict):
 
 # The history load's guard (Dec 2 2026: a first load writing 500 rows a request for 25 minutes stalled every other write
 # until the watchdog restarted the database). It reads what the table holds as it goes, so a stopped load resumes and an
-# unchanged row is never written; it tries a write every HISTORY_PROBE_EVERY requests and waits while one waits longer
-# than HISTORY_PROBE_SLOW_S; it stops for the night when the database stays busy or its budget, inside the runner's
-# 110 minutes, is spent.
+# unchanged row is never written; it pauses after each write request, tries a write every HISTORY_PROBE_EVERY requests
+# and waits while one waits longer than HISTORY_PROBE_SLOW_S; it stops for the night when the database stays busy or its
+# budget, inside the runner's 110 minutes, is spent.
 # A page of 1,000 rows read in 0.35 s on the server and 20,000 in 1.64 s (Dec 2 2026, 4:20 AM): 10,000 keeps each read
 # near a second, so no read holds the database long.
 HISTORY_PAGE = 10_000
@@ -694,6 +694,10 @@ HISTORY_PROBE_SLOW_S = 0.5
 HISTORY_BACKOFF_S = 20
 HISTORY_BUSY_TRIES = 6
 HISTORY_BUDGET_S = 100 * 60
+# A pause after each write request: sustained writes make sqld compact its replication log without end, and then no
+# other write takes the lock (Oct 3 2026, the LCA history loads; Dec 2 2026, this one). 0.2 s keeps the first load's
+# remainder inside its budget; one that runs out stops cleanly and resumes the next night.
+HISTORY_PAUSE_S = 0.2
 _HISTORY_COLUMNS = "receipt, form, status, grp, usc_on, first_seen, last_seen, office"
 
 
@@ -751,6 +755,7 @@ def run_guarded(db, stmts, started: float, per_request: int = 500) -> str | None
             return None
         run_stmts(db, chunk, per_request=len(chunk), one_commit=True)
         sent += 1
+        time.sleep(HISTORY_PAUSE_S)
 
 
 def load_history(folder: str) -> int:
