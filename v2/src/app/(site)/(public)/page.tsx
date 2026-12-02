@@ -34,10 +34,11 @@ import {
   CTASection,
 } from "@/components/home";
 import { RoadSection } from "@/components/home/RoadSection";
-import { ShareYoursBand, StepsBand, UscisBand, type HomeReached } from "@/components/home/AfterPermBands";
-import { getBlockReceivedSpans, getSampleMonths } from "@/lib/db/uscisSample";
+import { ShareYoursBand, StepsBand, UscisBand } from "@/components/home/AfterPermBands";
+import type { FormStrip } from "@/components/home/UscisMonthsPicture";
+import { getSampleMonths } from "@/lib/db/uscisSample";
 import { BOARD_FORMS, NOW_FORMS } from "@/lib/uscisBoard";
-import { blocksInMonth, formReached, type BlockFigures, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { formReached, monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import {
   getFAQPageSchema,
   getSoftwareApplicationSchema,
@@ -196,15 +197,21 @@ export default async function HomePage() {
   ]);
   // Past PERM (Dec 2 2026): where USCIS is with each common form, from the sample's months record, by the USCIS board's
   // own rule (formReached), so the homepage, the board and each form's month pages name the same month.
-  const [monthsDoc, spans] = await Promise.all([
-    getSampleMonths().catch(softFail<SampleMonthsDoc | null>("home/page.getSampleMonths", null)),
-    getBlockReceivedSpans().catch(softFail<Record<string, BlockFigures>>("home/page.getBlockReceivedSpans", {})),
-  ]);
-  const uscisReached: HomeReached[] = monthsDoc
+  const monthsDoc = await getSampleMonths().catch(softFail<SampleMonthsDoc | null>("home/page.getSampleMonths", null));
+  // Each form's newest receipt months as the board counts them, at least eight and always back to one month before the
+  // month USCIS has reached (the board's rule), at most a year, so the lime month is always drawn.
+  const uscisStrips: FormStrip[] = monthsDoc
     ? NOW_FORMS.flatMap((form) => {
-        const r = formReached(monthsDoc, form);
+        const all = monthProgress(monthsDoc, form, 12);
+        const reached = formReached(monthsDoc, form)?.reached.month ?? null;
+        const at = reached ? all.findIndex((m) => m.month === reached) : -1;
+        const months = all
+          .slice(0, Math.min(all.length, Math.max(8, at + 2)))
+          .map((m) => ({ month: m.month, approved: m.approved, closed: m.closed, withdrawn: m.withdrawn, open: m.open, counted: m.counted }))
+          .reverse();
+        if (months.length === 0) return [];
         const name = BOARD_FORMS.find((f) => f.form === form)?.name ?? form;
-        return r ? [{ form, name, reached: r.reached, next: r.next, blocks: blocksInMonth({ by_block: spans }, r.reached.month) }] : [];
+        return [{ form, name, reached, months, href: `/uscis-processing-times/${form.toLowerCase()}` }];
       })
     : [];
   const analyst = snapshot
@@ -277,7 +284,7 @@ export default async function HomePage() {
       </LiveDataBand>
       {/* Past PERM, in the order people come for it (Dec 2 2026): a USCIS receipt and where USCIS is, how long each step
           after PERM is taking with the field offices and consulates, then their own dates to compare and share. */}
-      <UscisBand reached={uscisReached} />
+      <UscisBand strips={uscisStrips} />
       <StepsBand />
       <ShareYoursBand />
       <RoadSection pwdPending={pwdPending} frontierMonth={workingMonth} i140MedianMonths={i140Median?.medianMonths ?? null} />

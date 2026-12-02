@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { CALCULATOR_PAGES } from "@/lib/siteMap";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
-import { CalendarCheckIcon, CurrencyDollarIcon, HourglassMediumIcon } from "@phosphor-icons/react/ssr";
+import { CalendarCheckIcon, CurrencyDollarIcon, HourglassMediumIcon, IdentificationCardIcon, StackIcon } from "@phosphor-icons/react/ssr";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -23,10 +23,14 @@ import { longDate } from "@convex/lib/months";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { DataTour } from "@/components/tools/DataTour";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { getSampleMonths } from "@/lib/db/uscisSample";
+import { getI485Trend } from "@/lib/db/publicData";
+import { formReached, type SampleMonthsDoc } from "@/lib/uscisSample";
+import { softFail } from "@/lib/softRead";
 
-const TITLE = "Live PERM Data Overview";
+const TITLE = "Live Data for Every Step to a Green Card";
 const DESCRIPTION =
-  "Where DOL's PERM queue stands today: the month under review, the average to a determination, and the wage backlog, from DOL's own figures.";
+  "Where DOL's PERM queue and USCIS stand today: the months each is deciding, the waits and what's pending, from the agencies' figures and our daily checks.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -50,8 +54,17 @@ export const revalidate = 86400;
 
 export default async function ToolsPage() {
   // Where DOL is: the month and the wage requests by our own check, DOL's average by its date (lib/db/dolPosition.ts).
-  const where = await getDolPosition();
+  // Past PERM (Dec 2 2026): the months USCIS has reached by the USCIS board's rule, and USCIS's own I-485 inventory.
+  const [where, monthsDoc, inventory] = await Promise.all([
+    getDolPosition(),
+    getSampleMonths().catch(softFail<SampleMonthsDoc | null>("tools/page.getSampleMonths", null)),
+    getI485Trend().catch(softFail<{ asOf: string; total: number }[]>("tools/page.getI485Trend", [])),
+  ]);
   const dolAsOf = formatAsOf(where.dolAsOf);
+  const i485 = monthsDoc ? formReached(monthsDoc, "I-485")?.reached.month ?? null : null;
+  const i765 = monthsDoc ? formReached(monthsDoc, "I-765")?.reached.month ?? null : null;
+  const pending = inventory.at(-1) ?? null;
+  const sampleDay = monthsDoc?.as_of ?? null;
 
   return (
     <>
@@ -69,12 +82,13 @@ export default async function ToolsPage() {
               figure and calculator, and the queue is one of the things it links
               to. The H1 now says what the page is, matching its own title. */}
           <h1 className="font-heading text-3xl font-bold leading-tight sm:text-5xl">
-            Live PERM data
+            Live data for every step
           </h1>{" "}
-          {where.checkedOn || dolAsOf ? (
+          {where.checkedOn || dolAsOf || sampleDay ? (
             <p className="mt-3 text-base text-soft sm:text-lg">
               {where.checkedOn ? `Read from DOL's case status on ${longDate(where.checkedOn)}. ` : ""}
-              {dolAsOf ? `DOL's average as of ${dolAsOf}.` : ""}
+              {dolAsOf ? `DOL's average as of ${dolAsOf}. ` : ""}
+              {sampleDay ? `USCIS's cases from our daily sample, ${longDate(sampleDay)}.` : ""}
             </p>
           ) : null}
         </div>{" "}
@@ -101,6 +115,31 @@ export default async function ToolsPage() {
                 icon={<CurrencyDollarIcon weight="bold" className="text-primary-text" />}
                 value={where.pwdPending !== null ? where.pwdPending.toLocaleString("en-US") : "Not published"}
                 note="Prevailing wage, the stage before recruitment."
+              />
+            </FigureRow>
+          </section>
+        ) : null}{" "}
+        {i485 || i765 || pending ? (
+          <section aria-label="Live USCIS position">
+            <FigureRow className="border-t-0 shadow-none">
+              <Figure kind="measured"
+                tone="lime"
+                label="USCIS has reached I-485s filed"
+                icon={<StackIcon weight="bold" />}
+                value={formatMonth(i485) ?? "Not counted yet"}
+                note="The newest month it has decided at least half of, from our daily sample."
+              />
+              <Figure kind="measured"
+                label="And work permits filed"
+                icon={<IdentificationCardIcon weight="bold" className="text-primary-text" />}
+                value={formatMonth(i765) ?? "Not counted yet"}
+                note="The I-765, by the same rule."
+              />
+              <Figure kind="official"
+                label="Employment-based I-485s pending"
+                icon={<HourglassMediumIcon weight="bold" className="text-primary-text" />}
+                value={pending ? pending.total.toLocaleString("en-US") : "Not published"}
+                note={pending ? `USCIS's own inventory, as of ${formatAsOf(pending.asOf)}.` : "USCIS's own inventory."}
               />
             </FigureRow>
           </section>
