@@ -216,6 +216,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
         label="Next steps for a filing month"
         steps={[
           { href: "#month-alert", label: "Email me when DOL reaches my month" },
+          { href: "/perm-case-alerts", label: "Email me the day my request is decided" },
           { href: "/tools/pwd-calculator", label: "Estimate when mine will be decided" },
         ]}
       />{" "}
