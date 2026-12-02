@@ -274,10 +274,13 @@ export function StepFigures({
   allHref?: string;
   className?: string;
 }) {
-  if (steps.length === 0) return null;
-  const span = scaleOf(scaleFrom ?? steps, marks);
+  // Only a step with its median and middle half is drawn: one with too few cases has no bar to draw, and a page
+  // that hands it here anyway (a consulate with a thin step) must still render (StepsByStage lists those apart).
+  const drawn = steps.filter((s) => s.median !== null && s.p25 !== null && s.p75 !== null);
+  if (drawn.length === 0) return null;
+  const span = scaleOf((scaleFrom ?? drawn).filter((s) => s.median !== null), marks);
   const pct = (d: number) => `${Math.min(100, (d / span) * 100)}%`;
-  const ids = new Set(steps.map((s) => s.id));
+  const ids = new Set(drawn.map((s) => s.id));
   const shownMarks = marks.filter((m) => m.steps.some((id) => ids.has(id)));
   return (
     <div className={className}>
@@ -288,10 +291,10 @@ export function StepFigures({
           span={span}
           marks={shownMarks}
           legend={legend}
-          months={steps.some((s) => s.months.filter((m) => m.median !== null).length >= 2)}
+          months={drawn.some((s) => s.months.filter((m) => m.median !== null).length >= 2)}
         />{" "}
         <ul aria-label={label} className="grid gap-0.5">
-          {steps.map((s) => (
+          {drawn.map((s) => (
             <Fragment key={s.id}>
               {" "}
               <StepRow s={s} pct={pct} marks={shownMarks} />
