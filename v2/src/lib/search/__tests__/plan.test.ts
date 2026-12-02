@@ -160,7 +160,7 @@ describe("a state, occupation or visa search reads the way its size calls for (D
   const plan = (sql: string, args: (string | number)[]) =>
     db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...args).map((r) => String((r as { detail: string }).detail)).join(" ");
   beforeAll(() => {
-    db.exec("CREATE INDEX IF NOT EXISTS case_search_filed ON case_search (filed_on)");
+    db.exec("CREATE INDEX IF NOT EXISTS case_search_walk_filed ON case_search (filed_on, case_number, program, status_group, state, soc_group, visa_class)");
     db.exec("CREATE INDEX IF NOT EXISTS case_search_state_grp_decided ON case_search (state, status_group, decided_on) WHERE state IS NOT NULL");
     db.exec("CREATE INDEX IF NOT EXISTS case_search_prog_wage ON case_search (program, wage_yearly)");
   });
@@ -177,7 +177,7 @@ describe("a state, occupation or visa search reads the way its size calls for (D
   it("a broad one walks the date index; a narrow one reads its own index; the count always reads its own", () => {
     const asked = q({ programs: ["perm"], states: ["CA", "TX"] });
     const broad = planList(asked, "case_search", false, true);
-    expect(plan(broad.sql, broad.args)).toMatch(/case_search_filed/);
+    expect(plan(broad.sql, broad.args)).toMatch(/case_search_walk_filed/);
     const narrow = planList(asked, "case_search", false, false);
     expect(plan(narrow.sql, narrow.args)).toMatch(/case_search_state_grp_decided/);
     for (const p of [broad, narrow]) expect(plan(p.countSql, p.countArgs)).toMatch(/case_search_state_grp_decided/);
