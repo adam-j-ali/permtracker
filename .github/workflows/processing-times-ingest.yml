@@ -141,6 +141,10 @@ jobs:
         if: always() && inputs.quick != 'true'
         working-directory: v2
         timeout-minutes: 35
+        # The employer pages whose notices moved are rebuilt (lib_dol_records.refresh_pages); a refused refresh
+        # records the run partial.
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
         run: |
           python3 scripts/ingest_warn.py --runner github \
             || python3 scripts/record_ingest_failure.py --script ingest_warn.py --note "WARN notices failed"
@@ -151,6 +155,9 @@ jobs:
       - name: Debarment lists
         if: always() && inputs.quick != 'true'
         working-directory: v2
+        # The employer and law firm pages that print a debarment that moved, started or ended are rebuilt.
+        env:
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
         run: |
           python3 scripts/ingest_debarments.py \
             || python3 scripts/record_ingest_failure.py --script ingest_debarments.py --note "debarment lists failed" || true
@@ -254,7 +261,7 @@ jobs:
       # republished (roughly weekly). A failed call doesn't stop the steps after
       # it (the data is already stored); it turns the run red at the end.
       - name: Expire the DOL pages
-        if: steps.ingest.outputs.dol_changed == 'true'
+        if: always() && steps.ingest.outputs.dol_changed == 'true'
         env:
           REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
           # Through env, not interpolated into the shell: the value is parsed

@@ -11,7 +11,9 @@ git, flock, timeout, nice, systemctl, date), each writing what it was asked to o
      document from the tables and asks DOL nothing: no pass, no walk, no gap sweep, no backtest.
   3. It gives way to a sweep that is about to run, because a sweep that finds the lock taken skips its run.
   4. Its unit's time limit stays under that give-way figure.
-  5. A step that fails turns the run red and the pages are not expired on top of a half-built set.
+  5. A step that fails turns the run red, and the pages are expired all the same: what the other steps wrote is
+     in the tables, and a page on its own window would print it anyway. A refresh the site refused is red too, and
+     then nothing is purged or told to IndexNow.
   6. The deploy starts it only after the new release is live, in the background, and can't fail over it.
   7. IndexNow hears about the pages a pass refreshed only once they're expired (and the sweep's own pages only
      once Cloudflare's copies are dropped), through scripts/indexnow_submit.py, and a refusal there never turns
@@ -36,6 +38,12 @@ failures: list[str] = []
 # One line per call: the program and its arguments. python3 fails when its script is named in $SWEEP_FAIL.
 RECORD = r"""#!/bin/bash
 echo "$(basename "$0") $*" >> "$SWEEP_LOG"
+"""
+# curl as the stand-in above, failing (as curl -f does on a refusal) when the route it asks is named in $SWEEP_FAIL.
+FAKE_CURL = r"""#!/bin/bash
+echo "curl $*" >> "$SWEEP_LOG"
+case "$*" in *"$SWEEP_FAIL"*) [ -n "$SWEEP_FAIL" ] && exit 22 ;; esac
+exit 0
 """
 # flock as the real one: with a command after the lock file (`flock -w 120 FILE cmd ...`) it runs the command; with a
 # descriptor (`flock -n 9`) it only takes the lock.
@@ -92,8 +100,9 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
         (t / "env" / "production.env").write_text('REVALIDATE_SECRET="test-secret"\n')
         stand_ins = {"python3": FAKE_PYTHON, "timeout": FAKE_TIMEOUT, "nice": FAKE_NICE,
                      "systemctl": FAKE_SYSTEMCTL, "date": FAKE_DATE}
-        for name in ("node", "curl", "git"):
+        for name in ("node", "git"):
             stand_ins[name] = RECORD
+        stand_ins["curl"] = FAKE_CURL
         stand_ins["flock"] = FAKE_FLOCK
         for name, body in stand_ins.items():
             f = t / "bin" / name
@@ -157,8 +166,8 @@ def main() -> int:
           code == 0 and "every step finished clean" in out and told(calls, "answer")
           and any("record_ingest_failure.py" in c and "indexnow_submit.py --answer" in c for c in calls),
           f"{code} {out[-300:]}")
-    code, calls, out = run("case-status-pending", fail="build_filings_by_day.py")
-    check("no IndexNow when the pages weren't expired", not told(calls, "answer"), str(calls[-5:]))
+    code, calls, out = run("case-status-pending", fail="api/revalidate-sweep")
+    check("no IndexNow when the pages weren't expired", code == 1 and not told(calls, "answer"), f"{code} {calls[-5:]}")
     code, calls, out = run("case-status-pending", slugs=3)
     expired_at = [i for i, c in enumerate(calls) if "/api/revalidate-live-employers" in c]
     check("the employer pages whose live rows moved are told through the same sender, after they're expired",
@@ -181,7 +190,7 @@ def main() -> int:
     check("a refused purge ends the run red, with the pass and its builders run",
           code != 0 and scripts_run(calls)[:1] == ["ingest_case_status_direct.py --pending"] and purged(calls)
           and any("record_ingest_failure.py" in c and "purge_edge.py" in c for c in calls), f"{code} {out[-300:]}")
-    code, calls, out = run("case-status-pending", fail="build_filings_by_day.py")
+    code, calls, out = run("case-status-pending", fail="api/revalidate-sweep")
     check("no purge when the pages weren't expired", not any("purge_edge.py" in c for c in calls), str(calls[-5:]))
 
     # 1. The passes keep their order.
@@ -261,21 +270,30 @@ def main() -> int:
           code == 0 and scripts_run(calls) == [] and expired(calls) == [] and "skipping this daytime pass" in out,
           f"{code} {scripts_run(calls)} {out[-200:]}")
     code, calls, out = run("case-status-active", next_sweep_min=60, fail="ingest_case_status_direct.py --active")
-    check("a failed daytime pass ends red, records the failure, and refreshes nothing",
-          code == 1 and expired(calls) == [] and any("record_ingest_failure.py" in c and "--active" in c for c in calls),
-          f"{code} {out[-300:]}")
+    check("a failed daytime pass ends red, records the failure, and still refreshes what it wrote",
+          code == 1 and expired(calls) == ["revalidate-sweep"]
+          and any("record_ingest_failure.py" in c and "--active" in c for c in calls), f"{code} {out[-300:]}")
     timer = (HERE / "systemd" / "permtracker-sweep@case-status-active.timer").read_text()
     check("its timer runs every 15 minutes on weekdays, Eastern, and never catches up a missed run",
           "OnCalendar=Mon..Fri *-*-* 07..19:00/15:00 America/New_York" in timer and "Persistent=false" in timer)
 
-    # 5. A failure is red, and nothing is expired over a half-built set.
+    # 5. A failure is red, and the pages are refreshed all the same.
     code, calls, out = run("case-status-docs", next_sweep_min=400, fail="ingest_case_status_direct.py --docs")
-    check("a failed rebuild ends red, records the failure, and expires nothing",
-          code == 1 and expired(calls) == [] and any("record_ingest_failure.py" in c and "--docs" in c for c in calls)
+    check("a failed rebuild ends red, records the failure, and still expires the pages",
+          code == 1 and expired(calls) == ["revalidate-sweep"]
+          and any("record_ingest_failure.py" in c and "--docs" in c for c in calls)
           and "these steps failed" in out, f"{code} {out[-300:]}")
     check("the steps after a failed one still run", len(scripts_run(calls)) == 10, str(scripts_run(calls)))
     code, calls, out = run("case-status-docs", next_sweep_min=400, fail="build_employer_map.py")
-    check("a failed builder ends red too", code == 1 and expired(calls) == [], f"{code}")
+    check("a failed builder ends red too, and its pass's pages are expired",
+          code == 1 and expired(calls) == ["revalidate-sweep"], f"{code} {expired(calls)}")
+    code, calls, out = run("case-status-pending", fail="build_sponsor_index.py")
+    check("a pending pass with a failed builder refreshes, purges and tells IndexNow, and ends red",
+          code == 1 and expired(calls) == ["revalidate-sweep"] and purged(calls) and told(calls, "answer")
+          and "these steps failed and the run carried on: build_sponsor_index.py" in out, f"{code} {out[-300:]}")
+    code, calls, out = run("pwd-pending", fail="ingest_pwd_status_direct.py --pending")
+    check("a failed wage-request pass refreshes the pages too, and ends red",
+          code == 1 and expired(calls) == ["revalidate-sweep"], f"{code} {expired(calls)}")
 
     # 6. The deploy starts it after the release is live, in the background, and never fails over it.
     d = DEPLOY.read_text()

@@ -35,6 +35,9 @@ expire(){  # expire <route> [json-file] [answer-file]: through nginx, which send
 # The sweep's pages: expire them, then drop Cloudflare's copies of exactly those pages (purge_edge.py, by the
 # pages' own tags), so readers get the new figures at once instead of up to 10 minutes later. A refused purge
 # ends the run red; the copies still age out on their own.
+# Every pass expires them, a pass with a failed step too: whatever its steps did write is in the tables, a page that
+# renders on its own window would print it anyway, and holding the refresh back only kept the rest of the day's
+# figures off the pages for up to a window more (Dec 2 2026). The failed steps still end the run red.
 # Then IndexNow hears about the same pages (tell_indexnow, below).
 expire_sweep(){
   local answer; answer="$(mktemp)"
@@ -110,7 +113,7 @@ case_status(){  # case_status <full|pending>
       rm -f "$urls"
     else echo "no employer pages changed"; fi
   fi
-  [ ${#failed[@]} -eq 0 ] && expire_sweep
+  expire_sweep
 }
 
 # A sweep due within this many minutes rebuilds every document itself. The rebuild's own unit is stopped at 75
@@ -146,7 +149,7 @@ docs_after_deploy(){
   builders
   derived
   filings_by_day
-  [ ${#failed[@]} -eq 0 ] && expire_sweep
+  expire_sweep
 }
 
 ACTIVE_GIVE_WAY=15
@@ -158,7 +161,7 @@ active_pass(){
   if ! timeout 14m nice -n 10 python3 scripts/ingest_case_status_direct.py --active; then
     fail "ingest_case_status_direct.py --active" "the daytime pass failed or ran past 14m"; failed+=("sweep")
   fi
-  [ ${#failed[@]} -eq 0 ] && expire_sweep
+  expire_sweep
 }
 pwd_status(){  # pwd_status <pending|full|active>
   local mode="$1" limit=170m
@@ -166,7 +169,7 @@ pwd_status(){  # pwd_status <pending|full|active>
   if ! timeout "$limit" nice -n 10 python3 scripts/ingest_pwd_status_direct.py --"$mode"; then
     fail "ingest_pwd_status_direct.py --$mode" "the pass failed or ran past $limit"; failed+=("sweep")
   fi
-  [ ${#failed[@]} -eq 0 ] && expire_sweep
+  expire_sweep
   # An unfinished backfill leg is run here, in the same unit, rather than dispatched to GitHub.
   if [ "$mode" = pending ]; then
     decision="$(python3 scripts/ingest_pwd_status_direct.py --resume-check)"; echo "$decision"
