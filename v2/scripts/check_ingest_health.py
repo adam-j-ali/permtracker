@@ -114,6 +114,10 @@ MANY_SOURCE_SCRIPTS = {"ingest_warn.py": "Layoff notices",
                        "ingest_warn.py:server": "Layoff notices (the four states read from the Internet Archive)"}
 PART_STREAK = 3
 PART_MANY = 5
+# A loader that stored its records but whose pages refused the refresh records `partial` with this in its note
+# (lib_dol_records.NOT_REFRESHED; test_ingest_health.py pins the two equal). That's a break, never a one-source watch:
+# the pages print the old records for up to their 30-day window.
+REFRESH_REFUSED_NOTE = "pages not refreshed: "
 
 
 def parts_failed(note: str) -> list[str]:
@@ -216,7 +220,8 @@ def check_runs(db) -> int:
         capped = status == "partial" and SWEEP_CAP_NOTE in note
         # One source of many, not yet PART_STREAK runs running and not PART_MANY at once: a watch.
         streaks = part_streaks(history.get(key, [])) if status == "partial" else {}
-        watch = bool(streaks) and max(streaks.values()) < PART_STREAK and len(streaks) < PART_MANY
+        watch = (bool(streaks) and max(streaks.values()) < PART_STREAK and len(streaks) < PART_MANY
+                 and REFRESH_REFUSED_NOTE not in note)
         broken = status in BROKEN_STATUSES and not capped and not watch
         verdict = "BROKEN" if broken else ("ok (capped)" if capped else (
             "watching" if watch else ("ok" if status == "ok" else status)))
@@ -879,6 +884,151 @@ CAP_STREAK_JOBS = (("walk", "ingest_case_status_direct.py --discover"),
                    ("full pass", "ingest_case_status_direct.py --full"))
 
 
+# ── A loader that stopped running ───────────────────────────────────────────
+#
+# The freshness rows' own "has not RUN" limit is twice a dataset's budget and at least a week (main, below): a daily
+# loader whose dataset has a 30-day budget could stop for two months before anything said so. Each loader's runs say
+# how often it runs. A key that runs about daily (the median gap between its days with a run at most RUN_DAILY_MEDIAN
+# days) is due again within RUN_INTERVAL_SLACK times its 90th-percentile gap, never under RUN_INTERVAL_FLOOR_DAYS:
+# three days for a daily job, about four and a half for one that skips weekends. Judged only on a steady record, a run
+# on RUN_INTERVAL_MIN_DAYS days or more across RUN_INTERVAL_SPAN_DAYS or more, so a job run a few times by hand is
+# never expected again.
+RUN_DAILY_MEDIAN = 1.5
+RUN_INTERVAL_SLACK = 1.5
+RUN_INTERVAL_FLOOR_DAYS = 3.0
+RUN_INTERVAL_MIN_DAYS = 5
+RUN_INTERVAL_SPAN_DAYS = 7
+# Modes that run until their work is done (a backfill, an archive walk, one year or one file by hand).
+FINITE_MODES = frozenset({"--backfill", "--archive", "--all", "--fy", "--from-file", "--local", "--local-csv",
+                          "--resume-check", "--dry-run", "--force"})
+# Keys a stop doesn't mean a defect for, each with its reason. A job retired on purpose goes here until its rows age out
+# of the RUN_FAILURE_WINDOW_DAYS window.
+RUN_INTERVAL_EXEMPT = {
+    "ingest_case_status_direct.py --docs": "runs after a release goes live, and a day with no release has none",
+}
+# The Mac's browser timers stop whenever the Mac sleeps: check_browser_timers warns on them by their own intervals.
+RUN_INTERVAL_SKIP_PREFIXES = ("browser-timer:",)
+
+
+def et_day(ms: int) -> datetime.date:
+    from zoneinfo import ZoneInfo  # noqa: PLC0415
+    return datetime.datetime.fromtimestamp(int(ms) / 1000, ZoneInfo("America/New_York")).date()
+
+
+def run_interval(finished: list[int], now_ms: float) -> tuple[float, float] | None:
+    """(days since the newest run, the days within which the next is due) for a key that runs about daily on a
+    steady record; None for any other."""
+    days = sorted({et_day(f) for f in finished})
+    if len(days) < RUN_INTERVAL_MIN_DAYS or (days[-1] - days[0]).days < RUN_INTERVAL_SPAN_DAYS:
+        return None
+    gaps = sorted((b - a).days for a, b in zip(days, days[1:]))
+    if statistics.median(gaps) > RUN_DAILY_MEDIAN:
+        return None
+    p90 = gaps[max(0, -(-9 * len(gaps) // 10) - 1)]
+    return (now_ms - max(finished)) / 86_400_000, max(RUN_INTERVAL_FLOOR_DAYS, RUN_INTERVAL_SLACK * p90)
+
+
+def check_run_intervals(db, now_ms: float | None = None) -> int:
+    """Fail when a loader that runs about daily hasn't run within its own interval (see RUN_DAILY_MEDIAN)."""
+    now = NOW_MS if now_ms is None else now_ms
+    cutoff = int(now - RUN_FAILURE_WINDOW_DAYS * 86_400_000)
+    try:
+        rows = query_rows(db, "SELECT script, finished_at FROM ingest_runs WHERE finished_at >= ?", [cutoff])
+    except RuntimeError as exc:
+        return unreadable("ingest_runs (run intervals)", exc)
+    runs: dict[str, list[int]] = {}
+    for script, finished in rows:
+        key = run_key(script)
+        if finished is None or key.startswith(RUN_INTERVAL_SKIP_PREFIXES):
+            continue
+        runs.setdefault(key, []).append(int(finished))
+    stopped, judged = [], 0
+    for key in sorted(runs):
+        mode = key.split()[1] if " " in key else ""
+        if mode in FINITE_MODES or key in RUN_INTERVAL_EXEMPT:
+            continue
+        got = run_interval(runs[key], now)
+        if got is None:
+            continue
+        judged += 1
+        age, due = got
+        if age > due:
+            stopped.append((key, age, due))
+    print(f"run intervals     : {judged} loaders run about daily; {len(stopped)} past their own interval")
+    if not stopped:
+        return 0
+    # One line, so the morning report (daily_monitor.health_lines) carries each loader with its numbers.
+    named = "; ".join(f"{k} (last ran {age:.1f} days ago, runs about daily, due within {due:.1f})" for k, age, due in stopped)
+    print(f"\nOUR INGEST HAS STOPPED running for: {named}")
+    print("A loader that ran to its end on purpose goes in RUN_INTERVAL_EXEMPT with the reason.")
+    return 1
+
+
+# ── A loader that wrote far less than before ────────────────────────────────
+#
+# A loader can finish `ok` after reading a cut-off file and write a fraction of its rows. Warned when a loader's newest
+# clean run wrote under ROW_DROP_SHARE of the clean run before it, judged only where the runs before were steady (the
+# ROW_DROP_STEADY_RUNS before the newest all within a factor of ROW_DROP_STEADY_SPREAD, none empty) and wrote at least
+# ROW_DROP_MIN_ROWS: a loader whose count swings on its own never reads steady, and a small one's halving is noise.
+ROW_DROP_SHARE = 0.5
+ROW_DROP_STEADY_RUNS = 4
+ROW_DROP_STEADY_SPREAD = 2.0
+ROW_DROP_MIN_ROWS = 100
+# The loaders whose written count is what changed since the last run, never what the source holds, so a quiet day
+# writes few rows by design. By filename, whatever the mode.
+ROW_DROP_EXEMPT = {
+    "ingest_case_status_direct.py": "writes the statuses that changed, at DOL's own pace",
+    "ingest_pwd_status_direct.py": "writes the wage requests whose status changed, at DOL's own pace",
+    "sweep_serial_gaps.py": "writes the cases its gap walk found, which come in bursts",
+    "ingest_warn.py": "writes the notices new or changed since the last read",
+    "ingest_warn.py:server": "writes the notices new or changed since the last read",
+    "ingest_whd.py": "writes the cases that changed (sync_rows)",
+    "ingest_osha.py": "writes the inspections that changed (sync_rows)",
+    "ingest_sam_exclusions.py": "writes the exclusions that changed (sync_rows)",
+    "ingest_taa.py": "writes the petitions that changed (sync_rows)",
+    "ingest_ppp.py": "writes the loans that changed (sync_rows)",
+    "ingest_uscis_h1b_hub.py": "writes one fiscal year or two, as the hub's quarter requires",
+    "ingest_uscis_quarterly.py": "writes only the files USCIS newly posted, none most days",
+    "ingest_uscis_rfe.py": "writes only the fiscal years USCIS newly posted, none most days",
+    "indexnow_submit.py": "counts the pages a pass told the search engines about, which follow the pass",
+}
+
+
+def row_drop(written: list[int]) -> tuple[int, int] | None:
+    """(the newest run's rows, the run before's) when the newest is a drop on a steady record, newest first."""
+    if len(written) < 1 + ROW_DROP_STEADY_RUNS:
+        return None
+    newest, before = written[0], written[1:1 + ROW_DROP_STEADY_RUNS]
+    if min(before) <= 0 or max(before) > ROW_DROP_STEADY_SPREAD * min(before) or before[0] < ROW_DROP_MIN_ROWS:
+        return None
+    return (newest, before[0]) if newest < ROW_DROP_SHARE * before[0] else None
+
+
+def check_row_drops(db, now_ms: float | None = None) -> int:
+    """Warn when a loader's newest clean run wrote under half the rows of the clean run before it. A warning only:
+    a source can shrink for real, and the note says which run to read."""
+    now = NOW_MS if now_ms is None else now_ms
+    cutoff = int(now - RUN_FAILURE_WINDOW_DAYS * 86_400_000)
+    try:
+        rows = query_rows(db, "SELECT script, rows_written, finished_at FROM ingest_runs "
+                              "WHERE finished_at >= ? AND status = 'ok' ORDER BY finished_at DESC", [cutoff])
+    except RuntimeError as exc:
+        return unreadable("ingest_runs (rows written)", exc)
+    written: dict[str, list[int]] = {}
+    for script, n, _finished in rows:
+        key = run_key(script)
+        if n is None or str(n).strip() == "" or key.split()[0] in ROW_DROP_EXEMPT:
+            continue
+        written.setdefault(key, []).append(int(n))
+    drops = [(k, got) for k in sorted(written) if (got := row_drop(written[k]))]
+    print(f"rows written      : {len(written)} loaders compared; {len(drops)} wrote under half their run before; "
+          f"not compared (each writes only what changed): {', '.join(sorted(ROW_DROP_EXEMPT))}")
+    for key, (newest, before) in drops:
+        print(f"::warning::{key}'s newest clean run wrote {newest:,} rows, under half the {before:,} of the clean run "
+              "before it. A source that shrank for real reads like this, and so does a cut-off file: read the run's note")
+    return 0
+
+
 def check_cap_streak(db) -> int:
     """Warn when a job has stopped on its own cap or time budget on each of
     its last CAP_STREAK_RUNS runs. Never fails the check; see above."""
@@ -1407,6 +1557,8 @@ def main() -> int:
     builders_bad = check_nightly_builders(db)
     watched_bad = check_watched(db)
     daytime_bad = check_daytime_pass(db)
+    intervals_bad = check_run_intervals(db)
+    check_row_drops(db)         # a warning only; see ROW_DROP_SHARE
     check_cap_streak(db)        # a warning only; see CAP_STREAK_RUNS
     check_unclassified_statuses(db)   # a warning only; see its docstring
     check_warn_states(db)             # a warning only; see its docstring
@@ -1469,7 +1621,7 @@ def main() -> int:
     # compute an age either, so the page silently stops warning about that row.
     if (runs_bad or frontier_bad or yield_bad or backfill_bad or demand_bad
             or coverage_bad or gapsweep_bad or builders_bad or watched_bad or daytime_bad or docs_bad or views_bad
-            or lca_numbers_bad or lca_years_bad or handread_bad or unparseable):
+            or lca_numbers_bad or lca_years_bad or handread_bad or intervals_bad or unparseable):
         return 1
     print("All datasets within their declared freshness budgets, every ingest's "
           "most recent run finished clean, the discovery frontier is moving, the "

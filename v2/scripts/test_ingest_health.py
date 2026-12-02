@@ -649,6 +649,9 @@ def main() -> int:
     check_lca_years_rules()
     check_coverage_rules()
     check_typed_perm_quarters_rules()
+    check_a_stopped_daily_loader_fails_within_days()
+    check_a_loader_writing_far_less_warns()
+    check_a_refused_refresh_is_never_a_watch()
     print(f"\n  {len(failures)} failure(s)")
     return 1 if failures else 0
 
@@ -880,7 +883,124 @@ def check_one_source_of_many_is_a_watch() -> None:
 CHECKS = ("check_runs", "check_frontier", "check_discovery_yield", "check_backfill", "check_gap_sweep",
           "check_nightly_builders",
           "check_watched", "check_daytime_pass", "check_lookup_demand", "check_coverage_stated", "check_precomputed_docs",
-          "check_wage_views", "check_lca_numbers", "check_lca_years")
+          "check_wage_views", "check_lca_numbers", "check_lca_years", "check_run_intervals")
+
+
+class RunRowsDB:
+    """`ingest_runs` for the interval and row checks: (script, status, rows_written, finished_ms) rows, served in the
+    column order each query names."""
+
+    def __init__(self, rows):
+        self.rows = rows
+
+    def execute(self, sql, args=None):
+        cutoff = int(args[0])
+        keep = sorted((r for r in self.rows if r[3] >= cutoff and ("status = 'ok'" not in sql or r[1] == "ok")),
+                      key=lambda r: -r[3])
+        cell = lambda v: {"type": "null"} if v is None else {"type": "text", "value": str(v)}  # noqa: E731
+        if sql.startswith("SELECT script, finished_at"):
+            out = [[cell(r[0]), cell(r[3])] for r in keep]
+        else:
+            out = [[cell(r[0]), cell(r[2]), cell(r[3])] for r in keep]
+        return {"response": {"result": {"rows": out}}}
+
+
+def check_a_stopped_daily_loader_fails_within_days() -> None:
+    """A loader that runs about daily is due again within about three days, whatever its dataset's budget: the
+    freshness rows' own limit (twice the budget, at least a week) let a daily loader stop for months unseen."""
+    import contextlib
+    import io
+
+    day = 86_400_000
+
+    def daily(script, last_days_ago, *, every=1, days=20, weekdays_only=False):
+        rows = []
+        for i in range(days):
+            t = int(NOW - (last_days_ago + i * every) * day)
+            if weekdays_only and datetime.datetime.fromtimestamp(t / 1000).weekday() >= 5:
+                continue
+            rows.append((script, "ok", 10, t))
+        return rows
+
+    def verdict(rows):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = health.check_run_intervals(RunRowsDB(rows))
+        return code, out.getvalue()
+
+    code, said = verdict(daily("ingest_debarments.py", 0.5))
+    check("intervals: a daily loader that ran this morning passes", code == 0 and "1 loaders run about daily" in said, said)
+    code, said = verdict(daily("ingest_debarments.py", 4))
+    check("intervals: a daily loader quiet for four days fails, named with its numbers",
+          code == 1 and "OUR INGEST HAS STOPPED running for: ingest_debarments.py (last ran 4.0 days ago" in said, said)
+    code, said = verdict(daily("ingest_debarments.py", 2.5))
+    check("intervals: two and a half days is inside a daily loader's three", code == 0, said)
+    code, said = verdict(daily("ingest_osha.py", 6, every=7, days=6))
+    check("intervals: a weekly loader isn't judged as a daily one", code == 0 and "0 loaders run about daily" in said, said)
+    code, said = verdict(daily("ingest_pwd_status_direct.py --backfill", 9))
+    check("intervals: a mode that runs until its work is done is never expected again", code == 0, said)
+    code, said = verdict(daily("ingest_case_status_direct.py --docs", 5))
+    check("intervals: an exempt key, with its reason, is never expected again", code == 0, said)
+    code, said = verdict(daily("browser-timer:bulletin-read", 9))
+    check("intervals: the Mac's browser timers are left to their own check", code == 0, said)
+    code, said = verdict([r for r in daily("probe.py", 9, days=3)])
+    check("intervals: a job run a few times by hand is never expected again", code == 0, said)
+    # A loader that skips weekends: Friday to Monday is three days and passes; its interval stretches to cover it.
+    got = health.run_interval([int(NOW - d * day) for d in (3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 17, 18, 19)], NOW)
+    check("intervals: a weekday loader's weekend gap stretches its own interval past three days",
+          got is not None and got[1] == 4.5, str(got))
+    check("intervals: a run written by a failure hook counts as a run too",
+          verdict(daily("ingest_debarments.py", 4) + [("ingest_debarments.py", "failed", None, int(NOW - day / 2))])[0] == 0)
+
+
+def check_a_loader_writing_far_less_warns() -> None:
+    """A loader whose newest clean run wrote under half the rows of its clean run before, on a steady record, is a
+    warning the morning report shows; one that swings on its own, or is exempt, is never compared."""
+    import contextlib
+    import io
+
+    def runs(script, counts, status="ok"):
+        # counts newest first, one run a day
+        return [(script, status, n, int(NOW - (i + 0.5) * 86_400_000)) for i, n in enumerate(counts)]
+
+    def verdict(rows):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = health.check_row_drops(RunRowsDB(rows))
+        return code, out.getvalue()
+
+    code, said = verdict(runs("ingest_debarments.py", [300, 820, 800, 790, 810]))
+    check("rows: a steady loader writing under half its last run warns, and never fails",
+          code == 0 and "::warning::ingest_debarments.py's newest clean run wrote 300 rows, under half the 820" in said, said)
+    code, said = verdict(runs("ingest_debarments.py", [500, 820, 800, 790, 810]))
+    check("rows: a dip that keeps more than half is no warning", "::warning::" not in said, said)
+    code, said = verdict(runs("build_h1b_ranks.py", [10, 900, 40, 600, 2000]))
+    check("rows: a loader whose count swings on its own is never compared", "::warning::" not in said, said)
+    code, said = verdict(runs("ingest_whd.py", [3, 900, 950, 920, 910]))
+    check("rows: an exempt loader is never compared, and the line names the exempt ones",
+          "::warning::" not in said and "ingest_whd.py" in said, said)
+    code, said = verdict(runs("build_groups.py", [10, 60, 55, 58, 61]))
+    check("rows: a loader writing a few dozen rows is never compared", "::warning::" not in said, said)
+    code, said = verdict(runs("ingest_debarments.py", [300, 820, 800, 790]))
+    check("rows: too few clean runs to call the record steady is no warning", "::warning::" not in said, said)
+    code, said = verdict(runs("ingest_debarments.py", [820, 800, 790, 810, 805]) + [("ingest_debarments.py", "failed", 0, int(NOW - 0.1 * 86_400_000))])
+    check("rows: a failed run is check_runs' to report, never compared here", "::warning::" not in said, said)
+
+
+def check_a_refused_refresh_is_never_a_watch() -> None:
+    """A loader whose pages refused the refresh records `partial`; on the layoff notices' run, which also names the
+    states it couldn't parse, that must still be a break and never a one-state watch."""
+    import contextlib
+    import io
+    import lib_dol_records
+
+    check("refresh: the health check's note is the loaders' note, byte for byte",
+          health.REFRESH_REFUSED_NOTE == lib_dol_records.NOT_REFRESHED)
+    note = f"40 states; FAILED: Alabama; 3 employer pages moved, {lib_dol_records.NOT_REFRESHED}the refresh answered 403"
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = run([("ingest_warn.py", "partial", note, int(NOW - H))])
+    check("refresh: a refused refresh breaks the run even beside one state's parse failure", code == 1, out.getvalue())
 
 
 def check_main_combines_every_check() -> None:
@@ -899,11 +1019,11 @@ def check_main_combines_every_check() -> None:
 
     saved = {name: getattr(health, name) for name in CHECKS + ("Database", "check_cap_streak",
                                                               "check_unclassified_statuses", "check_warn_states",
-                                                              "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters")}
+                                                              "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters", "check_row_drops")}
     try:
         health.Database = FreshDB
         for name in ("check_cap_streak", "check_unclassified_statuses", "check_warn_states", "check_hand_read_figures",
-                     "check_consular_facts", "check_typed_perm_quarters"):
+                     "check_consular_facts", "check_typed_perm_quarters", "check_row_drops"):
             setattr(health, name, lambda *a: 0)
         for name in CHECKS:
             setattr(health, name, lambda db: 0)
@@ -986,11 +1106,11 @@ def check_freshness_rows_read_plainly() -> None:
 
     saved = {name: getattr(health, name) for name in CHECKS + ("Database", "check_cap_streak",
                                                               "check_unclassified_statuses", "check_warn_states",
-                                                              "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters")}
+                                                              "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters", "check_row_drops")}
     try:
         health.Database = Rows
         for name in ("check_cap_streak", "check_unclassified_statuses", "check_warn_states", "check_hand_read_figures",
-                     "check_consular_facts", "check_typed_perm_quarters"):
+                     "check_consular_facts", "check_typed_perm_quarters", "check_row_drops"):
             setattr(health, name, lambda *a: 0)
         for name in CHECKS:
             setattr(health, name, lambda db: 0)
@@ -1036,11 +1156,11 @@ def check_layoff_lists_wait_on_employers() -> None:
 
         saved = {name: getattr(health, name) for name in CHECKS + ("Database", "check_cap_streak",
                                                                   "check_unclassified_statuses", "check_warn_states",
-                                                                  "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters")}
+                                                                  "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters", "check_row_drops")}
         try:
             health.Database = Rows
             for name in ("check_cap_streak", "check_unclassified_statuses", "check_warn_states",
-                         "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters"):
+                         "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters", "check_row_drops"):
                 setattr(health, name, lambda *a: 0)
             for name in CHECKS:
                 setattr(health, name, lambda db: 0)
@@ -1103,11 +1223,11 @@ def check_no_maximum_age_is_never_stale() -> None:
 
         saved = {name: getattr(health, name) for name in CHECKS + ("Database", "check_cap_streak",
                                                                   "check_unclassified_statuses", "check_warn_states",
-                                                                  "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters")}
+                                                                  "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters", "check_row_drops")}
         try:
             health.Database = Rows
             for name in ("check_cap_streak", "check_unclassified_statuses", "check_warn_states",
-                         "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters"):
+                         "check_hand_read_figures", "check_consular_facts", "check_typed_perm_quarters", "check_row_drops"):
                 setattr(health, name, lambda *a: 0)
             for name in CHECKS:
                 setattr(health, name, lambda db: 0)
