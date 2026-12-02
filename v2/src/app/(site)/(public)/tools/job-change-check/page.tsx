@@ -83,7 +83,7 @@ export default function JobChangeCheckPage() {
         </p>
       </header>{" "}
 
-      <section aria-labelledby="short-answer" className="mt-8 grid grid-cols-1 gap-x-10 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1fr)_28rem]">
+      <section aria-labelledby="short-answer" data-answer className="mt-8 grid grid-cols-1 gap-x-10 [&>*]:min-w-0 lg:grid-cols-[minmax(0,1fr)_28rem]">
         <div>
           <h2 id="short-answer" className="font-heading text-2xl font-bold">
             The short answer

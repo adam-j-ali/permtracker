@@ -248,7 +248,7 @@ export default async function EmployersUnderReviewPage() {
           ) : null}{" "}
 
           {held.length > 0 ? (
-            <section className="mt-10" aria-labelledby="on-hold-now">
+            <section className="mt-10" aria-labelledby="on-hold-now" data-answer>
               <h2 id="on-hold-now" className="font-heading text-xl font-bold">On hold right now</h2>{" "}
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
                 {`${formatInt(onHold)} PERM cases are on hold, ${formatShare(doc.pendingTotal ? onHold / doc.pendingTotal : 0)} of the ${formatInt(doc.pendingTotal)} DOL has pending, as of ${longDate(doc.asOf)}.`}
