@@ -96,6 +96,7 @@ function caseStatusOptions(family: boolean) {
 const PROGRESS_STATUS_OPTIONS = [
   { value: 'working', label: 'Working' },
   { value: 'waiting_intake', label: 'Waiting for intake' },
+  { value: 'waiting_period', label: 'Waiting period' },
   { value: 'filed', label: 'Filed' },
   { value: 'approved', label: 'Approved' },
   { value: 'under_review', label: 'Under review' },

@@ -182,8 +182,11 @@ vi.mock("@/components/status/case-stage-badge", () => ({
 }));
 
 vi.mock("@/components/status/progress-status-badge", () => ({
-  ProgressStatusBadge: ({ status }: any) => (
-    <span data-testid="progress-status-badge">{status}</span>
+  ProgressStatusBadge: ({ status, waitingDaysLeft }: any) => (
+    <span data-testid="progress-status-badge">
+      {status}
+      {waitingDaysLeft !== undefined ? ` ${waitingDaysLeft} left` : ""}
+    </span>
   ),
 }));
 
@@ -197,6 +200,7 @@ vi.mock("@/components/cases/detail/next-up-section.utils", () => ({
 // IMPORT AFTER MOCKS
 
 import CaseDetailPage from "../page";
+import { readerToday } from "@/lib/readerToday";
 
 // TEST FIXTURES
 
@@ -374,6 +378,27 @@ describe("CaseDetailPage - Case Details Rendering", () => {
     await renderPageAndWait("test-id");
 
     expect(screen.getByTestId("progress-status-badge")).toHaveTextContent("filed");
+  });
+
+  it("shows the waiting period and its days left after recruitment, never Filed", async () => {
+    // Every step done, the last one ten days ago: filing opens in 20 days.
+    const day = (n: number) => readerToday(new Date(Date.now() + n * 86_400_000));
+    const mockCase = createMockCaseData({
+      caseStatus: "recruitment",
+      progressStatus: "filed",
+      pwdDeterminationDate: day(-90),
+      jobOrderStartDate: day(-60),
+      jobOrderEndDate: day(-10),
+      sundayAdFirstDate: day(-55),
+      sundayAdSecondDate: day(-48),
+      noticeOfFilingStartDate: day(-60),
+      noticeOfFilingEndDate: day(-45),
+    });
+    mockCaseData.mockReturnValue(mockCase);
+
+    await renderPageAndWait("test-id");
+
+    expect(screen.getByTestId("progress-status-badge")).toHaveTextContent("waiting_period 20 left");
   });
 
   it("shows Professional badge when isProfessionalOccupation is true", async () => {

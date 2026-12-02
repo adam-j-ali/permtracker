@@ -25,10 +25,12 @@ export type CaseStatus =
   | "complete"
   | "closed";
 
-// Progress within a stage
+// Progress within a stage. "waiting_period" is the 30 days after recruitment ends before the ETA 9089 may be filed
+// (20 CFR 656.17(e); perm_flow.md: recruitment done "becomes Recruitment Waiting period").
 export type ProgressStatus =
   | "working"
   | "waiting_intake"
+  | "waiting_period"
   | "filed"
   | "approved"
   | "under_review"
@@ -50,6 +52,7 @@ export const CASE_STATUSES = [
 export const PROGRESS_STATUSES = [
   "working",
   "waiting_intake",
+  "waiting_period",
   "filed",
   "approved",
   "under_review",

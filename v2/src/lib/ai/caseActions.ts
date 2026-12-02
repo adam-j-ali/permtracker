@@ -333,6 +333,7 @@ export function dateNeededFor(caseStatus: string, progressStatus?: string): stri
     case 'pwd':
       return progressStatus === 'filed' ? 'the PWD filing date' : 'no dates: a case with none starts at PWD';
     case 'recruitment':
+      if (progressStatus === 'waiting_period') return 'every recruitment date (the 30-day wait after the last one is the waiting period)';
       return 'the PWD determination date';
     case 'eta9089':
       if (progressStatus === 'filed') return 'the ETA 9089 filing date';

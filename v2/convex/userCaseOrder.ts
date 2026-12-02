@@ -27,14 +27,7 @@ export const saveCaseOrder = mutation({
     caseIds: v.array(v.id("cases")),
     filters: v.object({
       status: v.optional(schema.tables.cases.validator.fields.caseStatus),
-      progressStatus: v.optional(v.union(
-        v.literal("working"),
-        v.literal("waiting_intake"),
-        v.literal("filed"),
-        v.literal("approved"),
-        v.literal("under_review"),
-        v.literal("rfi_rfe")
-      )),
+      progressStatus: v.optional(schema.tables.cases.validator.fields.progressStatus),
       searchQuery: v.optional(v.string()),
       favoritesOnly: v.optional(v.boolean()),
     }),

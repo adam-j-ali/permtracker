@@ -30,8 +30,8 @@ function recruitmentDone(endedDaysAgo: number) {
 describe("reopening a PERM case", () => {
   it("reopens in the waiting period as the dates put it elsewhere: recruitment done, waiting", () => {
     const c = recruitmentDone(10);
-    expect(calculateAutoStatus(c)).toEqual({ caseStatus: "recruitment", progressStatus: "filed" });
-    expect(determineReopenStatus(c)).toEqual({ caseStatus: "recruitment", progressStatus: "filed" });
+    expect(calculateAutoStatus(c)).toEqual({ caseStatus: "recruitment", progressStatus: "waiting_period" });
+    expect(determineReopenStatus(c)).toEqual({ caseStatus: "recruitment", progressStatus: "waiting_period" });
   });
 
   it("keeps a case whose recruitment isn't complete in recruitment, however long ago a step ended", () => {

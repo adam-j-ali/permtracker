@@ -182,7 +182,7 @@ export const QueryCasesInputSchema = z.object({
     .enum(PROGRESS_STATUSES)
     .optional()
     .describe(
-      'Filter by progress status. Options: working (Active work), waiting_intake (Awaiting client docs), filed (Submitted to DOL/USCIS), approved (Approved), under_review (Government review), rfi_rfe (RFI or RFE issued)'
+      'Filter by progress status. Options: working (Active work), waiting_intake (Awaiting client docs), waiting_period (Recruitment done, in the 30 days before the ETA 9089 may be filed), filed (Submitted to DOL/USCIS), approved (Approved), under_review (Government review), rfi_rfe (RFI or RFE issued)'
     ),
 
   hasRfi: z
@@ -329,7 +329,7 @@ export const queryCasesTool = tool({
 
 ## PARAMETERS SUMMARY:
 - caseStatus: Filter by case stage (pwd, recruitment, eta9089, i140, i485, consular, complete, closed); complete means the green card arrived
-- progressStatus: Filter by progress (working, waiting_intake, filed, approved, under_review, rfi_rfe)
+- progressStatus: Filter by progress (working, waiting_intake, waiting_period, filed, approved, under_review, rfi_rfe)
 - hasRfi/hasRfe: Filter for cases with active RFI/RFE (true/false)
 - hasOverdueDeadline: Filter for overdue deadlines (true/false)
 - deadlineWithinDays: Filter for deadlines within N days (number)

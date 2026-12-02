@@ -21,8 +21,10 @@ import {
   isRecruitmentComplete,
   calculateRecruitmentExpiration,
   calculateAutoStatus,
+  shownProgress,
   isFamilyBased,
   type CaseStatus,
+  type ProgressStatus,
   type StatusCalculationInput,
 } from "./perm";
 
@@ -211,6 +213,7 @@ const compactNumber = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: string): CaseCardData {
   const nextDeadline = calculateNextDeadline(caseData, todayISO);
+  const progress = shownProgress(caseData, todayISO);
 
   // Concatenate notes for preview (take first active note)
   const notesPreview = caseData.notes
@@ -235,7 +238,8 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     positionTitle: caseData.positionTitle,
     socCode: caseData.socCode,
     caseStatus: caseData.caseStatus,
-    progressStatus: caseData.progressStatus,
+    progressStatus: progress.progressStatus,
+    waitingDaysLeft: progress.waitingDaysLeft,
     nextDeadline: nextDeadline?.date,
     nextDeadlineLabel: nextDeadline ? getDeadlineCardLabel(nextDeadline.type) : undefined,
     isFavorite: caseData.isFavorite ?? false,
@@ -493,7 +497,7 @@ export type CaseDataForReopenStatus = StatusCalculationInput;
  */
 export interface ReopenStatusResult {
   caseStatus: Exclude<CaseStatus, "closed">;
-  progressStatus: "working" | "waiting_intake" | "filed" | "approved" | "under_review" | "rfi_rfe";
+  progressStatus: ProgressStatus;
 }
 
 /**

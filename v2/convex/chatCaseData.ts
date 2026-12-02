@@ -165,7 +165,7 @@ function projectFields(
  *
  * ## Filter Options
  * - `caseStatus`: Filter by case stage (pwd, recruitment, eta9089, i130, i140, i485, consular, complete, closed)
- * - `progressStatus`: Filter by progress status (working, waiting_intake, filed, approved, under_review, rfi_rfe)
+ * - `progressStatus`: Filter by progress status (working, waiting_intake, waiting_period, filed, approved, under_review, rfi_rfe)
  * - `hasRfi`: Filter for cases with active RFI requests
  * - `hasRfe`: Filter for cases with active RFE requests
  * - `hasOverdueDeadline`: Filter for cases with any overdue deadline
@@ -206,16 +206,7 @@ export const queryCases = query({
     caseStatus: v.optional(
       schema.tables.cases.validator.fields.caseStatus
     ),
-    progressStatus: v.optional(
-      v.union(
-        v.literal("working"),
-        v.literal("waiting_intake"),
-        v.literal("filed"),
-        v.literal("approved"),
-        v.literal("under_review"),
-        v.literal("rfi_rfe")
-      )
-    ),
+    progressStatus: v.optional(schema.tables.cases.validator.fields.progressStatus),
 
     // RFI/RFE filters
     hasRfi: v.optional(v.boolean()),

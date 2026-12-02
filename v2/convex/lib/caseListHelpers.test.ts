@@ -488,6 +488,27 @@ describe("projectCaseForCard", () => {
     expect(projectCaseForCard(createMockCase({}), TODAY).dates.recruitmentExpires).toBeUndefined();
   });
 
+  it("shows a recruitment case in its 30-day waiting period as that, with its days left", () => {
+    const quiet = {
+      caseStatus: "recruitment",
+      pwdDeterminationDate: "2024-10-01",
+      jobOrderStartDate: "2024-11-01",
+      jobOrderEndDate: "2024-12-31",
+      sundayAdFirstDate: "2024-11-03",
+      sundayAdSecondDate: "2024-11-10",
+      noticeOfFilingStartDate: "2024-11-01",
+      noticeOfFilingEndDate: "2024-11-15",
+      recruitmentStartDate: "2024-11-01",
+      recruitmentEndDate: "2024-12-31",
+    };
+    // A case saved before Dec 1 2026 stored "filed" here; it shows the waiting period too.
+    for (const progressStatus of ["waiting_period", "filed"]) {
+      const card = projectCaseForCard(createMockCase({ ...quiet, progressStatus }), TODAY);
+      expect(card.progressStatus).toBe("waiting_period");
+      expect(card.waitingDaysLeft).toBe(15); // filing opens Jan 30 2025
+    }
+  });
+
   it("projects case with next deadline", () => {
     const caseData = createMockCase({
       pwdExpirationDate: "2025-06-30",

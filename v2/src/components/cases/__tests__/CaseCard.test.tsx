@@ -64,6 +64,21 @@ describe("CaseCard - Rendering", () => {
     expect(line).toHaveTextContent("Senior Statistician 15-2041");
   });
 
+  it("says how many days are left in the waiting period after recruitment", () => {
+    renderWithProviders(
+      <CaseCard case={createMockCaseCardData({ caseStatus: "recruitment", progressStatus: "waiting_period", waitingDaysLeft: 12 })} />,
+    );
+    expect(screen.getByText("Waiting period, 12 days left")).toBeInTheDocument();
+    expect(screen.queryByText("Filed")).not.toBeInTheDocument();
+  });
+
+  it("says one day, not one days", () => {
+    renderWithProviders(
+      <CaseCard case={createMockCaseCardData({ caseStatus: "recruitment", progressStatus: "waiting_period", waitingDaysLeft: 1 })} />,
+    );
+    expect(screen.getByText("Waiting period, 1 day left")).toBeInTheDocument();
+  });
+
   it("names the stage on its chip", () => {
     renderWithProviders(<CaseCard case={createMockCaseCardData({ caseStatus: "recruitment" })} />);
     expect(screen.getByText("Recruitment")).toBeInTheDocument();

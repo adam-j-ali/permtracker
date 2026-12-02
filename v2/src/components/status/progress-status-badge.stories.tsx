@@ -11,7 +11,7 @@ const meta = {
   argTypes: {
     status: {
       control: "select",
-      options: ["working", "waiting_intake", "filed", "approved", "under_review", "rfi_rfe"],
+      options: ["working", "waiting_intake", "waiting_period", "filed", "approved", "under_review", "rfi_rfe"],
       description: "Progress status within a case stage",
     },
   },
@@ -41,6 +41,20 @@ export const WaitingIntake: Story = {
     docs: {
       description: {
         story: "Waiting for intake: soft blue.",
+      },
+    },
+  },
+}
+
+export const WaitingPeriod: Story = {
+  args: {
+    status: "waiting_period",
+    waitingDaysLeft: 12,
+  },
+  parameters: {
+    docs: {
+      description: {
+        story: "The 30 days after recruitment before the ETA 9089 may be filed, with the days left: soft blue.",
       },
     },
   },
@@ -106,6 +120,7 @@ export const AllStatuses: Story = {
     <div className="flex flex-wrap gap-2">
       <ProgressStatusBadge status="working" />
       <ProgressStatusBadge status="waiting_intake" />
+      <ProgressStatusBadge status="waiting_period" waitingDaysLeft={12} />
       <ProgressStatusBadge status="filed" />
       <ProgressStatusBadge status="approved" />
       <ProgressStatusBadge status="under_review" />

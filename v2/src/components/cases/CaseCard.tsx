@@ -177,7 +177,7 @@ export const CaseCard = memo(function CaseCard({
 
         <div className="mt-auto flex flex-wrap items-center gap-1.5">
           {isClosed || (c.progressStatus === "rfi_rfe" && (c.hasActiveRfi || c.hasActiveRfe)) ? null : (
-            <ProgressStatusBadge status={c.progressStatus} />
+            <ProgressStatusBadge status={c.progressStatus} waitingDaysLeft={c.waitingDaysLeft} />
           )}
           <CaseBadges duplicateOf={c.duplicateOf} hasActiveRfi={c.hasActiveRfi} hasActiveRfe={c.hasActiveRfe} isSample={c.isSample} />
           {c.liveStatus ? <LiveStatusChip status={c.liveStatus} /> : null}

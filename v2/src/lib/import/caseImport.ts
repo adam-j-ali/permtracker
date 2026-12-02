@@ -217,7 +217,7 @@ const OWN_EXPORT_FORMATS: readonly DetectedFormat[] = ["v2", "csv"];
 
 /**
  * Map legacy progress status values to v2 format
- * V2 statuses: "working" | "waiting_intake" | "filed" | "approved" | "under_review" | "rfi_rfe"
+ * V2 statuses: "working" | "waiting_intake" | "waiting_period" | "filed" | "approved" | "under_review" | "rfi_rfe"
  */
 const PROGRESS_STATUS_MAP: Record<string, string> = {
   // Legacy perm-tracker-new statuses
@@ -227,7 +227,9 @@ const PROGRESS_STATUS_MAP: Record<string, string> = {
   "Pending documents": "waiting_intake",
   "Pending signatures": "waiting_intake",
   "Filed": "filed",
-  "Waiting Period": "waiting_intake",
+  // The 30 days after recruitment before the ETA 9089 may be filed: its own status since Dec 1 2026.
+  "Waiting Period": "waiting_period",
+  "Waiting period": "waiting_period",
   // V1 style statuses
   "in_progress": "working",
   "pending": "waiting_intake",
@@ -237,6 +239,7 @@ const PROGRESS_STATUS_MAP: Record<string, string> = {
   // Already valid v2 statuses (pass through)
   "working": "working",
   "waiting_intake": "waiting_intake",
+  "waiting_period": "waiting_period",
   "filed": "filed",
   "approved": "approved",
   "under_review": "under_review",
