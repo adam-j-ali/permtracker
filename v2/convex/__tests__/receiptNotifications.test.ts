@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createAuthenticatedContext,
   createTestContext,
+  clearNotifications,
   finishScheduledFunctions,
   setupSchedulerTests,
 } from "../../test-utils/convex";
@@ -40,6 +41,7 @@ async function account(verified: boolean, accepted: string | null = RECEIPT_NEWS
     i485ReceiptNumber: RECEIPT,
   });
   await finishScheduledFunctions(t);
+  await clearNotifications(t);
   // A confirmed watch told about "Case Was Received", the receipt's status as held.
   await t.run(async (ctx) => {
     await ctx.db.insert("uscisWatches", { email, receipt: RECEIPT, createdAt: 1, confirmedAt: 1, lastAlertedStatus: "Case Was Received" });

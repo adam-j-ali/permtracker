@@ -129,10 +129,12 @@ describe("the sample case stays quiet", () => {
     const { authT, userId } = await userWithProfile(t, "Notice Person");
     const { real, sample } = await pair(t, authT, daysFromNow(60));
     const base = { userId, type: "system" as const, title: "t", message: "m", priority: "low" as const };
+    // The real case already has its "New case created" notice; the sample case had none.
+    const realBefore = (await notificationsFor(t, real)).length;
     expect(await t.mutation(internal.notifications.createNotification, { ...base, caseId: sample })).toBeNull();
     expect(await t.mutation(internal.notifications.createNotification, { ...base, caseId: real })).not.toBeNull();
     expect(await notificationsFor(t, sample)).toHaveLength(0);
-    expect(await notificationsFor(t, real)).toHaveLength(1);
+    expect(await notificationsFor(t, real)).toHaveLength(realBefore + 1);
   });
 
   it("makes no status-change notice or email when its stage changes", async () => {

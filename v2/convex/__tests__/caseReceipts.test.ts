@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createAuthenticatedContext,
   createTestContext,
+  clearNotifications,
   finishScheduledFunctions,
   setupSchedulerTests,
 } from "../../test-utils/convex";
@@ -223,6 +224,7 @@ describe("a case's receipts in the app", () => {
     const { t, user, email } = await owner(true);
     const caseId = await user.mutation(api.cases.create, CASE);
     await finishScheduledFunctions(t);
+    await clearNotifications(t);
     await user.mutation(api.caseReceipts.watch, { caseId, field: "i485ReceiptNumber" });
     await user.mutation(api.caseReceipts.watch, { caseId, field: "eadReceiptNumber" });
     const follow = await t.run((ctx) => ctx.db.insert("blockAlerts", { email, block: "IOE00000", confirmedAt: 1, createdAt: 1 }));

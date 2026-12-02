@@ -1,0 +1,59 @@
+/**
+ * A person's own change to a case (making it, changing it, deleting it), told to them in the app and never by email
+ * (perm_flow.md, Notifications: "notifies whenever make a case, update a case, delete a case"; owner, Dec 1 2026:
+ * in-app only). The sample case is demo data and never notifies. A change DOL or USCIS makes is caseChangeNotice.ts's,
+ * which may still email.
+ */
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
+import { DELETED_CASE_DAYS } from "./deletedCases";
+
+/** What a deletion notice adds: where a deleted case can be brought back, and for how long (convex/caseRestore.ts). */
+export const DELETED_KEPT_LINE = `Settings keeps deleted cases for ${DELETED_CASE_DAYS} days under Recently deleted, where they can be restored.`;
+
+export interface OwnChangeNotice {
+  userId: Id<"users">;
+  /** Left out for a deleted case: the notice outlives it, and the case's own notices go with it. */
+  caseId?: Id<"cases">;
+  type: "status_change" | "system";
+  title: string;
+  message: string;
+  priority: "low" | "normal";
+}
+
+/** Raise the notice, in the app only. */
+export async function noticeOwnChange(ctx: MutationCtx, n: OwnChangeNotice): Promise<Id<"notifications">> {
+  const now = Date.now();
+  return ctx.db.insert("notifications", {
+    userId: n.userId,
+    ...(n.caseId ? { caseId: n.caseId } : {}),
+    type: n.type,
+    title: n.title,
+    message: n.message,
+    priority: n.priority,
+    isRead: false,
+    emailSent: false,
+    createdAt: now,
+    updatedAt: now,
+  });
+}
+
+/** A save's own stamps, never a change the person made. */
+const NOT_A_CHANGE = new Set(["_id", "_creationTime", "updatedAt"]);
+
+/** The fields a save changed: every key on either side whose value differs, a removed field included. */
+export function changedCaseFields(before: object, after: object): string[] {
+  const a = before as Record<string, unknown>;
+  const b = after as Record<string, unknown>;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].filter((k) => !NOT_A_CHANGE.has(k) && JSON.stringify(a[k]) !== JSON.stringify(b[k])).sort();
+}
+
+/** "Notice Co, Second Co and 2 more": the cases a bulk notice names, at most three. */
+export function namedCases(labels: string[]): string {
+  const shown = labels.slice(0, 3);
+  const more = labels.length - shown.length;
+  if (more > 0) return `${shown.join(", ")} and ${more} more`;
+  if (shown.length < 2) return shown.join("");
+  return `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
+}

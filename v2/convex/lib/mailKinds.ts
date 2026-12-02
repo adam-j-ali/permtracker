@@ -127,7 +127,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
   updates: {
     name: "Case updates",
     one: "Case updates",
-    what: "When a case in your account changes status or gets an RFI or RFE.",
+    what: "When DOL or your USCIS account shows a change to a case in your account. Changes you make yourself appear in the app only.",
     when: "When it changes",
     start: SETTINGS,
   },
