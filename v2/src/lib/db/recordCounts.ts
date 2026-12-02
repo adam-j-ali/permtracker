@@ -7,6 +7,7 @@ import { one, rows } from "./client";
 import { softFail } from "@/lib/softRead";
 import { getReportedCasesBuiltAt, getReportedOverview } from "./communityReports";
 import { getI485Offices } from "./uscisQuarterly";
+import { getPermHistory } from "./caseSearchReads";
 import { easternDay } from "@convex/lib/time";
 
 /**
@@ -28,7 +29,7 @@ const KEYS = [
 ] as const;
 
 export const getRecordCounts = cache(async (): Promise<RecordFigure[]> => {
-  const [docs, bulletin, inventory, offices, consulates, reported, builtAt] = await Promise.all([
+  const [docs, bulletin, inventory, offices, consulates, reported, builtAt, permHistory] = await Promise.all([
     rows<{ key: string; json: string }>(
       `SELECT key, json FROM perm_docs WHERE key IN (${KEYS.map(() => "?").join(", ")})`,
       [...KEYS],
@@ -48,6 +49,7 @@ export const getRecordCounts = cache(async (): Promise<RecordFigure[]> => {
     ).catch(softFail("recordCounts.consulates", null)),
     getReportedOverview().catch(softFail("recordCounts.reported", null)),
     getReportedCasesBuiltAt().catch(softFail("recordCounts.reportedBuiltAt", null)),
+    getPermHistory().catch(softFail("recordCounts.permHistory", null)),
   ]);
   const byKey = new Map(docs.map((d) => [d.key, String(d.json)]));
   return deriveRecordCounts({
@@ -59,6 +61,7 @@ export const getRecordCounts = cache(async (): Promise<RecordFigure[]> => {
     lcaHistorySummary: byKey.get("flag_disclosure_summary_lca_history") ?? null,
     bulletinCount: bulletin ? Number(bulletin.n) : null,
     bulletinLatest: bulletin?.latest ?? null,
+    permHistoryCases: permHistory ? permHistory.years.reduce((n, y) => n + y.total, 0) : null,
     uscisSample: byKey.get("uscis_sample") ?? null,
     i485Inventory: inventory?.as_of ? { asOf: inventory.as_of, total: Number(inventory.n) || 0 } : null,
     fieldOffices: offices ? { offices: offices.offices.length, quarterEnd: offices.quarterEnd } : null,

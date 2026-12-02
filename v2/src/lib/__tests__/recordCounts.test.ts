@@ -52,6 +52,12 @@ describe("deriveRecordCounts", () => {
     ]);
   });
 
+  it("counts DOL's older PERM files with the newer ones, dated by the newer, as the LCA row does", () => {
+    const [perm] = deriveRecordCounts({ ...docs, permHistoryCases: 1389183 });
+    expect([perm!.value, perm!.asOf]).toEqual([373939 + 1389183, "2026-06-30"]);
+    expect(deriveRecordCounts({ ...docs, permHistoryCases: null })[0]!.value).toBe(373939);
+  });
+
   it("leaves out a later step whose record is missing, empty or undated", () => {
     const hrefs = deriveRecordCounts({
       ...docs,

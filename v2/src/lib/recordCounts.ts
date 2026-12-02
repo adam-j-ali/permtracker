@@ -20,6 +20,8 @@ export interface RecordDocs {
   liveRemainder: string | null;
   /** perm_docs['sweep_coverage']: when the pending sweep last finished. */
   sweepCoverage: string | null;
+  /** DOL's older PERM files (FY2008 to FY2023, perm_docs['perm_history'] by `getPermHistory`): their decided cases. */
+  permHistoryCases?: number | null;
   /** perm_docs['flag_disclosure_summary_pw'] and ['..._lca'], and the LCA's older files (['..._lca_history']). */
   pwSummary: string | null;
   lcaSummary: string | null;
@@ -75,9 +77,11 @@ export function deriveRecordCounts(docs: RecordDocs): RecordFigure[] {
 
   const meta = parse(docs.casesMeta);
   if (meta && isCount(meta.totalCases) && isDate(meta.lastDecisionDate)) {
+    // The FY2008 to FY2023 files are counted with the newer ones, as the LCA's are and as /perm-cases counts them
+    // (Dec 2 2026: the homepage printed 432,465 while that page printed 1,821,648); the date stays the newer files'.
     out.push({
       href: "/case-search",
-      value: meta.totalCases,
+      value: meta.totalCases + (isCount(docs.permHistoryCases) ? docs.permHistoryCases : 0),
       label: "PERM decisions in DOL's published files",
       asOf: meta.lastDecisionDate.slice(0, 10),
       asOfKind: "through",
