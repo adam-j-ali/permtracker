@@ -6,11 +6,13 @@ import { GROUP_FILL, type CompareWire } from "./searchParts";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatInt } from "@/lib/format";
-import { GROUP_LABEL, GROUP_ORDER, PRESET_LABEL, type SearchView } from "@/lib/search/address";
+import { GROUP_ORDER, PRESET_LABEL, type SearchView } from "@/lib/search/address";
 import { PRESETS, type Change, type Preset } from "@/lib/search/compare";
 import type { SeriesPoint } from "@/lib/search/engine";
 import { shortDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
+import type { Program } from "@/lib/search/query";
+import { groupLabel } from "@/lib/search/words";
 
 /**
  * Compare to before: one tap for the comparisons people make (the period before, a year earlier, the last 30 days,
@@ -44,7 +46,10 @@ export function ComparePanel({
   points,
   answer,
   failed,
+  programs = [],
 }: {
+  /** The programs picked, so each status reads in their own word. */
+  programs?: readonly Program[];
   view: SearchView;
   onView: (next: SearchView) => void;
   /** The bars' periods, to centre the comparison on one of them. */
@@ -140,7 +145,7 @@ export function ComparePanel({
                   <th scope="row" className="py-2 pr-2 text-left font-normal">
                     <span className="inline-flex items-center gap-2">
                       <span aria-hidden="true" className={cn("size-3 border border-foreground", GROUP_FILL[g])} />
-                      {GROUP_LABEL[g]}
+                      {groupLabel(g, programs)}
                     </span>{" "}
                   </th>
                   <td className="px-2 py-2 text-right font-mono tabular-nums">{formatInt(answer.base.counts[g])}{" "}</td>
