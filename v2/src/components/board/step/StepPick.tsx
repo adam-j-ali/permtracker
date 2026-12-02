@@ -173,7 +173,7 @@ function PeriodFields({
       <input
         type="date"
         aria-label={`${name}: ${text}`}
-        className={fieldClass}
+        className={`${fieldClass} min-w-0`}
         min={first}
         max={today}
         value={which === "start" ? period.start : period.end}
@@ -544,7 +544,7 @@ export function StepPicturesBoundary(props: StepPickProps) {
   return (
     <Suspense
       fallback={
-        <div className="mt-8 grid grid-cols-1 gap-6" aria-busy="true">
+        <div className="mt-8 grid grid-cols-1 gap-6 [&>*]:min-w-0" aria-busy="true">
           {props.scheme.series.map((s) => (
             <Fragment key={s.key}>
               <div className="min-h-[36rem] border-2 border-border bg-card p-4 shadow-hard-sm sm:min-h-[34rem] sm:p-6">
