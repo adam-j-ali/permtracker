@@ -111,6 +111,12 @@ const FAQ = [
     question: "Which month is DOL processing PERM applications from now?",
     answer: `${MONTH_NOW} DOL's own page printed that month until October 31, 2026, and prints only average days since. The month here is the oldest filing month DOL has decided fewer than half of, read every day from DOL's case-status service.`,
   },
+  // From the site's own demand study (Dec 1 2026): daily decisions were asked often and answered twice.
+  {
+    question: "How many PERM cases did DOL decide today?",
+    answer:
+      "The board's today section counts the decisions DOL publishes as they appear, read about every 15 minutes during the day, with the time of the last read and the last whole day beside it. Each day also has its own page listing every case decided that day, with a line to share in a chat.",
+  },
   {
     question: "What does the analyst review priority date mean?",
     answer:
