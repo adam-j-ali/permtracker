@@ -15,7 +15,7 @@ const getReceiptsLastStatus = vi.fn();
 const getBlockMixAsOf = vi.fn();
 const getBlockMixes = vi.fn();
 const getBlockFiguresFor = vi.fn();
-const getSampleReached = vi.fn();
+const getSampleMonths = vi.fn();
 const getBlockReceivedSpans = vi.fn();
 vi.mock("@/lib/db/uscisSample", () => ({
   OWN_RECEIPTS_MAX: 200,
@@ -23,7 +23,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getBlockMixAsOf,
   getBlockMixes,
   getBlockFiguresFor,
-  getSampleReached,
+  getSampleMonths,
   getBlockReceivedSpans,
 }));
 
@@ -52,7 +52,7 @@ describe("GET /api/my-receipts", () => {
       IOE00000: { "I-485": [{ grp: "approved", status: "", n: 40 }, { grp: "waiting", status: "Case Was Received", n: 20 }] },
     });
     getBlockFiguresFor.mockReset().mockResolvedValue({ IOE00000: { _walked_share: 1 } });
-    getSampleReached.mockReset().mockResolvedValue(null);
+    getSampleMonths.mockReset().mockResolvedValue(null);
     getBlockReceivedSpans.mockReset().mockResolvedValue({});
   });
 

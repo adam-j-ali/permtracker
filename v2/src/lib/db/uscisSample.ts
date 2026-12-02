@@ -5,7 +5,7 @@ import { cache } from "react";
 import type { EbSplit } from "@/lib/uscisEbSplit";
 import { isBlock, parseBlock, receiptBlock } from "@convex/lib/receiptBlocks";
 import type { IssuedRun } from "@/lib/uscisIssued";
-import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc, SampleReachedDoc } from "@/lib/uscisSample";
+import type { BlockFigures, SampleBlocksDoc, SampleMonthsDoc } from "@/lib/uscisSample";
 import type { RoadVisit, StepTimesDoc } from "@/lib/uscisSteps";
 
 import { one, rows } from "./client";
@@ -53,8 +53,6 @@ export const getSampleBlocks = cache(async (): Promise<SampleBlocksDoc | null> =
 
 export const getSampleMonths = cache(async (): Promise<SampleMonthsDoc | null> => doc<SampleMonthsDoc>("uscis_sample_months"));
 
-/** How far USCIS has got with a few forms, by receipt month ('uscis_sample_reached', counted by the nightly load). */
-export const getSampleReached = cache(async (): Promise<SampleReachedDoc | null> => doc<SampleReachedDoc>("uscis_sample_reached"));
 
 /**
  * The newest whole day's moves by block ('uscis_sample_day_moves', counted by the nightly load): each block's cases that

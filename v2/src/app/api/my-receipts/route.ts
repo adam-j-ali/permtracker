@@ -12,7 +12,7 @@ import {
   getBlockMixes,
   getBlockReceivedSpans,
   getReceiptsLastStatus,
-  getSampleReached,
+  getSampleMonths,
 } from "@/lib/db/uscisSample";
 import { blockOfReceipt, receiptFigures, type MyReceiptsPayload, type ReceiptSources } from "@/lib/myReceipts";
 
@@ -76,7 +76,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     blocks.length ? read("blocks", getBlockMixAsOf, null) : Promise.resolve(null),
     blocks.length ? read("blocks", () => getBlockMixes(blocks), {}) : Promise.resolve({}),
     blocks.length ? read("blocks", () => getBlockFiguresFor(blocks), {}) : Promise.resolve({}),
-    receipts.length ? read("reached", getSampleReached, null) : Promise.resolve(null),
+    receipts.length ? read("reached", getSampleMonths, null) : Promise.resolve(null),
     receipts.length ? read("reached", getBlockReceivedSpans, null) : Promise.resolve(null),
   ]);
   const src: ReceiptSources = { seen, mixAsOf, mixes, blockFigures, reached, spans };
