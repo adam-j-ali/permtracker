@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * The wage request board says what DOL decided today once, from one reading (src/lib/db/pwdToday.ts): the strip's
@@ -48,6 +48,11 @@ const text = (html: string) => {
 };
 
 describe("the wage request board's today, one reading", () => {
+  // Each test reads its own calls: the suite runs shuffled.
+  beforeEach(() => {
+    calls.length = 0;
+  });
+
   it("prints the same count, read time and last whole day in the strip and the today section", async () => {
     // Arrange
     const reading = await getPwdTodaySoFar(NOW);
