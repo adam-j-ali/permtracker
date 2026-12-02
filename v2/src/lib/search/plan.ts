@@ -316,8 +316,40 @@ export function planList(q: SearchQuery, table: IndexTable, broadWords = false, 
   };
 }
 
+/**
+ * A chart's search holds nothing but programs, statuses and a range of the very date it counts by: the daily counts
+ * (scripts/build_case_index.py build_daily) answer it, a few thousand rows where the cases are millions.
+ */
+function dailyOnly(q: SearchQuery, lens: Lens): boolean {
+  const own = lens === "filed" ? { filedFrom: null, filedTo: null } : { decidedFrom: null, decidedTo: null };
+  return countsOnly({ ...q, ...own });
+}
+
 /** Counts by period and status group, for the bars: by the filing date or the decision date. */
 export function planSeries(q: SearchQuery, grain: Grain, lens: Lens, table: IndexTable): { sql: string; args: Arg[] } {
+  if (dailyOnly(q, lens)) {
+    const parts = ["lens = ?"];
+    const args: Arg[] = [lens];
+    const anyOf = (column: string, values: readonly string[]) => {
+      parts.push(`${column} IN (${values.map(() => "?").join(", ")})`);
+      args.push(...values);
+    };
+    if (q.programs.length) anyOf("program", q.programs);
+    if (q.groups.length) anyOf("status_group", q.groups);
+    const [from, to] = lens === "filed" ? [q.filedFrom, q.filedTo] : [q.decidedFrom, q.decidedTo];
+    if (from) {
+      parts.push("day >= ?");
+      args.push(from);
+    }
+    if (to) {
+      parts.push("day <= ?");
+      args.push(to);
+    }
+    return {
+      sql: `SELECT ${bucketSql(grain, "day")} AS start, status_group, SUM(n) AS n FROM ${table}_daily WHERE ${parts.join(" AND ")} GROUP BY start, status_group HAVING SUM(n) > 0 ORDER BY start, status_group`,
+      args,
+    };
+  }
   const where = whereOf(q, table);
   const column = lens === "filed" ? "filed_on" : "decided_on";
   const dated = `${column} IS NOT NULL`;

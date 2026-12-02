@@ -44,6 +44,12 @@
     {"sql": "SELECT 1 FROM case_search_countsx", "home": "main", "joins": []},
     {"sql": "SELECT * FROM case_search WHERE (program, case_number) IN (SELECT program, case_number FROM case_search_moves WHERE to_status IN (?) AND day >= ?)", "home": "search", "joins": [], "fallback": "main"},
     {"sql": "INSERT OR IGNORE INTO lca_search_moves (program, case_number, changed_at, day, from_status, to_status) VALUES (?, ?, ?, ?, ?, ?)", "home": "search", "joins": [], "fallback": "lca"},
-    {"sql": "SELECT 1 FROM case_search_movesx", "home": "main", "joins": []}
+    {"sql": "SELECT 1 FROM case_search_movesx", "home": "main", "joins": []},
+    {"sql": "SELECT substr(day, 1, 7) || '-01' AS start, status_group, SUM(n) AS n FROM case_search_daily WHERE lens = ? GROUP BY start, status_group", "home": "search", "joins": [], "fallback": "main"},
+    {"sql": "SELECT day, SUM(n) FROM lca_search_daily WHERE lens = ? GROUP BY day", "home": "search", "joins": [], "fallback": "lca"},
+    {"sql": "DROP INDEX IF EXISTS case_search_filed", "home": "search", "joins": [], "fallback": "main"},
+    {"sql": "DROP INDEX IF EXISTS lca_search_soc_prog_grp", "home": "search", "joins": [], "fallback": "lca"},
+    {"sql": "DROP TRIGGER IF EXISTS case_search_day_au", "home": "search", "joins": [], "fallback": "main"},
+    {"sql": "DROP INDEX IF EXISTS perm_cases_emp", "home": "main", "joins": []}
   ]
 }
