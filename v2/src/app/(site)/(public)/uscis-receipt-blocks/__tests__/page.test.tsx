@@ -44,18 +44,15 @@ const MONTHS = {
   },
 };
 const getSampleMonths = vi.fn(async () => MONTHS as unknown);
-const getSampleLoad = vi.fn(async (): Promise<{ as_of: string; loaded_at: number } | null> => null);
 // Every test starts with no day's moves: a day left set by one test would add its blocks' links to the next (shuffled).
 beforeEach(() => {
   getSampleDayMoves.mockResolvedValue(null);
   getSampleMonths.mockResolvedValue(MONTHS);
-  getSampleLoad.mockResolvedValue(null);
 });
 vi.mock("@/lib/db/uscisSample", () => ({
   getSampleMeta: async () => ({ as_of: "2026-11-29", cases: 52_000 }),
   getSampleBlocks,
   getSampleMonths,
-  getSampleLoad,
   getSampleIssued,
   getBlockMixes,
   getMixBlockTotals,
@@ -281,16 +278,15 @@ describe("/uscis-receipt-blocks: what moved on the newest whole day", () => {
     expect(section?.textContent).toContain("The other 6 blocks had 39 changes between them.");
   });
 
-  it("says when the day was counted, only when the load that counted it is the day after", async () => {
-    const day = { day: "2026-11-28", total: 3, blocks: [["IOE09366", 3, [["approved", "Case Was Approved", 3]]]] as [string, number, [string, string, number][]][], more: 0 };
-    getSampleDayMoves.mockResolvedValue(day);
-    getSampleLoad.mockResolvedValue({ as_of: "2026-11-29", loaded_at: Date.parse("2026-11-29T23:01:00Z") });
+  it("says when the day was counted from the list's own time, and nothing for a list that carries none", async () => {
+    const blocks = [["IOE09366", 3, [["approved", "Case Was Approved", 3]]]] as [string, number, [string, string, number][]][];
+    getSampleDayMoves.mockResolvedValue({ day: "2026-11-28", total: 3, blocks, more: 0, counted_at: Date.parse("2026-11-29T12:01:00Z") });
     const { container } = render(await UscisReceiptBlocksPage());
-    expect(container.querySelector("#moved-day")?.textContent).toContain("Counted 6:01 PM ET, Nov 29, once the day was whole.");
-    // A later load that brought no moves keeps the old day's list: its own time isn't the list's.
-    getSampleLoad.mockResolvedValue({ as_of: "2026-11-30", loaded_at: Date.parse("2026-11-30T23:01:00Z") });
-    const later = render(await UscisReceiptBlocksPage());
-    expect(later.container.querySelector("#moved-day")?.textContent).not.toContain("Counted");
+    expect(container.querySelector("#moved-day")?.textContent).toContain("Counted 7:01 AM ET, Nov 29, once the day was whole.");
+    // A list counted before the loader wrote its time says no time: a later load's time isn't the list's (Dec 1 2026).
+    getSampleDayMoves.mockResolvedValue({ day: "2026-11-28", total: 3, blocks, more: 0 });
+    const older = render(await UscisReceiptBlocksPage());
+    expect(older.container.querySelector("#moved-day")?.textContent).not.toContain("Counted");
   });
 
   it("leaves the section out until the nightly load has written a day", async () => {

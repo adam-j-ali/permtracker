@@ -495,8 +495,11 @@ def write_day_moves(db, today: str) -> int:
     if not blocks:
         return 0
     total = sum(b[1] for b in blocks)
+    # counted_at: when this list was counted, for the page's "Counted" line. The load's own time can't stand in: a load
+    # that fails before this step leaves its time newer than the list (Dec 1 2026).
     write_doc(db, "uscis_sample_day_moves", {"day": day, "total": total, "blocks": blocks[:MOVES_BLOCKS_MAX],
-                                             "more": max(0, len(blocks) - MOVES_BLOCKS_MAX)})
+                                             "more": max(0, len(blocks) - MOVES_BLOCKS_MAX),
+                                             "counted_at": int(time.time() * 1000)})
     return total
 
 

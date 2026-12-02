@@ -36,7 +36,6 @@ import {
   getSampleBlocks,
   getSampleDayMoves,
   getSampleIssued,
-  getSampleLoad,
   getSampleMeta,
   getSampleMonths,
 } from "@/lib/db/uscisSample";
@@ -47,7 +46,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
-import { checkedLabel, dayFromNumber, dayNumber, easternDay } from "@/lib/time";
+import { checkedLabel, easternDay } from "@/lib/time";
 import { BOARD_FORMS, formView, monthLines, monthWait, monthWaitText, NOW_FORMS, packBlocks, packForm, type FormView } from "@/lib/uscisBoard";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { issuedWeek } from "@/lib/uscisIssued";
@@ -114,16 +113,13 @@ export default async function UscisReceiptBlocksPage() {
     })
     .sort((a, b) => a.slice(0, 3).localeCompare(b.slice(0, 3)) || b.localeCompare(a))
     .map((block) => ({ block, total: paperTotals[block] ?? 0, office: RECEIPT_PREFIXES[block.slice(0, 3)]?.name ?? block.slice(0, 3) }));
-  const [monthsDoc, load] = await Promise.all([
-    getSampleMonths().catch(softFail<SampleMonthsDoc | null>("uscis-receipt-blocks.getSampleMonths", null)),
-    getSampleLoad().catch(softFail<Awaited<ReturnType<typeof getSampleLoad>>>("uscis-receipt-blocks.getSampleLoad", null)),
-  ]);
+  const monthsDoc = await getSampleMonths().catch(softFail<SampleMonthsDoc | null>("uscis-receipt-blocks.getSampleMonths", null));
   const movesDoc = await getSampleDayMoves().catch(softFail<Awaited<ReturnType<typeof getSampleDayMoves>>>("getSampleDayMoves", null));
   const movedOn = movesDoc && movesDoc.total > 0 ? formatWeekdayDay(movesDoc.day) : null;
   const moved = movedOn && movesDoc ? dayMoves(movesDoc.blocks) : null;
-  // The nightly load counts the day's moves right after it loads the cases, the day after the moves' own day; a load
-  // that brought no moves keeps the last day's list, and then its time isn't the list's.
-  const movedAt = movesDoc && load && easternDay(load.loaded_at) === dayFromNumber(dayNumber(movesDoc.day) + 1) ? load.loaded_at : null;
+  // The list's own time, written when its moves were counted; a list from before it carries none and says none. The
+  // load's time can't stand in: a load that stops before counting its day leaves its time newer than the list.
+  const movedAt = movesDoc && typeof movesDoc.counted_at === "number" ? movesDoc.counted_at : null;
   // The page is past its markup budget already (1.53 MB live, Dec 1 2026): the most-moved blocks are named, the rest counted.
   const movedShown = moved ? moved.rows.slice(0, MOVED_BLOCKS_SHOWN) : [];
   const movedRest = moved && movesDoc
