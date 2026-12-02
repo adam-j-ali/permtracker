@@ -19,7 +19,9 @@ describe("breadcrumbTrail", () => {
     ["/visa-bulletin/2026-10", ["Home", "After PERM", "Visa bulletin", "October 2026"]],
     ["/visa-bulletin/categories/eb2-india", ["Home", "After PERM", "Visa bulletin", "By category", "EB-2, India"]],
     ["/perm-rfi-audit/rfi-issued", ["Home", "Data", "RFIs, audits and appeals", "RFI issued"]],
-    ["/perm-processing-times", ["Home", "Data", "PERM processing times"]],
+    ["/perm-queue", ["Home", "Data", "PERM backlog"]],
+    // A day's decisions, under the board's section that holds them now.
+    ["/perm-updates/2026-11-30", ["Home", "Data", "Today's decisions"]],
     ["/uscis-processing-times", ["Home", "After PERM", "USCIS processing times"]],
     ["/uscis-receipt-blocks", ["Home", "After PERM", "USCIS receipt blocks"]],
     ["/pwd-cases", ["Home", "Data", "Wage requests"]],

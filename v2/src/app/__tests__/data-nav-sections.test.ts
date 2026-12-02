@@ -46,9 +46,12 @@ function pageExists(rawHref: string): boolean {
 }
 
 describe("sectionForPath", () => {
-  it("matches every section at its own href", () => {
+  it("matches every section at its own href, and a section of a page at the older addresses it names", () => {
     expect(SECTIONS.length).toBeGreaterThan(30);
-    for (const s of SECTIONS) expect(sectionForPath(s.href)?.key, s.href).toBe(s.key);
+    for (const s of SECTIONS.filter((x) => !x.href.includes("#"))) expect(sectionForPath(s.href)?.key, s.href).toBe(s.key);
+    // The board's sections: the board itself stays the backlog's page, and a day's decisions stay under Today's.
+    expect(sectionForPath("/perm-queue")?.key).toBe("queue");
+    expect(sectionForPath("/perm-updates/2026-11-30")?.key).toBe("updates");
   });
 
   it("files every calculator under the step it serves, by the longest match", () => {
@@ -111,7 +114,7 @@ describe("the map itself", () => {
   it("keeps the decisions record in the PERM group, under the day's page", () => {
     // It was moved to Breakdowns for one release to hold a group at nine; a page keeps its place in the menu.
     const perm = SECTIONS.filter((s) => s.group === "PERM").map((s) => s.href);
-    expect(perm.indexOf("/perm-decision-activity")).toBe(perm.indexOf("/perm-updates") + 1);
+    expect(perm.indexOf("/perm-decision-activity")).toBe(perm.indexOf("/perm-queue#today") + 1);
   });
 
   it("has no duplicate keys or hrefs", () => {

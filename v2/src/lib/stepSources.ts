@@ -56,10 +56,10 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/perm-queue": { groups: ["perm"], reported: true },
   // Folded into the PERM board's sections (Dec 2026); each address answers with a 308 to its section, and the board
   // shows both sources. Listed while the site map still names them.
-  "/perm-processing-times": { exempt: "folded into /perm-queue#wait, which shows both sources" },
-  "/perm-updates": { exempt: "folded into /perm-queue#today, which shows both sources" },
+  "/perm-queue#wait": { exempt: "a section of /perm-queue, which shows both sources" },
+  "/perm-queue#today": { exempt: "a section of /perm-queue, which shows both sources" },
   "/perm-decision-activity": { groups: ["perm"], reported: true },
-  "/filings-by-day": { exempt: "folded into /perm-queue#filings, which shows both sources" },
+  "/perm-queue#filings": { exempt: "a section of /perm-queue, which shows both sources" },
   "/perm-denial-risk": { exempt: "outcomes by employer and job, not how long a step takes" },
   "/perm-rfi-audit": { groups: ["perm"], reported: true },
   "/tools/rfi-deadline": { exempt: "a deadline from the date on DOL's letter" },
