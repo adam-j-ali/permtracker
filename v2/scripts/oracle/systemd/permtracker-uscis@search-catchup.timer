@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule for permtracker-uscis@search-catchup
+# The case index catches up on the cases DOL's live record moved, every 15 minutes (Dec 2 2026), a few minutes past
+# the quarter hours the sweeps start on. Not Persistent: a missed run is made up by the next one's two-hour window.
+[Timer]
+OnCalendar=*-*-* *:04/15:00
+RandomizedDelaySec=60
+Unit=permtracker-uscis@search-catchup.service
+
+[Install]
+WantedBy=timers.target

@@ -964,6 +964,44 @@ def check_run_intervals(db, now_ms: float | None = None) -> int:
     return 1
 
 
+# ── The case index behind the full search ──────────────────────────────────
+#
+# The index (case_search and lca_search, its own database since Dec 2 2026) catches up on the cases DOL's live record
+# moved every 15 minutes (permtracker-uscis@search-catchup). Once the index exists, a newest clean catch-up older than
+# CASE_INDEX_STALE_MIN fails: the search then shows statuses older than it says. A database that can't be read fails.
+CASE_INDEX_RUN = "build_case_index.py --changed-since-hours"
+CASE_INDEX_STALE_MIN = 75
+
+
+def check_case_index_fresh(db, now_ms: float | None = None) -> int:
+    now = NOW_MS if now_ms is None else now_ms
+    try:
+        held = query_rows(db, "SELECT 1 FROM case_search LIMIT 1")
+    except RuntimeError as exc:
+        return unreadable("case index", exc)
+    if not held:
+        print("case index        : empty, not built yet")
+        return 0
+    cutoff = int(now - RUN_FAILURE_WINDOW_DAYS * 86_400_000)
+    try:
+        rows = query_rows(db, "SELECT MAX(finished_at) FROM ingest_runs WHERE script = ? AND status = 'ok' "
+                              "AND finished_at >= ?", [CASE_INDEX_RUN, cutoff])
+    except RuntimeError as exc:
+        return unreadable("ingest_runs (the case index)", exc)
+    newest = rows[0][0] if rows and rows[0] else None
+    if newest is None:
+        print("\nTHE CASE INDEX ISN'T CATCHING UP: it holds cases but no clean catch-up ran in the window. Is "
+              "permtracker-uscis@search-catchup.timer enabled? `journalctl -u permtracker-uscis@search-catchup`.")
+        return 1
+    age_min = (now - int(newest)) / 60_000
+    print(f"case index        : last caught up {age_min:.0f} minutes ago (due every 15)")
+    if age_min <= CASE_INDEX_STALE_MIN:
+        return 0
+    print(f"\nTHE CASE INDEX HAS STOPPED CATCHING UP: its newest clean catch-up ran {age_min:.0f} minutes ago (due "
+          "every 15), so the full search shows statuses from then. `journalctl -u permtracker-uscis@search-catchup`.")
+    return 1
+
+
 # ── A loader that wrote far less than before ────────────────────────────────
 #
 # A loader can finish `ok` after reading a cut-off file and write a fraction of its rows. Warned when a loader's newest
@@ -991,6 +1029,7 @@ ROW_DROP_EXEMPT = {
     "ingest_uscis_quarterly.py": "writes only the files USCIS newly posted, none most days",
     "ingest_uscis_rfe.py": "writes only the fiscal years USCIS newly posted, none most days",
     "indexnow_submit.py": "counts the pages a pass told the search engines about, which follow the pass",
+    "build_case_index.py": "writes the cases that moved or changed since its last run, none on a quiet night",
 }
 
 
@@ -1558,6 +1597,7 @@ def main() -> int:
     watched_bad = check_watched(db)
     daytime_bad = check_daytime_pass(db)
     intervals_bad = check_run_intervals(db)
+    index_bad = check_case_index_fresh(db)
     check_row_drops(db)         # a warning only; see ROW_DROP_SHARE
     check_cap_streak(db)        # a warning only; see CAP_STREAK_RUNS
     check_unclassified_statuses(db)   # a warning only; see its docstring
@@ -1621,7 +1661,7 @@ def main() -> int:
     # compute an age either, so the page silently stops warning about that row.
     if (runs_bad or frontier_bad or yield_bad or backfill_bad or demand_bad
             or coverage_bad or gapsweep_bad or builders_bad or watched_bad or daytime_bad or docs_bad or views_bad
-            or lca_numbers_bad or lca_years_bad or handread_bad or intervals_bad or unparseable):
+            or lca_numbers_bad or lca_years_bad or handread_bad or intervals_bad or index_bad or unparseable):
         return 1
     print("All datasets within their declared freshness budgets, every ingest's "
           "most recent run finished clean, the discovery frontier is moving, the "

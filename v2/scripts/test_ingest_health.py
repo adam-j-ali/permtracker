@@ -650,6 +650,7 @@ def main() -> int:
     check_coverage_rules()
     check_typed_perm_quarters_rules()
     check_a_stopped_daily_loader_fails_within_days()
+    check_case_index_catches_up()
     check_a_loader_writing_far_less_warns()
     check_a_refused_refresh_is_never_a_watch()
     print(f"\n  {len(failures)} failure(s)")
@@ -883,7 +884,8 @@ def check_one_source_of_many_is_a_watch() -> None:
 CHECKS = ("check_runs", "check_frontier", "check_discovery_yield", "check_backfill", "check_gap_sweep",
           "check_nightly_builders",
           "check_watched", "check_daytime_pass", "check_lookup_demand", "check_coverage_stated", "check_precomputed_docs",
-          "check_wage_views", "check_lca_numbers", "check_lca_years", "check_run_intervals")
+          "check_wage_views", "check_lca_numbers", "check_lca_years", "check_run_intervals",
+          "check_case_index_fresh")
 
 
 class RunRowsDB:
@@ -903,6 +905,55 @@ class RunRowsDB:
         else:
             out = [[cell(r[0]), cell(r[2]), cell(r[3])] for r in keep]
         return {"response": {"result": {"rows": out}}}
+
+
+class IndexDB:
+    """The two reads check_case_index_fresh makes: is the index holding cases, and its newest clean catch-up."""
+
+    def __init__(self, held: bool, newest_ms: int | None, fail: str | None = None) -> None:
+        self.held, self.newest, self.fail = held, newest_ms, fail
+
+    def execute(self, sql: str, args=None, **_kw):
+        if self.fail and ("case_search" in sql if self.fail != "runs" else "ingest_runs" in sql):
+            raise RuntimeError(self.err)
+        if "FROM case_search" in sql:
+            rows = [[{"type": "integer", "value": "1"}]] if self.held else []
+        else:
+            rows = [[{"type": "null"} if self.newest is None else {"type": "integer", "value": str(self.newest)}]]
+        return {"response": {"result": {"cols": [], "rows": rows}}}
+
+    err = "libsql error: connection refused"
+
+
+def check_case_index_catches_up() -> None:
+    """Dec 2 2026: the full search reads the case index, caught up every 15 minutes. A stopped catch-up, or a search
+    database that can't be read, fails the health check; an index not built yet doesn't."""
+    import contextlib
+    import io
+
+    def verdict(db):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = health.check_case_index_fresh(db, now_ms=NOW)
+        return code, out.getvalue()
+
+    minute = 60_000
+    code, said = verdict(IndexDB(held=False, newest_ms=None))
+    check("index: an empty index isn't judged", code == 0 and "not built yet" in said, said)
+    code, said = verdict(IndexDB(held=True, newest_ms=int(NOW - 10 * minute)))
+    check("index: caught up ten minutes ago passes", code == 0 and "10 minutes ago" in said, said)
+    code, said = verdict(IndexDB(held=True, newest_ms=int(NOW - 120 * minute)))
+    check("index: two hours without a catch-up fails, with the age", code == 1 and "STOPPED CATCHING UP" in said
+          and "120 minutes" in said, said)
+    code, said = verdict(IndexDB(held=True, newest_ms=None))
+    check("index: cases held and no catch-up at all fails, naming the timer", code == 1
+          and "search-catchup.timer" in said, said)
+    db = IndexDB(held=True, newest_ms=None, fail="index")
+    db.err = "libsql error: no such table: case_search"
+    code, said = verdict(db)
+    check("index: no table yet passes", code == 0 and "no table yet" in said, said)
+    code, said = verdict(IndexDB(held=True, newest_ms=None, fail="index"))
+    check("index: a search database that can't be read fails", code == 1, said)
 
 
 def check_a_stopped_daily_loader_fails_within_days() -> None:
