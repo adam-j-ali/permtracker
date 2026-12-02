@@ -175,6 +175,8 @@ export interface CaseCardDates {
 
   // Recruitment dates
   readonly recruitmentStart?: string; // ISO date string (YYYY-MM-DD)
+  /** The first step + 180 days (calculateRecruitmentExpiration), until the ETA 9089 is filed. */
+  readonly recruitmentExpires?: string; // ISO date string (YYYY-MM-DD) - calculated
   readonly recruitmentEnd?: string; // ISO date string (YYYY-MM-DD)
 
   // ETA 9089 dates
@@ -278,6 +280,7 @@ export function createCaseCardData(params: {
   pwdExpirationDate?: string;
   // Recruitment dates (derived: MIN of starts, MAX of ends)
   recruitmentStartDate?: string;
+  recruitmentExpires?: string;
   recruitmentEndDate?: string;
   // ETA 9089 dates
   eta9089FilingDate?: string;
@@ -326,6 +329,7 @@ export function createCaseCardData(params: {
       pwdExpires: params.pwdExpirationDate,
       // Recruitment (derived fields: MIN of starts, MAX of ends)
       recruitmentStart: params.recruitmentStartDate,
+      recruitmentExpires: params.recruitmentExpires,
       recruitmentEnd: params.recruitmentEndDate,
       // ETA 9089
       etaFiled: params.eta9089FilingDate,

@@ -19,6 +19,7 @@ import { createCaseCardData } from "./caseListTypes";
 import {
   CASE_STATUS_ORDER,
   isRecruitmentComplete,
+  calculateRecruitmentExpiration,
   calculateAutoStatus,
   isFamilyBased,
   type CaseStatus,
@@ -257,6 +258,10 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     pwdExpirationDate: caseData.pwdExpirationDate,
     // Recruitment dates (derived: MIN of starts, MAX of ends)
     recruitmentStartDate: caseData.recruitmentStartDate,
+    // Once the ETA 9089 is filed the recruitment has done its job, so its expiry stops mattering.
+    recruitmentExpires: caseData.eta9089FilingDate
+      ? undefined
+      : (calculateRecruitmentExpiration(caseData.recruitmentStartDate) ?? undefined),
     recruitmentEndDate: caseData.recruitmentEndDate,
     // ETA 9089 dates
     eta9089FilingDate: caseData.eta9089FilingDate,

@@ -10,6 +10,7 @@ import {
   getFilingWindowStatusFromCase,
   calculateRecruitmentWindowCloses,
   calculateRecruitmentWindowFromCase,
+  calculateRecruitmentExpiration,
   FILING_WINDOW_WAIT_DAYS,
   FILING_WINDOW_CLOSE_DAYS,
   RECRUITMENT_WINDOW_DAYS,
@@ -782,5 +783,25 @@ describe("filing-window", () => {
     it("exports correct PWD buffer days constant", () => {
       expect(PWD_RECRUITMENT_BUFFER_DAYS).toBe(30);
     });
+  });
+});
+
+// The case card's "Expires" under Recruitment: the first recruitment step + 180 days, the last day the ETA 9089 can be
+// filed on that recruitment (20 CFR 656.17(e); owner, Dec 1 2026: +180, the same count as the filing window's close).
+describe("calculateRecruitmentExpiration", () => {
+  it("is the first recruitment step + 180 days", () => {
+    expect(calculateRecruitmentExpiration("2024-01-15")).toBe("2024-07-13");
+    expect(calculateRecruitmentExpiration("2025-09-01")).toBe("2026-02-28");
+  });
+
+  it("is the filing window's natural close, whatever the PWD does to the window", () => {
+    const w = calculateFilingWindow({ firstRecruitmentDate: "2024-01-15", lastRecruitmentDate: "2024-02-20" });
+    expect(calculateRecruitmentExpiration("2024-01-15")).toBe(w?.closes);
+  });
+
+  it("is nothing without a first step", () => {
+    expect(calculateRecruitmentExpiration(undefined)).toBeNull();
+    expect(calculateRecruitmentExpiration("")).toBeNull();
+    expect(calculateRecruitmentExpiration("not a date")).toBeNull();
   });
 });

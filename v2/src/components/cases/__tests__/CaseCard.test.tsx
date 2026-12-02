@@ -229,6 +229,20 @@ describe("CaseCard - Dates fold", () => {
     expect(screen.getByText("Dates (2) and notes")).toBeInTheDocument();
   });
 
+  it("lists recruitment's expiry under Recruitment, after its start", () => {
+    renderWithProviders(
+      <CaseCard
+        case={createMockCaseCardData({
+          isPinned: true,
+          dates: { created: 1, updated: 2, recruitmentStart: "2024-11-01", recruitmentExpires: "2025-04-30" } as CaseCardData["dates"],
+        })}
+      />,
+    );
+    const rows = [...screen.getByTestId("expanded-content").querySelectorAll("dt")].map((dt) => dt.textContent);
+    expect(rows).toEqual(["Started", "Expires"]);
+    expect(screen.getByText("Apr 30, 2025")).toBeInTheDocument();
+  });
+
   it("shows no fold when nothing is recorded", () => {
     renderWithProviders(<CaseCard case={createMockCaseCardData({ dates: { created: 1, updated: 2 } as CaseCardData["dates"] })} />);
     expect(screen.queryByText(/^Dates \(|^Notes$/)).not.toBeInTheDocument();

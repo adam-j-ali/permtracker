@@ -170,7 +170,7 @@ Design:
 	⁃	I love th show more
 	⁃	add recruitment
 	⁃	started (date of start, earliest recruitment step)
-	⁃	expires 179 days after that: the date DOL prints (180 calendar days counting the certification day). Owner's call, Sep 29 2026.
+	⁃	expires 180 days after that: the last day the ETA 9089 can be filed on that recruitment, the filing window's own close (owner, Dec 1 2026; the 179 here was the ETA 9089 certification's count, cert + 179, which stays)
 	⁃	add for eta 9089 filing window opens
 	⁃	first one on the list, and is calculated by 30 days after recruitment
 	3.	Calendar

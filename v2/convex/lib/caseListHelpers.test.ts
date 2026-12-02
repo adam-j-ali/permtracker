@@ -477,6 +477,17 @@ describe("projectCaseForCard", () => {
     expect(result.dates.i140Filed).toBe("2024-12-15");
   });
 
+  it("gives recruitment its expiry, the first step + 180 days, until the ETA 9089 is filed", () => {
+    const open = projectCaseForCard(createMockCase({ caseStatus: "recruitment", recruitmentStartDate: "2024-11-01" }), TODAY);
+    expect(open.dates.recruitmentExpires).toBe("2025-04-30");
+    const filed = projectCaseForCard(
+      createMockCase({ caseStatus: "eta9089", recruitmentStartDate: "2024-11-01", eta9089FilingDate: "2025-01-10" }),
+      TODAY,
+    );
+    expect(filed.dates.recruitmentExpires).toBeUndefined();
+    expect(projectCaseForCard(createMockCase({}), TODAY).dates.recruitmentExpires).toBeUndefined();
+  });
+
   it("projects case with next deadline", () => {
     const caseData = createMockCase({
       pwdExpirationDate: "2025-06-30",
