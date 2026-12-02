@@ -744,6 +744,52 @@ def build_indexes(db, log=print) -> None:
 CHANGE_TABLES = ("perm_case_events", "pwd_case_events", "seasonal_case_events", "lca_case_events")
 
 
+# A case DOL's live record first shows logs no move (Dec 2 2026: 226 PERM cases filed that day weren't in the index
+# hours later), so the catch-up also reads each live table's numbers of its last RECENT_DAYS filing days (a DOL number
+# carries its filing day: G-100-26336-... is Dec 2 2026) and keeps those seen in its window. fetched_at is milliseconds
+# in every one; it has no index, but a few days of numbers by the primary key is a few thousand rows.
+LIVE_TABLES = ("perm_case_status", "pwd_case_status", "seasonal_case_status", "lca_case_status")
+RECENT_DAYS = 3
+_DAY_CODED = re.compile(r"^(.*?-)\d{5}-\d+$")
+
+
+def day_code(day: dt.date) -> str:
+    """A DOL number's filing-day code: the year's last two digits and the day of the year (Dec 2 2026 is 26336)."""
+    return f"{day.year % 100:02d}{day.timetuple().tm_yday:03d}"
+
+
+def number_prefixes(db, table: str) -> list[str]:
+    """The prefixes before a filing-day code in `table` ("G-100-", "P-203-"), found by stepping the primary key from
+    one prefix past the next: a seek each, never a scan."""
+    out: list[str] = []
+    after = ""
+    for _ in range(200):
+        got = query_rows(db, f"SELECT MIN(case_number) FROM {table} WHERE case_number > ?", [after])
+        number = got[0][0] if got else None
+        if not number:
+            break
+        m = _DAY_CODED.match(str(number))
+        if m:
+            out.append(m.group(1))
+            after = m.group(1) + "~"   # past every number with that prefix
+        else:
+            after = str(number)
+    return out
+
+
+def first_seen_since(db, since_ms: int, today: dt.date) -> list[str]:
+    """The numbers of the last RECENT_DAYS filing days each live table first showed, or changed, at or after
+    `since_ms`. A table that can't be read raises: a failed read is never "nothing new"."""
+    start = day_code(today - dt.timedelta(days=RECENT_DAYS))
+    out: set[str] = set()
+    for table in LIVE_TABLES:
+        for prefix in number_prefixes(db, table):
+            out.update(str(r[0]) for r in query_rows(
+                db, f"SELECT case_number FROM {table} WHERE case_number >= ? AND case_number < ? AND fetched_at >= ?",
+                [prefix + start, prefix + "~", since_ms]))
+    return sorted(out)
+
+
 def changed_since(db, since_ms: int) -> list[str]:
     """Every case one of CHANGE_TABLES moved at or after `since_ms`. A table that can't be read raises: a failed
     read is never 'nothing moved'."""
@@ -800,6 +846,7 @@ def main(argv: list[str] | None = None, db=None) -> int:
         since = int((time.time() - args.changed_since_hours * 3600) * 1000)
         try:
             numbers += changed_since(db, since)
+            numbers += [n for n in first_seen_since(db, since, today_et()) if n not in numbers]
         except Exception as exc:  # noqa: BLE001 - recorded red, then raised
             if not args.dry_run:
                 record_run(db, script, status="error", rows_written=None,

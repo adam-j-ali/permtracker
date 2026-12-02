@@ -287,8 +287,21 @@ def check_changed_since() -> None:
     m.execute("INSERT INTO pwd_case_events VALUES ('P-100-25307-000005', ?, 'IN PROCESS', 'WITHDRAWN', 1)",
               [now - 3 * 86_400_000])
     m.commit()
+    # Dec 2 2026: a case DOL's live record first shows has no move logged (226 PERM cases filed that day weren't in the
+    # index hours later). The catch-up also reads each live table's last days of numbers seen in its window.
+    today = bci.today_et()
+    code_today = f"{today.year % 100:02d}{today.timetuple().tm_yday:03d}"
+    new_number = f"G-100-{code_today}-000777"
+    m.execute("INSERT INTO perm_case_status VALUES (?, ?, 'ANALYST REVIEW', 0, 'Fresh Co', 'Analyst', ?)",
+              [new_number, today.isoformat(), now - 30_000])
+    old_number = f"G-100-{code_today}-000778"  # seen before the window: the nightly run's, not this one's
+    m.execute("INSERT INTO perm_case_status VALUES (?, ?, 'ANALYST REVIEW', 0, 'Older Co', 'Analyst', ?)",
+              [old_number, today.isoformat(), now - 5 * 3_600_000])
+    m.commit()
     code, out = run(db, "--changed-since-hours", "2")
     got = rows(ix, "case_search")
+    check("the catch-up adds a case first seen in its window, with no move logged",
+          (("perm", new_number) in got, ("perm", old_number) in got), (True, False))
     check("--changed-since-hours rewrites the cases that moved in that window",
           (code, got[("perm", "G-100-26001-000002")]["status"]), (0, "CERTIFIED"))
     check("and not one that moved before it", got[("pwd", "P-100-25307-000005")]["status"], "DETERMINATION ISSUED")
