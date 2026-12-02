@@ -150,6 +150,8 @@ export const TELEGRAM_BUDGETS = {
 } as const;
 export const TELEGRAM_LINK_IP_LIMIT = { limit: 20, windowMs: MS_PER_HOUR };
 export const TELEGRAM_CHAT_REPLY_LIMIT = { limit: 10, windowMs: MS_PER_HOUR };
+/** Follows a chat may start by sending a number or a line to the bot, an hour: a form's link has its per-address share. */
+export const TELEGRAM_CHAT_FOLLOW_LIMIT = { limit: 20, windowMs: MS_PER_HOUR };
 export const FOLLOWS_PER_CHAT = 25;
 /** Messages one run sends; the rest wait for the next check, as the browser notifications' do. */
 export const TELEGRAM_SEND_CAP = 500;

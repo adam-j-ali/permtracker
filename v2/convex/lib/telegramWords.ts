@@ -36,6 +36,46 @@ export const CHAT_FULL_REPLY = `This chat follows ${FOLLOWS_PER_CHAT} alerts, th
 export const STOPPED_REPLY = "Stopped. This chat won't get any more alerts from PERM Tracker. You can start again from any alert on the site.";
 export const NOTHING_TO_STOP_REPLY = "This chat had no alerts to stop.";
 
+/** The answer to a bare /start, /help or any other command: what the bot follows and how to ask. */
+export const HELP_REPLY = [
+  "PERM Tracker's alerts, here in Telegram.",
+  "",
+  "Send me what to follow, and I'll message you when it moves:",
+  "- a DOL case number, such as a PERM case (G-100-...)",
+  "- a USCIS receipt number: three letters and ten digits",
+  "- a receipt block, such as IOE09366",
+  "- a visa bulletin line, such as EB-2 India",
+  "",
+  "/list shows what this chat follows.",
+  STOP_LINE,
+].join("\n");
+
+/** The answer to a message the bot can't read as anything to follow. Nothing in it is kept. */
+export const UNKNOWN_REPLY = `I didn't recognize that.\n\n${HELP_REPLY}`;
+
+/** What one follow is, in a line of /list. */
+function followLine(t: TelegramTarget): string {
+  switch (t.kind) {
+    case "case":
+      return `DOL case ${t.caseNumber}`;
+    case "receipt":
+      return `USCIS receipt ${t.receipt}`;
+    case "block":
+      return t.form ? `the ${t.form} cases in receipt block ${t.block}` : `receipt block ${t.block}`;
+    case "bulletin":
+      return lineName(t.category ?? "", (t.country ?? "worldwide") as CountryKey);
+  }
+}
+
+/** /list: what the chat follows now, or how to start. */
+export function listReply(open: TelegramTarget[]): string {
+  if (open.length === 0) {
+    return `This chat doesn't follow anything yet. Send a DOL case number, a USCIS receipt, a receipt block or a visa bulletin line to start.\n\n${STOP_LINE}`;
+  }
+  const head = open.length === 1 ? "This chat follows one alert:" : `This chat follows ${open.length} alerts:`;
+  return [head, ...open.map((t) => `- ${followLine(t)}`), "", STOP_LINE].join("\n");
+}
+
 /** Joined with blank lines, and cut so a status of any length still fits one message with its way out. */
 function compose(body: string[], tail: string): string {
   const text = body.join("\n");

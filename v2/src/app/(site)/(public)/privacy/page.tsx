@@ -1422,7 +1422,7 @@ export default function PrivacyPage() {
             <p className="text-soft leading-relaxed">
               Our Telegram bot can send you an alert as a message, without an account or an email address. It can
               follow one DOL case, one USCIS receipt, one receipt block or one visa bulletin line. The link on our page
-              carries a one-time code that works once, within an hour, and never what you follow. Once you start the
+              carries a one-time code that works once, within an hour, and never what you follow. You can also send the bot a DOL case number, a USCIS receipt number, a receipt block or a visa bulletin line, and it follows that for the chat; /list shows what the chat follows. A message it can&apos;t read as one of those is answered and not kept. Once you start the
               chat, we keep its Telegram chat ID and what you asked to follow. We also keep the last status or news we
               told you about. Telegram also sends us your name and username, which we don&apos;t keep. Your IP address
               is used only to limit how many links one address can make, and that record is deleted within a day. Send

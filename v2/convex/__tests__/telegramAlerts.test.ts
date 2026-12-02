@@ -24,7 +24,9 @@ const { internal } = await import("../_generated/api");
 const { FOLLOWS_PER_CHAT, TELEGRAM_BUDGETS, TELEGRAM_CHAT_REPLY_LIMIT } = await import("../lib/alertBudgets");
 const { WATCHED_RECEIPTS_CAP } = await import("../lib/uscisWatch");
 const { webhookSecret } = await import("../lib/telegramDelivery");
-const { EXPIRED_REPLY, STOPPED_REPLY, STOP_LINE } = await import("../lib/telegramWords");
+const { EXPIRED_REPLY, HELP_REPLY, STOPPED_REPLY, STOP_LINE, UNKNOWN_REPLY } = await import("../lib/telegramWords");
+const { parseChatText } = await import("../telegramAlerts");
+const { TELEGRAM_CHAT_FOLLOW_LIMIT } = await import("../lib/alertBudgets");
 
 type T = ReturnType<typeof createTestContext>;
 
@@ -243,14 +245,75 @@ describe("the bot's webhook", () => {
     expect(sent()[0]!.text).toBe(EXPIRED_REPLY);
   });
 
-  it("acts on nothing else: a group, a stray message, a bare start", async () => {
+  it("ignores a group, answers a bare start or any other command with the help, and anything unreadable with both", async () => {
     const t = createTestContext();
     const code = await linkCode(t, "/case-alert/telegram", { caseNumber: CASE });
     expect((await chatSays(t, `/start ${code}`, { type: "group" })).status).toBe(200);
-    expect((await chatSays(t, "hello there")).status).toBe(200);
+    expect(sent()).toHaveLength(0);
     expect((await chatSays(t, "/start")).status).toBe(200);
+    expect(lastSent().text).toBe(HELP_REPLY);
+    await chatSays(t, "/help");
+    expect(lastSent().text).toBe(HELP_REPLY);
+    await chatSays(t, "/start not-a-code");
+    expect(lastSent().text).toBe(HELP_REPLY);
+    await chatSays(t, "hello there");
+    expect(lastSent().text).toBe(UNKNOWN_REPLY);
     expect(await follows(t)).toHaveLength(0);
     expect(await links(t)).toHaveLength(1);
+  });
+
+  it("follows what a chat sends: a case, a receipt, a block with or without a form, a bulletin line", async () => {
+    const t = createTestContext();
+    for (const text of [CASE, R2, BLOCK, `${BLOCK} I-485`, "EB-2 India"]) await chatSays(t, text);
+    const rows = await follows(t);
+    expect(rows.map((r) => [r.kind, r.caseNumber ?? r.receipt ?? r.block ?? r.category, r.form ?? r.country ?? null])).toEqual([
+      ["case", CASE, null],
+      ["receipt", R2, null],
+      ["block", BLOCK, null],
+      ["block", BLOCK, "I-485"],
+      ["bulletin", "EB2", "india"],
+    ]);
+    expect(rows.every((r) => r.chatId === String(CHAT) && r.closedAt === undefined)).toBe(true);
+    expect((await held(t, R2))?.watchers).toBe(1);
+    expect(lastSent().text).toMatch(/^Done\. You'll get a message here when EB-2 .*India/);
+    // Sending one again says it's already on and adds nothing.
+    await chatSays(t, CASE);
+    expect(lastSent().text).toMatch(/already/);
+    expect(await follows(t)).toHaveLength(5);
+  });
+
+  it("lists what the chat follows, and says how to start when it follows nothing", async () => {
+    const t = createTestContext();
+    await chatSays(t, "/list");
+    expect(lastSent().text).toMatch(/^This chat doesn't follow anything yet/);
+    await chatSays(t, CASE);
+    await chatSays(t, BLOCK);
+    await chatSays(t, "/list");
+    expect(lastSent().text.split("\n").slice(0, 3)).toEqual(["This chat follows 2 alerts:", `- DOL case ${CASE}`, `- receipt block ${BLOCK}`]);
+    await chatSays(t, "/stop");
+    await chatSays(t, "/list");
+    expect(lastSent().text).toMatch(/^This chat doesn't follow anything yet/);
+  });
+
+  it("charges a chat's hourly share and the day's link budget for what it sends, and refuses past either", async () => {
+    const t = createTestContext();
+    await spend(t, TELEGRAM_BUDGETS.link.key, TELEGRAM_BUDGETS.link.limit);
+    await chatSays(t, CASE);
+    expect(await follows(t)).toHaveLength(0);
+    expect(lastSent().text).toMatch(/paused for today/);
+    const t2 = createTestContext();
+    for (let i = 0; i < TELEGRAM_CHAT_FOLLOW_LIMIT.limit; i++) await chatSays(t2, `IOE${String(9100 + i).padStart(5, "0")}`);
+    await chatSays(t2, "EB-3 Mexico");
+    expect((await follows(t2)).filter((f) => f.kind === "bulletin")).toHaveLength(0);
+  });
+
+  it("follows nothing from a chat's message while the switch is off", async () => {
+    const t = createTestContext();
+    flag.on = false;
+    await chatSays(t, CASE);
+    await chatSays(t, "/list");
+    await chatSays(t, "/help");
+    expect(await follows(t)).toHaveLength(0);
     expect(sent()).toHaveLength(0);
   });
 
@@ -500,7 +563,7 @@ describe("setting the bot up", () => {
     expect(out).toMatchObject({ ok: true, username: BOT, webhook: "set" });
     const set = calls.find((c) => c.method === "setWebhook")!;
     expect(set.body).toMatchObject({ url: `${SITE}/telegram/webhook`, secret_token: await webhookSecret(TOKEN), allowed_updates: ["message"] });
-    expect(calls.find((c) => c.method === "setMyCommands")!.body).toEqual({ commands: [{ command: "stop", description: "Stop every alert in this chat" }] });
+    expect((calls.find((c) => c.method === "setMyCommands")!.body as { commands: { command: string }[] }).commands.map((c) => c.command)).toEqual(["list", "help", "stop"]);
     expect(calls.some((c) => c.method === "setMyDescription")).toBe(true);
   });
 
@@ -535,5 +598,22 @@ describe("what's kept, and for how long", () => {
     await t.mutation(internal.retention.pruneOperationalLogs, { now });
     expect(await follows(t)).toHaveLength(1);
     expect((await links(t)).map((l) => l.codeHash)).toEqual(["b".repeat(64)]);
+  });
+});
+
+describe("reading what a chat sends", () => {
+  it("reads each kind the way the forms do, and nothing else", () => {
+    expect(parseChatText(` ${CASE.toLowerCase()} `)).toEqual({ kind: "case", caseNumber: CASE });
+    expect(parseChatText("ioe0000000011")).toEqual({ kind: "receipt", receipt: R2 });
+    expect(parseChatText("ioe09366")).toEqual({ kind: "block", block: BLOCK });
+    expect(parseChatText("IOE09366 i-485")).toEqual({ kind: "block", block: BLOCK, form: "I-485" });
+    expect(parseChatText("IOE09366 hello")).toBeNull();
+    expect(parseChatText("EB2 india")).toEqual({ kind: "bulletin", category: "EB2", country: "india" });
+    expect(parseChatText("eb-3  other workers   Philippines")).toEqual({ kind: "bulletin", category: "EW3", country: "philippines" });
+    expect(parseChatText("EB-1 rest of the world")).toEqual({ kind: "bulletin", category: "EB1", country: "worldwide" });
+    expect(parseChatText("EB-2")).toBeNull();
+    expect(parseChatText("India")).toBeNull();
+    expect(parseChatText("hello")).toBeNull();
+    expect(parseChatText("x".repeat(500))).toBeNull();
   });
 });
