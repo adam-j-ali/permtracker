@@ -72,6 +72,23 @@ describe("MonthBars", () => {
     expect(rows).toContainEqual(["Jul to Sep 2025", "2,000", "2,000", "Not counted: Aug 2025"]);
     expect(screen.getByText("Too few in DOL's files to count")).toBeTruthy();
   });
+
+  it("opens on a year earlier for a record that follows the seasons, and still switches to the period before", () => {
+    const filed = [
+      bar("2026-01-01", "Jan 2026", {
+        decided: 10000,
+        total: 10573,
+        waiting: 573,
+        previous: { label: "Dec 2025", total: 1982 },
+        lastYear: { label: "Jan 2025", total: 9329 },
+      }),
+    ];
+    render(<MonthBars bars={{ filed: grains(filed), decided: grains([]) }} scheme={WAGE} initialCompare="last-year" />);
+    expect(headers().at(-1)).toBe("Against a year earlier");
+    expect(screen.getByText(/\+13% on Jan 2025/, { selector: "p" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "The period before" }));
+    expect(screen.getByText(/\+433% on Dec 2025/, { selector: "p" })).toBeTruthy();
+  });
 });
 
 describe("MonthDays", () => {
