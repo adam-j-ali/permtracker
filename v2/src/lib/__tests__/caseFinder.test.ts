@@ -8,6 +8,7 @@ import {
   closeNamesAmong,
   employerStem,
   enoughTyped,
+  finderFacts,
   finderWindow,
   firmFits,
   jobFits,
@@ -275,5 +276,27 @@ describe("closeNamesAmong", () => {
 
   it("offers nothing when no name is close, and skips a row with no name", () => {
     expect(closeNamesAmong([{ employer: "Zenith Foods Inc", cases: 1 }, { employer: "", cases: 50 }], "qqqqqq")).toEqual([]);
+  });
+});
+
+describe("finderFacts: what an answer can say about why it found nothing, never what was typed", () => {
+  const today = "2026-12-02";
+  it("buckets how old the asked days are, how many there are and how many cases DOL lists on them", () => {
+    expect(
+      finderFacts({ by: "window", window: { from: "2026-11-20", to: "2026-11-20", assumed: false }, period: { filed: 0, decided: 0, waiting: 0 } }, today),
+    ).toEqual({ by: "window", age: "0-30", span: "one-day", filedThere: "0", assumed: false });
+    expect(
+      finderFacts({ by: "window", window: { from: "2026-07-01", to: "2026-08-15", assumed: false }, period: { filed: 4210, decided: 0, waiting: 0 } }, today),
+    ).toEqual({ by: "window", age: "91-365", span: "longer", filedThere: "100+", assumed: false });
+    expect(
+      finderFacts({ by: "window", window: { from: "2026-10-01", to: "2026-10-20", assumed: true }, period: { filed: 37, decided: 0, waiting: 0 } }, today),
+    ).toEqual({ by: "window", age: "31-90", span: "up-to-31", filedThere: "1-99", assumed: true });
+  });
+
+  it("says so when the answer had no days or no count", () => {
+    expect(finderFacts({ by: "index" }, today)).toEqual({ by: "index", age: "none", span: "none", filedThere: "unknown", assumed: false });
+    expect(
+      finderFacts({ by: "window", window: { from: "2024-01-02", to: "2024-01-02", assumed: false } }, today),
+    ).toEqual({ by: "window", age: "over-365", span: "one-day", filedThere: "unknown", assumed: false });
   });
 });

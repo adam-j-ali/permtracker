@@ -115,7 +115,7 @@ describe("CaseFinder, on a host's date", () => {
     expect(finds(asked)).toEqual([{ program: "perm", employer: "google inc", from: "2026-01-30", to: "2026-01-30" }]);
     expect(screen.getByRole("link", { name: "See everything filed that day" })).toHaveAttribute("href", "/perm-queue/2026-01/30?q=google%20inc");
     expect(screen.getByRole("link", { name: "Search every filing by this employer" })).toHaveAttribute("href", "/case-search?q=google%20inc");
-    await waitFor(() => expect(trackFinder).toHaveBeenCalledWith("estimator", "perm", "cases"));
+    await waitFor(() => expect(trackFinder).toHaveBeenCalledWith("estimator", "perm", "cases", expect.objectContaining({ by: expect.any(String) })));
   });
 
   it("shows the first few of a long answer and the rest on request", async () => {
@@ -156,7 +156,7 @@ describe("CaseFinder, on a host's date", () => {
     await screen.findByText(/None is from an employer matching “gogle”\./);
     expect(screen.getByText("Filed that day under a close name:")).toBeInTheDocument();
     // The answer is counted once the name has rested, as the kind of answer it was.
-    await waitFor(() => expect(trackFinder).toHaveBeenCalledWith("t", "perm", "close-names"));
+    await waitFor(() => expect(trackFinder).toHaveBeenCalledWith("t", "perm", "close-names", expect.objectContaining({ by: expect.any(String) })));
     fireEvent.click(screen.getByRole("button", { name: /Google LLC.*2 that day/ }));
     await screen.findByText(/2 are from an employer matching “Google LLC”\./);
     expect(finds(asked).at(-1)).toMatchObject({ employer: "Google LLC" });
@@ -383,7 +383,11 @@ describe("CaseFinder, standing apart", () => {
     // Long enough for a rested name to have counted again, if it were going to.
     await new Promise((r) => setTimeout(r, 600));
     expect(trackFinder).toHaveBeenCalledTimes(1);
-    expect(trackFinder).toHaveBeenCalledWith("t", "perm", "cases");
+    expect(trackFinder).toHaveBeenCalledWith("t", "perm", "cases", expect.objectContaining({ by: expect.any(String) }));
+    // The facts say how old and how many the days were, never the name or the day.
+    const facts = vi.mocked(trackFinder).mock.calls[0]![3]!;
+    expect(Object.keys(facts).sort()).toEqual(["age", "assumed", "by", "filedThere", "span"]);
+    expect(JSON.stringify(facts)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
   it("moves its own day to a nearby one the reader picks", async () => {

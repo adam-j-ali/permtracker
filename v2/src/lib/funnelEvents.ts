@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import { analytics } from "@/lib/analytics";
+import type { FinderFacts } from "@/lib/caseFinder";
 import { redactIdentifiers } from "@/lib/analyticsRedact";
 import type { AlertSignupKind } from "@/lib/alertSignupEvent";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
@@ -57,9 +58,15 @@ export function trackCaseNotFound(why: "none" | "gap", format: "current" | "lega
 /**
  * The no-number finder answered: an employer's name and a filing day were read against that
  * day's list. `found` is how it ended ("cases", "close-names" or "none"), never the name.
+ * `facts` (finderFacts) say why a miss missed: how old and how many the days were, and how many filed on them.
  */
-export function trackFinder(source: string, program: string, found: "cases" | "close-names" | "none"): void {
-  analytics.capture("case_finder_answered", { source, program, found });
+export function trackFinder(
+  source: string,
+  program: string,
+  found: "cases" | "close-names" | "none",
+  facts?: FinderFacts,
+): void {
+  analytics.capture("case_finder_answered", { source, program, found, ...facts });
 }
 
 /** A search page's box (/case-search) was submitted: the shape of what was typed, never the text. The header's box
