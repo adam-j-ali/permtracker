@@ -207,6 +207,13 @@ export default function PrivacyPage() {
                 </KeepWhole>
               </li>{" "}
               <li>
+                The switch is off until you turn it on. Counting your cases makes
+                the figures better for everyone waiting on the same step. The risk is small,
+                since only counts and times across many cases are published, never
+                your case. A family-based timeline can hold a relative&apos;s
+                dates, so count it only if they&apos;re comfortable with that.
+              </li>{" "}
+              <li>
                 Nothing else is included: no name, employer, position, case
                 number, beneficiary identifier, note, document or account detail.
                 A case counted this way is never listed, shown on its own or named
@@ -897,6 +904,13 @@ export default function PrivacyPage() {
               While we implement robust security measures, no method of
               transmission over the Internet is 100% secure. We can’t guarantee
               absolute security of your data.
+            </p>{" "}
+            <p className="text-soft leading-relaxed mt-4">
+              <strong>If there&apos;s a breach.</strong>{" "}
+              If a breach of our systems exposes your personal information,
+              we&apos;ll email you as soon as we&apos;ve confirmed it. The email
+              says what was exposed, what we&apos;ve done about it and what you
+              can do, such as changing your password.
             </p>
           </details>{" "}
 
@@ -1679,7 +1693,10 @@ export default function PrivacyPage() {
               <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
             </summary>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
-              <li>Your data is retained for as long as your account is active</li>{" "}
+              <li>
+                We keep your account and its data until you delete it, even if
+                you stop signing in: an account isn&apos;t deleted for being unused
+              </li>{" "}
               <li>
                 You may request deletion of your account and all associated data
                 at any time from Settings
@@ -2056,6 +2073,16 @@ export default function PrivacyPage() {
               version you accepted and when. For email subscribers without an
               account, that record is kept under a one-way code made from your
               email address, never the address itself.
+            </p>{" "}
+            <p className="text-soft leading-relaxed mt-4">
+              <strong>If PERM Tracker is sold or closes.</strong>{" "}
+              If PERM Tracker or {LEGAL_NAME} is sold, merges with another
+              company or closes, we&apos;ll email account holders and alert
+              subscribers before any personal information moves. A new owner
+              must keep to this policy for the information collected under it,
+              and you&apos;ll be able to download or delete your data before the
+              move. If the service closes, we&apos;ll delete personal information
+              within 90 days.
             </p>
           </details>{" "}
 
