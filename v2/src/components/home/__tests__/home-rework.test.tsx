@@ -85,11 +85,11 @@ describe("the answer and the figures at the top of the homepage", () => {
   });
 
   it("puts the case box right after the answer, then the steps after PERM, the chart and the figures (Nov 10 2026)", () => {
-    const order = ["</h1>", "Check a case", "Past PERM already?", "Still waiting", "In the PERM backlog"].map((needle) => html.indexOf(needle));
+    const order = ["</h1>", "Where&#x27;s my case?", "Past PERM already?", "Still waiting", "In the PERM backlog"].map((needle) => html.indexOf(needle));
     expect(order.every((at) => at > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     // One copy of each part: a second, hidden copy reaches a search engine as repeated or glued words.
-    for (const once of ["Check a case", "Past PERM already?", "In the PERM backlog"]) expect(html.split(once)).toHaveLength(2);
+    for (const once of ["Where&#x27;s my case?", "Past PERM already?", "In the PERM backlog"]) expect(html.split(once)).toHaveLength(2);
   });
 
   it("offers the three steps after PERM as links, each name written once", () => {
@@ -111,7 +111,7 @@ describe("the answer and the figures at the top of the homepage", () => {
   it("draws no chart without months, and keeps the case box", () => {
     const bare = renderToStaticMarkup(<HeroSection board={board} />);
     expect(bare).not.toContain("still waiting");
-    expect(bare).toContain("Check a case");
+    expect(bare).toContain("Where&#x27;s my case?");
   });
 });
 
