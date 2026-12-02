@@ -258,7 +258,7 @@ const WEBHOOK_DATA: Record<WebhookEvent, { description: string; schema: z.ZodTyp
       analystReviewMonth: z.string().nullable().describe("The filing month PERM analyst review is working on, YYYY-MM, when given."),
       url: PAGE,
     }),
-    example: { permAsOf: "2026-10-08", pwdAsOf: "2026-10-08", analystReviewMonth: "2026-01", url: "https://permtracker.app/perm-processing-times" },
+    example: { permAsOf: "2026-10-08", pwdAsOf: "2026-10-08", analystReviewMonth: "2026-01", url: "https://permtracker.app/perm-queue#wait" },
   },
   "receipt.status_changed": {
     description:

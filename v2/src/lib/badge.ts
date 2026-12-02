@@ -247,7 +247,7 @@ export const BADGE_DEFS: readonly BadgeDef[] = [
     "The month DOL is working for reconsideration requests, filed after a denial. DOL stopped printing it on October 31, 2026, so this badge shows no figure until DOL prints one again.",
     (d) => d.permQueueMonths.recon, "PERM reconsideration requests"),
   {
-    id: "perm-days", group: "DOL queues", label: "PERM decision", href: "/perm-processing-times",
+    id: "perm-days", group: "DOL queues", label: "PERM decision", href: "/perm-queue#wait",
     meaning: "DOL's published average calendar days from filing to an analyst-review determination.",
     styles: ["shield", "card"],
     alt: (v) => `PERM decision: ${v} on average`,

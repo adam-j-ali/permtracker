@@ -56,6 +56,7 @@ import { getObservedDays } from "@/lib/db/pulse";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { getBacklogMatrix } from "@/lib/db/backlog";
 import { getPermBoard } from "@/lib/db/board";
+import { getTodaySoFar } from "@/lib/db/todaySoFar";
 import { getPermLine } from "@/lib/db/permLine";
 import { getUscisFormMedian } from "@/lib/db/uscisQuarterly";
 import { rulerOf } from "@/lib/board";
@@ -159,7 +160,7 @@ export default async function HomePage() {
   // The pulse reads our own sweep's record, a third clock: it moves when the
   // sweep finishes, and /api/revalidate-sweep expires this page then. Either
   // read failing drops the band, never the page.
-  const [snapshot, disclosure, record, observed, checks, siteReviews, backlog, permBoard, line, pwdSummary, casesMeta, i140Median, wageDocs, series] = await Promise.all([
+  const [snapshot, disclosure, record, observed, checks, siteReviews, backlog, permBoard, line, pwdSummary, casesMeta, i140Median, wageDocs, series, todaySoFar] = await Promise.all([
     getProcessingTimes(),
     getDisclosureStats(),
     getRecordCounts(),
@@ -186,6 +187,9 @@ export default async function HomePage() {
     // Both whole records of decisions (DOL's file and our check), for the chart's weeks, months and years. A failed
     // read leaves the chart with the days above and nothing it can't count.
     getActivitySeries().catch(softFail("home/page.getActivitySeries", [])),
+    // Today's decisions so far and the last whole day: the one reading the PERM board and the month pages print too.
+    // A failed read leaves the last day's figure from the series above.
+    getTodaySoFar().catch(softFail("home/page.getTodaySoFar", null)),
   ]);
   const analyst = snapshot
     ? analystReviewQueue(snapshot.permQueues)
@@ -237,6 +241,7 @@ export default async function HomePage() {
         board={{
           frontierMonth: workingMonth,
           lastDay: lastDay ? { date: lastDay.day.date, total: lastDay.day.total } : null,
+          today: todaySoFar ? { reading: todaySoFar, now: todaySoFar.now } : null,
           pending: record.find((f) => f.href === "/perm-case-status")?.value ?? null,
           checks,
           pwdPending,
@@ -250,7 +255,7 @@ export default async function HomePage() {
           rows={false}
           level={3}
           headingId="home-dol-days"
-          more={{ href: "/perm-decision-activity#dol-days", label: "Day by day, and each month against a year earlier" }}
+          more={{ href: "/perm-queue#dol-days", label: "Day by day, and each month against a year earlier" }}
           className="mt-10"
         />
       </LiveDataBand>

@@ -118,7 +118,7 @@ export const NEXT_PATHS = {
   lcaGuide: "/guides/what-an-lca-is",
   pwdGuide: "/guides/track-a-prevailing-wage-request",
   caseLookup: "/perm-case-status",
-  processingTimes: "/perm-processing-times",
+  processingTimes: "/perm-queue#wait",
   methodology: "/methodology",
 } as const;
 

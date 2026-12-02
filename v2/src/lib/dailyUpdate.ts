@@ -51,8 +51,8 @@ export const PERM_BUCKETS: Readonly<Record<string, Outcome>> = {
 /** A certification's own lapse: DOL relabels it when the 180 days run out. Never a decision. */
 export const EXPIRY = { from: "CERTIFIED", to: "CERTIFIED - EXPIRED" } as const;
 
-/** Which way a move ended the case, or null when it didn't end it. */
-function outcomeOf(program: ChangeProgram, from: string, to: string): Outcome | null {
+/** Which way a move ended the case, or null when it didn't end it. The change feed, the daily page and today's reading (src/lib/todaySoFar.ts) all count by it. */
+export function outcomeOf(program: ChangeProgram, from: string, to: string): Outcome | null {
   if (program === "perm") return from === EXPIRY.from && to === EXPIRY.to ? null : (PERM_BUCKETS[to] ?? null);
   if (isProgramApproval(program, to)) return "certified";
   return to === "DENIED" ? "denied" : to === "WITHDRAWN" ? "withdrawn" : null;

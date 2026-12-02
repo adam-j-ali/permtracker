@@ -25,7 +25,7 @@ import { currentMonthUtc } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 
-import { QueueAlertForm } from "../perm-processing-times/QueueAlertForm";
+import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**

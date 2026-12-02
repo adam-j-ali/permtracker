@@ -1340,38 +1340,6 @@
   ]
  },
  {
-  "slug": "filings-by-day",
-  "path": "/filings-by-day",
-  "title": "Cases filed each day",
-  "label": "How many were filed today, yesterday and on any day since 2019.",
-  "mask": "figures",
-  "fromEl": "section[aria-label='PERM filings now']",
-  "css": "nav[aria-label=\"Data sections\"] { display: none !important; } section[aria-label=\"PERM filings now\"] p.text-soft { visibility: hidden !important; }",
-  "shot": "filings-by-day.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1028
-  ]
- },
- {
-  "slug": "perm-updates",
-  "path": "/perm-updates",
-  "title": "PERM updates today",
-  "label": "What DOL certified, denied and saw withdrawn on its last working day, and the filing dates it reached.",
-  "mask": "figures",
-  "fromEl": "#counts",
-  "css": "[data-card-hide], #counts [class*=\"bg-soft-\"], #counts [class*=\"bg-muted\"] { visibility: hidden !important; }",
-  "shot": "perm-updates.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   808
-  ]
- },
- {
   "slug": "perm-decision-activity",
   "path": "/perm-decision-activity",
   "title": "Daily decisions",
@@ -1413,20 +1381,6 @@
    1356
   ],
   "viewport": 1280
- },
- {
-  "slug": "perm-processing-times",
-  "path": "/perm-processing-times",
-  "title": "PERM processing times",
-  "label": "Where DOL's queue stands, and its published figures, checked daily.",
-  "shot": "perm-processing-times.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1004
-  ],
-  "from": "How the queue has moved"
  },
  {
   "slug": "perm-queue",

@@ -317,7 +317,7 @@ export const processingTimesPublished = internalMutation({
         permAsOf: args.permAsOf,
         pwdAsOf: args.pwdAsOf ?? null,
         analystReviewMonth: args.analystMonth ?? null,
-        url: `${SITE_URL}/perm-processing-times`,
+        url: `${SITE_URL}/perm-queue#wait`,
       },
     });
     let moved = false;

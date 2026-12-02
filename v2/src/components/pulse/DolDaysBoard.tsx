@@ -126,7 +126,7 @@ export function DolDaysBoard({
             </p>
           </FinePrint>{" "}
           <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-base">
-            <Link href="/perm-updates" className="link inline-flex min-h-11 items-center">
+            <Link href="/perm-queue#today" className="link inline-flex min-h-11 items-center">
               Each day&apos;s PERM decisions, case by case
             </Link>{" "}
             <Link href="/pwd-cases#pwd-now-h" className="link inline-flex min-h-11 items-center">

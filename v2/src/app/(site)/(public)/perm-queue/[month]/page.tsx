@@ -60,7 +60,7 @@ import { getMonthDays } from "@/lib/db/filingDay";
 import { MonthDays } from "@/components/queue/MonthDays";
 import { easternDay } from "@convex/lib/time";
 import { formatShare, formatShareOf } from "@/lib/format";
-import { QueueAlertForm } from "../../perm-processing-times/QueueAlertForm";
+import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { buttonVariants } from "@/components/ui/button";
 import { monthDay, shortDate } from "@convex/lib/months";
 import { CaveatBox } from "@/components/ui/note";
@@ -72,6 +72,9 @@ import { softFail } from "@/lib/softRead";
 import { NextStartLine } from "@/components/queue/NextMonthStart";
 import { getNextStart } from "@/lib/db/monthStarts";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { getTodaySoFar } from "@/lib/db/todaySoFar";
+import { monthOutcomes, soFarLabel, startedOn, startedSentence, type TodaySoFar } from "@/lib/todaySoFar";
+import { MonthToday } from "@/components/queue/MonthToday";
 
 /**
  * One filing month, split across the queues DOL actually runs.
@@ -122,12 +125,11 @@ export async function generateMetadata({
   }, "perm-queue");
 }
 
-// Six hours, matching /perm-queue. This route is ~39 generated pages, so the
-// old hourly window was ~936 regenerations a day on its own, against a census
-// that is rebuilt once daily. See the note on the parent route: ISR writes bill
-// in 8 KB units and these pages are ~289 KB, so the waste was real money rather
-// than a rounding error.
-export const revalidate = 21600;
+// Half an hour, the window each day's page (/perm-updates/<day>) holds: the month now prints its share of today's
+// decisions so far (getTodaySoFar), which moves with every quarter-hour read, and a generated page isn't one a pass
+// can expire by name. It was six hours while the month printed only the census: this route is ~39 generated pages
+// of ~289 KB, so an hourly window had been ~936 regenerations a day; half-hourly renders happen only on a visit.
+export const revalidate = 1800;
 
 /**
  * No month is built ahead; each is built on its first request and cached for
@@ -166,7 +168,7 @@ export default async function CohortPage({
   // review" living on this page, and the day those two disagree the queue
   // board and the calculator start quoting different frontiers for one thing.
   // The extra reads are three indexed lookups an hour per month page.
-  const [backlog, ahead, adjacent, estimator, allMonths, pace, sweep, detail, monthDays, rangeCoverage, pastDay, dolHistory, nextStart] = await Promise.all([
+  const [backlog, ahead, adjacent, estimator, allMonths, pace, sweep, detail, monthDays, rangeCoverage, pastDay, dolHistory, nextStart, reading] = await Promise.all([
     getMonthBacklog(month),
     getPendingBefore(month),
     getAdjacentMonths(month),
@@ -193,6 +195,8 @@ export default async function CohortPage({
     getProcessingTimesHistory(24).catch(softFail("perm-queue/[month]/page.getProcessingTimesHistory", [])),
     // When DOL will likely start the month after the one it's working: said on that month's own page.
     getNextStart().catch(softFail("perm-queue/[month]/page.getNextStart", null)),
+    // Today's decisions so far, the reading the homepage and the PERM board print: the month's share of it.
+    getTodaySoFar().catch(softFail("perm-queue/[month]/page.getTodaySoFar", null)),
   ]);
   if (!backlog || backlog.total === 0) notFound();
   const makeup = monthMakeup(backlog.statuses);
@@ -267,12 +271,22 @@ export default async function CohortPage({
           waitingMoved={waitingTrend(makeup.inLine + makeup.outside, pastDay?.month?.pending, pastDay?.day)}
           dolMoved={dolMonth ? queueMoveTrend(dolHistory, (h) => ({ month: analystReviewQueue(h.permQueues)?.priorityDate, asOf: h.permAsOf })) : undefined}
         />{" "}
-        {nextStart?.est.month === month ? <NextStartLine est={nextStart.est} className="mt-6" /> : null}{" "}
+        {reading ? <MonthToday reading={reading} month={month} label={label} now={reading.now} /> : null}{" "}
+        {nextStart?.est.month === month ? (
+          <NextStartLine
+            est={nextStart.est}
+            className="mt-6"
+            started={(() => {
+              const s = startedOn(month, reading);
+              return s && reading ? startedSentence(label, s, reading, reading.now) : null;
+            })()}
+          />
+        ) : null}{" "}
         {since && pastDay ? <SinceDay className="mt-6" shift={since} since={pastDay.day} hrefFor={(status) => statusCasesHref(status, month)} /> : null}{" "}
         <SourceNote compact className="mt-4" />
       </header>{" "}
 
-      {detail && dolDecisions(detail.days) >= 50 ? <MonthActivity detail={detail} label={label} month={month} /> : null}{" "}
+      {detail && dolDecisions(detail.days) >= 50 ? <MonthActivity detail={detail} label={label} month={month} reading={reading} /> : null}{" "}
 
       {!MIRROR_COMPLETE ? (
         <CaveatBox className="mt-8">
@@ -583,7 +597,7 @@ function dolPlace(month: string, dolMonth: string, asOfIso: string | null, check
  * yellow, out of order blue. The share picture paints the same hues.
  */
 const PART_FILL: Record<MonthPartKey, string> = {
-  certified: "bg-primary",
+  certified: "bg-chart-green",
   denied: "bg-chart-red",
   withdrawn: "bg-chart-purple",
   inLine: "bg-chart-yellow",
@@ -697,6 +711,7 @@ function MonthHeadline({
 
 const shortDay = (iso: string) => monthDay(iso) ?? iso;
 
+
 /**
  * What DOL did with this month lately, from the nightly record
  * (perm_docs['month_detail']): decisions per day, this week against last,
@@ -704,7 +719,18 @@ const shortDay = (iso: string) => monthDay(iso) ?? iso;
  * initial has got. Shown only once DOL has decided 50 of the month's cases in
  * the window; before that a chart of zeros and withdrawals says nothing.
  */
-function MonthActivity({ detail, label, month }: { detail: MonthDetail; label: string; month: string }) {
+function MonthActivity({
+  detail,
+  label,
+  month,
+  reading = null,
+}: {
+  detail: MonthDetail;
+  label: string;
+  month: string;
+  /** Today's reading: a day still running prints its count and the read's time, the board's and the homepage's. */
+  reading?: TodaySoFar | null;
+}) {
   const days = detail.days;
   const max = Math.max(1, ...days.map((d) => d.certified + d.denied + d.withdrawn));
   const newest = days[days.length - 1];
@@ -717,7 +743,18 @@ function MonthActivity({ detail, label, month }: { detail: MonthDetail; label: s
         {`What DOL decided from ${label} lately`}
       </h2>{" "}
       <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {newest ? (
+        {newest && reading?.today && newest.date === reading.today.day ? (
+          (() => {
+            const o = monthOutcomes(reading.today, month);
+            return (
+              <div>
+                <dt className="text-sm font-bold">{soFarLabel(reading, reading.now)}</dt>{" "}
+                <dd className="font-heading text-3xl font-bold tabular-nums">{formatInt(o.decided)}</dd>{" "}
+                <dd className="text-sm text-muted-foreground">{`decided, ${formatInt(o.certified)} certified`}</dd>
+              </div>
+            );
+          })()
+        ) : newest ? (
           <div>
             <dt className="text-sm font-bold">{`On ${shortDay(newest.date)}`}</dt>{" "}
             <dd className="font-heading text-3xl font-bold tabular-nums">{formatInt(newest.certified + newest.denied + newest.withdrawn)}</dd>{" "}
@@ -751,7 +788,7 @@ function MonthActivity({ detail, label, month }: { detail: MonthDetail; label: s
               >
                 <span className="block w-full bg-chart-purple" style={{ height: `${(d.withdrawn / max) * 100}%` }} />
                 <span className="block w-full bg-chart-red" style={{ height: `${(d.denied / max) * 100}%` }} />
-                <span className="block w-full bg-primary" style={{ height: `${(d.certified / max) * 100}%` }} />
+                <span className="block w-full bg-data-good-ink" style={{ height: `${(d.certified / max) * 100}%` }} />
                 <span className="sr-only">{` ${shortDay(d.date)}: ${formatInt(total)} decided. `}</span>
               </span>
             );
@@ -764,7 +801,7 @@ function MonthActivity({ detail, label, month }: { detail: MonthDetail; label: s
       </div>{" "}
       <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         {[
-          ["bg-primary", "Certified"],
+          ["bg-data-good-ink", "Certified"],
           ["bg-chart-red", "Denied"],
           ["bg-chart-purple", "Withdrawn by the employer"],
         ].map(([cls, text]) => (

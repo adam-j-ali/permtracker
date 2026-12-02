@@ -53,8 +53,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // A long press on the icon: the three questions asked most (src/lib/siteMap.ts names them).
     shortcuts: [
       { name: 'PERM case status', url: '/perm-case-status' },
-      { name: "Today's decisions", url: '/perm-updates' },
-      { name: 'PERM processing times', url: '/perm-processing-times' },
+      // The PERM board: where DOL is, today's decisions so far, every filing month and the processing times.
+      { name: 'PERM backlog', url: '/perm-queue' },
     ],
   }
 }

@@ -147,7 +147,7 @@
   },
   "data/wait": {
     "capture": {
-      "url": "/perm-processing-times",
+      "url": "/perm-queue",
       "clip": "fromm:PERM processing times",
       "maxHeight": 1150,
       "wait": 4000

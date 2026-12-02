@@ -42,8 +42,8 @@ from lib_audit import audit_headers, audit_urlopen  # noqa: E402
 # processing-times page, not to the calculator index. Nothing else is flagged,
 # which is why the output is short enough to read.
 TOPICS: dict[str, set[str]] = {
-    "processing time": {"/perm-processing-times"},
-    "processing times": {"/perm-processing-times"},
+    "processing time": {"/perm-queue#wait", "/perm-queue"},
+    "processing times": {"/perm-queue#wait", "/perm-queue"},
     "visa bulletin": {"/tools/priority-date-calculator", "/guides/how-the-visa-bulletin-works", "/visa-bulletin", "/visa-bulletin/family"},
     "prevailing wage request": {"/pwd-cases", "/tools/pwd-calculator"},
     "wage request": {"/pwd-cases", "/tools/pwd-calculator"},

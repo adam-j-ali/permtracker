@@ -303,7 +303,7 @@ export function CaseStatusChanged({
             : []),
           ...(alsoLinks ?? [
             {
-              href: `${SITE_URL}/perm-processing-times`,
+              href: `${SITE_URL}/perm-queue#wait`,
               text: "The filing month DOL's queue has reached",
             },
             {

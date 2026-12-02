@@ -1,6 +1,6 @@
 import type { ApprovalRate } from "@/lib/approvalRate";
 import { ApprovalBar } from "@/components/home/ApprovalBar";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
 import { ABOUT_ONE_LINER } from "@/lib/constants/about";
 import Link from "next/link";
@@ -15,6 +15,8 @@ import { checkedPhrase, type CheckTimes } from "@/lib/checkTimes";
 import { formatMonth, formatMonthDay } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
 import type { HomeMonth } from "@/lib/homeMonths";
+import { dayName, soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
+import { easternDay } from "@convex/lib/time";
 import { cn } from "@/lib/utils";
 import { monthTick } from "@convex/lib/months";
 import { HOME_WIDTH } from "./homeWidth";
@@ -46,6 +48,12 @@ export interface HeroBoard {
   frontierMonth: string | null;
   /** The newest day the sweep counted, and how many PERM cases DOL decided on it. */
   lastDay: { date: string; total: number } | null;
+  /**
+   * Today's decisions so far with the read's time, and the last whole day (src/lib/db/todaySoFar.ts, the reading the
+   * PERM board and the month pages print). With a read of today, the decided figure is today's; without one, the last
+   * whole day's.
+   */
+  today?: { reading: TodaySoFar; now: number } | null;
   /** PERM cases still pending at DOL, in the live record. */
   pending: number | null;
   /** Prevailing wage requests waiting at DOL, from its own backlog table. */
@@ -85,6 +93,8 @@ export interface HeroFigure {
   trend?: FigureTrend;
   /** Where the figure's own page is, for one that counts another step than PERM. */
   href?: string;
+  /** A short line under the figure: when it was read, and the day before it. */
+  note?: ReactNode;
 }
 
 /** Each figure's direction, computed by the page from what it already reads (`src/lib/homeTrends.ts`). */
@@ -111,8 +121,32 @@ export function heroFigures(board: HeroBoard | undefined, wait: HeroWait | null,
   const rows: HeroFigure[] = [];
   if (wait && wait.days > 0) rows.push({ label: `Cases decided ${boardDay(wait.on)} waited`, value: waitValue(wait.days), trend: trends.wait });
   if (board?.pending != null) rows.push({ label: "In the PERM backlog", value: formatInt(board.pending), trend: trends.pending });
-  // The day's count opens the day's own page: which cases, and the filing dates DOL reached.
-  if (board?.lastDay) {
+  // Today's count so far, from the one reading every page prints, with the read's time and the last whole day under it.
+  const reading = board?.today?.reading;
+  if (reading?.today && board?.today) {
+    const now = board.today.now;
+    const last = reading.last;
+    rows.push({
+      label: easternDay(now) === reading.day ? "Decided today" : `Decided ${boardDay(reading.day)}`,
+      value: formatInt(reading.today.counts.decided),
+      href: "/perm-queue#today",
+      note: (
+        <>
+          {soFarLabel(reading, now)}
+          {last ? (
+            <>
+              .{" "}
+              {/* 44px tall to tap on a phone; the negative margin keeps the line's height. */}
+              <Link href={`/perm-updates/${last.day}`} className="link -my-3 inline-flex min-h-11 items-center">
+                {`${dayName(last.day)}: ${formatInt(last.counts.decided)}`}
+              </Link>
+            </>
+          ) : null}
+        </>
+      ),
+    });
+  } else if (board?.lastDay) {
+    // The day's count opens the day's own page: which cases, and the filing dates DOL reached.
     rows.push({ label: `Decided on ${boardDay(board.lastDay.date)}`, value: formatInt(board.lastDay.total), trend: trends.decided, href: `/perm-updates/${board.lastDay.date}` });
   }
   // The step before PERM: its number opens the wage request wait, the way in for someone waiting on a wage request
@@ -264,7 +298,8 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
                     <dd className="m-0 mt-1">
                       <TrendChip trend={f.trend} />
                     </dd>
-                  ) : null}
+                  ) : null}{" "}
+                  {f.note ? <dd className="m-0 mt-1 text-sm text-soft">{f.note}</dd> : null}
                 </div>
               </Fragment>
             ))}

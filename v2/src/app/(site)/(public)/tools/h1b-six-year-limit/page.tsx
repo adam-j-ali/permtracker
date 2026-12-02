@@ -102,7 +102,7 @@ export default function H1bSixYearLimitPage() {
         currentHref="/tools/h1b-six-year-limit"
         reading={[
           { href: "/tools/perm-deadline-calculator", label: "PERM deadline calculator", note: "every date in the PERM itself" },
-          { href: "/perm-processing-times", label: "PERM processing times", note: "how long the filing waits once it's in" },
+          { href: "/perm-queue#wait", label: "PERM processing times", note: "how long the filing waits once it's in" },
           { href: "/guides/three-180-day-clocks", label: "The three 180-day clocks", note: "the rules that start after certification" },
         ]}
       />

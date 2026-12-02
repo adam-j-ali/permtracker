@@ -124,7 +124,6 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/guides": "posts",
   "/changelog": "posts",
 
-  "/perm-processing-times": "dol",
   "/tools/green-card-timeline": "dol",
   "/tools/perm-timeline-calculator": "dol",
   "/tools/pwd-calculator": "dol",
@@ -159,7 +158,6 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/perm-rfi-audit": "sweep",
   "/perm-rfi-audit/[stage]": "sweep",
   "/perm-decision-activity": "sweep",
-  "/perm-updates": "sweep",
   "/perm-updates/[day]": "sweep",
   "/perm-employers/under-review": "sweep",
   // Pages that print the sweep's live record (a case lookup, the case lists, the boards): dated by the day the
@@ -169,7 +167,6 @@ export const DATE_SOURCE: Readonly<Record<string, DateSource>> = {
   "/lca-cases": "sweep",
   "/seasonal-cases": "sweep",
   "/case-search": "sweep",
-  "/filings-by-day": "sweep",
   "/perm-by-the-numbers": "sweep",
   "/today": "sweep",
 

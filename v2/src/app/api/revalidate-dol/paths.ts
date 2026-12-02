@@ -20,8 +20,8 @@
  *   - `/perm-case-status` is fully dynamic (no `revalidate`), so there is no
  *     cached copy to expire.
  *
- * `/perm-queue` and `/perm-processing-times` already have short windows and
- * gain the least here, but they do render the number, and one extra render on
+ * `/perm-queue` (the PERM board, which carries the processing times since Dec 2026) already has a short window and
+ * gains the least here, but it does render the number, and one extra render on
  * the ~4 days a month DOL moves is not worth an exception that would later read
  * as an oversight.
  *
@@ -40,7 +40,6 @@ export const DOL_PAGES = [
   "/perm-rfi-audit",
   // The one stage page that prints DOL's posted month: reconsideration requests, until DOL dropped the line.
   "/perm-rfi-audit/reconsideration-appeals",
-  "/perm-processing-times",
   "/tools/pwd-calculator",
   // Prints the month DOL is issuing wage determinations on, and flags it on its chart.
   "/pwd-cases",

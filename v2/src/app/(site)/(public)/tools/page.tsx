@@ -181,7 +181,7 @@ export default async function ToolsPage() {
           <p className="mt-3 text-base leading-relaxed text-foreground">
             Set it on the{" "}
             <Link
-              href="/perm-processing-times"
+              href="/perm-queue#wait"
               className="link"
             >
               processing times page

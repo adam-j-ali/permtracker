@@ -18,11 +18,8 @@ export const SWEEP_PAGES = [
   "/",
   // The About page prints the homepage's record ledger, its "checked" date included.
   "/about",
+  // The PERM board's decisions record: every case DOL moved on any day, and the record since 2007.
   "/perm-decision-activity",
-  // The newest DOL day on one screen. Each day's own page (/perm-updates/<day>) keeps its half-hour window.
-  "/perm-updates",
-  // How many were filed each day: written after each pass (scripts/build_filings_by_day.py).
-  "/filings-by-day",
   "/perm-case-statuses",
   "/perm-rfi-audit",
   "/perm-employers/under-review",
@@ -34,12 +31,11 @@ export const SWEEP_PAGES = [
   // Opens with today's holds, from the same document as the page above.
   "/press",
   "/tools/perm-timeline-calculator",
-  // Its "how long" answer quotes what the cases DOL decided on its last working day had waited (/today's board).
-  "/perm-processing-times",
   "/estimate-scorecard",
-  // Both lead with where DOL is by our daily check (lib/permLine.ts): the queue page's first sentence and wall,
-  // and the FAQ's "how long does PERM take" answer.
+  // The PERM board: where DOL is by our daily check (lib/permLine.ts), today's decisions so far, the decisions and
+  // the filings by day, and the wait. Each day's own page (/perm-updates/<day>) keeps its half-hour window.
   "/perm-queue",
+  // The FAQ's "how long does PERM take" answer.
   "/faq",
   // Opens with the approval rate: DOL's files, then our check's newest 30 days of decisions.
   "/perm-denial-risk",

@@ -265,7 +265,7 @@ export function UnpublishedEmployer({
           <p className="mt-2 text-base leading-relaxed text-muted-foreground">
             DOL works one national queue, oldest first, whoever filed the case.{" "}
             <Link
-              href="/perm-processing-times"
+              href="/perm-queue#wait"
               className="link"
             >
               Processing times

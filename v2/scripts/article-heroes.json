@@ -1755,7 +1755,7 @@
   },
   "changelog/dol-files-back-to-2008": {
     "capture": {
-      "url": "/perm-processing-times",
+      "url": "/perm-queue",
       "clip": "fromm:Is PERM getting faster?",
       "maxHeight": 760,
       "css": "aside.lg\\:block{display:none!important}"

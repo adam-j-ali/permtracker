@@ -105,25 +105,25 @@ const TRACE: {
 }[] = [
   {
     figure: "Analyst review queue month",
-    where: { href: "/perm-processing-times", label: "Processing times" },
+    where: { href: "/perm-queue#wait", label: "Processing times" },
     how: "No computation. The value DOL prints in that row, with the date DOL attached to it. Where DOL prints a dash, the page says so instead of substituting anything.",
     population: "DOL's published snapshot, read daily and kept, since DOL overwrites its own.",
   },
   {
     figure: "Average days to a determination",
-    where: { href: "/perm-processing-times", label: "Processing times" },
+    where: { href: "/perm-queue#wait", label: "Processing times" },
     how: "DOL's own figure, unmodified. It describes cases DOL finished in the reported month, so it looks backwards and includes audited cases that ran long.",
     population: "Determinations issued in the month DOL names.",
   },
   {
     figure: "Queue advance rate",
-    where: { href: "/perm-processing-times", label: "Processing times" },
+    where: { href: "/perm-queue#wait", label: "Processing times" },
     how: "For each month of determinations, take the filing month at their median. Then divide the change in filing month by the change in calendar month. The range comes from rolling three-month windows, because adjacent months are lumpy enough to produce rates of 0 and 2.0 that come from scheduling and say nothing about pace.",
     population: "Every decided case in the merged disclosure files. DOL publishes today's position and keeps no archive, so this can't be read from DOL at all.",
   },
   {
     figure: "Decisions per month",
-    where: { href: "/perm-processing-times", label: "Processing times" },
+    where: { href: "/perm-queue#wait", label: "Processing times" },
     how: "A count of determinations by the month DOL issued them.",
     population: "Every decided case in the merged files. It lags the queue page by a quarter.",
   },

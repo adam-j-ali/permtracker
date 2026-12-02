@@ -43,7 +43,10 @@ describe("the embed registry", () => {
       // The page whose marked section shows: the one the route imports, or (for a shared component) the one it links.
       const pagePath = m ? m[1]! : def.href.split("#")[0]!;
       const page = readFileSync(join(PUBLIC, ...pagePath.split("/").filter(Boolean), "page.tsx"), "utf8");
-      const markers = [...page.matchAll(/data-embed="([^"]+)"/g)].flatMap((x) => x[1]!.split(" "));
+      // A section component the embed frames carries its own marker (the PERM board's wait section, Dec 2026).
+      const framed = m ? null : /import \{ (\w+) \} from "@\/(components\/board\/[^"]+)";/.exec(src);
+      const framedSrc = framed ? readFileSync(join(__dirname, "..", "..", `${framed[2]}.tsx`), "utf8") : "";
+      const markers = [...`${page}\n${framedSrc}`.matchAll(/data-embed="([^"]+)"/g)].flatMap((x) => x[1]!.split(" "));
       expect(markers, `${pagePath} marks the section ${slug} shows`).toContain(slug);
       if (m) {
         // The usual embed frames the whole page and shows only its marked section.
@@ -57,7 +60,13 @@ describe("the embed registry", () => {
         expect(src).toContain(`<${c![1]} />`);
         expect(page).toContain(`import { ${c![1]} } from "${c![2]}";`);
         const section = new RegExp(`data-embed="[^"]*\\b${slug}\\b[^"]*"[^>]*>[\\s\\S]{0,400}<${c![1]} />`);
-        expect(page, `${pagePath} renders ${c![1]} inside its marked section`).toMatch(section);
+        if (framed) {
+          // The component marks its own section, and the page renders the component whole.
+          expect(framedSrc, `${c![1]} marks its section ${slug}`).toContain(`data-embed="${slug}"`);
+          expect(page, `${pagePath} renders ${c![1]}`).toContain(`<${c![1]} />`);
+        } else {
+          expect(page, `${pagePath} renders ${c![1]} inside its marked section`).toMatch(section);
+        }
       }
       expect(src).toContain(`embedMetadata("${slug}")`);
       expect(src).toContain(`<EmbedFrame slug="${slug}">`);

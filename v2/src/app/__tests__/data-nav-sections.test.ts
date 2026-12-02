@@ -31,7 +31,9 @@ import { ROAD_MENU_GROUPS } from "@/lib/road";
 const PUBLIC = resolve(__dirname, "..", "(site)", "(public)");
 
 /** Whether a public path has a page file (static or under a [param] folder). */
-function pageExists(href: string): boolean {
+function pageExists(rawHref: string): boolean {
+  // A section of a page ("/perm-queue#wait") exists when its page does.
+  const href = rawHref.replace(/[?#].*$/, "") || "/";
   if (href === "/") return existsSync(join(PUBLIC, "page.tsx"));
   // An article is its section's [slug] page, backed by its own file.
   const article = /^\/(guides|blog|changelog)\/([a-z0-9-]+)$/.exec(href);

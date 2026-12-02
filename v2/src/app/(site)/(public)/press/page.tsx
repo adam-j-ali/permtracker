@@ -50,7 +50,7 @@ export const revalidate = 21600;
 const TOPICS: { slug: PageCardSlug; href: string; name: string; line: string }[] = [
   { slug: "perm-employers-under-review", href: "/perm-employers/under-review", name: "Holds by employer", line: "Whose cases DOL put on hold, and the day it did" },
   { slug: "perm-decision-activity", href: "/perm-decision-activity", name: "Decisions per day", line: "DOL's pace, day by day, back to 2015" },
-  { slug: "perm-processing-times", href: "/perm-processing-times", name: "The PERM queue", line: "Which month DOL is working, and how fast" },
+  { slug: "perm-queue", href: "/perm-queue", name: "The PERM queue", line: "Which month DOL is working, and how fast" },
   { slug: "perm-employers", href: "/perm-employers", name: "Any employer's record", line: "PERM, H-1B and wage requests in one place" },
   { slug: "h1b-employers", href: "/h1b-employers", name: "Top H-1B employers", line: "By fiscal year and by state" },
   { slug: "visa-bulletin", href: "/visa-bulletin", name: "Visa bulletin history", line: "Every cutoff back to 2005" },

@@ -1,4 +1,7 @@
 /**
+ * The PERM board's "filings" section (/perm-queue#filings), until Dec 2026 the page /filings-by-day, whose address
+ * now opens here.
+ *
  * How many cases were filed today, yesterday, this week, or on any day since FY2020, for PERM,
  * wage requests, H-1B LCAs and the seasonal programs (the owner's call, Nov 5 2026). One count a day from
  * perm_docs['filings_by_day'] (scripts/build_filings_by_day.py, after each case-status pass):
@@ -10,10 +13,8 @@
  */
 
 import { Fragment } from "react";
-import type { Metadata } from "next";
 import Link from "next/link";
 
-import { DataProvenance } from "@/components/data/DataProvenance";
 import { FinePrint } from "@/components/data/FinePrint";
 import { FilingsExplorer } from "@/components/filings/FilingsExplorer";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -32,31 +33,16 @@ import {
   type FilingProgram,
 } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
-import { openGraphBase } from "@/lib/openGraphBase";
-import { withSocialCard } from "@/lib/socialCard";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { longDate, weekdayName } from "@convex/lib/months";
-import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
-/** The page's datasets, for its source line and its Dataset node alike. */
-const DATASETS = ["perm-case-status", "pwd-status", "lca-status", "seasonal-status", "perm-cases", "pw-disclosure", "lca-disclosure"] as const;
+/** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
+export const FILINGS_DATASETS = ["perm-case-status", "pwd-status", "lca-status", "seasonal-status", "perm-cases", "pw-disclosure", "lca-disclosure"] as const;
 
-const TITLE = "PERM Cases Filed Today and Each Day";
+
 const DESCRIPTION =
   "How many PERM cases, wage requests and H-1B LCAs were filed today, yesterday and each day since 2019. Every count comes from DOL's own records.";
-
-export const metadata: Metadata = withSocialCard(
-  {
-    title: TITLE,
-    description: DESCRIPTION,
-    alternates: { canonical: "/filings-by-day" },
-    openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: "/filings-by-day" },
-  },
-  "filings-by-day",
-);
-
-export const revalidate = 21600;
 
 const easternTime = (ms: number) =>
   new Date(ms).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
@@ -68,22 +54,22 @@ function compare(n: number, usual: number | null): string | null {
   return `against a usual ${formatInt(usual)}`;
 }
 
-export default async function FilingsByDayPage() {
+export async function FilingsSection() {
   const doc = await getFilingsByDay();
-  const schema = datasetSchemaFor(SITE_URL, DATASETS, {
+  const schema = datasetSchemaFor(SITE_URL, FILINGS_DATASETS, {
     name: "Immigration filings per day",
     description: DESCRIPTION,
-    url: `${SITE_URL}/filings-by-day`,
+    url: `${SITE_URL}/perm-queue#filings`,
   });
 
   if (!doc) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-12">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Cases filed each day</h1>{" "}
+      <section id="filings" aria-labelledby="filings-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
+        <h2 id="filings-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Cases filed each day</h2>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The daily counts haven&apos;t been written yet. They&apos;re counted after each check of DOL&apos;s case-status service.
         </p>
-      </div>
+      </section>
     );
   }
 
@@ -111,11 +97,10 @@ export default async function FilingsByDayPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <div className="pt-10 sm:pt-12" />
+    <section id="filings" aria-labelledby="filings-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
       <JsonLdScript schema={schema} />
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Cases filed each day</h1>{" "}
+        <h2 id="filings-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Cases filed each day</h2>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"How many PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings reached DOL each day."}
@@ -140,9 +125,9 @@ export default async function FilingsByDayPage() {
         ))}
       </section>{" "}
       <section aria-labelledby="every-program" className="mt-10">
-        <h2 id="every-program" className="font-heading text-2xl font-bold">
+        <h3 id="every-program" className="font-heading text-2xl font-bold">
           Every program
-        </h2>{" "}
+        </h3>{" "}
         <div className="mt-4 relative overflow-x-auto">
           <table className="w-full min-w-[34rem] border-collapse text-left">
             <caption className="sr-only">Filings by program, today so far, yesterday, the last 7 days and the last 30 days</caption>
@@ -177,9 +162,9 @@ export default async function FilingsByDayPage() {
         </div>
       </section>{" "}
       <section aria-labelledby="any-day" className="mt-12">
-        <h2 id="any-day" className="font-heading text-2xl font-bold">
+        <h3 id="any-day" className="font-heading text-2xl font-bold">
           Any day or period
-        </h2>{" "}
+        </h3>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">Pick a program and a period, and each day opens its cases.</p>{" "}
         <div className="mt-5">
           <SearchParamsBoundary>
@@ -209,8 +194,6 @@ export default async function FilingsByDayPage() {
           ; days before then come from the files alone.
         </p>
       </FinePrint>{" "}
-      <StepBothSources here="/filings-by-day" groups={["perm"]} />{" "}
-      <DataProvenance datasets={DATASETS} />
-    </div>
+    </section>
   );
 }

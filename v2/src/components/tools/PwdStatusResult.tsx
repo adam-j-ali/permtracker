@@ -21,7 +21,7 @@ import { currentMonthUtc } from "@/lib/dolFormat";
 import { calculatePWDExpiration } from "@/lib/perm";
 import { formatWage } from "@/lib/wageFormat";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
-import { QueueAlertForm } from "@/app/(site)/(public)/perm-processing-times/QueueAlertForm";
+import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
 import { AnswerNext } from "@/components/tools/AnswerNext";
 import { AnswerPanel } from "@/components/tools/Insight";

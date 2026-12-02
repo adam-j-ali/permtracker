@@ -7,7 +7,7 @@ import { PermTimelineEstimator } from "@/components/tools/PermTimelineEstimator"
 import { getDailyDecisions, getQueueAhead } from "@/lib/db/publicData";
 import { businessDayPace } from "@/lib/dolPace";
 import { daysBetween } from "@/lib/time";
-import { QueueAlertForm } from "../../perm-processing-times/QueueAlertForm";
+import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { FaqList } from "@/components/tools/FaqList";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -196,7 +196,7 @@ export default async function PermTimelineCalculatorPage() {
       <ToolPageFooter
         currentHref={"/tools/perm-timeline-calculator"}
         reading={[
-          { href: "/perm-processing-times", label: "DOL processing times", note: "DOL's own figures, read hourly on weekdays, with the ones this calculator reads." },
+          { href: "/perm-queue#wait", label: "DOL processing times", note: "DOL's own figures, read hourly on weekdays, with the ones this calculator reads." },
           { href: "/blog/perm-processing-times-2026", label: "What drives a PERM timeline", note: "Audits, supervised recruitment and the things that take a case out of order." },
         ]}
       />

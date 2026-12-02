@@ -395,7 +395,7 @@ describe("alert: the way to the reader's own case", () => {
 
   it("keeps the processing times, and gives a reader with no number the search", async () => {
     const html = await render(QueueReached(alertProps));
-    expect(hrefs(html)).toContain("https://permtracker.app/perm-processing-times");
+    expect(hrefs(html)).toContain("https://permtracker.app/perm-queue#wait");
     expect(linkNamed(html, "No case number? Find your case by employer")).toBe("https://permtracker.app/case-search");
     // What was there before stays.
     expect(hrefs(html)).toContain("https://permtracker.app/tools/perm-timeline-calculator");
@@ -407,7 +407,7 @@ describe("alert: the way to the reader's own case", () => {
     expect(linkNamed(perm, "Timeline calculator: the likely decision day and its range")).toBe(
       "https://permtracker.app/tools/perm-timeline-calculator",
     );
-    expect(linkNamed(perm, "PERM processing times: today&#x27;s figures from DOL")).toBe("https://permtracker.app/perm-processing-times");
+    expect(linkNamed(perm, "PERM processing times: today&#x27;s figures from DOL")).toBe("https://permtracker.app/perm-queue#wait");
     // The text said "deadlines" and the link opened the decision-day estimate until Nov 25 2026.
     expect(perm).not.toContain("The deadlines on your side of the process");
     const pwd = await render(QueueReached(PWD));
@@ -418,9 +418,9 @@ describe("alert: the way to the reader's own case", () => {
   });
 
   it("would catch the button going back to the figures", () => {
-    const was = '<a href="https://permtracker.app/perm-processing-times" style="x"><span>See the current figures</span></a>';
+    const was = '<a href="https://permtracker.app/perm-queue#wait" style="x"><span>See the current figures</span></a>';
     expect(linkNamed(was, "Check my case")).toBeNull();
-    expect(linkNamed(was, "See the current figures")).toBe("https://permtracker.app/perm-processing-times");
+    expect(linkNamed(was, "See the current figures")).toBe("https://permtracker.app/perm-queue#wait");
   });
 });
 

@@ -18,7 +18,7 @@ const { CaseLookupForm } = await import("../CaseLookupForm");
 const { PermTimelineEstimator } = await import("../PermTimelineEstimator");
 const { trackAlertSignup } = await import("@/lib/alertSignupEvent");
 const ContentCTA = (await import("@/components/content/ContentCTA")).default;
-const { QueueAlertForm } = await import("@/app/(site)/(public)/perm-processing-times/QueueAlertForm");
+const { QueueAlertForm } = await import("@/components/queue/QueueAlertForm");
 
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -186,7 +186,7 @@ describe("alert sign-up events", () => {
   it("are sent by every alert form", () => {
     for (const [file, kind] of [
       ["src/components/tools/CaseAlertForm.tsx", "case"],
-      ["src/app/(site)/(public)/perm-processing-times/QueueAlertForm.tsx", "queue"],
+      ["src/components/queue/QueueAlertForm.tsx", "queue"],
       ["src/components/tools/BulletinAlertForm.tsx", "bulletin"],
       ["src/components/employers/EmployerFollowForm.tsx", "employer"],
     ] as const) {

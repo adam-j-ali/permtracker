@@ -1,5 +1,10 @@
 /**
- * PERM Processing Times
+ * How long PERM takes: the PERM board's "wait" section (/perm-queue#wait), until Dec 2026 the page
+ * /perm-processing-times, whose address now opens here.
+ *
+ * IT LEADS WITH OUR OWN MEASURED WAIT, dated: how long the cases DOL decided on its last working day had waited, by
+ * our check of DOL's case status. DOL's posted average follows it with DOL's own date. It used to open with DOL's
+ * figure and DOL's date, which since Oct 31 2026 has been a 30-day average that trails the day's decisions.
  *
  * The live position of DOL's PERM and prevailing-wage queues, taken from
  * https://flag.dol.gov/processingtimes and refreshed daily.
@@ -30,17 +35,14 @@
  * window control too.
  */
 
-import type { Metadata } from "next";
 import { getPermLine } from "@/lib/db/permLine";
-import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
 import { ArrowRightIcon, ArrowSquareOutIcon, CalendarBlankIcon, CurrencyDollarIcon, HourglassMediumIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { averageTrend, queueMoveTrend } from "@/lib/dolTrends";
 
-import { openGraphBase } from "@/lib/openGraphBase";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
-import { currentMonthUtc, daysAsApproxMonths, formatAsOf, formatMonth, monthsMoved } from "@/lib/dolFormat";
+import { daysAsApproxMonths, formatAsOf, formatMonth, monthsMoved } from "@/lib/dolFormat";
 import { daysBetweenOrNull } from "@/lib/time";
 import {
   analystReviewQueue,
@@ -48,7 +50,6 @@ import {
   analystReviewWindows,
   windowPhrase,
 } from "@convex/lib/dolProcessingTimes";
-import { QueueAlertForm } from "./QueueAlertForm";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { QueueTape } from "@/components/tools/QueueTape";
 import { DecisionsByMonth, QueueHistoryChart } from "@/components/tools/QueueHistoryChart";
@@ -60,7 +61,7 @@ import { findFront, type CohortMonth } from "@/lib/liveQueue";
 import { oldestOpenFact } from "@/lib/queueNowFacts";
 import { CopyButton } from "@/components/ui/copy-button";
 import { embedBySlug, embedSnippet } from "@/lib/embeds";
-import { dolNow, howLongSentence, queueLine } from "@/lib/dolNow";
+import { dolNow, howLongSentence, queueLine, waitLead } from "@/lib/dolNow";
 import { getPermBoard } from "@/lib/db/board";
 import { getPermWaitTrend, getPwdLine } from "@/lib/db/pwdDayQueue";
 import { WaitTrendChart } from "@/components/numbers/WaitTrendChart";
@@ -68,14 +69,11 @@ import { speedVerdict, yearOnYear } from "@/lib/pwdNow";
 import { longDate, monthYear } from "@convex/lib/months";
 import { formatInt } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
-import { StepsByStage } from "@/components/community/StepFigures";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import type { ReportedSummary } from "@/lib/reportedSummary";
 import { getEstimatorData } from "@/lib/db/estimate";
 
-import { DataProvenance } from "@/components/data/DataProvenance";
 import { Chapter } from "@/components/entities/Chapter";
-import { ChapterNav } from "@/components/entities/Chapters";
 import { FinePrint } from "@/components/data/FinePrint";
 import { FaqList } from "@/components/tools/FaqList";
 import { SITE_URL } from "@/lib/constants/site";
@@ -88,39 +86,14 @@ import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { keepWhole } from "@/components/ui/keep-whole";
 
+/** The section's datasets, for its Dataset node; the board's source line names them with the rest (./datasets.ts). */
+export const WAIT_DATASETS = ["processing-times"] as const;
+
 const DOL_SOURCE = "https://flag.dol.gov/processingtimes";
-/** The page's datasets, for its source line and its Dataset node alike. */
-const DATASETS = ["processing-times"] as const;
 // Same expression as layout.tsx, sitemap.ts, feed.xml and seo.ts. A bare
 // literal here meant a preview deploy emitted Dataset markup pointing at
 // production, which is a different page than the one being previewed.
 const SITE = SITE_URL;
-
-/**
- * Revalidate hourly. The underlying data changes weekly at most, so this is
- * about bounding staleness cheaply rather than chasing updates.
- */
-// DOL refreshes the queue weekly; six hours is well inside that.
-export const revalidate = 21600;
-
-export const metadata: Metadata = withSocialCard({
-  // The phrase people search, verbatim, then the year and the source. Search
-  // Console: "perm processing time(s)" is the largest non-brand cluster;
-  // "2026" answers the "perm processing times 2026" variant law-firm blogs
-  // rank on. Update the
-  // year in January.
-  title: "PERM Processing Times 2026, Tracked Daily",
-  description:
-    "PERM processing times now, with DOL's as-of date: the filing month DOL is deciding, average days to a decision, and the audit and prevailing wage queues.",
-  alternates: { canonical: "/perm-processing-times" },
-  openGraph: {
-    ...openGraphBase,
-    title: "PERM Processing Times 2026, Tracked Daily | PERM Tracker",
-    description:
-      "DOL's published PERM and prevailing-wage queue positions, read from DOL every weekday hour and cited with DOL's own as-of date.",
-    url: "/perm-processing-times",
-  },
-}, "perm-processing-times");
 
 /** Stands in for the live answer to "how long", filled at render (`howLongSentence`, lib/dolNow.ts). */
 const HOW_LONG_NOW = "{{howLong}}";
@@ -159,7 +132,7 @@ const FAQ = [
   },
 ];
 
-export default async function PermProcessingTimesPage() {
+export async function WaitSection() {
   const [snapshot, history, disclosure, estimator, summary, permBoard, pwdLine, waitTrend, permLine, backlog] = await Promise.all([
     getProcessingTimes(),
     getProcessingTimesHistory(24),
@@ -171,19 +144,21 @@ export default async function PermProcessingTimesPage() {
     // only and then overwrites.
     getEstimatorData(),
     // Each step as people report it, from every source (the hourly build's summary). Null leaves the section out.
-    getReportedSummary().catch(softFail<ReportedSummary | null>("perm-processing-times/page.getReportedSummary", null)),
+    getReportedSummary().catch(softFail<ReportedSummary | null>("perm-queue/wait.getReportedSummary", null)),
     // What the cases DOL decided on its last working day had waited: the live answer to "how long".
-    getPermBoard().catch(softFail("perm-processing-times/page.getPermBoard", null)),
+    getPermBoard().catch(softFail("perm-queue/wait.getPermBoard", null)),
     // Where DOL really is in the wage-request line, by our own daily check: its table trails it by weeks.
     getPwdLine(),
     // How long each month's decisions waited: DOL's files, then our own sweep (build_wait_trends.py).
     getPermWaitTrend(),
     // Where DOL really is in the PERM line, by our own daily check: its table can sit unchanged for weeks.
-    getPermLine().catch(softFail("perm-processing-times/page.getPermLine", null)),
+    getPermLine().catch(softFail("perm-queue/wait.getPermLine", null)),
     // The oldest month DOL still has open, for one figure beside the month it's deciding. The page stands without it.
-    getLiveBacklog().catch(softFail("perm-processing-times/page.getLiveBacklog", [] as CohortMonth[])),
+    getLiveBacklog().catch(softFail("perm-queue/wait.getLiveBacklog", [] as CohortMonth[])),
   ]);
   const howLong = howLongSentence(permBoard, snapshot, permLine);
+  // The section's answer: our own measured wait first, dated, then DOL's posted average with DOL's date.
+  const lead = waitLead(permBoard, snapshot, permLine);
   const afterPerm = summary?.steps.filter((m) => m.median !== null) ?? [];
 
   const decisionsByMonth = disclosure?.clearanceByMonth ?? [];
@@ -229,7 +204,7 @@ export default async function PermProcessingTimesPage() {
   // The answer as one line a writer can paste, dated by our check. DOL's own page no longer prints the month.
   const citeLine =
     ourMonth && permLine
-      ? `DOL is deciding PERM applications filed in ${ourMonth} (PERM Tracker's daily check of DOL's case status, ${longDate(permLine.asOf) ?? permLine.asOf}): ${SITE_URL}/perm-processing-times`
+      ? `DOL is deciding PERM applications filed in ${ourMonth} (PERM Tracker's daily check of DOL's case status, ${longDate(permLine.asOf) ?? permLine.asOf}): ${SITE_URL}/perm-queue#wait`
       : null;
   const permAsOf = formatAsOf(snapshot?.permAsOf);
 
@@ -316,11 +291,11 @@ export default async function PermProcessingTimesPage() {
   // provenance attached, and saying so is what makes it citable by assistants
   // rather than just crawlable. DOL's own table, transcribed: OFLC is its
   // creator and usa.gov's government works its licence (datasetSchemaFor).
-  const datasetSchema = datasetSchemaFor(SITE, DATASETS, {
+  const datasetSchema = datasetSchemaFor(SITE, WAIT_DATASETS, {
     name: "DOL PERM and prevailing wage processing times",
     description:
       "Queue positions and average determination times for the US Department of Labor's PERM labor certification and prevailing wage programs, captured from DOL's published figures.",
-    url: `${SITE}/perm-processing-times`,
+    url: `${SITE}/perm-queue#wait`,
     ...(snapshot ? { dateModified: snapshot.permAsOf } : {}),
   });
 
@@ -330,30 +305,30 @@ export default async function PermProcessingTimesPage() {
   // The newest whole month of decisions against the same month a year before.
   const waitNewest = waitTrend ? [...waitTrend.months].reverse().find((m) => !m.partial) : undefined;
   const waitYoy = waitTrend ? yearOnYear(waitTrend) : null;
-  const chapters = [
-    ...(waitTrend && waitNewest ? [{ id: "wait", label: "Getting faster?" }] : []),
-    ...(historyPoints.length >= 2 ? [{ id: "movement", label: "Movement" }] : []),
-    ...(advance && reconstructedPoints.length >= 2 ? [{ id: "pace", label: "Pace" }] : []),
-    ...(decisionsByMonth.length >= 2 ? [{ id: "decisions", label: "Decisions per month" }] : []),
-    { id: "queues", label: "Every queue" },
-    { id: "your-case", label: "Your case" },
-    { id: "questions", label: "FAQs" },
-  ];
-
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-8 sm:pb-16">      <div className="pt-10 sm:pt-12" />
+    <section id="wait" aria-labelledby="wait-h" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
       <JsonLdScript schema={datasetSchema} />
       <JsonLdScript schema={faqSchema} />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h2 id="wait-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
           PERM processing times
-        </h1>{" "}
-        {/* The answer first, as DOL published it and dated: the sentence a search
+        </h2>{" "}
+        {/* Our own measured wait leads, dated; DOL's posted average follows with DOL's date. The sentence a search
             result or an AI answer quotes for "PERM processing time". */}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          {queueLine(dolNow(snapshot, permLine))}
-        </p>
+        {lead.headline && lead.measuredSentence ? (
+          <>
+            <p className="mt-4 font-heading text-4xl font-bold leading-tight tabular-nums sm:text-5xl">
+              {lead.headline.replace(/^about /, "About ")}
+            </p>{" "}
+            <p className="mt-3 max-w-2xl text-lg leading-relaxed">{lead.measuredSentence}</p>{" "}
+            {lead.dolSentence ? <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">{lead.dolSentence}</p> : null}
+          </>
+        ) : (
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+            {queueLine(dolNow(snapshot, permLine))}
+          </p>
+        )}
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1.5">
           {flagFreshness ? <FreshnessDots items={[flagFreshness]} /> : null}{" "}
           {disclosureFreshness ? <FreshnessDots items={[disclosureFreshness]} /> : null}
@@ -536,25 +511,12 @@ export default async function PermProcessingTimesPage() {
         </section>
       )}
 
-      {/* The email box sits right under the answer: someone who came for the month can ask to be told when it
-          reaches theirs. Outside the snapshot gate on purpose: on a day DOL's page is unreadable the visitor is
-          exactly the person who wants to be told when it moves, and the form needs nothing from the snapshot. */}
-      <section id="month-alert" className="mt-10 scroll-mt-24">
-        <QueueAlertForm
-          source="perm-processing-times"
-          newestMonth={currentMonthUtc()}
-          // DOL's own month while its page prints one, and the month by our daily check since it stopped.
-          frontierMonth={analyst?.priorityDate ?? permLine?.month ?? undefined}
-        />
-      </section>
-
       {snapshot ? (
         <>
-          <ChapterNav items={chapters} className="mt-12" />{" "}
 
           {waitTrend && waitNewest ? (
             <Chapter
-              id="wait"
+              id="faster"
               title="Is PERM getting faster?"
               dek={
                 <>
@@ -687,7 +649,7 @@ export default async function PermProcessingTimesPage() {
 
           {decisionsByMonth.length >= 2 ? (
             <Chapter
-              id="decisions"
+              id="per-month"
               title="How much DOL decides in a month"
               dek="Every determination in DOL's quarterly disclosure files, counted by the month it was issued. Those files run a quarter behind the queue page."
             >
@@ -792,34 +754,23 @@ export default async function PermProcessingTimesPage() {
         </Link>
       </section>
 
-      <StepBothSources here="/perm-processing-times" groups={["i140", "i485", "consular"]} reported={false} />{" "}
+      <StepBothSources here="/perm-queue" groups={["i140", "i485", "consular"]} reported={false} id="after-perm-both-sources" title="How long the steps after PERM are taking, from both sides" />{" "}
 
-      {/* AFTER PERM, as the people waiting report it. DOL publishes nothing
-          per case once the PERM is certified, so this is the only way to show
-          the I-140, I-485 and card steps; it says which half is checked. */}
+      {/* AFTER PERM, as the people waiting report it: every step's figures live on /green-card-timelines (the same
+          summary and the same parts), so the board names how many cases they come from and links them, which keeps the
+          board under the page-weight budget. DOL publishes nothing per case once the PERM is certified. */}
       {summary ? (
         <section aria-labelledby="after-perm-h" className="mt-10 border-2 shadow-hard p-6 sm:p-8 bg-card border-border">
           <h3 id="after-perm-h" className="font-heading text-2xl font-bold">Each step, as people report it</h3>{" "}
-          {afterPerm.length > 0 ? (
-            <>
-              <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-                {`From ${formatInt(summary.headline.cases)} cases people reported in ${REPORTED_PLACES} and on this site, each person once. Each step counts the cases that finished it in the last 6 months, or 12 when 6 hold too few. Self-reported: DOL's own figures for PERM are the ones above.`}
-              </p>
-              <div className="mt-5">
-                <StepsByStage steps={summary.steps} headingLevel={4} />
-              </div>
-            </>
-          ) : (
-            <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-              Not enough reports yet for a median at any step. Add yours from a certified case&apos;s page. The PERM
-              half is filled in from DOL&apos;s record.
-            </p>
-          )}{" "}
-          <Link
-            href="/green-card-timelines"
-            className="link mt-4 inline-flex min-h-[44px] items-center"
-          >
-            All green card timelines
+          <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+            {keepWhole(
+              afterPerm.length > 0
+                ? `From ${formatInt(summary.headline.cases)} cases people reported in ${REPORTED_PLACES} and on this site, each person once: the I-140, the I-485, the work permit, the consulate and the card, each step's median and range.`
+                : "Not enough reports yet for a median at any step. Add yours from a certified case's page. The PERM half is filled in from DOL's record.",
+            )}
+          </p>{" "}
+          <Link href="/green-card-timelines#stages-h" className="link mt-4 inline-flex min-h-[44px] items-center font-semibold">
+            Every step after PERM, as people report it
           </Link>
         </section>
       ) : null}
@@ -862,8 +813,7 @@ export default async function PermProcessingTimesPage() {
         </p>
       </section>
       </Chapter>
-      <DataProvenance datasets={DATASETS} />
-    </div>
+    </section>
   );
 }
 

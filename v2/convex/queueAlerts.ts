@@ -489,7 +489,7 @@ export const sendConfirmation = internalAction({
           "If you didn't ask for this, ignore this message. Nothing further will be sent.",
           "",
           "PERM Tracker",
-          `${SITE_URL}/perm-processing-times`,
+          `${SITE_URL}/perm-queue#wait`,
           TEXT_LEGAL_LINE,
         ].join("\n"),
       });
@@ -917,7 +917,7 @@ export const notifyQueueReached = internalAction({
           summary: {
             title: label.charAt(0).toUpperCase() + label.slice(1),
             line: `DOL has reached ${frontierLabel}. You asked about ${filingLabel}`,
-            url: `${SITE_URL}/perm-processing-times`,
+            url: `${SITE_URL}/perm-queue#wait`,
             tone: "good",
           },
           text: [
@@ -948,7 +948,7 @@ export const notifyQueueReached = internalAction({
             `${SITE_URL}/perm-case-status`,
             `No case number? Find your case by employer: ${SITE_URL}/case-search`,
             "",
-            `Current figures: ${SITE_URL}/perm-processing-times`,
+            `Current figures: ${SITE_URL}/perm-queue#wait`,
             "",
             "This was the only email you signed up for, and it won't repeat.",
             `Opt out entirely: ${unsubUrl}`,

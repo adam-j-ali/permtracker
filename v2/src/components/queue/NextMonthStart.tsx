@@ -93,11 +93,17 @@ export function NextMonthStart({
   est,
   current,
   className,
+  started = null,
 }: {
   est: NextStart;
   /** The live census month DOL is working down: the bar's split. */
   current: BacklogMonth;
   className?: string;
+  /**
+   * The start itself, once today's reading sees it ("DOL started April 2026 today: ..." from `startedSentence`):
+   * said in place of the forecast, since the past-day census that dates starts only holds whole days.
+   */
+  started?: string | null;
 }) {
   const split = splitMonth(current);
   const workable = split.decided + split.aside + split.inLine;
@@ -112,20 +118,26 @@ export function NextMonthStart({
   return (
     <PageSection
       id="next-month"
-      title={`When DOL starts ${monthYear(est.month)}`}
+      title={started ? `DOL's newest month: ${monthYear(est.month)}` : `When DOL starts ${monthYear(est.month)}`}
       className={className}
       lede={
-        <>
+        started ? undefined : <>
           DOL began each of {lastOnes(est.basedOn.length, "month")} once the month before was down to about{" "}
           {lineSpan(est)} cases in analyst review.{" "}
           {now} has {formatInt(est.inLine)} in analyst review.
         </>
       }
     >
-      <p className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{answerLine(est)}</p>{" "}
-      <p className="mt-3 max-w-prose text-base leading-relaxed text-soft">
-        <NextSteps est={est} now={now} next={next} />
-      </p>{" "}
+      {started ? (
+        <p className="font-heading text-2xl font-bold leading-tight sm:text-3xl">{started}</p>
+      ) : (
+        <>
+          <p className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{answerLine(est)}</p>{" "}
+          <p className="mt-3 max-w-prose text-base leading-relaxed text-soft">
+            <NextSteps est={est} now={now} next={next} />
+          </p>
+        </>
+      )}{" "}
 
       <figure className="mt-10">
         <figcaption className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -246,10 +258,10 @@ export function startSentence(est: NextStart): string {
   return `DOL will likely start ${label} ${when}, once ${now} is down to about ${lineSpan(est)} in analyst review.`;
 }
 
-export function NextStartLine({ est, className }: { est: NextStart; className?: string }) {
+export function NextStartLine({ est, className, started = null }: { est: NextStart; className?: string; started?: string | null }) {
   return (
     <p className={cn("max-w-prose text-base leading-relaxed", className)}>
-      <b className="font-bold">{startSentence(est)}</b>{" "}
+      <b className="font-bold">{started ?? startSentence(est)}</b>{" "}
       <Link href="/perm-queue#next-month" className="link">
         How that&rsquo;s worked out
       </Link>

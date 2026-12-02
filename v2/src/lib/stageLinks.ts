@@ -88,9 +88,9 @@ type Entry = Omit<StageLinks, "stage" | "before" | "next" | "tool" | "also"> & {
 const ENTRIES: Record<Stage, Entry> = {
   road: { name: "Your whole road", box: "perm", before: null, next: ["/pwd-cases"], tool: "/tools/green-card-timeline", alert: ALERT.perm, also: ["/tools/which-green-card"] },
   pwd: { name: "Wage request", box: "wage", before: null, next: ["/perm-recruitment"], tool: "/tools/pwd-calculator", alert: ALERT.wage, also: ["/tools/wage-levels"] },
-  recruitment: { name: "Recruitment", box: "perm", before: "/pwd-cases", next: ["/perm-processing-times"], tool: "/tools/perm-deadline-calculator", alert: ALERT.perm },
+  recruitment: { name: "Recruitment", box: "perm", before: "/pwd-cases", next: ["/perm-queue"], tool: "/tools/perm-deadline-calculator", alert: ALERT.perm },
   perm: { name: "PERM", box: "perm", before: "/perm-recruitment", next: ["/uscis-processing-times/i-140"], tool: "/tools/perm-timeline-calculator", alert: ALERT.perm, also: ["/perm-queue"] },
-  employers: { name: "Sponsors and firms", box: "perm", before: null, next: ["/perm-processing-times"], tool: "/sponsor-finder", alert: ALERT.employer },
+  employers: { name: "Sponsors and firms", box: "perm", before: null, next: ["/perm-queue"], tool: "/sponsor-finder", alert: ALERT.employer },
   wages: { name: "Wages", box: "wage", before: null, next: ["/pwd-cases"], tool: "/tools/compare-my-offer", alert: ALERT.wage, also: ["/tools/wage-levels", "/perm-recruitment"] },
   i140: { name: "I-140", box: "receipt", before: null, next: ["/visa-bulletin"], tool: "/tools/uscis-case-inquiry", alert: ALERT.receipt, also: ["/uscis-case-status"] },
   visa: { name: "Green card line", box: "bulletin", before: "/uscis-processing-times/i-140", next: ["/uscis-processing-times/i-485", "/consular-posts"], tool: "/tools/priority-date-calculator", alert: ALERT.bulletin, also: ["/green-card-timelines"] },

@@ -557,7 +557,7 @@ export function sandboxAnswer(url: URL, params: Record<string, string>): ReadRes
     return sandboxCase(params.caseNumber, { live: url.searchParams.get("live") === "1" });
   }
   if (head === "cases") return { ok: true, data: SAMPLE_FOUND, meta: meta("/perm-queue/2026-02/10") };
-  if (head === "queue") return { ok: true, data: SAMPLE_QUEUE, meta: meta("/perm-processing-times") };
+  if (head === "queue") return { ok: true, data: SAMPLE_QUEUE, meta: meta("/perm-queue") };
   if (head === "visa-bulletin") return { ok: true, data: SAMPLE_BULLETIN, meta: meta("/visa-bulletin/2026-10", "2026-10-01") };
   if (head === "estimate") return { ok: true, data: SAMPLE_ESTIMATE, meta: meta("/tools/perm-timeline-calculator") };
   const figures = sandboxFigures(head, second, params);

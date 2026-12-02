@@ -22,6 +22,8 @@
  */
 import "server-only";
 
+import { cache } from "react";
+
 import type { ActivityDay } from "@/lib/activityStats";
 
 import { rows } from "./client";
@@ -35,8 +37,11 @@ export interface ActivitySeries {
   days: ActivityDay[];
 }
 
-/** Every first-party day, grouped by source, each ascending by date. */
-export async function getActivitySeries(): Promise<ActivitySeries[]> {
+/**
+ * Every first-party day, grouped by source, each ascending by date. Read once per render: the PERM board's period
+ * bars, its today section and its decisions section all read it.
+ */
+export const getActivitySeries = cache(async (): Promise<ActivitySeries[]> => {
   const r = await rows<Record<string, unknown>>(
     `SELECT source, date, total, certified, denied, withdrawn
        FROM daily_decisions WHERE source IN (?, ?) ORDER BY date`,
@@ -54,4 +59,4 @@ export async function getActivitySeries(): Promise<ActivitySeries[]> {
         withdrawn: Number(x.withdrawn ?? 0),
       })),
   })).filter((s) => s.days.length > 0);
-}
+});

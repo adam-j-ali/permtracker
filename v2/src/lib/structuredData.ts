@@ -399,7 +399,7 @@ export interface DatasetSchemaInput {
   keywords?: string[];
   /**
    * The federal page this slice derives from, when it is not the quarterly
-   * disclosure files. `/perm-decision-activity` reads DOL's processing-times
+   * disclosure files. The PERM board (`/perm-queue`) reads DOL's processing-times
    * publication instead, and pointing every dataset at one URL because the
    * builder happened to hardcode it would be a provenance claim we did not
    * check.

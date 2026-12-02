@@ -324,7 +324,7 @@ export function composeText(d: DigestData): string {
     if (d.averageDays !== null) lines.push(`Average to a determination: ${formatInt(d.averageDays)} days.`);
     if (d.pendingCases !== null) lines.push(`Pending PERM cases in the live record: ${formatInt(d.pendingCases)}.`);
     if (d.dolAsOf) lines.push(`DOL's own stamp: ${dateLabel(d.dolAsOf)}.`);
-    lines.push(`${SITE_URL}/perm-processing-times`);
+    lines.push(`${SITE_URL}/perm-queue#wait`);
     lines.push("");
   }
   if (d.bulletinMonth && d.bulletinMoves) {

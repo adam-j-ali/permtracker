@@ -191,7 +191,7 @@ export function QueueReached({
             text: "No case number? Find your case by employer",
           },
           {
-            href: `${SITE_URL}/perm-processing-times`,
+            href: `${SITE_URL}/perm-queue#wait`,
             text: "PERM processing times: today's figures from DOL",
           },
           // The step after each queue: a wage request's is recruitment and the PERM filing, so its deadlines; a

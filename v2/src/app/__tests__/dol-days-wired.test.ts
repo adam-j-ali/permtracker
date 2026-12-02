@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
  * src/lib/decisionPeriods.ts), on DOL's day.
  */
 const PUBLIC = join(__dirname, "..", "(site)", "(public)");
-const activity = readFileSync(join(PUBLIC, "perm-decision-activity", "page.tsx"), "utf8");
+// The decisions record, once /perm-decision-activity, is the PERM board's decisions section.
+const activity = readFileSync(join(__dirname, "..", "..", "components", "board", "perm", "DecisionsSection.tsx"), "utf8");
 const home = readFileSync(join(PUBLIC, "page.tsx"), "utf8");
 
 describe("the decisions page puts both counts side by side, and every period against a year earlier", () => {
@@ -18,13 +19,16 @@ describe("the decisions page puts both counts side by side, and every period aga
     expect(activity).toContain("const views = decisionViews(disclosure?.days ?? [], live?.days ?? [], today);");
   });
 
-  it("draws the chart with its list of periods at the top, and the board above the day picker", () => {
-    const chart = activity.indexOf("views={views}\n            table");
-    const board = activity.indexOf("<DolDaysBoard days={sideBySide}");
-    const picker = activity.indexOf('<section id="day"');
+  it("draws the chart with its list of periods at the top, then the board, on the PERM board; the day picker on the record", () => {
+    // The board part comes after the record part in the file (src/components/board/perm/DecisionsSection.tsx).
+    const boardPart = activity.slice(activity.indexOf('<section id="decisions"'));
+    const recordPart = activity.slice(0, activity.indexOf('<section id="decisions"'));
+    const chart = boardPart.indexOf("views={views}\n            table");
+    const board = boardPart.indexOf("<DolDaysBoard days={sideBySide}");
     expect(chart).toBeGreaterThan(-1);
     expect(board).toBeGreaterThan(chart);
-    expect(board).toBeLessThan(picker);
+    expect(recordPart).toContain('<section id="day"');
+    expect(boardPart).toContain('href="/perm-decision-activity#day"');
   });
 });
 
@@ -36,6 +40,6 @@ describe("the homepage shows the two weeks' figures and the way to the days", ()
     expect(band).toContain("days={dolDays(observed, wageDocs.queue?.days ?? [], easternDay(), 14)}");
     expect(band).toContain("rows={false}");
     expect(band).toContain("level={3}");
-    expect(band).toContain('more={{ href: "/perm-decision-activity#dol-days"');
+    expect(band).toContain('more={{ href: "/perm-queue#dol-days"');
   });
 });

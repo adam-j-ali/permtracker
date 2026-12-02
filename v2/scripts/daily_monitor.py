@@ -79,7 +79,7 @@ DATA_WORKFLOWS = {
 }
 
 # Pages a visitor reads every day. Each must answer 200 to a plain request.
-PROBES = ["/", "/perm-queue", "/perm-processing-times", "/visa-bulletin",
+PROBES = ["/", "/perm-queue", "/visa-bulletin",
           "/perm-employers", "/perm-by-the-numbers", "/layoffs", "/tools",
           "/sitemap.xml", "/llms.txt"]
 

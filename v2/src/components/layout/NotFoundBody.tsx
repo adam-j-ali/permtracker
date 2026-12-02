@@ -21,7 +21,7 @@ const DOORS = [
   { href: "/", label: "Home", Icon: HouseIcon },
   { href: "/for-attorneys", label: "For professionals", Icon: BriefcaseIcon },
   { href: "/case-search", label: "Search every filing", Icon: MagnifyingGlassIcon },
-  { href: "/perm-processing-times", label: "Processing times", Icon: ClockIcon },
+  { href: "/perm-queue#wait", label: "Processing times", Icon: ClockIcon },
   { href: "/perm-employers", label: "Find an employer", Icon: BuildingsIcon },
   { href: "/visa-bulletin", label: "The visa bulletin", Icon: CalendarIcon },
   { href: "/calculators", label: "Calculators", Icon: CalculatorIcon },

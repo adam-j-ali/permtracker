@@ -71,7 +71,6 @@ DATA_PAGES = {
     "/perm-attorneys": r"Fragomen",
     # A denial rate printed to two decimals.
     "/perm-denial-risk": r"\d\.\d{2}%",
-    "/perm-processing-times": r"DOL",
 }
 EMPTY_STATE = "aggregates land with the quarterly"
 

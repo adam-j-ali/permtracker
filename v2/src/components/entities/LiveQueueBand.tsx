@@ -212,7 +212,7 @@ export function LiveQueueBand({
 
           <p className="mt-5 border-t-2 border-border pt-4 text-sm leading-relaxed text-muted-foreground">
             Every case waits in DOL&apos;s one national line:{" "}
-            <Link href="/perm-processing-times" className="font-bold link">
+            <Link href="/perm-queue#wait" className="font-bold link">
               where DOL is working now
             </Link>
             .

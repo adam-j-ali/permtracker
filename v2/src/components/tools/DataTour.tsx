@@ -35,7 +35,7 @@ const BANDS: Record<DataGroup, { lead: string; shot: DataShot; url: string }> = 
   PERM: {
     lead: "Where DOL's queue stands, how fast it moves, what gets denied or audited, and the record by state, city, industry and citizenship.",
     shot: "wait",
-    url: "permtracker.app/perm-processing-times",
+    url: "permtracker.app/perm-queue",
   },
   "I-140": {
     lead: "How long USCIS takes, how many petitions are approved and waiting on a visa number, and how often USCIS asks for more evidence.",

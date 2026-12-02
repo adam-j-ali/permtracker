@@ -296,7 +296,7 @@ export default async function PolicyChangesPage() {
       <ToolPageFooter
         currentHref="/policy-changes"
         reading={[
-          { href: "/perm-processing-times", label: "PERM processing times", note: "DOL's own queue figures, updated daily" },
+          { href: "/perm-queue#wait", label: "PERM processing times", note: "DOL's own queue figures, updated daily" },
           { href: "/visa-bulletin", label: "The next visa bulletin", note: "what every earlier same-month bulletin did" },
           { href: "/guides/three-180-day-clocks", label: "The three 180-day clocks", note: "the rules a rule change usually touches" },
         ]}

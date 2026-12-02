@@ -176,9 +176,9 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           per-case status feed PERM Tracker reads from DOL {caseChecksPerDay()}. The
           front of the queue, the filing month DOL is working now, is found the
           same way: DOL stopped printing that month on October 31, 2026. DOL&apos;s
-          own figures, the average days to a decision, are on the{" "}
-          <Link href="/perm-processing-times" className={link}>
-            processing times page
+          own figures, the average days to a decision, are under{" "}
+          <Link href="/perm-queue#wait" className={link}>
+            how long PERM takes
           </Link>
           .
         </>
@@ -195,6 +195,17 @@ export const BASICS: Record<string, BasicsEntry[]> = {
             RFI and audits page
           </Link>
           .
+        </>
+      ),
+    },
+    {
+      q: "How many PERM cases does DOL decide a day?",
+      a: (
+        <>
+          The decisions chart on this page is the measured answer, working day by working day,
+          from the per-case status feed. Output is a weekday affair with a
+          strong weekly shape, which is why estimates on this site count
+          business days rather than calendar ones.
         </>
       ),
     },
@@ -285,7 +296,7 @@ export const BASICS: Record<string, BasicsEntry[]> = {
             wage-request calculator
           </Link>{" "}
           reads today&apos;s published position and estimates from it, and{" "}
-          <Link href="/perm-processing-times" className={link}>
+          <Link href="/perm-queue#wait" className={link}>
             processing times
           </Link>{" "}
           carries DOL&apos;s own figure with the date it published it.
@@ -455,19 +466,6 @@ export const BASICS: Record<string, BasicsEntry[]> = {
           the case is published in a quarterly disclosure file. A blank column
           on an open filing means DOL is withholding it. It isn&apos;t a gap in
           the record.
-        </>
-      ),
-    },
-  ],
-  "perm-decision-activity": [
-    {
-      q: "How many PERM cases does DOL decide a day?",
-      a: (
-        <>
-          This page&apos;s chart is the measured answer, working day by working day,
-          from the per-case status feed. Output is a weekday affair with a
-          strong weekly shape, which is why estimates on this site count
-          business days rather than calendar ones.
         </>
       ),
     },
