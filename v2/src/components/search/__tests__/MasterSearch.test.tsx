@@ -1,0 +1,153 @@
+// @vitest-environment jsdom
+/**
+ * The master search whole: it reads the search from the address, asks the route for that search, puts every change
+ * back in the address (so any search can be shared and Back steps through them), sends a case number in a link to its
+ * case, presets a page's search, and lets a phone apply its filters together with the count they'd show.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+
+const usePublicQuery = vi.fn();
+vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/case-search" }));
+const useNameSuggestions = vi.fn((..._args: unknown[]) => ({ suggestions: [] as unknown[], loading: false, settled: true }));
+vi.mock("@/components/search/DidYouMean", () => ({ useNameSuggestions, DidYouMean: () => null }));
+
+const { MasterSearch } = await import("../MasterSearch");
+const { FilterSheet } = await import("../FilterSheet");
+const { EMPTY_QUERY } = await import("@/lib/search/query");
+
+const ROW = {
+  program: "perm",
+  caseNumber: "G-100-26120-000010",
+  status: "CERTIFIED",
+  statusGroup: "approved",
+  filedOn: "2026-04-30",
+  decidedOn: "2026-11-30",
+  decidedSeen: false,
+  employer: "Gamma Inc",
+  employerSlug: "gamma-inc",
+  jobTitle: "Engineer",
+  state: "CA",
+  wageYearly: 200000,
+  firm: null,
+  firmSlug: null,
+  form: "ETA-9089",
+  sources: ["live"],
+};
+
+function answerFor(url: string) {
+  if (url === "skip") return undefined;
+  const u = new URL(url, "http://localhost");
+  const view = u.searchParams.get("view");
+  if (view === "facets") {
+    const field = u.searchParams.get("field");
+    if (field === "program") return { values: [{ value: "perm", n: 7 }, { value: "pwd", n: 3 }], refused: [] };
+    if (field === "status_group") return { values: [{ value: "approved", n: 5 }, { value: "waiting", n: 2 }], refused: [] };
+    return { values: [], refused: [] };
+  }
+  if (view === "series") return { points: [], refused: [] };
+  return { rows: [ROW], total: 5, page: 1, per: 25, refused: [], query: u.searchParams.toString() };
+}
+
+function setAddress(search: string) {
+  window.history.replaceState(null, "", `/case-search${search}`);
+}
+
+beforeEach(() => {
+  usePublicQuery.mockReset();
+  usePublicQuery.mockImplementation((url: string) => ({ data: answerFor(url), previous: undefined, failed: false, failure: null, retry: vi.fn() }));
+  setAddress("");
+});
+afterEach(cleanup);
+
+const asked = (view: string | null = null) =>
+  usePublicQuery.mock.calls
+    .map((c) => String(c[0]))
+    .filter((u) => u !== "skip" && (view === null ? !u.includes("view=") : u.includes(`view=${view}`)));
+
+describe("MasterSearch", () => {
+  it("answers certified PERM cases filed from April 2026 from the address, with no employer needed", () => {
+    setAddress("?programs=perm&groups=approved&filed_from=2026-04");
+    render(<MasterSearch />);
+    expect(asked().at(-1)).toBe("/api/search?programs=perm&groups=approved&filed_from=2026-04-01");
+    expect(screen.getByRole("region", { name: "How many cases match, by status" })).toHaveTextContent(/^5 cases match/);
+    expect(screen.getByRole("button", { name: /^Remove Certified or approved/ })).toBeInTheDocument();
+    expect(within(screen.getByRole("table")).getByRole("link", { name: "G-100-26120-000010" })).toBeInTheDocument();
+  });
+
+  it("puts each change in the address: a chip taken off, a sort, a view", () => {
+    setAddress("?programs=perm&groups=approved");
+    render(<MasterSearch />);
+    fireEvent.click(screen.getByRole("button", { name: /^Remove Certified or approved/ }));
+    expect(window.location.search).toBe("?programs=perm");
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort" }), { target: { value: "wage-desc" } });
+    expect(window.location.search).toBe("?programs=perm&sort=wage-desc");
+    fireEvent.click(screen.getByRole("button", { name: "Bars by period" }));
+    expect(window.location.search).toBe("?programs=perm&sort=wage-desc&view=period");
+    expect(asked("series").at(-1)).toContain("grain=month&lens=filed");
+  });
+
+  it("steps back through searches with the browser's Back", () => {
+    setAddress("?programs=perm");
+    render(<MasterSearch />);
+    fireEvent.click(screen.getByRole("button", { name: /Waiting/ }));
+    expect(window.location.search).toBe("?programs=perm&groups=waiting");
+    act(() => {
+      window.history.replaceState(null, "", "/case-search?programs=perm");
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    expect(screen.queryByRole("button", { name: /^Remove Waiting/ })).toBeNull();
+  });
+
+  it("opens the case a link's case number names, and asks the route nothing", () => {
+    const replace = vi.fn();
+    const real = window.location;
+    Object.defineProperty(window, "location", { value: { ...real, search: "?q=G-100-26045-000001", pathname: "/case-search", hash: "", replace }, writable: true });
+    render(<MasterSearch />);
+    expect(replace).toHaveBeenCalledWith("/perm-case-status?case=G-100-26045-000001");
+    expect(asked()).toEqual([]);
+    Object.defineProperty(window, "location", { value: real, writable: true });
+  });
+
+  it("opens a page's preset when its address holds no search, and offers no examples there", () => {
+    render(<MasterSearch defaults={{ programs: ["perm"], groups: ["approved", "denied", "withdrawn"], sort: "decided-desc" }} />);
+    expect(asked().at(-1)).toBe("/api/search?programs=perm&groups=approved%2Cdenied%2Cwithdrawn&sort=decided-desc");
+    expect(screen.queryByText("Or start from one of these")).toBeNull();
+  });
+
+  it("offers to narrow words to one employer, whose page the email alert follows", () => {
+    useNameSuggestions.mockImplementation((kind: unknown, _q: unknown, on: unknown) => ({
+      suggestions: kind === "employer" && on ? [{ kind: "employer", name: "Gamma Inc", slug: "gamma-inc", href: "/perm-employers/gamma-inc", cases: 42, score: 1, published: true }] : [],
+      loading: false,
+      settled: true,
+    }));
+    setAddress("?q=gamma");
+    render(<MasterSearch />);
+    fireEvent.click(screen.getByRole("button", { name: /Gamma Inc/ }));
+    expect(window.location.search).toBe("?employer=gamma-inc");
+    expect(screen.getByText(/Get an email when cases at Gamma Inc move/)).toBeInTheDocument();
+    useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));
+  });
+
+  it("offers example searches on an empty search, certified PERM filed from April 2026 first", () => {
+    render(<MasterSearch />);
+    const first = screen.getAllByRole("link").find((a) => a.textContent === "Certified PERM cases filed from April 2026")!;
+    fireEvent.click(first);
+    expect(window.location.search).toBe("?programs=perm&groups=approved&filed_from=2026-04-01");
+  });
+});
+
+describe("FilterSheet", () => {
+  it("holds picks until Show, which names how many cases they'd show", () => {
+    const onApply = vi.fn();
+    render(<FilterSheet query={EMPTY_QUERY} onApply={onApply} />);
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByLabelText(/^PERM/));
+    expect(onApply).not.toHaveBeenCalled();
+    // The program counts for the draft (PERM ticked): 7.
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show 7 cases" }));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ programs: ["perm"], page: 1 }));
+  });
+});

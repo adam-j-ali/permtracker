@@ -1,0 +1,261 @@
+// @vitest-environment jsdom
+/**
+ * The master search's parts, each on its own: the box sends a number to its case and words to the search; the
+ * answer's picture counts every status and is the status filter; each chip takes its filter off; the filters count
+ * their values and start a new search from page one; the list tags every source and sorts by its columns; the bars
+ * mark the period under way and list a period's cases; a comparison says its change as a number, a percent and the
+ * two periods.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }), usePathname: () => "/case-search" }));
+
+const { CaseSearchBox } = await import("../CaseSearchBox");
+const { StatusMix } = await import("../StatusMix");
+const { FilterChips } = await import("../FilterChips");
+const { FilterPanel } = await import("../FilterPanel");
+const { ResultsList, nextSort } = await import("../ResultsList");
+const { PeriodView, tickOf, tickAt } = await import("../PeriodView");
+const { ComparePanel, changeWords } = await import("../ComparePanel");
+const { EMPTY_QUERY } = await import("@/lib/search/query");
+const { DEFAULT_VIEW } = await import("@/lib/search/address");
+
+import type { SearchCase, CompareWire } from "../searchParts";
+import type { SeriesPoint } from "@/lib/search/engine";
+
+afterEach(cleanup);
+
+describe("CaseSearchBox", () => {
+  const assign = vi.fn();
+  beforeEach(() => {
+    assign.mockReset();
+    Object.defineProperty(window, "location", { value: { ...window.location, assign, href: "http://localhost/case-search", pathname: "/case-search", search: "" }, writable: true });
+  });
+
+  it("opens a typed DOL case number's page, and a receipt's lookup, without searching", () => {
+    const onSearch = vi.fn();
+    render(<CaseSearchBox value="" onSearch={onSearch} />);
+    const box = screen.getByRole("searchbox");
+    fireEvent.change(box, { target: { value: "g-100-26045-000001" } });
+    fireEvent.submit(box.closest("form")!);
+    expect(assign).toHaveBeenCalledWith("/perm-case-status?case=G-100-26045-000001");
+    fireEvent.change(box, { target: { value: "IOE0000000001" } });
+    fireEvent.submit(box.closest("form")!);
+    expect(assign).toHaveBeenLastCalledWith("/uscis-case-status?receipt=IOE0000000001");
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it("searches words, and keeps no browser history of them", () => {
+    const onSearch = vi.fn();
+    render(<CaseSearchBox value="" onSearch={onSearch} />);
+    const box = screen.getByRole("searchbox");
+    expect(box).toHaveAttribute("autocomplete", "off");
+    fireEvent.change(box, { target: { value: "  Acme Corp " } });
+    fireEvent.submit(box.closest("form")!);
+    expect(onSearch).toHaveBeenCalledWith("Acme Corp");
+  });
+});
+
+describe("StatusMix", () => {
+  it("leads with the total and names every status with its count", () => {
+    render(<StatusMix total={1204} counts={{ approved: 900, denied: 104, waiting: 200 }} picked={[]} onToggle={vi.fn()} />);
+    expect(screen.getByText("1,204")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Certified or approved 900/ })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: /Waiting 200/ })).toBeInTheDocument();
+  });
+
+  it("is the status filter: a press picks or drops that status", () => {
+    const onToggle = vi.fn();
+    render(<StatusMix total={900} counts={{ approved: 900, denied: 104 }} picked={["approved"]} onToggle={onToggle} />);
+    const certified = screen.getByRole("button", { name: /Certified or approved/ });
+    expect(certified).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: /Denied/ }));
+    expect(onToggle).toHaveBeenCalledWith("denied");
+  });
+});
+
+describe("FilterChips", () => {
+  it("takes one filter off from page one, with its count, and clears them all but the sort", () => {
+    const onChange = vi.fn();
+    const query = { ...EMPTY_QUERY, programs: ["perm" as const], groups: ["approved" as const], filedFrom: "2026-04-01", sort: "decided-desc" as const, page: 3 };
+    render(<FilterChips query={query} names={{}} counts={{ "program:perm": 51234 }} onChange={onChange} />);
+    expect(screen.getByRole("button", { name: "Remove PERM 51,234" })).toHaveTextContent("51,234");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Filed from Apr 1, 2026" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ filedFrom: null, programs: ["perm"], page: 1 }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ programs: [], groups: [], filedFrom: null, sort: "decided-desc" }));
+  });
+
+  it("draws nothing for a search with no filters", () => {
+    const { container } = render(<FilterChips query={EMPTY_QUERY} names={{}} onChange={vi.fn()} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("FilterPanel", () => {
+  it("counts each program and status, and a tick starts a new search from page one", () => {
+    const onChange = vi.fn();
+    render(
+      <FilterPanel
+        query={{ ...EMPTY_QUERY, page: 5 }}
+        onChange={onChange}
+        facets={{ program: [{ value: "perm", n: 440000 }], status_group: [{ value: "waiting", n: 120000 }] }}
+        onNeed={vi.fn()}
+        idPrefix="t"
+      />,
+    );
+    const perm = screen.getByLabelText(/^PERM/);
+    expect(perm.closest("label")).toHaveTextContent("440,000");
+    fireEvent.click(perm);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ programs: ["perm"], page: 1 }));
+    fireEvent.change(screen.getAllByLabelText(/From/)[0]!, { target: { value: "2026-05-01" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ filedFrom: "2026-05-01" }));
+  });
+
+  it("asks for a folded filter's counts only when it's opened", () => {
+    const onNeed = vi.fn();
+    render(<FilterPanel query={EMPTY_QUERY} onChange={vi.fn()} facets={{}} onNeed={onNeed} idPrefix="t" />);
+    expect(onNeed).not.toHaveBeenCalled();
+    const fold = screen.getByText("Worksite state", { selector: "summary span" }).closest("details")!;
+    fold.open = true;
+    fireEvent(fold, new Event("toggle"));
+    expect(onNeed).toHaveBeenCalledWith("state");
+  });
+
+  it("reads a typed wage when the box is left", () => {
+    const onChange = vi.fn();
+    render(<FilterPanel query={EMPTY_QUERY} onChange={onChange} facets={{}} onNeed={vi.fn()} idPrefix="t" />);
+    const from = screen.getByPlaceholderText("$80,000");
+    fireEvent.change(from, { target: { value: "$120,000" } });
+    fireEvent.blur(from);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ wageMin: 120000, wageMax: null }));
+  });
+});
+
+const CASE: SearchCase = {
+  program: "perm",
+  caseNumber: "G-100-26045-000001",
+  status: "CERTIFIED",
+  statusGroup: "approved",
+  filedOn: "2026-02-14",
+  decidedOn: "2026-09-10",
+  decidedSeen: true,
+  employer: "Acme Corp",
+  employerSlug: "acme-corp",
+  jobTitle: "Software Engineer",
+  state: "CA",
+  wageYearly: 150000,
+  firm: null,
+  firmSlug: null,
+  form: "ETA-9089",
+  sources: ["file", "live"],
+};
+
+describe("ResultsList", () => {
+  it("links each case to its page and its employer, tags its sources and marks a decision seen", () => {
+    render(<ResultsList rows={[CASE]} sort="filed-desc" onSort={vi.fn()} />);
+    const table = screen.getByRole("table");
+    expect(within(table).getByRole("link", { name: "G-100-26045-000001" })).toHaveAttribute("href", "/perm-case-status?case=G-100-26045-000001");
+    expect(within(table).getByRole("link", { name: "Acme Corp" })).toHaveAttribute("href", "/perm-employers/acme-corp");
+    expect(within(table).getByText("DOL's file")).toBeInTheDocument();
+    expect(within(table).getByText("DOL's live record")).toBeInTheDocument();
+    expect(within(table).getByText("(seen)")).toBeInTheDocument();
+    expect(within(table).getByText("208 days")).toBeInTheDocument();
+    expect(screen.getByText(/marked seen is dated by the day our check/)).toBeInTheDocument();
+  });
+
+  it("sorts by a column both ways, and says which way it's sorted", () => {
+    const onSort = vi.fn();
+    render(<ResultsList rows={[CASE]} sort="filed-desc" onSort={onSort} />);
+    expect(screen.getByRole("columnheader", { name: /Filed/ })).toHaveAttribute("aria-sort", "descending");
+    fireEvent.click(screen.getByRole("button", { name: /Filed/ }));
+    expect(onSort).toHaveBeenCalledWith("filed-asc");
+    fireEvent.click(screen.getByRole("button", { name: /Wage a year/ }));
+    expect(onSort).toHaveBeenLastCalledWith("wage-desc");
+    expect(nextSort("days", "days-asc")).toBe("days-desc");
+  });
+});
+
+const point = (start: string, end: string, label: string, counts: Partial<SeriesPoint["counts"]>, current = false): SeriesPoint => {
+  const full = { waiting: 0, approved: 0, denied: 0, withdrawn: 0, closed: 0, other: 0, ...counts };
+  return { period: { grain: "month", start, end }, label, current, counts: full, total: Object.values(full).reduce((s, n) => s + n, 0) };
+};
+
+describe("PeriodView", () => {
+  const points = [
+    point("2026-10-01", "2026-10-31", "Oct 2026", { approved: 40, waiting: 10 }),
+    point("2026-11-01", "2026-11-30", "Nov 2026", { approved: 30, denied: 5 }),
+    point("2026-12-01", "2026-12-31", "Dec 2026", { approved: 3 }, true),
+  ];
+
+  it("draws a bar a period, marks the one under way, and lists a period's cases from its row", () => {
+    const onPick = vi.fn();
+    render(<PeriodView points={points} failed={false} view={{ ...DEFAULT_VIEW, mode: "period" }} onView={vi.fn()} onPick={onPick} />);
+    expect(screen.getByText("so far")).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-period]")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Nov 2026" }));
+    expect(onPick).toHaveBeenCalledWith({ grain: "month", start: "2026-11-01", end: "2026-11-30" });
+    fireEvent.click(document.querySelector('[data-period="2026-10-01"]')!);
+    expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ start: "2026-10-01" }));
+  });
+
+  it("changes the grain and the date it counts by", () => {
+    const onView = vi.fn();
+    render(<PeriodView points={points} failed={false} view={{ ...DEFAULT_VIEW, mode: "period" }} onView={onView} onPick={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Week" }));
+    expect(onView).toHaveBeenLastCalledWith(expect.objectContaining({ grain: "week" }));
+    fireEvent.click(screen.getByRole("button", { name: "Decided" }));
+    expect(onView).toHaveBeenLastCalledWith(expect.objectContaining({ lens: "decided" }));
+  });
+
+  it("names every column when there are few, and never two names side by side at the newest end", () => {
+    expect([0, 1, 2, 3].map((i) => tickAt(i, 4, 1))).toEqual([true, true, true, true]);
+    const named = Array.from({ length: 27 }, (_, i) => i).filter((i) => tickAt(i, 27, 3));
+    expect(named).toEqual([0, 3, 6, 9, 12, 15, 18, 21, 26]);
+  });
+
+  it("names each period short under its bar", () => {
+    expect(tickOf({ grain: "month", start: "2026-01-01", end: "2026-01-31" }, "month")).toBe("Jan ’26");
+    expect(tickOf({ grain: "quarter", start: "2026-04-01", end: "2026-06-30" }, "quarter")).toBe("Q2 ’26");
+    expect(tickOf({ grain: "fy", start: "2025-10-01", end: "2026-09-30" }, "fy")).toBe("FY26");
+  });
+});
+
+describe("ComparePanel", () => {
+  const answer = {
+    preset: "previous",
+    label: "Nov 2026 vs Oct 2026",
+    toDate: false,
+    lens: "decided",
+    base: { period: { grain: "month", start: "2026-11-01", end: "2026-11-30" }, label: "Nov 2026", counts: { approved: 30, denied: 5, waiting: 0, withdrawn: 0, closed: 0, other: 0 }, total: 35 },
+    against: { period: { grain: "month", start: "2026-10-01", end: "2026-10-31" }, label: "Oct 2026", counts: { approved: 40, denied: 0, waiting: 10, withdrawn: 0, closed: 0, other: 0 }, total: 50 },
+    change: {
+      total: { delta: -15, pct: -30, direction: "down" },
+      byGroup: {
+        approved: { delta: -10, pct: -25, direction: "down" },
+        denied: { delta: 5, pct: null, direction: "up" },
+        waiting: { delta: -10, pct: -100, direction: "down" },
+        withdrawn: { delta: 0, pct: null, direction: "same" },
+        closed: { delta: 0, pct: null, direction: "same" },
+        other: { delta: 0, pct: null, direction: "same" },
+      },
+    },
+    refused: [],
+  } as unknown as CompareWire;
+
+  it("says the change as a number, a percent and the two periods by name", () => {
+    render(<ComparePanel view={{ ...DEFAULT_VIEW, mode: "period", compare: "previous" }} onView={vi.fn()} points={[]} answer={answer} failed={false} />);
+    expect(screen.getByText("Nov 2026 vs Oct 2026")).toBeInTheDocument();
+    expect(screen.getAllByText("−15 (−30.0%)").length).toBeGreaterThan(0);
+    expect(screen.getByText("+5 (none before)")).toBeInTheDocument();
+  });
+
+  it("offers each comparison in one press, and off", () => {
+    const onView = vi.fn();
+    render(<ComparePanel view={{ ...DEFAULT_VIEW, mode: "period" }} onView={onView} points={[]} answer={undefined} failed={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "A year earlier" }));
+    expect(onView).toHaveBeenCalledWith(expect.objectContaining({ compare: "last-year" }));
+    expect(changeWords({ delta: 0, pct: 0, direction: "same" })).toBe("No change");
+  });
+});

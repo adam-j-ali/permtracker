@@ -1,0 +1,87 @@
+"use client";
+
+import { CheckIcon } from "@phosphor-icons/react";
+
+import { choiceVariants } from "@/components/ui/choice";
+import { formatInt, formatShareOf } from "@/lib/format";
+import { GROUP_FILL } from "./searchParts";
+import { GROUP_LABEL, GROUP_ORDER } from "@/lib/search/address";
+import type { StatusGroup } from "@/lib/search/query";
+import { cn } from "@/lib/utils";
+
+/**
+ * The answer first: how many cases match, and where they stand, as one bar.
+ *
+ * The bar is every status of the cases the other filters leave, so a search narrowed to "Denied" still shows what
+ * share of the whole that is: the statuses asked for are drawn solid and named with a tick, the rest faded. Each name
+ * under the bar is also the way to pick or drop that status, with its count, so the picture is the filter.
+ */
+export function StatusMix({
+  total,
+  counts,
+  picked,
+  onToggle,
+  busy = false,
+}: {
+  /** Cases matching the whole search; null while it's being counted. */
+  total: number | null;
+  /** Each status's cases within every other filter. */
+  counts: Partial<Record<StatusGroup, number>> | null;
+  picked: readonly StatusGroup[];
+  onToggle: (group: StatusGroup) => void;
+  busy?: boolean;
+}) {
+  const shown = GROUP_ORDER.filter((g) => (counts?.[g] ?? 0) > 0 || picked.includes(g));
+  const whole = shown.reduce((s, g) => s + (counts?.[g] ?? 0), 0);
+  const on = (g: StatusGroup) => picked.length === 0 || picked.includes(g);
+  const pickedTotal = picked.reduce((s, g) => s + (counts?.[g] ?? 0), 0);
+  return (
+    <section aria-label="How many cases match, by status" aria-busy={busy || undefined}>
+      <p className="flex flex-wrap items-baseline gap-x-3">
+        <span className="font-mono text-4xl font-bold tabular-nums sm:text-5xl">{total === null ? "…" : formatInt(total)}</span>{" "}
+        <span className="text-lg text-soft">{total === 1 ? "case matches" : "cases match"}</span>
+      </p>{" "}
+      {whole > 0 ? (
+        <div aria-hidden="true" className="mt-4 flex h-7 w-full overflow-hidden border-2 border-input bg-muted">
+          {shown.map((g) => {
+            const n = counts?.[g] ?? 0;
+            return n > 0 ? (
+              <div
+                key={g}
+                className={cn(GROUP_FILL[g], "h-full border-r-2 border-input last:border-r-0", !on(g) && "opacity-30")}
+                style={{ width: `${(n / whole) * 100}%` }}
+              />
+            ) : null;
+          })}
+        </div>
+      ) : null}{" "}
+      {picked.length > 0 && whole > 0 ? (
+        <p className="mt-2 text-sm text-soft">
+          {`${formatShareOf(pickedTotal, whole)} of the ${formatInt(whole)} cases the other filters match.`}
+        </p>
+      ) : null}{" "}
+      {shown.length > 0 ? (
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pick or drop a status">
+          {shown.map((g) => {
+            const pickedHere = picked.includes(g);
+            return (
+              <li key={g}>
+                <button
+                  type="button"
+                  aria-pressed={pickedHere}
+                  onClick={() => onToggle(g)}
+                  className={cn(choiceVariants({ on: pickedHere }), "px-3")}
+                >
+                  <span aria-hidden="true" className={cn("size-3.5 shrink-0 border border-foreground", GROUP_FILL[g])} />{" "}
+                  <span>{GROUP_LABEL[g]}</span>{" "}
+                  <span className="font-mono tabular-nums">{formatInt(counts?.[g] ?? 0)}</span>
+                  {pickedHere ? <CheckIcon aria-hidden="true" className="size-4" weight="bold" /> : null}
+                </button>{" "}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </section>
+  );
+}

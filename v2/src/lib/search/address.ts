@@ -1,0 +1,381 @@
+/**
+ * The master search page's address (U1, Dec 2026): the search itself (query.ts) and how the page shows it.
+ *
+ * OWNS: the view (a list, or bars by period), the period's grain, the date it counts by and the comparison; reading
+ * the addresses the earlier searches wrote (/case-search's form, its links from the employer, law firm, wage and stage
+ * pages, and /perm-cases' lists) as the same search; the address of the route for each view; the chips a search
+ * shows, each with the search left once it's removed; the words for every value; the example searches; and where a
+ * typed case number or receipt goes. A plain module: the page reads it in the browser, the tests on their own.
+ */
+
+import { caseHref } from "@/lib/caseLinks";
+import { searchStageFromSlug } from "@/lib/searchStages";
+import { US_STATE_NAMES } from "@/lib/usStateNames";
+import { formatDollars } from "@/lib/format";
+import { prettyStatus } from "@/lib/statusTone";
+import { shortDate, MONTH_ABBR } from "@convex/lib/months";
+import { PRESETS, type Preset } from "./compare";
+import { GRAINS, type Grain } from "./periods";
+import { idOf, type Lens } from "./plan";
+import {
+  dayBound,
+  EMPTY_QUERY,
+  parseSearch,
+  PROGRAMS,
+  searchToParams,
+  type Program,
+  type SearchQuery,
+  type Sort,
+  type Source,
+  type StatusGroup,
+} from "./query";
+
+export const SEARCH_PATH = "/case-search";
+
+export type ViewMode = "list" | "period";
+
+export interface SearchView {
+  mode: ViewMode;
+  grain: Grain;
+  lens: Lens;
+  compare: Preset | null;
+  /** A day inside the period a comparison centres on; null for the period holding today. */
+  focus: string | null;
+}
+
+export const DEFAULT_VIEW: SearchView = { mode: "list", grain: "month", lens: "filed", compare: null, focus: null };
+
+/** The programs a visitor can pick. USCIS receipts aren't in the search: a typed receipt goes to its own lookup. */
+export const PICKABLE_PROGRAMS: readonly Program[] = PROGRAMS.filter((p) => p !== "uscis");
+
+export const PROGRAM_LABEL: Record<Program, string> = {
+  perm: "PERM",
+  pwd: "Wage requests",
+  lca: "H-1B LCAs",
+  h2a: "H-2A",
+  h2b: "H-2B",
+  cw1: "CW-1",
+  uscis: "USCIS receipts",
+  report: "Reported timelines",
+};
+
+/** One case's program, as a row names it. */
+export const PROGRAM_ONE: Record<Program, string> = {
+  perm: "PERM",
+  pwd: "Wage request",
+  lca: "H-1B LCA",
+  h2a: "H-2A",
+  h2b: "H-2B",
+  cw1: "CW-1",
+  uscis: "USCIS receipt",
+  report: "Reported timeline",
+};
+
+export const GROUP_LABEL: Record<StatusGroup, string> = {
+  waiting: "Waiting",
+  approved: "Certified or approved",
+  denied: "Denied",
+  withdrawn: "Withdrawn",
+  closed: "Closed",
+  other: "Other",
+};
+
+/** The order a status mix is drawn in, the good news first and the cases still waiting last. */
+export const GROUP_ORDER: readonly StatusGroup[] = ["approved", "denied", "withdrawn", "closed", "other", "waiting"];
+
+/** Every source a case can be held in, as a row's tag says it. */
+export const SOURCE_LABEL: Record<Source, string> = {
+  file: "DOL's file",
+  history: "DOL's older files",
+  live: "DOL's live record",
+  posting: "Job posting",
+  sample: "USCIS sample",
+  report: "Reported",
+  app: "Saved case",
+};
+
+/** The sources a visitor can pick: a saved case is never listed, and the USCIS sample isn't in this search. */
+export const PICKABLE_SOURCES: readonly Source[] = ["file", "history", "live", "posting", "report"];
+
+export const SORT_LABEL: Record<Sort, string> = {
+  "filed-desc": "Newest filing first",
+  "filed-asc": "Oldest filing first",
+  "decided-desc": "Newest decision first",
+  "decided-asc": "Oldest decision first",
+  "wage-desc": "Highest wage first",
+  "wage-asc": "Lowest wage first",
+  "days-asc": "Quickest decision first",
+  "days-desc": "Slowest decision first",
+  "employer-asc": "Employer, A to Z",
+  "employer-desc": "Employer, Z to A",
+};
+
+export const GRAIN_LABEL: Record<Grain, string> = {
+  day: "Day",
+  week: "Week",
+  month: "Month",
+  quarter: "Quarter",
+  fy: "Fiscal year",
+  year: "Year",
+};
+
+export const LENS_LABEL: Record<Lens, string> = { filed: "Filed in", decided: "Decided in" };
+
+export const PRESET_LABEL: Record<Preset, string> = {
+  previous: "The period before",
+  "last-year": "A year earlier",
+  "last-30": "Last 30 days",
+  "fy-to-date": "Fiscal year to date",
+  cohort: "At the same age",
+};
+
+function oneOf<T extends string>(raw: string | null, allowed: readonly T[], what: string, refused: string[]): T | null {
+  if (!raw) return null;
+  if ((allowed as readonly string[]).includes(raw)) return raw as T;
+  refused.push(`"${raw.slice(0, 40)}" isn't a ${what} this search has`);
+  return null;
+}
+
+/** The view part of an address: anything it can't read is named and left at its default. */
+export function readView(params: URLSearchParams): { view: SearchView; refused: string[] } {
+  const refused: string[] = [];
+  const get = (k: string) => params.get(k)?.trim() || null;
+  const mode = oneOf(get("view"), ["list", "period"] as const, "view", refused) ?? DEFAULT_VIEW.mode;
+  const grain = oneOf(get("grain"), GRAINS, "period", refused) ?? DEFAULT_VIEW.grain;
+  const lens = oneOf(get("lens"), ["filed", "decided"] as const, "date to count by", refused) ?? DEFAULT_VIEW.lens;
+  const compare = oneOf(get("compare"), PRESETS, "comparison", refused);
+  const focusRaw = get("focus");
+  const focus = focusRaw ? dayBound(focusRaw, false) : null;
+  if (focusRaw && !focus) refused.push(`"${focusRaw.slice(0, 40)}" isn't a day, a month or a year`);
+  return { view: { mode, grain, lens, compare, focus }, refused };
+}
+
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}[a-z0-9]$/;
+/** The /perm-cases list's outcome words, which it wrote as `status`. */
+const LIST_OUTCOME: Record<string, StatusGroup> = { certified: "approved", denied: "denied", withdrawn: "withdrawn" };
+/** Filters the earlier search had that this one doesn't, named when a link carries them. */
+const RETIRED: Record<string, string> = {
+  naics: "An industry",
+  city: "A city",
+  cit: "The worker's citizenship",
+  bcountry: "The worker's country of birth",
+  edu: "The worker's education",
+  jobedu: "The job's education",
+  wsrc: "Where an LCA's wage came from",
+};
+
+/**
+ * An address the earlier searches wrote, in this search's names: the filing and decision months (`from`, `to`,
+ * `dfrom`, `dto`, `filed`), the wage (`wmin`, `wmax`), the seasonal programs, a law firm's page or words, a job
+ * title, a review stage, /perm-cases' outcome words and its case box. An occupation named by its page stays as it is
+ * (`carried`): only the server knows its job code. What this search can't hold is named.
+ */
+export function fromOldAddress(params: URLSearchParams): { params: URLSearchParams; carried: URLSearchParams; refused: string[] } {
+  const out = new URLSearchParams(params);
+  const carried = new URLSearchParams();
+  const refused: string[] = [];
+  const has = (k: string) => (out.get(k) ?? "").trim() !== "";
+  const move = (from: string, to: string) => {
+    const v = out.get(from);
+    out.delete(from);
+    if (v && v.trim() && !has(to)) out.set(to, v.trim());
+  };
+  const words: string[] = [];
+
+  move("from", "filed_from");
+  move("to", "filed_to");
+  move("dfrom", "decided_from");
+  move("dto", "decided_to");
+  move("wmin", "wage_min");
+  move("wmax", "wage_max");
+  const filed = out.get("filed");
+  out.delete("filed");
+  if (filed && !has("filed_from") && !has("filed_to")) {
+    out.set("filed_from", filed);
+    out.set("filed_to", filed);
+  }
+  const typedCase = out.get("case");
+  out.delete("case");
+  if (typedCase?.trim() && !has("q") && !has("text")) out.set("q", typedCase.trim());
+
+  const programs = out.get("programs");
+  if (programs) {
+    const list = programs.split(",").flatMap((x) => (x.trim().toLowerCase() === "seasonal" ? ["h2a", "h2b", "cw1"] : [x.trim()]));
+    out.set("programs", [...new Set(list)].join(","));
+  }
+
+  const firm = out.get("firm")?.trim();
+  out.delete("firm");
+  if (firm) {
+    if (SLUG_RE.test(firm) && !has("firm_slug")) out.set("firm_slug", firm);
+    else if (!SLUG_RE.test(firm)) words.push(firm);
+  }
+  const title = out.get("title")?.trim();
+  out.delete("title");
+  if (title) words.push(title);
+
+  const occupation = out.get("occupation")?.trim();
+  out.delete("occupation");
+  if (occupation && !has("soc")) {
+    if (/^\d{2}-\d{4}/.test(occupation)) out.set("soc", occupation);
+    else carried.set("occupation", occupation);
+  }
+
+  const stage = out.get("stage")?.trim();
+  out.delete("stage");
+  if (stage) {
+    const found = searchStageFromSlug(stage);
+    if (found) {
+      if (!has("programs")) out.set("programs", found.program === "seasonal" ? "h2a,h2b,cw1" : found.program);
+      if (!has("status")) out.set("status", found.status);
+    } else {
+      refused.push(`"${stage.slice(0, 40)}" isn't a review stage this search knows`);
+    }
+  }
+
+  const status = out.get("status")?.trim() ?? "";
+  if (LIST_OUTCOME[status]) {
+    out.delete("status");
+    if (!has("groups")) out.set("groups", LIST_OUTCOME[status]!);
+  }
+
+  for (const [key, what] of Object.entries(RETIRED)) {
+    if (has(key)) refused.push(`${what} isn't a filter in this search, so it was left out`);
+    out.delete(key);
+  }
+
+  if (words.length) {
+    const typed = (out.get("q") ?? out.get("text") ?? "").trim();
+    out.delete("text");
+    out.set("q", [typed, ...words].filter(Boolean).join(" "));
+  }
+  return { params: out, carried, refused };
+}
+
+/** The whole address: the search, how it's shown, and what only the server can read. */
+export function readAddress(params: URLSearchParams): {
+  query: SearchQuery;
+  view: SearchView;
+  refused: string[];
+  carried: URLSearchParams;
+} {
+  const old = fromOldAddress(params);
+  const search = parseSearch(old.params);
+  const view = readView(params);
+  return { query: search.query, view: view.view, refused: [...old.refused, ...search.refused, ...view.refused], carried: old.carried };
+}
+
+/** The shortest address ("?..." or "") that reads back to this search shown this way. */
+export function addressOf(query: SearchQuery, view: SearchView): string {
+  const out = searchToParams(query);
+  if (view.mode !== DEFAULT_VIEW.mode) out.set("view", view.mode);
+  if (view.grain !== DEFAULT_VIEW.grain) out.set("grain", view.grain);
+  if (view.lens !== DEFAULT_VIEW.lens) out.set("lens", view.lens);
+  if (view.compare) out.set("compare", view.compare);
+  if (view.focus) out.set("focus", view.focus);
+  const s = out.toString();
+  return s ? `?${s}` : "";
+}
+
+export type ApiView = "list" | "series" | "facets" | "compare";
+
+/** The route's address for one view of a search; `carried` holds what the server reads (an occupation's page). */
+export function apiUrl(view: ApiView, query: SearchQuery, extra: Record<string, string> = {}, carried?: URLSearchParams): string {
+  const out = searchToParams(query);
+  for (const [k, v] of carried ?? []) out.set(k, v);
+  if (view !== "list") out.set("view", view);
+  for (const [k, v] of Object.entries(extra)) out.set(k, v);
+  const s = out.toString();
+  return s ? `/api/search?${s}` : "/api/search";
+}
+
+/** A typed case number's page, or a receipt's lookup; null for anything else. */
+export function targetFor(text: string): string | null {
+  const id = idOf(text.trim() || null);
+  if (!id) return null;
+  return id.kind === "receipt" ? `/uscis-case-status?receipt=${encodeURIComponent(id.caseNumber)}` : caseHref(id.caseNumber);
+}
+
+export interface Chip {
+  id: string;
+  label: string;
+  /** The search with this filter taken off, from its first page. */
+  without: SearchQuery;
+}
+
+/** Names the page knows for the search's exact filters (from its rows or the occupation list). */
+export interface ChipNames {
+  employer?: string;
+  firm?: string;
+  soc?: string;
+}
+
+const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+
+/** A range in words: a whole month, year or fiscal year by its name, else its ends. */
+export function rangeWords(from: string | null, to: string | null): string {
+  if (from && to) {
+    const [fy, fm] = [Number(from.slice(0, 4)), Number(from.slice(5, 7))];
+    if (from.endsWith("-01") && to === `${from.slice(0, 7)}-${lastDay(fy, fm)}`) return `in ${MONTH_ABBR[fm - 1]} ${fy}`;
+    if (from.endsWith("-01-01") && to === `${from.slice(0, 4)}-12-31`) return `in ${fy}`;
+    if (from.endsWith("-10-01") && to === `${fy + 1}-09-30`) return `in FY${fy + 1}`;
+    if (from === to) return `on ${shortDate(from)}`;
+    return `${shortDate(from)} to ${shortDate(to)}`;
+  }
+  if (from) return `from ${shortDate(from)}`;
+  return `through ${shortDate(to)}`;
+}
+
+/** Each filter the search holds, as a chip in words, with the search left once it's removed. */
+export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
+  const chips: Chip[] = [];
+  const add = (id: string, label: string, over: Partial<SearchQuery>) => chips.push({ id, label, without: { ...q, ...over, page: 1 } });
+  if (q.text) add("text", `Words: ${q.text}`, { text: null });
+  for (const p of q.programs) add(`program:${p}`, PROGRAM_LABEL[p], { programs: q.programs.filter((x) => x !== p) });
+  for (const g of q.groups) add(`group:${g}`, GROUP_LABEL[g], { groups: q.groups.filter((x) => x !== g) });
+  if (q.status) add("status", `Status: ${prettyStatus(q.status)}`, { status: null });
+  if (q.filedFrom || q.filedTo) add("filed", `Filed ${rangeWords(q.filedFrom, q.filedTo)}`, { filedFrom: null, filedTo: null });
+  if (q.decidedFrom || q.decidedTo) add("decided", `Decided ${rangeWords(q.decidedFrom, q.decidedTo)}`, { decidedFrom: null, decidedTo: null });
+  if (q.employer) add("employer", `Employer: ${names.employer ?? q.employer}`, { employer: null });
+  if (q.firm) add("firm", `Law firm: ${names.firm ?? q.firm}`, { firm: null });
+  if (q.state) add("state", US_STATE_NAMES[q.state] ?? q.state, { state: null });
+  if (q.soc) add("soc", `Occupation: ${names.soc ? `${names.soc} (${q.soc})` : q.soc}`, { soc: null });
+  if (q.wageMin !== null || q.wageMax !== null) {
+    const words =
+      q.wageMin !== null && q.wageMax !== null
+        ? `${formatDollars(q.wageMin)} to ${formatDollars(q.wageMax)}`
+        : q.wageMin !== null
+          ? `from ${formatDollars(q.wageMin)}`
+          : `up to ${formatDollars(q.wageMax!)}`;
+    add("wage", `Wage ${words} a year`, { wageMin: null, wageMax: null });
+  }
+  if (q.visa) add("visa", `Visa: ${q.visa}`, { visa: null });
+  for (const s of q.sources) add(`source:${s}`, `Source: ${SOURCE_LABEL[s]}`, { sources: q.sources.filter((x) => x !== s) });
+  return chips;
+}
+
+/** A search the page offers to run in one tap. */
+export interface Example {
+  label: string;
+  href: string;
+}
+
+const example = (label: string, over: Partial<SearchQuery>, view: Partial<SearchView> = {}): Example => ({
+  label,
+  href: `${SEARCH_PATH}${addressOf({ ...EMPTY_QUERY, ...over }, { ...DEFAULT_VIEW, ...view }) || "?"}`,
+});
+
+/** One tap each, certified PERM filed from April 2026 first. Fixed dates, so a link means the same on any day. */
+export const EXAMPLES: readonly Example[] = [
+  example("Certified PERM cases filed from April 2026", { programs: ["perm"], groups: ["approved"], filedFrom: "2026-04-01" }),
+  example("PERM decisions by week, against a year earlier", { programs: ["perm"] }, {
+    mode: "period",
+    grain: "week",
+    lens: "decided",
+    compare: "last-year",
+  }),
+  example("PERM cases still waiting, oldest filing first", { programs: ["perm"], groups: ["waiting"], sort: "filed-asc" }),
+  example("Denied PERM cases, newest decision first", { programs: ["perm"], groups: ["denied"], sort: "decided-desc" }),
+  example("Highest-paid certified H-1B LCAs", { programs: ["lca"], groups: ["approved"], sort: "wage-desc" }),
+  example("Wage requests filed each month", { programs: ["pwd"] }, { mode: "period", grain: "month", lens: "filed" }),
+];

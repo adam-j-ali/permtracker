@@ -1,0 +1,50 @@
+"use client";
+
+import { useCallback, useState } from "react";
+
+import type { FacetCounts } from "./FilterPanel";
+import type { FacetsAnswer } from "./searchParts";
+import { usePublicQuery } from "@/hooks/usePublicQuery";
+import { apiUrl } from "@/lib/search/address";
+import type { FacetField } from "@/lib/search/plan";
+import type { SearchQuery } from "@/lib/search/query";
+
+/**
+ * The counts beside each filter's values for one search: program and status always, and state, occupation and visa
+ * class once the reader opens them (`need`). Each answer is the route's facet view, which counts a field's values
+ * within every other filter, so a ticked program still shows what the others hold.
+ *
+ * `total` is the cases the search matches, read from the program counts: every case has a program, so the counts of
+ * the programs asked for (or all of them) add up to the search's total, with no list read.
+ */
+export function useFacets(query: SearchQuery, carried: URLSearchParams | undefined, on: boolean) {
+  const [needed, setNeeded] = useState<FacetField[]>([]);
+  const need = useCallback((field: FacetField) => setNeeded((cur) => (cur.includes(field) ? cur : [...cur, field])), []);
+  const url = (field: FacetField, wanted: boolean) => (on && wanted ? apiUrl("facets", { ...query, page: 1 }, { field }, carried) : "skip");
+
+  const program = usePublicQuery<FacetsAnswer>(url("program", true));
+  const status = usePublicQuery<FacetsAnswer>(url("status_group", true));
+  const state = usePublicQuery<FacetsAnswer>(url("state", needed.includes("state")));
+  const soc = usePublicQuery<FacetsAnswer>(url("soc_group", needed.includes("soc_group")));
+  const visa = usePublicQuery<FacetsAnswer>(url("visa_class", needed.includes("visa_class")));
+
+  const facets: FacetCounts = {
+    program: (program.data ?? program.previous)?.values,
+    status_group: (status.data ?? status.previous)?.values,
+    ...(needed.includes("state") ? { state: state.data?.values } : {}),
+    ...(needed.includes("soc_group") ? { soc_group: soc.data?.values } : {}),
+    ...(needed.includes("visa_class") ? { visa_class: visa.data?.values } : {}),
+  };
+  const programs = program.data?.values;
+  const total = programs
+    ? programs.filter((v) => query.programs.length === 0 || (query.programs as string[]).includes(v.value)).reduce((s, v) => s + v.n, 0)
+    : null;
+  return {
+    facets,
+    need,
+    total,
+    /** The program and status counts for this search are in. */
+    settled: program.data !== undefined && status.data !== undefined,
+    failed: program.failed || status.failed,
+  };
+}

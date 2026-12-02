@@ -1,0 +1,56 @@
+"use client";
+
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+
+import { addressOf, readAddress, type SearchView } from "@/lib/search/address";
+import type { SearchQuery } from "@/lib/search/query";
+
+/**
+ * The master search's state, read from the address and written back to it, so every filter, sort, view and
+ * comparison can be shared, reloaded and stepped back through.
+ *
+ * Read without useSearchParams, so the prerendered page stays whole: the server and the first paint read an empty
+ * address (the default search), and the address's own search follows at once. `ready` says the browser's address has
+ * been read, so nothing is asked of the route for a search the visitor never made.
+ */
+
+/** The event the site's other address readers listen for (pagination.tsx's useQueryParam): one change, every reader. */
+const CHANGE = "pt:pagechange";
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  window.addEventListener(CHANGE, onChange);
+  return () => {
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener(CHANGE, onChange);
+  };
+}
+
+const noop = () => () => {};
+
+export interface SearchAddress extends ReturnType<typeof readAddress> {
+  /** The browser's address has been read (false on the server and for the first paint). */
+  ready: boolean;
+  /** The reader picked the page size (it's in the address); false while it's the screen's default. */
+  perChosen: boolean;
+  /** Show this search this way: a new history entry, or in place of this one with `replace`. */
+  go: (query: SearchQuery, view: SearchView, opts?: { replace?: boolean }) => void;
+}
+
+export function useSearchAddress(): SearchAddress {
+  const search = useSyncExternalStore(subscribe, () => window.location.search, () => "");
+  const ready = useSyncExternalStore(noop, () => true, () => false);
+  const parsed = useMemo(() => {
+    const params = new URLSearchParams(search);
+    return { ...readAddress(params), perChosen: params.has("per") };
+  }, [search]);
+  const go = useCallback((query: SearchQuery, view: SearchView, opts: { replace?: boolean } = {}) => {
+    const href = `${window.location.pathname}${addressOf(query, view)}${window.location.hash}`;
+    const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (href === here) return;
+    if (opts.replace) window.history.replaceState(window.history.state, "", href);
+    else window.history.pushState(window.history.state, "", href);
+    window.dispatchEvent(new Event(CHANGE));
+  }, []);
+  return { ...parsed, ready, go };
+}
