@@ -10,6 +10,7 @@ import {
   getRecruitmentFieldDeadline,
   getMethodDateConstraints,
 } from "../date-constraints";
+import { calculateJobOrderEnd } from "@/lib/perm";
 
 // Helper to format dates consistently
 const formatDate = (date: Date) => format(date, "yyyy-MM-dd");
@@ -584,5 +585,20 @@ describe("getMethodDateConstraints", () => {
     const r4 = result as { startDate: { max: string | undefined }; endDate: { max: string | undefined } };
     expect(r4.startDate.max).toBe(expectedMax180);
     expect(r4.endDate.max).toBe(expectedMax180);
+  });
+});
+
+// The job order runs at least 30 calendar days with the start day as day 1, so its end is start + 29
+// (calculateJobOrderEnd). Kept by the owner's Dec 1 2026 answer.
+describe("job order end: the start day counts as day 1", () => {
+  it("reads its earliest end from the central rule", () => {
+    const c = getRecruitmentDateConstraints({ pwdDeterminationDate: "2024-01-01", jobOrderStartDate: "2024-01-15" });
+    expect(c.jobOrderEndDate.min).toBe(calculateJobOrderEnd("2024-01-15"));
+  });
+
+  it("says how the end is counted before a start is in, never as start + 30", () => {
+    const c = getRecruitmentDateConstraints({ pwdDeterminationDate: "2024-01-01" });
+    expect(c.jobOrderEndDate.hint).not.toMatch(/\+\s?30/);
+    expect(c.jobOrderEndDate.hint).toMatch(/counting the start day/i);
   });
 });
