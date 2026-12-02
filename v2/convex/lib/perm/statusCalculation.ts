@@ -20,7 +20,9 @@ import { FILING_WINDOW_WAIT_DAYS } from './constants';
 import { getLastRecruitmentDate } from './dates/filingWindow';
 import { denialReviewStep } from './calculators/denialReview';
 import { greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
-import { parseISO, addDays, isAfter } from 'date-fns';
+import { DEFAULT_USER_TIMEZONE, getTodayInTimezone } from './deadlines/timezones';
+import { daysBetweenOrNull } from '../time';
+import { format, parseISO, addDays } from 'date-fns';
 
 // ============================================================================
 // TYPES
@@ -108,21 +110,64 @@ function getRecruitmentEndDate(input: StatusCalculationInput): string | null {
   ) || null;
 }
 
+/** The day the ETA 9089 may first be filed: 30 days after the last recruitment step, once recruitment is complete. */
+function filingOpensOn(input: StatusCalculationInput): string | null {
+  if (!isRecruitmentComplete(input)) return null;
+  const recruitmentEnd = getRecruitmentEndDate(input);
+  if (!recruitmentEnd) return null;
+  return format(addDays(parseISO(recruitmentEnd), FILING_WINDOW_WAIT_DAYS), 'yyyy-MM-dd');
+}
+
+/** The 30-day quiet period after recruitment: the day the ETA 9089 may first be filed, and the days left until then. */
+export interface WaitingPeriod {
+  opensOn: string;
+  daysLeft: number;
+}
+
 /**
- * Check if the ETA 9089 filing window is open
- * (30+ days have passed since the last recruitment step)
+ * The 30-day waiting period after the last recruitment step (20 CFR 656.17(e)), while it runs: complete recruitment,
+ * no ETA 9089 filed and the filing day still ahead. Null before recruitment is complete, from the day filing opens, and
+ * once the ETA 9089 is filed. Today is an Eastern day unless given.
+ *
+ * @example
+ * // The last step ended Feb 20 2024, so filing opens Mar 21
+ * getWaitingPeriod(caseData, '2024-02-25') // { opensOn: '2024-03-21', daysLeft: 25 }
+ */
+export function getWaitingPeriod(
+  input: StatusCalculationInput,
+  todayISO: string = getTodayInTimezone(DEFAULT_USER_TIMEZONE),
+): WaitingPeriod | null {
+  if (input.eta9089FilingDate) return null;
+  const opensOn = filingOpensOn(input);
+  if (!opensOn) return null;
+  const daysLeft = daysBetweenOrNull(todayISO, opensOn);
+  return daysLeft !== null && daysLeft > 0 ? { opensOn, daysLeft } : null;
+}
+
+/**
+ * Check if the ETA 9089 filing window is open: recruitment complete and the 30 days after its last step gone by.
  */
 function isEta9089WindowOpen(input: StatusCalculationInput): boolean {
-  if (!isRecruitmentComplete(input)) return false;
+  const opensOn = filingOpensOn(input);
+  if (!opensOn) return false;
+  const daysLeft = daysBetweenOrNull(getTodayInTimezone(DEFAULT_USER_TIMEZONE), opensOn);
+  return daysLeft !== null && daysLeft <= 0;
+}
 
-  const recruitmentEnd = getRecruitmentEndDate(input);
-  if (!recruitmentEnd) return false;
-
-  const endDate = parseISO(recruitmentEnd);
-  const windowOpenDate = addDays(endDate, FILING_WINDOW_WAIT_DAYS);
-  const today = new Date();
-
-  return !isAfter(windowOpenDate, today);
+/**
+ * A case's progress as the app shows it today. A recruitment-stage case in its waiting period reads "Waiting period"
+ * with the days left, whether it stored that or the "filed" every such case stored before Dec 1 2026; anything else
+ * shows what it stored. The case card, its row and the case page all read this.
+ */
+export function shownProgress(
+  c: StatusCalculationInput & { caseStatus: CaseStatus; progressStatus: ProgressStatus },
+  todayISO?: string,
+): { progressStatus: ProgressStatus; waitingDaysLeft?: number } {
+  if (c.caseStatus === 'recruitment' && (c.progressStatus === 'waiting_period' || c.progressStatus === 'filed')) {
+    const waiting = getWaitingPeriod(c, todayISO);
+    if (waiting) return { progressStatus: 'waiting_period', waitingDaysLeft: waiting.daysLeft };
+  }
+  return { progressStatus: c.progressStatus };
 }
 
 /**
@@ -214,7 +259,7 @@ function calculateFamilyStatus(input: StatusCalculationInput): AutoStatusResult 
  * 3. I-485 or consulate stage (card produced > approved > denied, back to working > interview > filed > working)
  * 4. I-140 stage (approved > filed)
  * 5. ETA 9089 stage (certified > denied > filed)
- * 6. Recruitment stage (complete + window open > complete > in progress)
+ * 6. Recruitment stage (complete + window open > complete, the waiting period > in progress)
  * 7. PWD stage (filed > working)
  *
  * @example
@@ -301,9 +346,10 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
     const recruitmentDone = isRecruitmentComplete(input);
     if (recruitmentDone) {
       const windowOpen = isEta9089WindowOpen(input);
+      // Done, and the 30 days before filing still running: the waiting period (perm_flow.md), never "filed".
       return windowOpen
         ? { caseStatus: 'eta9089', progressStatus: 'working' }
-        : { caseStatus: 'recruitment', progressStatus: 'filed' };
+        : { caseStatus: 'recruitment', progressStatus: 'waiting_period' };
     }
     // PWD determined but recruitment not complete = recruitment in progress
     return { caseStatus: 'recruitment', progressStatus: 'working' };

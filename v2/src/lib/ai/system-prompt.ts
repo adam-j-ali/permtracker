@@ -31,6 +31,7 @@ The choice between the I-485 and the consulate is \`greenCardPath\` (adjustment 
 ### Progress Statuses (Within Each Stage)
 - **working** - Actively being worked on (default)
 - **waiting_intake** - Awaiting client documents/information
+- **waiting_period** - Recruitment is done; the 30 days before the ETA 9089 may be filed
 - **filed** - Submitted to government agency
 - **approved** - Approved by government
 - **under_review** - Government is reviewing

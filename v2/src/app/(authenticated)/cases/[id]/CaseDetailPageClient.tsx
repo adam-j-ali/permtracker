@@ -50,7 +50,8 @@ import { validateDocumentFile } from "@/lib/documents/validation";
 import { useDerivedDates } from "@/hooks/useDerivedDates";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { caseBasisOf, greenCardPathOf, isFamilyBased, isRecruitmentComplete } from "@/lib/perm";
+import { caseBasisOf, greenCardPathOf, isFamilyBased, isRecruitmentComplete, shownProgress } from "@/lib/perm";
+import { readerToday } from "@/lib/readerToday";
 import type { CaseDetailData } from "@/components/cases/detail/case-detail-types";
 import { formatCompactDate } from "@/components/cases/case-card.utils";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
@@ -503,6 +504,8 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const caseName = caseData.positionTitle ? `${caseTitleText} - ${caseData.positionTitle}` : caseTitleText;
   const isProfessionalOccupation = caseData.isProfessionalOccupation;
   const isSample = caseData.isSample;
+  // After recruitment, the 30 days before filing read "Waiting period" with the days left, counted from the reader's day.
+  const shownStatus = shownProgress(caseData, readerToday());
 
   return (
     <div className="space-y-8">
@@ -635,7 +638,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             )
           ) : null}
           <CaseStageBadge stage={caseData.caseStatus} />
-          <ProgressStatusBadge status={caseData.progressStatus} />
+          <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} />
           {caseData.liveStatus ? <LiveStatusChip status={caseData.liveStatus} /> : null}
           {isProfessionalOccupation ? (
             <Badge className="font-normal" title="Professional occupation: the extra recruitment steps apply">

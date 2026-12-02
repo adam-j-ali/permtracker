@@ -507,7 +507,7 @@ create(args: {
   // updatedAt, deletedAt, markedAsDuplicateAt). For example:
   beneficiaryIdentifier?: string;
   caseStatus?: "pwd" | "recruitment" | "eta9089" | "i140" | "i485" | "consular" | "complete" | "closed";
-  progressStatus?: "working" | "waiting_intake" | "filed" | "approved" | "under_review" | "rfi_rfe";
+  progressStatus?: "working" | "waiting_intake" | "waiting_period" | "filed" | "approved" | "under_review" | "rfi_rfe";
   progressStatusOverride?: boolean;
   priorityLevel?: "low" | "normal" | "high" | "urgent";
   isProfessionalOccupation?: boolean;
@@ -1549,7 +1549,7 @@ interface CalendarEventData {
   beneficiaryIdentifier: string;  // "" when unset
   positionTitle: string;
   caseStatus: "pwd" | "recruitment" | "eta9089" | "i140" | "i485" | "consular" | "complete" | "closed";
-  progressStatus: "working" | "waiting_intake" | "filed" | "approved" | "under_review" | "rfi_rfe";
+  progressStatus: "working" | "waiting_intake" | "waiting_period" | "filed" | "approved" | "under_review" | "rfi_rfe";
 
   // PWD
   pwdFilingDate?: string;
@@ -2488,7 +2488,7 @@ saveCaseOrder(args: {
   caseIds: Id<"cases">[];   // the cases in the order the user set
   filters: {
     status?: "pwd" | "recruitment" | "eta9089" | "i140" | "i485" | "consular" | "complete" | "closed";
-    progressStatus?: "working" | "waiting_intake" | "filed" | "approved" | "under_review" | "rfi_rfe";
+    progressStatus?: "working" | "waiting_intake" | "waiting_period" | "filed" | "approved" | "under_review" | "rfi_rfe";
     searchQuery?: string;
     favoritesOnly?: boolean;
   };
@@ -3446,6 +3446,7 @@ export const CASE_STATUSES = [
 export const PROGRESS_STATUSES = [
   "working",
   "waiting_intake",
+  "waiting_period",
   "filed",
   "approved",
   "under_review",

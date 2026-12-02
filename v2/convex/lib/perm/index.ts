@@ -523,8 +523,11 @@ export {
 export {
   calculateAutoStatus,
   calculateGreenCardStatus,
+  getWaitingPeriod,
+  shownProgress,
   type StatusCalculationInput,
   type AutoStatusResult,
+  type WaitingPeriod,
 } from './statusCalculation';
 
 // ============================================================================

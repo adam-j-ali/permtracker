@@ -36,7 +36,7 @@ export interface TestCaseData {
   socTitle?: string;
   jobOrderState?: string;
   caseStatus: "pwd" | "recruitment" | "eta9089" | "i140" | "closed";
-  progressStatus: "working" | "waiting_intake" | "filed" | "approved" | "under_review" | "rfi_rfe";
+  progressStatus: "working" | "waiting_intake" | "waiting_period" | "filed" | "approved" | "under_review" | "rfi_rfe";
   progressStatusOverride?: boolean;
   pwdFilingDate?: string;
   pwdDeterminationDate?: string;

@@ -166,6 +166,7 @@ export function formatCaseStatusChange(
   const progressDisplay: Record<string, string> = {
     working: "Working on it",
     waiting_intake: "Waiting for intake",
+    waiting_period: "Waiting period",
     filed: "Filed",
     approved: "Approved",
     under_review: "Under review",

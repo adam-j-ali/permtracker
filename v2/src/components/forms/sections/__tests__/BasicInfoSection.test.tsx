@@ -133,13 +133,13 @@ describe('BasicInfoSection', () => {
       expect(option?.textContent).toBe(label);
     });
 
-    it('has 6 progress options and displays selected value', () => {
+    it('offers every progress status, the waiting period after recruitment included, and displays selected value', () => {
       const { container } = renderWithProviders(
         <BasicInfoSection values={{ ...mockValues, progressStatus: 'filed' }} onChange={mockOnChange} />
       );
       const select = findSelect(container, 'progressStatus');
       const options = Array.from(select?.querySelectorAll('option') || []).filter(opt => opt.value && !opt.disabled);
-      expect(options.length).toBe(6);
+      expect(options.map((o) => o.value)).toEqual(['working', 'waiting_intake', 'waiting_period', 'filed', 'approved', 'under_review', 'rfi_rfe']);
       expect((select as HTMLSelectElement)?.value).toBe('filed');
     });
   });

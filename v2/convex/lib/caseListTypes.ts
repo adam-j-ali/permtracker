@@ -223,6 +223,8 @@ export interface CaseCardData {
   readonly socCode?: string;
   readonly caseStatus: CaseStatus;
   readonly progressStatus: ProgressStatus;
+  /** Days until the ETA 9089 may be filed, while the 30-day waiting period after recruitment runs. */
+  readonly waitingDaysLeft?: number;
   readonly nextDeadline?: string; // ISO date string (YYYY-MM-DD)
   readonly nextDeadlineLabel?: string; // Human-readable label (e.g., "PWD expires", "RFI due")
   readonly isFavorite: boolean;
@@ -261,6 +263,7 @@ export function createCaseCardData(params: {
   socCode?: string;
   caseStatus: CaseStatus;
   progressStatus: ProgressStatus;
+  waitingDaysLeft?: number;
   nextDeadline?: string;
   nextDeadlineLabel?: string;
   isFavorite: boolean;
@@ -309,6 +312,7 @@ export function createCaseCardData(params: {
     socCode: params.socCode,
     caseStatus: params.caseStatus,
     progressStatus: params.progressStatus,
+    waitingDaysLeft: params.waitingDaysLeft,
     nextDeadline: params.nextDeadline,
     nextDeadlineLabel: params.nextDeadlineLabel,
     isFavorite: params.isFavorite,

@@ -108,7 +108,7 @@ export const CaseListRow = memo(function CaseListRow({
             {closedLine}
           </p>
         ) : (
-          <ProgressStatusBadge status={c.progressStatus} />
+          <ProgressStatusBadge status={c.progressStatus} waitingDaysLeft={c.waitingDaysLeft} />
         )}
       </div>
     </div>
