@@ -298,7 +298,7 @@ export default async function PermWagesPage() {
           <p className="text-lg text-muted-foreground">
             The occupation aggregates land with the quarterly disclosure
             ingest. Until then, the{" "}
-            <Link href="/perm-processing-times" className="link">
+            <Link href="/perm-queue#wait" className="link">
               processing times page
             </Link>{" "}
             carries the live queue.

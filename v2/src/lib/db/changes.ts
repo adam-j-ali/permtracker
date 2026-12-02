@@ -523,6 +523,37 @@ export async function getChangeDay(
   };
 }
 
+/**
+ * One DOL day's PERM moves, grouped by status pair and filing month, with the feed's two filters applied (no
+ * certification lapses, no catch-up stamps): what today's reading (src/lib/db/todaySoFar.ts) counts. A grouped read
+ * of one day's rows, so it costs a fraction of the day's whole list. Null for a day that isn't one.
+ */
+export async function getPermDayMoves(date: string): Promise<{ from: string; to: string; month: string | null; n: number }[] | null> {
+  const bounds = dayBounds(date);
+  if (!bounds) return null;
+  const { lo, hi } = bounds;
+  const bulk = (await rollUp("perm", lo, hi)).filter((s) => s.n > BULK_WRITE_ROWS).map((s) => s.ts);
+  const drop = bulk.length ? ` AND e.changed_at NOT IN (${bulk.map(() => "?").join(", ")})` : "";
+  const r = await rows<Record<string, unknown>>(
+    `SELECT e.from_status AS f, e.to_status AS t, substr(s.filing_date, 1, 7) AS m, COUNT(*) AS n
+       FROM perm_case_events e
+       LEFT JOIN perm_case_status s ON s.case_number = e.case_number
+      WHERE e.changed_at >= ? AND e.changed_at < ?
+        AND NOT (${expiryClause("e.")})${drop}
+      GROUP BY e.from_status, e.to_status, m`,
+    [lo, hi, ...EXPIRY_ARGS, ...bulk],
+  );
+  return r.map((row) => {
+    const m = text(row.m);
+    return {
+      from: String(row.f ?? ""),
+      to: String(row.t ?? ""),
+      month: m && /^\d{4}-\d{2}$/.test(m) ? m : null,
+      n: Number(row.n ?? 0) || 0,
+    };
+  });
+}
+
 function text(v: unknown): string | null {
   if (v === null || v === undefined) return null;
   const s = String(v).trim();

@@ -312,7 +312,7 @@
  },
  "guides/how-dol-sets-a-prevailing-wage/wage-queue": {
   "capture": {
-   "url": "/perm-processing-times",
+   "url": "/perm-queue",
    "clip": "hp:Prevailing wage requests still pending"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
@@ -336,7 +336,7 @@
  },
  "blog/what-dol-publishes-about-perm/movement": {
   "capture": {
-   "url": "/perm-processing-times",
+   "url": "/perm-queue",
    "clip": "h:How the queue has moved"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
@@ -344,7 +344,7 @@
  },
  "blog/why-perm-cases-are-denied/every-queue": {
   "capture": {
-   "url": "/perm-processing-times",
+   "url": "/perm-queue",
    "clip": "h:Every queue DOL publishes",
    "maxHeight": 335
   },
@@ -353,7 +353,7 @@
  },
  "guides/look-up-a-law-firm/pace": {
   "capture": {
-   "url": "/perm-processing-times",
+   "url": "/perm-queue",
    "clip": "h:How fast it advances"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",
@@ -361,7 +361,7 @@
  },
  "guides/where-your-filing-month-sits/monthly": {
   "capture": {
-   "url": "/perm-processing-times",
+   "url": "/perm-queue",
    "clip": "h:How much DOL decides in a month"
   },
   "credit": "Screenshot of permtracker.app, October 15, 2026",

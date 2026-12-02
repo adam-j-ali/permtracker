@@ -1078,7 +1078,7 @@ describe("CaseNotFound", () => {
     renderMissing();
     expect(
       screen.getByRole("link", { name: /Get told when DOL reaches that month/ }),
-    ).toHaveAttribute("href", "/perm-processing-times");
+    ).toHaveAttribute("href", "/perm-queue#wait");
   });
 
   it("still refuses to predict anything, on the empty-handed path too", () => {

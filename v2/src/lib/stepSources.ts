@@ -52,12 +52,14 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/perm-layoff-disclosures": { exempt: "layoffs reported on PERM forms, not a wait" },
   // PERM
   "/perm-cases": { groups: ["perm"], reported: true },
-  "/perm-processing-times": { groups: ["i140", "i485", "consular"], reported: false },
   "/tools/perm-timeline-calculator": { groups: ["perm"], reported: true },
   "/perm-queue": { groups: ["perm"], reported: true },
-  "/perm-updates": { groups: ["perm"], reported: true },
+  // Folded into the PERM board's sections (Dec 2026); each address answers with a 308 to its section, and the board
+  // shows both sources. Listed while the site map still names them.
+  "/perm-processing-times": { exempt: "folded into /perm-queue#wait, which shows both sources" },
+  "/perm-updates": { exempt: "folded into /perm-queue#today, which shows both sources" },
   "/perm-decision-activity": { groups: ["perm"], reported: true },
-  "/filings-by-day": { groups: ["perm"], reported: true },
+  "/filings-by-day": { exempt: "folded into /perm-queue#filings, which shows both sources" },
   "/perm-denial-risk": { exempt: "outcomes by employer and job, not how long a step takes" },
   "/perm-rfi-audit": { groups: ["perm"], reported: true },
   "/tools/rfi-deadline": { exempt: "a deadline from the date on DOL's letter" },

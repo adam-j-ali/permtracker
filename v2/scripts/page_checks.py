@@ -54,7 +54,6 @@ PAGES = [
     # A long job title in the search card's chips: the spill the phone sweep couldn't see past body's clip
     # until Nov 23 2026.
     "/perm-employers/merit-logistics",
-    "/perm-processing-times",
     "/tools/perm-deadline-calculator",
     "/h1b-employers",
     "/guides/getting-started",

@@ -264,7 +264,7 @@ export function CaseNotFound({
               <Link href={`/perm-queue/${cohort.month}`} className="link">
                 {`The full split for ${month(cohort.month)}`}
               </Link>{" "}
-              <Link href="/perm-processing-times" className="link">
+              <Link href="/perm-queue#wait" className="link">
                 Get told when DOL reaches that month
               </Link>
             </p>

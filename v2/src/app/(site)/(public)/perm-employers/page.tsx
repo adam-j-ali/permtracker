@@ -267,7 +267,7 @@ export default async function PermEmployersPage() {
           <p className="text-lg text-muted-foreground">
             The employer aggregates land with the quarterly disclosure ingest.
             Until then, the{" "}
-            <Link href="/perm-processing-times" className="link">
+            <Link href="/perm-queue#wait" className="link">
               processing times page
             </Link>{" "}
             carries the live queue.

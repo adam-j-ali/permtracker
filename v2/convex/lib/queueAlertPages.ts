@@ -18,7 +18,7 @@ export const QUEUE_CANCEL_ASK = "You'll stop receiving the one-time alert about 
 export function queueConfirmedWords(queue: DolQueue, filingMonth: string, alreadyReached: boolean): string {
   const label = queueLabel(queue);
   const month = monthLabel(filingMonth);
-  const figures = "DOL's current figures are always on permtracker.app/perm-processing-times.";
+  const figures = "DOL's current figures are always on permtracker.app/perm-queue.";
   return alreadyReached
     ? `DOL's ${label} has already reached ${month}. Your alert is on its way now, and that's the only message you'll get. ${figures}`
     : `We'll email you once, when the Department of Labor's ${label} reaches ${month}. That's the only message you'll get. ${figures}`;

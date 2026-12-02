@@ -301,7 +301,7 @@ function historyPin(table: string, n: DecidedNarrow): string {
  *       -> SEARCH, 1 row read
  *
  * This function asks six tables, so the combined form was reading about 1.45
- * million rows every time `/perm-decision-activity` regenerated - the exact
+ * million rows every time the PERM board (`/perm-queue`) regenerated - the exact
  * shape that took this database to 11.6 billion rows read in August. Twelve
  * one-row statements cost twelve rows.
  *

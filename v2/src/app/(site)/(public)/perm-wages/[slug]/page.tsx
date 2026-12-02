@@ -780,7 +780,7 @@ export default async function OccupationPage({
                 {topState && !topEmp ? ` Most sit in ${topState.label}.` : ""} Where
                 the queue stands today is on the{" "}
                 <Link
-                  href="/perm-processing-times"
+                  href="/perm-queue#wait"
                   className="link"
                 >
                   processing times page

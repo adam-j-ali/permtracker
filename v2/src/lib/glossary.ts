@@ -194,7 +194,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     definition:
       "The application for permanent employment certification, the PERM itself. Filed by the employer through FLAG after recruitment, it becomes the case DOL decides and the document that accompanies the I-140.",
     cite: CFR656("656.17"),
-    see: [{ label: "PERM processing times", href: "/perm-processing-times" }],
+    see: [{ label: "PERM processing times", href: "/perm-queue#wait" }],
   },
   {
     term: "ETA-9141",

@@ -69,10 +69,10 @@ export default async function ForEmployersPage() {
   ]);
   const figures: IndexFigure[] = [
     ...(stages
-      ? [{ kind: "measured" as const, label: "PERM cases waiting at DOL", value: formatInt(stages.pendingTotal), note: `As of ${longDate(stages.asOf)}`, href: "/perm-processing-times" }]
+      ? [{ kind: "measured" as const, label: "PERM cases waiting at DOL", value: formatInt(stages.pendingTotal), note: `As of ${longDate(stages.asOf)}`, href: "/perm-queue#wait" }]
       : []),
     ...(day
-      ? [{ kind: "measured" as const, label: "Decided on DOL's last working day", value: formatInt(day.total), note: `${weekdayName(day.date)}, ${longDate(day.date)}`, href: "/perm-decision-activity" }]
+      ? [{ kind: "measured" as const, label: "Decided on DOL's last working day", value: formatInt(day.total), note: `${weekdayName(day.date)}, ${longDate(day.date)}`, href: "/perm-queue#decisions" }]
       : []),
     { kind: "measured" as const, label: "Read from DOL's case system", value: `${CASE_CHECKS.length} times a day`, note: "Every waiting case, each weekday" },
   ];

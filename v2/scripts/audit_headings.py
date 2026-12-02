@@ -84,7 +84,6 @@ ALLOW_DUPLICATES = {
 NAME_NOT_IN_H1 = {
     "/for-attorneys": "the menus name the audience; the heading says what the page does for them",
     "/for-employers": "the menus name the audience; the heading says what the page does for them",
-    "/perm-updates": "the heading names the day its figures are for; the header's Today's decisions leads to it",
     "/faq": "the heading spells out the abbreviation the menus use",
 }
 

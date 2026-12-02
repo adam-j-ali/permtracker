@@ -43,7 +43,7 @@ HEADERS = {
 
 DEFAULT_PAGES = [
     "/", "/perm-rfi-audit", "/visa-bulletin", "/perm-denial-risk",
-    "/perm-decision-activity", "/perm-processing-times", "/methodology",
+    "/perm-decision-activity", "/methodology",
     "/perm-queue", "/perm-case-status", "/calculators", "/case-search",
     "/for-attorneys", "/tools", "/pwd-cases", "/lca-wages", "/about",
     "/lca-cases", "/perm-case-statuses", "/perm-employers", "/perm-wages",

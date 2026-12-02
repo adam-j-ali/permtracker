@@ -689,7 +689,7 @@ export default async function AttorneyPage({
                   employer on each one and not the firm, so a firm&apos;s
                   current queue can&apos;t be broken out at all. The{" "}
                   <Link
-                    href="/perm-processing-times"
+                    href="/perm-queue#wait"
                     className="link"
                   >
                     processing times page
@@ -731,7 +731,7 @@ export default async function AttorneyPage({
                     : "DOL works one national queue, oldest first, whoever filed the case, so this says when the firm's cases were filed at least as much as anything about the firm."}{" "}
                   Where the queue stands today is on the{" "}
                   <Link
-                    href="/perm-processing-times"
+                    href="/perm-queue#wait"
                     className="link"
                   >
                     processing times page

@@ -340,6 +340,13 @@ const nextConfig: NextConfig = {
       // The salary explorer joined the wages page on Nov 24 2026 (one page per question): its address and its
       // filters in the query string (soc, state, fy, status, city, sector) land on the same filters there.
       { source: "/tools/salary-explorer", destination: "/perm-wages#explore", permanent: true },
+      // The PERM board (Dec 2026): three pages folded into sections of /perm-queue, one page for the line, today's
+      // decisions, the filings and the wait. A query string carries over (a program or a period asked of the
+      // filings). Each day keeps its own page at /perm-updates/<day>, and the decisions record its own drill-down at
+      // /perm-decision-activity.
+      { source: "/perm-updates", destination: "/perm-queue#today", permanent: true },
+      { source: "/filings-by-day", destination: "/perm-queue#filings", permanent: true },
+      { source: "/perm-processing-times", destination: "/perm-queue#wait", permanent: true },
       // A short address to give out for DOL's PERM rule (RIN 1205-AC29): our explainer while it's a proposal.
       // Temporary on purpose, so it can point at the final rule's page once DOL publishes one.
       { source: "/perm-rule", destination: "/blog/proposed-perm-rule-rin-1205-ac29", permanent: false },

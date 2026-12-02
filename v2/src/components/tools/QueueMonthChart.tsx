@@ -2,6 +2,7 @@
 // no effects, no handlers and no browser APIs, so it needs no client
 // boundary. If it ever needs interactivity, put the interactive part in its
 // own small client child rather than making the whole chart client.
+import Link from "next/link";
 import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
@@ -50,12 +51,9 @@ export function QueueMonthChart({
       <p className={cn("text-base text-muted-foreground", className)}>
         Per-month queue figures aren&apos;t loaded right now. DOL&apos;s own queue
         position is on the{" "}
-        <a
-          href="/perm-processing-times"
-          className="link"
-        >
-          processing times page
-        </a>
+        <Link href="/perm-queue#wait" className="link">
+          processing times
+        </Link>
         .
       </p>
     );

@@ -215,3 +215,45 @@ export function howLongSentence(reading: DecidedReading | null, t: ProcessingTim
   const parts = [waited, dol].filter((p): p is string => p !== null);
   return parts.length ? parts.join(" ") : "DOL's figures couldn't be read just now. DOL's own page, flag.dol.gov/processingtimes, has them.";
 }
+
+/** The board's answer to "how long does PERM take": our measured wait first, then DOL's posted average, each dated. */
+export interface WaitLead {
+  /** What the cases DOL decided on its last working day had waited, in days, and that day. Null without a reading. */
+  measured: { days: number; on: string } | null;
+  /** "about 9½ months": the measured wait as a figure. */
+  headline: string | null;
+  /** The measured wait as one dated sentence. */
+  measuredSentence: string | null;
+  /** DOL's posted average, with DOL's own date; null when DOL's figure can't be read. */
+  dolSentence: string | null;
+}
+
+/**
+ * Our own measurement leads and DOL's posted figure follows it (Dec 2026): DOL's page carries an average over the
+ * last 30 days, dated by DOL and often weeks old, while our check reads every decision the day DOL makes it.
+ */
+export function waitLead(reading: DecidedReading | null, t: ProcessingTimesSnapshot | null, line: PermLine | null = null): WaitLead {
+  const ruler = reading?.span ? rulerOf(reading.span, reading.day) : null;
+  const measured = ruler && reading && ruler.waitedDays > 0 ? { days: ruler.waitedDays, on: reading.day } : null;
+  const n = dolNow(t, line);
+  const on = measured ? longDate(measured.on) : null;
+  return {
+    measured,
+    headline: measured ? aboutMonths(measured.days) : null,
+    measuredSentence:
+      measured && on
+        ? `The PERM cases DOL decided on ${on} had waited ${aboutMonths(measured.days)} (${measured.days.toLocaleString("en-US")} days) from filing, by our check of DOL's case status.`
+        : null,
+    dolSentence:
+      n.days !== null
+        ? `DOL's own page gives an average of ${n.days} days from filing to a decision${measured_(n)}${n.asOf ? `, as of ${n.asOf}` : ""}.`
+        : null,
+  };
+}
+
+/** ", over the last 30 days" or ", for the cases it decided in August 2026": what DOL's average was measured on. */
+function measured_(n: DolNow): string {
+  if (n.window) return `, over ${n.window}`;
+  if (n.decidedIn) return `, for the cases it decided in ${n.decidedIn}`;
+  return "";
+}

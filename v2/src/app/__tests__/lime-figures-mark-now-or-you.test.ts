@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
  * working now or the reader's own figure; a total takes the ink card instead. Each allowed file says which.
  */
 const ALLOWED: Record<string, string> = {
-  "src/app/(site)/(public)/perm-queue/page.tsx": "DOL is working: where the line is now",
+  "src/components/board/perm/BoardParts.tsx": "DOL is working: where the line is now (the PERM board's strip)",
   "src/app/(site)/(public)/perm-queue/[month]/page.tsx": "DOL is working: where the line is now",
   "src/app/(site)/(public)/tools/page.tsx": "DOL is deciding cases filed: where the line is now",
   "src/components/tools/CaseStatusResult.tsx": "the cases ahead of the reader's own case",

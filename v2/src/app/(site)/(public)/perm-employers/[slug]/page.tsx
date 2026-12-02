@@ -1465,7 +1465,7 @@ export default async function EmployerPage({
                   nothing.{topState ? ` The worksite on most of these is ${topState.label}.` : ""}{" "}
                   Where the queue stands overall is on the{" "}
                   <Link
-                    href="/perm-processing-times"
+                    href="/perm-queue#wait"
                     className="link"
                   >
                     processing times page

@@ -52,7 +52,7 @@ describe("what comes next, in the email", () => {
     expect(html).toContain("April 12, 2027");
     expect(html).toContain("March 11, 2026");
     expect(html).toContain("https://permtracker.app/visa-bulletin?pd=2026-03-11#bulletin-alert");
-    expect(html).not.toContain("https://permtracker.app/perm-processing-times");
+    expect(html).not.toContain("https://permtracker.app/perm-queue#wait");
   });
 
   it("gives each step its link right under it, the I-140 first", async () => {
@@ -139,7 +139,7 @@ describe("what comes next, in the email", () => {
 
   it("keeps the old links for a caller that passes none", async () => {
     const html = await renderFlat(CaseStatusChanged({ ...base, isFinal: false, toStatus: "RFI ISSUED" }));
-    expect(html).toContain("https://permtracker.app/perm-processing-times");
+    expect(html).toContain("https://permtracker.app/perm-queue#wait");
     expect(html).not.toContain("What comes next");
   });
 });

@@ -101,7 +101,7 @@ export function BulletinWeekly(d: DigestData) {
             />
           ) : null}
           <Text className="em-text-secondary" style={styles.small}>
-            <Link href={`${site}/perm-processing-times`} style={styles.link}>
+            <Link href={`${site}/perm-queue#wait`} style={styles.link}>
               Processing times
             </Link>
           </Text>

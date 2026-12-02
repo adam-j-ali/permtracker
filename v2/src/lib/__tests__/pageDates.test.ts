@@ -24,7 +24,7 @@ describe("pageDate", () => {
   });
 
   it("is the figures' day when they moved after the code did", () => {
-    expect(pageDate("/perm-processing-times", { dol: "2099-01-01" })).toBe("2099-01-01");
+    expect(pageDate("/perm-by-state", { dol: "2099-01-01" })).toBe("2099-01-01");
     expect(pageDate("/perm-queue", { sweep: "2099-01-02" })).toBe("2099-01-02");
     expect(pageDate("/blog", { posts: "2099-01-03" })).toBe("2099-01-03");
   });
@@ -111,9 +111,9 @@ describe("a template's day", () => {
 
 describe("routeOf", () => {
   it("names a page by its own route", () => {
-    expect(routeOf("/perm-processing-times")).toBe("/perm-processing-times");
+    expect(routeOf("/perm-queue")).toBe("/perm-queue");
     expect(routeOf("/")).toBe("/");
-    expect(routeOf("/perm-processing-times/")).toBe("/perm-processing-times");
+    expect(routeOf("/perm-queue/")).toBe("/perm-queue");
   });
 
   it("names a filled template by the template", () => {

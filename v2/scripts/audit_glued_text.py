@@ -82,7 +82,7 @@ FALLBACK_PAGES = [
     "/", "/tools", "/tools/perm-timeline-calculator", "/tools/pwd-calculator",
     "/tools/perm-deadline-calculator", "/tools/i140-calculator",
     "/tools/priority-date-calculator", "/tools/green-card-timeline",
-    "/perm-processing-times", "/blog", "/tutorials", "/guides", "/changelog",
+    "/blog", "/tutorials", "/guides", "/changelog",
     "/resources", "/faq", "/login", "/signup", "/privacy", "/terms",
     "/security", "/contact",
 ]

@@ -298,7 +298,7 @@ export async function readQueue(): Promise<ReadResult<Record<string, unknown>>> 
     meta: {
       source: "U.S. Department of Labor, FLAG processing times; pending counts from PERM Tracker's sweep of DOL case statuses",
       asOf: pt.permAsOf,
-      url: `${SITE_URL}/perm-processing-times`,
+      url: `${SITE_URL}/perm-queue#wait`,
     },
   };
 }

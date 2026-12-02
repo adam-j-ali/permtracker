@@ -87,7 +87,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
     one: "Queue alert",
     what: "One email the day DOL's queue reaches your filing month.",
     when: "Once",
-    start: { label: "Processing times", href: "/perm-processing-times" },
+    start: { label: "Processing times", href: "/perm-queue#wait" },
   },
   bulletin: {
     name: "Visa bulletin alerts",

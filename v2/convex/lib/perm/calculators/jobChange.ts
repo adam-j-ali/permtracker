@@ -429,7 +429,7 @@ export function checkJobChange(input: JobChangeInput): JobChangeResult {
     } else if (stage !== "none") {
       out.push({ text: approved && !revokedUnknown
         ? "Ask the new employer to start a new wage request and PERM. Its I-140 can claim your priority date."
-        : "Ask the new employer to start a new wage request and PERM.", href: "/perm-processing-times", linkText: "How long a PERM takes now" });
+        : "Ask the new employer to start a new wage request and PERM.", href: "/perm-queue#wait", linkText: "How long a PERM takes now" });
     }
     if ((status === "h1b" || status === "grace-other") && !i485Pending) {
       const ways = approved

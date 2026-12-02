@@ -190,7 +190,7 @@ describe("what comes next after a case alert", () => {
   });
 
   it("names DOL's PERM queue only to someone still waiting in it", () => {
-    const queue = "https://permtracker.app/perm-processing-times";
+    const queue = "https://permtracker.app/perm-queue#wait";
     const hrefs = (i: Parameters<typeof alsoLinksFor>[0]) => alsoLinksFor(i).map((l) => l.href);
     expect(hrefs({ program: "perm", status: "ANALYST REVIEW", isFinal: false })).toContain(queue);
     expect(hrefs({ program: "perm", status: "CERTIFIED", isFinal: true })).not.toContain(queue);

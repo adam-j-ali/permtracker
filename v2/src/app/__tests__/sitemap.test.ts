@@ -15,7 +15,7 @@ vi.mock("@/lib/sentry", () => ({
   captureError: vi.fn(),
 }));
 
-// The sitemap reads DOL's own as-of date for /perm-processing-times, so the
+// The sitemap reads DOL's own as-of date for the pages that print DOL's figures (/perm-by-state), so the
 // lastmod moves when DOL publishes rather than when an unrelated blog post
 // ships. Mocked so the sitemap stays a pure function of its inputs; the
 // data-unreachable paths are asserted explicitly below.
@@ -522,7 +522,7 @@ describe("sitemap.ts", () => {
       // Thousands of small noindex lists of one filing day's cases; robots.txt
       // keeps crawlers off them and the month pages carry the search value.
       "perm-queue/[month]/[day]": "filing-day pages",
-      // One DOL day's decisions, a noindex list a person shares by its address; /perm-updates is the page to find.
+      // One DOL day's decisions, a noindex list a person shares by its address; the PERM board is the page to find.
       "perm-updates/[day]": "decision-day pages",
       // Each block's list of checked receipt numbers: kept out of search engines, as the Privacy Policy says
       // ("Our sample of USCIS cases"); the block's own page carries the figures and is in the sitemap.
@@ -671,7 +671,7 @@ describe("sitemap.ts", () => {
   it("uses DOL's as-of date for the calculators that render live figures", async () => {
     // Arranges its own posts for the same reason as the test above.
     vi.mocked(getAllPosts).mockReturnValue([mkPost("a", "blog", "2026-01-01")]);
-    // Same reasoning as /perm-processing-times: lastmod should move when the
+    // Same reasoning as /perm-by-state: lastmod should move when the
     // numbers move, not when an unrelated blog post ships.
     const entries = await sitemap();
     const timeline = entries.find((e) => e.url.endsWith("/tools/perm-timeline-calculator"));
@@ -759,14 +759,14 @@ describe("sitemap.ts", () => {
     expect(messages.some((m) => /built with only 0 rows/i.test(m))).toBe(true);
   });
 
-  it("uses DOL's as-of date for /perm-processing-times, not the newest post date", async () => {
+  it("uses DOL's as-of date for a page that prints DOL's figures (/perm-by-state), not the newest post date", async () => {
     // It previously used latestPostDate, so the lastmod moved whenever an
     // unrelated blog post shipped and stayed put when DOL actually published.
     vi.mocked(getAllPosts).mockReturnValue([mkPost("a", "blog", "2026-01-01")]);
     const entry = (await sitemap()).find((e) =>
-      e.url.endsWith("/perm-processing-times"),
+      e.url.endsWith("/perm-by-state"),
     );
-    const page = (PAGE_DATES as Record<string, string>)["/perm-processing-times"]!;
+    const page = (PAGE_DATES as Record<string, string>)["/perm-by-state"]!;
     expect(entry!.lastModified).toBe(page > "2026-08-20" ? page : "2026-08-20");
     expect(entry!.lastModified).not.toBe("2026-01-01");
   });
@@ -779,7 +779,9 @@ describe("sitemap.ts", () => {
     vi.mocked(getAllPosts).mockReturnValue([mkPost("a", "blog", "2026-01-01")]);
     const entries = await sitemap();
     expect(entries.length).toBeGreaterThan(0);
-    expect(entries.some((e) => e.url.endsWith("/perm-processing-times"))).toBe(true);
+    expect(entries.some((e) => e.url.endsWith("/perm-by-state"))).toBe(true);
+    // The PERM board carries the processing times (once /perm-processing-times), and its old address isn't listed.
+    expect(entries.some((e) => e.url.endsWith("/perm-processing-times"))).toBe(false);
   });
 
   it("lists the A-Z browse index and every populated letter page", async () => {

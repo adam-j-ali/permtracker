@@ -269,7 +269,7 @@ export default async function PermCasesPage() {
         <section className="mt-10 bg-tint p-8 text-center border-2 shadow-hard border-border">
           <p className="text-lg text-muted-foreground">
             The case-level table is written by the quarterly disclosure ingest. Until it has run, the{" "}
-            <Link href="/perm-processing-times" className="link">
+            <Link href="/perm-queue#wait" className="link">
               processing times page
             </Link>{" "}
             carries the live queue and the{" "}

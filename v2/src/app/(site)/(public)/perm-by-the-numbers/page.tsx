@@ -302,7 +302,7 @@ export default async function PermByTheNumbersPage() {
                 ? `A typical ${weekdayOf(pulse.day.date)} is about ${formatInt(pulse.typical)}.`
                 : undefined
             }
-            more={{ href: "/perm-decision-activity", label: "Day by day" }}
+            more={{ href: "/perm-queue#decisions", label: "Day by day" }}
           >
             {summary ? (
               <dl className="m-0 mb-5 grid grid-cols-3 gap-4 [&>*]:min-w-0">
@@ -334,7 +334,7 @@ export default async function PermByTheNumbersPage() {
             figure={`${formatInt(waitNewest.p50)} days`}
             claim={`from filing to decision, for the cases DOL decided in ${monthYear(waitNewest.m)}`}
             sub={waitYoy ? `A year before, in ${monthYear(waitYoy.then.m)}: ${formatInt(waitYoy.then.p50)} days. Each column is a month of decisions.` : "Each column is a month of decisions."}
-            more={{ href: "/perm-processing-times#wait", label: "Is PERM getting faster?" }}
+            more={{ href: "/perm-queue#wait", label: "Is PERM getting faster?" }}
           >
             <WaitTrendChart trend={waitTrend} noun="cases" label="Median days from filing to decision, by the month DOL decided" />
           </Tile>
@@ -494,7 +494,7 @@ export default async function PermByTheNumbersPage() {
             figure={monthYear(lastStep.month)}
             claim={`where DOL's line stood on ${monthDay(lastStep.asOf)}`}
             sub={`Up ${moved} ${moved === 1 ? "month" : "months"} since ${monthDay(firstStep!.asOf)}. DOL replaces its page each time, and we keep every reading.`}
-            more={{ href: "/perm-processing-times", label: "Processing times" }}
+            more={{ href: "/perm-queue#wait", label: "Processing times" }}
           >
             <ColumnChart
               tone="green"

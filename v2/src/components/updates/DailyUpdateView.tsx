@@ -24,6 +24,7 @@ import { formatInt } from "@/lib/format";
 import { federalHolidayName } from "@/lib/perm";
 import { daytimeChecksRunning, nextCheckLabel } from "@/lib/sweepSchedule";
 import { checkedLabel, easternDay } from "@/lib/time";
+import { soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
 
 /**
@@ -70,6 +71,17 @@ export interface DailyUpdateViewProps {
   closedAfter?: { date: string; name: string }[];
   /** The day's list was cut at the feed's cap. */
   capped: boolean;
+  /**
+   * Today's reading (src/lib/db/todaySoFar.ts). On the day it reads, the figures are its counts and carry its time,
+   * so this page, the PERM board, the homepage and the month pages print one number for the day.
+   */
+  soFar?: TodaySoFar | null;
+  /**
+   * "page" for a day's own page (/perm-updates/<day>), with its heading and search box; "section" for the PERM board's
+   * today section (/perm-queue#today), under the board's own heading and box, its case list one tap away on the
+   * day's page so the board stays light.
+   */
+  variant?: "page" | "section";
 }
 
 const dayHref = (iso: string) => `${UPDATES_PATH}/${iso}`;
@@ -84,7 +96,7 @@ function FiledMonths({ months, total }: { months: DailyUpdate["certifiedByMonth"
     // The bar takes the room the count leaves, so the count always fits beside it (a 70% bar ran past a 320px screen).
     <span className="flex items-center gap-2">
       <span className="min-w-0 flex-1">
-        <span aria-hidden="true" className="block h-5 border-2 border-foreground bg-primary" style={{ width: `${Math.max(2, (n / max) * 100)}%` }} />
+        <span aria-hidden="true" className="block h-5 border-2 border-foreground bg-chart-green" style={{ width: `${Math.max(2, (n / max) * 100)}%` }} />
       </span>{" "}
       <span className="shrink-0 whitespace-nowrap font-mono text-sm tabular-nums">
         {formatInt(n)}
@@ -138,7 +150,13 @@ export function DailyUpdateView({
   nextDay,
   closedAfter = [],
   capped,
+  soFar = null,
+  variant = "page",
 }: DailyUpdateViewProps) {
+  const section = variant === "section";
+  // The day in progress prints the one reading's counts and time; a whole day prints its own list's.
+  const reading = !final && soFar?.today && soFar.today.day === day ? soFar.today.counts : null;
+  const counts = reading ?? { certified: perm.certified, denied: perm.denied, withdrawn: perm.withdrawn };
   const weekday = weekdayName(day) ?? "";
   const dayLabel = longDate(day) ?? day;
   const holiday = federalHolidayName(day);
@@ -151,17 +169,36 @@ export function DailyUpdateView({
   const previous = earlier[0]?.date ?? null;
   const today = easternDay(now);
 
+  const Wrap = section ? "section" : "div";
   return (
-    <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16">
-      <header>
-        <p className="text-base text-soft">
-          {weekday}
-          {holiday ? `. ${holiday}: DOL ${final ? "was" : "is"} closed` : final ? "" : ". DOL is still working this day"}
-        </p>{" "}
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM decisions, {dayLabel}</h1>
-      </header>{" "}
-      {/* The search comes first: most people land here asking about one case. */}
-      <CaseLookupForm className="mt-5 max-w-2xl" compact label="Case number or employer" names help={null} source="perm-updates" flatFinder />{" "}
+    <Wrap
+      {...(section
+        ? { id: "today", "aria-labelledby": "today-h", className: "mt-16 scroll-mt-24 border-t-2 border-border pt-10" }
+        : { className: "mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16" })}
+    >
+      {section ? (
+        <header>
+          <h2 id="today-h" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+            Today&apos;s decisions
+          </h2>{" "}
+          <p className="mt-2 text-base text-soft">
+            {`${weekday}, ${dayLabel}`}
+            {holiday ? `. ${holiday}: DOL ${final ? "was" : "is"} closed` : final ? ", DOL's last working day" : ". DOL is still working this day"}
+          </p>
+        </header>
+      ) : (
+        <>
+          <header>
+            <p className="text-base text-soft">
+              {weekday}
+              {holiday ? `. ${holiday}: DOL ${final ? "was" : "is"} closed` : final ? "" : ". DOL is still working this day"}
+            </p>{" "}
+            <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM decisions, {dayLabel}</h1>
+          </header>{" "}
+          {/* The search comes first: most people land here asking about one case. */}
+          <CaseLookupForm className="mt-5 max-w-2xl" compact label="Case number or employer" names help={null} source="perm-updates" flatFinder />
+        </>
+      )}{" "}
       {closedAfter.length > 0 ? (
         // data-card-hide: left off the social card, which is framed just under it and must say nothing dated.
         <p data-card-hide className="mt-5 max-w-2xl text-base leading-relaxed text-soft">
@@ -185,21 +222,21 @@ export function DailyUpdateView({
           label="Certified"
           tone="ink"
           icon={<CheckCircleIcon weight="bold" />}
-          value={formatInt(perm.certified)}
+          value={formatInt(counts.certified)}
           trend={final ? (trendAgainst(perm.certified, usual.certified, weekday, "good") ?? undefined) : undefined}
-          note={final ? undefined : "so far"}
+          note={final ? undefined : reading && soFar ? soFarLabel(soFar, now) : "so far"}
         />{" "}
         <Figure kind="measured"
           label="Denied"
           icon={<XCircleIcon weight="bold" />}
-          value={formatInt(perm.denied)}
+          value={formatInt(counts.denied)}
           trend={final ? (trendAgainst(perm.denied, usual.denied, weekday, "bad") ?? undefined) : undefined}
           note={final ? undefined : "so far"}
         />{" "}
         <Figure kind="measured"
           label="Withdrawn"
           icon={<HandPalmIcon weight="bold" />}
-          value={formatInt(perm.withdrawn)}
+          value={formatInt(counts.withdrawn)}
           trend={final ? (trendAgainst(perm.withdrawn, usual.withdrawn, weekday, "info") ?? undefined) : undefined}
           note={final ? "by the employer" : "so far, by the employer"}
         />{" "}
@@ -269,10 +306,17 @@ export function DailyUpdateView({
         id="cases"
         title="The cases"
         lede={
-          perm.total > 0 ? "Every PERM case DOL moved that day. Pick a status to narrow the list." : undefined
+          perm.total > 0 && !section ? "Every PERM case DOL moved that day. Pick a status to narrow the list." : undefined
         }
       >
-        {perm.total === 0 ? (
+        {section && perm.total > 0 ? (
+          // The board links the day's own page for the list: every case, its filters and its pages.
+          <p className="mt-4 text-base">
+            <Link href={dayHref(day)} className="link inline-flex min-h-11 items-center font-semibold">
+              {`Every PERM case DOL moved on ${shortDate(day) ?? day} (${formatInt(perm.total)})`}
+            </Link>
+          </p>
+        ) : perm.total === 0 ? (
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
             Our checks saw DOL move no PERM case on {dayLabel}.{holiday ? ` It ${final ? "was" : "is"} ${holiday}, a federal holiday.` : ""} That&apos;s a real
             answer: nothing is missing.
@@ -313,7 +357,7 @@ export function DailyUpdateView({
               {longDate(nextDay)} <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
             </Link>
           ) : null}{" "}
-          <Link href="/perm-decision-activity" className="link inline-flex min-h-11 items-center sm:ml-auto">
+          <Link href="/perm-queue#decisions" className="link inline-flex min-h-11 items-center sm:ml-auto">
             Every day, and DOL&apos;s pace over time
           </Link>{" "}
           {/* The other daily page: the wage request, PERM, the petition and the bulletin, side by side. */}
@@ -338,6 +382,6 @@ export function DailyUpdateView({
           </ul>
         ) : null}
       </nav>
-    </div>
+    </Wrap>
   );
 }

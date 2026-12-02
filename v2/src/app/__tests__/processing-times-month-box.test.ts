@@ -7,28 +7,28 @@ import { embedBySlug } from "@/lib/embeds";
 /**
  * The month DOL is deciding, where a reader can act on it. DOL's page stopped printing a filing month on Oct 31
  * 2026, and this page still measures it. A reader found the answer and, 62% of the way down the page, the box that
- * emails them when DOL reaches their own month. The box sits right under the answer now, the queue page has it
- * too, and the answer and its figures can be pasted into another site.
+ * emails them when DOL reaches their own month. Since Dec 2026 the processing times are the PERM board's wait
+ * section (/perm-queue#wait): the board carries one email box, under its figures and its filing months, and the wait
+ * section keeps a way to it. The answer and its figures can still be pasted into another site.
  */
 const PUBLIC = join(__dirname, "..", "(site)", "(public)");
-const times = readFileSync(join(PUBLIC, "perm-processing-times", "page.tsx"), "utf8");
+const times = readFileSync(join(__dirname, "..", "..", "components", "board", "perm", "WaitSection.tsx"), "utf8");
 const queue = readFileSync(join(PUBLIC, "perm-queue", "page.tsx"), "utf8");
 
-describe("the processing-times page puts the email box under the answer", () => {
-  it("draws the answer and figures, then the email box, then the chapters", () => {
+describe("the processing times, the board's wait section", () => {
+  it("leads with our own measured wait, then DOL's posted average, then its figures", () => {
+    const measured = times.indexOf("{lead.measuredSentence}");
+    const dol = times.indexOf("{lead.dolSentence}");
     const box = times.indexOf('data-embed="perm-processing-times"');
-    const alert = times.indexOf('<section id="month-alert"');
-    const chapters = times.indexOf("<ChapterNav");
-    expect(box).toBeGreaterThan(0);
-    expect(alert).toBeGreaterThan(box);
-    expect(chapters).toBeGreaterThan(alert);
-    // One form on the page, and its old place keeps a way to it.
-    expect(times.match(/<QueueAlertForm\b/g)).toHaveLength(1);
-    expect(times.slice(chapters)).toContain('href="#month-alert"');
+    expect(measured).toBeGreaterThan(0);
+    expect(dol).toBeGreaterThan(measured);
+    expect(box).toBeGreaterThan(dol);
   });
 
-  it("marks the months DOL has reached from our own check once DOL's page prints none", () => {
-    expect(times).toContain("frontierMonth={analyst?.priorityDate ?? permLine?.month ?? undefined}");
+  it("keeps a way to the board's one email box, and carries none of its own", () => {
+    expect(times.match(/<QueueAlertForm\b/g)).toBeNull();
+    expect(times).toContain('href="#month-alert"');
+    expect(queue.match(/<QueueAlertForm\b/g)).toHaveLength(1);
   });
 
   it("answers which month DOL is on in its FAQ, filled from the day's reading", () => {
@@ -61,22 +61,24 @@ describe("the processing-times page puts the email box under the answer", () => 
   });
 });
 
-describe("the queue page has the email box too", () => {
-  it("right under its three figures, with the reached months from our own check", () => {
-    const figures = queue.indexOf('aria-label="The PERM queue in three figures"');
+describe("the board has the email box", () => {
+  it("under its four figures and its filing months, with the reached months from our own check", () => {
+    const figures = queue.indexOf('aria-label="The PERM queue in four figures"');
+    const months = queue.indexOf('<section id="months"');
     const alert = queue.indexOf('<section id="month-alert"');
     const next = queue.indexOf('<section className="mt-6 border-2 shadow-hard', figures);
     expect(figures).toBeGreaterThan(0);
-    expect(alert).toBeGreaterThan(figures);
+    expect(months).toBeGreaterThan(figures);
+    expect(alert).toBeGreaterThan(months);
     expect(next).toBeGreaterThan(alert);
     expect(queue).toContain('<QueueAlertForm source="perm-queue" newestMonth={currentMonthUtc()} frontierMonth={line?.month ?? undefined} />');
   });
 });
 
 describe("the box another site can paste", () => {
-  it("is registered against the processing-times page, which carries its marker once", () => {
+  it("is registered against the board's wait section, which carries its marker once", () => {
     const def = embedBySlug("perm-processing-times");
-    expect(def?.href).toBe("/perm-processing-times");
+    expect(def?.href).toBe("/perm-queue#wait");
     expect(times.match(/data-embed="perm-processing-times"/g)).toHaveLength(1);
   });
 });

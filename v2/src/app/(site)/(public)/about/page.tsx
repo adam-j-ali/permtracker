@@ -147,9 +147,9 @@ const SOURCES = [
 
 const PAGES = [
   { href: "/perm-case-status", label: "PERM case status" },
-  { href: "/perm-processing-times", label: "Processing times" },
+  { href: "/perm-queue#wait", label: "Processing times" },
   { href: "/perm-wages", label: "Wages by occupation" },
-  { href: "/perm-decision-activity", label: "Decisions, day by day" },
+  { href: "/perm-queue#decisions", label: "Decisions, day by day" },
   { href: "/visa-bulletin", label: "The visa bulletin" },
 ] as const;
 

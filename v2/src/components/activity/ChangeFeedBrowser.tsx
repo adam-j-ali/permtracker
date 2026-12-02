@@ -38,7 +38,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
  * Everything DOL moved on a day, searchable, filterable and sortable.
  *
  * WHY A CLIENT BROWSER AND NOT A ROUTE PARAM. Reading `searchParams` in the
- * page would make `/perm-decision-activity` dynamic, and a dynamic page is a
+ * page would make `/perm-queue#decisions` dynamic, and a dynamic page is a
  * server render on every visit. That is precisely the cost that took Turso to
  * 11.6 billion rows read in two days in August. The page stays static, ships
  * the newest day's first rows in its HTML, and everything else is a JSON

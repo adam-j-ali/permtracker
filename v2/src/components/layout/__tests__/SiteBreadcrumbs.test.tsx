@@ -39,11 +39,11 @@ describe("SiteBreadcrumbs", () => {
   });
 
   it("says when the page last changed, and tells search the same day", () => {
-    const html = render("/perm-processing-times", { sources: { dol: "2099-02-03" } });
+    const html = render("/perm-by-state", { sources: { dol: "2099-02-03" } });
     expect(html).toContain('Updated <time dateTime="2099-02-03">February 3, 2099</time>');
     expect(html).toContain('"@type":"WebPage"');
     expect(html).toContain('"dateModified":"2099-02-03"');
-    expect(html).toContain('"url":"https://permtracker.app/perm-processing-times"');
+    expect(html).toContain('"url":"https://permtracker.app/perm-by-state"');
   });
 
   it("leaves the page node to a page that writes its own, and still shows the day", () => {

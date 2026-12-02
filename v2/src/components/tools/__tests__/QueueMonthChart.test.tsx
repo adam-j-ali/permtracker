@@ -95,9 +95,9 @@ describe("QueueMonthChart", () => {
   it("points at the source page rather than rendering an empty frame", () => {
     render(<QueueMonthChart months={[]} />);
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /processing times page/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /processing times/ })).toHaveAttribute(
       "href",
-      "/perm-processing-times",
+      "/perm-queue#wait",
     );
   });
 

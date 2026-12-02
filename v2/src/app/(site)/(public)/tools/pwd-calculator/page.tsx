@@ -17,7 +17,7 @@ import { PwdDateEstimate } from "@/components/pwd/PwdDateEstimate";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
 import { currentMonthUtc } from "@/lib/dolFormat";
-import { QueueAlertForm } from "../../perm-processing-times/QueueAlertForm";
+import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { withSocialCard } from "@/lib/socialCard";
@@ -193,7 +193,7 @@ export default async function PwdCalculatorPage() {
         currentHref={"/tools/pwd-calculator"}
         reading={[
           { href: "/guides/complete-perm-filing-guide", label: "The complete filing guide", note: "What the determination is for, and every date it sets once issued." },
-          { href: "/perm-processing-times", label: "DOL processing times", note: "The prevailing wage queues alongside the PERM ones, from DOL's own page." },
+          { href: "/perm-queue#wait", label: "DOL processing times", note: "The prevailing wage queues alongside the PERM ones, from DOL's own page." },
         ]}
       />
     </div>

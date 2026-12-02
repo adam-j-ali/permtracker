@@ -2,7 +2,7 @@ import type { DecidedCase } from "@/lib/db/decidedDays";
 import { comparableWage } from "@/lib/wageFormat";
 
 /**
- * Filtering the decided half of `/perm-decision-activity`, in the browser.
+ * Filtering the decided half of the PERM board's decisions feed (`/perm-queue#decisions`), in the browser.
  *
  * The whole range is already in memory (one request, capped at 1,000 rows per
  * program), so every filter here is free: no control costs a database read.

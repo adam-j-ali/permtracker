@@ -80,9 +80,15 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
   },
   {
     path: "/perm-queue",
-    label: "PERM queue backlog",
+    label: "PERM backlog and processing times",
     blurb:
-      "The PERM backlog by filing month: how many cases are undecided, at which stage, and how far each month has progressed, from PERM Tracker's daily check of every pending case. It also says when DOL will likely start deciding the next filing month, from how far the month before had got each time DOL began one.",
+      "The PERM board, one page: which filing month DOL is deciding by PERM Tracker's daily check of every pending case, today's decisions so far with the time of the read, every filing month as bars (filed in or decided in, by month, quarter or fiscal year, each against the period before or a year earlier), each month opening its own page, its days and its cases; when DOL will likely start the next filing month; decisions by day, week, month and year against a year earlier; how many PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings DOL received each day; and how long PERM takes, our measured wait first and DOL's own average after it. Its sections: #today, #months, #decisions, #filings, #wait. Each day's decisions have their own address (/perm-updates/2026-11-10).",
+  },
+  {
+    path: "/perm-decision-activity",
+    label: "PERM decisions over time",
+    blurb:
+      "The PERM board's record: every case DOL moved on any day or range, and PERM decisions week by week since 2007, with the working week, the outcome mix and the busiest days.",
   },
   {
     path: "/debarments",
@@ -113,30 +119,6 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     label: "PERM reconsideration appeals: how long cases wait",
     blurb:
       "Every PERM case waiting on a motion to reconsider a denial, with the day each wait began, DOL's last posted month for the queue, and every case answered since August 30, 2026, with where it went and how long it took. The same page exists for each review stage: rfi-issued, application-on-hold, nord-issued, request-for-review, balca-appeals.",
-  },
-  {
-    path: "/filings-by-day",
-    label: "Cases filed each day",
-    blurb:
-      "How many PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings DOL received today, yesterday and each day since October 2019, each day opening its cases.",
-  },
-  {
-    path: "/perm-updates",
-    label: "PERM updates today",
-    blurb:
-      "DOL's last working day on one page: the PERM cases it certified, denied and saw withdrawn, the filing dates the certified ones came from, and every case it moved. Each day since late August 2026 has its own address under it (/perm-updates/2026-11-10).",
-  },
-  {
-    path: "/perm-decision-activity",
-    label: "PERM decisions over time",
-    blurb:
-      "Decisions per working day, the outcome mix, and the weekly shape of DOL's output.",
-  },
-  {
-    path: "/perm-processing-times",
-    label: "PERM processing times",
-    blurb:
-      "Which filing month DOL is deciding now (from PERM Tracker's daily check of DOL's case-status service), DOL's own average days to a decision, and how the queue frontier has moved.",
   },
   {
     path: "/perm-denial-risk",
