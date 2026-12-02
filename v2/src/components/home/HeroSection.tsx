@@ -230,7 +230,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
         </div>{" "}
         <div className="lg:[grid-area:box]">
         <div className="object p-5 sm:p-6">
-          <p className="font-heading text-lg font-bold">Check a case</p>{" "}
+          <p className="font-heading text-lg font-bold">Where&apos;s my case?</p>{" "}
           {/* What the number gets: the two reasons people come (owner, Oct 15). */}
           <CasePromises compact className="mt-3" />{" "}
           {/* The one box (U1, Dec 2026): a case number, a receipt, an employer, a law firm or a job, answered by /find.
