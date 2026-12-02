@@ -72,7 +72,8 @@ const yearOf = (w: string): number | null => {
   return y >= FIRST_YEAR && y <= LAST_YEAR ? y : null;
 };
 
-export function understand(line: string): Understood {
+/** `states: false` leaves state names and codes as words: the one box reads a name in the words before any state. */
+export function understand(line: string, { states: readStates = true }: { states?: boolean } = {}): Understood {
   const direct = idOf(line);
   if (direct) return { kind: "record", direct };
 
@@ -95,7 +96,7 @@ export function understand(line: string): Understood {
     if (used[i]) continue;
     // A state's full name, the longest first ("west virginia" before "virginia").
     let matched = false;
-    for (let n = Math.min(LONGEST_NAME, words.length - i); n >= 1 && !matched; n--) {
+    for (let n = readStates ? Math.min(LONGEST_NAME, words.length - i) : 0; n >= 1 && !matched; n--) {
       const name = Array.from({ length: n }, (_, k) => lower(i + k)).join(" ");
       const code = STATE_BY_NAME.get(name);
       if (code && !states.includes(code)) {
@@ -107,7 +108,7 @@ export function understand(line: string): Understood {
     if (matched) continue;
     const raw = bare(words[i]!);
     // A state's code only in capitals: "in", "or" and "me" are words.
-    if (/^[A-Z]{2}$/.test(raw) && US_STATE_NAMES[raw]) {
+    if (readStates && /^[A-Z]{2}$/.test(raw) && US_STATE_NAMES[raw]) {
       if (!states.includes(raw)) states.push(raw);
       take(i, 1);
       continue;

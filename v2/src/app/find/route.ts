@@ -1,0 +1,23 @@
+import { FIND_READS } from "@/lib/db/findNames";
+import { listPagingRefusal, takeListPage } from "@/lib/net/deepPaging";
+import { findTarget } from "@/lib/search/find";
+import { searchOn } from "@/lib/search/switch";
+
+/**
+ * GET /find?q=: the homepage's one box (U1, Dec 2026). The box is a plain GET form, so it works with JavaScript off,
+ * and this answers it with a 307 to the page that answers the words: a case number's or a receipt's record, an
+ * employer's or a law firm's page, or the full search with the words read as filters (src/lib/search/find.ts).
+ *
+ * GUARDED LIKE THE NAME SEARCH it reads: the words are cut to the search's cap before anything walks them, nothing is
+ * written (a GET acts on nothing), and each ask counts one name against the name search's allowance for the address
+ * (src/lib/net/deepPaging.ts), charged before the read, so a script walking names one ask at a time meets the same
+ * limit the palette's lookup does. The answer goes to a path on this site, never another host, and isn't kept: the
+ * names move nightly and the search switch can change.
+ */
+export async function GET(request: Request): Promise<Response> {
+  const raw = new URL(request.url).searchParams.get("q") ?? "";
+  const charge = takeListPage("entityNames", request, 0, 1);
+  if (!charge.ok) return listPagingRefusal(charge.retryAfter);
+  const answer = await findTarget(raw, FIND_READS, { master: searchOn() });
+  return new Response(null, { status: 307, headers: { Location: answer.href, "Cache-Control": "no-store" } });
+}

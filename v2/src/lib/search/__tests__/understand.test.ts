@@ -46,6 +46,20 @@ describe("understand", () => {
     expect(understand("h2a pending florida")).toMatchObject({ query: { programs: ["h2a"], groups: ["waiting"], states: ["FL"] } });
   });
 
+  it("leaves the states as words when asked, so a name holding one can be read as a name first", () => {
+    // The one box asks which employer the words name before reading a state out of them: "Texas Instruments 2025".
+    expect(understand("Texas Instruments 2025", { states: false })).toMatchObject({
+      query: { text: "Texas Instruments", states: [], filedFrom: "2025-01-01" },
+      taken: ["2025"],
+    });
+    expect(understand("University of California TX", { states: false })).toMatchObject({
+      query: { text: "University of California TX", states: [] },
+      taken: [],
+    });
+    // Asked as usual, the same words are a state.
+    expect(understand("Texas Instruments 2025")).toMatchObject({ query: { text: "Instruments", states: ["TX"] } });
+  });
+
   it("keeps a line with nothing to read as filters whole, and says what it read", () => {
     expect(understand("Fragomen")).toEqual({ kind: "search", query: expect.objectContaining({ text: "Fragomen" }), taken: [] });
     expect(understand("   ")).toMatchObject({ kind: "search", query: { text: null }, taken: [] });

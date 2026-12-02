@@ -34,6 +34,8 @@ import {
 } from "./query";
 
 export const SEARCH_PATH = "/case-search";
+/** Where the homepage's one box sends a line (src/app/find/route.ts reads it, src/lib/search/find.ts answers). */
+export const FIND_PATH = "/find";
 
 export type ViewMode = "list" | "period";
 

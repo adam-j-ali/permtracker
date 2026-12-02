@@ -1,0 +1,169 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { likeMatches } from "@/lib/db/like";
+import { FIND_TEXT_MAX, findTarget, type FindName, type FindReads } from "../find";
+
+/**
+ * Where a line typed into the homepage's one box goes (U1, Dec 2026): a case number or a
+ * receipt opens its record, an employer or a law firm its page (a name several fit, the search that offers them), and
+ * anything else the full search with its words read as filters. Names are read before filters, so "Texas Instruments"
+ * is the employer, never Texas.
+ */
+
+const employer = (name: string, slug: string, cases: number): FindName => ({ kind: "employer", name, slug, cases });
+const firm = (name: string, slug: string, cases: number): FindName => ({ kind: "attorney", name, slug, cases });
+
+/** Reads that answer from a fixed list of names: each holds the words when its name does. */
+function readsOf(names: FindName[], jobs: Record<string, number> = {}): FindReads & { asked: string[] } {
+  const asked: string[] = [];
+  return {
+    asked,
+    names: async (text) => {
+      asked.push(text);
+      return names.filter((n) => likeMatches(n.name, text));
+    },
+    jobFilings: async (text) => jobs[text.toLowerCase()] ?? 0,
+  };
+}
+
+const NAMES = [
+  employer("MICROSOFT CORPORATION", "microsoft-corporation", 52_000),
+  employer("MICROSOFT MOBILE INC", "microsoft-mobile", 40),
+  employer("TEXAS INSTRUMENTS INCORPORATED", "texas-instruments", 4_100),
+  employer("UNIVERSITY OF TEXAS AT AUSTIN", "university-of-texas-at-austin", 900),
+  employer("TEXAS A&M UNIVERSITY", "texas-a-m-university", 800),
+  employer("AMAZON.COM SERVICES LLC", "amazon-com-services", 30_000),
+  employer("AMAZON WEB SERVICES, INC.", "amazon-web-services", 12_000),
+  employer("FRAGOMEN, DEL REY, BERNSEN & LOEWY, LLP", "fragomen-employer", 60),
+  firm("FRAGOMEN, DEL REY, BERNSEN & LOEWY, LLP", "fragomen-del-rey-bernsen-loewy", 180_000),
+  employer("SOFTWARE ENGINEER LLC", "software-engineer-llc", 3),
+  // Shapes read on the live names, Dec 2 2026: a small page named exactly what was typed, beside a far busier one.
+  firm("Fragomen", "fragomen", 53),
+  firm("Fragomen - San Diego", "fragomen-san-diego", 28),
+  employer("Deloitte Consulting LLP", "deloitte-consulting", 1_527),
+  employer("Deloitte Tax LLP", "deloitte-tax", 356),
+  employer("DELOITTE TOUCHE LLP", "deloitte-touche", 179),
+  employer("Deloitte LLP", "deloitte-llp", 12),
+];
+
+const master = { master: true };
+const go = (line: string, reads: FindReads = readsOf(NAMES), opts = master) => findTarget(line, reads, opts);
+
+describe("findTarget", () => {
+  it("opens a DOL case number however it's typed, dashes or none, any case", async () => {
+    await expect(go("G-100-26125-868956")).resolves.toEqual({ href: "/perm-case-status?case=G-100-26125-868956", reason: "record" });
+    await expect(go(" g10026125868956 ")).resolves.toEqual({ href: "/perm-case-status?case=G-100-26125-868956", reason: "record" });
+    await expect(go("P-100-26125-868956")).resolves.toMatchObject({ href: "/perm-case-status?case=P-100-26125-868956" });
+    await expect(go("I-200-26118-846661")).resolves.toMatchObject({ href: "/perm-case-status?case=I-200-26118-846661" });
+    await expect(go("H-300-26260-241810")).resolves.toMatchObject({ href: "/perm-case-status?case=H-300-26260-241810" });
+  });
+
+  it("opens a USCIS receipt's lookup, which shows its block", async () => {
+    await expect(go("IOE0000000001")).resolves.toEqual({ href: "/uscis-case-status?receipt=IOE0000000001", reason: "record" });
+    await expect(go("ioe-0000000001")).resolves.toMatchObject({ href: "/uscis-case-status?receipt=IOE0000000001" });
+  });
+
+  it("sends a number cut short to the page that says what it should look like, never to a name search", async () => {
+    const reads = readsOf(NAMES);
+    await expect(go("G-100-2612", reads)).resolves.toEqual({ href: "/perm-case-status?case=G-100-2612", reason: "number" });
+    await expect(go("IOE00000", reads)).resolves.toEqual({ href: "/uscis-case-status?receipt=IOE00000", reason: "number" });
+    expect(reads.asked).toEqual([]);
+  });
+
+  it("opens an employer's page when the words are its name, its legal ending aside", async () => {
+    await expect(go("Microsoft")).resolves.toEqual({ href: "/perm-employers/microsoft-corporation", reason: "name" });
+    await expect(go("microsoft corp")).resolves.toMatchObject({ href: "/perm-employers/microsoft-corporation" });
+  });
+
+  it("reads Texas Instruments as the employer, never as Texas", async () => {
+    await expect(go("Texas Instruments")).resolves.toEqual({ href: "/perm-employers/texas-instruments", reason: "name" });
+  });
+
+  it("opens a law firm's page when its name holds nearly every filing of the names with those words", async () => {
+    await expect(go("Fragomen")).resolves.toEqual({ href: "/perm-attorneys/fragomen-del-rey-bernsen-loewy", reason: "name" });
+  });
+
+  it("passes over a small page named exactly what was typed when a far busier one holds the words", async () => {
+    // "Fragomen" is the firm with 180,000 filings, not the 53 filed under the bare word; "Deloitte" is several, not
+    // the 12 under "Deloitte LLP".
+    await expect(go("Fragomen")).resolves.toMatchObject({ href: "/perm-attorneys/fragomen-del-rey-bernsen-loewy" });
+    await expect(go("Deloitte")).resolves.toEqual({ href: "/case-search?q=Deloitte", reason: "search" });
+  });
+
+  it("sends a name several employers fit to the search, which lists them to pick from", async () => {
+    await expect(go("Amazon")).resolves.toEqual({ href: "/case-search?q=Amazon", reason: "search" });
+  });
+
+  it("narrows the search to the employer when the name comes with filters", async () => {
+    const got = await go("Texas Instruments 2025 denied");
+    expect(got.reason).toBe("name-search");
+    const url = new URL(got.href, "https://x.test");
+    expect(url.pathname).toBe("/case-search");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      employer: "texas-instruments",
+      groups: "denied",
+      filed_from: "2025-01-01",
+      filed_to: "2025-12-31",
+    });
+  });
+
+  it("reads anything else as the full search, its state and year as filters", async () => {
+    const got = await go("software engineer texas 2025");
+    expect(got.reason).toBe("search");
+    const url = new URL(got.href, "https://x.test");
+    expect(url.pathname).toBe("/case-search");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      q: "software engineer",
+      state: "TX",
+      filed_from: "2025-01-01",
+      filed_to: "2025-12-31",
+    });
+  });
+
+  it("reads a state on its own as the state, though employers hold its name", async () => {
+    await expect(go("texas")).resolves.toEqual({ href: "/case-search?state=TX", reason: "search" });
+  });
+
+  it("searches a job title busier than a company of that name", async () => {
+    const reads = readsOf(NAMES, { "software engineer": 250_000 });
+    await expect(go("Software Engineer", reads)).resolves.toEqual({ href: "/case-search?q=Software+Engineer", reason: "search" });
+  });
+
+  it("sends a typo to the search, whose did-you-mean offers the name", async () => {
+    await expect(go("Microsfot")).resolves.toEqual({ href: "/case-search?q=Microsfot", reason: "search" });
+  });
+
+  it("sends an empty box to the full search, and reads nothing", async () => {
+    const reads = readsOf(NAMES);
+    await expect(go("", reads)).resolves.toEqual({ href: "/case-search", reason: "empty" });
+    await expect(go("   ", reads)).resolves.toEqual({ href: "/case-search", reason: "empty" });
+    expect(reads.asked).toEqual([]);
+  });
+
+  it("cuts a long line to the search's own cap before anything reads it", async () => {
+    const reads = readsOf(NAMES);
+    const got = await go("nurse ".repeat(50), reads);
+    expect(reads.asked.every((t) => t.length <= FIND_TEXT_MAX)).toBe(true);
+    const q = new URL(got.href, "https://x.test").searchParams.get("q") ?? "";
+    expect(q.length).toBeGreaterThan(0);
+    expect(q.length).toBeLessThanOrEqual(FIND_TEXT_MAX);
+  });
+
+  it("searches the words when the names can't be read, never claiming there's no such name", async () => {
+    const reads: FindReads = { names: vi.fn().mockRejectedValue(new Error("down")), jobFilings: vi.fn().mockResolvedValue(0) };
+    await expect(go("Microsoft", reads)).resolves.toEqual({ href: "/case-search?q=Microsoft", reason: "search" });
+  });
+
+  it("writes the earlier search's address while the master search is off", async () => {
+    const off = { master: false };
+    await expect(go("software engineer texas 2025", readsOf(NAMES), off)).resolves.toEqual({
+      href: "/case-search?q=software+engineer+texas+2025",
+      reason: "search",
+    });
+    // A name still opens its page, and a record its record.
+    await expect(go("Microsoft", readsOf(NAMES), off)).resolves.toMatchObject({ href: "/perm-employers/microsoft-corporation" });
+    await expect(go("Texas Instruments 2025", readsOf(NAMES), off)).resolves.toMatchObject({
+      href: "/case-search?q=Texas+Instruments+2025",
+    });
+  });
+});
