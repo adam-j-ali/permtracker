@@ -20,9 +20,11 @@
 
 import type { ActivityDay } from "@/lib/activityStats";
 import { decidedSpan, SPAN_MIN_DECISIONS } from "@/lib/board";
+import type { BarCompare, BoardBar, BoardGrain } from "@/lib/boardMonths";
 import { formatInt } from "@/lib/format";
+import { countBusinessDays, isBusinessDay } from "@/lib/perm";
 import type { FlowSpan } from "@/lib/pwdNow";
-import { isDolWorkday } from "@/lib/pulseStats";
+import { periodLabel, periodOf, sameTimeLastYear, shiftPeriod, type Period } from "@/lib/search/periods";
 import { clockLabel, dayFromNumber, dayNumber, easternDay } from "@/lib/time";
 import { dayName, lastWorkdayBefore } from "@/lib/todaySoFar";
 import { monthDay } from "@convex/lib/months";
@@ -96,6 +98,37 @@ export function wholeMonthDays(days: readonly LcaDay[]): LcaDay[] {
   return days.filter((d) => d.date >= next);
 }
 
+/**
+ * The decided bars with a period still running set against the same number of DOL working days of the other period,
+ * from its first day. The board's shared rule (decidedBars, src/lib/boardMonths.ts) cuts the other period to the same
+ * number of calendar days, and LCAs move only on working days: on Tuesday Dec 1 2026 that set Dec 1's 1,356 against
+ * Sunday Nov 1's one LCA, "+135500%". A period whose other one the record doesn't hold whole keeps no comparison.
+ */
+export function workdayRunning(bars: readonly BoardBar[], days: readonly LcaDay[], grain: BoardGrain): BoardBar[] {
+  const first = days[0]?.date;
+  const byDate = new Map(days.map((d) => [d.date, d.total]));
+  const against = (other: Period, workdays: number): BarCompare | null => {
+    if (!first || other.start < first || workdays < 1) return null;
+    let n = 0;
+    let total = 0;
+    let end = other.start;
+    for (let d = dayNumber(other.start); d <= dayNumber(other.end) && n < workdays; d++) {
+      const date = dayFromNumber(d);
+      if (!byDate.has(date)) return null;
+      total += byDate.get(date)!;
+      end = date;
+      if (isBusinessDay(date)) n++;
+    }
+    return { label: periodLabel({ grain: "range", start: other.start, end }), total };
+  };
+  return bars.map((b) => {
+    if (!b.current || !b.through) return b;
+    const p = periodOf(b.key, grain);
+    const workdays = countBusinessDays(p.start, b.through);
+    return { ...b, previous: against(shiftPeriod(p, -1), workdays), lastYear: against(sameTimeLastYear(p), workdays) };
+  });
+}
+
 export interface LcaToday {
   /** The clock the reading was taken at, epoch ms. */
   now: number;
@@ -166,11 +199,12 @@ export interface LcaWait {
   workdays: number;
 }
 
-/** DOL working days after `from`, up to and including `to`: Monday to Friday, federal holidays left out. */
+/**
+ * DOL working days after `from`, up to and including `to`: Monday to Friday, federal holidays left out, by the PERM
+ * logic's own business-day count (the board's estimate adds working days by the same rule, addBusinessDays).
+ */
 export function workdaysAfter(from: string, to: string): number {
-  let n = 0;
-  for (let d = dayNumber(from) + 1; d <= dayNumber(to); d++) if (isDolWorkday(dayFromNumber(d))) n++;
-  return n;
+  return to <= from ? 0 : countBusinessDays(dayFromNumber(dayNumber(from) + 1), to);
 }
 
 /**
