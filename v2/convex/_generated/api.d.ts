@@ -113,6 +113,7 @@ import type * as lib_calendarSyncHelpers from "../lib/calendarSyncHelpers.js";
 import type * as lib_calendarTypes from "../lib/calendarTypes.js";
 import type * as lib_callerIp from "../lib/callerIp.js";
 import type * as lib_canonicalAddress from "../lib/canonicalAddress.js";
+import type * as lib_caseActivityNotice from "../lib/caseActivityNotice.js";
 import type * as lib_caseChangeNotice from "../lib/caseChangeNotice.js";
 import type * as lib_caseDates from "../lib/caseDates.js";
 import type * as lib_caseDocumentBlobs from "../lib/caseDocumentBlobs.js";
@@ -465,6 +466,7 @@ declare const fullApi: ApiFromModules<{
   "lib/calendarTypes": typeof lib_calendarTypes;
   "lib/callerIp": typeof lib_callerIp;
   "lib/canonicalAddress": typeof lib_canonicalAddress;
+  "lib/caseActivityNotice": typeof lib_caseActivityNotice;
   "lib/caseChangeNotice": typeof lib_caseChangeNotice;
   "lib/caseDates": typeof lib_caseDates;
   "lib/caseDocumentBlobs": typeof lib_caseDocumentBlobs;
