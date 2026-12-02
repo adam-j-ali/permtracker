@@ -460,6 +460,7 @@ export async function pagesEntries(): Promise<Entry[]> {
     { url: `${base}/perm-layoff-disclosures`, lastModified: at("/perm-layoff-disclosures"), images: [`${base}/og/perm-layoff-disclosures.jpg`] },
     { url: `${base}/perm-by-the-numbers`, lastModified: at("/perm-by-the-numbers"), images: [`${base}/og/perm-by-the-numbers.jpg`] },
     { url: `${base}/today`, lastModified: at("/today"), images: [`${base}/og/today.jpg`] },
+    { url: `${base}/after-perm`, lastModified: at("/after-perm"), images: [`${base}/og/after-perm.jpg`] },
     // `/perm-employers/compare` IS DELIBERATELY ABSENT. The page sets
     // `robots: { index: false }` - it is a tool that renders whatever two
     // slugs the query names, so there is nothing stable to index - and

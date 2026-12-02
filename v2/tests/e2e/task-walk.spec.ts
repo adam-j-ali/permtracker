@@ -10,7 +10,8 @@ import { expect, test } from "./fixtures";
  * The task walk: every question a visitor asks reaches the one page that answers it in a few taps from the homepage,
  * through the real header, menus and page, at phone and desktop widths (the owner's rule, Nov 24 2026). The questions
  * and their pages are scripts/data/question_map.json. A top task is 2 taps away on a phone (Menu, the page) and 1 on a
- * desktop; any other 3 on a phone (Menu, Data, the page: the Data list stays folded, his call) and 2 on a desktop.
+ * desktop; any other 3 on a phone (Menu, the step's fold, the page: the lists stay folded, his call) and 2 on a
+ * desktop (Menu, the page).
  *
  * Read-only: it opens menus and reads links, and never follows one.
  */
@@ -62,12 +63,17 @@ test("on a phone, every question's page is a few taps from the homepage", async 
   await page.goto("/");
   const taps = new Map<string, number>();
   record(taps, await visiblePaths(page), 1);
-  await page.locator("header button[aria-expanded]", { hasText: "Menu" }).click();
+  await page.locator('header button[aria-controls="site-menu"]').click();
   const menu = 'nav[aria-label="Menu"]';
   await expect(page.locator(menu)).toBeVisible();
   record(taps, await visiblePaths(page, menu), 2);
-  for (const fold of ["Data", "Learn"]) {
-    await page.locator(`${menu} summary`, { hasText: fold }).click();
+  // Each fold is one tap from the open menu: a step of the road, a group beside it, or Learn.
+  const folds = page.locator(`${menu} summary`);
+  const count = await folds.count();
+  expect(count).toBeGreaterThan(8);
+  for (let i = 0; i < count; i++) {
+    const fold = folds.nth(i);
+    if (!(await fold.evaluate((el) => (el.parentElement as HTMLDetailsElement).open))) await fold.click();
     record(taps, await visiblePaths(page, menu), 3);
   }
   // A walk that opened nothing is broken, not clean: the open menus hold scores of pages.
@@ -83,11 +89,10 @@ test("on a desktop, every question's page is a click or two from the homepage", 
   await page.goto("/");
   const taps = new Map<string, number>();
   record(taps, await visiblePaths(page), 1);
-  for (const menu of ["Data", "Learn"]) {
-    await page.locator("header button[aria-expanded]", { hasText: menu }).first().click();
-    record(taps, await visiblePaths(page), 2);
-    await page.keyboard.press("Escape");
-  }
+  // One menu holds every page in the road's order, Learn with it.
+  await page.locator('header button[aria-controls="site-menu"]').click();
+  record(taps, await visiblePaths(page), 2);
+  await page.keyboard.press("Escape");
   expect(taps.size).toBeGreaterThan(60);
   expect(judge(taps, (r) => (r.top ? 1 : 2))).toEqual([]);
   await context.close();

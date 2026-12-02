@@ -63,13 +63,13 @@ describe("IntentLink", () => {
 });
 
 describe("the page's frame pre-loads on intent", () => {
-  // The header, footer, data rail and breadcrumbs show dozens of links on every
-  // page; a plain next/link pre-loads each one as it scrolls into view.
+  // The header, footer, breadcrumbs and a data page's section menu show links on every page; a plain next/link
+  // pre-loads each one as it scrolls into view.
   const frame = [
     "src/components/layout/SiteHeader.tsx",
     "src/components/layout/Footer.tsx",
     "src/components/layout/SiteBreadcrumbs.tsx",
-    "src/components/tools/DataRail.tsx",
+    "src/components/tools/SectionMenu.tsx",
   ];
   it.each(frame)("%s renders no plain next/link", (file) => {
     const src = readFileSync(path.join(process.cwd(), file), "utf8")

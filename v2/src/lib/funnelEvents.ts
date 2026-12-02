@@ -67,6 +67,32 @@ export function trackSiteSearch(surface: string, raw: string): void {
   analytics.capture("site_search_submitted", { surface, shape: queryShape(raw) });
 }
 
+/**
+ * What the header's one box was given, as the person's pick showed it: a DOL case number, a USCIS receipt, a name in
+ * DOL's data (an employer, a law firm, a job), a month, a day, or other words.
+ */
+export type SearchKind = "case" | "receipt" | "name" | "month" | "date" | "words";
+
+/**
+ * Where a search sent the person, by the kind of page, never its address: an address can carry a case number, a
+ * receipt or a name.
+ */
+export function searchDestination(href: string): string {
+  const path = href.split(/[?#]/)[0] ?? "";
+  if (path === "/uscis-case-status") return "receipt";
+  if (/^\/perm-queue\/\d{4}-\d{2}$/.test(path)) return "month";
+  if (/^\/perm-queue\/\d{4}-\d{2}\/\d{2}$/.test(path)) return "day";
+  return hrefGroup(href);
+}
+
+/**
+ * The header's box sent someone somewhere (site_search_submitted): the kind of thing they typed and the kind of page
+ * it opened. Never the text: a case number, a receipt or a person's name stays in the browser.
+ */
+export function trackSearchSent(kind: SearchKind, href: string): void {
+  analytics.capture("site_search_submitted", { surface: "header", kind, to: searchDestination(href) });
+}
+
 /** The most of a missed search's words that are sent. */
 export const SEARCH_MISS_MAX = 60;
 /** A search with this many digits or more could be a case, receipt, phone or A-number: it isn't sent. */
@@ -92,11 +118,15 @@ export function searchMissText(raw: string): string | null {
  */
 export const SEARCH_MISS_ON = true;
 
-/** A site search found nothing: its words go (searchMissText), and nothing else, once SEARCH_MISS_ON is on. */
+/**
+ * A site search found nothing: its kind ("words": a number, a receipt, a month or a day always has a row of its own)
+ * and its words (searchMissText), once SEARCH_MISS_ON is on. A search whose words could name a filing or a person
+ * isn't sent at all, as the Privacy Policy's "Searches that find nothing" says.
+ */
 export function trackSearchMiss(raw: string, on: boolean = SEARCH_MISS_ON): void {
   if (!on) return;
   const query = searchMissText(raw);
-  if (query !== null) analytics.capture("search_miss", { query });
+  if (query !== null) analytics.capture("search_miss", { kind: "words" satisfies SearchKind, query });
 }
 
 /** The search palette opened; `trigger` is "shortcut" or "button". */

@@ -374,7 +374,7 @@ export default async function TodayPage() {
             status={permStatus}
             facts={factsOf(perm)}
             href="/perm-queue"
-            linkLabel="Where the line stands"
+            linkLabel="PERM backlog"
           />{" "}
           <Station
             step={3}

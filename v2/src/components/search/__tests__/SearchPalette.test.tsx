@@ -92,11 +92,12 @@ describe("SearchPalette feedback", () => {
     // lives in prose underneath, where it wraps instead of clipping.
     expect(screen.getByRole("combobox")).toHaveAttribute(
       "placeholder",
-      "Name, page or case number",
+      "Case number, name or date",
     );
     expect(
-      screen.getByText(/Employers, law firms, occupations, job titles, cities, consulates, pages and articles/i),
+      screen.getByText(/a USCIS receipt goes straight to its record, and a month or a day to the cases filed then/i),
     ).toBeInTheDocument();
+    expect(screen.getByText(/Employers, law firms, jobs, cities, consulates, pages and articles/i)).toBeInTheDocument();
   });
 
   it("is a dialog, so assistive tech knows the page behind it is not the subject", () => {

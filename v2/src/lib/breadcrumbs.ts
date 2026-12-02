@@ -14,7 +14,7 @@
 
 import { detailName } from "@/lib/breadcrumbNames";
 import { SITE_URL } from "@/lib/constants/site";
-import { OVERVIEW, PAGE_NAMES, isDataPath, sectionForPath } from "@/lib/siteMap";
+import { PAGE_NAMES, hubFor, isDataPath, sectionForPath } from "@/lib/siteMap";
 import { MONTH_NAMES } from "@convex/lib/months";
 
 export interface Crumb {
@@ -23,7 +23,6 @@ export interface Crumb {
 }
 
 const HOME: Crumb = { name: "Home", href: "/" };
-const DATA: Crumb = { name: OVERVIEW.name, href: OVERVIEW.href };
 
 /** A month segment ("2025-11") as a name, or null. */
 function monthName(segment: string): string | null {
@@ -60,7 +59,9 @@ export function breadcrumbTrail(pathname: string): Crumb[] {
   };
 
   if (isDataPath(path)) {
-    push(DATA.href, DATA.name);
+    // The hub the page sits under: After PERM for the steps past PERM and the USCIS lookups, Data for the rest.
+    const hub = hubFor(path);
+    push(hub.href, hub.name);
     // A calculator under /tools/ is filed under Calculators, whose page isn't
     // one of its URL's ancestors; every other section is, and comes in order
     // below.

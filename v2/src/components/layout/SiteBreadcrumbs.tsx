@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { CaretRightIcon } from "@phosphor-icons/react";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { SectionMenu } from "@/components/tools/SectionMenu";
 import { isArticlePath } from "@/lib/breadcrumbNames";
 import { breadcrumbSchema, breadcrumbTrail, trailEndsAtPage, trailNamesPage } from "@/lib/breadcrumbs";
 import { isDataPath } from "@/lib/siteMap";
@@ -35,17 +36,16 @@ import { longDate } from "@convex/lib/months";
  * layout passes the data days in `sources`. A page whose day only it can
  * work out (an employer, a bulletin month, the H-1B rankings) renders its own
  * copy with `date`, and the layout's copy steps aside there as on articles.
+ *
+ * On a data page the trail carries the page's step under it (SectionMenu), in whichever copy renders, so the two
+ * always sit together: the page's place on the site, then the pages beside it.
  */
 export function SiteBreadcrumbs({
   pageName,
-  inColumn = false,
   date,
   sources,
 }: {
   pageName?: string;
-  /** Inside the data shell's content column: no centring of its own, so the
-   *  rail can run from the header down and the trail sits beside it. */
-  inColumn?: boolean;
   /** The page's own day (YYYY-MM-DD), from a page that works it out itself. */
   date?: string;
   /** The data days, from the layout, for `pageDate`. */
@@ -67,55 +67,50 @@ export function SiteBreadcrumbs({
   const endsAtPage = Boolean(pageName) || trailEndsAtPage(pathname);
   const emitsList = !pageName && trailNamesPage(pathname);
   const day = updated ? longDate(updated) : null;
-  // A page's own copy sits where the layout's would: in the content column
-  // beside the rail on a data page.
-  const column = inColumn || (date !== undefined && isDataPath(pathname));
+  // A data page's trail lines up with the data pages' own width, and its step's pages follow it.
+  const data = isDataPath(pathname) && !pageName;
 
   return (
     // One quiet line of text above the page, aligned with its content. It
     // doesn't stick and carries the trail and the day the page last changed.
-    <div
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-x-6",
-        // Beside the rail, below lg, the trail starts past the rail's 44px
-        // handle, which is fixed on the screen's left edge at this height.
-        column ? "w-full pl-10 pr-4 pt-3 sm:pr-6 lg:pl-6" : "mx-auto w-full max-w-[1440px] px-4 pt-3 sm:px-6",
-      )}
-    >
-      {page}
-      <nav aria-label="Breadcrumb" className="min-w-0">
-        {emitsList ? <JsonLdScript schema={breadcrumbSchema(pathname)} /> : null}
-        <ol className="flex flex-wrap items-center gap-x-1 text-sm">
-          {trail.map((crumb, i) => {
-            const current = endsAtPage && i === trail.length - 1;
-            return (
-              <li key={crumb.href} className="flex items-center gap-1.5">
-                {i > 0 ? <CaretRightIcon aria-hidden="true" className="size-3 text-muted-foreground" /> : null}{" "}
-                {current ? (
-                  <span
-                    aria-current="page"
-                    className="inline-flex min-h-11 max-w-[min(60ch,70vw)] items-center text-soft"
-                  >
-                    <span className="truncate">{crumb.name}</span>
-                  </span>
-                ) : (
-                  <IntentLink
-                    href={crumb.href}
-                    className="inline-flex min-h-11 items-center text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                  >
-                    {crumb.name}
-                  </IntentLink>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </nav>{" "}
-      {day ? (
-        <p className="pb-1 text-sm text-muted-foreground sm:pb-0">
-          Updated <time dateTime={updated!}>{day}</time>{" "}
-        </p>
-      ) : null}
+    <div className={cn("mx-auto w-full px-4 pt-3 sm:px-6", data ? "max-w-7xl" : "max-w-[1440px]")}>
+      <div className="flex flex-wrap items-center justify-between gap-x-6">
+        {page}
+        <nav aria-label="Breadcrumb" className="min-w-0">
+          {emitsList ? <JsonLdScript schema={breadcrumbSchema(pathname)} /> : null}
+          <ol className="flex flex-wrap items-center gap-x-1 text-sm">
+            {trail.map((crumb, i) => {
+              const current = endsAtPage && i === trail.length - 1;
+              return (
+                <li key={crumb.href} className="flex items-center gap-1.5">
+                  {i > 0 ? <CaretRightIcon aria-hidden="true" className="size-3 text-muted-foreground" /> : null}{" "}
+                  {current ? (
+                    <span
+                      aria-current="page"
+                      className="inline-flex min-h-11 max-w-[min(60ch,70vw)] items-center text-soft"
+                    >
+                      <span className="truncate">{crumb.name}</span>
+                    </span>
+                  ) : (
+                    <IntentLink
+                      href={crumb.href}
+                      className="inline-flex min-h-11 items-center text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      {crumb.name}
+                    </IntentLink>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>{" "}
+        {day ? (
+          <p className="pb-1 text-sm text-muted-foreground sm:pb-0">
+            Updated <time dateTime={updated!}>{day}</time>{" "}
+          </p>
+        ) : null}
+      </div>
+      {data ? <SectionMenu className="mt-1" /> : null}
     </div>
   );
 }

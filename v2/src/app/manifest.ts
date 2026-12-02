@@ -50,11 +50,13 @@ export default function manifest(): MetadataRoute.Manifest {
         label: 'The homepage on a computer: the month DOL is deciding, the case lookup and the day’s figures',
       },
     ],
-    // A long press on the icon: the three questions asked most (src/lib/siteMap.ts names them).
+    // A long press on the icon: the header's top tasks, the questions asked most (src/lib/siteMap.ts names them).
     shortcuts: [
       { name: 'PERM case status', url: '/perm-case-status' },
       // The PERM board: where DOL is, today's decisions so far, every filing month and the processing times.
       { name: 'PERM backlog', url: '/perm-queue' },
+      { name: 'Wage requests', url: '/pwd-cases' },
+      { name: 'After PERM', url: '/after-perm' },
     ],
   }
 }

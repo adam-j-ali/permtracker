@@ -55,7 +55,7 @@ const HALVES: readonly Half[] = [
       "Processing times, wages, denial rates and the visa bulletin, from the government's own files",
     ],
     cta: { href: "/perm-case-status", label: "Check my case" },
-    secondary: { href: "/perm-queue", label: "Where the queue stands" },
+    secondary: { href: "/perm-queue", label: "PERM backlog" },
   },
   {
     heading: "For attorneys, paralegals and HR teams",

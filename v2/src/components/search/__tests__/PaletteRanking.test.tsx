@@ -119,9 +119,9 @@ describe("the palette ranks every group itself", () => {
 });
 
 describe("a search that finds nothing", () => {
-  it("is recorded once, with its words only", async () => {
+  it("is recorded once, with its kind and its words only", async () => {
     await typeAndSettle("zzqxv");
-    await waitFor(() => expect(capture).toHaveBeenCalledWith("search_miss", { query: "zzqxv" }));
+    await waitFor(() => expect(capture).toHaveBeenCalledWith("search_miss", { kind: "words", query: "zzqxv" }));
     expect(capture.mock.calls.filter(([name]) => name === "search_miss")).toHaveLength(1);
   });
 
