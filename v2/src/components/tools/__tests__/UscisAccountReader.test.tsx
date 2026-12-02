@@ -109,10 +109,16 @@ describe("the USCIS account reader", () => {
       await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
       const [url, init] = fetchSpy.mock.calls[0] as [string, { body: string }];
       expect(url).toContain("/timeline/save");
-      for (const v of ["JANE", "SAMPLEPERSON", "A012345678", "012345678", "1988", "1987", "SAMPLE ST", "SPRINGFIELD", "62701", "LIN", "5590000001", "SP\""]) {
-        expect(init.body, `${v} was sent`).not.toContain(v);
-      }
       const sent = JSON.parse(init.body) as Record<string, unknown>;
+      // The random key and the tick's time are digits by chance ("1987" turned up in a key, Dec 2 2026): each is held
+      // to its own shape, and everything else is scanned for the reader's personal details.
+      const { key, readerConsentAt, ...rest } = sent;
+      expect(key).toMatch(/^[0-9a-f]{64}$/);
+      expect(Number.isInteger(readerConsentAt)).toBe(true);
+      const scanned = JSON.stringify(rest);
+      for (const v of ["JANE", "SAMPLEPERSON", "A012345678", "012345678", "1988", "1987", "SAMPLE ST", "SPRINGFIELD", "62701", "LIN", "5590000001", "SP\""]) {
+        expect(scanned, `${v} was sent`).not.toContain(v);
+      }
       // The tick's own time rides along (readerConsentAt): the timeline keeps when the box was ticked.
       expect(Object.keys(sent).sort()).toEqual(["accountEvents", "i485Center", "i485FiledOn", "key", "public", "readerConsentAt", "route"]);
       expect(typeof sent.readerConsentAt).toBe("number");
