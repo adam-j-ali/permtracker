@@ -25,6 +25,7 @@ import {
   getI485Cells,
   getI485Options,
   getI485Trend,
+  getI485Change,
   getVisaBulletinSeries,
   type DatasetFreshness,
 } from "@/lib/db/publicData";
@@ -33,6 +34,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import type { I485ChangeTable } from "@/lib/i485/change";
 
 /**
  * Queue position inside USCIS's employment-based I-485 pending inventory.
@@ -94,7 +96,7 @@ const FAQS = [
   },
   {
     q: "How current is this?",
-    a: "USCIS publishes the inventory monthly and every figure here carries the release date it came from. USCIS keeps no archive of past releases, so the release-by-release comparison can only grow forward from the ones already captured.",
+    a: "USCIS publishes the inventory monthly and every figure here carries the release date it came from. USCIS lists only its newest releases, so older ones come from the Internet Archive's copies of USCIS's own files, back to November 2022, and each new release is compared with the one before it.",
   },
 ];
 
@@ -106,7 +108,7 @@ export default async function I485QueuePositionPage() {
   // Keyed the way the tool keys its own table (USCIS spellings), so the
   // client picks the cell with the same pairKey it already uses.
   const pace = paceByLine(board?.finalAction ?? [], (c) => `${I485_COUNTRY[c.country]}|${c.category === "EB5" ? "EB5U" : c.category}`);
-  const [cells, options, trend, freshness, bulletins] = await Promise.all([
+  const [cells, options, trend, freshness, bulletins, change] = await Promise.all([
     // Every read is defaulted and recorded rather than allowed to throw. A frontend
     // deployed ahead of its data hits exactly this window, and the component
     // renders its own empty state from an empty table.
@@ -115,6 +117,7 @@ export default async function I485QueuePositionPage() {
     getI485Trend().catch(softFail<{ asOf: string; total: number }[]>("tools/i485-queue-position/page.getI485Trend", [])),
     getFreshness().catch(softFail<Record<string, DatasetFreshness>>("tools/i485-queue-position/page.getFreshness", {})),
     getVisaBulletinSeries().catch(softFail("tools/i485-queue-position/page.getVisaBulletinSeries", [])),
+    getI485Change().catch(softFail<I485ChangeTable | null>("tools/i485-queue-position/page.getI485Change", null)),
   ]);
 
   const asOf = freshness["i485-inventory"]?.asOf ?? null;
@@ -161,6 +164,7 @@ export default async function I485QueuePositionPage() {
             options={options}
             asOf={asOf}
             trend={trend}
+            change={change}
             filingChart={newestBulletin?.datesForFiling ?? null}
             filingChartMonth={newestBulletin?.bulletinMonth ?? null}
             pace={pace}

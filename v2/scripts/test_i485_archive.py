@@ -20,7 +20,57 @@ def check(name: str, got, want) -> None:
         FAILED.append(name)
 
 
+def blank_country_takes_the_sheets() -> None:
+    """USCIS's October 2026 China sheet left one EB-3 row's country cell empty (15 applications)."""
+    rows = [
+        {0: "As of October 5, 2026"},
+        {0: "Country Of Chargeability", 1: "Preference Category", 2: "Visa Status", 3: "Priority Date Month",
+         4: "Prior Years", 5: "2024"},
+        {0: "China", 1: "Employment-Based 3rd Preference Category (EB3)", 2: "Awaiting Availability", 3: "February", 5: "4"},
+        {0: "", 1: "Employment-Based 3rd Preference Category (EB3)", 2: "Awaiting Availability", 3: "March", 5: "15"},
+    ]
+    real = inv.iter_rows
+    inv.iter_rows = lambda z, path, shared: iter(rows)
+    try:
+        as_of, got = inv.rows_from(None, [], "xl/worksheets/sheet3.xml", "China")
+        _, bare = inv.rows_from(None, [], "xl/worksheets/sheet3.xml")
+    finally:
+        inv.iter_rows = real
+    check("a blank country cell takes the sheet's country", [(r["country"], r["pd_month"], r["count"]) for r in got],
+          [("China", 2, 4), ("China", 3, 15)])
+    check("the as-of day is still the sheet's own", as_of, "2026-10-05")
+    check("with no sheet country given, the cell is kept as it was", [r["country"] for r in bare], ["China", ""])
+
+
+def a_changed_load_says_so() -> None:
+    """The runner expires the inventory's pages only after a load that changed what they print."""
+    import os
+    import tempfile
+    db = SqliteTurso()
+    db.execute("""CREATE TABLE i485_inventory (as_of TEXT NOT NULL, country TEXT NOT NULL, category TEXT NOT NULL,
+        status TEXT NOT NULL, pd_year TEXT NOT NULL, pd_month INTEGER NOT NULL, count INTEGER NOT NULL,
+        suppressed INTEGER NOT NULL, PRIMARY KEY (as_of, country, category, status, pd_year, pd_month))""")
+    db.execute("INSERT INTO i485_inventory VALUES ('2026-10-05', 'China', 'EB3', 'awaiting', '2024', 2, 4, 0)")
+    with tempfile.TemporaryDirectory() as tmp:
+        flag = os.path.join(tmp, "changed")
+        os.environ["I485_CHANGED"] = flag
+        try:
+            before = inv.table_fingerprint(db)
+            check("a run that stored nothing new says nothing", (inv.note_if_changed(db, before), os.path.exists(flag)),
+                  (False, False))
+            db.execute("INSERT INTO i485_inventory VALUES ('2026-11-09', 'China', 'EB3', 'awaiting', '2024', 2, 6, 0)")
+            check("a new release is a change, written where the runner reads it",
+                  (inv.note_if_changed(db, before), open(flag).read().strip()), (True, "changed"))
+            before = inv.table_fingerprint(db)
+            db.execute("UPDATE i485_inventory SET count = 7 WHERE as_of = '2026-11-09'")
+            check("so is a corrected count in a release already held", inv.note_if_changed(db, before), True)
+        finally:
+            os.environ.pop("I485_CHANGED", None)
+
+
 def main() -> int:
+    blank_country_takes_the_sheets()
+    a_changed_load_says_so()
     REPORTS = BASE.replace("/data/", "/reports/")
     by_prefix = {
         inv.ARCHIVE_PREFIXES[0]: [
