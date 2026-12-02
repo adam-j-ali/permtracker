@@ -789,6 +789,58 @@ FILED_DAYS = 200
 PERM_WAGE = "(visa_type IS NULL OR upper(visa_type) = 'PERM')"
 
 
+def exit_tally(exit_rows: list) -> tuple[dict[str, int], dict[str, dict[str, int]]]:
+    """Pure: the requests that left IN PROCESS for a final status, by the day DOL decided each (lib_holidays.decided_on),
+    each case once on its first exit, and each day split by what DOL did (`issued`, `withdrawn`, `other`). An exit row
+    is (case number, changed_at ms) or (case number, changed_at ms, new status); one without its status is `other`."""
+    counts: dict[str, int] = {}
+    split: dict[str, dict[str, int]] = {}
+    seen: set[str] = set()
+    for row in sorted(exit_rows, key=lambda r: int(r[1])):
+        cn, at = row[0], row[1]
+        if cn in seen:
+            continue
+        seen.add(cn)
+        d = decided_on(int(at)).isoformat()
+        counts[d] = counts.get(d, 0) + 1
+        to = str(row[2]).strip().upper() if len(row) > 2 and row[2] else ""
+        kind = "issued" if to == "DETERMINATION ISSUED" else "withdrawn" if to == "WITHDRAWN" else "other"
+        split.setdefault(d, {})[kind] = split.setdefault(d, {}).get(kind, 0) + 1
+    return counts, split
+
+
+# The whole daily record keeps at most this many days (about four years), so its document stays small.
+DAY_HISTORY_MAX_DAYS = 1500
+DAY_HISTORY_KEY = "pwd_day_history"
+
+
+def day_history_doc(exit_rows: list, today: datetime.date, start: datetime.date | None = None) -> dict:
+    """Pure: every day's exits from `start` (or, with none, the day after the first exit's day) to yesterday, counted
+    and split as `day_queue_doc` counts its 28 days (`exit_tally`), so a page can set a month beside one the 28 days
+    no longer hold. The first exit's own day is left out: the first pass that logged moves may have lumped several days
+    into it. Today is left out too: it's still filling in."""
+    counts, split = exit_tally(exit_rows)
+    days: list[dict] = []
+    if counts or start:
+        d = start or datetime.date.fromisoformat(min(counts)) + datetime.timedelta(days=1)
+        d = max(d, today - datetime.timedelta(days=DAY_HISTORY_MAX_DAYS))
+        while d < today:
+            key = d.isoformat()
+            k = split.get(key, {})
+            days.append({"date": key, "n": counts.get(key, 0), "issued": k.get("issued", 0),
+                         "withdrawn": k.get("withdrawn", 0), "other": k.get("other", 0)})
+            d += datetime.timedelta(days=1)
+    return {"asOf": today.isoformat(), "clock": "dol", "days": days}
+
+
+def merge_history(stored_days: list, window: dict, start: datetime.date) -> dict:
+    """Pure: the stored days before `start`, then the window's recount from `start` on, in day order."""
+    cut = start.isoformat()
+    kept = [d for d in stored_days if isinstance(d, dict) and str(d.get("date", "")) < cut]
+    days = sorted(kept + list(window["days"]), key=lambda d: d["date"])[-DAY_HISTORY_MAX_DAYS:]
+    return {**window, "days": days}
+
+
 def day_queue_doc(by_day_rows: list, exit_rows: list, today: datetime.date, filed_rows: list = (),
                   rfi_rows: list = (), mix_rows: list = ()) -> dict:
     """Pure: requests in process by filing day, and the requests that left IN
@@ -804,19 +856,7 @@ def day_queue_doc(by_day_rows: list, exit_rows: list, today: datetime.date, file
     and `mix` is the status of every request filed in those FILED_DAYS: how
     wage requests end. An exit row may carry its new status as a third value."""
     by_day = sorted([str(fd), int(n)] for fd, n in by_day_rows if fd)
-    counts: dict[str, int] = {}
-    split: dict[str, dict[str, int]] = {}
-    seen: set[str] = set()
-    for row in sorted(exit_rows, key=lambda r: int(r[1])):
-        cn, at = row[0], row[1]
-        if cn in seen:
-            continue
-        seen.add(cn)
-        d = decided_on(int(at)).isoformat()
-        counts[d] = counts.get(d, 0) + 1
-        to = str(row[2]).strip().upper() if len(row) > 2 and row[2] else ""
-        kind = "issued" if to == "DETERMINATION ISSUED" else "withdrawn" if to == "WITHDRAWN" else "other"
-        split.setdefault(d, {})[kind] = split.setdefault(d, {}).get(kind, 0) + 1
+    counts, split = exit_tally(exit_rows)
     rfi: dict[str, int] = {}
     rfi_seen: set[str] = set()
     for cn, at in sorted(rfi_rows, key=lambda r: int(r[1])):
@@ -882,6 +922,42 @@ def write_pwd_day_queue(db: Database) -> bool:
     write_doc(db, DAY_QUEUE_KEY, json.dumps(doc, separators=(",", ":")))
     log(f"  {DAY_QUEUE_KEY}: {doc['inProcess']:,} in process over {len(doc['byDay'])} filing days, "
         f"{sum(d['n'] for d in doc['days']):,} finished in {len(doc['days'])} days")
+    return True
+
+
+# Each pass recounts this many days and keeps what it stored before them: an exit is logged once, so older days
+# don't change, and a pass never reads the whole events table.
+DAY_HISTORY_RECOUNT_DAYS = 45
+
+
+def write_pwd_day_history(db: Database) -> bool:
+    """perm_docs['pwd_day_history']: the whole daily record of PERM wage requests leaving IN PROCESS (day_history_doc).
+    The first write reads every exit; later ones recount the last DAY_HISTORY_RECOUNT_DAYS days, leaving out a case
+    whose first exit came before them, so a request reopened and decided again is still counted once."""
+    lo, hi = DAY_QUEUE_RANGE
+    today = datetime.datetime.now(ET).date()
+    stored = read_doc(db, DAY_HISTORY_KEY) or {}
+    stored_days = stored.get("days") if isinstance(stored.get("days"), list) else []
+    start = today - datetime.timedelta(days=DAY_HISTORY_RECOUNT_DAYS) if stored_days else None
+    since_ms = int(datetime.datetime(start.year, start.month, start.day, tzinfo=ET).timestamp() * 1000) if start else 0
+    perm = PERM_WAGE.replace("visa_type", "s.visa_type")
+    exits = ("e.to_final = 1 AND e.from_status = 'IN PROCESS'")
+    earlier = ("AND NOT EXISTS (SELECT 1 FROM pwd_case_events p WHERE p.case_number = e.case_number AND p.changed_at < ? "
+               "AND p.to_final = 1 AND p.from_status = 'IN PROCESS') " if start else "")
+    rows = query_rows(
+        db,
+        "SELECT e.case_number, e.changed_at, e.to_status FROM pwd_case_events e JOIN pwd_case_status s "
+        f"ON s.case_number = e.case_number WHERE e.changed_at >= ? AND e.case_number >= ? AND e.case_number < ? "
+        f"AND {exits} {earlier}AND {perm}",
+        [since_ms, lo, hi] + ([since_ms] if start else []))
+    window = day_history_doc(rows, today, start)
+    doc = merge_history(stored_days, window, start) if start else window
+    if len(doc["days"]) < 14:
+        log(f"  {DAY_HISTORY_KEY}: {len(doc['days'])} days; not written")
+        return False
+    write_doc(db, DAY_HISTORY_KEY, json.dumps(doc, separators=(",", ":")))
+    log(f"  {DAY_HISTORY_KEY}: {len(doc['days'])} days from {doc['days'][0]['date']}, "
+        f"{'recounted from ' + start.isoformat() if start else 'counted whole'}")
     return True
 
 
@@ -1148,7 +1224,8 @@ def main() -> int:
         failed = run_independently(
             [(f"{name}_summary_doc", (lambda n=name: write_one(n)))
              for name in PROGRAMS]
-            + [(DAY_QUEUE_KEY, lambda: write_pwd_day_queue(db))])
+            + [(DAY_QUEUE_KEY, lambda: write_pwd_day_queue(db)),
+               (DAY_HISTORY_KEY, lambda: write_pwd_day_history(db))])
         if note_for is None:
             return failed
         for name in PROGRAMS:

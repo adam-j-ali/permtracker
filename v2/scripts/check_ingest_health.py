@@ -520,6 +520,7 @@ PRECOMPUTED_DOCS = {
     "recent_decision_wait": (3, "the employer pages' wait section and the fastest/slowest view"),
     "scorecard_summary": (3, "the estimate scorecard's daily sample"),
     "pwd_day_queue": (3, "the wage-request lookup's estimated day and the wage-request page's cards"),
+    "pwd_day_history": (3, "the wage-request page's daily decisions, compared month against month"),
     # Rebuilt after every full sweep (build_wait_trends.py): how long each month's decisions waited.
     "perm_wait_trend": (3, "the processing-times page's \"Is PERM getting faster?\" chart"),
     # Rewritten after each case-status pass (build_filings_by_day.py): /filings-by-day and the day pages' counts.
