@@ -10,7 +10,7 @@ describe("understand", () => {
   it("opens a DOL case number or a USCIS receipt at once, however it's typed", () => {
     expect(understand("G-100-26125-868956")).toEqual({ kind: "record", direct: { caseNumber: "G-100-26125-868956", kind: "dol" } });
     expect(understand("  g10026125868956 ")).toMatchObject({ kind: "record", direct: { kind: "dol" } });
-    expect(understand("IOE0912345678")).toMatchObject({ kind: "record", direct: { kind: "receipt" } });
+    expect(understand("IOE0000000001")).toMatchObject({ kind: "record", direct: { kind: "receipt" } });
   });
 
   it("reads the owner's example: words, a state and a filing year", () => {
