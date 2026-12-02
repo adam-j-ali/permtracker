@@ -3,12 +3,14 @@
  *
  * OWNS: reading both index tables when a search spans the main and the LCA databases, merging their pages in the
  * search's own order (the same order SQL gives one table: plan.ts ORDER), the total over both, the series filled out
- * to every period with the one in progress marked, and the facet counts over both. It reads through a Reader, so the
+ * to every period with the one in progress marked, the facet counts over both, and a comparison's two periods counted
+ * by status with the change between them (compare.ts picks the periods). It reads through a Reader, so the
  * site passes the database client (src/lib/db/client.ts `rows`, which also masks a name withheld at its owner's
  * request) and the tests pass SQLite.
  */
 
 import { dayNumber } from "@/lib/time";
+import { change, comparisonFor, type Change, type Preset } from "./compare";
 import { isCurrent, periodLabel, periodOf, periodsCovering, type Grain, type Period } from "./periods";
 import { planFacets, planList, planSeries, tablesFor, type FacetField, type IndexTable, type Lens, type ListPlan } from "./plan";
 import { STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
@@ -189,4 +191,104 @@ export async function facetsOf(q: SearchQuery, field: FacetField, read: Reader):
     for (const r of await read(plan.sql, plan.args, table)) total.set(String(r.value), (total.get(String(r.value)) ?? 0) + num(r.n));
   }
   return [...total.entries()].map(([value, n]) => ({ value, n })).sort((a, b) => b.n - a.n || (a.value < b.value ? -1 : 1));
+}
+
+export interface CompareSide {
+  period: Period;
+  label: string;
+  /** A cohort's side is read as it stood on this day: decided by then, or still waiting then. */
+  asOf?: string;
+  counts: Record<StatusGroup, number>;
+  total: number;
+}
+
+export interface CompareAnswer {
+  preset: Preset;
+  label: string;
+  /** The base is still in progress, and both periods were cut to the same point. */
+  toDate: boolean;
+  /** The date the periods hold cases by: a cohort is always its filings. */
+  lens: Lens;
+  base: CompareSide;
+  against: CompareSide;
+  change: { total: Change; byGroup: Record<StatusGroup, Change> };
+}
+
+export interface CompareAsk {
+  preset: Preset;
+  grain: Grain;
+  lens: Lens;
+  /** A day inside the period to centre on; null for the period holding today. */
+  focus: string | null;
+}
+
+const later = (a: string | null, b: string) => (a && a > b ? a : b);
+const earlier = (a: string | null, b: string) => (a && a < b ? a : b);
+
+/** The search narrowed to one period by `lens`'s date, inside the search's own range for it; null when they don't meet. */
+function within(q: SearchQuery, lens: Lens, p: Period): SearchQuery | null {
+  const from = later(lens === "filed" ? q.filedFrom : q.decidedFrom, p.start);
+  const to = earlier(lens === "filed" ? q.filedTo : q.decidedTo, p.end);
+  if (from > to) return null;
+  return lens === "filed" ? { ...q, filedFrom: from, filedTo: to } : { ...q, decidedFrom: from, decidedTo: to };
+}
+
+/** Each status's count, only the statuses the search asked for (a facet leaves its own filter out). */
+async function countsOf(q: SearchQuery, read: Reader): Promise<Record<StatusGroup, number>> {
+  const c = zeroCounts();
+  for (const { value, n } of await facetsOf(q, "status_group", read)) {
+    if (value in c && (q.groups.length === 0 || q.groups.includes(value as StatusGroup))) c[value as StatusGroup] = n;
+  }
+  return c;
+}
+
+/**
+ * A cohort's counts as they stood on `asOf`: a case decided by then counts as its decision, every other case filed in
+ * the period as waiting then, whatever happened to it since.
+ */
+async function countsAsOf(q: SearchQuery, asOf: string, read: Reader): Promise<Record<StatusGroup, number>> {
+  const all = await countsOf({ ...q, groups: [] }, read);
+  const total = Object.values(all).reduce((s, n) => s + n, 0);
+  const decided = await countsOf({ ...q, groups: [], decidedTo: earlier(q.decidedTo, asOf) }, read);
+  const c = zeroCounts();
+  for (const g of STATUS_GROUPS) if (g !== "waiting") c[g] = decided[g];
+  c.waiting = total - STATUS_GROUPS.reduce((s, g) => s + (g === "waiting" ? 0 : c[g]), 0);
+  if (q.groups.length) for (const g of STATUS_GROUPS) if (!q.groups.includes(g)) c[g] = 0;
+  return c;
+}
+
+/**
+ * A comparison over every table the search reads: the two periods `ask.preset` names (compare.ts), each counted by
+ * status within every other filter, and the change between them, in total and by status. A cohort compares filing
+ * periods at the same age, so it always reads by the filing date. Throws when the focus hasn't started.
+ */
+export async function compareOf(q: SearchQuery, ask: CompareAsk, read: Reader, today: string): Promise<CompareAnswer> {
+  const focus = periodOf(ask.focus ?? today, ask.grain);
+  const c = comparisonFor(ask.preset, focus, today);
+  const lens: Lens = ask.preset === "cohort" ? "filed" : ask.lens;
+  const side = async (period: Period, asOf?: string): Promise<CompareSide> => {
+    const narrowed = within({ ...q, page: 1 }, lens, period);
+    const counts = narrowed ? await (asOf ? countsAsOf(narrowed, asOf, read) : countsOf(narrowed, read)) : zeroCounts();
+    return {
+      period,
+      label: periodLabel(period),
+      ...(asOf ? { asOf } : {}),
+      counts,
+      total: Object.values(counts).reduce((s, n) => s + n, 0),
+    };
+  };
+  const [base, against] = await Promise.all([side(c.base, c.baseAsOf), side(c.against, c.againstAsOf)]);
+  const byGroup = Object.fromEntries(STATUS_GROUPS.map((g) => [g, change(base.counts[g], against.counts[g])])) as Record<
+    StatusGroup,
+    Change
+  >;
+  return {
+    preset: ask.preset,
+    label: c.label,
+    toDate: c.toDate,
+    lens,
+    base,
+    against,
+    change: { total: change(base.total, against.total), byGroup },
+  };
 }

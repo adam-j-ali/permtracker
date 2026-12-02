@@ -42,6 +42,8 @@ export interface SearchQuery {
   text: string | null;
   programs: Program[];
   groups: StatusGroup[];
+  /** One status in the agency's own words, upper case ("ANALYST REVIEW"): a review stage, exactly. */
+  status: string | null;
   filedFrom: string | null;
   filedTo: string | null;
   decidedFrom: string | null;
@@ -65,6 +67,7 @@ export const EMPTY_QUERY: SearchQuery = {
   text: null,
   programs: [],
   groups: [],
+  status: null,
   filedFrom: null,
   filedTo: null,
   decidedFrom: null,
@@ -91,6 +94,9 @@ const LEGACY_OUTCOME: Record<string, StatusGroup> = {
   denied: "denied",
   withdrawn: "withdrawn",
 };
+
+/** The shape of a status DOL or USCIS prints: "ANALYST REVIEW", "DETERMINATION ISSUED - DENIED", "CERTIFIED-EXPIRED". */
+const STATUS_RE = /^[A-Za-z][A-Za-z0-9 ,.()/'-]{1,79}$/;
 
 const lastDayOf = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -205,6 +211,11 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   const socOk = soc && /^\d{2}-\d{4}/.test(soc) ? soc.slice(0, 7) : null;
   if (soc && !socOk) refused.push(`"${soc}" isn't an occupation code (like 15-1252)`);
 
+  // A status as the agency prints it: letters, digits, spaces and its few marks, never more than its longest name.
+  const status = get("status");
+  const statusOk = status && STATUS_RE.test(status) ? status.toUpperCase() : null;
+  if (status && !statusOk) refused.push(`"${status.slice(0, 40)}" isn't a status this search knows`);
+
   const sortRaw = get("sort") ?? get("order");
   let sort: Sort = DEFAULT_SORT;
   if (sortRaw) {
@@ -219,6 +230,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     text: text ? text.slice(0, TEXT_MAX) : null,
     programs,
     groups,
+    status: statusOk,
     filedFrom,
     filedTo,
     decidedFrom,
@@ -247,6 +259,7 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   set("q", q.text);
   if (q.programs.length) out.set("programs", q.programs.join(","));
   if (q.groups.length) out.set("groups", q.groups.join(","));
+  set("status", q.status);
   set("filed_from", q.filedFrom);
   set("filed_to", q.filedTo);
   set("decided_from", q.decidedFrom);

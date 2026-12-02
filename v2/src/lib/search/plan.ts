@@ -87,6 +87,7 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField): Where {
   }
   if (q.programs.length && omit !== "program") list("program", q.programs);
   if (q.groups.length && omit !== "status_group") list("status_group", q.groups);
+  if (q.status) add("status = ?", q.status);
   if (q.filedFrom) add("filed_on >= ?", q.filedFrom);
   if (q.filedTo) add("filed_on < ?", boundEnd(q.filedTo));
   if (q.decidedFrom) add("decided_on >= ?", q.decidedFrom);

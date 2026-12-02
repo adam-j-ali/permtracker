@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { facetsOf, MERGED_PAGE_MAX, searchCases, seriesOf, type Reader } from "../engine";
+import { compareOf, facetsOf, MERGED_PAGE_MAX, searchCases, seriesOf, type Reader } from "../engine";
 import { planList, type IndexTable } from "../plan";
 import { EMPTY_QUERY, SORTS, type SearchQuery } from "../query";
 import { LCA_ROWS, makeIndex, ROWS } from "./fixture";
@@ -133,5 +133,67 @@ describe("facetsOf", () => {
     const states = await facetsOf(q({}), "state", split);
     expect(states[0]).toEqual({ value: "CA", n: 5 });
     expect(states.find((s) => s.value === "WA")).toEqual({ value: "WA", n: 1 });
+  });
+});
+
+describe("compareOf", () => {
+  it("a finished month against the month before it, by filing date, each status and the total with its change", async () => {
+    const c = await compareOf(q({}), { preset: "previous", grain: "month", lens: "filed", focus: "2026-04-01" }, split, "2026-12-01");
+    expect(c.label).toBe("Apr 2026 vs Mar 2026");
+    expect(c.toDate).toBe(false);
+    // April: PERM 02 waiting, 03 denied, 10 approved, the sample receipt waiting, the LCA approved. March: the H-2A.
+    expect(c.base).toMatchObject({ label: "Apr 2026", total: 5, counts: { approved: 2, denied: 1, waiting: 2 } });
+    expect(c.against).toMatchObject({ label: "Mar 2026", total: 1, counts: { approved: 1 } });
+    expect(c.change.total).toEqual({ delta: 4, pct: 400, direction: "up" });
+    expect(c.change.byGroup.approved).toEqual({ delta: 1, pct: 100, direction: "up" });
+    expect(c.change.byGroup.denied.pct).toBeNull();
+  });
+
+  it("keeps every other filter, and a period in progress is read to the same day in both", async () => {
+    const c = await compareOf(q({ programs: ["perm"] }), { preset: "previous", grain: "month", lens: "filed", focus: null }, split, "2026-04-15");
+    expect(c.toDate).toBe(true);
+    expect([c.base.period.start, c.base.period.end, c.against.period.start, c.against.period.end]).toEqual([
+      "2026-04-01",
+      "2026-04-15",
+      "2026-03-01",
+      "2026-03-15",
+    ]);
+    expect(c.base.total).toBe(2);
+    expect(c.against.total).toBe(0);
+    expect(c.change.total.pct).toBeNull();
+  });
+
+  it("by decision date, against the same month a year earlier", async () => {
+    const c = await compareOf(q({}), { preset: "last-year", grain: "month", lens: "decided", focus: "2026-11-01" }, split, "2026-12-01");
+    expect(c.base).toMatchObject({ total: 2, counts: { approved: 1, denied: 1 } });
+    expect(c.against.label).toBe("Nov 2025");
+    expect(c.against.total).toBe(0);
+  });
+
+  it("only the statuses asked for count, and the search's own range bounds both periods", async () => {
+    const approved = await compareOf(q({ groups: ["approved"] }), { preset: "previous", grain: "month", lens: "filed", focus: "2026-04-01" }, split, "2026-12-01");
+    expect(approved.base.total).toBe(2);
+    expect(approved.base.counts.waiting).toBe(0);
+    const late = await compareOf(q({ filedFrom: "2026-04-15" }), { preset: "previous", grain: "month", lens: "filed", focus: "2026-04-01" }, split, "2026-12-01");
+    expect(late.base.total).toBe(1);
+    expect(late.against.total).toBe(0);
+  });
+
+  it("a cohort: a filing month against the one before, each read as it stood the same number of days in", async () => {
+    const c = await compareOf(q({}), { preset: "cohort", grain: "month", lens: "decided", focus: "2026-04-01" }, split, "2026-05-20");
+    expect(c.lens).toBe("filed");
+    expect(c.base.asOf).toBe("2026-05-20");
+    expect(c.against.asOf).toBe("2026-04-19");
+    // By May 20 only April's LCA was decided; the rest were waiting then, whatever happened later.
+    expect(c.base).toMatchObject({ total: 5, counts: { approved: 1, waiting: 4, denied: 0 } });
+    // March's H-2A was decided Apr 1, inside its 49 days.
+    expect(c.against).toMatchObject({ total: 1, counts: { approved: 1, waiting: 0 } });
+    expect(c.label).toMatch(/49 days/);
+  });
+
+  it("refuses a period that hasn't started", async () => {
+    await expect(
+      compareOf(q({}), { preset: "previous", grain: "month", lens: "filed", focus: "2027-01-01" }, split, "2026-12-01"),
+    ).rejects.toThrow(/hasn't started/);
   });
 });
