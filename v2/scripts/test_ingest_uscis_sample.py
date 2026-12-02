@@ -597,12 +597,12 @@ def test_history_resumes_from_the_table_and_guards_the_database():
             orig = L.run_stmts
             def spy(db_, stmts, **kw):
                 stmts = list(stmts)
-                sent.extend(s["stmt"]["sql"].split()[0] for s in stmts)
+                sent.extend("UPSERT" if "ON CONFLICT" in s["stmt"]["sql"] else s["stmt"]["sql"].split()[0] for s in stmts)
                 return orig(db_, stmts, **kw)
             L.run_stmts = spy
             m.time.sleep = lambda s: None
             check(m.load_history(folder) == 0, "the load runs")
-            check(sorted(sent) == ["DELETE", "INSERT", "UPDATE"],
+            check(sorted(sent) == ["DELETE", "INSERT", "UPSERT"],
                   f"one insert (c), one update (b's last day), one delete (d), and nothing for a: {sent}")
             got = db.scalar("SELECT last_seen FROM uscis_sample_history WHERE status LIKE 'Biometrics%'")
             check(got == "2026-12-23", f"b's last day updated in place: {got}")
@@ -670,8 +670,40 @@ def test_history_resumes_from_the_table_and_guards_the_database():
             L.run_stmts = orig
 
 
+def test_a_changed_row_is_updated_in_place():
+    """A case or a history row seen again is updated where it sits, never deleted and written again (Dec 2 2026: about
+    three million cases change each day, nearly all in their checked day alone, and a REPLACE rewrites the row and every
+    index entry for each). An update the table can't place, a row it lacks, still writes the row."""
+    import ingest_uscis_sample as m
+    from lib_db import run_stmts
+    db = _shim_db()
+    db.script(m.DDL)
+    one = {"receipt": "IOE0000000012", "form": "I-765", "grp": "waiting", "status": "Case Was Received",
+           "checked_on": "2026-11-25", "since_on": "2026-11-20", "month": "2026-10", "kind": "daily"}
+    run_stmts(db, m.case_statements([one], [], []), one_commit=True)
+    rowid = db.scalar("SELECT rowid FROM uscis_sample_cases WHERE receipt = 'IOE0000000012'")
+    run_stmts(db, m.case_statements([dict(one, checked_on="2026-12-01", kind="recheck")], [], []), one_commit=True)
+    check(db.scalar("SELECT rowid FROM uscis_sample_cases WHERE receipt = 'IOE0000000012'") == rowid and
+          db.scalar("SELECT checked_on || ' ' || kind FROM uscis_sample_cases WHERE receipt = 'IOE0000000012'") == "2026-12-01 recheck",
+          "a case seen again keeps its row, with the new day")
+    run_stmts(db, m.case_statements([dict(one, grp="approved", status="Case Was Approved")], [], []), one_commit=True)
+    check(int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE block = ? AND grp = 'approved'", [m.block_of("IOE0000000012")])) == 1,
+          "a changed group moves the case in the block index")
+
+    db.script(m.HISTORY_DDL)
+    row = ("EAC3512345678", "I-485", "Case Was Received", "waiting", "2026-11-03", "2026-11-04", "2026-12-02", "")
+    run_stmts(db, m.history_statements(iter([("put", row)]), {}), one_commit=True)
+    rowid = db.scalar("SELECT rowid FROM uscis_sample_history")
+    run_stmts(db, m.history_statements(iter([("change", row[:6] + ("2026-12-09", ""))]), {}), one_commit=True)
+    check(db.scalar("SELECT rowid FROM uscis_sample_history") == rowid and
+          db.scalar("SELECT last_seen FROM uscis_sample_history") == "2026-12-09", "a history row's new last day, in place")
+    db.execute("DELETE FROM uscis_sample_history")
+    run_stmts(db, m.history_statements(iter([("change", row[:6] + ("2026-12-16", ""))]), {}), one_commit=True)
+    check(db.scalar("SELECT last_seen FROM uscis_sample_history") == "2026-12-16", "a change the table lacks is still written")
+
+
 def main() -> int:
-    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_block_rows, test_day_moves):
+    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_block_rows, test_day_moves):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

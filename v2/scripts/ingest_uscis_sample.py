@@ -287,8 +287,13 @@ def merge_statements(changes, counts: dict):
 def case_statements(upserts, deletes, events):
     """The load's writes, made one at a time as run_stmts sends them, so the night's statements never sit in memory."""
     from lib_db import stmt
-    put = ("INSERT OR REPLACE INTO uscis_sample_cases (receipt, prefix, block, form, grp, status, checked_on, since_on, "
-           "month, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    # An upsert, never INSERT OR REPLACE: a case seen again is updated where it sits. About three million cases change
+    # each day, nearly all in their checked day alone (Dec 2 2026), and a REPLACE deletes and rewrites the row and every
+    # index entry for each. The receipt fixes the prefix and block, so they're never set again.
+    put = ("INSERT INTO uscis_sample_cases (receipt, prefix, block, form, grp, status, checked_on, since_on, month, kind) "
+           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(receipt) DO UPDATE SET form = excluded.form, "
+           "grp = excluded.grp, status = excluded.status, checked_on = excluded.checked_on, since_on = excluded.since_on, "
+           "month = excluded.month, kind = excluded.kind")
     for r in upserts:
         yield stmt(put, [r["receipt"], r["receipt"][:3], block_of(r["receipt"]), r["form"] or None, r["grp"],
                          r["status"], r["checked_on"], r["since_on"], r["month"] or None, r["kind"] or None])
@@ -637,7 +642,8 @@ def iter_history(path: str):
 
 
 def merge_keyed(prev_items, new_items):
-    """("put", row) for a new or changed row and ("delete", key) for one gone, over two keyed streams in key order."""
+    """("put", row) for a new row, ("change", row) for a changed one and ("delete", key) for one gone, over two keyed
+    streams in key order."""
     prev_items, new_items = iter(prev_items), iter(new_items)
     p, n = next(prev_items, None), next(new_items, None)
     while p is not None or n is not None:
@@ -654,13 +660,15 @@ def merge_keyed(prev_items, new_items):
 
 
 def history_statements(changes, counts: dict):
-    """The writes for merge_keyed's changes: a new row inserted, a changed one updated in place (its key stays, so an
-    UPDATE touches the row alone where a REPLACE deletes and reinserts it and its index entry), a gone one deleted."""
+    """The writes for merge_keyed's changes: a new row inserted, a changed one updated in place (an upsert touches the
+    row alone where a REPLACE deletes and reinserts it and its index entry), a gone one deleted."""
     from lib_db import stmt
     put = ("INSERT OR REPLACE INTO uscis_sample_history (receipt, form, status, grp, usc_on, first_seen, last_seen, "
            "office) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    change = ("UPDATE uscis_sample_history SET form = ?, grp = ?, usc_on = ?, last_seen = ?, office = ? "
-              "WHERE receipt = ? AND first_seen = ? AND status = ?")
+    # A change is an upsert: updated where it sits, and still written when the table lacks it.
+    change = (put.replace("INSERT OR REPLACE", "INSERT") + " ON CONFLICT(receipt, first_seen, status) DO UPDATE SET "
+              "form = excluded.form, grp = excluded.grp, usc_on = excluded.usc_on, last_seen = excluded.last_seen, "
+              "office = excluded.office")
     for kind, v in changes:
         counts[kind] = counts.get(kind, 0) + 1
         if kind == "put":
@@ -668,7 +676,7 @@ def history_statements(changes, counts: dict):
             yield stmt(put, [r, form or None, status, grp, usc_on or None, first, last, office or None])
         elif kind == "change":
             r, form, status, grp, usc_on, first, last, office = v
-            yield stmt(change, [form or None, grp, usc_on or None, last, office or None, r, first, status])
+            yield stmt(change, [r, form or None, status, grp, usc_on or None, first, last, office or None])
         else:
             yield stmt("DELETE FROM uscis_sample_history WHERE receipt = ? AND first_seen = ? AND status = ?", list(v))
 
