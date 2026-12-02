@@ -318,18 +318,19 @@ case "$action" in
       || log "could not start the stored documents' rebuild; the next sweep rebuilds them"
     log "deployed $rel" ;;
   prune-releases)
-    # Keep the five newest releases and every one a slot runs from (a rollback
-    # only ever needs the release the other slot still runs); drop build
-    # files no release has shipped for three weeks (stamp_shared dates each
-    # file a deploy ships). One at a time. Five, as the README says, since
-    # Dec 2 2026: at ten the old ones held about 16 GB, and the case index's
-    # own database needed that room without shrinking the page caches.
+    # Keep the three newest releases, each with its second copy (<release>.w2),
+    # so six folders, and every one a slot runs from (a rollback only ever
+    # needs the release the other slot still runs); drop build files no release
+    # has shipped for three weeks (stamp_shared dates each file a deploy ships).
+    # One at a time. Three since Dec 2 2026 (five before, ten folders, 29 GB):
+    # the case index's own database needed about 8.5 GB, and the page caches
+    # (about 7 GB) would otherwise have shrunk to make it.
     exec 9>"$A/.release-prune.lock"
     flock -n 9 || exit 0
     # A slot with no link yet is skipped (under pipefail its failed readlink
     # would otherwise end the prune before it deleted anything).
     keep=$(for s in blue blue2 green green2; do readlink "$A/slots/$s" 2>/dev/null | xargs -r basename || true; done)
-    ls -1t "$A/releases" | tail -n +6 | while read -r r; do echo "$keep" | grep -qx "$r" || rm -rf "$A/releases/$r"; done
+    ls -1t "$A/releases" | tail -n +7 | while read -r r; do echo "$keep" | grep -qx "$r" || rm -rf "$A/releases/$r"; done
     find "$A/shared/_next/static" -type f -mtime +21 -delete 2>/dev/null || true
     log "old releases pruned" ;;
   convex-backup)

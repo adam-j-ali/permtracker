@@ -6,7 +6,7 @@ live release's name, and the deploy's `rm -rf` deleted most of the folder the
 live site was serving from. Runs the real bin/permtracker-deploy under bash in
 a scratch copy of /srv/permtracker/app: a release a slot (first or second
 copy) runs from is refused with exit 5 and left whole; any other name gets
-past the guard; and the background prune keeps the five newest releases and
+past the guard; and the background prune keeps the six newest release folders and
 every one a slot runs from.
 
 Linux only (GNU readlink -f and bash 4); CI and the server run it.
@@ -321,7 +321,7 @@ def main() -> int:
         check(r.returncode not in (0, 5), "a new name gets past the guard (an empty upload then fails on its own)")
         check(b"received" in r.stdout and (app / "releases" / live / "server.js").exists(),
               "it read its upload, and the live release is still whole")
-        # The prune keeps the five newest releases and every one a slot runs
+        # The prune keeps the six newest release folders (three releases, each with its second copy) and every one a slot runs
         # from, whatever its age, and deletes the rest.
         rels = app / "releases"
         for d in list(rels.iterdir()):
@@ -341,8 +341,8 @@ def main() -> int:
         left = sorted(d.name for d in rels.iterdir())
         check(r.returncode == 0, f"the prune ran (exit {r.returncode})")
         check(names[0] in left, "a release a slot runs from is kept, however old")
-        check(all(n in left for n in names[-5:]), "the five newest are kept")
-        check(names[1] not in left and names[7] not in left and len(left) == 6, f"the rest are deleted (left {len(left)})")
+        check(all(n in left for n in names[-6:]), "the six newest folders are kept")
+        check(names[1] not in left and names[6] not in left and len(left) == 7, f"the rest are deleted (left {len(left)})")
 
         # A Convex backup is accepted only sealed: a CMS file (DER, first byte
         # 0x30) over 1,000 bytes. A plaintext export must never reach disk or R2.
