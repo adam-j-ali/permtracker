@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import cases from "../../../scripts/data/road_cases.json";
-import { isYoung, nextSteps, receiptRoad, roadLine, stepOf, stepTarget, type StepTimesDoc } from "../uscisSteps";
+import { isYoung, nextSteps, receiptRoad, roadLine, stepOf, stepTarget, withNewestCheck, type StepTimesDoc } from "../uscisSteps";
 
 describe("which status is which step (scripts/data/uscis_steps.json)", () => {
   it("reads a title by its words, and falls back to its group", () => {
@@ -99,5 +99,25 @@ describe("the step times doc", () => {
     expect(stepTarget("biometrics")).toBe("biometrics");
     expect(isYoung(doc)).toBe(true);
     expect(isYoung({ days: 400 })).toBe(false);
+  });
+});
+
+describe("withNewestCheck", () => {
+  const visits = [
+    { status: "Case Was Received", grp: "waiting", firstSeen: "2026-11-04", lastSeen: "2026-11-20", uscOn: "2026-11-03" },
+    { status: "Biometrics Appointment Was Scheduled", grp: "waiting", firstSeen: "2026-11-21", lastSeen: "2026-11-21", uscOn: null },
+  ];
+
+  it("ends the current status on the day the cases table last checked it (the history keeps that row's first day only)", () => {
+    const got = withNewestCheck(visits, { status: "Biometrics Appointment Was Scheduled", checked_on: "2026-12-01" });
+    expect(got[1]!.lastSeen).toBe("2026-12-01");
+    expect(got[0]!.lastSeen).toBe("2026-11-20");
+  });
+
+  it("leaves the history alone when the newest status differs, is older, or isn't known", () => {
+    expect(withNewestCheck(visits, { status: "Case Was Approved", checked_on: "2026-12-01" })).toEqual(visits);
+    expect(withNewestCheck(visits, { status: "Biometrics Appointment Was Scheduled", checked_on: "2026-11-10" })).toEqual(visits);
+    expect(withNewestCheck(visits, null)).toEqual(visits);
+    expect(withNewestCheck([], { status: "x", checked_on: "2026-12-01" })).toEqual([]);
   });
 });

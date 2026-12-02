@@ -4,7 +4,7 @@
  * same rule; this file adds the step times, worked out once a night by scripts/lib_step_times.py and read from
  * perm_docs 'uscis_sample_steps' (src/lib/db/uscisSample.ts).
  */
-import { STEP_LABEL, type StepKey } from "@convex/lib/uscisRoad";
+import { STEP_LABEL, type RoadVisit, type StepKey } from "@convex/lib/uscisRoad";
 
 export {
   FINAL_STEPS,
@@ -70,3 +70,19 @@ export const isYoung = (doc: Pick<StepTimesDoc, "days">): boolean => doc.days < 
 
 /** The forms the step times are shown for, in the order a green card case files them. */
 export const STEP_FORMS = ["I-485", "I-765", "I-131", "I-140", "I-130"] as const;
+
+/**
+ * A receipt's history with its current status ending on the day the cases table last checked it. The history load
+ * leaves the newest row's last day as it is when nothing else changed (Dec 2 2026: every open case is seen again within
+ * two days, about 2.6 million such writes a day), so its last day comes from the newest status the sample holds, as the
+ * moves' visits already do.
+ */
+export function withNewestCheck(
+  visits: readonly RoadVisit[],
+  newest: { status: string; checked_on: string } | null,
+): RoadVisit[] {
+  const last = visits[visits.length - 1];
+  if (!last || !newest || last.status !== newest.status || !/^\d{4}-\d{2}-\d{2}$/.test(newest.checked_on)) return [...visits];
+  if (last.lastSeen && last.lastSeen >= newest.checked_on) return [...visits];
+  return [...visits.slice(0, -1), { ...last, lastSeen: newest.checked_on }];
+}
