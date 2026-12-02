@@ -957,7 +957,9 @@ export default function PrivacyPage() {
                 provider. Under Google&apos;s terms for unpaid use, Google may
                 use what is sent, and the responses, to provide, improve and
                 develop its products, and human reviewers may read it after
-                Google separates it from our account.
+                Google separates it from our account. The chat asks you to agree
+                to this before your first message, and sends nothing to a provider
+                until you do.
               </li>{" "}
               <li>
                 <strong>Groq</strong>: doesn&apos;t keep requests by default.
@@ -1699,11 +1701,17 @@ export default function PrivacyPage() {
                 cross-context behavioral advertising, as those terms are defined
                 under the California Consumer Privacy Act (CCPA). We disclose
                 personal information only to the service providers listed above,
-                to run the site, and they process it for us under their terms.
-                Two exceptions: the chat&apos;s AI providers may use what the chat
-                sends them as Section 6 describes for each, and Senja keeps its
-                own copy of a review left on its form. We run no third-party
-                advertising trackers.
+                to run the site. Each handles it only to do its part for us,
+                under contracts that require it to protect your information
+                consistently with this policy. No one else may use or disclose
+                your information, de-identified or anonymized copies included,
+                without your active consent. The uses beyond running the site are
+                ones you agree to: the chat&apos;s AI providers may use what you
+                send the chat as Section 6 describes for each, and the chat asks
+                you to agree to that before your first message; Senja keeps its
+                own copy of a review you chose to leave on its form. Cloudflare
+                also uses aggregated signals from its bot check to improve that
+                check (Section 9). We run no third-party advertising trackers.
               </p>
             </div>
           </details>{" "}

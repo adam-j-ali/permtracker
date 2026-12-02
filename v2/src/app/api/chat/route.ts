@@ -262,6 +262,25 @@ export async function POST(req: Request) {
       convertedMessages = compactAt(4, compactionInput);
     }
 
+    // The chat's one-time "I agree" (Privacy Policy section 6: Gemini's free tier may use what it's sent). Nothing
+    // goes to a model before it, and a failed read refuses with a 503 rather than reading as either answer.
+    const consent = await fetchQuery(api.users.getAiChatConsent, {}, { token }).catch((error: unknown) => {
+      captureError(error, { operation: 'chat.consentRead', extra: { sessionId } });
+      return undefined;
+    });
+    if (consent === undefined) {
+      return new Response(
+        JSON.stringify({ error: 'The chat is unavailable for a moment. Try again.' }),
+        { status: 503, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    if (!consent?.accepted) {
+      return new Response(
+        JSON.stringify({ error: 'chat_consent_required' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Create cache stats tracker for this request
     const cacheStats = createCacheStats();
 

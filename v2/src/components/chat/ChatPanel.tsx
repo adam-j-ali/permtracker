@@ -16,6 +16,7 @@ import type { ToolConfirmationState } from '@/lib/ai/tool-confirmation-types';
 import type { DisplayMessage } from '@/hooks/useChatWithPersistence';
 import { chatErrorText, cutShortNotice } from '@/lib/ai/limits';
 import { keepWhole } from "@/components/ui/keep-whole";
+import { ChatConsentCard } from './ChatConsentCard';
 
 /**
  * Props for the ChatPanel component
@@ -74,6 +75,8 @@ interface ChatPanelProps {
   };
   /** The saved conversation is still loading: say so instead of "Start a conversation" (owner, Nov 2 2026). */
   historyLoading?: boolean;
+  /** Set until the person agrees to the chat's AI providers' terms: the card replaces the message box. */
+  consent?: { onAccept: () => Promise<unknown> };
 }
 
 /** Within this many px of the end counts as "at the bottom". */
@@ -201,6 +204,7 @@ export function ChatPanel({
   onDenyConfirmation,
   summaryMetadata,
   historyLoading = false,
+  consent,
 }: ChatPanelProps) {
   const { scrollRef, contentRef, onScroll, showJump, stick, jump, toBottom } = useStickToBottom();
   const reduceMotion = useReducedMotion();
@@ -530,7 +534,10 @@ export function ChatPanel({
       </div>
 
 
-      {/* Input Area */}
+      {/* Input Area, or the one-time "I agree" until the person has agreed */}
+      {consent ? (
+        <ChatConsentCard onAccept={consent.onAccept} />
+      ) : (
       <ChatInput
         value={input}
         onChange={onInputChange}
@@ -541,6 +548,7 @@ export function ChatPanel({
         placeholder={isProcessing ? 'Answering…' : 'Type a message...'}
         autoFocus={focusInput}
       />
+      )}
     </motion.div>
     </MotionConfig>
   );

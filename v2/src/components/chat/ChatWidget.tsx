@@ -42,6 +42,8 @@ interface ChatWidgetProps {
   onDenyConfirmation?: (toolCallId: string) => void;
   /** The saved conversation is still loading (passed through to ChatPanel). */
   historyLoading?: boolean;
+  /** Set until the person agrees to the chat's AI providers' terms (ChatConsentCard). */
+  consent?: { onAccept: () => Promise<unknown> };
   /** Summary metadata for the compaction divider (passed through to ChatPanel) */
   summaryMetadata?: {
     messageCountAtSummary: number;
@@ -71,6 +73,7 @@ export function ChatWidget({
   onDenyConfirmation,
   summaryMetadata,
   historyLoading = false,
+  consent,
 }: ChatWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   // Focus goes back to the bubble when the panel closes (the bubble is
@@ -152,6 +155,7 @@ export function ChatWidget({
             onDenyConfirmation={onDenyConfirmation}
             summaryMetadata={summaryMetadata}
             historyLoading={historyLoading}
+            consent={consent}
           />
         )}
       </AnimatePresence>

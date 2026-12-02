@@ -61,6 +61,11 @@ export function ChatWidgetConnected() {
   // Mutation to update action mode
   const updateActionMode = useMutation(api.users.updateActionMode);
 
+  // The chat's one-time "I agree" (Privacy Policy section 6). Until it's given the card replaces the message box; a
+  // read still loading shows the box, and the server refuses a message sent before the yes.
+  const chatConsent = useQuery(api.users.getAiChatConsent, isSigningOut ? 'skip' : {});
+  const acceptAiChat = useMutation(api.users.acceptAiChat);
+
   // Mutation to persist tool execution results (for page refresh resilience)
   const updateToolCallResult = useMutation(api.conversationMessages.updateToolCallResult);
 
@@ -204,6 +209,7 @@ export function ChatWidgetConnected() {
   return (
     <>
       <ChatWidget
+        consent={chatConsent && !chatConsent.accepted ? { onAccept: () => acceptAiChat({}) } : undefined}
         messages={messages}
         input={input}
         onInputChange={setInput}

@@ -215,6 +215,12 @@ export default defineSchema({
      */
     actionMode: v.optional(v.union(v.literal("off"), v.literal("confirm"), v.literal("auto"))),
 
+    /**
+     * When the person agreed, before their first chat message, that the chat's AI providers may use what they send as
+     * the Privacy Policy's section 6 says (Gemini's free tier). Unset, /api/chat refuses to send anything to a model.
+     */
+    aiChatConsentAt: v.optional(v.number()),
+
     // Calendar UI preferences
     calendarHiddenCases: v.optional(v.array(v.id("cases"))),
     calendarHiddenDeadlineTypes: v.optional(v.array(v.string())),
