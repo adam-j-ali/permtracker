@@ -110,27 +110,60 @@ def index_ddl(table: str) -> list[str]:
 
 
 # A row with no words (a USCIS receipt, a report) never enters the words table.
-_HAS_WORDS = "{r}.employer IS NOT NULL OR {r}.job_title IS NOT NULL OR {r}.firm IS NOT NULL"
+_HAS_WORDS = ("{r}.employer IS NOT NULL OR {r}.job_title IS NOT NULL OR {r}.firm IS NOT NULL "
+              "OR {r}.employer_slug IS NOT NULL")
+# The words table's columns. The employer page's address (Dec 2 2026) holds the words of every spelling DOL used for
+# that employer: "jpmorgan" finds the rows DOL wrote as "JP MORGAN CHASE & CO" through jpmorgan-chase-co.
+TEXT_COLUMNS = ("employer", "job_title", "firm", "employer_slug")
+
+
+def text_table_ddl(table: str, name: str | None = None) -> str:
+    """The words table itself: FTS5 over the index's own rows (TEXT_COLUMNS), so nothing is stored twice."""
+    return (f"CREATE VIRTUAL TABLE IF NOT EXISTS {name or table + '_text'} USING fts5({', '.join(TEXT_COLUMNS)}, "
+            f"content='{table}', content_rowid='rowid')")
+
+
+def text_trigger_ddl(table: str) -> list[str]:
+    """The triggers that keep the words table in step with every write. A row with no words is left out of it: the
+    'delete' a trigger sends names the exact words a row went in with, and a row that went in with none is never
+    deleted."""
+    t = f"{table}_text"
+    cols = ", ".join(TEXT_COLUMNS)
+    put = f"INSERT INTO {t}(rowid, {cols}) SELECT new.rowid, " + ", ".join(f"new.{c}" for c in TEXT_COLUMNS)
+    take = f"INSERT INTO {t}({t}, rowid, {cols}) SELECT 'delete', old.rowid, " + ", ".join(f"old.{c}" for c in TEXT_COLUMNS)
+    new_has, old_has = _HAS_WORDS.format(r="new"), _HAS_WORDS.format(r="old")
+    changed = " OR ".join(f"old.{c} IS NOT new.{c}" for c in TEXT_COLUMNS)
+    return [
+        f"CREATE TRIGGER IF NOT EXISTS {table}_ai AFTER INSERT ON {table} WHEN {new_has} BEGIN {put}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_ad AFTER DELETE ON {table} WHEN {old_has} BEGIN {take}; END",
+        f"CREATE TRIGGER IF NOT EXISTS {table}_au AFTER UPDATE ON {table} WHEN {changed} BEGIN "
+        f"{take} WHERE {old_has}; {put} WHERE {new_has}; END",
+    ]
 
 
 def text_ddl(table: str) -> list[str]:
-    """The words table over employer, job title and firm (FTS5 over the index's own rows, so nothing is stored twice),
-    and the triggers that keep it in step with every write. A row with no words is left out of it: the 'delete' a
-    trigger sends names the exact words a row went in with, and a row that went in with none is never deleted."""
-    t = f"{table}_text"
-    put = f"INSERT INTO {t}(rowid, employer, job_title, firm) SELECT new.rowid, new.employer, new.job_title, new.firm"
-    take = (f"INSERT INTO {t}({t}, rowid, employer, job_title, firm) "
-            f"SELECT 'delete', old.rowid, old.employer, old.job_title, old.firm")
-    new_has, old_has = _HAS_WORDS.format(r="new"), _HAS_WORDS.format(r="old")
-    return [
-        f"CREATE VIRTUAL TABLE IF NOT EXISTS {t} USING fts5(employer, job_title, firm, "
-        f"content='{table}', content_rowid='rowid')",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_ai AFTER INSERT ON {table} WHEN {new_has} BEGIN {put}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_ad AFTER DELETE ON {table} WHEN {old_has} BEGIN {take}; END",
-        f"CREATE TRIGGER IF NOT EXISTS {table}_au AFTER UPDATE ON {table} WHEN old.employer IS NOT new.employer "
-        f"OR old.job_title IS NOT new.job_title OR old.firm IS NOT new.firm BEGIN "
-        f"{take} WHERE {old_has}; {put} WHERE {new_has}; END",
-    ]
+    """The words table and its triggers."""
+    return [text_table_ddl(table), *text_trigger_ddl(table)]
+
+
+def rebuild_text(db, table: str, log=print) -> None:
+    """An older words table (fewer columns than TEXT_COLUMNS) replaced in one transaction: the new one built and
+    filled beside it, the old one and its triggers dropped, the new one renamed into its place with new triggers. A
+    search reads the old one until the swap; a writer waits for it (the catch-up's next run reads two hours again)."""
+    t0 = time.time()
+    t, nxt = f"{table}_text", f"{table}_text_next"
+    cols = ", ".join(TEXT_COLUMNS)
+    run_stmts(db, [
+        stmt(f"DROP TABLE IF EXISTS {nxt}"),
+        stmt(text_table_ddl(table, nxt)),
+        # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
+        stmt(f"INSERT INTO {nxt}(rowid, {cols}) SELECT rowid, {cols} FROM {table} WHERE {_HAS_WORDS.format(r=table)}"),
+        *(stmt(f"DROP TRIGGER IF EXISTS {table}_{k}") for k in ("ai", "ad", "au")),
+        stmt(f"DROP TABLE {t}"),
+        stmt(f"ALTER TABLE {nxt} RENAME TO {t}"),
+        *(stmt(sql) for sql in text_trigger_ddl(table)),
+    ], per_request=20, one_commit=True)
+    log(f"  {time.time() - t0:7.2f} s  {t} rebuilt with {', '.join(TEXT_COLUMNS)} and swapped in")
 
 
 # Rows the words table is filled with a statement at a time, by row id, so no one statement holds the write lock for
@@ -144,8 +177,9 @@ def fill_text(db, table: str, log=print) -> None:
     t0, n = time.time(), 0
     for lo in range(0, top + 1, TEXT_FILL_ROWS):
         # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
-        db.execute(f"INSERT INTO {table}_text(rowid, employer, job_title, firm) SELECT rowid, employer, job_title, "
-                   f"firm FROM {table} WHERE rowid >= ? AND rowid < ? AND ({_HAS_WORDS.format(r=table)})",
+        cols = ", ".join(TEXT_COLUMNS)
+        db.execute(f"INSERT INTO {table}_text(rowid, {cols}) SELECT rowid, {cols} FROM {table} "
+                   f"WHERE rowid >= ? AND rowid < ? AND ({_HAS_WORDS.format(r=table)})",
                    [lo, lo + TEXT_FILL_ROWS])
         n += 1
     log(f"  {time.time() - t0:7.2f} s  {table}_text filled from {table} in {n} windows of {TEXT_FILL_ROWS:,} row ids")
@@ -721,6 +755,10 @@ def build_indexes(db, log=print) -> None:
     printed. For the night: an index over a big table holds the write lock while it builds."""
     for table in (MAIN_TABLE, LCA_TABLE):
         had_text = table_exists(db, f"{table}_text")
+        if had_text:
+            have = [r[1] for r in query_rows(db, f"PRAGMA table_info({table}_text)")]
+            if list(have) != list(TEXT_COLUMNS):
+                rebuild_text(db, table, log)
         for sql in index_ddl(table) + text_ddl(table):
             t = time.time()
             db.execute(sql)

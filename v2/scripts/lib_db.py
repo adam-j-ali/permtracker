@@ -92,7 +92,7 @@ _LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text|_counts|_moves|_daily)?\b")
 _OWN_TABLES = {"lca": LCA_TABLES, "search": SEARCH_TABLES}
 # A DROP of an index or trigger names no table: one named for the case index goes to its database (Dec 2 2026: four
 # retired indexes were dropped on the main database, where they weren't, and stayed in the index's file).
-_DROP_NAMED_RE = re.compile(r"^\s*DROP\s+(?:INDEX|TRIGGER)\s+(?:IF\s+EXISTS\s+)?\"?((?:case|lca)_search_\w+)", re.I)
+_DROP_NAMED_RE = re.compile(r"^\s*DROP\s+(?:INDEX|TRIGGER|TABLE)\s+(?:IF\s+EXISTS\s+)?\"?((?:case|lca)_search_\w+)", re.I)
 _TXN_CONTROL = re.compile(r"^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b", re.I)
 
 

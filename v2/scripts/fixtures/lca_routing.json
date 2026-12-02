@@ -50,6 +50,7 @@
     {"sql": "DROP INDEX IF EXISTS case_search_filed", "home": "search", "joins": [], "fallback": "main"},
     {"sql": "DROP INDEX IF EXISTS lca_search_soc_prog_grp", "home": "search", "joins": [], "fallback": "lca"},
     {"sql": "DROP TRIGGER IF EXISTS case_search_day_au", "home": "search", "joins": [], "fallback": "main"},
-    {"sql": "DROP INDEX IF EXISTS perm_cases_emp", "home": "main", "joins": []}
+    {"sql": "DROP INDEX IF EXISTS perm_cases_emp", "home": "main", "joins": []},
+    {"sql": "DROP TABLE IF EXISTS case_search_text_next", "home": "search", "joins": [], "fallback": "main"}
   ]
 }
