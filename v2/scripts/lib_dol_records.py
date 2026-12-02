@@ -1,7 +1,9 @@
 """What the DOL enforcement loaders share: finding a file in DOL's open data catalog, joining a record to a PERM
 sponsor's page, and refreshing the pages whose records moved.
 
-Used by ingest_whd.py (Wage and Hour cases) and ingest_osha.py (OSHA inspections). Joining a record to a page is
+Used by ingest_whd.py (Wage and Hour cases), ingest_osha.py (OSHA inspections) and the other loaders whose records an
+employer page prints (SAM, TAA, PPP); the debarment lists, the layoff notices and USCIS's H-1B hub call refresh_pages
+too, each with its own join. Joining a record to a page is
 where a wrong answer would hurt someone, so the rule is strict and shared, one place:
 
 * the name's key (`program_key`) must lead to a PERM sponsor (`sponsor_matcher`, the layoff notices' rule);
@@ -217,20 +219,46 @@ def moved_pages(db: Database, table: str, cols: Sequence[str], keep: list[list])
     return sorted(counts, key=lambda k: (-counts[k], k))[:MAX_REFRESH]
 
 
-def refresh_pages(slugs: list[str], agent: str) -> str:
-    """Ask the site to rebuild the employer pages whose records moved; their own window is 30 days."""
+# How a refresh that didn't happen starts its note, so a loader can record its run as partial (refresh_refused): the
+# records are stored, but the pages keep printing the old ones for up to their 30-day window, and someone must hear.
+NOT_REFRESHED = "pages not refreshed: "
+
+
+def refresh_pages(slugs: Sequence[str], agent: str, *, attorneys: Sequence[str] = ()) -> str:
+    """Ask the site to rebuild the employer pages (and the attorney pages) whose records moved; their own window is
+    30 days. At most MAX_REFRESH pages, employers first, in the order given (the busiest first, by each caller).
+    Returns a note for the run's row: how many were refreshed, or why none were (starting NOT_REFRESHED)."""
+    employers = list(dict.fromkeys(s for s in slugs if s))[:MAX_REFRESH]
+    lawyers = list(dict.fromkeys(s for s in attorneys if s))[:max(0, MAX_REFRESH - len(employers))]
+    if not employers and not lawyers:
+        return "no pages to refresh"
     secret = os.environ.get("REVALIDATE_SECRET", "").strip()
-    if not slugs or not secret:
-        return "no pages to refresh" if not slugs else "no REVALIDATE_SECRET, pages not refreshed"
+    if not secret:
+        return NOT_REFRESHED + "no REVALIDATE_SECRET"
     base = os.environ.get("REVALIDATE_BASE", "https://permtracker.app").rstrip("/")
     headers = {"x-revalidate-secret": secret, "Content-Type": "application/json", "User-Agent": f"permtracker {agent}"}
     if "127.0.0.1" in base or "localhost" in base:
         headers["Host"] = "permtracker.app"
-    req = urllib.request.Request(base + "/api/revalidate-live-employers", data=json.dumps({"slugs": slugs}).encode(),
+    body: dict[str, list[str]] = {"slugs": employers}
+    if lawyers:
+        body["attorneys"] = lawyers
+    req = urllib.request.Request(base + "/api/revalidate-live-employers", data=json.dumps(body).encode(),
                                  method="POST", headers=headers)
+    n = len(employers) + len(lawyers)
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
-            return f"{len(slugs):,} pages refreshed" if r.status == 200 else f"refresh answered {r.status}"
+            if r.status == 200:
+                return f"{n:,} pages refreshed"
+            note = f"{NOT_REFRESHED}the refresh answered {r.status}"
     except urllib.error.HTTPError as e:
-        print(f"::warning::the page refresh answered {e.code}", flush=True)
-        return f"refresh answered {e.code}"
+        note = f"{NOT_REFRESHED}the refresh answered {e.code}"
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        # The records are already stored: a refresh that couldn't be asked is said, never raised past the write.
+        note = f"{NOT_REFRESHED}the refresh couldn't be asked ({type(e).__name__})"
+    print(f"::warning::{agent}: {note}", flush=True)
+    return note
+
+
+def refresh_refused(note: str) -> bool:
+    """Whether a refresh_pages note says the pages weren't refreshed: the run is then recorded `partial`."""
+    return NOT_REFRESHED in note

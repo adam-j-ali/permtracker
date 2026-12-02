@@ -61,6 +61,23 @@ describe("POST /api/revalidate-live-employers", () => {
     }
   });
 
+  it("expires the law firms' pages it names too, each by its literal path", async () => {
+    // A debarment can name a firm or an agent: its page prints the notice for 30 days otherwise.
+    const res = await POST(post({ slugs: ["acme-corp"], attorneys: ["smith-law-pllc", "../x", "smith-law-pllc"] }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ revalidated: 2, skipped: 2 });
+    expect(revalidatePath.mock.calls).toEqual([["/perm-employers/acme-corp"], ["/perm-attorneys/smith-law-pllc"]]);
+  });
+
+  it("takes attorneys alone, and counts both lists against one cap", async () => {
+    expect((await POST(post({ slugs: [], attorneys: ["smith-law-pllc"] }))).status).toBe(200);
+    revalidatePath.mockReset();
+    const many = Array.from({ length: 400 }, (_, i) => `e-${i}`);
+    expect((await POST(post({ slugs: many, attorneys: [...many, "one-more"] }))).status).toBe(429);
+    expect((await POST(post({ slugs: ["a"], attorneys: "not-an-array" }))).status).toBe(400);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("cannot be walked out of its own path segment", async () => {
     // Without the slug-alphabet check this reaches revalidatePath as
     // "/perm-employers/../.." and expires whatever that resolves to.

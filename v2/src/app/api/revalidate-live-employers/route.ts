@@ -1,5 +1,7 @@
 /**
- * Expire the cached pages of live-only employers whose cases moved last night.
+ * Expire the cached pages of employers whose records moved: the live-only employers whose cases moved last night, and
+ * the pages a loader's own rows reach (debarments, layoff notices, USCIS's H-1B hub, DOL's enforcement records).
+ * A debarment can name a law firm or an agent too, so `attorneys` takes `/perm-attorneys/<slug>` pages the same way.
  *
  * THE PROBLEM THIS SOLVES. `/perm-employers/[slug]` carries `revalidate =
  * 2592000`. Thirty days is correct for its main branch, which renders the
@@ -63,15 +65,16 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   const body: unknown = await request.json().catch(softFail("api/revalidate-live-employers/route.json", null));
   const raw = (body as { slugs?: unknown } | null)?.slugs;
-  if (!Array.isArray(raw)) {
-    return NextResponse.json({ error: "Expected { slugs: string[] }" }, { status: 400 });
+  const rawAttorneys = (body as { attorneys?: unknown } | null)?.attorneys ?? [];
+  if (!Array.isArray(raw) || !Array.isArray(rawAttorneys)) {
+    return NextResponse.json({ error: "Expected { slugs: string[], attorneys?: string[] }" }, { status: 400 });
   }
 
   // Shape checks before the length check would let a caller hand us a
-  // megabyte of strings to validate. Count first.
-  if (raw.length > MAX_PATHS) {
+  // megabyte of strings to validate. Count first, both lists together.
+  if (raw.length + rawAttorneys.length > MAX_PATHS) {
     return NextResponse.json(
-      { error: `Too many paths: ${raw.length} > ${MAX_PATHS}`, limit: MAX_PATHS },
+      { error: `Too many paths: ${raw.length + rawAttorneys.length} > ${MAX_PATHS}`, limit: MAX_PATHS },
       // 429, not 400: the request is well formed and the caller should retry
       // with fewer. A 400 here would read as a malformed payload in
       // monitoring and send the next person debugging the JSON.
@@ -79,7 +82,29 @@ export async function POST(request: Request): Promise<NextResponse> {
     );
   }
 
-  const slugs = [
+  const slugs = usable(raw);
+  const attorneys = usable(rawAttorneys);
+  if (slugs.length + attorneys.length === 0) {
+    return NextResponse.json({ error: "No usable slugs" }, { status: 400 });
+  }
+
+  // A LITERAL path each, never the `('/perm-employers/[slug]', 'page')` pattern
+  // form. The pattern form invalidates all 12,240 published pages AND all
+  // 21,495 live-only ones in one call, which is the catastrophic version of
+  // this endpoint rather than a shortcut.
+  for (const slug of slugs) revalidatePath(entityHref("employer", slug));
+  for (const slug of attorneys) revalidatePath(entityHref("attorney", slug));
+
+  return NextResponse.json({
+    revalidated: slugs.length + attorneys.length,
+    skipped: raw.length + rawAttorneys.length - slugs.length - attorneys.length,
+    now: Date.now(),
+  });
+}
+
+/** The slugs a writer can actually produce, de-duplicated; anything else is dropped. */
+function usable(raw: unknown[]): string[] {
+  return [
     ...new Set(
       raw.filter(
         (s): s is string =>
@@ -93,22 +118,4 @@ export async function POST(request: Request): Promise<NextResponse> {
       ),
     ),
   ];
-
-  if (slugs.length === 0) {
-    return NextResponse.json({ error: "No usable slugs" }, { status: 400 });
-  }
-
-  for (const slug of slugs) {
-    // A LITERAL path, never the `('/perm-employers/[slug]', 'page')` pattern
-    // form. The pattern form invalidates all 12,240 published pages AND all
-    // 21,495 live-only ones in one call, which is the catastrophic version of
-    // this endpoint rather than a shortcut.
-    revalidatePath(entityHref("employer", slug));
-  }
-
-  return NextResponse.json({
-    revalidated: slugs.length,
-    skipped: raw.length - slugs.length,
-    now: Date.now(),
-  });
 }

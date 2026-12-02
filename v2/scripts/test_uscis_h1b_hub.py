@@ -191,8 +191,36 @@ def test_store() -> None:
           int(db.scalar(f"SELECT new_appr FROM {hub.TABLE} WHERE employer = 'ACME CORP'")), 1234)
 
 
+def test_moved_pages() -> None:
+    """A load names the employer pages whose H-1B record it changed, so their 30-day render is rebuilt."""
+    from collections import Counter
+
+    db = SqliteTurso()
+    db.execute("CREATE TABLE perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    _, first = hub.parse(export(ACME, STEEL), 2026)
+    hub.store(db, 2026, first)
+    _, again = hub.parse(export(rows_for("ACME CORP", "54 - Professional, Scientific, and Technical Services",
+                                         "RICHARDSON", {"New Employment Approval": "1,300", "Change of Employer Approval": "7",
+                                                        "New Employment Denial": "3"})), 2026)
+    moved: Counter = Counter()
+    hub.load_year(db, 2026, again, {}, 4, accept_drift=True, dry_run=False, moved=moved)
+    check("a changed employer and one gone from the year both move, weighed by the approvals that moved",
+          dict(moved), {"acme-corp": 66, "steel-works-inc": 2})
+    unchanged: Counter = Counter()
+    hub.load_year(db, 2026, again, {}, 4, accept_drift=True, dry_run=False, moved=unchanged)
+    check("the same year loaded again moves nothing", dict(unchanged), {})
+    check("a page reads the spellings the map gives it, its own slug otherwise; busiest first",
+          hub.pages_of(db, moved), ["acme-corp", "steel-works-inc"])
+    db.execute("CREATE TABLE employer_page_map (source_slug TEXT PRIMARY KEY, page_slug TEXT, page_kind TEXT, key TEXT)")
+    db.execute("INSERT INTO employer_page_map VALUES ('acme-corp', 'acme', 'employer', 'acme')")
+    db.execute("INSERT INTO employer_page_map VALUES ('acme-corporation', 'acme', 'employer', 'acme')")
+    check("two spellings of one employer refresh its one page",
+          hub.pages_of(db, Counter({"acme-corp": 5, "acme-corporation": 1, "steel-works-inc": 3})), ["acme", "steel-works-inc"])
+
+
 def main() -> int:
-    for t in (test_discovery, test_reads_only_allowed_pages, test_parse, test_merge, test_refusals, test_drift, test_years, test_store):
+    for t in (test_discovery, test_reads_only_allowed_pages, test_parse, test_merge, test_refusals, test_drift, test_years, test_store,
+              test_moved_pages):
         t()
     print(f"{N} checks")
     for f in FAILS:
