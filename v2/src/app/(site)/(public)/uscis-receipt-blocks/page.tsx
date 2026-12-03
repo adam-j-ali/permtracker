@@ -51,6 +51,7 @@ import { formatAsOf, formatMonthDay, formatWeekdayDay } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
+import { BlockLinkList, type BlockLinkRow } from "@/components/uscis/BlockLinkList";
 import { ReachedMonthCard } from "@/components/uscis/ReachedMonthCard";
 import { checkedLabel, easternDay } from "@/lib/time";
 import { BOARD_FORMS, formView, monthLines, monthWait, monthWaitText, NOW_FORMS, packBlocks, packForm, type FormView } from "@/lib/uscisBoard";
@@ -436,23 +437,14 @@ export default async function UscisReceiptBlocksPage() {
               <h2 id="all-title" className="font-heading text-2xl font-bold">
                 Every block with cases
               </h2>{" "}
-              <ul id="blocks" className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-                {held.map(({ block, forms: f }) => {
+              <BlockLinkList
+                id="blocks"
+                rows={held.map(({ block, forms: f }): BlockLinkRow => {
                   const total = f.reduce((n, x) => n + x.counted, 0);
                   const top = f.find((x) => x.form === "I-485") ?? f[0]!;
-                  return (
-                    <li key={block}>
-                      {" "}
-                      <Link href={`/uscis-receipt-blocks/${block}`} className="blk-row">
-                        <span className="blk-id">{block}</span>{" "}
-                        <span className="blk-meta">
-                          {int(total)} cases, {keepWhole(top.form)} {pct(top.approved.share)} approved
-                        </span>
-                      </Link>
-                    </li>
-                  );
+                  return [block, `${int(total)} cases, ${top.form} ${pct(top.approved.share)} approved`];
                 })}
-              </ul>{" "}
+              />{" "}
               <ListPages listId="blocks" total={held.length} perPage={60} phonePerPage={25} noun="blocks" />
             </section>
 
@@ -465,17 +457,11 @@ export default async function UscisReceiptBlocksPage() {
                   A paper receipt&apos;s block is 10,000 numbers from one service center&apos;s count for a fiscal year.
                   Each shows the cases we&apos;ve checked in it so far.
                 </p>{" "}
-                <ul id="paper-blocks" className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-                  {paperBlocks.map(({ block, total, office }) => (
-                    <li key={block}>
-                      {" "}
-                      <Link href={`/uscis-receipt-blocks/${block}`} className="blk-row">
-                        <span className="blk-id">{block}</span>{" "}
-                        <span className="blk-meta-r">{`${office}, ${int(total)} cases checked`}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>{" "}
+                <BlockLinkList
+                  id="paper-blocks"
+                  metaRight
+                  rows={paperBlocks.map(({ block, total, office }): BlockLinkRow => [block, `${office}, ${int(total)} cases checked`])}
+                />{" "}
                 <ListPages listId="paper-blocks" total={paperBlocks.length} perPage={60} phonePerPage={25} noun="blocks" />
               </section>
             ) : null}
