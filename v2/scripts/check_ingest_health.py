@@ -521,6 +521,8 @@ PRECOMPUTED_DOCS = {
     "scorecard_summary": (3, "the estimate scorecard's daily sample"),
     "pwd_day_queue": (3, "the wage-request lookup's estimated day and the wage-request page's cards"),
     "pwd_day_history": (3, "the wage-request page's daily decisions, compared month against month"),
+    # Rebuilt after each LCA load (quarterly): the files' decided LCAs a month.
+    "lca_decided_months": (130, "the LCA page's months before our check's days"),
     # Rebuilt after every full sweep (build_wait_trends.py): how long each month's decisions waited.
     "perm_wait_trend": (3, "the processing-times page's \"Is PERM getting faster?\" chart"),
     # Rewritten after each case-status pass (build_filings_by_day.py): /filings-by-day and the day pages' counts.

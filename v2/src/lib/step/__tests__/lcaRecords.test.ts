@@ -75,6 +75,33 @@ describe("the LCA step's records", () => {
     expect(s.day(TODAY)).toBeNull();
   });
 
+  it("holds DOL's files' months before our check's first whole month, never a month the check holds", () => {
+    // perm_docs['lca_decided_months']: certified, denied, withdrawn by the files' decision month, through Sep 30 2026.
+    const files = {
+      through: "2026-09-30",
+      months: [
+        ["2025-09", 33577, 178, 1930],
+        ["2026-09", 32897, 132, 3630],
+        ["2026-10", 999, 9, 9],
+      ] as [string, number, number, number][],
+    };
+    const s = readSeries(lcaRecords({ ...base, files }).decided!);
+    expect([s.first, s.dayFrom]).toEqual(["2025-09-01", "2026-10-01"]);
+    expect(s.month("2025-09")).toEqual([33577, 178, 1930]);
+    expect(s.month("2026-09")).toEqual([32897, 132, 3630]);
+    // A month the files don't hold isn't a zero.
+    expect(s.month("2026-01")).toBeNull();
+    // October is the check's: its days, never the files' month.
+    expect(s.day("2026-11-30")).toEqual([1500, 3, 10]);
+  });
+
+  it("leaves out a files' month that isn't whole", () => {
+    const files = { through: "2026-09-15", months: [["2026-08", 1, 0, 0], ["2026-09", 2, 0, 0]] as [string, number, number, number][] };
+    const s = readSeries(lcaRecords({ ...base, files }).decided!);
+    expect(s.month("2026-08")).toEqual([1, 0, 0]);
+    expect(s.month("2026-09")).toBeNull();
+  });
+
   it("carries today so far, and the days a comparison sets beside it counted to the same time of day", () => {
     const s = readSeries(lcaRecords(base).decided!);
     expect(s.soFar).toMatchObject({ day: TODAY, asOf: est(TODAY, 9, 16), values: [3, 0, 15] });

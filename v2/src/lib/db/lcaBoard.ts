@@ -92,3 +92,37 @@ export const getLcaBoardReads = cache(async (from: string | null, now: number = 
     now,
   };
 });
+
+/** DOL's files' decided LCAs by month: certified, denied and withdrawn, through the files' newest decision. */
+export interface LcaDecidedMonths {
+  through: string | null;
+  months: [string, number, number, number][];
+}
+
+/**
+ * perm_docs['lca_decided_months'] (scripts/build_lca_decided_months.py, after each LCA load): the LCA step page's pick
+ * reads it for the months before our check's own days. A malformed row is left out; a failed read throws.
+ */
+export const getLcaDecidedMonths = cache(async (): Promise<LcaDecidedMonths | null> => {
+  const got = await rows<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'lca_decided_months'");
+  return parseLcaDecidedMonths(got[0]?.json ?? null);
+});
+
+export function parseLcaDecidedMonths(json: string | null): LcaDecidedMonths | null {
+  if (!json) return null;
+  let raw: { through?: unknown; months?: unknown };
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(raw.months)) return null;
+  const months: [string, number, number, number][] = [];
+  for (const r of raw.months as unknown[]) {
+    if (!Array.isArray(r) || typeof r[0] !== "string" || !/^\d{4}-\d{2}$/.test(r[0])) continue;
+    const [c, d, w] = [Number(r[1]), Number(r[2]), Number(r[3])];
+    if ([c, d, w].every((n) => Number.isFinite(n) && n >= 0)) months.push([r[0], c, d, w]);
+  }
+  const through = typeof raw.through === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.through) ? raw.through : null;
+  return months.length ? { through, months } : null;
+}

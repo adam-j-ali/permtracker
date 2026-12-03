@@ -294,6 +294,12 @@ jobs:
               --note "after the LCA load: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             exit 1
           }
+          # LCAs decided each month by the files (the LCA step page's pick before our check's days).
+          timeout 20m python3 scripts/build_lca_decided_months.py || {
+            python3 scripts/record_ingest_failure.py --script build_lca_decided_months.py \
+              --note "after the LCA load: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            exit 1
+          }
 
       # An older H-1B file (FY2008 to FY2019, in lca_cases_history) changes only the yearly rankings and counts.
       # The load itself has counted its firm and willful-violator share (lca_history_rollups.py); the nightly
