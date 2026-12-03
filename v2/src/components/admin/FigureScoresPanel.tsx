@@ -4,20 +4,31 @@ import { useAction } from "convex/react";
 import { useEffect, useState } from "react";
 
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { scoreLines, type FigureScoreRow, type ScoreLine } from "@/lib/figureScores";
+import {
+  scoreLines,
+  waitLines,
+  type FigureScoreRow,
+  type FigureWaitRow,
+  type ScoreLine,
+  type WaitLine,
+} from "@/lib/figureScores";
 import { api } from "@convex/_generated/api";
 
 const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 
 /** Our figures against the agency's own (DOL's or USCIS's), each on its definition, day and scope, with whether it's
- * inside its tolerance. */
+ * inside its tolerance, then the figures that can't score yet and why. */
 export function FigureScoresPanel() {
   const load = useAction(api.adminFigureScores.get);
   const [lines, setLines] = useState<ScoreLine[] | null | "none">(null);
+  const [waits, setWaits] = useState<WaitLine[]>([]);
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
     load({})
-      .then((r) => setLines(r ? scoreLines(JSON.parse(r.json) as FigureScoreRow[]) : "none"))
+      .then((r) => {
+        setLines(r ? scoreLines(JSON.parse(r.json) as FigureScoreRow[]) : "none");
+        setWaits(r && r.waits ? waitLines(JSON.parse(r.waits) as FigureWaitRow[]) : []);
+      })
       .catch((e: unknown) => setFailed(e instanceof Error ? e.message : String(e)));
   }, [load]);
   return (
@@ -69,7 +80,22 @@ export function FigureScoresPanel() {
             </tbody>
           </table>
         </ScrollBox>
-      )}
+      )}{" "}
+      {waits.length > 0 ? (
+        <>
+          <h3 className="mt-6 font-heading text-lg font-bold">Not scored yet</h3>{" "}
+          <ul className="mt-2 space-y-3 text-base">
+            {waits.map((w) => (
+              <li key={w.key}>
+                <span className="font-bold">
+                  {w.title} ({w.forms.join(", ")}){" "}
+                </span>{" "}
+                <span className="text-muted-foreground">against {w.agency}: {w.reason}</span>{" "}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </section>
   );
 }

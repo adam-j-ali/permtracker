@@ -10,11 +10,14 @@ import { rows as mirrorRows } from "./lib/publicMirror";
  * Our figures scored against DOL's own (figure_scores, written by scripts/score_official_figures.py after DOL's
  * Selected Statistics are read), for the admin's Scorecard tab only. An action because the scores sit in the
  * public-data database; the admin check mirrors adminScorecard.get. Returns the rows as a JSON string, or null before
- * the first scores exist (the table is made by the first run).
+ * the first scores exist (the table is made by the first run). `waits` holds the figures the scorer names that can't
+ * score yet, each with why (figure_score_waits), as a JSON string: "[]" when none wait or before that table exists.
  */
+const noTable = (error: unknown) => String(error instanceof Error ? error.message : error).includes("no such table");
+
 export const get = action({
   args: {},
-  returns: v.union(v.null(), v.object({ json: v.string() })),
+  returns: v.union(v.null(), v.object({ json: v.string(), waits: v.optional(v.string()) })),
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Unauthorized: Not authenticated");
@@ -23,16 +26,24 @@ export const get = action({
     if (!user || user.email !== getAdminEmail()) {
       throw new Error("Unauthorized: Admin access required");
     }
+    let got: unknown[];
     try {
-      const got = await mirrorRows(
+      got = await mirrorRows(
         `SELECT figure, scope, as_of, unit, ours, theirs, tolerance, gap, gap_pct, within, ours_source, theirs_source,
                 theirs_read_on, note FROM figure_scores ORDER BY as_of DESC, figure, scope LIMIT 200`,
       );
-      return { json: JSON.stringify(got) };
     } catch (error) {
       // Before the scorer's first run there's no table: say so in the panel, never as an error.
-      if (String(error instanceof Error ? error.message : error).includes("no such table")) return null;
+      if (noTable(error)) return null;
       throw error;
     }
+    let waits: unknown[] = [];
+    try {
+      waits = await mirrorRows(`SELECT figure, scope, reason FROM figure_score_waits ORDER BY figure, scope LIMIT 200`);
+    } catch (error) {
+      // The waiting list's table comes with the scorer's first run after it shipped: until then nothing waits.
+      if (!noTable(error)) throw error;
+    }
+    return { json: JSON.stringify(got), waits: JSON.stringify(waits) };
   },
 });

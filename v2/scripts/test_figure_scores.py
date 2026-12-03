@@ -26,6 +26,7 @@ from lib_figure_scores import (  # noqa: E402
     pending_scores,
     pwd_pending_scores,
     receipt_month_scores,
+    uscis_waits,
 )
 from lib_wilson import wilson_interval  # noqa: E402
 
@@ -431,13 +432,52 @@ def test_month_end_kept_once():
     check(keep_month_end(None, held) == (held, None, None), "no figures: nothing kept, nothing to say")
 
 
+def test_uscis_waits_say_why():
+    receipts_scored = {f"uscis.receipts.{f}" for f in RECEIPT_FORMS}
+    waits = uscis_waits(USCIS_OCT_PENDING, {}, receipts_scored)
+    by = {}
+    for w in waits:
+        by.setdefault(w.figure.rsplit(".", 1)[0], []).append(w)
+    check(sorted(by) == ["uscis.completions", "uscis.pending", "uscis.processing_months"]
+          and all(len(v) == len(RECEIPT_FORMS) for v in by.values()),
+          "one row per form for each figure that scores nothing: pending, completions and processing time")
+    check(not any(w.figure.startswith("uscis.receipts.") for w in waits), "a figure that scored has no waiting row")
+    check(all("2026-10" in w.reason for w in waits), "every reason names USCIS's newest month")
+    check(all("none is kept yet" in w.reason for w in by["uscis.pending"]),
+          "pending with no month-end reading kept says so")
+    check(all("dated" in w.reason and "Nov 22 2026" in w.reason for w in by["uscis.completions"]),
+          "completions wait for dated decisions, and say since when the sample watches decisions happen")
+    check(all("completions" in w.reason for w in by["uscis.processing_months"]),
+          "processing time waits on the same dated completions")
+    check(all(w.scope for w in waits) and len({(w.figure, w.scope) for w in waits}) == len(waits),
+          "each row has a scope, and figure and scope name it once")
+    check(all(not re.search(r"[A-Z]{3}[0-9]{10}", w.reason) for w in waits), "no receipt number in any reason")
+
+    reading, _ = month_end_reading({"as_of": "2026-12-01", "by_month": {"2026-10": OCT_WHOLE, "2026-11": NOV_WHOLE}},
+                                   "2026-11")
+    waits = uscis_waits(USCIS_OCT_PENDING, {"2026-11": reading}, receipts_scored)
+    pend = [w for w in waits if w.figure.startswith("uscis.pending.")]
+    check(len(pend) == len(RECEIPT_FORMS) and all("2026-11" in w.reason and "2026-10" in w.reason for w in pend),
+          "pending with a reading USCIS hasn't reported names both months")
+    scored = receipts_scored | {f"uscis.pending.{f}" for f in RECEIPT_FORMS}
+    check(not any(w.figure.startswith("uscis.pending.") for w in uscis_waits(USCIS_OCT_PENDING, {}, scored)),
+          "pending that scored has no waiting row")
+    some = receipts_scored | {f"uscis.pending.{f}" for f in RECEIPT_FORMS if f != "I-485"}
+    check([w.figure for w in uscis_waits(USCIS_OCT_PENDING, {}, some) if w.figure.startswith("uscis.pending.")]
+          == ["uscis.pending.I-485"], "a form that didn't score keeps its waiting row while the others score")
+    waits = uscis_waits([], {}, set())
+    check(waits and all("hasn't been read" in w.reason for w in waits),
+          "with no USCIS report read, every reason says so")
+
+
 def main() -> int:
     for fn in (test_pending_two_ways, test_no_census_scores_nothing, test_analyst_review_windows, test_analyst_review_edges,
                test_pwd_pending_waits_for_a_month_end_after_the_fix, test_pwd_pending_by_month,
                test_pwd_pending_missing_table, test_receipts_month_read_in_full, test_receipts_month_estimated_from_draws,
                test_receipts_months_that_score_nothing, test_month_end_reading_counts_open_cases,
                test_month_end_reading_margins_from_draws, test_month_end_reading_only_from_figures_at_the_month_end,
-               test_pending_month_end_scores, test_pending_months_that_score_nothing, test_month_end_kept_once):
+               test_pending_month_end_scores, test_pending_months_that_score_nothing, test_month_end_kept_once,
+               test_uscis_waits_say_why):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

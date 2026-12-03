@@ -111,6 +111,11 @@
    "rule": "kept: the record, one row per estimate made (the scorecard); it grows with the source's own activity",
    "by": "src/lib/db/predictions.ts"
   },
+  "main:figure_score_waits": {
+   "kind": "derived",
+   "rule": "rewritten whole on every run: one row per figure the scorer names that can't score yet, with why",
+   "by": "scripts/score_official_figures.py"
+  },
   "main:figure_scores": {
    "kind": "record",
    "rule": "kept: one row per figure, scope and official date scored, DOL's or USCIS's (the scorecard of our figures)",

@@ -354,6 +354,58 @@ def keep_month_end(sample: dict | None, held: dict[str, dict]) -> tuple[dict[str
     return {**held, just_ended: reading}, just_ended, None
 
 
+@dataclass(frozen=True)
+class FigureWait:
+    """A figure the method names that scores nothing yet, and why, for the scorecard (figure_score_waits)."""
+    figure: str
+    scope: str
+    reason: str
+
+
+# The day the sample began re-reading the cases it drew at random, so a decision could be seen happening (Nov 22 2026).
+DECISIONS_WATCHED_FROM = "Nov 22 2026"
+COMPLETIONS_WAIT = ("a month's completions are scored only once the sample's decisions are dated: a decision is dated "
+                    "when the sample watches a case it drew at random go from pending to decided, by the day on "
+                    "USCIS's page. No dated decisions reach this database yet, and the sample has watched decisions "
+                    f"happen only since {DECISIONS_WATCHED_FROM}, so no month USCIS has reported (its newest is "
+                    "{newest}) was watched whole")
+PROCESSING_WAIT = ("USCIS's average processing time is the months from receipt to completion over a month's "
+                   "completions, so it waits for the same dated completions, which no month USCIS has reported (its "
+                   "newest is {newest}) has yet")
+
+
+def uscis_waits(official: list[dict], readings: dict[str, dict], scored: set[str]) -> list[FigureWait]:
+    """The USCIS figures R4-USCIS's method names that scored nothing this run, one row per form with why: pending at a
+    month's end (step 2) until a month-end reading meets a month USCIS reported, and completions a month and the
+    average processing time (steps 3 and 4), which wait for dated decisions. `scored` holds the figures that scored."""
+    reported = sorted({str(r["month"]) for r in official if str(r.get("form")) in RECEIPT_FORMS})
+    newest = reported[-1] if reported else None
+    if newest is None:
+        pending_why = completions_why = processing_why = "USCIS's monthly report hasn't been read"
+    else:
+        if not readings:
+            pending_why = (f"the sample keeps a reading of its open cases at each month's end, from its figures dated "
+                           f"within {MONTH_END_LAG_DAYS} days after it, and none is kept yet; USCIS's newest report is "
+                           f"for {newest}")
+        elif min(readings) > newest:
+            pending_why = (f"the sample's first reading at a month's end is for {min(readings)}, and USCIS's newest "
+                           f"report is for {newest}: it scores when USCIS reports {min(readings)}, about seven weeks "
+                           "after that month ends")
+        else:
+            pending_why = (f"no month USCIS has reported (its newest is {newest}) has both a pending count and a "
+                           "reading of the sample at its end")
+        completions_why = COMPLETIONS_WAIT.format(newest=newest)
+        processing_why = PROCESSING_WAIT.format(newest=newest)
+    waits: list[FigureWait] = []
+    for family, scope, why in (("uscis.pending", "cases open at the month's end", pending_why),
+                               ("uscis.completions", "approvals and denials in the month", completions_why),
+                               ("uscis.processing_months", "months from receipt to completion, over the month's "
+                                                           "completions", processing_why)):
+        waits += [FigureWait(f"{family}.{form}", scope, why) for form in RECEIPT_FORMS
+                  if f"{family}.{form}" not in scored]
+    return waits
+
+
 def _spread(group: dict) -> float:
     """How far a group's share can sit from its estimate within its Wilson range (0 for a count)."""
     share = float(group.get("share") or 0)

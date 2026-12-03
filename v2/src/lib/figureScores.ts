@@ -52,6 +52,48 @@ function titleOf(figure: string): string {
 const signed = (n: number, digits = 0) =>
   `${n > 0 ? "+" : n < 0 ? "-" : ""}${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: digits })}`;
 
+/** A figure the scorer names that can't score yet, with why (figure_score_waits, rewritten whole on each run). */
+export interface FigureWaitRow {
+  figure: string;
+  scope: string;
+  reason: string;
+}
+
+export interface WaitLine {
+  key: string;
+  title: string;
+  agency: "DOL" | "USCIS";
+  /** The forms waiting for the same reason, e.g. ["I-485", "I-765"]. */
+  forms: string[];
+  reason: string;
+}
+
+const WAIT_TITLES: Record<string, string> = {
+  "uscis.pending": "Pending at the month's end",
+  "uscis.completions": "Completions in the month",
+  "uscis.processing_months": "Average months from receipt to completion",
+};
+
+/** One line per waiting figure and reason, its forms gathered and sorted, in the order the rows first name them. */
+export function waitLines(rows: FigureWaitRow[]): WaitLine[] {
+  const groups = new Map<string, WaitLine>();
+  for (const r of rows) {
+    const cut = r.figure.lastIndexOf(".");
+    const family = cut > 0 ? r.figure.slice(0, cut) : r.figure;
+    const key = `${family}|${r.reason}`;
+    const line = groups.get(key) || {
+      key,
+      title: WAIT_TITLES[family] || family,
+      agency: family.startsWith("uscis.") ? ("USCIS" as const) : ("DOL" as const),
+      forms: [],
+      reason: r.reason,
+    };
+    if (cut > 0) line.forms.push(r.figure.slice(cut + 1));
+    groups.set(key, line);
+  }
+  return [...groups.values()].map((l) => ({ ...l, forms: [...l.forms].sort() }));
+}
+
 export function scoreLines(rows: FigureScoreRow[]): ScoreLine[] {
   return rows
     .map((r) => {

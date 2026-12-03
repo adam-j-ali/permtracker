@@ -16,6 +16,8 @@ Five scores so far, each on the official figure's own definition, window, day an
 - the sample's open cases at a month's end, by form, "of the receipts since" its first month, against the same report's
   pending: the month's end is read from the sample's figures dated within two days after it, kept in
   perm_docs['uscis_sample_month_ends'] (written once a month, never edited), and scored when USCIS reports that month.
+The USCIS figures the method names that score nothing (pending before its first reading meets a report, completions
+and processing time until decisions are dated) go to figure_score_waits with why, rewritten whole each run.
 A missing or late official figure scores nothing and the run says why. One row per figure, scope and as-of day,
 rewritten when recomputed. The server's daily quarterly job runs it after the sheet reader.
 """
@@ -41,6 +43,7 @@ from lib_figure_scores import (  # noqa: E402
     pending_scores,
     pwd_pending_scores,
     receipt_month_scores,
+    uscis_waits,
 )
 from lib_gov_data import log  # noqa: E402
 from lib_holidays import decided_on  # noqa: E402
@@ -54,7 +57,12 @@ DDL = [
         within INTEGER NOT NULL, ours_source TEXT NOT NULL, theirs_source TEXT NOT NULL, theirs_read_on TEXT,
         note TEXT, computed_at INTEGER NOT NULL,
         PRIMARY KEY (figure, scope, as_of))""",
+    # The figures the method names that can't score yet, each with why; rewritten whole on every run.
+    """CREATE TABLE IF NOT EXISTS figure_score_waits (
+        figure TEXT NOT NULL, scope TEXT NOT NULL, reason TEXT NOT NULL, computed_at INTEGER NOT NULL,
+        PRIMARY KEY (figure, scope))""",
 ]
+WAIT_INSERT = "INSERT INTO figure_score_waits (figure, scope, reason, computed_at) VALUES (?, ?, ?, ?)"
 UPSERT = """INSERT INTO figure_scores (figure, scope, as_of, unit, ours, theirs, tolerance, gap, gap_pct, within,
     ours_source, theirs_source, theirs_read_on, note, computed_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -168,6 +176,9 @@ def main() -> int:
     got, why = pending_month_end_scores(official, held, read_on=uscis_read_on)
     scores += got
     skipped += why
+    # What the method names that scored nothing, each with why, for the scorecard: pending until a month-end reading
+    # meets a month USCIS reported, completions and processing time until decisions are dated.
+    waits = uscis_waits(official, held, {s.figure for s in scores})
 
     for s in scores:
         pct = "" if s.gap_pct is None else f" ({s.gap_pct:+.2f}%)"
@@ -175,6 +186,8 @@ def main() -> int:
             f"{'inside' if s.within else 'outside'} {s.tolerance:,} {s.unit}")
     for k in skipped:
         log(f"  skipped: {k}")
+    for w in waits:
+        log(f"  not scored yet: {w.figure} [{w.scope}]: {w.reason}")
     if args.dry_run:
         return 0
 
@@ -186,6 +199,9 @@ def main() -> int:
     now_ms = int(time.time() * 1000)
     if scores:
         db.pipeline([stmt(UPSERT, row_of(s, now_ms)) for s in scores] + [{"type": "close"}])
+    # Replaced whole in one request: a figure that starts scoring drops out of the list.
+    db.pipeline([stmt("DELETE FROM figure_score_waits")]
+                + [stmt(WAIT_INSERT, [w.figure, w.scope, w.reason, now_ms]) for w in waits] + [{"type": "close"}])
     note = f"{len(scores)} scores" + (f"; skipped: {'; '.join(skipped)}" if skipped else "")
     landed = record_run(db, SCRIPT, status="ok", rows_written=len(scores), note=note, started_at=started)
     return 0 if landed else 1
