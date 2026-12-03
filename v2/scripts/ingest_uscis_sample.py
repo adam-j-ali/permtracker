@@ -277,11 +277,44 @@ def merge_diff(prev_items, new_items):
             p, n = next(prev_items, None), next(new_items, None)
 
 
-def merge_statements(changes, counts: dict):
-    """The writes for merge_diff's changes, counted by kind as they're drawn."""
+def merge_statements(changes, counts: dict, drawn: list | None = None):
+    """The writes for merge_diff's changes, counted by kind as they're drawn; with `drawn`, its first item is kept as
+    the receipt of the last statement drawn."""
     for kind, v in changes:
         counts[kind] = counts.get(kind, 0) + 1
+        if drawn is not None:
+            drawn[0] = v if kind == "delete" else v["receipt"]
         yield from case_statements([v] if kind == "put" else [], [v] if kind == "delete" else [], [v] if kind == "move" else [])
+
+
+# The cases load's own budget, inside the runner's 50 minutes (Dec 3 2026: the runner's timeout killed each load, which
+# then recorded nothing, and the next night diffed against the same old file with a day more to write). It stops
+# between requests, and the file the next load diffs against becomes what the table holds (rebase_cases).
+CASES_BUDGET_S = 44 * 60
+CASES_PAUSE_S = 0.02
+
+
+def rebase_cases(base_path: str, new_path: str, upto: str) -> int:
+    """The next load's file after a stop at `upto`: the new file's cases before it, the old file's from it on (it may be
+    written in part; an upsert and an event written twice change nothing). Both files are in receipt order, so the
+    result is too. The number of cases it holds."""
+    tmp = base_path + ".tmp"
+    n = 0
+    with open(tmp, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(CASE_FIELDS)
+        for receipt, row in iter_cases(new_path):
+            if receipt >= upto:
+                break
+            w.writerow(row)
+            n += 1
+        if os.path.exists(base_path):
+            for receipt, row in iter_cases(base_path):
+                if receipt >= upto:
+                    w.writerow(row)
+                    n += 1
+    os.replace(tmp, base_path)
+    return n
 
 
 def case_statements(upserts, deletes, events):
@@ -510,7 +543,7 @@ def write_day_moves(db, today: str) -> int:
 
 
 def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
-    from lib_db import Database, add_missing_columns, read_doc, record_run, run_stmts, write_doc
+    from lib_db import Database, add_missing_columns, read_doc, record_run, write_doc
 
     started = time.time()
     db = Database()
@@ -542,7 +575,20 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
         add_missing_columns(db, "uscis_sample_events", EVENT_COLUMNS)
         # One transaction a request: each case committed alone ran about 150 a second on the server, so the first full
         # load (1.47 million cases) stopped at its 30 minutes with 275,000 written (Nov 26 2026); in one, about 5,000 a second.
-        run_stmts(db, merge_statements(changes(), counts), per_request=500, one_commit=True)
+        drawn: list = [None]
+        stopped = run_guarded(db, merge_statements(changes(), counts, drawn), started, per_request=500,
+                              budget_s=CASES_BUDGET_S, pause_s=CASES_PAUSE_S)
+        if stopped:
+            # The figures go in (every page reads them); the table resumes the next night from where this one stopped.
+            write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]), eb_split_of(new))
+            kept = rebase_cases(prev_path, cases_path, drawn[0]) if drawn[0] is not None else None
+            done = (f"{counts.get('put', 0):,} written, {counts.get('delete', 0):,} deleted, {counts.get('move', 0):,} "
+                    f"moves")
+            note = (f"{figures['as_of']}: stopped, {stopped}, after {done}; the next load resumes from there"
+                    + (f" ({kept:,} cases in its file)" if kept is not None else ""))
+            print(note)
+            record_run(db, SCRIPT, status="ok", rows_written=sum(counts.values()), note=note[:500], started_at=started)
+            return 0
     upserts, deletes, events = counts.get("put", 0), counts.get("delete", 0), counts.get("move", 0)
     print(f"{figures['as_of']}: {len(new):,} cases, {upserts:,} {'to write' if dry_run else 'written'}, "
           f"{deletes:,} {'to delete' if dry_run else 'deleted'}, {events:,} moves")
@@ -749,14 +795,16 @@ def write_probe(db) -> float:
     return float("inf") if any(isinstance(r, dict) and r.get("type") == "error" for r in results) else time.monotonic() - t
 
 
-def run_guarded(db, stmts, started: float, per_request: int = 500) -> str | None:
+def run_guarded(db, stmts, started: float, per_request: int = 500, budget_s: float | None = None,
+                pause_s: float | None = None) -> str | None:
     """Write `stmts` a request at a time, each one transaction, minding the database (the guard above). None when all
-    were written, else why the load stopped; the statements past that point are never drawn."""
+    were written, else why the load stopped; the statements past that point are never drawn, so the last one drawn is
+    the last one written."""
     from lib_db import run_stmts
     it = iter(stmts)
     sent = 0
     while True:
-        if time.time() - started > HISTORY_BUDGET_S:
+        if time.time() - started > (HISTORY_BUDGET_S if budget_s is None else budget_s):
             return "its time budget ran out"
         if sent % HISTORY_PROBE_EVERY == 0:
             for _ in range(HISTORY_BUSY_TRIES):
@@ -770,7 +818,7 @@ def run_guarded(db, stmts, started: float, per_request: int = 500) -> str | None
             return None
         run_stmts(db, chunk, per_request=len(chunk), one_commit=True)
         sent += 1
-        time.sleep(HISTORY_PAUSE_S)
+        time.sleep(HISTORY_PAUSE_S if pause_s is None else pause_s)
 
 
 def load_history(folder: str) -> int:
