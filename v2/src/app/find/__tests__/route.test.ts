@@ -60,7 +60,7 @@ describe("GET /find", () => {
   it("reads anything else as the full search with its filters", async () => {
     const r = await get("software engineer texas 2025");
     expect(r.headers.get("location")).toBe(
-      "/case-search?q=software+engineer&filed_from=2025-01-01&filed_to=2025-12-31&state=TX",
+      "/case-search?q=software+engineer&filed=2025&state=TX",
     );
   });
 
