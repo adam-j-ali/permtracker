@@ -785,8 +785,80 @@ def test_a_figures_only_load_writes_the_figures_and_no_case():
             lib_db.Database = was
 
 
+def test_a_stopped_cases_load_resumes_where_it_stopped():
+    """A cases load that runs out of its budget stops between requests, and the file it diffs against next becomes what
+    the table holds: the new rows before the stop, the old rows from it on (Dec 3 2026: each load timed out at 50
+    minutes, recorded nothing, and the next night redid every write with a day more to add)."""
+    import json
+    import lib_db
+    import ingest_uscis_sample as m
+    from lib_db import query_rows as ldb_rows
+    row = lambda i, day, st="Case Was Received": f"IOE00000{i:05d},I-765,waiting,{st},{day},2026-11-20,2026-10,daily\n"
+    with tempfile.TemporaryDirectory() as folder:
+        def night(as_of: str, rows: str) -> None:
+            with open(os.path.join(folder, "sample-cases.csv"), "w") as f:
+                f.write(HEAD + rows)
+            with open(os.path.join(folder, "sample-figures.json"), "w") as f:
+                json.dump({"as_of": as_of, "cases": 1200, "by_month": {}, "by_block": {"IOE00000": {}}}, f)
+        db = _shim_db()
+        was, real_time = lib_db.Database, m.time
+        lib_db.Database = lambda: db
+        try:
+            night("2026-11-25", "".join(row(i, "2026-11-25") for i in range(1200)))
+            check(m.load(folder, dry_run=False) == 0, "the first night loads whole")
+            second = "".join(row(i, "2026-11-26", "Case Was Approved" if i == 1100 else "Case Was Received") for i in range(1200))
+            night("2026-11-26", second)
+
+            class Clock:  # each budget check moves the clock on ten minutes, so the load stops after a few requests
+                now = 0.0
+
+                def time(self):
+                    self.now += 1500
+                    return self.now
+
+                monotonic = staticmethod(real_time.monotonic)
+                sleep = staticmethod(lambda s: None)
+            m.time = Clock()
+            check(m.load(folder, dry_run=False) == 0, "a load out of budget stops cleanly")
+            m.time = real_time
+            new_days = int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE checked_on = '2026-11-26'"))
+            check(0 < new_days < 1200, f"some of the night's writes are in, not all: {new_days}")
+            base = open(os.path.join(folder, "loaded", "sample-cases.csv")).read().splitlines()[1:]
+            table = {str(r[0]): str(r[1]) for r in ldb_rows(db, "SELECT receipt, checked_on FROM uscis_sample_cases")}
+            differ = [b.split(",")[0] for b in base if table[b.split(",")[0]] != b.split(",")[4]]
+            check(len(base) == 1200 and len(differ) <= 1,
+                  f"the next load's file is what the table holds, but for the receipt it stopped at: {differ}")
+            doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_load'") or "{}")
+            check(doc.get("as_of") == "2026-11-25", f"the whole load's record still names the last whole night: {doc}")
+            sent: list[int] = []
+            real_run = m.run_stmts if hasattr(m, "run_stmts") else None
+            import lib_db as ldb
+            real_stmts = ldb.run_stmts
+
+            def counting(dbx, stmts, **kw):
+                stmts = list(stmts)
+                sent.append(sum(1 for x in stmts if "INTO uscis_sample_cases" in str(x)))
+                return real_stmts(dbx, stmts, **kw)
+
+            ldb.run_stmts = counting
+            try:
+                check(m.load(folder, dry_run=False) == 0, "the next run finishes")
+            finally:
+                ldb.run_stmts = real_stmts
+            check(sum(sent) <= 1200 - new_days + 1, f"it writes only what's left: {sum(sent)} cases for {1200 - new_days} not yet written")
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE checked_on = '2026-11-26'")) == 1200,
+                  "every case now holds the night's day")
+            moves = int(db.scalar("SELECT count(*) FROM uscis_sample_events WHERE to_status = 'Case Was Approved'"))
+            check(moves == 1, f"the one status change is recorded once: {moves}")
+            doc = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_load'") or "{}")
+            check(doc.get("as_of") == "2026-11-26", "the whole load's record moves on once it's whole")
+            _ = real_run
+        finally:
+            lib_db.Database, m.time = was, real_time
+
+
 def main() -> int:
-    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_block_rows, test_day_moves):
+    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
