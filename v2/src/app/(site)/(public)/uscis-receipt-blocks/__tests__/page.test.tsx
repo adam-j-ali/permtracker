@@ -159,8 +159,12 @@ describe("/uscis-receipt-blocks: the board's receipt months and wait", () => {
     const { container } = render(await UscisReceiptBlocksPage());
     const nav = container.querySelector('nav[aria-label="On this page"]') ?? container.querySelector("nav");
     const targets = [...(nav?.querySelectorAll('a[href^="#"]') ?? [])].map((a) => a.getAttribute("href")!.slice(1));
-    expect(targets).toEqual(expect.arrayContaining(["where-now", "receipt-months", "how-long"]));
+    // The step layout's parts lead (right now, the pick: the receipt months), then the board's own.
+    expect(targets).toEqual(expect.arrayContaining(["your-case", "right-now", "pick", "how-long"]));
     for (const id of targets) expect(container.querySelector(`#${id}`)).toBeTruthy();
+    // The old addresses still land: where USCIS is now, inside right now; the receipt months, inside the pick.
+    expect(container.querySelector("#right-now #where-now")).toBeTruthy();
+    expect(container.querySelector("#pick #receipt-months")).toBeTruthy();
   });
 });
 
