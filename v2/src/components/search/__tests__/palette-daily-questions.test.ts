@@ -5,7 +5,7 @@ import { staticIndex } from "@/lib/search/siteIndex";
 
 /**
  * The questions people ask about the day each lead to the one page that answers them, first in the
- * palette's page matches (the same ranking and floor as PageMatches in NameGroups.tsx). Two daily pages
+ * palette's page matches (the palette's ranking and floor). Two daily pages
  * exist with distinct jobs: the day's decisions (/perm-updates) and where every step stands (/today).
  */
 const first = (q: string) =>

@@ -23,15 +23,16 @@ describe("searchOn", () => {
     expect(searchOn()).toBe(true);
   });
 
-  it("is the one switch the route and both pages read", () => {
+  it("is the one switch the route and the decided-case page read", () => {
     const route = read("src/app/api/search/route.ts");
     expect(route).toMatch(/if \(!searchOn\(\)\) return NextResponse\.json\(\{ error: "not_found" \}, \{ status: 404 \}\)/);
     expect(route).not.toMatch(/process\.env\.SEARCH_API/);
 
+    // The earlier search retired in Dec 2026: the page is the master search alone, and its old route says reload.
     const search = read("src/app/(site)/(public)/case-search/page.tsx");
-    expect(search).toMatch(/return searchOn\(\) \? <MasterSearchPage \/> : <EarlierCaseSearchPage \/>;/);
-    // Off, the earlier search draws exactly as it did: its own component and its own route.
-    expect(search).toMatch(/<UnifiedCaseSearch/);
+    expect(search).toMatch(/return <MasterSearchPage \/>;/);
+    expect(search).not.toMatch(/UnifiedCaseSearch|EarlierCaseSearchPage/);
+    expect(read("src/app/api/case-search/route.ts")).toMatch(/status: 410/);
 
     const decided = read("src/app/(site)/(public)/perm-cases/page.tsx");
     expect(decided).toMatch(/const master = searchOn\(\);/);
