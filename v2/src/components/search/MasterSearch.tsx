@@ -163,6 +163,8 @@ export function MasterSearch({
   return (
     <div ref={top} className="scroll-mt-24">
       <CaseSearchBox value={query.text ?? ""} onSearch={(w) => show({ ...query, text: w || null, page: 1 })} className="mt-8" />{" "}
+      {/* Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. */}
+      <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick className="mt-4 lg:hidden" />{" "}
       {!searched && !defaults ? (
         <div className="mt-4">
           <p className="text-sm font-semibold">Or start from one of these</p>{" "}
@@ -194,7 +196,7 @@ export function MasterSearch({
             Filters
           </h2>{" "}
           <div className="mt-4">
-            <FilterPanel query={query} onChange={(q) => show(q)} facets={counts.facets} onNeed={counts.need} socNames={socNames} idPrefix="side" />
+            <FilterPanel query={query} onChange={(q) => show(q)} facets={counts.facets} onNeed={counts.need} socNames={socNames} names={names} idPrefix="side" />
           </div>
         </aside>{" "}
         <div>
@@ -211,7 +213,6 @@ export function MasterSearch({
             programs={query.programs}
           />{" "}
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} className="lg:hidden" />{" "}
             <FilterChips query={query} names={names} counts={chipCounts} onChange={(q) => show(q)} />
           </div>{" "}
           {employers.suggestions.length > 0 ? (
