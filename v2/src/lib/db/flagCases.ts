@@ -404,6 +404,17 @@ const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInt
 const isCountMap = (v: unknown): v is Record<string, number> =>
   !!v && typeof v === "object" && Object.values(v as object).every(isInt);
 
+/**
+ * The summary's day. The sweeps stamp the instant they wrote it, in UTC ("2026-12-03T00:10:00Z"), and pages print its
+ * day; after 7 PM Eastern the UTC date is tomorrow's, so the day is the Eastern day of that instant. A day stays a day.
+ */
+function summaryDay(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  const at = Date.parse(v);
+  return /^\d{4}-\d{2}-\d{2}T/.test(v) && Number.isFinite(at) ? easternDay(at) : null;
+}
+
 export function parseFlagSummaryDoc(json: string, computedAt: number, now: number): FlagSummary | null {
   if (!Number.isFinite(computedAt) || now - computedAt > MAX_AGE_MS) return null;
   let d: unknown;
@@ -434,7 +445,7 @@ export function parseFlagSummaryDoc(json: string, computedAt: number, now: numbe
     pendingByPrefix: isCountMap(o.pendingByPrefix) ? o.pendingByPrefix : {},
     byMonth,
     ...(parsePermBlock(o.perm) ? { perm: parsePermBlock(o.perm) } : {}),
-    asOf: typeof o.asOf === "string" ? o.asOf : null,
+    asOf: summaryDay(o.asOf),
     computedAt,
   };
 }
