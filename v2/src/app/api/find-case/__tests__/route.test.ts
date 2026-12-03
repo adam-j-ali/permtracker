@@ -7,7 +7,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 const findCase = vi.fn();
 vi.mock("@/lib/findCase", () => ({ findCase: (...a: unknown[]) => findCase(...a) }));
-vi.mock("@convex/lib/time", () => ({ easternDay: () => "2026-11-10" }));
+vi.mock("@convex/lib/time", async (importOriginal) => ({ ...(await importOriginal<object>()), easternDay: () => "2026-11-10" }));
+const seriesOf = vi.fn();
+vi.mock("@/lib/search/engine", () => ({ seriesOf: (...a: unknown[]) => seriesOf(...a) }));
+vi.mock("@/lib/db/client", () => ({ rows: vi.fn() }));
+let searchIsOn = true;
+vi.mock("@/lib/search/switch", () => ({ searchOn: () => searchIsOn }));
 
 const { GET } = await import("../route");
 
@@ -58,5 +63,47 @@ describe("GET /api/find-case", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect((await res.json()).error).toMatch(/couldn't be read/);
     err.mockRestore();
+  });
+});
+
+/**
+ * view=nearby: the days either side of a missed day that a name was filed on, for the finder in every case box. The
+ * finder's route answers it, not the search's: the search sits behind Cloudflare's browser check, and the case box
+ * runs in frames on other sites, where that check can't be passed.
+ */
+describe("GET /api/find-case?view=nearby", () => {
+  const point = (day: string, total: number) => ({ period: { grain: "day", start: day, end: day }, total });
+  beforeEach(() => {
+    seriesOf.mockReset();
+    searchIsOn = true;
+  });
+
+  it("counts the name's filings a week either side of the day, by filing day, through the one search", async () => {
+    seriesOf.mockResolvedValue([point("2026-01-28", 2), point("2026-01-29", 0), point("2026-02-02", 1)]);
+    const res = await get("view=nearby&program=seasonal&employer=%20Zenith%20&day=2026-01-30");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ days: [{ day: "2026-01-28", n: 2 }, { day: "2026-02-02", n: 1 }] });
+    const [query, grain, lens] = seriesOf.mock.calls[0]!;
+    expect(query).toMatchObject({ text: "Zenith", programs: ["h2a", "h2b", "cw1"], filedFrom: "2026-01-23", filedTo: "2026-02-06" });
+    expect([grain, lens]).toEqual(["day", "filed"]);
+    expect(res.headers.get("Cache-Control")).toContain("s-maxage=900");
+    expect(findCase).not.toHaveBeenCalled();
+  });
+
+  it("refuses an ask without a name or a day before any read", async () => {
+    expect((await get("view=nearby&day=2026-01-30")).status).toBe(400);
+    expect((await get("view=nearby&employer=zenith&day=2026-1-30")).status).toBe(400);
+    expect((await get(`view=nearby&employer=${"a".repeat(121)}&day=2026-01-30`)).status).toBe(400);
+    expect(seriesOf).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 when the search is off or its read fails, never an empty list", async () => {
+    searchIsOn = false;
+    expect((await get("view=nearby&employer=zenith&day=2026-01-30")).status).toBe(503);
+    searchIsOn = true;
+    seriesOf.mockRejectedValue(new Error("busy"));
+    const res = await get("view=nearby&employer=zenith&day=2026-01-30");
+    expect(res.status).toBe(503);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 });

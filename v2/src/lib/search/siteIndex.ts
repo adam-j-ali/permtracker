@@ -99,6 +99,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/perm-employers/compare": "compare sponsors side by side",
   "/layoffs": "warn layoff notices",
   "/debarments": "debarred barred banned sponsors",
+  "/debarments/settlements": "settlement settlements suspended suspension suspensions justice department fine penalty sponsors",
   "/uscis-account-reader": "uscis account updates codes silent update reader fta0 fta1 iaf fj h008 ik ik1 ika lda imag hold transfer what does my code mean case history api movement",
   "/green-card-timelines": "i-140 i-485 timeline timelines share my timeline add my dates community reports rfe premium ead advance parole biometrics interview field office service center silent update account update fta0 iaf fj h008 ik1 code i-485j supplement j people with my priority date same priority date pd cohort who has my pd",
   "/developers": "api developer developers key json mcp claude cursor chatgpt assistant connector openapi integration",

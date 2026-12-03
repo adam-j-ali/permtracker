@@ -12,16 +12,14 @@
     {
       "nginx": "case-search",
       "paths": ["/api/case-search"],
-      "challenge": false,
-      "callers": ["embed/case-status", "embed/perm-timeline", "embed/pwd-queue"],
-      "why": "The case box's name search (CaseFinder) asks it for the filings near a day, and the case box is the case-status, perm-timeline and pwd-queue frames."
+      "challenge": true
     },
     {
       "nginx": "find-case",
       "paths": ["/api/find-case"],
       "challenge": false,
       "callers": ["embed/case-status", "embed/perm-timeline", "embed/pwd-queue"],
-      "why": "The case box's name search (CaseFinder) asks it, and the case box is the case-status, perm-timeline and pwd-queue frames."
+      "why": "The case box's name search (CaseFinder) asks it, its nearby days too (view=nearby), and the case box is the case-status, perm-timeline and pwd-queue frames."
     },
     {
       "nginx": "filed-on",

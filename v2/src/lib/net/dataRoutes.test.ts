@@ -31,7 +31,7 @@ describe("the data routes", () => {
     expect(isCheckedPath("/api/reviews/older")).toBe(true);
     expect(isCheckedPath("/api/uscis-case-status")).toBe(true);
     // Frames on other sites read these, so they stay out of the check.
-    for (const framed of ["/api/case-search", "/api/find-case", "/api/suggest", "/api/soc", "/api/soc/15-1252", "/api/wage-levels/areas", "/api/plan", "/api/queue-day", "/api/perm-wages"]) {
+    for (const framed of ["/api/find-case", "/api/suggest", "/api/soc", "/api/soc/15-1252", "/api/wage-levels/areas", "/api/plan", "/api/queue-day", "/api/perm-wages"]) {
       expect(isCheckedPath(framed), framed).toBe(false);
     }
     expect(isCheckedPath("/api/health")).toBe(false);
@@ -55,7 +55,7 @@ describe("the data routes", () => {
     expect(match(new URL("https://permtracker.app/api/perm-cases?offset=0"))).toBe(true);
     expect(match(new URL("https://permtracker.app/api/perm-entities/employer?q=a"))).toBe(true);
     expect(match(new URL("https://permtracker.app/perm-cases"))).toBe(false);
-    expect(match(new URL("https://permtracker.app/api/case-search?q=a"))).toBe(false);
+    expect(match(new URL("https://permtracker.app/api/find-case?employer=a"))).toBe(false);
     expect(match(new URL("https://challenges.cloudflare.com/api/perm-cases"))).toBe(false);
     const sent: Record<string, string>[] = [];
     await handle({ request: () => ({ headers: () => ({ accept: "application/json" }) }), continue: async (o: { headers: Record<string, string> }) => void sent.push(o.headers) });
@@ -70,7 +70,7 @@ describe("the data routes", () => {
     expect(isCheckedRequest(new URL("https://permtracker.app/api/lca-cases"), origin)).toBe(true);
     expect(isCheckedRequest("https://example.com/api/perm-cases", origin)).toBe(false);
     expect(isCheckedRequest("/api/sweep-stamp", origin)).toBe(false);
-    expect(isCheckedRequest("/api/case-search?q=a", origin)).toBe(false);
+    expect(isCheckedRequest("/api/find-case?employer=a", origin)).toBe(false);
     expect(isCheckedRequest("not a url at all ::", origin)).toBe(false);
   });
 });
