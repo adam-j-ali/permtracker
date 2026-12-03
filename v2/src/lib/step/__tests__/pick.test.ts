@@ -171,3 +171,21 @@ describe("a pick in words", () => {
     expect(pickWords(read("pick=month&at=2026-11&vs=off"), true)).toBe("Nov 2026");
   });
 });
+
+describe("the period set beside the pick, outside the record", () => {
+  // Dec 2 2026: on a record from Oct 1, "other=2026-08" showed October beside the pick with nothing said, so the
+  // page and its address named different months.
+  const SHORT = { today: "2026-12-02", first: "2026-10-01", last: "2026-12-01" };
+
+  it("says which period it asked for and which it shows instead", () => {
+    const p = read("pick=month&at=2026-11&vs=other&other=2026-08", SHORT);
+    expect(p.other).toMatchObject({ grain: "month", start: "2026-10-01" });
+    expect(p.notes).toContain("Aug 2026 is outside our record, so Oct 2026 is set beside it instead.");
+  });
+
+  it("says nothing when the period asked for is inside the record", () => {
+    const p = read("pick=month&at=2026-11&vs=other&other=2026-10", SHORT);
+    expect(p.other).toMatchObject({ start: "2026-10-01" });
+    expect(p.notes).toEqual([]);
+  });
+});
