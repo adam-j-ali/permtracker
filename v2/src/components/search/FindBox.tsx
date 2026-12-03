@@ -30,6 +30,7 @@ import { RecentSearchesField, useRecentSearches } from "@/components/search/Rece
 import { useNameSuggestions } from "@/components/search/DidYouMean";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useCyclingExample } from "@/hooks/useCyclingExample";
 import { trackLookup, trackSearchResultClicked } from "@/lib/funnelEvents";
 import { formatInt } from "@/lib/format";
 import { hasEveryWord, normalizeText } from "@/lib/fuzzy";
@@ -96,9 +97,16 @@ export interface FindBoxProps {
   source?: string;
   /** Words in the empty box; never a whole example number (one read as already typed). */
   placeholder?: string;
+  /**
+   * Examples the empty box goes through while nobody is using it (useCyclingExample), in place of `placeholder`; the
+   * same rule: never a whole example number.
+   */
+  examples?: readonly string[];
 }
 
-export function FindBox({ className, source, placeholder }: FindBoxProps) {
+const NO_EXAMPLES: readonly string[] = [];
+
+export function FindBox({ className, source, placeholder, examples }: FindBoxProps) {
   const router = useRouter();
   const inputId = React.useId();
   const listId = React.useId();
@@ -107,6 +115,8 @@ export function FindBox({ className, source, placeholder }: FindBoxProps) {
   const [focused, setFocused] = React.useState(false);
   const [dismissed, setDismissed] = React.useState(false);
   const [active, setActive] = React.useState(0);
+  // Held while the box is in use, so the example never changes under the reader's eyes.
+  const example = useCyclingExample(examples ?? NO_EXAMPLES, focused || value !== "");
 
   const typed = value.replace(/\s+/g, " ").trim();
   const record = idOf(typed);
@@ -308,7 +318,7 @@ export function FindBox({ className, source, placeholder }: FindBoxProps) {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onKeyDown={onKeyDown}
-            placeholder={placeholder}
+            placeholder={examples?.length ? example : placeholder}
             autoComplete="off"
             autoCapitalize="none"
             autoCorrect="off"

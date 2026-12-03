@@ -9,6 +9,7 @@ import { FolderSimpleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { NoNumber } from "@/components/tools/CaseLookupForm";
 import { FindBox } from "@/components/search/FindBox";
+import { FIND_EXAMPLES } from "@/lib/search/findExamples";
 import { CasePromises } from "@/components/tools/CasePromises";
 import { HeroSteps } from "@/components/home/HeroSteps";
 import { aboutMonths } from "@/lib/board";
@@ -235,7 +236,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
           <CasePromises compact className="mt-3" />{" "}
           {/* The one box (U1, Dec 2026): a case number, a receipt, an employer, a law firm or a job, answered by /find.
               The placeholder is kept short: the field is 212px wide at 320 (hero-placeholder.test.ts). */}
-          <FindBox className="mt-4" placeholder="For example, Microsoft" source="home-hero" />{" "}
+          <FindBox className="mt-4" examples={FIND_EXAMPLES} source="home-hero" />{" "}
           <NoNumber
             searchHref="/tools/perm-timeline-calculator"
             searchLabel="Estimate your wait from your filing month"
