@@ -228,6 +228,8 @@ const ISOLATED_UNIT_FILES = [
   // Added 2026-11-24. Mocks @sentry/nextjs onto a real Sentry Node client, which holds process-wide state (its
   // client, its HTTP and console hooks): no neighbour may share its process.
   "src/lib/__tests__/sentry-config.test.ts",
+  // Added 2026-12-02. Mocks ../client, react's cache and server-only for the seasonal record's hourly read.
+  "src/lib/db/__tests__/seasonalDecisionHours.test.ts",
   // Added 2026-11-23. Mocks ../client and sets per-test answers.
   "src/lib/db/__tests__/wageDeterminations.test.ts",
   "src/lib/db/__tests__/caseWageContext.test.ts",
