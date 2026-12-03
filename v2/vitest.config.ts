@@ -52,6 +52,7 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/policy/__tests__/ruleExplainers.test.ts",
   // Added 2026-11-30: the sample's day and its block rows mock ../client.
   "src/lib/db/__tests__/dateSourcesSampleDay.test.ts",
+  "src/lib/db/__tests__/smallStageRecords.test.ts",
   "src/lib/db/__tests__/uscisSampleBlockRows.test.ts",
   "src/lib/db/__tests__/seasonalWageRequests.test.ts",
   "src/lib/db/__tests__/permCaseDetail.test.ts",
