@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
  * events on a disabled control so it never fires at all. This component states
  * the reason in the same line that says which page you are on, and points both
  * buttons at it with `aria-describedby` so it is announced rather than merely
- * present. It is the pattern `UnifiedCaseSearch`'s `Field` already uses for a
+ * present. It is the pattern the search's own fields use for a
  * refused filter.
  *
  * LOADING IS A THIRD STATE, not a flavour of "no more pages". While a page is

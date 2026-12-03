@@ -100,7 +100,6 @@ describe("the rows of a list pre-load on intent", () => {
   // next/link asks the server for every one as its row scrolls into view. Measured Nov 10 2026: the pages sending
   // the most pre-loads were the lists below, and one employer's page drew about 80 such links.
   const lists = [
-    "src/components/tools/UnifiedCaseSearch.tsx",
     "src/components/tools/CaseBrowser.tsx",
     "src/components/tools/FlagCaseBrowser.tsx",
     "src/components/tools/LiveCaseBrowser.tsx",
