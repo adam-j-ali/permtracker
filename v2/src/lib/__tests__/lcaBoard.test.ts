@@ -6,6 +6,7 @@ import {
   lcaDays,
   lcaFlow,
   lcaOutcome,
+  lcaReadAt,
   lcaToday,
   lcaTodayText,
   lcaWaits,
@@ -125,6 +126,26 @@ describe("lcaToday", () => {
     const friday = lcaToday(days, est("2026-11-27", 5, 50), est("2026-11-27", 9));
     expect(friday.last).toMatchObject({ date: "2026-11-25" });
     expect(lcaToday(days, null, est("2026-12-09", 9)).last).toBeNull();
+  });
+});
+
+describe("lcaReadAt", () => {
+  it("is the newest of the check's pass and any move it saw later that day, so a count is never older than its moves", () => {
+    // Arrange: Wed Dec 2 2026, the morning pass finished 5:52 AM; three certifications were seen at 9:15 AM.
+    const pass = est("2026-12-02", 5, 52);
+    const moves = [
+      { t: est("2026-12-02", 5, 48), to: "WITHDRAWN", n: 15 },
+      { t: est("2026-12-02", 9, 15), to: "CERTIFIED", n: 3 },
+      { t: est("2026-12-01", 16, 5), to: "WITHDRAWN", n: 2 },
+    ];
+
+    // Act, Assert
+    expect(lcaReadAt(pass, moves)).toBe(est("2026-12-02", 9, 15));
+    // Moves no later than the pass leave it as it is; an earlier day's late move doesn't move today's read.
+    expect(lcaReadAt(pass, moves.slice(0, 1))).toBe(pass);
+    expect(lcaReadAt(est("2026-12-01", 5, 50), moves.slice(2))).toBe(est("2026-12-01", 16, 5));
+    // No pass on record: none.
+    expect(lcaReadAt(null, moves)).toBeNull();
   });
 });
 
