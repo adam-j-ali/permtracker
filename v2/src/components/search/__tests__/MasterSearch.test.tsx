@@ -142,12 +142,61 @@ describe("FilterSheet", () => {
   it("holds picks until Show, which names how many cases they'd show", () => {
     const onApply = vi.fn();
     render(<FilterSheet query={EMPTY_QUERY} onApply={onApply} />);
-    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filters and sort" }));
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByLabelText(/^PERM/));
     expect(onApply).not.toHaveBeenCalled();
     // The program counts for the draft (PERM ticked): 7.
     fireEvent.click(within(dialog).getByRole("button", { name: "Show 7 cases" }));
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ programs: ["perm"], page: 1 }));
+  });
+
+  // Owner, Dec 2 2026: every way to narrow and order the cases shows on a phone's first screen.
+  it("shows every section as a button, marks the ones holding a choice, and opens the sheet at the one pressed", () => {
+    render(<FilterSheet query={{ ...EMPTY_QUERY, filedFrom: "2026-01-01" }} onApply={vi.fn()} quick />);
+    const quick = screen.getByRole("list", { name: "Filter or sort by" });
+    const labels = within(quick).getAllByRole("button").map((b) => b.textContent);
+    expect(labels).toEqual(expect.arrayContaining(["Sort", "Program", "Status", "Employer", "Law firm", "State", "Occupation", "Visa", "Wage", "Changed status"]));
+    // A section holding a choice says so, in words a screen reader reads too.
+    expect(labels).toContain("Filed (set)");
+    expect(labels).toContain("Decided");
+    fireEvent.click(within(quick).getByRole("button", { name: "Employer" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.querySelector("#sheet-sec-employer")).toHaveAttribute("open");
+  });
+
+  it("sorts from the sheet, held until Show like every other pick", () => {
+    const onApply = vi.fn();
+    render(<FilterSheet query={EMPTY_QUERY} onApply={onApply} />);
+    fireEvent.click(screen.getByRole("button", { name: "Filters and sort" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Sort"), { target: { value: "wage-desc" } });
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Show/ }));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ sort: "wage-desc", page: 1 }));
+  });
+
+  it("picks several employers by name, each a tick, and keeps the picked ones listed", () => {
+    useNameSuggestions.mockImplementation((...args: unknown[]) => ({
+      suggestions:
+        args[0] === "employer" && args[1] === "acme"
+          ? [
+              { kind: "employer", name: "Acme Corp", slug: "acme-corp", href: "/perm-employers/acme-corp", cases: 40, score: 1 },
+              { kind: "employer", name: "Acme Labs", slug: "acme-labs", href: "/perm-employers/acme-labs", cases: 9, score: 0.9 },
+            ]
+          : [],
+      loading: false,
+      settled: true,
+    }));
+    const onApply = vi.fn();
+    render(<FilterSheet query={EMPTY_QUERY} onApply={onApply} quick />);
+    fireEvent.click(within(screen.getByRole("list", { name: "Filter or sort by" })).getByRole("button", { name: "Employer" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Find an employer"), { target: { value: "acme" } });
+    fireEvent.click(within(dialog).getByLabelText(/^Acme Corp/));
+    fireEvent.click(within(dialog).getByLabelText(/^Acme Labs/));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Show/ }));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ employers: ["acme-corp", "acme-labs"] }));
+    useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));
   });
 });

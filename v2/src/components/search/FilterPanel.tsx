@@ -5,15 +5,17 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { GROUP_FILL } from "./searchParts";
+import { useNameSuggestions } from "./DidYouMean";
 import {
   GROUP_ORDER,
   PICKABLE_PROGRAMS,
   PICKABLE_SOURCES,
   PROGRAM_LABEL,
+  SORT_LABEL,
   SOURCE_LABEL,
 } from "@/lib/search/address";
 import type { FacetField } from "@/lib/search/plan";
-import type { Program, SearchQuery, Source, StatusGroup } from "@/lib/search/query";
+import { LIST_MAX, SORTS, type Program, type SearchQuery, type Sort, type Source, type StatusGroup } from "@/lib/search/query";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -24,6 +26,56 @@ import { dayFromNumber, dayNumber, easternDay } from "@convex/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
 
 export type FacetCounts = Partial<Record<FacetField, { value: string; n: number }[]>>;
+
+/** The panel's sections, in its order: the first screen's quick buttons open the phone's sheet at one of them. */
+export const FILTER_SECTIONS = [
+  ["sort", "Sort"],
+  ["program", "Program"],
+  ["status", "Status"],
+  ["filed", "Filed"],
+  ["decided", "Decided"],
+  ["employer", "Employer"],
+  ["firm", "Law firm"],
+  ["wage", "Wage"],
+  ["state", "State"],
+  ["occupation", "Occupation"],
+  ["visa", "Visa"],
+  ["changed", "Changed status"],
+  ["source", "Source"],
+] as const;
+export type FilterSection = (typeof FILTER_SECTIONS)[number][0];
+
+/** Whether a section holds a choice, for the quick buttons' marks. */
+export function sectionActive(q: SearchQuery, key: FilterSection): boolean {
+  switch (key) {
+    case "sort":
+      return q.sort !== SORTS[0];
+    case "program":
+      return q.programs.length > 0;
+    case "status":
+      return q.groups.length > 0 || q.statuses.length > 0;
+    case "filed":
+      return q.filedFrom !== null || q.filedTo !== null;
+    case "decided":
+      return q.decidedFrom !== null || q.decidedTo !== null;
+    case "employer":
+      return q.employers.length > 0;
+    case "firm":
+      return q.firms.length > 0;
+    case "wage":
+      return q.wageMin !== null || q.wageMax !== null;
+    case "state":
+      return q.states.length > 0;
+    case "occupation":
+      return q.socs.length > 0;
+    case "visa":
+      return q.visas.length > 0;
+    case "changed":
+      return changedAsked(q);
+    case "source":
+      return q.sources.length > 0;
+  }
+}
 
 /**
  * Every filter the search has, each with the cases its values hold within the other filters.
@@ -39,7 +91,10 @@ export function FilterPanel({
   facets,
   onNeed,
   socNames = {},
+  names,
   idPrefix,
+  openSection,
+  withSort = false,
 }: {
   query: SearchQuery;
   onChange: (next: SearchQuery) => void;
@@ -47,16 +102,42 @@ export function FilterPanel({
   onNeed: (field: FacetField) => void;
   /** Occupation names by their job code ("15-1252"), where the page has them. */
   socNames?: Record<string, string>;
+  /** Employers' and law firms' names by their page's slug, for the ones picked. */
+  names?: { employers: Record<string, string>; firms: Record<string, string> };
   /** Keeps ids apart when the panel is drawn twice (the wide column and the phone's sheet). */
   idPrefix: string;
+  /** A section to open, the one a quick button asked for. */
+  openSection?: FilterSection | null;
+  /** The sort too: the phone's sheet holds every choice; the wide screen sorts above its list. */
+  withSort?: boolean;
 }) {
+  const sec = (key: FilterSection) => `${idPrefix}-sec-${key}`;
   const set = (over: Partial<SearchQuery>) => onChange({ ...query, ...over, page: 1 });
   const countOf = (field: FacetField, value: string) => facets[field]?.find((f) => f.value === value)?.n;
   const toggle = <T extends string>(list: readonly T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   return (
     <div className="space-y-6">
-      <Group legend="Program">
+      {withSort ? (
+        <div id={sec("sort")} className="scroll-mt-4">
+          <label htmlFor={`${idPrefix}-sort`} className="block font-heading text-base font-bold">
+            Sort
+          </label>{" "}
+          <select
+            id={`${idPrefix}-sort`}
+            value={query.sort}
+            onChange={(e) => set({ sort: e.target.value as Sort })}
+            className={cn(FIELD, "mt-1 block")}
+          >
+            {SORTS.map((o) => (
+              <option key={o} value={o}>
+                {SORT_LABEL[o]}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}{" "}
+      <Group legend="Program" id={sec("program")}>
         {PICKABLE_PROGRAMS.map((p) => (
           <Tick
             key={p}
@@ -68,7 +149,7 @@ export function FilterPanel({
           />
         ))}
       </Group>{" "}
-      <Group legend="Status">
+      <Group legend="Status" id={sec("status")}>
         {/* A status the picked programs can't hold (none counted once the counts are in) isn't offered: shown as zero
             it reads as "none yet". One already picked always stays, so it can be taken off. */}
         {GROUP_ORDER.filter((g) => query.groups.includes(g) || !facets.status_group || (countOf("status_group", g) ?? 0) > 0).map((g) => (
@@ -83,22 +164,48 @@ export function FilterPanel({
           />
         ))}
       </Group>{" "}
+      <div id={sec("filed")} className="scroll-mt-4">
       <DateRange
         legend="Filed"
         id={`${idPrefix}-filed`}
         from={query.filedFrom}
         to={query.filedTo}
         onChange={(filedFrom, filedTo) => set({ filedFrom, filedTo })}
-      />{" "}
+      />
+      </div>{" "}
+      <div id={sec("decided")} className="scroll-mt-4">
       <DateRange
         legend="Decided"
         id={`${idPrefix}-decided`}
         from={query.decidedFrom}
         to={query.decidedTo}
         onChange={(decidedFrom, decidedTo) => set({ decidedFrom, decidedTo })}
-      />{" "}
-      <WageRange id={`${idPrefix}-wage`} min={query.wageMin} max={query.wageMax} onChange={(wageMin, wageMax) => set({ wageMin, wageMax })} />{" "}
-      <Fold title="Worksite state" active={query.states.length > 0} onOpen={() => onNeed("state")}>
+      />
+      </div>{" "}
+      <Fold id={sec("employer")} title="Employer" active={query.employers.length > 0} open={openSection === "employer"} onOpen={() => {}}>
+        <PickNames
+          id={`${idPrefix}-employer`}
+          kind="employer"
+          noun="employer"
+          values={query.employers}
+          names={names?.employers ?? {}}
+          onChange={(employers) => set({ employers })}
+        />
+      </Fold>{" "}
+      <Fold id={sec("firm")} title="Law firm" active={query.firms.length > 0} open={openSection === "firm"} onOpen={() => {}}>
+        <PickNames
+          id={`${idPrefix}-firm`}
+          kind="attorney"
+          noun="law firm"
+          values={query.firms}
+          names={names?.firms ?? {}}
+          onChange={(firms) => set({ firms })}
+        />
+      </Fold>{" "}
+      <div id={sec("wage")} className="scroll-mt-4">
+        <WageRange id={`${idPrefix}-wage`} min={query.wageMin} max={query.wageMax} onChange={(wageMin, wageMax) => set({ wageMin, wageMax })} />
+      </div>{" "}
+      <Fold id={sec("state")} title="Worksite state" active={query.states.length > 0} open={openSection === "state"} onOpen={() => onNeed("state")}>
         <PickMany
           id={`${idPrefix}-state`}
           legend="Worksite state"
@@ -109,7 +216,7 @@ export function FilterPanel({
           onChange={(states) => set({ states })}
         />
       </Fold>{" "}
-      <Fold title="Occupation" active={query.socs.length > 0} onOpen={() => onNeed("soc_group")}>
+      <Fold id={sec("occupation")} title="Occupation" active={query.socs.length > 0} open={openSection === "occupation"} onOpen={() => onNeed("soc_group")}>
         <PickMany
           id={`${idPrefix}-soc`}
           legend="Occupation"
@@ -120,7 +227,7 @@ export function FilterPanel({
           onChange={(socs) => set({ socs })}
         />
       </Fold>{" "}
-      <Fold title="Visa held when filed" active={query.visas.length > 0} onOpen={() => onNeed("visa_class")}>
+      <Fold id={sec("visa")} title="Visa held when filed" active={query.visas.length > 0} open={openSection === "visa"} onOpen={() => onNeed("visa_class")}>
         <PickMany
           id={`${idPrefix}-visa`}
           legend="Visa held when filed"
@@ -132,8 +239,10 @@ export function FilterPanel({
         />
       </Fold>{" "}
       <Fold
+        id={sec("changed")}
         title="Changed status"
         active={changedAsked(query)}
+        open={openSection === "changed"}
         onOpen={() => {
           onNeed("changed_from");
           onNeed("changed_to");
@@ -193,7 +302,7 @@ export function FilterPanel({
           onChange={(changedTo) => set({ changedTo })}
         />
       </Fold>{" "}
-      <Group legend="Where the case comes from">
+      <Group legend="Where the case comes from" id={sec("source")}>
         {PICKABLE_SOURCES.map((s) => (
           <Tick
             key={s}
@@ -208,9 +317,9 @@ export function FilterPanel({
   );
 }
 
-function Group({ legend, children }: { legend: string; children: ReactNode }) {
+function Group({ legend, id, children }: { legend: string; id?: string; children: ReactNode }) {
   return (
-    <fieldset>
+    <fieldset id={id} className="scroll-mt-4">
       <legend className="font-heading text-base font-bold">{legend}</legend>{" "}
       <div className="mt-1">{children}</div>
     </fieldset>
@@ -325,14 +434,30 @@ function WageRange({
   );
 }
 
-function Fold({ title, active, onOpen, children }: { title: string; active: boolean; onOpen: () => void; children: ReactNode }) {
+function Fold({
+  id,
+  title,
+  active,
+  open = false,
+  onOpen,
+  children,
+}: {
+  id?: string;
+  title: string;
+  active: boolean;
+  /** Opened by a quick button. */
+  open?: boolean;
+  onOpen: () => void;
+  children: ReactNode;
+}) {
   return (
     <details
-      open={active || undefined}
+      id={id}
+      open={active || open || undefined}
       onToggle={(e) => {
         if ((e.currentTarget as HTMLDetailsElement).open) onOpen();
       }}
-      className="group"
+      className="group scroll-mt-4"
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-heading text-base font-bold [&::-webkit-details-marker]:hidden">
         <span>{title}</span>{" "}
@@ -408,6 +533,70 @@ function PickMany({
             checked={values.includes(o.value)}
             onChange={() => toggle(o.value)}
           />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * Any number of employers or law firms, found by name: a few letters ask the site's own name lookup, and each name
+ * found is a tick with the filings behind it. Picked ones stay listed first, with their names, so they can be taken
+ * off; a list holds at most LIST_MAX, as the address does.
+ */
+function PickNames({
+  id,
+  kind,
+  noun,
+  values,
+  names,
+  onChange,
+}: {
+  id: string;
+  kind: "employer" | "attorney";
+  noun: string;
+  values: readonly string[];
+  names: Record<string, string>;
+  onChange: (values: string[]) => void;
+}) {
+  const [find, setFind] = useState("");
+  const [known, setKnown] = useState<Record<string, string>>({});
+  const needle = find.trim();
+  const asking = needle.length >= 2;
+  const { suggestions, loading } = useNameSuggestions(kind, needle, asking);
+  const nameOf = (slug: string) => names[slug] ?? known[slug] ?? slug;
+  // A name is kept as it's ticked (never copied from each answer, which would redraw without end).
+  const toggle = (v: string, name?: string) => {
+    if (name && known[v] !== name) setKnown((k) => ({ ...k, [v]: name }));
+    onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v].slice(0, LIST_MAX));
+  };
+  const found = asking ? suggestions.filter((n) => !values.includes(n.slug)) : [];
+  const idOf = (v: string) => `${id}-${v.replace(/[^A-Za-z0-9]+/g, "_")}`;
+  const article = /^[aeiou]/i.test(noun) ? "an" : "a";
+  return (
+    <fieldset>
+      <legend className="sr-only">{noun === "law firm" ? "Law firms" : "Employers"}</legend>{" "}
+      {values.map((v) => (
+        <Tick key={v} id={idOf(v)} label={nameOf(v)} checked onChange={() => toggle(v)} />
+      ))}{" "}
+      <label htmlFor={`${id}-find`} className="mt-1 block text-sm">
+        Find {article} {noun}{" "}
+        <input
+          id={`${id}-find`}
+          type="search"
+          autoComplete="off"
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          className={cn(FIELD, "mt-1 block")}
+        />
+      </label>{" "}
+      {asking && loading && found.length === 0 ? <p className="mt-2 text-sm text-soft">Looking…</p> : null}{" "}
+      {asking && !loading && found.length === 0 ? (
+        <p className="mt-2 text-sm text-soft">No other {noun} matches &quot;{needle}&quot;.</p>
+      ) : null}{" "}
+      <div className="mt-2">
+        {found.map((n) => (
+          <Tick key={n.slug} id={idOf(n.slug)} label={n.name} count={n.cases} checked={false} onChange={() => toggle(n.slug, n.name)} />
         ))}
       </div>
     </fieldset>

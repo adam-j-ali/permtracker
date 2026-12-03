@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { useCyclingExample } from "@/hooks/useCyclingExample";
+import { FIND_EXAMPLES } from "@/lib/search/findExamples";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { RecentSearchesField } from "@/components/search/RecentSearches";
@@ -33,6 +35,9 @@ export function CaseSearchBox({
 }) {
   const id = useId();
   const [text, setText] = useState(value);
+  const [focused, setFocused] = useState(false);
+  // The same examples as the homepage's box, held while the box is in use.
+  const example = useCyclingExample(FIND_EXAMPLES, focused || text !== "");
   // A new search from elsewhere (a chip removed, Back) shows its words.
   useEffect(() => setText(value), [value]);
 
@@ -58,7 +63,8 @@ export function CaseSearchBox({
       <p id={`${id}-note`} className="mt-1 text-sm leading-relaxed text-soft">
         A case number opens its case. A receipt number opens the USCIS lookup.
       </p>{" "}
-      <div className="mt-3 flex gap-2">
+      {/* On a phone the button sits under the box, so the box (and its example) has the whole width. */}
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <RecentSearchesField
           record="submit"
           value={text}
@@ -75,15 +81,17 @@ export function CaseSearchBox({
             type="search"
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             maxLength={TEXT_MAX}
             autoComplete="off"
             enterKeyHint="search"
             aria-describedby={`${id}-note`}
-            placeholder="Case number or employer"
+            placeholder={example}
             className="h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </RecentSearchesField>{" "}
-        <button type="submit" className={cn(buttonVariants({ size: "lg" }), "shrink-0")}>
+        <button type="submit" className={cn(buttonVariants({ size: "lg" }), "w-full shrink-0 sm:w-auto")}>
           <MagnifyingGlassIcon aria-hidden="true" className="size-5" weight="bold" />{" "}
           <span>Search</span>
         </button>

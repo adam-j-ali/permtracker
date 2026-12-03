@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { CheckIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
 
-import { FilterPanel } from "./FilterPanel";
+import { FILTER_SECTIONS, FilterPanel, sectionActive, type FilterSection } from "./FilterPanel";
 import { useFacets } from "./useFacets";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -18,22 +18,42 @@ import { cn } from "@/lib/utils";
  * Choices in the sheet wait: each pick only recounts, and the button at the foot says how many cases the picks would
  * show ("Show 1,204 cases"), so a reader can try several before the list behind moves once. Closing the sheet any
  * other way keeps the search as it was.
+ *
+ * With `quick`, every section of the panel is also a button of its own on the page (Sort, Program, Status, Filed ...),
+ * marked when it holds a choice, so a reader sees every way to narrow and order the cases before opening anything; each
+ * opens the sheet at its section.
  */
 export function FilterSheet({
   query,
   carried,
   onApply,
   socNames,
+  names,
+  quick = false,
   className,
 }: {
   query: SearchQuery;
   carried?: URLSearchParams;
   onApply: (next: SearchQuery) => void;
   socNames?: Record<string, string>;
+  names?: { employers: Record<string, string>; firms: Record<string, string> };
+  quick?: boolean;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(query);
+  const [section, setSection] = useState<FilterSection | null>(null);
+  // Opened at a section: scrolled to it once the sheet has drawn.
+  useEffect(() => {
+    if (!open || !section) return;
+    const t = setTimeout(() => document.getElementById(`sheet-sec-${section}`)?.scrollIntoView({ block: "start" }), 60);
+    return () => clearTimeout(t);
+  }, [open, section]);
+  const openAt = (key: FilterSection | null) => {
+    setDraft(query);
+    setSection(key);
+    setOpen(true);
+  };
   const counts = useFacets(draft, carried, open);
   const active = chipsOf(query, {}).filter((c) => c.id !== "text").length;
   const n = counts.total;
@@ -42,21 +62,59 @@ export function FilterSheet({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) setDraft(query);
+        if (next) {
+          setDraft(query);
+          setSection(null);
+        }
         setOpen(next);
       }}
     >
-      <DialogTrigger className={cn(buttonVariants({ variant: "outline" }), "min-h-11", className)}>
-        <SlidersHorizontalIcon aria-hidden="true" className="size-5" />{" "}
-        <span>{active ? `Filters (${active})` : "Filters"}</span>
-      </DialogTrigger>
+      <div className={className}>
+        <DialogTrigger className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
+          <SlidersHorizontalIcon aria-hidden="true" className="size-5" />{" "}
+          <span>{active ? `Filters and sort (${active})` : "Filters and sort"}</span>
+        </DialogTrigger>{" "}
+        {quick ? (
+          <ul className="mt-2 flex flex-wrap gap-2" aria-label="Filter or sort by">
+            {FILTER_SECTIONS.map(([key, label]) => {
+              const on = sectionActive(query, key);
+              return (
+                <li key={key}>
+                  <button
+                    type="button"
+                    onClick={() => openAt(key)}
+                    className={cn(
+                      "inline-flex min-h-11 items-center gap-1.5 border-2 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      on ? "border-foreground bg-card font-semibold" : "border-border bg-card hover:border-foreground",
+                    )}
+                  >
+                    {on ? <CheckIcon aria-hidden="true" className="size-4" weight="bold" /> : null}
+                    <span>{label}</span>
+                    {on ? <span className="sr-only"> (set)</span> : null}
+                  </button>{" "}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </div>
       <DialogContent className="top-auto bottom-0 left-0 z-[70] grid max-h-[88dvh] w-full max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-0 border-x-0 border-b-0 p-0 pb-[env(safe-area-inset-bottom)] sm:max-w-none">
         <div className="border-b-2 border-border px-4 pt-4 pb-3 pr-14">
-          <DialogTitle>Filters</DialogTitle>{" "}
+          <DialogTitle>Filters and sort</DialogTitle>{" "}
           <DialogDescription>Each pick recounts the cases. The list changes when you press Show.</DialogDescription>
         </div>{" "}
         <div className="overflow-y-auto px-4 py-4">
-          <FilterPanel query={draft} onChange={setDraft} facets={counts.facets} onNeed={counts.need} socNames={socNames} idPrefix="sheet" />
+          <FilterPanel
+            query={draft}
+            onChange={setDraft}
+            facets={counts.facets}
+            onNeed={counts.need}
+            socNames={socNames}
+            names={names}
+            idPrefix="sheet"
+            openSection={section}
+            withSort
+          />
         </div>{" "}
         <div className="flex gap-2 border-t-2 border-border px-4 py-3">
           <button
