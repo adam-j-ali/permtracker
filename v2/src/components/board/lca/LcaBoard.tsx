@@ -6,13 +6,15 @@ import { BOARD_DATASETS, LIST_DATASETS } from "./datasets";
 import { LcaMonthsSection } from "@/components/board/lca/MonthsSection";
 import { LcaTodaySection } from "@/components/board/lca/TodaySection";
 import { LcaWaitSection } from "@/components/board/lca/WaitSection";
+import { StepPage } from "@/components/board/step/StepPage";
+import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/StepPick";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
-import { ChapterNav } from "@/components/entities/Chapters";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { BOARD_GRAINS, BOARD_SPANS, decidedBars, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -23,10 +25,12 @@ import { formatMonth } from "@/lib/dolFormat";
 import { filedLastMonth, waitingSplit } from "@/lib/figureVisuals";
 import { chartMonths } from "@/lib/filingMonths";
 import { formatInt } from "@/lib/format";
-import { lcaDays, lcaFlow, lcaToday, lcaWaits, wholeMonthDays, workdayRunning } from "@/lib/lcaBoard";
+import { lcaDays, lcaFlow, lcaReadAt, lcaToday, lcaWaits, wholeMonthDays, workdayRunning } from "@/lib/lcaBoard";
 import { filingMonthDays, pwdFiledBars } from "@/lib/pwdBoardMonths";
 import { lineFromDays, waitPhrase } from "@/lib/pwdLine";
 import { softFail } from "@/lib/softRead";
+import { lcaRecords } from "@/lib/step/lcaRecords";
+import { LCA_STEP } from "@/lib/step/schemes";
 import { easternDay } from "@/lib/time";
 import { longDate } from "@convex/lib/months";
 
@@ -37,8 +41,12 @@ import { longDate } from "@convex/lib/months";
  * findable by employer. The PERM and wage request boards' shape (src/components/board/perm/PermBoard.tsx,
  * src/components/board/pwd/PwdBoard.tsx).
  *
- * In reading order: the search box (the LCA list's own, so a search opens its answer in place), then the strip of
- * figures, the filing months, today, each day, the wait, and the list of LCAs in short pages.
+ * On the step pages' one layout (src/components/board/step/StepPage.tsx, Dec 2 2026): your case (the LCA list's own
+ * search, so a search opens its answer in place), right now (where DOL is, today with the read's time, the last full
+ * day against the same weekday a week before, still in process, the wait, the last month's filings, DOL's files), the
+ * pick (any period of decisions and filings, set beside another, src/lib/step/lcaRecords.ts), the pictures (the pick
+ * drawn, the filing months, today, each day, the wait) and the list of LCAs in short pages, then the explanations
+ * folded at the foot.
  *
  * TWO RECORDS, SAID APART. Our check of DOL's case-status service holds every LCA DOL has confirmed since January 2026,
  * in process ones included, with no wage; it reads DOL every morning, after DOL's batch of certifications (the rules
@@ -62,12 +70,14 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
   const [summary, disclosure] = await Promise.all([getLcaSummary(), getLcaDisclosureSummary()]);
   // The filing months the record holds whole: the check's walk reached only slivers of the months before January 2026.
   const held = chartMonths(summary?.byMonth ?? [], BOARD_SPANS.month);
-  const reads = await getLcaBoardReads(held[0] ? `${held[0].month}-01` : null).catch(softFail("lca-cases/board.getLcaBoardReads", null));
+  const filedFrom = held[0] ? `${held[0].month}-01` : null;
+  const reads = await getLcaBoardReads(filedFrom).catch(softFail("lca-cases/board.getLcaBoardReads", null));
 
   // The render's clock comes with the reads, so every "today" on the board is said against one.
   const now = reads?.now ?? Date.parse(`${easternDay()}T12:00:00Z`);
   const today = easternDay(now);
-  const asOf = reads?.asOf ?? null;
+  // One read time for the strip, today, the wait and the pick: the newest pass, or a move seen later that day.
+  const asOf = reads ? lcaReadAt(reads.asOf, reads.moves) : null;
   const readDay = asOf !== null ? easternDay(asOf) : null;
   const days = reads ? lcaDays(reads.moves, readDay) : [];
   const reading = reads ? lcaToday(days, asOf, now) : null;
@@ -114,8 +124,18 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
     url: `${SITE_URL}/lca-cases`,
   });
 
+  // The step pages' one layout: the pick reads the Eastern day, the day the LCA board dates DOL's morning batch by.
+  const step = lcaRecords({
+    today,
+    moves: reads?.moves ?? [],
+    asOf,
+    filedMonths: summary?.byMonth ?? [],
+    filedByDay: reads?.filedByDay ?? [],
+    filedFrom: reads ? filedFrom : null,
+  });
+  const records = [step.decided, step.filed] as const;
+
   const sections = [
-    { id: "now", label: "Now" },
     { id: "months", label: "Filing months" },
     ...(reading && (reading.today || reading.last) ? [{ id: "today", label: "Today" }] : []),
     { id: "days", label: "Each day" },
@@ -123,113 +143,182 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
     ...(cases ? [{ id: "browse", label: "LCAs" }] : []),
   ];
 
-  const body = (
-    <>
-      <ChapterNav items={sections} />{" "}
-      {/* Where DOL is, today with the read's time and the last whole day, what's still in process, the wait, the last
-          month's filings and DOL's files: the boards' strip, DOL's line in lime, the colour that marks it on the bars. */}
-      <section aria-label="H-1B LCAs at DOL now">
-        <LcaNowStrip
-          reading={reading}
-          working={
-            line && lineDay
-              ? {
-                  value: lineDay,
-                  split: {
-                    parts: [
-                      { value: Math.round(line.filed * line.decidedShare), tone: "good" as const },
-                      { value: line.filed - Math.round(line.filed * line.decidedShare), tone: "wait" as const },
-                    ],
-                    label: `${Math.round(line.decidedShare * 100)}% of the ${formatInt(line.filed)} LCAs filed that day are decided.`,
-                  },
-                  // No link on the lime card: a link's colour on lime falls under the contrast floor.
-                  note: `${Math.round(line.decidedShare * 100)}% of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.`,
-                }
-              : null
-          }
-          waiting={
-            summary
-              ? { n: summary.pending, note: "DOL has seven working days to decide one", ...(split ? { split } : {}) }
-              : null
-          }
-          wait={newestWait ? { workdays: newestWait.workdays, on: newestWait.date } : null}
-          filed={lastMonth ?? null}
-          file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
-        />{" "}
-        <FinePrint summary="How these are measured" className="mt-3">
-          <div className="space-y-3 text-base leading-relaxed text-soft">
-            <p>
-              The day DOL is deciding is the earliest busy filing day it hasn&apos;t decided half of. It comes from our
-              check of every LCA still in process. DOL issues its certifications in one batch early each working
-              morning. Our check reads DOL every morning after that batch, so today&apos;s count is the batch itself. Each
-              day is dated by the morning DOL issued it, and a withdrawal an employer makes during a day is counted the
-              next morning.
-            </p>{" "}
-            <p>
-              The wait is how long the LCAs DOL certified on its newest morning had waited, counted in DOL working days
-              from the day the middle one was filed. The decided count is DOL&apos;s own published files, which carry the
-              wage offered on every decided LCA through the last published quarter.
-            </p>
-          </div>
-        </FinePrint>
-      </section>{" "}
-
-      <LcaMonthsSection
-        bars={bars}
-        months={monthDays}
-        frontDay={line?.day ?? null}
-        frontMonth={frontMonth}
-        where={where}
-        decidedFrom={decidedDays[0]?.date ?? null}
-      />{" "}
-      <SectionNext
-        label="Next steps for a filed LCA"
-        steps={[
-          { href: "/perm-case-status", label: "Look up an LCA by its number" },
-          { href: "/perm-case-alerts", label: "Email me the day my LCA is decided" },
-          { href: "#wait", label: "When mine will likely be certified" },
-        ]}
-      />{" "}
-
-      <LcaTodaySection reading={reading} days={days} filedByDay={reads?.filedByDay ?? []} flow={flow} />{" "}
-
-      <LcaWaitSection waits={waits} today={today} asOf={asOf} />{" "}
-      <SectionNext
-        label="Next steps after the LCA"
-        steps={[
-          { href: "/lca-wages", label: "H-1B salaries, from DOL's LCA files" },
-          { href: "/h1b-employers", label: "Top H-1B employers" },
-          { href: "/h1b-lottery-odds", label: "H-1B lottery odds" },
-        ]}
-      />
-    </>
-  );
-
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={datasetSchema} />
-
-      <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+    <StepPage
+      head={<JsonLdScript schema={datasetSchema} />}
+      title={
+        <>
           Where <KeepWhole>H-1B</KeepWhole> LCAs stand at DOL
-        </h1>{" "}
-        {/* The answer first: the sentence a search result or an AI answer quotes. */}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        </>
+      }
+      lead={
+        <>
           {lede ? <>{keepWhole(lede)} </> : null}
           Search by the employer&apos;s name to find one.
-        </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          The employer files it with DOL before the <KeepWhole>H-1B</KeepWhole> petition. The search gives its number, the
-          job title, the filing date and the status.
-        </p>
-      </header>{" "}
+        </>
+      }
+      chapters={sections}
+      // The LCA list's own search is the case box: a search opens its answer in place, and its pages of LCAs follow the
+      // pictures. Without the list (a frame of the board), a lookup box stands in.
+      around={cases ? (middle) => cases(middle, { summary, disclosure }) : undefined}
+      yourCase={
+        <>
+          <CaseLookupForm
+            className="max-w-2xl"
+            compact
+            label="LCA number or employer"
+            names
+            help={null}
+            source="lca-cases"
+            finderProgram="lca"
+            flatFinder
+          />{" "}
+          <SectionNext label="Follow by email" steps={[{ href: "/perm-case-alerts", label: "Email me the day my LCA is decided" }]} />
+        </>
+      }
+      now={
+        // Where DOL is, today with the read's time, the last full day against the same weekday a week before, what's
+        // still in process, the wait, the last month's filings and DOL's files: DOL's line in lime, the colour that
+        // marks it on the bars.
+        <section aria-label="H-1B LCAs at DOL now">
+          <LcaNowStrip
+            reading={reading}
+            weekBefore={step.weekBefore}
+            working={
+              line && lineDay
+                ? {
+                    value: lineDay,
+                    split: {
+                      parts: [
+                        { value: Math.round(line.filed * line.decidedShare), tone: "good" as const },
+                        { value: line.filed - Math.round(line.filed * line.decidedShare), tone: "wait" as const },
+                      ],
+                      label: `${Math.round(line.decidedShare * 100)}% of the ${formatInt(line.filed)} LCAs filed that day are decided.`,
+                    },
+                    // No link on the lime card: a link's colour on lime falls under the contrast floor.
+                    note: `${Math.round(line.decidedShare * 100)}% of that day's ${formatInt(line.filed)} decided, our check of ${longDate(line.asOf)}.`,
+                  }
+                : null
+            }
+            waiting={
+              summary
+                ? { n: summary.pending, note: "DOL has seven working days to decide one", ...(split ? { split } : {}) }
+                : null
+            }
+            wait={newestWait ? { workdays: newestWait.workdays, on: newestWait.date } : null}
+            filed={lastMonth ?? null}
+            file={disclosure ? { rows: disclosure.rows, through: longDate(disclosure.latestDecision) } : null}
+          />
+        </section>
+      }
+      pick={
+        <SearchParamsBoundary>
+          <StepPickPanel
+            scheme={LCA_STEP}
+            records={records}
+            today={today}
+            intro={
+              <p>
+                Any day, week, month, quarter, year, fiscal year or range of <KeepWhole>H-1B</KeepWhole> LCAs, set beside the
+                one before, a year earlier or any other.
+              </p>
+            }
+          />
+        </SearchParamsBoundary>
+      }
+      pictures={
+        <>
+          <StepPicturesBoundary scheme={LCA_STEP} records={records} today={today} />{" "}
 
-      <div className="mt-10">{cases ? cases(body, { summary, disclosure }) : <div className="space-y-10">{body}</div>}</div>{" "}
+          <LcaMonthsSection
+            bars={bars}
+            months={monthDays}
+            frontDay={line?.day ?? null}
+            frontMonth={frontMonth}
+            where={where}
+            decidedFrom={decidedDays[0]?.date ?? null}
+          />{" "}
+          <SectionNext
+            label="Next steps for a filed LCA"
+            steps={[
+              { href: "/perm-case-status", label: "Look up an LCA by its number" },
+              { href: "/perm-case-alerts", label: "Email me the day my LCA is decided" },
+              { href: "#wait", label: "When mine will likely be certified" },
+            ]}
+          />{" "}
 
-      <StepBothSources here="/lca-cases" groups={["h1b"]} />{" "}
-      <PageBasics page="lca-cases" />{" "}
-      <DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]} className="mt-8 border-t-2 border-border pt-4" />
-    </div>
+          <LcaTodaySection reading={reading} days={days} filedByDay={reads?.filedByDay ?? []} flow={flow} />{" "}
+
+          <LcaWaitSection waits={waits} today={today} asOf={asOf} />{" "}
+          <SectionNext
+            label="Next steps after the LCA"
+            steps={[
+              { href: "/lca-wages", label: "H-1B salaries, from DOL's LCA files" },
+              { href: "/h1b-employers", label: "Top H-1B employers" },
+              { href: "/h1b-lottery-odds", label: "H-1B lottery odds" },
+            ]}
+          />
+        </>
+      }
+      how={
+        <div className="space-y-6">
+          {/* Once the header's second line: it pushed the search box's field under a phone's first screen (836 px of
+              844, Dec 2 2026), so the header holds the answer alone, as the seasonal board's does. */}
+          <div>
+            <h3 className="font-heading text-lg font-bold">What the search finds</h3>{" "}
+            <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+              The employer files an LCA with DOL before the <KeepWhole>H-1B</KeepWhole> petition. The search gives its
+              number, the job title, the filing date and the status.
+            </p>
+          </div>{" "}
+          <div>
+            <h3 className="font-heading text-lg font-bold">How the figures are measured</h3>{" "}
+            <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
+              <p>
+                The day DOL is deciding is the earliest busy filing day it hasn&apos;t decided half of. It comes from our
+                check of every LCA still in process. DOL issues its certifications in one batch early each working
+                morning. Our check reads DOL every morning after that batch, so today&apos;s count is the batch itself.
+                Each day is dated by the morning DOL issued it, and a withdrawal an employer makes during a day is counted
+                the next morning.
+              </p>{" "}
+              <p>
+                The wait is how long the LCAs DOL certified on its newest morning had waited, counted in DOL working days
+                from the day the middle one was filed. The decided count is DOL&apos;s own published files, which carry
+                the wage offered on every decided LCA through the last published quarter.
+              </p>
+            </div>
+          </div>{" "}
+          <div>
+            <h3 className="font-heading text-lg font-bold">How a picked period is counted</h3>{" "}
+            <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
+              <p>
+                Days are Eastern days. A decision counts on the morning DOL issued it, from our own daily check of
+                DOL&apos;s case status.{" "}
+                {step.decided ? `Our check holds every day from ${longDate(step.decided.first)}, so an older period isn't counted. ` : null}
+                DOL&apos;s published files go back further, but they aren&apos;t counted by day here.
+              </p>{" "}
+              <p>
+                Filings count by the day each LCA was filed, from our check of DOL&apos;s case-status service. A recent
+                month keeps growing for a while, because our check finds an LCA once its walk of DOL&apos;s case numbers
+                reaches it.
+              </p>{" "}
+              <p>
+                A month still under way is set beside the same number of DOL&apos;s working days of the other. Two periods
+                with different numbers of working days are compared per working day. Today is set beside another day
+                only counted to the same time of day. A weekend morning holds the withdrawals and denials our check saw
+                then, and they still count in a total.
+              </p>
+            </div>
+          </div>
+        </div>
+      }
+      questions={<PageBasics page="lca-cases" />}
+      sources={
+        <>
+          <StepBothSources here="/lca-cases" groups={["h1b"]} />{" "}
+          <DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]} className="mt-8 border-t-2 border-border pt-4" />
+        </>
+      }
+    />
   );
 }

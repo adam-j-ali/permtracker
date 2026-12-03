@@ -111,6 +111,25 @@ const PWD_FILED: StepSeriesScheme = {
 
 export const PWD_STEP: StepScheme = { path: "/pwd-cases", name: "PERM wage requests", series: [PWD_DECIDED, PWD_FILED] };
 
+/**
+ * H-1B LCAs (H-1B, H-1B1 and E-3): what DOL certified, denied or saw withdrawn, by the morning it issued them, from our
+ * daily check (src/lib/step/lcaRecords.ts); and the LCAs filed. PERM's words and fills, so the two read alike, and none
+ * repeats a heading of the LCA board's own ("LCAs filed each day" is its four-week card).
+ */
+const LCA_DECIDED: StepSeriesScheme = {
+  ...PERM_DECIDED,
+  search: { programs: ["lca"], date: "decided", sort: "decided-desc" },
+};
+
+/** Our check finds an LCA when its walk of DOL's case numbers reaches it: PERM's cautious month, not a measured lag. */
+const LCA_FILED: StepSeriesScheme = {
+  ...PERM_FILED,
+  search: { programs: ["lca"], date: "filed", sort: "filed-desc" },
+  growingWords: "still growing, our check finds late LCAs",
+};
+
+export const LCA_STEP: StepScheme = { path: "/lca-cases", name: "H-1B LCAs", series: [LCA_DECIDED, LCA_FILED] };
+
 /** The full search for a picture's cases: the scheme's programs, its date inside the period. */
 export function casesHref(s: StepSeriesScheme, p: Pick<Period, "start" | "end">): string {
   const q = {

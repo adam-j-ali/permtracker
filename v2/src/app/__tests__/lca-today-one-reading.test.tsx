@@ -88,6 +88,44 @@ describe("the LCA board's today, one reading", () => {
     expect(section).toContain("Monday, Nov 30, the whole day");
   });
 
+  it("on the step page, gives the last full day its own figure against the same weekday a week before", async () => {
+    // Arrange: the Monday before Nov 30 certified 1,200.
+    const reads = await getLcaBoardReads("2026-01-01", NOW);
+    const days = lcaDays(reads.moves, "2026-12-01");
+    const reading = lcaToday(days, reads.asOf, NOW);
+    const weekBefore = { date: "2026-11-23", total: 1200, certified: 1200, denied: 0, withdrawn: 0 };
+
+    // Act
+    const strip = text(
+      renderToStaticMarkup(
+        <LcaNowStrip reading={reading} weekBefore={weekBefore} working={null} waiting={null} wait={null} filed={null} file={null} />,
+      ),
+    );
+    const unread = text(
+      renderToStaticMarkup(
+        <LcaNowStrip
+          reading={{ ...reading, today: null }}
+          weekBefore={weekBefore}
+          working={null}
+          waiting={null}
+          wait={null}
+          filed={null}
+          file={null}
+        />,
+      ),
+    );
+
+    // Assert: today's batch, then Monday on its own, set beside the Monday before.
+    expect(strip).toContain("Decided today");
+    expect(strip).toContain("Last full day, Mon Nov 30");
+    expect(strip).toContain("1,432");
+    expect(strip).toContain("on the Monday before");
+    expect(strip).toContain("Monday, Nov 30: 1,432 certified");
+    // Before today's batch is read, today's figure is the last full day: it isn't drawn twice.
+    expect(unread).toContain("Decided Nov 30");
+    expect(unread).not.toContain("Last full day");
+  });
+
   it("reads the moves per status on the status-and-time index, and never DOL's files", async () => {
     await getLcaBoardReads("2026-01-01", NOW);
     const moves = calls.find((c) => c.sql.includes("FROM lca_case_events") && !c.sql.includes("JOIN"))!;

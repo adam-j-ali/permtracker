@@ -226,8 +226,11 @@ export function writePick(p: Pick, b: PickBounds): Record<(typeof PICK_KEYS)[num
   };
 }
 
-/** DOL's working day before `day`; it never runs past the longest closure on record. */
-function workdayBefore(day: string): string {
+/**
+ * DOL's working day before `day`; it never runs past the longest closure on record. The day a comparison sets beside a
+ * working day, so a record that counts today so far carries this day counted to the same time.
+ */
+export function workdayBefore(day: string): string {
   let d = addDays(day, -1);
   for (let i = 0; i < 60 && !isWorkday(d); i++) d = addDays(d, -1);
   return d;

@@ -129,6 +129,23 @@ export function workdayRunning(bars: readonly BoardBar[], days: readonly LcaDay[
   });
 }
 
+/**
+ * When the board's count was read: the check's newest pass, or a move it saw later that same Eastern day (a reader's
+ * own lookup re-reads one LCA, and the move is dated that day), so the time a count is said "as of" is never older
+ * than a move inside it. On Wed Dec 2 2026 the morning pass finished at 5:52 AM and three certifications came in at
+ * 9:15 AM. Null with no pass on record.
+ */
+export function lcaReadAt(asOf: number | null, moves: readonly LcaMoveRow[]): number | null {
+  if (asOf === null) return null;
+  const day = lcaDayOf(asOf);
+  let at = asOf;
+  for (const m of moves) {
+    const t = Number(m.t);
+    if (t > at && lcaDayOf(t) === day) at = t;
+  }
+  return at;
+}
+
 export interface LcaToday {
   /** The clock the reading was taken at, epoch ms. */
   now: number;

@@ -9,10 +9,12 @@ import {
 } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 
+import { lastFigure } from "@/components/board/perm/BoardParts";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
 import { Spark, SplitBar, type SplitPart } from "@/components/data/FigureVisual";
 import { formatInt } from "@/lib/format";
-import { lcaTodayText, type LcaToday } from "@/lib/lcaBoard";
+import { lcaTodayText, type LcaDay, type LcaToday } from "@/lib/lcaBoard";
+import { dayName } from "@/lib/todaySoFar";
 import { monthDay } from "@convex/lib/months";
 
 /**
@@ -35,12 +37,31 @@ export interface LcaNowStripProps {
   filed: { label: string; value: string; spark: readonly number[]; trend?: FigureTrend } | null;
   /** DOL's published files: the LCAs they hold and the day they run through. */
   file: { rows: number; through: string | null } | null;
+  /**
+   * The step page's strip (src/components/board/step/StepPage.tsx): the last full day gets its own figure, set beside
+   * the same weekday a week before (src/lib/step/lcaRecords.ts). Null when DOL didn't work that day; left out, the last
+   * full day stays a line under today's figure.
+   */
+  weekBefore?: LcaDay | null;
 }
+
+/** An LCA day as the boards' last-full-day figure reads it. */
+const decidedOf = (d: LcaDay) => ({ day: d.date, counts: { decided: d.total } });
 
 const ICON = "text-primary-text";
 
-export function LcaNowStrip({ working, reading, waiting, wait, filed, file }: LcaNowStripProps) {
-  const today = reading ? lcaTodayText(reading) : null;
+export function LcaNowStrip({ working, reading, waiting, wait, filed, file, weekBefore }: LcaNowStripProps) {
+  const ownLast = weekBefore !== undefined;
+  const text = reading ? lcaTodayText(reading) : null;
+  const today = text && ownLast ? { ...text, last: null } : text;
+  // Before today's batch is read, today's figure already shows the last full day: it gets no second figure.
+  const last =
+    ownLast && reading?.last && reading.today
+      ? lastFigure(decidedOf(reading.last), weekBefore ? decidedOf(weekBefore) : null, {
+          href: "#days",
+          text: `${dayName(reading.last.date)}: ${formatInt(reading.last.certified)} certified`,
+        })
+      : null;
   return (
     <FigureRow id="now" className="scroll-mt-24">
       {working ? (
@@ -74,6 +95,16 @@ export function LcaNowStrip({ working, reading, waiting, wait, filed, file }: Lc
               ) : null}
             </>
           }
+        />
+      ) : null}{" "}
+      {last ? (
+        <Figure
+          kind="measured"
+          label={last.label}
+          icon={<CalendarCheckIcon weight="bold" className={ICON} />}
+          value={last.value}
+          trend={last.trend}
+          note={last.note}
         />
       ) : null}{" "}
       {waiting ? (
