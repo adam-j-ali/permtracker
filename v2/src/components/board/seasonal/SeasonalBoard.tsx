@@ -4,22 +4,24 @@ import { SectionNext } from "@/components/board/perm/BoardParts";
 import { SeasonalNowStrip } from "@/components/board/seasonal/BoardParts";
 import { FORM_ORDER, SeasonalFormsSection } from "@/components/board/seasonal/FormsSection";
 import { SeasonalMonthsSection } from "@/components/board/seasonal/MonthsSection";
-import { ProgramSwitch } from "@/components/board/seasonal/ProgramSwitch";
+import { ProgramShown, ProgramSwitch } from "@/components/board/seasonal/ProgramSwitch";
 import { SeasonalTodaySection } from "@/components/board/seasonal/TodaySection";
 import { SeasonalWaitSection, type TimingRow } from "@/components/board/seasonal/WaitSection";
+import { StepPage } from "@/components/board/step/StepPage";
+import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/StepPick";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
-import { ChapterNav } from "@/components/entities/Chapters";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { BOARD_GRAINS, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import type { FlagSummary } from "@/lib/db/flagCases";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getDailyDecisions, type DailyDecisions } from "@/lib/db/publicData";
-import { getSeasonalBoardReads, type SeasonalBoardReads } from "@/lib/db/seasonalBoard";
+import { getSeasonalBoardReads, MOVE_DAYS, type SeasonalBoardReads } from "@/lib/db/seasonalBoard";
 import { getSeasonalPublishedSummary, getSeasonalSummary } from "@/lib/db/seasonalCases";
 import { getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
@@ -52,7 +54,9 @@ import {
 import type { SeasonalVisa } from "@/lib/seasonalForms";
 import type { SeasonalTiming } from "@/lib/seasonalTiming";
 import { softFail } from "@/lib/softRead";
-import { easternDay } from "@/lib/time";
+import { seasonalStep } from "@/lib/step/schemes";
+import { seasonalRecords } from "@/lib/step/seasonalRecords";
+import { easternDay, MS_PER_DAY } from "@/lib/time";
 import { longDate, monthDay } from "@convex/lib/months";
 import { BOARD_DATASETS, LIST_DATASETS } from "./datasets";
 
@@ -64,9 +68,12 @@ import { BOARD_DATASETS, LIST_DATASETS } from "./datasets";
  * DOL decides, and every filing, findable by employer. The PERM, wage request and LCA boards' shape
  * (src/components/board/lca/LcaBoard.tsx).
  *
- * In reading order: the search box (the list's own, so a search opens its answer in place), the picker, then the
- * picked program's strip of figures, filing months, newest day, each day, wait and forms, and the list of filings in
- * short pages.
+ * On the step pages' one layout (src/components/board/step/StepPage.tsx, Dec 2 2026): your case (the filing list's own
+ * search, so a search opens its answer in place), right now (the wait and what the page covers, the program picker and
+ * the picked program's strip of figures), the pick (the program's applications decided and filed, any period, set
+ * beside another, src/lib/step/seasonalRecords.ts), the pictures (the pick drawn, the filing months, the newest day,
+ * each day, the wait and the forms) and the list of filings in short pages, then the explanations folded at the foot.
+ * The picker writes `?program=` and every slot follows it (ProgramSwitch, ProgramShown).
  *
  * TWO RECORDS, SAID APART. Our check of DOL's case-status service holds every H-2A, H-2B and CW-1 filing DOL has
  * confirmed, pending ones included, read every morning (the rules are src/lib/seasonalBoard.ts). DOL's quarterly files
@@ -282,6 +289,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
     };
   };
 
+
   const views = Object.fromEntries(SEASONAL_PROGRAMS.map((p) => [p, viewOf(p)])) as Record<SeasonalProgram, ReturnType<typeof viewOf>>;
   const all = views.all;
   // The opening line holds 25 words at most (scripts/audit_headings.py): the live answer and one short line. The wait
@@ -294,77 +302,256 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
     .join(" ");
   const waitLine = all.line ? `The ones filed that day have waited ${waitPhrase(all.line.waitDays)}. ` : "";
 
-  const panel = (v: ReturnType<typeof viewOf>) => {
+  // Each program's two records for the pick (src/lib/step/seasonalRecords.ts), from the reads above.
+  const movesFrom = reads ? reads.now - MOVE_DAYS * MS_PER_DAY : null;
+  const recordsOf = (program: SeasonalProgram) => {
+    const r = seasonalRecords({
+      program,
+      now,
+      today,
+      files: series,
+      moves: reads?.moves ?? [],
+      movesFrom,
+      asOf,
+      filed: reads?.filed ?? [],
+      filedFrom: since,
+      shortFrom,
+    });
+    return [r.decided, r.filed] as const;
+  };
+  const records = Object.fromEntries(SEASONAL_PROGRAMS.map((p) => [p, recordsOf(p)])) as Record<SeasonalProgram, ReturnType<typeof recordsOf>>;
+
+  /** Right now for one program: what our check is missing, then its strip of figures. */
+  const nowPanel = (v: ReturnType<typeof viewOf>) => {
     const lineDay = v.line ? longDate(v.line.day) : null;
     const wageWords = v.wageVisas.length > 1 ? "H-2B and CW-1" : (v.wageVisas[0] ?? "");
-    const sections = [
-      { id: "now", label: "Now" },
-      { id: "months", label: "Filing months" },
-      ...(v.reading && (v.reading.last || v.reading.before) ? [{ id: "today", label: "Last working day" }] : []),
-      { id: "days", label: "Each day" },
-      { id: "wait", label: "How long" },
-      { id: "forms", label: "Forms" },
-      ...(cases ? [{ id: "browse", label: "Filings" }] : []),
-    ];
     return (
-      <>
-        <ChapterNav items={sections} />{" "}
-        <section aria-label={`${programWords(v.program)} filings at DOL now`}>
-          {v.shortNote ? <p className="mb-3 max-w-3xl border-l-4 border-data-warn pl-4 text-base leading-relaxed">{keepWhole(v.shortNote)}</p> : null}
-          <SeasonalNowStrip
-            working={
-              v.line && lineDay
-                ? {
-                    label: `DOL is deciding ${wageWords} wage requests filed on`,
-                    value: lineDay,
-                    split: {
-                      parts: [
-                        { value: Math.round(v.line.filed * v.line.decidedShare), tone: "good" as const },
-                        { value: v.line.filed - Math.round(v.line.filed * v.line.decidedShare), tone: "wait" as const },
-                      ],
-                      label: `${Math.round(v.line.decidedShare * 100)}% of the ${formatInt(v.line.filed)} wage requests filed that day are decided.`,
-                    },
-                    // No link on the lime card: a link's colour on lime falls under the contrast floor.
-                    note: `${Math.round(v.line.decidedShare * 100)}% of that day's ${formatInt(v.line.filed)} decided, our check of ${longDate(v.line.asOf)}.`,
-                  }
-                : null
-            }
-            reading={v.reading}
-            waiting={
-              reads && since
-                ? {
-                    n: v.waitingNow,
-                    note: `${v.program === "all" && summary?.asOf ? `Checked ${longDate(summary.asOf)}. ` : ""}Filed since ${formatMonth(since.slice(0, 7))}.${
-                      v.stale ? ` ${formatInt(v.stale)} older ones are left out.` : ""
-                    }`,
-                    ...(v.split ? { split: v.split } : {}),
-                  }
-                : null
-            }
-            decided={
-              v.program === "all" && summary
-                ? {
-                    n: summary.decided,
-                    note: (() => {
-                      const earliest = [...summary.byMonth].map((m) => m.month).sort()[0];
-                      return earliest && longDate(`${earliest}-01`) ? `Filed since ${longDate(`${earliest}-01`)}` : "Every filing our check holds";
-                    })(),
-                  }
-                : null
-            }
-            wait={v.newestWait ? { days: v.newestWait.days, on: v.newestWait.date, what: `${v.newestWaitWhat === "wage requests" ? "Wage requests" : "Applications"} decided ${monthDay(v.newestWait.date)} waited` } : null}
-            filed={
-              v.lastMonth
-                ? {
-                    ...v.lastMonth,
-                    note: `${programWords(v.program)} ${FORMS_WORDS[v.program]}, by the month filed${v.lastShort ? ". H-2A applications are left out" : ""}`,
-                  }
-                : null
-            }
-            file={v.file}
+      <section aria-label={`${programWords(v.program)} filings at DOL now`}>
+        {v.shortNote ? <p className="mb-3 max-w-3xl border-l-4 border-data-warn pl-4 text-base leading-relaxed">{keepWhole(v.shortNote)}</p> : null}
+        <SeasonalNowStrip
+          working={
+            v.line && lineDay
+              ? {
+                  label: `DOL is deciding ${wageWords} wage requests filed on`,
+                  value: lineDay,
+                  split: {
+                    parts: [
+                      { value: Math.round(v.line.filed * v.line.decidedShare), tone: "good" as const },
+                      { value: v.line.filed - Math.round(v.line.filed * v.line.decidedShare), tone: "wait" as const },
+                    ],
+                    label: `${Math.round(v.line.decidedShare * 100)}% of the ${formatInt(v.line.filed)} wage requests filed that day are decided.`,
+                  },
+                  // No link on the lime card: a link's colour on lime falls under the contrast floor.
+                  note: `${Math.round(v.line.decidedShare * 100)}% of that day's ${formatInt(v.line.filed)} decided, our check of ${longDate(v.line.asOf)}.`,
+                }
+              : null
+          }
+          reading={v.reading}
+          waiting={
+            reads && since
+              ? {
+                  n: v.waitingNow,
+                  note: `${v.program === "all" && summary?.asOf ? `Checked ${longDate(summary.asOf)}. ` : ""}Filed since ${formatMonth(since.slice(0, 7))}.${
+                    v.stale ? ` ${formatInt(v.stale)} older ones are left out.` : ""
+                  }`,
+                  ...(v.split ? { split: v.split } : {}),
+                }
+              : null
+          }
+          decided={
+            v.program === "all" && summary
+              ? {
+                  n: summary.decided,
+                  note: (() => {
+                    const earliest = [...summary.byMonth].map((m) => m.month).sort()[0];
+                    return earliest && longDate(`${earliest}-01`) ? `Filed since ${longDate(`${earliest}-01`)}` : "Every filing our check holds";
+                  })(),
+                }
+              : null
+          }
+          wait={v.newestWait ? { days: v.newestWait.days, on: v.newestWait.date, what: `${v.newestWaitWhat === "wage requests" ? "Wage requests" : "Applications"} decided ${monthDay(v.newestWait.date)} waited` } : null}
+          filed={
+            v.lastMonth
+              ? {
+                  ...v.lastMonth,
+                  note: `${programWords(v.program)} ${FORMS_WORDS[v.program]}, by the month filed${v.lastShort ? ". H-2A applications are left out" : ""}`,
+                }
+              : null
+          }
+          file={v.file}
+        />
+      </section>
+    );
+  };
+
+  /** The pick for one program: its applications, decided and filed, by any period. */
+  const pickPanel = (program: SeasonalProgram) => {
+    const short = shortFrom && (program === "all" || program === "h-2a") ? shortFrom : null;
+    const lastFile = short ? records[program][0]?.last : null;
+    return (
+      <StepPickPanel
+        scheme={seasonalStep(program)}
+        records={records[program]}
+        today={today}
+        intro={
+          <p>
+            {keepWhole(
+              `Any day, week, month, quarter, year, fiscal year or range of ${programWords(program)} applications, set beside the one before, a year earlier or any other.`,
+            )}
+            {short && lastFile ? (
+              <>
+                {" "}
+                {keepWhole(
+                  `Decisions after ${longDate(lastFile)} wait for DOL's next file. Our check is missing many H-2A applications, so its own count would read low.`,
+                )}
+              </>
+            ) : null}
+          </p>
+        }
+      />
+    );
+  };
+
+  /** The pictures for one program: the pick drawn, then the board's own sections. */
+  const picturesPanel = (v: ReturnType<typeof viewOf>) => (
+    <>
+      <StepPicturesBoundary scheme={seasonalStep(v.program)} records={records[v.program]} today={today} />{" "}
+
+      <SeasonalMonthsSection
+        bars={v.bars}
+        months={v.opened}
+        nouns={`${programWords(v.program)} applications`}
+        filesThrough={v.fileThrough}
+        shortNote={v.shortNote}
+        program={v.program}
+      />{" "}
+      <SectionNext
+        label="Next steps for a filing"
+        steps={[
+          { href: "/perm-case-status", label: "Look up a filing by its number" },
+          { href: "/perm-case-alerts", label: "Email me the day my filing is decided" },
+          { href: "#wait", label: "When mine will likely be decided" },
+        ]}
+      />{" "}
+
+      <SeasonalTodaySection
+        reading={v.reading}
+        days={v.days}
+        filedByDay={v.decidedFiled}
+        flow={v.flow}
+        nouns={v.nouns}
+        withheld={v.withheld}
+        filedWords={v.program === "h-2a" ? "applications" : "applications and wage requests"}
+      />{" "}
+
+      <SeasonalWaitSection
+        wage={v.wageWaits}
+        certified={v.appWaits}
+        dol={{ queues: v.dolQueues, asOf: formatAsOf(times?.pwdAsOf) }}
+        timing={v.timing}
+        asOf={asOf}
+        withheld={v.withheld}
+      />{" "}
+
+      <SeasonalFormsSection
+        forms={v.forms}
+        total={summary?.total ?? 0}
+        decided={v.decidedDays}
+        perVisa={v.perVisa}
+        published={published
+          .filter((p) => programVisas(v.program).includes(p.visa))
+          .map((p) => ({ visa: p.visa, rows: p.summary.rows, latestDecision: p.summary.latestDecision }))}
+      />{" "}
+      <SectionNext
+        label="Next steps"
+        steps={[
+          { href: "/guides/h2a-case-status-and-timing", label: "What each H-2A status means" },
+          { href: "/guides/h2b-and-cw1-case-status-and-timing", label: "What each H-2B and CW-1 status means" },
+          { href: "/case-search", label: "Search every DOL program at once" },
+        ]}
+      />
+    </>
+  );
+
+  const panelsOf = (f: (p: SeasonalProgram) => ReactNode) =>
+    Object.fromEntries(SEASONAL_PROGRAMS.map((p) => [p, f(p)])) as Record<SeasonalProgram, ReactNode>;
+  // The wait and what the page covers open "Right now", under the search box: in the header they pushed the box's field
+  // below a phone's first screen (886 px of 844, Dec 2 2026). The box itself says to search by employer or number.
+  const intro = lede ? (
+    <p className="mb-6 max-w-2xl text-base leading-relaxed text-soft">
+      {waitLine}
+      {keepWhole("Seasonal farm and non-farm work and the Northern Mariana Islands' CW-1 are all here.")}
+    </p>
+  ) : null;
+
+  const datasetSchema = datasetSchemaFor(SITE_URL, BOARD_DATASETS, {
+    name: "H-2A, H-2B and CW-1 filings by filing month",
+    description:
+      "How many H-2A, H-2B and CW-1 applications, wage requests and job orders DOL has decided and how many are still waiting, by the month they were filed, with what DOL decided each day and the filing day of the wage requests it's deciding. Read per filing from DOL's own case-status service.",
+    url: `${SITE_URL}/seasonal-cases`,
+  });
+
+  const sections = [
+    { id: "months", label: "Filing months" },
+    ...(all.reading && (all.reading.last || all.reading.before) ? [{ id: "today", label: "Last working day" }] : []),
+    { id: "days", label: "Each day" },
+    { id: "wait", label: "How long" },
+    { id: "forms", label: "Forms" },
+    ...(cases ? [{ id: "browse", label: "Filings" }] : []),
+  ];
+
+  return (
+    <StepPage
+      head={<JsonLdScript schema={datasetSchema} />}
+      title={
+        <>
+          Where <KeepWhole>H-2A, H-2B or CW-1</KeepWhole> filings stand at DOL
+        </>
+      }
+      lead={lede ? keepWhole(`${lede} Search by employer below.`) : keepWhole("Seasonal farm and non-farm work, and the Northern Mariana Islands' CW-1.")}
+      chapters={sections}
+      // The filing list's own search is the case box: a search opens its answer in place, and its pages of filings follow
+      // the pictures. Without the list (a frame of the board), a lookup box stands in.
+      around={cases ? (middle) => cases(middle, { summary }) : undefined}
+      yourCase={
+        <>
+          <CaseLookupForm
+            className="max-w-2xl"
+            compact
+            label="Case number or employer"
+            names
+            help={null}
+            source="seasonal-cases"
+            finderProgram="seasonal"
+            flatFinder
           />{" "}
-          <FinePrint summary="How these are measured" className="mt-3">
-            <div className="space-y-3 text-base leading-relaxed text-soft">
+          <SectionNext label="Follow by email" steps={[{ href: "/perm-case-alerts", label: "Email me the day my filing is decided" }]} />
+        </>
+      }
+      now={
+        // The program picker writes the address the pick and the pictures follow, so every slot shows one program.
+        <>
+          {intro}
+          <SearchParamsBoundary>
+            <ProgramSwitch panels={panelsOf((p) => nowPanel(views[p]))} />
+          </SearchParamsBoundary>
+        </>
+      }
+      pick={
+        <SearchParamsBoundary>
+          <ProgramShown panels={panelsOf(pickPanel)} />
+        </SearchParamsBoundary>
+      }
+      pictures={
+        <SearchParamsBoundary>
+          <ProgramShown panels={panelsOf((p) => picturesPanel(views[p]))} />
+        </SearchParamsBoundary>
+      }
+      how={
+        <div className="space-y-6">
+          <div>
+            <h3 className="font-heading text-lg font-bold">How the figures are measured</h3>{" "}
+            <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
               <p>
                 {keepWhole(
                   "The day DOL is deciding is the earliest busy filing day of wage requests it hasn't decided half of. DOL works wage requests in filing order. It decides H-2A applications against the first day of work and works the H-2B applications filed when a season opens in random groups, so their filing days say less about where it is.",
@@ -381,108 +568,34 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
                 )}
               </p>
             </div>
-          </FinePrint>
-        </section>{" "}
-
-        <SeasonalMonthsSection
-          bars={v.bars}
-          months={v.opened}
-          nouns={`${programWords(v.program)} applications`}
-          filesThrough={v.fileThrough}
-          shortNote={v.shortNote}
-          program={v.program}
-        />{" "}
-        <SectionNext
-          label="Next steps for a filing"
-          steps={[
-            { href: "/perm-case-status", label: "Look up a filing by its number" },
-            { href: "/perm-case-alerts", label: "Email me the day my filing is decided" },
-            { href: "#wait", label: "When mine will likely be decided" },
-          ]}
-        />{" "}
-
-        <SeasonalTodaySection
-          reading={v.reading}
-          days={v.days}
-          filedByDay={v.decidedFiled}
-          flow={v.flow}
-          nouns={v.nouns}
-          withheld={v.withheld}
-          filedWords={v.program === "h-2a" ? "applications" : "applications and wage requests"}
-        />{" "}
-
-        <SeasonalWaitSection
-          wage={v.wageWaits}
-          certified={v.appWaits}
-          dol={{ queues: v.dolQueues, asOf: formatAsOf(times?.pwdAsOf) }}
-          timing={v.timing}
-          asOf={asOf}
-          withheld={v.withheld}
-        />{" "}
-
-        <SeasonalFormsSection
-          forms={v.forms}
-          total={summary?.total ?? 0}
-          decided={v.decidedDays}
-          perVisa={v.perVisa}
-          published={published
-            .filter((p) => programVisas(v.program).includes(p.visa))
-            .map((p) => ({ visa: p.visa, rows: p.summary.rows, latestDecision: p.summary.latestDecision }))}
-        />{" "}
-        <SectionNext
-          label="Next steps"
-          steps={[
-            { href: "/guides/h2a-case-status-and-timing", label: "What each H-2A status means" },
-            { href: "/guides/h2b-and-cw1-case-status-and-timing", label: "What each H-2B and CW-1 status means" },
-            { href: "/case-search", label: "Search every DOL program at once" },
-          ]}
-        />
-      </>
-    );
-  };
-
-  const panels = Object.fromEntries(SEASONAL_PROGRAMS.map((p) => [p, panel(views[p])])) as Record<SeasonalProgram, ReactNode>;
-  // The wait and what the page covers open the board under the search box: in the header they pushed the box's field
-  // below a phone's first screen (886 px of 844, Dec 2 2026). The box itself says to search by employer or number.
-  const intro = lede ? (
-    <p className="max-w-2xl text-base leading-relaxed text-soft">
-      {waitLine}
-      {keepWhole("Seasonal farm and non-farm work and the Northern Mariana Islands' CW-1 are all here.")}
-    </p>
-  ) : null;
-  const body = (
-    <>
-      {intro}{" "}
-      <ProgramSwitch panels={panels} />
-    </>
-  );
-
-  const datasetSchema = datasetSchemaFor(SITE_URL, BOARD_DATASETS, {
-    name: "H-2A, H-2B and CW-1 filings by filing month",
-    description:
-      "How many H-2A, H-2B and CW-1 applications, wage requests and job orders DOL has decided and how many are still waiting, by the month they were filed, with what DOL decided each day and the filing day of the wage requests it's deciding. Read per filing from DOL's own case-status service.",
-    url: `${SITE_URL}/seasonal-cases`,
-  });
-
-  return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <div className="pt-10 sm:pt-12" />
-      <JsonLdScript schema={datasetSchema} />
-
-      <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
-          Where <KeepWhole>H-2A, H-2B or CW-1</KeepWhole> filings stand at DOL
-        </h1>{" "}
-        {/* The answer first: the sentence a search result or an AI answer quotes. */}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          {lede ? keepWhole(`${lede} Search by employer below.`) : keepWhole("Seasonal farm and non-farm work, and the Northern Mariana Islands' CW-1.")}
-        </p>
-      </header>{" "}
-
-      <div className="mt-10">{cases ? cases(body, { summary }) : <div className="space-y-10">{body}</div>}</div>{" "}
-
-      <PageBasics page="seasonal-cases" />{" "}
-      <DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]} className="mt-8 border-t-2 border-border pt-4" />
-    </div>
+          </div>{" "}
+          <div>
+            <h3 className="font-heading text-lg font-bold">How a picked period is counted</h3>{" "}
+            <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">
+              <p>
+                {keepWhole(
+                  "The pick counts applications, the record DOL's published files hold, so both halves count one thing. A decision counts on the day DOL made it: from DOL's files through their last day, and from our own daily check after that.",
+                )}{" "}
+                {keepWhole(
+                  "Here our check's record covers only its newest five weeks, so the days between DOL's files and those aren't counted. A day neither record holds is said as not counted, never as a zero.",
+                )}
+              </p>{" "}
+              <p>
+                {keepWhole(
+                  "Filings count by the day each application was filed, from our check of DOL's case-status service. A recent month keeps growing for a while, because our check finds a filing once its walk of DOL's case numbers reaches it.",
+                )}
+              </p>{" "}
+              <p>
+                {keepWhole(
+                  "A month still under way is set beside the same number of DOL's working days of the other. Two periods with different numbers of working days are compared per working day.",
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+      }
+      questions={<PageBasics page="seasonal-cases" />}
+      sources={<DataProvenance datasets={[...new Set([...BOARD_DATASETS, ...LIST_DATASETS])]} className="mt-8 border-t-2 border-border pt-4" />}
+    />
   );
 }

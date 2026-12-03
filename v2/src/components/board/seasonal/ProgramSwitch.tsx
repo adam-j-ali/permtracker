@@ -21,6 +21,15 @@ const LABEL: Readonly<Record<SeasonalProgram, string>> = {
   "cw-1": "CW-1",
 };
 
+/**
+ * The picked program's part of a later slot of the step layout (the pick, the pictures): no picker of its own, it
+ * follows the address the switch above it writes, so every slot shows one program.
+ */
+export function ProgramShown({ panels }: { panels: Readonly<Record<SeasonalProgram, ReactNode>> }) {
+  const params = useUrlSearchParams();
+  return <>{panels[programFromParam(params.get("program"))]}</>;
+}
+
 export function ProgramSwitch({ panels }: { panels: Readonly<Record<SeasonalProgram, ReactNode>> }) {
   const params = useUrlSearchParams();
   const patch = useUrlPatch();

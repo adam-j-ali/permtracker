@@ -8,6 +8,7 @@
 
 import { EMPTY_QUERY, searchToParams, type Program, type Sort } from "@/lib/search/query";
 import type { Period } from "@/lib/search/periods";
+import { programWords, type SeasonalProgram } from "@/lib/seasonalPrograms";
 
 export interface StepMeasure {
   key: string;
@@ -129,6 +130,50 @@ const LCA_FILED: StepSeriesScheme = {
 };
 
 export const LCA_STEP: StepScheme = { path: "/lca-cases", name: "H-1B LCAs", series: [LCA_DECIDED, LCA_FILED] };
+
+/** The full search's programs for each seasonal program. */
+const SEASONAL_SEARCH: Readonly<Record<SeasonalProgram, readonly Program[]>> = {
+  all: ["h2a", "h2b", "cw1"],
+  "h-2a": ["h2a"],
+  "h-2b": ["h2b"],
+  "cw-1": ["cw1"],
+};
+
+/**
+ * One seasonal program's step (/seasonal-cases): its applications DOL certified, denied or saw withdrawn, by DOL's
+ * decision date (src/lib/step/seasonalRecords.ts), and its applications filed. "Applications" in every title: the
+ * board's own cards count wage requests too, and its four-week card is "<program> filings filed each day".
+ */
+export function seasonalStep(program: SeasonalProgram): StepScheme {
+  const programs = SEASONAL_SEARCH[program];
+  return {
+    path: "/seasonal-cases",
+    name: `${programWords(program)} applications`,
+    series: [
+      {
+        ...PERM_DECIDED,
+        title: {
+          day: "Applications decided each working day",
+          week: "Applications decided each week",
+          month: "Applications decided each month",
+          year: "Applications decided each year",
+        },
+        search: { programs, date: "decided", sort: "decided-desc" },
+      },
+      {
+        ...PERM_FILED,
+        title: {
+          day: "Applications filed each day",
+          week: "Applications filed each week",
+          month: "Applications filed each month",
+          year: "Applications filed each year",
+        },
+        search: { programs, date: "filed", sort: "filed-desc" },
+        growingWords: "still growing, our check finds late filings",
+      },
+    ],
+  };
+}
 
 /** The full search for a picture's cases: the scheme's programs, its date inside the period. */
 export function casesHref(s: StepSeriesScheme, p: Pick<Period, "start" | "end">): string {
