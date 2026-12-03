@@ -58,6 +58,12 @@ export function FilterSheet({
   const active = chipsOf(query, {}).filter((c) => c.id !== "text").length;
   const n = counts.total;
 
+  const trigger = (
+    <DialogTrigger className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
+      <SlidersHorizontalIcon aria-hidden="true" className="size-5" />{" "}
+      <span>{active ? `Filters and sort (${active})` : "Filters and sort"}</span>
+    </DialogTrigger>
+  );
   return (
     <Dialog
       open={open}
@@ -70,12 +76,11 @@ export function FilterSheet({
       }}
     >
       <div className={className}>
-        <DialogTrigger className={cn(buttonVariants({ variant: "outline" }), "min-h-11")}>
-          <SlidersHorizontalIcon aria-hidden="true" className="size-5" />{" "}
-          <span>{active ? `Filters and sort (${active})` : "Filters and sort"}</span>
-        </DialogTrigger>{" "}
+        {quick ? null : trigger}
         {quick ? (
-          <ul className="mt-2 flex flex-wrap gap-2" aria-label="Filter or sort by">
+          // The sheet's own button leads the list, so the sections take no row of their own on a phone.
+          <ul className="flex flex-wrap gap-2" aria-label="Filter or sort by">
+            <li>{trigger}</li>{" "}
             {FILTER_SECTIONS.map(([key, label]) => {
               const on = sectionActive(query, key);
               return (
