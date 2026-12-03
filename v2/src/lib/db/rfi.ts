@@ -402,6 +402,9 @@ function ageBand(x: Record<string, unknown>): AgeBand | null {
  */
 export const SMALL_STAGE_MAX = 20;
 
+/** How far over the line a stage's index count may sit and still be read: DOL's test record held at most 8 cases in one stage (Dec 3 2026). */
+const SMALL_STAGE_SLACK = 100;
+
 export interface StageRecord {
   status: string;
   employer: string | null;
@@ -635,20 +638,27 @@ export async function getStageHistory(
  * stages should not become a way to look four of them up.
  */
 export async function getSmallStageRecords(): Promise<StageRecord[]> {
+  // THE STAGE SIZES COME FROM THE STAGE INDEX ALONE. Leaving DOL's test record out of the count read the
+  // employer of every pending case (about 80,000): 1.7 s on a quiet night, 13 s under load (Dec 2 2026). The
+  // index counts each stage with the test record in, so a stage within SMALL_STAGE_SLACK of the line is read
+  // too, and the line is applied below to its real rows only.
   const r = await rows<Record<string, unknown>>(
     `WITH small AS (
-       SELECT current_status AS status FROM perm_case_status
-        WHERE ${PENDING} AND ${NOT_FIXTURE}
+       SELECT current_status AS status FROM perm_case_status INDEXED BY case_status_stage
+        WHERE ${PENDING}
         GROUP BY current_status HAVING COUNT(*) < ?
      )
      SELECT c.current_status AS status, c.employer_name, c.job_title,
             substr(c.filing_date, 1, 7) AS month
-       FROM perm_case_status c JOIN small ON small.status = c.current_status
-      WHERE c.${PENDING} AND c.${NOT_FIXTURE}
+       FROM small JOIN perm_case_status c INDEXED BY case_status_stage
+         ON c.current_status = small.status AND c.${PENDING}
+      WHERE c.${NOT_FIXTURE}
       ORDER BY c.current_status, c.filing_date`,
-    [TEST_FIXTURE_EMPLOYER, SMALL_STAGE_MAX, TEST_FIXTURE_EMPLOYER],
+    [SMALL_STAGE_MAX + SMALL_STAGE_SLACK, TEST_FIXTURE_EMPLOYER],
   );
-  return r.map((x) => ({
+  const size = new Map<string, number>();
+  for (const x of r) size.set(String(x.status), (size.get(String(x.status)) ?? 0) + 1);
+  return r.filter((x) => (size.get(String(x.status)) ?? 0) < SMALL_STAGE_MAX).map((x) => ({
     status: String(x.status),
     employer: x.employer_name == null ? null : String(x.employer_name),
     jobTitle: x.job_title == null ? null : String(x.job_title),
