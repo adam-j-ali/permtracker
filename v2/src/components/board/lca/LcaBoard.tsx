@@ -18,7 +18,7 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { BOARD_GRAINS, BOARD_SPANS, decidedBars, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
-import { getLcaBoardReads } from "@/lib/db/lcaBoard";
+import { getLcaBoardReads, getLcaDecidedMonths } from "@/lib/db/lcaBoard";
 import { getLcaDisclosureSummary, getLcaSummary } from "@/lib/db/lcaCases";
 import type { FlagDisclosureSummary, FlagSummary } from "@/lib/db/flagCases";
 import { formatMonth } from "@/lib/dolFormat";
@@ -71,7 +71,11 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
   // The filing months the record holds whole: the check's walk reached only slivers of the months before January 2026.
   const held = chartMonths(summary?.byMonth ?? [], BOARD_SPANS.month);
   const filedFrom = held[0] ? `${held[0].month}-01` : null;
-  const reads = await getLcaBoardReads(filedFrom).catch(softFail("lca-cases/board.getLcaBoardReads", null));
+  const [reads, decidedMonths] = await Promise.all([
+    getLcaBoardReads(filedFrom).catch(softFail("lca-cases/board.getLcaBoardReads", null)),
+    // The pick's months before our check's days; without them the pick starts with the check.
+    getLcaDecidedMonths().catch(softFail("lca-cases/board.getLcaDecidedMonths", null)),
+  ]);
 
   // The render's clock comes with the reads, so every "today" on the board is said against one.
   const now = reads?.now ?? Date.parse(`${easternDay()}T12:00:00Z`);
@@ -132,6 +136,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
     filedMonths: summary?.byMonth ?? [],
     filedByDay: reads?.filedByDay ?? [],
     filedFrom: reads ? filedFrom : null,
+    files: decidedMonths,
   });
   const records = [step.decided, step.filed] as const;
 

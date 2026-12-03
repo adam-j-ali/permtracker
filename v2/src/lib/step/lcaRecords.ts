@@ -11,10 +11,9 @@
  *            board's filing bars start by (src/lib/filingMonths.ts `chartMonths`); the days our check counts after,
  *            from the first day the reads hold, every day from it held (a day with no row had none filed).
  *
- * HOW FAR BACK. Our check began reading LCAs on Sep 3 2026 (the morning pass from Sep 8), so decisions start with
- * October 2026. Nothing older is carried: DOL's published files hold decided LCAs back to 2007 (lca_cases and
- * lca_cases_history, the LCA database), but no document counts them by day or month, and counting them at render runs
- * past a second (src/lib/db/lcaBoard.ts). The moves are read DECIDED_MONTHS back, so from late 2027 the record holds
+ * HOW FAR BACK. Our check began reading LCAs on Sep 3 2026 (the morning pass from Sep 8), so its days start with
+ * October 2026. Before them, DOL's files' months (lca_decided_months, FY2008 on, built after each LCA load), so a month,
+ * quarter or year back to 2007 can be picked; a day before October 2026 can't. The moves are read DECIDED_MONTHS back, so from late 2027 the record holds
  * the newest thirteen months and a year-earlier comparison still reaches.
  *
  * Plain module, so the unit project tests it.
@@ -23,6 +22,7 @@
 import { chartMonths } from "@/lib/filingMonths";
 import { isWorkday } from "@/lib/decisionPeriods";
 import { lcaDayOf, lcaDays, wholeMonthDays, type LcaDay, type LcaMoveRow } from "@/lib/lcaBoard";
+import { lastWholeMonth } from "@/lib/pwdBoardMonths";
 import { dayFromNumber, dayNumber } from "@/lib/time";
 import { lastWorkdayBefore } from "@/lib/todaySoFar";
 
@@ -56,6 +56,11 @@ export interface LcaRecordsInput {
   filedByDay: readonly (readonly [string, number])[];
   /** The first day `filedByDay` holds, the first of a month; null when the days weren't read. */
   filedFrom: string | null;
+  /**
+   * DOL's files' decided LCAs by month (perm_docs['lca_decided_months'], scripts/build_lca_decided_months.py): each
+   * month certified, denied and withdrawn, through `through`. Read for the months before our check's first whole one.
+   */
+  files?: { through: string | null; months: readonly (readonly [string, number, number, number])[] } | null;
 }
 
 export interface LcaRecords {
@@ -79,9 +84,18 @@ export function lcaRecords(input: LcaRecordsInput): LcaRecords {
 function decided(input: LcaRecordsInput, readDay: string | null, days: readonly LcaDay[], byDate: ReadonlyMap<string, LcaDay>): SeriesWire | null {
   const { today, asOf } = input;
   const whole = wholeMonthDays(days).filter((d) => d.date < today);
-  const first = whole[0]?.date;
-  if (!first) return null;
+  const checkFirst = whole[0]?.date;
+  if (!checkFirst) return null;
   const last = whole.at(-1)!.date;
+  // DOL's files' months before the check's first whole month, each whole one, never a month the check holds.
+  const lastFileMonth = input.files?.through ? lastWholeMonth(input.files.through) : null;
+  const fileMonths = new Map(
+    (input.files?.months ?? [])
+      .filter(([m]) => lastFileMonth !== null && `${m}-01` <= lastFileMonth && `${m}-01` < checkFirst)
+      .map(([m, c, d, w]) => [m, [c, d, w]] as const),
+  );
+  const fileFirst = [...fileMonths.keys()].sort()[0];
+  const first = fileFirst ? `${fileFirst}-01` : checkFirst;
   // Today so far: once today's first pass has read DOL. The days a comparison sets beside it are counted to the same
   // time of day: the working day before, the same weekday a week before, and the same weekday a year before.
   const soFar =
@@ -91,7 +105,7 @@ function decided(input: LcaRecordsInput, readDay: string | null, days: readonly 
           asOf,
           values: values(byDate.get(today) ?? { certified: 0, denied: 0, withdrawn: 0 }),
           sameHour: [...new Set([workdayBefore(today), addDays(today, -7), addDays(today, -364)])]
-            .filter((d) => d >= first && d <= last)
+            .filter((d) => d >= checkFirst && d <= last)
             .sort()
             .map((d) => ({ day: d, values: sameHourOn(input.moves, d, asOf) })),
         }
@@ -101,8 +115,9 @@ function decided(input: LcaRecordsInput, readDay: string | null, days: readonly 
     width: 3,
     first,
     last,
-    dayFrom: first,
+    dayFrom: checkFirst,
     workdays: true,
+    monthOn: (ym) => fileMonths.get(ym) ?? null,
     valueOn: (day) => {
       const d = byDate.get(day);
       return d && day <= last ? values(d) : null;
