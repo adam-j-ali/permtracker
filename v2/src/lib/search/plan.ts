@@ -295,12 +295,23 @@ const NEEDS_DECISION: readonly Sort[] = ["decided-desc", "decided-asc", "days-as
  * One page of cases and the count of every match. `broadWords`: the words match over BROAD_WORDS cases here;
  * `broadAttrs`: the states, occupations or visas match over BROAD_ATTRS (planAttributeCount).
  */
-export function planList(q: SearchQuery, table: IndexTable, broadWords = false, broadAttrs = false): ListPlan {
+export function planList(
+  q: SearchQuery,
+  table: IndexTable,
+  broadWords = false,
+  broadAttrs = false,
+  /** Broad words walk the dates; false lets another filter's index lead, the words a test on each case it reads. */
+  walkWords = broadWords,
+): ListPlan {
   // A search filtered by nothing but programs and statuses, or by states, occupations or visas that match many, walks
   // the date index: with a date range or any other filter, that filter's own index is the narrow way in (Dec 2 2026,
   // live: 13 s walked, 0.01 s by the index).
   const byAttribute = hasAttribute(q);
-  const datesFirst = DATE_SORTS.includes(q.sort) && (countsOnly(q) || (broadAttrs && planAttributeCount(q, table) !== null));
+  // Words that match many walk the dates too, with the other filters marked so no other index is taken (Dec 2 2026,
+  // live: "amazon" in PERM read every PERM case through the program index and sorted them, 10 s; walked, 0.4 s).
+  const datesFirst =
+    DATE_SORTS.includes(q.sort) &&
+    (countsOnly(q) || (broadWords && walkWords) || (broadAttrs && planAttributeCount(q, table) !== null));
   const where = whereOf(q, table, undefined, { datesFirst, broadWords, byAttribute });
   // The count never walks: it reads through the filter's own index.
   const counting = datesFirst && !countsOnly(q) ? whereOf(q, table, undefined, { datesFirst: false, broadWords, byAttribute }) : where;
