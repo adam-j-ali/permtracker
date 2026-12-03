@@ -2330,8 +2330,10 @@ input[type="week"] {
   min-height: 2.75rem;              /* min-h-11, the 44px tap target */
   align-items: center;
   gap: 0.625rem;                    /* gap-2.5 */
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
+  /* 10px each way with the label set tight (leading-tight): a name on two lines stays one row, clearly apart from the
+     next (at 8px and leading-snug two such rows read as one block, Dec 3 2026). */
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
   padding-right: 0.75rem;
   transition-property: transform, background-color, box-shadow, color;
   transition-duration: 150ms;

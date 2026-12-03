@@ -680,20 +680,17 @@ function Tab({
         // takes a larger type step and a taller row; leaves keep the indent.
         kind === "home" ? "min-h-11 pl-4 text-base" : current && "pl-9 text-sm",
         // Where the row stops. A leaf sits in a clip box 16px wider than the
-        // rail, so its margin subtracts back: 2px leaves the fill 12px past the
-        // border with the shadow inside the box; 16px pulls an unselected row
-        // back to the border. Overview sits in the nav itself and reaches
-        // further (18px) to mark it as the parent.
-        kind === "leaf" && current && "mr-[2px]",
+        // rail (its shadow would be cut otherwise), so 16px of margin brings
+        // every row, the current one too, back to the rail's own border. The
+        // current tab used to reach 12px past it, and Overview 20px: on a
+        // wide screen it read as the rail spilling into the page (Dec 3 2026).
+        kind === "leaf" && current && "mr-[16px]",
         current
-          ? // The pulled tab, the same shape wherever it sits: from the screen
-            // edge past the border, with the shadow. Black on lime is 9.83:1.
+          ? // The tab, the same shape wherever it sits: from the screen edge to
+            // the rail's border, with the shadow. Black on lime is 9.83:1.
             // The label keeps its sibling's indent, so a selected leaf still
             // reads as inside its group.
-            cn(
-              "bg-primary pr-4 font-heading font-bold text-black shadow-hard-sm",
-              kind === "home" && "-mr-[20px]",
-            )
+            "bg-primary pr-4 font-heading font-bold text-black shadow-hard-sm"
           : kind === "home"
             ? "text-foreground/75 motion-safe:hover:translate-x-[3px] hover:bg-rail-hover hover:text-foreground hover:shadow-[inset_3px_0_0_var(--primary)] font-heading font-bold"
             : // An unselected leaf, the row repeated about 110 times a page: one class (globals.css).
@@ -712,7 +709,7 @@ function Tab({
       ) : null}
       <TabMarker current={current} kind={kind} />{" "}
       {/* A long name takes a second line: cut off, two entries read "Green card timeline and pl…". */}
-      <span className="min-w-0 flex-1 leading-snug">{label}</span>
+      <span className="min-w-0 flex-1 leading-tight">{label}</span>
     </IntentLink>
   );
 }
