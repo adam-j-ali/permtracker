@@ -136,7 +136,17 @@ function narrowedBeyondWords(q: SearchQuery): boolean {
  * index instead: a walk can only stop early when the matches are thick (Dec 2 2026, live: "amazon" with PERM, 42,902 matches, walked in 0.4 s; with
  * H-2A, where none match, the walk read the whole index, 55 s).
  */
-async function listFor(q: SearchQuery, table: IndexTable, read: Reader): Promise<{ plan: ListPlan; total: number | null }> {
+/**
+ * The search as one table reads it: a program filter that holds every row of the table narrows nothing there, so it's
+ * left out and the words count themselves and walk the dates (lca_search holds LCAs alone; Dec 2 2026, live: "infosys"
+ * in LCAs counted itself through the program index, every LCA read, 7.4 s).
+ */
+function forTable(q: SearchQuery, table: IndexTable): SearchQuery {
+  return table === "lca_search" && q.programs.includes("lca") ? { ...q, programs: [] } : q;
+}
+
+async function listFor(asked: SearchQuery, table: IndexTable, read: Reader): Promise<{ plan: ListPlan; total: number | null }> {
+  const q = forTable(asked, table);
   const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
   if (!words || !narrowedBeyondWords(q)) return { plan: planList(q, table, words, attrs), total: null };
   const walked = planList(q, table, true, attrs);

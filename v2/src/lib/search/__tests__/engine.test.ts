@@ -119,6 +119,20 @@ describe("searchCases across the two databases", () => {
     expect(counts(seen)).toBe(1);
   });
 
+  it("reads a program filter that holds every row of its table as no filter (the LCA table holds LCAs alone)", async () => {
+    // Dec 2 2026, live: "infosys" in LCAs counted itself through the program index, every LCA read (7.4 s).
+    const seen: string[] = [];
+    const lcaFake: Reader = async (sql) => {
+      seen.push(sql);
+      if (/^SELECT COUNT\(\*\) AS n FROM lca_search_text WHERE lca_search_text MATCH \?$/.test(sql)) return [{ n: 5000 }];
+      return [];
+    };
+    await searchCases(q({ text: "acme", programs: ["lca"] }), lcaFake);
+    const list = seen.find((s) => s.startsWith("SELECT * FROM lca_search"))!;
+    expect(list).not.toMatch(/program IN/);
+    expect(seen.some((s) => /^SELECT COUNT\(\*\) AS n FROM lca_search /.test(s) && /program IN/.test(s))).toBe(false);
+  });
+
   it("sends a case number straight to its case in whichever database holds it", async () => {
     const lcaHit = await searchCases(q({ text: "I-200-26100-000011" }), split);
     expect(lcaHit.direct).toEqual({ caseNumber: "I-200-26100-000011", kind: "dol" });
