@@ -57,13 +57,14 @@ export function trackCaseNotFound(why: "none" | "gap", format: "current" | "lega
 
 /**
  * The no-number finder answered: an employer's name and a filing day were read against that
- * day's list. `found` is how it ended ("cases", "close-names" or "none"), never the name.
+ * day's list. `found` is how it ended ("cases", "close-names", "nearby": none that day but some on the days either
+ * side, or "none"), never the name.
  * `facts` (finderFacts) say why a miss missed: how old and how many the days were, and how many filed on them.
  */
 export function trackFinder(
   source: string,
   program: string,
-  found: "cases" | "close-names" | "none",
+  found: "cases" | "close-names" | "nearby" | "none",
   facts?: FinderFacts,
 ): void {
   analytics.capture("case_finder_answered", { source, program, found, ...facts });

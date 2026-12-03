@@ -34,7 +34,7 @@ describe("dataFetch", () => {
     vi.stubGlobal("fetch", fetchMock);
     const host = hostAnswering("cleared");
     off = host.off;
-    const res = await dataFetch("/api/case-search?q=acme");
+    const res = await dataFetch("/api/find-case?employer=acme");
     expect(res.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(host.run).not.toHaveBeenCalled();
@@ -100,9 +100,9 @@ describe("dataFetch", () => {
         init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
       });
     vi.stubGlobal("fetch", vi.fn(hanging));
-    await expect(dataFetch("/api/case-search?q=a", { timeoutMs: 20 })).rejects.toMatchObject({ name: "TimeoutError" });
+    await expect(dataFetch("/api/find-case?employer=a", { timeoutMs: 20 })).rejects.toMatchObject({ name: "TimeoutError" });
     const controller = new AbortController();
-    const asked = dataFetch("/api/case-search?q=b", { timeoutMs: 5_000, signal: controller.signal });
+    const asked = dataFetch("/api/find-case?employer=b", { timeoutMs: 5_000, signal: controller.signal });
     controller.abort();
     await expect(asked).rejects.toMatchObject({ name: "AbortError" });
   });
@@ -145,9 +145,9 @@ describe("dataFetch and the live build", () => {
     const reload = vi.fn();
     setReloadForTests(reload);
     vi.stubGlobal("fetch", vi.fn(async () => stamped("abc-1")));
-    expect((await dataFetch("/api/case-search?q=acme")).status).toBe(200);
+    expect((await dataFetch("/api/find-case?employer=acme")).status).toBe(200);
     vi.stubGlobal("fetch", vi.fn(async () => ok()));
-    expect((await dataFetch("/api/case-search?q=acme")).status).toBe(200);
+    expect((await dataFetch("/api/find-case?employer=acme")).status).toBe(200);
     expect(reload).not.toHaveBeenCalled();
   });
 

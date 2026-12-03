@@ -152,7 +152,7 @@ def run(routes: list[dict], framed: dict[str, set[pathlib.Path]], extension: set
 
 def probe(routes: list[dict], framed: dict[str, set[pathlib.Path]], extension: set[pathlib.Path]) -> None:
     def flip(rows: list[dict]) -> None:
-        row = next(r for r in rows if r["nginx"] == "case-search")
+        row = next(r for r in rows if r["nginx"] == "find-case")
         row["challenge"] = True
         row.pop("callers")
 

@@ -50,19 +50,24 @@ function stub(find: ((ask: URLSearchParams) => unknown) | "fail" = () => answerO
     "fetch",
     vi.fn(async (url: string) => {
       asked.push(url);
+      if (url.startsWith("/api/find-case?view=nearby")) {
+        // The route's count by filing day.
+        const counts = new Map<string, number>();
+        for (const r of nearby) if (r.filedOn) counts.set(r.filedOn, (counts.get(r.filedOn) ?? 0) + 1);
+        return json({ days: [...counts].map(([day, n]) => ({ day, n })) });
+      }
       if (url.startsWith("/api/find-case?")) {
         if (find === "fail") return json({ error: "DOL's record couldn't be read just now, so try again in a minute" }, 503);
         const ask = new URLSearchParams(url.split("?")[1]);
         // As the route does, every answer says what it was asked.
         return json({ ...(find(ask) as object), asked: { employer: ask.get("employer") ?? "", title: ask.get("title") ?? "", firm: ask.get("firm") ?? "" } });
       }
-      if (url.startsWith("/api/case-search")) return json({ rows: nearby });
       return json({}, 404);
     }),
   );
   return asked;
 }
-const finds = (asked: string[]) => asked.filter((u) => u.startsWith("/api/find-case?")).map((u) => Object.fromEntries(new URLSearchParams(u.split("?")[1])));
+const finds = (asked: string[]) => asked.filter((u) => u.startsWith("/api/find-case?") && !u.startsWith("/api/find-case?view=nearby")).map((u) => Object.fromEntries(new URLSearchParams(u.split("?")[1])));
 
 const type = (text: string) => fireEvent.change(screen.getByRole("textbox", { name: /employer/i }), { target: { value: text } });
 const typeIn = (label: string | RegExp, text: string) => fireEvent.change(screen.getByLabelText(label), { target: { value: text } });
@@ -170,7 +175,18 @@ describe("CaseFinder, on a host's date", () => {
     type("zenith");
     fireEvent.click(await screen.findByRole("button", { name: /January 28, 2026/ }));
     expect(onDay).toHaveBeenCalledWith("2026-01-28");
-    expect(asked.some((u) => u.startsWith("/api/case-search?q=zenith&programs=perm&from=2026-01-23&to=2026-02-06"))).toBe(true);
+    expect(asked.some((u) => u === "/api/find-case?view=nearby&program=perm&employer=zenith&day=2026-01-30")).toBe(true);
+    // A name found only on the days either side is counted apart from a name found nowhere.
+    await waitFor(() => expect(trackFinder).toHaveBeenCalledWith("t", "perm", "nearby", expect.objectContaining({ span: "one-day" })));
+    expect(trackFinder).not.toHaveBeenCalledWith("t", "perm", "none", expect.anything());
+  });
+
+  it("says none only once the days either side hold none too", async () => {
+    const asked = stub(() => answerOf({ cases: [], matched: 0, ofEmployer: 0 }), []);
+    render(<CaseFinder programs={["seasonal"]} day="2026-01-30" source="t" />);
+    type("zenith");
+    await waitFor(() => expect(trackFinder).toHaveBeenCalledWith("t", "seasonal", "none", expect.anything()));
+    expect(asked).toContain("/api/find-case?view=nearby&program=seasonal&employer=zenith&day=2026-01-30");
   });
 
   it("says the record couldn't be read, with a way to ask again, and never that nothing matched", async () => {

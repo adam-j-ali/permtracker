@@ -14,7 +14,7 @@ import {
   jobFits,
   matchFound,
   nameFits,
-  nearbyDays,
+  nearbyDaysFromCounts,
   typedWords,
   windowDays,
   type FoundCase,
@@ -81,18 +81,18 @@ describe("enoughTyped", () => {
   });
 });
 
-describe("nearbyDays", () => {
-  it("folds a search's rows to their days, nearest first, without the asked day or undated rows", () => {
-    const rows = [
-      { filedOn: "2026-02-03" }, { filedOn: "2026-01-29" }, { filedOn: "2026-01-29" },
-      { filedOn: "2026-01-30" }, { filedOn: null }, { filedOn: "2026-01-31" },
+describe("nearbyDaysFromCounts", () => {
+  it("lists the days a name was filed on, nearest first, without the asked day or empty days", () => {
+    const days = [
+      { day: "2026-02-03", n: 1 }, { day: "2026-01-29", n: 2 }, { day: "2026-01-30", n: 1 },
+      { day: "2026-01-28", n: 0 }, { day: "2026-01-31", n: 1 },
     ];
-    expect(nearbyDays(rows, "2026-01-30")).toEqual([
+    expect(nearbyDaysFromCounts(days, "2026-01-30")).toEqual([
       { day: "2026-01-29", cases: 2 },
       { day: "2026-01-31", cases: 1 },
       { day: "2026-02-03", cases: 1 },
     ]);
-    expect(nearbyDays([], "2026-01-30")).toEqual([]);
+    expect(nearbyDaysFromCounts([], "2026-01-30")).toEqual([]);
   });
 });
 

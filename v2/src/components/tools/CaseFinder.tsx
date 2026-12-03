@@ -12,9 +12,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
-import { FINDER_SHOWN, NEARBY_DAYS, askedAnything, boxFilled, finderFacts, finderWindow, nearbyDays, nearbyDaysFromCounts, type CloseName, type FoundCase } from "@/lib/caseFinder";
+import { FINDER_SHOWN, askedAnything, boxFilled, finderFacts, finderWindow, nearbyDaysFromCounts, type CloseName, type FoundCase } from "@/lib/caseFinder";
 import { FILINGS_FROM } from "@/lib/filingDay";
-import { PROGRAM_NAMES, dayHref, shiftDay, type FilingProgram } from "@/lib/filingsByDay";
+import { PROGRAM_NAMES, dayHref, type FilingProgram } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
 import { trackFinder } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
@@ -71,7 +71,8 @@ interface Answer {
   firmUnknown: boolean;
   decidedOnly: boolean;
 }
-type NearbySearch = { rows?: { filedOn: string | null }[]; filedDays?: { day: string; n: number }[] };
+/** The name's filings by day, a week either side of the day it missed (`/api/find-case?view=nearby`). */
+type NearbySearch = { days?: { day: string; n: number }[] };
 
 export interface CaseFinderProps {
   /** Which filings it looks through. One kind leaves the chooser off. */
@@ -181,23 +182,33 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   const restedForNearby = useDebounce(name, NEARBY_WAIT_MS);
   const near = usePublicQuery<NearbySearch>(
     ready && settled && noEmployer && oneDay && restedForNearby === name
-      ? `/api/case-search?q=${encodeURIComponent(name)}&programs=${program}&from=${shiftDay(oneDay, -NEARBY_DAYS)}&to=${shiftDay(oneDay, NEARBY_DAYS)}&limit=200`
+      ? `/api/find-case?${new URLSearchParams({ view: "nearby", program, employer: name, day: oneDay })}`
       : "skip",
   );
-  // The search counts its whole answer by filing day; its rows are one page of it.
-  const nearby = !noEmployer || !oneDay ? [] : near.data?.filedDays ? nearbyDaysFromCounts(near.data.filedDays, oneDay).slice(0, NEARBY_SHOWN) : near.data?.rows ? nearbyDays(near.data.rows, oneDay).slice(0, NEARBY_SHOWN) : [];
+  const nearby = !noEmployer || !oneDay || !near.data?.days ? [] : nearbyDaysFromCounts(near.data.days, oneDay).slice(0, NEARBY_SHOWN);
+  // A miss on the day asks the days either side; its answer (or its failure) is part of how the finder ended.
+  const nearbySettled = !(noEmployer && oneDay) || near.data !== undefined || near.failed;
 
   // One event an answer, once the typing has rested: how it ended, never what was typed.
   const told = useRef("");
-  const outcome = answer === undefined || found.data === undefined ? null : answer.matched > 0 ? "cases" : answer.close.length > 0 ? "close-names" : "none";
+  const outcome =
+    answer === undefined || found.data === undefined
+      ? null
+      : answer.matched > 0
+        ? "cases"
+        : answer.close.length > 0
+          ? "close-names"
+          : nearby.length > 0
+            ? "nearby"
+            : "none";
   useEffect(() => {
-    if (!ready || !settled || outcome === null) return;
+    if (!ready || !settled || outcome === null || !nearbySettled) return;
     // Once a window, kind and outcome: a name typed in three sittings is one answer of that kind.
     const answered = `${from}|${to}|${program}|${outcome}`;
     if (told.current === answered) return;
     told.current = answered;
     if (answer) trackFinder(source, program, outcome, finderFacts(answer, today));
-  }, [ready, settled, outcome, answer, today, from, to, program, source]);
+  }, [ready, settled, outcome, nearbySettled, answer, today, from, to, program, source]);
 
   const key = `${from}|${to}|${program}|${name.toLowerCase()}|${title.toLowerCase()}|${firm.toLowerCase()}`;
   const shown = answer ? (allFor === key ? answer.cases : answer.cases.slice(0, FINDER_SHOWN)) : [];

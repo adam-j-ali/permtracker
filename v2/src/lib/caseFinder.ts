@@ -82,17 +82,9 @@ export interface NearbyDay {
   cases: number;
 }
 
-/** A search's rows folded to the days they were filed on, nearest the asked day first, that day left out. */
-export function nearbyDays(rows: readonly { filedOn: string | null }[], asked: string): NearbyDay[] {
-  const tally = new Map<string, number>();
-  for (const r of rows) if (r.filedOn && r.filedOn !== asked) tally.set(r.filedOn, (tally.get(r.filedOn) ?? 0) + 1);
-  const gap = (d: string) => Math.abs(daysBetween(asked, d));
-  return [...tally].map(([day, cases]) => ({ day, cases })).sort((a, b) => gap(a.day) - gap(b.day) || a.day.localeCompare(b.day));
-}
-
 /**
- * The same from the case search's count of filings by day (`filedDays`, since Nov 29 2026, when its answer became a
- * page of rows): every day the whole answer holds, with no row travelling for it.
+ * The days a name was filed on near the asked day, from the search's count of filings by day (`/api/search`,
+ * `view=series&grain=day`): nearest the asked day first, that day and empty days left out.
  */
 export function nearbyDaysFromCounts(days: readonly { day: string; n: number }[], asked: string): NearbyDay[] {
   const gap = (d: string) => Math.abs(daysBetween(asked, d));

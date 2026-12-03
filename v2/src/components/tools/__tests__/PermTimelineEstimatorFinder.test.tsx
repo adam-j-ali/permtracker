@@ -81,7 +81,7 @@ describe("the estimator's finder", () => {
 
   it("moves the estimate to a nearby day the reader picks", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) =>
-      url.startsWith("/api/case-search") ? json({ rows: [{ filedOn: "2025-12-17" }] }) : json(found("2025-12-15", [], 1)),
+      url.startsWith("/api/find-case?view=nearby") ? json({ days: [{ day: "2025-12-17", n: 1 }] }) : json(found("2025-12-15", [], 1)),
     ));
     renderTool();
     const date = screen.getByLabelText(/DOL received your case/i) as HTMLInputElement;
