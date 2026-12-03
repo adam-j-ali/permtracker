@@ -902,6 +902,30 @@ def official_score_lines(rows: list | None) -> list[str]:
     return lines
 
 
+# The figures that can't score yet (figure_score_waits), named by their family: the figure id without its form.
+WAIT_NAMES = {
+    "uscis.pending": "pending at the month's end",
+    "uscis.completions": "completions in the month",
+    "uscis.processing_months": "average processing time",
+}
+
+
+def official_wait_lines(rows: list | None) -> list[str]:
+    """The figures the scorer names that can't score yet, each with why (figure_score_waits, written by
+    score_official_figures.py): one plain line per figure and reason, its forms listed. Never amber: each waits on
+    something nobody can do this morning (an agency's next report, a month of dated decisions)."""
+    groups: dict[tuple[str, str], list[str]] = {}
+    for figure, _scope, reason in rows or []:
+        family, _, form = str(figure).rpartition(".")
+        groups.setdefault((family, str(reason)), []).append(form)
+    lines = []
+    for (family, reason), forms in groups.items():
+        agency = "USCIS" if family.startswith("uscis.") else "DOL"
+        lines.append(f"Not scored yet against {agency}: {WAIT_NAMES.get(family, family)} "
+                     f"({', '.join(sorted(forms))}): {reason}")
+    return lines
+
+
 def data_section(now_ms: int) -> dict:
     from lib_db import Database, query_rows  # noqa: PLC0415 - only needed here
 
@@ -969,6 +993,12 @@ def data_section(now_ms: int) -> dict:
     try:
         lines.extend(official_score_lines(query_rows(
             db, "SELECT figure, scope, as_of, unit, ours, theirs, gap, gap_pct, within FROM figure_scores")))
+    except Exception:  # noqa: BLE001 - no table yet is no line, never a crash
+        pass
+    # And the figures that can't score yet, each with why (figure_score_waits, a few dozen rows at most).
+    try:
+        lines.extend(official_wait_lines(query_rows(
+            db, "SELECT figure, scope, reason FROM figure_score_waits ORDER BY figure")))
     except Exception:  # noqa: BLE001 - no table yet is no line, never a crash
         pass
     # A bulletin State hasn't published past our estimate: nobody here can act on it, so the routing list keeps it a

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { scoreLines } from "../figureScores";
+import { scoreLines, waitLines } from "../figureScores";
 
 const row = (o: Record<string, string | number | null>) => ({
   figure: "perm.pending", scope: "every open case", as_of: "2026-09-30", unit: "cases", ours: 92931, theirs: 90121,
@@ -45,6 +45,23 @@ describe("scoreLines", () => {
     ]);
     expect(l).toMatchObject({ title: "I-751 pending at the month's end", agency: "USCIS",
                               gapText: "-10,649 cases (-2.81%)" });
+  });
+  it("lists each figure that can't score yet once, with its forms and why", () => {
+    const why = "a month's completions are scored only once the sample's decisions are dated";
+    const lines = waitLines([
+      { figure: "uscis.completions.I-765", scope: "decisions in the month", reason: why },
+      { figure: "uscis.completions.I-485", scope: "decisions in the month", reason: why },
+      { figure: "uscis.processing_months.I-485", scope: "receipt to completion", reason: "it needs dated completions" },
+      { figure: "uscis.pending.I-485", scope: "at the month's end", reason: "USCIS's newest report is for 2026-10" },
+    ]);
+    expect(lines).toEqual([
+      { key: `uscis.completions|${why}`, title: "Completions in the month", agency: "USCIS", forms: ["I-485", "I-765"],
+        reason: why },
+      { key: "uscis.processing_months|it needs dated completions", title: "Average months from receipt to completion",
+        agency: "USCIS", forms: ["I-485"], reason: "it needs dated completions" },
+      { key: "uscis.pending|USCIS's newest report is for 2026-10", title: "Pending at the month's end",
+        agency: "USCIS", forms: ["I-485"], reason: "USCIS's newest report is for 2026-10" },
+    ]);
   });
   it("reads libSQL's string numbers the same as numbers", () => {
     const [l] = scoreLines([row({ ours: "92931", theirs: "90121", gap: "2810", gap_pct: "3.12", within: "0" })]);

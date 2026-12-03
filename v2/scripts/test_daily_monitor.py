@@ -1268,6 +1268,20 @@ def mac_section_reads_the_macs_own_check() -> None:
     check(got == [f"Against USCIS: I-751 pending at the month's end ({since}), Dec 31 2026: ours 368,468, USCIS's "
                   "379,117, 10,649 under (2.81%), outside tolerance"],
           "a pending score names the form, its scope and the month's last day", str(got))
+    # The figures that can't score yet, each with why (figure_score_waits, R4-USCIS steps 3 and 4, Dec 2 2026): one
+    # line per figure and reason, its forms listed, never amber.
+    why = "a month's completions are scored only once the sample's decisions are dated"
+    waits = [("uscis.completions.I-765", "decisions in the month", why),
+             ("uscis.completions.I-485", "decisions in the month", why),
+             ("uscis.processing_months.I-485", "receipt to completion", "it needs the same dated completions"),
+             ("uscis.pending.I-485", "at the month's end", "USCIS's newest report is for 2026-10")]
+    got = dm.official_wait_lines(waits)
+    check(got == [f"Not scored yet against USCIS: completions in the month (I-485, I-765): {why}",
+                  "Not scored yet against USCIS: average processing time (I-485): it needs the same dated completions",
+                  "Not scored yet against USCIS: pending at the month's end (I-485): USCIS's newest report is for "
+                  "2026-10"],
+          "each waiting figure in one plain line with its forms and why", str(got))
+    check(dm.official_wait_lines(None) == [] and dm.official_wait_lines([]) == [], "nothing waiting says nothing")
 
 
 if __name__ == "__main__":
