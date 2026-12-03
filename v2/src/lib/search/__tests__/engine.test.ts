@@ -86,6 +86,39 @@ describe("searchCases across the two databases", () => {
     expect((await searchCases(q({ programs: ["perm"], page: MERGED_PAGE_MAX + 5, per: 1 }), split)).page).toBe(MERGED_PAGE_MAX + 5);
   });
 
+  // Dec 2 2026, live: "amazon" matches 67,297 cases in all, so it read as broad and walked the dates. With PERM that
+  // walk was right (42,902 match, 0.4 s); with H-2A, where none match, it read the whole index (55 s). A broad name
+  // with any other filter is counted with that filter first (the list needs that count anyway): a few are fetched.
+  const fake = (wordsMatch: number, filtered: number, seen: string[]): Reader => async (sql) => {
+    seen.push(sql);
+    if (/^SELECT COUNT\(\*\) AS n FROM case_search_text WHERE case_search_text MATCH \?$/.test(sql)) return [{ n: wordsMatch }];
+    if (/^SELECT COUNT\(\*\) AS n FROM case_search /.test(sql)) return [{ n: filtered }];
+    return [];
+  };
+  const listSql = (seen: string[]) => seen.find((s) => s.startsWith("SELECT * FROM case_search"))!;
+  const counts = (seen: string[]) => seen.filter((s) => s.startsWith("SELECT COUNT(*) AS n FROM case_search ")).length;
+
+  it("reads the few through the other filter's index when a broad name and that filter leave few, counting once", async () => {
+    const seen: string[] = [];
+    const got = await searchCases(q({ text: "acme", programs: ["h2a"] }), fake(5000, 7, seen));
+    expect(got.total).toBe(7);
+    // The words test each case; the program's index leads (unmarked), so nothing walks the dates.
+    expect(listSql(seen)).toMatch(/\+rowid IN \(SELECT rowid FROM case_search_text/);
+    expect(listSql(seen)).toMatch(/[^+]program IN/);
+    expect(listSql(seen)).not.toMatch(/\+program/);
+    expect(counts(seen)).toBe(1);
+  });
+
+  it("walks the dates with the program marked when a broad name and its filters still leave many", async () => {
+    const seen: string[] = [];
+    const got = await searchCases(q({ text: "acme", programs: ["perm"] }), fake(5000, 4000, seen));
+    expect(got.total).toBe(4000);
+    expect(listSql(seen)).toMatch(/\+rowid IN \(SELECT rowid FROM case_search_text/);
+    expect(listSql(seen)).toMatch(/\+program IN/);
+    expect(listSql(seen)).toMatch(/ORDER BY filed_on DESC/);
+    expect(counts(seen)).toBe(1);
+  });
+
   it("sends a case number straight to its case in whichever database holds it", async () => {
     const lcaHit = await searchCases(q({ text: "I-200-26100-000011" }), split);
     expect(lcaHit.direct).toEqual({ caseNumber: "I-200-26100-000011", kind: "dol" });

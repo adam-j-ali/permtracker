@@ -26,7 +26,7 @@ import {
   type Lens,
   type ListPlan,
 } from "./plan";
-import { STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
+import { EMPTY_QUERY, STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
 
 type Arg = string | number;
 export type Reader = (sql: string, args: Arg[], table: IndexTable) => Promise<Record<string, unknown>[]>;
@@ -121,16 +121,50 @@ async function broadAttrsIn(q: SearchQuery, table: IndexTable, read: Reader): Pr
   return num(got[0]?.n ?? 0) > BROAD_ATTRS;
 }
 
+/** Whether anything but the words narrows the search (paging and sort narrow nothing). */
+function narrowedBeyondWords(q: SearchQuery): boolean {
+  const free = new Set(["text", "sort", "page", "per"]);
+  return (Object.keys(EMPTY_QUERY) as (keyof SearchQuery)[]).some(
+    (k) => !free.has(k) && JSON.stringify(q[k]) !== JSON.stringify(EMPTY_QUERY[k]),
+  );
+}
+
+/**
+ * How one table's list is read, with its count when the count decided it. Words that match over BROAD_WORDS in all
+ * walk the date index, newest first, testing each case against them. With any other filter, they're counted with
+ * that filter first (the list's own count, so nothing is read twice), and a few are read through that filter's
+ * index instead: a walk can only stop early when the matches are thick (Dec 2 2026, live: "amazon" with PERM, 42,902 matches, walked in 0.4 s; with
+ * H-2A, where none match, the walk read the whole index, 55 s).
+ */
+async function listFor(q: SearchQuery, table: IndexTable, read: Reader): Promise<{ plan: ListPlan; total: number | null }> {
+  const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
+  if (!words || !narrowedBeyondWords(q)) return { plan: planList(q, table, words, attrs), total: null };
+  const walked = planList(q, table, true, attrs);
+  const got = await read(walked.countSql, walked.countArgs, table);
+  const total = num(got[0]?.n ?? 0);
+  // Few: the filter's own index leads and the words test each case it reads (Dec 2 2026, live: "amazon" with H-2A,
+  // 0.12 s; fetched through the words' 67,297 matches, 21 s).
+  return { plan: total > BROAD_WORDS ? walked : planList(q, table, true, attrs, false), total };
+}
+
+/** One list's rows and its count: the count already taken when it decided the plan. */
+async function readList(plan: ListPlan, total: number | null, table: IndexTable, read: Reader) {
+  const [rows, count] = await Promise.all([
+    read(plan.sql, plan.args, table),
+    total !== null ? Promise.resolve([{ n: total }]) : read(plan.countSql, plan.countArgs, table),
+  ]);
+  return { rows: rows as SearchRow[], total: num(count[0]?.n ?? 0) };
+}
+
 export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchAnswer> {
   const tables = tablesFor(q);
   if (tables.length === 1) {
     const table = tables[0]!;
-    const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
-    const plan = planList(q, table, words, attrs);
-    const [rows, count] = await Promise.all([read(plan.sql, plan.args, table), read(plan.countSql, plan.countArgs, table)]);
+    const { plan, total: decided } = await listFor(q, table, read);
+    const { rows, total } = await readList(plan, decided, table, read);
     return {
-      rows: rows as SearchRow[],
-      total: num(count[0]?.n ?? 0),
+      rows,
+      total,
       page: q.page,
       refused: plan.refused,
       ...(plan.direct ? { direct: plan.direct } : {}),
@@ -150,10 +184,8 @@ export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchA
   const wide: SearchQuery = { ...q, page: 1, per: page * q.per };
   const parts = await Promise.all(
     tables.map(async (table) => {
-      const [words, attrs] = await Promise.all([broadWordsIn(wide, table, read), broadAttrsIn(wide, table, read)]);
-      const plan = planList(wide, table, words, attrs);
-      const [rows, count] = await Promise.all([read(plan.sql, plan.args, table), read(plan.countSql, plan.countArgs, table)]);
-      return { plan, rows: rows as SearchRow[], total: num(count[0]?.n ?? 0) };
+      const { plan, total: decided } = await listFor(wide, table, read);
+      return { plan, ...(await readList(plan, decided, table, read)) };
     }),
   );
   const first = parts[0]!.plan;
