@@ -117,3 +117,31 @@ export const getSeasonalBoardReads = cache(async (now: number = Date.now()): Pro
     now,
   };
 });
+
+/**
+ * The seasonal step's whole record of decisions: every move out of DOL's line since our check began (Oct 2 2026),
+ * grouped by the hour it was seen, as the board's rows. The page dates each by the board's own rule (seasonalDayOf,
+ * which turns on an Eastern hour; an Eastern hour is a UTC hour), so the step's pick reaches every month the check
+ * holds, where the board's own read stops at MOVE_DAYS. Two months were 1,627 rows, 0.04 s (Dec 2 2026). Null with no
+ * moves; a failed read throws, as the board's does.
+ */
+export const getSeasonalDecisionHours = cache(
+  async (): Promise<{ moves: SeasonalMoveRow[]; from: number } | null> => {
+    const statuses = DECISION_STATUSES.map((s) => `'${s}'`).join(", ");
+    const got = await rows<{ h: number | string; p: string; f: string | null; s: string; n: number | string }>(
+      `SELECT changed_at / 3600000 AS h, substr(case_number, 1, 5) AS p, from_status AS f, to_status AS s, COUNT(*) AS n
+         FROM seasonal_case_events WHERE to_status IN (${statuses}) GROUP BY h, p, f, s`,
+    );
+    if (!got.length) return null;
+    // libSQL hands integers back as strings: one Number() for both.
+    const moves = got.map((r) => ({
+      t: Number(r.h) * 3_600_000,
+      code: String(r.p ?? ""),
+      from: r.f === null || r.f === undefined ? null : String(r.f),
+      to: String(r.s ?? ""),
+      filed: null,
+      n: Number(r.n) || 0,
+    }));
+    return { moves, from: Math.min(...moves.map((m) => m.t)) };
+  },
+);

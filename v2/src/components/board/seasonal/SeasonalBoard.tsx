@@ -21,7 +21,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import type { FlagSummary } from "@/lib/db/flagCases";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getDailyDecisions, type DailyDecisions } from "@/lib/db/publicData";
-import { getSeasonalBoardReads, MOVE_DAYS, type SeasonalBoardReads } from "@/lib/db/seasonalBoard";
+import { getSeasonalBoardReads, getSeasonalDecisionHours, MOVE_DAYS, type SeasonalBoardReads } from "@/lib/db/seasonalBoard";
 import { getSeasonalPublishedSummary, getSeasonalSummary } from "@/lib/db/seasonalCases";
 import { getSeasonalTiming } from "@/lib/db/seasonalTiming";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
@@ -157,7 +157,11 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
     // read fails the render and the last good page stays.
     ...DECIDED_SERIES.map((s) => getDailyDecisions(s.source)),
   ]);
-  const reads: SeasonalBoardReads | null = await getSeasonalBoardReads().catch(softFail("seasonal-cases/board.getSeasonalBoardReads", null));
+  const [reads, decisionHours] = await Promise.all([
+    getSeasonalBoardReads().catch(softFail("seasonal-cases/board.getSeasonalBoardReads", null)) as Promise<SeasonalBoardReads | null>,
+    // The pick's whole record of decisions; without it the pick falls back to the board's MOVE_DAYS read.
+    getSeasonalDecisionHours().catch(softFail("seasonal-cases/board.getSeasonalDecisionHours", null)),
+  ]);
 
   // The render's clock comes with the reads, so every day on the board is said against one.
   const now = reads?.now ?? Date.parse(`${easternDay()}T12:00:00Z`);
@@ -302,15 +306,16 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
     .join(" ");
   const waitLine = all.line ? `The ones filed that day have waited ${waitPhrase(all.line.waitDays)}. ` : "";
 
-  // Each program's two records for the pick (src/lib/step/seasonalRecords.ts), from the reads above.
-  const movesFrom = reads ? reads.now - MOVE_DAYS * MS_PER_DAY : null;
+  // Each program's two records for the pick (src/lib/step/seasonalRecords.ts), from the reads above: the decisions from
+  // the whole record by the hour, else the board's MOVE_DAYS read.
+  const movesFrom = decisionHours ? decisionHours.from : reads ? reads.now - MOVE_DAYS * MS_PER_DAY : null;
   const recordsOf = (program: SeasonalProgram) => {
     const r = seasonalRecords({
       program,
       now,
       today,
       files: series,
-      moves: reads?.moves ?? [],
+      moves: decisionHours?.moves ?? reads?.moves ?? [],
       movesFrom,
       asOf,
       filed: reads?.filed ?? [],

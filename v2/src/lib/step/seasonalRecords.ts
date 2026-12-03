@@ -13,9 +13,9 @@
  *            month our check runs short of H-2A applications, H-2A's days and all three's aren't held.
  *
  * HOW FAR BACK. DOL's files run from Oct 1 2024 to Sep 30 2026 (CW-1's leave July to September 2025 out). Our check's
- * moves begin Oct 2 2026, the day after the files end, but the board reads only the newest MOVE_DAYS of them (36: the
- * moves read past 0.8 s at two months), so the days between the files' end and the read's first whole day aren't
- * counted. No document keeps the whole daily record (the wage request board's `pwd_day_history` is its kind).
+ * moves begin Oct 2 2026, the day after the files end. The board's own read holds only the newest MOVE_DAYS of them, so
+ * the page hands this module the whole record grouped by the hour instead (src/lib/db/seasonalBoard.ts
+ * `getSeasonalDecisionHours`), dated by the same rule; the first day the moves hold whole starts the check's days.
  *
  * Plain module, so the unit project tests it.
  */
