@@ -191,6 +191,11 @@ export function readPick(params: URLSearchParams, b: PickBounds): Pick {
   const otherRaw = vs === "other" ? params.get("other") : null;
   const otherRead = otherRaw ? periodIn(picked, otherRaw) : null;
   const other = otherRead ? inside(otherRead.period, b, []) : null;
+  // A period set beside the pick that the record can't hold is moved inside it, and the page says so: the address
+  // still names the one asked for.
+  if (otherRead && other && (other.start !== otherRead.period.start || other.end !== otherRead.period.end)) {
+    notes.push(`${periodLabel(otherRead.period)} is outside our record, so ${periodLabel(other)} is set beside it instead.`);
+  }
   return { grain: picked, period, vs, other, notes };
 }
 
