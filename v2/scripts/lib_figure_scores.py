@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import calendar
 import datetime as dt
+import math
+import re
 import statistics
 from dataclasses import dataclass
 
@@ -39,6 +41,19 @@ RECEIPT_SCOPE = "the sample's online IOE09 numbers, by received month"
 RECEIPT_NOTE = ("USCIS counts every way a form is filed; ours counts only cases whose receipt numbers fall in the "
                 "online IOE09 series the sample dates by month, so a form filed under a paper lockbox number (EAC, LIN, "
                 "MSC, SRC, WAC, YSC) or another IOE series isn't in ours")
+# A case USCIS counts as pending: the sample's groups still open (waiting, or answering an evidence request).
+OPEN_GROUPS = ("waiting", "rfe")
+# A month's end is read only from the sample's figures dated within this many days after it: the sample re-checks every
+# open case at least every 2 days (Nov 30 2026), so figures dated later count decisions made after the month ended.
+MONTH_END_LAG_DAYS = 2
+# Where score_official_figures.py keeps each month-end reading, written once and never edited: a month is scored
+# against what the sample said at its end, when USCIS's report for it comes out weeks later.
+MONTH_ENDS_DOC = "uscis_sample_month_ends"
+PENDING_SCOPE = "the sample's online IOE09 numbers received since {since}"
+PENDING_NOTE = ("USCIS counts every case pending at the month's end, whatever its receipt month and however it was "
+                "filed; ours counts the cases received since {since} whose receipt numbers fall in the online IOE09 "
+                "series the sample dates by month: the months before {since} are outside the sample and never "
+                "estimated, and a form filed under a paper lockbox number or another IOE series isn't in ours")
 
 
 @dataclass(frozen=True)
@@ -167,6 +182,37 @@ def _estimated(form_row: dict) -> float:
     return sum(float(g.get("estimated") or 0) for g in (form_row.get("groups") or {}).values() if isinstance(g, dict))
 
 
+@dataclass(frozen=True)
+class _Month:
+    """One receipt month of the sample's figures, as both USCIS scores read it."""
+    forms: dict
+    est: dict
+    total: float      # the month's cases with a form read
+    draws: int        # the month's drawn numbers the page answered, a number with no case included
+    whole: bool       # every number in the month's range read, nothing drawn: a count
+    from_draws: float  # the cases the month's draws stand for
+    set_aside: float  # the month's cases whose form or step wasn't read
+
+
+def _month(cell: dict) -> _Month:
+    forms = {f: v for f, v in cell.items() if not f.startswith("_") and isinstance(v, dict)}
+    est = {f: _estimated(v) for f, v in forms.items()}
+    return _Month(forms, est, sum(est.values()), int(cell.get("_draws") or 0), int(cell.get("_whole") or 0) == 1,
+                  sum(e * float(forms[f].get("rest_share") or 0) for f, e in est.items()),
+                  float(cell.get("_skipped") or 0))
+
+
+def _form_margin(m: _Month, form: str) -> float:
+    """The sampling margin on a form's cases in a month: the Wilson margin of its share among the month's draws, times
+    the cases those draws stand for; 0 in a month counted in full."""
+    if m.draws <= 0 or m.from_draws <= 0:
+        return 0.0
+    k = int((m.forms.get(form) or {}).get("drawn_cases") or 0)
+    lo, hi = wilson_interval(k, m.draws) or (0.0, 100.0)
+    share = k / m.draws
+    return m.from_draws * max(hi / 100 - share, share - lo / 100)
+
+
 def receipt_month_scores(official: list[dict], sample: dict | None, *, read_on: str | None
                          ) -> tuple[list[FigureScore], list[str]]:
     """USCIS's receipts a month by form (its monthly report to Congress, every way a form is filed; the I-485's lines
@@ -206,23 +252,16 @@ def receipt_month_scores(official: list[dict], sample: dict | None, *, read_on: 
         if not isinstance(cell, dict):
             skipped.append(f"uscis.receipts {month}: the sample holds no cases received that month")
             continue
-        forms = {f: v for f, v in cell.items() if not f.startswith("_") and isinstance(v, dict)}
-        est = {f: _estimated(v) for f, v in forms.items()}
-        total = sum(est.values())
-        draws = int(cell.get("_draws") or 0)
-        whole = int(cell.get("_whole") or 0) == 1
-        if total <= 0:
+        m = _month(cell)
+        if m.total <= 0:
             skipped.append(f"uscis.receipts {month}: the sample's month holds no case with its form read")
             continue
-        if not whole and draws <= 0:
+        if not m.whole and m.draws <= 0:
             skipped.append(f"uscis.receipts {month}: the sample read part of the month's numbers and drew none, so it "
                            "has no estimate for the rest")
             continue
-        # The cases the month's draws stand for, and the cases set aside with no form read.
-        from_draws = sum(e * float(forms[f].get("rest_share") or 0) for f, e in est.items())
-        set_aside = float(cell.get("_skipped") or 0)
-        how = ("every number in the month's range read" if whole
-               else f"estimated from {draws:,} drawn cases, {from_draws / total:.0%} of the month's cases")
+        how = ("every number in the month's range read" if m.whole
+               else f"estimated from {m.draws:,} drawn cases, {m.from_draws / m.total:.0%} of the month's cases")
         ours_source = f"uscis_sample_months of {as_of}: cases received in {month}, {how}"
         theirs_source = f"USCIS monthly report to Congress, {files.get(month) or 'its file for ' + month}"
         for form in RECEIPT_FORMS:
@@ -234,14 +273,9 @@ def receipt_month_scores(official: list[dict], sample: dict | None, *, read_on: 
                 skipped.append(f"uscis.receipts.{form} {month}: USCIS printed no receipts on {blanks} of its "
                                f"{len(got)} lines, so no partial sum")
                 continue
-            ours = est.get(form, 0.0)
-            margin = 0.0
-            if draws > 0 and from_draws > 0:
-                k = int((forms.get(form) or {}).get("drawn_cases") or 0)
-                lo, hi = wilson_interval(k, draws) or (0.0, 100.0)
-                share = k / draws
-                margin = from_draws * max(hi / 100 - share, share - lo / 100)
-            tolerance = round(margin + set_aside * ours / total)
+            ours = m.est.get(form, 0.0)
+            # The form share's Wilson margin, plus its share of the month's cases set aside with no form read.
+            tolerance = round(_form_margin(m, form) + m.set_aside * ours / m.total)
             note = RECEIPT_NOTE + ("; USCIS's I-485 lines by basis are summed" if form == "I-485" else "")
             scores.append(FigureScore(f"uscis.receipts.{form}", RECEIPT_SCOPE, month_end(month), "receipts",
                                       round(ours), sum(int(n) for n in got), tolerance, ours_source, theirs_source,
@@ -250,4 +284,137 @@ def receipt_month_scores(official: list[dict], sample: dict | None, *, read_on: 
     for month in sorted(by_month):
         if newest < month < filling:
             skipped.append(f"uscis.receipts {month}: USCIS's report for the month isn't out yet (its newest is {newest})")
+    return scores, skipped
+
+
+def month_end_reading(sample: dict | None, month: str) -> tuple[dict | None, str | None]:
+    """The sample's open cases at `month`'s end, by form (R4-USCIS step 2): every case still waiting or answering an
+    evidence request among those received from the sample's first receipt month through `month`, read from its month
+    figures (perm_docs 'uscis_sample_months') when they're dated within MONTH_END_LAG_DAYS after the month's end.
+
+    Each form's open count carries two allowances. Sampling, for months estimated from draws: the open share's Wilson
+    range within the form (its groups' low and high, as the export gives them) times the form's cases, plus the open
+    share of the form's own margin (the Wilson margin of its share among the month's draws, as in the receipts score);
+    months are drawn apart, so their margins add in quadrature. And set aside: each month's cases whose form or step
+    wasn't read, shared out by the form's open share of the month's cases. A form a month doesn't show is 0 there, open
+    to every case of it the month's draws can't rule out.
+
+    Returns (reading, None), or (None, why) when the figures can't read that month's end: none loaded, dated before it
+    or too long after, or a month in the window read in part with no draws (never a short count)."""
+    if not sample or not isinstance(sample.get("by_month"), dict) or not sample.get("as_of"):
+        return None, "the sample's month figures haven't loaded"
+    as_of, end = str(sample["as_of"]), month_end(month)
+    lag = (dt.date.fromisoformat(as_of) - dt.date.fromisoformat(end)).days
+    if lag <= 0:
+        return None, f"the sample's figures of {as_of} are from before the end of {month}"
+    if lag > MONTH_END_LAG_DAYS:
+        return None, (f"the sample's figures of {as_of} are {lag} days after the end of {month}; a reading needs them "
+                      f"within {MONTH_END_LAG_DAYS}, before decisions made since count as never pending")
+    window = sorted(k for k, v in sample["by_month"].items()
+                    if re.fullmatch(r"\d{4}-\d{2}", str(k)) and k <= month and isinstance(v, dict))
+    if not window:
+        return None, f"the sample holds no cases received by the end of {month}"
+    forms = {f: {"open": 0.0, "sampling": 0.0, "set_aside": 0.0} for f in RECEIPT_FORMS}
+    estimated = 0
+    for key in window:
+        m = _month(sample["by_month"][key])
+        if not m.whole and m.draws <= 0:
+            return None, (f"the sample read part of {key}'s numbers and drew none, so it has no estimate for the rest "
+                          "of that month")
+        estimated += not m.whole
+        for form, acc in forms.items():
+            row = m.forms.get(form)
+            if row is None:
+                margin, open_n = _form_margin(m, form), 0.0
+            else:
+                groups = {g: v for g, v in (row.get("groups") or {}).items() if isinstance(v, dict)}
+                open_n = sum(float(groups.get(g, {}).get("estimated") or 0) for g in OPEN_GROUPS)
+                spread = sum(_spread(v) for g, v in groups.items() if g in OPEN_GROUPS)
+                cases = m.est.get(form, 0.0)
+                margin = cases * spread + (open_n / cases if cases else 0.0) * _form_margin(m, form)
+            acc["open"] += open_n
+            acc["sampling"] = math.hypot(acc["sampling"], margin)
+            acc["set_aside"] += m.set_aside * open_n / m.total if m.total else 0.0
+    return {"month": month, "as_of": as_of, "since": window[0], "months": len(window), "estimated_months": estimated,
+            "forms": {f: {k: round(v, 1) for k, v in acc.items()} for f, acc in forms.items()}}, None
+
+
+def keep_month_end(sample: dict | None, held: dict[str, dict]) -> tuple[dict[str, dict], str | None, str | None]:
+    """The month-end readings with the month just ended (the one before the sample's figures' month) added, if it isn't
+    held yet and the figures can read it. A reading once kept is never rewritten: a month is scored against what the
+    sample said at its end. Returns (readings, the month kept or None, why none was kept or None)."""
+    if not sample or not sample.get("as_of"):
+        return held, None, None
+    just_ended = (dt.date.fromisoformat(str(sample["as_of"])[:7] + "-01") - dt.timedelta(days=1)).isoformat()[:7]
+    if just_ended in held:
+        return held, None, None
+    reading, why = month_end_reading(sample, just_ended)
+    if reading is None:
+        return held, None, f"uscis.pending: no reading kept at the end of {just_ended}: {why}"
+    return {**held, just_ended: reading}, just_ended, None
+
+
+def _spread(group: dict) -> float:
+    """How far a group's share can sit from its estimate within its Wilson range (0 for a count)."""
+    share = float(group.get("share") or 0)
+    low = float(group["low"]) if group.get("low") is not None else share
+    high = float(group["high"]) if group.get("high") is not None else share
+    return max(high - share, share - low)
+
+
+def pending_month_end_scores(official: list[dict], readings: dict[str, dict], *, read_on: str | None
+                             ) -> tuple[list[FigureScore], list[str]]:
+    """USCIS's cases pending at a month's end by form (its monthly report to Congress, every receipt month and every
+    way a form is filed; the I-485's lines by basis summed) against the sample's open cases at that month's end
+    (month_end_reading, kept in MONTH_ENDS_DOC), "of the receipts since" the sample's first month (R4-USCIS step 2).
+
+    `official` holds uscis_monthly_forms rows as dicts (month, form, pending, source); `readings` maps a month to its
+    reading. A month USCIS reported with no reading of ours at its end scores nothing (named in one line), and so does a
+    reading whose month USCIS hasn't reported yet, and a form whose lines USCIS left blank."""
+    if not official:
+        return [], ["uscis.pending: USCIS's monthly report hasn't been read"]
+    lines: dict[tuple[str, str], list] = {}
+    files: dict[str, str] = {}
+    for r in official:
+        month, form = str(r["month"]), str(r["form"])
+        if form in RECEIPT_FORMS:
+            lines.setdefault((month, form), []).append(r.get("pending"))
+            files.setdefault(month, str(r.get("source") or ""))
+    reported = sorted({m for m, _ in lines})
+    scores: list[FigureScore] = []
+    skipped: list[str] = []
+    unread = [m for m in reported if m not in readings]
+    if unread:
+        span = unread[0] if len(unread) == 1 else f"{unread[0]} to {unread[-1]}"
+        first = (f"its first reading is at the end of {min(readings)}" if readings
+                 else "it has no reading at a month's end yet")
+        skipped.append(f"uscis.pending: no reading of the sample at the end of {len(unread)} month"
+                       f"{'' if len(unread) == 1 else 's'} USCIS reported ({span}); {first}")
+    for month in sorted(readings):
+        if month not in reported:
+            skipped.append(f"uscis.pending {month}: USCIS's report for the month isn't out yet (its newest is "
+                           f"{reported[-1]})")
+            continue
+        reading = readings[month]
+        since = str(reading["since"])
+        ours_source = (f"uscis_sample_months of {reading['as_of']}, read at the end of {month}: cases waiting or "
+                       f"answering an evidence request, received {since} to {month} ({reading['months']} months, "
+                       f"{reading['estimated_months']} estimated from draws)")
+        theirs_source = f"USCIS monthly report to Congress, {files.get(month) or 'its file for ' + month}"
+        for form in RECEIPT_FORMS:
+            got = lines.get((month, form))
+            if got is None:
+                continue
+            blanks = sum(1 for n in got if n is None)
+            if blanks:
+                skipped.append(f"uscis.pending.{form} {month}: USCIS printed no pending count on {blanks} of its "
+                               f"{len(got)} lines, so no partial sum")
+                continue
+            ours = reading["forms"].get(form) or {"open": 0.0, "sampling": 0.0, "set_aside": 0.0}
+            note = PENDING_NOTE.format(since=since) + ("; USCIS's I-485 lines by basis are summed"
+                                                       if form == "I-485" else "")
+            scores.append(FigureScore(f"uscis.pending.{form}", PENDING_SCOPE.format(since=since), month_end(month),
+                                      "cases", round(float(ours["open"])), sum(int(n) for n in got),
+                                      round(float(ours["sampling"]) + float(ours["set_aside"])), ours_source,
+                                      theirs_source, read_on, note))
     return scores, skipped

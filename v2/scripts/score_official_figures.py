@@ -3,7 +3,7 @@
 
     python3 scripts/score_official_figures.py [--dry-run]
 
-Four scores so far, each on the official figure's own definition, window, day and scope (lib_figure_scores.py):
+Five scores so far, each on the official figure's own definition, window, day and scope (lib_figure_scores.py):
 - our census of open PERM cases against "applications remaining" on the day of DOL's newest Selected Statistics sheet
   (perm_docs['dol_selected_statistics'], from ingest_dol_selected_stats.py), counted two ways;
 - our mean days to a decision out of analyst review against DOL's "Last 30 Days" (and longer) averages on its
@@ -12,7 +12,10 @@ Four scores so far, each on the official figure's own definition, window, day an
   remaining requests, from DOL's Nov 30 2026 table on (PWD_SCORABLE_FROM);
 - the USCIS sample's cases received in a month, by form, against USCIS's receipts that month in its monthly report to
   Congress (uscis_monthly_forms, the I-485's bases summed), on the online numbers the sample dates by month
-  (perm_docs['uscis_sample_months']); USCIS counts every way a form is filed, and each row says what ours leaves out.
+  (perm_docs['uscis_sample_months']); USCIS counts every way a form is filed, and each row says what ours leaves out;
+- the sample's open cases at a month's end, by form, "of the receipts since" its first month, against the same report's
+  pending: the month's end is read from the sample's figures dated within two days after it, kept in
+  perm_docs['uscis_sample_month_ends'] (written once a month, never edited), and scored when USCIS reports that month.
 A missing or late official figure scores nothing and the run says why. One row per figure, scope and as-of day,
 rewritten when recomputed. The server's daily quarterly job runs it after the sheet reader.
 """
@@ -29,9 +32,12 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ingest_case_status_direct import HISTORY_FROM, SOURCE as DIRECT_SOURCE  # noqa: E402
 from lib_figure_scores import (  # noqa: E402
+    MONTH_ENDS_DOC,
     PWD_SCORABLE_FROM,
     FigureScore,
     analyst_review_scores,
+    keep_month_end,
+    pending_month_end_scores,
     pending_scores,
     pwd_pending_scores,
     receipt_month_scores,
@@ -136,11 +142,30 @@ def main() -> int:
 
     # USCIS's receipts a month by form (its monthly report to Congress) against the sample's month figures. The
     # report's table is a few hundred rows; the sample's document is its month figures, one read.
-    official = [{"month": str(m), "form": str(f), "received": None if n is None else int(n), "source": str(src)}
-                for m, f, n, src in query_rows(db, "SELECT month, form, received, source FROM uscis_monthly_forms")]
+    official = [{"month": str(m), "form": str(f), "received": None if n is None else int(n),
+                 "pending": None if p is None else int(p), "source": str(src)}
+                for m, f, n, p, src in query_rows(
+                    db, "SELECT month, form, received, pending, source FROM uscis_monthly_forms")]
     read_rows = query_rows(db, "SELECT computed_at FROM perm_docs WHERE key = 'uscis_monthly_forms'")
-    got, why = receipt_month_scores(official, read_doc(db, "uscis_sample_months"),
-                                    read_on=et_date(read_rows[0][0]) if read_rows else None)
+    uscis_read_on = et_date(read_rows[0][0]) if read_rows else None
+    sample = read_doc(db, "uscis_sample_months")
+    got, why = receipt_month_scores(official, sample, read_on=uscis_read_on)
+    scores += got
+    skipped += why
+
+    # USCIS's pending at a month's end against the sample's open cases at that month's end. The sample's figures say
+    # where each case stands now, so the month just ended is read the day its figures are dated within
+    # MONTH_END_LAG_DAYS of its end, and kept: USCIS reports that month weeks later.
+    held, new_end, why_not = keep_month_end(sample, dict((read_doc(db, MONTH_ENDS_DOC) or {}).get("months") or {}))
+    if new_end:
+        reading = held[new_end]
+        each = "; ".join(f"{f} {v['open']:,.0f} open, within {v['sampling'] + v['set_aside']:,.0f}"
+                         for f, v in reading["forms"].items())
+        log(f"  {'would keep' if args.dry_run else 'keeping'} the sample's reading at the end of {new_end}, from its "
+            f"figures of {reading['as_of']}, receipts since {reading['since']}: {each}")
+    if why_not:
+        skipped.append(why_not)
+    got, why = pending_month_end_scores(official, held, read_on=uscis_read_on)
     scores += got
     skipped += why
 
@@ -153,9 +178,11 @@ def main() -> int:
     if args.dry_run:
         return 0
 
-    from lib_db import record_run, stmt  # noqa: E402
+    from lib_db import record_run, stmt, write_doc  # noqa: E402
 
     db.script(DDL)
+    if new_end:
+        write_doc(db, MONTH_ENDS_DOC, {"months": held})
     now_ms = int(time.time() * 1000)
     if scores:
         db.pipeline([stmt(UPSERT, row_of(s, now_ms)) for s in scores] + [{"type": "close"}])

@@ -44,6 +44,8 @@ function titleOf(figure: string): string {
   if (m) return `Days to a decision out of analyst review, last ${m[1]} days`;
   const receipts = /^uscis\.receipts\.(.+)$/.exec(figure);
   if (receipts) return `${receipts[1]} receipts in the month`;
+  const pending = /^uscis\.pending\.(.+)$/.exec(figure);
+  if (pending) return `${pending[1]} pending at the month's end`;
   return figure;
 }
 
