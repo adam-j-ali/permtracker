@@ -102,8 +102,7 @@ describe("findTarget", () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({
       employer: "texas-instruments",
       groups: "denied",
-      filed_from: "2025-01-01",
-      filed_to: "2025-12-31",
+      filed: "2025",
     });
   });
 
@@ -115,8 +114,7 @@ describe("findTarget", () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({
       q: "software engineer",
       state: "TX",
-      filed_from: "2025-01-01",
-      filed_to: "2025-12-31",
+      filed: "2025",
     });
   });
 

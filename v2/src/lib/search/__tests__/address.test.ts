@@ -247,3 +247,13 @@ describe("EXAMPLES", () => {
     }
   });
 });
+
+
+describe("the example searches", () => {
+  it("each carry three query parameters at most, the page check's limit", () => {
+    for (const e of EXAMPLES) {
+      const params = [...new URL(e.href, "https://permtracker.app").searchParams.keys()];
+      expect(params.length, e.href).toBeLessThanOrEqual(3);
+    }
+  });
+});

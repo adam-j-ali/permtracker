@@ -217,7 +217,7 @@ describe("StepPictures", () => {
     const first = within(pictures[0] as HTMLElement);
     expect(first.getByRole("button", { name: /Share this picture/ })).toBeTruthy();
     expect(first.getByRole("link", { name: /See these cases in the full search/ }).getAttribute("href")).toBe(
-      "/case-search?programs=perm&decided_from=2026-12-01&decided_to=2026-12-01&sort=decided-desc",
+      "/case-search?programs=perm&decided=2026-12-01&sort=decided-desc",
     );
     expect(first.getByText("See the numbers")).toBeTruthy();
     // Today's column is hatched and says so.

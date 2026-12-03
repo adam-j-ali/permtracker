@@ -387,12 +387,7 @@ const example = (label: string, over: Partial<SearchQuery>, view: Partial<Search
 /** One tap each, certified PERM filed from April 2026 first. Fixed dates, so a link means the same on any day. */
 export const EXAMPLES: readonly Example[] = [
   example("Certified PERM cases filed from April 2026", { programs: ["perm"], groups: ["approved"], filedFrom: "2026-04-01" }),
-  example("PERM decisions by week, against a year earlier", { programs: ["perm"] }, {
-    mode: "period",
-    grain: "week",
-    lens: "decided",
-    compare: "last-year",
-  }),
+  example("PERM cases filed each week", { programs: ["perm"] }, { mode: "period", grain: "week" }),
   example("PERM cases still waiting, oldest filing first", { programs: ["perm"], groups: ["waiting"], sort: "filed-asc" }),
   example("Denied PERM cases, newest decision first", { programs: ["perm"], groups: ["denied"], sort: "decided-desc" }),
   example("Highest-paid certified H-1B LCAs", { programs: ["lca"], groups: ["approved"], sort: "wage-desc" }),
