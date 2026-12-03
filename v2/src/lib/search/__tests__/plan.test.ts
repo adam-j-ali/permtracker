@@ -286,6 +286,22 @@ describe("how a list reads in date order (Dec 2 2026)", () => {
     expect(db.prepare(broad.sql).all(...broad.args)).toEqual(db.prepare(narrow.sql).all(...narrow.args));
   });
 
+  it("reads words in a short date window through the date index, and answers the same counts", () => {
+    // Dec 2 2026: "amazon" over two weeks took 19.9 s fetching its 67,297 matches to test each one's date, and 0.05 s
+    // walking the two weeks and testing each case against the words' list.
+    const short = q({ text: "acme", programs: ["perm"], filedFrom: "2026-01-01", filedTo: "2026-02-15" });
+    const long = q({ text: "acme", programs: ["perm"], filedFrom: "2025-01-01", filedTo: "2026-02-15" });
+    const walked = planSeries(short, "day", "filed", "case_search");
+    expect(walked.sql).toMatch(/\+rowid IN \(SELECT rowid FROM case_search_text/);
+    expect(walked.sql).toMatch(/\+program IN/);
+    expect(planSeries(long, "day", "filed", "case_search").sql).toMatch(/ rowid IN \(SELECT rowid FROM case_search_text/);
+    expect(planSeries(q({ text: "acme", filedFrom: "2026-01-01" }), "day", "filed", "case_search").sql).not.toMatch(/\+rowid/);
+    const plain = planSeries(long, "day", "filed", "case_search");
+    const shortAll = db.prepare(walked.sql).all(...walked.args) as { start: string }[];
+    const longAll = (db.prepare(plain.sql).all(...plain.args) as { start: string }[]).filter((r) => r.start >= "2026-01-01");
+    expect(shortAll).toEqual(longAll);
+  });
+
   it("counts a search's words so the list knows which way to read, and none for a case number", () => {
     const count = planWordCount(q({ text: "acme corp" }), "case_search");
     expect(count?.sql).toMatch(/FROM case_search_text WHERE case_search_text MATCH \?/);

@@ -10,6 +10,7 @@
 
 import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { boundEnd } from "@convex/lib/months";
+import { daysBetweenOrNull } from "@convex/lib/time";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
@@ -117,8 +118,24 @@ export function planWordCount(q: SearchQuery, table: IndexTable): { sql: string;
   return words ? { sql: `SELECT COUNT(*) AS n FROM ${table}_text WHERE ${table}_text MATCH ?`, args: [words] } : null;
 }
 
+/**
+ * A filing or decision window this short, with words, is read through its date index: the window's cases are walked
+ * and each is tested against the words' list (Dec 2 2026: "amazon" over two weeks took 19.9 s fetching its 67,297
+ * matches to test each one's date, and 0.05 s walked). Longer windows fetch the matches, as before.
+ */
+const WORDS_WINDOW_DAYS = 62;
+function shortWindow(q: SearchQuery): boolean {
+  return [daysBetweenOrNull(q.filedFrom, q.filedTo), daysBetweenOrNull(q.decidedFrom, q.decidedTo)].some(
+    (n) => n !== null && n >= 0 && n <= WORDS_WINDOW_DAYS,
+  );
+}
+
 /** The filters as one WHERE, leaving out `omit` (a facet's own filter); `shape` only changes how a list reads. */
 function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: ListShape): Where {
+  // Words in a short window walk the date index whatever the caller's shape: the same rows, read the cheap way.
+  const walk = !!q.text && shortWindow(q);
+  const datesFirst = !!shape?.datesFirst || walk;
+  const broadWords = !!shape?.broadWords || walk;
   const parts: string[] = [];
   const args: Arg[] = [];
   const refused: string[] = [];
@@ -127,20 +144,20 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
     args.push(...values);
   };
   const list = (column: string, values: readonly string[]) =>
-    add(`${shape?.datesFirst || shape?.byAttribute ? "+" : ""}${column} IN (${values.map(() => "?").join(", ")})`, ...values);
+    add(`${datesFirst || shape?.byAttribute ? "+" : ""}${column} IN (${values.map(() => "?").join(", ")})`, ...values);
   // Any of several values; one value reads as plain equality, which every index on the column serves.
   const anyOf = (column: string, values: readonly string[]) =>
     values.length === 1 ? add(`${column} = ?`, values[0]!) : add(`${column} IN (${values.map(() => "?").join(", ")})`, ...values);
   // A state, occupation or visa: its own index is the way in, unless the list walks the date index.
   const attribute = (column: string, values: readonly string[]) =>
-    shape?.datesFirst ? add(`+${column} IN (${values.map(() => "?").join(", ")})`, ...values) : anyOf(column, values);
+    datesFirst ? add(`+${column} IN (${values.map(() => "?").join(", ")})`, ...values) : anyOf(column, values);
 
   const direct = idOf(q.text);
   if (direct) return { clause: "WHERE case_number = ?", args: [direct.caseNumber], refused, direct };
 
   if (q.text) {
     const words = wordQuery(q.text);
-    if (words) add(`${shape?.broadWords ? "+" : ""}rowid IN (SELECT rowid FROM ${table}_text WHERE ${table}_text MATCH ?)`, words);
+    if (words) add(`${broadWords ? "+" : ""}rowid IN (SELECT rowid FROM ${table}_text WHERE ${table}_text MATCH ?)`, words);
     else refused.push(`"${q.text}" has no words to search for, so it was left out`);
   }
   if (q.programs.length && omit !== "program") list("program", q.programs);
