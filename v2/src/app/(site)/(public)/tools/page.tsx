@@ -21,6 +21,8 @@ import { QueueTape } from "@/components/tools/QueueTape";
 import { getDolPosition } from "@/lib/db/dolPosition";
 import { longDate } from "@convex/lib/months";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
+import { uscisPublic } from "@/lib/uscis/torchClient";
 import { DataTour } from "@/components/tools/DataTour";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { getSampleMonths } from "@/lib/db/uscisSample";
@@ -151,18 +153,40 @@ export default async function ToolsPage() {
           Where&apos;s your case? When could it be decided?
         </h2>{" "}
         <p className="mt-1 max-w-xl text-base leading-relaxed text-foreground">
-          Live DOL status, your place in the queue and an estimate. Free, no account.
+          A DOL case number or a USCIS receipt number: its status, where it stands and an estimate. Free, no account.
         </p>{" "}
-        <CaseLookupForm
-          className="mt-4 max-w-2xl"
-          label="Case number"
-          compact
-          source="data-hub"
-          help={null}
-          searchHref="/tools/perm-timeline-calculator"
-          searchLabel="Estimate your wait from your filing month"
-          flatFinder
-        />
+        {/* Both numbers a person holds, side by side (Dec 3 2026: the hub took only a DOL case number, and the USCIS
+            receipt and its block were three screens down in the tour). */}
+        <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+          <div>
+            <h3 className="font-heading text-lg font-bold">PERM, wage request or LCA</h3>{" "}
+            <CaseLookupForm
+              className="mt-2"
+              label="Case number"
+              compact
+              source="data-hub"
+              help={null}
+              searchHref="/tools/perm-timeline-calculator"
+              searchLabel="Estimate your wait from your filing month"
+              flatFinder
+            />
+          </div>{" "}
+          <div>
+            <h3 className="font-heading text-lg font-bold"><KeepWhole>{"USCIS: I-140, I-485, work permit and more"}</KeepWhole></h3>{" "}
+            <UscisReceiptForm className="mt-2" compact live={uscisPublic()} />{" "}
+            <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-base">
+              <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
+                Every receipt block
+              </Link>{" "}
+              <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
+                USCIS processing times
+              </Link>{" "}
+              <Link href="/case-search" className="link inline-flex min-h-11 items-center">
+                Search every case
+              </Link>
+            </p>
+          </div>
+        </div>
       </section>
 
       {/* The queue as a tape: the one drawing that carries the mental model. */}

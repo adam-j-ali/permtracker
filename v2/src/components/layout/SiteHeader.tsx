@@ -89,7 +89,7 @@ function BarLink({ page, current }: { page: SitePage; current: boolean }) {
       href={page.href}
       aria-current={current ? "page" : undefined}
       className={cn(
-        "relative flex h-11 items-center whitespace-nowrap border-b-2 px-2 text-[15px] transition-colors 2xl:px-3 2xl:text-base",
+        "relative flex h-11 items-center whitespace-nowrap border-b-2 px-2 text-[15px] transition-colors",
         current ? "border-primary-text font-semibold text-foreground" : "border-transparent text-soft hover:text-foreground",
       )}
     >
@@ -493,8 +493,11 @@ export default function SiteHeader() {
         </IntentLink>{" "}
         {/* The one box: a field from 1280px, a search button narrower (it opens the same box). */}
         <div className="ml-auto flex min-w-0 items-center lg:ml-0 xl:ml-2 xl:flex-1">
-          {/* 13rem from 1280px leaves the bar room for its links and the gear; wider screens give the field more. */}
-          <SiteSearch className="w-full min-w-[13rem] max-w-[26rem] 2xl:min-w-[17rem]" />
+          {/* 13rem from 1280px leaves the bar room for its links and the gear, and the field takes what's left up to
+              26rem. Nothing grows past 1440px, where the bar stops growing: a 17rem floor and larger links from
+              1536px ran the field 75px into "Case status" (Dec 3 2026; tests/e2e/header-fits.spec.ts measures every
+              desktop width). */}
+          <SiteSearch className="w-full min-w-[13rem] max-w-[26rem]" />
         </div>{" "}
         <nav aria-label="Main" className="hidden items-center lg:ml-auto lg:flex xl:ml-3">
           {BAR_PAGES.map((p) => (
