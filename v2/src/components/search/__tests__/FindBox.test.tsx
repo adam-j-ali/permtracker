@@ -161,3 +161,42 @@ describe("the one box", () => {
     expect(capture).toHaveBeenCalledWith("case_lookup_submitted", { source: "home-hero", shape: "name" });
   });
 });
+
+describe("the one box's examples", () => {
+  // Owner, Dec 2 2026: the example goes through every kind the box takes, and never changes while it's in use.
+  it("goes through them while the box is empty and left alone, and holds while it's focused or holds text", async () => {
+    const { FIND_EXAMPLES } = await import("@/lib/search/findExamples");
+    const { act } = await import("@testing-library/react");
+    vi.useFakeTimers();
+    try {
+      render(<FindBox examples={FIND_EXAMPLES} />);
+      const input = box();
+      expect(input).toHaveAttribute("placeholder", FIND_EXAMPLES[0]);
+      act(() => void vi.advanceTimersByTime(3000));
+      expect(input).toHaveAttribute("placeholder", FIND_EXAMPLES[1]);
+      fireEvent.focus(input);
+      act(() => void vi.advanceTimersByTime(3000));
+      act(() => void vi.advanceTimersByTime(3000));
+      expect(input).toHaveAttribute("placeholder", FIND_EXAMPLES[1]);
+      fireEvent.blur(input);
+      fireEvent.change(input, { target: { value: "acme" } });
+      act(() => void vi.advanceTimersByTime(3000));
+      expect(input).toHaveAttribute("placeholder", FIND_EXAMPLES[1]);
+      fireEvent.change(input, { target: { value: "" } });
+      act(() => void vi.advanceTimersByTime(3000));
+      expect(input).toHaveAttribute("placeholder", FIND_EXAMPLES[2]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps a single placeholder still when it's given one", () => {
+    render(<FindBox placeholder="For example, Microsoft" />);
+    expect(box()).toHaveAttribute("placeholder", "For example, Microsoft");
+  });
+
+  it("names no whole case number or receipt in any example", async () => {
+    const { FIND_EXAMPLES } = await import("@/lib/search/findExamples");
+    for (const e of FIND_EXAMPLES) expect(e).not.toMatch(/[A-Z]-\d{3}-\d{5}-\d{6}|[A-Z]{3}\d{10}/);
+  });
+});
