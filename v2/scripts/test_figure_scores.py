@@ -20,6 +20,9 @@ from lib_figure_scores import (  # noqa: E402
     RECEIPT_FORMS,
     RECEIPT_SCOPE,
     analyst_review_scores,
+    keep_month_end,
+    month_end_reading,
+    pending_month_end_scores,
     pending_scores,
     pwd_pending_scores,
     receipt_month_scores,
@@ -257,11 +260,184 @@ def test_receipts_months_that_score_nothing():
           "no USCIS report: no scores, and why")
 
 
+def gcell(groups: dict[str, tuple[float, float, float, float]], drawn: int = 0, rest_share: float | None = None) -> dict:
+    """A form's row with each group's estimate and its share, low and high, as the export writes them."""
+    return {"counted": round(sum(g[0] for g in groups.values())), "drawn_cases": drawn, "rest_share": rest_share,
+            "groups": {g: {"estimated": e, "share": s, "low": lo, "high": hi} for g, (e, s, lo, hi) in groups.items()}}
+
+
+def whole(n_waiting: float, n_rfe: float, n_approved: float) -> dict:
+    """A form's row in a month read in full: counts, so each share's low and high are the share itself."""
+    total = n_waiting + n_rfe + n_approved
+    return gcell({g: (n, n / total, n / total, n / total)
+                  for g, n in (("waiting", n_waiting), ("rfe", n_rfe), ("approved", n_approved))})
+
+
+# The sample's months read in full (figures invented to keep the arithmetic plain): September and October 2026, and
+# November, which a reading at October's end leaves out.
+SEP_WHOLE = {"_skipped": 300, "_draws": 0, "_whole": 1, "I-485": whole(9000, 1000, 10000), "I-751": whole(5000, 0, 5000)}
+OCT_WHOLE = {"_skipped": 100, "_draws": 0, "_whole": 1, "I-485": whole(19000, 1000, 0), "I-765": whole(4000, 0, 6000)}
+NOV_WHOLE = {"_skipped": 0, "_draws": 0, "_whole": 1, "I-485": whole(7000, 0, 0)}
+
+
+def test_month_end_reading_counts_open_cases():
+    sample = {"as_of": "2026-11-01", "by_month": {"2026-09": SEP_WHOLE, "2026-10": OCT_WHOLE, "2026-11": NOV_WHOLE}}
+    reading, why = month_end_reading(sample, "2026-10")
+    check(why is None and reading is not None, "figures dated the day after October ends read October's end")
+    check((reading["month"], reading["as_of"], reading["since"]) == ("2026-10", "2026-11-01", "2026-09"),
+          "the reading names its month, the figures' day and the first receipt month it covers")
+    i485 = reading["forms"]["I-485"]
+    check(i485["open"] == 9000 + 1000 + 19000 + 1000,
+          "the I-485's open cases: waiting or with an evidence request, received September and October, never November")
+    check(i485["sampling"] == 0, "months read in full have no sampling margin")
+    check(abs(i485["set_aside"] - (300 * 10000 / 30000 + 100 * 20000 / 30000)) < 0.05,
+          "each month's set-aside cases shared out by the form's open share of the month's cases")
+    check(reading["forms"]["I-751"]["open"] == 5000 and reading["forms"]["I-765"]["open"] == 4000,
+          "each form summed over the months that hold it")
+    check(reading["forms"]["N-400"]["open"] == 0 and reading["forms"]["N-400"]["sampling"] == 0,
+          "a form no month read in full holds: 0, never missing")
+    check((reading["months"], reading["estimated_months"]) == (2, 0), "two months, none estimated")
+
+
+# Two months estimated from draws (invented): each form's row carries its groups' shares with their Wilson ranges.
+MAR_DRAWN = {"_skipped": 10, "_draws": 1000, "_whole": 0,
+             "I-485": gcell({"waiting": (30000, 0.3, 0.25, 0.36), "rfe": (1000, 0.01, 0.005, 0.02),
+                             "approved": (69000, 0.69, 0.63, 0.74)}, drawn=200, rest_share=1.0),
+             "I-129": gcell({"approved": (400000, 1.0, 0.99, 1.0)}, drawn=800, rest_share=1.0)}
+APR_DRAWN = {"_skipped": 0, "_draws": 500, "_whole": 0,
+             "I-485": gcell({"waiting": (20000, 0.5, 0.4, 0.6), "approved": (20000, 0.5, 0.4, 0.6)},
+                            drawn=100, rest_share=1.0),
+             "I-129": gcell({"approved": (160000, 1.0, 0.98, 1.0)}, drawn=400, rest_share=1.0)}
+
+
+def test_month_end_reading_margins_from_draws():
+    sample = {"as_of": "2026-05-02", "by_month": {"2026-03": MAR_DRAWN, "2026-04": APR_DRAWN}}
+    reading, why = month_end_reading(sample, "2026-04")
+    check(why is None and reading["estimated_months"] == 2, "two months estimated from draws")
+
+    def month_margin(cell: dict, k_form: int, draws: int, form_cases: float, open_n: float, share_margin: float):
+        lo, hi = wilson_interval(k_form, draws)
+        share = k_form / draws
+        from_draws = sum(sum(g["estimated"] for g in v["groups"].values())
+                         for f, v in cell.items() if not f.startswith("_"))
+        form_margin = from_draws * max(hi / 100 - share, share - lo / 100)
+        return form_cases * share_margin + open_n / form_cases * form_margin
+
+    mar = month_margin(MAR_DRAWN, 200, 1000, 100000, 31000, (0.36 - 0.3) + (0.02 - 0.01))
+    apr = month_margin(APR_DRAWN, 100, 500, 40000, 20000, 0.1)
+    i485 = reading["forms"]["I-485"]
+    check(i485["open"] == 51000, "the open cases summed over both months")
+    check(abs(i485["sampling"] - (mar ** 2 + apr ** 2) ** 0.5) < 0.05,
+          "each month's margin is the open share's range times the form's cases, plus the open share of the form's own "
+          "margin; months are drawn apart, so their margins add in quadrature")
+    check(abs(i485["set_aside"] - 10 * 31000 / 500000) < 0.05, "March's set-aside cases, by the form's open share")
+    n400 = reading["forms"]["N-400"]
+    lo0, hi0 = wilson_interval(0, 1000)
+    lo1, hi1 = wilson_interval(0, 500)
+    check(n400["open"] == 0 and abs(n400["sampling"] - ((500000 * hi0 / 100) ** 2 + (200000 * hi1 / 100) ** 2) ** 0.5) < 0.05,
+          "a form the draws never found: 0, open to every case of it the draws can't rule out")
+
+
+def test_month_end_reading_only_from_figures_at_the_month_end():
+    months = {"2026-09": SEP_WHOLE, "2026-10": OCT_WHOLE}
+    got = {d: month_end_reading({"as_of": d, "by_month": months}, "2026-10") for d in
+           ("2026-10-31", "2026-11-01", "2026-11-02", "2026-11-03")}
+    check(got["2026-10-31"][0] is None and "before" in got["2026-10-31"][1],
+          "figures dated on the month's last day are from before its end")
+    check(got["2026-11-02"][0] is not None, "figures dated two days after still read it: every open case re-read within two")
+    check(got["2026-11-03"][0] is None and "3 days after" in got["2026-11-03"][1],
+          "three days after holds decisions made after the month ended: no reading, and why")
+    part = {"2026-09": {k: v for k, v in SEP_WHOLE.items() if k != "_whole"}, "2026-10": OCT_WHOLE}
+    reading, why = month_end_reading({"as_of": "2026-11-01", "by_month": part}, "2026-10")
+    check(reading is None and "2026-09" in why and "drew none" in why,
+          "a month read in part with no draws: no reading, never a short count, and the month is named")
+    for doc in (None, {}, {"as_of": "2026-11-01"}):
+        reading, why = month_end_reading(doc, "2026-10")
+        check(reading is None and "haven't loaded" in why, f"no month figures ({doc}): no reading, and why")
+
+
+# USCIS's monthly report to Congress for October 2026 as stored in uscis_monthly_forms (read Dec 2 2026): the pending
+# column, the I-485 by basis.
+OCT_FILE = "appropriation_requirement_october_2026_v1.csv"
+USCIS_OCT_PENDING = [{"month": "2026-10", "form": f, "received": 1, "pending": n, "source": OCT_FILE} for f, n in (
+    ("I-485", 147257), ("I-485", 355173), ("I-485", 290705), ("I-485", 605334), ("I-485", 82396), ("I-485", 161646),
+    ("I-765", 1889511), ("I-130", 2532762), ("I-360", 316806), ("I-751", 379117), ("N-400", 873390))]
+
+
+def test_pending_month_end_scores():
+    reading, _ = month_end_reading({"as_of": "2026-11-01", "by_month": {"2026-09": SEP_WHOLE, "2026-10": OCT_WHOLE}},
+                                   "2026-10")
+    scores, skipped = pending_month_end_scores(USCIS_OCT_PENDING, {"2026-10": reading}, read_on="2026-12-02")
+    by = {s.figure: s for s in scores}
+    check(skipped == [] and sorted(by) == [f"uscis.pending.{f}" for f in sorted(RECEIPT_FORMS)],
+          "one score per form USCIS reports, nothing skipped")
+    i485 = by["uscis.pending.I-485"]
+    check((i485.ours, i485.theirs) == (30000, 1642511),
+          "the I-485: our open cases at October's end against USCIS's six bases' pending summed")
+    check(i485.as_of == "2026-10-31" and i485.unit == "cases", "dated the month's last day, counted in cases")
+    check(i485.scope == "the sample's online IOE09 numbers received since 2026-09",
+          "the scope says which receipts ours counts: since its first month")
+    check(i485.tolerance == round(reading["forms"]["I-485"]["sampling"] + reading["forms"]["I-485"]["set_aside"]),
+          "the tolerance is the reading's sampling margin plus its set-aside cases")
+    check(all("never estimated" in s.note and "2026-09" in s.note and "isn't in ours" in s.note for s in scores),
+          "every row names the months before the sample as outside it, never estimated, and the filings it leaves out")
+    check(all("2026-11-01" in s.ours_source and OCT_FILE in s.theirs_source and s.theirs_read_on == "2026-12-02"
+              for s in scores), "ours names the figures' day; theirs names USCIS's file and when we read it")
+    check(all(not re.search(r"[A-Z]{3}[0-9]{10}", " ".join(map(str, vars(s).values()))) for s in scores),
+          "no receipt number in any row")
+
+
+def test_pending_months_that_score_nothing():
+    reading, _ = month_end_reading({"as_of": "2026-11-01", "by_month": {"2026-09": SEP_WHOLE, "2026-10": OCT_WHOLE}},
+                                   "2026-10")
+    sep = [dict(r, month="2026-09", source="sep.csv") for r in USCIS_OCT_PENDING]
+    scores, skipped = pending_month_end_scores(sep + USCIS_OCT_PENDING, {"2026-10": reading}, read_on=None)
+    check({s.as_of for s in scores} == {"2026-10-31"}, "a month with no reading of ours at its end scores nothing")
+    check(skipped == ["uscis.pending: no reading of the sample at the end of 1 month USCIS reported (2026-09); its "
+                      "first reading is at the end of 2026-10"],
+          "and the run says so in one line, naming the sample's first reading")
+    blank = [dict(r, pending=None) if r["pending"] == 147257 else r for r in USCIS_OCT_PENDING]
+    scores, skipped = pending_month_end_scores(blank, {"2026-10": reading}, read_on=None)
+    check("uscis.pending.I-485" not in {s.figure for s in scores} and len(scores) == 5,
+          "a basis line USCIS printed blank: no I-485 score, never a partial sum; the other forms score")
+    check(any("I-485" in k and "1 of its 6" in k for k in skipped), "and the run says why")
+    later = dict(reading, month="2026-11")
+    scores, skipped = pending_month_end_scores(USCIS_OCT_PENDING, {"2026-10": reading, "2026-11": later}, read_on=None)
+    check(len(scores) == 6 and any("2026-11" in k and "isn't out yet" in k for k in skipped),
+          "a reading at a month's end USCIS hasn't reported waits, and says so")
+    scores, skipped = pending_month_end_scores(USCIS_OCT_PENDING, {}, read_on=None)
+    check(scores == [] and skipped == ["uscis.pending: no reading of the sample at the end of 1 month USCIS reported "
+                                       "(2026-10); it has no reading at a month's end yet"],
+          "no readings at all: no scores, and why")
+    scores, skipped = pending_month_end_scores([], {"2026-10": reading}, read_on=None)
+    check(scores == [] and skipped == ["uscis.pending: USCIS's monthly report hasn't been read"],
+          "no USCIS report: no scores, and why")
+
+
+def test_month_end_kept_once():
+    months = {"2026-09": SEP_WHOLE, "2026-10": OCT_WHOLE}
+    first = {"as_of": "2026-11-01", "by_month": months}
+    held, kept, why = keep_month_end(first, {})
+    check(kept == "2026-10" and why is None and held["2026-10"]["as_of"] == "2026-11-01",
+          "the day after a month ends, its reading is kept")
+    again = {"as_of": "2026-11-02", "by_month": {"2026-09": SEP_WHOLE, "2026-10": NOV_WHOLE}}
+    held2, kept2, why2 = keep_month_end(again, held)
+    check(kept2 is None and why2 is None and held2["2026-10"] == held["2026-10"],
+          "a reading once kept is never rewritten: the month is scored against what the sample said at its end")
+    late = {"as_of": "2026-12-04", "by_month": months}
+    held3, kept3, why3 = keep_month_end(late, held)
+    check(kept3 is None and "2026-11" in why3 and "4 days after" in why3 and held3 == held,
+          "figures too long after a month's end keep nothing, and say why")
+    check(keep_month_end(None, held) == (held, None, None), "no figures: nothing kept, nothing to say")
+
+
 def main() -> int:
     for fn in (test_pending_two_ways, test_no_census_scores_nothing, test_analyst_review_windows, test_analyst_review_edges,
                test_pwd_pending_waits_for_a_month_end_after_the_fix, test_pwd_pending_by_month,
                test_pwd_pending_missing_table, test_receipts_month_read_in_full, test_receipts_month_estimated_from_draws,
-               test_receipts_months_that_score_nothing):
+               test_receipts_months_that_score_nothing, test_month_end_reading_counts_open_cases,
+               test_month_end_reading_margins_from_draws, test_month_end_reading_only_from_figures_at_the_month_end,
+               test_pending_month_end_scores, test_pending_months_that_score_nothing, test_month_end_kept_once):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

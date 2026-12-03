@@ -38,6 +38,14 @@ describe("scoreLines", () => {
                                      gapText: "-77,524 receipts (-55.89%)" });
     expect(pending).toMatchObject({ title: "PERM cases pending", agency: "DOL" });
   });
+  it("names a USCIS pending score by its form, counted at the month's end", () => {
+    const [l] = scoreLines([
+      row({ figure: "uscis.pending.I-751", scope: "the sample's online IOE09 numbers received since 2018-07",
+            as_of: "2026-12-31", ours: 368468, theirs: 379117, gap: -10649, gap_pct: -2.81 }),
+    ]);
+    expect(l).toMatchObject({ title: "I-751 pending at the month's end", agency: "USCIS",
+                              gapText: "-10,649 cases (-2.81%)" });
+  });
   it("reads libSQL's string numbers the same as numbers", () => {
     const [l] = scoreLines([row({ ours: "92931", theirs: "90121", gap: "2810", gap_pct: "3.12", within: "0" })]);
     expect(l).toMatchObject({ ours: 92931, theirs: 90121, within: false });

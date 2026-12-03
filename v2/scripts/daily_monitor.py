@@ -877,6 +877,7 @@ def official_score_lines(rows: list | None) -> list[str]:
     for figure, scope, as_of, unit, ours, theirs, gap, gap_pct, within in sorted(newest.values()):
         mean = re.fullmatch(r"perm\.analyst_review_mean_(\d+)d", figure)
         receipts = re.fullmatch(r"uscis\.receipts\.(.+)", figure)
+        pending = re.fullmatch(r"uscis\.pending\.(.+)", figure)
         agency = "USCIS" if figure.startswith("uscis.") else "DOL"
         when = dt.date.fromisoformat(as_of).strftime("%b %-d %Y")
         if figure == "perm.pending":
@@ -886,6 +887,8 @@ def official_score_lines(rows: list | None) -> list[str]:
         elif receipts:
             # A month's receipts: dated by the month, not its last day.
             name, when = f"{receipts.group(1)} receipts ({scope})", dt.date.fromisoformat(as_of).strftime("%B %Y")
+        elif pending:
+            name = f"{pending.group(1)} pending at the month's end ({scope})"
         else:
             name = f"{figure} ({scope})"
         days = str(unit) == "days"

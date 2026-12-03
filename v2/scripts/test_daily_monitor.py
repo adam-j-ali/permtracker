@@ -1261,6 +1261,13 @@ def mac_section_reads_the_macs_own_check() -> None:
     check(got[-1] == f"Against USCIS: I-765 receipts ({scope}), October 2026: ours 61,181, USCIS's 138,705, 77,524 "
           "under (55.89%), outside tolerance" and len(got) == 2 and got[0].startswith("Against DOL: "),
           "a USCIS score says USCIS and its month, a DOL score still says DOL", str(got))
+    # USCIS's pending at a month's end (R4-USCIS step 2, Dec 2 2026): named for the form and the day it's counted.
+    since = "the sample's online IOE09 numbers received since 2018-07"
+    got = dm.official_score_lines([("uscis.pending.I-751", since, "2026-12-31", "cases", 368468, 379117, -10649.0,
+                                    -2.81, 0)])
+    check(got == [f"Against USCIS: I-751 pending at the month's end ({since}), Dec 31 2026: ours 368,468, USCIS's "
+                  "379,117, 10,649 under (2.81%), outside tolerance"],
+          "a pending score names the form, its scope and the month's last day", str(got))
 
 
 if __name__ == "__main__":
