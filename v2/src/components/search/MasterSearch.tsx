@@ -1,7 +1,7 @@
 "use client";
 
 import { keepWhole } from "@/components/ui/keep-whole";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import Link from "next/link";
 
 import { CaseSearchBox } from "./CaseSearchBox";
@@ -78,7 +78,10 @@ export function withTyped(q: SearchQuery, line: string): SearchQuery {
 export function MasterSearch({
   socNames = {},
   defaults,
+  afterBox,
 }: {
+  /** Shown right under the box and its filters: how fresh the search is. */
+  afterBox?: ReactNode;
   /** Occupation names by job code, for the occupation filter and its chip. */
   socNames?: Record<string, string>;
   /** The search an address with none opens: a page that is a preset of this search (/perm-cases). */
@@ -172,9 +175,10 @@ export function MasterSearch({
 
   return (
     <div ref={top} className="scroll-mt-24">
-      <CaseSearchBox value={query.text ?? ""} onSearch={(w) => show(withTyped(query, w))} className="mt-8" />{" "}
+      <CaseSearchBox value={query.text ?? ""} onSearch={(w) => show(withTyped(query, w))} className="mt-6 sm:mt-8" />{" "}
       {/* Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. */}
       <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick className="mt-4 lg:hidden" />{" "}
+      {afterBox}{" "}
       {!searched && !defaults ? (
         <div className="mt-4">
           <p className="text-sm font-semibold">Or start from one of these</p>{" "}

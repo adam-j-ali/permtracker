@@ -38,9 +38,14 @@ export async function MasterSearchPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <header className="pt-8 sm:pt-10">
         <h1 className="text-balance font-heading text-4xl font-bold leading-tight sm:text-5xl">Search every case</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft sm:mt-4 sm:text-lg">
           <KeepWhole>{"Every PERM, wage request, H-1B LCA, H-2A, H-2B and CW-1 case we hold, open or decided, filtered and sorted any way."}</KeepWhole>
         </p>{" "}
+      </header>{" "}
+      {/* The box first, then how fresh it is: on a phone the box, its filters and the sort fill the first screen. */}
+      <MasterSearch
+        socNames={socNames}
+        afterBox={
         <p className="mt-3 max-w-xl text-sm text-soft">
           {checks?.newest ? (
             <>
@@ -50,8 +55,8 @@ export async function MasterSearchPage() {
           ) : null}{" "}
           {fileThrough ? <>DOL&apos;s published PERM file, with wages and law firms, runs through {fileThrough}.</> : null}
         </p>
-      </header>{" "}
-      <MasterSearch socNames={socNames} />{" "}
+        }
+      />{" "}
       <section className="mt-16 max-w-3xl">
         <h2 className="font-heading text-2xl font-bold">How this search works</h2>{" "}
         <div className="mt-4 space-y-4 text-base leading-relaxed text-soft">
