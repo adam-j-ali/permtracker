@@ -146,6 +146,100 @@ describe("searchCases across the two databases", () => {
   });
 });
 
+describe("a list of case numbers across the two databases (Dec 2 2026)", () => {
+  // Two LCAs and three PERM cases, given in no particular order.
+  const LISTED = ["I-200-26150-000012", "G-100-26045-000001", "I-200-26100-000011", "G-100-26101-000003", "A-23043-00641"];
+  /** The reference: every case in one table in the search's order, kept to the listed ones, then paged. */
+  function listedInOneTable(asked: SearchQuery): string[] {
+    const all = inOneTable({ ...asked, numbers: null, page: 1, per: 100 }).filter((n) => asked.numbers!.includes(n));
+    return all.slice((asked.page - 1) * asked.per, asked.page * asked.per);
+  }
+
+  it("reads both databases for a list mixing LCAs and PERM cases, merged in the search's order, for every sort and page", async () => {
+    for (const sort of SORTS) {
+      for (const page of [1, 2, 3]) {
+        // Arrange
+        const asked = q({ numbers: LISTED, sort, page, per: 2 });
+
+        // Act
+        const merged = await searchCases(asked, split);
+
+        // Assert
+        expect(numbers(merged.rows), `${sort} page ${page}`).toEqual(listedInOneTable(asked));
+        expect(merged.total).toBe(5);
+        expect(merged.tables).toEqual(["case_search", "lca_search"]);
+      }
+    }
+  });
+
+  it("reads only the database holding the numbers when they're all in one", async () => {
+    reads.length = 0;
+    const got = await searchCases(q({ numbers: ["G-100-26045-000001", "P-100-26050-000004"] }), split);
+    expect([...new Set(reads)]).toEqual(["case_search"]);
+    expect(numbers(got.rows)).toEqual(["P-100-26050-000004", "G-100-26045-000001"]);
+  });
+
+  it("narrows the list by every other filter: a status keeps the listed cases that hold it, in both databases", async () => {
+    const got = await searchCases(q({ numbers: LISTED, groups: ["withdrawn", "denied"] }), split);
+    expect(numbers(got.rows)).toEqual(["I-200-26150-000012", "G-100-26101-000003"]);
+    expect(got.total).toBe(2);
+  });
+
+  it("a page past the end is empty, with the list's total, and a merged list pages to its end without the depth cap", async () => {
+    const past = await searchCases(q({ numbers: LISTED, page: 3, per: 25 }), split);
+    expect(past.rows).toEqual([]);
+    expect(past.total).toBe(5);
+    const deep = await searchCases(q({ numbers: LISTED, page: MERGED_PAGE_MAX + 5, per: 1 }), split);
+    expect(deep.page).toBe(MERGED_PAGE_MAX + 5);
+    expect(deep.refused.join(" ")).not.toMatch(/pick a program/);
+  });
+
+  it("an empty list matches no case, never every case", async () => {
+    const none = await searchCases(q({ numbers: [] }), split);
+    expect(none.rows).toEqual([]);
+    expect(none.total).toBe(0);
+  });
+
+  it("names the listed numbers no record holds, and lists the rest", async () => {
+    const got = await searchCases(q({ numbers: ["G-100-26045-000001", "G-100-99999-999999", "I-200-99999-999999"] }), split);
+    expect(numbers(got.rows)).toEqual(["G-100-26045-000001"]);
+    expect(got.refused).toEqual([
+      "2 of the 3 case numbers aren't among the cases this search holds, so they aren't listed: G-100-99999-999999, I-200-99999-999999",
+    ]);
+    const one = await searchCases(q({ numbers: ["G-100-26045-000001", "G-100-99999-999999"] }), split);
+    expect(one.refused).toEqual(["G-100-99999-999999 isn't among the cases this search holds, so it isn't listed"]);
+  });
+
+  it("a case number typed as the words still opens that case, the list left unread", async () => {
+    const got = await searchCases(q({ text: "G-100-26045-000001", numbers: ["G-100-99999-999999", "G-100-26101-000003"] }), split);
+    expect(got.direct).toEqual({ caseNumber: "G-100-26045-000001", kind: "dol" });
+    expect(numbers(got.rows)).toEqual(["G-100-26045-000001"]);
+    expect(got.refused).toEqual([]);
+  });
+
+  it("a number filtered out by another filter isn't named as missing", async () => {
+    const got = await searchCases(q({ numbers: ["G-100-26045-000001", "I-200-26100-000011"], programs: ["perm"] }), split);
+    expect(numbers(got.rows)).toEqual(["G-100-26045-000001"]);
+    expect(got.refused).toEqual([]);
+  });
+
+  it("counts by status and period over the list, in both databases", async () => {
+    const statuses = await facetsOf(q({ numbers: LISTED }), "status_group", split);
+    expect(statuses).toEqual([
+      { value: "approved", n: 3 },
+      { value: "denied", n: 1 },
+      { value: "withdrawn", n: 1 },
+    ]);
+    const points = await seriesOf(q({ numbers: LISTED }), "year", "filed", split, "2026-12-01");
+    expect(points.map((p) => [p.label, p.total])).toEqual([
+      ["2023", 1],
+      ["2024", 0],
+      ["2025", 0],
+      ["2026", 4],
+    ]);
+  });
+});
+
 describe("seriesOf", () => {
   it("fills every month of the range, zeros included, adds both databases and marks the month in progress", async () => {
     const points = await seriesOf(q({ filedFrom: "2026-02-01", filedTo: "2026-06-30" }), "month", "filed", split, "2026-06-15");

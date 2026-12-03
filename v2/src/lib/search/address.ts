@@ -323,11 +323,19 @@ export function rangeWords(from: string | null, to: string | null): string {
   return `through ${shortDate(to)}`;
 }
 
+/** A list of case numbers in words: "12 case numbers", "1 case number", "No case numbers". */
+export function caseNumbersWords(n: number): string {
+  if (n === 0) return "No case numbers";
+  return `${n} ${n === 1 ? "case number" : "case numbers"}`;
+}
+
 /** Each filter the search holds, as a chip in words, with the search left once it's removed. */
 export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
   const chips: Chip[] = [];
   const add = (id: string, label: string, over: Partial<SearchQuery>) => chips.push({ id, label, without: { ...q, ...over, page: 1 } });
   if (q.text) add("text", `Words: ${q.text}`, { text: null });
+  // A list of case numbers is one chip, taken off whole: its numbers are the search's rows.
+  if (q.numbers !== null) add("numbers", caseNumbersWords(q.numbers.length), { numbers: null });
   for (const p of q.programs) add(`program:${p}`, PROGRAM_LABEL[p], { programs: q.programs.filter((x) => x !== p) });
   for (const g of q.groups) add(`group:${g}`, groupLabel(g, q.programs), { groups: q.groups.filter((x) => x !== g) });
   const drop = <K extends keyof SearchQuery>(key: K, v: string) =>

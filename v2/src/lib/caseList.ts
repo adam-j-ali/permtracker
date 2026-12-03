@@ -29,8 +29,11 @@ export const LIST_TEXT_MAX = 40_000;
 /** No case number is longer than this; a longer candidate isn't asked about. */
 const CANDIDATE_MAX = 64;
 
-/** What separates one candidate from the next inside a line. */
-const SEPARATORS = /[\s,;|"'()[\]<>]+/;
+/**
+ * What separates one candidate from the next inside a line. The master search's pasted lists split on it too
+ * (src/lib/search/numbers.ts), so a list the alert form reads is one the search reads.
+ */
+export const LIST_SEPARATORS = /[\s,;|"'()[\]<>]+/;
 
 export interface CaseListRead {
   /** Each case number once, normalised, in the order first seen. Not capped: the caller says what's over. */
@@ -72,7 +75,7 @@ export function readCaseList(text: string): CaseListRead {
     const trimmed = line.trim();
     if (trimmed.length === 0) continue;
     let found = 0;
-    for (const candidate of trimmed.split(SEPARATORS)) {
+    for (const candidate of trimmed.split(LIST_SEPARATORS)) {
       const number = numberIn(candidate);
       if (!number) continue;
       found += 1;

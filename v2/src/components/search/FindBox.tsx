@@ -5,7 +5,9 @@
  * law firm or a job, in one line.
  *
  * A PLAIN GET FORM TO /find. The route reads the line and answers with the page for it (src/app/find/route.ts), so the
- * box works before scripts run and with them off, and a search made here is a link anyone can share.
+ * box works before scripts run and with them off, and a search made here is a link anyone can share. It takes a pasted
+ * list of case numbers too (Dec 2 2026), so it holds a line as long as the longest list (NUMBERS_TEXT_MAX); the route
+ * cuts the words to the search's own cap.
  *
  * WHAT SCRIPTS ADD. Suggestions as someone types, grouped by kind: first the row Enter takes (the case, the receipt,
  * or the search of the words), then this visitor's recent searches that hold the words, then employers, law firms and
@@ -37,6 +39,7 @@ import { hasEveryWord, normalizeText } from "@/lib/fuzzy";
 import { FIND_PATH, targetFor } from "@/lib/search/address";
 import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { lookupNames, type KindMatches } from "@/lib/search/nameLookup";
+import { batchOf, NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
 import { idOf } from "@/lib/search/plan";
 import { recordSearch } from "@/lib/search/recentSearches";
 import { KIND_NOUN } from "@/lib/search/suggestTypes";
@@ -121,10 +124,12 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
   const typed = value.replace(/\s+/g, " ").trim();
   const record = idOf(typed);
   const recordHref = record ? targetFor(typed) : null;
+  // A pasted list of case numbers: the route sends it to the search as one list (src/lib/search/numbers.ts).
+  const listed = record ? 0 : (batchOf(typed)?.length ?? 0);
   // A receipt being typed (three letters, then its digits) is never sent to the name lookup, even its first digits.
   const receiptish = !record && (looksLikeReceipt(typed) || RECEIPT_START.test(typed));
   // The words a name can be: the times, programs and outcomes taken out, any state left in, as the route reads them.
-  const read = record ? null : understand(typed, { states: false });
+  const read = record || listed ? null : understand(typed, { states: false });
   const words = read && read.kind === "search" && !receiptish && nameLike(typed) ? (read.query.text ?? "").slice(0, SEARCH_TEXT_MAX) : "";
   const asking = words.length >= 2;
 
@@ -163,6 +168,8 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
           ? { id: "action", group: "", label: `Look up USCIS receipt ${record.caseNumber}`, note: "Its status and its block", href: recordHref, icon: FileTextIcon, action: true }
           : { id: "action", group: "", label: `Check case ${record.caseNumber}`, note: "Live status and estimate", href: recordHref, icon: FileTextIcon, action: true },
       );
+    } else if (listed) {
+      out.push({ id: "action", group: "", label: `Look up ${listed} case numbers`, note: "As one list you can sort and filter", icon: MagnifyingGlassIcon, action: true });
     } else {
       out.push({ id: "action", group: "", label: `Search for “${typed}”`, icon: MagnifyingGlassIcon, action: true });
     }
@@ -192,7 +199,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
       out.push({ id: `guess ${s.href}`, group: "Did you mean", label: s.name, note: `${KIND_NOUN[s.kind]}, ${filings(s.cases)}`, href: s.href });
     }
     return out;
-  }, [typed, record, recordHref, recents, kinds, guess.suggestions, shown]);
+  }, [typed, record, recordHref, listed, recents, kinds, guess.suggestions, shown]);
 
   const open = focused && !dismissed && options.length > 0;
   // A new set of rows starts on the first, the row Enter takes anyway.
@@ -325,7 +332,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
             spellCheck={false}
             enterKeyHint="search"
             translate="no"
-            maxLength={SEARCH_TEXT_MAX}
+            maxLength={NUMBERS_TEXT_MAX}
             className="h-12 w-full min-w-0 border border-input bg-card px-4 text-base placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring"
           />{" "}
           {open ? (

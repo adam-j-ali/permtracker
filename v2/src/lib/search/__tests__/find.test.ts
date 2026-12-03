@@ -154,6 +154,42 @@ describe("findTarget", () => {
     await expect(go("Microsoft", reads)).resolves.toEqual({ href: "/case-search?q=Microsoft", reason: "search" });
   });
 
+  it("sends a line holding two or more case numbers to the search as one list, reading no name (Dec 2 2026)", async () => {
+    // Arrange
+    const reads = readsOf(NAMES);
+
+    // Act
+    const got = await go("G-100-26125-868956, i20026100000011\nA-23043-00641", reads);
+
+    // Assert
+    expect(got.reason).toBe("batch");
+    const url = new URL(got.href, "https://x.test");
+    expect(url.pathname).toBe("/case-search");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ numbers: "G-100-26125-868956,I-200-26100-000011,A-23043-00641" });
+    expect(reads.asked).toEqual([]);
+  });
+
+  it("reads a whole pasted list, however far past the words' cap it runs", async () => {
+    const twelve = Array.from({ length: 12 }, (_, i) => `G-100-26125-${String(i).padStart(6, "0")}`).join(" ");
+    expect(twelve.length).toBeGreaterThan(FIND_TEXT_MAX);
+    const got = await go(twelve);
+    expect(new URL(got.href, "https://x.test").searchParams.get("numbers")!.split(",")).toHaveLength(12);
+  });
+
+  it("carries a list's receipts and mistyped numbers along, so the search names what it left out", async () => {
+    const got = await go("G-100-26125-868956 IOE0000000002 G-100-2612-86895 G-100-26125-868957");
+    expect(new URL(got.href, "https://x.test").searchParams.get("numbers")).toBe(
+      "G-100-26125-868956,G-100-26125-868957,IOE0000000002,G-100-2612-86895",
+    );
+  });
+
+  it("opens one number given twice as that one case, and never reads receipts alone as a list", async () => {
+    await expect(go("G-100-26125-868956\ng10026125868956")).resolves.toEqual({ href: "/perm-case-status?case=G-100-26125-868956", reason: "record" });
+    await expect(go("IOE0000000002 IOE0000000003")).resolves.not.toMatchObject({ reason: "batch" });
+    // One number with words beside it is still read as before.
+    await expect(go("G-100-26125-868956 status")).resolves.not.toMatchObject({ reason: "batch" });
+  });
+
   it("writes the earlier search's address while the master search is off", async () => {
     const off = { master: false };
     await expect(go("software engineer texas 2025", readsOf(NAMES), off)).resolves.toEqual({
@@ -165,5 +201,7 @@ describe("findTarget", () => {
     await expect(go("Texas Instruments 2025", readsOf(NAMES), off)).resolves.toMatchObject({
       href: "/case-search?q=Texas+Instruments+2025",
     });
+    // The earlier search has no list of numbers, so a list goes as its words, as before.
+    await expect(go("G-100-26125-868956 G-100-26125-868957", readsOf(NAMES), off)).resolves.not.toMatchObject({ reason: "batch" });
   });
 });

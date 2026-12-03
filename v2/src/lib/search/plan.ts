@@ -2,7 +2,8 @@
  * The master search's reads (U1, Dec 2026): a SearchQuery turned into SQL on the case index.
  *
  * OWNS: the WHERE every list, series and facet count shares, the sort orders, paging, which index table a query reads
- * (LCAs live in their own database), sending a case number or a receipt straight to its case, and saying in words when
+ * (LCAs live in their own database), sending a case number or a receipt straight to its case, reading a list of case
+ * numbers by the primary key, each number from the table that holds its program, and saying in words when
  * a filter can't match what else was asked. Everything a request supplies goes in as an argument; only fixed column
  * and table names are written into a statement. The index's shape is the contract in
  * .planning/build-2026-11-22/SEARCH-DESIGN-2026-12-01.md ("The index contract").
@@ -12,13 +13,34 @@ import { OTHER_INITIAL } from "@/lib/employerInitial";
 import { boundEnd } from "@convex/lib/months";
 import { daysBetweenOrNull } from "@convex/lib/time";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
-import { normaliseRecordCaseNumber } from "@/lib/flagCaseNumber";
+import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
-import type { SearchQuery, Sort } from "./query";
+import type { Program, SearchQuery, Sort } from "./query";
 
 export type IndexTable = "case_search" | "lca_search";
 export type Lens = "filed" | "decided";
 type Arg = string | number;
+
+/**
+ * The programs whose cases carry a DOL case number, in each table: the primary key (program, case_number) leads with
+ * the program, so a list of numbers names these to read each case by its key.
+ */
+const NUMBERED: Record<IndexTable, readonly Program[]> = {
+  case_search: ["perm", "pwd", "h2a", "h2b", "cw1"],
+  lca_search: ["lca"],
+};
+
+/** The table a case number's case is in: an LCA's (I-200, and DOL's FY2008 I-07135 form) in the LCA database. */
+export function tableOfNumber(caseNumber: string): IndexTable {
+  return programOf(caseNumber) === "lca" ? "lca_search" : "case_search";
+}
+
+/** The listed case numbers `table` can hold; none for a search with no list. */
+function listedIn(q: SearchQuery, table: IndexTable): string[] {
+  return (q.numbers ?? []).filter((n) => tableOfNumber(n) === table);
+}
+
+const marks = (values: readonly unknown[]) => values.map(() => "?").join(", ");
 
 export interface ListPlan {
   sql: string;
@@ -31,13 +53,34 @@ export interface ListPlan {
   direct?: { caseNumber: string; kind: "dol" | "receipt" };
 }
 
-/** The tables a query reads: LCAs from the LCA database, every other program from the main one. */
+/**
+ * The tables a query reads: LCAs from the LCA database, every other program from the main one. A list of case numbers
+ * reads only the tables holding its numbers (Dec 2 2026), within the programs picked; a list none of them can hold
+ * still reads one, which answers no case (whereOf).
+ */
 export function tablesFor(q: SearchQuery): IndexTable[] {
-  if (q.programs.length === 0) return ["case_search", "lca_search"];
   const out: IndexTable[] = [];
-  if (q.programs.some((p) => p !== "lca")) out.push("case_search");
-  if (q.programs.includes("lca")) out.push("lca_search");
-  return out;
+  if (q.programs.length === 0) out.push("case_search", "lca_search");
+  else {
+    if (q.programs.some((p) => p !== "lca")) out.push("case_search");
+    if (q.programs.includes("lca")) out.push("lca_search");
+  }
+  if (q.numbers === null) return out;
+  const holding = out.filter((t) => listedIn(q, t).length > 0);
+  return holding.length ? holding : out.slice(0, 1);
+}
+
+/**
+ * Which of a list's case numbers `table` holds at all, whatever else the search asks, so the search can name the ones
+ * no record holds. Null when the search has no list or none of its numbers can be in this table.
+ */
+export function planListed(q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } | null {
+  const mine = listedIn(q, table);
+  if (!mine.length) return null;
+  return {
+    sql: `SELECT case_number FROM ${table} WHERE program IN (${marks(NUMBERED[table])}) AND case_number IN (${marks(mine)})`,
+    args: [...NUMBERED[table], ...mine],
+  };
 }
 
 /** A case number or a receipt typed as the words, or null. */
@@ -104,16 +147,19 @@ const DATE_SORTS: readonly Sort[] = ["filed-desc", "filed-asc", "decided-desc", 
  */
 export function planAttributeCount(q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } | null {
   const narrowed =
-    q.text || q.employers.length || q.firms.length || q.statuses.length || q.filedFrom || q.filedTo || q.decidedFrom ||
-    q.decidedTo || q.wageMin !== null || q.wageMax !== null || changedAsked(q);
+    q.text || q.numbers !== null || q.employers.length || q.firms.length || q.statuses.length || q.filedFrom || q.filedTo ||
+    q.decidedFrom || q.decidedTo || q.wageMin !== null || q.wageMax !== null || changedAsked(q);
   if (!hasAttribute(q) || narrowed || !DATE_SORTS.includes(q.sort)) return null;
   const where = whereOf(q, table, undefined, { datesFirst: false, broadWords: false, byAttribute: true });
   return { sql: `SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${table} ${where.clause} LIMIT ${BROAD_ATTRS + 1})`, args: where.args };
 }
 
-/** The words table's count of a search's words in `table`, so a list knows whether they're broad; null with none. */
+/**
+ * The words table's count of a search's words in `table`, so a list knows whether they're broad; null with none, and
+ * with a list of case numbers, which is read by its numbers whatever the words.
+ */
 export function planWordCount(q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } | null {
-  if (!q.text || idOf(q.text)) return null;
+  if (!q.text || idOf(q.text) || q.numbers !== null) return null;
   const words = wordQuery(q.text);
   return words ? { sql: `SELECT COUNT(*) AS n FROM ${table}_text WHERE ${table}_text MATCH ?`, args: [words] } : null;
 }
@@ -132,10 +178,14 @@ function shortWindow(q: SearchQuery): boolean {
 
 /** The filters as one WHERE, leaving out `omit` (a facet's own filter); `shape` only changes how a list reads. */
 function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: ListShape): Where {
+  // A list of case numbers (Dec 2 2026) is read by the primary key, at most a few hundred lookups: every other term is
+  // marked with a unary plus so it can't take an index of its own, and nothing walks the dates.
+  const listed = q.numbers !== null;
   // Words in a short window walk the date index whatever the caller's shape: the same rows, read the cheap way.
-  const walk = !!q.text && shortWindow(q);
-  const datesFirst = !!shape?.datesFirst || walk;
-  const broadWords = !!shape?.broadWords || walk;
+  const walk = !listed && !!q.text && shortWindow(q);
+  const datesFirst = !listed && (!!shape?.datesFirst || walk);
+  const broadWords = !listed && (!!shape?.broadWords || walk);
+  const lead = (column: string) => (listed ? `+${column}` : column);
   const parts: string[] = [];
   const args: Arg[] = [];
   const refused: string[] = [];
@@ -144,29 +194,40 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
     args.push(...values);
   };
   const list = (column: string, values: readonly string[]) =>
-    add(`${datesFirst || shape?.byAttribute ? "+" : ""}${column} IN (${values.map(() => "?").join(", ")})`, ...values);
+    add(`${datesFirst || shape?.byAttribute || listed ? "+" : ""}${column} IN (${marks(values)})`, ...values);
   // Any of several values; one value reads as plain equality, which every index on the column serves.
   const anyOf = (column: string, values: readonly string[]) =>
-    values.length === 1 ? add(`${column} = ?`, values[0]!) : add(`${column} IN (${values.map(() => "?").join(", ")})`, ...values);
+    values.length === 1 ? add(`${lead(column)} = ?`, values[0]!) : add(`${lead(column)} IN (${marks(values)})`, ...values);
   // A state, occupation or visa: its own index is the way in, unless the list walks the date index.
   const attribute = (column: string, values: readonly string[]) =>
-    datesFirst ? add(`+${column} IN (${values.map(() => "?").join(", ")})`, ...values) : anyOf(column, values);
+    datesFirst ? add(`+${column} IN (${marks(values)})`, ...values) : anyOf(column, values);
 
   const direct = idOf(q.text);
   if (direct) return { clause: "WHERE case_number = ?", args: [direct.caseNumber], refused, direct };
 
+  if (listed) {
+    const mine = listedIn(q, table);
+    if (mine.length) {
+      add(`program IN (${marks(NUMBERED[table])})`, ...NUMBERED[table]);
+      add(`case_number IN (${marks(mine)})`, ...mine);
+    } else {
+      // Never every case: a list with nothing in it, or none of it in this table, matches nothing here.
+      parts.push("0");
+      if (q.numbers!.length) refused.push("None of the case numbers is in the programs picked, so no case is listed");
+    }
+  }
   if (q.text) {
     const words = wordQuery(q.text);
-    if (words) add(`${broadWords ? "+" : ""}rowid IN (SELECT rowid FROM ${table}_text WHERE ${table}_text MATCH ?)`, words);
+    if (words) add(`${broadWords || listed ? "+" : ""}rowid IN (SELECT rowid FROM ${table}_text WHERE ${table}_text MATCH ?)`, words);
     else refused.push(`"${q.text}" has no words to search for, so it was left out`);
   }
   if (q.programs.length && omit !== "program") list("program", q.programs);
   if (q.groups.length && omit !== "status_group") list("status_group", q.groups);
   if (q.statuses.length) anyOf("status", q.statuses);
-  if (q.filedFrom) add("filed_on >= ?", q.filedFrom);
-  if (q.filedTo) add("filed_on < ?", boundEnd(q.filedTo));
-  if (q.decidedFrom) add("decided_on >= ?", q.decidedFrom);
-  if (q.decidedTo) add("decided_on < ?", boundEnd(q.decidedTo));
+  if (q.filedFrom) add(`${lead("filed_on")} >= ?`, q.filedFrom);
+  if (q.filedTo) add(`${lead("filed_on")} < ?`, boundEnd(q.filedTo));
+  if (q.decidedFrom) add(`${lead("decided_on")} >= ?`, q.decidedFrom);
+  if (q.decidedTo) add(`${lead("decided_on")} < ?`, boundEnd(q.decidedTo));
   if (q.employers.length) anyOf("employer_slug", q.employers);
   // The month pages' rule (src/lib/db/liveCases.ts INITIAL_SQL): the name's first character, trimmed and upper case.
   if (q.letters.length) {
@@ -180,8 +241,8 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   if (q.firms.length) anyOf("firm_slug", q.firms);
   if (q.states.length && omit !== "state") attribute("state", q.states);
   if (q.socs.length && omit !== "soc_group") attribute("soc_group", q.socs);
-  if (q.wageMin !== null) add("wage_yearly >= ?", q.wageMin);
-  if (q.wageMax !== null) add("wage_yearly <= ?", q.wageMax);
+  if (q.wageMin !== null) add(`${lead("wage_yearly")} >= ?`, q.wageMin);
+  if (q.wageMax !== null) add(`${lead("wage_yearly")} <= ?`, q.wageMax);
   if (q.visas.length && omit !== "visa_class") attribute("visa_class", q.visas.map((v) => v.toUpperCase()));
   if (q.sources.length) {
     parts.push(`(${q.sources.map(() => "instr(',' || sources || ',', ?) > 0").join(" OR ")})`);
@@ -189,7 +250,7 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   }
   if (changedAsked(q)) {
     const moved = movesWhere(q);
-    add(`(program, case_number) IN (SELECT program, case_number FROM ${table}_moves ${moved.clause})`, ...moved.args);
+    add(`(${lead("program")}, ${lead("case_number")}) IN (SELECT program, case_number FROM ${table}_moves ${moved.clause})`, ...moved.args);
   }
 
   if (onlyWaiting(q) && (q.wageMin !== null || q.wageMax !== null)) {
@@ -239,6 +300,7 @@ function movesWhere(q: SearchQuery, omit?: "changed_from" | "changed_to", alias 
 function countsOnly(q: SearchQuery): boolean {
   return (
     !q.text &&
+    q.numbers === null &&
     !q.statuses.length &&
     !q.filedFrom &&
     !q.filedTo &&
@@ -427,6 +489,15 @@ function planMoveFacets(q: SearchQuery, field: "changed_from" | "changed_to", ta
   const parts = moved.clause ? [moved.clause.slice("WHERE ".length)] : [];
   const args: Arg[] = [...moved.args];
   const onCases: SearchQuery = { ...q, changedFrom: [], changedTo: [], changedStart: null, changedEnd: null };
+  // A list of case numbers reads its cases' moves by the moves' own key (program, case_number, changed_at); a list
+  // with none of its numbers here reads none.
+  const mine = listedIn(q, table);
+  if (mine.length) {
+    parts.push(`m.program IN (${marks(NUMBERED[table])})`, `m.case_number IN (${marks(mine)})`);
+    args.push(...NUMBERED[table], ...mine);
+  } else if (q.numbers !== null) {
+    parts.push("0");
+  }
   if (countsOnly(onCases) && !onCases.groups.length) {
     if (onCases.programs.length) {
       parts.push(`m.program IN (${onCases.programs.map(() => "?").join(", ")})`);

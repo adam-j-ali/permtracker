@@ -145,6 +145,23 @@ describe("the one box", () => {
     expect(readRecentSearches()).toEqual([]);
   });
 
+  it("takes a pasted list of case numbers whole, offers it as one search, and never sends it to the name lookup (Dec 2 2026)", async () => {
+    // Arrange: twelve numbers run well past the words' 120-character cap.
+    const user = userEvent.setup();
+    render(<FindBox />);
+    const pasted = Array.from({ length: 12 }, (_, i) => `G-100-26125-${String(i).padStart(6, "0")}`).join(", ");
+
+    // Act
+    box().focus();
+    await user.paste(pasted);
+
+    // Assert
+    expect(box()).toHaveValue(pasted);
+    expect((await screen.findAllByRole("option"))[0]).toHaveTextContent("Look up 12 case numbers");
+    const fetched = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls.map(([u]) => String(u));
+    expect(fetched.filter((u) => u.includes("G-100"))).toEqual([]);
+  });
+
   it("says did you mean for a typo", async () => {
     const user = userEvent.setup();
     render(<FindBox />);

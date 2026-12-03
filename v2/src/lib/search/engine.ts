@@ -3,8 +3,9 @@
  *
  * OWNS: reading both index tables when a search spans the main and the LCA databases, merging their pages in the
  * search's own order (the same order SQL gives one table: plan.ts ORDER), the total over both, the series filled out
- * to every period with the one in progress marked, the facet counts over both, and a comparison's two periods counted
- * by status with the change between them (compare.ts picks the periods). It reads through a Reader, so the
+ * to every period with the one in progress marked, the facet counts over both, a comparison's two periods counted
+ * by status with the change between them (compare.ts picks the periods), and, for a list of case numbers, naming the
+ * numbers no record holds. It reads through a Reader, so the
  * site passes the database client (src/lib/db/client.ts `rows`, which also masks a name withheld at its owner's
  * request) and the tests pass SQLite.
  */
@@ -15,9 +16,11 @@ import { isCurrent, periodLabel, periodOf, periodsCovering, type Grain, type Per
 import {
   BROAD_ATTRS,
   BROAD_WORDS,
+  idOf,
   planAttributeCount,
   planFacets,
   planList,
+  planListed,
   planSeries,
   planWordCount,
   tablesFor,
@@ -166,17 +169,52 @@ async function readList(plan: ListPlan, total: number | null, table: IndexTable,
   return { rows: rows as SearchRow[], total: num(count[0]?.n ?? 0) };
 }
 
+/** The most missing numbers one refusal names; the rest are counted. */
+const MISSING_NAMED = 10;
+
+/**
+ * A list's case numbers that no record holds, in the list's order, read by key from every table its numbers can be in,
+ * whatever else the search asks: a number another filter leaves out is still held, so it isn't named.
+ */
+async function unheld(q: SearchQuery, read: Reader): Promise<string[]> {
+  // A case number typed as the words opens that case, and the list isn't read (plan.ts whereOf).
+  if (!q.numbers?.length || idOf(q.text)) return [];
+  const held = new Set<string>();
+  await Promise.all(
+    (["case_search", "lca_search"] as const).map(async (table) => {
+      const plan = planListed(q, table);
+      if (plan) for (const r of await read(plan.sql, plan.args, table)) held.add(String(r.case_number));
+    }),
+  );
+  return q.numbers.filter((n) => !held.has(n));
+}
+
+/** The words naming a list's numbers no record holds; null when every one is held. */
+function unheldWords(missing: readonly string[], listed: number): string | null {
+  if (!missing.length) return null;
+  if (missing.length === 1) return `${missing[0]} isn't among the cases this search holds, so it isn't listed`;
+  const shown = missing.slice(0, MISSING_NAMED).join(", ");
+  const more = missing.length > MISSING_NAMED ? `, and ${missing.length - MISSING_NAMED} more` : "";
+  return `${missing.length} of the ${listed} case numbers aren't among the cases this search holds, so they aren't listed: ${shown}${more}`;
+}
+
+/** One table's page of cases, with the plan that read it. */
+async function pageOf(q: SearchQuery, table: IndexTable, read: Reader) {
+  const { plan, total: decided } = await listFor(q, table, read);
+  return { plan, ...(await readList(plan, decided, table, read)) };
+}
+
 export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchAnswer> {
   const tables = tablesFor(q);
   if (tables.length === 1) {
-    const table = tables[0]!;
-    const { plan, total: decided } = await listFor(q, table, read);
-    const { rows, total } = await readList(plan, decided, table, read);
+    // The numbers no record holds are read beside the list; either read failing fails the search.
+    const [{ plan, rows, total }, gone] = await Promise.all([pageOf(q, tables[0]!, read), unheld(q, read)]);
+    const said = unheldWords(gone, q.numbers?.length ?? 0);
     return {
       rows,
       total,
       page: q.page,
-      refused: plan.refused,
+      refused: said ? [...plan.refused, said] : plan.refused,
       ...(plan.direct ? { direct: plan.direct } : {}),
       tables,
     };
@@ -184,7 +222,8 @@ export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchA
 
   const refused: string[] = [];
   let page = q.page;
-  if (page > MERGED_PAGE_MAX) {
+  // A list of case numbers bounds each table's read by its own length, so it pages to its end.
+  if (page > MERGED_PAGE_MAX && q.numbers === null) {
     refused.push(
       `A search across every program pages to page ${MERGED_PAGE_MAX}; pick a program, a date range or a sort to reach the rest`,
     );
@@ -192,14 +231,11 @@ export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchA
   }
   // Each table's first page*per rows, in order: the merged page can only come from those.
   const wide: SearchQuery = { ...q, page: 1, per: page * q.per };
-  const parts = await Promise.all(
-    tables.map(async (table) => {
-      const { plan, total: decided } = await listFor(wide, table, read);
-      return { plan, ...(await readList(plan, decided, table, read)) };
-    }),
-  );
+  const [parts, gone] = await Promise.all([Promise.all(tables.map((table) => pageOf(wide, table, read))), unheld(q, read)]);
   const first = parts[0]!.plan;
   for (const p of parts) for (const r of p.plan.refused) if (!refused.includes(r)) refused.push(r);
+  const said = unheldWords(gone, q.numbers?.length ?? 0);
+  if (said) refused.push(said);
   const sort = first.refused.some((r) => r.includes("listed by filing date")) ? "filed-desc" : q.sort;
   const merged = parts.flatMap((p) => p.rows).sort((a, b) => compareRows(sort, a, b));
   return {

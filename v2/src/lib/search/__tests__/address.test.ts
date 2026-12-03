@@ -199,6 +199,33 @@ describe("chipsOf", () => {
     expect(chipsOf(q({ decidedTo: "2026-06-30" }), {})[0]!.label).toBe("Decided through Jun 30, 2026");
     expect(chipsOf(q({ filedFrom: "2026-01-01", filedTo: "2026-12-31" }), {})[0]!.label).toBe("Filed in 2026");
   });
+
+  it("gives a list of case numbers one chip, which takes the whole list off and keeps the rest (Dec 2 2026)", () => {
+    // Arrange
+    const twelve = Array.from({ length: 12 }, (_, i) => `G-100-26125-${String(i).padStart(6, "0")}`);
+    const listed = q({ numbers: twelve, groups: ["waiting"], page: 2 });
+
+    // Act
+    const chips = chipsOf(listed, {});
+
+    // Assert
+    expect(chips.map((c) => c.label)).toEqual(["12 case numbers", "Waiting"]);
+    const chip = chips.find((c) => c.id === "numbers")!;
+    expect(chip.without).toMatchObject({ numbers: null, groups: ["waiting"], page: 1 });
+    expect(chipsOf(q({ numbers: ["G-100-26125-000001"] }), {})[0]!.label).toBe("1 case number");
+    expect(chipsOf(q({ numbers: [] }), {})[0]!.label).toBe("No case numbers");
+    expect(chipsOf(q({}), {}).some((c) => c.id === "numbers")).toBe(false);
+  });
+});
+
+describe("a list of case numbers in the address (Dec 2 2026)", () => {
+  it("reads the list from the page's address and writes it back for the page and the route", () => {
+    const { query, refused } = readAddress(p("numbers=g10026125868956,I-200-26100-000011,IOE0000000002&groups=approved"));
+    expect(query.numbers).toEqual(["G-100-26125-868956", "I-200-26100-000011"]);
+    expect(refused).toEqual([expect.stringMatching(/IOE0000000002 is a USCIS receipt/)]);
+    expect(addressOf(query, DEFAULT_VIEW)).toBe("?numbers=G-100-26125-868956%2CI-200-26100-000011&groups=approved");
+    expect(apiUrl("list", query)).toBe("/api/search?numbers=G-100-26125-868956%2CI-200-26100-000011&groups=approved");
+  });
 });
 
 describe("targetFor", () => {
