@@ -1,7 +1,9 @@
 /**
  * Where a line typed into the homepage's one box goes (U1, Dec 2026): GET /find?q= answers with this page.
  *
- * In order: a DOL case number or a USCIS receipt opens its record. A number cut short opens the page that says what
+ * In order: a pasted list of two or more DOL case numbers is the full search of exactly those cases (Dec 2 2026), read
+ * whole before the line is cut to the words' cap; one number pasted more than once opens its record. A DOL case
+ * number or a USCIS receipt opens its record. A number cut short opens the page that says what
  * one looks like. Then the names, before any filter, so "Texas Instruments" is the employer and never Texas: the
  * words that are an employer's or a law firm's name, its legal ending aside, open its page, and so do words that a
  * single name holds nearly all the filings of ("Fragomen"). A name several fit, a typo and anything else go to the
@@ -17,6 +19,7 @@ import { looksLikeReceipt } from "@/lib/uscis/receipt";
 import { softFail } from "@/lib/softRead";
 import { targetFor } from "./address";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "./limits";
+import { batchParam, readNumbers } from "./numbers";
 import { searchToParams, type SearchQuery } from "./query";
 import { understand } from "./understand";
 
@@ -41,7 +44,7 @@ export interface FindReads {
   jobFilings(text: string): Promise<number>;
 }
 
-export type FindReason = "empty" | "record" | "number" | "name" | "name-search" | "search";
+export type FindReason = "empty" | "batch" | "record" | "number" | "name" | "name-search" | "search";
 
 export interface FindAnswer {
   href: string;
@@ -101,6 +104,17 @@ function searchHref(q: SearchQuery): string {
  * doesn't, a search goes as the earlier search's words, exactly as the homepage's box sent them before.
  */
 export async function findTarget(raw: string, reads: FindReads, { master }: { master: boolean }): Promise<FindAnswer> {
+  // A list of case numbers, read up to its own cap (numbers.ts NUMBERS_TEXT_MAX, cut before anything walks it): the
+  // search of exactly those cases, its receipts and mistyped numbers carried along for the search to name. The earlier
+  // search has no list, so while the master search is off a list goes as words, as before.
+  const batch = master ? batchParam(raw) : null;
+  if (batch) return { href: `${CASE_SEARCH_PATH}?${new URLSearchParams({ numbers: batch })}`, reason: "batch" };
+  // One number and nothing else, pasted twice or more: its record, never a "not the shape of a number" page.
+  const pasted = readNumbers(raw);
+  if (pasted.numbers.length === 1 && !pasted.receipts.length && !pasted.unread.length) {
+    const once = targetFor(pasted.numbers[0]!);
+    if (once) return { href: once, reason: "record" };
+  }
   // The cap first: everything after it walks the string.
   const line = raw.slice(0, FIND_TEXT_MAX * 2).replace(/\s+/g, " ").trim().slice(0, FIND_TEXT_MAX).trim();
   if (!line) return { href: CASE_SEARCH_PATH, reason: "empty" };

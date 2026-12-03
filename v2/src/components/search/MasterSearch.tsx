@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 
 import { CaseSearchBox } from "./CaseSearchBox";
+import { batchParam } from "@/lib/search/numbers";
 import { ComparePanel } from "./ComparePanel";
 import { FilterChips } from "./FilterChips";
 import { FilterPanel } from "./FilterPanel";
@@ -63,6 +64,15 @@ function seriesQuery(q: SearchQuery, view: SearchView, today: string): { query: 
     query: { ...q, ...window },
     note: `The last ${view.grain === "day" ? "90 days" : "two years"}. Set a ${view.lens === "filed" ? "filing" : "decision"} range in the filters to see others.`,
   };
+}
+
+/**
+ * The search with a line typed in its box: two or more case numbers become the list (the receipts and mistyped pieces
+ * carried along, so the address names each one it leaves out), and anything else the words.
+ */
+export function withTyped(q: SearchQuery, line: string): SearchQuery {
+  const listed = batchParam(line);
+  return listed ? { ...q, text: null, numbers: listed.split(","), page: 1 } : { ...q, text: line || null, page: 1 };
 }
 
 export function MasterSearch({
@@ -162,7 +172,7 @@ export function MasterSearch({
 
   return (
     <div ref={top} className="scroll-mt-24">
-      <CaseSearchBox value={query.text ?? ""} onSearch={(w) => show({ ...query, text: w || null, page: 1 })} className="mt-8" />{" "}
+      <CaseSearchBox value={query.text ?? ""} onSearch={(w) => show(withTyped(query, w))} className="mt-8" />{" "}
       {/* Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. */}
       <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick className="mt-4 lg:hidden" />{" "}
       {!searched && !defaults ? (

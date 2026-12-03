@@ -88,6 +88,23 @@ describe("MasterSearch", () => {
     expect(asked("series").at(-1)).toContain("grain=month&lens=filed");
   });
 
+  // Owner, Dec 2 2026: many case numbers at once, as one list to sort and filter.
+  it("takes a pasted list of case numbers as one list, keeps the other filters, and empties the box", () => {
+    setAddress("?programs=perm");
+    render(<MasterSearch />);
+    const box = screen.getByRole("searchbox", { name: /^Search by case number/ });
+    fireEvent.change(box, { target: { value: "G-100-26120-000010\nG10026120000011, IOE0000000002" } });
+    fireEvent.submit(box.closest("form")!);
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get("numbers")).toBe("G-100-26120-000010,G-100-26120-000011,IOE0000000002");
+    expect(params.get("programs")).toBe("perm");
+    expect(params.has("q")).toBe(false);
+    expect(box).toHaveValue("");
+    // The search names the receipt it leaves out, and shows the list as one chip.
+    expect(screen.getByText(/IOE0000000002 is a USCIS receipt/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Remove 2 case numbers\b/ })).toBeInTheDocument();
+  });
+
   it("steps back through searches with the browser's Back", () => {
     setAddress("?programs=perm");
     render(<MasterSearch />);

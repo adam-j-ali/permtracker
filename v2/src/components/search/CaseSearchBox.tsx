@@ -8,16 +8,19 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { buttonVariants } from "@/components/ui/button";
 import { SEARCH_PATH, targetFor } from "@/lib/search/address";
+import { batchOf, NUMBERS_TEXT_MAX } from "@/lib/search/numbers";
 import { TEXT_MAX } from "@/lib/search/query";
 import { formText } from "@/lib/forms/formText";
 import { trackSiteSearch } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
 
 /**
- * The master search's box: words, or a number.
+ * The master search's box: words, a number, or a list of numbers.
  *
  * A DOL case number opens that case's page, and a USCIS receipt the receipt lookup, at once: a number names one
- * case, and a list of one is a detour. Anything else is words, searched in employers, job titles and law firms.
+ * case, and a list of one is a detour. Two or more case numbers, pasted in any shape, are one list to sort and filter
+ * (src/lib/search/numbers.ts); the box holds a line as long as the longest list. Anything else is words, searched in
+ * employers, job titles and law firms.
  *
  * A plain GET form to the search's own address, so it searches before the page's code has loaded and the address it
  * lands on can be shared. The box is read from the form at submit as well as from state, since a phone's autofill can
@@ -43,11 +46,14 @@ export function CaseSearchBox({
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const words = formText(e.currentTarget, "q", text).trim().slice(0, TEXT_MAX);
-    setText(words);
+    const line = formText(e.currentTarget, "q", text).trim();
+    // A list goes whole to the search, which reads it as one (parseSearch); its chip stands for it, so the box empties.
+    const listed = batchOf(line) !== null;
+    const words = listed ? line : line.slice(0, TEXT_MAX);
+    setText(listed ? "" : words);
     // Recorded by its shape only (a case number, a month, a name), never the words.
     if (words) trackSiteSearch("case-search", words);
-    const target = targetFor(words);
+    const target = listed ? null : targetFor(words);
     if (target) {
       window.location.assign(target);
       return;
@@ -61,7 +67,8 @@ export function CaseSearchBox({
         Search by case number, employer, law firm or job title
       </label>{" "}
       <p id={`${id}-note`} className="mt-1 text-sm leading-relaxed text-soft">
-        A case number opens its case. A receipt number opens the USCIS lookup.
+        A case number opens its case, and a receipt number the USCIS lookup. Paste a list of case numbers to see them
+        all at once.
       </p>{" "}
       {/* On a phone the button sits under the box, so the box (and its example) has the whole width. */}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -83,7 +90,7 @@ export function CaseSearchBox({
             onChange={(e) => setText(e.target.value)}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            maxLength={TEXT_MAX}
+            maxLength={NUMBERS_TEXT_MAX}
             autoComplete="off"
             enterKeyHint="search"
             aria-describedby={`${id}-note`}

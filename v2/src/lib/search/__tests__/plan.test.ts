@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BROAD_ATTRS, planAttributeCount, planFacets, planList, planSeries, planWordCount, tablesFor } from "../plan";
+import { BROAD_ATTRS, planAttributeCount, planFacets, planList, planListed, planSeries, planWordCount, tablesFor } from "../plan";
 import { EMPTY_QUERY, type SearchQuery } from "../query";
 import { makeIndex, ROWS } from "./fixture";
 
@@ -311,12 +311,139 @@ describe("how a list reads in date order (Dec 2 2026)", () => {
   });
 });
 
+describe("a list of case numbers (Dec 2 2026)", () => {
+  const plan = (sql: string, args: (string | number)[]) =>
+    db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...args).map((r) => String((r as { detail: string }).detail)).join(" ");
+  // Every index the contract makes that a listed search's other filters could take (scripts/build_case_index.py).
+  beforeAll(() => {
+    for (const ddl of [
+      "case_search_walk_filed ON case_search (filed_on, case_number, program, status_group, state, soc_group, visa_class)",
+      "case_search_prog_grp_filed ON case_search (program, status_group, filed_on)",
+      "case_search_grp_filed ON case_search (status_group, filed_on)",
+      "case_search_state_grp_decided ON case_search (state, status_group, decided_on) WHERE state IS NOT NULL",
+      "case_search_emp_filed ON case_search (employer_slug, filed_on) WHERE employer_slug IS NOT NULL",
+      "case_search_prog_wage ON case_search (program, wage_yearly)",
+    ]) {
+      db.exec(`CREATE INDEX IF NOT EXISTS ${ddl}`);
+    }
+  });
+
+  it("finds exactly the cases listed, in the search's own order, and counts them", () => {
+    // Act
+    const got = run(q({ numbers: ["G-100-26101-000003", "A-23043-00641", "G-100-26045-000001"] }));
+
+    // Assert: newest filing first, as any search.
+    expect(got.numbers).toEqual(["03", "01", "41"]);
+    expect(got.total).toBe(3);
+    expect(got.refused).toEqual([]);
+  });
+
+  it("takes every sort, as any search does", () => {
+    const listed = ["G-100-26101-000003", "A-23043-00641", "G-100-26045-000001", "G-100-26120-000010"];
+    expect(run(q({ numbers: listed, sort: "wage-desc" })).numbers).toEqual(["10", "01", "41", "03"]);
+    // Acme Corp, Beta LLC, Gamma Inc, Old Co.
+    expect(run(q({ numbers: listed, sort: "employer-asc" })).numbers).toEqual(["01", "03", "10", "41"]);
+  });
+
+  it("narrows by every other filter: a status keeps the listed cases that hold it", () => {
+    const listed = ["G-100-26045-000001", "G-100-26100-000002", "G-100-26101-000003"];
+    expect(run(q({ numbers: listed, groups: ["approved"] })).numbers).toEqual(["01"]);
+    expect(run(q({ numbers: listed, states: ["CA"], text: "acme" })).numbers).toEqual(["02", "01"]);
+    expect(run(q({ numbers: listed, programs: ["pwd"] })).total).toBe(0);
+    // A move: of the three, only 03 was denied on Nov 30.
+    expect(run(q({ numbers: listed, changedTo: ["DENIED"] })).numbers).toEqual(["03"]);
+  });
+
+  it("a list of one is a list, never the shortcut to one case", () => {
+    const one = planList(q({ numbers: ["G-100-26045-000001"] }), "case_search");
+    expect(one.direct).toBeUndefined();
+    expect(run(q({ numbers: ["G-100-26045-000001"] })).numbers).toEqual(["01"]);
+  });
+
+  it("an empty list matches no case, never every case, in its counts as in its list", () => {
+    const empty = run(q({ numbers: [] }));
+    expect(empty.total).toBe(0);
+    expect(empty.numbers).toEqual([]);
+    for (const field of ["status_group", "program", "changed_from"] as const) {
+      const facet = planFacets(q({ numbers: [] }), field, "case_search");
+      expect(db.prepare(facet.sql).all(...facet.args), field).toEqual([]);
+    }
+  });
+
+  it("a list this table holds none of matches nothing here, and says so", () => {
+    const lcaOnly = run(q({ numbers: ["I-200-26100-000011"], programs: ["perm"] }));
+    expect(lcaOnly.total).toBe(0);
+    expect(lcaOnly.refused.join(" ")).toMatch(/None of the case numbers is in the programs picked/);
+  });
+
+  it("reads each case by its key, whatever else is asked: no other filter takes an index of its own", () => {
+    const listed = ["G-100-26045-000001", "G-100-26100-000002"];
+    for (const over of [
+      {},
+      { programs: ["perm" as const], groups: ["approved" as const] },
+      { states: ["CA"], filedFrom: "2026-04-01", filedTo: "2026-04-30", text: "acme" },
+      { employers: ["acme-corp"], wageMin: 1000 },
+    ]) {
+      const p = planList(q({ numbers: listed, ...over }), "case_search");
+      expect(plan(p.sql, p.args), JSON.stringify(over)).toMatch(/sqlite_autoindex_case_search_1 \(program=\? AND case_number=\?\)/);
+      expect(plan(p.countSql, p.countArgs), JSON.stringify(over)).toMatch(/sqlite_autoindex_case_search_1 \(program=\? AND case_number=\?\)/);
+    }
+  });
+
+  it("never walks the dates or counts its words for a list", () => {
+    const listed = q({ numbers: ["G-100-26045-000001"], text: "acme", filedFrom: "2026-02-01", filedTo: "2026-02-28" });
+    expect(planWordCount(listed, "case_search")).toBeNull();
+    expect(planAttributeCount(q({ numbers: ["G-100-26045-000001"], states: ["CA"] }), "case_search")).toBeNull();
+    expect(run(listed).numbers).toEqual(["01"]);
+  });
+
+  it("counts by status, period and move within the list", () => {
+    const listed = q({ numbers: ["G-100-26045-000001", "G-100-26100-000002", "G-100-26101-000003"] });
+    const facet = planFacets(listed, "status_group", "case_search");
+    expect(Object.fromEntries((db.prepare(facet.sql).all(...facet.args) as { value: string; n: number }[]).map((r) => [r.value, r.n]))).toEqual({
+      approved: 1,
+      waiting: 1,
+      denied: 1,
+    });
+    const series = planSeries(listed, "month", "filed", "case_search");
+    expect((db.prepare(series.sql).all(...series.args) as { start: string; n: number }[]).map((r) => `${r.start} ${r.n}`)).toEqual([
+      "2026-02-01 1",
+      "2026-04-01 1",
+      "2026-04-01 1",
+    ]);
+    const moves = planFacets(listed, "changed_from", "case_search");
+    expect(moves.sql).toMatch(/m\.case_number IN/);
+    expect(Object.fromEntries((db.prepare(moves.sql).all(...moves.args) as { value: string; n: number }[]).map((r) => [r.value, r.n]))).toEqual({
+      "ANALYST REVIEW": 2,
+      "RFI ISSUED": 1,
+    });
+  });
+
+  it("asks each table for the listed numbers it holds, and none when it holds none", () => {
+    const listed = q({ numbers: ["G-100-26045-000001", "I-200-26100-000011", "G-100-99999-999999"] });
+    const here = planListed(listed, "case_search")!;
+    expect((db.prepare(here.sql).all(...here.args) as { case_number: string }[]).map((r) => r.case_number)).toEqual(["G-100-26045-000001"]);
+    expect(planListed(q({ numbers: ["G-100-26045-000001"] }), "lca_search")).toBeNull();
+    expect(planListed(q({}), "case_search")).toBeNull();
+  });
+});
+
 describe("tablesFor", () => {
   it("reads LCAs from their own database and everything else from the main one", () => {
     expect(tablesFor(q({}))).toEqual(["case_search", "lca_search"]);
     expect(tablesFor(q({ programs: ["perm"] }))).toEqual(["case_search"]);
     expect(tablesFor(q({ programs: ["lca"] }))).toEqual(["lca_search"]);
     expect(tablesFor(q({ programs: ["lca", "pwd"] }))).toEqual(["case_search", "lca_search"]);
+  });
+
+  it("reads a list of case numbers from the tables holding them: an LCA's from the LCA database (Dec 2 2026)", () => {
+    expect(tablesFor(q({ numbers: ["G-100-26045-000001", "P-100-26050-000004"] }))).toEqual(["case_search"]);
+    expect(tablesFor(q({ numbers: ["I-200-26100-000011", "I-07135-3458699"] }))).toEqual(["lca_search"]);
+    expect(tablesFor(q({ numbers: ["I-200-26100-000011", "G-100-26045-000001"] }))).toEqual(["case_search", "lca_search"]);
+    // Within the programs picked; a list none of them holds still reads one table, which answers nothing.
+    expect(tablesFor(q({ numbers: ["I-200-26100-000011", "G-100-26045-000001"], programs: ["perm"] }))).toEqual(["case_search"]);
+    expect(tablesFor(q({ numbers: ["I-200-26100-000011"], programs: ["perm"] }))).toEqual(["case_search"]);
+    expect(tablesFor(q({ numbers: [] }))).toEqual(["case_search"]);
   });
 
   it("reads the same plan from either table", () => {

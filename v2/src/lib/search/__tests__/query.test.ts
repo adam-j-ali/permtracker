@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { LIST_MAX, parseSearch, searchToParams, type SearchQuery } from "../query";
+import { NUMBERS_MAX, NUMBERS_TEXT_MAX } from "../numbers";
+import { EMPTY_QUERY, LIST_MAX, parseSearch, searchToParams, type SearchQuery } from "../query";
 
 const p = (s: string) => new URLSearchParams(s);
 
@@ -123,5 +124,109 @@ describe("searchToParams", () => {
 
   it("writes nothing for an empty search", () => {
     expect(searchToParams(parseSearch(p("")).query).toString()).toBe("");
+  });
+});
+
+describe("parseSearch: a list of case numbers (Dec 2 2026)", () => {
+  const perm = (n: number) => `G-100-26125-${String(n).padStart(6, "0")}`;
+
+  it("reads each number in DOL's dashed form, in the order given, each once", () => {
+    // Act
+    const { query, refused } = parseSearch(p("numbers=g10026125868956,G-100-26125-868957,G-100-26125-868956"));
+
+    // Assert
+    expect(query.numbers).toEqual(["G-100-26125-868956", "G-100-26125-868957"]);
+    expect(refused).toEqual([]);
+  });
+
+  it("reads a list given with spaces, semicolons, tabs or new lines, or the parameter repeated", () => {
+    const { query } = parseSearch(p("numbers=G-100-26125-868956;G-100-26125-868957%0AI-200-26100-000011%09A-23043-00641&numbers=P-100-26050-000004"));
+    expect(query.numbers).toEqual(["G-100-26125-868956", "G-100-26125-868957", "I-200-26100-000011", "A-23043-00641", "P-100-26050-000004"]);
+  });
+
+  it("leaves a USCIS receipt out, and says where a receipt is looked up", () => {
+    const { query, refused } = parseSearch(p("numbers=G-100-26125-868956,IOE0000000002,G-100-26125-868957"));
+    expect(query.numbers).toEqual(["G-100-26125-868956", "G-100-26125-868957"]);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toMatch(/IOE0000000002 is a USCIS receipt/);
+    expect(refused[0]).toMatch(/USCIS case status/);
+  });
+
+  it("names every piece it can't read as a case number, and keeps the rest", () => {
+    const { query, refused } = parseSearch(p("numbers=G-100-26125-868956,G-100-2612-86895,hello,G-100-26125-868957"));
+    expect(query.numbers).toEqual(["G-100-26125-868956", "G-100-26125-868957"]);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toMatch(/2 entries aren't case numbers/);
+    expect(refused[0]).toMatch(/"G-100-2612-86895", "hello"/);
+  });
+
+  it(`keeps the first ${NUMBERS_MAX} numbers and names the rest`, () => {
+    // Arrange
+    const many = Array.from({ length: NUMBERS_MAX + 1 }, (_, i) => perm(i)).join(",");
+
+    // Act
+    const { query, refused } = parseSearch(p(`numbers=${many}`));
+
+    // Assert
+    expect(query.numbers).toHaveLength(NUMBERS_MAX);
+    expect(query.numbers![NUMBERS_MAX - 1]).toBe(perm(NUMBERS_MAX - 1));
+    expect(refused).toEqual([`Only the first ${NUMBERS_MAX} case numbers are searched, so 1 was left out: ${perm(NUMBERS_MAX)}`]);
+  });
+
+  it("names at most ten of the numbers past the cap, and counts the rest", () => {
+    const many = Array.from({ length: NUMBERS_MAX + 15 }, (_, i) => perm(i)).join(",");
+    const { refused } = parseSearch(p(`numbers=${many}`));
+    expect(refused[0]).toMatch(/so 15 were left out: .*, and 5 more$/);
+  });
+
+  it("a list with nothing readable left holds no number, which matches no case, and says so (never every case)", () => {
+    const junk = parseSearch(p("numbers=IOE0000000002,hello"));
+    expect(junk.query.numbers).toEqual([]);
+    expect(junk.refused.join(" ")).toMatch(/None of the case numbers could be read, so no case is listed/);
+    const blank = parseSearch(p("numbers="));
+    expect(blank.query.numbers).toEqual([]);
+    expect(blank.refused).toEqual(["No case numbers were given, so no case is listed"]);
+  });
+
+  it("no list is no filter, and one number in the words still opens its case, never a list", () => {
+    expect(EMPTY_QUERY.numbers).toBeNull();
+    expect(parseSearch(p("")).query.numbers).toBeNull();
+    const typed = parseSearch(p("q=G-100-26125-868956")).query;
+    expect(typed).toMatchObject({ text: "G-100-26125-868956", numbers: null });
+  });
+
+  it("words holding two or more case numbers are that list, whole, past the words' own cap", () => {
+    // Arrange: a box sent before the page's code loaded, or an old link, carries the list as words.
+    const many = Array.from({ length: 12 }, (_, i) => perm(i + 1));
+    // Act
+    const { query, refused } = parseSearch(new URLSearchParams({ q: `${many.join("\n")}\nIOE0000000002` }));
+    // Assert
+    expect(query.text).toBeNull();
+    expect(query.numbers).toEqual(many);
+    expect(refused.join(" ")).toMatch(/IOE0000000002 is a USCIS receipt/);
+  });
+
+  it("a list given as numbers wins over words that hold one too", () => {
+    const { query } = parseSearch(p(`numbers=${perm(1)},${perm(2)}&q=${perm(3)} ${perm(4)}`));
+    expect(query.numbers).toEqual([perm(1), perm(2)]);
+    expect(query.text).toBe(`${perm(3)} ${perm(4)}`);
+  });
+
+  it("a list of one is still a list", () => {
+    expect(parseSearch(p("numbers=G-100-26125-868956")).query).toMatchObject({ text: null, numbers: ["G-100-26125-868956"] });
+  });
+
+  it("reads only the start of a list too long to read whole, and says so", () => {
+    const { refused } = parseSearch(p(`numbers=${perm(1)},${"x".repeat(NUMBERS_TEXT_MAX)}`));
+    expect(refused.join(" ")).toMatch(/too long to read whole/);
+  });
+
+  it("writes the list back as it reads it, an empty list included, and nothing for no list", () => {
+    const q = parseSearch(p("numbers=g10026125868957,G-100-26125-868956&groups=approved")).query;
+    expect(searchToParams(q).toString()).toBe("numbers=G-100-26125-868957%2CG-100-26125-868956&groups=approved");
+    expect(parseSearch(searchToParams(q)).query).toEqual(q);
+    const empty = parseSearch(p("numbers=hello")).query;
+    expect(parseSearch(searchToParams(empty)).query).toEqual(empty);
+    expect(searchToParams(EMPTY_QUERY).toString()).toBe("");
   });
 });

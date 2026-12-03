@@ -7,6 +7,7 @@
  * read. Any filter works on its own; nothing here asks for an employer first.
  */
 import { INITIAL_RE } from "@/lib/employerInitial";
+import { batchParam, NUMBERS_MAX, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
 
 export const PROGRAMS = ["perm", "pwd", "lca", "h2a", "h2b", "cw1", "uscis", "report"] as const;
 export type Program = (typeof PROGRAMS)[number];
@@ -43,6 +44,12 @@ export const LIST_MAX = 60;
 export interface SearchQuery {
   /** Words: a case number, a receipt, an employer, a law firm or a job title. */
   text: string | null;
+  /**
+   * DOL case numbers, exactly these cases (Dec 2 2026): a list pasted or sent, in DOL's dashed form, each once, at most
+   * NUMBERS_MAX (src/lib/search/numbers.ts). Null is no list. An empty list is one given with nothing readable in it,
+   * which matches no case, never every case. A list of one is still a list: one number typed as the words opens its case.
+   */
+  numbers: string[] | null;
   programs: Program[];
   groups: StatusGroup[];
   /** Statuses in the agency's own words, upper case ("ANALYST REVIEW"): review stages, exactly. Any of them. */
@@ -83,6 +90,7 @@ export interface SearchQuery {
 
 export const EMPTY_QUERY: SearchQuery = {
   text: null,
+  numbers: null,
   programs: [],
   groups: [],
   statuses: [],
@@ -187,6 +195,44 @@ function valuesOf(
   return out;
 }
 
+/** The most pieces of a list one refusal names; the rest are counted. */
+const NAMED_MAX = 10;
+
+/** Up to NAMED_MAX of `items`, quoted when they're what was typed, then how many more. */
+function named(items: readonly string[], quoted: boolean): string {
+  const shown = items.slice(0, NAMED_MAX).map((v) => (quoted ? `"${v}"` : v)).join(", ");
+  return items.length > NAMED_MAX ? `${shown}, and ${items.length - NAMED_MAX} more` : shown;
+}
+
+const RECEIPTS_ELSEWHERE = "this search holds DOL's cases, and USCIS case status looks receipts up";
+
+/**
+ * The `numbers` filter: every value of the parameter read as one list (numbers.ts), what it can't use named in words.
+ * Null when the address has no list; an empty list when it has one with nothing readable, which matches no case.
+ */
+function numbersOf(params: URLSearchParams, refused: string[]): string[] | null {
+  if (!params.has("numbers")) return null;
+  const read = readNumbers(params.getAll("numbers").join(","));
+  const { numbers, receipts, unread } = read;
+  if (receipts.length === 1) refused.push(`${receipts[0]} is a USCIS receipt, so it was left out: ${RECEIPTS_ELSEWHERE}`);
+  if (receipts.length > 1) refused.push(`${receipts.length} USCIS receipts were left out (${named(receipts, false)}): ${RECEIPTS_ELSEWHERE}`);
+  if (unread.length === 1) refused.push(`"${unread[0]}" isn't a case number (like G-100-26125-868956), so it was left out`);
+  if (unread.length > 1) {
+    refused.push(`${unread.length} entries aren't case numbers (like G-100-26125-868956), so they were left out: ${named(unread, true)}`);
+  }
+  if (read.cut) refused.push(`The list was too long to read whole, so only its first ${NUMBERS_TEXT_MAX} characters were read`);
+  const over = numbers.slice(NUMBERS_MAX);
+  if (over.length) {
+    const many = over.length === 1 ? "1 was" : `${over.length} were`;
+    refused.push(`Only the first ${NUMBERS_MAX} case numbers are searched, so ${many} left out: ${named(over, false)}`);
+  }
+  if (numbers.length === 0) {
+    const given = receipts.length > 0 || unread.length > 0;
+    refused.push(given ? "None of the case numbers could be read, so no case is listed" : "No case numbers were given, so no case is listed");
+  }
+  return numbers.slice(0, NUMBERS_MAX);
+}
+
 function numberOf(raw: string | null, name: string, refused: string[]): number | null {
   if (raw === null || raw.trim() === "") return null;
   const n = Number(raw.replace(/[$,\s]/g, ""));
@@ -231,6 +277,9 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   };
 
   const text = get("q") ?? get("text");
+  // Words holding two or more case numbers are that list (a box sent before its page's code loaded, an old link),
+  // read whole before the words' cap; a list given as `numbers` wins.
+  const listed = text && !params.has("numbers") ? batchParam(text) : null;
   const programs = listOf(get("programs"), PROGRAMS, "program", refused);
 
   let groups = listOf(get("groups"), STATUS_GROUPS, "status group", refused);
@@ -289,7 +338,8 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   const per = Math.min(PER_MAX, Math.max(1, Math.floor(Number(get("per") ?? PER_DEFAULT)) || PER_DEFAULT));
 
   const query: SearchQuery = {
-    text: text ? text.slice(0, TEXT_MAX) : null,
+    text: text && !listed ? text.slice(0, TEXT_MAX) : null,
+    numbers: numbersOf(listed ? new URLSearchParams({ numbers: listed }) : params, refused),
     programs,
     groups,
     statuses,
@@ -327,6 +377,8 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
     if (v.length) out.set(k, v.join(","));
   };
   set("q", q.text);
+  // A list is written even when nothing in it could be read: an empty list matches no case, and reads back as one.
+  if (q.numbers !== null) out.set("numbers", q.numbers.join(","));
   many("letter", q.letters);
   many("programs", q.programs);
   many("groups", q.groups);
