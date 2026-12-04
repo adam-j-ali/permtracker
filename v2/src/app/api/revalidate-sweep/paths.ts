@@ -39,6 +39,8 @@ export const SWEEP_PAGES = [
   "/perm-queue",
   // The FAQ's "how long does PERM take" answer.
   "/faq",
+  // Its source line prints the date of each status dataset the sweep stamps (DataProvenance), on a week's window.
+  "/methodology",
   // Opens with the approval rate: DOL's files, then our check's newest 30 days of decisions.
   "/perm-denial-risk",
   // Our own column's freshness is the sweep's record.
