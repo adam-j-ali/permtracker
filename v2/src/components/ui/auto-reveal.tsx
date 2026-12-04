@@ -27,10 +27,18 @@ import { usePathname } from "next/navigation";
  * fading the whole band showed the page's paper where the band would be, so the homepage's lime step divider
  * hung over a blank gap until the closing band caught up (reported Nov 2 2026).
  *
+ * A held section always arrives. It plays the moment any part of it reaches the screen, and a section taller than
+ * TALL screens is never held as a whole: the sections inside it are held instead, each its own size. A section many
+ * screens tall can never show a fixed share of itself on a phone, so waiting for 5% of it left the reader scrolling
+ * into a blank page until a refresh (the step layout's pictures section on /uscis-receipt-blocks, Dec 4 2026; the
+ * refresh "fixed" it only because the phone reopened the page mid-way, where nothing is held).
+ *
  * Off under reduced motion, and a section can opt out with `data-no-reveal`
  * (sticky bars, anything a reader jumps to by anchor).
  */
 const TARGETS = "main section, main figure, main [data-reveal-target]";
+/** A section taller than this many screens is never held whole; the sections inside it are. */
+const TALL = 1.5;
 
 /** Whether a section draws its own background, which fading it would leave as a hole in the page. */
 function paintsItself(el: HTMLElement): boolean {
@@ -55,7 +63,10 @@ export function AutoReveal() {
       if (el.closest("[data-no-reveal]")) continue;
       // The outermost target only: a section inside a revealed section moves with it.
       if (picked.some((p) => p.contains(el))) continue;
-      if (el.getBoundingClientRect().top < fold * 0.92) continue;
+      const box = el.getBoundingClientRect();
+      if (box.top < fold * 0.92) continue;
+      // Too tall to rise as one: leave it shown and let the sections inside it be picked.
+      if (box.height > fold * TALL) continue;
       picked.push(el);
     }
     if (picked.length === 0) return;
@@ -69,7 +80,8 @@ export function AutoReveal() {
           io.unobserve(e.target);
         }
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.05 },
+      // Any part of it on screen, never a share of it: a share a tall section can't show would hold it forever.
+      { rootMargin: "0px 0px -8% 0px", threshold: 0 },
     );
     for (const el of picked) {
       // A band keeps its own colour on screen; its contents are what rise.
