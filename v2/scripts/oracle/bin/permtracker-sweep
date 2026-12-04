@@ -183,6 +183,22 @@ pwd_status(){  # pwd_status <pending|full|active>
   fi
 }
 
+# The passes that stamp a status dataset's date (perm-case-status, pwd-status, lca-status, seasonal-status). Each writes
+# the day's date as it goes and expires its pages only as it ends, so a page read in between prints the day before:
+# waiting on the pass, never a missed refresh (the 4:10 AM full pass ended at 6:01 AM on Dec 4 2026, a minute after
+# the 6:00 AM page-date check read its pages a day behind).
+PASS_UNITS=(permtracker-sweep@case-status-full.service permtracker-sweep@case-status-pending.service
+  permtracker-sweep@case-status-active.service permtracker-sweep@case-status-docs.service
+  permtracker-sweep@pwd-pending.service permtracker-sweep@pwd-full.service permtracker-sweep@pwd-active.service)
+PASS_WAIT_MIN=75  # ends by 7:15 AM, before the 7:30 AM report reads the result
+wait_for_passes(){  # until no pass in PASS_UNITS is running, a minute at a time, PASS_WAIT_MIN minutes at most
+  local left=$PASS_WAIT_MIN
+  while [ "$left" -gt 0 ] && systemctl is-active --quiet "${PASS_UNITS[@]}"; do
+    [ "$left" -eq "$PASS_WAIT_MIN" ] && echo "a sweep pass is still running; the page dates wait for it to end (up to $PASS_WAIT_MIN minutes)"
+    sleep 60; left=$((left - 1))
+  done
+}
+
 case "$job" in
   case-status-full) case_status full ;;
   case-status-pending) case_status pending ;;
@@ -193,7 +209,8 @@ case "$job" in
   pwd-active) pwd_status active ;;
   ingest-health)
     # The date each page prints against the date the database holds, first, so the health check after it reads
-    # today's row (check_page_dates.py names any page a day or more behind).
+    # today's row (check_page_dates.py names any page a day or more behind), once no pass is still writing them.
+    wait_for_passes
     timeout 10m python3 scripts/check_page_dates.py || failed+=("check_page_dates.py")
     python3 scripts/check_ingest_health.py || failed+=("check_ingest_health.py")
     python3 scripts/check_invariants.py || failed+=("check_invariants.py") ;;

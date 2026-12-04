@@ -18,6 +18,9 @@ git, flock, timeout, nice, systemctl, date), each writing what it was asked to o
   7. IndexNow hears about the pages a pass refreshed only once they're expired (and the sweep's own pages only
      once Cloudflare's copies are dropped), through scripts/indexnow_submit.py, and a refusal there never turns
      the pass red: the script records it in ingest_runs, and a crash of the step itself is recorded here.
+  8. The morning's page-date check waits for a pass still running: a pass stamps today's dates as it writes and
+     expires its pages only as it ends, so a page read in between is waiting on the pass, never a missed refresh
+     (the 4:10 AM full pass ended at 6:01 AM on Dec 4 2026, a minute after the 6:00 AM check read its pages).
 
 Run: python3 scripts/oracle/test_sweep_runner.py
 """
@@ -70,8 +73,14 @@ FAKE_NICE = r"""#!/bin/bash
 shift 2; exec "$@"
 """
 # systemctl show <timer> -p NextElapseUSecRealtime --value: the same answer for every timer, from $SWEEP_NEXT.
+# systemctl is-active: active for as many calls as $SWEEP_ACTIVE_FILE holds, then inactive (exit 3, as systemd does).
 FAKE_SYSTEMCTL = r"""#!/bin/bash
 echo "systemctl $*" >> "$SWEEP_LOG"
+if [ "$1" = is-active ]; then
+  n=$(cat "$SWEEP_ACTIVE_FILE" 2>/dev/null || echo 0)
+  if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$SWEEP_ACTIVE_FILE"; exit 0; fi
+  exit 3
+fi
 echo "$SWEEP_NEXT"
 """
 # date +%s, date -u +%u and date -d "<when>" +%s, the last one read by the real python (BSD date has no -d).
@@ -89,7 +98,7 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 
 
 def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: int = 2,
-        slugs: int = 0) -> tuple[int, list[str], str]:
+        slugs: int = 0, active: int = 0) -> tuple[int, list[str], str]:
     """The script's exit code, the calls it made, and what it printed."""
     with tempfile.TemporaryDirectory() as tmp:
         t = pathlib.Path(tmp)
@@ -100,7 +109,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
         (t / "env" / "production.env").write_text('REVALIDATE_SECRET="test-secret"\n')
         stand_ins = {"python3": FAKE_PYTHON, "timeout": FAKE_TIMEOUT, "nice": FAKE_NICE,
                      "systemctl": FAKE_SYSTEMCTL, "date": FAKE_DATE}
-        for name in ("node", "git"):
+        for name in ("node", "git", "sleep"):
             stand_ins[name] = RECORD
         stand_ins["curl"] = FAKE_CURL
         stand_ins["flock"] = FAKE_FLOCK
@@ -110,6 +119,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
             f.chmod(0o755)
         log = t / "calls.log"
         log.write_text("")
+        (t / "active").write_text(str(active))
         now = int(subprocess.run(["/bin/date", "+%s"], capture_output=True, text=True).stdout)
         env = {
             "PATH": f"{t / 'bin'}:/usr/bin:/bin",
@@ -118,7 +128,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
             "SWEEP_SLUGS": str(slugs) if slugs else "",
             # The stand-in date reads "@<epoch>"; the real one reads systemd's own wording.
             "SWEEP_NEXT": "" if next_sweep_min is None else f"@{now + next_sweep_min * 60}",
-            "REAL_PYTHON": sys.executable, "HOME": tmp,
+            "REAL_PYTHON": sys.executable, "HOME": tmp, "SWEEP_ACTIVE_FILE": str(t / "active"),
         }
         res = subprocess.run(["/bin/bash", str(SCRIPT), job], env=env, capture_output=True, text=True, timeout=120)
         return res.returncode, log.read_text().splitlines(), res.stdout + res.stderr
@@ -304,6 +314,26 @@ def main() -> int:
     line = d[start:d.find("\n", d.find("\n", start) + 1)]
     check("in the background, with a failure logged and the deploy going on", "--no-block" in line and "|| log " in line, line)
     check("an unknown job still prints the usage and exits 2", run("nonsense")[0] == 2)
+
+    # 8. The page-date check waits for a running pass, a minute at a time, and never forever.
+    code, calls, _ = run("ingest-health")
+    check("with no pass running the page dates are read at once",
+          "sleep 60" not in calls and scripts_run(calls)[:1] == ["check_page_dates.py"], str(calls[:6]))
+    code, calls, out = run("ingest-health", active=3)
+    page_read = next((i for i, c in enumerate(calls) if "check_page_dates.py" in c), -1)
+    waits = [i for i, c in enumerate(calls) if c == "sleep 60"]
+    check("with a pass running it waits until the pass ends, then reads the page dates",
+          len(waits) == 3 and 0 < page_read and max(waits) < page_read, str(calls[:12]))
+    check("and says why it waited", "still running" in out, out[:300])
+    asked = next((c for c in calls if c.startswith("systemctl is-active")), "")
+    check("it waits on every pass that stamps a status date",
+          all(f"permtracker-sweep@{j}.service" in asked
+              for j in ("case-status-full", "case-status-pending", "case-status-active", "case-status-docs",
+                        "pwd-pending", "pwd-full", "pwd-active")), asked)
+    code, calls, _ = run("ingest-health", active=10_000)
+    waits = [c for c in calls if c == "sleep 60"]
+    check("a pass that never ends holds it 75 minutes at most, before the 7:30 AM report, then the dates are read anyway",
+          len(waits) == 75 and any("check_page_dates.py" in c for c in calls), str(len(waits)))
     print(f"\n{len(failures)} failed" if failures else "\nall passed")
     return 1 if failures else 0
 

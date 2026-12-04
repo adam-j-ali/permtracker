@@ -137,6 +137,23 @@ describe("the list covers every cached page that reads a sweep-written figure", 
     expect(missing, `pages reading sweep figures but not expired by the sweep:\n${explain(missing, READS_SWEEP)}`).toEqual([]);
   });
 
+  // A page's source line prints the date of each dataset it names (DataProvenance), and the sweep moves the four status
+  // datasets' dates twice a day: /methodology kept a week's render and printed yesterday's date every morning, and the
+  // morning page-date check failed on it (Dec 3 and 4 2026). Naming a sweep dataset is reading the sweep.
+  const SWEEP_DATASETS = source(/datasets=\{\[[^\]]*["'](perm-case-status|pwd-status|lca-status|seasonal-status)["']/);
+
+  it("has no page missing that prints a sweep dataset's date in its source line", () => {
+    const readers = readersOf(SWEEP_DATASETS);
+    // Control: /today and /methodology name perm-case-status in their source lines.
+    expect(readers.map((r) => r.route)).toEqual(expect.arrayContaining(["/today", "/methodology"]));
+    const missing = missingFrom(readers, {
+      pages: [...SWEEP_PAGES, ...SWEEP_UNLISTED],
+      parts: SWEEP_PARTS,
+      excused: { ...SHARED_EXCUSES, ...EXCLUDED },
+    });
+    expect(missing, `pages printing a sweep dataset's date but not expired by the sweep:\n${explain(missing, SWEEP_DATASETS)}`).toEqual([]);
+  });
+
   it("names exactly the article parts that print the sweep's figures", () => {
     expect([...SWEEP_PARTS].sort()).toEqual(partsReading(READS_SWEEP));
   });
