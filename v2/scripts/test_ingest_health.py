@@ -992,6 +992,9 @@ def check_a_stopped_daily_loader_fails_within_days() -> None:
     check("intervals: a mode that runs until its work is done is never expected again", code == 0, said)
     code, said = verdict(daily("ingest_case_status_direct.py --docs", 5))
     check("intervals: an exempt key, with its reason, is never expected again", code == 0, said)
+    code, said = verdict(daily("ingest_visa_bulletin.py", 32))
+    check("intervals: the bulletin's direct read, refused by State since Nov 2 2026 and read in a browser since, "
+          "is never expected again", code == 0, said)
     code, said = verdict(daily("browser-timer:bulletin-read", 9))
     check("intervals: the Mac's browser timers are left to their own check", code == 0, said)
     code, said = verdict([r for r in daily("probe.py", 9, days=3)])
