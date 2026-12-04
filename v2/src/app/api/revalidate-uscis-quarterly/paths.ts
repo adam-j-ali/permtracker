@@ -29,6 +29,7 @@ export const USCIS_QUARTERLY_PAGES = [
   "/lca-cases",
   "/perm-queue",
   "/tools/i140-calculator",
+  "/self-petition",
   "/tools/i140-trends",
   "/tools/eb2-vs-eb3",
   "/tools/green-card-line",

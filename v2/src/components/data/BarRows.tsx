@@ -168,6 +168,7 @@ export function StackedBar({
   segments,
   total,
   label = "Stacked bar",
+  tones = STACK_TONES,
   className,
 }: {
   segments: readonly StackSegment[];
@@ -175,6 +176,9 @@ export function StackedBar({
   label?: string;
   /** The bar's full length; defaults to the sum of the segments. */
   total?: number;
+  /** One fill per segment, in order. A bar of outcomes passes the status colours (approved green, denied red), the
+   *  site's one status code; anything else keeps the five soft grounds. */
+  tones?: readonly string[];
   className?: string;
 }) {
   const sum = total ?? segments.reduce((a, s) => a + s.value, 0);
@@ -186,7 +190,7 @@ export function StackedBar({
           <div
             key={s.key}
             data-tip={`${s.label}\n${s.value.toLocaleString("en-US")}${sum > 0 ? `\n${Math.round((s.value / sum) * 100)}% of ${sum.toLocaleString("en-US")} in all` : ""}`}
-            className={cn("h-full", STACK_TONES[i % STACK_TONES.length])}
+            className={cn("h-full", tones[i % tones.length])}
             style={{ width: sum > 0 ? `${(s.value / sum) * 100}%` : "0%" }}
           />
         ))}
@@ -196,7 +200,7 @@ export function StackedBar({
         {segments.map((s, i) => (
           <Fragment key={s.key}>{" "}
           <li className="flex items-center gap-1.5">
-            <span className={cn("inline-block h-3 w-3 shrink-0", STACK_TONES[i % STACK_TONES.length])} aria-hidden="true" />{" "}
+            <span className={cn("inline-block h-3 w-3 shrink-0", tones[i % tones.length])} aria-hidden="true" />{" "}
             <span className="text-soft">{keepWhole(s.label)}</span>{" "}
             <span className="font-mono font-bold tabular-nums">{s.value.toLocaleString("en-US")}</span>{" "}
             {sum > 0 ? (

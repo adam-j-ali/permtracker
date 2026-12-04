@@ -199,6 +199,10 @@
     "/after-perm": {
       "day": "2026-12-01",
       "reason": "The steps after PERM in one place, led by what a USCIS update means (a receipt's status, a silent update or an account code, the cases filed near a receipt), then the I-140, the visa bulletin, the I-485 with its work permit and travel document, the field office and the consulate. Those steps were spread over four menu groups and nothing in the header, though two thirds of the questions people ask are about them."
+    },
+    "/self-petition": {
+      "day": "2026-12-04",
+      "reason": "Can I get a green card without an employer? The two employment categories a person files for themselves, with no job offer and no PERM (the EB-2 national interest waiver and EB-1A), how often USCIS approves each against EB-2 with a PERM, the tests, the chooser opened on no employer, people's reported self-petitions, and what a founder sponsoring themselves through their own company faces. No other page answers it: the chooser lists categories, the NIW guide compares one path with PERM."
     }
   }
 }

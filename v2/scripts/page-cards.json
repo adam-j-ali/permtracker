@@ -415,6 +415,20 @@
   "from": "One category could fit"
  },
  {
+  "slug": "self-petition",
+  "path": "/self-petition",
+  "title": "Green card without an employer",
+  "label": "EB-2 NIW and EB-1A: the green cards you file yourself, with no PERM, and how often USCIS approves each.",
+  "shot": "self-petition.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   980
+  ],
+  "mask": "figures"
+ },
+ {
   "slug": "h1b-lottery-odds",
   "path": "/h1b-lottery-odds",
   "title": "H-1B lottery odds",

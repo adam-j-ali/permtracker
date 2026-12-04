@@ -59,6 +59,7 @@ export const STEP_PAGES: readonly string[] = [
   "/tools/green-card-line",
   "/tools/green-card-timeline",
   "/tools/i140-calculator",
+  "/self-petition",
   "/tools/i140-trends",
   "/tools/i485-queue-position",
   "/tools/perm-timeline-calculator",
