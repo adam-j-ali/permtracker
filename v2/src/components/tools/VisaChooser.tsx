@@ -90,10 +90,14 @@ function Radios<T extends string>({
   );
 }
 
-export function VisaChooser({ className }: { className?: string }) {
+/**
+ * `sponsor` sets who the chooser starts with: the self-petition page opens it on "self" (no employer), the same
+ * chooser and the same rules as /tools/which-green-card.
+ */
+export function VisaChooser({ className, sponsor = "employer" }: { className?: string; sponsor?: Answers["sponsor"] }) {
   const uid = useId();
   const [a, setA] = useState<Answers>({
-    sponsor: "employer",
+    sponsor,
     job: "bachelors",
     qualification: "bachelors",
     acclaim: false,

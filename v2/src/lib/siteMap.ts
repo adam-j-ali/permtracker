@@ -98,6 +98,7 @@ export type DataSection =
   | "calculators"
   | "green-card-timeline"
   | "which-green-card"
+  | "self-petition"
   | "pwd-validity"
   | "deadlines"
   | "rfi-deadline"
@@ -165,6 +166,7 @@ export const SECTIONS: DataNavSection[] = [
   s("all-cases", "Your case", "Search every case", "/case-search"),
   t("green-card-timeline", "Your case", "Green card timeline and planner", "/tools/green-card-timeline", "Every step dated from your own dates, with the fees."),
   t("which-green-card", "Your case", "Which green card fits", "/tools/which-green-card", "The categories your job points to."),
+  t("self-petition", "Your case", "Green card without an employer", "/self-petition", "EB-2 NIW and EB-1A: you file it yourself, no PERM."),
   t("fees", "Your case", "Green card government fees", "/tools/green-card-fees", "USCIS's fees for the whole case."),
   s("uscis-case-status", "Your case", "USCIS case status", "/uscis-case-status"),
   s("uscis-blocks", "Your case", "USCIS receipt blocks", "/uscis-receipt-blocks"),

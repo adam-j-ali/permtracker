@@ -336,6 +336,7 @@ export async function pagesEntries(): Promise<Entry[]> {
     { url: `${base}/tools/green-card-line`, lastModified: at("/tools/green-card-line"), images: [`${base}/og/green-card-line.jpg`] },
     { url: `${base}/tools/eb2-vs-eb3`, lastModified: at("/tools/eb2-vs-eb3"), images: [`${base}/og/eb2-vs-eb3.jpg`] },
     { url: `${base}/tools/which-green-card`, lastModified: at("/tools/which-green-card"), images: [`${base}/og/which-green-card.jpg`] },
+    { url: `${base}/self-petition`, lastModified: at("/self-petition"), images: [`${base}/og/self-petition.jpg`] },
     { url: `${base}/h1b-lottery-odds`, lastModified: at("/h1b-lottery-odds"), images: [`${base}/og/h1b-lottery-odds.jpg`] },
     { url: `${base}/nvc-waiting-list`, lastModified: at("/nvc-waiting-list"), images: [`${base}/og/nvc-waiting-list.jpg`] },
     { url: `${base}/visa-issuances`, lastModified: at("/visa-issuances"), images: [`${base}/og/visa-issuances.jpg`] },

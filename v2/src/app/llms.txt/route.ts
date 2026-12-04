@@ -484,6 +484,12 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
       "A few questions (sponsor, the job's minimum requirement, the person's qualifications, five statements) matched against 8 CFR 204.5's definitions and USCIS's national interest waiver test: which of EB-1A, EB-1B, EB-1C, EB-2, the EB-2 waiver, EB-3 and EB-3 Other Workers could apply, and what each needs. It's general information and isn't legal advice.",
   },
   {
+    path: "/self-petition",
+    label: "Green card without an employer: EB-2 NIW and EB-1A",
+    blurb:
+      "The two employment green cards a person files for themselves, with no job offer and no PERM: the EB-2 national interest waiver (8 CFR 204.5(k), Matter of Dhanasar) and EB-1A extraordinary ability (8 CFR 204.5(h)). USCIS's newest quarter of I-140 decisions for each against EB-2 with a PERM (approved and denied, and how many are waiting), the tests side by side, premium processing, the priority date and visa bulletin line, people's reported self-petition times, and what a founder sponsoring themselves through their own company faces under 20 CFR 656.17(l). General information, not legal advice.",
+  },
+  {
     path: "/h1b-lottery-odds",
     label: "H-1B lottery odds by year",
     blurb:
