@@ -82,6 +82,18 @@ describe("compacting a long conversation", () => {
     expect(prompt).toContain("Question 58 about G-100-26045-123456.");
   });
 
+  // Groq's strict mode requires every property of every object in the schema to be required, and the facts' fields
+  // are optional (a case's status, a person's role): it refused each extraction outright (Sentry
+  // JAVASCRIPT-NEXTJS-6D, Dec 4 2026), so every compaction kept only its prose. The schema still guides the answer
+  // and the facts are still checked against it after.
+  it("asks the extraction model for the facts' shape without Groq's strict mode", async () => {
+    models({ extract: says("{}"), primary: says("Prose."), fallback: fails("not used") });
+    await run();
+    const call = (m.extract as { doGenerateCalls: { providerOptions?: Record<string, Record<string, unknown>>; responseFormat?: { type: string } }[] }).doGenerateCalls[0]!;
+    expect(call.responseFormat?.type).toBe("json");
+    expect(call.providerOptions?.groq?.strictJsonSchema).toBe(false);
+  });
+
   it("hands the prose to the fallback when Gemini fails", async () => {
     models({ extract: says("{}"), primary: fails("429 quota"), fallback: says("Fallback summary.") });
     await run();

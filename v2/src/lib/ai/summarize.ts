@@ -141,6 +141,9 @@ async function extractEntities(
       instructions: ENTITY_EXTRACTION_PROMPT,
       prompt: text,
       maxOutputTokens: 800,
+      // Groq's strict mode wants every property of every object required, and the facts' fields are optional: it
+      // refused every extraction. The schema still guides the answer, and Output.object checks it after.
+      providerOptions: { groq: { strictJsonSchema: false } },
     });
     return output;
   } catch (error) {
