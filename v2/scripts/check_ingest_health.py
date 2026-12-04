@@ -908,6 +908,9 @@ FINITE_MODES = frozenset({"--backfill", "--archive", "--all", "--fy", "--from-fi
 # of the RUN_FAILURE_WINDOW_DAYS window.
 RUN_INTERVAL_EXEMPT = {
     "ingest_case_status_direct.py --docs": "runs after a release goes live, and a day with no release has none",
+    "ingest_visa_bulletin.py": "State has refused scripts since Nov 2 2026, so the daily direct read exits without a "
+    "run; the bulletin is read in a browser (browser-timer:bulletin-read, watched by check_browser_timers) and loaded "
+    "through `permtracker-uscis bulletin-tables`, and a missed month still turns the visa-bulletin freshness red",
 }
 # The Mac's browser timers stop whenever the Mac sleeps: check_browser_timers warns on them by their own intervals.
 RUN_INTERVAL_SKIP_PREFIXES = ("browser-timer:",)
