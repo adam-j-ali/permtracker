@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { WAGE_LEVELS_FRAME, WageLevelsHead } from "./WageLevelsShell";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -67,20 +68,10 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
   const ruleStage = rule ? { sentToReview: rule.fReceived, finalPublished: rule.finalPublished } : null;
   const faqSchema = getFAQPageSchema(FAQS);
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+    <div className={WAGE_LEVELS_FRAME}>
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
-      <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Prevailing wage levels</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          DOL&apos;s four wage levels for an occupation in a metro or non-metro area, and the level your job will likely
-          get by DOL&apos;s own method.
-        </p>{" "}
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          The levels are read live from the OFLC wage search. Pick the series a determination was issued in and read it
-          against the four.
-        </p>
-      </header>
+      <WageLevelsHead />
       <section data-embed="wage-levels" className="mt-10">
         <WageLevelsTool initialSoc={initialSoc} initialState={initialState} ruleStage={ruleStage} />
       </section>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COMPARE_FRAME, CompareHead } from "./CompareShell";
 import { Fragment } from "react";
 import Link from "next/link";
 
@@ -131,15 +132,8 @@ export default async function CompareEmployersPage({
     (s.facets[kind] ?? []).slice(0, 5).map((f) => `${f.label} (${int(f.n)})`).join(", ") || "n/a";
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
-        Compare two employers
-      </h1>{" "}
-      <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-        Two PERM sponsors next to each other, every figure from DOL&apos;s own
-        files. No score: which one is the safer bet depends on your own case,
-        and the numbers are here so you can weigh it.
-      </p>{" "}
+    <div className={COMPARE_FRAME}>
+      <CompareHead />{" "}
 
       <div className="mt-8">
         <EmployerComparePicker
