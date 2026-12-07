@@ -37,10 +37,21 @@ export function followTarget(f: TelegramTarget): string {
       return [f.block ?? "a receipt block", f.form ? `${f.form} only` : null].filter(Boolean).join(", ");
     case "bulletin":
       return f.category && f.country ? lineName(f.category, f.country as CountryKey) : "a bulletin line";
+    case "queue":
+      return [f.queue ?? "perm", f.filingMonth ?? "a month"].join(", ");
+    case "employer":
+      return f.employerName ?? f.employer ?? "an employer";
   }
 }
 
-const kindCounts = v.object({ case: v.number(), receipt: v.number(), block: v.number(), bulletin: v.number() });
+const kindCounts = v.object({
+  case: v.number(),
+  receipt: v.number(),
+  block: v.number(),
+  bulletin: v.number(),
+  queue: v.number(),
+  employer: v.number(),
+});
 
 export const getTelegram = query({
   args: {},
@@ -87,7 +98,7 @@ export const getTelegram = query({
     const chatNo = new Map<string, number>();
     for (const f of all) if (!chatNo.has(f.chatId)) chatNo.set(f.chatId, chatNo.size + 1);
 
-    const open = { case: 0, receipt: 0, block: 0, bulletin: 0 };
+    const open = { case: 0, receipt: 0, block: 0, bulletin: 0, queue: 0, employer: 0 };
     const openChats = new Set<string>();
     let stoppedLast7d = 0;
     for (const f of all) {

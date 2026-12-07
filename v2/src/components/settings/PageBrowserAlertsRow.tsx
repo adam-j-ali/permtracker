@@ -8,7 +8,8 @@ import { toast } from "@/lib/toast";
 
 /**
  * The way out, in Settings, for browser notifications turned on from the site's pages with no account (a case, a
- * receipt, a receipt block, a bulletin line: components/tools/BrowserPushAlert.tsx). They belong to the browser, not
+ * receipt, a receipt block, a bulletin line, DOL's queue reaching a month, an employer:
+ * components/tools/BrowserPushAlert.tsx). They belong to the browser, not
  * the account, so they aren't listed; this stops every one this browser has, whichever page turned it on. The
  * app's own notifications above keep their switch.
  */

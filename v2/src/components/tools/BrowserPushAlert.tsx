@@ -29,7 +29,14 @@ import { convexSiteUrl } from "@/lib/convexSite";
 const LEGACY_KEY = "pt-push-endpoint";
 const keyFor = (stopPath: string) => `${LEGACY_KEY}:${stopPath}`;
 /** Every kind's stop route, for handing a shared endpoint on, and for stopping them all at once. */
-export const STOP_PATHS = ["/case-alert/push/stop", "/bulletin-alert/push/stop", "/uscis-alert/push/stop", "/block-alert/push/stop"] as const;
+export const STOP_PATHS = [
+  "/case-alert/push/stop",
+  "/bulletin-alert/push/stop",
+  "/uscis-alert/push/stop",
+  "/block-alert/push/stop",
+  "/queue-alert/push/stop",
+  "/employer-alert/push/stop",
+] as const;
 
 /**
  * Stop every alert this browser gets from the site's pages, whichever box turned it on: the endpoint comes from the

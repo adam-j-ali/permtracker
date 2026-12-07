@@ -17,7 +17,9 @@ export const telegramKind = v.union(...TELEGRAM_KINDS.map((k) => v.literal(k)));
 
 /**
  * The fields a kind uses: a case its DOL case number, a receipt its receipt number, a block its block and maybe one
- * form, a bulletin line its category and country. The rest stay absent.
+ * form, a bulletin line its category and country, a queue alert its queue and filing month, an employer its page's
+ * slug and the name our records give it (looked up by the link's route, never taken from the form). The rest stay
+ * absent.
  */
 export const telegramTarget = {
   caseNumber: v.optional(v.string()),
@@ -26,6 +28,13 @@ export const telegramTarget = {
   form: v.optional(v.string()),
   category: v.optional(v.string()),
   country: v.optional(v.string()),
+  /** "perm", "pwd-oews" or "pwd-nonoews" (convex/lib/mailKinds.ts DolQueue). */
+  queue: v.optional(v.string()),
+  /** "YYYY-MM". */
+  filingMonth: v.optional(v.string()),
+  /** The employer page's slug. */
+  employer: v.optional(v.string()),
+  employerName: v.optional(v.string()),
 };
 
 export interface TelegramTarget {
@@ -36,12 +45,21 @@ export interface TelegramTarget {
   form?: string;
   category?: string;
   country?: string;
+  queue?: string;
+  filingMonth?: string;
+  employer?: string;
+  employerName?: string;
 }
 
-/** True when two targets name the same thing to follow (a block's form is part of it). */
+/**
+ * True when two targets name the same thing to follow (a block's form is part of it). A queue alert is one per queue,
+ * whatever the month, as the email is: a new month replaces the old one. An employer is its slug; its name is words.
+ */
 export function sameTarget(a: TelegramTarget, b: TelegramTarget): boolean {
+  if (a.kind !== b.kind) return false;
+  if (a.kind === "queue") return a.queue === b.queue;
+  if (a.kind === "employer") return a.employer === b.employer;
   return (
-    a.kind === b.kind &&
     a.caseNumber === b.caseNumber &&
     a.receipt === b.receipt &&
     a.block === b.block &&
@@ -62,5 +80,9 @@ export function targetFields(t: TelegramTarget): Omit<TelegramTarget, "kind"> {
       return t.form ? { block: t.block, form: t.form } : { block: t.block };
     case "bulletin":
       return { category: t.category, country: t.country };
+    case "queue":
+      return { queue: t.queue, filingMonth: t.filingMonth };
+    case "employer":
+      return { employer: t.employer, employerName: t.employerName };
   }
 }

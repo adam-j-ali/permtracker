@@ -127,10 +127,15 @@ export const LIST_MAIL_POOLS = [
 export const PUSH_BUDGETS = {
   receiptSubscribe: { key: "uscis-push-subscribe-global", limit: 1000, label: "Browser notifications for receipts" },
   blockSubscribe: { key: "block-push-subscribe-global", limit: 1000, label: "Browser notifications for receipt blocks" },
+  queueSubscribe: { key: "queue-push-subscribe-global", limit: 1000, label: "Browser notifications for DOL's queue" },
+  employerSubscribe: { key: "employer-push-subscribe-global", limit: 1000, label: "Browser notifications for employers" },
 } as const;
 export const PUSH_SUBSCRIBE_IP_LIMIT = { limit: 20, windowMs: MS_PER_HOUR };
 export const RECEIPTS_PER_BROWSER = 25;
 export const BLOCKS_PER_BROWSER = 25;
+/** One filing month for each of DOL's three queues, as one email address holds. */
+export const QUEUES_PER_BROWSER = 3;
+export const EMPLOYERS_PER_BROWSER = 25;
 export const PUSH_SEND_CAP = 500;
 
 export function pushWindowFor(name: keyof typeof PUSH_BUDGETS): { limit: number; windowMs: number } {

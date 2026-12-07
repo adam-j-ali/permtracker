@@ -115,6 +115,7 @@ import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmation
 import { MS_PER_DAY, MS_PER_HOUR, easternDay } from "./lib/time";
 import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
+import type { PushMessage } from "./lib/uscisPushWords";
 
 const log = createLogger("EmployerAlerts");
 
@@ -150,7 +151,7 @@ function unsubscribeSecret(): string {
   return secret;
 }
 
-function employerUrl(slug: string): string {
+export function employerUrl(slug: string): string {
   return `${SITE_URL}/perm-employers/${slug}`;
 }
 
@@ -629,7 +630,7 @@ export const unsubscribeByToken = internalMutation({
 // The census doc
 // ============================================================================
 
-async function readDoc(): Promise<EmployerStagesDoc | null> {
+export async function readDoc(): Promise<EmployerStagesDoc | null> {
   const row = await one("SELECT json, computed_at FROM perm_docs WHERE key = ?", ["employer_stages"]);
   if (!row || typeof row.json !== "string") return null;
   return parseEmployerStagesDoc(row.json, Number(row.computed_at), Date.now());
@@ -721,6 +722,31 @@ export const seedTold = internalAction({
   },
 });
 
+/**
+ * The same for a browser notification or a Telegram follow of an employer, made just now: the moves the census holds
+ * for it are told, silently, so the first one it hears is the next.
+ */
+export const seedChannelFollow = internalAction({
+  args: { slug: v.string(), pushId: v.optional(v.id("employerPushAlerts")), telegramId: v.optional(v.id("telegramFollows")) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    try {
+      const doc = await readDoc();
+      if (!doc) return null;
+      const keys = employerMoves(doc)
+        .filter((m) => m.slug === args.slug)
+        .map((m) => m.key);
+      if (keys.length === 0) return null;
+      if (args.pushId) await ctx.runMutation(internal.employerPushAlerts.seedTold, { id: args.pushId, keys });
+      if (args.telegramId) await ctx.runMutation(internal.telegramAlerts.seedEmployerFollow, { id: args.telegramId, keys });
+    } catch (error) {
+      // The day it subscribed still keeps older moves out, so this degrades safely.
+      await recordError(ctx, "action", "employerAlerts.seedChannelFollow", error);
+    }
+    return null;
+  },
+});
+
 // ============================================================================
 // The sweep
 // ============================================================================
@@ -799,6 +825,28 @@ export const claimAlertBudget = internalMutation({
     return granted;
   },
 });
+
+/**
+ * An employer-wide move as one alert line, on every channel: the day DOL worked, never the day the sweep recorded it
+ * (the 4 AM pass records the evening before's work).
+ */
+export function groupMoveRows(news: readonly EmployerMove[]): { dateLabel: string; sentence: string; tone: Tone }[] {
+  return news.map((m) => ({ dateLabel: workedLabel(m.worked, shortDate), sentence: m.sentence, tone: m.tone }));
+}
+
+/** A browser notification of an employer's moves: the email's subject line, its first move, and the employer's page. */
+export function employerPush(a: { slug: string; employerName: string; rows: readonly { dateLabel: string; sentence: string }[] }): PushMessage {
+  const first = a.rows[0];
+  const lead = first ? `Recorded ${first.dateLabel}: ${first.sentence}.` : "Its PERM cases moved.";
+  const more = a.rows.length > 1 ? ` And ${a.rows.length - 1} more.` : "";
+  const body = `${lead}${more} Tap for every figure.`;
+  return {
+    title: employerSubject(a.employerName, a.rows),
+    body: body.length <= 240 ? body : `${body.slice(0, 239).trimEnd()}…`,
+    tag: `employer-${a.slug}`,
+    url: employerUrl(a.slug),
+  };
+}
 
 /** "Adobe Inc.: DOL put 215 of its cases on hold", inside an inbox line. */
 export function employerSubject(name: string, moves: readonly { sentence: string }[]): string {
@@ -990,8 +1038,7 @@ export const sweep = internalAction({
       if (news.length > 0) {
         notices.push({
           sub,
-          // The day DOL worked, never the day the sweep recorded it (the 4 AM pass records the evening before's work).
-          rows: news.map((m) => ({ dateLabel: workedLabel(m.worked, shortDate), sentence: m.sentence, tone: m.tone })),
+          rows: groupMoveRows(news),
           keys: news.map((m) => m.key),
         });
       }

@@ -119,12 +119,17 @@
  * waits so one person gets at most one bundled alert email a day.
  *
  * Browser notifications claim no line above: a push spends no email. A
- * receipt's (convex/uscisPushAlerts.ts) and a receipt block's
- * (convex/blockPushAlerts.ts) leave through one sender (convex/alertPushSend.ts
- * and convex/lib/pushDelivery.ts), and their own bounds sit in PUSH_BUDGETS:
+ * receipt's (convex/uscisPushAlerts.ts), a receipt block's
+ * (convex/blockPushAlerts.ts), DOL's queue reaching a month
+ * (convex/queuePushAlerts.ts) and an employer's moves
+ * (convex/employerPushAlerts.ts) leave through one sender
+ * (convex/alertPushSend.ts and convex/lib/pushDelivery.ts), and their own
+ * bounds sit in PUSH_BUDGETS:
  *
  *   new receipt notifications      1000 a day, across every browser
  *   new block notifications        1000 a day, across every browser
+ *   new queue notifications        1000 a day, across every browser
+ *   new employer notifications     1000 a day, across every browser
  *
  * Telegram messages claim no line above either: they spend no email. Every
  * one, an alert or the bot's reply in a chat (convex/telegramAlerts.ts),

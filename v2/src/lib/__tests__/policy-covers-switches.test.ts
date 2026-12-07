@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
-import { MATCH_CHANNELS_ON, TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
+import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
@@ -176,6 +176,30 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
       "For a wage request it follows, it also tells you about a PERM case that may follow it.",
       "A case's alerts stop when DOL decides the case, except a wage request's, which keeps looking for the PERM case that may follow it until the wage determination expires.",
     ),
+  },
+  {
+    name: "QUEUE_CHANNELS_ON (a browser notification when DOL's queue reaches a month)",
+    on: QUEUE_CHANNELS_ON,
+    heading: "Without an Account",
+    says: passage("It can also tell you when DOL's queue reaches the month you filed,", "bulletin line, filing month or employer,", 400),
+  },
+  {
+    name: "QUEUE_CHANNELS_ON (a Telegram message when DOL's queue reaches a month)",
+    on: QUEUE_CHANNELS_ON,
+    heading: "Telegram Messages",
+    says: phrase("one visa bulletin line, the month DOL's queue reaches, or one employer's PERM cases."),
+  },
+  {
+    name: "EMPLOYER_CHANNELS_ON (a browser notification when DOL moves one employer's cases)",
+    on: EMPLOYER_CHANNELS_ON,
+    heading: "Without an Account",
+    says: passage("when DOL moves cases for one employer,", "bulletin line, filing month or employer,", 400),
+  },
+  {
+    name: "EMPLOYER_CHANNELS_ON (a Telegram message when DOL moves one employer's cases)",
+    on: EMPLOYER_CHANNELS_ON,
+    heading: "Telegram Messages",
+    says: phrase("the month DOL's queue reaches, or one employer's PERM cases."),
   },
   {
     name: "TELEGRAM_ON (Telegram among the services)",

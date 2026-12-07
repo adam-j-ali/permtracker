@@ -91,6 +91,9 @@ import { isPlausibleEmail } from "./lib/emailShape";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { one } from "./lib/publicMirror";
 import { permLineFrom, type CensusCell } from "./lib/permLine";
+import { queueReachedLines, queueReachedSubject } from "./lib/queueReachedWords";
+import type { Scheduler } from "convex/server";
+import { QUEUE_CHANNELS_ON, TELEGRAM_ON } from "../src/lib/alertChannels";
 import { daysBetween, easternDay } from "./lib/time";
 
 const log = createLogger("QueueAlerts");
@@ -165,7 +168,7 @@ export function frontierFor(
 }
 
 /** Accepts "YYYY-MM" within a sane window around the PERM programme's life. */
-function isPlausibleFilingMonth(month: string): boolean {
+export function isPlausibleFilingMonth(month: string): boolean {
   const m = /^(\d{4})-(\d{2})$/.exec(month);
   if (!m) return false;
   const year = Number(m[1]);
@@ -908,10 +911,7 @@ export const notifyQueueReached = internalAction({
           email: row.email,
           kind: "queue",
           ref: `queue:${row._id}`,
-          subject:
-            queue === "perm"
-              ? `DOL has reached ${frontierLabel} in the PERM queue`
-              : `DOL has reached ${frontierLabel} in the prevailing-wage queue`,
+          subject: queueReachedSubject(queue, frontierLabel),
           html,
           listUnsubscribe: unsubUrl,
           summary: {
@@ -921,25 +921,9 @@ export const notifyQueueReached = internalAction({
             tone: "good",
           },
           text: [
-            `The Department of Labor's ${label} has reached ${frontierLabel}.`,
-            `You asked to be told when it reached ${filingLabel}.`,
-            "",
-            ...(fromCheck
-              ? [
-                  `This is from our daily check of DOL's case status, ${asOfLabel}. DOL's own`,
-                  "processing-times page stopped printing a filing month on October 31, 2026.",
-                  `The line, month by month: ${SITE_URL}/perm-queue`,
-                ]
-              : [`This is DOL's own published figure, as of ${asOfLabel}, from`, "https://flag.dol.gov/processingtimes"]),
-            "",
-            // The same branch the HTML makes. "Adjudicating cases filed then"
-            // is false once the frontier has run past their month.
-            monthsPast > 0
-              ? `DOL has worked past ${filingLabel} and is now on ${frontierLabel}. It`
-              : queue === "perm"
-                ? `DOL is now adjudicating cases filed in ${filingLabel}. It`
-                : `DOL is now working prevailing-wage requests submitted in ${filingLabel}. It`,
-            "isn't a decision on your case and it isn't a prediction of one.",
+            // The same opening the browser notification and the Telegram message carry, and the same branch the HTML
+            // makes ("adjudicating cases filed then" is false once the frontier has run past their month).
+            ...queueReachedLines({ queue, frontier: args.frontier, filingMonth: row.filingMonth, asOf: args.asOf, source: fromCheck ? "check" : "dol" }),
             ...(paceLine ? ["", paceLine] : []),
             "",
             queue === "perm"
@@ -1017,6 +1001,20 @@ export const notifyQueueReached = internalAction({
   },
 });
 
+/**
+ * DOL's queue reached `frontier`: the browser notifications and Telegram messages beside the email alerts, each one
+ * message like the email (convex/queuePushAlerts.ts, convex/telegramSend.ts `sendForQueue`). Scheduled wherever the
+ * email's run is; each send claims its rows, so a second schedule sends nothing twice.
+ */
+export async function scheduleQueueChannels(
+  ctx: { scheduler: Scheduler },
+  args: { frontier: string; asOf: string; queue: DolQueue; source?: "dol" | "check" },
+): Promise<void> {
+  if (!QUEUE_CHANNELS_ON) return;
+  await ctx.scheduler.runAfter(0, internal.alertPushSend.sendForQueue, args);
+  if (TELEGRAM_ON) await ctx.scheduler.runAfter(0, internal.telegramSend.sendForQueue, args);
+}
+
 /** Our check's month is used only when the census it comes from is this fresh. */
 const CHECK_MAX_AGE_DAYS = 3;
 
@@ -1061,12 +1059,9 @@ export const sweepPermFromCheck = internalAction({
     }
     const line = permLineFrom(matrix, asOf);
     if (!line) return { swept: false, reason: "no line in the census" };
-    await ctx.runAction(internal.queueAlerts.notifyQueueReached, {
-      frontier: line.month,
-      asOf: line.asOf,
-      queue: "perm",
-      source: "check",
-    });
+    const reached = { frontier: line.month, asOf: line.asOf, queue: "perm" as const, source: "check" as const };
+    await scheduleQueueChannels(ctx, reached);
+    await ctx.runAction(internal.queueAlerts.notifyQueueReached, reached);
     return { swept: true, reason: `line at ${line.month}` };
   },
 });
