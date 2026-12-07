@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 
@@ -51,10 +52,12 @@ export function ServerPager({
             {pageItems(page, pageCount).map((item, i) =>
               item === "gap" ? (
                 <li key={`gap-${i}`} aria-hidden="true" className="px-1">
+                  {" "}
                   &hellip;
                 </li>
               ) : (
                 <li key={item}>
+                  {" "}
                   <Link
                     href={href(item, per)}
                     aria-current={item === page ? "page" : undefined}
@@ -81,14 +84,16 @@ export function ServerPager({
         <nav aria-label="Rows per page" className="flex flex-wrap items-center gap-2">
           <span className="text-base">Rows per page</span>{" "}
           {perOptions.map((n) => (
-            <Link
-              key={n}
-              href={href(1, n)}
-              aria-current={n === per ? "true" : undefined}
-              className={`${box} ${n === per ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card"}`}
-            >
-              {n}
-            </Link>
+            <Fragment key={n}>
+              {" "}
+              <Link
+                href={href(1, n)}
+                aria-current={n === per ? "true" : undefined}
+                className={`${box} ${n === per ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card"}`}
+              >
+                {n}
+              </Link>
+            </Fragment>
           ))}
         </nav>
       ) : null}

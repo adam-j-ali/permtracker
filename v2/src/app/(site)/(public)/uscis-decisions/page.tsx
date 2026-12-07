@@ -99,8 +99,7 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">USCIS decisions by day</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          Every case our sample saw USCIS decide that day, read on USCIS&apos;s own Case Status page. Pick a form, a service
-          center or the month a receipt was issued.
+          Every case our sample saw USCIS decide each day, read on USCIS&apos;s own Case Status page.
         </p>
       </header>{" "}
       {days.length === 0 ? (
@@ -117,6 +116,7 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
             <ul className="flex flex-wrap gap-2">
               {days.map((d) => (
                 <li key={d}>
+                  {" "}
                   <Choice href={href({ day: d })} picked={d === ask.day}>
                     {dayName(d)}
                   </Choice>
@@ -134,6 +134,7 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
                 const picked = ask.group === t.group;
                 return (
                   <li key={t.group}>
+                  {" "}
                     <Link
                       href={href({ group: t.group })}
                       aria-current={picked ? "true" : undefined}
@@ -163,12 +164,14 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
               <h3 className="text-base font-semibold">Form</h3>{" "}
               <ul className="mt-2 flex flex-wrap gap-2">
                 <li>
+                  {" "}
                   <Choice href={href({ form: null })} picked={!ask.form}>
                     Every form
                   </Choice>
                 </li>
                 {forms.map(([f, n]) => (
                   <li key={f}>
+                  {" "}
                     <Choice href={href({ form: f })} picked={ask.form === f}>
                       <KeepWhole>{f}</KeepWhole> <span className="font-mono tabular-nums">{int(n)}</span>
                     </Choice>
@@ -180,18 +183,20 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
               <h3 className="text-base font-semibold">Where it was filed</h3>{" "}
               <ul className="mt-2 flex flex-wrap gap-2">
                 <li>
+                  {" "}
                   <Choice href={href({ center: null })} picked={!ask.center}>
                     Everywhere
                   </Choice>
                 </li>
                 {centers.map(([c, n]) => (
                   <li key={c}>
+                  {" "}
                     <Choice href={href({ center: c })} picked={ask.center === c}>
                       <span className="font-mono">{c}</span> <span className="font-mono tabular-nums">{int(n)}</span>
                     </Choice>
                   </li>
                 ))}
-              </ul>
+              </ul>{" "}
               <p className="mt-2 text-sm text-muted-foreground">IOE is a receipt filed online; the others are a service center&apos;s paper filings.</p>
             </div>{" "}
             {months.length > 0 ? (
@@ -199,12 +204,14 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
                 <h3 className="text-base font-semibold">Month the receipt was issued</h3>{" "}
                 <ul className="mt-2 flex flex-wrap gap-2">
                   <li>
+                    {" "}
                     <Choice href={href({ month: null })} picked={!ask.month}>
                       Any month
                     </Choice>
                   </li>
                   {months.map(([m, n]) => (
                     <li key={m}>
+                  {" "}
                       <Choice href={href({ month: m })} picked={ask.month === m}>
                         {MONTH(m)} <span className="font-mono tabular-nums">{int(n)}</span>
                       </Choice>
