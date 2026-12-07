@@ -7,7 +7,15 @@
 
 import { createElement, type ReactNode } from "react";
 import { BriefcaseIcon, CertificateIcon as Award, CheckCircleIcon as CheckCircle2, ClockIcon, FileArrowUpIcon as FileCheck, FileTextIcon, GraduationCapIcon, HourglassIcon as HourglassIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react/ssr";
-import { greenCardPathOf, hasGreenCardDates, isFamilyBased, type CaseStatus, type GreenCardFields, type ProgressStatus } from "@/lib/perm";
+import {
+  greenCardPathOf,
+  hasGreenCardDates,
+  isFamilyBased,
+  needsLaborCertification,
+  type CaseStatus,
+  type GreenCardFields,
+  type ProgressStatus,
+} from "@/lib/perm";
 import {
   isProfessionalRecruitmentComplete,
   calculateFilingWindowFromCase,
@@ -340,6 +348,28 @@ export function calculateNextAction(caseData: NextUpCaseData): NextAction | null
       };
     }
     return greenCardNextAction(caseData);
+  }
+
+  // A case whose category needs no labor certification starts at its I-140, with no certification's clock on it. The
+  // PERM dates it may have kept from before its category changed are hidden, so they never set a step.
+  if (!needsLaborCertification(caseData)) {
+    if (!caseData.i140FilingDate) {
+      return {
+        action: "File I-140",
+        description: "Submit the immigrant petition to USCIS. This category needs no labor certification first.",
+        icon: createElement(Award, { className: "h-5 w-5" }),
+        urgency: "normal",
+      };
+    }
+    if (!caseData.i140ApprovalDate && !caseData.i140DenialDate) {
+      return {
+        action: "Wait for I-140 decision",
+        description: "Awaiting USCIS adjudication",
+        icon: createElement(HourglassIcon, { className: "h-5 w-5" }),
+        urgency: "normal",
+      };
+    }
+    return caseData.i140ApprovalDate ? greenCardNextAction(caseData) : null;
   }
 
   // --- Walk PERM steps by dates (not by caseStatus) ---

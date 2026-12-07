@@ -40,9 +40,10 @@ import {
   FAMILY_CASES_OPEN,
   GREEN_CARD_TEXT_FIELDS,
   I130_DATE_FIELDS,
+  caseRoadOf,
   fieldsOutsideBasis,
-  isFamilyBased,
   type CaseBasis,
+  type CaseRoad,
 } from "@/lib/perm";
 import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -154,6 +155,16 @@ const PERM_FORM_STAGES = ["pwd", "recruitment", "eta9089", "i140"] as const;
 
 /** A family-based case's stages: the relative's I-130, then the green card once its section opens. */
 const FAMILY_FORM_STAGES = ["i130"] as const;
+
+/** Each road's stages (convex/lib/perm/greenCard.ts): a case whose category needs no labor certification starts at its I-140. */
+const FORM_STAGES_BY_ROAD: Record<CaseRoad, readonly SectionName[]> = {
+  perm: PERM_FORM_STAGES,
+  petition: ["i140"],
+  family: FAMILY_FORM_STAGES,
+};
+
+/** The section each road opens at. */
+const FIRST_SECTION: Record<CaseRoad, SectionName> = { perm: "pwd", petition: "i140", family: "i130" };
 
 /** The I-130 section's fields, so an error on one opens it. */
 const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i130ReceiptNumber", "familyCategory"]);
@@ -310,8 +321,11 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   // ============================================================================
 
   const { sectionStates, toggleSection, openSection, closeSection } = useSectionState(formData);
-  const family = isFamilyBased(formData);
-  const baseStages: readonly SectionName[] = family ? FAMILY_FORM_STAGES : PERM_FORM_STAGES;
+  // The case's road: a PERM, the petition alone (a category that needs no labor certification), or a relative's I-130.
+  // A case that changes road keeps what it holds; the sections of the old road are only hidden.
+  const road = caseRoadOf(formData);
+  const family = road === "family";
+  const baseStages: readonly SectionName[] = FORM_STAGES_BY_ROAD[road];
   const formStages: readonly SectionName[] = sectionStates.greenCard.isEnabled ? [...baseStages, "greenCard"] : baseStages;
 
   /**
@@ -336,6 +350,15 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     },
     [setValue, rhfClearErrors, clearAllErrors, openSection, closeSection]
   );
+
+  // A category that changes the road (EB-2 to a national interest waiver, say) opens the new road's first section.
+  const lastRoad = useRef(road);
+  useEffect(() => {
+    if (lastRoad.current === road) return;
+    closeSection(FIRST_SECTION[lastRoad.current]);
+    openSection(FIRST_SECTION[road]);
+    lastRoad.current = road;
+  }, [road, openSection, closeSection]);
 
   // ============================================================================
   // AUTO STATUS
@@ -652,6 +675,11 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
           <CollapsibleSection name="i130" title="I-130 (Petition for Alien Relative)" state={sectionStates.i130} onToggle={() => toggleSection("i130")} description="The family category, and the petition's filing, receipt, and decision">
             <I130Section />
           </CollapsibleSection>
+        ) : road === "petition" ? (
+          /* A category that needs no labor certification: the petition is the case's first step */
+          <CollapsibleSection name="i140" title="I-140 (Immigrant Petition)" state={sectionStates.i140} onToggle={() => toggleSection("i140")} description="I-140 petition filing, receipt, and approval">
+            <I140Section />
+          </CollapsibleSection>
         ) : (
           <>
             {/* PWD Section */}
@@ -681,8 +709,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
           <GreenCardSection />
         </CollapsibleSection>
 
-        {/* Job Description Section: a PERM posting's, so a family case has none */}
-        {family ? null : (
+        {/* Job Description Section: a PERM posting's, so only a PERM case has one */}
+        {road !== "perm" ? null : (
           <JobDescriptionField
             inheritedPositionTitle={formData.positionTitle || ""}
             positionTitle={formData.jobDescriptionPositionTitle || ""}

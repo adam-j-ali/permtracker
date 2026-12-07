@@ -21,6 +21,7 @@ import { TimelineRangeBar } from "@/components/timeline/TimelineRangeBar";
 import { TimelineLegend } from "@/components/timeline/TimelineLegend";
 import { TodayIndicator } from "@/components/timeline/TimelineGrid";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { caseRoadOf } from "@/lib/perm";
 
 // ============================================================================
 // TYPES
@@ -261,7 +262,9 @@ export function InlineCaseTimeline({
   }
 
   // Pre-compute row data for dynamic heights
-  const rowData = GANTT_ROWS.map((row) => {
+  // A case whose category needs no labor certification has the I-140's row alone (perm/greenCard.ts).
+  const rows = caseRoadOf(caseData) === "petition" ? GANTT_ROWS.filter((row) => row.stage === "i140") : GANTT_ROWS;
+  const rowData = rows.map((row) => {
     const rowMilestones = getMilestonesForRow(milestones, row.stage, row.relatedStages);
     const rowRangeBars = getRangeBarsForRow(rangeBars, row.stage, row.relatedStages);
     return { ...row, milestones: rowMilestones, rangeBars: rowRangeBars };

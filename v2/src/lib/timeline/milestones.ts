@@ -25,8 +25,20 @@ import {
   FILING_WINDOW_WAIT_DAYS,
   FILING_WINDOW_CLOSE_DAYS,
   isDeadlineActive,
+  needsLaborCertification,
   type CaseDataForDeadlines,
 } from "../perm";
+
+/** The stages of a labor certification, DOL's RFI with them: a case whose category needs none shows nothing from them. */
+const PERM_STAGES: ReadonlySet<Milestone["stage"]> = new Set<Milestone["stage"]>(["pwd", "recruitment", "eta9089", "rfi"]);
+
+/**
+ * What a timeline shows of a case: for one whose category needs no labor certification, nothing from a PERM's
+ * stages, since the PERM dates it may have kept when its category changed are hidden (convex/lib/perm/greenCard.ts).
+ */
+function shownOnRoad<T extends { stage: Milestone["stage"] }>(caseData: CaseWithDates, items: T[]): T[] {
+  return needsLaborCertification(caseData) ? items : items.filter((m) => !PERM_STAGES.has(m.stage));
+}
 import { getMethodLabel } from "../recruitment/resultsGenerator";
 
 // ============================================================================
@@ -153,7 +165,7 @@ export function extractMilestones(caseData: CaseWithDates): Milestone[] {
   // Sort by date ascending
   milestones.sort((a, b) => a.date.localeCompare(b.date));
 
-  return milestones;
+  return shownOnRoad(caseData, milestones);
 }
 
 // ============================================================================
@@ -244,7 +256,7 @@ export function extractRangeBars(caseData: CaseWithDates): RangeBar[] {
     });
   }
 
-  return rangeBars;
+  return shownOnRoad(caseData, rangeBars);
 }
 
 // ============================================================================

@@ -24,6 +24,7 @@ import { addDays, subDays, format, parseISO } from "date-fns";
 import { MS_PER_DAY } from "@/lib/time";
 import type { CaseFormData } from "./case-form-schema";
 import {
+  needsLaborCertification,
   getFirstRecruitmentDate,
   getLastRecruitmentDate,
   getMethodLatestDate,
@@ -680,7 +681,12 @@ export function getRFIMinReceivedDate(values: Partial<CaseFormData>): string | u
  */
 export function getI140DateConstraints(values: Partial<CaseFormData>) {
   const todayStr = today();
-  const { eta9089CertificationDate: certDate, eta9089ExpirationDate: expDate, i140FilingDate, i140ReceiptDate } = values;
+  const { i140FilingDate, i140ReceiptDate } = values;
+  // A case whose category needs no labor certification files its I-140 first: no certification bounds the filing,
+  // even one the case kept from before its category changed (convex/lib/perm/greenCard.ts).
+  const certified = needsLaborCertification(values);
+  const certDate = certified ? values.eta9089CertificationDate : undefined;
+  const expDate = certified ? values.eta9089ExpirationDate : undefined;
 
   // Filing deadline: the certification's last valid day (the central rule) or
   // the expiration date on the case, whichever is earlier.
@@ -695,7 +701,9 @@ export function getI140DateConstraints(values: Partial<CaseFormData>) {
     i140FilingDate: {
       min: certDate ? addDaysToDateStr(certDate, 1) : undefined,
       max: effectiveFilingMax,
-      hint: certDate && filingMax
+      hint: !certified
+        ? "The day USCIS received the petition. This category needs no labor certification first."
+        : certDate && filingMax
         ? `Must be after ${formatDateForDisplay(certDate)}, on or before ${formatDateForDisplay(filingMax)} (the ETA 9089 expiration)`
         : "Enter ETA 9089 certification date first. Filing must be after certification.",
     },

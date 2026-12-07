@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { renderWithProviders } from '../../../../../test-utils/render-utils';
 import { BasicInfoSection } from '../BasicInfoSection';
 import { FormSectionProvider } from '@/components/forms/useCaseFormSection';
@@ -102,6 +102,28 @@ describe('BasicInfoSection', () => {
       expect(screen.queryByText('Position title')).not.toBeInTheDocument();
       expect(screen.queryByText('DOL case number')).not.toBeInTheDocument();
       expect(screen.getByText("Person's name or initials")).toBeInTheDocument();
+    });
+
+    it("offers a case with no PERM its own stages, from the I-140, and asks for no DOL number", () => {
+      const { container } = renderWithProviders(
+        <BasicInfoSection values={{ ...mockValues, ebCategory: 'EB-2-NIW', caseStatus: 'i140' }} onChange={mockOnChange} />
+      );
+      const select = findSelect(container, 'caseStatus');
+      const options = Array.from(select?.querySelectorAll('option') || []).filter(opt => opt.value && !opt.disabled);
+      expect(options.map((o) => o.value)).toEqual(['i140', 'i485', 'consular', 'complete', 'closed']);
+      expect(screen.queryByText('DOL case number')).not.toBeInTheDocument();
+      expect(screen.getByText('Position title')).toBeInTheDocument();
+    });
+
+    it("says a self-petition needs no employer, and only a self-petition", () => {
+      renderWithProviders(<BasicInfoSection values={{ ...mockValues, ebCategory: 'EB-1A', caseStatus: 'i140' }} onChange={mockOnChange} />);
+      expect(screen.getByText(/A self-petition needs no employer/)).toBeInTheDocument();
+    });
+
+    it("asks a no-PERM case that isn't a self-petition for its employer as usual", () => {
+      renderWithProviders(<BasicInfoSection values={{ ...mockValues, ebCategory: 'EB-1C', caseStatus: 'i140' }} onChange={mockOnChange} />);
+      expect(screen.getByText('Employer name')).toBeInTheDocument();
+      expect(screen.queryByText(/A self-petition needs no employer/)).not.toBeInTheDocument();
     });
 
     it('displays selected value', () => {
@@ -305,5 +327,53 @@ describe('BasicInfoSection', () => {
       expect(onChange).toHaveBeenCalledWith('socCode', '');
       expect(screen.getByText(/Words alone aren't saved/)).toBeInTheDocument();
     });
+  });
+});
+
+// The preference category, asked with the case's basic information: it decides whether a PERM comes first.
+describe("BasicInfoSection - preference category", () => {
+  afterEach(() => mockOnChange.mockClear());
+
+  it("offers every preference category with its subclass, EB-1A to EB-5", () => {
+    renderWithProviders(<BasicInfoSection values={mockValues} onChange={mockOnChange} />);
+    const categorySelect = screen.getByLabelText(/Preference category/i) as HTMLSelectElement;
+    expect(categorySelect).toHaveValue("");
+    expect(screen.getByRole("option", { name: /Select category/i })).toBeInTheDocument();
+    for (const name of [
+      "EB-1A, extraordinary ability",
+      "EB-1B, outstanding researcher or professor",
+      "EB-1C, multinational manager or executive",
+      "EB-2, advanced degree or exceptional ability",
+      "EB-2 with a national interest waiver",
+      "EB-3, professional",
+      "EB-3, skilled worker",
+      "EB-3, other worker",
+      "EB-4, special immigrant",
+      "EB-5, investor",
+    ]) {
+      expect(screen.getByRole("option", { name })).toBeInTheDocument();
+    }
+  });
+
+  it("sets the subclass and the older category it belongs to, so the I-140 estimate still reads it", () => {
+    renderWithProviders(<BasicInfoSection values={mockValues} onChange={mockOnChange} />);
+    fireEvent.change(screen.getByLabelText(/Preference category/i), { target: { value: "EB-3-other" } });
+    expect(mockOnChange).toHaveBeenCalledWith("ebCategory", "EB-3-other");
+    expect(mockOnChange).toHaveBeenCalledWith("i140Category", "EB-3");
+  });
+
+  it("shows an older case's EB-2 as the same category", () => {
+    renderWithProviders(<BasicInfoSection values={{ ...mockValues, i140Category: "EB-2" }} onChange={mockOnChange} />);
+    expect(screen.getByLabelText(/Preference category/i)).toHaveValue("EB-2");
+  });
+
+  it("keeps an older EB-3 case's category on show until the kind is picked", () => {
+    renderWithProviders(<BasicInfoSection values={{ ...mockValues, i140Category: "EB-3" }} onChange={mockOnChange} />);
+    expect(screen.getByRole("option", { name: "EB-3, kind not picked yet" })).toBeInTheDocument();
+  });
+
+  it("isn't asked of a family case, whose category is the I-130's", () => {
+    renderWithProviders(<BasicInfoSection values={{ ...mockValues, caseBasis: "family", caseStatus: "i130" }} onChange={mockOnChange} />);
+    expect(screen.queryByLabelText(/Preference category/i)).not.toBeInTheDocument();
   });
 });
