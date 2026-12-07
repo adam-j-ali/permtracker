@@ -68,7 +68,12 @@ import {
 import { changeWords, i140ReadIsNewer, isCurrent, paperOffice, postedByCategory, waitPapers, yearChange, type PaperTime, type PostedCategory } from "@/lib/uscisPosted";
 import { PostedI140History } from "@/components/uscis/PostedI140History";
 import { WaitAnswers } from "@/components/uscis/WaitAnswers";
-import { waitFaqs } from "@/lib/uscisWaits";
+import { QuarterFigures } from "@/components/uscis/QuarterFigures";
+import { QuarterPickPanel } from "@/components/uscis/QuarterPickPanel";
+import { StepPage } from "@/components/board/step/StepPage";
+import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
+import { packQuarters } from "@/lib/quarterPick";
+import { waitAnswers, waitFaqs } from "@/lib/uscisWaits";
 import { monthsLabel, monthsPhrase, quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { approvalMoved, countMoved, medianMoved } from "@/lib/uscisTrends";
 import { softFail } from "@/lib/softRead";
@@ -331,48 +336,83 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
     </>
   );
 
+  // The quarters a reader can pick, newest first, each beside the quarter before and the same quarter a year before.
+  const medians = new Map(
+    (lead?.points ?? []).flatMap((p) => (p.row?.medianMonths != null ? [[`${p.slot.fy}-${p.slot.quarter}`, p.row.medianMonths] as const] : [])),
+  );
+  const quarters = packQuarters(totals, medians, 8);
+  const pickNewest = quarters[quarters.length - 1] ?? null;
+  const waits = waitFaqs(page.form);
+  const chapters = [
+    ...(categories.length > 0 && posted ? [{ id: "posted", label: "Posted times" }] : []),
+    ...(waitAnswers(page.form).length > 0 ? [{ id: "waits", label: "What waits for what" }] : []),
+    ...(rows.length > 0 ? [{ id: "median", label: "Each quarter" }] : []),
+    ...(month && monthly && monthRows.length > 0 ? [{ id: "monthly", label: "Each month" }] : []),
+    { id: "next", label: "Where to go next" },
+  ];
+
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
-      <JsonLdScript schema={breadcrumbSchema(path, `${page.form} processing time`)} />
-      {waitFaqs(page.form).length > 0 ? <JsonLdScript schema={getFAQPageSchema(waitFaqs(page.form))} /> : null}
-      <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{page.form} processing time</h1>{" "}
-        <p className="mt-3 text-lg font-semibold">{page.name}</p>{" "}
-        <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(page.who)}</p>{" "}
-        {lead && leadNow?.row?.medianMonths != null ? (
-          <p className="mt-4 text-lg leading-relaxed">
-            {keepWhole(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)))}
-          </p>
-        ) : null}{" "}
-        {key && fresh ? (
-          <p className="mt-3 text-lg leading-relaxed">
-            <KeepWhole>{`For ${key.what}, USCIS posts ${key.time.months} months at ${key.at} as of its ${formatAsOf(fresh.published)} posting${keyYear ? `, ${changeWords(keyYear)}` : ""}. That's the time within which it decided 8 cases in 10.`}</KeepWhole>{" "}
-            <a href="#posted" className="link font-bold">
-              Every posting since {formatAsOf(keyHistory[0]?.[0] ?? fresh.published)}
-            </a>
-          </p>
-        ) : null}{" "}
-        {monthNow && monthNow.approved !== null && monthNow.denied !== null && monthNow.pending !== null && monthRows[0] ? (
-          <p className="mt-3 text-lg leading-relaxed">
-            {`In ${monthWords(monthRows[0].month)}, USCIS decided ${formatInt(monthNow.approved + monthNow.denied)} ${monthWhat}: ${formatInt(monthNow.approved)} approved and ${formatInt(monthNow.denied)} denied (${formatShareOf(monthNow.denied, monthNow.approved + monthNow.denied)}).`}{" "}
-            {trend?.before && trend.share !== null
-              ? `That's ${formatShare(trend.share)} of the ${formatInt(trend.before.average)} a month it decided on average from ${monthWords(trend.before.from)} to ${monthWords(trend.before.to)}${trend.before.counted < 12 ? `, over the ${trend.before.counted} months it reported` : ""}.`
-              : ""}{" "}
-            {`${formatInt(monthNow.pending)} were pending at the month's end${trend?.pendingYearAgo != null ? `, against ${formatInt(trend.pendingYearAgo)} a year earlier` : ""}${monthNow.pending_6mo !== null ? `, and ${formatInt(monthNow.pending_6mo)} of them had waited more than six months` : ""}.`}{" "}
-            <a href="#monthly" className="link font-bold">
-              Each month
-            </a>
-          </p>
-        ) : null}
-      </header>{" "}
-      {rows.length === 0 ? <QuarterlyEmpty file="quarterly_all_forms" /> : null}{" "}
-      {rows.length === 0 ? (
+    <StepPage
+      head={
         <>
-          {reported}{" "}
-          {sampleSection}
+          <JsonLdScript schema={breadcrumbSchema(path, `${page.form} processing time`)} />
+          {waits.length > 0 ? <JsonLdScript schema={getFAQPageSchema(waits)} /> : null}
         </>
-      ) : (
+      }
+      title={`${page.form} processing time`}
+      lead={
+        lead && leadNow?.row?.medianMonths != null
+          ? keepWhole(medianSentence(lead.line, monthsPhrase(leadNow.row.medianMonths), quarterLabel(leadNow.slot.fy, leadNow.slot.quarter)))
+          : keepWhole(`How long USCIS takes to decide the ${page.form}, from its own figures.`)
+      }
+      notice={
+        <div className="max-w-3xl">
+          <p className="text-lg font-semibold">{page.name}</p>{" "}
+          <p className="mt-2 text-base leading-relaxed text-soft">{keepWhole(page.who)}</p>
+        </div>
+      }
+      chapters={chapters}
+      yourCase={
         <>
+          <div className="border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
+            <UscisReceiptForm compact />
+          </div>{" "}
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            Your receipt read on USCIS&apos;s own Case Status page.{" "}
+            <Link href="/uscis-decisions" className="link">
+              Every case our sample saw decided each day
+            </Link>
+            .
+          </p>
+        </>
+      }
+      now={
+        <>
+          <div className="max-w-3xl">
+      {key && fresh ? (
+        <p className="mt-3 text-lg leading-relaxed">
+          <KeepWhole>{`For ${key.what}, USCIS posts ${key.time.months} months at ${key.at} as of its ${formatAsOf(fresh.published)} posting${keyYear ? `, ${changeWords(keyYear)}` : ""}. That's the time within which it decided 8 cases in 10.`}</KeepWhole>{" "}
+          <a href="#posted" className="link font-bold">
+            Every posting since {formatAsOf(keyHistory[0]?.[0] ?? fresh.published)}
+          </a>
+        </p>
+      ) : null}{" "}{" "}
+      {monthNow && monthNow.approved !== null && monthNow.denied !== null && monthNow.pending !== null && monthRows[0] ? (
+        <p className="mt-3 text-lg leading-relaxed">
+          {`In ${monthWords(monthRows[0].month)}, USCIS decided ${formatInt(monthNow.approved + monthNow.denied)} ${monthWhat}: ${formatInt(monthNow.approved)} approved and ${formatInt(monthNow.denied)} denied (${formatShareOf(monthNow.denied, monthNow.approved + monthNow.denied)}).`}{" "}
+          {trend?.before && trend.share !== null
+            ? `That's ${formatShare(trend.share)} of the ${formatInt(trend.before.average)} a month it decided on average from ${monthWords(trend.before.from)} to ${monthWords(trend.before.to)}${trend.before.counted < 12 ? `, over the ${trend.before.counted} months it reported` : ""}.`
+            : ""}{" "}
+          {`${formatInt(monthNow.pending)} were pending at the month's end${trend?.pendingYearAgo != null ? `, against ${formatInt(trend.pendingYearAgo)} a year earlier` : ""}${monthNow.pending_6mo !== null ? `, and ${formatInt(monthNow.pending_6mo)} of them had waited more than six months` : ""}.`}{" "}
+          <a href="#monthly" className="link font-bold">
+            Each month
+          </a>
+        </p>
+      ) : null}
+          </div>{" "}
+          {rows.length === 0 ? <QuarterlyEmpty file="quarterly_all_forms" /> : null}{" "}
+          {rows.length > 0 ? (
+            <>
           <FigureRow className="mt-8">
             {lead && leadNow?.row?.medianMonths != null ? (
               <Figure kind="official"
@@ -412,6 +452,38 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               />
             ) : null}
           </FigureRow>{" "}
+            </>
+          ) : null}{" "}
+          {sampleSection}
+        </>
+      }
+      pick={
+        // The chapter bar's "Pick a period": USCIS reports this form by fiscal quarter, so a quarter is the finest pick.
+        <div id="pick" className="scroll-mt-24">
+          {quarters.length > 0 && pickNewest ? (
+            <section className="mt-12" aria-labelledby="pick-title">
+              <h2 id="pick-title" className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+                Pick a quarter
+              </h2>{" "}
+              <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+                {keepWhole(`USCIS reports the ${page.form} by fiscal quarter. Each quarter is set beside the quarter before and the same quarter a year before.`)}
+              </p>{" "}
+              <div className="mt-5">
+                <QuarterPickPanel
+                  label="Quarter"
+                  options={quarters.map((q) => ({ value: q.key, label: q.label }))}
+                  initial={pickNewest.key}
+                  panels={Object.fromEntries(quarters.map((q) => [q.key, <QuarterFigures key={q.key} quarters={quarters} at={q.key} form={page.form} medianLabel={lead?.line.label ?? null} />]))}
+                />
+              </div>
+            </section>
+          ) : null}
+        </div>
+      }
+      pictures={
+        <>
+          {rows.length > 0 ? (
+            <>
           {categories.length > 0 && posted ? (
             <PageSection
               id="posted"
@@ -468,9 +540,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               </p>
             </PageSection>
           ) : null}{" "}
-          <WaitAnswers form={page.form} />{" "}
-          {reported}{" "}
-          {sampleSection}{" "}
+              <WaitAnswers form={page.form} />{" "}
+              {reported}{" "}
           <PageSection
             id="median"
             title="Median months, quarter by quarter"
@@ -532,8 +603,13 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
               ))}
             </ul>
           </PageSection>
-        </>
-      )}{" "}
+            </>
+          ) : (
+            <>
+              <WaitAnswers form={page.form} />{" "}
+              {reported}
+            </>
+          )}{" "}
       {month && monthly && monthRows.length > 0 ? (
         <PageSection
           id="monthly"
@@ -663,6 +739,45 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </p>
         </PageSection>
       ) : null}{" "}
+        </>
+      }
+      how={
+        <>
+      <FinePrint summary="Why USCIS's own case page shows a different time" className="mt-2">
+        <p className="max-w-2xl text-base leading-relaxed">
+          The median is the time half of the cases USCIS finished in a quarter took, over every category together. Its
+          processing-times page prints a different figure, the time within which it finished 80% of recent cases, one
+          for each category, so the two rarely match. Both are USCIS&apos;s, and{" "}
+          <Link href="/uscis-processing-times" className="link">
+            the hub
+          </Link>{" "}
+          <KeepWhole>{"sets them side by side for the I-140."}</KeepWhole>
+        </p>
+      </FinePrint>{" "}
+        </>
+      }
+      questions={
+        waits.length > 0 ? (
+          <ul className="mt-2 space-y-2 text-base">
+            {waitAnswers(page.form).map((a) => (
+              <li key={a.id}>
+                <a href={`#${a.id}`} className="link inline-flex min-h-11 items-center">
+                  {keepWhole(a.question)}
+                </a>{" "}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-base">{keepWhole(`Each figure's source is under Sources and dates.`)}</p>
+        )
+      }
+      sources={
+        <>
+  <DataProvenance datasets={sampleSection ? ["uscis-form-quarters", "uscis-posted-times", "uscis-sample"] : ["uscis-form-quarters", "uscis-posted-times"]} />
+        </>
+      }
+      end={
+        <>
       <PageSection id="next" title="Where to go next">
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[
@@ -693,19 +808,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       </PageSection>{" "}
       {/* A person's own road as a picture to share, on the forms people watch while an I-485 is pending. */}
       {page.form === "I-485" || page.form === "I-765" ? <TimelinePictureLink className="mt-14" /> : null}{" "}
-      <FinePrint summary="Why USCIS's own case page shows a different time" className="mt-10">
-        <p className="max-w-2xl text-base leading-relaxed">
-          The median is the time half of the cases USCIS finished in a quarter took, over every category together. Its
-          processing-times page prints a different figure, the time within which it finished 80% of recent cases, one
-          for each category, so the two rarely match. Both are USCIS&apos;s, and{" "}
-          <Link href="/uscis-processing-times" className="link">
-            the hub
-          </Link>{" "}
-          <KeepWhole>{"sets them side by side for the I-140."}</KeepWhole>
-        </p>
-      </FinePrint>{" "}
-      <DataProvenance datasets={sampleSection ? ["uscis-form-quarters", "uscis-posted-times", "uscis-sample"] : ["uscis-form-quarters", "uscis-posted-times"]} />
-    </div>
+        </>
+      }
+    />
   );
 }
-
