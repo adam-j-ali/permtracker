@@ -43,7 +43,7 @@ import { REPORTED_PLACES } from "@/lib/reportedCases";
 import { stepTrend, windowText, type ReportedSummary } from "@/lib/reportedSummary";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getSampleSteps } from "@/lib/db/uscisSample";
 
@@ -301,12 +301,12 @@ export default async function GreenCardTimelinesPage() {
             )}{" "}
             {papers && (papers.ead || papers.ap) ? (
               <p className="mt-5 max-w-2xl text-base leading-relaxed">
-                {`USCIS's own posted times, as of its ${formatAsOf(papers.published)} posting: ${[
+                {keepWhole(`USCIS's own posted times, as of its ${formatAsOf(papers.published)} posting: ${[
                   papers.ead ? `${papers.ead.months} months for a work permit based on a pending I-485, at the ${papers.ead.office}` : null,
                   papers.ap ? `${papers.ap.months} months for advance parole` : null,
                 ]
                   .filter(Boolean)
-                  .join(", and ")}. Each is the time within which it decided 8 cases in 10.`}{" "}
+                  .join(", and ")}. Each is the time within which it decided 8 cases in 10.`)}{" "}
                 <Link href="/uscis-processing-times" className="link font-bold">
                   Every time USCIS posts
                 </Link>
