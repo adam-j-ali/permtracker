@@ -98,16 +98,16 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
                 <tr>
                   <th scope="col" className="p-2">
                     Chat
-                  </th>{" "}
+                  </th>
                   <th scope="col" className="p-2">
                     Follows
-                  </th>{" "}
+                  </th>
                   <th scope="col" className="p-2">
                     Last status
-                  </th>{" "}
+                  </th>
                   <th scope="col" className="p-2">
                     Started
-                  </th>{" "}
+                  </th>
                   <th scope="col" className="p-2">
                     State
                   </th>
@@ -116,12 +116,14 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
               <tbody>
                 {data.follows.map((f, i) => (
                   <tr key={`${f.chat}-${f.createdAt}-${i}`} className="border-t-2 border-border align-top">
-                    <td className="p-2 font-bold">{f.chat}</td>{" "}
-                    <td className="p-2 [overflow-wrap:anywhere]">
-                      {KIND_LABEL[f.kind]}: <span className="font-mono">{f.target}</span>
-                    </td>{" "}
-                    <td className="p-2">{f.status ?? "Not read yet"}</td>{" "}
-                    <td className="p-2 whitespace-nowrap">{when(f.createdAt)}</td>{" "}
+                    <td className="p-2 font-bold">{f.chat}</td>
+                    <td className="p-2">
+                      <span className="block min-w-[14rem] [overflow-wrap:anywhere]">
+                        {KIND_LABEL[f.kind]}: <span className="font-mono">{f.target}</span>
+                      </span>
+                    </td>
+                    <td className="p-2">{f.status ?? "Not read yet"}</td>
+                    <td className="p-2 whitespace-nowrap">{when(f.createdAt)}</td>
                     <td className="p-2">
                       {f.open
                         ? `Open${f.lastCheckedAt ? `, checked ${when(f.lastCheckedAt)}` : ""}`
