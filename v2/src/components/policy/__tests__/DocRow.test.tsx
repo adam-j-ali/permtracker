@@ -85,3 +85,10 @@ describe("a decision's row", () => {
     expect(renderToStaticMarkup(<DocRow doc={balca} today="2026-10-27" />)).toContain(">See it on OALJ&#x27;s caselist<");
   });
 });
+
+describe("a document's own title", () => {
+  it("is a <cite>, so its source's punctuation stays its own", () => {
+    const out = renderToStaticMarkup(<DocRow doc={{ ...base, title: "Visa Fraud Audit\u2014Targeting Employers" }} today="2026-12-07" />);
+    expect(out).toMatch(/<h3[^>]*><cite class="not-italic">Visa Fraud Audit\u2014Targeting Employers<\/cite><\/h3>/);
+  });
+});
