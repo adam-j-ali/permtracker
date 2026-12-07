@@ -2,6 +2,7 @@ import { isValid, parseISO } from 'date-fns';
 import type { ValidationResult, ValidationIssue } from '../types';
 import { createValidationResult } from '../types';
 import { isCountryCode } from '../greenCard';
+import { POST_SLUG } from '../../consularReport';
 import { error } from '../utils/validation';
 
 /**
@@ -18,8 +19,17 @@ export interface GreenCardValidationInput {
   ead_approval_date?: string | null;
   ap_filing_date?: string | null;
   ap_approval_date?: string | null;
+  nvc_received_date?: string | null;
+  nvc_welcome_letter_date?: string | null;
+  nvc_fees_paid_date?: string | null;
   ds260_submitted_date?: string | null;
+  nvc_documentarily_complete_date?: string | null;
+  consular_interview_letter_date?: string | null;
   consular_interview_date?: string | null;
+  consular_admin_processing_date?: string | null;
+  visa_issued_date?: string | null;
+  us_entry_date?: string | null;
+  consular_post?: string | null;
   card_produced_date?: string | null;
   card_received_date?: string | null;
   country_of_birth?: string | null;
@@ -29,6 +39,15 @@ export interface GreenCardValidationInput {
 /** An ISO day that parses, or null. */
 function day(value: string | null | undefined): string | null {
   return value && isValid(parseISO(value)) ? value : null;
+}
+
+/** The later of two days a step must follow, either of which may be missing. */
+function latest(a: string | null | undefined, b: string | null | undefined): string | null {
+  const x = day(a);
+  const y = day(b);
+  if (!x) return y;
+  if (!y) return x;
+  return x > y ? x : y;
 }
 
 /**
@@ -44,6 +63,26 @@ function day(value: string | null | undefined): string | null {
  * - V-GC-06: The card can't arrive before it was produced
  * - V-GC-07: A country is a two-letter country code
  * - V-GC-08: The I-485's denial can't be before its filing
+ *
+ * The consulate's steps follow State's own order (travel.state.gov, The Immigrant Visa Process; steps 3, 9 and 12
+ * read in copies saved Dec 4 2026):
+ * - V-GC-09: The welcome letter can't be before the National Visa Center made the case
+ * - V-GC-10: The fees can't be paid before the welcome letter ("The first thing you need to do after receiving your
+ *   NVC Welcome Letter is pay your processing fees.")
+ * - V-GC-11: The DS-260 can't go in before the fees were paid ("You will not be able to access Form DS-260 until NVC
+ *   has processed your payments.")
+ * - V-GC-12: The case can't be documentarily complete before the fees were paid or the DS-260 went in ("If NVC
+ *   determines you have paid the necessary fees, submitted the required immigrant visa application ... you will
+ *   receive an email that your case is documentarily complete")
+ * - V-GC-13: The interview letter can't come before the case was documentarily complete (then "NVC will work with the
+ *   appropriate U.S. Embassy or Consulate to schedule an appointment for you")
+ * - V-GC-14: The interview can't be before its letter, or before the case was documentarily complete
+ * - V-GC-15: 221(g) administrative processing can't begin before the interview ("the consular officer will inform the
+ *   applicant at the end of the interview")
+ * - V-GC-16: The visa can't be issued before the interview, or before administrative processing began (the
+ *   application "must remain refused" while it lasts)
+ * - V-GC-17: The entry to the US can't be before the visa was issued
+ * - V-GC-18: The consulate is one of the site's posts, by its page's address segment
  */
 export function validateGreenCard(input: GreenCardValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
@@ -69,6 +108,20 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   notBefore('V-GC-05', 'consular_interview_date', input.consular_interview_date, input.ds260_submitted_date, 'Consular interview date cannot be before the DS-260 was submitted');
   notBefore('V-GC-08', 'i485_denial_date', input.i485_denial_date, input.i485_filing_date, 'I-485 denial date cannot be before its filing date');
   notBefore('V-GC-06', 'card_received_date', input.card_received_date, input.card_produced_date, 'Card received date cannot be before the card was produced');
+
+  // The consulate's steps, in State's order.
+  notBefore('V-GC-09', 'nvc_welcome_letter_date', input.nvc_welcome_letter_date, input.nvc_received_date, 'The NVC welcome letter cannot be dated before NVC made the case');
+  notBefore('V-GC-10', 'nvc_fees_paid_date', input.nvc_fees_paid_date, input.nvc_welcome_letter_date, 'The NVC fees cannot be paid before the welcome letter');
+  notBefore('V-GC-11', 'ds260_submitted_date', input.ds260_submitted_date, input.nvc_fees_paid_date, 'The DS-260 cannot be submitted before the NVC fees were paid');
+  notBefore('V-GC-12', 'nvc_documentarily_complete_date', input.nvc_documentarily_complete_date, latest(input.nvc_fees_paid_date, input.ds260_submitted_date), 'A case cannot be documentarily complete before its fees were paid and its DS-260 submitted');
+  notBefore('V-GC-13', 'consular_interview_letter_date', input.consular_interview_letter_date, input.nvc_documentarily_complete_date, 'The interview letter cannot come before the case was documentarily complete');
+  notBefore('V-GC-14', 'consular_interview_date', input.consular_interview_date, latest(input.nvc_documentarily_complete_date, input.consular_interview_letter_date), 'The consular interview cannot be before the case was documentarily complete or before its interview letter');
+  notBefore('V-GC-15', 'consular_admin_processing_date', input.consular_admin_processing_date, input.consular_interview_date, '221(g) administrative processing cannot begin before the interview');
+  notBefore('V-GC-16', 'visa_issued_date', input.visa_issued_date, latest(input.consular_interview_date, input.consular_admin_processing_date), 'The visa cannot be issued before the interview or before administrative processing began');
+  notBefore('V-GC-17', 'us_entry_date', input.us_entry_date, input.visa_issued_date, 'The entry to the US cannot be before the visa was issued');
+  if (input.consular_post && !POST_SLUG.test(input.consular_post)) {
+    errors.push(error('V-GC-18', 'consular_post', `The consulate must be one of the site's posts. Got: ${input.consular_post}`));
+  }
 
   const countries = [
     ['country_of_birth', input.country_of_birth],
