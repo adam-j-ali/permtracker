@@ -216,6 +216,23 @@ def main() -> int:
     r = read("My I-485 approved on 11/17/2026!", kind="mixed", posted=nov21)
     check(r == {"i485_decided": "2026-11-17", "i485_decision": "approved"}, f"the I-485 still reads as before: {r}")
 
+    # A timeline whose lines start with the date and no dash or colon after it (the readers audit, Dec 6 2026): the
+    # step after each date is that date's, never the step on the line above it. Before, the second line's date took the
+    # first line's "filed", and the filing and the approval were both lost.
+    p6 = dt.date(2026, 6, 1)
+    r = read("PERM approved Jan 5, 2025\nMar 2, 2025 I-140 filed\nApr 20, 2025 I-140 approved", "mixed", p6)
+    check(r == {"perm_decided": "2025-01-05", "perm_decision": "approved", "i140_receipt": "2025-03-02",
+                "i140_decided": "2025-04-20", "i140_decision": "approved"}, f"date-first lines with no separator: {r}")
+    r = read("I-140 approved 02/01/2026\n03/03/2026 I-485 filed\n05/05/2026 I-485 approved", "mixed", p6)
+    check(r == {"i140_decided": "2026-02-01", "i140_decision": "approved", "i485_receipt": "2026-03-03",
+                "i485_decided": "2026-05-05", "i485_decision": "approved"}, f"and numeric dates: {r}")
+    r = read("Timeline:\nMar 2, 2026 I-485 filed\nApr 10, 2026 I-485 approved", "mixed", p6)
+    check(r == {"i485_receipt": "2026-03-02", "i485_decided": "2026-04-10", "i485_decision": "approved"},
+          f"a timeline under a heading: {r}")
+    # "RD" is a receipt date; PERM has none, so in a PERM post it's never the filing day.
+    r = read("EB2 Perm ROW | PD 01/10/2025 | RD 03/12/2025 | Certified 10/02/2025", "perm", p6)
+    check(r is None or r.get("perm_filed") != "2025-03-12", f"RD is never PERM's filing day: {r}")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 
