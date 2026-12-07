@@ -36,6 +36,12 @@ check("a dash inside <q> is a quotation, not our prose", prose_em_dashes(quoted)
 block = "<blockquote><p>Free beta — payments aren't live yet.</p></blockquote>"
 check("a dash inside <blockquote> is a quotation", prose_em_dashes(block) == [], str(prose_em_dashes(block)))
 
+# A source's own title is the title of a work, marked up as one (<cite>): DOL OIG titled a release "... Fraud
+# Audit—Targeting ..." on Dec 4 2026, and the policy feed shows each document by its own title (Dec 7 2026).
+cited = '<h3 class="x"><cite class="not-italic">DOL OIG Launches Visa Fraud Audit—Targeting Employers</cite></h3>'
+check("a dash inside <cite> is the source's title, not our prose", prose_em_dashes(cited) == [], str(prose_em_dashes(cited)))
+check("our own words beside a cited title still count", prose_em_dashes(cited + "<p>We read it — twice.</p>") != [])
+
 tip = '<rect data-tip="A tracker: Visa bulletin Yes The November 2026 bulletin — matching"></rect><p>x</p>'
 check("a dash inside an attribute is not visible prose", prose_em_dashes(tip) == [], str(prose_em_dashes(tip)))
 

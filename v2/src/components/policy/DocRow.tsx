@@ -181,7 +181,10 @@ export function DocRow({
               </span>
             ) : null}
           </span>{" "}
-          <h3 className="mt-2 font-heading text-lg font-bold leading-snug">{keepWhole(doc.title)}</h3>{" "}
+          {/* The document's own title, in its source's punctuation: a <cite>, upright. */}
+          <h3 className="mt-2 font-heading text-lg font-bold leading-snug">
+            <cite className="not-italic">{keepWhole(doc.title)}</cite>
+          </h3>{" "}
           {line ? <span className="mt-1.5 block font-heading text-base font-bold">{line}</span> : null}{" "}
           {posted ? <span className="mt-1 block font-mono text-sm tabular-nums text-soft">{posted}</span> : null}
         </span>{" "}

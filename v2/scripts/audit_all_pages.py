@@ -122,8 +122,9 @@ def prose_em_dashes(html: str) -> list[str]:
     """
     body = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", " ", html, flags=re.S | re.I)
     # Quoted material keeps its own punctuation: /compare quotes rivals' pages word for word (Oct 28
-    # 2026, six false findings). A quote is marked up as one, and its text is blanked here.
-    body = re.sub(r"<(q|blockquote)\b[^>]*>.*?</\1>", lambda m: " " * len(m.group(0)), body,
+    # 2026, six false findings), and the policy feed shows each document by its own title (<cite>, Dec 7 2026). A
+    # quote or a cited title is marked up as one, and its text is blanked here.
+    body = re.sub(r"<(q|blockquote|cite)\b[^>]*>.*?</\1>", lambda m: " " * len(m.group(0)), body,
                   flags=re.S | re.I)
     hits: list[str] = []
     for m in re.finditer("\u2014", body):
