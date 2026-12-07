@@ -80,6 +80,7 @@
     },
     { "nginx": "step-estimates", "paths": ["/api/step-estimates"], "challenge": true },
     { "nginx": "bulletin-line", "paths": ["/api/bulletin-line"], "challenge": true },
+    { "nginx": "consular-scheduling", "paths": ["/api/consular-scheduling"], "challenge": true },
     {
       "nginx": "occupation-basis",
       "paths": ["/api/occupation-basis"],

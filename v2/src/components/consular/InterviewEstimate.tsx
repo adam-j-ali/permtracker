@@ -70,24 +70,32 @@ export function InterviewEstimate({
         </label>
       </div>{" "}
       <div aria-live="polite" className="mt-5 max-w-3xl">
-        {estimate ? <Answer estimate={estimate} post={post} kindWords={kindWords} caseMonth={caseMonth} pausedSince={pausedSince} /> : null}
+        {estimate ? (
+          <InterviewEstimateAnswer estimate={estimate} post={post} kindWords={kindWords} caseMonth={caseMonth} pausedSince={pausedSince} />
+        ) : null}
       </div>
     </section>
   );
 }
 
-function Answer({
+/**
+ * The estimate in words and a picture: the consulate page's, and a saved case's own on its green card tab
+ * (ConsularInterviewEstimateCard), where the reports link goes to the consulate's page.
+ */
+export function InterviewEstimateAnswer({
   estimate: e,
   post,
   kindWords,
   caseMonth,
   pausedSince,
+  reportsHref = "#reported-steps-h",
 }: {
   estimate: SchedulingEstimate;
   post: string;
   kindWords: string;
   caseMonth: string;
   pausedSince: string | null;
+  reportsHref?: string;
 }) {
   const update = "asOf" in e && e.asOf ? `State's update of ${longDate(e.asOf)}` : null;
   const scheduling = "scheduling" in e && e.scheduling ? monthYear(e.scheduling) : null;
@@ -195,7 +203,7 @@ function Answer({
           visa bulletin
         </Link>
         . How long people waited here, from complete to interview, is{" "}
-        <Link href="#reported-steps-h" className="link">
+        <Link href={reportsHref} className="link">
           in their reports below
         </Link>
         .
