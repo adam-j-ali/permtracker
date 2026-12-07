@@ -127,6 +127,35 @@ describe("findTarget", () => {
     await expect(go("Software Engineer", reads)).resolves.toEqual({ href: "/case-search?q=Software+Engineer", reason: "search" });
   });
 
+  // Dec 6 2026: "visa bulletin", "nvc", "self petition" and "i140 processing time" all went to the case search, and
+  // "ds-260" opened the case lookup as a number. A line that names one of the site's pages (its name, or a question it
+  // answers) now opens that page; names, numbers, states and programs keep their places.
+  it("opens the page a line names, before the case search", async () => {
+    const page = (href: string) => ({ href, reason: "page" });
+    await expect(go("visa bulletin")).resolves.toEqual(page("/visa-bulletin"));
+    await expect(go("i140 processing time")).resolves.toEqual(page("/uscis-processing-times/i-140"));
+    await expect(go("PERM processing time")).resolves.toEqual(page("/perm-queue#wait"));
+    await expect(go("nvc")).resolves.toEqual(page("/nvc-waiting-list"));
+    await expect(go("receipt block")).resolves.toEqual(page("/uscis-receipt-blocks"));
+    await expect(go("self petition")).resolves.toEqual(page("/self-petition"));
+    await expect(go("NIW")).resolves.toEqual(page("/self-petition"));
+  });
+
+  it("reads a form's name as the page about it, never as a number cut short", async () => {
+    await expect(go("DS-260")).resolves.toEqual({ href: "/consular-posts#interview", reason: "page" });
+  });
+
+  it("keeps a name, a number, a state and a program where they went before", async () => {
+    await expect(go("Microsoft")).resolves.toMatchObject({ reason: "name" });
+    await expect(go("texas")).resolves.toEqual({ href: "/case-search?state=TX", reason: "search" });
+    await expect(go("G-100-2612")).resolves.toMatchObject({ reason: "number" });
+    await expect(go("h1b")).resolves.toMatchObject({ reason: "search" });
+  });
+
+  it("leaves a line two pages fit about equally to the search", async () => {
+    await expect(go("green card")).resolves.toMatchObject({ reason: "search" });
+  });
+
   it("sends a typo to the search, whose did-you-mean offers the name", async () => {
     await expect(go("Microsfot")).resolves.toEqual({ href: "/case-search?q=Microsfot", reason: "search" });
   });
