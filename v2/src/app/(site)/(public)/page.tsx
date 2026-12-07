@@ -59,6 +59,7 @@ import { getSiteReviews } from "@/lib/reviews/read";
 import { getObservedDays } from "@/lib/db/pulse";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { getBacklogMatrix } from "@/lib/db/backlog";
+import { getNewestBulletin } from "@/lib/db/bulletin";
 import { getPermBoard } from "@/lib/db/board";
 import { getTodaySoFar } from "@/lib/db/todaySoFar";
 import { getPermLine } from "@/lib/db/permLine";
@@ -198,6 +199,8 @@ export default async function HomePage() {
   // Past PERM (Dec 2 2026): where USCIS is with each common form, from the sample's months record, by the USCIS board's
   // own rule (formReached), so the homepage, the board and each form's month pages name the same month.
   const monthsDoc = await getSampleMonths().catch(softFail<SampleMonthsDoc | null>("home/page.getSampleMonths", null));
+  // The road's bulletin stop names the month its drawn chart shows; unreadable, it names "the newest" instead.
+  const newestBulletin = await getNewestBulletin().catch(softFail("home/page.getNewestBulletin", null));
   // Each form's newest receipt months as the board counts them, at least eight and always back to one month before the
   // month USCIS has reached (the board's rule), at most a year, so the lime month is always drawn.
   const uscisStrips: FormStrip[] = monthsDoc
@@ -287,7 +290,12 @@ export default async function HomePage() {
       <UscisBand strips={uscisStrips} />
       <StepsBand />
       <ShareYoursBand />
-      <RoadSection pwdPending={pwdPending} frontierMonth={workingMonth} i140MedianMonths={i140Median?.medianMonths ?? null} />
+      <RoadSection
+        pwdPending={pwdPending}
+        frontierMonth={workingMonth}
+        i140MedianMonths={i140Median?.medianMonths ?? null}
+        bulletinMonth={newestBulletin?.month ?? null}
+      />
       <DataShelf figures={deriveFigures(disclosure)} />
       <AudienceBlocks />
       <AboutSection record={record} rating={siteReviews.rating} reviews={siteReviews.reviews} />

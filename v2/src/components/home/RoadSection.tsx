@@ -1,5 +1,6 @@
 import { formatMonth } from "@/lib/dolFormat";
 import { formatInt } from "@/lib/format";
+import { ROAD_BULLETIN_LAYOUT } from "@/lib/roadBulletin";
 import { monthsLabel } from "@/lib/uscisQuarterlyShape";
 
 import { RoadStage, type RoadStop } from "./RoadStage";
@@ -13,17 +14,19 @@ import { RoadStage, type RoadStop } from "./RoadStage";
  * both: each stop is the stage AND its calculator.
  *
  * THINGS LOOK LIKE THINGS. Every stop shows the document that stage is
- * actually about, taken from the agency that publishes it, never drawn:
+ * actually about, taken from the agency that publishes it:
  *   - Form ETA-9141, the PDF copy DOL's FLAG site hosts
  *     (flag.dol.gov/sites/default/files/2019-09/ETA_Form_9141.pdf)
  *   - Form ETA-9089 and its Final Determination, "Permanent Employment
  *     Certification Approval", from DOL's forms page (both expire 02/28/2029)
  *   - Forms I-140 and I-485 from uscis.gov
- *   - the November 2026 visa bulletin's employment chart, from the State
- *     Department's own page (adoption.state.gov)
+ *   - the newest visa bulletin's employment chart, in State's own words and
+ *     order, drawn from the cells the bulletin read stores each month
+ *     (lib/roadBulletin.ts: State's pages refuse scripts, so a capture went a
+ *     month stale each time a bulletin came out)
  *   - USCIS's specimen permanent resident card, from uscis.gov
  * Federal documents, so no licence question (17 U.S.C. 105). Each is shown
- * as the top of its first page, lossless WebP in 16 grays, 16 to 30 KB.
+ * as the top of its first page, lossless WebP in 16 grays, 16 to 42 KB.
  *
  * Each document sits flat in a 2px frame, as a screenshot does. On a phone the
  * stops are a list, the document small beside its name; from 1024px a row of
@@ -38,6 +41,19 @@ export interface RoadSectionProps {
   frontierMonth: string | null;
   /** USCIS's newest quarterly median for the I-140, in months. Without it the stop keeps its plain line. */
   i140MedianMonths?: number | null;
+  /** The newest bulletin the archive holds, `YYYY-MM`. Null names "the newest visa bulletin", never a stale month. */
+  bulletinMonth?: string | null;
+}
+
+/** The bulletin stop's picture: drawn from the newest bulletin, its month in the address so every cache takes the new one. */
+function bulletinImg(month: string | null | undefined): RoadStop["img"] {
+  const name = formatMonth(month ?? null);
+  return {
+    src: name ? `/visa-bulletin/employment-chart.webp?m=${month}` : "/visa-bulletin/employment-chart.webp",
+    alt: `The employment-based final action dates chart from the ${name ?? "newest"} visa bulletin, as the State Department prints it`,
+    w: ROAD_BULLETIN_LAYOUT.width,
+    h: ROAD_BULLETIN_LAYOUT.height,
+  };
 }
 
 /** "Half decided within 3.9 months", from USCIS's quarterly median; null when there's no usable figure. */
@@ -47,7 +63,7 @@ function i140Fact(months: number | null | undefined): string | null {
 }
 
 
-function stops({ pwdPending, frontierMonth, i140MedianMonths }: RoadSectionProps): RoadStop[] {
+function stops({ pwdPending, frontierMonth, i140MedianMonths, bulletinMonth }: RoadSectionProps): RoadStop[] {
   return [
     {
       n: 1,
@@ -104,15 +120,10 @@ function stops({ pwdPending, frontierMonth, i140MedianMonths }: RoadSectionProps
       name: "Visa bulletin",
       who: "State Dept.",
       dot: "bg-stage-recruitment",
-      img: {
-        src: "/images/road/visa-bulletin-nov-2026.webp",
-        alt: "The employment-based final action dates chart from the November 2026 visa bulletin",
-        w: 560,
-        h: 559,
-      },
+      img: bulletinImg(bulletinMonth),
       fact: "Every bulletin since October 2014",
       href: "/tools/priority-date-calculator",
-      doc: "The November 2026 visa bulletin, from the State Department",
+      doc: `The ${formatMonth(bulletinMonth ?? null) ?? "newest"} visa bulletin, from the State Department`,
       cta: "Is my date current?",
     },
     {

@@ -24,6 +24,7 @@ import "server-only";
  * stopped reads as a promise it cannot keep.
  */
 
+import { rows } from "./client";
 import { getVisaBulletins } from "./publicData";
 import { parseCutoff, type BulletinMonth, type CountryKey, type ChartKind, type Cutoff } from "@/lib/perm";
 import { DAYS_PER_MONTH, daysBetween } from "@/lib/time";
@@ -247,6 +248,19 @@ export function boardSummary(board: BulletinBoard): BulletinBoardSummary {
       return figures;
     });
   return { ...board, finalAction: slim(board.finalAction), datesForFiling: slim(board.datesForFiling) };
+}
+
+/**
+ * The newest bulletin the archive holds: its month and its employment final action chart. Null when the archive is
+ * empty. A failed read throws (getVisaBulletins), so a page or picture keeps its last good render.
+ */
+export async function getNewestBulletin(): Promise<{ month: string; finalAction: Record<string, Record<string, string>> } | null> {
+  const [newest] = await rows<{ bulletin_month: string; final_action: string | null }>(
+    "SELECT bulletin_month, final_action FROM visa_bulletins ORDER BY bulletin_month DESC LIMIT 1",
+  );
+  if (!newest) return null;
+  const finalAction = newest.final_action ? (JSON.parse(newest.final_action) as Record<string, Record<string, string>>) : {};
+  return { month: String(newest.bulletin_month), finalAction };
 }
 
 /** The board, read from the archive. Null when the archive is empty. */

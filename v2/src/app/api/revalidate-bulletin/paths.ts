@@ -12,6 +12,9 @@
 import { BADGE_DEFS } from "@/lib/badge";
 
 export const BULLETIN_PAGES = [
+  // The homepage road's bulletin stop names the newest bulletin's month, and its picture is that bulletin's chart.
+  "/",
+  "/visa-bulletin/employment-chart.webp",
   "/visa-bulletin",
   "/visa-bulletin/family",
   "/visa-bulletin/categories",
