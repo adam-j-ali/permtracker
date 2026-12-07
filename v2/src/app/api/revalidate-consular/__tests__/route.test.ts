@@ -4,6 +4,10 @@ import { join } from "node:path";
 
 import { either, explain, isServed, missingFrom, modules, partsReading, readersOf, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
 
+// These tests walk every public page's imports (test-utils/pageReads.ts): seconds of work that passed the 10 s
+// limit twice on Dec 7 2026 with the Mac's load near 30. The rest of the suite keeps the strict limit.
+vi.setConfig({ testTimeout: 30_000 });
+
 /**
  * The consulate refresh route: its guards, and the two ways its lists can rot with nothing red:
  * a new page that reads State's scheduling table and isn't listed, and a family pattern that

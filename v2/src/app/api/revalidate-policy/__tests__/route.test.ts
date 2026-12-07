@@ -4,6 +4,10 @@ import { join } from "node:path";
 
 import { explain, missingFrom, modules, partsReading, readersOf, SHARED_EXCUSES } from "../../../../../test-utils/pageReads";
 
+// These tests walk every public page's imports (test-utils/pageReads.ts): seconds of work that passed the 10 s
+// limit twice on Dec 7 2026 with the Mac's load near 30. The rest of the suite keeps the strict limit.
+vi.setConfig({ testTimeout: 30_000 });
+
 /**
  * The guards on the policy revalidation route, and the way its list can rot:
  * a page that starts reading the rule pipeline without being expired when a

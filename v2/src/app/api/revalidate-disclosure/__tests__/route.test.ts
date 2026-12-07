@@ -1,10 +1,14 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { explain, missingFrom, modules, partsReading, readersOf, windowOf } from "../../../../../test-utils/pageReads";
 
 import { DISCLOSURE_PAGE_FAMILIES, DISCLOSURE_PAGES, DISCLOSURE_PARTS } from "../paths";
+
+// These tests walk every public page's imports (test-utils/pageReads.ts): seconds of work that passed the 10 s
+// limit twice on Dec 7 2026 with the Mac's load near 30. The rest of the suite keeps the strict limit.
+vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * The list must not drift from the app tree.
