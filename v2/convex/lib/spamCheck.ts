@@ -222,6 +222,22 @@ export function borrowedBrand(from: string): string | null {
   return null;
 }
 
+/**
+ * Characters that print nothing: zero-width spaces and joiners, the word joiner, a byte-order mark. Phishing pads a
+ * subject with them to slip past filters (Dec 4 and 5 2026: two "account suspension" messages posing as AWS). Right-
+ * to-left marks are left out: a subject in Arabic or Hebrew carries them for real.
+ */
+const HIDDEN_CHARS = /[\u200B-\u200D\u2060\uFEFF]/;
+
+/**
+ * A subject warning that the reader's account is about to be suspended, locked or closed. Tied to "your ... account"
+ * so a news line ("DOL suspended PERM processing for 8 employers") never counts; every gap is bounded.
+ */
+const ACCOUNT_THREAT: readonly RegExp[] = [
+  /\byour\b[^.!?\n]{0,20}\baccount\b[^.!?\n]{0,40}\b(?:suspend(?:ed)?|suspension|deactivat(?:ed|ion)|locked|disabled|closed|terminat(?:ed|ion)|deleted|restricted)\b/i,
+  /\b(?:suspension|suspended|deactivation|closure|termination|lockout)\b[^.!?\n]{0,25}\byour\b[^.!?\n]{0,15}\baccount\b/i,
+];
+
 /** One of our own addresses: phishing echoes the address it was sent to in the subject or the name. */
 // One address character before the @, never a run of them: `[...]+@` tried every start of a long run, so its time
 // grew with the square of the subject (80,000 characters took 2.7 s), and the mail Worker passes subjects uncapped.
@@ -258,6 +274,8 @@ export function ruleScore(mail: MailForCheck): { score: number; reasons: string[
   const brand = borrowedBrand(mail.from);
   if (brand) add(2, `the sender's domain borrows ${brand}'s name`);
   if (OUR_ADDRESS.test(subject) || OUR_ADDRESS.test(name)) add(2, "our own address quoted in the subject or name");
+  if (HIDDEN_CHARS.test(subject)) add(2, "invisible characters hidden in the subject");
+  if (ACCOUNT_THREAT.some((pattern) => pattern.test(subject))) add(1, "warns an account is about to be suspended, locked or closed");
 
   const hosts = linkHosts(text);
   if (hosts.length >= 8) add(2, `${hosts.length} different websites linked`);
