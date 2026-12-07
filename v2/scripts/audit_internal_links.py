@@ -46,7 +46,9 @@ TOPICS: dict[str, set[str]] = {
     "processing times": {"/perm-queue#wait", "/perm-queue"},
     "visa bulletin": {"/tools/priority-date-calculator", "/guides/how-the-visa-bulletin-works", "/visa-bulletin", "/visa-bulletin/family"},
     "prevailing wage request": {"/pwd-cases", "/tools/pwd-calculator"},
-    "wage request": {"/pwd-cases", "/tools/pwd-calculator"},
+    # The decisions page's day browser is the one list of each wage request DOL moved on a day (the wage board counts
+    # them); a link to it names the program in its address (?program=pwd), which opens the list on wage requests.
+    "wage request": {"/pwd-cases", "/tools/pwd-calculator", "/perm-decision-activity"},
     "case status": {"/perm-case-status"},
     "denial rate": {"/perm-denial-risk"},
     "denial rates": {"/perm-denial-risk"},

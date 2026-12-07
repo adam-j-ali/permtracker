@@ -8,7 +8,7 @@ import { DidYouMean } from "@/components/search/DidYouMean";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { nextSort, sortRows, type SortState } from "@/lib/tableSort";
-import { CHANGE_PROGRAMS, PROGRAM_LABEL, type ChangeProgram } from "@/lib/changeProgram";
+import { CHANGE_PROGRAMS, PROGRAM_LABEL, isChangeProgram, type ChangeProgram } from "@/lib/changeProgram";
 import { formatInt } from "@/lib/format";
 import { easternDay } from "@/lib/time";
 import { longDate as monthsLongDate, weekdayName } from "@convex/lib/months";
@@ -231,6 +231,17 @@ export function ChangeFeedBrowser({
     if (dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) && dayParam <= easternDay()) {
       setDate(dayParam);
       setRangeTo(dayParam);
+      setPage(0);
+    }
+  }
+  // A link can name the program too (`?program=pwd`: the daily page's "Every wage request DOL moved that day"), read
+  // the same way. An unknown value leaves every program shown.
+  const programParam = useUrlSearchParams().get("program");
+  const [seenProgramParam, setSeenProgramParam] = useState<string | null>(null);
+  if (programParam !== seenProgramParam) {
+    setSeenProgramParam(programParam);
+    if (programParam && isChangeProgram(programParam)) {
+      setProgram(programParam);
       setPage(0);
     }
   }
