@@ -1,0 +1,75 @@
+import type { ReactNode } from "react";
+
+import { KeepWhole } from "@/components/ui/keep-whole";
+import type { RoadStepState, RoadViewStep } from "@/lib/caseRoadView";
+import { cn } from "@/lib/utils";
+import { shortDate } from "@convex/lib/months";
+
+/**
+ * A saved case's whole road as one picture (Wave 1 item 7, "my road"): every step from the wage request, the I-140
+ * or the I-130 to the card, in the site's one status code (done green, where the case is now yellow, a denial red,
+ * the steps ahead outlined), each with the dates entered for it. Across on a wide screen, down on a phone. The steps
+ * come from src/lib/caseRoadView.ts; `extra` puts a page's own line under a step (an estimate, people's reports).
+ */
+
+const MARK: Record<RoadStepState, string> = {
+  done: "bg-chart-green",
+  now: "bg-chart-yellow",
+  stopped: "bg-chart-red",
+  ahead: "bg-background",
+};
+
+const WORD: Record<RoadStepState, string> = {
+  done: "Done",
+  now: "Where your case is",
+  stopped: "Stopped here",
+  ahead: "Ahead",
+};
+
+export function CaseRoadView({
+  steps,
+  extra = {},
+  className,
+}: {
+  steps: readonly RoadViewStep[];
+  extra?: Partial<Record<string, ReactNode>>;
+  className?: string;
+}) {
+  return (
+    <ol aria-label="Your case, step by step" className={cn("grid grid-cols-1 gap-3 md:grid-flow-col md:auto-cols-fr md:gap-0", className)}>
+      {steps.map((s, i) => (
+        <li
+          key={s.id}
+          aria-current={s.state === "now" ? "step" : undefined}
+          className="relative flex min-w-0 gap-3 md:flex-col md:gap-0"
+        >
+          <div className="flex shrink-0 flex-col items-center md:flex-row">
+            {/* One slot size for every mark, so the larger "now" mark never shifts its step's words. */}
+            <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center">
+              <span className={cn("size-5 border-2 border-foreground", MARK[s.state], s.state === "now" && "size-6 shadow-hard")} />
+            </span>
+            {i < steps.length - 1 ? (
+              <span aria-hidden="true" className={cn("w-0.5 flex-1 md:h-0.5 md:w-auto", s.state === "done" ? "bg-foreground" : "bg-border")} />
+            ) : null}
+          </div>{" "}
+          <div className="min-w-0 pb-4 md:pr-4 md:pt-3">
+            <p className="font-heading text-base font-bold leading-tight">
+              <KeepWhole>{s.name}</KeepWhole>{" "}
+            </p>{" "}
+            <p className={cn("mt-0.5 text-sm font-semibold", s.state === "ahead" ? "text-muted-foreground" : "text-foreground")}>{WORD[s.state]}{" "}</p>{" "}
+            {s.events.length ? (
+              <ul className="mt-1.5 space-y-0.5 text-sm text-muted-foreground">
+                {s.events.map((e) => (
+                  <li key={`${e.label}-${e.date}`}>
+                    <KeepWhole>{`${e.label}, ${shortDate(e.date)}`}</KeepWhole>{" "}
+                  </li>
+                ))}
+              </ul>
+            ) : null}{" "}
+            {extra[s.id] ? <div className="mt-2 text-sm">{extra[s.id]}</div> : null}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}

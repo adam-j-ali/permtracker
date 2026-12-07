@@ -15,7 +15,6 @@ const UTC_TODAY = /new Date\(\)\.toISOString\(\)\.(?:slice\(0, 10\)|split\("T"\)
 /** Where the UTC day is the right one, and why. */
 const KEEPS_UTC: Record<string, string> = {
   "src/components/figures/rfi-path/RfiFigure.tsx": "dates an RFI as the signed-in case page does, so the two agree",
-  "src/components/cases/detail/VerticalTimeline.tsx": "a signed-in case's day follows the app's shared rule, which has its own review",
 };
 
 function files(dir: string): string[] {

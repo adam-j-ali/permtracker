@@ -3,7 +3,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { GreenCardTab } from "../GreenCardTab";
 import { StageProgress } from "../StageProgress";
 import { QuickStatsPanel } from "../QuickStatsPanel";
-import { VerticalTimeline } from "../VerticalTimeline";
+import { CaseRoadView } from "../CaseRoadView";
+import { caseRoadView } from "@/lib/caseRoadView";
 import type { CaseDetailData } from "../case-detail-types";
 
 vi.mock("convex/react", () => ({
@@ -103,11 +104,14 @@ describe("a family case's progress", () => {
 });
 
 describe("a family case's overview", () => {
-  it("walks the I-130 in its timeline, never a PWD", () => {
-    render(<VerticalTimeline caseData={family({ createdAt: 1 } as Partial<CaseDetailData>)} />);
-    expect(whole("I-130 filed")).toBeInTheDocument();
-    expect(whole("I-130 approved")).toBeInTheDocument();
-    expect(screen.queryByText("PWD filed")).not.toBeInTheDocument();
+  it("walks the I-130 on its road, never a wage request", () => {
+    const { container } = render(<CaseRoadView steps={caseRoadView(family({ createdAt: 1 } as Partial<CaseDetailData>))} />);
+    const text = container.textContent ?? "";
+    expect(text).toContain("I-130 filed");
+    expect(text).toContain("Green card line");
+    expect(text.indexOf("I-130")).toBeLessThan(text.indexOf("Green card line"));
+    expect(text).not.toContain("Wage request");
+    expect(text).not.toContain("PERM");
   });
 
   it("counts the I-130's days with USCIS instead of a PWD's expiry", () => {
