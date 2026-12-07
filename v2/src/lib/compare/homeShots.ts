@@ -15,7 +15,8 @@
  *
  * PERMTime's, Track My PERM's and Inmigreat's were taken on Dec 6 2026 in a headless Chrome at 1440 by 900, each
  * site's robots.txt allowing it, and cut to the top 810 rows before scaling, so they match the others' first screen.
- * MyCasesHub's was taken the same way on Dec 7 2026, when its row was read again.
+ * MyCasesHub's was taken the same way on Dec 7 2026, when its row was read again, and MigraConnect's the same day, when
+ * its row was first read.
  */
 export interface HomeShot {
   src: string;
@@ -181,5 +182,12 @@ export const HOME_SHOTS: Record<string, HomeShot> = {
     width: 960,
     height: 540,
     alt: "Inmigreat's homepage: a navy page headed Enter your receipt number and see how your block is moving, with a receipt box, buttons for seven receipt prefixes, and three cards below.",
+  },
+  migraconnect: {
+    src: "/images/compare/migraconnect.webp",
+    captured: "2026-12-07",
+    width: 960,
+    height: 540,
+    alt: "MigraConnect's homepage: a dark purple page headed Your case, in good hands, beside a phone showing an immigration court alert that a court date changed.",
   },
 };
