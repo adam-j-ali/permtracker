@@ -1877,5 +1877,17 @@
     },
     "credit": "Screenshot of permtracker.app, December 7, 2026",
     "alt": "The USCIS decisions by day page with Saturday, December 5 picked: 5,284 approved, 1,756 denied and 464 evidence requests, every decision 8,061, then the choices by form (I-765 1,705 first), by where it was filed (IOE 5,190, EAC 94) and by the month the receipt was issued."
+  },
+  "guides/i140-sent-to-nvc-by-mistake": {
+    "photo": {
+      "file": "uscis-asc-jamaica-queens.jpg",
+      "focus": [
+        0.5,
+        0.42
+      ]
+    },
+    "credit": "Photo: Tdorante10 / Wikimedia Commons, CC BY-SA 4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Jamaica_Av_153rd_St_td_(2022-04-11)_02_-_USCIS_Application_Support_Center.jpg",
+    "alt": "The front of the USCIS Application Support Center at 153-01 Jamaica Avenue in Queens, New York, a brick building with a white sign reading Application Support Center over its glass doors"
   }
 }
