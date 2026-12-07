@@ -22,7 +22,7 @@ import {
   type LineSnapshot,
 } from "@/lib/greenCardLine";
 import { plausibleRange } from "@/lib/greenCardLineCompare";
-import { monthsToReach, type CountryKey, type PaceBasis } from "@/lib/perm";
+import { monthsToReach, whenCurrent, type CountryKey, type PaceBasis, type WhenCurrent } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { DAYS_PER_MONTH_2DP } from "@/lib/time";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -58,6 +58,10 @@ export interface GreenCardLineProps {
   snapshot: LineSnapshot;
   /** Bulletin pace per line, keyed `${category}|${country}` in bulletin keys. */
   pace: Record<string, PaceBasis>;
+  /** The dates for filing chart's pace per line, keyed the same way: the month an I-485 can be filed. */
+  filingPace?: Record<string, PaceBasis>;
+  /** The newest bulletin month both paces end at, `YYYY-MM`; the months each chart should reach the date count from it. */
+  paceMonth?: string | null;
   /** How the past-pace arithmetic held on past bulletins (scripts/backtest_bulletin.py). */
   check?: BulletinCheck | null;
   /** Preselected line, e.g. from the EB-3 Other Workers guide. */
@@ -77,6 +81,8 @@ export interface GreenCardLineProps {
 export function GreenCardLine({
   snapshot,
   pace,
+  filingPace,
+  paceMonth = null,
   check = null,
   defaultCategory = "EB2",
   defaultCountry = "india",
@@ -124,6 +130,15 @@ export function GreenCardLine({
 
   const paceCell = pace[`${category}|${country}`] ?? null;
   const reach = paceCell && priorityDate ? monthsToReach(paceCell, priorityDate) : null;
+  const filingCell = filingPace?.[`${category}|${country}`] ?? null;
+  const when: WhenBoth | null =
+    paceMonth && priorityDate && (filingCell || paceCell)
+      ? {
+          filing: filingCell ? whenCurrent(filingCell, priorityDate, paceMonth) : null,
+          final: paceCell ? whenCurrent(paceCell, priorityDate, paceMonth) : null,
+          from: paceMonth,
+        }
+      : null;
   const lineLabel = `${LINE_CATEGORY_LABEL[category]}, ${LINE_COUNTRY_LABEL[country]}`;
 
   return (
@@ -226,6 +241,7 @@ export function GreenCardLine({
           lineLabel={lineLabel}
           category={category}
           reach={reach}
+          when={when}
           priorityDate={priorityDate}
           showYears={showYears}
           check={check}
@@ -237,11 +253,65 @@ export function GreenCardLine({
 
 type Estimate = Extract<ReturnType<typeof estimateLine>, { kind: "estimate" }>;
 
+/** Each chart's month for the reader's date, and the bulletin month both count from. */
+interface WhenBoth {
+  filing: WhenCurrent | null;
+  final: WhenCurrent | null;
+  from: string;
+}
+
+function whenText(w: WhenCurrent): string {
+  if (w.kind === "now") return "Now";
+  if (w.kind === "shut") return "No numbers this month";
+  if (w.kind === "stalled") return "Not moving";
+  return `About ${formatMonth(w.month) ?? w.month}`;
+}
+
+/**
+ * The reader's own months: when the dates for filing chart should reach their date (the I-485 can be filed, in the
+ * months USCIS takes that chart) and when the final action chart should (the green card can be approved), each at
+ * that chart's own past pace. Second in the answer, under the count, because "when" is the question people bring.
+ */
+function WhenRows({ when }: { when: WhenBoth }) {
+  const rows = (
+    [
+      { key: "filing", title: "You can file the I-485", chart: "Dates for filing chart", w: when.filing },
+      { key: "final", title: "A green card can be approved", chart: "Final action chart", w: when.final },
+    ] as const
+  ).filter((r) => r.w !== null);
+  return (
+    <div className="border-b-2 border-border p-6 sm:p-8">
+      <h3 className="font-heading text-lg font-bold">When your date should come current</h3>{" "}
+      <dl className="mt-4 grid grid-cols-1 border-y-2 border-border sm:grid-cols-2 [&>*]:min-w-0">
+        {rows.map((r, i) => (
+          <div
+            key={r.key}
+            className={rows.length > 1 && i === 0 ? "border-b-2 border-border py-3 sm:border-b-0 sm:border-r-2 sm:pr-4" : "py-3 sm:pl-4"}
+          >
+            <dt className="text-sm text-soft">
+              <span className="block font-bold text-foreground">{keepWhole(r.title)}</span>{" "}
+              <span className="block">{r.chart}</span>
+            </dt>{" "}
+            <dd className="mt-1 font-heading text-2xl font-bold tabular-nums">{whenText(r.w!)}</dd>{" "}
+          </div>
+        ))}
+      </dl>{" "}
+      <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
+        Each chart&apos;s own past pace, carried on from the {formatMonth(when.from)} bulletin. It&apos;s an estimate,
+        never a promise: a cutoff can stand still or move back. USCIS says each month which chart it takes for{" "}
+        <KeepWhole>{"I-485s"}</KeepWhole>, and for a case abroad the filing chart is when the National Visa Center asks
+        for documents.
+      </p>
+    </div>
+  );
+}
+
 function LineAnswer({
   result,
   lineLabel,
   category,
   reach,
+  when,
   priorityDate,
   showYears,
   check,
@@ -250,6 +320,7 @@ function LineAnswer({
   lineLabel: string;
   category: LineCategory;
   reach: ReturnType<typeof monthsToReach>;
+  when: WhenBoth | null;
   priorityDate: string;
   showYears: boolean;
   check: BulletinCheck | null;
@@ -318,6 +389,8 @@ function LineAnswer({
           </div>
         ) : null}
       </div>
+
+      {when ? <WhenRows when={when} /> : null}
 
       <div className="border-b-2 border-border p-6 sm:p-8">
         <h3 className="font-heading text-lg font-bold">Who they are</h3>{" "}

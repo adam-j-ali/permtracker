@@ -85,7 +85,11 @@ export default async function GreenCardLinePage() {
     getBulletinBoard().catch(softFail("tools/green-card-line/page.getBulletinBoard", null)),
     getBulletinCheck().catch(softFail("tools/green-card-line/page.getBulletinCheck", null)),
   ]);
-  const pace = paceByLine(board?.finalAction ?? [], (c) => (PACE_CATEGORIES.has(c.category) ? `${c.category}|${c.country}` : null));
+  const lineKey = (c: { category: string; country: string }) =>
+    PACE_CATEGORIES.has(c.category) ? `${c.category}|${c.country}` : null;
+  const pace = paceByLine(board?.finalAction ?? [], lineKey);
+  // The dates for filing chart's own pace: the month an I-485 can be filed, beside the final action month.
+  const filingPace = paceByLine(board?.datesForFiling ?? [], lineKey);
 
   const faqSchema = getFAQPageSchema(FAQS);
 
@@ -111,7 +115,7 @@ export default async function GreenCardLinePage() {
       <ConsularPauseNote className="mt-6" />{" "}
 
       <section className="mt-10">
-        <GreenCardLine snapshot={snapshot} pace={pace} check={check} />
+        <GreenCardLine snapshot={snapshot} pace={pace} filingPace={filingPace} paceMonth={board?.lastMonth ?? null} check={check} />
       </section>{" "}
 
       <StepBothSources here="/tools/green-card-line" groups={["i485"]} />{" "}

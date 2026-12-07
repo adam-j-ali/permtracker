@@ -184,6 +184,8 @@ export {
   estimatePriorityDate,
   parseCutoff,
   monthsToReach,
+  whenCurrent,
+  type WhenCurrent,
   paceByLine,
   type PaceBasis,
   type CountryKey,

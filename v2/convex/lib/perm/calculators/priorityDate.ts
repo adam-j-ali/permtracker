@@ -21,6 +21,7 @@
 // ============================================================================
 
 import { daysBetween } from "../../time";
+import { shiftMonth } from "../../months";
 import { isFamilyBased, needsLaborCertification, type CaseBasis, type EbCategory } from "../greenCard";
 
 export type CountryKey = "worldwide" | "china" | "india" | "mexico" | "philippines";
@@ -244,6 +245,29 @@ export function monthsToReach(
   const perMonth = cell.movedDays / cell.spanMonths;
   const months = gapDays <= 0 ? 0 : Math.round((gapDays / perMonth) * 10) / 10;
   return { months, gapDays: Math.max(gapDays, 0), basis: { movedDays: cell.movedDays, spanMonths: cell.spanMonths, retrogressions: cell.retrogressions.length } };
+}
+
+export type WhenCurrent =
+  | { kind: "now" }
+  | { kind: "shut" }
+  | { kind: "stalled" }
+  | { kind: "month"; month: string; months: number };
+
+/**
+ * The bulletin month a priority date should come current in, at the line's past pace (`monthsToReach`): the newest
+ * bulletin's month plus those months, rounded up, and never sooner than the next bulletin, since a date is current
+ * only when it is EARLIER than the cutoff. "now" when the chart is current or the date is already earlier than the
+ * cutoff; "shut" when the chart shows no numbers this month; "stalled" when the cutoff didn't move over the window, so
+ * no pace exists to give a month (a page says that in words). One chart at a time: the dates for filing chart says
+ * when an I-485 can be filed (in the months USCIS accepts that chart), the final action chart when it can be approved.
+ */
+export function whenCurrent(cell: PaceBasis, priorityDate: string, bulletinMonth: string): WhenCurrent {
+  if (cell.latest.kind === "current") return { kind: "now" };
+  if (cell.latest.kind === "unavailable") return { kind: "shut" };
+  if (priorityDate < cell.latest.iso) return { kind: "now" };
+  const reach = monthsToReach(cell, priorityDate);
+  if (!reach) return { kind: "stalled" };
+  return { kind: "month", month: shiftMonth(bulletinMonth, Math.max(1, Math.ceil(reach.months))), months: reach.months };
 }
 
 /**
