@@ -12,7 +12,8 @@ import { QuickEditFields, isEditableAction, isComplexAction } from "./quick-edit
 import { InlineCaseTimeline } from "./InlineCaseTimeline";
 import { CaseEstimateSection } from "./CaseEstimateSection";
 import { QuickStatsPanel } from "./QuickStatsPanel";
-import { VerticalTimeline } from "./VerticalTimeline";
+import { CaseRoadView } from "./CaseRoadView";
+import { caseRoadView } from "@/lib/caseRoadView";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { ReminderRecipientCard } from "./ReminderRecipientCard";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
@@ -128,17 +129,16 @@ export function OverviewTab({
         );
       })()}
 
-      {/* 2-Column Layout: Timeline Sidebar + Main (matching mockup) */}
-      <div className="grid [&>*]:min-w-0 grid-cols-1 gap-6 lg:grid-cols-[260px_1fr]">
-        {/* Sidebar: Vertical Timeline */}
-        {!isMobile && (
-          <div className="space-y-6">
-            <div>
-              <VerticalTimeline caseData={caseData} />
-            </div>
-          </div>
-        )}
+      {/* The whole road, wage request (or I-140, or I-130) to the card: across on a wide screen, down on a phone. It
+          replaced the side timeline, which stopped at the I-140's approval (Wave 1 item 7). */}
+      <section aria-labelledby="road-title" className="object p-4 sm:p-6">
+        <h2 id="road-title" className="font-heading text-xl font-bold">
+          Your road to the green card
+        </h2>{" "}
+        <CaseRoadView steps={caseRoadView(caseData)} className="mt-5" />
+      </section>
 
+      <div className="grid [&>*]:min-w-0 grid-cols-1 gap-6">
         {/* Main column */}
         <div className="space-y-6">
           {/* PWD (a family case's I-130, a no-PERM case's I-140) + Quick Stats side by side (mockup: 1.8fr 1fr) */}
@@ -231,14 +231,11 @@ export function OverviewTab({
         </div>
       </div>
 
-      {/* Mobile-only: Timeline + QuickStats below main content */}
+      {/* Mobile-only: QuickStats below main content */}
       {isMobile && (
         <div className="space-y-6">
           <div>
             <QuickStatsPanel caseData={caseData} />
-          </div>
-          <div>
-            <VerticalTimeline caseData={caseData} />
           </div>
         </div>
       )}

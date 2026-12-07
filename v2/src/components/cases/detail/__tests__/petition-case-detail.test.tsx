@@ -11,7 +11,8 @@ import { PERM_ONLY_TABS, tabsHiddenFor } from "../CaseDetailTabs";
 import { I140Tab } from "../I140Tab";
 import { QuickStatsPanel } from "../QuickStatsPanel";
 import { StageProgress } from "../StageProgress";
-import { VerticalTimeline } from "../VerticalTimeline";
+import { CaseRoadView } from "../CaseRoadView";
+import { caseRoadView } from "@/lib/caseRoadView";
 
 vi.mock("convex/react", () => ({
   useQuery: vi.fn(() => undefined),
@@ -59,12 +60,15 @@ describe("a no-PERM case's progress", () => {
 });
 
 describe("a no-PERM case's overview", () => {
-  it("walks the I-140 in its timeline, never a PWD", () => {
-    render(<VerticalTimeline caseData={niw()} />);
-    expect(whole("I-140 filed")).toBeInTheDocument();
-    expect(whole("I-140 approved")).toBeInTheDocument();
-    expect(screen.queryByText("PWD filed")).not.toBeInTheDocument();
-    expect(screen.queryByText("ETA 9089 certified")).not.toBeInTheDocument();
+  it("walks the I-140 on its road, never a wage request or a PERM", () => {
+    const { container } = render(<CaseRoadView steps={caseRoadView(niw())} />);
+    const text = container.textContent ?? "";
+    expect(text).toContain("I-140 filed");
+    // The road lists the dates entered, then the steps ahead to the card.
+    expect(text).toContain("Green card line");
+    expect(text.indexOf("I-140")).toBeLessThan(text.indexOf("Green card line"));
+    expect(text).not.toContain("Wage request");
+    expect(text).not.toContain("PERM certified");
   });
 
   it("counts the I-140's days with USCIS instead of a PWD's expiry", () => {

@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+
+import { caseRoadView } from "../caseRoadView";
+
+const ids = (steps: { id: string }[]) => steps.map((s) => s.id);
+const stateOf = (steps: { id: string; state: string }[], id: string) => steps.find((s) => s.id === id)?.state;
+
+describe("caseRoadView: which steps", () => {
+  it("takes a PERM case from the wage request to the card, through the I-485 when it adjusts", () => {
+    const r = caseRoadView({ caseStatus: "pwd", greenCardPath: "adjustment" });
+    expect(ids(r)).toEqual(["pwd", "recruitment", "perm", "i140", "visa", "i485", "card"]);
+  });
+
+  it("goes through the consulate on a consular case", () => {
+    expect(ids(caseRoadView({ caseStatus: "i140", greenCardPath: "consular" }))).toEqual([
+      "pwd", "recruitment", "perm", "i140", "visa", "consular", "card",
+    ]);
+  });
+
+  it("starts a self-petition at its I-140 and a family case at its I-130", () => {
+    expect(ids(caseRoadView({ caseStatus: "i140", ebCategory: "EB-2-NIW" }))[0]).toBe("i140");
+    expect(ids(caseRoadView({ caseStatus: "i130", caseBasis: "family" }))[0]).toBe("i130");
+  });
+
+  it("names the last step before the card for both ways until the path is chosen", () => {
+    const r = caseRoadView({ caseStatus: "i140" });
+    expect(r.find((s) => s.id === "i485")?.name).toBe("I-485 or consulate");
+  });
+});
+
+describe("caseRoadView: where the case is", () => {
+  it("marks the steps before the case's stage done and the ones after it ahead", () => {
+    const r = caseRoadView({ caseStatus: "eta9089", greenCardPath: "adjustment", pwdDeterminationDate: "2025-03-01" });
+    expect(stateOf(r, "pwd")).toBe("done");
+    expect(stateOf(r, "recruitment")).toBe("done");
+    expect(stateOf(r, "perm")).toBe("now");
+    expect(stateOf(r, "i140")).toBe("ahead");
+  });
+
+  it("puts an approved I-140 waiting on its date in the green card line", () => {
+    const r = caseRoadView({ caseStatus: "i140", greenCardPath: "adjustment", i140ApprovalDate: "2026-02-01" });
+    expect(stateOf(r, "i140")).toBe("done");
+    expect(stateOf(r, "visa")).toBe("now");
+  });
+
+  it("marks every step done once the card has come", () => {
+    const r = caseRoadView({ caseStatus: "complete", greenCardPath: "adjustment", cardReceivedDate: "2027-01-10" });
+    expect(r.every((s) => s.state === "done")).toBe(true);
+  });
+
+  it("stops at a denial", () => {
+    const r = caseRoadView({ caseStatus: "closed", greenCardPath: "adjustment", i140ApprovalDate: "2026-01-01", i485FilingDate: "2026-02-01", i485DenialDate: "2026-09-01" });
+    expect(stateOf(r, "i485")).toBe("stopped");
+    expect(stateOf(r, "card")).toBe("ahead");
+    // Every step before the stop was passed, the green card line too.
+    expect(stateOf(r, "visa")).toBe("done");
+    expect(stateOf(r, "i140")).toBe("done");
+  });
+});
+
+describe("caseRoadView: each step's dates", () => {
+  it("lists a step's own dates, oldest first, leaving out the ones not entered", () => {
+    const r = caseRoadView({
+      caseStatus: "i485",
+      greenCardPath: "adjustment",
+      i485FilingDate: "2026-03-01",
+      i485BiometricsDate: "2026-04-10",
+      eadApprovalDate: "2026-07-02",
+    });
+    expect(r.find((s) => s.id === "i485")?.events).toEqual([
+      { label: "I-485 filed", date: "2026-03-01" },
+      { label: "Biometrics", date: "2026-04-10" },
+      { label: "Work permit approved", date: "2026-07-02" },
+    ]);
+  });
+
+  it("gives a step its first and last date", () => {
+    const r = caseRoadView({ caseStatus: "eta9089", pwdFilingDate: "2025-01-02", pwdDeterminationDate: "2025-04-01" });
+    expect(r.find((s) => s.id === "pwd")).toMatchObject({ started: "2025-01-02", ended: "2025-04-01" });
+  });
+});
