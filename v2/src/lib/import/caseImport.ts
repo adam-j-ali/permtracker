@@ -17,7 +17,7 @@
  */
 
 import type { CaseCardData } from "@convex/lib/caseListTypes";
-import { CASE_STATUSES, GREEN_CARD_DATE_FIELDS, PROGRESS_STATUSES } from "@/lib/perm";
+import { CASE_STATUSES, GREEN_CARD_DATE_FIELDS, PROGRESS_STATUSES, firstStageOf, isEbCategory } from "@/lib/perm";
 import { calculateI140FilingDeadline } from "@/lib/perm";
 import { captureError } from "@/lib/sentry";
 import { csvDate, csvToCases, looksLikeCsv } from "./csvImport";
@@ -914,7 +914,16 @@ function normalizeAndValidateCase(
   const ownComplete = normalized.caseStatus === "complete" && OWN_EXPORT_FORMATS.includes(format);
   const caseStatusResult = ownComplete
     ? { mapped: "complete", original: "complete", isComplete: false }
-    : mapStatus(normalized.caseStatus, "caseStatus", CASE_STATUS_MAP, VALID_CASE_STATUSES, normalized.caseBasis === "family" ? "i130" : "pwd");
+    : mapStatus(
+        normalized.caseStatus,
+        "caseStatus",
+        CASE_STATUS_MAP,
+        VALID_CASE_STATUSES,
+        firstStageOf({
+          caseBasis: normalized.caseBasis === "family" ? "family" : undefined,
+          ebCategory: isEbCategory(normalized.ebCategory) ? normalized.ebCategory : undefined,
+        }),
+      );
   normalized.caseStatus = caseStatusResult.mapped;
   const originalCaseStatusWasComplete = caseStatusResult.isComplete;
 

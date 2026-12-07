@@ -9,6 +9,7 @@ import { validateRFE } from './rfe';
 import { validateDenialReview } from './denialReview';
 import { validateGreenCard } from './greenCard';
 import { validateFamily } from './family';
+import { needsLaborCertification } from '../greenCard';
 
 /**
  * Validation-relevant subset of CaseData (excludes status fields).
@@ -28,8 +29,31 @@ export type ValidationCaseData = Omit<CaseData, 'case_status' | 'progress_status
  * - RFE (V-RFE-01 to V-RFE-05)
  * - Past the I-140: the I-485 or consulate, the card, the countries (V-GC-01 to V-GC-08)
  * - A family-based case's I-130, and the line between the two kinds of case (V-FAM-01 to V-FAM-05)
+ *
+ * A case whose category needs no labor certification (greenCard.ts) runs none of the PERM rules: the PERM dates it
+ * may have kept from before its category changed are hidden, and a rule judging what a person can't see or fix would
+ * only block the save. Its I-140, read without a certification, its evidence requests and its green card steps are
+ * judged as any case's.
  */
 export function validateCase(caseData: ValidationCaseData): ValidationResult {
+  if (!needsLaborCertification({ caseBasis: caseData.case_basis, ebCategory: caseData.eb_category })) {
+    return mergeResults([
+      validateI140({
+        eta9089_certification_date: null,
+        eta9089_expiration_date: null,
+        i140_filing_date: caseData.i140_filing_date,
+        i140_approval_date: caseData.i140_approval_date,
+      }),
+      validateRFE({
+        i140_filing_date: caseData.i140_filing_date,
+        rfe_received_date: caseData.rfe_received_date,
+        rfe_due_date: caseData.rfe_due_date,
+        rfe_submitted_date: caseData.rfe_submitted_date,
+      }),
+      validateGreenCard(caseData),
+      validateFamily(caseData),
+    ]);
+  }
   return mergeResults([
     validatePWD({
       pwd_filing_date: caseData.pwd_filing_date,
