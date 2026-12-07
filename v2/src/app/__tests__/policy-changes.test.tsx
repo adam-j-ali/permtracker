@@ -101,7 +101,7 @@ describe("/policy-changes", () => {
     const levels = [...html.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
     expect(levels[0]).toBe(1);
     for (let i = 1; i < levels.length; i++) expect(levels[i]! - levels[i - 1]!).toBeLessThanOrEqual(1);
-    expect(html).toMatch(/<summary[^>]*>[\s\S]*?<h3[^>]*>Document 2026-16231<\/h3>/);
+    expect(html).toMatch(/<summary[^>]*>[\s\S]*?<h3[^>]*>(?:<cite[^>]*>)?Document 2026-16231(?:<\/cite>)?<\/h3>/);
   });
 
   it("collapses every row: no <details> renders open", async () => {
