@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseRoadView } from "../caseRoadView";
+import { caseRoadView, roadEstimateLines } from "../caseRoadView";
 import { ROAD } from "../road";
 
 // The steps come from the one road (src/lib/road.ts): a PERM case's are all of them, the consulate standing in for
@@ -80,5 +80,26 @@ describe("caseRoadView: each step's dates", () => {
   it("gives a step its first and last date", () => {
     const r = caseRoadView({ caseStatus: "eta9089", pwdFilingDate: "2025-01-02", pwdDeterminationDate: "2025-04-01" });
     expect(r.find((s) => s.id === "pwd")).toMatchObject({ started: "2025-01-02", ended: "2025-04-01" });
+  });
+});
+
+describe("roadEstimateLines", () => {
+  const day = (iso: string) => iso;
+
+  it("puts the PERM's likely decision and its range under the PERM step", () => {
+    const lines = roadEstimateLines(
+      { step: "perm", perm: { estimate: { kind: "date", estimatedDate: "2026-05-01", earliestDate: "2026-04-01", latestDate: "2026-06-15" } } },
+      day,
+    );
+    expect(lines).toEqual({ perm: "Likely decided around 2026-05-01, between 2026-04-01 and 2026-06-15." });
+  });
+
+  it("puts the wage request's likely day under its step", () => {
+    expect(roadEstimateLines({ step: "pwd", pwd: { date: "2026-02-10" } }, day)).toEqual({ pwd: "Likely determined around 2026-02-10." });
+  });
+
+  it("says nothing without a dated estimate", () => {
+    expect(roadEstimateLines({ step: "perm", perm: { estimate: { kind: "no-date" } } }, day)).toEqual({});
+    expect(roadEstimateLines({ step: null }, day)).toEqual({});
   });
 });

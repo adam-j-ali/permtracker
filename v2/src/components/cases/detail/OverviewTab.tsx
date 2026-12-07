@@ -10,10 +10,11 @@ import type { Id } from "@convex/_generated/dataModel";
 import { calculateNextAction, calculateNextDeadline } from "./next-up-section.utils";
 import { QuickEditFields, isEditableAction, isComplexAction } from "./quick-edit";
 import { InlineCaseTimeline } from "./InlineCaseTimeline";
-import { CaseEstimateSection } from "./CaseEstimateSection";
+import { CaseEstimateSection, useCaseStepEstimate } from "./CaseEstimateSection";
 import { QuickStatsPanel } from "./QuickStatsPanel";
 import { CaseRoadView } from "./CaseRoadView";
-import { caseRoadView } from "@/lib/caseRoadView";
+import { caseRoadView, roadEstimateLines } from "@/lib/caseRoadView";
+import { shortDate } from "@convex/lib/months";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { ReminderRecipientCard } from "./ReminderRecipientCard";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
@@ -49,6 +50,8 @@ export function OverviewTab({
   const [isNextUpExpanded, setIsNextUpExpanded] = useState(false);
   // A PERM, the petition alone (a category that needs no labor certification), or a relative's I-130.
   const road = caseRoadOf(caseData);
+  // The estimate under the step the case is on, from the same read as the DOL decision card below.
+  const roadExtra = roadEstimateLines(useCaseStepEstimate(caseData), (iso) => shortDate(iso) ?? iso);
 
   return (
     <div className="space-y-8">
@@ -135,7 +138,7 @@ export function OverviewTab({
         <h2 id="road-title" className="font-heading text-xl font-bold">
           Your road to the green card
         </h2>{" "}
-        <CaseRoadView steps={caseRoadView(caseData)} className="mt-5" />
+        <CaseRoadView steps={caseRoadView(caseData)} extra={roadExtra} className="mt-5" />
       </section>
 
       <div className="grid [&>*]:min-w-0 grid-cols-1 gap-6">
