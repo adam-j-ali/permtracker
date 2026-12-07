@@ -12,6 +12,7 @@ import { internal } from "../_generated/api";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
 import { blockNews, dueKeys, earnedKeys, nextSteps } from "../blockAlerts";
 import { parseBlockUpdate } from "../lib/blockUpdate";
+import { easternDay as easternDayOf } from "../lib/time";
 
 const SECRET = "test-unsubscribe-secret";
 const SERVER = "test-server-secret";
@@ -471,5 +472,43 @@ describe("what's been told, kept", () => {
     expect(row!.toldKeys!.length).toBeLessThanOrEqual(100);
     // So the next load tells nothing old again.
     expect(dueKeys({ every: true, byForm: { "I-765": counts(20000, 11000) } }, "I-765", row!.toldKeys!, null)).toEqual([]);
+  });
+});
+
+describe("on the free email plan, where a block's news waits for the day's one email", () => {
+  it("bundles a block's news for an address that also watches a receipt, as for one that follows two blocks", async () => {
+    vi.stubEnv("EMAIL_DAILY_LIMIT", "100");
+    const t = createTestContext();
+    const { sends } = stub();
+    await follow(t, "two-things@example.com");
+    await t.run(async (ctx) =>
+      ctx.db.insert("uscisWatches", { email: "two-things@example.com", receipt: "IOE0000000005", createdAt: Date.now(), confirmedAt: Date.now() }),
+    );
+    await update(t, [{ block: "IOE09366", every: true, checked: 100000, byForm: { "I-765": counts(20000, 9000) } }]);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => s.to === "two-things@example.com"), "it waits for the day's one email").toHaveLength(0);
+    const queued = (await t.run(async (ctx) => ctx.db.query("alertOutbox").collect())).filter((r) => r.status === "queued");
+    expect(queued).toHaveLength(1);
+  });
+
+  it("drops a waiting block email when that one block is turned off on the preferences page", async () => {
+    vi.stubEnv("EMAIL_DAILY_LIMIT", "100");
+    const t = createTestContext();
+    const { sends } = stub();
+    const id = await follow(t, "waiting@example.com");
+    // Already mailed today, so the news waits in the outbox for tomorrow's email.
+    await t.run(async (ctx) =>
+      ctx.db.insert("alertRecipients", { email: "waiting@example.com", lastSentDay: easternDayOf(Date.now()), lastSentAt: Date.now(), emailsSent: 1 }),
+    );
+    await update(t, [{ block: "IOE09366", every: true, checked: 100000, byForm: { "I-765": counts(20000, 9000) } }]);
+    await finishScheduledNow(t);
+    const waiting = async () =>
+      (await t.run(async (ctx) => ctx.db.query("alertOutbox").collect())).filter((r) => r.status === "queued");
+    expect(await waiting()).toHaveLength(1);
+
+    const token = await makeUnsubscribeToken("waiting@example.com", SECRET, "prefs");
+    await t.mutation(internal.emailPrefs.disableByToken, { token, kind: "block", id });
+    expect(await waiting()).toHaveLength(0);
+    expect(sends.filter((s) => s.to === "waiting@example.com")).toHaveLength(0);
   });
 });
