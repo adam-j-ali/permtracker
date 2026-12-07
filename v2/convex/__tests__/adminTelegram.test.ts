@@ -33,8 +33,8 @@ describe("adminTelegram.getTelegram", () => {
       const follow = (chatId: string, over: Record<string, unknown>, ageH: number) =>
         ctx.db.insert("telegramFollows", { chatId, failures: 0, createdAt: now - ageH * HOUR, ...over } as never);
       await follow("5550000001", { kind: "case", caseNumber: "G-100-26123-456789", lastSeenStatus: "ANALYST REVIEW" }, 72);
-      await follow("5550000001", { kind: "receipt", receipt: "IOE0912345678" }, 70);
-      await follow("5550000002", { kind: "receipt", receipt: "IOE0998765432" }, 30);
+      await follow("5550000001", { kind: "receipt", receipt: "IOE0000000012" }, 70);
+      await follow("5550000002", { kind: "receipt", receipt: "IOE0000000034" }, 30);
       await follow("5550000002", { kind: "block", block: "IOE091234", form: "I-485" }, 29);
       await follow("5550000003", { kind: "bulletin", category: "EB2", country: "india" }, 5);
       // Stopped three days ago: counted as stopped this week, not as a person now.
@@ -68,8 +68,8 @@ describe("adminTelegram.getTelegram", () => {
     expect(d.follows.find((f) => !f.open)).toMatchObject({ chat: "Chat 1", failures: 5 });
     const text = JSON.stringify(d);
     expect(text).not.toMatch(/555000000[1-4]/);
-    expect(text).not.toMatch(/IOE0912345678|IOE0998765432/);
-    expect(d.follows.filter((f) => f.kind === "receipt").map((f) => f.target)).toEqual(["a receipt in IOE099876", "a receipt in IOE091234"]);
+    expect(text).not.toMatch(/IOE0000000012|IOE0000000034/);
+    expect(d.follows.filter((f) => f.kind === "receipt").map((f) => f.target)).toEqual(["a receipt in IOE000000", "a receipt in IOE000000"]);
     expect(d.follows.find((f) => f.kind === "block")?.target).toBe("IOE091234, I-485 only");
   });
 });
