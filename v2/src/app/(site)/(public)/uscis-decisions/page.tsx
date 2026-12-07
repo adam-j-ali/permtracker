@@ -13,10 +13,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ServerPager } from "@/components/ui/server-pager";
 import { DecisionTable } from "@/components/uscis/DecisionTable";
 import { getDayDecisions, getDecisionDays } from "@/lib/db/uscisDecisions";
+import { SITE_URL } from "@/lib/constants/site";
+import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getBlockReceivedSpans } from "@/lib/db/uscisSample";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
@@ -92,10 +95,22 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
   const forms = Object.entries(got.counts.form).slice(0, 10);
   const centers = Object.entries(got.counts.center);
   const months = Object.entries(got.counts.month).slice(0, 6);
+  // The sample's decisions as a dataset (Search Console's Datasets report, Google's dataset search), dated by the
+  // newest day listed.
+  const dataset = days.length
+    ? datasetSchemaFor(SITE_URL, ["uscis-sample"], {
+        name: "USCIS decisions by day",
+        description: DESCRIPTION,
+        url: `${SITE_URL}${DECISIONS_PATH}`,
+        dateModified: days[0],
+        variableMeasured: ["USCIS decision", "USCIS form", "USCIS service center", "Receipt month"],
+      })
+    : null;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
+      {dataset ? <JsonLdScript schema={dataset} /> : null}
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">USCIS decisions by day</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
