@@ -22,6 +22,7 @@ import { ReviewsPanel } from "@/components/admin/ReviewsPanel";
 import { TimelinesPanel, timelinesWaiting } from "@/components/admin/TimelinesPanel";
 import { ConsularReportsPanel } from "@/components/admin/ConsularReportsPanel";
 import { InboxFilterPanel } from "@/components/admin/InboxFilterPanel";
+import { TelegramPanel } from "@/components/admin/TelegramPanel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -44,6 +45,7 @@ export default function AdminDashboardClient() {
   const alertRatings = useQuery(api.alertRatings.forAdmin, skip ? "skip" : {});
   const consularReports = useQuery(api.consularReports.listForAdmin, skip ? "skip" : {});
   const inboxFilter = useQuery(api.inboundFilter.forAdmin, skip ? "skip" : {});
+  const telegram = useQuery(api.adminTelegram.getTelegram, skip ? "skip" : {});
 
   const dashboardData = useQuery(
     api.admin.getAdminDashboardData,
@@ -196,6 +198,7 @@ export default function AdminDashboardClient() {
                 <InboxFilterPanel data={inboxFilter} />
                 {delivery ? <DeliveryPanel data={delivery} /> : <Skeleton className="h-96" />}
                 {signals ? <SubscriptionsPanel signals={signals} /> : <Skeleton className="h-64" />}
+                <TelegramPanel data={telegram} />
               </div>
             ),
           },
