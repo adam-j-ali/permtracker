@@ -151,7 +151,7 @@ export default async function OpenDataPage() {
     getDatasetSchema(SITE_URL, {
       name: "DOL processing times history",
       description:
-        "Every reading of the Department of Labor's PERM and prevailing wage processing-times page kept since we began saving it: the month each queue was working, average days to a determination, and the wage-request backlog.",
+        "Every reading of the Department of Labor's PERM and prevailing wage processing-times page: our own since August 20, 2026, and the earlier ones from the Internet Archive's copies of the page, each naming its copy. The month each queue was working, average days to a determination, and the wage-request backlog.",
       url: `${SITE_URL}/open-data`,
       isBasedOn: "https://flag.dol.gov/processingtimes",
       license: OPEN_DATA_LICENSE.url,
@@ -200,7 +200,7 @@ export default async function OpenDataPage() {
         <DatasetPanel
           title="DOL processing times"
           caption="The newest DOL reading's first rows, as they appear in the file"
-          summary="Every reading of DOL's processing-times page we've saved. DOL overwrites the page, so earlier readings exist only where someone kept them."
+          summary="Every reading of DOL's processing-times page: ours since August 20, 2026, and the earlier ones from the Internet Archive's copies, each naming its copy. DOL overwrites the page, so earlier readings exist only where someone kept them."
           stats={[
             ["Covers", firstReading && lastReading ? `${dayLabel(firstReading)} to ${dayLabel(lastReading)}` : "Unavailable"],
             ["Readings", fmt(readings.length)],

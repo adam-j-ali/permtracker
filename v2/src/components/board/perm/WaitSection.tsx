@@ -74,6 +74,8 @@ import type { ReportedSummary } from "@/lib/reportedSummary";
 import { getEstimatorData } from "@/lib/db/estimate";
 
 import { Chapter } from "@/components/entities/Chapter";
+import { DolUpdatesTable } from "@/components/board/perm/DolUpdatesTable";
+import { dolUpdateRows } from "@/lib/dolUpdates";
 import { FinePrint } from "@/components/data/FinePrint";
 import { FaqList } from "@/components/tools/FaqList";
 import { SITE_URL } from "@/lib/constants/site";
@@ -140,7 +142,7 @@ const FAQ = [
 ];
 
 export async function WaitSection() {
-  const [snapshot, history, disclosure, estimator, summary, permBoard, pwdLine, waitTrend, permLine, backlog] = await Promise.all([
+  const [snapshot, history, disclosure, estimator, summary, permBoard, pwdLine, waitTrend, permLine, backlog, everyUpdate] = await Promise.all([
     getProcessingTimes(),
     getProcessingTimesHistory(24),
     // The quarterly files, for the decisions-per-month series. A separate
@@ -162,7 +164,10 @@ export async function WaitSection() {
     getPermLine().catch(softFail("perm-queue/wait.getPermLine", null)),
     // The oldest month DOL still has open, for one figure beside the month it's deciding. The page stands without it.
     getLiveBacklog().catch(softFail("perm-queue/wait.getLiveBacklog", [] as CohortMonth[])),
+    // Every DOL update for its own table, the Internet Archive's copies before Aug 20 2026 included. The page stands without it.
+    getProcessingTimesHistory(120).catch(softFail("perm-queue/wait.everyUpdate", [] as Awaited<ReturnType<typeof getProcessingTimesHistory>>)),
   ]);
+  const updates = dolUpdateRows(everyUpdate);
   const howLong = howLongSentence(permBoard, snapshot, permLine);
   // The section's answer: our own measured wait first, dated, then DOL's posted average with DOL's date.
   const lead = waitLead(permBoard, snapshot, permLine);
@@ -572,11 +577,21 @@ export async function WaitSection() {
                     .
                   </>
                 ) : (
-                  "Every reading DOL has published since this site started keeping them."
+                  "Each reading DOL published, as its own page printed it."
                 )
               }
             >
               <QueueHistoryChart points={historyPoints} className="mt-6" />
+            </Chapter>
+          ) : null}
+
+          {updates.length >= 2 ? (
+            <Chapter
+              id="every-update"
+              title="Every DOL update"
+              dek="Each time DOL changed its processing-times page: the date it printed, where its queues stood and its average. DOL overwrites the page, so the updates before August 20, 2026 come from the Internet Archive's copies of it."
+            >
+              <DolUpdatesTable rows={updates} className="mt-6" />
             </Chapter>
           ) : null}
 

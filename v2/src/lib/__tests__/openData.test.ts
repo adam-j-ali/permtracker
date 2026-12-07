@@ -81,12 +81,12 @@ describe("open data: DOL processing times", () => {
   it("writes one row per published value, blank where DOL printed --", () => {
     const rows = dolRows([reading("2026-09-30")]);
     expect(rows).toEqual([
-      { as_of: "2026-09-30", table: "perm_queue", row: "Analyst Review", month: "2025-11", calendar_days: "", remaining_requests: "", period: "" },
-      { as_of: "2026-09-30", table: "perm_queue", row: "Audit Review", month: "", calendar_days: "", remaining_requests: "", period: "" },
-      { as_of: "2026-09-30", table: "perm_average_days", row: "Analyst Review", month: "2026-08", calendar_days: 336, remaining_requests: "", period: "" },
-      { as_of: "2026-09-30", table: "pwd_queue_oews", row: "PERM", month: "2025-10", calendar_days: "", remaining_requests: "", period: "" },
-      { as_of: "2026-09-30", table: "pwd_queue_non_oews", row: "PERM", month: "", calendar_days: "", remaining_requests: "", period: "" },
-      { as_of: "2026-09-30", table: "pwd_perm_backlog", row: "PERM", month: "2025-11", calendar_days: "", remaining_requests: 4210, period: "" },
+      { as_of: "2026-09-30", table: "perm_queue", row: "Analyst Review", month: "2025-11", calendar_days: "", remaining_requests: "", period: "", source: "" },
+      { as_of: "2026-09-30", table: "perm_queue", row: "Audit Review", month: "", calendar_days: "", remaining_requests: "", period: "", source: "" },
+      { as_of: "2026-09-30", table: "perm_average_days", row: "Analyst Review", month: "2026-08", calendar_days: 336, remaining_requests: "", period: "", source: "" },
+      { as_of: "2026-09-30", table: "pwd_queue_oews", row: "PERM", month: "2025-10", calendar_days: "", remaining_requests: "", period: "", source: "" },
+      { as_of: "2026-09-30", table: "pwd_queue_non_oews", row: "PERM", month: "", calendar_days: "", remaining_requests: "", period: "", source: "" },
+      { as_of: "2026-09-30", table: "pwd_perm_backlog", row: "PERM", month: "2025-11", calendar_days: "", remaining_requests: 4210, period: "", source: "" },
     ]);
   });
 
@@ -140,8 +140,16 @@ describe("open data: DOL processing times", () => {
       ["", 360, "Last 180 Days"],
     ]);
     expect(dolCsv([reading("2026-10-31", { permQueues: [], permAverageDays: windows })]).split("\r\n")[0]).toBe(
-      "as_of,table,row,month,calendar_days,remaining_requests,period",
+      "as_of,table,row,month,calendar_days,remaining_requests,period,source",
     );
+  });
+
+  it("names the Internet Archive's copy an archived reading came from, in the last column (blank for our own)", () => {
+    const copy = "https://web.archive.org/web/20241201234738/https://flag.dol.gov/processingtimes";
+    const rows = dolRows([reading("2024-11-26", { archivedFrom: copy }), reading("2026-09-30")]);
+    expect(rows.filter((r) => r.as_of === "2024-11-26").every((r) => r.source === copy)).toBe(true);
+    expect(rows.filter((r) => r.as_of === "2026-09-30").every((r) => r.source === "")).toBe(true);
+    expect(dolCsv([reading("2024-11-26", { archivedFrom: copy })]).split("\r\n")[0]!.endsWith(",period,source")).toBe(true);
   });
 
   it("never writes DOL's '--' as a cell a spreadsheet would treat as a formula", () => {

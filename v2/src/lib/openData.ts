@@ -183,6 +183,8 @@ export interface DolReading {
   pwdPermBacklog: Array<{ receiptMonth: string; remainingRequests: number }>;
   sourceUrl: string;
   fetchedAt: number;
+  /** The Internet Archive's copy of DOL's page a reading came from, before Aug 20 2026 (src/lib/dolArchive.ts). */
+  archivedFrom?: string;
 }
 
 export interface DolRow {
@@ -198,9 +200,11 @@ export interface DolRow {
    * keep their columns.
    */
   period: string;
+  /** The Internet Archive's copy of DOL's page the row came from; blank for our own readings. Last, like period. */
+  source: string;
 }
 
-const DOL_COLUMNS = ["as_of", "table", "row", "month", "calendar_days", "remaining_requests", "period"] as const;
+const DOL_COLUMNS = ["as_of", "table", "row", "month", "calendar_days", "remaining_requests", "period", "source"] as const;
 
 /**
  * One row per published value, oldest date first. A blank month means DOL
@@ -226,7 +230,7 @@ export function dolRows(readings: readonly DolReading[]): DolRow[] {
   for (const [asOf, r] of perm) {
     const rows: DolRow[] = [];
     for (const q of r.permQueues) {
-      rows.push({ as_of: asOf, table: "perm_queue", row: q.queue, month: q.priorityDate ?? "", calendar_days: "", remaining_requests: "", period: "" });
+      rows.push({ as_of: asOf, table: "perm_queue", row: q.queue, month: q.priorityDate ?? "", calendar_days: "", remaining_requests: "", period: "", source: r.archivedFrom ?? "" });
     }
     for (const d of r.permAverageDays) {
       rows.push({
@@ -237,6 +241,7 @@ export function dolRows(readings: readonly DolReading[]): DolRow[] {
         calendar_days: d.calendarDays ?? "",
         remaining_requests: "",
         period: d.period ?? "",
+        source: r.archivedFrom ?? "",
       });
     }
     blocks.push({ asOf, order: 0, rows });
@@ -244,11 +249,11 @@ export function dolRows(readings: readonly DolReading[]): DolRow[] {
   for (const [asOf, r] of pwd) {
     const rows: DolRow[] = [];
     for (const p of r.pwdQueues) {
-      rows.push({ as_of: asOf, table: "pwd_queue_oews", row: p.program, month: p.oewsReceiptDate ?? "", calendar_days: "", remaining_requests: "", period: "" });
-      rows.push({ as_of: asOf, table: "pwd_queue_non_oews", row: p.program, month: p.nonOewsReceiptDate ?? "", calendar_days: "", remaining_requests: "", period: "" });
+      rows.push({ as_of: asOf, table: "pwd_queue_oews", row: p.program, month: p.oewsReceiptDate ?? "", calendar_days: "", remaining_requests: "", period: "", source: r.archivedFrom ?? "" });
+      rows.push({ as_of: asOf, table: "pwd_queue_non_oews", row: p.program, month: p.nonOewsReceiptDate ?? "", calendar_days: "", remaining_requests: "", period: "", source: r.archivedFrom ?? "" });
     }
     for (const b of r.pwdPermBacklog) {
-      rows.push({ as_of: asOf, table: "pwd_perm_backlog", row: "PERM", month: b.receiptMonth, calendar_days: "", remaining_requests: b.remainingRequests, period: "" });
+      rows.push({ as_of: asOf, table: "pwd_perm_backlog", row: "PERM", month: b.receiptMonth, calendar_days: "", remaining_requests: b.remainingRequests, period: "", source: r.archivedFrom ?? "" });
     }
     blocks.push({ asOf, order: 1, rows });
   }

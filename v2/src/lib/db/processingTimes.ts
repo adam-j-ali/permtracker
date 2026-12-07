@@ -42,6 +42,8 @@ export interface ProcessingTimesSnapshot {
   pwdReviews: PwdReviewRow[];
   sourceUrl: string;
   fetchedAt: number;
+  /** The Internet Archive's copy of DOL's page this reading came from, for readings before Aug 20 2026 (src/lib/dolArchive.ts). */
+  archivedFrom?: string;
 }
 
 const SNAPSHOT_LISTS = ["permQueues", "permAverageDays", "pwdQueues", "pwdPermBacklog"] as const;
@@ -67,6 +69,7 @@ export function hydrate(r: { json: string; fetched_at: number }): ProcessingTime
     permAsOf: typeof raw.permAsOf === "string" ? raw.permAsOf : "",
     pwdAsOf: typeof raw.pwdAsOf === "string" ? raw.pwdAsOf : null,
     sourceUrl: typeof raw.sourceUrl === "string" ? raw.sourceUrl : "",
+    archivedFrom: typeof raw.archivedFrom === "string" ? raw.archivedFrom : undefined,
     fetchedAt: r.fetched_at,
   } as ProcessingTimesSnapshot;
 }
