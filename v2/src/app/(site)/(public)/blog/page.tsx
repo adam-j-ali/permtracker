@@ -17,15 +17,16 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 export const dynamic = "force-static";
 
 export const metadata: Metadata = withSocialCard({
-  title: "Blog",
+  // The searched words first ("perm", "green card"), then what the list holds; 58 characters with the brand.
+  title: "PERM and Green Card News, Data and Guidance",
   description:
-    "Insights on PERM labor certification, DOL processing data, and practical guidance for applicants and attorneys.",
+    "News and data stories on PERM labor certification and the green card: DOL's processing figures, rule changes and guidance for applicants and attorneys.",
   alternates: { canonical: "/blog" },
   openGraph: {
     ...openGraphBase,
-    title: "Blog | PERM Tracker",
+    title: "PERM and Green Card News, Data and Guidance | PERM Tracker",
     description:
-      "Insights on PERM labor certification, immigration practice tips, and industry trends.",
+      "News and data stories on PERM labor certification and the green card: DOL's processing figures, rule changes and practical guidance.",
     url: "/blog",
   },
 }, "blog");
