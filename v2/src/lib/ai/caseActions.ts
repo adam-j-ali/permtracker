@@ -36,7 +36,7 @@ import { format, parseISO } from 'date-fns';
 import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Doc, Id } from '@convex/_generated/dataModel';
-import { calculateRFIDueDate } from '@/lib/perm';
+import { calculateRFIDueDate, firstStageOf } from '@/lib/perm';
 import { captureError } from '@/lib/sentry';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
 import { DATE_RANGE_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
@@ -822,7 +822,7 @@ export async function prepareCreateCase(params: CreateCaseInput, token: string):
     if (params.caseStatus === 'closed') {
       return { kind: 'answer', response: { needsInfo: true, message: "A new case can't start closed." } };
     }
-    args.caseStatus = params.caseStatus ?? (params.caseBasis === 'family' ? 'i130' : 'pwd');
+    args.caseStatus = params.caseStatus ?? firstStageOf({ caseBasis: params.caseBasis, ebCategory: params.ebCategory });
     args.progressStatus = params.progressStatus ?? 'working';
     args.progressStatusOverride = true;
   }

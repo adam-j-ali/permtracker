@@ -21,7 +21,7 @@
 // ============================================================================
 
 import { daysBetween } from "../../time";
-import { isFamilyBased, type CaseBasis } from "../greenCard";
+import { isFamilyBased, needsLaborCertification, type CaseBasis, type EbCategory } from "../greenCard";
 
 export type CountryKey = "worldwide" | "china" | "india" | "mexico" | "philippines";
 
@@ -262,21 +262,31 @@ export function paceByLine<C extends PaceBasis>(cells: readonly C[], keyOf: (cel
 
 
 /**
- * A case's priority date, by 8 CFR 204.5(d) (read from eCFR, Nov 20 2026): with a labor certification, the day DOL
- * accepted the application for processing, which is the ETA 9089's filing day; without one (EB-1, and EB-2 by national
- * interest waiver), the day the I-140 was properly filed. A family-based case's is the I-130's filing day, by 8 CFR
- * 204.1(b) (read from eCFR, Nov 29 2026): "The filing date of a petition is the date it is properly filed and received
- * by USCIS. That date will constitute the priority date." Null until that day is on the case.
+ * A case's priority date, by 8 CFR 204.5(d) (read from eCFR Dec 7 2026, current to Dec 3 2026): "The priority date of
+ * any petition filed for classification under section 203(b) of the Act which is accompanied by an individual labor
+ * certification from the Department of Labor shall be the date the labor certification application was accepted for
+ * processing by any office of the Department of Labor. The priority date of any petition filed for a classification
+ * under section 203(b) of the Act which does not require a labor certification from the Department of Labor shall be
+ * the date the completed, signed petition (including all initial evidence and the correct fee) is properly filed with
+ * USCIS." So with a labor certification, the ETA 9089's filing day; without one (every category
+ * needsLaborCertification calls free of it, in greenCard.ts), the petition's filing day, which the case holds as the
+ * I-140's. A case with only the older I-140 category reads it as before: EB-1 and EB-2 by national interest waiver
+ * need none. A family-based case's is the I-130's filing day, by 8 CFR 204.1(b) (read from eCFR, Nov 29 2026): "The
+ * filing date of a petition is the date it is properly filed and received by USCIS. That date will constitute the
+ * priority date." Null until that day is on the case.
  */
 export function casePriorityDate(c: {
   caseBasis?: CaseBasis | null;
+  ebCategory?: EbCategory | null;
   i130FilingDate?: string | null;
   i140Category?: string | null;
   eta9089FilingDate?: string | null;
   i140FilingDate?: string | null;
 }): { date: string; from: "eta9089" | "i140" | "i130" } | null {
   if (isFamilyBased(c)) return c.i130FilingDate ? { date: c.i130FilingDate, from: "i130" } : null;
-  const noLaborCertification = c.i140Category === "EB-1" || c.i140Category === "EB-2-NIW";
+  const noLaborCertification = c.ebCategory
+    ? !needsLaborCertification(c)
+    : c.i140Category === "EB-1" || c.i140Category === "EB-2-NIW";
   if (noLaborCertification) return c.i140FilingDate ? { date: c.i140FilingDate, from: "i140" } : null;
   return c.eta9089FilingDate ? { date: c.eta9089FilingDate, from: "eta9089" } : null;
 }

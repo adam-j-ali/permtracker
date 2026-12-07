@@ -19,7 +19,7 @@ import { isRecruitmentComplete } from './recruitment/isRecruitmentComplete';
 import { FILING_WINDOW_WAIT_DAYS } from './constants';
 import { getLastRecruitmentDate } from './dates/filingWindow';
 import { denialReviewStep } from './calculators/denialReview';
-import { greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
+import { caseRoadOf, greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
 import { DEFAULT_USER_TIMEZONE, getTodayInTimezone } from './deadlines/timezones';
 import { daysBetweenOrNull } from '../time';
 import { format, parseISO, addDays } from 'date-fns';
@@ -241,6 +241,34 @@ function calculateFamilyStatus(input: StatusCalculationInput): AutoStatusResult 
   return { caseStatus: 'i130', progressStatus: 'working' };
 }
 
+/**
+ * A case whose category needs no labor certification (greenCard.ts, needsLaborCertification): its road starts at the
+ * I-140, and no PERM date it holds is read, so a case that changed its category to one of these isn't moved by the
+ * PERM it kept. A request for evidence on the I-140 is read; DOL's RFI, a PERM step, is not.
+ *
+ * 0. The card received: complete
+ * 1. An open RFE: at the I-140
+ * 2. I-140 denied (an approval on the case wins): closed, filed being the last step reached
+ * 3. The I-485 or the consulate, the I-140's approval starting a chosen path
+ * 4. The I-140: approved, then filed, then working
+ */
+function calculatePetitionStatus(input: StatusCalculationInput): AutoStatusResult {
+  if (input.cardReceivedDate) return { caseStatus: 'complete', progressStatus: 'approved' };
+  if (hasActiveEntry(input.rfeEntries)) return { caseStatus: 'i140', progressStatus: 'rfi_rfe' };
+  if (input.i140DenialDate && !input.i140ApprovalDate) return { caseStatus: 'closed', progressStatus: 'filed' };
+  const greenCard = greenCardStage(input);
+  if (greenCard) return greenCard;
+  if (input.i140ApprovalDate) return { caseStatus: 'i140', progressStatus: 'approved' };
+  if (input.i140FilingDate) return { caseStatus: 'i140', progressStatus: 'filed' };
+  return { caseStatus: 'i140', progressStatus: 'working' };
+}
+
+/** The stage a new case starts in, by its road (greenCard.ts, caseRoadOf): the PWD, the I-140, or the I-130. */
+export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'>): CaseStatus {
+  const road = caseRoadOf(c);
+  return road === 'family' ? 'i130' : road === 'petition' ? 'i140' : 'pwd';
+}
+
 // ============================================================================
 // MAIN FUNCTION
 // ============================================================================
@@ -273,8 +301,11 @@ function calculateFamilyStatus(input: StatusCalculationInput): AutoStatusResult 
  * // => { caseStatus: 'pwd', progressStatus: 'filed' }
  */
 export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusResult {
-  // A family-based case has its own road: the I-130, never the PWD.
-  if (isFamilyBased(input)) return calculateFamilyStatus(input);
+  // A family-based case has its own road: the I-130, never the PWD. A case whose category needs no labor
+  // certification starts at the I-140 (greenCard.ts, caseRoadOf).
+  const road = caseRoadOf(input);
+  if (road === 'family') return calculateFamilyStatus(input);
+  if (road === 'petition') return calculatePetitionStatus(input);
 
   // -------------------------------------------------------------------------
   // 0. The green card arrived: the case is complete, whatever was left open

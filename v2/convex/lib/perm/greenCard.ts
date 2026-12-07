@@ -318,6 +318,79 @@ export function isEbCategory(value: unknown): value is EbCategory {
   return typeof value === "string" && (EB_CATEGORIES as readonly string[]).includes(value);
 }
 
+// ============================================================================
+// THE LABOR CERTIFICATION, AND THE SELF-PETITION
+// ============================================================================
+
+/**
+ * The employment categories whose petition comes without a labor certification, so a case in one has no PERM steps
+ * (the PWD, recruitment and the ETA 9089). Each rests on the rule's own words, read from eCFR on Dec 7 2026 (Title 8 and
+ * Title 20 current to Dec 3 2026):
+ *
+ * - The requirement's scope, 20 CFR 656.2(c)(1): "The permanent labor certification role of the Department of Labor
+ *   under the Act derives from section 212(a)(5)(A) (8 U.S.C. 1182(a)(5)(A)), which provides that any alien who seeks
+ *   admission or status as an immigrant for the purpose of employment under paragraph (2) or (3) of section 203(b) of
+ *   the Act may not be admitted unless the Secretary of Labor has first certified to the Secretary of State and to the
+ *   Secretary of Homeland Security that: ..." So EB-1 (203(b)(1)), EB-4 (203(b)(4)) and EB-5 (203(b)(5)) need none.
+ * - EB-2, 8 CFR 204.5(k)(4)(i): "Every petition under this classification must be accompanied by an individual labor
+ *   certification from the Department of Labor, by an application for Schedule A designation (if applicable), or by
+ *   documentation to establish that the alien qualifies for one of the shortage occupations in the Department of
+ *   Labor's Labor Market Information Pilot Program."
+ * - Its waiver, 8 CFR 204.5(k)(4)(ii): "The director may exempt the requirement of a job offer, and thus of a labor
+ *   certification, for aliens of exceptional ability in the sciences, arts, or business if exemption would be in the
+ *   national interest."
+ * - EB-3, 8 CFR 204.5(l)(3)(i): "Every petition under this classification must be accompanied by an individual labor
+ *   certification from the Department of Labor, by an application for Schedule A designation, or by documentation to
+ *   establish that the alien qualifies for one of the shortage occupations in the Department of Labor's Labor Market
+ *   Information Pilot Program."
+ * - EB-1A, 8 CFR 204.5(h)(5): "Neither an offer for employment in the United States nor a labor certification is
+ *   required for this classification; however, the petition must be accompanied by clear evidence that the alien is
+ *   coming to the United States to continue work in the area of expertise."
+ * - EB-1B, 8 CFR 204.5(i)(3)(iv): "An offer of employment from a prospective United States employer. A labor
+ *   certification is not required for this classification."
+ * - EB-1C, 8 CFR 204.5(j)(5): "No labor certification is required for this classification; however, the prospective
+ *   employer in the United States must furnish a job offer in the form of a statement which indicates that the alien
+ *   is to be employed in the United States in a managerial or executive capacity."
+ */
+export const NO_LABOR_CERTIFICATION_CATEGORIES = ["EB-1A", "EB-1B", "EB-1C", "EB-2-NIW", "EB-4", "EB-5"] as const satisfies readonly EbCategory[];
+
+const NO_LABOR_CERTIFICATION: ReadonlySet<EbCategory> = new Set(NO_LABOR_CERTIFICATION_CATEGORIES);
+
+/**
+ * Whether the case's road has a PERM: an employment case whose preference category needs a labor certification, or
+ * one with no category yet, since every case saved before the category existed was a PERM. The older I-140 category
+ * alone never takes a case's PERM away. A family case has none. A case whose category changes to one that needs no
+ * labor certification keeps its PERM dates: they're hidden, and nothing reads them while hidden.
+ */
+export function needsLaborCertification(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): boolean {
+  if (isFamilyBased(c)) return false;
+  return !c.ebCategory || !NO_LABOR_CERTIFICATION.has(c.ebCategory);
+}
+
+/**
+ * The self-petitions: the person may file for themself and needs no employer, so the case doesn't ask for one.
+ * EB-1A, 8 CFR 204.5(h)(1): "An alien, or any person on behalf of the alien, may file an I-140 visa petition for
+ * classification under section 203(b)(1)(A) of the Act as an alien of extraordinary ability in the sciences, arts,
+ * education, business, or athletics." and (h)(5) above, no offer of employment. EB-2 with a national interest waiver,
+ * 8 CFR 204.5(k)(4)(ii) above: the job offer itself is waived. EB-1B and EB-1C need an employer's offer (above).
+ */
+export const SELF_PETITION_CATEGORIES = ["EB-1A", "EB-2-NIW"] as const satisfies readonly EbCategory[];
+
+export function isSelfPetition(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): boolean {
+  return !isFamilyBased(c) && !!c.ebCategory && (SELF_PETITION_CATEGORIES as readonly EbCategory[]).includes(c.ebCategory);
+}
+
+/**
+ * What comes before the case's petition: a PERM ("perm"), nothing, the I-140 being the first step ("petition"), or a
+ * relative's I-130 ("family"). Every place that shows, counts or calculates a case's steps reads this one answer.
+ */
+export type CaseRoad = "perm" | "petition" | "family";
+
+export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): CaseRoad {
+  if (isFamilyBased(c)) return "family";
+  return needsLaborCertification(c) ? "perm" : "petition";
+}
+
 /** The older, coarser category the I-140 section stored before the subclasses. */
 export const I140_CATEGORIES = ["EB-1", "EB-2", "EB-2-NIW", "EB-3"] as const;
 export type I140Category = (typeof I140_CATEGORIES)[number];
