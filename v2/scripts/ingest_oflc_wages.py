@@ -311,8 +311,10 @@ def main() -> int:
     if newest in held and is_newest(newest, held_before):
         stamp_freshness(db, "oflc-wage-levels", as_of=f"{newest}-07-01", source=SOURCE, cadence="yearly, each July",
                         note=f"wage years {min(held)}-{max(held) + 1} held", max_age_days=400)
+    unchanged = sorted(r["year"] for r in results if r.get("skipped"))
     record_run(db, SCRIPT, status="ok", rows_written=written,
-               note=f"years {sorted(r['year'] for r in results)}; written {written}", started_at=started)
+               note=f"years {sorted(r['year'] for r in results)}; written {written}"
+                    + (f"; unchanged since the last load: {unchanged}" if unchanged else ""), started_at=started)
     return 0
 
 
