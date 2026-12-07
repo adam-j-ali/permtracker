@@ -102,6 +102,21 @@ export async function deleteCaseCalendarFeeds(ctx: MutationCtx, caseIds: readonl
 }
 
 /**
+ * Take the given cases out of every household (convex/households.ts): a case linked to a deleted main applicant's case
+ * stands alone again, as the Privacy Policy's Case Data list says. The linked case itself keeps everything else.
+ */
+export async function unlinkCaseHouseholds(ctx: MutationCtx, caseIds: readonly Id<"cases">[]): Promise<number> {
+  let n = 0;
+  for (const caseId of caseIds) {
+    for await (const c of ctx.db.query("cases").withIndex("by_household", (q) => q.eq("householdOf", caseId))) {
+      await ctx.db.patch("cases", c._id, { householdOf: undefined, householdRole: undefined });
+      n += 1;
+    }
+  }
+  return n;
+}
+
+/**
  * Delete the second reminder recipients of the given cases (convex/reminderRecipients.ts), with any of their mail
  * still waiting in the retry queue: run when a case is deleted, as the Privacy Policy says. A case holds one, so the
  * read is small.

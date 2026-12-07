@@ -16,6 +16,7 @@ import { CaseRoadView } from "./CaseRoadView";
 import { caseRoadView, roadEstimateLines } from "@/lib/caseRoadView";
 import { shortDate } from "@convex/lib/months";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
+import { HouseholdCard } from "./HouseholdCard";
 import { ReminderRecipientCard } from "./ReminderRecipientCard";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
 import { caseRoadOf, isRecruitmentComplete } from "@/lib/perm";
@@ -257,6 +258,9 @@ export function OverviewTab({
       {caseData.isSample !== true && (
         <ReminderRecipientCard caseId={caseId} closed={caseData.caseStatus === "closed"} />
       )}
+
+      {/* The family's cases in one view (convex/households.ts); the sample case has none. */}
+      {caseData.isSample !== true && <HouseholdCard caseId={caseId} />}
 
       {/* DOL decision card, at the foot of the Overview (the owner's call, Oct 30 2026). Only a PERM has a DOL step. */}
       {road !== "perm" ? null : <CaseEstimateSection caseData={caseData} />}
