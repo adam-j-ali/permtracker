@@ -1,0 +1,86 @@
+import Link from "next/link";
+
+import { keepWhole } from "@/components/ui/keep-whole";
+import { ScrollBox } from "@/components/ui/scroll-box";
+import { formatAsOf } from "@/lib/dolFormat";
+import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import type { ShownDecision } from "@/lib/uscisDecisions";
+
+/** The days a block's cases were received, as one short phrase; "Paper filing" for a number with no online block. */
+export function receivedWords(r: Pick<ShownDecision, "receivedFrom" | "receivedTo">): string {
+  if (!r.receivedFrom || !r.receivedTo) return "Paper filing";
+  const from = formatAsOf(r.receivedFrom) ?? r.receivedFrom;
+  return r.receivedFrom === r.receivedTo ? from : `${from} to ${formatAsOf(r.receivedTo) ?? r.receivedTo}`;
+}
+
+/**
+ * A day's decisions, one row a case: the receipt number as its block and four stars (linking the block's page), the
+ * form, what USCIS decided in its own words beside the group's colour, and when the block's cases were received. A card
+ * a case on a phone, a table that scrolls sideways from a tablet up. Server-rendered.
+ */
+export function DecisionTable({ rows, label }: { rows: readonly ShownDecision[]; label: string }) {
+  const number = (r: ShownDecision) =>
+    r.block ? (
+      <Link href={`/uscis-receipt-blocks/${r.block}`} className="link font-mono font-semibold">
+        {r.shown}
+      </Link>
+    ) : (
+      <span className="font-mono font-semibold">{r.shown}</span>
+    );
+  return (
+    <>
+      <ul className="mt-4 space-y-2 sm:hidden" aria-label={label}>
+        {rows.map((r, i) => (
+          <li key={`${r.shown}-${i}`} className="border-2 border-border bg-card p-3">
+            <p>{number(r)}</p>{" "}
+            <p className="text-sm">{r.form ? keepWhole(r.form) : "Form not shown"}</p>{" "}
+            <p className="mt-1 inline-flex items-center gap-2 font-semibold">
+              <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_FILL[SAMPLE_GROUP_TINT[r.grp] ?? "flat"]}`} />
+              {SAMPLE_GROUP_WORD[r.grp] ?? r.grp}
+            </p>{" "}
+            <p className="text-sm text-muted-foreground">{r.status}</p>{" "}
+            <p className="mt-1 text-sm text-muted-foreground">{r.receivedFrom ? `Received ${receivedWords(r)}` : receivedWords(r)}</p>
+          </li>
+        ))}
+      </ul>{" "}
+      <ScrollBox className="mt-4 hidden sm:block" label={label}>
+        <table className="w-full min-w-[640px] border-collapse text-left text-base">
+          <caption className="sr-only">{label}</caption>
+          <thead>
+            <tr className="border-b-2 border-border bg-tint">
+              <th scope="col" className="px-4 py-2 font-semibold">
+                Receipt number{" "}
+              </th>
+              <th scope="col" className="px-4 py-2 font-semibold">
+                Form{" "}
+              </th>
+              <th scope="col" className="px-4 py-2 font-semibold">
+                Decision{" "}
+              </th>
+              <th scope="col" className="px-4 py-2 font-semibold">
+                Received{" "}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={`${r.shown}-${i}`} className="border-b border-border align-top">
+                <td className="px-4 py-2">{number(r)}</td>
+                <td className="px-4 py-2">{r.form ? keepWhole(r.form) : "Not shown"}</td>
+                <td className="px-4 py-2">
+                  <span className="inline-flex items-center gap-2 font-semibold">
+                    <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_FILL[SAMPLE_GROUP_TINT[r.grp] ?? "flat"]}`} />
+                    {SAMPLE_GROUP_WORD[r.grp] ?? r.grp}
+                  </span>{" "}
+                  <span className="block text-sm text-muted-foreground">{r.status}</span>
+                </td>
+                <td className="px-4 py-2 whitespace-nowrap">{receivedWords(r)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollBox>
+    </>
+  );
+}

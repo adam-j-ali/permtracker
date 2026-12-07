@@ -1,0 +1,263 @@
+/**
+ * /uscis-decisions: every case our USCIS sample saw decided on a day (approved, denied, an evidence request sent,
+ * withdrawn, closed), by form, service center and the days its receipt block's cases were received, a short page at a
+ * time. The answer to "which USCIS cases were approved today?", from the numbers the sample reads on USCIS's own Case
+ * Status page. Filters and pages are links in the address (?day=, ?group=, ?form=, ?center=, ?month=, ?page=), so the
+ * page works with no script and its first rows are in the HTML.
+ *
+ * A receipt number shows as its block and four stars (src/lib/uscisDecisions.ts): the block's page has the rest. A
+ * filtered address is kept out of search engines; the plain page stays found.
+ */
+
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { ServerPager } from "@/components/ui/server-pager";
+import { DecisionTable } from "@/components/uscis/DecisionTable";
+import { getDayDecisions, getDecisionDays } from "@/lib/db/uscisDecisions";
+import { getBlockReceivedSpans } from "@/lib/db/uscisSample";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { softFail } from "@/lib/softRead";
+import { withSocialCard } from "@/lib/socialCard";
+import { DECISIONS_PATH, DECISIONS_PER, decisionsHref, pickDecisions, readDecisionsAsk, type DecisionsAsk } from "@/lib/uscisDecisions";
+import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import { easternDay } from "@convex/lib/time";
+
+// Rendered per request: it reads its filters from the address. A day's rows are read once per half hour per server
+// copy (src/lib/db/uscisDecisions.ts), so a visit costs no database read past the first.
+
+const TITLE = "USCIS Decisions by Day";
+const DESCRIPTION =
+  "Every case our sample saw USCIS approve, deny or send an evidence request on each day, by form, service center and the month its receipt was issued.";
+
+type Search = Record<string, string | string[] | undefined>;
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Search> }): Promise<Metadata> {
+  const filtered = Object.keys(await searchParams).length > 0;
+  return withSocialCard(
+    {
+      title: TITLE,
+      description: DESCRIPTION,
+      alternates: { canonical: DECISIONS_PATH },
+      openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: DECISIONS_PATH },
+      ...(filtered ? { robots: { index: false, follow: true } } : {}),
+    },
+    "uscis-decisions",
+  );
+}
+
+/** "Fri, Dec 4", from an ISO day, whatever the server's clock. */
+function dayWords(iso: string): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+const MONTH = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** The headline groups, each a tile that picks it. */
+const TILES = [
+  { group: "approved", word: "Approved" },
+  { group: "denied", word: "Denied" },
+  { group: "rfe", word: "Evidence requests" },
+] as const;
+
+const CHOICE = "inline-flex min-h-11 items-center gap-2 border-2 px-3 text-base font-semibold";
+
+function Choice({ href, picked, children }: { href: string; picked: boolean; children: React.ReactNode }) {
+  return (
+    <Link href={href} aria-current={picked ? "true" : undefined} className={`${CHOICE} ${picked ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card hover:bg-tint"}`}>
+      {children}
+    </Link>
+  );
+}
+
+const int = (n: number) => n.toLocaleString("en-US");
+
+export default async function UscisDecisionsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const q = await searchParams;
+  const days = await getDecisionDays();
+  const ask = readDecisionsAsk(q, days);
+  const [rows, spans] = await Promise.all([
+    ask.day ? getDayDecisions(ask.day) : Promise.resolve([]),
+    getBlockReceivedSpans().catch(softFail("uscisDecisions.spans", {})),
+  ]);
+  const got = pickDecisions(rows, ask, spans);
+  const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);
+  const today = easternDay();
+  const dayName = (d: string) => (d === today ? "Today so far" : dayWords(d));
+  const groupWord = ask.group === "all" ? "decided" : (SAMPLE_GROUP_WORD[ask.group] ?? ask.group).toLowerCase();
+  const forms = Object.entries(got.counts.form).slice(0, 10);
+  const centers = Object.entries(got.counts.center);
+  const months = Object.entries(got.counts.month).slice(0, 6);
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <header className="max-w-3xl">
+        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">USCIS decisions by day</h1>{" "}
+        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+          Every case our sample saw USCIS decide that day, read on USCIS&apos;s own Case Status page. Pick a form, a service
+          center or the month a receipt was issued.
+        </p>
+      </header>{" "}
+      {days.length === 0 ? (
+        <p className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base">
+          The sample&apos;s decisions load overnight. Until then, see{" "}
+          <Link href="/uscis-receipt-blocks" className="link">
+            where each receipt block stands
+          </Link>
+          .
+        </p>
+      ) : (
+        <>
+          <nav aria-label="Days" className="mt-8">
+            <ul className="flex flex-wrap gap-2">
+              {days.map((d) => (
+                <li key={d}>
+                  <Choice href={href({ day: d })} picked={d === ask.day}>
+                    {dayName(d)}
+                  </Choice>
+                </li>
+              ))}
+            </ul>
+          </nav>{" "}
+          <section aria-labelledby="day-totals" className="mt-6">
+            <h2 id="day-totals" className="sr-only">
+              {`Decisions on ${dayName(ask.day)}`}
+            </h2>{" "}
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+              {TILES.map((t) => {
+                const n = got.counts.group[t.group] ?? 0;
+                const picked = ask.group === t.group;
+                return (
+                  <li key={t.group}>
+                    <Link
+                      href={href({ group: t.group })}
+                      aria-current={picked ? "true" : undefined}
+                      className={`block border-2 p-4 ${picked ? "border-foreground bg-primary text-primary-foreground shadow-[4px_4px_0_0_var(--foreground)]" : "border-border bg-card hover:bg-tint"}`}
+                    >
+                      <span className="block text-base font-semibold">{t.word}</span>{" "}
+                      <span className="mt-1 block font-mono text-4xl font-bold tabular-nums">{int(n)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>{" "}
+            <p className="mt-3 text-base">
+              <Choice href={href({ group: "all" })} picked={ask.group === "all"}>
+                {`Every decision (${int(got.counts.all)})`}
+              </Choice>
+            </p>
+          </section>{" "}
+          <section aria-labelledby="filters-title" className="mt-8 space-y-5">
+            <h2 id="filters-title" className="font-heading text-xl font-bold">
+              Narrow it down
+            </h2>{" "}
+            <div>
+              <h3 className="text-base font-semibold">Form</h3>{" "}
+              <ul className="mt-2 flex flex-wrap gap-2">
+                <li>
+                  <Choice href={href({ form: null })} picked={!ask.form}>
+                    Every form
+                  </Choice>
+                </li>
+                {forms.map(([f, n]) => (
+                  <li key={f}>
+                    <Choice href={href({ form: f })} picked={ask.form === f}>
+                      <KeepWhole>{f}</KeepWhole> <span className="font-mono tabular-nums">{int(n)}</span>
+                    </Choice>
+                  </li>
+                ))}
+              </ul>
+            </div>{" "}
+            <div>
+              <h3 className="text-base font-semibold">Where it was filed</h3>{" "}
+              <ul className="mt-2 flex flex-wrap gap-2">
+                <li>
+                  <Choice href={href({ center: null })} picked={!ask.center}>
+                    Everywhere
+                  </Choice>
+                </li>
+                {centers.map(([c, n]) => (
+                  <li key={c}>
+                    <Choice href={href({ center: c })} picked={ask.center === c}>
+                      <span className="font-mono">{c}</span> <span className="font-mono tabular-nums">{int(n)}</span>
+                    </Choice>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-sm text-muted-foreground">IOE is a receipt filed online; the others are a service center&apos;s paper filings.</p>
+            </div>{" "}
+            {months.length > 0 ? (
+              <div>
+                <h3 className="text-base font-semibold">Month the receipt was issued</h3>{" "}
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  <li>
+                    <Choice href={href({ month: null })} picked={!ask.month}>
+                      Any month
+                    </Choice>
+                  </li>
+                  {months.map(([m, n]) => (
+                    <li key={m}>
+                      <Choice href={href({ month: m })} picked={ask.month === m}>
+                        {MONTH(m)} <span className="font-mono tabular-nums">{int(n)}</span>
+                      </Choice>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </section>{" "}
+          <section aria-labelledby="list-title" className="mt-10">
+            <h2 id="list-title" className="font-heading text-2xl font-bold">
+              {`${int(got.total)} ${got.total === 1 ? "case" : "cases"} ${groupWord}, ${dayName(ask.day)}`}
+            </h2>{" "}
+            {got.total === 0 ? (
+              <p className="mt-3 text-base text-muted-foreground">Nothing matches these choices that day. Pick another form, center or day.</p>
+            ) : (
+              <>
+                <DecisionTable rows={got.rows} label={`Cases ${groupWord} on ${dayName(ask.day)}, page ${got.page}`} />{" "}
+                <ServerPager
+                  page={got.page}
+                  pageCount={got.pages}
+                  total={got.total}
+                  per={ask.per}
+                  perOptions={DECISIONS_PER}
+                  href={(page, per) => href({ page, per })}
+                  noun="cases"
+                  label="Pages of the day's decisions"
+                />
+              </>
+            )}
+          </section>{" "}
+          <section aria-labelledby="how-title" className="mt-12 max-w-3xl">
+            <h2 id="how-title" className="font-heading text-xl font-bold">
+              Where these come from
+            </h2>{" "}
+            <p className="mt-2 text-base leading-relaxed">
+              Our sample looks up tens of thousands of receipt numbers a day on USCIS&apos;s public Case Status page and
+              lists each case whose status changed to a decision that day. USCIS decides far more cases than the sample
+              reads, so these are the cases it saw, not every case. A receipt number shows as its block: the block&apos;s
+              page lists the numbers it checked and where the rest stand. The day is when the sample saw the change,
+              which can be a day after USCIS made it.
+            </p>{" "}
+            <ul className="mt-3 space-y-1 text-base">
+              <li>
+                <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
+                  Where each receipt block stands
+                </Link>
+              </li>{" "}
+              <li>
+                <Link href="/uscis-case-status" className="link inline-flex min-h-11 items-center">
+                  Check your own receipt
+                </Link>
+              </li>
+            </ul>
+          </section>
+        </>
+      )}{" "}
+      <DataProvenance datasets={["uscis-sample"]} className="mt-10" />
+    </div>
+  );
+}

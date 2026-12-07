@@ -415,6 +415,20 @@
   "from": "One category could fit"
  },
  {
+  "slug": "uscis-decisions",
+  "path": "/uscis-decisions",
+  "title": "USCIS decisions by day",
+  "label": "Every case our sample saw USCIS approve, deny or ask for evidence, by form, center and receipt month.",
+  "shot": "uscis-decisions.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   836
+  ],
+  "mask": "figures"
+ },
+ {
   "slug": "self-petition",
   "path": "/self-petition",
   "title": "Green card without an employer",
