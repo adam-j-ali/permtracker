@@ -28,6 +28,7 @@ import {
   fromExtensionMessage,
   fromInjectedBridge,
   fromInjectedPageScript,
+  framelessStackOverflowOnChromeIos,
   fromServiceWorkerRegister,
 } from "@/lib/exceptionNoise";
 import { isFieldFocusClick, isPrivatePageEvent, isPrivatePath, redactEventAddresses, scrubClickEvent } from "@/lib/analyticsRedact";
@@ -260,6 +261,8 @@ function startPostHog(key: string, country: string | null): void {
           if (fromInjectedBridge(msg)) return null;
           // Chrome for iPhone's own Translate and form scripts.
           if (fromInjectedPageScript(event.properties, navigator.userAgent)) return null;
+          // The same Translate script overflowing, filed with no frame at all (Chrome 150 on).
+          if (framelessStackOverflowOnChromeIos(event.properties, msg, navigator.userAgent)) return null;
           // A browser extension's own script, with no frame of ours.
           if (fromBrowserExtension(event.properties)) return null;
           // An extension's API or variables named in the message (Mobile Safari sends no stack).
