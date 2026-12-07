@@ -1833,6 +1833,8 @@ export default defineSchema({
     alertId: v.optional(v.id("caseStatusAlerts")),
     /** The USCIS receipt watch the note is for (Dec 1 2026). */
     watchId: v.optional(v.id("uscisWatches")),
+    /** The case saved in an account the note is for, its decision told by the saved-case watch (convex/appCaseWatch.ts). */
+    caseId: v.optional(v.id("cases")),
     email: v.string(),
     /** A DOL case number, or a receipt number. */
     caseNumber: v.string(),
@@ -1855,6 +1857,7 @@ export default defineSchema({
   })
     .index("by_alert", ["alertId"])
     .index("by_watch", ["watchId"])
+    .index("by_case", ["caseId"])
     .index("by_email", ["email"])
     .index("by_state_due", ["state", "dueOn"]),
 

@@ -66,6 +66,7 @@ import { placeholders, query, type Row, type Statement } from "./lib/publicMirro
 import { dayDolActed } from "./lib/alertNextSteps";
 import { recordError } from "./lib/errorRecording";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
+import { queueSavedCaseNote } from "./congratsNotes";
 import { createLogger } from "./lib/logging";
 
 const log = createLogger("appCaseWatch");
@@ -451,6 +452,16 @@ export const recordLiveChange = internalMutation({
       email: !ownerEmail || !(await hasPublicSubscription(ctx, ownerEmail, caseDoc.caseNumber)),
       ...(args.isFinal ? { dolDecision: { decidedOn: dayDolActed(now) } } : {}),
     });
+    // A decision DOL made well while the account watched earns the founder's note (convex/congratsNotes.ts).
+    if (args.isFinal) {
+      await queueSavedCaseNote(ctx, {
+        caseId: caseDoc._id,
+        userId: caseDoc.userId,
+        caseNumber: caseDoc.caseNumber,
+        status: args.status,
+        decidedAt: now,
+      });
+    }
 
     return { changed: true, notified: true, emailed };
   },
