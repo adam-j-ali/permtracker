@@ -762,6 +762,9 @@ HISTORY_BUDGET_S = 100 * 60
 # remainder inside its budget; one that runs out stops cleanly and resumes the next night.
 HISTORY_PAUSE_S = 0.2
 _HISTORY_COLUMNS = "receipt, form, status, grp, usc_on, first_seen, last_seen, office"
+# Written in the loaded folder by every whole history load; scripts/oracle/bin/permtracker-uscis runs the nightly
+# history step only once it exists (the first load, every row, runs by hand: `permtracker-uscis uscis-history`).
+HISTORY_STARTED = "history-started"
 
 
 def table_history(db, page: int | None = None):
@@ -823,14 +826,18 @@ def run_guarded(db, stmts, started: float, per_request: int = 500, budget_s: flo
         time.sleep(HISTORY_PAUSE_S if pause_s is None else pause_s)
 
 
-def load_history(folder: str) -> int:
+def load_history(folder: str, budget_s: float | None = None) -> int:
     """Load sample-history.csv: what differs from the table into uscis_sample_history (the guard above: a stopped load
     resumes), then the step times worked out from every history (scripts/lib_step_times.py) into perm_docs
     'uscis_sample_steps'. The whole file is checked
     first; a file under 95% of the last load's rows, or figures holding a receipt number, are refused. No file yet (none
-    arrives before its export is built) is nothing to do."""
+    arrives before its export is built) is nothing to do, and neither is the file the last whole load already loaded
+    (compared byte for byte with its copy, before any read of the rows). `budget_s` (the command's --budget-min) stops
+    the writes cleanly within the caller's own limit; HISTORY_BUDGET_S otherwise."""
+    import filecmp
+
     from lib_db import Database, read_doc, record_run, write_doc
-    from lib_step_times import history_from_rows, step_figures
+    import lib_step_times
 
     started = time.time()
     path = os.path.join(folder, "sample-history.csv")
@@ -838,6 +845,11 @@ def load_history(folder: str) -> int:
         print("no sample-history.csv yet; nothing to do")
         return 0
     db = Database()
+    loaded_copy = os.path.join(folder, LOADED, "sample-history.csv")
+    if os.path.exists(loaded_copy) and filecmp.cmp(path, loaded_copy, shallow=False):
+        note = "the same file as the last whole load, already loaded; nothing to do"
+        print(note)
+        return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=0, note=note, started_at=started) else 1
     try:
         count, as_of = 0, ""
         for _, row in iter_history(path):
@@ -846,7 +858,8 @@ def load_history(folder: str) -> int:
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
             raise SampleError(f"{count:,} history rows against the last load's {last.get('rows'):,}: a shrink past 5%")
-        figs = step_figures(history_from_rows(row for _, row in iter_history(path)), as_of=as_of, since=HISTORY_FROM)
+        figs = lib_step_times.step_figures(lib_step_times.history_from_rows(row for _, row in iter_history(path)),
+                                           as_of=as_of, since=HISTORY_FROM)
         if ANY_RECEIPT.search(json.dumps(figs)):
             raise SampleError("the step figures hold a receipt number")
     except SampleError as exc:
@@ -868,7 +881,7 @@ def load_history(folder: str) -> int:
         prev = table_history(db)
     counts: dict[str, int] = {}
     changes = merge_keyed(prev, iter_history(path), settle_current=True)
-    stopped = run_guarded(db, history_statements(changes, counts), started)
+    stopped = run_guarded(db, history_statements(changes, counts), started, budget_s=budget_s)
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
                 f"deleted")
@@ -884,6 +897,10 @@ def load_history(folder: str) -> int:
     os.replace(prev_path + ".tmp", prev_path)
     if os.path.exists(held):
         os.remove(held)
+    # The night unit's sign that the first history load has run (HISTORY_STARTED): unlike the copy above, which a
+    # stopped load sets aside, it stays, so one stopped night never ends the nightly history loads.
+    with open(os.path.join(folder, LOADED, HISTORY_STARTED), "w") as f:
+        f.write(as_of + "\n")
     note = (f"{as_of}: {count:,} history rows, {counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, "
             f"{counts.get('delete', 0):,} deleted, {len(figs['figures'])} step figures")
     print(note)
@@ -921,11 +938,13 @@ def main() -> int:
     t.add_argument("folder")
     h = sub.add_parser("history", help="each receipt's statuses (sample-history.csv) and the step times worked out from them")
     h.add_argument("folder")
+    h.add_argument("--budget-min", type=float, default=None,
+                   help="stop the writes cleanly after this many minutes from the start (the caller's limit, less a margin)")
     args = ap.parse_args()
     if args.cmd == "typed":
         return load_typed(args.folder)
     if args.cmd == "history":
-        return load_history(args.folder)
+        return load_history(args.folder, None if args.budget_min is None else args.budget_min * 60)
     try:
         figures_only = figures_only_now(args.figures_only, args.full)
         if figures_only and not args.figures_only:

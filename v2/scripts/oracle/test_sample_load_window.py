@@ -47,6 +47,32 @@ check("the first night run starts after the 1:35 AM database refresh", all(s > (
 check("every night run ends inside the night window",
       all((h * 60 + m + kill_min) <= night_hours.stop * 60 for h, m in full), f"{full}, {kill_min}m")
 
+
+# The history step after the load (Dec 7 2026): killed at the old 30-minute limit on a big day, it recorded nothing,
+# and its gate read a file a stopped load sets aside, so one bad night could end the nightly history loads for good.
+import subprocess  # noqa: E402
+
+hist = step[step.index("# history-budget:"):step.index("# end history-budget")]
+check("the history step's gate reads the mark a stopped load keeps", "loaded/history-started" in step)
+check("the history step stops itself well inside its own limit", "--budget-min \"$hist_budget\"" in hist
+      and "timeout $(( hist_budget + 10 ))m" in hist)
+
+
+def history_at(now_min: int) -> str:
+    script = hist.replace("timeout $(( hist_budget + 10 ))m nice -n 10 python3", "echo RUN $hist_budget; : python3")
+    script = script.replace('fail "ingest_uscis_sample.py:history"', "echo FAIL")
+    out = subprocess.run(["bash", "-c", "rc=0; " + script], env={"PT_NOW_MIN": str(now_min), "PATH": "/usr/bin:/bin"},
+                         capture_output=True, text=True)
+    return out.stdout.strip()
+
+
+check("in the day it gets its full 35 minutes", history_at(18 * 60).startswith("RUN 35"), history_at(18 * 60))
+check("at 2:30 AM, its full 35 minutes, ending well before 3:40", history_at(150).startswith("RUN 35"), history_at(150))
+check("at 3:00 AM it takes only what's left before 3:40", history_at(180).startswith("RUN 35"), history_at(180))
+check("at 3:05 AM, 30 minutes", history_at(185).startswith("RUN 30"), history_at(185))
+check("at 3:20 AM it leaves the history to the 3:40 AM run", "that run loads it" in history_at(200), history_at(200))
+check("the 3:40 AM run itself gets its full budget", history_at(225).startswith("RUN 35"), history_at(225))
+
 loader = importlib.machinery.SourceFileLoader("pt_db_refresh", str(HERE / "bin" / "permtracker-db-refresh"))
 spec = importlib.util.spec_from_loader("pt_db_refresh", loader)
 dr = importlib.util.module_from_spec(spec)
