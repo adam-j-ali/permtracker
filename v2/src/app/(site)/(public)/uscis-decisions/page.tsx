@@ -125,7 +125,7 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">USCIS decisions by day</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          Every case our sample saw USCIS decide each day, read on USCIS&apos;s own Case Status page.
+          Every decision our sample read on USCIS&apos;s own Case Status page, on the day USCIS&apos;s notice gives.
         </p>
       </header>{" "}
       {days.length === 0 ? (
@@ -299,11 +299,13 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
               Where these come from
             </h2>{" "}
             <p className="mt-2 text-base leading-relaxed">
-              Our sample looks up tens of thousands of receipt numbers a day on USCIS&apos;s public Case Status page and
-              lists each case whose status changed to a decision that day. USCIS decides far more cases than the sample
-              reads, so these are the cases it saw, not every case. A receipt number shows as its block: the block&apos;s
-              page lists the numbers it checked and where the rest stand. The day is when the sample saw the change,
-              which can be a day after USCIS made it.
+              Our sample looks up millions of receipt numbers a day on USCIS&apos;s public Case Status page and lists
+              each case whose status changed to a decision. USCIS decides far more cases than the sample reads, so these
+              are the cases it saw, not every case. A decision&apos;s day is the one USCIS&apos;s own notice gives, such
+              as &ldquo;On December 4, 2026, we approved&rdquo;, or the day the sample saw the change when the notice
+              gives none. The sample checks each case about every two days, so the newest two days keep growing as it
+              reaches more cases. A receipt number shows as its block: the block&apos;s page lists the numbers it checked
+              and where the rest stand.
             </p>{" "}
             <ul className="mt-3 space-y-1 text-base">
               <li>
