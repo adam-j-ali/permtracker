@@ -26,5 +26,11 @@ body = text.split("---", 2)[2]
 typed = [n for n in re.findall(r"\b\d{1,3}(?:,\d{3})+\b|\b\d+%", body)]
 check("the post types no figure", typed == [], str(typed))
 check("the slug", gen.slug_of("2027-01") == "uscis-monthly-report-2027-01")
+check("October's observations don't carry over", "moved in two directions" not in text and "## What stands out in November 2026" in text,
+      text[text.find("## What stands out"):text.find("## What stands out") + 200])
+check("the forms explained do carry over", "## What each form is" in text)
+prev = "line one\n"
+check("the month before links forward", gen.link_forward(prev, "2026-11").endswith("(/blog/uscis-monthly-report-2026-11).\n"))
+check("and only once", gen.link_forward(gen.link_forward(prev, "2026-11"), "2026-11").count("2026-11)") == 1)
 print(f"\n{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)
