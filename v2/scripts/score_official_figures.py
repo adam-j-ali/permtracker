@@ -77,6 +77,30 @@ def row_of(s: FigureScore, now_ms: int) -> list:
             s.ours_source, s.theirs_source, s.theirs_read_on, s.note, now_ms]
 
 
+# What DOL's "remaining requests" table counts: requests awaiting a first determination. A redetermination or a
+# Center Director review is a request DOL already decided once, and DOL lists those apart.
+PWD_WAITING_FIRST = ("IN PROCESS", "RFI ISSUED")
+
+
+def pwd_waiting_by_month(db, first: str, as_of: str, end_ms: int) -> dict[str, int]:
+    """PERM wage requests (P-100) awaiting a first determination at the end of DOL's day (`end_ms`), by the month DOL
+    received them. A request's status then is the status it left at its first change after that moment, or its status
+    now when it hasn't changed since (Dec 6 2026: counting every request not final read June 70 against DOL's 7)."""
+    from lib_db import query_rows  # noqa: PLC0415 - imported where used, as main() does
+    marks = ",".join("?" * len(PWD_WAITING_FIRST))
+    return {str(m): int(n) for m, n in query_rows(db, f"""
+        SELECT m, COUNT(*) FROM (
+          SELECT substr(s.filing_date, 1, 7) AS m,
+                 COALESCE((SELECT e.from_status FROM pwd_case_events e
+                            WHERE e.case_number = s.case_number AND e.changed_at >= ?
+                            ORDER BY e.changed_at LIMIT 1), s.current_status) AS then_status
+            FROM pwd_case_status s
+           WHERE s.filing_date >= ? AND s.filing_date <= ?
+             AND s.case_number >= 'P-100-' AND s.case_number < 'P-100.')
+         WHERE then_status IN ({marks})
+         GROUP BY m""", [end_ms, first, as_of, *PWD_WAITING_FIRST])}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="score and print, write nothing")
@@ -136,13 +160,7 @@ def main() -> int:
             day_end = dt.datetime.combine(dt.date.fromisoformat(pwd_as_of) + dt.timedelta(days=1), dt.time(),
                                           tzinfo=ZoneInfo("America/New_York"))
             end_ms = int(day_end.timestamp() * 1000)
-            ours_by_month = {str(m): int(n) for m, n in query_rows(db, """
-                SELECT substr(s.filing_date, 1, 7), COUNT(*) FROM pwd_case_status s
-                 WHERE s.filing_date >= ? AND s.filing_date <= ?
-                   AND s.case_number >= 'P-100-' AND s.case_number < 'P-100.'
-                   AND (s.is_final = 0 OR (SELECT MIN(e.changed_at) FROM pwd_case_events e
-                                            WHERE e.case_number = s.case_number AND e.to_final = 1) >= ?)
-                 GROUP BY 1""", [first, pwd_as_of, end_ms])}
+            ours_by_month = pwd_waiting_by_month(db, first, pwd_as_of, end_ms)
         got, why = pwd_pending_scores(reading, ours_by_month, source=reading.get("sourceUrl")
                                       or "https://flag.dol.gov/processingtimes", read_on=et_date(int(reading_rows[0][1])))
         scores += got

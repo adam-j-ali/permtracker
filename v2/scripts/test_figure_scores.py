@@ -470,6 +470,54 @@ def test_uscis_waits_say_why():
           "with no USCIS report read, every reason says so")
 
 
+
+
+def test_pwd_waiting_counts_what_dols_table_counts():
+    """DOL's 'remaining requests' table holds requests awaiting a first determination: IN PROCESS and RFI ISSUED on its
+    day. A redetermination or a review is a request DOL already decided once, which it lists apart (Dec 6 2026:
+    counting every request not final read June 70 against DOL's 7 and July 173 against 100; in process and RFIs read
+    8 and 102)."""
+    import sqlite3
+    import score_official_figures as sof
+
+    class Lite:
+        def __init__(self):
+            self.c = sqlite3.connect(":memory:")
+
+        def execute(self, sql, args=()):
+            cur = self.c.execute(sql, list(args))
+            data = cur.fetchall()
+            return {"response": {"result": {
+                "cols": [{"name": d[0]} for d in (cur.description or [])],
+                "rows": [[{"type": "null"} if v is None else {"type": "text", "value": str(v)} for v in r] for r in data]}}}
+
+    db = Lite()
+    db.c.executescript("""
+    CREATE TABLE pwd_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, current_status TEXT, is_final INTEGER,
+                                  visa_type TEXT);
+    CREATE TABLE pwd_case_events (case_number TEXT, changed_at INTEGER, from_status TEXT, to_status TEXT, to_final INTEGER);
+    INSERT INTO pwd_case_status VALUES
+      ('P-100-26150-000001', '2026-06-02', 'IN PROCESS', 0, 'PERM'),
+      ('P-100-26150-000002', '2026-06-03', 'RFI ISSUED', 0, 'PERM'),
+      ('P-100-26150-000003', '2026-06-04', 'PENDING REDETERMINATION', 0, 'PERM'),
+      ('P-100-26150-000004', '2026-06-05', 'PENDING CENTER DIRECTOR REVIEW', 0, 'PERM'),
+      ('P-100-26150-000005', '2026-06-06', 'DETERMINATION ISSUED', 1, 'PERM'),
+      ('P-100-26150-000006', '2026-06-07', 'DETERMINATION ISSUED', 1, 'PERM'),
+      ('P-100-26150-000007', '2026-06-08', 'PENDING REDETERMINATION', 0, 'PERM'),
+      ('P-200-26150-000008', '2026-06-09', 'IN PROCESS', 0, 'H-2B');
+    INSERT INTO pwd_case_events VALUES
+      ('P-100-26150-000005', 2000, 'IN PROCESS', 'DETERMINATION ISSUED', 1),
+      ('P-100-26150-000006', 500, 'IN PROCESS', 'DETERMINATION ISSUED', 1),
+      ('P-100-26150-000007', 1500, 'IN PROCESS', 'DETERMINATION ISSUED', 1),
+      ('P-100-26150-000007', 2500, 'DETERMINATION ISSUED', 'PENDING REDETERMINATION', 0);
+    """)
+    got = sof.pwd_waiting_by_month(db, "2026-06-01", "2026-06-30", 1000)
+    # Waiting on DOL's day (end 1000): 000001 in process, 000002 RFI, 000005 decided only after it (at 2000), and
+    # 000007 in process then (decided at 1500, redetermined at 2500). Not: the redetermination and review, 000006
+    # decided before it, and the H-2B request (P-200).
+    check(got == {"2026-06": 4}, f"waiting on DOL's day counts first determinations only: {got}")
+
+
 def main() -> int:
     for fn in (test_pending_two_ways, test_no_census_scores_nothing, test_analyst_review_windows, test_analyst_review_edges,
                test_pwd_pending_waits_for_a_month_end_after_the_fix, test_pwd_pending_by_month,
@@ -477,7 +525,7 @@ def main() -> int:
                test_receipts_months_that_score_nothing, test_month_end_reading_counts_open_cases,
                test_month_end_reading_margins_from_draws, test_month_end_reading_only_from_figures_at_the_month_end,
                test_pending_month_end_scores, test_pending_months_that_score_nothing, test_month_end_kept_once,
-               test_uscis_waits_say_why):
+               test_uscis_waits_say_why, test_pwd_waiting_counts_what_dols_table_counts):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
