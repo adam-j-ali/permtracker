@@ -396,6 +396,66 @@ describe("bulletin alerts", () => {
     expect(alertSends()).toHaveLength(1);
   });
 
+  it("sends a move once when two sweeps run at the same time", async () => {
+    const t = createTestContext();
+    await confirmedSub(t);
+    const alertSends = () => resendSends.filter((s) => s.subject.includes("moved in the"));
+
+    await t.action(internal.bulletinAlerts.sweep, {});
+    bulletin.month = "2026-11";
+    bulletin.finalAction = { EB2: { worldwide: "C", india: "01NOV21" } };
+    // The 17:25 hourly run, the 17:30 daily run and a run's own reschedule can all be in flight at once.
+    const [a, b] = await Promise.all([
+      t.action(internal.bulletinAlerts.sweep, {}),
+      t.action(internal.bulletinAlerts.sweep, {}),
+    ]);
+    expect(a.sent + b.sent).toBe(1);
+    expect(alertSends()).toHaveLength(1);
+  });
+
+  it("claims a row's new bulletin once, frees a claim whose send failed, and records a lapsed one whose email went", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const t = createTestContext();
+      await confirmedSub(t);
+      await t.action(internal.bulletinAlerts.sweep, {});
+      const row = await t.run(async (ctx) =>
+        ctx.db.query("bulletinAlerts").withIndex("by_email", (q) => q.eq("email", EMAIL)).first(),
+      );
+      const id = row!._id;
+
+      expect(await t.mutation(internal.bulletinAlerts.claimBulletinSend, { id, month: "2026-11", cutoff: "01NOV21" })).toBe(true);
+      expect(await t.mutation(internal.bulletinAlerts.claimBulletinSend, { id, month: "2026-11", cutoff: "01NOV21" })).toBe(false);
+      // The month it already holds is never a claim.
+      expect(await t.mutation(internal.bulletinAlerts.claimBulletinSend, { id, month: "2026-09", cutoff: "01SEP21" })).toBe(false);
+
+      await t.mutation(internal.bulletinAlerts.releaseBulletinSend, { id });
+      expect(await t.mutation(internal.bulletinAlerts.claimBulletinSend, { id, month: "2026-11", cutoff: "01NOV21" })).toBe(true);
+
+      // The run holding that claim died after its email reached the outbox: 15 minutes on, it's recorded as told.
+      await t.run(async (ctx) => {
+        await ctx.db.insert("alertOutbox", {
+          email: EMAIL,
+          kind: "bulletin",
+          ref: `bulletin:${id}`,
+          status: "sent",
+          subject: "EB2 India moved",
+          summary: { title: "EB2 India", line: "moved", url: "https://permtracker.app/visa-bulletin" },
+          createdAt: Date.now(),
+          sentAt: Date.now(),
+        });
+      });
+      vi.setSystemTime(Date.now() + 16 * 60 * 1000);
+      expect(await t.mutation(internal.bulletinAlerts.claimBulletinSend, { id, month: "2026-11", cutoff: "01NOV21" })).toBe(false);
+      const told = await t.run(async (ctx) => ctx.db.get(id));
+      expect(told!.lastSeenBulletin).toBe("2026-11");
+      expect(told!.lastSeenCutoff).toBe("01NOV21");
+      expect(told!.sendingMonth).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does not resurrect an unsubscribed series via a replayed confirm link", async () => {
     const t = createTestContext();
     await confirmedSub(t);
