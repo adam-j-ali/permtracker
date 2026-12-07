@@ -24,6 +24,11 @@ const LEGACY_PARAMS = ["redirect"];
 const MAX = 512;
 const BASE = "https://return.invalid";
 const SECTION = /^#[A-Za-z0-9_-]{1,64}$/;
+/** A key to a case someone shares with you (`#pcl_` and 40 letters, convex/lib/clientCaseLinks.ts): never a section
+ * to return to, since a return address reaches a server in a query string. The tab carries it across sign-in instead
+ * (src/lib/clientLinkKeyCarry.ts). */
+const CLIENT_LINK_KEY = /^#pcl_[A-Za-z0-9]{40}$/;
+const isSection = (hash: string) => SECTION.test(hash) && !CLIENT_LINK_KEY.test(hash);
 const NEVER = ["/login", "/signup", "/reset-password", "/start", "/api"];
 
 export function safeReturnPath(raw: string | null | undefined): string | null {
@@ -42,7 +47,7 @@ export function safeReturnPath(raw: string | null | undefined): string | null {
   if (NEVER.some((p) => path === p || path.startsWith(`${p}/`))) return null;
   // An encoded line break (%0d%0a) decodes to a header split in any code that decodes the path again.
   if (/%0[0-9a-f]|%7f/i.test(raw)) return null;
-  const section = SECTION.test(url.hash) ? url.hash : "";
+  const section = isSection(url.hash) ? url.hash : "";
   return `${path}${url.search}${section}`;
 }
 
@@ -52,7 +57,7 @@ export function returnPathFrom(search: string, hash: string): string | null {
   const raw = [RETURN_PARAM, ...LEGACY_PARAMS].map((k) => params.get(k)).find((v) => v !== null) ?? null;
   const path = safeReturnPath(raw);
   if (!path) return null;
-  if (path.includes("#") || !SECTION.test(hash)) return path;
+  if (path.includes("#") || !isSection(hash)) return path;
   return `${path}${hash}`;
 }
 

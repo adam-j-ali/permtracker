@@ -20,6 +20,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { easternDay } from "@/lib/time";
+import { takeClientLinkKey } from "@/lib/clientLinkKeyCarry";
 import { PageHeading } from "../../../components/PageHeading";
 
 function subscribe(onChange: () => void): () => void {
@@ -29,6 +30,15 @@ function subscribe(onChange: () => void): () => void {
 
 /** The key after the `#`, or "" when there is none. Null on the server, which never sees it. */
 function useKeyFromAddress(): string | null {
+  // Back from sign-in: the key the sign-in page kept for this tab goes back after the `#` before the first read
+  // (src/lib/clientLinkKeyCarry.ts).
+  useState(() => {
+    if (typeof window !== "undefined" && !window.location.hash) {
+      const kept = takeClientLinkKey();
+      if (kept) window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${kept}`);
+    }
+    return null;
+  });
   return useSyncExternalStore(
     subscribe,
     () => window.location.hash.slice(1),

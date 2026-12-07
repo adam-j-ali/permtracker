@@ -63,6 +63,16 @@ describe("the invitation page", () => {
     await waitFor(() => expect(state.replace).toHaveBeenCalledWith("/cases/shared/link1"));
   });
 
+  it("back from sign-in with no key in its address, it takes the one the sign-in page kept for this tab", async () => {
+    window.history.replaceState(null, "", "/cases/shared/accept");
+    window.sessionStorage.setItem("pt-client-link-key", KEY);
+    state.invitation = open;
+    render(<AcceptInvitationClient />);
+    expect(await screen.findByText("Robotics Engineer at ACME Robotics")).toBeInTheDocument();
+    expect(state.queryArgs).toContainEqual({ key: KEY });
+    expect(window.sessionStorage.getItem("pt-client-link-key")).toBeNull();
+  });
+
   it("declines with one click and takes the key out of the address", async () => {
     state.invitation = open;
     state.decline.mockResolvedValue({ ok: true });

@@ -1,4 +1,5 @@
 import { SentryClientInit } from "@/components/layout/SentryClientInit";
+import { ClientLinkKeyKeeper } from "@/components/auth/ClientLinkKeyKeeper";
 import { ConvexProviders } from "@/app/providers";
 import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
 
@@ -23,6 +24,8 @@ export default function AuthLayout({
       {/* Sentry client: error capture + stale-deploy reload. No session
           replay anywhere; auth pages carry credential fields. */}
       <SentryClientInit />
+      {/* An invitation key after the `#` moves to the tab before any link here can carry it. */}
+      <ClientLinkKeyKeeper />
 
       <main
         id="main-content"

@@ -104,3 +104,23 @@ describe("authPageHref", () => {
     expect(authPageHref("/signup", "", "")).toBe("/signup");
   });
 });
+
+describe("an invitation key never rides in a return address", () => {
+  // `#pcl_` and 40 letters is a key to someone's shared case (convex/lib/clientCaseLinks.ts): in a return address it
+  // reaches a server in a query string (the sign-up link's next=, Google's redirect). The tab keeps it instead.
+  const KEY = `#pcl_${"Ab3".repeat(13)}z`;
+
+  it("leaves it out of the return path built from the sign-in page's own address", () => {
+    expect(returnPathFrom("?next=%2Fcases%2Fshared%2Faccept", KEY)).toBe("/cases/shared/accept");
+    expect(authPageHref("/signup", "?next=%2Fcases%2Fshared%2Faccept", KEY)).not.toContain("pcl_");
+  });
+
+  it("drops it from a return address that already holds it", () => {
+    expect(safeReturnPath(`/cases/shared/accept${KEY}`)).toBe("/cases/shared/accept");
+    expect(loginHrefFor(`/cases/shared/accept${KEY}`)).not.toContain("pcl_");
+  });
+
+  it("still keeps an ordinary section", () => {
+    expect(returnPathFrom("?next=%2Fsettings", "#calendar")).toBe("/settings#calendar");
+  });
+});
