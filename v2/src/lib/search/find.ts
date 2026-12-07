@@ -20,7 +20,9 @@ import { softFail } from "@/lib/softRead";
 import { targetFor } from "./address";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "./limits";
 import { batchParam, readNumbers } from "./numbers";
+import { MATCH, matchScore } from "./paletteRank";
 import { searchToParams, type SearchQuery } from "./query";
+import { staticIndex, type SiteIndexEntry } from "./siteIndex";
 import { understand } from "./understand";
 
 /** The longest line read: the search's own cap, applied before anything walks the words. */
@@ -44,7 +46,7 @@ export interface FindReads {
   jobFilings(text: string): Promise<number>;
 }
 
-export type FindReason = "empty" | "batch" | "record" | "number" | "name" | "name-search" | "search";
+export type FindReason = "empty" | "batch" | "record" | "number" | "page" | "name" | "name-search" | "search";
 
 export interface FindAnswer {
   href: string;
@@ -58,6 +60,33 @@ export const ONE_NAME_SHARE = 0.8;
 const PAGE_BASE: Record<FindName["kind"], string> = { employer: "/perm-employers", attorney: "/perm-attorneys" };
 
 const byCases = (a: FindName, b: FindName) => b.cases - a.cases;
+
+/**
+ * The site's own pages, by the palette's scoring (paletteRank.ts): its name or a question it answers. Before the names
+ * a page must be named exactly or in the words' order (4 or more); after them, every word at a word's start does (3).
+ * It must also be clearly ahead of the next page: an exact name over any other kind, else by PAGE_MARGIN. Dec 6 2026:
+ * "visa bulletin", "nvc" and "self petition" went to the case search, and "ds-260" opened the case lookup as a number.
+ */
+const PAGE_FIRST = 4;
+const PAGE_AFTER_NAMES = 3;
+const PAGE_MARGIN = 0.3;
+
+let pageIndex: readonly SiteIndexEntry[] | null = null;
+
+/** The one page the line names at `floor` or better, or null. */
+function thePage(line: string, floor: number): string | null {
+  pageIndex ??= staticIndex();
+  const best = new Map<string, number>();
+  for (const e of pageIndex) {
+    const score = matchScore(line, { name: e.label, aliases: e.aliases, keywords: e.keywords });
+    if (score > (best.get(e.href) ?? 0)) best.set(e.href, score);
+  }
+  const [first, second] = [...best.entries()].sort((a, b) => b[1] - a[1]);
+  if (!first || first[1] < floor) return null;
+  const next = second?.[1] ?? 0;
+  const clear = first[1] >= MATCH.exact ? next < MATCH.exact : first[1] - next >= PAGE_MARGIN;
+  return clear ? first[0] : null;
+}
 
 /** Two letters or more, and more letters than digits: words, not a number. The case page's own test. */
 function wordsMoreThanDigits(text: string): boolean {
@@ -123,6 +152,12 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
   if (record) return { href: record, reason: "record" };
   // A receipt or a case number cut short: its page says what the whole one looks like.
   if (looksLikeReceipt(line)) return { href: `/uscis-case-status?receipt=${encodeURIComponent(line)}`, reason: "number" };
+  // A page named exactly or in order, when words are left once a state, a time, a program and an outcome are read
+  // ("texas" alone is the state; "h1b" alone the program's search). A form's name ("DS-260") is its page, never a number.
+  const whole = understand(line);
+  const wordsLeft = whole.kind === "search" && Boolean(whole.query.text);
+  const named = wordsLeft ? thePage(line, PAGE_FIRST) : null;
+  if (named) return { href: named, reason: "page" };
   const plain = understand(line, { states: false });
   // Never a record here: targetFor reads numbers and receipts by the same rule.
   if (plain.kind !== "search") return { href: CASE_SEARCH_PATH, reason: "search" };
@@ -151,7 +186,11 @@ export async function findTarget(raw: string, reads: FindReads, { master }: { ma
     }
   }
 
+  // A page every word of the line points to, once no name took it.
+  const pointed = wordsLeft ? thePage(line, PAGE_AFTER_NAMES) : null;
+  if (pointed) return { href: pointed, reason: "page" };
+
   if (!master) return { href: caseSearchHref({ q: line }), reason: "search" };
-  const full = understand(line);
+  const full = whole;
   return { href: full.kind === "search" ? searchHref(full.query) : CASE_SEARCH_PATH, reason: "search" };
 }
