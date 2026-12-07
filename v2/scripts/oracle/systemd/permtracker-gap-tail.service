@@ -1,0 +1,22 @@
+# The gap backfill's daily tail on its own (Dec 7 2026): the days that just left the nightly sweep's window, asked of
+# DOL once, beside the full-history backfill (permtracker-gap-backfill.service), whose June 2017 days take a day or
+# more each and kept the tail waiting from Oct 3. It keeps its own record (perm_docs gap_backfill_tail) and writes a
+# run row each day, so the health check sees it working. Once the history is done, it exits and the history's own
+# loop sweeps the tail. Run by permtracker-gap-tail.timer.
+[Unit]
+Description=PERM Tracker gap backfill, the daily tail (days that just left the nightly window)
+After=network-online.target permtracker-db.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=permtracker
+WorkingDirectory=/srv/permtracker/repo/v2
+EnvironmentFile=/srv/permtracker/app/env/uscis.env
+ExecStart=/usr/bin/python3 scripts/backfill_serial_gaps.py --tail-only --pace 1.5
+TimeoutStartSec=6h
+Nice=10
+CPUWeight=25
+IOWeight=25
+MemoryHigh=512M
+MemoryMax=1G

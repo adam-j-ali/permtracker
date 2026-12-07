@@ -1,0 +1,8 @@
+[Unit]
+Description=PERM Tracker gap backfill's daily tail, at 10:20 AM Eastern (outside the sweeps' quiet hours)
+[Timer]
+OnCalendar=*-*-* 10:20:00 America/New_York
+Persistent=true
+AccuracySec=1min
+[Install]
+WantedBy=timers.target
