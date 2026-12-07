@@ -8,6 +8,7 @@ import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
 import { auth } from "./auth";
 import { recordError } from "./lib/errorRecording";
 import { isLiveContactEventType } from "./marketingWebhook";
+import { undeliverableFrom } from "./lib/resendEvents";
 import { Webhook } from "svix";
 import { verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION, isPolicyVersion, policyAcceptPurpose } from "./lib/policyConsent";
@@ -116,6 +117,26 @@ http.route({
         await recordError(ctx, "webhook", "http.resendInbound.parse", parseError);
         return new Response(JSON.stringify({ error: "Malformed JSON payload" }), {
           status: 400,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+
+      // An address that can't take mail (a hard bounce, a spam complaint, Resend's suppression list): every list
+      // mail to it stops (convex/undeliverable.ts). A failed write answers 500, so Resend sends the event again; the
+      // stop is idempotent.
+      const undeliverable = undeliverableFrom(body);
+      if (undeliverable) {
+        try {
+          await ctx.runMutation(internal.undeliverable.stopMailTo, undeliverable);
+        } catch (error) {
+          await recordError(ctx, "webhook", "http.resendInbound.undeliverable", error);
+          return new Response(JSON.stringify({ error: "Failed to persist event" }), {
+            status: 500,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
           headers: { "Content-Type": "application/json" },
         });
       }

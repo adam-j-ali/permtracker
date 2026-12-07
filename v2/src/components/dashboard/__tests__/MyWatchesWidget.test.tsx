@@ -52,7 +52,7 @@ describe("MyWatchesWidget", () => {
     expect(screen.getByRole("heading", { name: /your email alerts/i })).toBeInTheDocument();
     expect(screen.getByText("G-100-26001-123456")).toBeInTheDocument();
     expect(screen.getByText("IOE0000000012")).toBeInTheDocument();
-    expect(screen.getByText("EB2 India")).toBeInTheDocument();
+    expect(screen.getByText("EB-2 India")).toBeInTheDocument();
     // An alert never confirmed isn't live, so it isn't listed.
     expect(screen.queryByText("G-100-26001-654321")).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^stop /i })).toHaveLength(3);

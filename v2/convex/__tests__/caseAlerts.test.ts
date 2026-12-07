@@ -729,6 +729,14 @@ describe("the change detector", () => {
     expect(await t.mutation(internal.caseAlerts.claimAlertSend, { id, status: "RFI ISSUED", isFinal: false })).toBe(true);
   });
 
+  it("refuses a claim on a row its person stopped after the sweep read it", async () => {
+    // The sweep reads its rows, then the mirror, then earlier sends run: a stop link clicked in between must win.
+    const t = createTestContext();
+    const id = await seededSubscription(t, "person@example.com", "ANALYST REVIEW");
+    await t.run(async (ctx) => ctx.db.patch(id, { unsubscribedAt: Date.now() }));
+    expect(await t.mutation(internal.caseAlerts.claimAlertSend, { id, status: "RFI ISSUED", isFinal: false })).toBe(false);
+  });
+
   it("sends a moved case at once, even to an address already mailed today that follows more", async () => {
     // Owner's call, Oct 7 2026: a status change never waits for the daily
     // bundle. Without IMMEDIATE_KINDS this address (mailed today, two live

@@ -110,6 +110,7 @@ export const enqueueRetry = internalMutation({
     error: v.string(),
     quota: v.boolean(),
     refs: v.optional(v.array(v.string())),
+    idempotencyKey: v.optional(v.string()),
   },
   returns: v.object({ ok: v.boolean(), reason: v.optional(v.string()) }),
   handler: async (ctx, args) => {
@@ -134,6 +135,7 @@ export const enqueueRetry = internalMutation({
       attempts: 0,
       lastError: args.error.slice(0, 500),
       ...(args.refs ? { refs: args.refs.slice(0, 50) } : {}),
+      ...(args.idempotencyKey ? { idempotencyKey: args.idempotencyKey.slice(0, 256) } : {}),
     });
     const row = await countOnDay(ctx, "retried");
     await alertOnce(
@@ -178,7 +180,9 @@ export const hasDueRetry = internalQuery({
  */
 export const claimRetries = internalMutation({
   args: { limit: v.number() },
-  returns: v.array(v.object({ id: v.id("emailRetries"), kind: v.string(), payload: v.string() })),
+  returns: v.array(
+    v.object({ id: v.id("emailRetries"), kind: v.string(), payload: v.string(), idempotencyKey: v.optional(v.string()) }),
+  ),
   handler: async (ctx, args) => {
     const now = Date.now();
     const old = await ctx.db
@@ -190,7 +194,7 @@ export const claimRetries = internalMutation({
       const row = await countOnDay(ctx, "lost", old.length);
       await alertOnce(ctx, row, "Queued emails were given up on", failedBody(old[0]!.kind, old[0]!.lastError, "they kept failing for two weeks"));
     }
-    const out: { id: Id<"emailRetries">; kind: string; payload: string }[] = [];
+    const out: { id: Id<"emailRetries">; kind: string; payload: string; idempotencyKey?: string }[] = [];
     if (args.limit <= 0) return out;
     const due = await ctx.db
       .query("emailRetries")
@@ -206,7 +210,7 @@ export const claimRetries = internalMutation({
         continue;
       }
       await ctx.db.patch(r._id, { claimedAt: now, attempts: r.attempts + 1 });
-      out.push({ id: r._id, kind: r.kind, payload: r.payload });
+      out.push({ id: r._id, kind: r.kind, payload: r.payload, ...(r.idempotencyKey ? { idempotencyKey: r.idempotencyKey } : {}) });
     }
     return out;
   },
@@ -283,7 +287,7 @@ export const retrySummary = internalQuery({
 export async function drainRetries(ctx: ActionCtx, resend: Resend, room: number): Promise<number> {
   if (room <= 0) return 0;
   const { sendEmailWithRetry } = await import("./lib/email");
-  const rows: { id: Id<"emailRetries">; kind: string; payload: string }[] = await ctx.runMutation(
+  const rows: { id: Id<"emailRetries">; kind: string; payload: string; idempotencyKey?: string }[] = await ctx.runMutation(
     internal.emailLedger.claimRetries,
     { limit: room },
   );
@@ -300,7 +304,7 @@ export async function drainRetries(ctx: ActionCtx, resend: Resend, room: number)
       });
       continue;
     }
-    const result = await sendEmailWithRetry(resend, params);
+    const result = await sendEmailWithRetry(resend, params, 3, row.idempotencyKey ? { idempotencyKey: row.idempotencyKey } : {});
     if (result.error) {
       await ctx.runMutation(internal.emailLedger.settleRetry, { id: row.id, ok: false, error: result.error });
     } else {

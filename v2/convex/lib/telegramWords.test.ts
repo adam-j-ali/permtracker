@@ -60,7 +60,7 @@ describe("a case's message", () => {
 
   it("says a decision is the last message", () => {
     const m = caseMessage({ caseNumber: CASE, from: "ANALYST REVIEW", to: "CERTIFIED", isFinal: true });
-    expect(m.text).toContain("DOL has decided this case, so this is the last message about it.");
+    expect(m.text).toContain("DOL has decided this case. We'll keep watching it for a year in case it's appealed or reopened, and tell you here only if it moves.");
     expect(m.text).not.toContain("moves again");
   });
 });
@@ -80,8 +80,8 @@ describe("a block's message", () => {
 describe("a bulletin line's message", () => {
   it("is the email's opening, and opens the line's page", () => {
     const m = bulletinMessage({ month: "2026-12", category: "EB2", country: "india", from: "01JAN13", to: "15MAR13" });
-    expect(m.text.split("\n")[0]).toBe("The State Department's December 2026 visa bulletin changed the final-action cutoff for EB2 India.");
-    expect(m.text).toContain("Before: 01JAN13\nNow: 15MAR13");
+    expect(m.text.split("\n")[0]).toBe("The State Department's December 2026 visa bulletin changed the final-action cutoff for EB-2 India.");
+    expect(m.text).toContain("Before: January 1, 2013\nNow: March 15, 2013");
     expect(m.url).toBe("https://permtracker.app/visa-bulletin/categories/eb2-india");
   });
 });

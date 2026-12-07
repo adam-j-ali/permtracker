@@ -617,6 +617,26 @@ describe("the alerts", () => {
     expect(alerts()).toHaveLength(1);
   });
 
+  it("stop for an address on the blocklist after its one refused send, and charge the pool nothing more", async () => {
+    vi.stubEnv("BLOCKED_EMAILS", PERSON);
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A, "Case Was Received");
+    await post(t, [result(A, "Case Was Approved", "approved")]);
+    await drain(t);
+    expect(alerts()).toHaveLength(0);
+    // The address can never take mail: the watch ends instead of being tried every 30 minutes forever.
+    expect(await watches(t)).toHaveLength(0);
+    const charged = () =>
+      t.run(async (ctx) =>
+        (await ctx.db.query("rateLimits").collect()).filter((r) => r.action === BUDGETS.uscisAlert.key).length,
+      );
+    const before = await charged();
+    vi.advanceTimersByTime(HOUR);
+    expect(await t.mutation(internal.uscisAlerts.sendDue, {})).toEqual({ addresses: 0 });
+    await drain(t);
+    expect(await charged()).toBe(before);
+  });
+
   it("keep watching a year after a final status, then end the watch", async () => {
     const t = createTestContext();
     await seedWatch(t, PERSON, A, "Case Was Approved");
@@ -630,6 +650,42 @@ describe("the alerts", () => {
     expect(await watches(t)).toHaveLength(0);
     expect(await receipts(t)).toHaveLength(0);
     expect(await (await list(t)).json()).toEqual({ receipts: [], capped: false });
+  });
+
+  it("send the watch's last email once the pool has room, never dropping it", async () => {
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A, "Case Was Approved");
+    await post(t, [result(A, "Case Was Approved", "approved")]);
+    vi.advanceTimersByTime(WATCH_AFTER_FINAL_MS + 24 * HOUR);
+    await t.run(async (ctx) => {
+      for (let i = 0; i < BUDGETS.uscisAlert.limit; i++) {
+        await ctx.db.insert("rateLimits", {
+          key: `${BUDGETS.uscisAlert.key}:all`,
+          identifier: "all",
+          action: BUDGETS.uscisAlert.key,
+          timestamp: Date.now() - i * 1000,
+        });
+      }
+    });
+    await post(t, [result(A, "Case Was Approved", "approved")]);
+    expect(await watches(t)).toHaveLength(0);
+    await drain(t);
+    const ended = sends.filter((s) => String(s.subject).startsWith("We've stopped watching"));
+    expect(ended).toHaveLength(1);
+    expect(to(ended[0]!)).toBe(PERSON);
+  });
+
+  it("record the watch's last email where the owner reads when it can't be sent after a day of tries", async () => {
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A, "Case Was Approved");
+    await post(t, [result(A, "Case Was Approved", "approved")]);
+    vi.advanceTimersByTime(WATCH_AFTER_FINAL_MS + 24 * HOUR);
+    global.fetch = (async () =>
+      new Response(JSON.stringify({ name: "validation_error", message: "stubbed" }), { status: 422 })) as unknown as typeof fetch;
+    await post(t, [result(A, "Case Was Approved", "approved")]);
+    await drain(t);
+    const errors = await t.run(async (ctx) => ctx.db.query("systemErrors").collect());
+    expect(errors.filter((e) => e.operation === "uscisAlerts.sendWatchEnded")).toHaveLength(1);
   });
 
   it("start the year again when a final status moves on", async () => {

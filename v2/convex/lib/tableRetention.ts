@@ -87,6 +87,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   alertOutbox: { kind: "pruned", rule: "a row is deleted once its email is sent" },
   dailyReports: { kind: "pruned", rule: "one row per Eastern day, deleted after 60 days (convex/dailyReport.ts)" },
   budgetRefusals: { kind: "pruned", rule: "one row per pool and day, cleared with the daily report's history" },
+  channelSendDays: { kind: "pruned", rule: "one row per channel and day, deleted after 30 days (alertOutbox.prune)" },
   authOutcomes: { kind: "pruned", rule: "one row per Eastern day, cleared with the daily report's history" },
   serverWatch: { kind: "bounded", rule: "one row, the off-server alarm's state" },
   emailDays: { kind: "pruned", rule: "one row per day, deleted after 400 days (RETENTION_DAYS)" },

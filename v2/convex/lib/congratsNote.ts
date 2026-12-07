@@ -142,6 +142,15 @@ export function isReceiptApproval(status: string | undefined): boolean {
   return /\bapproved\b/i.test(status ?? "") && !/\b(reinstated|reversed|affirmed)\b/i.test(status ?? "");
 }
 
+/**
+ * A status in USCIS's approved group that's still good news. USCIS files a card that went wrong under approved too
+ * ("Card Was Returned To USCIS", "Card Was Destroyed", "Card Was Determined As Undeliverable By The Post Office",
+ * "Card Is Being Returned to USCIS by Post Office"): nobody is congratulated for one of those.
+ */
+export function isReceiptGoodNews(status: string | undefined): boolean {
+  return !/\b(returned|destroyed|undeliverable)\b/i.test(status ?? "");
+}
+
 /** A receipt as the note names it: "your I-485, " and the receipt number. */
 function receiptThing(c: NoteCase): string {
   return `your ${c.form || "USCIS case"}, ${c.caseNumber}`;

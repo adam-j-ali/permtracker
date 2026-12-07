@@ -1833,6 +1833,8 @@ export default defineSchema({
     alertId: v.optional(v.id("caseStatusAlerts")),
     /** The USCIS receipt watch the note is for (Dec 1 2026). */
     watchId: v.optional(v.id("uscisWatches")),
+    /** The case saved in an account the note is for, its decision told by the saved-case watch (convex/appCaseWatch.ts). */
+    caseId: v.optional(v.id("cases")),
     email: v.string(),
     /** A DOL case number, or a receipt number. */
     caseNumber: v.string(),
@@ -1855,6 +1857,7 @@ export default defineSchema({
   })
     .index("by_alert", ["alertId"])
     .index("by_watch", ["watchId"])
+    .index("by_case", ["caseId"])
     .index("by_email", ["email"])
     .index("by_state_due", ["state", "dueOn"]),
 
@@ -1886,6 +1889,14 @@ export default defineSchema({
     lastSeenCutoff: v.optional(v.string()),
     /** Which bulletin month lastSeenCutoff came from, "YYYY-MM". */
     lastSeenBulletin: v.optional(v.string()),
+    /**
+     * A sweep's claim on the alert for one bulletin month, written before the send and cleared when it's recorded
+     * or fails (bulletinAlerts.claimBulletinSend), so two sweeps running at once send it once. `sendingCutoff` is
+     * the cutoff that email tells, recorded as told when a lapsed claim's email is found in the outbox.
+     */
+    sendingMonth: v.optional(v.string()),
+    sendingCutoff: v.optional(v.string()),
+    sendingAt: v.optional(v.number()),
 
     /** Null until the address is confirmed; nothing is ever sent before then. */
     confirmedAt: v.optional(v.number()),
@@ -2283,7 +2294,9 @@ export default defineSchema({
     lastSeenStatus: v.optional(v.string()),
     createdAt: v.number(),
     lastCheckedAt: v.optional(v.number()),
-    /** Set when the case reached a final status, the browser revoked, or the person stopped it. */
+    /** When DOL's decision was seen: the year of watching for an appeal runs from here (convex/lib/caseWatchRules.ts). */
+    decidedAt: v.optional(v.number()),
+    /** Set a year after the decision with nothing new, when the browser revoked, or when the person stopped it. */
     closedAt: v.optional(v.number()),
     failures: v.number(),
   })
@@ -2390,7 +2403,12 @@ export default defineSchema({
     lastSeenCutoff: v.optional(v.string()),
     createdAt: v.number(),
     lastCheckedAt: v.optional(v.number()),
-    /** Set when the chat sent /stop, blocked the bot, deliveries kept failing, DOL decided the case, or the watch retired. */
+    /** A DOL case's decision, when seen: the year of watching for an appeal runs from here (convex/lib/caseWatchRules.ts). */
+    decidedAt: v.optional(v.number()),
+    /**
+     * Set when the chat sent /stop, blocked the bot, deliveries kept failing, a DOL case went a year after its decision
+     * with nothing new, or a receipt's watch retired.
+     */
     closedAt: v.optional(v.number()),
     failures: v.number(),
   })
@@ -2551,6 +2569,12 @@ export default defineSchema({
      * the same keys; cleared at a confirming click, as `toldKeys` starts over then.
      */
     hookToldKeys: v.optional(v.array(v.string())),
+    /**
+     * A send's claim on news it's about to email (blockAlerts.claimBlockSend), written before the send and cleared
+     * when it's recorded or fails, so two runs for one block email it once.
+     */
+    sendingKeys: v.optional(v.array(v.string())),
+    sendingAt: v.optional(v.number()),
     followingFrom: v.optional(v.string()),
     lastAlertSentAt: v.optional(v.number()),
     alertCount: v.optional(v.number()),
@@ -2851,6 +2875,20 @@ export default defineSchema({
    * day. The admin panel's "time to move off Resend's free plan" signal; see
    * convex/lib/alertBudgets.ts. Pruned after 30 days.
    */
+  /**
+   * What browser notifications and Telegram messages did each Eastern day, for the morning report
+   * (convex/channelSends.ts): one row per day and channel, added to at the end of each send run. `held` counts runs
+   * that stopped with messages still owed (the day's Telegram messages spent, Telegram's flood limit, a run's cap).
+   */
+  channelSendDays: defineTable({
+    day: v.string(),
+    channel: v.union(v.literal("push"), v.literal("telegram")),
+    sent: v.number(),
+    failed: v.number(),
+    closed: v.number(),
+    held: v.number(),
+  }).index("by_day_channel", ["day", "channel"]),
+
   budgetRefusals: defineTable({
     day: v.string(),
     /** A key of BUDGETS in convex/lib/alertBudgets.ts. */
@@ -2937,6 +2975,8 @@ export default defineSchema({
      * opt-out drops the email here too, not only in the outbox (Oct 10 2026).
      */
     refs: v.optional(v.array(v.string())),
+    /** The Idempotency-Key the first try sent (an alert's), sent again so Resend never delivers it twice. */
+    idempotencyKey: v.optional(v.string()),
   })
     .index("by_next", ["nextAttemptAt"])
     .index("by_queuedAt", ["queuedAt"])

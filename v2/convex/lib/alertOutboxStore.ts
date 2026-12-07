@@ -33,8 +33,10 @@ export async function dropQueued(
   for await (const row of ctx.db
     .query("alertOutbox")
     .withIndex("by_email_status", (q) => q.eq("email", email).eq("status", "queued"))) {
+    // A row's ref may carry more after its id (a block's news keys, `block:<id>:m25:all`), so a row's scope also
+    // matches as a prefix ending at a colon, as the retry queue's match below does.
     const matches =
-      scope === "all" || scope === row.kind || scope === row.ref;
+      scope === "all" || scope === row.kind || scope === row.ref || row.ref.startsWith(`${scope}:`);
     if (!matches) continue;
     await ctx.db.patch(row._id, { status: "dropped", html: undefined, text: undefined });
     dropped += 1;

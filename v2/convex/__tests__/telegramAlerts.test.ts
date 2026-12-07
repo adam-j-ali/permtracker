@@ -447,6 +447,32 @@ describe("a receipt's messages", () => {
     }
   });
 
+  it("counts each run's sends, failures and early stops for the morning report", async () => {
+    const t = createTestContext();
+    await followReceipt(t);
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Received")] });
+    const moveTo = (status: string) =>
+      t.run(async (ctx) => {
+        const h = await ctx.db.query("uscisReceipts").first();
+        await ctx.db.patch(h!._id, { status });
+      });
+    const today = async () =>
+      t.run(async (ctx) => (await ctx.db.query("channelSendDays").collect()).filter((r) => r.channel === "telegram"));
+
+    await moveTo("Case Was Approved");
+    answer = () => ({ status: 500, json: { ok: false, error_code: 500, description: "Internal Server Error" } });
+    await t.action(internal.telegramSend.sendForReceipts, { receipts: [R2] });
+    answer = () => ({ status: 200, json: { ok: true, result: {} } });
+    await t.action(internal.telegramSend.sendForReceipts, { receipts: [R2] });
+    await moveTo("Card Was Mailed To Me");
+    await spend(t, TELEGRAM_BUDGETS.send.key, TELEGRAM_BUDGETS.send.limit);
+    await t.action(internal.telegramSend.sendForReceipts, { receipts: [R2] });
+
+    const rows = await today();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ sent: 1, failed: 1, closed: 0, held: 1 });
+  });
+
   it("ends with the receipt's email watches a year after a final decision", async () => {
     const t = createTestContext();
     await followReceipt(t);
@@ -498,22 +524,45 @@ describe("a DOL case's messages", () => {
     expect(list.caseNumbers).toContain(CASE);
   });
 
-  it("are silent on the first status, then one per move, and end with DOL's decision", async () => {
+  it("are silent on the first status, then one per move, and keep watching a year after DOL's decision", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.UTC(2026, 9, 1, 12));
+      const t = createTestContext();
+      await followCase(t);
+      query.mockResolvedValue([[{ case_number: CASE, current_status: "ANALYST REVIEW", is_final: 0 }]]);
+      expect((await t.action(internal.telegramSend.sweepCases, {})).seeded).toBe(1);
+      expect(sent()).toHaveLength(0);
+
+      query.mockResolvedValue([[{ case_number: CASE, current_status: "CERTIFIED", is_final: 1 }]]);
+      const out = await t.action(internal.telegramSend.sweepCases, {});
+      expect(out.sent).toBe(1);
+      expect(sent()[0]!.text).toContain("Was: ANALYST REVIEW\nNow: CERTIFIED");
+      expect(sent()[0]!.text).toContain("We'll keep watching it for a year in case it's appealed or reopened");
+      expect((await follows(t))[0]?.closedAt, "an appeal may follow a decision").toBeUndefined();
+
+      await t.action(internal.telegramSend.sweepCases, {});
+      expect(sent()).toHaveLength(1);
+
+      // A year after the decision with nothing new, the follow ends, quietly.
+      vi.setSystemTime(Date.now() + 366 * 86_400_000);
+      await t.action(internal.telegramSend.sweepCases, {});
+      expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
+      expect(sent()).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("never tell a certification lapsing on its own clock", async () => {
     const t = createTestContext();
     await followCase(t);
-    query.mockResolvedValue([[{ case_number: CASE, current_status: "ANALYST REVIEW", is_final: 0 }]]);
-    expect((await t.action(internal.telegramSend.sweepCases, {})).seeded).toBe(1);
-    expect(sent()).toHaveLength(0);
-
     query.mockResolvedValue([[{ case_number: CASE, current_status: "CERTIFIED", is_final: 1 }]]);
-    const out = await t.action(internal.telegramSend.sweepCases, {});
-    expect(out.sent).toBe(1);
-    expect(sent()[0]!.text).toContain("Was: ANALYST REVIEW\nNow: CERTIFIED");
-    expect(sent()[0]!.text).toContain("this is the last message about it");
-    expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
-
     await t.action(internal.telegramSend.sweepCases, {});
-    expect(sent()).toHaveLength(1);
+    query.mockResolvedValue([[{ case_number: CASE, current_status: "CERTIFIED - EXPIRED", is_final: 1 }]]);
+    await t.action(internal.telegramSend.sweepCases, {});
+    expect(sent()).toHaveLength(0);
+    expect((await follows(t))[0]?.lastSeenStatus).toBe("CERTIFIED - EXPIRED");
   });
 
   it("sends nothing while the switch is off", async () => {
@@ -541,7 +590,7 @@ describe("a visa bulletin line's messages", () => {
 
     one.mockResolvedValue({ bulletin_month: "2027-01", final_action: JSON.stringify({ EB2: { india: "15MAR13" } }) });
     expect((await t.action(internal.telegramSend.sweepBulletin, {})).sent).toBe(1);
-    expect(sent()[0]!.text.split("\n")[0]).toBe("The State Department's January 2027 visa bulletin changed the final-action cutoff for EB2 India.");
+    expect(sent()[0]!.text.split("\n")[0]).toBe("The State Department's January 2027 visa bulletin changed the final-action cutoff for EB-2 India.");
     await t.action(internal.telegramSend.sweepBulletin, {});
     expect(sent()).toHaveLength(1);
   });
