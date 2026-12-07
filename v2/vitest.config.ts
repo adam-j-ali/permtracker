@@ -231,6 +231,7 @@ const ISOLATED_UNIT_FILES = [
   "src/lib/__tests__/sentry-config.test.ts",
   // Added 2026-12-02. Mocks ../client, react's cache and server-only for the seasonal record's hourly read.
   "src/lib/db/__tests__/seasonalDecisionHours.test.ts",
+  "src/lib/db/__tests__/uscisDecisions.test.ts",
   // Added 2026-12-02. Mocks ../client and server-only for the LCA months' parser.
   "src/lib/db/__tests__/lcaDecidedMonths.test.ts",
   // Added 2026-11-23. Mocks ../client and sets per-test answers.
