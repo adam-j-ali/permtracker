@@ -99,6 +99,7 @@ export type DataSection =
   | "green-card-timeline"
   | "which-green-card"
   | "self-petition"
+  | "uscis-decisions"
   | "pwd-validity"
   | "deadlines"
   | "rfi-deadline"
@@ -220,6 +221,7 @@ export const SECTIONS: DataNavSection[] = [
   s("i485-time", "I-485", "I-485 processing time", "/uscis-processing-times/i-485"),
   s("ead-time", "I-485", "I-765 processing time", "/uscis-processing-times/i-765"),
   s("ap-time", "I-485", "I-131 processing time", "/uscis-processing-times/i-131"),
+  s("uscis-decisions", "I-485", "USCIS decisions by day", "/uscis-decisions"),
   // The work permit rides on the I-485, so the check of its extension sits with the I-765's time.
   t("ead-extension", "I-485", "Was my work permit extended?", "/tools/ead-extension", "Whether a renewal keeps work authorization."),
   s("uscis-account-reader", "I-485", "Your USCIS account updates", "/uscis-account-reader"),
