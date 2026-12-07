@@ -1525,7 +1525,8 @@ export default function PrivacyPage() {
                 <strong>Data Synced:</strong>
                 <KeepWhole>
                   {" Deadline dates and the dates of appointments you enter (the I-485 fingerprints and interview, " +
-                    "the consular interview), event titles with case information (employer, deadline or appointment " +
+                    "the consular interview, an immigration court hearing), event titles with case information (employer, " +
+                    "deadline or appointment " +
                     "type), and descriptions"}
                 </KeepWhole>
               </li>{" "}
