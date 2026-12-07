@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildDigestContent } from "../digestHelpers";
+import { buildDigestContent, digestStatusLine } from "../digestHelpers";
 import type { RawDeadlineData, RawCaseUpdateData } from "../digestHelpers";
 import type { Id } from "../../_generated/dataModel";
 
@@ -84,5 +84,21 @@ describe("buildDigestContent — isEmpty (A2 weekly-digest gate)", () => {
     expect(content.next7DaysDeadlines).toHaveLength(1);
     expect(content.next14DaysDeadlines).toHaveLength(1);
     expect(content.isEmpty).toBe(false);
+  });
+});
+
+describe("digestStatusLine: the week's most urgent thing, in one sentence above the tiles", () => {
+  const s = (overdue: number, week: number, next: number) => digestStatusLine({ overdue, thisWeek: week, nextWeek: next });
+
+  it("leads with what's overdue, then this week", () => {
+    expect(s(1, 2, 0)).toBe("1 deadline is overdue, and 2 fall this week.");
+    expect(s(3, 1, 4)).toBe("3 deadlines are overdue, and 1 falls this week.");
+    expect(s(2, 0, 0)).toBe("2 deadlines are overdue.");
+  });
+
+  it("names this week's, then next week's, then says nothing is due", () => {
+    expect(s(0, 1, 0)).toBe("1 deadline falls this week.");
+    expect(s(0, 0, 2)).toBe("Nothing is due this week. 2 deadlines fall next week.");
+    expect(s(0, 0, 0)).toBe("Nothing is due in the next two weeks.");
   });
 });
