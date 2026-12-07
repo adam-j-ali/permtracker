@@ -851,15 +851,23 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
         print(note)
         return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=0, note=note, started_at=started) else 1
     try:
-        count, as_of = 0, ""
-        for _, row in iter_history(path):
-            count += 1
-            as_of = max(as_of, row[6])
+        # One read of the file for its checks, its count, its newest day and the step times (Dec 7 2026: three reads
+        # of a 2 GB file were most of the step's time); the shrink is refused before anything is written all the same.
+        seen = {"count": 0, "as_of": ""}
+
+        def counted():
+            for _, row in iter_history(path):
+                seen["count"] += 1
+                if row[6] > seen["as_of"]:
+                    seen["as_of"] = row[6]
+                yield row
+
+        figs = lib_step_times.step_figures(lib_step_times.history_from_rows(counted()),
+                                           as_of=lambda: seen["as_of"], since=HISTORY_FROM)
+        count, as_of = seen["count"], seen["as_of"]
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
             raise SampleError(f"{count:,} history rows against the last load's {last.get('rows'):,}: a shrink past 5%")
-        figs = lib_step_times.step_figures(lib_step_times.history_from_rows(row for _, row in iter_history(path)),
-                                           as_of=as_of, since=HISTORY_FROM)
         if ANY_RECEIPT.search(json.dumps(figs)):
             raise SampleError("the step figures hold a receipt number")
     except SampleError as exc:
