@@ -122,7 +122,7 @@ export function CalendarAddressesSection() {
                         readOnly
                         value={open}
                         onFocus={(e) => e.currentTarget.select()}
-                        className="min-h-11 w-full border-2 border-input bg-background px-3 font-mono text-sm"
+                        className="min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 font-mono text-sm"
                       />{" "}
                       <Button variant="outline" className="min-h-11 shrink-0" onClick={() => void copy(open)}>
                         <CopyIcon className="size-4" aria-hidden="true" />

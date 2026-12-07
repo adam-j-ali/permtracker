@@ -145,7 +145,7 @@ export function HouseholdCard({ caseId }: { caseId: Id<"cases"> }) {
                   id={`${id}-case`}
                   value={pick}
                   onChange={(e) => setPick(e.target.value)}
-                  className="mt-2 min-h-11 w-full border-2 border-input bg-background px-3 text-base"
+                  className="mt-2 min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 text-base"
                 >
                   <option value="">Pick a case</option>
                   {view.candidates.map((c) => (
