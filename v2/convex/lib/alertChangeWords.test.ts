@@ -39,10 +39,19 @@ describe("a receipt's change, as the email says it", () => {
 describe("a bulletin line's move, as the email says it", () => {
   it("names the bulletin and the line, then before and now", () => {
     expect(bulletinChangeLines({ month: "2026-12", category: "EB2", country: "india", from: "01JAN13", to: "C" })).toEqual([
-      "The State Department's December 2026 visa bulletin changed the final-action cutoff for EB2 India.",
+      "The State Department's December 2026 visa bulletin changed the final-action cutoff for EB-2 India.",
       "",
-      "Before: 01JAN13",
+      "Before: January 1, 2013",
       "Now: Current (open to every priority date)",
+    ]);
+  });
+
+  it("names a line the way its page and every other channel do, never by the bulletin's code", () => {
+    expect(bulletinChangeLines({ month: "2026-12", category: "EW3", country: "worldwide", from: "U", to: "01APR25" })).toEqual([
+      "The State Department's December 2026 visa bulletin changed the final-action cutoff for EB-3 Other Workers, Rest of World.",
+      "",
+      "Before: Unavailable (no visa numbers)",
+      "Now: April 1, 2025",
     ]);
   });
 });

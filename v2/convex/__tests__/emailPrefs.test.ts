@@ -388,7 +388,7 @@ describe("bulletin alerts", () => {
     out = await t.action(internal.bulletinAlerts.sweep, {});
     expect(out.sent).toBe(1);
     expect(alertSends()).toHaveLength(1);
-    expect(alertSends()[0]!.subject).toContain("EB2 India");
+    expect(alertSends()[0]!.subject).toContain("EB-2 India");
 
     // Same bulletin again: no repeat.
     out = await t.action(internal.bulletinAlerts.sweep, {});

@@ -1,6 +1,8 @@
 import { monthLabel } from "./newsletterCompose";
 import { checkedLabel } from "./time";
 import { DAILY_MOVES } from "./blockUpdate";
+import { LINE_COUNTRY_SHORT, lineName } from "./bulletinLineNames";
+import type { CountryKey } from "./perm/calculators/priorityDate";
 
 /**
  * Every kind of email PERM Tracker sends to someone who asked for it.
@@ -169,11 +171,13 @@ export function queueLabel(queue: DolQueue): string {
   }
 }
 
-/** "EB2 India", "EB3 all countries": one visa bulletin series in words. */
+/**
+ * "EB-2 India", "EB-3 Other Workers, Rest of World": one visa bulletin line in words, the name its page, its browser
+ * notification and its Telegram message use too (`lineName`), never the bulletin's own code ("EW3").
+ */
 export function seriesLabel(category: string, country: string): string {
-  const countryLabel =
-    country === "worldwide" ? "all countries" : country.charAt(0).toUpperCase() + country.slice(1);
-  return `${category} ${countryLabel}`;
+  if (country in LINE_COUNTRY_SHORT) return lineName(category, country as CountryKey);
+  return `${category} ${country}`;
 }
 
 // ============================================================================
