@@ -28,6 +28,8 @@ import {
   greenCardPathOf,
   hasGreenCardDates,
   isFamilyBased,
+  caseRoadOf,
+  needsLaborCertification,
 } from "@/lib/perm";
 
 export type SectionName = 'pwd' | 'recruitment' | 'professional' | 'eta9089' | 'i140' | 'i130' | 'greenCard' | 'notes';
@@ -271,14 +273,15 @@ function getGreenCardSummary(values: Partial<CaseFormData>): string | undefined 
  * Hook to manage section states
  */
 export function useSectionState(values: Partial<CaseFormData>) {
-  const family = isFamilyBased(values);
+  // Each road opens at its first section: a PERM's PWD, a no-PERM case's I-140, a family case's I-130.
+  const road = caseRoadOf(values);
   const [expanded, setExpanded, toggleExpanded] = useToggleMap<SectionName>({
-    pwd: !family,
+    pwd: road === "perm",
     recruitment: false,
     professional: false,
     eta9089: false,
-    i140: false,
-    i130: family,
+    i140: road === "petition",
+    i130: road === "family",
     greenCard: false,
     notes: false,
   });
@@ -345,8 +348,8 @@ export function useSectionState(values: Partial<CaseFormData>) {
       summary: getETA9089Summary(values),
     });
 
-    // I-140 Section - Needs ETA 9089 certification date
-    const i140Enabled = !!values.eta9089CertificationDate;
+    // I-140 Section - Needs ETA 9089 certification date, unless the category needs no labor certification
+    const i140Enabled = !needsLaborCertification(values) || !!values.eta9089CertificationDate;
     const i140Complete = isI140Complete(values);
     const i140State = createSectionState({
       isOpen: expanded.i140,

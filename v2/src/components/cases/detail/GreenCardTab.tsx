@@ -32,6 +32,7 @@ import {
   estimatePriorityDate,
   greenCardPathOf,
   isFamilyBased,
+  needsLaborCertification,
   type ChartKind,
   type GreenCardDateField,
   type GreenCardReceiptField,
@@ -213,7 +214,9 @@ function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
                   ? `Priority date ${fmtISODate(priority.date)}, ${PRIORITY_FROM[priority.from]} filing day.`
                   : set === "family"
                     ? "The priority date is the I-130's filing day. Add it to read the line."
-                    : "The priority date is the ETA 9089's filing day (the I-140's without a labor certification). Add it to read the line.",
+                    : needsLaborCertification(caseData)
+                      ? "The priority date is the ETA 9089's filing day. Add it to read the line."
+                      : "The priority date is the I-140's filing day. Add it to read the line.",
               )}
             </p>{" "}
             {failed ? (

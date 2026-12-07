@@ -25,7 +25,6 @@ import {
   GREEN_CARD_TEXT_FIELDS,
   basisChangeRefused,
   i140CategoryFor,
-  isFamilyBased,
   type CaseBasis,
   type EbCategory,
   type FamilyCategory,

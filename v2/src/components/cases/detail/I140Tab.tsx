@@ -11,7 +11,7 @@ import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { ReportedI140ForCase } from "./ReportedI140ForCase";
 import { PublicNumber } from "./PublicNumber";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
-import { casePriorityDate } from "@/lib/perm";
+import { casePriorityDate, needsLaborCertification } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 interface I140TabProps {
@@ -22,17 +22,18 @@ export function I140Tab({ caseData }: I140TabProps) {
   const rfeEntries = caseData.rfeEntries || [];
 
   const isFiled = !!caseData.i140FilingDate;
-  const priority = casePriorityDate(caseData);
   const isApproved = !!caseData.i140ApprovalDate;
-  const isDenied = !!caseData.i140DenialDate;
-  const statusLabel = isApproved ? "Approved" : isDenied ? "Denied" : isFiled ? "Filed" : "Pending";
 
-  // I-140 filing window: from ETA 9089 certification to expiration
-  const ws = computeWindowStatus(
-    caseData.eta9089CertificationDate,
-    caseData.eta9089ExpirationDate,
-    { filed: isFiled || isApproved, filedLabel: caseData.i140FilingDate ? `I-140 filed ${fmtISODate(caseData.i140FilingDate)}` : "I-140 filed" },
-  );
+  // I-140 filing window: from ETA 9089 certification to expiration. A case whose category needs no labor
+  // certification has none, whatever certification it kept from before its category changed.
+  const certified = needsLaborCertification(caseData);
+  const ws = certified
+    ? computeWindowStatus(
+        caseData.eta9089CertificationDate,
+        caseData.eta9089ExpirationDate,
+        { filed: isFiled || isApproved, filedLabel: caseData.i140FilingDate ? `I-140 filed ${fmtISODate(caseData.i140FilingDate)}` : "I-140 filed" },
+      )
+    : null;
 
   return (
     <div className="space-y-6">
@@ -48,102 +49,7 @@ export function I140Tab({ caseData }: I140TabProps) {
       )}
 
       {/* I-140 Petition Card */}
-      <div>
-        <Link href={buildEditUrl(caseData._id, "i140FilingDate")} className="detail-card-link" title="Edit in case form">
-          <div className="detail-card">
-            <div className="detail-card-head ch-i140">
-              <h2 className="flex items-center gap-1.5">
-                <ShieldIcon className="h-3.5 w-3.5" />
-                <KeepWhole>{"I-140 petition"}</KeepWhole>
-              </h2>{" "}
-              <span className="head-badge">{statusLabel}</span>
-            </div>
-
-            {/* Filing Details */}
-            <div className="detail-subhead">Filing details</div>
-            <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
-              <div className="field-cell">
-                <div className="fc-label">Category</div>
-                <div className={`fc-val ${!caseData.i140Category ? "dim" : ""}`}>
-                  <PublicNumber value={caseData.i140Category} href={caseData.i140Category ? BULLETIN_CATEGORIES_HREF : null} />
-                </div>
-              </div>
-              <div className="field-cell">
-                <div className="fc-label">Filing date</div>
-                <div className={`fc-val num ${!isFiled ? "dim" : ""}`}>{fmtISODate(caseData.i140FilingDate)}</div>
-              </div>
-              <div className="field-cell">
-                <div className="fc-label">Priority date</div>
-                <div className={`fc-val num ${!priority ? "dim" : ""}`} title={priority ? (priority.from === "eta9089" ? "The ETA 9089's filing day" : "The I-140's filing day") : undefined}>
-                  {priority ? fmtISODate(priority.date) : "-"}
-                </div>
-              </div>
-              <div className="field-cell">
-                <div className="fc-label">Premium processing</div>
-                <div className={`fc-val ${!caseData.i140PremiumProcessing ? "dim" : ""}`}>
-                  {caseData.i140PremiumProcessing ? "Yes" : "No"}
-                </div>
-              </div>
-            </div>
-
-            {/* Receipt & Processing */}
-            <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>Receipt &amp; Processing</div>
-            <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
-              <div className="field-cell">
-                <div className="fc-label">Receipt date</div>
-                <div className={`fc-val num ${!caseData.i140ReceiptDate ? "dim" : ""}`}>{fmtISODate(caseData.i140ReceiptDate)}</div>
-              </div>
-              <div className="field-cell">
-                <div className="fc-label">Receipt number</div>
-                <div className={`fc-val fc-val-text mono ${!caseData.i140ReceiptNumber ? "dim" : ""}`} title={caseData.i140ReceiptNumber || undefined}>
-                  <PublicNumber value={caseData.i140ReceiptNumber} href={receiptPageHref(caseData.i140ReceiptNumber)} />
-                </div>
-              </div>
-              <div className="field-cell">
-                <div className="fc-label">Service center</div>
-                <div className={`fc-val fc-val-text mono ${!caseData.i140ServiceCenter ? "dim" : ""}`} title={caseData.i140ServiceCenter || undefined}>
-                  {caseData.i140ServiceCenter || "-"}
-                </div>
-              </div>
-            </div>
-
-            {/* Outcome */}
-            <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>Outcome</div>
-            <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
-              <div className="field-cell">
-                <div className="fc-label">Approval date</div>
-                <div className={`fc-val num ${!isApproved ? "dim" : ""}`}>{fmtISODate(caseData.i140ApprovalDate)}</div>
-              </div>
-              <div className="field-cell">
-                <div className="fc-label">Denial date</div>
-                <div className={`fc-val num ${!isDenied ? "dim" : ""}`}>{fmtISODate(caseData.i140DenialDate)}</div>
-              </div>
-              <div className="field-cell">
-                <div className="fc-label">Status</div>
-                <div className="fc-val">
-                  <ToneBadge tone={isApproved ? "good" : isDenied ? "bad" : "flat"}>
-                    {statusLabel}
-                  </ToneBadge>
-                </div>
-              </div>
-            </div>
-
-            {/* Status Summary */}
-            {!isApproved && !isDenied && (
-              <div className="detail-status-bar">
-                <ClockIcon className="h-4 w-4 shrink-0" style={{ color: "var(--stage-i140-ink)" }} />
-                <span>
-                  {keepWhole(isFiled
-                    ? "I-140 filed. Awaiting USCIS decision."
-                    : caseData.eta9089CertificationDate
-                      ? "PERM certified. Ready to file I-140 with USCIS."
-                      : "Awaiting PERM certification before I-140 can be filed with USCIS.")}
-                </span>
-              </div>
-            )}
-          </div>
-        </Link>
-      </div>
+      <I140PetitionCard caseData={caseData} />
 
       {/* How I-140s like this one are going, from every case people reported */}
       <ReportedI140ForCase
@@ -162,6 +68,119 @@ export function I140Tab({ caseData }: I140TabProps) {
           emptyIcon={<ShieldIcon className="h-8 w-8" />}
           emptyDescription="Entries will appear here if USCIS issues a request during I-140 review."
         />
+      </Link>
+    </div>
+  );
+}
+
+/**
+ * The I-140 petition: its category, dates, receipt and outcome. The I-140 tab shows it, and so does the Overview of a
+ * case whose category needs no labor certification, where the petition is the case's first step.
+ */
+export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
+  const isFiled = !!caseData.i140FilingDate;
+  const priority = casePriorityDate(caseData);
+  const isApproved = !!caseData.i140ApprovalDate;
+  const isDenied = !!caseData.i140DenialDate;
+  const statusLabel = isApproved ? "Approved" : isDenied ? "Denied" : isFiled ? "Filed" : "Pending";
+  const certified = needsLaborCertification(caseData);
+  return (
+    <div>
+      <Link href={buildEditUrl(caseData._id, "i140FilingDate")} className="detail-card-link" title="Edit in case form">
+        <div className="detail-card">
+          <div className="detail-card-head ch-i140">
+            <h2 className="flex items-center gap-1.5">
+              <ShieldIcon className="h-3.5 w-3.5" />
+              <KeepWhole>{"I-140 petition"}</KeepWhole>
+            </h2>{" "}
+            <span className="head-badge">{statusLabel}</span>
+          </div>
+
+          {/* Filing Details */}
+          <div className="detail-subhead">Filing details</div>
+          <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
+            <div className="field-cell">
+              <div className="fc-label">Category</div>
+              <div className={`fc-val ${!caseData.i140Category ? "dim" : ""}`}>
+                <PublicNumber value={caseData.i140Category} href={caseData.i140Category ? BULLETIN_CATEGORIES_HREF : null} />
+              </div>
+            </div>
+            <div className="field-cell">
+              <div className="fc-label">Filing date</div>
+              <div className={`fc-val num ${!isFiled ? "dim" : ""}`}>{fmtISODate(caseData.i140FilingDate)}</div>
+            </div>
+            <div className="field-cell">
+              <div className="fc-label">Priority date</div>
+              <div className={`fc-val num ${!priority ? "dim" : ""}`} title={priority ? (priority.from === "eta9089" ? "The ETA 9089's filing day" : "The I-140's filing day") : undefined}>
+                {priority ? fmtISODate(priority.date) : "-"}
+              </div>
+            </div>
+            <div className="field-cell">
+              <div className="fc-label">Premium processing</div>
+              <div className={`fc-val ${!caseData.i140PremiumProcessing ? "dim" : ""}`}>
+                {caseData.i140PremiumProcessing ? "Yes" : "No"}
+              </div>
+            </div>
+          </div>
+
+          {/* Receipt & Processing */}
+          <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>Receipt &amp; Processing</div>
+          <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
+            <div className="field-cell">
+              <div className="fc-label">Receipt date</div>
+              <div className={`fc-val num ${!caseData.i140ReceiptDate ? "dim" : ""}`}>{fmtISODate(caseData.i140ReceiptDate)}</div>
+            </div>
+            <div className="field-cell">
+              <div className="fc-label">Receipt number</div>
+              <div className={`fc-val fc-val-text mono ${!caseData.i140ReceiptNumber ? "dim" : ""}`} title={caseData.i140ReceiptNumber || undefined}>
+                <PublicNumber value={caseData.i140ReceiptNumber} href={receiptPageHref(caseData.i140ReceiptNumber)} />
+              </div>
+            </div>
+            <div className="field-cell">
+              <div className="fc-label">Service center</div>
+              <div className={`fc-val fc-val-text mono ${!caseData.i140ServiceCenter ? "dim" : ""}`} title={caseData.i140ServiceCenter || undefined}>
+                {caseData.i140ServiceCenter || "-"}
+              </div>
+            </div>
+          </div>
+
+          {/* Outcome */}
+          <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>Outcome</div>
+          <div className="field-grid" style={{ padding: 0, borderTop: "1px solid var(--border)" }}>
+            <div className="field-cell">
+              <div className="fc-label">Approval date</div>
+              <div className={`fc-val num ${!isApproved ? "dim" : ""}`}>{fmtISODate(caseData.i140ApprovalDate)}</div>
+            </div>
+            <div className="field-cell">
+              <div className="fc-label">Denial date</div>
+              <div className={`fc-val num ${!isDenied ? "dim" : ""}`}>{fmtISODate(caseData.i140DenialDate)}</div>
+            </div>
+            <div className="field-cell">
+              <div className="fc-label">Status</div>
+              <div className="fc-val">
+                <ToneBadge tone={isApproved ? "good" : isDenied ? "bad" : "flat"}>
+                  {statusLabel}
+                </ToneBadge>
+              </div>
+            </div>
+          </div>
+
+          {/* Status Summary */}
+          {!isApproved && !isDenied && (
+            <div className="detail-status-bar">
+              <ClockIcon className="h-4 w-4 shrink-0" style={{ color: "var(--stage-i140-ink)" }} />
+              <span>
+                {keepWhole(isFiled
+                  ? "I-140 filed. Awaiting USCIS decision."
+                  : !certified
+                    ? "This category needs no labor certification. File the I-140 with USCIS when it's ready."
+                    : caseData.eta9089CertificationDate
+                    ? "PERM certified. Ready to file I-140 with USCIS."
+                    : "Awaiting PERM certification before I-140 can be filed with USCIS.")}
+              </span>
+            </div>
+          )}
+        </div>
       </Link>
     </div>
   );

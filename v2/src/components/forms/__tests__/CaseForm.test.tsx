@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '../../../../test-utils/render-utils';
 import { CaseForm } from '../CaseForm';
 import type { CaseFormData } from '@/lib/forms/case-form-schema';
@@ -103,6 +103,38 @@ describe('CaseForm', () => {
       // Footer should have sticky positioning class
       const footer = container.querySelector('[class*="sticky"]');
       expect(footer).toBeInTheDocument();
+    });
+  });
+
+  describe('a case whose category needs no labor certification', () => {
+    const headings = (container: HTMLElement) => Array.from(container.querySelectorAll('h2')).map((el) => el.textContent || '');
+
+    it('shows the I-140 and none of a PERM\'s sections or its job posting, keeping the PERM dates it holds', { timeout: 15000 }, () => {
+      const { container } = renderWithProviders(
+        <CaseForm
+          mode="edit"
+          initialData={{ ...mockInitialData, ebCategory: 'EB-2-NIW', i140Category: 'EB-2-NIW', caseStatus: 'i140' }}
+          onSuccess={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      );
+      const shown = headings(container);
+      expect(shown).toContain('I-140 (Immigrant Petition)');
+      for (const perm of ['PWD (Prevailing Wage Determination)', 'Recruitment', 'ETA 9089 (PERM Application)']) {
+        expect(shown).not.toContain(perm);
+      }
+      expect(shown.some((h) => /job description/i.test(h))).toBe(false);
+      expect(screen.getByLabelText(/Preference category/i)).toHaveValue('EB-2-NIW');
+    });
+
+    it('moves a new case to the I-140 when its category needs no PERM, and back', { timeout: 15000 }, async () => {
+      const { container } = renderWithProviders(<CaseForm mode="add" onSuccess={vi.fn()} onCancel={vi.fn()} />);
+      expect(headings(container)).toContain('PWD (Prevailing Wage Determination)');
+      fireEvent.change(screen.getByLabelText(/Preference category/i), { target: { value: 'EB-1A' } });
+      await waitFor(() => expect(headings(container)).not.toContain('PWD (Prevailing Wage Determination)'));
+      expect(screen.getByLabelText(/I-140 filing date|Filing date/i)).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText(/Preference category/i), { target: { value: 'EB-3-skilled' } });
+      await waitFor(() => expect(headings(container)).toContain('PWD (Prevailing Wage Determination)'));
     });
   });
 
