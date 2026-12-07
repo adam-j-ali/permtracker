@@ -40,7 +40,7 @@ import { longDate } from "./months";
 import { EASTERN_TIMEZONE, easternDay, MS_PER_DAY } from "./time";
 import { calculateETA9089Expiration } from "./perm/calculators/eta9089";
 import { calculateDenialReviewDeadline } from "./perm/calculators/denialReview";
-import type { FlagProgram } from "../../src/lib/flagCaseNumber";
+import { isPermWageRequest, type FlagProgram } from "../../src/lib/flagCaseNumber";
 
 export interface NextLink {
   /** Absolute https://permtracker.app URL. */
@@ -235,10 +235,8 @@ export function denialReviewDueBy(deniedOn: string | null | undefined): string |
   return ISO_DAY.test(due) ? due : null;
 }
 
-/** A PERM job's prevailing wage request (ETA-9141 for a green card), not an H-1B or E-3 one. */
-export function isPermWageRequest(caseNumber: string): boolean {
-  return /^P-100-/i.test(caseNumber.trim());
-}
+// A PERM job's prevailing wage request: the rule lives beside the other case-number rules, so the forms read it too.
+export { isPermWageRequest };
 
 const LCA_VISA: Record<string, string> = {
   "I-200": "H-1B",

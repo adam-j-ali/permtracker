@@ -32,8 +32,15 @@ import {
 import { watchableReceipt } from "./lib/uscisWatch";
 import { addWatcher, betaFull, receiptRow } from "./lib/uscisWatchStore";
 import { FULL_REPLY } from "./uscisAlerts";
-import { TELEGRAM_ON } from "../src/lib/alertChannels";
+import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON } from "../src/lib/alertChannels";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
+import { keepsLookingForPerm } from "./lib/caseWatchRules";
+import { MATCH_CAP } from "./lib/pipelineMatch";
+import { SLUG_RE } from "./employerAlerts";
+import { frontierFor, isPlausibleFilingMonth } from "./queueAlerts";
+import { isQueue, queueValidator } from "./queuePushAlerts";
+import { internal } from "./_generated/api";
+import { easternDay } from "./lib/time";
 
 /**
  * Alerts by Telegram, beside email: a DOL case's status, a USCIS receipt's, a receipt block's news and a visa bulletin
@@ -54,9 +61,9 @@ import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
  * beyond the follow it asks for, and the name and username Telegram sends with each message are never stored.
  *
  * WAYS OUT. /stop in the chat (it works whatever the switch says), blocking the bot (the next send is refused and
- * closes the chat's follows), five failed sends in a row, a DOL case going a year after its decision with nothing new
- * (convex/lib/caseWatchRules.ts, as the email alert does), and a receipt's watches retiring a year after its final
- * status.
+ * closes the chat's follows), five failed sends in a row, a DOL case's decision (convex/lib/caseWatchRules.ts; a PERM
+ * job's wage request DOL issued stays, telling no status, until its wage determination expires, so the match sweep
+ * can tell it about a PERM case that may follow it), and a receipt's watches retiring a year after its final status.
  *
  * Off until the Privacy Policy describes it (TELEGRAM_ON in src/lib/alertChannels.ts).
  */
@@ -99,6 +106,15 @@ export function checkTarget(a: TelegramTarget): { ok: true; target: TelegramTarg
       return a.category && a.country && isCategory(a.category) && isCountry(a.country)
         ? { ok: true, target: { kind: "bulletin", category: a.category, country: a.country } }
         : { ok: false, message: "Pick a category and a country from the list." };
+    case "queue":
+      return a.queue && isQueue(a.queue) && a.filingMonth && isPlausibleFilingMonth(a.filingMonth)
+        ? { ok: true, target: { kind: "queue", queue: a.queue, filingMonth: a.filingMonth } }
+        : { ok: false, message: "Pick one of DOL's queues and the month you filed." };
+    case "employer":
+      // The name is ours: the link's route looks it up from the slug (convex/lib/telegramRoutes.ts).
+      return a.employer && SLUG_RE.test(a.employer)
+        ? { ok: true, target: { kind: "employer", employer: a.employer, ...(a.employerName ? { employerName: a.employerName.slice(0, 200) } : {}) } }
+        : { ok: false, message: "We don't know that employer." };
   }
 }
 
@@ -154,10 +170,11 @@ export const startLink = internalMutation({
   },
   returns: linkResult,
   handler: async (ctx, a) => {
-    if (!TELEGRAM_ON) return { ok: false, message: OFF_REPLY };
+    if (!TELEGRAM_ON || !kindOn(a.kind)) return { ok: false, message: OFF_REPLY };
     // Shape first, before any limit is charged.
     const checked = checkTarget(a);
     if (!checked.ok) return { ok: false, message: checked.message };
+    if (checked.target.kind === "employer" && !checked.target.employerName) return { ok: false, message: "We don't know that employer." };
     if (a.codeHash.length !== 64 || a.ipHash.length !== 64) return { ok: false, message: "Malformed request." };
 
     const perIp = await checkAndRecordRateLimit(ctx, a.ipHash, "telegram-link", TELEGRAM_LINK_IP_LIMIT);
@@ -215,6 +232,8 @@ export const linkChat = internalMutation({
       return await say(EXPIRED_REPLY);
     }
     await ctx.db.delete(link._id);
+    // A kind switched off since the link was made follows nothing.
+    if (!kindOn(link.kind)) return await say(OFF_REPLY);
     const target: TelegramTarget = {
       kind: link.kind,
       caseNumber: link.caseNumber,
@@ -223,6 +242,10 @@ export const linkChat = internalMutation({
       form: link.form,
       category: link.category,
       country: link.country,
+      queue: link.queue,
+      filingMonth: link.filingMonth,
+      employer: link.employer,
+      employerName: link.employerName,
     };
 
     return await say(await startFollow(ctx, a.chatId, target));
@@ -236,8 +259,10 @@ export const linkChat = internalMutation({
 async function startFollow(ctx: MutationCtx, chatId: string, target: TelegramTarget): Promise<string> {
   const mine = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", chatId)).take(CHAT_READ);
   const same = mine.find((r) => sameTarget({ ...r }, target));
-  if (same && same.closedAt === undefined) return ALREADY_REPLY;
-  if (mine.filter((r) => r.closedAt === undefined).length >= FOLLOWS_PER_CHAT) return CHAT_FULL_REPLY;
+  // A queue alert for a new month replaces the open one; the same month again is already on.
+  const replacing = same !== undefined && same.closedAt === undefined && target.kind === "queue" && same.filingMonth !== target.filingMonth;
+  if (same && same.closedAt === undefined && !replacing) return ALREADY_REPLY;
+  if (!replacing && mine.filter((r) => r.closedAt === undefined).length >= FOLLOWS_PER_CHAT) return CHAT_FULL_REPLY;
 
   // Each kind's baseline, so the first message is the next change, never what the page already showed.
   const now = Date.now();
@@ -258,9 +283,40 @@ async function startFollow(ctx: MutationCtx, chatId: string, target: TelegramTar
     fresh.toldKeys = earnedKeys(snap, target.form);
   }
 
-  if (same) await ctx.db.patch(same._id, { ...fresh, failures: 0, createdAt: now, closedAt: undefined });
-  else await ctx.db.insert("telegramFollows", { chatId, kind: target.kind, ...targetFields(target), ...fresh, failures: 0, createdAt: now });
+  // A queue alert's new month, or an employer's name as our records now give it, replaces what the follow held.
+  const id = same ? same._id : await ctx.db.insert("telegramFollows", { chatId, kind: target.kind, ...targetFields(target), ...fresh, failures: 0, createdAt: now });
+  if (same) await ctx.db.patch(same._id, { ...targetFields(target), ...fresh, failures: 0, createdAt: now, closedAt: undefined });
+  await afterFollow(ctx, id, target);
   return linkedReply(target);
+}
+
+/** Whether a kind's Telegram alerts are on: the newer kinds each have their own switch beside TELEGRAM_ON. */
+function kindOn(kind: TelegramTarget["kind"]): boolean {
+  if (kind === "queue") return QUEUE_CHANNELS_ON;
+  if (kind === "employer") return EMPLOYER_CHANNELS_ON;
+  return true;
+}
+
+/**
+ * What a new follow sets off: an employer's moves already in the census are marked told (the page showed them); a
+ * month DOL's latest figure has already reached is told now, as the email's confirm does, not at the next publication.
+ */
+async function afterFollow(ctx: MutationCtx, id: Doc<"telegramFollows">["_id"], target: TelegramTarget): Promise<void> {
+  if (target.kind === "employer" && target.employer) {
+    await ctx.scheduler.runAfter(0, internal.employerAlerts.seedChannelFollow, { slug: target.employer, telegramId: id });
+    return;
+  }
+  if (target.kind !== "queue" || !target.queue || !isQueue(target.queue) || !target.filingMonth) return;
+  const latest = await ctx.db.query("dolProcessingTimes").withIndex("by_fetched").order("desc").first();
+  const frontier = latest ? frontierFor(target.queue, latest) : null;
+  if (latest && frontier !== null && target.filingMonth <= frontier) {
+    await ctx.scheduler.runAfter(0, internal.telegramSend.sendForQueue, {
+      frontier,
+      asOf: target.queue === "perm" ? latest.permAsOf : (latest.pwdAsOf ?? latest.permAsOf),
+      queue: target.queue,
+      source: "dol",
+    });
+  }
 }
 
 const chatArgs = {
@@ -305,7 +361,7 @@ export const listChat = internalMutation({
     const rows = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
     const open = rows
       .filter((r) => r.closedAt === undefined)
-      .map((r): TelegramTarget => ({ kind: r.kind, caseNumber: r.caseNumber, receipt: r.receipt, block: r.block, form: r.form, category: r.category, country: r.country }));
+      .map((r): TelegramTarget => ({ kind: r.kind, ...targetFields({ ...r }) }));
     return { reply: (await mayReply(ctx, a.chatHash)) ? listReply(open) : null };
   },
 });
@@ -600,6 +656,201 @@ export const unclaimBulletin = internalMutation({
     if (!row || row.lastSeenBulletin !== a.claimed) return null;
     await failed(ctx, row, { lastSeenBulletin: a.month, lastSeenCutoff: a.cutoff }, a.count);
     return null;
+  },
+});
+
+// ============================================================================
+// A wage request DOL issued: the PERM case that may follow it
+// ============================================================================
+
+const matchFollow = v.object({ id: v.id("telegramFollows"), chatId: v.string(), caseNumber: v.string(), toldPerms: v.array(v.string()) });
+
+/**
+ * One page of the case follows the match sweep owns: a PERM job's wage request whose issued wage this chat was told
+ * or first saw (convex/lib/caseWatchRules.ts). The sweep walks every page.
+ */
+export const matchFollows = internalQuery({
+  args: { cursor: v.union(v.string(), v.null()) },
+  returns: v.object({ rows: v.array(matchFollow), cursor: v.string(), isDone: v.boolean() }),
+  handler: async (ctx, a) => {
+    const page = await ctx.db
+      .query("telegramFollows")
+      .withIndex("by_kind_closed", (q) => q.eq("kind", "case").eq("closedAt", undefined))
+      .paginate({ numItems: 2000, cursor: a.cursor });
+    return {
+      rows: page.page.flatMap((r) =>
+        r.caseNumber && keepsLookingForPerm(r.caseNumber, r.lastSeenStatus)
+          ? [{ id: r._id, chatId: r.chatId, caseNumber: r.caseNumber, toldPerms: r.toldPerms ?? [] }]
+          : [],
+      ),
+      cursor: page.continueCursor,
+      isDone: page.isDone,
+    };
+  },
+});
+
+/** What this chat was already told may follow any wage request it follows, and the cases it already follows. */
+export const matchState = internalQuery({
+  args: { chatId: v.string() },
+  returns: v.object({ told: v.array(v.string()), watched: v.array(v.string()) }),
+  handler: async (ctx, a) => {
+    const mine = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
+    return {
+      told: [...new Set(mine.flatMap((r) => r.toldPerms ?? []))],
+      watched: mine.flatMap((r) => (r.kind === "case" && r.caseNumber && r.closedAt === undefined ? [r.caseNumber] : [])),
+    };
+  },
+});
+
+/**
+ * Claim one PERM's message before it goes, and charge the day's sends: it joins the follow's told list now, so a
+ * second run finds it told. `claimed` is false when it was told already, the follow is full (MATCH_CAP) or closed, or
+ * the day is spent (`spent`).
+ */
+export const claimMatch = internalMutation({
+  args: { id: v.id("telegramFollows"), perm: v.string() },
+  returns: v.object({ claimed: v.boolean(), spent: v.boolean() }),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.closedAt !== undefined || row.kind !== "case") return { claimed: false, spent: false };
+    const told = row.toldPerms ?? [];
+    if (told.includes(a.perm) || told.length >= MATCH_CAP) return { claimed: false, spent: false };
+    if (!(await chargeSend(ctx))) return { claimed: false, spent: true };
+    await ctx.db.patch(a.id, { toldPerms: [...told, a.perm], lastCheckedAt: Date.now() });
+    return { claimed: true, spent: false };
+  },
+});
+
+/** A claimed PERM whose message didn't go: free it for the next run, counting the failure unless it was a flood. */
+export const unclaimMatch = internalMutation({
+  args: { id: v.id("telegramFollows"), perm: v.string(), count: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row) return null;
+    await failed(ctx, row, { toldPerms: (row.toldPerms ?? []).filter((p) => p !== a.perm) }, a.count);
+    return null;
+  },
+});
+
+/** A wage request whose wage determination expired: its follow ends, quietly. */
+export const endMatch = internalMutation({
+  args: { id: v.id("telegramFollows") },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (row) await closeFollow(ctx, row);
+    return null;
+  },
+});
+
+// ============================================================================
+// DOL's queue reaching a month, and an employer's moves
+// ============================================================================
+
+/** The key a queue follow's one message is claimed under (`toldKeys`), so two runs at once send it once. */
+const QUEUE_TOLD = "queue-reached";
+/** An employer's moves remembered per follow, newest kept, as the email follow keeps them: the census holds a week. */
+const MOVES_KEPT = 200;
+const keepMoves = (keys: readonly string[]): string[] => [...new Set(keys)].slice(-MOVES_KEPT);
+
+/** The open queue follows DOL's month has reached in one queue: the send's list. */
+export const queueFollows = internalQuery({
+  args: { queue: queueValidator, frontier: v.string() },
+  returns: v.array(v.object({ id: v.id("telegramFollows"), chatId: v.string(), filingMonth: v.string() })),
+  handler: async (ctx, a) => {
+    const rows = await ctx.db
+      .query("telegramFollows")
+      .withIndex("by_kind_closed", (q) => q.eq("kind", "queue").eq("closedAt", undefined))
+      .take(2000);
+    return rows.flatMap((r) =>
+      r.queue === a.queue && r.filingMonth && r.filingMonth <= a.frontier && !(r.toldKeys ?? []).includes(QUEUE_TOLD)
+        ? [{ id: r._id, chatId: r.chatId, filingMonth: r.filingMonth }]
+        : [],
+    );
+  },
+});
+
+/** Claim a queue follow's one message and charge the day's sends. `send` false: told already, closed, or `spent`. */
+export const claimQueue = internalMutation({
+  args: { id: v.id("telegramFollows") },
+  returns: v.object({ send: v.boolean(), spent: v.boolean() }),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.closedAt !== undefined || row.kind !== "queue" || (row.toldKeys ?? []).includes(QUEUE_TOLD)) return { send: false, spent: false };
+    if (!(await chargeSend(ctx))) return { send: false, spent: true };
+    await ctx.db.patch(a.id, { toldKeys: [QUEUE_TOLD], lastCheckedAt: Date.now() });
+    return { send: true, spent: false };
+  },
+});
+
+/** A queue follow's message that didn't go: due again, counting the failure unless it was a flood. */
+export const unclaimQueue = internalMutation({
+  args: { id: v.id("telegramFollows"), count: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row) return null;
+    await failed(ctx, row, { toldKeys: undefined }, a.count);
+    return null;
+  },
+});
+
+const employerFollow = v.object({
+  id: v.id("telegramFollows"),
+  chatId: v.string(),
+  employer: v.string(),
+  employerName: v.string(),
+  told: v.array(v.string()),
+  /** The Eastern day it was made: an older move is never news. */
+  followingFrom: v.string(),
+});
+
+/** One page of the open employer follows; the sweep walks every page. */
+export const employerFollows = internalQuery({
+  args: { cursor: v.union(v.string(), v.null()) },
+  returns: v.object({ rows: v.array(employerFollow), cursor: v.string(), isDone: v.boolean() }),
+  handler: async (ctx, a) => {
+    const page = await ctx.db
+      .query("telegramFollows")
+      .withIndex("by_kind_closed", (q) => q.eq("kind", "employer").eq("closedAt", undefined))
+      .paginate({ numItems: 2000, cursor: a.cursor });
+    return {
+      rows: page.page.flatMap((r) =>
+        r.employer
+          ? [{ id: r._id, chatId: r.chatId, employer: r.employer, employerName: r.employerName ?? r.employer, told: r.toldKeys ?? [], followingFrom: easternDay(r.createdAt) }]
+          : [],
+      ),
+      cursor: page.continueCursor,
+      isDone: page.isDone,
+    };
+  },
+});
+
+/** The moves already in the census when the chat followed the employer: told, silently. */
+export const seedEmployerFollow = internalMutation({
+  args: { id: v.id("telegramFollows"), keys: v.array(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (row && row.kind === "employer") await ctx.db.patch(a.id, { toldKeys: keepMoves([...(row.toldKeys ?? []), ...a.keys]) });
+    return null;
+  },
+});
+
+/** Claim an employer's moves for one message and charge the day's sends; empty when told, closed, or the day's spent. */
+export const claimEmployer = internalMutation({
+  args: { id: v.id("telegramFollows"), keys: v.array(v.string()) },
+  returns: v.object({ keys: v.array(v.string()), spent: v.boolean() }),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.closedAt !== undefined || row.kind !== "employer") return { keys: [], spent: false };
+    const told = row.toldKeys ?? [];
+    const fresh = a.keys.filter((k, i) => !told.includes(k) && a.keys.indexOf(k) === i);
+    if (fresh.length === 0) return { keys: [], spent: false };
+    if (!(await chargeSend(ctx))) return { keys: [], spent: true };
+    await ctx.db.patch(a.id, { toldKeys: keepMoves([...told, ...fresh]), lastCheckedAt: Date.now() });
+    return { keys: fresh, spent: false };
   },
 });
 

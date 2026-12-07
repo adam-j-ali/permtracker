@@ -5,7 +5,9 @@ import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 import { isPushServiceUrl } from "./lib/pushHosts";
-import { CASE_LIFETIME } from "./lib/caseWatchRules";
+import { CASE_LIFETIME, decisionEnds, keepsLookingForPerm } from "./lib/caseWatchRules";
+import { isPermWageRequest } from "./lib/alertNextSteps";
+import { MATCH_CAP } from "./lib/pipelineMatch";
 
 /**
  * Browser push alerts for a case, for people with no account and no wish to
@@ -24,6 +26,12 @@ import { CASE_LIFETIME } from "./lib/caseWatchRules";
  * any limit is charged; a per-address limit raises the cost of abuse and the
  * global daily budget bounds the table however many addresses rotate; one
  * browser watches at most CASES_PER_BROWSER (25) cases; GET is never a mutation.
+ *
+ * A notification stops at DOL's decision (CASE_LIFETIME.push), except a PERM
+ * job's wage request: once DOL issues the wage, its row tells no more statuses
+ * and stays open for the match sweep (`sweepMatches` in
+ * convex/casePushAlertsSweep.ts), which tells it about a PERM case that may
+ * follow the wage and ends the row when the wage determination expires.
  */
 
 // Browser push costs nothing to send, so these only bound the table and a
@@ -38,6 +46,13 @@ const CLOSE_AFTER_FAILURES = 5;
 const ENDPOINT_READ = 2 * CASES_PER_BROWSER;
 
 const result = v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()) });
+
+/** What a browser hears once it's on: a wage request's follow also brings the PERM that may follow it. */
+export function subscribedReply(caseNumber: string): string {
+  return isPermWageRequest(caseNumber)
+    ? "This browser will be notified when DOL's status for that wage request changes, and once DOL issues the wage, about a PERM case that may follow it."
+    : "This browser will be notified when DOL's status for that case changes.";
+}
 
 /** The subscription JSON the browser hands back, narrowed to what web-push needs. */
 export function parseSubscription(json: string): { endpoint: string; keys: { p256dh: string; auth: string } } | null {
@@ -99,8 +114,9 @@ export const subscribe = internalMutation({
     if (existing) {
       // A browser that stopped and came back: reopen its own row with a fresh
       // baseline, so it is seeded again rather than told about the interval.
+      // The PERMs it was told may follow a wage request stay told: nothing is told twice.
       await ctx.db.patch(existing._id, { closedAt: undefined, lastSeenStatus: undefined, decidedAt: undefined, subscription: a.subscription, failures: 0, createdAt: Date.now() });
-      return { ok: true, message: "This browser will be notified when DOL's status for that case changes." };
+      return { ok: true, message: subscribedReply(ref.caseNumber) };
     }
     await ctx.db.insert("caseStatusPushAlerts", {
       caseNumber: ref.caseNumber,
@@ -109,7 +125,7 @@ export const subscribe = internalMutation({
       createdAt: Date.now(),
       failures: 0,
     });
-    return { ok: true, message: "This browser will be notified when DOL's status for that case changes." };
+    return { ok: true, message: subscribedReply(ref.caseNumber) };
   },
 });
 
@@ -229,15 +245,17 @@ export const unclaimPush = internalMutation({
 
 /**
  * A notification went. On a channel watching until the decision (CASE_LIFETIME.push, as Section 10 of the Privacy
- * Policy says), a decision ends the row; on a year-long one it starts the year, and a move back out of a final status
- * ends that (patching undefined deletes the field).
+ * Policy says), a decision ends the row, except an issued wage request's, which the match sweep keeps; on a year-long
+ * one it starts the year, and a move back out of a final status ends that (patching undefined deletes the field).
  */
 export const markSeen = internalMutation({
   args: { id: v.id("caseStatusPushAlerts"), status: v.string(), isFinal: v.boolean() },
   returns: v.null(),
   handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row) return null;
     const now = Date.now();
-    const ends = a.isFinal && CASE_LIFETIME.push === "decision";
+    const ends = decisionEnds(CASE_LIFETIME.push, row.caseNumber, a.status, a.isFinal);
     await ctx.db.patch(a.id, {
       lastSeenStatus: a.status,
       lastCheckedAt: now,
@@ -265,6 +283,96 @@ export const bumpFailure = internalMutation({
     if (!row) return null;
     const failures = row.failures + 1;
     await ctx.db.patch(a.id, { failures, ...(failures >= CLOSE_AFTER_FAILURES ? { closedAt: Date.now() } : {}) });
+    return null;
+  },
+});
+
+// ============================================================================
+// A wage request DOL issued: the PERM case that may follow it
+// ============================================================================
+
+const matchRow = v.object({
+  _id: v.id("caseStatusPushAlerts"),
+  caseNumber: v.string(),
+  subscription: v.string(),
+  toldPerms: v.array(v.string()),
+});
+
+/**
+ * One page of the open rows the match sweep owns: a PERM job's wage request whose issued wage this browser was told
+ * or first saw (convex/lib/caseWatchRules.ts). Every page is walked, as the case sweep walks its own.
+ */
+export const matchRows = internalQuery({
+  args: { cursor: v.union(v.string(), v.null()) },
+  returns: v.object({ rows: v.array(matchRow), cursor: v.string(), isDone: v.boolean() }),
+  handler: async (ctx, args) => {
+    const page = await ctx.db
+      .query("caseStatusPushAlerts")
+      .withIndex("by_closed", (q) => q.eq("closedAt", undefined))
+      .paginate({ numItems: SWEEP_READ, cursor: args.cursor });
+    return {
+      rows: page.page
+        .filter((r) => keepsLookingForPerm(r.caseNumber, r.lastSeenStatus))
+        .map((r) => ({ _id: r._id, caseNumber: r.caseNumber, subscription: r.subscription, toldPerms: r.toldPerms ?? [] })),
+      cursor: page.continueCursor,
+      isDone: page.isDone,
+    };
+  },
+});
+
+/**
+ * What this browser was already told may follow any wage request it watches, and the cases it already watches (it has
+ * evidently found those): the email's "told" and "watched", for a browser instead of an address.
+ */
+export const matchState = internalQuery({
+  args: { id: v.id("caseStatusPushAlerts") },
+  returns: v.object({ told: v.array(v.string()), watched: v.array(v.string()) }),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row) return { told: [], watched: [] };
+    const mine = await ctx.db.query("caseStatusPushAlerts").withIndex("by_endpoint", (q) => q.eq("endpointHash", row.endpointHash)).take(ENDPOINT_READ);
+    return {
+      told: [...new Set(mine.flatMap((r) => r.toldPerms ?? []))],
+      watched: mine.filter((r) => r.closedAt === undefined).map((r) => r.caseNumber),
+    };
+  },
+});
+
+/**
+ * Claim the PERMs a notification is about to tell, before it goes: they join the row's told list now, so a second
+ * run finds them told. Returns those claimed: none already told, none past MATCH_CAP, none for a closed row.
+ */
+export const claimMatch = internalMutation({
+  args: { id: v.id("caseStatusPushAlerts"), perms: v.array(v.string()) },
+  returns: v.array(v.string()),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.closedAt !== undefined) return [];
+    const told = row.toldPerms ?? [];
+    const claimed = a.perms.filter((p, i) => !told.includes(p) && a.perms.indexOf(p) === i).slice(0, Math.max(0, MATCH_CAP - told.length));
+    if (claimed.length > 0) await ctx.db.patch(a.id, { toldPerms: [...told, ...claimed], lastCheckedAt: Date.now() });
+    return claimed;
+  },
+});
+
+/** A claimed PERM whose notification didn't go: free it for the next run. */
+export const unclaimMatch = internalMutation({
+  args: { id: v.id("caseStatusPushAlerts"), perms: v.array(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row) return null;
+    await ctx.db.patch(a.id, { toldPerms: (row.toldPerms ?? []).filter((p) => !a.perms.includes(p)) });
+    return null;
+  },
+});
+
+/** A match notification went: the failure count starts again. */
+export const matchDelivered = internalMutation({
+  args: { id: v.id("caseStatusPushAlerts") },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    if (await ctx.db.get(a.id)) await ctx.db.patch(a.id, { failures: 0 });
     return null;
   },
 });

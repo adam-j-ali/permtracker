@@ -2339,7 +2339,15 @@ export default defineSchema({
     lastCheckedAt: v.optional(v.number()),
     /** When DOL's decision was seen: the year of watching for an appeal runs from here (convex/lib/caseWatchRules.ts). */
     decidedAt: v.optional(v.number()),
-    /** Set a year after the decision with nothing new, when the browser revoked, or when the person stopped it. */
+    /**
+     * For a wage request DOL issued: the PERM cases this browser was told may follow it (convex/lib/pipelineMatch.ts,
+     * three at most), each claimed here before its notification goes and put back if it fails.
+     */
+    toldPerms: v.optional(v.array(v.string())),
+    /**
+     * Set when the browser revoked, when the person stopped it, when DOL decided the case (for an issued wage request,
+     * when its wage determination expired), or when deliveries kept failing.
+     */
     closedAt: v.optional(v.number()),
     failures: v.number(),
   })
@@ -2415,6 +2423,53 @@ export default defineSchema({
     .index("by_block_closed", ["block", "closedAt"]),
 
   /**
+   * Browser push when DOL's queue reaches the month someone filed (convex/queuePushAlerts.ts), beside the email alert
+   * (`dolQueueAlerts`): one notification, then the row closes, as the email is one email. One month per queue per
+   * browser: a new month replaces the old one.
+   */
+  queuePushAlerts: defineTable({
+    queue: v.union(v.literal("perm"), v.literal("pwd-oews"), v.literal("pwd-nonoews")),
+    /** The month the case or wage request was filed, "YYYY-MM". */
+    filingMonth: v.string(),
+    subscription: v.string(),
+    endpointHash: v.string(),
+    createdAt: v.number(),
+    /** When its one notification was claimed; the claim closes the row, and a failed send opens it again. */
+    notifiedAt: v.optional(v.number()),
+    /** Set when it was told, when the person stopped it, when the browser revoked it, or when deliveries kept failing. */
+    closedAt: v.optional(v.number()),
+    failures: v.number(),
+  })
+    .index("by_closed", ["closedAt"])
+    .index("by_due", ["closedAt", "queue", "filingMonth"])
+    .index("by_endpoint", ["endpointHash"])
+    .index("by_endpoint_queue", ["endpointHash", "queue"]),
+
+  /**
+   * Browser push when DOL moves one employer's PERM cases as a group (convex/employerPushAlerts.ts), beside the email
+   * follow's group size (`employerAlerts`): the same moves from the census, each told once through `toldMoves`.
+   */
+  employerPushAlerts: defineTable({
+    /** The employer page's slug. */
+    slug: v.string(),
+    /** From our records, looked up by the route from the slug; never the form's words. */
+    employerName: v.string(),
+    subscription: v.string(),
+    endpointHash: v.string(),
+    /** The moves already told, or on the page when it subscribed (each move's key). */
+    toldMoves: v.array(v.string()),
+    /** The Eastern day it subscribed: an older move is never news. */
+    followingFrom: v.string(),
+    createdAt: v.number(),
+    lastCheckedAt: v.optional(v.number()),
+    closedAt: v.optional(v.number()),
+    failures: v.number(),
+  })
+    .index("by_closed", ["closedAt"])
+    .index("by_endpoint", ["endpointHash"])
+    .index("by_endpoint_slug", ["endpointHash", "slug"]),
+
+  /**
    * A one-time code a form made for a Telegram link (convex/telegramAlerts.ts): what the chat will follow, waiting
    * for the person to tap Start. Only the code's SHA-256 is kept; the code itself lives in the t.me link, so Telegram
    * never sees what's followed. Used once, or deleted an hour on (convex/retention.ts).
@@ -2449,8 +2504,13 @@ export default defineSchema({
     /** A DOL case's decision, when seen: the year of watching for an appeal runs from here (convex/lib/caseWatchRules.ts). */
     decidedAt: v.optional(v.number()),
     /**
-     * Set when the chat sent /stop, blocked the bot, deliveries kept failing, a DOL case went a year after its decision
-     * with nothing new, or a receipt's watch retired.
+     * For a wage request DOL issued: the PERM cases this chat was told may follow it (convex/lib/pipelineMatch.ts,
+     * three at most), each claimed here before its message goes and put back if it fails.
+     */
+    toldPerms: v.optional(v.array(v.string())),
+    /**
+     * Set when the chat sent /stop, blocked the bot, deliveries kept failing, DOL decided a case (for an issued wage
+     * request, when its wage determination expired), or a receipt's watch retired.
      */
     closedAt: v.optional(v.number()),
     failures: v.number(),

@@ -54,7 +54,7 @@ describe("adminTelegram.getTelegram", () => {
     const d = await t.withIdentity({ subject: adminId, email: ADMIN }).query(api.adminTelegram.getTelegram, {});
     expect(d.people).toBe(3);
     expect(d.chatsEver).toBe(4);
-    expect(d.open).toEqual({ case: 1, receipt: 2, block: 1, bulletin: 1 });
+    expect(d.open).toEqual({ case: 1, receipt: 2, block: 1, bulletin: 1, queue: 0, employer: 0 });
     expect(d.stoppedLast7d).toBe(1);
     expect(d.sentLast24h).toBe(12);
     expect(d.sendLimit).toBe(TELEGRAM_BUDGETS.send.limit);

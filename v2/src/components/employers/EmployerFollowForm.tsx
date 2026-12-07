@@ -23,6 +23,8 @@ import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { EmployerPushAlert } from "@/components/tools/QueueEmployerPushAlerts";
+import { EmployerTelegramAlert } from "@/components/tools/TelegramAlert";
 
 export function EmployerFollowForm({
   slug,
@@ -107,7 +109,10 @@ export function EmployerFollowForm({
         </p>
       ) : (
         <AlertNote id={noteId} className="mt-2" />
-      )}
+      )}{" "}
+      {/* The group follow with no email: the days DOL moves the employer's cases as a group, never every case. */}
+      <EmployerPushAlert slug={slug} className="mt-2" />{" "}
+      <EmployerTelegramAlert slug={slug} />
     </form>
   );
 }

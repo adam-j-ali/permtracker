@@ -385,6 +385,22 @@ crons.cron(
   {}
 );
 
+// The same moves for a browser and a Telegram chat following an employer
+// (convex/employerPushAlerts.ts, convex/telegramSend.ts), from the same census
+// a few minutes on. Each does nothing while EMPLOYER_CHANNELS_ON is off.
+crons.cron(
+  "employer-alerts-push",
+  "17 12,23 * * *",
+  internal.alertPushSend.sendForEmployers,
+  {}
+);
+crons.cron(
+  "employer-alerts-telegram",
+  "19 12,23 * * *",
+  internal.telegramSend.sweepEmployers,
+  {}
+);
+
 /**
  * Send what the sweeps queued: one email per address per Eastern day. Half an
  * hour after each sweep, and once after the 17:30 bulletin sweep, so an
@@ -407,6 +423,22 @@ crons.daily(
   "pwd-perm-matches",
   { hourUTC: 12, minuteUTC: 10 },
   internal.pipelineMatches.sweep,
+  {}
+);
+
+// The same match for a browser and a Telegram chat following the wage
+// request, a few minutes after the email's run; each ends a follow whose
+// wage determination has expired (convex/lib/caseWatchRules.ts).
+crons.daily(
+  "pwd-perm-matches-push",
+  { hourUTC: 12, minuteUTC: 13 },
+  internal.casePushAlertsSweep.sweepMatches,
+  {}
+);
+crons.daily(
+  "pwd-perm-matches-telegram",
+  { hourUTC: 12, minuteUTC: 16 },
+  internal.telegramSend.sweepMatches,
   {}
 );
 

@@ -22,10 +22,26 @@
  * @module convex/lib/pipelineMatch
  */
 
+import { calculatePWDExpiration } from "./perm/calculators/pwd";
+
 /** Possible PERMs told per wage request, newest first, ever. */
 export const MATCH_CAP = 3;
 /** More title matches than this since the wage was issued: no signal, send nothing. */
 export const MATCH_AMBIGUOUS_OVER = 3;
+
+/**
+ * The last day a browser notification or a Telegram follow of a wage request looks for its PERM: the day the wage
+ * determination DOL issued on `issuedOn` ("YYYY-MM-DD") expires, by the one rule for it (calculatePWDExpiration).
+ * Those two channels stop status alerts at the decision, so this is what ends them (convex/lib/caseWatchRules.ts).
+ */
+export function matchWindowEnds(issuedOn: string): string {
+  return calculatePWDExpiration(issuedOn);
+}
+
+/** True while `today` ("YYYY-MM-DD", Eastern) is on or before the wage determination's last day. */
+export function matchWindowOpen(issuedOn: string, today: string): boolean {
+  return today <= matchWindowEnds(issuedOn);
+}
 
 const ABBREVIATIONS: Record<string, string> = {
   sr: "senior",

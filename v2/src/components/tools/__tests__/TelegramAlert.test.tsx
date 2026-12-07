@@ -10,13 +10,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const flag = vi.hoisted(() => ({ on: true }));
 vi.mock("@/lib/alertChannels", () => ({
   USCIS_PUSH_ON: false,
+  QUEUE_CHANNELS_ON: true,
+  EMPLOYER_CHANNELS_ON: true,
+  MATCH_CHANNELS_ON: true,
   get TELEGRAM_ON() {
     return flag.on;
   },
   TELEGRAM_STOP_LINE: "stop line",
 }));
 
-const { TelegramAlert, CaseTelegramAlert, ReceiptTelegramAlert, BlockTelegramAlert, BulletinTelegramAlert } = await import("../TelegramAlert");
+const { TelegramAlert, CaseTelegramAlert, ReceiptTelegramAlert, BlockTelegramAlert, BulletinTelegramAlert, QueueTelegramAlert, EmployerTelegramAlert } =
+  await import("../TelegramAlert");
+const { QueueAlertForm } = await import("@/components/queue/QueueAlertForm");
+const { EmployerFollowForm } = await import("@/components/employers/EmployerFollowForm");
 const { UscisWatchForm } = await import("../UscisWatchForm");
 const { BlockFollowForm } = await import("@/components/uscis/BlockFollowForm");
 const { WatchThisNumber } = await import("../WatchThisNumber");
@@ -47,6 +53,14 @@ describe("the Telegram choice", () => {
     expect(container.textContent).toBe("");
   });
 
+  it("says, for a PERM job's wage request, that it also brings the PERM case that may follow it", () => {
+    const { container, unmount } = render(<CaseTelegramAlert caseNumber="P-100-26118-846661" />);
+    expect(container.textContent).toContain("once DOL issues the wage, one for each PERM case that may follow it");
+    unmount();
+    const other = render(<CaseTelegramAlert caseNumber="G-100-26100-111111" />);
+    expect(other.container.textContent).not.toContain("may follow it");
+  });
+
   it("sits under the case, receipt and block forms", () => {
     render(<WatchThisNumber caseNumber="G-100-26100-111111" program="perm" />);
     render(<UscisWatchForm receipt={R} source="test" />);
@@ -64,6 +78,26 @@ describe("the Telegram choice", () => {
     expect(open.getAttribute("rel")).toContain("noopener");
     expect(fetchMock).toHaveBeenCalledWith("/c/uscis-alert/telegram", expect.objectContaining({ method: "POST", body: JSON.stringify({ receipt: R }) }));
     expect(screen.getByRole("status").textContent).toMatch(/works once, within an hour/);
+  });
+
+  it("sits under the queue and employer forms, beside the browser notification", () => {
+    render(<QueueAlertForm source="test" newestMonth="2026-12" />);
+    render(<EmployerFollowForm slug="adobe-inc" source="test" />);
+    expect(screen.getAllByText("Or a Telegram message")).toHaveLength(2);
+  });
+
+  it("asks for the queue and the month picked, and for an employer by its slug alone", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ ok: true, url: LINK }));
+    const { unmount } = render(<QueueTelegramAlert queue="pwd-oews" filingMonth="2026-04" />);
+    fireEvent.click(screen.getByRole("button", { name: /Get it on Telegram/ }));
+    await screen.findByRole("link", { name: /Open Telegram and tap Start/ });
+    expect(fetchMock).toHaveBeenLastCalledWith("/c/queue-alert/telegram", expect.objectContaining({ body: JSON.stringify({ queue: "pwd-oews", filingMonth: "2026-04" }) }));
+    unmount();
+    render(<EmployerTelegramAlert slug="adobe-inc" />);
+    fireEvent.click(screen.getByRole("button", { name: /Get it on Telegram/ }));
+    await screen.findByRole("link", { name: /Open Telegram and tap Start/ });
+    // Never a name: the route looks it up in our records.
+    expect(fetchMock).toHaveBeenLastCalledWith("/c/employer-alert/telegram", expect.objectContaining({ body: JSON.stringify({ employer: "adobe-inc" }) }));
   });
 
   it("says why when the route refuses, and never follows a link that isn't Telegram's", async () => {

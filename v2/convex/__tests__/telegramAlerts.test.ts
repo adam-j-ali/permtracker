@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const flag = vi.hoisted(() => ({ on: true }));
 vi.mock("../../src/lib/alertChannels", () => ({
   USCIS_PUSH_ON: false,
+  MATCH_CHANNELS_ON: true,
   get TELEGRAM_ON() {
     return flag.on;
   },
@@ -545,13 +546,22 @@ describe("a DOL case's messages", () => {
   it("end a follow a year-long watch kept open after its decision, at the next sweep, without a message", async () => {
     const t = createTestContext();
     await followCase(t);
-    query.mockResolvedValue([[{ case_number: CASE, current_status: "DENIED", is_final: 1 }]]);
-    await t.action(internal.telegramSend.sweepCases, {});
     await t.run(async (ctx) => {
       const f = await ctx.db.query("telegramFollows").first();
-      await ctx.db.patch(f!._id, { decidedAt: Date.now() - 3_600_000 });
+      await ctx.db.patch(f!._id, { lastSeenStatus: "DENIED", decidedAt: Date.now() - 3_600_000 });
     });
+    query.mockResolvedValue([[{ case_number: CASE, current_status: "DENIED", is_final: 1 }]]);
     await t.action(internal.telegramSend.sweepCases, {});
+    expect(sent()).toHaveLength(0);
+    expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
+  });
+
+  it("end a follow made after DOL decided the case at its first check, with nothing to tell", async () => {
+    const t = createTestContext();
+    await followCase(t);
+    query.mockResolvedValue([[{ case_number: CASE, current_status: "DENIED", is_final: 1 }]]);
+    const out = await t.action(internal.telegramSend.sweepCases, {});
+    expect(out).toMatchObject({ seeded: 0, closed: 1, sent: 0 });
     expect(sent()).toHaveLength(0);
     expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
   });
@@ -559,8 +569,12 @@ describe("a DOL case's messages", () => {
   it("never tell a certification lapsing on its own clock", async () => {
     const t = createTestContext();
     await followCase(t);
-    query.mockResolvedValue([[{ case_number: CASE, current_status: "CERTIFIED", is_final: 1 }]]);
-    await t.action(internal.telegramSend.sweepCases, {});
+    // A follow holding CERTIFIED and still open: one whose decision message went but whose close didn't record. (A
+    // follow first seen certified ends at its first check: there's nothing to tell.)
+    await t.run(async (ctx) => {
+      const f = await ctx.db.query("telegramFollows").first();
+      await ctx.db.patch(f!._id, { lastSeenStatus: "CERTIFIED" });
+    });
     query.mockResolvedValue([[{ case_number: CASE, current_status: "CERTIFIED - EXPIRED", is_final: 1 }]]);
     await t.action(internal.telegramSend.sweepCases, {});
     expect(sent()).toHaveLength(0);

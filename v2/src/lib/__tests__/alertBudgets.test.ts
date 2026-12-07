@@ -47,6 +47,8 @@ describe("the daily email budget table", () => {
     const ledger = readFileSync(join(process.cwd(), "convex/caseAlerts.ts"), "utf8");
     expect(ledger).toMatch(new RegExp(`new receipt notifications\\s+${PUSH_BUDGETS.receiptSubscribe.limit} a day`));
     expect(ledger).toMatch(new RegExp(`new block notifications\\s+${PUSH_BUDGETS.blockSubscribe.limit} a day`));
+    expect(ledger).toMatch(new RegExp(`new queue notifications\\s+${PUSH_BUDGETS.queueSubscribe.limit} a day`));
+    expect(ledger).toMatch(new RegExp(`new employer notifications\\s+${PUSH_BUDGETS.employerSubscribe.limit} a day`));
     // A push spends no email, so no push bound may sit among the email pools.
     for (const b of Object.values(PUSH_BUDGETS)) expect(Object.values(BUDGETS).map((x) => x.key)).not.toContain(b.key);
   });
