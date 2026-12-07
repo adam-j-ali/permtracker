@@ -62,6 +62,8 @@ export function FormHelpPanel() {
         )}
         role="complementary"
         aria-label="Form help reference"
+        // It scrolls, and holds nothing focusable: a keyboard reaches it to scroll (WCAG 2.1.1).
+        tabIndex={0}
       >
         {/* Header */}
         <div className="sticky top-0 z-10 border-b-2 border-border bg-background px-5 py-4">

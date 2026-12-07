@@ -18,18 +18,24 @@ export function WatchThisNumber({
   caseNumber,
   program,
   variant = "card",
+  afterIssue = false,
+  expires = null,
   className,
 }: {
   caseNumber: string;
   program: FlagProgram;
   variant?: "inline" | "card";
+  /** A PERM job's wage request DOL has issued: each channel watches for the PERM case that may follow it. */
+  afterIssue?: boolean;
+  /** The wage determination's last day, when known. */
+  expires?: string | null;
   className?: string;
 }) {
   return (
     <div className={cn(variant === "card" && "object p-5 sm:p-6", className)}>
-      <CaseAlertForm caseNumber={caseNumber} program={program} />{" "}
-      <CasePushAlert caseNumber={caseNumber} />{" "}
-      <CaseTelegramAlert caseNumber={caseNumber} />
+      <CaseAlertForm caseNumber={caseNumber} program={program} afterIssue={afterIssue} expires={expires} />{" "}
+      <CasePushAlert caseNumber={caseNumber} afterIssue={afterIssue} expires={expires} />{" "}
+      <CaseTelegramAlert caseNumber={caseNumber} afterIssue={afterIssue} expires={expires} />
     </div>
   );
 }
