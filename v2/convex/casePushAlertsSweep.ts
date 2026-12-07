@@ -14,7 +14,7 @@ import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCase
 import { v } from "convex/values";
 import { SITE_URL } from "./lib/links";
 import { parseSubscription } from "./casePushAlerts";
-import { caseWatchStep } from "./lib/caseWatchRules";
+import { CASE_LIFETIME, caseWatchStep } from "./lib/caseWatchRules";
 
 /**
  * The browser-push sweep. In its own file because `web-push` needs the Node
@@ -97,9 +97,10 @@ export const sweep = internalAction({
       const cur = now.get(r.caseNumber);
       if (!cur) continue;
       // The same rule as the email alert and the Telegram message (convex/lib/caseWatchRules.ts).
-      const step = caseWatchStep(r, cur, Date.now());
+      const step = caseWatchStep(r, cur, Date.now(), CASE_LIFETIME.push);
       if (step === "seed" || step === "lapse") {
-        await ctx.runMutation(internal.casePushAlerts.seed, { id: r._id, status: cur.status, isFinal: cur.isFinal });
+        // A year starts only on a channel that watches one (CASE_LIFETIME).
+        await ctx.runMutation(internal.casePushAlerts.seed, { id: r._id, status: cur.status, isFinal: cur.isFinal && CASE_LIFETIME.push === "year" });
         if (step === "seed") out.seeded++;
         continue;
       }

@@ -26,3 +26,22 @@ describe("caseWatchStep", () => {
     expect(caseWatchStep({ lastSeenStatus: "DENIED" }, { status: "CERTIFIED - EXPIRED", isFinal: true }, NOW)).toBe("tell");
   });
 });
+
+describe("how long each channel watches a decided case", () => {
+  it("is what the Privacy Policy says for that channel", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { CASE_LIFETIME } = await import("./caseWatchRules");
+    const policy = readFileSync(join(process.cwd(), "src/app/(site)/(public)/privacy/page.tsx"), "utf8").replace(/\s+/g, " ");
+    // Email: the case alerts section. Browser notifications: Section 10. Telegram: its own paragraph.
+    expect(policy.includes("A case alert keeps watching for a year after DOL decides the case")).toBe(CASE_LIFETIME.email === "year");
+    expect(policy.includes("A case notification also stops when DOL decides the case")).toBe(CASE_LIFETIME.push === "decision");
+    expect(policy.includes("A case&apos;s alerts stop when DOL decides the case")).toBe(CASE_LIFETIME.telegram === "decision");
+  });
+
+  it("ends a row a year-long watch kept open, once its channel stops at the decision", () => {
+    expect(caseWatchStep({ lastSeenStatus: "DENIED", decidedAt: NOW - 3_600_000 }, { status: "DENIED", isFinal: true }, NOW, "decision")).toBe("retire");
+    expect(caseWatchStep({ lastSeenStatus: "DENIED" }, { status: "DENIED", isFinal: true }, NOW, "decision")).toBe("same");
+    expect(caseWatchStep({ lastSeenStatus: "CERTIFIED" }, { status: "CERTIFIED - EXPIRED", isFinal: true }, NOW, "decision")).toBe("lapse");
+  });
+});

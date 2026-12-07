@@ -524,34 +524,36 @@ describe("a DOL case's messages", () => {
     expect(list.caseNumbers).toContain(CASE);
   });
 
-  it("are silent on the first status, then one per move, and keep watching a year after DOL's decision", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    try {
-      vi.setSystemTime(Date.UTC(2026, 9, 1, 12));
-      const t = createTestContext();
-      await followCase(t);
-      query.mockResolvedValue([[{ case_number: CASE, current_status: "ANALYST REVIEW", is_final: 0 }]]);
-      expect((await t.action(internal.telegramSend.sweepCases, {})).seeded).toBe(1);
-      expect(sent()).toHaveLength(0);
+  it("are silent on the first status, then one per move, and end with DOL's decision, as the Privacy Policy says", async () => {
+    const t = createTestContext();
+    await followCase(t);
+    query.mockResolvedValue([[{ case_number: CASE, current_status: "ANALYST REVIEW", is_final: 0 }]]);
+    expect((await t.action(internal.telegramSend.sweepCases, {})).seeded).toBe(1);
+    expect(sent()).toHaveLength(0);
 
-      query.mockResolvedValue([[{ case_number: CASE, current_status: "CERTIFIED", is_final: 1 }]]);
-      const out = await t.action(internal.telegramSend.sweepCases, {});
-      expect(out.sent).toBe(1);
-      expect(sent()[0]!.text).toContain("Was: ANALYST REVIEW\nNow: CERTIFIED");
-      expect(sent()[0]!.text).toContain("We'll keep watching it for a year in case it's appealed or reopened");
-      expect((await follows(t))[0]?.closedAt, "an appeal may follow a decision").toBeUndefined();
+    query.mockResolvedValue([[{ case_number: CASE, current_status: "CERTIFIED", is_final: 1 }]]);
+    const out = await t.action(internal.telegramSend.sweepCases, {});
+    expect(out.sent).toBe(1);
+    expect(sent()[0]!.text).toContain("Was: ANALYST REVIEW\nNow: CERTIFIED");
+    expect(sent()[0]!.text).toContain("this is the last message about it");
+    expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
 
-      await t.action(internal.telegramSend.sweepCases, {});
-      expect(sent()).toHaveLength(1);
+    await t.action(internal.telegramSend.sweepCases, {});
+    expect(sent()).toHaveLength(1);
+  });
 
-      // A year after the decision with nothing new, the follow ends, quietly.
-      vi.setSystemTime(Date.now() + 366 * 86_400_000);
-      await t.action(internal.telegramSend.sweepCases, {});
-      expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
-      expect(sent()).toHaveLength(1);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("end a follow a year-long watch kept open after its decision, at the next sweep, without a message", async () => {
+    const t = createTestContext();
+    await followCase(t);
+    query.mockResolvedValue([[{ case_number: CASE, current_status: "DENIED", is_final: 1 }]]);
+    await t.action(internal.telegramSend.sweepCases, {});
+    await t.run(async (ctx) => {
+      const f = await ctx.db.query("telegramFollows").first();
+      await ctx.db.patch(f!._id, { decidedAt: Date.now() - 3_600_000 });
+    });
+    await t.action(internal.telegramSend.sweepCases, {});
+    expect(sent()).toHaveLength(0);
+    expect((await follows(t))[0]?.closedAt).toBeTypeOf("number");
   });
 
   it("never tell a certification lapsing on its own clock", async () => {
