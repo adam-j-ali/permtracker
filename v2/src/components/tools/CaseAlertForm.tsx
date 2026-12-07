@@ -74,12 +74,18 @@ type State =
 export function CaseAlertForm({
   caseNumber,
   program = "perm",
+  afterIssue = false,
+  expires = null,
   className,
 }: {
   caseNumber: string;
   program?: FlagProgram;
+  /** A PERM job's wage request DOL has issued: the email that's left to send is the PERM that may follow it. */
+  afterIssue?: boolean;
+  expires?: string | null;
   className?: string;
 }) {
+  const until = expires ? `until the wage expires on ${longDate(expires) ?? expires}` : "until the wage expires";
   const { observe, onFocusCapture } = useAlertFormTelemetry("case", program);
   const noun = programNoun(program);
   const inputId = useId();
@@ -153,7 +159,10 @@ export function CaseAlertForm({
           You asked for emails about this {noun} on {longDate(askedOn) ?? askedOn}.
         </p>{" "}
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          We email the moment DOL changes its status. If no confirmation email came, look in your spam folder, or{" "}
+          {afterIssue
+            ? `We email when a PERM case may follow it, ${until}. `
+            : "We email the moment DOL changes its status. "}
+          If no confirmation email came, look in your spam folder, or{" "}
           <button
             type="button"
             className="link inline-flex min-h-11 items-center font-semibold"
@@ -178,11 +187,12 @@ export function CaseAlertForm({
       className={cn("print:hidden", className)}
     >
       <label htmlFor={inputId} className="block font-heading text-lg font-bold leading-snug text-foreground">
-        Email me when DOL changes this {noun}&apos;s status
+        {afterIssue ? "Email me when a PERM case may follow this wage request" : <>Email me when DOL changes this {noun}&apos;s status</>}
       </label>{" "}
       <p className="mt-1 text-sm leading-relaxed text-foreground">
-        {daysChecked >= RETURNING_FROM_DAYS ? `You've checked this ${noun} on ${daysChecked} days. ` : ""}
-        We ask DOL about it every 5 minutes on weekdays, so you can stop checking.
+        {afterIssue
+          ? `Each day we look at DOL's record for a PERM the same employer files for the same job, ${until}. Three at most.`
+          : `${daysChecked >= RETURNING_FROM_DAYS ? `You've checked this ${noun} on ${daysChecked} days. ` : ""}We ask DOL about it every 5 minutes on weekdays, so you can stop checking.`}
       </p>{" "}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <EmailField
