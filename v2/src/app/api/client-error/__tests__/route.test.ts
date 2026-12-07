@@ -143,10 +143,11 @@ describe("POST /api/client-error", () => {
   });
 
   it("reads a dropped request in each browser's words, and nothing that says more", () => {
-    for (const m of ["Load failed", "TypeError: Load failed", "Failed to fetch", "NetworkError when attempting to fetch resource.", " Load failed ", "network error", "TypeError: network error"]) {
+    // Firefox's "Error in input stream": a response cut while its body was read (Sentry 6F, 6G, Dec 7 2026).
+    for (const m of ["Load failed", "TypeError: Load failed", "Failed to fetch", "NetworkError when attempting to fetch resource.", " Load failed ", "network error", "TypeError: network error", "Error in input stream", "TypeError: Error in input stream"]) {
       expect(isDroppedRequest(m), m).toBe(true);
     }
-    for (const m of ["Failed to fetch dynamically imported module: https://permtracker.app/x.js", "Load failed for chunk 12", "Server Error", "network error at line 4", ""]) {
+    for (const m of ["Failed to fetch dynamically imported module: https://permtracker.app/x.js", "Load failed for chunk 12", "Server Error", "network error at line 4", "Error in input stream of x", ""]) {
       expect(isDroppedRequest(m), m).toBe(false);
     }
   });
