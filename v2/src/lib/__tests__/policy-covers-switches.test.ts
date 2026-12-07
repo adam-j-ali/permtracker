@@ -9,6 +9,7 @@ import { TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
+import { NVC_TIMELINE_OPEN } from "@convex/lib/communityTimeline";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarTypes";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
@@ -103,6 +104,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: CALENDAR_FEED_OPEN,
     heading: "11. Google Calendar Integration",
     says: /private\s+calendar\s+address\s+for\s+a\s+case[\s\S]{0,300}isn&apos;t\s+listed\s+or\s+indexed\s+anywhere/,
+  },
+  {
+    // On while the policy's part on Timelines You Share names these steps (since Dec 7 2026).
+    name: "NVC_TIMELINE_OPEN (the National Visa Center's steps on a shared timeline)",
+    on: NVC_TIMELINE_OPEN,
+    heading: "Timelines You Share",
+    says: /For[\s"+]+a[\s"+]+case[\s"+]+finishing[\s"+]+abroad:[\s\S]{0,300}documentarily[\s"+]+complete[\s\S]{0,200}only[\s"+]+for[\s"+]+the[\s"+]+consular[\s"+]+figures/,
   },
   {
     name: "APPOINTMENT_SYNC_OPEN (appointments on Google Calendar)",
