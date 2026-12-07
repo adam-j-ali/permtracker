@@ -1889,5 +1889,17 @@
     "credit": "Photo: Tdorante10 / Wikimedia Commons, CC BY-SA 4.0",
     "source": "https://commons.wikimedia.org/wiki/File:Jamaica_Av_153rd_St_td_(2022-04-11)_02_-_USCIS_Application_Support_Center.jpg",
     "alt": "The front of the USCIS Application Support Center at 153-01 Jamaica Avenue in Queens, New York, a brick building with a white sign reading Application Support Center over its glass doors"
+  },
+  "blog/uscis-monthly-report-2026-10": {
+    "photo": {
+      "file": "naturalization-grand-canyon-2025.jpg",
+      "focus": [
+        0.42,
+        0.5
+      ]
+    },
+    "credit": "Photo: Grand Canyon NPS / Wikimedia Commons, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:2025_Naturalization_Ceremony_at_Grand_Canyon_National_Park_-_6414_(54790456593).jpg",
+    "alt": "A USCIS officer at a wooden podium reads to a row of candidates for citizenship standing in the sun at Grand Canyon National Park, with guests watching from the stone seats behind them"
   }
 }
