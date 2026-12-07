@@ -251,3 +251,8 @@ export function isProgramApproval(
   if (program === "perm") return isApproval(status);
   return LANDED_WELL[program].has(canonicalStatus(status));
 }
+
+/** A PERM job's prevailing wage request (ETA-9141 for a green card), not an H-1B or E-3 one. */
+export function isPermWageRequest(caseNumber: string): boolean {
+  return /^P-100-/i.test(caseNumber.trim());
+}

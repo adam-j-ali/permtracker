@@ -22,6 +22,21 @@ export const USCIS_PUSH_ON = true;
  */
 export const TELEGRAM_ON = true;
 
+/**
+ * Three alerts that went by email only, now also as a browser notification and a Telegram message, each on only while
+ * the Privacy Policy describes it (section 10 and its Telegram part; policy-covers-switches.test.ts holds each to its
+ * text). Off, nothing new is sent on those channels and the new forms show no choice; stop always works.
+ *
+ * - MATCH_CHANNELS_ON: a PERM case that may follow a wage request the browser or chat follows
+ *   (convex/lib/pipelineMatch.ts). The follow of a PERM job's wage request then stays open after DOL issues the wage,
+ *   telling no status, until the wage determination expires.
+ * - QUEUE_CHANNELS_ON: DOL's queue reaching the month someone filed (convex/queueAlerts.ts).
+ * - EMPLOYER_CHANNELS_ON: DOL moving cases for one employer (convex/employerAlerts.ts).
+ */
+export const MATCH_CHANNELS_ON = true;
+export const QUEUE_CHANNELS_ON = true;
+export const EMPLOYER_CHANNELS_ON = true;
+
 /** Where Telegram alerts stop, said the same in Settings and on /prefs (convex/lib/mailPages.ts) while the switch is on. */
 export const TELEGRAM_STOP_LINE =
   "Telegram alerts belong to the chat with our bot, not to an email address, so they aren't listed here. Send /stop in that chat to stop every one.";

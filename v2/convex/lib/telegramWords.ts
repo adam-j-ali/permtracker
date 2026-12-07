@@ -3,8 +3,9 @@
  * (convex/lib/alertChangeWords.ts, and `blockNews` for a block), the one way out, and a button to the page.
  *
  * A message names only what its chat follows: the case, the receipt, the block or the bulletin line the person asked
- * for. Never an email address, and never another receipt or case. Plain text (no parse mode), so nothing in a status
- * can turn into markup.
+ * for, and for a wage request it follows, the PERM case that may follow it (`matchMessage`, the match email's words).
+ * Never an email address, and never any other receipt or case. Plain text (no parse mode), so nothing in a status can
+ * turn into markup.
  */
 import { blockNews, blockUrl } from "../blockAlerts";
 import { bulletinChangeLines, caseChangeLines, receiptChangeLines, receiptChangeSentence } from "./alertChangeWords";
@@ -16,7 +17,12 @@ import { receiptPageUrl } from "./uscisWatch";
 import type { TelegramTarget } from "./telegramKinds";
 import { FOLLOWS_PER_CHAT } from "./alertBudgets";
 import { programNoun, programOf } from "../../src/lib/flagCaseNumber";
-import { CASE_LIFETIME } from "./caseWatchRules";
+import { CASE_LIFETIME, decisionEnds } from "./caseWatchRules";
+import { isPermWageRequest } from "./alertNextSteps";
+import { MATCH_CAVEAT, MATCH_TITLE, matchCaseUrl, matchFacts, type MatchTold } from "./matchWords";
+import { type DolQueue, queueLabel } from "./mailKinds";
+import { QUEUE_PAGE_URL, queueReachedLines, type QueueReached, type QueueSource } from "./queueReachedWords";
+import { formatMonth } from "../../src/lib/dolFormat";
 
 /** Telegram's limit for one message's text. */
 export const TEXT_MAX = 4096;
@@ -65,7 +71,16 @@ function followLine(t: TelegramTarget): string {
       return t.form ? `the ${t.form} cases in receipt block ${t.block}` : `receipt block ${t.block}`;
     case "bulletin":
       return lineName(t.category ?? "", (t.country ?? "worldwide") as CountryKey);
+    case "queue":
+      return `DOL's ${queueLabel(asQueue(t.queue))} reaching ${formatMonth(t.filingMonth) ?? t.filingMonth}`;
+    case "employer":
+      return `DOL's moves on the PERM cases at ${t.employerName ?? t.employer}`;
   }
+}
+
+/** A follow's queue, read back: anything else stored is the PERM queue, as an email row without one is. */
+function asQueue(q: string | undefined): DolQueue {
+  return q === "pwd-oews" || q === "pwd-nonoews" ? q : "perm";
 }
 
 /** /list: what the chat follows now, or how to start. */
@@ -87,13 +102,59 @@ function compose(body: string[], tail: string): string {
 
 export function caseMessage(a: { caseNumber: string; from: string; to: string; isFinal: boolean }): TelegramMessage {
   const lines = caseChangeLines({ noun: programNoun(programOf(a.caseNumber)), caseNumber: a.caseNumber, from: a.from, to: a.to });
-  // What the follow does next is the channel's own rule (CASE_LIFETIME.telegram), said the way the policy says it.
+  // What the follow does next is the channel's own rule (CASE_LIFETIME.telegram), said the way the policy says it. An
+  // issued wage goes on looking for its PERM (convex/lib/caseWatchRules.ts).
   const after = !a.isFinal
     ? "We'll tell you here if it moves again."
-    : CASE_LIFETIME.telegram === "decision"
-      ? "DOL has decided this case, so this is the last message about it."
-      : "DOL has decided this case. We'll keep watching it for a year in case it's appealed or reopened, and tell you here only if it moves.";
+    : CASE_LIFETIME.telegram === "decision" && !decisionEnds(CASE_LIFETIME.telegram, a.caseNumber, a.to, a.isFinal)
+      ? "DOL has issued this wage, so this is the last message about its status. Until the wage determination expires, we'll tell you here about a PERM application that may follow it."
+      : CASE_LIFETIME.telegram === "decision"
+        ? "DOL has decided this case, so this is the last message about it."
+        : "DOL has decided this case. We'll keep watching it for a year in case it's appealed or reopened, and tell you here only if it moves.";
   return { text: compose([...lines, "", after], STOP_LINE), url: `${SITE_URL}/perm-case-status?case=${encodeURIComponent(a.caseNumber)}`, button: "Open the case" };
+}
+
+/** DOL's queue reached the month the chat follows: the email's opening, and the end of this one-time alert. */
+export function queueMessage(a: QueueReached & { asOf: string; source: QueueSource }): TelegramMessage {
+  return {
+    text: compose([...queueReachedLines(a), "", "This is the only message about this month, so this alert has ended."], STOP_LINE),
+    url: QUEUE_PAGE_URL,
+    button: "Open the queue",
+  };
+}
+
+/** DOL moved an employer's cases as a group: the employer email's lines, one move to a line. */
+export function employerMessage(a: { employerName: string; url: string; rows: readonly { dateLabel: string; sentence: string }[] }): TelegramMessage {
+  return {
+    text: compose([`${a.employerName}, an employer you follow on PERM Tracker:`, "", ...a.rows.map((r) => `Recorded ${r.dateLabel}: ${r.sentence}.`)], STOP_LINE),
+    url: a.url,
+    button: "Open the employer",
+  };
+}
+
+/** A PERM case that may follow a wage request the chat follows: the match email's words, one PERM a message. */
+export function matchMessage(m: MatchTold): TelegramMessage {
+  const f = matchFacts(m);
+  const perm = m.candidate.caseNumber;
+  return {
+    text: compose(
+      [
+        MATCH_TITLE,
+        "",
+        `DOL issued the prevailing wage for ${m.pwdCaseNumber} on ${f.issuedOn}. Since then, ${f.employerName} has filed a PERM application for the same job title:`,
+        "",
+        `${perm}, filed ${f.filedOn}`,
+        `${f.permEmployer}, ${f.permTitle}`,
+        "",
+        MATCH_CAVEAT,
+        "",
+        `To follow that case too, send its number here: ${perm}`,
+      ],
+      STOP_LINE,
+    ),
+    url: matchCaseUrl(perm),
+    button: "Open the PERM case",
+  };
 }
 
 export function receiptMessage(a: { receipt: string; form: string | null | undefined; from: string; to: string }): TelegramMessage {
@@ -125,7 +186,10 @@ export function linkedReply(t: TelegramTarget): string {
   let what: string;
   switch (t.kind) {
     case "case":
-      what = `when DOL's status for ${t.caseNumber} changes.`;
+      what =
+        t.caseNumber && isPermWageRequest(t.caseNumber)
+          ? `when DOL's status for ${t.caseNumber} changes, and once DOL issues the wage, about a PERM application that may follow it.`
+          : `when DOL's status for ${t.caseNumber} changes.`;
       break;
     case "receipt":
       what = `when USCIS changes the status of ${t.receipt}. We check it every 4 hours.`;
@@ -135,6 +199,12 @@ export function linkedReply(t: TelegramTarget): string {
       break;
     case "bulletin":
       what = `when ${lineName(t.category ?? "", (t.country ?? "worldwide") as CountryKey)} moves in a new visa bulletin.`;
+      break;
+    case "queue":
+      what = `once, when DOL's ${queueLabel(asQueue(t.queue))} reaches ${formatMonth(t.filingMonth) ?? t.filingMonth}.`;
+      break;
+    case "employer":
+      what = `on a day DOL moves the PERM cases at ${t.employerName ?? t.employer} as a group.`;
       break;
   }
   return `Done. You'll get a message here ${what}\n\n${STOP_LINE}`;

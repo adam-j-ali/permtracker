@@ -3,11 +3,29 @@ import { describe, expect, it } from "vitest";
 import {
   MATCH_AMBIGUOUS_OVER,
   MATCH_CAP,
+  matchWindowEnds,
+  matchWindowOpen,
   normaliseTitle,
   pickCandidates,
   titlesMatch,
   type PermCandidate,
 } from "@convex/lib/pipelineMatch";
+import { calculatePWDExpiration } from "@convex/lib/perm";
+
+describe("how long a browser or Telegram follow looks for the PERM", () => {
+  it("is until the wage determination expires, by the one PWD rule", () => {
+    // July to December: June 30 of the next year. January to April 1: June 30 that year. April 2 to June: 90 days.
+    expect(matchWindowEnds("2026-09-02")).toBe("2027-06-30");
+    expect(matchWindowEnds("2026-02-10")).toBe("2026-06-30");
+    expect(matchWindowEnds("2026-05-01")).toBe(calculatePWDExpiration("2026-05-01"));
+  });
+
+  it("is open through the last day and closed the day after", () => {
+    expect(matchWindowOpen("2026-09-02", "2026-12-07")).toBe(true);
+    expect(matchWindowOpen("2026-09-02", "2027-06-30")).toBe(true);
+    expect(matchWindowOpen("2026-09-02", "2027-07-01")).toBe(false);
+  });
+});
 
 /** The wage request to PERM match's rules (convex/lib/pipelineMatch.ts). */
 

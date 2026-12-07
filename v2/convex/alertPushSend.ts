@@ -11,12 +11,17 @@ import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { pushKeysReady, sendPush, type PushOutcome } from "./lib/pushDelivery";
 import { blockPush, receiptPush } from "./lib/uscisPushWords";
-import { USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { queuePush } from "./lib/queueReachedWords";
+import { easternDay } from "./lib/time";
+import { employerPush, freshMoves, groupMoveRows, readDoc, unheard } from "./employerAlerts";
+import { queueValidator } from "./queuePushAlerts";
+import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
 
 /**
- * The sends for a USCIS receipt's and a receipt block's browser notifications (convex/uscisPushAlerts.ts,
- * convex/blockPushAlerts.ts), through the one delivery path (convex/lib/pushDelivery.ts). Node only, because
- * `web-push` is; the tables' functions stay in their own files.
+ * The sends for a USCIS receipt's, a receipt block's, DOL's queue's and an employer's browser notifications
+ * (convex/uscisPushAlerts.ts, convex/blockPushAlerts.ts, convex/queuePushAlerts.ts, convex/employerPushAlerts.ts),
+ * through the one delivery path (convex/lib/pushDelivery.ts). Node only, because `web-push` is; the tables' functions
+ * stay in their own files.
  *
  * Every row is claimed before its send and the claim is put back if the send fails, so two runs at once send once
  * and a failure is tried again at the next check. A subscription the push service calls gone is closed.
@@ -107,6 +112,111 @@ export const sendForBlock = internalAction({
       }
     }
     log.info("block push send", out);
+    await countRun(ctx, "push", { ...out, held });
+    return out;
+  },
+});
+
+/** Every browser whose month DOL's queue has now reached: its one notification, then the row is done. */
+export const sendForQueue = internalAction({
+  args: {
+    frontier: v.string(),
+    asOf: v.string(),
+    queue: queueValidator,
+    source: v.optional(v.union(v.literal("dol"), v.literal("check"))),
+  },
+  returns: counts,
+  handler: async (ctx, a): Promise<Counts> => {
+    const out = { sent: 0, closed: 0, failed: 0 };
+    if (!QUEUE_CHANNELS_ON) return out;
+    const rows = await ctx.runQuery(internal.queuePushAlerts.dueRows, { queue: a.queue, frontier: a.frontier });
+    if (rows.length === 0) return out;
+    if (!(await pushKeysReady(ctx, "alertPushSend.sendForQueue"))) return out;
+    let held = 0;
+    for (const row of rows) {
+      if (out.sent >= PUSH_SEND_CAP) {
+        log.error("queue push send reached its cap; the rest wait for the next run", out);
+        held = 1;
+        break;
+      }
+      if (!(await ctx.runMutation(internal.queuePushAlerts.claim, { id: row._id }))) continue;
+      const outcome = await sendPush(row.subscription, queuePush({ queue: a.queue, frontier: a.frontier, filingMonth: row.filingMonth }));
+      if (outcome.outcome === "sent") {
+        out.sent++;
+      } else if (outcome.outcome === "gone") {
+        out.closed++;
+        await ctx.runMutation(internal.queuePushAlerts.gone, { id: row._id });
+      } else {
+        out.failed++;
+        await ctx.runMutation(internal.queuePushAlerts.unclaim, { id: row._id });
+        await noteFailure(ctx, "alertPushSend.sendForQueue.delivery", outcome);
+      }
+    }
+    log.info("queue push send", out);
+    await countRun(ctx, "push", { ...out, held });
+    return out;
+  },
+});
+
+/** Pages of open employer rows read per run. */
+const EMPLOYER_PAGES = 20;
+
+function readEmployerPage(ctx: ActionCtx, cursor: string | null) {
+  return ctx.runQuery(internal.employerPushAlerts.openRows, { cursor });
+}
+
+/**
+ * Every browser following an employer: the employer-wide moves it hasn't been told (the email follow's group size), in
+ * one notification. A few minutes after the email's twice-daily sweep, from the same census.
+ */
+export const sendForEmployers = internalAction({
+  args: {},
+  returns: counts,
+  handler: async (ctx): Promise<Counts> => {
+    const out = { sent: 0, closed: 0, failed: 0 };
+    if (!EMPLOYER_CHANNELS_ON) return out;
+    const rows: Awaited<ReturnType<typeof readEmployerPage>>["rows"] = [];
+    let cursor: string | null = null;
+    for (let pages = 0; pages < EMPLOYER_PAGES; pages++) {
+      const page = await readEmployerPage(ctx, cursor);
+      rows.push(...page.rows);
+      if (page.isDone) break;
+      cursor = page.cursor;
+    }
+    if (rows.length === 0) return out;
+    const doc = await readDoc().catch(async (error: unknown) => {
+      await recordError(ctx, "action", "alertPushSend.sendForEmployers.read", error);
+      return null;
+    });
+    if (!doc) return out;
+    const moves = freshMoves(doc, easternDay());
+    const owed = rows.map((r) => ({ ...r, news: unheard(moves.get(r.slug), r.toldMoves, r.followingFrom) })).filter((r) => r.news.length > 0);
+    if (owed.length === 0) return out;
+    if (!(await pushKeysReady(ctx, "alertPushSend.sendForEmployers"))) return out;
+    let held = 0;
+    for (const row of owed) {
+      if (out.sent >= PUSH_SEND_CAP) {
+        log.error("employer push send reached its cap; the rest wait for the next sweep", out);
+        held = 1;
+        break;
+      }
+      const keys = await ctx.runMutation(internal.employerPushAlerts.claim, { id: row._id, keys: row.news.map((m) => m.key) });
+      if (keys.length === 0) continue;
+      const news = row.news.filter((m) => keys.includes(m.key));
+      const outcome = await sendPush(row.subscription, employerPush({ slug: row.slug, employerName: row.employerName, rows: groupMoveRows(news) }));
+      if (outcome.outcome === "sent") {
+        out.sent++;
+        await ctx.runMutation(internal.employerPushAlerts.delivered, { id: row._id }).catch(() => undefined);
+      } else if (outcome.outcome === "gone") {
+        out.closed++;
+        await ctx.runMutation(internal.employerPushAlerts.close, { id: row._id });
+      } else {
+        out.failed++;
+        await ctx.runMutation(internal.employerPushAlerts.unclaim, { id: row._id, keys });
+        await noteFailure(ctx, "alertPushSend.sendForEmployers.delivery", outcome);
+      }
+    }
+    log.info("employer push send", out);
     await countRun(ctx, "push", { ...out, held });
     return out;
   },

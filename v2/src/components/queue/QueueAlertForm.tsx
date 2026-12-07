@@ -28,6 +28,8 @@ import { formText } from "@/lib/forms/formText";
 import { trackAlertSignup } from "@/lib/alertSignupEvent";
 import { useAlertFormTelemetry } from "@/lib/funnelEvents";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { QueuePushAlert } from "@/components/tools/QueueEmployerPushAlerts";
+import { QueueTelegramAlert } from "@/components/tools/TelegramAlert";
 
 /**
  * Filing months a live PERM case could plausibly carry: `newest` back to 2020.
@@ -268,7 +270,10 @@ export function QueueAlertForm({
             One address watches one filing month per queue. A new month replaces the old one.
           </p>
         </div>
-      </details>
+      </details>{" "}
+      {/* The same one alert with no email: a browser notification or a Telegram message for the month picked above. */}
+      <QueuePushAlert queue={selectedQueue} filingMonth={filingMonth} />{" "}
+      <QueueTelegramAlert queue={selectedQueue} filingMonth={filingMonth} />
     </form>
   );
 }

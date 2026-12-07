@@ -9,7 +9,7 @@ const data = (over: Partial<TelegramData> = {}): TelegramData => ({
   botReady: true,
   people: 6,
   chatsEver: 7,
-  open: { case: 3, receipt: 5, block: 1, bulletin: 0 },
+  open: { case: 3, receipt: 5, block: 1, bulletin: 0, queue: 0, employer: 0 },
   stoppedLast7d: 1,
   sentLast24h: 14,
   sendLimit: 2000,
@@ -31,7 +31,7 @@ describe("TelegramPanel", () => {
     expect(screen.getByRole("heading", { name: "Telegram bot" })).toBeTruthy();
     expect(screen.getByText("Working: nothing failed in the last 24 hours.")).toBeTruthy();
     expect(screen.getByText("People using it now").nextElementSibling?.textContent).toBe("6");
-    expect(screen.getByText("3 cases, 5 receipts, 1 block, 0 bulletin lines")).toBeTruthy();
+    expect(screen.getByText("3 cases, 5 receipts, 1 block, 0 bulletin lines, 0 queue months, 0 employers")).toBeTruthy();
     expect(screen.getByText("of 2,000 a day; 2 new links made")).toBeTruthy();
   });
 

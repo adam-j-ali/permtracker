@@ -25,6 +25,7 @@ import { recordError } from "./lib/errorRecording";
 import { snapshotFromStored, hashSnapshot, analystReviewQueue } from "./lib/dolProcessingTimes";
 import { query as mirrorQuery } from "./lib/publicMirror";
 import { createLogger } from "./lib/logging";
+import { scheduleQueueChannels } from "./queueAlerts";
 
 const log = createLogger("DolProcessingTimes");
 
@@ -189,11 +190,9 @@ export const refresh = internalAction({
             permAsOf: snapshot.permAsOf,
           });
         } else {
-          await ctx.scheduler.runAfter(0, internal.queueAlerts.notifyQueueReached, {
-            frontier: analyst.priorityDate,
-            asOf: snapshot.permAsOf,
-            queue: "perm",
-          });
+          const reached = { frontier: analyst.priorityDate, asOf: snapshot.permAsOf, queue: "perm" as const };
+          await ctx.scheduler.runAfter(0, internal.queueAlerts.notifyQueueReached, reached);
+          await scheduleQueueChannels(ctx, reached);
         }
 
         // The same snapshot carries the prevailing-wage frontiers, so the PWD
@@ -209,11 +208,9 @@ export const refresh = internalAction({
         ];
         for (const s of pwdSweeps) {
           if (s.frontier) {
-            await ctx.scheduler.runAfter(0, internal.queueAlerts.notifyQueueReached, {
-              frontier: s.frontier,
-              asOf: snapshot.pwdAsOf ?? snapshot.permAsOf,
-              queue: s.queue,
-            });
+            const reached = { frontier: s.frontier, asOf: snapshot.pwdAsOf ?? snapshot.permAsOf, queue: s.queue };
+            await ctx.scheduler.runAfter(0, internal.queueAlerts.notifyQueueReached, reached);
+            await scheduleQueueChannels(ctx, reached);
           }
         }
       }

@@ -50,9 +50,11 @@ import { bearerToken, HISTORY_BODY_MAX_CHARS, parseHistory, parseResults, RESULT
 import { checkTurnstile, DATA_CLEARANCE_ACTION } from "./lib/turnstileVerify";
 import { callerIp } from "./lib/callerIp";
 import { ipHash as hashIp } from "./lib/ipHash";
-import { TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
+import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { OFF_REPLY as USCIS_PUSH_OFF_REPLY } from "./uscisPushAlerts";
 import { OFF_REPLY as BLOCK_PUSH_OFF_REPLY } from "./blockPushAlerts";
+import { OFF_REPLY as QUEUE_PUSH_OFF_REPLY } from "./queuePushAlerts";
+import { OFF_REPLY as EMPLOYER_PUSH_OFF_REPLY } from "./employerPushAlerts";
 import { serveFeed } from "./calendarFeeds";
 import { addTelegramRoutes } from "./lib/telegramRoutes";
 
@@ -3126,6 +3128,103 @@ http.route({
     const endpointHash = await pushStopHash(req);
     if (!endpointHash) return json({ ok: false, message: "Malformed request." }, 400);
     return json(await ctx.runMutation(internal.blockPushAlerts.stop, { endpointHash }), 200);
+  }),
+});
+
+/**
+ * Browser push for DOL's queue reaching a month (queuePushAlerts.ts) and an employer's moves (employerPushAlerts.ts),
+ * beside their email forms, the same shape as the receipt and block routes. Under /queue-alert and /employer-alert, so
+ * the forms relay, next.config's rewrite and the defense's SECTION_NEVER already cover them. The employer's name is
+ * looked up here from the slug, as the email follow's is. Off (QUEUE_CHANNELS_ON, EMPLOYER_CHANNELS_ON), the subscribe
+ * routes answer 404 before reading anything; the stop routes always work.
+ */
+for (const path of ["/queue-alert/push", "/queue-alert/push/stop", "/employer-alert/push", "/employer-alert/push/stop"]) {
+  http.route({
+    path,
+    method: "OPTIONS",
+    handler: httpAction(async (_ctx, req) => new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) })),
+  });
+}
+
+http.route({
+  path: "/queue-alert/push",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    if (!QUEUE_CHANNELS_ON) return json({ ok: false, message: QUEUE_PUSH_OFF_REPLY }, 404);
+    const parsed = await pushSubscribeBody(req, { queue: 16, filingMonth: 7 });
+    if ("error" in parsed) return json({ ok: false, message: parsed.error }, parsed.status);
+    const { queue, filingMonth } = parsed.fields;
+    if (typeof queue !== "string" || typeof filingMonth !== "string") {
+      return json({ ok: false, message: "A queue, a filing month and a browser subscription are all required." }, 400);
+    }
+    const result = await ctx.runMutation(internal.queuePushAlerts.subscribe, {
+      queue,
+      filingMonth,
+      subscription: parsed.subscription,
+      endpointHash: parsed.endpointHash,
+      ipHash: parsed.ipHash,
+    });
+    return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
+  }),
+});
+
+http.route({
+  path: "/queue-alert/push/stop",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    const endpointHash = await pushStopHash(req);
+    if (!endpointHash) return json({ ok: false, message: "Malformed request." }, 400);
+    return json(await ctx.runMutation(internal.queuePushAlerts.stop, { endpointHash }), 200);
+  }),
+});
+
+http.route({
+  path: "/employer-alert/push",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    if (!EMPLOYER_CHANNELS_ON) return json({ ok: false, message: EMPLOYER_PUSH_OFF_REPLY }, 404);
+    const parsed = await pushSubscribeBody(req, { slug: 120 });
+    if ("error" in parsed) return json({ ok: false, message: parsed.error }, parsed.status);
+    const { slug } = parsed.fields;
+    if (typeof slug !== "string" || !EMPLOYER_SLUG_RE.test(slug)) return json({ ok: false, message: "We don't know that employer." }, 400);
+    let employerName: string | null;
+    try {
+      employerName = await employerNameFor(slug);
+    } catch (error) {
+      await recordError(ctx, "webhook", "http.employerPush.lookup", error);
+      return json({ ok: false, message: "We can't check that employer right now. Please try again shortly.", throttled: true }, 503);
+    }
+    if (!employerName) return json({ ok: false, message: "We don't know that employer." }, 400);
+    const result = await ctx.runMutation(internal.employerPushAlerts.subscribe, {
+      slug,
+      employerName: employerName.slice(0, 200),
+      subscription: parsed.subscription,
+      endpointHash: parsed.endpointHash,
+      ipHash: parsed.ipHash,
+    });
+    return json(result, result.ok ? 200 : result.throttled ? 429 : 400);
+  }),
+});
+
+http.route({
+  path: "/employer-alert/push/stop",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    const endpointHash = await pushStopHash(req);
+    if (!endpointHash) return json({ ok: false, message: "Malformed request." }, 400);
+    return json(await ctx.runMutation(internal.employerPushAlerts.stop, { endpointHash }), 200);
   }),
 });
 
