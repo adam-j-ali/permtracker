@@ -168,4 +168,40 @@ describe('ChatHistory', () => {
     expect(onNewConversation).not.toHaveBeenCalled();
     mutation.fn = () => Promise.resolve(null);
   });
+
+  it('shows a delete under way until the list drops the row, and puts the row back when it fails', async () => {
+    // Arrange: a delete that waits for the test
+    list = many.slice(0, 2);
+    let fail: (e: Error) => void = () => {};
+    mutation.fn = () => new Promise((_, reject) => { fail = reject; });
+    render(<ChatHistory {...props} />);
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Delete conversation Conversation 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Conversation 1 for good' }));
+    // Assert: the row says it is going, and its trash button can't be pressed twice
+    const going = screen.getByRole('button', { name: 'Deleting Conversation 1' });
+    expect(going).toBeDisabled();
+    expect(screen.getByText('Conversation 1').closest('[aria-busy]')).toHaveAttribute('aria-busy', 'true');
+    // A refused delete gives the row back
+    fail(new Error('refused'));
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Delete conversation Conversation 1' })).toBeEnabled());
+    expect(screen.getByText('Conversation 1').closest('[aria-busy="true"]')).toBeNull();
+    mutation.fn = () => Promise.resolve(null);
+  });
+
+  it('shows deleting all as under way until it ends', async () => {
+    // Arrange
+    list = many.slice(0, 3);
+    let done: (v: unknown) => void = () => {};
+    mutation.fn = () => new Promise((resolve) => { done = resolve; });
+    render(<ChatHistory {...props} onNewConversation={() => {}} />);
+    // Act
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all conversations' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all for good' }));
+    // Assert
+    expect(screen.getByRole('button', { name: /Deleting all/ })).toBeDisabled();
+    done(null);
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: /Deleting all/ })).toBeNull());
+    mutation.fn = () => Promise.resolve(null);
+  });
 });
