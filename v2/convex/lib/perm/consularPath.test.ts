@@ -58,18 +58,19 @@ describe("the post, the visa and the entry: off until the Privacy Policy names t
   });
 
   it("are refused while the switch is off, and a clear or an absent field never is", () => {
-    expect(CONSULAR_DETAILS_OPEN).toBe(false);
-    expect(consularDetailsRefused({ visaIssuedDate: "2026-05-01" })).toMatch(/visa was issued/);
-    expect(consularDetailsRefused({ consularPost: "mumbai" })).toMatch(/consulate/);
-    expect(consularDetailsRefused({ usEntryDate: "2026-06-01" })).toMatch(/entered the US/);
-    expect(consularDetailsRefused({ visaIssuedDate: null, consularPost: undefined, usEntryDate: "" })).toBeNull();
+    expect(consularDetailsRefused({ visaIssuedDate: "2026-05-01" }, false)).toMatch(/visa was issued/);
+    expect(consularDetailsRefused({ consularPost: "mumbai" }, false)).toMatch(/consulate/);
+    expect(consularDetailsRefused({ usEntryDate: "2026-06-01" }, false)).toMatch(/entered the US/);
+    expect(consularDetailsRefused({ visaIssuedDate: null, consularPost: undefined, usEntryDate: "" }, false)).toBeNull();
     const covered: Parameters<typeof consularDetailsRefused>[0] & { nvcDocumentarilyCompleteDate: string } = {
       nvcDocumentarilyCompleteDate: "2026-01-02",
     };
-    expect(consularDetailsRefused(covered)).toBeNull();
+    expect(consularDetailsRefused(covered, false)).toBeNull();
   });
 
-  it("are taken once the switch is on", () => {
+  it("are taken now the switch is on (the Privacy Policy names them since Dec 7 2026)", () => {
+    expect(CONSULAR_DETAILS_OPEN).toBe(true);
+    expect(consularDetailsRefused({ visaIssuedDate: "2026-05-01", consularPost: "mumbai" })).toBeNull();
     expect(consularDetailsRefused({ visaIssuedDate: "2026-05-01", consularPost: "mumbai" }, true)).toBeNull();
   });
 });
