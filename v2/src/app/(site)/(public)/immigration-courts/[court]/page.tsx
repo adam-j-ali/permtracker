@@ -1,0 +1,215 @@
+/**
+ * /immigration-courts/[court]: one immigration court's backlog from EOIR's monthly case file (perm_docs['eoir_courts']):
+ * its cases waiting and rank, its decisions a fiscal year, its median wait beside the national one, how its decisions
+ * ended and how often people had a representative. Court totals only: no judge, person or case is named.
+ */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeftIcon, GavelIcon, HourglassMediumIcon, ScalesIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
+
+import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { FigurePlate } from "@/components/tools/FigurePlate";
+import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
+import { formatInt, formatShare } from "@/lib/format";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { withSocialCard } from "@/lib/socialCard";
+import { softFail } from "@/lib/softRead";
+import { longDate } from "@convex/lib/months";
+
+export const revalidate = 86400;
+
+export async function generateStaticParams() {
+  const doc = await getEoirCourts().catch(softFail("immigrationCourts.params", null));
+  return doc ? shownCourts(doc).map((c) => ({ court: c.slug })) : [];
+}
+
+/** A name that already says what it is ("500 Jefferson Street Immigration Court", "Atlanta Detained Location"). */
+const NAMED = /\b(court|location|center|centre)\b/i;
+
+function heading(c: ShownCourt): string {
+  return NAMED.test(c.title) ? c.title : `${c.title} immigration court`;
+}
+
+async function findCourt(slug: string): Promise<{ court: ShownCourt; courts: ShownCourt[] } | null> {
+  const doc = await getEoirCourts();
+  if (!doc) return null;
+  const courts = shownCourts(doc);
+  const court = courts.find((c) => c.slug === slug);
+  return court ? { court, courts } : null;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ court: string }> }): Promise<Metadata> {
+  const { court: slug } = await params;
+  const found = await findCourt(slug);
+  if (!found) return { title: "Immigration court", robots: { index: false, follow: true } };
+  const c = found.court;
+  const t = fitTitle(
+    c.title,
+    NAMED.test(c.title)
+      ? [(n) => `${n} Backlog and Decisions`, (n) => `${n} Backlog`, (n) => n]
+      : [(n) => `${n} Immigration Court Backlog`, (n) => `${n} Immigration Court`, (n) => n],
+  );
+  const description = `${formatInt(c.pending)} cases waiting at the ${heading(c)}, what it decided each year, its median wait for a decision and how its decisions ended, from EOIR's case file.`;
+  const path = courtHref(c);
+  return withSocialCard(
+    {
+      title: metadataTitle(t),
+      description,
+      alternates: { canonical: path },
+      openGraph: { ...openGraphBase, title: `${t.title}${t.absolute ? "" : " | PERM Tracker"}`, description, url: path },
+    },
+    "immigration-courts",
+  );
+}
+
+const months = (days: number) => Math.round(days / 30.44);
+
+export default async function ImmigrationCourtPage({ params }: { params: Promise<{ court: string }> }) {
+  const { court: slug } = await params;
+  const [found, doc] = await Promise.all([findCourt(slug), getEoirCourts()]);
+  if (!found || !doc) notFound();
+  const { court: c, courts } = found;
+  const n = doc.national;
+  const fy = String(doc.fy);
+  const prev = String(doc.fy - 1);
+  const asOf = longDate(doc.as_of) ?? doc.as_of;
+  const decided = c.completed_by_fy[fy] ?? 0;
+  const decidedBefore = c.completed_by_fy[prev] ?? 0;
+  const outcomes = outcomeRows(c.outcomes);
+  const decisions = outcomes.reduce((a, o) => a + o.n, 0);
+  const years = fiscalYears(c);
+  const most = Math.max(1, ...years.map((y) => Math.max(c.received_by_fy[y] ?? 0, c.completed_by_fy[y] ?? 0)));
+  const yearRows = (series: Record<string, number>, tone: BarRow["tone"]): BarRow[] =>
+    years.map((y) => ({ key: y, label: `FY${y}`, value: series[y] ?? 0, text: formatInt(series[y] ?? 0), tone }));
+  const sameState = courts.filter((x) => x.state && x.state === c.state && x.slug !== c.slug).slice(0, 6);
+  const name = heading(c);
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <header className="max-w-3xl">
+        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{name}</h1>{" "}
+        <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
+          {`${formatInt(c.pending)} cases were waiting here on ${asOf}, ${c.rank === 1 ? `the most of any of the ${courts.length} courts` : `the ${ordinal(c.rank)} most of ${courts.length} courts`}. It decided ${formatInt(decided)} in FY${fy}.`}
+        </p>
+      </header>{" "}
+      <FigureRow className="mt-8">
+        <Figure
+          kind="measured"
+          tone="ink"
+          label="Cases waiting"
+          icon={<HourglassMediumIcon weight="bold" />}
+          value={formatInt(c.pending)}
+          note={`${formatShare(n.pending > 0 ? c.pending / n.pending : 0)} of every court's, on ${asOf}`}
+        />{" "}
+        <Figure
+          kind="measured"
+          label={`Decided in FY${fy}`}
+          icon={<GavelIcon weight="bold" className="text-primary-text" />}
+          value={formatInt(decided)}
+          trend={
+            decidedBefore > 0
+              ? {
+                  text: `${formatShare(Math.abs(decided - decidedBefore) / decidedBefore)} ${decided >= decidedBefore ? "more" : "fewer"} than FY${prev}`,
+                  dir: decided > decidedBefore ? "up" : decided < decidedBefore ? "down" : "level",
+                  tone: "info",
+                }
+              : undefined
+          }
+        />{" "}
+        {c.median_days !== null ? (
+          <Figure
+            kind="measured"
+            label="Median wait for a decision"
+            icon={<ScalesIcon weight="bold" className="text-primary-text" />}
+            value={
+              // The number in its own text, so a social card masks it (lib_card_mask.mjs leaves "26 months" whole).
+              <>
+                {months(c.median_days)}{" "}months
+              </>
+            }
+            note={`${formatInt(c.median_days)} days, against ${n.median_days !== null ? `${formatInt(n.median_days)} at every court` : "every court's"}`}
+          />
+        ) : null}{" "}
+        {c.represented_share !== null ? (
+          <Figure
+            kind="measured"
+            label="Had a representative"
+            icon={<UsersThreeIcon weight="bold" className="text-primary-text" />}
+            value={formatShare(c.represented_share)}
+            note={n.represented_share !== null ? `against ${formatShare(n.represented_share)} at every court` : undefined}
+          />
+        ) : null}
+      </FigureRow>{" "}
+      {decisions > 0 ? (
+        <FigurePlate
+          title={`How its FY${fy} decisions ended`}
+          subject={`${formatInt(decisions)} decisions in removal cases`}
+          caption={`Protection granted is a removal order with withholding of removal or protection under the torture convention, which EOIR counts apart from removal. ${c.in_absentia !== null ? `${formatShare(c.in_absentia)} of the decisions here were orders made in absentia, against ${n.in_absentia !== null ? formatShare(n.in_absentia) : "every court's share"} at every court.` : ""}`}
+          source="Justice Department, EOIR case data"
+          className="mt-10"
+        >
+          <StackedBar
+            label={`How the FY${fy} decisions ended at this court`}
+            segments={outcomes.map((o) => ({ key: o.key, label: o.label, value: o.n }))}
+            tones={OUTCOMES.map((o) => o.tone)}
+          />
+        </FigurePlate>
+      ) : null}{" "}
+      <FigurePlate
+        title="Cases received and decided each fiscal year"
+        subject="This court, October to September"
+        caption="Received counts each case once, in the year a court first received it. Decided counts every decision, a case decided again after it was reopened or sent back included, as EOIR's own totals do. A case moved to another court counts at the court that holds it now."
+        source="Justice Department, EOIR case data"
+        className="mt-10"
+      >
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 [&>*]:min-w-0">
+          <div>
+            <h2 className="font-heading text-lg font-bold">Received</h2>{" "}
+            <BarRows rows={yearRows(c.received_by_fy, "yellow")} max={most} label="Cases received each fiscal year" className="mt-3" />
+          </div>{" "}
+          <div>
+            <h2 className="font-heading text-lg font-bold">Decided</h2>{" "}
+            <BarRows rows={yearRows(c.completed_by_fy, "green")} max={most} label="Cases decided each fiscal year" className="mt-3" />
+          </div>
+        </div>
+      </FigurePlate>{" "}
+      {c.asylum && c.asylum.decided > 0 ? (
+        <p className="mt-10 max-w-3xl text-base leading-relaxed">
+          {`Asylum: judges here decided ${formatInt(c.asylum.decided)} applications in cases that ended in FY${fy} and granted ${formatInt(c.asylum.granted)} (${formatShare(c.asylum.granted / c.asylum.decided)}), against ${n.asylum && n.asylum.decided > 0 ? formatShare(n.asylum.granted / n.asylum.decided) : "the national share"} at every court.`}
+        </p>
+      ) : null}{" "}
+      <nav aria-label="More courts" className="mt-12">
+        <ul className="space-y-1 text-base">
+          {sameState.map((x) => (
+            <li key={x.slug}>
+              {" "}
+              <Link href={courtHref(x)} className="link inline-flex min-h-11 items-center">
+                {`${heading(x)}: ${formatInt(x.pending)} waiting`}
+              </Link>
+            </li>
+          ))}{" "}
+          <li>
+            {" "}
+            <Link href={COURTS_PATH} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+              <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
+              Every immigration court
+            </Link>
+          </li>
+        </ul>
+      </nav>{" "}
+      <DataProvenance datasets={["eoir-courts"]} className="mt-10" />
+    </div>
+  );
+}
+
+function ordinal(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
+}

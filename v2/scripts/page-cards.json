@@ -429,6 +429,20 @@
   "mask": "figures"
  },
  {
+  "slug": "immigration-courts",
+  "path": "/immigration-courts",
+  "title": "Immigration court backlog",
+  "label": "Cases waiting at each US immigration court, its decisions, its wait and how they ended.",
+  "shot": "immigration-courts.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   1016
+  ],
+  "mask": "figures"
+ },
+ {
   "slug": "self-petition",
   "path": "/self-petition",
   "title": "Green card without an employer",
