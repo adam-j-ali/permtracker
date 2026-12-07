@@ -40,6 +40,7 @@ import { recordError } from "./lib/errorRecording";
 import {
   deleteCaseApplicants,
   deleteCaseCalendarFeeds,
+  deleteCaseClientLinks,
   deleteCaseReminderRecipients,
   deleteCaseShares,
   unlinkCaseHouseholds,
@@ -1414,6 +1415,13 @@ async function clearCaseReferences(
     await deleteCaseCalendarFeeds(ctx, caseIds);
   } catch (err) {
     await failed("calendar addresses", "cleanupCalendarFeeds", err);
+  }
+
+  // And the links that shared them with clients: each leaves its client's account (convex/clientCaseLinks.ts).
+  try {
+    await deleteCaseClientLinks(ctx, caseIds);
+  } catch (err) {
+    await failed("client links", "cleanupClientLinks", err);
   }
 
   // And the cases linked to them in a household stand alone again (convex/households.ts).

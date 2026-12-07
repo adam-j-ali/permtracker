@@ -3,7 +3,17 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { isPrivatePageEvent, isPrivatePath, redactAddresses, redactEventAddresses, redactIdentifiers } from "@/lib/analyticsRedact";
+import {
+  carriesClientLinkKey,
+  isPrivatePageEvent,
+  isPrivatePath,
+  redactAddresses,
+  redactEventAddresses,
+  redactIdentifiers,
+  redactShareKey,
+} from "@/lib/analyticsRedact";
+import { scrubShareKeys } from "@/lib/sentryRedact";
+import { clientAcceptUrl, newClientLinkKey } from "@convex/lib/clientCaseLinks";
 
 /**
  * What a page address may tell PostHog. The Privacy Policy says case numbers are
@@ -196,5 +206,38 @@ describe("a shared recruitment record", () => {
     expect(run({ $referrer: page }).$referrer).toBe("https://permtracker.app/share/recruitment/redacted");
     expect(run({ $current_url: `https://permtracker.app/case-search?q=${encodeURIComponent(page)}` }).$current_url).not.toContain(KEY);
     expect(redactIdentifiers(`see /share/recruitment/${KEY} for it`)).toBe("see /share/recruitment/redacted for it");
+  });
+});
+
+/**
+ * A client's invitation to see a case someone keeps for them (convex/clientCaseLinks.ts): its key rides after the `#`
+ * of /cases/shared/accept, and through sign-in in `next` or the `#`. It's taken out of every address PostHog, Sentry
+ * or the browser's error reports would carry, and PostHog never starts on a page load whose address holds one.
+ */
+describe("a client's invitation key", () => {
+  // A real key's shape, from the function that makes them.
+  const KEY = newClientLinkKey((n) => new Uint8Array(n).map((_, i) => (i * 37 + 11) % 248));
+  const page = clientAcceptUrl(KEY);
+  const viaSignIn = `https://permtracker.app/signup?next=${encodeURIComponent(`/cases/shared/accept#${KEY}`)}`;
+
+  it("is taken out of the page address, the sign-in page's next and its section", () => {
+    expect(run({ $current_url: page }).$current_url).toBe("https://permtracker.app/cases/shared/accept#pcl_redacted");
+    expect(run({ $current_url: viaSignIn }).$current_url).not.toContain(KEY);
+    expect(run({ $current_url: `https://permtracker.app/login#${KEY}` }).$current_url).toBe("https://permtracker.app/login#pcl_redacted");
+    expect(redactShareKey(`Failed at ${page}`)).toBe("Failed at https://permtracker.app/cases/shared/accept#pcl_redacted");
+  });
+
+  it("is taken out of everything Sentry sends", () => {
+    const event = scrubShareKeys({ request: { url: page }, breadcrumbs: [{ message: `navigate ${viaSignIn}` }] });
+    expect(JSON.stringify(event)).not.toContain(KEY);
+  });
+
+  it("keeps PostHog from starting on a page load whose address carries one", () => {
+    expect(carriesClientLinkKey(page)).toBe(true);
+    expect(carriesClientLinkKey(viaSignIn)).toBe(true);
+    expect(carriesClientLinkKey("https://permtracker.app/cases/shared/accept")).toBe(false);
+    expect(carriesClientLinkKey("https://permtracker.app/guides#pcl_short")).toBe(false);
+    const src = readFileSync(join(process.cwd(), "src/instrumentation-client.ts"), "utf8");
+    expect(src).toMatch(/const onPrivatePage =[^;]*carriesClientLinkKey\(window\.location\.href\)/);
   });
 });

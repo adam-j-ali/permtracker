@@ -300,6 +300,18 @@ export default function PrivacyPage() {
               </li>
             </ul>{" "}
 
+            <h3 id="cases-shared-with-you" className="font-heading text-lg font-bold mt-6 mb-3">
+              A Case a Law Firm Shares With You
+            </h3>{" "}
+            <ul className="list-disc list-inside text-soft space-y-2 ml-4">
+              <li>
+                If a law firm&apos;s account invites you to see a case it keeps for you, we store your email address
+                with the invitation. Once you accept, you see that case in your own account, read-only, and you can
+                turn on its alerts. You or the firm can end the link at any time, and ending it removes the case from
+                your account. The firm sees only that you accepted, never anything else in your account
+              </li>
+            </ul>{" "}
+
             <h3 id="shared-recruitment-records" className="font-heading text-lg font-bold mt-6 mb-3">
               Recruitment Records You Share by Link
             </h3>{" "}

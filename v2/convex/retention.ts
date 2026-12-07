@@ -15,8 +15,10 @@
  * `eraseDeletedCaseCopies` (a deleted case's copy in the change log,
  * DELETED_CASE_DAYS after the deletion, with the rest of that case's change history)
  * `reminderRecipients.expireInvites` (an invitation to a case's deadline
- * reminders nobody confirmed, 30 days after it was sent) and
- * `uscisAlerts.expireUnconfirmed` (a USCIS receipt watch nobody confirmed, 30 days on).
+ * reminders nobody confirmed, 30 days after it was sent),
+ * `uscisAlerts.expireUnconfirmed` (a USCIS receipt watch nobody confirmed, 30 days on) and
+ * `clientCaseLinks.expireLinks` (a client invitation nobody accepted, 14 days on, and an ended client link, 30 days
+ * after it ended).
  *
  * Not here, on purpose: the rest of `auditLogs` (kept indefinitely by the retention
  * policy, docs/compliance/DATA_RETENTION.md, and removed with an account),
@@ -201,6 +203,8 @@ export const pruneOperationalLogs = internalMutation({
       await ctx.scheduler.runAfter(0, internal.reminderRecipients.expireInvites, { now });
       // USCIS receipt watches nobody confirmed, 30 days on (convex/uscisAlerts.ts).
       await ctx.scheduler.runAfter(0, internal.uscisAlerts.expireUnconfirmed, { now });
+      // Client invitations nobody accepted, 14 days on, and ended client links 30 days after (convex/clientCaseLinks.ts).
+      await ctx.scheduler.runAfter(0, internal.clientCaseLinks.expireLinks, { now });
     }
     return out;
   },
