@@ -7,10 +7,12 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export const COMPARE_FRAME = "mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14";
 
-export function CompareHead() {
+/** `loading`: the route's loading picture shows the title as a paragraph, so the streamed page's <h1> is the only one. */
+export function CompareHead({ loading = false }: { loading?: boolean } = {}) {
+  const Title = loading ? "p" : "h1";
   return (
     <>
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Compare two employers</h1>{" "}
+      <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Compare two employers</Title>{" "}
       <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
         Two PERM sponsors next to each other, every figure from DOL&apos;s own files. No score: which one is the safer bet
         depends on your own case, and the numbers are here so you can weigh it.
@@ -22,7 +24,7 @@ export function CompareHead() {
 export function CompareLoading() {
   return (
     <div className={COMPARE_FRAME}>
-      <CompareHead />{" "}
+      <CompareHead loading />{" "}
       <div role="status" aria-label="Loading the comparison" className="mt-8">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <Skeleton className="h-11" />

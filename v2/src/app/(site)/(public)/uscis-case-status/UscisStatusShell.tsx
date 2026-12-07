@@ -18,9 +18,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 export const USCIS_STATUS_FRAME = "mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16";
 const LINK = "font-bold underline underline-offset-2 hover:text-primary";
 
-export function UscisStatusHeading() {
+/** `loading`: the route's loading picture shows the title as a paragraph, so the streamed page's <h1> is the only one. */
+export function UscisStatusHeading({ loading = false }: { loading?: boolean } = {}) {
+  const Title = loading ? "p" : "h1";
   return (
-    <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Check your USCIS case status</h1>
+    <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Check your USCIS case status</Title>
   );
 }
 
@@ -61,7 +63,7 @@ function LoadingBody({ live }: { live: boolean }) {
   return (
     <>
       <header>
-        <UscisStatusHeading />{" "}
+        <UscisStatusHeading loading />{" "}
         {typed.trim() ? null : <UscisStatusIntro live={live} />}
       </header>{" "}
       <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
@@ -87,7 +89,7 @@ export function UscisStatusLoading({ live }: { live: boolean }) {
         fallback={
           <>
             <header>
-              <UscisStatusHeading />{" "}
+              <UscisStatusHeading loading />{" "}
               <UscisStatusIntro live={live} />
             </header>{" "}
             <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">

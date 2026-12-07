@@ -7,10 +7,12 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export const WAGE_LEVELS_FRAME = "mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16";
 
-export function WageLevelsHead() {
+/** `loading`: the route's loading picture shows the title as a paragraph, so the streamed page's <h1> is the only one. */
+export function WageLevelsHead({ loading = false }: { loading?: boolean } = {}) {
+  const Title = loading ? "p" : "h1";
   return (
     <header>
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Prevailing wage levels</h1>{" "}
+      <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Prevailing wage levels</Title>{" "}
       <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
         DOL&apos;s four wage levels for an occupation in a metro or non-metro area, and the level your job will likely get
         by DOL&apos;s own method.
@@ -27,7 +29,7 @@ export function WageLevelsLoading() {
   return (
     <div className={WAGE_LEVELS_FRAME}>
       <div className="pt-10 sm:pt-12" />
-      <WageLevelsHead />{" "}
+      <WageLevelsHead loading />{" "}
       <div role="status" aria-label="Loading the wage levels" className="mt-10">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
           {[0, 1, 2].map((i) => (
