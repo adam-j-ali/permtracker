@@ -233,7 +233,9 @@ const log = createLogger("CaseAlerts");
  * sending is a scarce shared resource. A sweep that read only as many rows as
  * it could mail would take a week to notice a change on the 200th subscriber.
  */
-const CHECK_BATCH_LIMIT = 300;
+export const CHECK_BATCH_LIMIT = 300;
+/** Gap between one batch of a pass and the next: the batch just read nothing the next one needs. */
+const PASS_STEP_MS = 5_000;
 
 /** How many alerts one sweep may send. See the budget arithmetic above. */
 const alertBatchLimit = () => scaled(18);
@@ -1355,9 +1357,24 @@ export const unsubscribeByToken = internalMutation({
 // The sweep
 // ============================================================================
 
-/** Rows the sweep is allowed to look at, least recently checked first. */
+/** The newest check stamp on a live row: a fresh pass starts past it, so it covers every row however recent. */
+export const newestCheck = internalQuery({
+  args: {},
+  returns: v.union(v.number(), v.null()),
+  handler: async (ctx) => {
+    const row = await ctx.db
+      .query("caseStatusAlerts")
+      .withIndex("by_alert_sweep", (q) => q.eq("unsubscribedAt", undefined).eq("caseClosedAt", undefined))
+      .order("desc")
+      .first();
+    return row?.lastCheckedAt ?? null;
+  },
+});
+
+/** Rows the sweep is allowed to look at, least recently checked first; with `before`, only those checked before it
+ * (a row never checked counts: Convex orders undefined before every number). */
 export const dueForCheck = internalQuery({
-  args: { limit: v.number() },
+  args: { limit: v.number(), before: v.optional(v.number()) },
   returns: v.array(
     v.object({
       _id: v.id("caseStatusAlerts"),
@@ -1380,9 +1397,10 @@ export const dueForCheck = internalQuery({
 
     for await (const row of ctx.db
       .query("caseStatusAlerts")
-      .withIndex("by_alert_sweep", (q) =>
-        q.eq("unsubscribedAt", undefined).eq("caseClosedAt", undefined),
-      )) {
+      .withIndex("by_alert_sweep", (q) => {
+        const live = q.eq("unsubscribedAt", undefined).eq("caseClosedAt", undefined);
+        return args.before === undefined ? live : live.lt("lastCheckedAt", args.before);
+      })) {
       // Double opt-in: an unconfirmed row is inert. Filtered here rather than
       // indexed because the index has already cut the read down to live rows
       // and `lastCheckedAt` must hold the range position.
@@ -1404,10 +1422,11 @@ export const dueForCheck = internalQuery({
 
 /** Bump the cursor for every row this sweep looked at, changed or not. */
 export const markChecked = internalMutation({
-  args: { ids: v.array(v.id("caseStatusAlerts")) },
+  /** `notBefore`: the pass's cutoff. A row stamped at or after it is out of that pass, whatever the clock reads. */
+  args: { ids: v.array(v.id("caseStatusAlerts")), notBefore: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const now = Date.now();
+    const now = Math.max(Date.now(), args.notBefore ?? 0);
     for (const id of args.ids) await ctx.db.patch(id, { lastCheckedAt: now });
     return null;
   },
@@ -1836,15 +1855,25 @@ async function dayRecordMoved(caseNumber: string, status: string): Promise<strin
  * looked at whether or not anything changed. Sending is separately bounded by
  * ALERT_BATCH_LIMIT and by the global daily budget.
  *
- * It RESCHEDULES ITSELF when work remains, guarded on having made progress.
+ * ONE SWEEP IS A PASS OVER EVERY ROW CHECKED BEFORE IT BEGAN (`startedAt`). It
+ * reschedules itself, carrying the same start, until no such row is left. Each
+ * run stamps the rows it read at or after that start, so every run shrinks the
+ * pass and the pass ends. Until Dec 7 2026 a run carried on only when it had
+ * sent something, so a sweep asked for by a move ended after its first batch
+ * whenever that batch was quiet, and the move itself, further down the table,
+ * waited for a later run to reach it: hours, twice on Dec 2.
+ *
  * `ctx.scheduler.runAfter` discards return values, so a function that hands
  * back `{ remaining }` and expects the scheduler to act on it resumes nothing:
  * the sibling module shipped that, and 60 of 100 due subscribers waited a month.
- * The guard is what stops a total outage spinning a timer against a service
- * that is already down.
+ * A failed read returns before anything is stamped and schedules nothing, so an
+ * outage can't spin a timer against a service that is already down. Sends the
+ * per-run cap held back (or that failed) get a fresh pass SWEEP_RESUME_DELAY_MS
+ * after this one ends, and only when the pass delivered something, so the daily
+ * budget running out ends the retries too.
  */
 export const sweepCaseChanges = internalAction({
-  args: {},
+  args: { startedAt: v.optional(v.number()), heldBack: v.optional(v.boolean()) },
   returns: v.object({
     checked: v.number(),
     sent: v.number(),
@@ -1856,6 +1885,7 @@ export const sweepCaseChanges = internalAction({
   }),
   handler: async (
     ctx,
+    args,
   ): Promise<{
     checked: number;
     sent: number;
@@ -1864,11 +1894,31 @@ export const sweepCaseChanges = internalAction({
     seeded: number;
     remaining: boolean;
   }> => {
+    // A new pass starts past every stamp already written, so it covers every row, even one a pass checked this
+    // very millisecond (each pass stamps its rows at or after its own start).
+    const startedAt =
+      args.startedAt ?? Math.max(Date.now() + 1, ((await ctx.runQuery(internal.caseAlerts.newestCheck, {})) ?? 0) + 1);
     const due = await ctx.runQuery(internal.caseAlerts.dueForCheck, {
       limit: CHECK_BATCH_LIMIT + 1,
+      before: startedAt,
     });
     const batch = due.slice(0, CHECK_BATCH_LIMIT);
-    let remaining = due.length > CHECK_BATCH_LIMIT;
+    /** Rows checked before this pass began are still waiting past this batch. */
+    const morePass = due.length > CHECK_BATCH_LIMIT;
+    let remaining = morePass;
+    /** What happens after this run: the pass carries on, or a fresh one retries what was held back. */
+    const next = async (delivered: number, heldThisRun: boolean) => {
+      const held = args.heldBack === true || (heldThisRun && delivered > 0);
+      if (morePass) {
+        await ctx.scheduler.runAfter(PASS_STEP_MS, internal.caseAlerts.sweepCaseChanges, {
+          startedAt,
+          ...(held ? { heldBack: true } : {}),
+        });
+      } else if (held) {
+        await ctx.scheduler.runAfter(SWEEP_RESUME_DELAY_MS, internal.caseAlerts.sweepCaseChanges, {});
+      }
+      return morePass || held;
+    };
     let sent = 0;
     let queued = 0;
     let failed = 0;
@@ -1991,9 +2041,11 @@ export const sweepCaseChanges = internalAction({
     // row which did NOT change still advances, so the sweep round-robins.
     await ctx.runMutation(internal.caseAlerts.markChecked, {
       ids: batch.map((r) => r._id),
+      notBefore: startedAt,
     });
 
     if (changed.length === 0) {
+      remaining = await next(0, false);
       return { checked: batch.length, sent: 0, queued: 0, failed: 0, seeded, remaining };
     }
 
@@ -2009,6 +2061,7 @@ export const sweepCaseChanges = internalAction({
         due: changed.length,
         limit: alertGlobalBudget().limit,
       });
+      remaining = await next(0, true);
       return { checked: batch.length, sent: 0, queued: 0, failed: 0, seeded, remaining };
     }
 
@@ -2324,19 +2377,9 @@ export const sweepCaseChanges = internalAction({
     }
 
     const delivered = sent + queued;
-    if (failed > 0 && delivered > 0) remaining = true;
-
-    if (remaining && delivered > 0) {
-      await ctx.scheduler.runAfter(
-        SWEEP_RESUME_DELAY_MS,
-        internal.caseAlerts.sweepCaseChanges,
-        {},
-      );
-    } else if (remaining) {
-      log.error("case sweep stalled: work remains but nothing sent this run", {
-        checked: batch.length,
-        failed,
-      });
+    remaining = await next(delivered, granted < changed.length || failed > 0);
+    if (failed > 0 && delivered === 0) {
+      log.error("case sweep: every send in this run failed; the next pass retries", { checked: batch.length, failed });
     }
 
     return { checked: batch.length, sent, queued, failed, seeded, remaining };

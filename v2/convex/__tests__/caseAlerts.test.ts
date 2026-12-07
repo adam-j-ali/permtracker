@@ -18,7 +18,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 // Tracked, so each test's own scheduled work is settled before the next test starts (test-utils/convexSettle.ts).
 import { settleScheduled, trackedTestContext as createTestContext } from "../../test-utils/convexSettle";
 import { internal } from "../_generated/api";
-import { MAX_CASES_PER_ADDRESS, WATCH_AFTER_DECISION_MS } from "../caseAlerts";
+import { CHECK_BATCH_LIMIT, MAX_CASES_PER_ADDRESS, WATCH_AFTER_DECISION_MS } from "../caseAlerts";
 import { BUDGETS, SUBSCRIBE_IP_LIMIT } from "../lib/alertBudgets";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
 
@@ -1054,6 +1054,45 @@ describe("failure handling", () => {
 // ---------------------------------------------------------------------------
 // The alert budget
 // ---------------------------------------------------------------------------
+
+describe("a sweep asked for reaches every subscription", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  // A batch is the CHECK_BATCH_LIMIT subscriptions checked longest ago. A run whose batch held no move used to end
+  // there, so a move further down the table waited for some later run to rotate onto it: a certification seen at
+  // 2:15 PM was mailed at 5:30 PM, and one seen at 10:00 PM at 12:30 AM (Dec 2 2026). One asked-for sweep now walks
+  // every subscription checked before it began, and stops once it has.
+  it("mails a move that sits past the first batch, and ends once every row is checked", async () => {
+    // Arrange: a full batch of quiet cases checked earlier, and the moved one checked most recently.
+    const t = createTestContext();
+    const quiet = (i: number) => `G-100-26140-${String(500000 + i)}`;
+    const MOVED = "G-100-26141-868956";
+    const { alerts } = stubMirrorAndResend({
+      cases: {
+        ...Object.fromEntries(Array.from({ length: CHECK_BATCH_LIMIT }, (_, i) => [quiet(i), { status: "ANALYST REVIEW", isFinal: false }])),
+        [MOVED]: { status: "CERTIFIED", isFinal: true },
+      },
+    });
+    const now = Date.now();
+    for (let i = 0; i < CHECK_BATCH_LIMIT; i++) {
+      const id = await seededSubscription(t, `quiet${i}@example.com`, "ANALYST REVIEW", quiet(i));
+      await t.run(async (ctx) => ctx.db.patch(id, { lastCheckedAt: now - 3 * 60 * 60 * 1000 + i }));
+    }
+    const moved = await seededSubscription(t, "waiting@example.com", "ANALYST REVIEW", MOVED);
+    await t.run(async (ctx) => ctx.db.patch(moved, { lastCheckedAt: now - 60 * 60 * 1000 }));
+
+    // Act: one sweep, as the server's check asks for, and whatever it schedules.
+    const first = await t.action(internal.caseAlerts.sweepCaseChanges, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+    // Assert
+    expect(first.checked, "the first run reads one batch").toBe(CHECK_BATCH_LIMIT);
+    expect(alerts().map((a) => String(Array.isArray(a.to) ? a.to[0] : a.to))).toEqual(["waiting@example.com"]);
+    const rows = await t.run(async (ctx) => ctx.db.query("caseStatusAlerts").collect());
+    expect(rows.every((r) => (r.lastCheckedAt ?? 0) >= now), "every row was checked by this sweep").toBe(true);
+  });
+});
 
 describe("the global alert budget", () => {
   it("caps sends in one day however many subscriptions are due", async () => {
