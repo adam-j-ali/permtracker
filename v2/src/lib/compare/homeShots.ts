@@ -12,6 +12,9 @@
  * `captured` with it: the page's caption dates every picture by its own day,
  * which needn't be the day its marks were re-read (Nov 3 2026 re-read the marks
  * and kept the October pictures).
+ *
+ * PERMTime's, Track My PERM's and Inmigreat's were taken on Dec 6 2026 in a headless Chrome at 1440 by 900, each
+ * site's robots.txt allowing it, and cut to the top 810 rows before scaling, so they match the others' first screen.
  */
 export interface HomeShot {
   src: string;
@@ -156,5 +159,26 @@ export const HOME_SHOTS: Record<string, HomeShot> = {
     width: 960,
     height: 540,
     alt: "The ImmiVision Case Tracker homepage, with the app's eagle icon over a headline reading The Ultimate Immigration Case Tracker for USCIS, EOIR & NVC. App Store and Google Play buttons sit below it, and a video to the right.",
+  },
+  permtime: {
+    src: "/images/compare/permtime.webp",
+    captured: "2026-12-06",
+    width: 960,
+    height: 540,
+    alt: "PERMTime's homepage: a white page headed PERM Processing Time, and a card of DOL's figures (January 2026, December 2025 and 336 days) under a green badge reading Update needed.",
+  },
+  trackmyperm: {
+    src: "/images/compare/trackmyperm.webp",
+    captured: "2026-12-06",
+    width: 960,
+    height: 540,
+    alt: "Track My PERM's homepage: a heading asking When will DOL decide my PERM?, boxes for a filing date or a case number, and a strip of filing months with January 2026 marked as in review on October 21, 2026.",
+  },
+  inmigreat: {
+    src: "/images/compare/inmigreat.webp",
+    captured: "2026-12-06",
+    width: 960,
+    height: 540,
+    alt: "Inmigreat's homepage: a navy page headed Enter your receipt number and see how your block is moving, with a receipt box, buttons for seven receipt prefixes, and three cards below.",
   },
 };
