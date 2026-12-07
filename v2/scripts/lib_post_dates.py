@@ -81,6 +81,7 @@ HEARSAY = re.compile(r"\b(friends?|friend's|colleagues?|co-?workers?|cousins?|so
                      r"dependent's|daughter'?s?|sons?|son's|kids?|child(?:ren)?|parents?|mom|mother|dad|father|brother|"
                      r"sister)\b", re.I)
 DATE_FIRST_SEP = re.compile(r"\s*[-\u2013\u2014:]\s*")
+LINE_LEAD = re.compile(r"[\s*\-\u2022>#_~]*")  # what may come before a date that starts its line: bullets, bold
 STEP_NEAR = 25  # a date-first step starts within this many characters after its separator
 FORM_TOKEN = re.compile(r"\b(i[- ]?140|140|i[- ]?485|485|i-?129|ead|ap|gc|green\s*card|h-?1b?|h-?4|extension|visa|perm)\b",
                         re.I)
@@ -325,15 +326,26 @@ def _label_before(t: str, matches: list, i: int, kind: str):
     return _bare_step(label, form.group(1) if form else None, kind) or None
 
 
+def _starts_line(t: str, m: re.Match) -> bool:
+    """True when the date is the first thing on its line (bullets and bold aside)."""
+    return bool(LINE_LEAD.fullmatch(t[t.rfind("\n", 0, m.start()) + 1:m.start()]))
+
+
 def _label_after(t: str, matches: list, i: int, kind: str):
-    """The step written right after date i, in a date-first timeline ("Oct 2023 - Perm approved"), or None."""
+    """The step written right after date i, in a date-first timeline ("Oct 2023 - Perm approved", or a line that starts
+    with its date: "Mar 2, 2025 I-140 filed"), or None."""
     m = matches[i]
     end = matches[i + 1].start() if i + 1 < len(matches) else len(t)
     seg = t[m.end():end][:60]
     sep = DATE_FIRST_SEP.match(seg)
-    if not sep or not sep.group(0).strip():
+    if sep and sep.group(0).strip():
+        seg = seg[sep.end():]
+    elif _starts_line(t, m):
+        # No dash or colon: the step is the rest of the date's own line.
+        line_end = seg.find("\n")
+        seg = (seg if line_end == -1 else seg[:line_end]).lstrip(" *")
+    else:
         return None
-    seg = seg[sep.end():]
     labels = [lb for lb in LABEL_RE.finditer(seg) if lb.start() <= STEP_NEAR]
     if not labels:
         return None
@@ -435,7 +447,9 @@ def dates_written(text: str, posted: dt.date) -> tuple[set[str], set[str]]:
 
 def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     """The merge's fields from one person's post about their own case, or None. kind: 'perm', 'i485' or 'mixed'."""
-    t = " ".join((text or "").split())
+    # Spaces tidied within each line, line breaks kept: a timeline's lines are its structure (a date that starts a line
+    # owns the step after it, never the one on the line above).
+    t = "\n".join(" ".join(line.split()) for line in (text or "").splitlines() if line.strip())
     if not t or HEARSAY.search(t) or SUPPOSING.search(t):
         return None
     matches = list(DATE_RE.finditer(t))
@@ -456,9 +470,14 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     date_first = sum(a is not None for a in after) >= 2 and sum(a is not None for a in after) > sum(
         b is not None for b in before)
     for i, m in enumerate(matches):
-        targets = after[i] if date_first else before[i]
-        if date_first and targets is None and _is_pd_label(t, matches, i):
-            targets = before[i]
+        if date_first:
+            targets = after[i]
+            # A date inside a line ("PERM approved Jan 5, 2025") keeps the label before it, as a PD label does.
+            if targets is None and (_is_pd_label(t, matches, i) or not _starts_line(t, m)):
+                targets = before[i]
+        else:
+            # A date that starts its line, its step after it, is never labelled by the line above.
+            targets = after[i] if after[i] and _starts_line(t, m) else before[i]
         if not targets:
             continue
         read = _from_match(m, post_order)
