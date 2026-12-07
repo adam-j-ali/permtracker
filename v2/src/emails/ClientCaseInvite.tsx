@@ -53,7 +53,8 @@ export function ClientCaseInvite({ inviter, caseLine, acceptUrl, worksUntil }: C
       </Section>
 
       <Text className="em-text-secondary" style={styles.note}>
-        To accept, sign in to PERM Tracker, or make an account first. The link works until {worksUntil}.
+        To accept, sign in to PERM Tracker with this email address, or make an account with it first. The link works
+        until {worksUntil}.
       </Text>
 
       <Text className="em-text-secondary" style={styles.note}>

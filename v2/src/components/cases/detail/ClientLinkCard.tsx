@@ -227,7 +227,8 @@ export function ClientLinkCard({ caseId }: { caseId: Id<"cases"> }) {
               </p>
             ) : (
               <p id={`${id}-help`} className="text-sm text-muted-foreground">
-                They sign in, or make an account, to accept. The link works for {INVITE_DAYS} days.
+                They accept from a PERM Tracker account on this address, and can make one when they open it. The link
+                works for {INVITE_DAYS} days.
               </p>
             )}{" "}
             <Button type="submit" className="min-h-11" disabled={sending} aria-busy={sending}>
