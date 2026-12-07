@@ -9,6 +9,7 @@ import { parseSubscription } from "./casePushAlerts";
 import { lineSlug } from "./lib/bulletinLineNames";
 import { bulletinPushMessage } from "./lib/bulletinPushWords";
 import { recordError } from "./lib/errorRecording";
+import { countRun } from "./channelSends";
 import { SITE_URL } from "./lib/links";
 import { createLogger } from "./lib/logging";
 import type { CountryKey } from "./lib/perm/calculators/priorityDate";
@@ -69,6 +70,7 @@ export const sweep = internalAction({
       return res;
     }
 
+    let held = 0;
     for (const r of rows) {
       const cutoff = finalAction[r.category]?.[r.country];
       if (cutoff === undefined) continue; // the line isn't in this bulletin
@@ -78,7 +80,10 @@ export const sweep = internalAction({
         continue;
       }
       if (month <= r.lastSeenBulletin) continue;
-      if (res.sent >= SEND_CAP) break;
+      if (res.sent >= SEND_CAP) {
+        held = 1;
+        break;
+      }
       if (!parseSubscription(r.subscription)) {
         await ctx.runMutation(internal.bulletinPushAlerts.close, { id: r._id });
         res.closed++;
@@ -117,6 +122,7 @@ export const sweep = internalAction({
       }
     }
     log.info("bulletin push sweep", res);
+    await countRun(ctx, "push", { sent: res.sent, failed: res.failed, closed: res.closed, held });
     return res;
   },
 });

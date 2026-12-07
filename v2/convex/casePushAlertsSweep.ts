@@ -6,6 +6,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { recordError } from "./lib/errorRecording";
+import { countRun } from "./channelSends";
 import { createLogger } from "./lib/logging";
 import { placeholders, query, type Statement } from "./lib/publicMirror";
 import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
@@ -88,6 +89,9 @@ export const sweep = internalAction({
       return out;
     }
 
+    let held = 0;
+    /** Browsers whose push service ended them; `out.closed` also counts rows a decision ended, which the report doesn't. */
+    let gone = 0;
     for (const r of rows) {
       const cur = now.get(r.caseNumber);
       if (!cur) continue;
@@ -97,7 +101,10 @@ export const sweep = internalAction({
         continue;
       }
       if (cur.status === r.lastSeenStatus) continue;
-      if (out.sent >= SEND_CAP) break;
+      if (out.sent >= SEND_CAP) {
+        held = 1;
+        break;
+      }
       // Another sweep may be sending this one: whoever claims the new status sends.
       if (!(await ctx.runMutation(internal.casePushAlerts.claimPush, { id: r._id, status: cur.status }))) continue;
       const payload = JSON.stringify({
@@ -110,6 +117,7 @@ export const sweep = internalAction({
       if (!parseSubscription(r.subscription)) {
         await ctx.runMutation(internal.casePushAlerts.close, { id: r._id });
         out.closed++;
+        gone++;
         continue;
       }
       try {
@@ -119,6 +127,7 @@ export const sweep = internalAction({
         if (code === 404 || code === 410) {
           await ctx.runMutation(internal.casePushAlerts.close, { id: r._id });
           out.closed++;
+          gone++;
         } else {
           out.failed++;
           await ctx.runMutation(internal.casePushAlerts.unclaimPush, { id: r._id, claimed: cur.status, previous: r.lastSeenStatus });
@@ -138,6 +147,7 @@ export const sweep = internalAction({
       }
     }
     log.info("push sweep", out);
+    await countRun(ctx, "push", { sent: out.sent, failed: out.failed, closed: gone, held });
     return out;
   },
 });
