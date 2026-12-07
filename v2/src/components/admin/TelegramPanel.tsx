@@ -93,7 +93,7 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
           <p className="mt-2 text-base text-muted-foreground">Nobody has followed anything on Telegram yet.</p>
         ) : (
           <ScrollBox label="Newest Telegram follows" className="mt-2">
-            <table className="w-full min-w-[40rem] border-2 border-border text-left text-sm">
+            <table className="pin-first w-full min-w-[40rem] border-2 border-border text-left text-sm">
               <thead className="bg-muted">
                 <tr>
                   <th scope="col" className="p-2">

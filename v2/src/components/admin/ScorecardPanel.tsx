@@ -275,7 +275,7 @@ export function ScorecardPanel() {
           the days it&apos;s already late: {GRADE_SCALE}. &ldquo;Late&rdquo; means DOL decided before the date given.
         </p>{" "}
         <ScrollBox label="Grades so far" className="mt-4 border border-border">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="pin-first w-full min-w-[640px] text-sm">
             <thead className="bg-muted">
               <tr>
                 <th scope="col" className="px-3 py-2 text-left font-bold">{"Who "}</th>
@@ -306,7 +306,7 @@ export function ScorecardPanel() {
             </KeepWhole>
           </p>{" "}
           <ScrollBox label="The other estimates" className="mt-4 border border-border">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="pin-first w-full min-w-[640px] text-sm">
               <thead className="bg-muted">
                 <tr>
                   {["Estimate", "Recorded", "Graded", "Typical miss", "In its range", "Tested on past filings"].map((h, i) => (
@@ -337,7 +337,7 @@ export function ScorecardPanel() {
         <summary className="flex min-h-[44px] cursor-pointer items-center px-5 font-bold">Every figure</summary>
         <div className="space-y-6 border-t-2 border-border p-5">
           <ScrollBox label="Every figure, all sources" className="border border-border">
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="pin-first w-full min-w-[760px] text-sm">
               <caption className="p-2 text-left text-sm text-muted-foreground">
                 All sources. Bias is decided minus predicted (negative: DOL was earlier). Settled: dates more than 30
                 days past, a case still pending counted as a miss.
@@ -372,7 +372,7 @@ export function ScorecardPanel() {
           </ScrollBox>{" "}
           {Object.keys(h2h).length > 0 ? (
             <ScrollBox label="Head to head" className="border border-border">
-              <table className="w-full min-w-[960px] text-sm">
+              <table className="pin-first w-full min-w-[960px] text-sm">
                 <caption className="p-2 text-left text-sm text-muted-foreground">
                   Head to head: only cases both sides dated the same day, then split by the kind of case. A waiting case counts once DOL can no longer decide nearer the earlier date; &ldquo;waiting counted&rdquo; puts each waiting case at the days it&apos;s late so far.
                 </caption>
@@ -396,7 +396,7 @@ export function ScorecardPanel() {
             </ScrollBox>
           ) : null}{" "}
           <ScrollBox label="Typical miss by how far ahead the date was" className="border border-border">
-            <table className="w-full min-w-[560px] text-sm">
+            <table className="pin-first w-full min-w-[560px] text-sm">
               <caption className="p-2 text-left text-sm text-muted-foreground">
                 Typical miss by how far ahead the date was, with how many were graded.
               </caption>

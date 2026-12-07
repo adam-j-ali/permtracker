@@ -2157,6 +2157,20 @@ input[type="week"] {
     outline: 3px solid var(--ring);
     outline-offset: 4px;
   }
+  /* A wide table that scrolls sideways keeps its label column in view on a phone (the admin scorecard, Dec 6 2026:
+     its first column scrolled away, leaving figures with no name). The pinned cell takes its row's colour: a header
+     row inherits its thead's, a body row the card's. */
+  .pin-first :is(thead, tbody, tfoot) > tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: var(--card);
+    box-shadow: inset -2px 0 0 var(--border);
+  }
+  .pin-first thead > tr,
+  .pin-first thead > tr > :first-child {
+    background-color: inherit;
+  }
   .chart-tip {
     position: absolute;
     z-index: 30;
