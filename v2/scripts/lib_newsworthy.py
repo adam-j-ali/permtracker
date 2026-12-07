@@ -557,6 +557,7 @@ DOC_SOURCES = {
     "uscis-news": "USCIS's newsroom",
     "uscis-policy-manual": "USCIS's Policy Manual updates page",
     "dol-news": "DOL's newsroom",
+    "dol-oig": "DOL's Inspector General's press releases",
     "state-news": "the State Department's newsroom",
     "congress": "congress.gov",
     "courtlistener": "CourtListener",
@@ -628,6 +629,8 @@ def document_sentence(d: dict) -> str:
         return f"USCIS updated its Policy Manual on {day_label(d.get('publication_date'))}: {t}."
     if src == "dol-news":
         return f"DOL posted a news release on {day_label(d.get('publication_date'))}: {t}."
+    if src == "dol-oig":
+        return f"DOL's Inspector General posted a release on {day_label(d.get('publication_date'))}: {t}."
     if src == "state-news":
         return f"The State Department posted visa news on {day_label(d.get('publication_date'))}: {t}."
     if src == "embassies":

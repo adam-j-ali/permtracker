@@ -21,6 +21,7 @@ export type PolicySource =
   | "uscis-news"
   | "uscis-policy-manual"
   | "dol-news"
+  | "dol-oig"
   | "state-news"
   | "congress"
   | "courtlistener"
@@ -88,7 +89,7 @@ interface DbRow {
 
 const SOURCES: readonly PolicySource[] = [
   "federal-register", "public-inspection", "white-house", "oflc", "uscis-news", "uscis-policy-manual", "dol-news",
-  "state-news", "congress", "courtlistener", "courtlistener-dockets", "balca", "doj", "embassies",
+  "dol-oig", "state-news", "congress", "courtlistener", "courtlistener-dockets", "balca", "doj", "embassies",
 ];
 const STATUSES = ["public-inspection", "published", "withdrawn"] as const;
 

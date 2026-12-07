@@ -477,6 +477,9 @@ case "$job" in
     # list and OCAHO's orders (Nov 1 2026). DOJ asks 10 seconds between
     # requests; the reader reads the two lists at most every 6 hours.
     step 4m ingest_doj_enforcement.py
+    # DOL's Inspector General's press releases on foreign labor and visas (Dec 7 2026): one request for the list,
+    # and a kept release's own page once, for its opening paragraph.
+    step 4m ingest_oig_news.py
     # api.data.gov (regulations.gov comment counts, congress.gov bills): every
     # run with the site's key (DATA_GOV_API_KEY, uscis.env, since Oct 27 2026);
     # without it, DEMO_KEY's 50 requests a day allow only the 7:07 AM and

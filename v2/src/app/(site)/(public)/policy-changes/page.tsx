@@ -283,6 +283,7 @@ export default async function PolicyChangesPage() {
           "policy-notices-state",
           "policy-notices-embassies",
           "policy-notices-dol",
+          "policy-notices-oig",
           "policy-notices-doj",
           "policy-notices-oflc",
           "policy-notices-congress",

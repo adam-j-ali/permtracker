@@ -15,6 +15,7 @@ import {
   DOJ_TYPE,
   DOL_TYPE,
   effectiveState,
+  OIG_TYPE,
   EMBASSY_TYPE,
   OFLC_TYPE,
   PM_TYPE,
@@ -52,6 +53,7 @@ export function typeLabel(type: string): string {
   if (type === USCIS_TYPE) return "USCIS";
   if (type === PM_TYPE) return "Policy Manual";
   if (type === DOL_TYPE) return "DOL";
+  if (type === OIG_TYPE) return "DOL OIG";
   if (type === STATE_TYPE) return "State";
   if (type === DOJ_TYPE) return "DOJ";
   if (type === EMBASSY_TYPE) return "Embassy";
@@ -88,6 +90,7 @@ function readOn(doc: PolicyNotice): string {
   if (doc.type === COURT_TYPE) return "Read the opinion on CourtListener";
   if (doc.type === FILING_TYPE) return "Read the filing on CourtListener";
   if (doc.type === BALCA_TYPE) return "See it on OALJ's caselist";
+  if (doc.type === OIG_TYPE) return "Read it on the Inspector General's site";
   if (doc.type === OFLC_TYPE || doc.type === DOL_TYPE) return "Read it on DOL's page";
   return "Read it on the Federal Register";
 }

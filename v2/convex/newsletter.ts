@@ -230,6 +230,7 @@ const NOTICE_KIND: Record<string, string> = {
   "USCIS announcement": "USCIS",
   "Policy Manual update": "USCIS Policy Manual",
   "DOL news release": "DOL",
+  "DOL OIG release": "DOL Inspector General",
   "State Department visa news": "State Department",
   "Justice Department action": "Justice Department",
   Bill: "Bill in Congress",
