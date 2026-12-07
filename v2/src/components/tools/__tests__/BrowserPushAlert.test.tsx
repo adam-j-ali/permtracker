@@ -38,6 +38,15 @@ describe("BrowserPushAlert", () => {
     expect(screen.queryByText(/home screen first/)).toBeNull();
   });
 
+  it("says, for a PERM job's wage request, that it also brings the PERM case that may follow it", async () => {
+    ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/155.0 Safari/537.36");
+    Object.defineProperty(window, "PushManager", { value: function PushManager() {}, configurable: true });
+    if (!("serviceWorker" in navigator)) Object.defineProperty(navigator, "serviceWorker", { value: {}, configurable: true });
+    const { container } = render(<CasePushAlert caseNumber="P-100-26118-846661" />);
+    await screen.findByText("Or a browser notification");
+    expect(container.textContent).toContain("once DOL issues the wage, one for each PERM case that may follow it");
+  });
+
   it("says notifications are blocked when the reader turns the browser's prompt down, and sends nothing", async () => {
     // Arrange: a desktop browser with the push API whose permission prompt answers "denied"
     ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/155.0 Safari/537.36");

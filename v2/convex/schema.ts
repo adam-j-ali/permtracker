@@ -2324,7 +2324,15 @@ export default defineSchema({
     lastCheckedAt: v.optional(v.number()),
     /** When DOL's decision was seen: the year of watching for an appeal runs from here (convex/lib/caseWatchRules.ts). */
     decidedAt: v.optional(v.number()),
-    /** Set a year after the decision with nothing new, when the browser revoked, or when the person stopped it. */
+    /**
+     * For a wage request DOL issued: the PERM cases this browser was told may follow it (convex/lib/pipelineMatch.ts,
+     * three at most), each claimed here before its notification goes and put back if it fails.
+     */
+    toldPerms: v.optional(v.array(v.string())),
+    /**
+     * Set when the browser revoked, when the person stopped it, when DOL decided the case (for an issued wage request,
+     * when its wage determination expired), or when deliveries kept failing.
+     */
     closedAt: v.optional(v.number()),
     failures: v.number(),
   })
@@ -2434,8 +2442,13 @@ export default defineSchema({
     /** A DOL case's decision, when seen: the year of watching for an appeal runs from here (convex/lib/caseWatchRules.ts). */
     decidedAt: v.optional(v.number()),
     /**
-     * Set when the chat sent /stop, blocked the bot, deliveries kept failing, a DOL case went a year after its decision
-     * with nothing new, or a receipt's watch retired.
+     * For a wage request DOL issued: the PERM cases this chat was told may follow it (convex/lib/pipelineMatch.ts,
+     * three at most), each claimed here before its message goes and put back if it fails.
+     */
+    toldPerms: v.optional(v.array(v.string())),
+    /**
+     * Set when the chat sent /stop, blocked the bot, deliveries kept failing, DOL decided a case (for an issued wage
+     * request, when its wage determination expired), or a receipt's watch retired.
      */
     closedAt: v.optional(v.number()),
     failures: v.number(),

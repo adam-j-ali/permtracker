@@ -5,8 +5,16 @@
  * channel. How long a decided case stays watched is each channel's own promise in the Privacy Policy (CASE_LIFETIME):
  * the email alert a year after the decision (the owner's Oct 7 2026 rule, because a final status still moves), a
  * browser notification and a Telegram message until the decision.
+ *
+ * One exception on the channels that stop at the decision: a PERM job's wage request DOL has issued
+ * (`keepsLookingForPerm`). Its decision is told like any other, and then its follow stays open, telling no status, so
+ * the match sweep can tell it about a PERM case that may follow the wage (convex/lib/pipelineMatch.ts); that sweep
+ * ends it once the wage determination expires (`matchWindowOpen`). The Privacy Policy says so for both channels.
  */
 import { MS_PER_HOUR } from "./time";
+import { isPermWageRequest } from "./alertNextSteps";
+import { isProgramApproval } from "../../src/lib/flagCaseNumber";
+import { MATCH_CHANNELS_ON } from "../../src/lib/alertChannels";
 
 /** How long a decided case stays watched. A year with nothing moved ends the watch. */
 export const WATCH_AFTER_DECISION_MS = 365 * 24 * MS_PER_HOUR;
@@ -34,26 +42,49 @@ export const CASE_LIFETIME: Readonly<Record<"email" | "push" | "telegram", CaseL
 };
 
 /**
+ * A PERM job's wage request whose status is a wage DOL issued: the step before the PERM, which may follow it. Only
+ * while MATCH_CHANNELS_ON (src/lib/alertChannels.ts): off, it ends at the decision like any case.
+ */
+export function keepsLookingForPerm(caseNumber: string | undefined, status: string | undefined): boolean {
+  return MATCH_CHANNELS_ON && caseNumber !== undefined && status !== undefined && isPermWageRequest(caseNumber) && isProgramApproval("pwd", status);
+}
+
+/**
+ * Whether a status just told ends the follow: a decision on a channel that stops there, except a wage request DOL
+ * issued, which goes on looking for its PERM.
+ */
+export function decisionEnds(lifetime: CaseLifetime, caseNumber: string, status: string, isFinal: boolean): boolean {
+  return isFinal && lifetime === "decision" && !keepsLookingForPerm(caseNumber, status);
+}
+
+/**
  * - "seed": the first status seen; taken silently (and, when final on a "year" channel, its year starts).
  * - "same": nothing moved.
  * - "decide": nothing moved, and the case is decided with no year started yet (first seen decided, or older rows).
- * - "retire": nothing moved in the year since the decision; the watch ends, quietly. On a "decision" channel, a row a
- *   year-long watch left open after its decision (Dec 7 2026, a few hours) ends the same way.
+ * - "retire": the watch ends, quietly. On a "year" channel, a year since the decision with nothing moved. On a
+ *   "decision" channel, a decided case with nothing to tell: one first seen decided (a follow made after DOL decided
+ *   it), or one whose decision was told or left open by a year-long watch.
  * - "lapse": a certification ran out on its own clock; recorded, never told.
  * - "tell": a move worth telling.
+ * - "match": on a "decision" channel, a wage request DOL issued. Its status alerts are over; the match sweep has it.
  */
-export type CaseWatchStep = "seed" | "same" | "decide" | "retire" | "lapse" | "tell";
+export type CaseWatchStep = "seed" | "same" | "decide" | "retire" | "lapse" | "tell" | "match";
 
 export function caseWatchStep(
-  row: { lastSeenStatus?: string; decidedAt?: number },
+  row: { caseNumber?: string; lastSeenStatus?: string; decidedAt?: number },
   current: { status: string; isFinal: boolean },
   now: number,
   lifetime: CaseLifetime = "year",
 ): CaseWatchStep {
-  if (row.lastSeenStatus === undefined) return "seed";
+  const untilDecision = lifetime === "decision";
+  if (row.lastSeenStatus === undefined) {
+    // Nothing to tell about a case already decided, unless it's an issued wage the match sweep takes on.
+    return untilDecision && current.isFinal && !keepsLookingForPerm(row.caseNumber, current.status) ? "retire" : "seed";
+  }
+  if (untilDecision && keepsLookingForPerm(row.caseNumber, row.lastSeenStatus)) return "match";
   if (row.lastSeenStatus === current.status) {
     if (!current.isFinal) return "same";
-    if (lifetime === "decision") return row.decidedAt === undefined ? "same" : "retire";
+    if (untilDecision) return "retire";
     if (row.decidedAt === undefined) return "decide";
     return now - row.decidedAt > WATCH_AFTER_DECISION_MS ? "retire" : "same";
   }

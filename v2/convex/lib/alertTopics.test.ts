@@ -9,11 +9,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ALERT_KINDS } from "./alertKinds";
-import { ALERT_TOPICS, topicsWithout } from "./alertTopics";
+import { ALERT_TOPICS, RIDES_ON_CASE, topicsWithout, type AlertTopicId } from "./alertTopics";
 import { SUBSCRIBER_KINDS } from "./mailKinds";
 import { TELEGRAM_KINDS } from "./telegramKinds";
 
 const topics = Object.values(ALERT_TOPICS);
+/** The topics with a follow of their own on each channel: a topic riding on the case's names the case's table and kind. */
+const own = (Object.keys(ALERT_TOPICS) as AlertTopicId[]).filter((t) => !RIDES_ON_CASE.includes(t)).map((t) => ALERT_TOPICS[t]);
 const sorted = (xs: readonly string[]) => [...xs].sort();
 
 describe("alert topics", () => {
@@ -22,14 +24,20 @@ describe("alert topics", () => {
   });
 
   it("name every Telegram kind once", () => {
-    expect(sorted(topics.flatMap((t) => (t.telegram ? [t.telegram] : [])))).toEqual(sorted(TELEGRAM_KINDS));
+    expect(sorted(own.flatMap((t) => (t.telegram ? [t.telegram] : [])))).toEqual(sorted(TELEGRAM_KINDS));
   });
 
   it("name every browser-notification table once", () => {
     const schema = readFileSync(join(process.cwd(), "convex/schema.ts"), "utf8");
     const tables = [...schema.matchAll(/^ {2}(\w+PushAlerts): defineTable\(/gm)].map((m) => m[1]!);
     expect(tables.length).toBeGreaterThan(0);
-    expect(sorted(topics.flatMap((t) => (t.push ? [t.push] : [])))).toEqual(sorted(tables));
+    expect(sorted(own.flatMap((t) => (t.push ? [t.push] : [])))).toEqual(sorted(tables));
+  });
+
+  it("carry the pipeline match on the wage request's own case follow, on every channel", () => {
+    expect(RIDES_ON_CASE).toEqual(["match"]);
+    expect(ALERT_TOPICS.match.push).toBe(ALERT_TOPICS.case.push);
+    expect(ALERT_TOPICS.match.telegram).toBe(ALERT_TOPICS.case.telegram);
   });
 
   it("only use email ids a preferences link can turn off, the pipeline match aside (it rides on the case alert)", () => {
@@ -38,7 +46,7 @@ describe("alert topics", () => {
   });
 
   it("say which topics each channel doesn't carry yet", () => {
-    expect(topicsWithout("telegram")).toEqual(["queue", "employer", "match"]);
-    expect(topicsWithout("push")).toEqual(["queue", "employer", "match"]);
+    expect(topicsWithout("telegram")).toEqual(["queue", "employer"]);
+    expect(topicsWithout("push")).toEqual(["queue", "employer"]);
   });
 });

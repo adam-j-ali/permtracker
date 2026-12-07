@@ -34,6 +34,8 @@ import { addWatcher, betaFull, receiptRow } from "./lib/uscisWatchStore";
 import { FULL_REPLY } from "./uscisAlerts";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
+import { keepsLookingForPerm } from "./lib/caseWatchRules";
+import { MATCH_CAP } from "./lib/pipelineMatch";
 
 /**
  * Alerts by Telegram, beside email: a DOL case's status, a USCIS receipt's, a receipt block's news and a visa bulletin
@@ -54,9 +56,9 @@ import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
  * beyond the follow it asks for, and the name and username Telegram sends with each message are never stored.
  *
  * WAYS OUT. /stop in the chat (it works whatever the switch says), blocking the bot (the next send is refused and
- * closes the chat's follows), five failed sends in a row, a DOL case going a year after its decision with nothing new
- * (convex/lib/caseWatchRules.ts, as the email alert does), and a receipt's watches retiring a year after its final
- * status.
+ * closes the chat's follows), five failed sends in a row, a DOL case's decision (convex/lib/caseWatchRules.ts; a PERM
+ * job's wage request DOL issued stays, telling no status, until its wage determination expires, so the match sweep
+ * can tell it about a PERM case that may follow it), and a receipt's watches retiring a year after its final status.
  *
  * Off until the Privacy Policy describes it (TELEGRAM_ON in src/lib/alertChannels.ts).
  */
@@ -599,6 +601,91 @@ export const unclaimBulletin = internalMutation({
     const row = await ctx.db.get(a.id);
     if (!row || row.lastSeenBulletin !== a.claimed) return null;
     await failed(ctx, row, { lastSeenBulletin: a.month, lastSeenCutoff: a.cutoff }, a.count);
+    return null;
+  },
+});
+
+// ============================================================================
+// A wage request DOL issued: the PERM case that may follow it
+// ============================================================================
+
+const matchFollow = v.object({ id: v.id("telegramFollows"), chatId: v.string(), caseNumber: v.string(), toldPerms: v.array(v.string()) });
+
+/**
+ * One page of the case follows the match sweep owns: a PERM job's wage request whose issued wage this chat was told
+ * or first saw (convex/lib/caseWatchRules.ts). The sweep walks every page.
+ */
+export const matchFollows = internalQuery({
+  args: { cursor: v.union(v.string(), v.null()) },
+  returns: v.object({ rows: v.array(matchFollow), cursor: v.string(), isDone: v.boolean() }),
+  handler: async (ctx, a) => {
+    const page = await ctx.db
+      .query("telegramFollows")
+      .withIndex("by_kind_closed", (q) => q.eq("kind", "case").eq("closedAt", undefined))
+      .paginate({ numItems: 2000, cursor: a.cursor });
+    return {
+      rows: page.page.flatMap((r) =>
+        r.caseNumber && keepsLookingForPerm(r.caseNumber, r.lastSeenStatus)
+          ? [{ id: r._id, chatId: r.chatId, caseNumber: r.caseNumber, toldPerms: r.toldPerms ?? [] }]
+          : [],
+      ),
+      cursor: page.continueCursor,
+      isDone: page.isDone,
+    };
+  },
+});
+
+/** What this chat was already told may follow any wage request it follows, and the cases it already follows. */
+export const matchState = internalQuery({
+  args: { chatId: v.string() },
+  returns: v.object({ told: v.array(v.string()), watched: v.array(v.string()) }),
+  handler: async (ctx, a) => {
+    const mine = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
+    return {
+      told: [...new Set(mine.flatMap((r) => r.toldPerms ?? []))],
+      watched: mine.flatMap((r) => (r.kind === "case" && r.caseNumber && r.closedAt === undefined ? [r.caseNumber] : [])),
+    };
+  },
+});
+
+/**
+ * Claim one PERM's message before it goes, and charge the day's sends: it joins the follow's told list now, so a
+ * second run finds it told. `claimed` is false when it was told already, the follow is full (MATCH_CAP) or closed, or
+ * the day is spent (`spent`).
+ */
+export const claimMatch = internalMutation({
+  args: { id: v.id("telegramFollows"), perm: v.string() },
+  returns: v.object({ claimed: v.boolean(), spent: v.boolean() }),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.closedAt !== undefined || row.kind !== "case") return { claimed: false, spent: false };
+    const told = row.toldPerms ?? [];
+    if (told.includes(a.perm) || told.length >= MATCH_CAP) return { claimed: false, spent: false };
+    if (!(await chargeSend(ctx))) return { claimed: false, spent: true };
+    await ctx.db.patch(a.id, { toldPerms: [...told, a.perm], lastCheckedAt: Date.now() });
+    return { claimed: true, spent: false };
+  },
+});
+
+/** A claimed PERM whose message didn't go: free it for the next run, counting the failure unless it was a flood. */
+export const unclaimMatch = internalMutation({
+  args: { id: v.id("telegramFollows"), perm: v.string(), count: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row) return null;
+    await failed(ctx, row, { toldPerms: (row.toldPerms ?? []).filter((p) => p !== a.perm) }, a.count);
+    return null;
+  },
+});
+
+/** A wage request whose wage determination expired: its follow ends, quietly. */
+export const endMatch = internalMutation({
+  args: { id: v.id("telegramFollows") },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (row) await closeFollow(ctx, row);
     return null;
   },
 });

@@ -176,6 +176,7 @@ import type * as lib_liveCases from "../lib/liveCases.js";
 import type * as lib_logging from "../lib/logging.js";
 import type * as lib_mailKinds from "../lib/mailKinds.js";
 import type * as lib_mailPages from "../lib/mailPages.js";
+import type * as lib_matchWords from "../lib/matchWords.js";
 import type * as lib_months from "../lib/months.js";
 import type * as lib_nameValidation from "../lib/nameValidation.js";
 import type * as lib_newsConsent from "../lib/newsConsent.js";
@@ -253,6 +254,7 @@ import type * as lib_perm_validators_validateCase from "../lib/perm/validators/v
 import type * as lib_permLine from "../lib/permLine.js";
 import type * as lib_phonePush from "../lib/phonePush.js";
 import type * as lib_pipelineMatch from "../lib/pipelineMatch.js";
+import type * as lib_pipelineMatchReads from "../lib/pipelineMatchReads.js";
 import type * as lib_policyConsent from "../lib/policyConsent.js";
 import type * as lib_policyConsentStore from "../lib/policyConsentStore.js";
 import type * as lib_posthog from "../lib/posthog.js";
@@ -541,6 +543,7 @@ declare const fullApi: ApiFromModules<{
   "lib/logging": typeof lib_logging;
   "lib/mailKinds": typeof lib_mailKinds;
   "lib/mailPages": typeof lib_mailPages;
+  "lib/matchWords": typeof lib_matchWords;
   "lib/months": typeof lib_months;
   "lib/nameValidation": typeof lib_nameValidation;
   "lib/newsConsent": typeof lib_newsConsent;
@@ -618,6 +621,7 @@ declare const fullApi: ApiFromModules<{
   "lib/permLine": typeof lib_permLine;
   "lib/phonePush": typeof lib_phonePush;
   "lib/pipelineMatch": typeof lib_pipelineMatch;
+  "lib/pipelineMatchReads": typeof lib_pipelineMatchReads;
   "lib/policyConsent": typeof lib_policyConsent;
   "lib/policyConsentStore": typeof lib_policyConsentStore;
   "lib/posthog": typeof lib_posthog;

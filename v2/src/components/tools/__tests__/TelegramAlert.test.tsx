@@ -47,6 +47,14 @@ describe("the Telegram choice", () => {
     expect(container.textContent).toBe("");
   });
 
+  it("says, for a PERM job's wage request, that it also brings the PERM case that may follow it", () => {
+    const { container, unmount } = render(<CaseTelegramAlert caseNumber="P-100-26118-846661" />);
+    expect(container.textContent).toContain("once DOL issues the wage, one for each PERM case that may follow it");
+    unmount();
+    const other = render(<CaseTelegramAlert caseNumber="G-100-26100-111111" />);
+    expect(other.container.textContent).not.toContain("may follow it");
+  });
+
   it("sits under the case, receipt and block forms", () => {
     render(<WatchThisNumber caseNumber="G-100-26100-111111" program="perm" />);
     render(<UscisWatchForm receipt={R} source="test" />);

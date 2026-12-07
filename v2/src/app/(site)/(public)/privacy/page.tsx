@@ -74,7 +74,7 @@ export default function PrivacyPage() {
       <div>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 2, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 7, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -1421,15 +1421,22 @@ export default function PrivacyPage() {
               an email address. It can tell you when DOL changes one case&apos;s
               status or USCIS changes one receipt&apos;s status. It can also bring
               news about one USCIS receipt block, or each new visa bulletin for
-              one category and country. We keep the subscription and a one-way
+              one category and country. It can also tell you when DOL&apos;s queue
+              reaches the month you filed, when DOL moves cases for one employer,
+              or when a PERM case appears that may follow a wage request you
+              watch. We keep the subscription and a one-way
               hash of it. We also keep what you asked to follow (a case number,
-              receipt number, receipt block and form, or bulletin line) and the
+              receipt number, receipt block and form, bulletin line, filing month
+              or employer, and for a wage request the PERM cases we&apos;ve told
+              you about) and the
               last status or news we told you about. Your IP address is
               used only to limit how many subscriptions one address can make, and
               that record is deleted within a day. A notification stops when you
               press stop on the page, when your browser or its push service ends
               the subscription, or when deliveries to it keep failing. A case
-              notification also stops when DOL decides the case, and a receipt
+              notification also stops when DOL decides the case, except a wage
+              request&apos;s, which keeps looking for the PERM case that may follow
+              it until the wage determination expires. A receipt
               notification stops a year after USCIS decides the case with
               nothing new. A stopped
               subscription is kept in our records, marked stopped and never used
@@ -1441,14 +1448,18 @@ export default function PrivacyPage() {
             </h3>{" "}
             <p className="text-soft leading-relaxed">
               Our Telegram bot can send you an alert as a message, without an account or an email address. It can
-              follow one DOL case, one USCIS receipt, one receipt block or one visa bulletin line. The link on our page
+              follow one DOL case, one USCIS receipt, one receipt block, one visa bulletin line, the month DOL&apos;s
+              queue reaches, or one employer&apos;s PERM cases. For a wage request it follows, it also tells you about
+              a PERM case that may follow it. The link on our page
               carries a one-time code that works once, within an hour, and never what you follow. You can also send the bot a DOL case number, a USCIS receipt number, a receipt block or a visa bulletin line, and it follows that for the chat; /list shows what the chat follows. A message it can&apos;t read as one of those is answered and not kept. Once you start the
               chat, we keep its Telegram chat ID and what you asked to follow. We also keep the last status or news we
               told you about. Telegram also sends us your name and username, which we don&apos;t keep. Your IP address
               is used only to limit how many links one address can make, and that record is deleted within a day. Send
               /stop in the chat to stop every alert there. Alerts also stop if you block the bot or if messages to the
-              chat keep failing. A case&apos;s alerts stop when DOL decides the case, and a receipt&apos;s a year after
-              USCIS&apos;s final decision. A stopped alert is kept in our records, marked stopped and never used again,
+              chat keep failing. A case&apos;s alerts stop when DOL decides the case, except a wage request&apos;s, which
+              keeps looking for the PERM case that may follow it until the wage determination expires. A
+              receipt&apos;s alerts stop a year after USCIS&apos;s final decision. A stopped alert is kept in our
+              records, marked stopped and never used again,
               and deleted 90 days after it stopped. Telegram delivers the messages and can read them, under its own
               privacy policy.
             </p>{" "}
