@@ -1465,7 +1465,10 @@ export const claimAlertSend = internalMutation({
   returns: v.boolean(),
   handler: async (ctx, args) => {
     const row = await ctx.db.get(args.id);
-    if (!row || row.confirmedAt === undefined || row.caseClosedAt !== undefined) return false;
+    // A stop link clicked after the sweep read its rows wins: the row's live state is read here, at the claim.
+    if (!row || row.confirmedAt === undefined || row.unsubscribedAt !== undefined || row.caseClosedAt !== undefined) {
+      return false;
+    }
     if (row.lastSeenStatus === args.status) return false;
     const now = Date.now();
     if (row.sendingStatus === args.status && row.sendingAt !== undefined) {
