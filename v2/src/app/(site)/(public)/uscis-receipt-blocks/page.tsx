@@ -204,7 +204,11 @@ export default async function UscisReceiptBlocksPage() {
           </div>{" "}
           {/* Once the header's second line: the header holds the answer alone, as every step page's does. */}
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            Each figure comes from a spread of receipt numbers we check on USCIS&apos;s own Case Status page.
+            Each figure comes from a spread of receipt numbers we check on USCIS&apos;s own Case Status page.{" "}
+            <Link href="/uscis-decisions" className="link">
+              Every case it saw decided each day
+            </Link>
+            .
           </p>
         </>
       }
