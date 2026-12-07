@@ -12,7 +12,7 @@ vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { HouseholdCard } from "../HouseholdCard";
 
-const main = { caseId: "c1", name: "Main", employerName: "Acme", caseStatus: "i485", role: null, receipts: [{ form: "I-485", receipt: "IOE0912345678" }] };
+const main = { caseId: "c1", name: "Main", employerName: "Acme", caseStatus: "i485", role: null, receipts: [{ form: "I-485", receipt: "IOE0000000012" }] };
 const spouse = { caseId: "c2", name: "Spouse", employerName: "Acme", caseStatus: "i485", role: "spouse", receipts: [] };
 
 describe("HouseholdCard", () => {
@@ -20,7 +20,7 @@ describe("HouseholdCard", () => {
     view.value = { isMain: true, main, members: [spouse], candidates: [{ caseId: "c3", name: "Child" }] };
     render(<HouseholdCard caseId={"c1" as never} />);
     expect(screen.getByRole("heading", { name: "Your family's cases" })).toBeInTheDocument();
-    expect(screen.getByText("IOE0912345678")).toBeInTheDocument();
+    expect(screen.getByText("IOE0000000012")).toBeInTheDocument();
     expect(screen.getByText("(Spouse)")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Unlink" })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Child" })).toBeInTheDocument();

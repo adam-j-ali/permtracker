@@ -48,7 +48,7 @@ describe("the household view", () => {
     // Arrange
     const t = createTestContext();
     const me = await user(t, "a@example.com");
-    const main = await caseFor(t, me, "Main", { i485ReceiptNumber: "IOE0912345678" });
+    const main = await caseFor(t, me, "Main", { i485ReceiptNumber: "IOE0000000012" });
     const spouse = await caseFor(t, me, "Spouse");
     const child = await caseFor(t, me, "Child");
     // Act
@@ -57,7 +57,7 @@ describe("the household view", () => {
     // Assert
     const fromMain = await as(t, me).query(api.households.forCase, { caseId: main });
     expect(fromMain?.isMain).toBe(true);
-    expect(fromMain?.main.receipts).toEqual([{ form: "I-485", receipt: "IOE0912345678" }]);
+    expect(fromMain?.main.receipts).toEqual([{ form: "I-485", receipt: "IOE0000000012" }]);
     expect(fromMain?.members.map((m) => [m.name, m.role]).sort()).toEqual([["Child", "child"], ["Spouse", "spouse"]]);
     const fromChild = await as(t, me).query(api.households.forCase, { caseId: child });
     expect(fromChild?.isMain).toBe(false);
