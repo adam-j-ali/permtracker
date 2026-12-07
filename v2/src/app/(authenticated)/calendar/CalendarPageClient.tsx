@@ -23,6 +23,7 @@ import { handleOperationError } from "@/lib/errors";
 
 // The event pill and the react-big-calendar theming
 import "@/app/calendar.css";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
 // Loading Skeleton
@@ -241,7 +242,7 @@ export function CalendarPageClient() {
   // useQuery returns null when auth fails, undefined while loading
   useEffect(() => {
     if (calendarCases === null || preferences === null) {
-      router.push(loginHrefFor(currentPage()));
+      pushWithProgress(router, loginHrefFor(currentPage()));
     }
   }, [calendarCases, preferences, router]);
 
@@ -301,7 +302,7 @@ export function CalendarPageClient() {
       {calendarCases.length === 0 ? (
         showingAll ? (
           <NothingToShow title="No cases yet" line="Add a case with its dates and each deadline appears here, coloured by stage.">
-            <Button onClick={() => router.push("/cases/new")}>
+            <Button onClick={() => pushWithProgress(router, "/cases/new")}>
               <PlusIcon className="mr-2 size-4" aria-hidden="true" />
               Add your first case
             </Button>
@@ -319,7 +320,7 @@ export function CalendarPageClient() {
             >
               Show closed and completed cases
             </Button>{" "}
-            <Button variant="outline" onClick={() => router.push("/cases/new")}>
+            <Button variant="outline" onClick={() => pushWithProgress(router, "/cases/new")}>
               <PlusIcon className="mr-2 size-4" aria-hidden="true" />
               Add a case
             </Button>
@@ -340,7 +341,7 @@ export function CalendarPageClient() {
           </NothingToShow>
         ) : (
           <NothingToShow title="No dates yet" line="These cases have no milestone dates. Add dates to a case and its deadlines appear here.">
-            <Button onClick={() => router.push("/cases")}>Open your cases</Button>
+            <Button onClick={() => pushWithProgress(router, "/cases")}>Open your cases</Button>
           </NothingToShow>
         )
       ) : (

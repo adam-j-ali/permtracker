@@ -40,6 +40,7 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { Id } from "@convex/_generated/dataModel";
 import type { NotificationTabType } from "./NotificationTabs";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // Types
 type NotificationType =
@@ -381,7 +382,7 @@ export default function NotificationList({
 
   const handleNavigate = (caseId?: Id<"cases">) => {
     if (caseId) {
-      router.push(`/cases/${caseId}`);
+      pushWithProgress(router, `/cases/${caseId}`);
     }
   };
 

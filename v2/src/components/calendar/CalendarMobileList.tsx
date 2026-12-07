@@ -32,6 +32,7 @@ import { DaysChip } from "@/components/cases/DeadlineCountdown";
 import type { CaseDataMap } from "./CalendarView";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { caseTitle } from "@convex/lib/caseLabel";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
 // Types
@@ -144,7 +145,7 @@ export function CalendarMobileList({
 
   // Handle tap on event - navigate to case detail
   const handleEventTap = (caseId: string) => {
-    router.push(`/cases/${caseId}`);
+    pushWithProgress(router, `/cases/${caseId}`);
   };
 
   // Empty state

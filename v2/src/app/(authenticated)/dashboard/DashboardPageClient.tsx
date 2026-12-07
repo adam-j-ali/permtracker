@@ -17,6 +17,7 @@ import AutoClosureAlertBanner from "@/components/dashboard/AutoClosureAlertBanne
 import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { CarriedCaseCard } from "@/components/dashboard/CarriedCaseCard";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 /** An account younger than this is greeted "Welcome", not "Welcome back". */
 const NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
@@ -53,7 +54,7 @@ export function DashboardPageClient() {
   // Redirect to login if not authenticated (in useEffect to avoid setState during render)
   useEffect(() => {
     if (currentUser === null) {
-      router.push(loginHrefFor(currentPage()));
+      pushWithProgress(router, loginHrefFor(currentPage()));
     }
   }, [currentUser, router]);
 

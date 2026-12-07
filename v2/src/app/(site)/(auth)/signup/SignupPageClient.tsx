@@ -53,6 +53,7 @@ import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
 import { afterSignIn } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { AuthAudienceLine } from "@/components/auth/AuthAudienceLine";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 type SignupStep = "credentials" | "verification";
 
@@ -222,7 +223,7 @@ export function SignupPageClient() {
         localStorage.setItem("perm_last_login_at", String(Date.now()));
         recordMyLogin({ analyticsOff: analyticsOffHere() }).catch((err) => console.warn("[recordMyLogin] failed:", err));
         trackSignupSucceeded("email_password");
-        router.push(afterSignIn("signup"));
+        pushWithProgress(router, afterSignIn("signup"));
       } else {
         // The code is on its way. The security token was spent getting here, so it's
         // cleared: coming back to this step asks the check for a fresh one.
@@ -303,7 +304,7 @@ export function SignupPageClient() {
       localStorage.setItem("perm_last_login_at", String(Date.now()));
       recordMyLogin({ analyticsOff: analyticsOffHere() }).catch((err) => console.warn("[recordMyLogin] failed:", err));
       trackSignupSucceeded("email_password");
-      router.push(afterSignIn("signup"));
+      pushWithProgress(router, afterSignIn("signup"));
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 

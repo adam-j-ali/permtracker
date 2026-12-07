@@ -25,6 +25,7 @@ import { handleOperationError } from "@/lib/errors";
 import { toast } from "@/lib/toast";
 import { SettingsCard, SettingsCardSkeleton } from "./SettingsCard";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 /** A short page on a phone, a few more on a wide screen. */
 const PAGE_SIZES = { wide: 10, narrow: 5, options: [5, 10, 25, 50] } as const;
@@ -62,7 +63,7 @@ export default function RecentlyDeletedCases() {
       const caseId = await restore({ auditLogId: c.auditLogId });
       toast.success("Case restored", {
         description: `${caseName(c)} is back in your cases.`,
-        action: { label: "Open case", onClick: () => router.push(`/cases/${caseId}`) },
+        action: { label: "Open case", onClick: () => pushWithProgress(router, `/cases/${caseId}`) },
       });
     } catch (error) {
       if (error instanceof ConvexError && typeof error.data === "string") toast.error(error.data);

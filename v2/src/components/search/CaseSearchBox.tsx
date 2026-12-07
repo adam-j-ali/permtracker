@@ -13,6 +13,7 @@ import { TEXT_MAX } from "@/lib/search/query";
 import { formText } from "@/lib/forms/formText";
 import { trackSiteSearch } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
+import { SubmitSpinner } from "@/components/ui/submit-spinner";
 
 /**
  * The master search's box: words, a number, or a list of numbers.
@@ -62,7 +63,7 @@ export function CaseSearchBox({
   };
 
   return (
-    <form role="search" method="get" action={SEARCH_PATH} onSubmit={submit} className={cn("object p-4 sm:p-6", className)}>
+    <form role="search" method="get" action={SEARCH_PATH} onSubmit={submit} className={cn("group/form object p-4 sm:p-6", className)}>
       <label htmlFor={id} className="font-heading text-xl font-bold leading-tight">
         Search by case number, employer, law firm or job title
       </label>{" "}
@@ -99,7 +100,8 @@ export function CaseSearchBox({
           />
         </RecentSearchesField>{" "}
         <button type="submit" className={cn(buttonVariants({ size: "lg" }), "w-full shrink-0 sm:w-auto")}>
-          <MagnifyingGlassIcon aria-hidden="true" className="size-5" weight="bold" />{" "}
+          <MagnifyingGlassIcon aria-hidden="true" className="size-5 group-data-[submitting]/form:hidden" weight="bold" />{" "}
+          <SubmitSpinner size={20} />{" "}
           <span>Search</span>
         </button>
       </div>

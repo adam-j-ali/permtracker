@@ -58,6 +58,7 @@ import { ClearRecentButton, RECENT_CLEARED, RECENT_HEADING, recentSearchCount, u
 import { keepWhole } from "@/components/ui/keep-whole";
 import { lookupNames } from "@/lib/search/nameLookup";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 export interface SearchArticle {
   title: string;
@@ -248,7 +249,7 @@ export function SearchPalette({
       trackPaletteSelected(href);
       setNavTarget(label);
       startNav(() => {
-        router.push(href);
+        pushWithProgress(router, href);
       });
     },
     [router],

@@ -28,6 +28,7 @@ import { fmtISODate, fmtCurrency } from "./case-detail-utils";
 import { PublicNumber } from "./PublicNumber";
 import { dolCasePageHref } from "@/lib/cases/publicLinks";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 export type { JobDescEditProps } from "./JobDescriptionCard";
 
@@ -95,7 +96,7 @@ export function OverviewTab({
                 <button
                   type="button"
                   className="next-up-main w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  onClick={navigateUrl ? () => router.push(navigateUrl) : () => setIsNextUpExpanded((v) => !v)}
+                  onClick={navigateUrl ? () => pushWithProgress(router, navigateUrl) : () => setIsNextUpExpanded((v) => !v)}
                   aria-expanded={canExpand ? isNextUpExpanded : undefined}
                 >
                   {mainContent}

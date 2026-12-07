@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 /**
  * Exact figures on hover, tap or arrow key, for any chart on the site.
@@ -82,7 +83,7 @@ export function ChartTips({
     if (target instanceof Element && target.closest("a, button")) return false;
     const href = el?.getAttribute("data-href");
     if (!href) return false;
-    router.push(href);
+    pushWithProgress(router, href);
     return true;
   };
 

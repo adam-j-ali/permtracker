@@ -6,6 +6,7 @@ import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
 import { TOUR_PHASES } from "@/lib/onboarding/constants";
 import type { TourPhase } from "@/lib/onboarding/types";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 interface OnboardingTourProps {
   active: boolean;
@@ -50,7 +51,7 @@ export function OnboardingTour({
 
     // Check if we’re on the right page for this phase
     if (pathname !== phaseConfig.page) {
-      router.push(phaseConfig.page);
+      pushWithProgress(router, phaseConfig.page);
       return;
     }
 

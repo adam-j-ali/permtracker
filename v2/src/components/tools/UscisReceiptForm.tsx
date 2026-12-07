@@ -1,10 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
+import { SubmitSpinner } from "@/components/ui/submit-spinner";
 
 import { A_NUMBER_MESSAGE, readPartialReceipt, receiptProblemLine, receiptReadingLine, type PartialReceipt } from "@/lib/uscis/receipt";
 import { buttonVariants } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
 
 /**
  * The receipt box on `/uscis-case-status`, as a plain GET form.
@@ -69,7 +71,7 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
   const malformed = problem !== null || aNumber;
 
   return (
-    <form method="get" action="/uscis-case-status" className={className}>
+    <form method="get" action="/uscis-case-status" className={cn("group/form", className)}>
       <label
         htmlFor={inputId}
         className="block text-sm font-bold text-muted-foreground"
@@ -98,9 +100,10 @@ export function UscisReceiptForm({ defaultValue = "", className, live = false, c
         />{" "}
         <button
           type="submit"
-          className={buttonVariants({ size: "lg", className: "h-auto min-h-[52px]" })}
+          className={buttonVariants({ size: "lg", className: "h-auto min-h-[52px] gap-2" })}
         >
-          Look it up
+          <SubmitSpinner />{" "}
+          <span>Look it up</span>
         </button>
       </div>{" "}
       {showReading && !aNumber && reading.typed.length > 0 ? (

@@ -51,6 +51,7 @@ import {
 } from "@/lib/calendar/types";
 import type { CaseStatus } from "@/lib/perm";
 import { handleOperationError } from "@/lib/errors";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
 // Constants
@@ -178,7 +179,7 @@ export function CalendarEventPopover({
    * Navigate to the case detail page
    */
   const handleViewCase = () => {
-    router.push(`/cases/${event.caseId}`);
+    pushWithProgress(router, `/cases/${event.caseId}`);
     onClose();
   };
 

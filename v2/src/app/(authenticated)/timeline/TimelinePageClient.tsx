@@ -20,6 +20,7 @@ import { CaseSelectionModal, type CaseForSelection } from "@/components/timeline
 import { PageHeading } from "../components/PageHeading";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { handleOperationError } from "@/lib/errors";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 /**
  * The timeline while it loads, in the page's own frame: the controls row and
@@ -176,7 +177,7 @@ export function TimelinePageClient() {
   // Handle clicking on case name (navigate to detail)
   const handleCaseNameClick = useCallback(
     (caseId: string) => {
-      router.push(`/cases/${caseId}`);
+      pushWithProgress(router, `/cases/${caseId}`);
     },
     [router]
   );
@@ -220,7 +221,7 @@ export function TimelinePageClient() {
 
   // Redirect to login if not authenticated
   if (preferences === null) {
-    router.push(loginHrefFor(currentPage()));
+    pushWithProgress(router, loginHrefFor(currentPage()));
     return null;
   }
 

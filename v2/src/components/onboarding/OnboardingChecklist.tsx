@@ -7,6 +7,7 @@ import { useOnboarding } from "./OnboardingProvider";
 import { CHECKLIST_ITEMS } from "@/lib/onboarding/constants";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 export function OnboardingChecklist() {
   const router = useRouter();
@@ -30,7 +31,7 @@ export function OnboardingChecklist() {
       return;
     }
     if (href) {
-      router.push(href);
+      pushWithProgress(router, href);
     }
   };
 

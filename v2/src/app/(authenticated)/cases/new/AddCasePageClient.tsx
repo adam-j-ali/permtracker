@@ -29,6 +29,7 @@ import { dolCarriedFields } from "@/lib/dolCarried";
 import { useDolCarry } from "@/hooks/useDolCarry";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { Id } from "@convex/_generated/dataModel";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
 // COMPONENT
@@ -98,7 +99,7 @@ export function AddCasePageClient() {
         });
         if (carried) forgetCarried();
         toast.success("Case created");
-        await router.push(`/cases/${caseId}`);
+        await pushWithProgress(router, `/cases/${caseId}`);
       } catch (error) {
         console.error("Failed to create case:", error);
         captureError(error);
@@ -211,7 +212,7 @@ export function AddCasePageClient() {
    * Cancel form - navigate back to cases list
    */
   const handleCancel = useCallback(() => {
-    router.push("/cases");
+    pushWithProgress(router, "/cases");
   }, [router]);
 
   // ============================================================================

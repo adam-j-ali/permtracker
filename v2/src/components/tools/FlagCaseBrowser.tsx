@@ -46,6 +46,7 @@ import { ISO_MONTH_RE } from "@convex/lib/months";
 import { entityHref } from "@/lib/entityPayload";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { statusDates } from "@/lib/statusDates";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 /**
  * Find a FLAG case (prevailing wage request, or LCA) by employer, and browse
@@ -716,7 +717,7 @@ export function FlagCaseBrowser({
             // A case number isn't a search: it has its own page, where DOL is asked live.
             const asNumber = normaliseCaseNumber(employer);
             if (asNumber) {
-              router.push(`/perm-case-status?case=${encodeURIComponent(asNumber)}`);
+              pushWithProgress(router, `/perm-case-status?case=${encodeURIComponent(asNumber)}`);
               return;
             }
             if (employer.length < 2) {
