@@ -52,9 +52,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** A case with no court yet: the block opens on the person's word. */
+const openBlock = () => fireEvent.click(screen.getByRole("button", { name: "Add the court and its hearings" }));
+
 describe("the green card section's immigration court", () => {
+  it("asks nothing and reads no list until the person says the case is in court", async () => {
+    renderSection({});
+    expect(screen.getByText("Only if the case is in immigration court.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Immigration court")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    openBlock();
+    expect(await screen.findByLabelText("Immigration court")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add a hearing" })).toBeInTheDocument();
+    await courtsLoaded();
+  });
+
   it("picks the court from the site's court pages", async () => {
     renderSection({});
+    openBlock();
     const court = (await screen.findByLabelText("Immigration court")) as HTMLSelectElement;
     await waitFor(() => expect(court.querySelectorAll("option").length).toBe(3));
     expect(String(vi.mocked(fetch).mock.calls[0]![0])).toBe("/immigration-courts.json");
@@ -72,6 +87,7 @@ describe("the green card section's immigration court", () => {
   it("says when the courts couldn't be read", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
     renderSection({});
+    openBlock();
     expect(await screen.findByText(/couldn't be read just now/)).toBeInTheDocument();
   });
 
