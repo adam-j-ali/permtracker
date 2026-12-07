@@ -4,6 +4,10 @@ import { join } from "node:path";
 
 import { either, explain, isServed, missingFrom, modules, partsReading, readersOf, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
 
+// These tests walk every public page's imports (test-utils/pageReads.ts): seconds of work that passed the 10 s
+// limit twice on Dec 7 2026 with the Mac's load near 30. The rest of the suite keeps the strict limit.
+vi.setConfig({ testTimeout: 30_000 });
+
 /** The guards on the USCIS quarterly refresh, and its lists held to every page and article that prints those figures. */
 
 const revalidatePath = vi.fn();

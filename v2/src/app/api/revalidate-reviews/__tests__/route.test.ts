@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { explain, missingFrom, notReaders, readersOf, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
 
+// These tests walk every public page's imports (test-utils/pageReads.ts): seconds of work that passed the 10 s
+// limit twice on Dec 7 2026 with the Mac's load near 30. The rest of the suite keeps the strict limit.
+vi.setConfig({ testTimeout: 30_000 });
+
 /**
  * The refresh route for the review pages: shut without the secret, both fixed paths on a valid call, and a list
  * that can't drift from the pages that read the reviews (a page left off would keep an approved review hidden, or
