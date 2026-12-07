@@ -29,6 +29,7 @@ const DOL_CASE_STATUS = "https://flag.dol.gov/case-status-search";
 const DOL_PROCESSING_TIMES = "https://flag.dol.gov/processingtimes";
 const USCIS_DATA_PAGE = "https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data";
 const USCIS_CASE_STATUS = "https://egov.uscis.gov/";
+const EOIR_FOIA_LIBRARY = "https://www.justice.gov/eoir/foia-library-0";
 
 const USCIS = { name: "U.S. Citizenship and Immigration Services", url: "https://www.uscis.gov" };
 const OFLC = { name: "Office of Foreign Labor Certification, US Department of Labor", url: DOL_PROCESSING_TIMES };
@@ -53,6 +54,8 @@ export const DATASET_ORIGINS: Readonly<Record<string, DatasetOrigin>> = {
   "pwd-status": { basedOn: DOL_CASE_STATUS },
   "lca-status": { basedOn: DOL_CASE_STATUS },
   "seasonal-status": { basedOn: DOL_CASE_STATUS },
+  // EOIR's monthly case file, counted here court by court.
+  "eoir-courts": { basedOn: EOIR_FOIA_LIBRARY },
   // O*NET's occupations, joined to DOL's files here.
   onet: { basedOn: "https://www.onetonline.org/" },
   // USCIS's Case Status page, checked for a spread of receipt numbers every day.

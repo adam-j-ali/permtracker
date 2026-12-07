@@ -1,0 +1,14 @@
+[Unit]
+Description=Schedule for permtracker-uscis@eoir-courts
+# EOIR's immigration court figures (ingest_eoir_courts.py, Dec 6 2026). EOIR posts its case file early each month (the
+# Nov 1 2026 file is dated Nov 2); read on the 12th at 11:40 PM Eastern, done well before the 1 AM night window. A file
+# unchanged since the last load stops after a few kilobytes. Persistent: a month the server was down runs when it's
+# back. The unit runs up to 4 hours: systemd/dropins/eoir-courts-limit.conf, installed as
+# /etc/systemd/system/permtracker-uscis@eoir-courts.service.d/limit.conf.
+[Timer]
+OnCalendar=*-*-12 23:40:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@eoir-courts.service
+
+[Install]
+WantedBy=timers.target
