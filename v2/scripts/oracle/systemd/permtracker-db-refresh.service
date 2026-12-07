@@ -1,5 +1,5 @@
 [Unit]
-Description=PERM Tracker: restart the database in the quiet hour once its own memory passes 4 GB (bin/permtracker-db-refresh)
+Description=PERM Tracker: each database, in the quiet hour: clear its old snapshots past 6 GB, or restart it once its memory passes 4 GB (bin/permtracker-db-refresh)
 After=permtracker-db.service
 [Service]
 Type=oneshot

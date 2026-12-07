@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restart the database in the night's quiet hour once its own memory has grown past a line.
+"""Restart each database in the night's quiet hour once its own memory, or the snapshots it keeps, pass a line.
 
 WHY. The database server (sqld) holds more memory every day it runs. It started on
 Oct 21 2026 at 12:56 PM EDT and by Nov 1 held 4.1 GB in memory and 1.4 GB more in
@@ -15,6 +15,14 @@ DB_REFRESH_LIMIT_MB (4096 by default), then waits up to 5 minutes for a read and
 write to answer. A restart it can't confirm fails the unit, which the alarm emails at
 once. It never restarts during a deploy, and never more than once a night (the timer).
 
+SNAPSHOTS (Dec 7 2026). sqld writes a snapshot of its log beside the data each time it compacts the log, and never
+removes the old ones: by Dec 6 the main database held 18 GB of them and the LCA one 11 GB, the disk at 90% and the
+alarm firing. Deleting them with the database stopped is safe (rehearsed Dec 6 on a throwaway sqld: rows kept,
+quick_check ok; done on both databases Dec 7 at 2:04 AM: row counts equal, the write lock taken, +29 GB). So each
+night, for each database, once its snapshots pass DB_SNAPSHOT_LIMIT_GB (6 by default) it's stopped, its *.snap files
+deleted and it's started again, and its row count must read the same after, or the unit fails. Never the data, its
+log (wallog) or anything else in the folder.
+
     permtracker-db-refresh            # check, and restart if over the line
     permtracker-db-refresh --dry-run  # say what it would do, change nothing
 """
@@ -27,9 +35,16 @@ import sys
 import time
 import urllib.request
 
-UNIT = "permtracker-db"
-PORT = 8080
 LIMIT_MB = int(os.environ.get("DB_REFRESH_LIMIT_MB", "4096"))
+SNAPSHOT_LIMIT = int(float(os.environ.get("DB_SNAPSHOT_LIMIT_GB", "6")) * (1 << 30))
+# Each database: its unit, its port on this machine, its data folder, and a reading taken before and after (the newest
+# row id, read from the index in a millisecond, never a count that scans a big table).
+DATABASES = [
+    {"unit": "permtracker-db", "port": 8080, "folder": "/srv/permtracker/db/data.sqld/dbs/default",
+     "sample": "SELECT (SELECT MAX(rowid) FROM perm_cases) || ':' || (SELECT COUNT(*) FROM perm_docs)"},
+    {"unit": "permtracker-db-lca", "port": 8082, "folder": "/srv/permtracker/db-lca/data.sqld/dbs/default",
+     "sample": "SELECT MAX(rowid) FROM lca_cases"},
+]
 WAIT_S = 300
 DEPLOYING = "/srv/permtracker/health/deploying"
 RO_TOKEN = "/srv/permtracker/secrets/db_ro.jwt"
@@ -55,6 +70,27 @@ def decide(mb: int, limit: int, deploying: bool) -> tuple[bool, str]:
     return True, f"sqld holds {mb:,} MB, over the {limit:,} MB line: restarting it"
 
 
+def snapshot_bytes(folder) -> int:
+    """The bytes in a snapshots folder's *.snap files; 0 when it isn't there."""
+    import pathlib
+    try:
+        return sum(f.stat().st_size for f in pathlib.Path(folder).glob("*.snap") if f.is_file())
+    except OSError:
+        return 0
+
+
+def decide_db(mb: int, snaps: int, limit_mb: int, snap_limit: int, deploying: bool) -> tuple[str, str]:
+    """What one database needs tonight: "clear" (stop, delete its snapshots, start), "restart", or "none"."""
+    gb = snaps / (1 << 30)
+    if deploying:
+        return "none", f"a deploy is running; it holds {mb:,} MB and {gb:.1f} GB of snapshots, left for tomorrow night"
+    if snaps > snap_limit:
+        return "clear", f"{gb:.1f} GB of snapshots, over the {snap_limit / (1 << 30):.0f} GB line: clearing them"
+    if mb >= limit_mb:
+        return "restart", f"it holds {mb:,} MB, over the {limit_mb:,} MB line: restarting it"
+    return "none", f"it holds {mb:,} MB and {gb:.1f} GB of snapshots, under both lines: nothing to do"
+
+
 def deploying_now(now: float) -> bool:
     try:
         return now - os.stat(DEPLOYING).st_mtime < 1200
@@ -62,61 +98,110 @@ def deploying_now(now: float) -> bool:
         return False
 
 
-def answers(sql_requests: list[dict], token_file: str) -> bool:
-    """True when sqld runs every statement: Hrana answers 200 with an error result when it can't."""
+def answers(sql_requests: list[dict], token_file: str, port: int = 8080) -> str | None:
+    """sqld's reply when it runs every statement (Hrana answers 200 with an error result when it can't), else None."""
     try:
         token = open(token_file).read().strip()
         body = json.dumps({"requests": [*sql_requests, {"type": "close"}]}).encode()
         # sqld listens on this machine's loopback only, where TLS would add nothing.
         # nosemgrep: python.lang.security.audit.insecure-transport.urllib.insecure-request-object.insecure-request-object
-        req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v2/pipeline", data=body,
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/v2/pipeline", data=body,
                                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=20) as r:
             out = r.read().decode()
-        return '"type":"error"' not in out and '"type":"ok"' in out
+        return out if '"type":"error"' not in out and '"type":"ok"' in out else None
     except Exception:  # noqa: BLE001 (a database starting up refuses in several ways)
-        return False
+        return None
 
 
-def read_ok() -> bool:
-    return answers([{"type": "execute", "stmt": {"sql": "SELECT 1"}}], RO_TOKEN)
+def read_ok(port: int = 8080) -> bool:
+    return answers([{"type": "execute", "stmt": {"sql": "SELECT 1"}}], RO_TOKEN, port) is not None
 
 
-def write_ok() -> bool:
+def write_ok(port: int = 8080) -> bool:
     # Takes the write lock and lets it go: writes nothing, but proves a write could run.
     return answers([{"type": "execute", "stmt": {"sql": "BEGIN IMMEDIATE"}},
-                    {"type": "execute", "stmt": {"sql": "ROLLBACK"}}], RW_TOKEN)
+                    {"type": "execute", "stmt": {"sql": "ROLLBACK"}}], RW_TOKEN, port) is not None
 
 
-def main_pid() -> int:
-    out = subprocess.run(["systemctl", "show", "-p", "MainPID", "--value", UNIT],
+def sample(db: dict) -> str | None:
+    """The database's row count, read through sqld; None when it can't be read."""
+    out = answers([{"type": "execute", "stmt": {"sql": db["sample"]}}], RO_TOKEN, db["port"])
+    if out is None:
+        return None
+    try:
+        rows = json.loads(out)["results"][0]["response"]["result"]["rows"]
+        return str(rows[0][0].get("value"))
+    except (KeyError, IndexError, ValueError, TypeError):
+        return None
+
+
+def main_pid(unit: str = "permtracker-db") -> int:
+    out = subprocess.run(["systemctl", "show", "-p", "MainPID", "--value", unit],
                          capture_output=True, text=True, check=False).stdout.strip()
     return int(out or 0)
 
 
-def main() -> int:
-    dry = "--dry-run" in sys.argv
-    pid = main_pid()
+def wait_up(db: dict) -> float | None:
+    """Seconds until a read and a write answer, or None past WAIT_S."""
+    started = time.monotonic()
+    while time.monotonic() - started < WAIT_S:
+        if read_ok(db["port"]) and write_ok(db["port"]):
+            return time.monotonic() - started
+        time.sleep(5)
+    return None
+
+
+def refresh(db: dict, dry: bool, deploying: bool) -> int:
+    """One database's night: 0 when it needed nothing or came back answering with the same rows, 1 otherwise."""
+    import pathlib
+    unit = db["unit"]
+    pid = main_pid(unit)
     if not pid:
         # Not running is the watchdog's to restart; this job only refreshes a running one.
-        print(f"{UNIT} isn't running; the watchdog restarts it")
+        print(f"{unit} isn't running; the watchdog restarts it")
         return 1
     with open(f"/proc/{pid}/status") as fh:
         mb = memory_mb(fh.read())
-    go, why = decide(mb, LIMIT_MB, deploying_now(time.time()))
-    print(why)
-    if not go or dry:
+    folder = pathlib.Path(db["folder"]) / "snapshots"
+    act, why = decide_db(mb, snapshot_bytes(folder), LIMIT_MB, SNAPSHOT_LIMIT, deploying)
+    print(f"{unit}: {why}")
+    if act == "none" or dry:
         return 0
-    subprocess.run(["systemctl", "restart", UNIT], check=True)
-    started = time.monotonic()
-    while time.monotonic() - started < WAIT_S:
-        if read_ok() and write_ok():
-            after = memory_mb(open(f"/proc/{main_pid()}/status").read())
-            print(f"restarted: reads and writes answer after {time.monotonic() - started:.0f} s; sqld now holds {after:,} MB")
-            return 0
-        time.sleep(5)
-    print(f"::error::{UNIT} was restarted and hasn't answered a read and a write in {WAIT_S} s", file=sys.stderr)
-    return 1
+    before = sample(db)
+    if before is None:
+        print(f"::error::{unit}: its row count couldn't be read before the {act}; nothing was stopped", file=sys.stderr)
+        return 1
+    if act == "clear":
+        subprocess.run(["systemctl", "stop", unit], check=True)
+        gone = 0
+        for f in folder.glob("*.snap"):
+            if f.is_file():
+                gone += f.stat().st_size
+                f.unlink()
+        subprocess.run(["systemctl", "start", unit], check=True)
+        print(f"{unit}: {gone / (1 << 30):.1f} GB of snapshots deleted with it stopped")
+    else:
+        subprocess.run(["systemctl", "restart", unit], check=True)
+    took = wait_up(db)
+    if took is None:
+        print(f"::error::{unit} hasn't answered a read and a write in {WAIT_S} s after the {act}", file=sys.stderr)
+        return 1
+    after = sample(db)
+    if after != before:
+        print(f"::error::{unit}: its row count read {after} after the {act}, {before} before", file=sys.stderr)
+        return 1
+    now_mb = memory_mb(open(f"/proc/{main_pid(unit)}/status").read())
+    print(f"{unit}: back after {took:.0f} s, reads and writes answer, the same rows ({after}); it holds {now_mb:,} MB")
+    return 0
+
+
+def main() -> int:
+    dry = "--dry-run" in sys.argv
+    deploying = deploying_now(time.time())
+    # Each database on its own, one after the other, so only one is ever stopped; a failure on the first still lets
+    # the second be looked after, and the unit fails at the end for the alarm.
+    return max(refresh(db, dry, deploying) for db in DATABASES)
 
 
 if __name__ == "__main__":

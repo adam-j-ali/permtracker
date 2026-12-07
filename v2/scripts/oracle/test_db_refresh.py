@@ -43,5 +43,30 @@ check("the default line is 4 GB", dr.LIMIT_MB == 4096 or "DB_REFRESH_LIMIT_MB" i
 timer = (HERE / "systemd" / "permtracker-db-refresh.timer").read_text()
 check("the timer runs at 1:35 AM Eastern", "01:35:00 America/New_York" in timer)
 
+# The snapshot folders (Dec 7 2026): sqld keeps old snapshots beside the data and never removes them (18 GB on the
+# main database and 11 GB on the LCA one by Dec 6, the disk at 90%). Past the line the database is stopped, its
+# snapshots deleted and it's started again: a stopped sqld starts in seconds and the data and its log stay.
+import tempfile
+with tempfile.TemporaryDirectory() as tmp:
+    snaps = pathlib.Path(tmp) / "snapshots"
+    snaps.mkdir()
+    (snaps / "a.snap").write_bytes(b"x" * 1000)
+    (snaps / "b.snap").write_bytes(b"x" * 500)
+    (snaps / "notes.txt").write_bytes(b"x" * 9999)
+    check("only .snap files are counted", dr.snapshot_bytes(snaps) == 1500, str(dr.snapshot_bytes(snaps)))
+    check("a missing folder counts nothing", dr.snapshot_bytes(pathlib.Path(tmp) / "none") == 0)
+GB = 1 << 30
+act, why = dr.decide_db(1000, 9 * GB, 4096, 6 * GB, deploying=False)
+check("snapshots past their line are cleared", act == "clear" and "snapshot" in why, why)
+act, why = dr.decide_db(5000, 9 * GB, 4096, 6 * GB, deploying=False)
+check("clearing them restarts too, so memory over its line needs no second stop", act == "clear", why)
+act, why = dr.decide_db(5000, 1 * GB, 4096, 6 * GB, deploying=False)
+check("memory alone restarts", act == "restart", why)
+act, why = dr.decide_db(1000, 1 * GB, 4096, 6 * GB, deploying=False)
+check("under both lines does nothing", act == "none", why)
+act, why = dr.decide_db(9000, 20 * GB, 4096, 6 * GB, deploying=True)
+check("never during a deploy", act == "none" and "deploy" in why, why)
+check("both databases are looked after", [d["unit"] for d in dr.DATABASES] == ["permtracker-db", "permtracker-db-lca"])
+
 print(f"\n{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)
