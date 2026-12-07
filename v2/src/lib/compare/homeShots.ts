@@ -15,6 +15,7 @@
  *
  * PERMTime's, Track My PERM's and Inmigreat's were taken on Dec 6 2026 in a headless Chrome at 1440 by 900, each
  * site's robots.txt allowing it, and cut to the top 810 rows before scaling, so they match the others' first screen.
+ * MyCasesHub's was taken the same way on Dec 7 2026, when its row was read again.
  */
 export interface HomeShot {
   src: string;
@@ -141,10 +142,10 @@ export const HOME_SHOTS: Record<string, HomeShot> = {
   },
   mycaseshub: {
     src: "/images/compare/mycaseshub.webp",
-    captured: "2026-11-29",
+    captured: "2026-12-07",
     width: 960,
     height: 540,
-    alt: "MyCasesHub's homepage: a headline reading Stop refreshing. Start reading the data., a receipt number box, and a chart of decided I-485 cases with a median of 225 days.",
+    alt: "MyCasesHub's homepage: a headline reading Stop refreshing. Start reading the data., a receipt number box, a chart of decided I-485 cases with a median of 225 days, and a Google ad bar reading USCIS case tracker in the bottom corner.",
   },
   trackmyi140: {
     src: "/images/compare/trackmyi140.webp",
