@@ -33,6 +33,8 @@ import {
 import { statusShift } from "@/lib/backlogMonths";
 import { SinceDay } from "@/components/queue/SinceDay";
 import { getEstimatorData } from "@/lib/db/estimate";
+import { getCohortDuration, type CohortDuration } from "@/lib/db/caseContext";
+import { canQuoteCohortDuration, cohortMaturity } from "@/lib/casePosition";
 import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
 import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
 import { queueMoveTrend } from "@/lib/dolTrends";
@@ -168,7 +170,7 @@ export default async function CohortPage({
   // review" living on this page, and the day those two disagree the queue
   // board and the calculator start quoting different frontiers for one thing.
   // The extra reads are three indexed lookups an hour per month page.
-  const [backlog, ahead, adjacent, estimator, allMonths, pace, sweep, detail, monthDays, rangeCoverage, pastDay, dolHistory, nextStart, reading] = await Promise.all([
+  const [backlog, ahead, adjacent, estimator, allMonths, pace, sweep, detail, monthDays, rangeCoverage, pastDay, dolHistory, nextStart, reading, duration] = await Promise.all([
     getMonthBacklog(month),
     getPendingBefore(month),
     getAdjacentMonths(month),
@@ -197,6 +199,8 @@ export default async function CohortPage({
     getNextStart().catch(softFail("perm-queue/[month]/page.getNextStart", null)),
     // Today's decisions so far, the reading the homepage and the PERM board print: the month's share of it.
     getTodaySoFar().catch(softFail("perm-queue/[month]/page.getTodaySoFar", null)),
+    // How long the month's decided cases took, from DOL's yearly files (the quartiles the ingest stores).
+    getCohortDuration(month).catch(softFail("perm-queue/[month]/page.getCohortDuration", null)),
   ]);
   if (!backlog || backlog.total === 0) notFound();
   const makeup = monthMakeup(backlog.statuses);
@@ -270,6 +274,7 @@ export default async function CohortPage({
           countedOn={censusDayOf(census)}
           waitingMoved={waitingTrend(makeup.inLine + makeup.outside, pastDay?.month?.pending, pastDay?.day)}
           dolMoved={dolMonth ? queueMoveTrend(dolHistory, (h) => ({ month: analystReviewQueue(h.permQueues)?.priorityDate, asOf: h.permAsOf })) : undefined}
+          duration={duration}
         />{" "}
         {reading ? <MonthToday reading={reading} month={month} label={label} now={reading.now} /> : null}{" "}
         {nextStart?.est.month === month ? (
@@ -616,6 +621,7 @@ function MonthHeadline({
   countedOn,
   waitingMoved,
   dolMoved,
+  duration,
 }: {
   makeup: MonthMakeup;
   label: string;
@@ -634,6 +640,8 @@ function MonthHeadline({
   waitingMoved?: FigureTrend;
   /** How DOL's month moved over about a month of its readings. */
   dolMoved?: FigureTrend;
+  /** How long its decided cases took, from DOL's yearly files (getCohortDuration); said only when it can be quoted. */
+  duration?: CohortDuration | null;
 }) {
   // The month's share picture reads the same parts (lib/monthShare.ts).
   const parts = monthParts(m).map((p) => ({ key: p.key, n: p.count, text: p.text, cls: PART_FILL[p.key] }));
@@ -645,6 +653,20 @@ function MonthHeadline({
       <p className="mt-2 text-lg text-soft">
         {`${formatInt(m.decided)} of the ${formatInt(m.total)} applications filed in ${label} have a decision.`}
       </p>{" "}
+      {/* Both guards (src/lib/casePosition.ts): the month mostly decided, and DOL's yearly files holding at least 80%
+          of it, or the quartiles describe only the cases that finished first. */}
+      {duration &&
+      duration.medianDays !== null &&
+      cohortMaturity({ month, total: m.total, pending: m.total - m.decided, decided: m.decided, decidedPct: m.total > 0 ? (m.decided / m.total) * 100 : null }) === "mature" &&
+      canQuoteCohortDuration(duration.n, m.total) ? (
+        <p className="mt-2 text-base text-soft">
+          {`Half its decided cases took ${formatInt(duration.medianDays)} days or less from filing${
+            duration.p25Days !== null && duration.p75Days !== null
+              ? `; a quarter took ${formatInt(duration.p25Days)} or less, three quarters ${formatInt(duration.p75Days)} or less`
+              : ""
+          }, from DOL's yearly files.`}
+        </p>
+      ) : null}{" "}
       <ChartTips label={`Applications filed in ${label}, by where they stand`} className="mt-5">
         <div className="flex h-6 w-full border-input bg-card border" role="img" aria-label={parts.map((p) => `${formatInt(p.n)} ${p.text}`).join(", ")}>
           {parts.map((p) => (
