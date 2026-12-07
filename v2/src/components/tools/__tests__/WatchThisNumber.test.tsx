@@ -38,6 +38,7 @@ describe("WatchThisNumber after DOL issues the wage", () => {
       <WatchThisNumber caseNumber="P-100-26270-000001" program="pwd" afterIssue expires="2027-06-30" />,
     );
     expect(screen.getByRole("textbox", { name: /a PERM case may follow this wage request/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Watch for the PERM" })).toBeTruthy();
     const text = container.textContent || "";
     expect(text).toMatch(/until the wage expires on June 30, 2027/);
     expect(text).toMatch(/one message for each PERM case that may follow this wage request/i);
