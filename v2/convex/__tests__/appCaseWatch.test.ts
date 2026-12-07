@@ -246,6 +246,18 @@ describe("the sweep records DOL's status without touching the firm's stage", () 
     expect(await notifications(t)).toHaveLength(1);
   });
 
+  it("records a certification lapsing on its own clock without a notification or an email", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t);
+    await makeProfile(t, u, { emailStatusUpdates: true });
+    const id = await makeCase(t, u, { caseNumber: "G-100-26100-111111", liveStatus: "CERTIFIED", liveStatusIsFinal: true });
+    MIRROR.set("G-100-26100-111111", { status: "CERTIFIED - EXPIRED", isFinal: true });
+
+    await sweep(t);
+    expect(await notifications(t)).toHaveLength(0);
+    expect((await getCase(t, id))?.liveStatus).toBe("CERTIFIED - EXPIRED");
+  });
+
   it("leaves a case the mirror does not hold alone", async () => {
     const t = createTestContext();
     const u = await makeUser(t);

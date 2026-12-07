@@ -2294,7 +2294,9 @@ export default defineSchema({
     lastSeenStatus: v.optional(v.string()),
     createdAt: v.number(),
     lastCheckedAt: v.optional(v.number()),
-    /** Set when the case reached a final status, the browser revoked, or the person stopped it. */
+    /** When DOL's decision was seen: the year of watching for an appeal runs from here (convex/lib/caseWatchRules.ts). */
+    decidedAt: v.optional(v.number()),
+    /** Set a year after the decision with nothing new, when the browser revoked, or when the person stopped it. */
     closedAt: v.optional(v.number()),
     failures: v.number(),
   })
@@ -2401,7 +2403,12 @@ export default defineSchema({
     lastSeenCutoff: v.optional(v.string()),
     createdAt: v.number(),
     lastCheckedAt: v.optional(v.number()),
-    /** Set when the chat sent /stop, blocked the bot, deliveries kept failing, DOL decided the case, or the watch retired. */
+    /** A DOL case's decision, when seen: the year of watching for an appeal runs from here (convex/lib/caseWatchRules.ts). */
+    decidedAt: v.optional(v.number()),
+    /**
+     * Set when the chat sent /stop, blocked the bot, deliveries kept failing, a DOL case went a year after its decision
+     * with nothing new, or a receipt's watch retired.
+     */
     closedAt: v.optional(v.number()),
     failures: v.number(),
   })

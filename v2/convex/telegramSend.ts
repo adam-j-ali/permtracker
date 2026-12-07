@@ -13,6 +13,7 @@ import { sendTelegram, telegramToken, tokenReady, type TelegramOutcome } from ".
 import { blockMessage, bulletinMessage, caseMessage, receiptMessage, type TelegramMessage } from "./lib/telegramWords";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
 import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
+import { caseWatchStep } from "./lib/caseWatchRules";
 import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCaseNumber";
 
 /**
@@ -174,7 +175,7 @@ export const sendForBlock = internalAction({
   },
 });
 
-type SweepRow = { id: Id<"telegramFollows">; chatId: string; caseNumber?: string; category?: string; country?: string; lastSeenStatus?: string; lastSeenBulletin?: string; lastSeenCutoff?: string };
+type SweepRow = { id: Id<"telegramFollows">; chatId: string; caseNumber?: string; decidedAt?: number; category?: string; country?: string; lastSeenStatus?: string; lastSeenBulletin?: string; lastSeenCutoff?: string };
 
 async function readAll(ctx: ActionCtx, kind: "case" | "bulletin"): Promise<SweepRow[]> {
   const rows: SweepRow[] = [];
@@ -229,12 +230,19 @@ export const sweepCases = internalAction({
     for (const r of rows) {
       const cur = r.caseNumber ? now.get(r.caseNumber) : undefined;
       if (!cur || !r.caseNumber) continue;
-      if (r.lastSeenStatus === undefined) {
-        await ctx.runMutation(internal.telegramAlerts.seedStatus, { id: r.id, status: cur.status });
+      // The same rule as the email alert and the browser notification (convex/lib/caseWatchRules.ts).
+      const step = caseWatchStep(r, cur, Date.now());
+      if (step === "seed") {
+        await ctx.runMutation(internal.telegramAlerts.seedStatus, { id: r.id, status: cur.status, isFinal: cur.isFinal });
         out.seeded++;
         continue;
       }
-      if (cur.status === r.lastSeenStatus) continue;
+      if (step === "same") continue;
+      if (step === "lapse" || step === "decide" || step === "retire") {
+        await ctx.runMutation(internal.telegramAlerts.caseStep, { id: r.id, step, status: cur.status, isFinal: cur.isFinal });
+        if (step === "retire") out.closed++;
+        continue;
+      }
       if (!run) {
         const token = await tokenReady(ctx, "telegramSend.sweepCases");
         if (!token) return out;
@@ -255,8 +263,8 @@ export const sweepCases = internalAction({
       if (outcome.outcome === "sent") {
         out.sent++;
         // The claim already moved the follow to the new status, so a failed record leaves it there: never sent twice.
-        await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: cur.isFinal }).catch(() => undefined);
-        if (cur.isFinal) out.closed++;
+        await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: false }).catch(() => undefined);
+        await ctx.runMutation(internal.telegramAlerts.caseStep, { id: r.id, step: "told", status: cur.status, isFinal: cur.isFinal }).catch(() => undefined);
       } else if (outcome.outcome === "gone") {
         out.closed++;
         gone++;
