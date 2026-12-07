@@ -82,6 +82,7 @@ import type * as firmClaims from "../firmClaims.js";
 import type * as googleAuth from "../googleAuth.js";
 import type * as googleCalendarActions from "../googleCalendarActions.js";
 import type * as googleCalendarSync from "../googleCalendarSync.js";
+import type * as households from "../households.js";
 import type * as http from "../http.js";
 import type * as inboundFilter from "../inboundFilter.js";
 import type * as jobDescriptionTemplates from "../jobDescriptionTemplates.js";
@@ -446,6 +447,7 @@ declare const fullApi: ApiFromModules<{
   googleAuth: typeof googleAuth;
   googleCalendarActions: typeof googleCalendarActions;
   googleCalendarSync: typeof googleCalendarSync;
+  households: typeof households;
   http: typeof http;
   inboundFilter: typeof inboundFilter;
   jobDescriptionTemplates: typeof jobDescriptionTemplates;

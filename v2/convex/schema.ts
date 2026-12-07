@@ -492,6 +492,12 @@ export default defineSchema({
     caseBasis: v.optional(caseBasisValidator),
     /** A family-based case's category: an immediate relative (IR) or a family preference, F1 to F4. */
     familyCategory: v.optional(familyCategoryValidator),
+    /**
+     * The household view (convex/households.ts): the main applicant's case this one belongs with, and whether it's
+     * a spouse's or a child's. Linking changes nothing else the case holds.
+     */
+    householdOf: v.optional(v.id("cases")),
+    householdRole: v.optional(v.union(v.literal("spouse"), v.literal("child"))),
     // A family-based case's petition, Form I-130. Its filing day is the priority date (8 CFR 204.1(b)).
     i130FilingDate: v.optional(v.string()),
     i130ReceiptDate: v.optional(v.string()),
@@ -694,6 +700,7 @@ export default defineSchema({
     updatedAt: v.number(),
     deletedAt: v.optional(v.number()),
   })
+    .index("by_household", ["householdOf"])
     .index("by_user_id", ["userId"])
     .index("by_user_and_deleted", ["userId", "deletedAt"])
     .index("by_user_and_duplicate", ["userId", "duplicateOf"])

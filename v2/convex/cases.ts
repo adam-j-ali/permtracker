@@ -37,7 +37,13 @@ import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } fro
 import { scheduleCalendarSync, scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
-import { deleteCaseApplicants, deleteCaseCalendarFeeds, deleteCaseReminderRecipients, deleteCaseShares } from "./lib/deletion";
+import {
+  deleteCaseApplicants,
+  deleteCaseCalendarFeeds,
+  deleteCaseReminderRecipients,
+  deleteCaseShares,
+  unlinkCaseHouseholds,
+} from "./lib/deletion";
 import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
 import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./lib/dolCaseNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
@@ -1393,6 +1399,13 @@ async function clearCaseReferences(
     await deleteCaseCalendarFeeds(ctx, caseIds);
   } catch (err) {
     await failed("calendar addresses", "cleanupCalendarFeeds", err);
+  }
+
+  // And the cases linked to them in a household stand alone again (convex/households.ts).
+  try {
+    await unlinkCaseHouseholds(ctx, caseIds);
+  } catch (err) {
+    await failed("household links", "cleanupHouseholds", err);
   }
 }
 

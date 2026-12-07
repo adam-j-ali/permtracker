@@ -1,0 +1,189 @@
+"use client";
+
+import { useId, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { UsersThreeIcon } from "@phosphor-icons/react";
+import Link from "next/link";
+
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import { CASE_STATUS_LABELS } from "@convex/lib/notificationHelpers";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { toast } from "@/lib/toast";
+
+const ROLE_LABEL = { spouse: "Spouse", child: "Child" } as const;
+
+type Summary = {
+  caseId: Id<"cases">;
+  name: string;
+  caseStatus: string;
+  role: "spouse" | "child" | null;
+  receipts: { form: string; receipt: string }[];
+};
+
+function stage(status: string): string {
+  return (CASE_STATUS_LABELS as Record<string, string>)[status] ?? status;
+}
+
+function Row({ s, current, onUnlink, busy }: { s: Summary; current: boolean; onUnlink?: () => void; busy: boolean }) {
+  return (
+    <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between [&>*]:min-w-0">
+      <div className="min-w-0">
+        <p className="text-base font-bold">
+          {current ? (
+            s.name
+          ) : (
+            <Link href={`/cases/${s.caseId}`} className="underline underline-offset-2 hover:text-primary">
+              {s.name}
+            </Link>
+          )}
+          {s.role ? <span className="font-normal text-muted-foreground">{` (${ROLE_LABEL[s.role]})`}</span> : null}
+        </p>{" "}
+        <p className="text-sm text-muted-foreground">{keepWhole(stage(s.caseStatus))}</p>{" "}
+        {s.receipts.length > 0 ? (
+          <ul className="mt-1 space-y-0.5 text-sm">
+            {s.receipts.map((r) => (
+              <li key={r.form}>
+                {keepWhole(r.form)}: <span className="font-mono tabular-nums">{r.receipt}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>{" "}
+      {onUnlink ? (
+        <Button variant="outline" size="sm" className="min-h-11 shrink-0 md:min-h-9" onClick={onUnlink} disabled={busy}>
+          Unlink
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+/**
+ * The household view on a case's page (convex/households.ts): the main applicant's case and the spouse's and children's
+ * cases linked to it, each with its stage and receipt numbers, and a way to link another of your cases or unlink one.
+ */
+export function HouseholdCard({ caseId }: { caseId: Id<"cases"> }) {
+  const id = useId();
+  const view = useQuery(api.households.forCase, { caseId });
+  const link = useMutation(api.households.link);
+  const unlink = useMutation(api.households.unlink);
+  const [pick, setPick] = useState("");
+  const [role, setRole] = useState<"spouse" | "child">("spouse");
+  const [busy, setBusy] = useState(false);
+
+  if (!view) return null;
+
+  const doLink = async () => {
+    if (!pick) return;
+    setBusy(true);
+    try {
+      const r = await link({ mainCaseId: view.main.caseId, caseId: pick as Id<"cases">, role });
+      if (r.ok) {
+        setPick("");
+        toast.success("Linked to this household");
+      } else {
+        toast.error(r.message);
+      }
+    } catch {
+      toast.error("Couldn’t link that case. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doUnlink = async (target: Id<"cases">) => {
+    setBusy(true);
+    try {
+      await unlink({ caseId: target });
+      toast.success("Unlinked. The case stands on its own again.");
+    } catch {
+      toast.error("Couldn’t unlink it. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const everyone: Summary[] = [view.main, ...view.members];
+
+  return (
+    <section className="detail-card" aria-labelledby={`${id}-h`}>
+      <div className="detail-card-head">
+        <h2 id={`${id}-h`} className="flex items-center gap-1.5">
+          <UsersThreeIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          Your family&apos;s cases
+        </h2>
+      </div>
+      <div className="detail-card-body space-y-4">
+        <p className="text-base text-muted-foreground">
+          Link the cases you keep for a spouse or children to the main applicant&apos;s case, and read them together
+          here. Linking changes nothing in any case.
+        </p>{" "}
+        {view.members.length > 0 ? (
+          <ul className="divide-y-2 divide-border border-y-2 border-border">
+            {everyone.map((s) => (
+              <Row
+                key={s.caseId}
+                s={s}
+                current={s.caseId === caseId}
+                busy={busy}
+                onUnlink={s.role && (view.isMain || s.caseId === caseId) ? () => void doUnlink(s.caseId) : undefined}
+              />
+            ))}
+          </ul>
+        ) : null}{" "}
+        {view.isMain && view.candidates.length > 0 ? (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+              <div>
+                <Label htmlFor={`${id}-case`} className="text-sm font-bold">
+                  Link another of your cases
+                </Label>
+                <select
+                  id={`${id}-case`}
+                  value={pick}
+                  onChange={(e) => setPick(e.target.value)}
+                  className="mt-2 min-h-11 w-full border-2 border-input bg-background px-3 text-base"
+                >
+                  <option value="">Pick a case</option>
+                  {view.candidates.map((c) => (
+                    <option key={c.caseId} value={c.caseId}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>{" "}
+              <fieldset>
+                <legend className="text-sm font-bold">Whose case is it?</legend>
+                <div className="mt-2 flex gap-4">
+                  {(["spouse", "child"] as const).map((r) => (
+                    <label key={r} className="flex min-h-11 items-center gap-2 text-base">
+                      <input type="radio" name={`${id}-role`} value={r} checked={role === r} onChange={() => setRole(r)} />
+                      {ROLE_LABEL[r]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>{" "}
+            <Button onClick={() => void doLink()} disabled={!pick || busy} loading={busy} loadingText="Linking…" className="min-h-11">
+              Link to this household
+            </Button>
+          </div>
+        ) : null}{" "}
+        {!view.isMain ? (
+          <p className="text-base text-muted-foreground">
+            This case is linked to the main applicant&apos;s case,{" "}
+            <Link href={`/cases/${view.main.caseId}`} className="font-bold underline underline-offset-2">
+              {view.main.name}
+            </Link>
+            . Link more family cases from there.
+          </p>
+        ) : view.candidates.length === 0 && view.members.length === 0 ? (
+          <p className="text-base text-muted-foreground">Save a spouse&apos;s or child&apos;s case, and it can be linked here.</p>
+        ) : null}
+      </div>
+    </section>
+  );
+}

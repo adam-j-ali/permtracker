@@ -176,6 +176,11 @@ export default function PrivacyPage() {
                 from the State Department&apos;s public scheduling figures for that consulate
               </li>{" "}
               <li>
+                If you keep cases for your spouse or children in your account, you can link them into one family view.
+                Linking changes nothing about what each case holds, and unlinking or deleting a case removes it from
+                the view
+              </li>{" "}
+              <li>
                 Notes, and any documents you upload to a case. An uploaded file is
                 deleted when you delete it, its case or your account
               </li>{" "}

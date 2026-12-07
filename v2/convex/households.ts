@@ -1,0 +1,140 @@
+/**
+ * A household view: one account links the cases it keeps for a spouse or children to the main applicant's case, so
+ * the family's cases read together (a spouse's I-485 follows the main applicant's). Linking changes nothing a case
+ * holds: a linked case keeps its own dates, receipts and alerts, and only `householdOf` and `householdRole` say where it
+ * belongs. Unlinking, or deleting either case, takes it out of the view (cases.ts clears the links of a deleted case).
+ * The Privacy Policy's Case Data list says so; policy-covers-switches.test.ts holds HOUSEHOLD_OPEN to that line.
+ */
+import { v } from "convex/values";
+
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+import { getCurrentUserId } from "./lib/auth";
+
+/** On while the Privacy Policy's Case Data list names the household view (since Dec 7 2026). */
+export const HOUSEHOLD_OPEN = true;
+
+/** A household of more than this is refused: a family's cases, never an office's. */
+export const HOUSEHOLD_MAX = 10;
+
+const roleValidator = v.union(v.literal("spouse"), v.literal("child"));
+export type HouseholdRole = "spouse" | "child";
+
+async function owned(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases"> | null> {
+  const c = await ctx.db.get("cases", caseId);
+  return c && c.userId === userId && !c.deletedAt ? c : null;
+}
+
+const receiptValidator = v.object({ form: v.string(), receipt: v.string() });
+const summaryValidator = v.object({
+  caseId: v.id("cases"),
+  name: v.string(),
+  employerName: v.string(),
+  caseStatus: v.string(),
+  role: v.union(roleValidator, v.null()),
+  receipts: v.array(receiptValidator),
+});
+
+/** What a household row shows: who, the case's stage, and its receipt numbers. */
+export function householdSummary(c: Doc<"cases">, role: HouseholdRole | null) {
+  const receipts: { form: string; receipt: string }[] = [];
+  for (const [form, receipt] of [
+    ["I-130", c.i130ReceiptNumber],
+    ["I-140", c.i140ReceiptNumber],
+    ["I-485", c.i485ReceiptNumber],
+    ["Work permit", c.eadReceiptNumber],
+    ["Travel document", c.apReceiptNumber],
+  ] as const) {
+    if (receipt) receipts.push({ form, receipt });
+  }
+  return {
+    caseId: c._id,
+    name: c.beneficiaryIdentifier || c.employerName || "A case",
+    employerName: c.employerName ?? "",
+    caseStatus: String(c.caseStatus),
+    role,
+    receipts,
+  };
+}
+
+async function membersOf(ctx: QueryCtx, userId: Id<"users">, mainId: Id<"cases">): Promise<Doc<"cases">[]> {
+  const out: Doc<"cases">[] = [];
+  for await (const c of ctx.db.query("cases").withIndex("by_household", (q) => q.eq("householdOf", mainId))) {
+    if (c.userId === userId && !c.deletedAt) out.push(c);
+    if (out.length >= HOUSEHOLD_MAX) break;
+  }
+  return out;
+}
+
+/** The household a case belongs to, from either end: the main applicant's case and each linked one, and the other
+ * cases of yours that could be linked to it. Null for a case that isn't yours. */
+export const forCase = query({
+  args: { caseId: v.id("cases") },
+  returns: v.union(
+    v.object({
+      isMain: v.boolean(),
+      main: summaryValidator,
+      members: v.array(summaryValidator),
+      candidates: v.array(v.object({ caseId: v.id("cases"), name: v.string() })),
+    }),
+    v.null(),
+  ),
+  handler: async (ctx, args) => {
+    if (!HOUSEHOLD_OPEN) return null;
+    const userId = await getCurrentUserId(ctx);
+    const c = await owned(ctx, userId, args.caseId);
+    if (!c) return null;
+    const main = (c.householdOf ? await owned(ctx, userId, c.householdOf) : null) ?? c;
+    const members = await membersOf(ctx, userId, main._id);
+    const taken = new Set<string>([main._id, ...members.map((m) => m._id)]);
+    const candidates: { caseId: Id<"cases">; name: string }[] = [];
+    for await (const o of ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", userId))) {
+      if (o.deletedAt || taken.has(o._id) || o.householdOf) continue;
+      candidates.push({ caseId: o._id, name: o.beneficiaryIdentifier || o.employerName || "A case" });
+      if (candidates.length >= 50) break;
+    }
+    return {
+      isMain: main._id === c._id,
+      main: householdSummary(main, null),
+      members: members.map((m) => householdSummary(m, (m.householdRole as HouseholdRole | undefined) ?? null)),
+      candidates,
+    };
+  },
+});
+
+const answer = v.union(v.object({ ok: v.literal(true) }), v.object({ ok: v.literal(false), message: v.string() }));
+
+/** Link one of your cases to the main applicant's case, as a spouse's or a child's. */
+export const link = mutation({
+  args: { mainCaseId: v.id("cases"), caseId: v.id("cases"), role: roleValidator },
+  returns: answer,
+  handler: async (ctx, args) => {
+    if (!HOUSEHOLD_OPEN) return { ok: false as const, message: "The household view isn't available yet." };
+    const userId = await getCurrentUserId(ctx);
+    const main = await owned(ctx, userId, args.mainCaseId);
+    const member = await owned(ctx, userId, args.caseId);
+    if (!main || !member) return { ok: false as const, message: "Both cases have to be yours." };
+    if (main._id === member._id) return { ok: false as const, message: "A case can't be linked to itself." };
+    if (main.householdOf) return { ok: false as const, message: "Link it to the main applicant's case instead." };
+    if ((await membersOf(ctx, userId, member._id)).length > 0) {
+      return { ok: false as const, message: "That case has its own family linked to it. Unlink them first." };
+    }
+    if ((await membersOf(ctx, userId, main._id)).length >= HOUSEHOLD_MAX) {
+      return { ok: false as const, message: `A household holds up to ${HOUSEHOLD_MAX} linked cases.` };
+    }
+    await ctx.db.patch("cases", member._id, { householdOf: main._id, householdRole: args.role });
+    return { ok: true as const };
+  },
+});
+
+/** Take a case out of its household. Nothing else about the case changes. */
+export const unlink = mutation({
+  args: { caseId: v.id("cases") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    const c = await owned(ctx, userId, args.caseId);
+    if (c?.householdOf) await ctx.db.patch("cases", c._id, { householdOf: undefined, householdRole: undefined });
+    return null;
+  },
+});

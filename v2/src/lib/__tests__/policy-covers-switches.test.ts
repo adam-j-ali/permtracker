@@ -10,6 +10,7 @@ import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { NVC_TIMELINE_OPEN } from "@convex/lib/communityTimeline";
+import { HOUSEHOLD_OPEN } from "@convex/households";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarTypes";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
@@ -98,6 +99,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     heading: "Case Data",
     // Between words: a space, a line break, or a string joined across lines with + (the page's KeepWhole strings).
     says: /The[\s"+]+consulate[\s"+]+handling[\s"+]+your[\s"+]+immigrant[\s"+]+visa,[\s"+]+the[\s"+]+day[\s"+]+the[\s"+]+visa[\s"+]+was[\s"+]+issued[\s"+]+and[\s"+]+the[\s"+]+day[\s"+]+you[\s"+]+entered[\s"+]+the[\s"+]+US,[\s"+]+if[\s"+]+you[\s"+]+enter[\s"+]+them\.[\s"+]+We[\s"+]+use[\s"+]+the[\s"+]+consulate[\s"+]+only[\s"+]+to[\s"+]+estimate[\s"+]+when[\s"+]+your[\s"+]+interview[\s"+]+should[\s"+]+be[\s"+]+scheduled/,
+  },
+  {
+    name: "HOUSEHOLD_OPEN (a family's cases in one view)",
+    on: HOUSEHOLD_OPEN,
+    heading: "Case Data",
+    says: /link\s+them\s+into\s+one\s+family\s+view[\s\S]{0,200}unlinking\s+or\s+deleting\s+a\s+case\s+removes\s+it\s+from\s+the\s+view/,
   },
   {
     name: "CALENDAR_FEED_OPEN (a case's private calendar address)",
