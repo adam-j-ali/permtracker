@@ -77,6 +77,10 @@ export function ChatHistory({
   // buttons, so focus moves to what replaced the pressed one.
   const [sureId, setSureId] = useState<Id<'conversations'> | null>(null);
   const [sureAll, setSureAll] = useState(false);
+  // A delete under way: the row dims and its trash button turns to a spinner until the list drops it (Convex removes
+  // it the moment the delete lands), so a press never looks like it did nothing. A refused delete gives the row back.
+  const [deleting, setDeleting] = useState<ReadonlySet<string>>(() => new Set());
+  const [deletingAll, setDeletingAll] = useState(false);
   const focusNext = useFocusNext();
   const keepRef = useRef<HTMLButtonElement>(null);
   const keepAllRef = useRef<HTMLButtonElement>(null);
@@ -91,20 +95,29 @@ export function ChatHistory({
 
   const handleDeleteAll = async () => {
     setSureAll(false);
+    setDeletingAll(true);
     try {
       await deleteAllConversations({});
     } catch (error) {
       handleOperationError(error, { userMessage: "Couldn’t delete your conversations. Try again." });
       return;
+    } finally {
+      setDeletingAll(false);
     }
     startNew();
   };
 
   const handleDelete = (id: Id<'conversations'>) => {
     setSureId(null);
-    deleteConversation({ id }).catch((error: unknown) =>
-      handleOperationError(error, { userMessage: "Couldn’t delete that conversation. Try again." }),
-    );
+    setDeleting((d) => new Set(d).add(id));
+    deleteConversation({ id }).catch((error: unknown) => {
+      setDeleting((d) => {
+        const next = new Set(d);
+        next.delete(id);
+        return next;
+      });
+      handleOperationError(error, { userMessage: "Couldn’t delete that conversation. Try again." });
+    });
   };
 
   const allQuestion = atListLimit
@@ -177,8 +190,13 @@ export function ChatHistory({
             ) : (
               conversations.slice(0, shown).map((conv) => {
                 const isCurrent = conv._id === currentConversationId;
+                const going = deleting.has(conv._id);
                 return (
-                  <div key={conv._id} className="group relative">
+                  <div
+                    key={conv._id}
+                    aria-busy={going || undefined}
+                    className={cn('group relative', going && 'opacity-60')}
+                  >
                     <button
                       type="button"
                       aria-current={isCurrent ? 'true' : undefined}
@@ -214,14 +232,15 @@ export function ChatHistory({
                         variant="ghost"
                         size="icon"
                         className="h-11 w-11 md:h-9 md:w-9 text-destructive hover:text-destructive-text"
+                        disabled={going}
                         onClick={() => {
                           focusNext(() => keepRef.current);
                           setSureId(conv._id);
                         }}
-                        aria-label={`Delete conversation ${conv.title}`}
+                        aria-label={going ? `Deleting ${conv.title}` : `Delete conversation ${conv.title}`}
                         aria-expanded={sureId === conv._id}
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        {going ? <CircleNotchIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 animate-spin motion-reduce:animate-none" /> : <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
                       </Button>
                     </div>
                     {sureId === conv._id ? (
@@ -306,13 +325,23 @@ export function ChatHistory({
                   ref={deleteAllRef}
                   variant="destructive"
                   className="w-full"
+                  disabled={deletingAll}
                   onClick={() => {
                     focusNext(() => keepAllRef.current);
                     setSureAll(true);
                   }}
                 >
-                  <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
-                  Delete all conversations
+                  {deletingAll ? (
+                    <>
+                      <CircleNotchIcon aria-hidden="true" weight="bold" className="mr-2 size-4 shrink-0 animate-spin motion-reduce:animate-none" />
+                      Deleting all…
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4 mr-2" aria-hidden="true" />
+                      Delete all conversations
+                    </>
+                  )}
                 </Button>
               )}
             </div>
