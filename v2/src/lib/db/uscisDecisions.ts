@@ -4,7 +4,7 @@ import { cache } from "react";
 
 import { easternDay, MS_PER_DAY } from "@convex/lib/time";
 import { ListCache } from "@/lib/lists/listCache";
-import { DECISION_GROUPS, type DecisionRow } from "@/lib/uscisDecisions";
+import { DECISION_GROUPS, isDecisionMove, type DecisionRow } from "@/lib/uscisDecisions";
 
 import { rows } from "./client";
 
@@ -34,10 +34,12 @@ export function getDayDecisions(day: string): Promise<DecisionRow[]> {
   const marks = DECISION_GROUPS.map(() => "?").join(", ");
   return DAYS.get(day, async () =>
     (
-      await rows<{ receipt: string; grp: string; status: string; form: string | null }>(
-        `SELECT receipt, to_grp AS grp, to_status AS status, form FROM uscis_sample_events WHERE on_day = ? AND to_grp IN (${marks})`,
+      await rows<{ receipt: string; from_grp: string | null; grp: string; status: string; form: string | null }>(
+        `SELECT receipt, from_grp, to_grp AS grp, to_status AS status, form FROM uscis_sample_events WHERE on_day = ? AND to_grp IN (${marks})`,
         [day, ...DECISION_GROUPS],
       )
-    ).map((r) => ({ receipt: String(r.receipt), grp: String(r.grp), status: String(r.status), form: r.form ? String(r.form) : null })),
+    )
+      .filter((r) => isDecisionMove(r.from_grp ? String(r.from_grp) : null, String(r.grp)))
+      .map((r) => ({ receipt: String(r.receipt), grp: String(r.grp), status: String(r.status), form: r.form ? String(r.form) : null })),
   );
 }
