@@ -600,7 +600,9 @@ def test_history_resumes_from_the_table_and_guards_the_database():
             orig = L.run_stmts
             def spy(db_, stmts, **kw):
                 stmts = list(stmts)
-                sent.extend("UPSERT" if "ON CONFLICT" in s["stmt"]["sql"] else s["stmt"]["sql"].split()[0] for s in stmts)
+                # The history's own writes; the moves' decided days that follow a load are test_a_decision_takes_the_day_uscis_dates_it's.
+                sent.extend("UPSERT" if "ON CONFLICT" in s["stmt"]["sql"] else s["stmt"]["sql"].split()[0] for s in stmts
+                            if "uscis_sample_events" not in s["stmt"]["sql"])
                 return orig(db_, stmts, **kw)
             L.run_stmts = spy
             slept: list[float] = []
@@ -1030,42 +1032,48 @@ def test_a_stopped_load_still_writes_every_move_and_the_days_moves():
 def test_a_decision_takes_the_day_uscis_dates_it():
     """A decision's day is the one USCIS's own notice gives ("On December 4, 2026, we approved ..."), not the day the
     sample first saw it: on Dec 5 2026 the page counted 5,284 approvals that day, of which USCIS dated 270 on Dec 5 and
-    4,064 on Dec 3 and 4. The sample re-checks a case about every two days, so the day it sees a move trails the
-    decision."""
+    4,064 on Dec 3 and 4. The dates come from the history file, written as small keyed updates (a day-wide UPDATE held
+    the database's write lock for 20 minutes the same day)."""
     import ingest_uscis_sample as m
     from lib_sqlite_shim import SqliteTurso
     db = SqliteTurso()
     db.script(m.DDL)
-    db.script(m.HISTORY_DDL)
     m.ensure_events(db)
     ev = [
         ("IOE0000000001", "2026-12-05", "Case Was Approved", "2026-12-03"),  # dated by USCIS: takes its date
-        ("IOE0000000002", "2026-12-05", "Case Was Approved", None),  # no dated notice: the day the sample saw it
+        ("IOE0000000002", "2026-12-05", "Case Was Approved", ""),  # no dated notice: the day the sample saw it
         ("IOE0000000003", "2026-12-05", "Case Was Denied", "2026-12-06"),  # a date after the sighting: not a decision day
         ("IOE0000000004", "2026-12-05", "Case Was Approved", "2026-08-01"),  # far before: an older notice's date
         ("IOE0000000005", "2026-12-05", "Case Was Approved", "2026-12-05"),
+        ("IOE0000000006", "2026-11-01", "Case Was Approved", "2026-10-30"),  # before `since`: left as it is
     ]
     stmts = list(m.case_statements([], [], [{"receipt": r, "on_day": d, "from_grp": "waiting", "to_grp": "approved",
                                               "from_status": "Case Was Received", "to_status": st, "form": "I-765",
-                                              "from_first": "2026-11-20", "from_last": "2026-12-02"} for r, d, st, _ in ev]))
+                                              "from_first": "2026-10-20", "from_last": "2026-10-31"} for r, d, st, _ in ev]))
     db.pipeline(stmts + [{"type": "close"}])
-    check(int(db.scalar("SELECT count(*) FROM uscis_sample_events WHERE decided_on = on_day")) == 5,
+    check(int(db.scalar("SELECT count(*) FROM uscis_sample_events WHERE decided_on = on_day")) == 6,
           "a move is written with the day the sample saw it")
-    for r, d, st, usc in ev:
-        db.execute("INSERT INTO uscis_sample_history (receipt, first_seen, status, grp, usc_on, last_seen) "
-                   "VALUES (?, ?, ?, 'approved', ?, ?)", [r, d, st, usc, d])
-    changed = m.refine_decided(db, "2026-12-01")
-    got = {r: db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = ?", [r]) for r, *_ in ev}
-    check(got["IOE0000000001"] == "2026-12-03", f"a notice's own date is its day: {got}")
-    check(got["IOE0000000002"] == "2026-12-05", "a move with no dated notice keeps the day it was seen")
-    check(got["IOE0000000003"] == "2026-12-05", "a date after the sighting isn't taken")
-    check(got["IOE0000000004"] == "2026-12-05", "a date months before the sighting isn't taken")
-    check(got["IOE0000000005"] == "2026-12-05", "a notice dated the day it was seen stays there")
-    check(changed == 1, f"only the move that moved is counted: {changed}")
-    check(m.refine_decided(db, "2026-12-01") == 0, "a second pass changes nothing")
-    check(int(db.scalar("SELECT count(*) FROM uscis_sample_events WHERE decided_on IS NULL")) == 0,
-          "no move is left without a day")
-
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "sample-history.csv")
+        with open(path, "w") as f:
+            f.write(",".join(m.HISTORY_FIELDS) + "\n")
+            for r, d, st, usc in ev:
+                f.write(f"{r},I-765,{st},approved,{usc},{d},{d},\n")
+        note = m.redate(db, path, "2026-12-01")
+        got = {r: db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = ?", [r]) for r, *_ in ev}
+        check(got["IOE0000000001"] == "2026-12-03", f"a notice's own date is its day: {got} {note}")
+        check(got["IOE0000000002"] == "2026-12-05", "a move with no dated notice keeps the day it was seen")
+        check(got["IOE0000000003"] == "2026-12-05", "a date after the sighting isn't taken")
+        check(got["IOE0000000004"] == "2026-12-05", "a date months before the sighting isn't taken")
+        check(got["IOE0000000005"] == "2026-12-05", "a notice dated the day it was seen stays there")
+        check(got["IOE0000000006"] == "2026-11-01", "a move before the first day asked is left alone")
+        stmts = list(m.redate_statements(m.iter_history(path), "2026-12-01"))
+        check(len(stmts) == 1 and "WHERE receipt = ? AND on_day = ? AND to_status = ?" in stmts[0]["stmt"]["sql"],
+              "only the move that moves is written, by its key")
+    db.execute("UPDATE uscis_sample_events SET decided_on = NULL WHERE receipt = 'IOE0000000002'")
+    m.fill_decided(db, "2026-12-01")
+    check(db.scalar("SELECT decided_on FROM uscis_sample_events WHERE receipt = 'IOE0000000002'") == "2026-12-05",
+          "a move written before the column existed takes its sighting day")
 
 def main() -> int:
     for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,

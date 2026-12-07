@@ -68,6 +68,7 @@ EVENT_COLUMNS = {"from_first": "TEXT", "from_last": "TEXT", "decided_on": "TEXT"
 DECIDED_INDEX = "CREATE INDEX IF NOT EXISTS uscis_sample_events_decided ON uscis_sample_events (decided_on, to_grp)"
 DECIDED_WINDOW_DAYS = 45
 REFINE_DAYS = 30
+REDATE_BUDGET_S = 5 * 60
 
 
 class SampleError(ValueError):
@@ -384,39 +385,48 @@ def ensure_events(db) -> None:
     db.script([DECIDED_INDEX])
 
 
-def refine_decided(db, since: str) -> int:
-    """Set each move's decided day from USCIS's own notice date (the history's usc_on for the status run the move began),
-    one sighting day at a time from `since`. Returns how many moves took a new day."""
+def decided_day(first_seen: str, usc_on: str | None) -> str | None:
+    """The day USCIS's notice gives for a status first seen on `first_seen`, when it can be the decision's day: on or
+    before the sighting, and no more than DECIDED_WINDOW_DAYS before it. None otherwise (the sighting day stands)."""
+    if not usc_on or not DAY.match(usc_on) or usc_on > first_seen:
+        return None
+    floor = (dt.date.fromisoformat(first_seen) - dt.timedelta(days=DECIDED_WINDOW_DAYS)).isoformat()
+    return usc_on if usc_on >= floor else None
+
+
+def redate_statements(history_rows, since: str):
+    """One small write per move whose notice dates it: a primary-key update, never a scan, so no write holds the
+    database's lock for long (Dec 7 2026: a day-wide UPDATE with lookups ran on in the database for 20 minutes after its
+    client was stopped, and no write could commit). `history_rows` is iter_history's stream."""
+    from lib_db import stmt
+
+    for _key, (receipt, _form, status, _grp, usc_on, first, _last, _office) in history_rows:
+        if first < since:
+            continue
+        day = decided_day(first, usc_on)
+        if day is None or day == first:
+            continue
+        yield stmt("UPDATE uscis_sample_events SET decided_on = ? WHERE receipt = ? AND on_day = ? AND to_status = ? "
+                   "AND decided_on IS NOT ?", [day, receipt, first, status, day])
+
+
+def fill_decided(db, since: str) -> None:
+    """A move written before the column existed takes its sighting day, one sighting day at a time."""
     from lib_db import query_dicts
 
-    days = [str(r["on_day"]) for r in query_dicts(
-        db, "SELECT DISTINCT on_day FROM uscis_sample_events WHERE on_day >= ? ORDER BY on_day", [since])]
-    changed = 0
-    for day in days:
-        db.execute("UPDATE uscis_sample_events SET decided_on = on_day WHERE on_day = ? AND decided_on IS NULL", [day])
-        res = db.execute(
-            "UPDATE uscis_sample_events SET decided_on = (SELECT h.usc_on FROM uscis_sample_history h "
-            "WHERE h.receipt = uscis_sample_events.receipt AND h.first_seen = uscis_sample_events.on_day "
-            "AND h.status = uscis_sample_events.to_status) "
-            "WHERE on_day = ? AND EXISTS (SELECT 1 FROM uscis_sample_history h WHERE h.receipt = uscis_sample_events.receipt "
-            "AND h.first_seen = uscis_sample_events.on_day AND h.status = uscis_sample_events.to_status "
-            "AND h.usc_on IS NOT NULL AND h.usc_on <= uscis_sample_events.on_day "
-            "AND h.usc_on >= date(uscis_sample_events.on_day, ?) AND h.usc_on != uscis_sample_events.decided_on)",
-            [day, f"-{DECIDED_WINDOW_DAYS} days"],
-        )
-        changed += int(res["response"]["result"].get("affected_row_count") or 0)
-    return changed
+    for r in query_dicts(db, "SELECT DISTINCT on_day FROM uscis_sample_events WHERE on_day >= ? ORDER BY on_day", [since]):
+        db.execute("UPDATE uscis_sample_events SET decided_on = on_day WHERE on_day = ? AND decided_on IS NULL",
+                   [str(r["on_day"])])
 
 
-def refine_recent(db) -> str:
-    """The last REFINE_DAYS days' moves re-dated, as a note for the run (never a crash of the load)."""
-    try:
-        from lib_days import today_et
-
-        since = (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat()
-        return f", {refine_decided(db, since):,} decisions re-dated by USCIS's notice"
-    except Exception as exc:  # noqa: BLE001 - the load is in; the page keeps the days it had
-        return f"; re-dating decisions failed: {type(exc).__name__}: {str(exc)[:120]}"
+def redate(db, history_path: str, since: str, budget_s: float = REDATE_BUDGET_S) -> str:
+    """Date the moves first seen since `since` by USCIS's own notices, from a history file; a note for the run."""
+    if not os.path.exists(history_path):
+        return ", no history file to date decisions from"
+    ensure_events(db)
+    stmts = Drained(redate_statements(iter_history(history_path), since))
+    stopped = run_guarded(db, stmts, time.time(), per_request=500, budget_s=budget_s)
+    return f", decisions dated by USCIS's notices{'' if stmts.done else f' (stopped: {stopped})'}"
 
 
 def made_after(made_at, loaded_at) -> bool:
@@ -712,8 +722,6 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
         except Exception as exc:  # noqa: BLE001 - the cases are in; the run still ends red, naming why
             status = "failed"
             note += f"; the day's moves by block failed: {type(exc).__name__}: {str(exc)[:120]}"
-    # The new moves start on the day the sample saw them; the history already holds most notices' dates.
-    note += refine_recent(db)
     landed = record_run(db, SCRIPT, status=status, rows_written=upserts + deletes + events, note=note,
                         started_at=started)
     return 0 if landed and status == "ok" else 1
@@ -1053,8 +1061,10 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
         os.remove(figures_path)
     note = (f"{as_of}: {count:,} history rows, {counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, "
             f"{counts.get('delete', 0):,} deleted, {len(figs['figures'])} step figures")
-    # The history brings each notice's own date: the last weeks' decisions take USCIS's day.
-    note += refine_recent(db)
+    # The history brings each notice's own date: the last weeks' decisions take USCIS's day (small keyed writes).
+    from lib_days import today_et
+
+    note += redate(db, prev_path, (today_et() - dt.timedelta(days=REFINE_DAYS)).isoformat())
     print(note)
     return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=sum(counts.values()),
                            note=note, started_at=started) else 1
@@ -1093,6 +1103,7 @@ def main() -> int:
     h.add_argument("--budget-min", type=float, default=None,
                    help="stop the writes cleanly after this many minutes from the start (the caller's limit, less a margin)")
     r = sub.add_parser("redate", help="date the decisions since a day by USCIS's own notices (the column, its index, the days)")
+    r.add_argument("folder", help="the sample's folder (its loaded/sample-history.csv is read)")
     r.add_argument("--since", required=True, help="the first sighting day to re-date, YYYY-MM-DD")
     args = ap.parse_args()
     if args.cmd == "redate":
@@ -1102,7 +1113,9 @@ def main() -> int:
 
         db = Database()
         ensure_events(db)
-        print(f"{refine_decided(db, args.since):,} decisions re-dated by USCIS's notice since {args.since}")
+        fill_decided(db, args.since)
+        path = os.path.join(args.folder, LOADED, "sample-history.csv")
+        print(f"since {args.since}" + redate(db, path, args.since, budget_s=40 * 60))
         return 0
     if args.cmd == "typed":
         return load_typed(args.folder)
