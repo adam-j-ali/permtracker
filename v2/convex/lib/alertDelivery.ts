@@ -166,6 +166,11 @@ export async function deliverAlert(ctx: ActionCtx, item: AlertItem): Promise<Del
     headers: oneClickHeaders(item.listUnsubscribe),
   }, { refs: [item.ref] });
   if (result.error) {
+    // An address on the blocklist can never take mail: its follows end here, or the alert would stay owed and be
+    // tried, and charged, on every run (convex/undeliverable.ts).
+    if (result.error.name === "EmailBlocked") {
+      await ctx.runMutation(internal.undeliverable.stopMailTo, { emails: [item.email], reason: "blocked" });
+    }
     return { status: "failed", error: `${result.error.name}: ${result.error.message}` };
   }
   await ctx.runMutation(internal.alertOutbox.recordDirect, {
