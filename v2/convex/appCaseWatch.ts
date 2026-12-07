@@ -66,6 +66,8 @@ import { placeholders, query, type Row, type Statement } from "./lib/publicMirro
 import { dayDolActed } from "./lib/alertNextSteps";
 import { recordError } from "./lib/errorRecording";
 import { raiseCaseNotice } from "./lib/caseChangeNotice";
+import { queueSavedCaseNote } from "./congratsNotes";
+import { isLapse } from "./lib/caseWatchRules";
 import { createLogger } from "./lib/logging";
 
 const log = createLogger("appCaseWatch");
@@ -344,6 +346,9 @@ export const sweepAppCaseStatuses = internalAction({
         previousStatus: r.liveStatus,
         status: current.status,
         isFinal: current.isFinal,
+        // A certification running out on its own clock is recorded and told to no one, as every case alert does
+        // (convex/lib/caseWatchRules.ts).
+        ...(isLapse(r.liveStatus, current.status) ? { quiet: true } : {}),
       });
       if (res.changed) changed += 1;
       if (res.notified) notified += 1;
@@ -411,6 +416,8 @@ export const recordLiveChange = internalMutation({
     previousStatus: v.string(),
     status: v.string(),
     isFinal: v.boolean(),
+    /** Record the change and tell no one: a certification lapsing on its own clock. */
+    quiet: v.optional(v.boolean()),
   },
   returns: v.object({
     changed: v.boolean(),
@@ -439,6 +446,8 @@ export const recordLiveChange = internalMutation({
       updatedAt: now,
     });
 
+    if (args.quiet === true) return { changed: true, notified: false, emailed: false };
+
     const ownerEmail = (await ctx.db.get(caseDoc.userId))?.email;
     const { emailed } = await raiseCaseNotice(ctx, caseDoc, {
       title: "DOL updated this case",
@@ -451,6 +460,16 @@ export const recordLiveChange = internalMutation({
       email: !ownerEmail || !(await hasPublicSubscription(ctx, ownerEmail, caseDoc.caseNumber)),
       ...(args.isFinal ? { dolDecision: { decidedOn: dayDolActed(now) } } : {}),
     });
+    // A decision DOL made well while the account watched earns the founder's note (convex/congratsNotes.ts).
+    if (args.isFinal) {
+      await queueSavedCaseNote(ctx, {
+        caseId: caseDoc._id,
+        userId: caseDoc.userId,
+        caseNumber: caseDoc.caseNumber,
+        status: args.status,
+        decidedAt: now,
+      });
+    }
 
     return { changed: true, notified: true, emailed };
   },

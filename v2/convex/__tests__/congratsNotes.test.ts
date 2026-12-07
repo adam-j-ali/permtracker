@@ -3,9 +3,10 @@
  * recorded once. The rules and the words are tested in convex/lib/congratsNote.test.ts.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createTestContext } from "../../test-utils/convex";
 import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
 import { NOTES_FROM_MS } from "../lib/congratsNote";
 
 /** 2:15 PM EDT, Monday Oct 19 2026: due Wednesday Oct 21. */
@@ -365,5 +366,126 @@ describe("congratsNotes.due: USCIS receipts", () => {
     expect(fri.notes).toHaveLength(0);
     const rows = await t.run((ctx) => ctx.db.query("congratsNotes").collect());
     expect(rows.map((r) => r.reason).sort()).toEqual(["the alert is gone", "the case moved again"]);
+  });
+});
+
+describe("congratsNotes.due: never a card that went wrong", () => {
+  it("writes no note for a card returned to USCIS, destroyed or undeliverable, though USCIS files them as approved", async () => {
+    const t = createTestContext();
+    await receiptWatch(t, { receipt: "IOE0000000021", email: "r1@example.com", told: "Card Was Returned To USCIS" });
+    await receiptWatch(t, { receipt: "IOE0000000022", email: "r2@example.com", told: "Card Was Destroyed" });
+    await receiptWatch(t, { receipt: "IOE0000000023", email: "r3@example.com", told: "Card Was Determined As Undeliverable By The Post Office" });
+    await receiptWatch(t, { receipt: "IOE0000000024", email: "r4@example.com", told: "Card Is Being Returned to USCIS by Post Office" });
+    const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
+    expect(fri.notes).toHaveLength(0);
+  });
+});
+
+describe("congratsNotes.due: a case saved in an account", () => {
+  async function saver(t: ReturnType<typeof createTestContext>, email: string, numbers: string[]) {
+    return t.run(async (ctx) => {
+      const userId = await ctx.db.insert("users", { email });
+      const ids = [];
+      for (const caseNumber of numbers) {
+        ids.push(
+          await ctx.db.insert("cases", {
+            userId,
+            employerName: "ACME Robotics",
+            positionTitle: "Software Engineer",
+            caseNumber,
+            caseStatus: "eta9089",
+            progressStatus: "filed",
+            rfiEntries: [],
+            rfeEntries: [],
+            notes: [],
+            isProfessionalOccupation: false,
+            isFavorite: false,
+            priorityLevel: "normal",
+            tags: [],
+            calendarSyncEnabled: true,
+            documents: [],
+            recruitmentApplicantsCount: 0,
+            additionalRecruitmentMethods: [],
+            liveStatus: "ANALYST REVIEW",
+            liveStatusSeenAt: MON - 30 * DAY,
+            liveStatusIsFinal: false,
+            createdAt: MON - 40 * DAY,
+            updatedAt: MON - 40 * DAY,
+          }),
+        );
+      }
+      return ids;
+    });
+  }
+
+  /** DOL certifies the case while the account watches it: the saved-case watch records the change on Monday. */
+  async function certify(t: ReturnType<typeof createTestContext>, caseId: Id<"cases">) {
+    await t.mutation(internal.appCaseWatch.recordLiveChange, {
+      caseId,
+      previousStatus: "ANALYST REVIEW",
+      status: "CERTIFIED",
+      isFinal: true,
+    });
+  }
+
+  it("congratulates a saved case DOL certified while its account watched it", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(MON);
+      const t = createTestContext();
+      const [caseId] = await saver(t, "Saver@Example.com", ["G-100-26070-555555"]);
+      await certify(t, caseId!);
+      const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
+      expect(fri.notes).toHaveLength(1);
+      expect(fri.notes[0]!.email).toBe("saver@example.com");
+      expect(fri.notes[0]!.body).toContain("your PERM case, G-100-26070-555555, and DOL has certified it");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("names a case once when its saved copy and a public alert on it both told the decision", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(MON);
+      const t = createTestContext();
+      const [caseId] = await saver(t, "both-ways@example.com", ["G-100-26070-123456"]);
+      await watch(t, { email: "both-ways@example.com", caseNumber: "G-100-26070-123456" });
+      await certify(t, caseId!);
+      const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
+      expect(fri.notes).toHaveLength(1);
+      expect(fri.notes[0]!.body.match(/G-100-26070-123456/g)).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("writes no note for an account that manages many cases: its decisions aren't one person's own", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(MON);
+      const t = createTestContext();
+      const ids = await saver(t, "office@example.com", ["G-100-26070-000001", "G-100-26070-000002", "G-100-26070-000003", "G-100-26070-000004"]);
+      await certify(t, ids[0]!);
+      const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
+      expect(fri.notes).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("drops a saved case's waiting note when the case is deleted before its day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(MON);
+      const t = createTestContext();
+      const [caseId] = await saver(t, "deleter@example.com", ["G-100-26070-777777"]);
+      await certify(t, caseId!);
+      await t.run(async (ctx) => ctx.db.patch(caseId!, { deletedAt: MON + DAY }));
+      const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
+      expect(fri.notes).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

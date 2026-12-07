@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { sendsAtOnce } from "../alertDelivery";
+import { alertIdempotencyKey, sendsAtOnce, type AlertItem } from "../alertDelivery";
 
 /**
  * Which alerts skip the day's one email. A case's own status change always goes at once. On a paid email plan
@@ -49,5 +49,35 @@ describe("which alerts go at once", () => {
     process.env.EMAIL_DAILY_LIMIT = "1600";
     // Act, Assert
     expect(sendsAtOnce("match")).toBe(false);
+  });
+});
+
+describe("an alert's idempotency key", () => {
+  const item = (over: Partial<AlertItem> = {}): AlertItem => ({
+    email: "person@example.com",
+    kind: "case",
+    ref: "case:abc",
+    subject: "Your PERM case is now CERTIFIED",
+    text: "DOL's status for PERM case G-100-26125-868956 has changed.\n\nWas: ANALYST REVIEW\nNow: CERTIFIED",
+    listUnsubscribe: "https://permtracker.app/x",
+    summary: { title: "G-100-26125-868956", line: "ANALYST REVIEW to CERTIFIED", url: "https://permtracker.app/y" },
+    ...over,
+  });
+
+  it("is the same for the same email, so a second try of it is one email at Resend", async () => {
+    expect(await alertIdempotencyKey(item())).toBe(await alertIdempotencyKey(item()));
+  });
+
+  it("differs for any other email: another status, another follow, another address", async () => {
+    const base = await alertIdempotencyKey(item());
+    expect(await alertIdempotencyKey(item({ text: "Was: CERTIFIED\nNow: ANALYST REVIEW" }))).not.toBe(base);
+    expect(await alertIdempotencyKey(item({ ref: "case:def" }))).not.toBe(base);
+    expect(await alertIdempotencyKey(item({ email: "other@example.com" }))).not.toBe(base);
+  });
+
+  it("names its kind and stays inside Resend's 256 characters", async () => {
+    const key = await alertIdempotencyKey(item({ kind: "block", text: "x".repeat(100_000) }));
+    expect(key).toMatch(/^block-alert\/[0-9a-f]{64}$/);
+    expect(key.length).toBeLessThanOrEqual(256);
   });
 });

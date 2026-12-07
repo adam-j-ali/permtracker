@@ -12,6 +12,7 @@ import { internal } from "../_generated/api";
 import { makeUnsubscribeToken } from "../lib/unsubscribeToken";
 import { blockNews, dueKeys, earnedKeys, nextSteps } from "../blockAlerts";
 import { parseBlockUpdate } from "../lib/blockUpdate";
+import { easternDay as easternDayOf } from "../lib/time";
 
 const SECRET = "test-unsubscribe-secret";
 const SERVER = "test-server-secret";
@@ -387,5 +388,147 @@ describe("the daily email of the blocks that moved", () => {
     expect((await dayMoves(t, { ...DAY_BODY, day: "Nov 30" })).status).toBe(400);
     expect((await dayMoves(t, { ...DAY_BODY, top: [{ block: "<script>", moves: 1, approved: 0, denied: 0 }] })).status).toBe(400);
     expect((await dayMoves(t, { ...DAY_BODY, top: Array.from({ length: 21 }, () => DAY_BODY.top[0]) })).status).toBe(400);
+  });
+});
+
+describe("sending a block's news", () => {
+  const SNAP = [{ block: "IOE09366", every: true, checked: 100000, byForm: { "I-765": counts(20000, 9000) } }];
+
+  /** Resend refuses every send for good while `refusing` is true, and takes it after. */
+  function flakyStub(): { sends: { to: string; subject: string }[]; refusing: { on: boolean } } {
+    const sends: { to: string; subject: string }[] = [];
+    const refusing = { on: true };
+    global.fetch = (async (_url: unknown, init?: { body?: string }) => {
+      const body = init?.body ? JSON.parse(init.body) : {};
+      if (refusing.on) {
+        return new Response(JSON.stringify({ statusCode: 422, name: "validation_error", message: "The request is invalid." }), {
+          status: 422,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      sends.push({ to: String(body.to ?? ""), subject: String(body.subject ?? "") });
+      return new Response(JSON.stringify({ id: "stub" }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }) as unknown as typeof fetch;
+    return { sends, refusing };
+  }
+
+  it("sends a follow its news once when two runs for the block overlap", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    await follow(t, "twice@example.com");
+    await update(t, SNAP);
+    // The load's own scheduled run, and two more at the same moment (a second load, a POST sent again).
+    await Promise.all([
+      t.action(internal.blockAlerts.sendForBlock, { block: "IOE09366" }),
+      t.action(internal.blockAlerts.sendForBlock, { block: "IOE09366" }),
+    ]);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => s.to === "twice@example.com")).toHaveLength(1);
+  });
+
+  it("records a failed send where the owner reads, and sends it on the next run", async () => {
+    const t = createTestContext();
+    const { sends, refusing } = flakyStub();
+    await follow(t, "later@example.com");
+    await update(t, SNAP);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => s.to === "later@example.com")).toHaveLength(0);
+    const errors = await t.run(async (ctx) => ctx.db.query("systemErrors").collect());
+    expect(errors.some((e) => e.operation === "blockAlerts.sendForBlock")).toBe(true);
+
+    refusing.on = false;
+    await t.action(internal.blockAlerts.sendForBlock, { block: "IOE09366" });
+    expect(sends.filter((s) => s.to === "later@example.com")).toHaveLength(1);
+  });
+
+  it("finishes the day's email for a follower a failed send held back, when the day is posted again", async () => {
+    const t = createTestContext();
+    const { sends, refusing } = flakyStub();
+    await follow(t, "daily-late@example.com", "DAILY", { form: undefined });
+    await dayMoves(t, DAY_BODY);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => s.to === "daily-late@example.com")).toHaveLength(0);
+
+    // The server posts the same day after its next load: the follower still owed it gets it, once.
+    refusing.on = false;
+    await dayMoves(t, DAY_BODY);
+    await finishScheduledNow(t);
+    await dayMoves(t, DAY_BODY);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => s.to === "daily-late@example.com")).toHaveLength(1);
+  });
+});
+
+describe("what's been told, kept", () => {
+  it("never forgets a milestone or the block's last number, however many weekly summaries follow", async () => {
+    const t = createTestContext();
+    stub();
+    const weeks = Array.from({ length: 99 }, (_, i) => `week:2025-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 28) + 1).padStart(2, "0")}-${i}`);
+    const id = await follow(t, "keeper@example.com", "IOE09366", { toldKeys: ["every", "m25:I-765", "m50:I-765", ...weeks] });
+    await t.mutation(internal.blockAlerts.recordTold, { id, keys: ["week:2027-01-04"] });
+    await t.mutation(internal.blockAlerts.recordTold, { id, keys: ["week:2027-01-11"] });
+    const row = await t.run(async (ctx) => ctx.db.get(id));
+    expect(row!.toldKeys).toEqual(expect.arrayContaining(["every", "m25:I-765", "m50:I-765", "week:2027-01-11"]));
+    expect(row!.toldKeys!.length).toBeLessThanOrEqual(100);
+    // So the next load tells nothing old again.
+    expect(dueKeys({ every: true, byForm: { "I-765": counts(20000, 11000) } }, "I-765", row!.toldKeys!, null)).toEqual([]);
+  });
+});
+
+describe("on the free email plan, where a block's news waits for the day's one email", () => {
+  it("bundles a block's news for an address that also watches a receipt, as for one that follows two blocks", async () => {
+    vi.stubEnv("EMAIL_DAILY_LIMIT", "100");
+    const t = createTestContext();
+    const { sends } = stub();
+    await follow(t, "two-things@example.com");
+    await t.run(async (ctx) =>
+      ctx.db.insert("uscisWatches", { email: "two-things@example.com", receipt: "IOE0000000005", createdAt: Date.now(), confirmedAt: Date.now() }),
+    );
+    await update(t, [{ block: "IOE09366", every: true, checked: 100000, byForm: { "I-765": counts(20000, 9000) } }]);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => s.to === "two-things@example.com"), "it waits for the day's one email").toHaveLength(0);
+    const queued = (await t.run(async (ctx) => ctx.db.query("alertOutbox").collect())).filter((r) => r.status === "queued");
+    expect(queued).toHaveLength(1);
+  });
+
+  it("drops a waiting block email when that one block is turned off on the preferences page", async () => {
+    vi.stubEnv("EMAIL_DAILY_LIMIT", "100");
+    const t = createTestContext();
+    const { sends } = stub();
+    const id = await follow(t, "waiting@example.com");
+    // Already mailed today, so the news waits in the outbox for tomorrow's email.
+    await t.run(async (ctx) =>
+      ctx.db.insert("alertRecipients", { email: "waiting@example.com", lastSentDay: easternDayOf(Date.now()), lastSentAt: Date.now(), emailsSent: 1 }),
+    );
+    await update(t, [{ block: "IOE09366", every: true, checked: 100000, byForm: { "I-765": counts(20000, 9000) } }]);
+    await finishScheduledNow(t);
+    const waiting = async () =>
+      (await t.run(async (ctx) => ctx.db.query("alertOutbox").collect())).filter((r) => r.status === "queued");
+    expect(await waiting()).toHaveLength(1);
+
+    const token = await makeUnsubscribeToken("waiting@example.com", SECRET, "prefs");
+    await t.mutation(internal.emailPrefs.disableByToken, { token, kind: "block", id });
+    expect(await waiting()).toHaveLength(0);
+    expect(sends.filter((s) => s.to === "waiting@example.com")).toHaveLength(0);
+  });
+});
+
+describe("the stop link in a block's email", () => {
+  it("stops following that one block, as it says, and leaves the address's other blocks", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    const here = await follow(t, "two-blocks@example.com", "IOE09366");
+    const other = await follow(t, "two-blocks@example.com", "IOE09373");
+    await update(t, [{ block: "IOE09366", every: true, checked: 100000, byForm: { "I-765": counts(20000, 9000) } }]);
+    await finishScheduledNow(t);
+    const mail = sends.find((s) => s.to === "two-blocks@example.com");
+    const link = /Stop following IOE09366: (\S+)/.exec(mail!.text)?.[1];
+    expect(link).toBeDefined();
+    const url = new URL(link!);
+    const res = await t.fetch(`${url.pathname}${url.search}`, { method: "POST" });
+    expect(res.status).toBe(200);
+    const rows = await t.run(async (ctx) => ({ here: await ctx.db.get(here), other: await ctx.db.get(other) }));
+    expect(rows.here?.unsubscribedAt).toBeTypeOf("number");
+    expect(rows.other?.unsubscribedAt, "the other block keeps its emails").toBeUndefined();
   });
 });

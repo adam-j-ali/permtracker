@@ -5,6 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { dueKeys } from "./blockAlerts";
 import { TELEGRAM_SEND_CAP } from "./lib/alertBudgets";
+import { countRun } from "./channelSends";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { one, placeholders, query, type Statement } from "./lib/publicMirror";
@@ -12,6 +13,7 @@ import { sendTelegram, telegramToken, tokenReady, type TelegramOutcome } from ".
 import { blockMessage, bulletinMessage, caseMessage, receiptMessage, type TelegramMessage } from "./lib/telegramWords";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
 import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
+import { caseWatchStep } from "./lib/caseWatchRules";
 import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCaseNumber";
 
 /**
@@ -100,11 +102,13 @@ export const sendForReceipts = internalAction({
         if (row.lastSeenStatus === undefined || row.lastSeenStatus === status) continue;
         if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
           log.error("receipt Telegram send stopped early; the rest wait for the next check", out);
+          await countRun(ctx, "telegram", { ...out, held: 1 });
           return out;
         }
         const claim = await ctx.runMutation(internal.telegramAlerts.claimStatus, { id: row.id, status });
         if (claim.spent) {
           log.error("the day's Telegram messages are spent; receipts wait for the next check", out);
+          await countRun(ctx, "telegram", { ...out, held: 1 });
           return out;
         }
         if (claim.previous === null) continue;
@@ -121,6 +125,7 @@ export const sendForReceipts = internalAction({
       }
     }
     log.info("receipt Telegram send", out);
+    await countRun(ctx, "telegram", out);
     return out;
   },
 });
@@ -139,14 +144,17 @@ export const sendForBlock = internalAction({
     const token = await tokenReady(ctx, "telegramSend.sendForBlock");
     if (!token) return out;
     const run = new Run(ctx, token, "telegramSend.sendForBlock.delivery");
+    let held = 0;
     for (const row of owed) {
       if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
         log.error("block Telegram send stopped early; the rest wait for the next load", out);
+        held = 1;
         break;
       }
       const claim = await ctx.runMutation(internal.telegramAlerts.claimBlock, { id: row.id, keys: row.keys });
       if (claim.spent) {
         log.error("the day's Telegram messages are spent; block news waits for the next load", out);
+        held = 1;
         break;
       }
       if (claim.keys.length === 0) continue;
@@ -162,11 +170,12 @@ export const sendForBlock = internalAction({
       }
     }
     log.info("block Telegram send", out);
+    await countRun(ctx, "telegram", { ...out, held });
     return out;
   },
 });
 
-type SweepRow = { id: Id<"telegramFollows">; chatId: string; caseNumber?: string; category?: string; country?: string; lastSeenStatus?: string; lastSeenBulletin?: string; lastSeenCutoff?: string };
+type SweepRow = { id: Id<"telegramFollows">; chatId: string; caseNumber?: string; decidedAt?: number; category?: string; country?: string; lastSeenStatus?: string; lastSeenBulletin?: string; lastSeenCutoff?: string };
 
 async function readAll(ctx: ActionCtx, kind: "case" | "bulletin"): Promise<SweepRow[]> {
   const rows: SweepRow[] = [];
@@ -215,24 +224,38 @@ export const sweepCases = internalAction({
     }
 
     let run: Run | null = null;
+    let held = 0;
+    /** Chats Telegram refused for good; `out.closed` also counts follows a decision ended, which the report doesn't. */
+    let gone = 0;
     for (const r of rows) {
       const cur = r.caseNumber ? now.get(r.caseNumber) : undefined;
       if (!cur || !r.caseNumber) continue;
-      if (r.lastSeenStatus === undefined) {
-        await ctx.runMutation(internal.telegramAlerts.seedStatus, { id: r.id, status: cur.status });
+      // The same rule as the email alert and the browser notification (convex/lib/caseWatchRules.ts).
+      const step = caseWatchStep(r, cur, Date.now());
+      if (step === "seed") {
+        await ctx.runMutation(internal.telegramAlerts.seedStatus, { id: r.id, status: cur.status, isFinal: cur.isFinal });
         out.seeded++;
         continue;
       }
-      if (cur.status === r.lastSeenStatus) continue;
+      if (step === "same") continue;
+      if (step === "lapse" || step === "decide" || step === "retire") {
+        await ctx.runMutation(internal.telegramAlerts.caseStep, { id: r.id, step, status: cur.status, isFinal: cur.isFinal });
+        if (step === "retire") out.closed++;
+        continue;
+      }
       if (!run) {
         const token = await tokenReady(ctx, "telegramSend.sweepCases");
         if (!token) return out;
         run = new Run(ctx, token, "telegramSend.sweepCases.delivery");
       }
-      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) break;
+      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
+        held = 1;
+        break;
+      }
       const claim = await ctx.runMutation(internal.telegramAlerts.claimStatus, { id: r.id, status: cur.status });
       if (claim.spent) {
         log.error("the day's Telegram messages are spent; cases wait for the next sweep", out);
+        held = 1;
         break;
       }
       if (claim.previous === null) continue;
@@ -240,16 +263,18 @@ export const sweepCases = internalAction({
       if (outcome.outcome === "sent") {
         out.sent++;
         // The claim already moved the follow to the new status, so a failed record leaves it there: never sent twice.
-        await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: cur.isFinal }).catch(() => undefined);
-        if (cur.isFinal) out.closed++;
+        await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: false }).catch(() => undefined);
+        await ctx.runMutation(internal.telegramAlerts.caseStep, { id: r.id, step: "told", status: cur.status, isFinal: cur.isFinal }).catch(() => undefined);
       } else if (outcome.outcome === "gone") {
         out.closed++;
+        gone++;
       } else {
         out.failed++;
         await ctx.runMutation(internal.telegramAlerts.unclaimStatus, { id: r.id, claimed: cur.status, previous: claim.previous, count: counts5(outcome) });
       }
     }
     log.info("case Telegram sweep", out);
+    await countRun(ctx, "telegram", { sent: out.sent, failed: out.failed, closed: gone, held });
     return out;
   },
 });
@@ -270,6 +295,7 @@ export const sweepBulletin = internalAction({
     const finalAction = JSON.parse(String(latest.final_action)) as Record<string, Record<string, string>>;
 
     let run: Run | null = null;
+    let held = 0;
     for (const r of rows) {
       if (!r.category || !r.country) continue;
       const cutoff = finalAction[r.category]?.[r.country];
@@ -286,11 +312,15 @@ export const sweepBulletin = internalAction({
         if (!token) return out;
         run = new Run(ctx, token, "telegramSend.sweepBulletin.delivery");
       }
-      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) break;
+      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
+        held = 1;
+        break;
+      }
       // A line that held only moves its month on; a move is claimed and charged.
       const claim = await ctx.runMutation(internal.telegramAlerts.claimBulletin, { id: r.id, month, cutoff });
       if (claim.spent) {
         log.error("the day's Telegram messages are spent; bulletin lines wait for the next hour", out);
+        held = 1;
         break;
       }
       if (!claim.send) continue;
@@ -307,6 +337,7 @@ export const sweepBulletin = internalAction({
       }
     }
     log.info("bulletin Telegram sweep", out);
+    await countRun(ctx, "telegram", { ...out, held });
     return out;
   },
 });

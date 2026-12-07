@@ -21,7 +21,7 @@ import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { SITE_URL } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
-import { ACCUMULATING_KINDS, oneClickHeaders } from "./lib/alertDelivery";
+import { ACCUMULATING_KINDS, alertIdempotencyKey, oneClickHeaders } from "./lib/alertDelivery";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
@@ -83,6 +83,17 @@ async function liveAtMostTwo(ctx: QueryCtx, email: string): Promise<number> {
   }
   for await (const r of ctx.db.query("dolQueueAlerts").withIndex("by_email", (q) => q.eq("email", email))) {
     if (r.confirmedAt !== undefined && r.unsubscribedAt === undefined && r.notifiedAt === undefined) {
+      if (++n >= 2) return n;
+    }
+  }
+  // A USCIS receipt watch (deleted when stopped) and a receipt block follow are things the address follows too.
+  for await (const r of ctx.db.query("uscisWatches").withIndex("by_email", (q) => q.eq("email", email))) {
+    if (r.confirmedAt !== undefined) {
+      if (++n >= 2) return n;
+    }
+  }
+  for await (const r of ctx.db.query("blockAlerts").withIndex("by_email", (q) => q.eq("email", email))) {
+    if (r.confirmedAt !== undefined && r.unsubscribedAt === undefined && r.pendingBlock === undefined) {
       if (++n >= 2) return n;
     }
   }
@@ -430,9 +441,17 @@ export const sendBundles = internalAction({
           html,
           text,
           ...(stopUrl ? { headers: oneClickHeaders(stopUrl) } : {}),
-        }, { refs: items.map((i) => i.ref) });
+        }, {
+          refs: items.map((i) => i.ref),
+          // The bundle's own key, from what it carries: a second run over the same waiting items is one email.
+          idempotencyKey: await alertIdempotencyKey({ email, kind: "bundle", ref: items.map((i) => i.ref).join(","), subject, text }),
+        });
         if (result.error) {
           failed += 1;
+          // An address on the blocklist can never take mail: its follows end, as a direct send's do (deliverAlert).
+          if (result.error.name === "EmailBlocked") {
+            await ctx.runMutation(internal.undeliverable.stopMailTo, { emails: [email], reason: "blocked" });
+          }
           const gaveUp = await ctx.runMutation(internal.alertOutbox.markAttempt, {
             ids,
             error: `${result.error.name}: ${result.error.message}`,
@@ -491,6 +510,12 @@ export const prune = internalMutation({
     for await (const r of ctx.db
       .query("budgetRefusals")
       .withIndex("by_day_pool", (q) => q.lt("day", oldDay))) {
+      await ctx.db.delete(r._id);
+    }
+    // The browser-notification and Telegram counts (convex/channelSends.ts), on the same month: two rows a day.
+    for await (const r of ctx.db
+      .query("channelSendDays")
+      .withIndex("by_day_channel", (q) => q.lt("day", oldDay))) {
       await ctx.db.delete(r._id);
     }
     // The password-reset counts (convex/lib/authOutcomes.ts), on the same month: three rows a day.

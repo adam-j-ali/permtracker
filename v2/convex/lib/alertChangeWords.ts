@@ -4,14 +4,18 @@
  * on these, so an email and a message about one change can't tell it two ways. A receipt block's news has its own
  * shared words already (`blockNews` in convex/blockAlerts.ts).
  */
+import { cutoffWords } from "./bulletinPushWords";
 import { seriesLabel } from "./mailKinds";
 import { monthLabel } from "./newsletterCompose";
 
-/** A bulletin cell in words: State's "C" and "U" spelled out, a date as State printed it ("01JAN13"). */
+/**
+ * A bulletin cell in words: State's "C" and "U" spelled out, a date spelled as its browser notification spells it
+ * ("01JAN13" is "January 1, 2013"), and a cell it can't read as State printed it.
+ */
 export function cutoffInWords(cutoff: string): string {
   if (cutoff === "C") return "Current (open to every priority date)";
   if (cutoff === "U") return "Unavailable (no visa numbers)";
-  return cutoff;
+  return cutoffWords(cutoff);
 }
 
 /** A DOL case's move: which case, then what it was and what it is. `noun` is `programNoun` ("PERM case"). */

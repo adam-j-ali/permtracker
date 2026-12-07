@@ -16,7 +16,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { isEmailBlocked, isOwnTestAddress } from "./lib/emailBlocklist";
 import { easternDay } from "./lib/time";
 import {
@@ -25,6 +25,7 @@ import {
   composeNotes,
   dueOn,
   earnsNote,
+  isReceiptGoodNews,
   lateAfter,
   noteProgram,
 } from "./lib/congratsNote";
@@ -33,9 +34,23 @@ import {
 const ALERTS_READ = 5000;
 /** Notes one run hands back. */
 const DUE_READ = 200;
+/**
+ * Saved cases an account may hold and still earn a note for one of them. A person waiting on their own case saves a
+ * case or two; an account holding more manages other people's, and "your PERM case" would be the wrong words to it.
+ */
+export const SAVED_CASES_FOR_A_NOTE = 3;
 
 function norm(email: string): string {
   return email.trim().toLowerCase();
+}
+
+/** True when the address already has a note for this case number, from any of the three places a note comes from. */
+async function noteForCase(ctx: MutationCtx, email: string, caseNumber: string): Promise<boolean> {
+  const mine = await ctx.db
+    .query("congratsNotes")
+    .withIndex("by_email", (q) => q.eq("email", email))
+    .take(50);
+  return mine.some((n) => n.caseNumber === caseNumber);
 }
 
 /** Why this address gets no note for this case, or null when it may. */
@@ -86,7 +101,7 @@ async function enqueueReceipts(ctx: MutationCtx, now: number): Promise<number> {
     if (w.confirmedAt === undefined || toldAt === undefined || !w.lastAlertedStatus) continue;
     if (toldAt < NOTES_FROM_MS || toldAt < now - LOOK_BACK_MS || w.confirmedAt >= toldAt) continue;
     const rec = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", w.receipt)).first();
-    if (!rec || rec.group !== "approved" || rec.status !== w.lastAlertedStatus) continue;
+    if (!rec || rec.group !== "approved" || rec.status !== w.lastAlertedStatus || !isReceiptGoodNews(rec.status)) continue;
     const existing = await ctx.db
       .query("congratsNotes")
       .withIndex("by_watch", (q) => q.eq("watchId", w._id))
@@ -127,6 +142,8 @@ async function enqueue(ctx: MutationCtx, now: number): Promise<number> {
       .withIndex("by_alert", (q) => q.eq("alertId", row._id))
       .take(10);
     if (existing.some((n) => n.decidedAt === decidedAt)) continue;
+    // The same case saved in the account told this decision first: one note names it once.
+    if (await noteForCase(ctx, norm(row.email), row.caseNumber)) continue;
     const reason = await addressBlocked(ctx, row);
     await ctx.db.insert("congratsNotes", {
       alertId: row._id,
@@ -152,7 +169,18 @@ async function stale(ctx: MutationCtx, note: Doc<"congratsNotes">, today: string
     const w = await ctx.db.get(note.watchId);
     if (!w) return "the alert is gone";
     const rec = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", w.receipt)).first();
-    if (!rec || rec.group !== "approved") return "the case moved again";
+    if (!rec || rec.group !== "approved" || !isReceiptGoodNews(rec.status)) return "the case moved again";
+    const out = await ctx.db
+      .query("congratsNoteOptOuts")
+      .withIndex("by_email", (q) => q.eq("email", note.email))
+      .first();
+    return out ? "asked not to be written to again" : null;
+  }
+  if (note.caseId !== undefined) {
+    const saved = await ctx.db.get(note.caseId);
+    if (!saved || saved.deletedAt !== undefined || saved.isSample === true) return "the saved case is gone";
+    if (saved.liveStatusSeenAt !== note.decidedAt) return "the case moved again";
+    if (noteProgram(saved.caseNumber ?? "", saved.liveStatus) !== note.program) return "the status changed";
     const out = await ctx.db
       .query("congratsNoteOptOuts")
       .withIndex("by_email", (q) => q.eq("email", note.email))
@@ -171,6 +199,52 @@ async function stale(ctx: MutationCtx, note: Doc<"congratsNotes">, today: string
     .first();
   if (optedOut) return "asked not to be written to again";
   return null;
+}
+
+/**
+ * A note for a case saved in an account, the moment the saved-case watch records DOL deciding it well
+ * (`appCaseWatch.recordLiveChange`, which only ever sees a change from a status it already held, so the account was
+ * watching before DOL decided). Only for an account holding SAVED_CASES_FOR_A_NOTE live cases or fewer, and once per
+ * address across every kind of note, as the alerts' notes are.
+ */
+export async function queueSavedCaseNote(
+  ctx: MutationCtx,
+  c: { caseId: Id<"cases">; userId: Id<"users">; caseNumber: string | undefined; status: string; decidedAt: number },
+): Promise<boolean> {
+  if (!c.caseNumber || c.decidedAt < NOTES_FROM_MS) return false;
+  const program = noteProgram(c.caseNumber, c.status);
+  if (!program) return false;
+  const user = await ctx.db.get(c.userId);
+  if (!user || user.deletedAt !== undefined || !user.email) return false;
+  const saved = (
+    await ctx.db
+      .query("cases")
+      .withIndex("by_user_and_deleted", (q) => q.eq("userId", c.userId).eq("deletedAt", undefined))
+      .take(SAVED_CASES_FOR_A_NOTE + 5)
+  ).filter((k) => k.isSample !== true);
+  if (saved.length > SAVED_CASES_FOR_A_NOTE) return false;
+  const email = norm(user.email);
+  const had = await ctx.db
+    .query("congratsNotes")
+    .withIndex("by_case", (q) => q.eq("caseId", c.caseId))
+    .take(10);
+  if (had.some((n) => n.decidedAt === c.decidedAt)) return false;
+  // The same number's public alert told this decision first: one note names it once.
+  if (await noteForCase(ctx, email, c.caseNumber)) return false;
+  const reason = await addressBlocked(ctx, { email });
+  await ctx.db.insert("congratsNotes", {
+    caseId: c.caseId,
+    email,
+    caseNumber: c.caseNumber,
+    program,
+    status: c.status,
+    decidedAt: c.decidedAt,
+    dueOn: dueOn(c.decidedAt),
+    state: reason ? "skipped" : "due",
+    ...(reason ? { reason } : {}),
+    createdAt: c.decidedAt,
+  });
+  return reason === null;
 }
 
 const program = v.union(v.literal("perm"), v.literal("lca"), v.literal("pwd"), v.literal("receipt"));

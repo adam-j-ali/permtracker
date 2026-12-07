@@ -47,6 +47,35 @@ describe("dailyReport.facts", () => {
     expect(JSON.stringify(f)).not.toMatch(/@|hooks\.example\.org|acct_1/);
   });
 
+  it("reads the browser-notification and Telegram counts since yesterday, and no older day", async () => {
+    const t = createTestContext();
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("channelSendDays", { day: easternDay(now), channel: "telegram", sent: 3, failed: 1, closed: 0, held: 1 });
+      await ctx.db.insert("channelSendDays", { day: easternDay(now - 86_400_000), channel: "push", sent: 9, failed: 0, closed: 2, held: 0 });
+      await ctx.db.insert("channelSendDays", { day: easternDay(now - 3 * 86_400_000), channel: "push", sent: 50, failed: 5, closed: 0, held: 0 });
+    });
+    const f = await t.query(internal.dailyReport.facts, {});
+    expect(f.channels).toHaveLength(2);
+    expect(f.channels.reduce((n, r) => n + r.sent, 0)).toBe(12);
+  });
+
+  it("reads when the server last posted block counts and receipt results", async () => {
+    const t = createTestContext();
+    const now = Date.now();
+    expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({ blockDayAt: null, receiptResultsAt: null, receiptsWatched: 0 });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("blockDayMoves", { day: "2026-11-29", total: 5, blocks: 1, top: [], createdAt: now - 50 * 3_600_000 });
+      await ctx.db.insert("blockDayMoves", { day: "2026-11-30", total: 9, blocks: 2, top: [], createdAt: now - 2 * 3_600_000 });
+      await ctx.db.insert("uscisWatchMeta", { key: "main", receipts: 7, lastResultsAt: now - 3_600_000 });
+    });
+    expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({
+      blockDayAt: now - 2 * 3_600_000,
+      receiptResultsAt: now - 3_600_000,
+      receiptsWatched: 7,
+    });
+  });
+
   it("counts held mail by subject and domain, never an address", async () => {
     const t = createTestContext();
     const now = Date.now();

@@ -252,6 +252,36 @@ describe("the drain sends due retries first", () => {
     expect((await day(t))?.sent).toBe(1);
   });
 
+  it("tries a kept send again with the idempotency key its first try used", async () => {
+    process.env.AUTH_RESEND_KEY = "re_test_key";
+    const t = createTestContext();
+    await t.mutation(internal.emailLedger.enqueueRetry, {
+      kind: "alert",
+      to: "a@x.com",
+      payload: payload(),
+      error: "e",
+      quota: false,
+      idempotencyKey: "case-alert/0123",
+    });
+    vi.advanceTimersByTime(5 * 60 * 1000 + 1);
+    const keys: (string | null)[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if ((init?.method ?? "GET") === "POST") {
+          keys.push(new Headers(init?.headers).get("Idempotency-Key"));
+          return new Response(JSON.stringify({ id: "sent-1" }), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        return new Response(JSON.stringify({ object: "list", has_more: false, data: [] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+    await t.action(internal.confirmationQueue.drain, {});
+    expect(keys).toEqual(["case-alert/0123"]);
+  });
+
   it("waits when the day is at the list ceiling", async () => {
     process.env.AUTH_RESEND_KEY = "re_test_key";
     const t = createTestContext();
