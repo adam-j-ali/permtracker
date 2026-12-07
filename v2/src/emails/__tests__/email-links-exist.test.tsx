@@ -31,6 +31,7 @@ import { composeText, type DigestData } from "@convex/lib/newsletterCompose";
 import { oneClickUnsubscribeUrl } from "@convex/lib/prefsLink";
 import { receiptBlockUrl, receiptPageUrl } from "@convex/lib/uscisWatch";
 import { RATING_PATH } from "@convex/alertRatings";
+import { isClientLinkKey } from "@convex/lib/clientCaseLinks";
 import { anchorExists, sitePageFor } from "../../../test-utils/sitePages";
 
 import { AccountDeletionConfirm } from "../AccountDeletionConfirm";
@@ -41,6 +42,7 @@ import { BulletinMoved } from "../BulletinMoved";
 import { BulletinWeekly } from "../BulletinWeekly";
 import { CaseAlertConfirm } from "../CaseAlertConfirm";
 import { CaseStatusChanged, type CaseStatusChangedProps } from "../CaseStatusChanged";
+import { ClientCaseInvite } from "../ClientCaseInvite";
 import { DailyReport } from "../DailyReport";
 import { DailyUpdate } from "../DailyUpdate";
 import { DeadlineDigest } from "../DeadlineDigest";
@@ -292,6 +294,7 @@ const EMAILS: Array<[file: string, name: string, make: () => React.ReactElement]
     ],
   ),
   ["ReengagementNudge.tsx", "preview", () => preview(ReengagementNudge)],
+  ["ClientCaseInvite.tsx", "preview", () => preview(ClientCaseInvite)],
   ["ReminderCopy.tsx", "preview", () => preview(ReminderCopy)],
   ["ReminderInvite.tsx", "preview", () => preview(ReminderInvite)],
   ["StatusChange.tsx", "preview", () => preview(StatusChange)],
@@ -372,7 +375,8 @@ function brokenBecause(href: string): string | null {
   if (url.hostname !== "permtracker.app") return url.protocol === "https:" ? null : "not https";
   if (sitePageFor(url.pathname) === null) return "no page serves this path";
   const id = url.hash.slice(1);
-  if (id && !anchorExists(id)) return `no page writes the id "${id}"`;
+  // A client invitation's key rides after the `#` so no server sees it (convex/lib/clientCaseLinks.ts): not an anchor.
+  if (id && !isClientLinkKey(id) && !anchorExists(id)) return `no page writes the id "${id}"`;
   return null;
 }
 

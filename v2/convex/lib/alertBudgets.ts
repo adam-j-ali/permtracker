@@ -81,6 +81,12 @@ export const BUDGETS = {
    * by the daily reminder run beside the owner's own digest. At most one a day per confirmed recipient.
    */
   reminderCopy: { key: "reminder_copy_global", limit: 40, label: "Second-person deadline reminders" },
+  /**
+   * The email inviting a client to see a case an account keeps for them (convex/clientCaseLinks.ts): one per
+   * invitation, and one more if the account sends it again. An account sets it off for an address it types, so each
+   * account also has its own daily cap (CLIENT_INVITES_PER_ACCOUNT below).
+   */
+  clientInvite: { key: "client_invite_global", limit: 30, label: "Client case invitations" },
   /** Confirmations for the USCIS receipt tracking beta (convex/uscisAlerts.ts). */
   uscisConfirm: { key: "uscis_subscribe_global", limit: 30, label: "USCIS receipt confirmations" },
   /**
@@ -114,6 +120,7 @@ export const LIST_MAIL_POOLS = [
   "policyNotice",
   "reminderInvite",
   "reminderCopy",
+  "clientInvite",
   "uscisConfirm",
   "uscisAlert",
 ] as const satisfies readonly (keyof typeof BUDGETS)[];
@@ -189,6 +196,13 @@ export const EXTENSION_RECEIPTS_ACTION = "extension_receipt";
  * form to mail strangers. The global pool above bounds the day whatever the accounts do.
  */
 export const REMINDER_INVITES_PER_ACCOUNT = { limit: 5, windowMs: MS_PER_DAY };
+
+/**
+ * Client invitations one account may send a day, for every case together, a second send of one counting too: enough
+ * for a firm to share a morning's cases, too few to use the form to mail strangers. The global pool above bounds the
+ * day whatever the accounts do.
+ */
+export const CLIENT_INVITES_PER_ACCOUNT = { limit: 10, windowMs: MS_PER_DAY };
 
 /** Codes to one address, whatever kind: enough for a few resends, not a flood. */
 export const AUTH_MAIL_ADDRESS_KEY = "auth_mail_address";

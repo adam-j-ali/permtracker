@@ -11,6 +11,7 @@ import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { NVC_TIMELINE_OPEN } from "@convex/lib/communityTimeline";
 import { HOUSEHOLD_OPEN } from "@convex/households";
+import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarTypes";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
@@ -119,6 +120,22 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: HOUSEHOLD_OPEN,
     heading: "Case Data",
     says: /link\s+them\s+into\s+one\s+family\s+view[\s\S]{0,200}unlinking\s+or\s+deleting\s+a\s+case\s+removes\s+it\s+from\s+the\s+view/,
+  },
+  {
+    // On while the policy's section 2 names it (since Dec 7 2026), word for word as approved.
+    name: "CLIENT_LINK_OPEN (a law firm sharing a case with its client's account)",
+    on: CLIENT_LINK_OPEN,
+    heading: "A Case a Law Firm Shares With You",
+    says: new RegExp(
+      [
+        phrase("If a law firm's account invites you to see a case it keeps for you, we store your email address with the invitation."),
+        phrase("Once you accept, you see that case in your own account, read-only, and you can turn on its alerts."),
+        phrase("You or the firm can end the link at any time, and ending it removes the case from your account."),
+        phrase("The firm sees only that you accepted, never anything else in your account"),
+      ]
+        .map((r) => r.source)
+        .join("[\\s\"+]+"),
+    ),
   },
   {
     name: "CALENDAR_FEED_OPEN (a case's private calendar address)",

@@ -58,6 +58,8 @@ import { ViewToggle, type ViewMode } from "@/components/cases/ViewToggle";
 import { CaseListView } from "@/components/cases/CaseListView";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { CaseListEmptyState } from "@/components/cases/CaseListEmptyState";
+import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { useNavigationLoading } from "@/hooks/useNavigationLoading";
 import { CasesLoadingSkeleton, NewUserEmptyState } from "./components";
 import { sortCases } from "@convex/lib/caseListHelpers";
@@ -899,6 +901,10 @@ export function CasesPageClient() {
     // The tour points at this page's list; an account with no cases still gets the step (Oct 26 2026).
     return (
       <div data-tour="cases-list">
+        {/* A client's account may hold no cases of its own, only the ones shared with it: those first. */}
+        <ErrorBoundary fallback={<></>}>
+          <SharedWithYouList className="mb-8" />
+        </ErrorBoundary>
         <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={() => setImportModalOpen(true)} />
         {/* An account with no cases yet can bring its cases in: the moment someone with a spreadsheet arrives. */}
         <ImportModal
@@ -1006,6 +1012,11 @@ export function CasesPageClient() {
       </div>
 
       <CaseCapNotice truncated={caseListData.pagination.truncated} />
+
+      {/* Cases another account keeps for this one and shared with it, read-only (nothing when there are none). */}
+      <ErrorBoundary fallback={<></>}>
+        <SharedWithYouList />
+      </ErrorBoundary>
 
       {/* Filter Bar */}
       <CaseFilterBar

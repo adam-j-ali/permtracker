@@ -51,11 +51,27 @@ const REDACTED = "[redacted]";
 const SHARE_KEY = /((?:\/|%2F)share(?:\/|%2F)recruitment(?:\/|%2F))[A-Za-z0-9_-]+/gi;
 
 /**
- * A string with every share link's key replaced by "redacted", the path before it kept. PostHog's scrub below and
- * Sentry's (src/lib/sentryRedact.ts, scrubShareKeys) both use it, as does /api/client-error.
+ * The key in an invitation to see a case someone keeps for you (convex/lib/clientCaseLinks.ts): `pcl_` and 40 letters
+ * and digits, after the `#` of /cases/shared/accept, and carried in sign-in's `next` (encoded or not) or its `#`. The
+ * prefix stays, so a scrubbed address still says an invitation was there.
+ */
+const CLIENT_LINK_KEY = /pcl_[A-Za-z0-9]{40}/g;
+
+/**
+ * A string with every share link's key and every client invitation's key replaced by "redacted", the path before it
+ * kept. PostHog's scrub below and Sentry's (src/lib/sentryRedact.ts, scrubShareKeys) both use it, as does
+ * /api/client-error.
  */
 export function redactShareKey(s: string): string {
-  return s.replace(SHARE_KEY, "$1redacted");
+  return s.replace(SHARE_KEY, "$1redacted").replace(CLIENT_LINK_KEY, "pcl_redacted");
+}
+
+/**
+ * Whether a page address carries a client invitation's key anywhere: PostHog never starts on such a page load
+ * (src/instrumentation-client.ts), since its flags request sends the address and passes no before_send.
+ */
+export function carriesClientLinkKey(address: string): boolean {
+  return /pcl_[A-Za-z0-9]{40}/.test(address);
 }
 
 /** A string with every identifier replaced. */

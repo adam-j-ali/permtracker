@@ -1,0 +1,324 @@
+"use client";
+
+/**
+ * A case another account keeps for this one, read through its link (convex/clientCaseLinks.ts, sharedCase). The
+ * case page's reading parts only: the heading, the stage, DOL's live status, the road to the green card, the
+ * timeline and the case's numbers. Nothing here edits, deletes or uploads, and the server refuses the client every
+ * change to the case anyway. The client can turn on DOL's status alert for their own address, and remove the case
+ * from their account.
+ */
+
+import { use, useId, useState } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { useRouter } from "next/navigation";
+import { BellIcon, ListNumbersIcon, SignOutIcon } from "@phosphor-icons/react";
+
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import { caseTitle } from "@convex/lib/caseLabel";
+import { inviterAtStart } from "@convex/lib/clientCaseLinks";
+import { longDate } from "@convex/lib/months";
+import { AppBreadcrumb } from "../../../components/AppBreadcrumb";
+import { CaseRoadView } from "@/components/cases/detail/CaseRoadView";
+import { InlineCaseTimeline } from "@/components/cases/detail/InlineCaseTimeline";
+import { StageProgress } from "@/components/cases/detail/StageProgress";
+import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
+import { NotLegalAdviceNotice } from "@/components/legal/NotLegalAdviceNotice";
+import { CaseStageBadge } from "@/components/status/case-stage-badge";
+import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { caseRoadView } from "@/lib/caseRoadView";
+import { normaliseCaseNumber } from "@/lib/caseNumberShape";
+import { caseRoadOf, greenCardPathOf, shownProgress } from "@/lib/perm";
+import { pushWithProgress } from "@/lib/navigationProgress";
+import { readerToday } from "@/lib/readerToday";
+import { easternDay } from "@/lib/time";
+import { toast } from "@/lib/toast";
+
+type Shared = NonNullable<ReturnType<typeof useQuery<typeof api.clientCaseLinks.sharedCase>>>;
+type SharedCase = Shared["case"];
+
+/** The page's skeleton while the case loads: the heading, its badges, the road and the timeline. */
+export function SharedCaseSkeleton() {
+  return (
+    <div className="space-y-8" aria-busy={true}>
+      <div className="space-y-4">
+        <Skeleton variant="line" className="h-5 w-40" />
+        <Skeleton variant="line" className="h-9 w-72 max-w-full" />
+        <Skeleton variant="line" className="h-5 w-56" />
+        <div className="flex flex-wrap gap-2">
+          <Skeleton variant="line" className="h-7 w-40" />
+          <Skeleton variant="line" className="h-7 w-24" />
+        </div>
+      </div>
+      <Skeleton variant="block" className="h-40" />
+      <Skeleton variant="block" className="h-48" />
+    </div>
+  );
+}
+
+/** The case's DOL case numbers and USCIS receipt numbers, as it holds them. */
+function caseNumbers(c: SharedCase): { label: string; value: string }[] {
+  const rows: [string, string | undefined][] = [
+    ["DOL case number", c.caseNumber],
+    ["Wage request case number", c.pwdCaseNumber],
+    ["PERM case number", c.eta9089CaseNumber],
+    ["I-130 receipt", c.i130ReceiptNumber],
+    ["I-140 receipt", c.i140ReceiptNumber],
+    ["I-485 receipt", c.i485ReceiptNumber],
+    ["Work permit receipt", c.eadReceiptNumber],
+    ["Travel document receipt", c.apReceiptNumber],
+  ];
+  return rows.flatMap(([label, value]) => (value ? [{ label, value }] : []));
+}
+
+function AlertsCard({ linkId, alerts, sharedBy }: { linkId: Id<"clientCaseLinks">; alerts: Shared["alerts"]; sharedBy: string }) {
+  const id = useId();
+  const setAlerts = useMutation(api.clientCaseLinks.setAlerts);
+  const [busy, setBusy] = useState(false);
+  const [optimistic, setOptimistic] = useState<boolean | null>(null);
+  const on = optimistic ?? alerts.state !== "off";
+
+  const toggle = async (next: boolean) => {
+    setOptimistic(next);
+    setBusy(true);
+    try {
+      const r = await setAlerts({ linkId, on: next });
+      if (r.ok) toast.success(r.message);
+      else toast.error(r.message);
+    } catch {
+      toast.error("The alert couldn't be changed. Try again.");
+    } finally {
+      setOptimistic(null);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="detail-card" aria-labelledby={`${id}-h`}>
+      <div className="detail-card-head">
+        <h2 id={`${id}-h`} className="flex items-center gap-1.5">
+          <BellIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          Alerts
+        </h2>
+      </div>
+      <div className="detail-card-body space-y-2">
+        {alerts.caseNumber === null ? (
+          <p className="text-base text-muted-foreground [overflow-wrap:anywhere]">
+            {keepWhole(`This case has no DOL case number yet. Alerts can start once ${sharedBy} adds one.`)}
+          </p>
+        ) : (
+          <>
+            <span className="flex min-h-11 items-center gap-3">
+              {/* The track is drawn 24px tall; its tap area reaches 44px, and the label beside it toggles it too. */}
+              <Switch
+                id={`${id}-switch`}
+                checked={on}
+                disabled={busy}
+                onCheckedChange={(next) => void toggle(next)}
+                className="relative after:absolute after:-inset-y-2.5 after:inset-x-0 after:content-['']"
+              />{" "}
+              <label htmlFor={`${id}-switch`} className="text-base font-semibold">
+                Email me when DOL&apos;s status changes
+              </label>
+            </span>{" "}
+            <p className="text-sm text-muted-foreground">
+              {alerts.state === "waiting"
+                ? "Check your inbox to confirm your address first. The alert starts once it's confirmed."
+                : `One email to your own address when DOL's status for ${alerts.caseNumber} changes, with a link to stop.`}
+            </p>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function LeaveCard({ linkId, sharedBy }: { linkId: Id<"clientCaseLinks">; sharedBy: string }) {
+  const id = useId();
+  const router = useRouter();
+  const leave = useMutation(api.clientCaseLinks.leave);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await leave({ linkId });
+      toast.success("Removed. The case is no longer in your account.");
+      pushWithProgress(router, "/cases");
+    } catch {
+      toast.error("Couldn't remove it. Try again.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="detail-card" aria-labelledby={`${id}-h`}>
+      <div className="detail-card-head">
+        <h2 id={`${id}-h`} className="flex items-center gap-1.5">
+          <SignOutIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          Remove this case
+        </h2>
+      </div>
+      <div className="detail-card-body space-y-3">
+        <p className="text-base text-muted-foreground [overflow-wrap:anywhere]">
+          {keepWhole(
+            `Take the case out of your account. ${inviterAtStart(sharedBy)} keeps it, and sees only that the link ended. To see it again, they'd invite you again.`,
+          )}
+        </p>{" "}
+        <Button type="button" variant="outline" className="min-h-11" onClick={() => setConfirming(true)}>
+          Remove from my account
+        </Button>
+      </div>
+      <AlertDialog open={confirming} onOpenChange={(open) => (open || busy ? null : setConfirming(false))}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove this case from your account?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It leaves your account at once, and an alert you turned on here stops.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={busy}>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void remove();
+              }}
+              disabled={busy}
+              aria-busy={busy}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+}
+
+function SharedCase({ shared }: { shared: Shared }) {
+  const c = shared.case;
+  const title = caseTitle({ employerName: c.employerName, caseNumber: c.caseNumber });
+  const road = caseRoadOf(c);
+  const shown = shownProgress(c, readerToday());
+  const numbers = caseNumbers(c);
+  const dolNumber = c.caseNumber ? normaliseCaseNumber(c.caseNumber) : null;
+
+  return (
+    <div className="space-y-8">
+      <header className="space-y-4">
+        <AppBreadcrumb steps={[{ href: "/cases", label: "Cases" }]} current={title} />
+        <div className="min-w-0">
+          <h1 className="font-heading text-3xl font-bold leading-[1.1] [overflow-wrap:anywhere] sm:text-4xl">
+            {keepWhole(title)}
+          </h1>{" "}
+          {c.positionTitle ? (
+            <p className="mt-1 text-base text-muted-foreground [overflow-wrap:anywhere]">{keepWhole(c.positionTitle)}</p>
+          ) : null}{" "}
+          <p className="mt-2 text-base [overflow-wrap:anywhere]">
+            {keepWhole(
+              `Shared with you by ${shared.sharedBy} on ${longDate(easternDay(shared.acceptedAt))}. It's read-only: only they can change it.`,
+            )}
+          </p>
+        </div>{" "}
+        <div className="flex flex-wrap items-center gap-2">
+          {dolNumber ? (
+            <a
+              href={`/perm-case-status?case=${encodeURIComponent(dolNumber)}`}
+              target="_blank"
+              rel="noopener"
+              title={`${dolNumber}: check DOL's live status`}
+              className="link max-w-[220px] truncate border-2 border-border px-3 py-1 font-mono text-sm hover:bg-primary"
+            >
+              {dolNumber}
+            </a>
+          ) : null}{" "}
+          <CaseStageBadge stage={c.caseStatus} />{" "}
+          <ProgressStatusBadge status={shown.progressStatus} waitingDaysLeft={shown.waitingDaysLeft} />{" "}
+          {c.liveStatus ? <LiveStatusChip status={c.liveStatus} /> : null}{" "}
+          <Badge className="font-normal">Read-only</Badge>
+        </div>
+        {c.caseStatus !== "closed" ? <StageProgress caseStatus={c.caseStatus} path={greenCardPathOf(c)} road={road} /> : null}
+      </header>
+
+      <section aria-labelledby="road-title" className="object p-4 sm:p-6">
+        <h2 id="road-title" className="font-heading text-xl font-bold">
+          Your road to the green card
+        </h2>{" "}
+        <CaseRoadView steps={caseRoadView(c)} className="mt-5" />
+      </section>
+
+      <div className="gantt-wrap">
+        <div className="detail-card-head">
+          <h2>Case timeline</h2>
+        </div>
+        <InlineCaseTimeline caseData={c} />
+      </div>
+
+      {numbers.length > 0 ? (
+        <section className="detail-card" aria-labelledby="shared-numbers-h">
+          <div className="detail-card-head">
+            <h2 id="shared-numbers-h" className="flex items-center gap-1.5">
+              <ListNumbersIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              Case and receipt numbers
+            </h2>
+          </div>
+          <dl className="detail-card-body grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+            {numbers.map((n) => (
+              <div key={n.label}>
+                <dt className="text-sm text-muted-foreground">{keepWhole(n.label)}</dt>{" "}
+                <dd className="font-mono text-base [overflow-wrap:anywhere]">{n.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 [&>*]:min-w-0">
+        <AlertsCard linkId={shared.linkId} alerts={shared.alerts} sharedBy={shared.sharedBy} />
+        <LeaveCard linkId={shared.linkId} sharedBy={shared.sharedBy} />
+      </div>
+
+      <footer className="space-y-3 border-t border-border pt-4">
+        <NotLegalAdviceNotice variant="deadline" className="border-t-0 pt-0" />
+      </footer>
+    </div>
+  );
+}
+
+export function SharedCasePageClient({ params }: { params: Promise<{ linkId: string }> }) {
+  const { linkId } = use(params);
+  const router = useRouter();
+  const shared = useQuery(api.clientCaseLinks.sharedCase, { linkId });
+
+  if (shared === undefined) return <SharedCaseSkeleton />;
+  if (shared === null) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center space-y-4 text-center">
+        <h1 className="font-heading text-2xl font-bold">This case isn&apos;t shared with you</h1>{" "}
+        <p className="text-muted-foreground">The link may have ended, or the case was deleted.</p>{" "}
+        <Button className="min-h-11" onClick={() => pushWithProgress(router, "/cases")}>
+          Back to cases
+        </Button>
+      </div>
+    );
+  }
+  return <SharedCase shared={shared} />;
+}

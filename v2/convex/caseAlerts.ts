@@ -96,6 +96,7 @@
  *   policy change notices          20/day   (convex/policyConsent.ts, run by hand)
  *   second-person reminder invitations   20/day   (convex/reminderRecipients.ts, 5 per account)
  *   second-person deadline reminders     40/day   (convex/reminderRecipients.ts)
+ *   client case invitations        30/day   (convex/clientCaseLinks.ts, 10 per account)
  *   USCIS receipt confirmations    30/day   (convex/uscisAlerts.ts, the tracking beta)
  *   USCIS receipt alerts           60/day   (convex/uscisAlerts.ts; a spent pool waits, never drops)
  *   sign-in and reset codes        80/day   (convex/authMail.ts)
