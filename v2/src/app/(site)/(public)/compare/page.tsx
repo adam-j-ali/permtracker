@@ -17,13 +17,15 @@ import { Fragment } from "react";
 import Link from "next/link";
 
 import { SiteImage } from "@/components/ui/site-image";
-import { TrackerMatrix, MARK_WORD, MarkIcon, MarkSprite } from "@/components/compare/TrackerMatrix";
+import { RivalEvidence } from "@/components/compare/RivalEvidence";
+import { TrackerMatrix, MarkIcon, MarkSprite } from "@/components/compare/TrackerMatrix";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
 import { HOME_SHOTS } from "@/lib/compare/homeShots";
+import { packRival, ROW_LABELS } from "@/lib/compare/packEvidence";
 import { RIVALS } from "@/lib/compare/rivals";
-import { checkedPhrase, compareFaq, GROUPS, PERM_TRACKER, ROWS, type Tracker } from "@/lib/compare/trackers";
+import { checkedPhrase, compareFaq, GROUPS, PERM_TRACKER, type Tracker } from "@/lib/compare/trackers";
 import { FaqList } from "@/components/tools/FaqList";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -319,41 +321,7 @@ export default async function ComparePage() {
         <summary className="cursor-pointer py-2">
           <h2 className="inline font-heading text-xl font-bold">What each mark rests on</h2>
         </summary>{" "}
-        <div className="mt-6 space-y-10">
-          {RIVALS.map((t) => (
-            <section key={t.slug} aria-labelledby={`ev-${t.slug}`}>
-              <h3 id={`ev-${t.slug}`} className="font-heading text-lg font-bold">
-                {t.name}{" "}
-              </h3>{" "}
-              <ul className="mt-3 space-y-3">
-                {ROWS.map((r) => {
-                  const c = t.cells[r.key];
-                  return (
-                    <li key={r.key} className="flex items-start gap-3 text-base">
-                      <MarkIcon mark={c.mark} className="mt-0.5 size-6 shrink-0" />{" "}
-                      <div className="min-w-0">
-                        <p>
-                          <span className="font-semibold">{keepWhole(r.label)}:</span> {MARK_WORD[c.mark]}
-                          {c.note ? <>. {keepWhole(c.note)}</> : null}{" "}
-                        </p>
-                        {c.evidence ? (
-                          <p className="mt-0.5 break-words text-sm text-soft">
-                            {/* A <q>: the browser draws the curly quotes, and checkers can tell the
-                                rival's own words (dashes and all) from ours. */}
-                            {c.evidence.quote ? <><q>{keepWhole(c.evidence.quote)}</q>{" "}</> : null}
-                            <a href={c.evidence.url} target="_blank" rel="noopener noreferrer nofollow" className="link">
-                              {c.evidence.url.replace(/^https?:\/\//, "")}
-                            </a>
-                          </p>
-                        ) : null}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
+        <RivalEvidence rows={ROW_LABELS} rivals={RIVALS.map(packRival)} />
       </details>{" "}
       <p className="mt-10 max-w-3xl text-sm text-soft">
         Something here wrong or out of date?{" "}

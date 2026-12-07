@@ -3,8 +3,12 @@ import { CheckIcon, MinusIcon, QuestionIcon } from "@phosphor-icons/react/ssr";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { GROUPS, ROWS, type Cell, type Mark, type Tracker } from "@/lib/compare/trackers";
+import { GROUPS, ROWS, type Cell, type Tracker } from "@/lib/compare/trackers";
 import { cn } from "@/lib/utils";
+
+import { MARK_WORD, MarkIcon } from "./marks";
+
+export { MARK_WORD, MarkIcon };
 
 /**
  * Every tracker against every question, as marks: the page's picture. A mark
@@ -14,12 +18,6 @@ import { cn } from "@/lib/utils";
  * link, is in the list under the grid.
  */
 
-export const MARK_WORD: Record<Mark, string> = {
-  yes: "Yes",
-  partial: "Partly",
-  no: "No",
-  unknown: "Couldn't check",
-};
 
 /**
  * Each mark's Phosphor icon, drawn once for the page (Nov 29 2026): every cell points to it with <use>, so the grid's
@@ -35,40 +33,6 @@ export function MarkSprite() {
         <symbol id="tm-question" viewBox="0 0 256 256"><QuestionIcon weight="bold" size="100%" /></symbol>
       </defs>
     </svg>
-  );
-}
-
-function Glyph({ id }: { id: "tm-check" | "tm-minus" | "tm-question" }) {
-  return (
-    <svg aria-hidden="true" className="size-4">
-      <use href={`#${id}`} />
-    </svg>
-  );
-}
-
-export function MarkIcon({ mark, className }: { mark: Mark; className?: string }) {
-  if (mark === "yes")
-    return (
-      <span aria-hidden="true" className={cn("tm-mark tm-yes", className)}>
-        <Glyph id="tm-check" />
-      </span>
-    );
-  if (mark === "partial")
-    return (
-      <span aria-hidden="true" className={cn("tm-mark tm-partial", className)}>
-        <span className="size-2.5 bg-foreground" />
-      </span>
-    );
-  if (mark === "no")
-    return (
-      <span aria-hidden="true" className={cn("tm-mark tm-no", className)}>
-        <Glyph id="tm-minus" />
-      </span>
-    );
-  return (
-    <span aria-hidden="true" className={cn("tm-mark tm-unknown", className)}>
-      <Glyph id="tm-question" />
-    </span>
   );
 }
 
