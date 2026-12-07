@@ -113,7 +113,7 @@
   "/perm-industries/[slug]": "2026-12-02",
   "/perm-layoff-disclosures": "2026-12-04",
   "/perm-queue": "2026-12-06",
-  "/perm-queue/[month]": "2026-12-02",
+  "/perm-queue/[month]": "2026-12-07",
   "/perm-queue/[month]/[day]": "2026-12-02",
   "/perm-recruitment": "2026-12-04",
   "/perm-rfi-audit": "2026-12-02",
