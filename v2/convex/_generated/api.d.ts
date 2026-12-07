@@ -20,6 +20,7 @@ import type * as adminFigureScores from "../adminFigureScores.js";
 import type * as adminScorecard from "../adminScorecard.js";
 import type * as adminSecurity from "../adminSecurity.js";
 import type * as adminSignals from "../adminSignals.js";
+import type * as adminTelegram from "../adminTelegram.js";
 import type * as alertOutbox from "../alertOutbox.js";
 import type * as alertPushSend from "../alertPushSend.js";
 import type * as alertRatings from "../alertRatings.js";
@@ -374,6 +375,7 @@ declare const fullApi: ApiFromModules<{
   adminScorecard: typeof adminScorecard;
   adminSecurity: typeof adminSecurity;
   adminSignals: typeof adminSignals;
+  adminTelegram: typeof adminTelegram;
   alertOutbox: typeof alertOutbox;
   alertPushSend: typeof alertPushSend;
   alertRatings: typeof alertRatings;
