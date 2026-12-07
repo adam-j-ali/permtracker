@@ -77,8 +77,7 @@ export default function AsylumClockPage() {
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Asylum work permit clock</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>
-            {"You can file Form I-765 once your asylum application has 150 days on the clock, and USCIS can issue the card at 180. " +
-              "Enter your filing date to see both days."}
+            {"You can file Form I-765 once your asylum application has 150 days on the clock, and USCIS can issue the card at 180."}
           </KeepWhole>
         </p>
       </header>{" "}
