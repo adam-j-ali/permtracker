@@ -512,3 +512,23 @@ describe("on the free email plan, where a block's news waits for the day's one e
     expect(sends.filter((s) => s.to === "waiting@example.com")).toHaveLength(0);
   });
 });
+
+describe("the stop link in a block's email", () => {
+  it("stops following that one block, as it says, and leaves the address's other blocks", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    const here = await follow(t, "two-blocks@example.com", "IOE09366");
+    const other = await follow(t, "two-blocks@example.com", "IOE09373");
+    await update(t, [{ block: "IOE09366", every: true, checked: 100000, byForm: { "I-765": counts(20000, 9000) } }]);
+    await finishScheduledNow(t);
+    const mail = sends.find((s) => s.to === "two-blocks@example.com");
+    const link = /Stop following IOE09366: (\S+)/.exec(mail!.text)?.[1];
+    expect(link).toBeDefined();
+    const url = new URL(link!);
+    const res = await t.fetch(`${url.pathname}${url.search}`, { method: "POST" });
+    expect(res.status).toBe(200);
+    const rows = await t.run(async (ctx) => ({ here: await ctx.db.get(here), other: await ctx.db.get(other) }));
+    expect(rows.here?.unsubscribedAt).toBeTypeOf("number");
+    expect(rows.other?.unsubscribedAt, "the other block keeps its emails").toBeUndefined();
+  });
+});

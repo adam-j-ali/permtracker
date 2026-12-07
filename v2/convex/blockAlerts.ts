@@ -34,7 +34,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { SITE_URL, actionUrl } from "./lib/links";
-import { prefsLink } from "./lib/prefsLink";
+import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { recordError } from "./lib/errorRecording";
 import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
@@ -773,7 +773,8 @@ export const sendForBlock = internalAction({
       if (keys.length === 0) continue;
       const outcome = await sendClaimed(ctx, f.id, keys, "blockAlerts.sendForBlock", async () => {
         const news = blockNews(args.block, f.form, keys, snap);
-        const stop = actionUrl("/block-alert/unsubscribe", await makeUnsubscribeToken(f.email, unsubscribeSecret(), "block-unsubscribe"));
+        // This one follow's stop, as the line says (the block stop link turns off every block of the address).
+        const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(f.email, unsubscribeSecret(), "prefs"), "block", f.id);
         const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `block:${f.id}`);
         return {
           title: news.subject,
@@ -885,7 +886,8 @@ export const sendDayMoves = internalAction({
       const keys = await ctx.runMutation(internal.blockAlerts.claimBlockSend, { id: f.id, keys: [key] });
       if (keys.length === 0) continue;
       const outcome = await sendClaimed(ctx, f.id, keys, "blockAlerts.sendDayMoves", async () => {
-        const stop = actionUrl("/block-alert/unsubscribe", await makeUnsubscribeToken(f.email, unsubscribeSecret(), "block-unsubscribe"));
+        // This daily follow's own stop: the address's block follows keep their emails.
+        const stop = oneClickUnsubscribeUrl(await makeUnsubscribeToken(f.email, unsubscribeSecret(), "prefs"), "block", f.id);
         const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `block:${f.id}`);
         return {
           item: {
@@ -902,7 +904,7 @@ export const sendDayMoves = internalAction({
               "Next:",
               ...nextSteps(undefined).map((s) => `${s.label}: ${s.href}`),
               "",
-              `Stop receipt block emails: ${stop}`,
+              `Stop this daily email: ${stop}`,
               `All your email settings: ${prefsUrl}`,
               TEXT_LEGAL_LINE,
             ].join("\n"),
