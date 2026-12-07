@@ -30,10 +30,12 @@ import { captureError } from "@/lib/sentry";
 /**
  * v3 (Nov 25 2026) adds the fields past the I-140 and the stages i485, consular and complete (the green card
  * received). v4 (Nov 29 2026) adds the family-based case: caseBasis, familyCategory, the I-130's fields and the stage
- * i130. Each version keeps every older field by the same name and meaning, and the CSV adds its new columns after the
- * old ones.
+ * i130. v5 (Dec 7 2026) adds the consular path's steps: NVC's welcome letter and fees, documentarily complete, the
+ * interview letter, a 221(g), and the consulate, the visa and the entry (empty until the Privacy Policy names them,
+ * CONSULAR_DETAILS_OPEN). Each version keeps every older field by the same name and meaning, and the CSV adds its new
+ * columns after the old ones.
  */
-export const EXPORT_VERSION = "v4";
+export const EXPORT_VERSION = "v5";
 
 // ============================================================================
 // JSON EXPORT TYPES - FULL CASE DATA
@@ -208,8 +210,16 @@ export interface ExportedCase {
   apReceiptNumber?: string;
   apApprovalDate?: string;
   nvcReceivedDate?: string;
+  nvcWelcomeLetterDate?: string;
+  nvcFeesPaidDate?: string;
   ds260SubmittedDate?: string;
+  nvcDocumentarilyCompleteDate?: string;
+  consularInterviewLetterDate?: string;
   consularInterviewDate?: string;
+  consularAdminProcessingDate?: string;
+  consularPost?: string;
+  visaIssuedDate?: string;
+  usEntryDate?: string;
   cardProducedDate?: string;
   cardReceivedDate?: string;
 
@@ -362,8 +372,16 @@ export interface FullCaseData {
   apReceiptNumber?: string;
   apApprovalDate?: string;
   nvcReceivedDate?: string;
+  nvcWelcomeLetterDate?: string;
+  nvcFeesPaidDate?: string;
   ds260SubmittedDate?: string;
+  nvcDocumentarilyCompleteDate?: string;
+  consularInterviewLetterDate?: string;
   consularInterviewDate?: string;
+  consularAdminProcessingDate?: string;
+  consularPost?: string;
+  visaIssuedDate?: string;
+  usEntryDate?: string;
   cardProducedDate?: string;
   cardReceivedDate?: string;
   priorityLevel: string;
@@ -522,8 +540,16 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     apReceiptNumber: caseData.apReceiptNumber,
     apApprovalDate: caseData.apApprovalDate,
     nvcReceivedDate: caseData.nvcReceivedDate,
+    nvcWelcomeLetterDate: caseData.nvcWelcomeLetterDate,
+    nvcFeesPaidDate: caseData.nvcFeesPaidDate,
     ds260SubmittedDate: caseData.ds260SubmittedDate,
+    nvcDocumentarilyCompleteDate: caseData.nvcDocumentarilyCompleteDate,
+    consularInterviewLetterDate: caseData.consularInterviewLetterDate,
     consularInterviewDate: caseData.consularInterviewDate,
+    consularAdminProcessingDate: caseData.consularAdminProcessingDate,
+    consularPost: caseData.consularPost,
+    visaIssuedDate: caseData.visaIssuedDate,
+    usEntryDate: caseData.usEntryDate,
     cardProducedDate: caseData.cardProducedDate,
     cardReceivedDate: caseData.cardReceivedDate,
 
@@ -675,6 +701,15 @@ const FULL_CSV_COLUMNS = [
   "i130ReceiptNumber",
   "i130ApprovalDate",
   "i130DenialDate",
+  // The consular path's steps (v5), after every older column
+  "nvcWelcomeLetterDate",
+  "nvcFeesPaidDate",
+  "nvcDocumentarilyCompleteDate",
+  "consularInterviewLetterDate",
+  "consularAdminProcessingDate",
+  "consularPost",
+  "visaIssuedDate",
+  "usEntryDate",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The CSV header row for the full export. */

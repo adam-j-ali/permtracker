@@ -22,6 +22,8 @@ import { lineName } from "@/lib/bulletinLines";
 import { countryName } from "@/lib/countries";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import {
+  CONSULAR_DATE_FIELDS,
+  CONSULAR_DETAILS_OPEN,
   EB_CATEGORY_LABELS,
   FAMILY_CATEGORY_LABELS,
   GREEN_CARD_FIELD_LABELS,
@@ -43,6 +45,7 @@ import { fmtISODate } from "./case-detail-utils";
 import { PublicNumber } from "./PublicNumber";
 import { BulletinAlertSwitch } from "./BulletinAlertSwitch";
 import { StepEstimatesCard } from "./StepEstimatesCard";
+import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { CaseReceiptsCard } from "./CaseReceiptsCard";
 import { CaseTimelineShare } from "./CaseTimelineShare";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
@@ -73,7 +76,15 @@ const PERMIT_ROWS: readonly Row[] = [
   { field: "apApprovalDate" },
 ];
 
-const CONSULAR_ROWS: readonly Row[] = [{ field: "nvcReceivedDate" }, { field: "ds260SubmittedDate" }, { field: "consularInterviewDate" }];
+/** The consulate's steps in State's order; a 221(g) shows only when the case has one, the visa and the entry once the
+ * Privacy Policy names them (CONSULAR_DETAILS_OPEN). */
+function consularRows(caseData: CaseDetailData): readonly Row[] {
+  return CONSULAR_DATE_FIELDS.filter((f) => {
+    if (f === "consularAdminProcessingDate") return !!caseData[f];
+    if (f === "visaIssuedDate" || f === "usEntryDate") return CONSULAR_DETAILS_OPEN;
+    return true;
+  }).map((field) => ({ field }));
+}
 
 const CARD_ROWS: readonly Row[] = [{ field: "cardProducedDate" }, { field: "cardReceivedDate" }];
 
@@ -356,7 +367,7 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
           {path === "consular" ? (
             <>
               <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>The consulate</div>
-              <Cells rows={CONSULAR_ROWS} caseData={caseData} />
+              <Cells rows={consularRows(caseData)} caseData={caseData} />
             </>
           ) : null}
           {path ? (
@@ -381,6 +392,9 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
       {/* Its figures are employment-based (USCIS's posted time for those I-485s, people's employment timelines), and
           family cases never count in those, so a family case doesn't borrow them. */}
       {path === "adjustment" && !family ? <StepEstimatesCard caseData={caseData} /> : null}
+
+      {/* The case's own interview estimate: its consulate's scheduling month against its documentarily complete month. */}
+      {path === "consular" ? <ConsularInterviewEstimateCard caseData={caseData} /> : null}
 
       <BulletinLineCard caseData={caseData} />
 

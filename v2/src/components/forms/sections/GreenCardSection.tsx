@@ -25,6 +25,7 @@ import { COUNTRY_OPTIONS } from "@/lib/countries";
 import { lineName } from "@/lib/bulletinLines";
 import { cn } from "@/lib/utils";
 import {
+  CONSULAR_DETAILS_OPEN,
   GREEN_CARD_FIELD_LABELS,
   GREEN_CARD_PATH_LABELS,
   bulletinLineOf,
@@ -34,6 +35,7 @@ import {
   type GreenCardPath,
 } from "@/lib/perm";
 import { SELECT_CLASS, caseFieldRenderers } from "./caseFieldRenderers";
+import { ConsularPostField } from "./ConsularPostField";
 
 /** What each path's steps are called in its picture. */
 const PATH_STEPS: Record<GreenCardPath, readonly string[]> = {
@@ -245,10 +247,25 @@ export function GreenCardSection(props: GreenCardSectionProps) {
       {path === "consular" ? (
         <div className="space-y-4">
           <h3 className="text-sm font-semibold">Immigrant visa at a consulate</h3>
+          {/* State's order of steps (convex/lib/perm/greenCard.ts CONSULAR_DATE_FIELDS). The person types each one. */}
           <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
-            {dateField("nvcReceivedDate", "The date on the National Visa Center's welcome letter (optional)")}
+            {CONSULAR_DETAILS_OPEN ? (
+              <ConsularPostField
+                value={values.consularPost}
+                error={errors?.consularPost}
+                onChange={(post) => onChange("consularPost", post)}
+              />
+            ) : null}
+            {dateField("nvcReceivedDate", "When NVC received the approved petition and made the case (optional)")}
+            {dateField("nvcWelcomeLetterDate", "The date on NVC's welcome letter, with the case number (optional)")}
+            {dateField("nvcFeesPaidDate", "When the last of NVC's fees was paid (optional)")}
             {dateField("ds260SubmittedDate", "When the immigrant visa application went in")}
+            {dateField("nvcDocumentarilyCompleteDate", "The day NVC's email said the case is documentarily complete")}
+            {dateField("consularInterviewLetterDate", "The date on the letter that set the interview (optional)")}
             {dateField("consularInterviewDate", "The interview at the consulate")}
+            {dateField("consularAdminProcessingDate", "Only if the officer refused under 221(g) for more processing")}
+            {CONSULAR_DETAILS_OPEN ? dateField("visaIssuedDate", "The day the consulate issued the immigrant visa") : null}
+            {CONSULAR_DETAILS_OPEN ? dateField("usEntryDate", "The day you entered the US on the immigrant visa") : null}
           </div>
         </div>
       ) : null}

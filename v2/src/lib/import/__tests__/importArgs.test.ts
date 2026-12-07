@@ -141,7 +141,8 @@ describe("an export read back through the import", () => {
       i130DenialDate: undefined,
     };
     const json = buildFullCasesJSON([family]);
-    expect((JSON.parse(json) as { version: string }).version).toBe("v4");
+    // v4 brought the family case; every newer version keeps it.
+    expect((JSON.parse(json) as { version: string }).version >= "v4").toBe(true);
     const parsed = await parseCaseImportFile(new File([json], "perm-cases.json", { type: "application/json" }));
     expect(parsed.valid).toHaveLength(1);
     const args = toImportCaseArgs(parsed.valid[0] as Record<string, unknown>);
@@ -154,5 +155,23 @@ describe("an export read back through the import", () => {
       i130ReceiptNumber: "IOE0000000071",
       i130ApprovalDate: "2025-02-01",
     });
+  });
+
+  it("keeps a consular case's National Visa Center steps, interview letter and 221(g) (v5)", async () => {
+    const steps = {
+      nvcReceivedDate: "2026-10-01",
+      nvcWelcomeLetterDate: "2026-10-03",
+      nvcFeesPaidDate: "2026-10-10",
+      ds260SubmittedDate: "2026-11-01",
+      nvcDocumentarilyCompleteDate: "2027-01-15",
+      consularInterviewLetterDate: "2027-04-02",
+      consularInterviewDate: "2027-05-06",
+      consularAdminProcessingDate: "2027-05-06",
+    };
+    const consular: FullCaseData = { ...FULL, greenCardPath: "consular", caseStatus: "consular", ...steps };
+    const json = buildFullCasesJSON([consular]);
+    expect((JSON.parse(json) as { version: string }).version).toBe("v5");
+    const parsed = await parseCaseImportFile(new File([json], "perm-cases.json", { type: "application/json" }));
+    expect(toImportCaseArgs(parsed.valid[0] as Record<string, unknown>)).toMatchObject(steps);
   });
 });

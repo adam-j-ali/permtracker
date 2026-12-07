@@ -70,6 +70,11 @@ export {
   // The family-based case: its basis, its I-130, its category and its bulletin line
   CASE_BASES,
   FAMILY_CASES_OPEN,
+  CONSULAR_DETAILS_OPEN,
+  CONSULAR_DETAIL_FIELDS,
+  GREEN_CARD_POST_FIELDS,
+  consularDetailsHeld,
+  consularDetailsRefused,
   CASE_BASIS_LABELS,
   type CaseBasis,
   isCaseBasis,
