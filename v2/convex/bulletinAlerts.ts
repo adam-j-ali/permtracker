@@ -37,7 +37,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { ReactElement } from "react";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
-import { deliverAlert } from "./lib/alertDelivery";
+import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { bulletinNextSteps, nextStepsText } from "./lib/alertNextSteps";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { BUDGETS, noteRefusal, windowFor, CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, SWEEP_RESUME_DELAY_MS } from "./lib/alertBudgets";
@@ -506,8 +506,63 @@ export const recordSeen = internalMutation({
       const row = await ctx.db.get(args.id);
       patch.lastAlertSentAt = Date.now();
       patch.alertCount = (row?.alertCount ?? 0) + 1;
+      // The send's claim is spent (patching undefined deletes the fields).
+      patch.sendingMonth = undefined;
+      patch.sendingCutoff = undefined;
+      patch.sendingAt = undefined;
     }
     await ctx.db.patch(args.id, patch);
+    return null;
+  },
+});
+
+/**
+ * Claim one row's alert for a new bulletin month before anything is rendered. The hourly run, the daily run and a
+ * run's own reschedule can be in flight at once and read the same rows; without a claim each emails the same move.
+ * Mutations are serialised per document, so exactly one claim wins. False when the row isn't live, already holds this
+ * month (or a newer one), or another sweep holds a fresh claim on it.
+ *
+ * A claim older than SEND_CLAIM_MS is a run that died. If its alert reached the outbox (`deliveredSince`), the email
+ * went and only the record was lost: the row is recorded as told about the cutoff that claim was sending, and nothing
+ * is sent. Otherwise the run died before its send, and this claim takes the row over.
+ */
+export const claimBulletinSend = internalMutation({
+  args: { id: v.id("bulletinAlerts"), month: v.string(), cutoff: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const row = await ctx.db.get(args.id);
+    if (!row || row.confirmedAt === undefined || row.unsubscribedAt !== undefined) return false;
+    if (row.lastSeenBulletin === undefined || row.lastSeenBulletin >= args.month) return false;
+    const now = Date.now();
+    if (row.sendingMonth === args.month && row.sendingAt !== undefined) {
+      if (claimHolds(row.sendingAt, now)) return false;
+      if (await deliveredSince(ctx, `bulletin:${row._id}`, row.sendingAt)) {
+        await ctx.db.patch(row._id, {
+          lastSeenBulletin: args.month,
+          lastSeenCutoff: row.sendingCutoff === undefined ? args.cutoff : row.sendingCutoff,
+          lastAlertSentAt: now,
+          alertCount: (row.alertCount || 0) + 1,
+          sendingMonth: undefined,
+          sendingCutoff: undefined,
+          sendingAt: undefined,
+        });
+        return false;
+      }
+    }
+    await ctx.db.patch(row._id, { sendingMonth: args.month, sendingCutoff: args.cutoff, sendingAt: now });
+    return true;
+  },
+});
+
+/** A claimed alert that didn't go out: free the row for the next sweep. */
+export const releaseBulletinSend = internalMutation({
+  args: { id: v.id("bulletinAlerts") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const row = await ctx.db.get(args.id);
+    if (!row || row.sendingAt === undefined) return null;
+    // Patching undefined deletes the fields.
+    await ctx.db.patch(row._id, { sendingMonth: undefined, sendingCutoff: undefined, sendingAt: undefined });
     return null;
   },
 });
@@ -592,12 +647,18 @@ export const sweep = internalAction({
         // Remainder picked up by the rescheduled run below.
         continue;
       }
+      // Another sweep is sending this one, or already has.
+      if (!(await ctx.runMutation(internal.bulletinAlerts.claimBulletinSend, { id: sub._id, month: latest.month, cutoff }))) {
+        continue;
+      }
       const budget = await ctx.runMutation(internal.bulletinAlerts.claimAlertBudget, {});
       if (!budget) {
+        await ctx.runMutation(internal.bulletinAlerts.releaseBulletinSend, { id: sub._id });
         log.error("bulletin alert budget exhausted mid-sweep; remainder waits");
         break;
       }
 
+      let delivered = false;
       try {
         const token = await makeUnsubscribeToken(
           sub.email,
@@ -663,9 +724,12 @@ export const sweep = internalAction({
             "bulletinAlerts.sweep",
             new Error(`Resend: ${result.error}`),
           );
-          continue; // lastSeen NOT advanced; retried next run
+          continue; // lastSeen NOT advanced, the claim freed below; retried next run
         }
 
+        // Set before the record: if recordSeen throws, the claim stays, and once it lapses claimBulletinSend finds
+        // this alert in the outbox and records it, instead of a later sweep sending it again.
+        delivered = true;
         await ctx.runMutation(internal.bulletinAlerts.recordSeen, {
           id: sub._id,
           cutoff,
@@ -676,6 +740,12 @@ export const sweep = internalAction({
       } catch (error) {
         failed += 1;
         await recordError(ctx, "action", "bulletinAlerts.sweep", error);
+      } finally {
+        if (!delivered) {
+          await ctx.runMutation(internal.bulletinAlerts.releaseBulletinSend, { id: sub._id }).catch((e: unknown) => {
+            log.error("releasing a bulletin send claim failed; it lapses on its own", { error: e });
+          });
+        }
       }
     }
 

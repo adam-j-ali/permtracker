@@ -1886,6 +1886,14 @@ export default defineSchema({
     lastSeenCutoff: v.optional(v.string()),
     /** Which bulletin month lastSeenCutoff came from, "YYYY-MM". */
     lastSeenBulletin: v.optional(v.string()),
+    /**
+     * A sweep's claim on the alert for one bulletin month, written before the send and cleared when it's recorded
+     * or fails (bulletinAlerts.claimBulletinSend), so two sweeps running at once send it once. `sendingCutoff` is
+     * the cutoff that email tells, recorded as told when a lapsed claim's email is found in the outbox.
+     */
+    sendingMonth: v.optional(v.string()),
+    sendingCutoff: v.optional(v.string()),
+    sendingAt: v.optional(v.number()),
 
     /** Null until the address is confirmed; nothing is ever sent before then. */
     confirmedAt: v.optional(v.number()),
