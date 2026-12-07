@@ -52,7 +52,8 @@ export const MAIN_JOBS: readonly string[] = [
  */
 export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   // Renamed Nov 25 2026 (one name per page): the words people searched under the old names stay findable.
-  "/perm-queue": "queue backlog pending waiting in process how many cases ahead line",
+  "/perm-queue": "queue backlog pending waiting in process how many cases ahead line processing time processing times how long perm takes",
+  "/self-petition": "self petition self-petition self petitioning niw national interest waiver eb-1a eb1a extraordinary ability without employer no employer sponsor myself",
   "/tools/cspa-age-calculator": "cspa child status protection act age out aging out turning 21 dependent child",
   "/for-employers": "employer employers company hr human resources people team global mobility immigration manager in-house track our company's perm cases follow every case email when certified",
   "/perm-case-status": "check track lookup status case number dol flag g-100",
