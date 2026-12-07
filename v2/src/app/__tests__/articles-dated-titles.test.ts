@@ -65,7 +65,10 @@ describe("articles whose titles name a year", () => {
   });
 
   it("sorts every dated title as one period or evergreen", () => {
-    const unsorted = dated.filter((d) => !PERIOD_BOUND.has(d.slug) && !EVERGREEN.has(d.slug)).map((d) => d.slug);
+    // A month of USCIS's report to Congress is bound to its month, as each quarter's PERM post is to its quarter;
+    // scripts/new_uscis_month_post.py writes one a month, so they're matched by their slug's shape.
+    const monthPost = (slug: string) => /^uscis-monthly-report-\d{4}-\d{2}$/.test(slug);
+    const unsorted = dated.filter((d) => !PERIOD_BOUND.has(d.slug) && !EVERGREEN.has(d.slug) && !monthPost(d.slug)).map((d) => d.slug);
     expect(unsorted, "add each to PERIOD_BOUND or EVERGREEN in this file").toEqual([]);
   });
 
