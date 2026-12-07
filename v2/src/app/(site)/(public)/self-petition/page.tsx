@@ -190,7 +190,7 @@ export default async function SelfPetitionPage() {
                 <KeepWhole>{r.niw}</KeepWhole>
               </dd>{" "}
               <dd className="px-4 pb-4 pt-2 md:border-b md:border-border md:py-4">
-                <span className="text-sm font-bold text-muted-foreground md:hidden">{"EB-1A: "}</span>
+                <span className="text-sm font-bold text-muted-foreground md:hidden"><KeepWhole>{"EB-1A: "}</KeepWhole></span>
                 <KeepWhole>{r.eb1a}</KeepWhole>
               </dd>
             </div>
@@ -239,7 +239,7 @@ export default async function SelfPetitionPage() {
 
       <section aria-labelledby="o1-h" className="mt-12 max-w-3xl" id="o1">
         <h2 id="o1-h" className="font-heading text-2xl font-bold sm:text-3xl">
-          O-1: the visa, not the green card
+          <KeepWhole>{"O-1: the visa, not the green card"}</KeepWhole>
         </h2>{" "}
         <p className="mt-3 text-base leading-relaxed">
           {keepWhole(
@@ -265,7 +265,7 @@ export default async function SelfPetitionPage() {
           </li>{" "}
           <li>
             <Link href="/visa-bulletin" className="link inline-flex min-h-11 items-center">
-              Where the EB-1 and EB-2 lines stand
+              <KeepWhole>{"Where the EB-1 and EB-2 lines stand"}</KeepWhole>
             </Link>
           </li>{" "}
           <li>
