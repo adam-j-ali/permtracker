@@ -551,17 +551,25 @@ case "$job" in
       # The mark (HISTORY_STARTED in the script) stays through a stopped load; the copy beside it doesn't.
       if [ -f "${2:-/srv/permtracker/inbox/uscis-sample}/loaded/history-started" ] \
          || [ -f "${2:-/srv/permtracker/inbox/uscis-sample}/loaded/sample-history.csv" ]; then
-        # history-budget: 35 minutes, or what's left before the 3:40 AM run less 5, so this run never holds the unit
-        # when the next night run should start (systemd skips a start while the unit runs); under 25 minutes, the
-        # step's fixed reading time, it leaves the history to that run. PT_NOW_MIN stands in for the clock in its test.
+        # history-budget: night only, 1:00 to 4:59 AM Eastern, like the cases table (Dec 7 2026: an 11:15 AM load wrote
+        # for 45 minutes beside the site's reads, the main database at 120% of this two-core server). In the window,
+        # 35 minutes, or what's left before the 3:40 AM run less 5, so this run never holds the unit when the next night
+        # run should start (systemd skips a start while the unit runs), and never past 5 AM; under 25 minutes, the
+        # step's fixed reading time, it leaves the history to the next night run. PT_NOW_MIN stands in for the clock in
+        # its test.
         now_min=${PT_NOW_MIN:-$(( 10#$(TZ=America/New_York date +%H) * 60 + 10#$(TZ=America/New_York date +%M) ))}
-        hist_budget=35
-        if [ "$now_min" -lt 220 ] && [ $(( 220 - now_min - 5 )) -lt "$hist_budget" ]; then hist_budget=$(( 220 - now_min - 5 )); fi
-        if [ "$hist_budget" -ge 25 ]; then
-          timeout $(( hist_budget + 10 ))m nice -n 10 python3 scripts/ingest_uscis_sample.py history "${2:-/srv/permtracker/inbox/uscis-sample}" --budget-min "$hist_budget" \
-            || { rc=1; fail "ingest_uscis_sample.py:history" "exited non-zero or ran past $(( hist_budget + 10 ))m; the last good history stands"; }
+        if [ "$now_min" -lt 60 ] || [ "$now_min" -ge 300 ]; then
+          echo "history: outside the 1 to 5 AM window; the night runs load it"
         else
-          echo "history: ${hist_budget} minutes before the 3:40 AM run, under the 25 it needs; that run loads it"
+          hist_budget=35
+          if [ "$now_min" -lt 220 ] && [ $(( 220 - now_min - 5 )) -lt "$hist_budget" ]; then hist_budget=$(( 220 - now_min - 5 )); fi
+          if [ $(( 300 - now_min - 5 )) -lt "$hist_budget" ]; then hist_budget=$(( 300 - now_min - 5 )); fi
+          if [ "$hist_budget" -ge 25 ]; then
+            timeout $(( hist_budget + 10 ))m nice -n 10 python3 scripts/ingest_uscis_sample.py history "${2:-/srv/permtracker/inbox/uscis-sample}" --budget-min "$hist_budget" \
+              || { rc=1; fail "ingest_uscis_sample.py:history" "exited non-zero or ran past $(( hist_budget + 10 ))m; the last good history stands"; }
+          else
+            echo "history: ${hist_budget} minutes left in the night window, under the 25 it needs; the next night run loads it"
+          fi
         fi
         # end history-budget
       fi

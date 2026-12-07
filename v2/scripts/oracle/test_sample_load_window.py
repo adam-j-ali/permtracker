@@ -66,11 +66,16 @@ def history_at(now_min: int) -> str:
     return out.stdout.strip()
 
 
-check("in the day it gets its full 35 minutes", history_at(18 * 60).startswith("RUN 35"), history_at(18 * 60))
+# Night only, like the cases table (Dec 7 2026: an 11:15 AM history load wrote for 45 minutes beside the site's reads, with
+# the main database at 120% of a two-core server and the busy page shown to 1 request in 8).
+for label, at in (("at 11:15 AM", 11 * 60 + 15), ("at 6 PM", 18 * 60), ("at 12:30 AM", 30), ("at 5:30 AM", 330)):
+    check(f"{label} it waits for the night", "outside the 1 to 5 AM window" in history_at(at), history_at(at))
+check("at 4:30 AM it takes what's left before 5", history_at(270).startswith("RUN 25"), history_at(270))
+check("at 4:45 AM, under the 25 it needs, it waits", "RUN" not in history_at(285), history_at(285))
 check("at 2:30 AM, its full 35 minutes, ending well before 3:40", history_at(150).startswith("RUN 35"), history_at(150))
 check("at 3:00 AM it takes only what's left before 3:40", history_at(180).startswith("RUN 35"), history_at(180))
 check("at 3:05 AM, 30 minutes", history_at(185).startswith("RUN 30"), history_at(185))
-check("at 3:20 AM it leaves the history to the 3:40 AM run", "that run loads it" in history_at(200), history_at(200))
+check("at 3:20 AM it leaves the history to the 3:40 AM run", "the next night run loads it" in history_at(200), history_at(200))
 check("the 3:40 AM run itself gets its full budget", history_at(225).startswith("RUN 35"), history_at(225))
 
 loader = importlib.machinery.SourceFileLoader("pt_db_refresh", str(HERE / "bin" / "permtracker-db-refresh"))
