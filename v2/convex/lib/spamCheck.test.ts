@@ -225,6 +225,37 @@ describe("the rules", () => {
   });
 });
 
+// Dec 4 and 5 2026: two "account suspension" messages posing as AWS, from lookalike domains, each subject ending in
+// zero-width characters to slip past filters, reached the inbox with only the AI's 2 against them.
+describe("hidden characters and account threats", () => {
+  const ZW = "\u200b\u200c";
+  const aws1 = { from: "support@console-home.example", fromName: "Customer Support", subject: `Scheduled suspension of your account - 48 hours remaining${ZW}`, text: "" };
+  const aws2 = { from: "accounts@signinzone.example", fromName: "Account Services", subject: "Your AWS account is pending suspension\u200c\u200c", text: "" };
+
+  it("holds both, with or without the AI's opinion", () => {
+    for (const mail of [aws1, aws2]) {
+      expect(verdictFor(mail, NONE).action).toBe("hold");
+      expect(verdictFor(mail, NONE, "spam").action).toBe("hold");
+      expect(ruleScore(mail).reasons).toEqual(["invisible characters hidden in the subject", "warns an account is about to be suspended, locked or closed"]);
+    }
+  });
+
+  it("counts invisible characters only in the subject, and a plain account notice alone never holds", () => {
+    expect(ruleScore({ from: "news@shop.example", subject: "Your order shipped", text: `Hello${ZW} there` }).score).toBe(0);
+    expect(ruleScore({ from: "a@b.example", subject: `Weekly notes${ZW}`, text: "" }).score).toBe(2);
+    const notice = { from: "no-reply@bank.example", subject: "Your account will be closed on Jan 5 unless you reply", text: "" };
+    expect(ruleScore(notice).score).toBe(1);
+    expect(verdictFor(notice, NONE).action).toBe("forward");
+    expect(verdictFor(notice, NONE, "spam").action).toBe("hold");
+  });
+
+  it("doesn't read this site's own words as a threat", () => {
+    for (const subject of ["DOL suspended PERM processing for 8 employers", "Your PERM case is in analyst review", "Your account: case alerts paused"]) {
+      expect(ruleScore({ from: "x@y.example", subject, text: "" }).score).toBe(0);
+    }
+  });
+});
+
 // This site's own subject uses two of the scam's words every day. A service's digest quoting "the H-1B lottery" was
 // held on Nov 10 2026, and "you won't" matched "you won".
 describe("the inheritance and prize rule", () => {
