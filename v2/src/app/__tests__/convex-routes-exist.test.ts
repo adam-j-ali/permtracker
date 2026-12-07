@@ -59,7 +59,8 @@ function registeredRoutes(): Set<string> {
     const body = block[1]!;
     const method = /method:\s*"([A-Z]+)"/.exec(body)?.[1];
     if (!method) continue;
-    const literal = /path:\s*"(\/[^"]*)"/.exec(body)?.[1];
+    // `pathPrefix` (a route whose address carries a token, /cal/<token>.ics) counts as its prefix.
+    const literal = /(?:path|pathPrefix):\s*"(\/[^"]*)"/.exec(body)?.[1];
     const constant = /path:\s*([A-Z_]+)\s*,/.exec(body)?.[1];
     let paths: string[] = [];
     if (literal) paths = [literal];
