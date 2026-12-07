@@ -233,6 +233,13 @@ def main() -> int:
     r = read("EB2 Perm ROW | PD 01/10/2025 | RD 03/12/2025 | Certified 10/02/2025", "perm", p6)
     check(r is None or r.get("perm_filed") != "2025-03-12", f"RD is never PERM's filing day: {r}")
 
+    # An evidence request about the green card's own forms (the medical exam I-693, a waiver I-508, the I-864) is the
+    # I-485's, never the I-140's (the readers audit, Dec 6 2026).
+    r = read("Got an RFE for I-508 on my I-485. RFE responded 04/02/2026, waiting now", "mixed", p6)
+    check(not r or not any(k.startswith("i140_rfe") for k in r), f"an I-485 evidence request is no I-140 step: {r}")
+    r = read("I-140 RFE issued 02/03/2026, RFE responded 03/01/2026", "mixed", p6)
+    check(r is not None and r.get("i140_rfe_answered") == "2026-03-01", f"an I-140's own still reads: {r}")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 
