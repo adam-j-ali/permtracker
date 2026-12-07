@@ -11,6 +11,8 @@ import { getPwdEstimatorData } from "@/lib/db/estimate";
 import { getPwdDayData, getPwdLine } from "@/lib/db/pwdDayQueue";
 import { longDate } from "@convex/lib/months";
 import { easternDay } from "@/lib/time";
+import { isPermWageRequest } from "@/lib/flagCaseNumber";
+import { pwdMatchWindowOpen } from "@/lib/pwdMatchWindow";
 import { DolUnanswered } from "@/components/tools/DolUnanswered";
 import {
   lookupPwdCaseOutcome,
@@ -336,6 +338,15 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   const issuedNow = ISSUED.test(upper);
   const filed = formatDay(row.submittedDate) ?? formatDay(row.filingDate);
   const oews = est?.frontier?.oewsMonth ?? null;
+  // Issued and still good: what's left to watch for is the PERM case that may follow it.
+  const expires = validUntil(detail?.determinedOn ?? disclosed?.decisionDate ?? null);
+  const matchWatch = pwdMatchWindowOpen({
+    issued: !pending && issuedNow,
+    permJob: !notPerm && isPermWageRequest(row.caseNumber),
+    expires,
+    today: easternDay(),
+    permsNaming: perms.length,
+  });
 
   return (
     <div>
@@ -371,6 +382,10 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
                 ) : null
               }
             />
+          ) : matchWatch ? (
+            <div className="-mx-5 border-l-4 border-primary bg-tint px-5 py-5 sm:mx-0">
+              <WatchThisNumber caseNumber={row.caseNumber} program="pwd" variant="inline" afterIssue expires={expires} />
+            </div>
           ) : undefined
         }
       >

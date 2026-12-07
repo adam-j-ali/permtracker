@@ -278,7 +278,13 @@ export function InlineCaseTimeline({
           stages, and the stage column sticks while the months scroll under it
           on a phone, exactly as the case column does on the timeline. */}
       <div className="border-border bg-card [--tl-label:112px] border">
-        <div ref={scrollRef} className="overflow-x-auto overscroll-x-none">
+        <div
+          ref={scrollRef}
+          role="region"
+          aria-label="Case timeline by month, scrolls sideways"
+          tabIndex={0}
+          className="scroll-box overflow-x-auto overscroll-x-none"
+        >
           {/* Every month at least MIN_MONTH_PX wide, as on the timeline page. */}
           <div style={{ minWidth: `calc(var(--tl-label) + ${months.length * MIN_MONTH_PX}px)` }}>
             {/* Header row */}
@@ -292,7 +298,7 @@ export function InlineCaseTimeline({
                 </span>
               </div>
               <div className="flex-1">
-                <TimelineHeader months={months} today={today} />
+                <TimelineHeader months={months} today={today} grid={false} />
               </div>
             </div>
 

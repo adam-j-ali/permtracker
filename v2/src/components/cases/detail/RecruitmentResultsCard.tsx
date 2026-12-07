@@ -313,7 +313,7 @@ export function RecruitmentResultsCard({
             </p>
             {status.filingWindowOpens && status.filingWindowCloses && (
               <div className={cn("mt-2 ml-7 space-y-0.5", config.text)}>
-                <p className="text-sm opacity-80">
+                <p className="text-sm">
                   Filing window:{" "}
                   <span className="font-medium">
                     {formatFilingWindowRange(
@@ -324,7 +324,7 @@ export function RecruitmentResultsCard({
                 </p>
                 {status.status === "waiting" &&
                   status.daysUntilWindowOpens !== undefined && (
-                    <p className="text-sm opacity-80">
+                    <p className="text-sm">
                       {status.daysUntilWindowOpens} day
                       {status.daysUntilWindowOpens !== 1 ? "s" : ""} until
                       window opens
