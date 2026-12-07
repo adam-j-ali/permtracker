@@ -1,7 +1,7 @@
 import { internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { countsLaterDates, laterDates } from "./lib/countedCaseDates";
-import { isFamilyBased } from "./lib/perm/greenCard";
+import { i140CategoryFor, isFamilyBased, needsLaborCertification } from "./lib/perm/greenCard";
 
 /**
  * The dates on the saved cases of accounts that chose to count them in the public figures (Settings, "Count my cases
@@ -12,6 +12,11 @@ import { isFamilyBased } from "./lib/perm/greenCard";
  * or the account. The merge counts them in the figures and lists none of them, and each case counts once however
  * many people's cases an account holds. Employment-based cases only: these rows feed employment figures, and a
  * family-based case never counts in one.
+ *
+ * A case whose category needs no labor certification (lib/perm/greenCard.ts) sends no PERM date, so it never counts in
+ * a PERM figure, even with PERM dates kept from before its category changed. Its I-140 counts by its own category,
+ * which the merge already reads (EB-2 with a national interest waiver apart from EB-2). An EB-4 or EB-5 case has no
+ * I-140 category, because its petition is the I-360 or the I-526: it sends no I-140 date either.
  */
 
 /** Accounts read per build, and cases. Far above today's use; a build past them counts the newest it reached. */
@@ -65,20 +70,30 @@ export const exportForMerge = internalQuery({
         // The onboarding sample isn't anyone's case, and a duplicate would count one case twice. A family case
         // never counts in an employment figure.
         if (c.isSample || c.duplicateOf !== undefined || isFamilyBased(c)) continue;
+        const perm = needsLaborCertification(c);
+        const i140 = !c.ebCategory || i140CategoryFor(c.ebCategory) !== undefined;
         out.push({
           id: c._id,
           updatedAt: c.updatedAt,
-          pwdFilingDate: c.pwdFilingDate,
-          pwdDeterminationDate: c.pwdDeterminationDate,
-          eta9089FilingDate: c.eta9089FilingDate,
-          eta9089AuditDate: c.eta9089AuditDate,
-          eta9089CertificationDate: c.eta9089CertificationDate,
-          eta9089DenialDate: c.eta9089DenialDate,
-          i140FilingDate: c.i140FilingDate,
-          i140ApprovalDate: c.i140ApprovalDate,
-          i140DenialDate: c.i140DenialDate,
-          i140Category: c.i140Category,
-          i140PremiumProcessing: c.i140PremiumProcessing,
+          ...(perm
+            ? {
+                pwdFilingDate: c.pwdFilingDate,
+                pwdDeterminationDate: c.pwdDeterminationDate,
+                eta9089FilingDate: c.eta9089FilingDate,
+                eta9089AuditDate: c.eta9089AuditDate,
+                eta9089CertificationDate: c.eta9089CertificationDate,
+                eta9089DenialDate: c.eta9089DenialDate,
+              }
+            : {}),
+          ...(i140
+            ? {
+                i140FilingDate: c.i140FilingDate,
+                i140ApprovalDate: c.i140ApprovalDate,
+                i140DenialDate: c.i140DenialDate,
+                i140Category: c.i140Category,
+                i140PremiumProcessing: c.i140PremiumProcessing,
+              }
+            : {}),
           ...(later ? laterDates(c) : {}),
         });
       }

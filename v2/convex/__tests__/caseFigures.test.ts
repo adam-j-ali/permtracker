@@ -105,6 +105,32 @@ describe("cases counted in the public figures", () => {
     expect(body.cases[0]).toMatchObject({ i140Category: "EB-3" });
   });
 
+  it("hands over a case with no PERM in no PERM figure, and in the I-140's by its own category, NIW apart", async () => {
+    vi.stubEnv("WATCHED_CASES_SECRET", SECRET);
+    const t = createTestContext();
+    await t.run(async (ctx) => {
+      const a = await ctx.db.insert("users", { email: "niw@example.com" });
+      await ctx.db.insert("userProfiles", { ...buildDefaultProfile(a), countCaseDates: true, countCaseDatesAt: 1 });
+      // A case that changed to a national interest waiver, keeping the PERM dates it had.
+      await ctx.db.insert("cases", caseRow(a, { ebCategory: "EB-2-NIW", i140Category: "EB-2-NIW", updatedAt: 1795118400001 }));
+      await ctx.db.insert("cases", caseRow(a, { ebCategory: "EB-1A", i140Category: "EB-1", pwdFilingDate: undefined, updatedAt: 1795118400002 }));
+      // An investor's petition is the I-526, never an I-140: none of its dates count in an I-140 figure either.
+      await ctx.db.insert("cases", caseRow(a, { ebCategory: "EB-5", i140Category: undefined, updatedAt: 1795118400003 }));
+    });
+    const res = await t.fetch("/reported-export", { headers: { "x-watched-secret": SECRET } });
+    const rows = ((await res.json()) as { cases: Record<string, unknown>[] }).cases;
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      for (const perm of ["pwdFilingDate", "pwdDeterminationDate", "eta9089FilingDate", "eta9089CertificationDate"]) {
+        expect(row[perm], perm).toBeUndefined();
+      }
+    }
+    const byCategory = (c: string | undefined) => rows.find((r) => r.i140Category === c);
+    expect(byCategory("EB-2-NIW")).toMatchObject({ i140FilingDate: "2026-07-01" });
+    expect(byCategory("EB-1")).toMatchObject({ i140FilingDate: "2026-07-01" });
+    expect(byCategory(undefined)?.i140FilingDate).toBeUndefined();
+  });
+
   it("is off until the account switches it on, and the switch turns it off again", async () => {
     vi.stubEnv("WATCHED_CASES_SECRET", SECRET);
     const t = createTestContext();

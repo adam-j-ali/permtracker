@@ -123,6 +123,12 @@ describe("sortByUrgency", () => {
 // extractDeadlines Tests
 
 describe("extractDeadlines", () => {
+  it("lists no PERM deadline for a case whose category needs no labor certification, whatever PERM dates it kept", () => {
+    const fields = { pwdDeterminationDate: "2024-12-01", pwdExpirationDate: "2099-06-30", eta9089CertificationDate: "2099-01-02" };
+    expect(extractDeadlines(createMinimalCase(fields), TODAY_ISO).length).toBeGreaterThan(0);
+    expect(extractDeadlines(createMinimalCase({ ...fields, ebCategory: "EB-2-NIW" }), TODAY_ISO)).toEqual([]);
+  });
+
   // The sample case's dates are made up when the account is made (offered Oct 20 2026, built Nov 20).
   it("leaves a sample case's passed deadlines out and keeps its coming ones", () => {
     const fields = {
