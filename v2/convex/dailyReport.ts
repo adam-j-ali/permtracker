@@ -119,6 +119,14 @@ export const facts = internalQuery({
     const refusals = (await ctx.db.query("budgetRefusals").order("desc").take(REFUSALS_READ)).filter(
       (r) => r.day === today || r.day === yesterday,
     );
+    // When the server last posted what block and receipt alerts read: times and a count only.
+    const newestDay = await ctx.db.query("blockDayMoves").withIndex("by_day").order("desc").first();
+    const receiptMeta = await ctx.db.query("uscisWatchMeta").withIndex("by_key", (q) => q.eq("key", "main")).unique();
+    const feeds = {
+      blockDayAt: newestDay?.createdAt ?? null,
+      receiptResultsAt: receiptMeta?.lastResultsAt ?? null,
+      receiptsWatched: receiptMeta?.receipts ?? 0,
+    };
     // Browser notifications and Telegram messages since yesterday (convex/channelSends.ts): counts only.
     const channels = [];
     for (const day of [yesterday, today]) {
@@ -168,6 +176,7 @@ export const facts = internalQuery({
       },
       refusals: refusals.map((r) => ({ day: r.day, pool: r.pool, count: r.count, queued: r.queued ?? 0 })),
       channels,
+      feeds,
       confirmationQueue: {
         waiting: confirmationWaiting.length,
         oldestQueuedAt: confirmationWaiting[0]?.queuedAt ?? null,
