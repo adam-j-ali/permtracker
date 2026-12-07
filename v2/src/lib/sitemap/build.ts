@@ -442,6 +442,7 @@ export async function pagesEntries(): Promise<Entry[]> {
     { url: `${base}/wage-violations`, lastModified: at("/wage-violations"), images: [`${base}/og/wage-violations.jpg`] },
     { url: `${base}/tools/cap-gap-calculator`, lastModified: at("/tools/cap-gap-calculator"), images: [`${base}/og/cap-gap-calculator.jpg`] },
     { url: `${base}/tools/rfe-response-deadline`, lastModified: at("/tools/rfe-response-deadline"), images: [`${base}/og/rfe-response-deadline.jpg`] },
+    { url: `${base}/tools/asylum-clock`, lastModified: at("/tools/asylum-clock"), images: [`${base}/og/asylum-clock.jpg`] },
     { url: `${base}/tools/i751-filing-window`, lastModified: at("/tools/i751-filing-window"), images: [`${base}/og/i751-filing-window.jpg`] },
     { url: `${base}/tools/n400-early-filing`, lastModified: at("/tools/n400-early-filing"), images: [`${base}/og/n400-early-filing.jpg`] },
     { url: `${base}/tools/cspa-age-calculator`, lastModified: at("/tools/cspa-age-calculator"), images: [`${base}/og/cspa-age-calculator.jpg`] },
