@@ -109,13 +109,21 @@ describe("the Convex sections", () => {
 
   it("watches a Resend day near the cap, a spam complaint, failed alerts and a refused budget", () => {
     const [, email] = convexSections(
-      facts({ outbox: { sent24h: 1, failed24h: 2, queued: 0, oldestQueuedAt: null }, refusals: [{ day: "2026-09-28", pool: "caseAlert", count: 3 }] }),
+      facts({
+        outbox: { sent24h: 1, failed24h: 2, queued: 0, oldestQueuedAt: null },
+        refusals: [
+          { day: "2026-09-28", pool: "caseAlert", count: 3 },
+          { day: "2026-09-28", pool: "authMail", count: 1 },
+        ],
+      }),
       { sent: 85, bounced: 1, complained: 1 },
       NOW,
     );
     expect(email!.status).toBe("warn");
     expect(email!.lines.join("\n")).toMatch(/85 of the 100/);
-    expect(email!.lines.join("\n")).toMatch(/caseAlert turned away 3/);
+    // An alert a spent pool held back is still owed and goes on a later run; a code it held back never goes.
+    expect(email!.lines.join("\n")).toMatch(/caseAlert was spent on 2026-09-28; 3 alerts waited for a later run/);
+    expect(email!.lines.join("\n")).toMatch(/authMail turned away 1 on 2026-09-28 \(they got no email\)/);
   });
 
   it("reports a queued day as information, and a queue left waiting half a day as a warning", () => {
@@ -357,5 +365,50 @@ describe("API keys and webhooks", () => {
     expect(s.status).toBe("warn");
     expect(s.lines).toContain("Webhooks: 12 watches, 2 failed in 24 h, 3 waiting");
     expect(s.lines).toContain("1 endpoint paused after a day of failures, holding 7 deliveries");
+  });
+});
+
+describe("browser notifications and Telegram", () => {
+  it("stays out of the report until either has counted anything", () => {
+    expect(convexSections(facts(), RESEND_SEND_ONLY, NOW).map((x) => x.key)).not.toContain("channels");
+    expect(convexSections(facts({ channels: [] }), RESEND_SEND_ONLY, NOW).map((x) => x.key)).not.toContain("channels");
+  });
+
+  it("counts each channel's sends since yesterday, ok when nothing failed or stopped", () => {
+    const s = convexSections(
+      facts({
+        channels: [
+          { day: "2026-09-27", channel: "push", sent: 30, failed: 0, closed: 2, held: 0 },
+          { day: "2026-09-28", channel: "push", sent: 4, failed: 0, closed: 0, held: 0 },
+          { day: "2026-09-28", channel: "telegram", sent: 7, failed: 0, closed: 1, held: 0 },
+        ],
+      }),
+      RESEND_SEND_ONLY,
+      NOW,
+    ).find((x) => x.key === "channels")!;
+    expect(s.status).toBe("ok");
+    expect(s.summary).toBe("41 sent since yesterday");
+    expect(s.lines).toEqual([
+      "Browser notifications: 34 sent, 0 failed, 2 closed by the browser",
+      "Telegram: 7 sent, 0 failed, 1 chat that blocked the bot or was gone",
+    ]);
+  });
+
+  it("asks for a look at a failed send, or a run that stopped with messages still owed", () => {
+    const s = convexSections(
+      facts({
+        channels: [
+          { day: "2026-09-28", channel: "push", sent: 1, failed: 2, closed: 0, held: 0 },
+          { day: "2026-09-28", channel: "telegram", sent: 0, failed: 0, closed: 0, held: 3 },
+        ],
+      }),
+      RESEND_SEND_ONLY,
+      NOW,
+    ).find((x) => x.key === "channels")!;
+    expect(s.status).toBe("warn");
+    expect(s.lines).toContain("Browser notifications: 1 sent, 2 failed, 0 closed by the browser");
+    expect(s.lines).toContain(
+      "Telegram: 3 runs stopped with messages still owed (the day's messages spent, Telegram's flood limit or a run's cap); they go at the next check",
+    );
   });
 });

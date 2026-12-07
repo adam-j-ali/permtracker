@@ -447,6 +447,32 @@ describe("a receipt's messages", () => {
     }
   });
 
+  it("counts each run's sends, failures and early stops for the morning report", async () => {
+    const t = createTestContext();
+    await followReceipt(t);
+    await t.mutation(internal.uscisAlerts.recordResults, { results: [result(R2, "Case Was Received")] });
+    const moveTo = (status: string) =>
+      t.run(async (ctx) => {
+        const h = await ctx.db.query("uscisReceipts").first();
+        await ctx.db.patch(h!._id, { status });
+      });
+    const today = async () =>
+      t.run(async (ctx) => (await ctx.db.query("channelSendDays").collect()).filter((r) => r.channel === "telegram"));
+
+    await moveTo("Case Was Approved");
+    answer = () => ({ status: 500, json: { ok: false, error_code: 500, description: "Internal Server Error" } });
+    await t.action(internal.telegramSend.sendForReceipts, { receipts: [R2] });
+    answer = () => ({ status: 200, json: { ok: true, result: {} } });
+    await t.action(internal.telegramSend.sendForReceipts, { receipts: [R2] });
+    await moveTo("Card Was Mailed To Me");
+    await spend(t, TELEGRAM_BUDGETS.send.key, TELEGRAM_BUDGETS.send.limit);
+    await t.action(internal.telegramSend.sendForReceipts, { receipts: [R2] });
+
+    const rows = await today();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ sent: 1, failed: 1, closed: 0, held: 1 });
+  });
+
   it("ends with the receipt's email watches a year after a final decision", async () => {
     const t = createTestContext();
     await followReceipt(t);

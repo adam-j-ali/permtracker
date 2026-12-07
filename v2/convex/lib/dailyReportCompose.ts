@@ -150,6 +150,8 @@ export interface Facts {
   outbox: { sent24h: number; failed24h: number; queued: number; oldestQueuedAt: number | null };
   /** `count`: got no email at all. `queued`: a full pool held them for the queue. */
   refusals: Array<{ day: string; pool: string; count: number; queued?: number }>;
+  /** Browser notifications and Telegram messages since yesterday (convex/channelSends.ts); absent in older reports. */
+  channels?: Array<{ day: string; channel: "push" | "telegram"; sent: number; failed: number; closed: number; held: number }>;
   /** Confirmations waiting in convex/confirmationQueue.ts (absent in older callers). */
   confirmationQueue?: { waiting: number; oldestQueuedAt: number | null };
   /** Failed sends waiting to retry (convex/emailLedger.ts), and yesterday's UTC-day counts. */
@@ -194,6 +196,52 @@ export interface Facts {
       failedSince: number;
       watches: number;
     };
+  };
+}
+
+/**
+ * The alert pools whose refusals are owed, not lost: the case, employer and block alerts (caseAlert), bulletin alerts,
+ * USCIS receipt alerts and possible PERM matches each stay due and go on a later run when the pool has room.
+ */
+const ALERT_POOLS_HELD: ReadonlySet<string> = new Set(["caseAlert", "bulletinAlert", "uscisAlert", "pipelineMatch"]);
+
+/** Browser notifications and Telegram since yesterday: one line each, a look asked for at a failure or an early stop. */
+export function channelSection(f: Facts): ReportSection | null {
+  const rows = f.channels ?? [];
+  if (rows.length === 0) return null;
+  const sum = (channel: "push" | "telegram") =>
+    rows
+      .filter((r) => r.channel === channel)
+      .reduce((a, r) => ({ sent: a.sent + r.sent, failed: a.failed + r.failed, closed: a.closed + r.closed, held: a.held + r.held }), {
+        sent: 0,
+        failed: 0,
+        closed: 0,
+        held: 0,
+      });
+  const lines: string[] = [];
+  let total = 0;
+  let warn = false;
+  for (const [channel, name, gone] of [
+    ["push", "Browser notifications", (n: number) => `${n} closed by the browser`],
+    ["telegram", "Telegram", (n: number) => `${n} chat${n === 1 ? "" : "s"} that blocked the bot or ${n === 1 ? "was" : "were"} gone`],
+  ] as const) {
+    if (!rows.some((r) => r.channel === channel)) continue;
+    const c = sum(channel);
+    total += c.sent;
+    if (c.sent + c.failed + c.closed > 0) lines.push(`${name}: ${c.sent} sent, ${c.failed} failed, ${gone(c.closed)}`);
+    if (c.held > 0) {
+      lines.push(
+        `${name}: ${c.held} run${c.held === 1 ? "" : "s"} stopped with messages still owed (${channel === "telegram" ? "the day's messages spent, Telegram's flood limit or a run's cap" : "a run's cap"}); they go at the next check`,
+      );
+    }
+    if (c.failed > 0 || c.held > 0) warn = true;
+  }
+  return {
+    key: "channels",
+    title: "Browser notifications and Telegram",
+    status: warn ? "warn" : "ok",
+    summary: `${total} sent since yesterday`,
+    lines,
   };
 }
 
@@ -267,7 +315,12 @@ export function convexSections(f: Facts, resend: ResendDay | string, now: number
   }
   for (const r of f.refusals) {
     if (r.count > 0) {
-      emailLines.push(`Budget ${r.pool} turned away ${r.count} on ${r.day} (they got no email)`);
+      // An alert a spent pool held back is still owed, and its next run sends it; anything else held back never goes.
+      emailLines.push(
+        ALERT_POOLS_HELD.has(r.pool)
+          ? `Budget ${r.pool} was spent on ${r.day}; ${r.count} alert${r.count === 1 ? "" : "s"} waited for a later run`
+          : `Budget ${r.pool} turned away ${r.count} on ${r.day} (they got no email)`,
+      );
       emailStatus.push("warn");
     }
     if (r.queued) {
@@ -304,6 +357,8 @@ export function convexSections(f: Facts, resend: ResendDay | string, now: number
   };
 
   const sections: ReportSection[] = [app, email];
+  const channels = channelSection(f);
+  if (channels) sections.push(channels);
   const firms = firmSection(f, now);
   if (firms) sections.push(firms);
   const reviews = reviewSection(f, now);

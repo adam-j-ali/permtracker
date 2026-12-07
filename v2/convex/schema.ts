@@ -2868,6 +2868,20 @@ export default defineSchema({
    * day. The admin panel's "time to move off Resend's free plan" signal; see
    * convex/lib/alertBudgets.ts. Pruned after 30 days.
    */
+  /**
+   * What browser notifications and Telegram messages did each Eastern day, for the morning report
+   * (convex/channelSends.ts): one row per day and channel, added to at the end of each send run. `held` counts runs
+   * that stopped with messages still owed (the day's Telegram messages spent, Telegram's flood limit, a run's cap).
+   */
+  channelSendDays: defineTable({
+    day: v.string(),
+    channel: v.union(v.literal("push"), v.literal("telegram")),
+    sent: v.number(),
+    failed: v.number(),
+    closed: v.number(),
+    held: v.number(),
+  }).index("by_day_channel", ["day", "channel"]),
+
   budgetRefusals: defineTable({
     day: v.string(),
     /** A key of BUDGETS in convex/lib/alertBudgets.ts. */

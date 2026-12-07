@@ -497,6 +497,12 @@ export const prune = internalMutation({
       .withIndex("by_day_pool", (q) => q.lt("day", oldDay))) {
       await ctx.db.delete(r._id);
     }
+    // The browser-notification and Telegram counts (convex/channelSends.ts), on the same month: two rows a day.
+    for await (const r of ctx.db
+      .query("channelSendDays")
+      .withIndex("by_day_channel", (q) => q.lt("day", oldDay))) {
+      await ctx.db.delete(r._id);
+    }
     // The password-reset counts (convex/lib/authOutcomes.ts), on the same month: three rows a day.
     for await (const r of ctx.db
       .query("authOutcomes")

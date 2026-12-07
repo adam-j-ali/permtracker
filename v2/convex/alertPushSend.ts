@@ -6,6 +6,7 @@ import { internal } from "./_generated/api";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { dueKeys } from "./blockAlerts";
 import { PUSH_SEND_CAP } from "./lib/alertBudgets";
+import { countRun } from "./channelSends";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { pushKeysReady, sendPush, type PushOutcome } from "./lib/pushDelivery";
@@ -46,6 +47,7 @@ export const sendForReceipts = internalAction({
         if (row.lastSeenStatus === undefined || row.lastSeenStatus === status) continue;
         if (out.sent >= PUSH_SEND_CAP) {
           log.error("receipt push send reached its cap; the rest wait for the next check", out);
+          await countRun(ctx, "push", { ...out, held: 1 });
           return out;
         }
         const previous = await ctx.runMutation(internal.uscisPushAlerts.claim, { id: row.id, status });
@@ -65,6 +67,7 @@ export const sendForReceipts = internalAction({
       }
     }
     log.info("receipt push send", out);
+    await countRun(ctx, "push", out);
     return out;
   },
 });
@@ -81,9 +84,11 @@ export const sendForBlock = internalAction({
     const owed = rows.map((r) => ({ ...r, keys: dueKeys(snap, r.form, r.told, a.monday ?? null) })).filter((r) => r.keys.length > 0);
     if (owed.length === 0) return out;
     if (!(await pushKeysReady(ctx, "alertPushSend.sendForBlock"))) return out;
+    let held = 0;
     for (const row of owed) {
       if (out.sent >= PUSH_SEND_CAP) {
         log.error("block push send reached its cap; the rest wait for the next load", out);
+        held = 1;
         break;
       }
       const keys = await ctx.runMutation(internal.blockPushAlerts.claim, { id: row.id, keys: row.keys });
@@ -102,6 +107,7 @@ export const sendForBlock = internalAction({
       }
     }
     log.info("block push send", out);
+    await countRun(ctx, "push", { ...out, held });
     return out;
   },
 });

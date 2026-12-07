@@ -5,6 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { dueKeys } from "./blockAlerts";
 import { TELEGRAM_SEND_CAP } from "./lib/alertBudgets";
+import { countRun } from "./channelSends";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { one, placeholders, query, type Statement } from "./lib/publicMirror";
@@ -100,11 +101,13 @@ export const sendForReceipts = internalAction({
         if (row.lastSeenStatus === undefined || row.lastSeenStatus === status) continue;
         if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
           log.error("receipt Telegram send stopped early; the rest wait for the next check", out);
+          await countRun(ctx, "telegram", { ...out, held: 1 });
           return out;
         }
         const claim = await ctx.runMutation(internal.telegramAlerts.claimStatus, { id: row.id, status });
         if (claim.spent) {
           log.error("the day's Telegram messages are spent; receipts wait for the next check", out);
+          await countRun(ctx, "telegram", { ...out, held: 1 });
           return out;
         }
         if (claim.previous === null) continue;
@@ -121,6 +124,7 @@ export const sendForReceipts = internalAction({
       }
     }
     log.info("receipt Telegram send", out);
+    await countRun(ctx, "telegram", out);
     return out;
   },
 });
@@ -139,14 +143,17 @@ export const sendForBlock = internalAction({
     const token = await tokenReady(ctx, "telegramSend.sendForBlock");
     if (!token) return out;
     const run = new Run(ctx, token, "telegramSend.sendForBlock.delivery");
+    let held = 0;
     for (const row of owed) {
       if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
         log.error("block Telegram send stopped early; the rest wait for the next load", out);
+        held = 1;
         break;
       }
       const claim = await ctx.runMutation(internal.telegramAlerts.claimBlock, { id: row.id, keys: row.keys });
       if (claim.spent) {
         log.error("the day's Telegram messages are spent; block news waits for the next load", out);
+        held = 1;
         break;
       }
       if (claim.keys.length === 0) continue;
@@ -162,6 +169,7 @@ export const sendForBlock = internalAction({
       }
     }
     log.info("block Telegram send", out);
+    await countRun(ctx, "telegram", { ...out, held });
     return out;
   },
 });
@@ -215,6 +223,9 @@ export const sweepCases = internalAction({
     }
 
     let run: Run | null = null;
+    let held = 0;
+    /** Chats Telegram refused for good; `out.closed` also counts follows a decision ended, which the report doesn't. */
+    let gone = 0;
     for (const r of rows) {
       const cur = r.caseNumber ? now.get(r.caseNumber) : undefined;
       if (!cur || !r.caseNumber) continue;
@@ -229,10 +240,14 @@ export const sweepCases = internalAction({
         if (!token) return out;
         run = new Run(ctx, token, "telegramSend.sweepCases.delivery");
       }
-      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) break;
+      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
+        held = 1;
+        break;
+      }
       const claim = await ctx.runMutation(internal.telegramAlerts.claimStatus, { id: r.id, status: cur.status });
       if (claim.spent) {
         log.error("the day's Telegram messages are spent; cases wait for the next sweep", out);
+        held = 1;
         break;
       }
       if (claim.previous === null) continue;
@@ -244,12 +259,14 @@ export const sweepCases = internalAction({
         if (cur.isFinal) out.closed++;
       } else if (outcome.outcome === "gone") {
         out.closed++;
+        gone++;
       } else {
         out.failed++;
         await ctx.runMutation(internal.telegramAlerts.unclaimStatus, { id: r.id, claimed: cur.status, previous: claim.previous, count: counts5(outcome) });
       }
     }
     log.info("case Telegram sweep", out);
+    await countRun(ctx, "telegram", { sent: out.sent, failed: out.failed, closed: gone, held });
     return out;
   },
 });
@@ -270,6 +287,7 @@ export const sweepBulletin = internalAction({
     const finalAction = JSON.parse(String(latest.final_action)) as Record<string, Record<string, string>>;
 
     let run: Run | null = null;
+    let held = 0;
     for (const r of rows) {
       if (!r.category || !r.country) continue;
       const cutoff = finalAction[r.category]?.[r.country];
@@ -286,11 +304,15 @@ export const sweepBulletin = internalAction({
         if (!token) return out;
         run = new Run(ctx, token, "telegramSend.sweepBulletin.delivery");
       }
-      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) break;
+      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
+        held = 1;
+        break;
+      }
       // A line that held only moves its month on; a move is claimed and charged.
       const claim = await ctx.runMutation(internal.telegramAlerts.claimBulletin, { id: r.id, month, cutoff });
       if (claim.spent) {
         log.error("the day's Telegram messages are spent; bulletin lines wait for the next hour", out);
+        held = 1;
         break;
       }
       if (!claim.send) continue;
@@ -307,6 +329,7 @@ export const sweepBulletin = internalAction({
       }
     }
     log.info("bulletin Telegram sweep", out);
+    await countRun(ctx, "telegram", { ...out, held });
     return out;
   },
 });
