@@ -95,7 +95,8 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "CONSULAR_DETAILS_OPEN (the consulate, the visa issued and the entry to the US)",
     on: CONSULAR_DETAILS_OPEN,
     heading: "Case Data",
-    says: /The\s+consulate\s+handling\s+your\s+immigrant\s+visa,\s+the\s+day\s+the\s+visa\s+was\s+issued\s+and\s+the\s+day\s+you\s+entered\s+the\s+US,\s+if\s+you\s+enter\s+them\.\s+We\s+use\s+the\s+consulate\s+only\s+to\s+estimate\s+when\s+your\s+interview\s+should\s+be\s+scheduled/,
+    // Between words: a space, a line break, or a string joined across lines with + (the page's KeepWhole strings).
+    says: /The[\s"+]+consulate[\s"+]+handling[\s"+]+your[\s"+]+immigrant[\s"+]+visa,[\s"+]+the[\s"+]+day[\s"+]+the[\s"+]+visa[\s"+]+was[\s"+]+issued[\s"+]+and[\s"+]+the[\s"+]+day[\s"+]+you[\s"+]+entered[\s"+]+the[\s"+]+US,[\s"+]+if[\s"+]+you[\s"+]+enter[\s"+]+them\.[\s"+]+We[\s"+]+use[\s"+]+the[\s"+]+consulate[\s"+]+only[\s"+]+to[\s"+]+estimate[\s"+]+when[\s"+]+your[\s"+]+interview[\s"+]+should[\s"+]+be[\s"+]+scheduled/,
   },
   {
     name: "APPOINTMENT_SYNC_OPEN (appointments on Google Calendar)",
