@@ -257,5 +257,6 @@
   "/api-terms",
   "/extension",
   "/uscis-case-statuses",
-  "/app"
+  "/app",
+  "/tools/asylum-clock"
 ]

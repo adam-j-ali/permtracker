@@ -349,6 +349,11 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     blurb: "How far a pending H-1B cap petition extends an F-1 student's status and OPT (until April 1 of the fiscal year since 89 FR 103054, effective January 17, 2025, or the approved start if earlier), and the OPT unemployment days used and left (90, or 150 with STEM OPT), counted from the EAD's start and the job dates the way SEVIS counts them, from 8 CFR 214.2(f).",
   },
   {
+    path: "/tools/asylum-clock",
+    label: "Asylum work permit clock",
+    blurb: "When an asylum applicant may file Form I-765 (150 days on the clock, 8 CFR 208.7(a)(1)(i)) and when a card can be issued (180 days, 208.7(a)(1)(v)), counted from the filing date or the days USCIS's Case Status Online or the immigration court's line gives; what stops the clock at USCIS and in court; and when the annual asylum fee falls due.",
+  },
+  {
     path: "/tools/rfe-response-deadline",
     label: "USCIS RFE response deadline",
     blurb: "The day USCIS must receive the answer to a request for evidence or a notice of intent to deny: the period on the notice (at most 84 days, 30 for a NOID, 8 CFR 103.2(b)(8)(iv)), 3 days more when it was mailed (8 CFR 103.8(b)), and a weekend or federal holiday last day run to the next business day (8 CFR 1.2), as the USCIS Policy Manual states it.",

@@ -862,6 +862,28 @@
   "maxWidth": 1100
  },
  {
+  "slug": "asylum-clock",
+  "path": "/tools/asylum-clock",
+  "title": "Asylum work permit clock",
+  "label": "When you can file for a work permit after applying for asylum.",
+  "shot": "asylum-clock.png",
+  "crop": [
+   0,
+   0,
+   2200,
+   1504
+  ],
+  "fill": [
+   [
+    "Filing date",
+    "2026-09-01"
+   ]
+  ],
+  "css": "main figure > p:last-child, main details, main section ~ section, [data-shell-column] > section[aria-label='Check your case'], footer, [data-card-hide]{display:none!important}",
+  "viewport": 1440,
+  "maxWidth": 1100
+ },
+ {
   "slug": "rfe-response-deadline",
   "path": "/tools/rfe-response-deadline",
   "title": "USCIS RFE response deadline",

@@ -144,6 +144,7 @@
     "/timeline",
     "/today",
     "/tools",
+    "/tools/asylum-clock",
     "/tools/cap-gap-calculator",
     "/tools/compare-my-offer",
     "/tools/cspa-age-calculator",
@@ -215,6 +216,10 @@
     "/self-petition": {
       "day": "2026-12-04",
       "reason": "Can I get a green card without an employer? The two employment categories a person files for themselves, with no job offer and no PERM (the EB-2 national interest waiver and EB-1A), how often USCIS approves each against EB-2 with a PERM, the tests, the chooser opened on no employer, people's reported self-petitions, and what a founder sponsoring themselves through their own company faces. No other page answers it: the chooser lists categories, the NIW guide compares one path with PERM."
+    },
+    "/tools/asylum-clock": {
+      "day": "2026-12-07",
+      "reason": "When can I apply for a work permit after applying for asylum? The 150 days to Form I-765 and the 180 to a card under 8 CFR 208.7, counted from the filing date or the days USCIS or the court gives, with what stops the clock at each and when the annual asylum fee falls due."
     }
   }
 }
