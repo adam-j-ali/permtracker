@@ -181,5 +181,44 @@ except KeyError:
 _main_with(lambda db, program, nums, dry: {"program": program, "watched": len(nums), "moved": 0, "applied": 0, "inserted": 0})
 check(_runs and _runs[0]["status"] == "ok", "a clean check is ok")
 
+# ---- a move another job recorded still asks for the alerts (Dec 7 2026) -------------------------------
+# The DOL sweep of active cases starts on the same minute as this check. On Dec 2 it wrote a watched
+# certification at 2:15:01 PM, this check then found nothing left to write and asked for no alerts, and the
+# email waited three hours. The ask now follows every move recorded since the last run, whoever wrote it.
+_ev = sqlite3.connect(":memory:")
+for _t in ("perm_case_events", "pwd_case_events", "lca_case_events"):
+    _ev.execute(f"CREATE TABLE {_t} (case_number TEXT, changed_at INTEGER, PRIMARY KEY (case_number, changed_at))")
+_ev.execute("INSERT INTO perm_case_events VALUES ('G-100-26001-000001', 1000), ('G-100-26001-000002', 5000),"
+            " ('G-100-26001-000777', 9000)")
+_ev.execute("INSERT INTO pwd_case_events VALUES ('P-100-26001-000002', 6000)")
+_real_rows = _w.query_rows
+_w.query_rows = lambda db, sql, args: db.execute(sql, args).fetchall()
+_groups = split_programs(["G-100-26001-000001", "G-100-26001-000002", "P-100-26001-000002"])
+check(_w.moved_since(_ev, _groups, 2000) == 2, "moves after the last run, in every program, watched cases only")
+check(_w.moved_since(_ev, _groups, 6000) == 0, "nothing after the last run asks nothing")
+_w.query_rows = _real_rows
+
+_asks: list = []
+_docs: dict = {}
+_w.convex_call = lambda path, method="GET": _asks.append((path, method)) or {}
+_w.read_doc = lambda db, key: _docs.get(key)
+_w.write_doc = lambda db, key, doc, computed_at=None: _docs.__setitem__(key, doc)
+def _sweep_run(moved_elsewhere: int):
+    _asks.clear()
+    _w.check = lambda db, program, nums, dry: {"program": program, "watched": len(nums), "moved": 0, "applied": 0,
+                                               "inserted": 0}
+    _w.moved_since = lambda db, groups, since: moved_elsewhere
+    old = sys.argv
+    sys.argv = ["check_watched_cases.py", _list.name, "--sweep"]
+    try:
+        return _w.main()
+    finally:
+        sys.argv = old
+_sweep_run(1)
+check(_asks == [("/watched-cases/sweep", "POST")], "a move another job wrote asks for the alerts")
+check(isinstance((_docs.get(_w.ASKED_DOC) or {}).get("through"), int), "the run's start is kept for the next run")
+_sweep_run(0)
+check(_asks == [], "no move anywhere asks nothing")
+
 print(f"\n{len(fails)} failure(s)")
 sys.exit(1 if fails else 0)
