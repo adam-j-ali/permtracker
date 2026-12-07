@@ -5,6 +5,7 @@ import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { MS_PER_DAY, MS_PER_HOUR } from "./lib/time";
 import { isPushServiceUrl } from "./lib/pushHosts";
+import { CASE_LIFETIME } from "./lib/caseWatchRules";
 
 /**
  * Browser push alerts for a case, for people with no account and no wish to
@@ -227,15 +228,22 @@ export const unclaimPush = internalMutation({
 });
 
 /**
- * A notification went. A decision starts the year of watching for an appeal; a move back out of a final status ends
- * it (patching undefined deletes the field). The row stays open either way (convex/lib/caseWatchRules.ts).
+ * A notification went. On a channel watching until the decision (CASE_LIFETIME.push, as Section 10 of the Privacy
+ * Policy says), a decision ends the row; on a year-long one it starts the year, and a move back out of a final status
+ * ends that (patching undefined deletes the field).
  */
 export const markSeen = internalMutation({
   args: { id: v.id("caseStatusPushAlerts"), status: v.string(), isFinal: v.boolean() },
   returns: v.null(),
   handler: async (ctx, a) => {
     const now = Date.now();
-    await ctx.db.patch(a.id, { lastSeenStatus: a.status, lastCheckedAt: now, failures: 0, decidedAt: a.isFinal ? now : undefined });
+    const ends = a.isFinal && CASE_LIFETIME.push === "decision";
+    await ctx.db.patch(a.id, {
+      lastSeenStatus: a.status,
+      lastCheckedAt: now,
+      failures: 0,
+      ...(ends ? { closedAt: now, decidedAt: undefined } : { decidedAt: a.isFinal ? now : undefined }),
+    });
     return null;
   },
 });

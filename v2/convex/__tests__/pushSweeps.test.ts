@@ -123,38 +123,32 @@ describe("the case push sweep", () => {
 });
 
 describe("a case's browser notifications after DOL decides", () => {
-  const YEAR = 365 * 86_400_000;
   const status = (current_status: string, is_final: 0 | 1) => query.mockResolvedValue([[{ case_number: CASE, current_status, is_final }]]);
   const row = (t: T, id: Awaited<ReturnType<typeof caseRow>>) => t.run(async (ctx) => ctx.db.get(id));
 
-  it("keep watching a decided case for a year, tell its appeal, then end a year after the decision", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    try {
-      vi.setSystemTime(Date.UTC(2026, 9, 1, 12));
-      const t = createTestContext();
-      const id = await caseRow(t);
-      status("CERTIFIED", 1);
-      await t.action(internal.casePushAlertsSweep.sweep, {});
-      expect(sendNotification).toHaveBeenCalledTimes(1);
-      expect((await row(t, id))?.closedAt, "a decision isn't the end: an appeal may follow").toBeUndefined();
+  it("end when DOL decides the case, as the Privacy Policy's Section 10 says, after telling the decision", async () => {
+    const t = createTestContext();
+    const id = await caseRow(t);
+    status("CERTIFIED", 1);
+    await t.action(internal.casePushAlertsSweep.sweep, {});
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+    expect((await row(t, id))?.closedAt).toBeTypeOf("number");
+    status("ANALYST REVIEW", 0);
+    await t.action(internal.casePushAlertsSweep.sweep, {});
+    expect(sendNotification, "a stopped notification is never used again").toHaveBeenCalledTimes(1);
+  });
 
-      status("ANALYST REVIEW", 0);
-      await t.action(internal.casePushAlertsSweep.sweep, {});
-      expect(sendNotification).toHaveBeenCalledTimes(2);
-      status("DENIED", 1);
-      await t.action(internal.casePushAlertsSweep.sweep, {});
-      expect(sendNotification).toHaveBeenCalledTimes(3);
-
-      vi.setSystemTime(Date.now() + YEAR - 86_400_000);
-      await t.action(internal.casePushAlertsSweep.sweep, {});
-      expect((await row(t, id))?.closedAt).toBeUndefined();
-      vi.setSystemTime(Date.now() + 2 * 86_400_000);
-      await t.action(internal.casePushAlertsSweep.sweep, {});
-      expect((await row(t, id))?.closedAt).toBeTypeOf("number");
-      expect(sendNotification).toHaveBeenCalledTimes(3);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("end a row a year-long watch kept open after its decision, at the next sweep, without a notification", async () => {
+    const t = createTestContext();
+    const id = await t.run(async (ctx) =>
+      ctx.db.insert("caseStatusPushAlerts", {
+        caseNumber: CASE, subscription: SUB, endpointHash: "2".repeat(64), lastSeenStatus: "DENIED", decidedAt: Date.now() - 3_600_000, createdAt: Date.now(), failures: 0,
+      }),
+    );
+    status("DENIED", 1);
+    await t.action(internal.casePushAlertsSweep.sweep, {});
+    expect(sendNotification).not.toHaveBeenCalled();
+    expect((await row(t, id))?.closedAt).toBeTypeOf("number");
   });
 
   it("never tell a certification lapsing on its own clock", async () => {

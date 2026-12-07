@@ -13,7 +13,7 @@ import { sendTelegram, telegramToken, tokenReady, type TelegramOutcome } from ".
 import { blockMessage, bulletinMessage, caseMessage, receiptMessage, type TelegramMessage } from "./lib/telegramWords";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
 import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
-import { caseWatchStep } from "./lib/caseWatchRules";
+import { CASE_LIFETIME, caseWatchStep } from "./lib/caseWatchRules";
 import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCaseNumber";
 
 /**
@@ -231,9 +231,10 @@ export const sweepCases = internalAction({
       const cur = r.caseNumber ? now.get(r.caseNumber) : undefined;
       if (!cur || !r.caseNumber) continue;
       // The same rule as the email alert and the browser notification (convex/lib/caseWatchRules.ts).
-      const step = caseWatchStep(r, cur, Date.now());
+      const step = caseWatchStep(r, cur, Date.now(), CASE_LIFETIME.telegram);
       if (step === "seed") {
-        await ctx.runMutation(internal.telegramAlerts.seedStatus, { id: r.id, status: cur.status, isFinal: cur.isFinal });
+        // A year starts only on a channel that watches one (CASE_LIFETIME).
+        await ctx.runMutation(internal.telegramAlerts.seedStatus, { id: r.id, status: cur.status, isFinal: cur.isFinal && CASE_LIFETIME.telegram === "year" });
         out.seeded++;
         continue;
       }
@@ -263,8 +264,11 @@ export const sweepCases = internalAction({
       if (outcome.outcome === "sent") {
         out.sent++;
         // The claim already moved the follow to the new status, so a failed record leaves it there: never sent twice.
-        await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: false }).catch(() => undefined);
-        await ctx.runMutation(internal.telegramAlerts.caseStep, { id: r.id, step: "told", status: cur.status, isFinal: cur.isFinal }).catch(() => undefined);
+        // Telegram watches a case until DOL decides it (CASE_LIFETIME.telegram, the Privacy Policy's Telegram paragraph).
+        const ends = cur.isFinal && CASE_LIFETIME.telegram === "decision";
+        await ctx.runMutation(internal.telegramAlerts.delivered, { id: r.id, close: ends }).catch(() => undefined);
+        if (ends) out.closed++;
+        else await ctx.runMutation(internal.telegramAlerts.caseStep, { id: r.id, step: "told", status: cur.status, isFinal: cur.isFinal }).catch(() => undefined);
       } else if (outcome.outcome === "gone") {
         out.closed++;
         gone++;
