@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { internalQuery } from "./_generated/server";
 import { entitlement } from "./lib/apiPlans";
 import { collectWatchableCases } from "./appCaseWatch";
+import { keepsLookingForPerm } from "./lib/caseWatchRules";
 
 /**
  * Every case number someone is waiting to hear about, for the 5-minute check.
@@ -21,7 +22,9 @@ import { collectWatchableCases } from "./appCaseWatch";
  * a hand-run fallback.
  *
  * Email alerts count once confirmed and until unsubscribed or closed; browser
- * push alerts and Telegram follows until closed; webhook watches until removed. Numbers are uppercased and deduplicated, and the
+ * push alerts and Telegram follows until closed, but not an issued wage
+ * request's, whose status alerts are over (convex/lib/caseWatchRules.ts);
+ * webhook watches until removed. Numbers are uppercased and deduplicated, and the
  * list is capped so a flood of sign-ups cannot turn a 5-minute job into a
  * full sweep.
  */
@@ -51,6 +54,8 @@ export const watchedCaseNumbers = internalQuery({
       .query("caseStatusPushAlerts")
       .withIndex("by_closed", (q) => q.eq("closedAt", undefined));
     for await (const row of push) {
+      // An issued wage request's status alerts are over: its row waits for a PERM, which this check doesn't find.
+      if (keepsLookingForPerm(row.caseNumber, row.lastSeenStatus)) continue;
       out.add(row.caseNumber.trim().toUpperCase());
       if (out.size >= WATCHED_CAP) return { caseNumbers: [...out].sort(), capped: true };
     }
@@ -60,7 +65,7 @@ export const watchedCaseNumbers = internalQuery({
       .query("telegramFollows")
       .withIndex("by_kind_closed", (q) => q.eq("kind", "case").eq("closedAt", undefined));
     for await (const row of telegram) {
-      if (!row.caseNumber) continue;
+      if (!row.caseNumber || keepsLookingForPerm(row.caseNumber, row.lastSeenStatus)) continue;
       out.add(row.caseNumber.trim().toUpperCase());
       if (out.size >= WATCHED_CAP) return { caseNumbers: [...out].sort(), capped: true };
     }

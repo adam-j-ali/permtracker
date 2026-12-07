@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
-import { TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
+import { MATCH_CHANNELS_ON, TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
@@ -23,6 +23,19 @@ import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../
  * without its policy text, or cutting the text while the switch is on, fails here.
  */
 const POLICY = readFileSync(join(process.cwd(), "src/app/(site)/(public)/privacy/page.tsx"), "utf8");
+
+/**
+ * A sentence as the page may print it: between words a space, a line break, or a string joined across lines with +
+ * (the page's KeepWhole strings); an apostrophe typed, curled or as &apos;.
+ */
+function phrase(text: string): RegExp {
+  const word = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "(?:&apos;|'|’)");
+  return new RegExp(text.split(" ").map(word).join("[\\s\"+]+"));
+}
+/** Two sentences of one passage, the second within `gap` characters of the first. */
+function passage(first: string, second: string, gap = 1200): RegExp {
+  return new RegExp(`${phrase(first).source}[\\s\\S]{0,${gap}}${phrase(second).source}`);
+}
 
 const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] = [
   {
@@ -47,7 +60,7 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "USCIS_PUSH_ON (browser notifications for receipts and blocks)",
     on: USCIS_PUSH_ON,
     heading: "Without an Account",
-    says: /USCIS\s+changes\s+one\s+receipt(?:&apos;|'|’)s\s+status[\s\S]{0,120}news\s+about\s+one\s+USCIS\s+receipt\s+block[\s\S]{0,300}receipt\s+number,\s+receipt\s+block\s+and\s+form/,
+    says: /USCIS\s+changes\s+one\s+receipt(?:&apos;|'|’)s\s+status[\s\S]{0,120}news\s+about\s+one\s+USCIS\s+receipt\s+block[\s\S]{0,600}receipt\s+number,\s+receipt\s+block\s+and\s+form/,
   },
   {
     name: "USCIS_PUSH_ON (the receipt alerts section)",
@@ -136,6 +149,33 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: TELEGRAM_ON,
     heading: "Telegram Messages",
     says: /we\s+keep\s+its\s+Telegram\s+chat\s+ID\s+and\s+what\s+you\s+asked\s+to\s+follow\.\s+We\s+also\s+keep\s+the\s+last\s+status\s+or\s+news\s+we\s+told\s+you\s+about\.\s+Telegram\s+also\s+sends\s+us\s+your\s+name\s+and\s+username,\s+which\s+we\s+don(?:&apos;|'|’)t\s+keep[\s\S]{0,400}Send\s+\/stop\s+in\s+the\s+chat\s+to\s+stop\s+every\s+alert\s+there/,
+  },
+  {
+    name: "MATCH_CHANNELS_ON (a browser notification for a PERM that may follow a wage request)",
+    on: MATCH_CHANNELS_ON,
+    heading: "Without an Account",
+    says: passage(
+      "or when a PERM case appears that may follow a wage request you watch.",
+      "and for a wage request the PERM cases we've told you about)",
+      300,
+    ),
+  },
+  {
+    name: "MATCH_CHANNELS_ON (a wage request's browser notification outlives the decision)",
+    on: MATCH_CHANNELS_ON,
+    heading: "Without an Account",
+    says: phrase(
+      "A case notification also stops when DOL decides the case, except a wage request's, which keeps looking for the PERM case that may follow it until the wage determination expires.",
+    ),
+  },
+  {
+    name: "MATCH_CHANNELS_ON (a Telegram message for a PERM that may follow a wage request, and how long it looks)",
+    on: MATCH_CHANNELS_ON,
+    heading: "Telegram Messages",
+    says: passage(
+      "For a wage request it follows, it also tells you about a PERM case that may follow it.",
+      "A case's alerts stop when DOL decides the case, except a wage request's, which keeps looking for the PERM case that may follow it until the wage determination expires.",
+    ),
   },
   {
     name: "TELEGRAM_ON (Telegram among the services)",

@@ -8,9 +8,10 @@ import { v } from "convex/values";
 import { ALERT_TOPICS, type TopicTelegramKind } from "./alertTopics";
 
 export type TelegramKind = TopicTelegramKind;
-export const TELEGRAM_KINDS: readonly TelegramKind[] = Object.values(ALERT_TOPICS).flatMap((t) =>
-  t.telegram === null ? [] : [t.telegram],
-);
+// Once each: a topic riding on another's follow (the match on the case) names that follow's kind.
+export const TELEGRAM_KINDS: readonly TelegramKind[] = [
+  ...new Set(Object.values(ALERT_TOPICS).flatMap((t): TelegramKind[] => (t.telegram === null ? [] : [t.telegram]))),
+];
 
 export const telegramKind = v.union(...TELEGRAM_KINDS.map((k) => v.literal(k)));
 

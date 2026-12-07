@@ -15,6 +15,13 @@ import { v } from "convex/values";
 import { casePush } from "./lib/casePushWords";
 import { parseSubscription } from "./casePushAlerts";
 import { CASE_LIFETIME, caseWatchStep } from "./lib/caseWatchRules";
+import { PUSH_SEND_CAP } from "./lib/alertBudgets";
+import { MATCH_CAP, matchWindowOpen } from "./lib/pipelineMatch";
+import { REQUESTS_PER_RUN, matchesToTell, wageRequests } from "./lib/pipelineMatchReads";
+import { matchPush } from "./lib/matchWords";
+import { pushKeysReady, sendPush } from "./lib/pushDelivery";
+import { easternDay } from "./lib/time";
+import { MATCH_CHANNELS_ON } from "../src/lib/alertChannels";
 
 /**
  * The browser-push sweep. In its own file because `web-push` needs the Node
@@ -113,7 +120,8 @@ export const sweep = internalAction({
         out.closed++;
         continue;
       }
-      if (step === "same") continue;
+      // "match": an issued wage request, whose status alerts are over; `sweepMatches` below has it.
+      if (step === "same" || step === "match") continue;
       // "tell": the row holds a status (a row without one was seeded above).
       const previous = r.lastSeenStatus;
       if (previous === undefined) continue;
@@ -162,3 +170,89 @@ export const sweep = internalAction({
     return out;
   },
 });
+
+const matchResult = v.object({ looked: v.number(), sent: v.number(), ended: v.number(), closed: v.number(), failed: v.number() });
+type MatchCounts = { looked: number; sent: number; ended: number; closed: number; failed: number };
+
+/**
+ * After DOL issues a PERM job's wage, the PERM case that may follow it, for each browser following that wage request:
+ * the email's rules (convex/lib/pipelineMatch.ts) read the same way (convex/lib/pipelineMatchReads.ts), one
+ * notification a PERM, each claimed on the row before it goes. A row whose wage determination has expired ends here,
+ * which is the only way such a row ends besides the browser's own stop (convex/lib/caseWatchRules.ts). Once a day,
+ * after the email's run.
+ */
+export const sweepMatches = internalAction({
+  args: {},
+  returns: matchResult,
+  handler: async (ctx): Promise<MatchCounts> => {
+    const out = { looked: 0, sent: 0, ended: 0, closed: 0, failed: 0 };
+    if (!MATCH_CHANNELS_ON) return out;
+    const rows: Awaited<ReturnType<typeof readMatchPage>>["rows"] = [];
+    let cursor: string | null = null;
+    for (let pages = 0; pages < MAX_PAGES; pages++) {
+      const page = await readMatchPage(ctx, cursor);
+      rows.push(...page.rows);
+      if (page.isDone) break;
+      cursor = page.cursor;
+    }
+    const numbers = [...new Set(rows.map((r) => r.caseNumber))].slice(0, REQUESTS_PER_RUN);
+    if (numbers.length === 0) return out;
+    const requests = await wageRequests(numbers);
+    const today = easternDay();
+    let ready: boolean | null = null;
+    let held = 0;
+    for (const r of rows) {
+      const request = requests.get(r.caseNumber);
+      // Not in the mirror yet, or past this run's share: the next run.
+      if (!request) continue;
+      out.looked++;
+      if (!matchWindowOpen(request.issuedOn, today)) {
+        await ctx.runMutation(internal.casePushAlerts.close, { id: r._id });
+        out.ended++;
+        continue;
+      }
+      if (r.toldPerms.length >= MATCH_CAP) continue;
+      const state = await ctx.runQuery(internal.casePushAlerts.matchState, { id: r._id });
+      const send = await matchesToTell(request, { told: new Set(state.told), watched: new Set(state.watched), toldCount: r.toldPerms.length });
+      if (send.length === 0) continue;
+      if (ready === null) ready = await pushKeysReady(ctx, "casePushAlerts.sweepMatches");
+      if (!ready) return out;
+      if (out.sent >= PUSH_SEND_CAP) {
+        held = 1;
+        break;
+      }
+      const claimed = new Set(await ctx.runMutation(internal.casePushAlerts.claimMatch, { id: r._id, perms: send.map((c) => c.caseNumber) }));
+      const mine = send.filter((c) => claimed.has(c.caseNumber));
+      for (const [i, candidate] of mine.entries()) {
+        const outcome = await sendPush(
+          r.subscription,
+          matchPush({ pwdCaseNumber: r.caseNumber, issuedOn: request.issuedOn, employerName: request.employerName, jobTitle: request.jobTitle, candidate }),
+        );
+        if (outcome.outcome === "sent") {
+          out.sent++;
+          await ctx.runMutation(internal.casePushAlerts.matchDelivered, { id: r._id }).catch(() => undefined);
+          continue;
+        }
+        // Nothing after a failure goes this run: the rest are freed with it, for the next one.
+        const rest = mine.slice(i).map((c) => c.caseNumber);
+        if (outcome.outcome === "gone") {
+          await ctx.runMutation(internal.casePushAlerts.close, { id: r._id });
+          out.closed++;
+        } else {
+          out.failed++;
+          await ctx.runMutation(internal.casePushAlerts.unclaimMatch, { id: r._id, perms: rest });
+          await ctx.runMutation(internal.casePushAlerts.bumpFailure, { id: r._id });
+          await recordError(ctx, "action", "casePushAlerts.sweepMatches.delivery", outcome.error).catch(() => undefined);
+        }
+        break;
+      }
+    }
+    log.info("push match sweep", out);
+    await countRun(ctx, "push", { sent: out.sent, failed: out.failed, closed: out.closed, held });
+    return out;
+  },
+});
+
+function readMatchPage(ctx: ActionCtx, cursor: string | null) {
+  return ctx.runQuery(internal.casePushAlerts.matchRows, { cursor });
+}

@@ -12,16 +12,10 @@
  *
  * ## Where the data comes from
  *
- * The public mirror, read only, like every alert sweep here:
- *
- * - `pwd_case_status` for the request's employer slug and job title;
- * - `pwd_case_events` for the day DOL's record showed it final, falling back
- *   to `pwd_cases.decision_date` (DOL's file) for one the event log missed;
- * - `employer_page_map` for every spelling of the employer that leads to one
- *   page, so "Acme, Inc." and "ACME INC" are one employer;
- * - `perm_live_recent` for the PERMs, on its `(employer_slug, filing_date)`
- *   index. Every PERM filed since the last disclosure file is there, which is
- *   every PERM that could follow a wage issued this year.
+ * The public mirror, read only, like every alert sweep here, through
+ * convex/lib/pipelineMatchReads.ts, which the browser notifications and the
+ * Telegram messages read too (each channel's own sweep tells the same PERMs
+ * by the same rules).
  *
  * ## Sending
  *
@@ -47,16 +41,16 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { claimHolds, deliverAlert, deliveredSince } from "./lib/alertDelivery";
 import { BUDGETS, noteRefusal, windowFor } from "./lib/alertBudgets";
-import { dayDolActed, isPermWageRequest } from "./lib/alertNextSteps";
+import { isPermWageRequest } from "./lib/alertNextSteps";
 import { createLogger } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
-import { SITE_URL } from "./lib/links";
 import { longDate } from "./lib/months";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
-import { placeholders, query, type Row } from "./lib/publicMirror";
 import { checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
-import { MATCH_CAP, pickCandidates, type PermCandidate } from "./lib/pipelineMatch";
+import { MATCH_CAP, type PermCandidate } from "./lib/pipelineMatch";
+import { MATCH_CAVEAT, MATCH_TITLE, matchCaseUrl } from "./lib/matchWords";
+import { REQUESTS_PER_RUN, matchesToTell, wageRequests, type WageRequest } from "./lib/pipelineMatchReads";
 import { MAX_CASES_PER_ADDRESS } from "./caseAlerts";
 import { isProgramApproval } from "../src/lib/flagCaseNumber";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
@@ -65,10 +59,6 @@ const log = createLogger("PipelineMatches");
 
 /** Watched wage requests one run looks at. Far above how many exist. */
 const SUBSCRIPTIONS_READ = 2000;
-/** Wage requests one run asks the mirror about; the rest wait a day. */
-const REQUESTS_PER_RUN = 300;
-/** PERM filings read per employer; the newest come first. */
-const PERMS_READ = 200;
 
 function unsubscribeSecret(): string {
   const secret = process.env.UNSUBSCRIBE_SECRET;
@@ -76,14 +66,8 @@ function unsubscribeSecret(): string {
   return secret;
 }
 
-function str(v: Row[string] | undefined): string | null {
-  return typeof v === "string" && v.length > 0 ? v : null;
-}
-
-/** The case page, and the same page at its alert form. */
-export function casePageUrl(caseNumber: string): string {
-  return `${SITE_URL}/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
-}
+/** The case page, and the same page at its alert form: one link for every channel (convex/lib/matchWords.ts). */
+export const casePageUrl = matchCaseUrl;
 
 /** Confirmed, live subscriptions to a PERM job's wage request whose wage DOL has issued. */
 export const issuedWageWatches = internalQuery({
@@ -250,108 +234,6 @@ export const releaseTold = internalMutation({
   },
 });
 
-interface WageRequest {
-  slug: string;
-  employerName: string | null;
-  jobTitle: string | null;
-  /** The day DOL's record showed the wage issued, "YYYY-MM-DD". */
-  issuedOn: string;
-}
-
-/** The employer, title and issue day of each wage request, in two round trips. */
-async function wageRequests(caseNumbers: string[]): Promise<Map<string, WageRequest>> {
-  const marks = placeholders(caseNumbers.length);
-  const out = new Map<string, WageRequest>();
-  if (!marks) return out;
-  const [rows = [], events = []] = await query([
-    {
-      sql: `SELECT case_number, employer_slug, employer_name, job_title
-              FROM pwd_case_status WHERE case_number IN (${marks})`,
-      args: caseNumbers,
-    },
-    {
-      sql: `SELECT case_number, max(changed_at) AS seen FROM pwd_case_events
-             WHERE case_number IN (${marks}) AND to_final = 1 GROUP BY case_number`,
-      args: caseNumbers,
-    },
-  ]);
-  const seen = new Map(events.map((e) => [String(e.case_number), Number(e.seen)]));
-  // DOL's file dates a decision the event log never saw (a case first read
-  // already decided). The table may be absent on a fresh database.
-  const filed = new Map<string, string>();
-  const missing = caseNumbers.filter((n) => !(Number(seen.get(n)) > 0));
-  const missingMarks = placeholders(missing.length);
-  if (missingMarks) {
-    try {
-      const [decided = []] = await query([
-        { sql: `SELECT case_number, decision_date FROM pwd_cases WHERE case_number IN (${missingMarks})`, args: missing },
-      ]);
-      for (const r of decided) {
-        const d = str(r.decision_date);
-        if (d) filed.set(String(r.case_number), d.slice(0, 10));
-      }
-    } catch (error) {
-      log.error("pwd_cases unreadable; requests without an event wait", { error });
-    }
-  }
-  for (const r of rows) {
-    const caseNumber = String(r.case_number);
-    const slug = str(r.employer_slug);
-    const at = seen.get(caseNumber);
-    const issuedOn = at && at > 0 ? dayDolActed(at) : filed.get(caseNumber);
-    if (!slug || !issuedOn) continue;
-    out.set(caseNumber, { slug, employerName: str(r.employer_name), jobTitle: str(r.job_title), issuedOn });
-  }
-  return out;
-}
-
-/**
- * The employer's PERM filings on or after `since`, every spelling of it
- * included, and whether the read stopped at PERMS_READ (older ones then go
- * unseen). Falls back to its own slug when the page map can't be read.
- */
-async function permsSince(slug: string, since: string): Promise<{ rows: PermCandidate[]; cut: boolean }> {
-  const toRows = (rows: Row[]) => ({
-    rows: rows.flatMap((r): PermCandidate[] => {
-      const caseNumber = str(r.case_number);
-      const filingDate = str(r.filing_date);
-      return caseNumber && filingDate
-        ? [{ caseNumber, filingDate: filingDate.slice(0, 10), employerName: str(r.employer_name), jobTitle: str(r.job_title) }]
-        : [];
-    }),
-    cut: rows.length >= PERMS_READ,
-  });
-  try {
-    const [rows = []] = await query([
-      {
-        // One SELECT (the mirror refuses anything else, a WITH included): the
-        // page the request's spelling belongs to, every spelling of that
-        // page, and the spelling itself when the map doesn't know it.
-        sql: `SELECT case_number, filing_date, employer_name, job_title FROM perm_live_recent
-               WHERE employer_slug IN (
-                 SELECT source_slug FROM employer_page_map
-                  WHERE page_slug = coalesce((SELECT page_slug FROM employer_page_map WHERE source_slug = ?), ?)
-                 UNION SELECT coalesce((SELECT page_slug FROM employer_page_map WHERE source_slug = ?), ?)
-                 UNION SELECT ?
-               ) AND filing_date >= ?
-               ORDER BY filing_date DESC LIMIT ${PERMS_READ}`,
-        args: [slug, slug, slug, slug, slug, since],
-      },
-    ]);
-    return toRows(rows);
-  } catch (error) {
-    log.error("page map unreadable; matching on the request's own slug", { error });
-    const [rows = []] = await query([
-      {
-        sql: `SELECT case_number, filing_date, employer_name, job_title FROM perm_live_recent
-               WHERE employer_slug = ? AND filing_date >= ? ORDER BY filing_date DESC LIMIT ${PERMS_READ}`,
-        args: [slug, since],
-      },
-    ]);
-    return toRows(rows);
-  }
-}
-
 async function renderHtml(build: () => Promise<ReactElement>): Promise<string | undefined> {
   try {
     const { render } = await import("react-email");
@@ -384,17 +266,12 @@ export const sweep = internalAction({
         now: Date.now(),
       });
       if (state.toldForRequest >= MATCH_CAP) continue;
-      const { rows, cut } = await permsSince(request.slug, request.issuedOn);
-      const pick = pickCandidates({
-        pwdTitle: request.jobTitle,
-        since: request.issuedOn,
-        rows,
-        cut,
+      const send = await matchesToTell(request, {
         told: new Set(state.told),
         watched: new Set(state.watched),
         toldCount: state.toldForRequest,
       });
-      if (pick.send.length > 0) due.push({ watch, request, send: pick.send });
+      if (send.length > 0) due.push({ watch, request, send });
     }
     if (due.length === 0) return { looked: watches.length, sent: 0, queued: 0, failed: 0 };
 
@@ -456,7 +333,7 @@ export const sweep = internalAction({
           email: watch.email,
           kind: "match",
           ref: `match:${watch._id}`,
-          subject: one ? "A PERM application that may be yours" : "PERM applications that may be yours",
+          subject: one ? MATCH_TITLE : "PERM applications that may be yours",
           html,
           listUnsubscribe: unsubscribeUrl,
           summary: {
@@ -477,7 +354,7 @@ export const sweep = internalAction({
               `  Watch it: ${c.watchUrl}`,
               "",
             ]),
-            "While a PERM is pending, DOL's record doesn't name the worker or say which wage request it uses. DOL names the wage request only once it decides the case, so for now we can't tell whether this is yours. The employer, the job title and a filing date after your wage all match. Your employer or attorney can confirm the case number.",
+            MATCH_CAVEAT,
             "",
             `Stop emails about this wage request: ${unsubscribeUrl}`,
             "",

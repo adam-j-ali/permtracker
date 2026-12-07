@@ -6,6 +6,7 @@ import { ArrowSquareOutIcon, CaretRightIcon, TelegramLogoIcon, WarningIcon } fro
 import { Button } from "@/components/ui/button";
 import { TELEGRAM_ON } from "@/lib/alertChannels";
 import { convexSiteUrl } from "@/lib/convexSite";
+import { isPermWageRequest } from "@/lib/flagCaseNumber";
 import { cn } from "@/lib/utils";
 
 /**
@@ -91,13 +92,20 @@ export function TelegramAlert({ path, fields, explanation, className }: Telegram
   );
 }
 
-/** A DOL case's status (convex/telegramAlerts.ts, kind "case"). */
+/**
+ * A DOL case's status (convex/telegramAlerts.ts, kind "case"), and for a PERM job's wage request, once DOL issues the
+ * wage, each PERM case that may follow it (convex/lib/pipelineMatch.ts).
+ */
 export function CaseTelegramAlert({ caseNumber, className }: { caseNumber: string; className?: string }) {
   return (
     <TelegramAlert
       path="/case-alert/telegram"
       fields={{ caseNumber }}
-      explanation="Our Telegram bot sends one message minutes after DOL's status for this case changes."
+      explanation={
+        isPermWageRequest(caseNumber)
+          ? "Our Telegram bot sends one message minutes after DOL's status for this wage request changes, and once DOL issues the wage, one for each PERM case that may follow it."
+          : "Our Telegram bot sends one message minutes after DOL's status for this case changes."
+      }
       className={className}
     />
   );

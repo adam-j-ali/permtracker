@@ -27,12 +27,17 @@ export const ALERT_TOPICS = {
   receipt: { email: "uscis", push: "uscisPushAlerts", telegram: "receipt" },
   block: { email: "block", push: "blockPushAlerts", telegram: "block" },
   bulletin: { email: "bulletin", push: "bulletinPushAlerts", telegram: "bulletin" },
-  // Email only so far: DOL's PERM line moving, an employer's new filings, and a PERM that may follow a watched wage
-  // request (convex/pipelineMatches.ts).
+  // Email only so far: DOL's PERM line moving, and an employer's new filings.
   queue: { email: "queue", push: null, telegram: null },
   employer: { email: "employer", push: null, telegram: null },
-  match: { email: "match", push: null, telegram: null },
+  // A PERM that may follow a watched wage request (convex/lib/pipelineMatch.ts) rides on the wage request's own follow
+  // on every channel: the email's case alert, the browser's case notification and the chat's case follow, so it has no
+  // table or kind of its own (RIDES_ON_CASE).
+  match: { email: "match", push: "caseStatusPushAlerts", telegram: "case" },
 } as const satisfies Record<string, AlertTopic>;
+
+/** The topics told through another topic's follow rather than one of their own. */
+export const RIDES_ON_CASE: readonly AlertTopicId[] = ["match"];
 
 export type AlertTopicId = keyof typeof ALERT_TOPICS;
 

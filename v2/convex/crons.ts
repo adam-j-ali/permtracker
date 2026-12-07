@@ -410,6 +410,22 @@ crons.daily(
   {}
 );
 
+// The same match for a browser and a Telegram chat following the wage
+// request, a few minutes after the email's run; each ends a follow whose
+// wage determination has expired (convex/lib/caseWatchRules.ts).
+crons.daily(
+  "pwd-perm-matches-push",
+  { hourUTC: 12, minuteUTC: 13 },
+  internal.casePushAlertsSweep.sweepMatches,
+  {}
+);
+crons.daily(
+  "pwd-perm-matches-telegram",
+  { hourUTC: 12, minuteUTC: 16 },
+  internal.telegramSend.sweepMatches,
+  {}
+);
+
 crons.daily(
   "alert-bundles-after-bulletin",
   { hourUTC: 18, minuteUTC: 0 },
