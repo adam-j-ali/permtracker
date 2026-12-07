@@ -1,0 +1,133 @@
+/**
+ * A case's consular steps on its green card tab: every date the person typed, in State's order, and, once the Privacy
+ * Policy names the consulate (CONSULAR_DETAILS_OPEN), the case's own interview estimate: the post's scheduling month
+ * against the month the case became documentarily complete (src/lib/consular/interviewEstimate.ts).
+ */
+import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { CaseDetailData } from "../case-detail-types";
+
+const flag = vi.hoisted(() => ({ open: false }));
+vi.mock("@/lib/perm", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/perm")>();
+  return {
+    ...real,
+    get CONSULAR_DETAILS_OPEN() {
+      return flag.open;
+    },
+  };
+});
+vi.mock("convex/react", () => ({
+  useQuery: vi.fn(() => undefined),
+  useMutation: vi.fn(() => vi.fn()),
+}));
+
+import { GreenCardTab } from "../GreenCardTab";
+
+const consular = (extra: Partial<CaseDetailData> = {}): CaseDetailData =>
+  ({
+    _id: "k577zsgc2hqkypgjp070hhnh458g4dyg",
+    employerName: "Acme",
+    positionTitle: "Engineer",
+    caseStatus: "consular",
+    progressStatus: "filed",
+    ebCategory: "EB-2",
+    countryOfBirth: "IN",
+    greenCardPath: "consular",
+    eta9089FilingDate: "2023-08-01",
+    i140ApprovalDate: "2024-09-01",
+    nvcReceivedDate: "2024-10-01",
+    nvcWelcomeLetterDate: "2024-10-03",
+    nvcFeesPaidDate: "2024-10-10",
+    ds260SubmittedDate: "2024-11-01",
+    nvcDocumentarilyCompleteDate: "2025-03-10",
+    consularInterviewLetterDate: "2025-06-02",
+    ...extra,
+  }) as unknown as CaseDetailData;
+
+/** Text that KeepWhole splits into pieces, matched whole. */
+const whole = (text: string) => screen.getAllByText((_, el) => el?.textContent === text)[0]!;
+
+const SCHEDULING = {
+  ok: true,
+  name: "Mumbai",
+  pausedSince: null,
+  readings: {
+    employment: [
+      { asOf: "2026-08-01", month: "2025-01" },
+      { asOf: "2026-09-01", month: "2025-02" },
+      { asOf: "2026-10-01", month: "2025-04" },
+    ],
+    family: [],
+    immediate: [],
+  },
+};
+
+let fetchMock: ReturnType<typeof vi.fn>;
+beforeEach(() => {
+  fetchMock = vi.fn(async (url: string) =>
+    String(url).startsWith("/api/consular-scheduling")
+      ? new Response(JSON.stringify(SCHEDULING), { status: 200 })
+      : new Response(JSON.stringify({ ok: false }), { status: 404 }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => {
+  flag.open = false;
+  vi.unstubAllGlobals();
+});
+
+const scheduled = () => fetchMock.mock.calls.filter(([u]) => String(u).startsWith("/api/consular-scheduling"));
+
+describe("a consular case's green card tab", () => {
+  it("shows every National Visa Center step and the interview letter the person typed", () => {
+    render(<GreenCardTab caseData={consular()} />);
+    expect(whole("NVC welcome letter")).toBeInTheDocument();
+    expect(whole("NVC fees paid")).toBeInTheDocument();
+    expect(whole("Documentarily complete (DQ)")).toBeInTheDocument();
+    expect(whole("Interview letter")).toBeInTheDocument();
+    expect(screen.getByText("Mar 10, 2025")).toBeInTheDocument();
+  });
+
+  it("shows a 221(g) only when the case has one", () => {
+    render(<GreenCardTab caseData={consular({ consularInterviewDate: "2025-07-01", consularAdminProcessingDate: "2025-07-01" })} />);
+    expect(whole("221(g) administrative processing began")).toBeInTheDocument();
+  });
+
+  it("asks for no consulate and reads no schedule while the policy doesn't name the consulate", () => {
+    render(<GreenCardTab caseData={consular()} />);
+    expect(screen.queryByText("Consulate")).not.toBeInTheDocument();
+    expect(screen.queryByText("NVC should schedule your interview")).not.toBeInTheDocument();
+    expect(scheduled()).toEqual([]);
+  });
+});
+
+describe("a consular case's own interview estimate, once the consulate is kept", () => {
+  it("reads the post's schedule and sets the case's documentarily complete month against it", async () => {
+    flag.open = true;
+    render(<GreenCardTab caseData={consular({ consularPost: "mumbai" } as Partial<CaseDetailData>)} />);
+    await waitFor(() => expect(scheduled().length).toBe(1));
+    expect(String(scheduled()[0]![0])).toBe("/api/consular-scheduling?post=mumbai");
+    expect(await screen.findByText("NVC should schedule your interview")).toBeInTheDocument();
+    // March 2025 is in or before April 2025, the month NVC is scheduling employment cases for at Mumbai.
+    expect(screen.getByText("Being scheduled now")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mumbai" })).toHaveAttribute("href", "/consular-posts/mumbai");
+  });
+
+  it("says what it needs when the case has a consulate but no documentarily complete date", () => {
+    flag.open = true;
+    render(<GreenCardTab caseData={consular({ consularPost: "mumbai", nvcDocumentarilyCompleteDate: undefined } as Partial<CaseDetailData>)} />);
+    expect(
+      whole("Add the day the case was documentarily complete in the case form to see when NVC should schedule the interview."),
+    ).toBeInTheDocument();
+    expect(scheduled()).toEqual([]);
+  });
+
+  it("says it can't read the schedule, never an empty estimate", async () => {
+    flag.open = true;
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ ok: false }), { status: 503 }));
+    render(<GreenCardTab caseData={consular({ consularPost: "mumbai" } as Partial<CaseDetailData>)} />);
+    expect(await screen.findByText(/consulate.s scheduling couldn.t be read just now/)).toBeInTheDocument();
+  });
+});

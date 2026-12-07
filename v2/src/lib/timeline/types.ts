@@ -188,8 +188,15 @@ export const MILESTONE_CONFIG: readonly MilestoneConfig[] = [
 
   // Or a visa at a consulate
   { field: "nvcReceivedDate", label: "Visa Center case", stage: "consular" },
+  { field: "nvcWelcomeLetterDate", label: "NVC welcome letter", stage: "consular" },
+  { field: "nvcFeesPaidDate", label: "NVC fees paid", stage: "consular" },
   { field: "ds260SubmittedDate", label: "DS-260 submitted", stage: "consular" },
+  { field: "nvcDocumentarilyCompleteDate", label: "Documentarily complete", stage: "consular" },
+  { field: "consularInterviewLetterDate", label: "Interview letter", stage: "consular" },
   { field: "consularInterviewDate", label: "Consular interview", stage: "consular" },
+  { field: "consularAdminProcessingDate", label: "221(g) processing", stage: "consular" },
+  { field: "visaIssuedDate", label: "Visa issued", stage: "consular" },
+  { field: "usEntryDate", label: "Entered the US", stage: "consular" },
 
   // The card
   { field: "cardProducedDate", label: "Card produced", stage: "complete" },
@@ -272,8 +279,15 @@ export interface CaseWithDates {
   apFilingDate?: string | null;
   apApprovalDate?: string | null;
   nvcReceivedDate?: string | null;
+  nvcWelcomeLetterDate?: string | null;
+  nvcFeesPaidDate?: string | null;
   ds260SubmittedDate?: string | null;
+  nvcDocumentarilyCompleteDate?: string | null;
+  consularInterviewLetterDate?: string | null;
   consularInterviewDate?: string | null;
+  consularAdminProcessingDate?: string | null;
+  visaIssuedDate?: string | null;
+  usEntryDate?: string | null;
   cardProducedDate?: string | null;
   cardReceivedDate?: string | null;
 
