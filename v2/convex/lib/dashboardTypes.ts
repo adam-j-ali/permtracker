@@ -5,6 +5,7 @@
 
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
+import type { CaseBasis, EbCategory } from "./perm/greenCard";
 
 // ============================================================================
 // STATUS TYPES (re-exported from canonical source)
@@ -73,6 +74,12 @@ export interface CaseDataForDeadlines {
   deletedAt?: number;
   /** The account's sample case: its passed deadlines are left out (dashboardHelpers.extractDeadlines). */
   isSample?: boolean;
+  /**
+   * Employment or family, and the preference category (perm/greenCard.ts): a family case, or one whose category needs
+   * no labor certification, has no PERM deadline.
+   */
+  caseBasis?: CaseBasis;
+  ebCategory?: EbCategory;
 
   // PWD dates. The determination date tells whether recruitment began inside
   // the PWD's validity, which decides whether its expiry still binds.

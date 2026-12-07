@@ -12,7 +12,7 @@
 
 import type { Id } from "../_generated/dataModel";
 import type { CaseDataForDeadlines } from "./perm/deadlines/types";
-import type { CaseBasis } from "./perm/greenCard";
+import type { CaseBasis, EbCategory } from "./perm/greenCard";
 
 /**
  * Whether the green card's appointments (the I-485 biometrics and interview, the consular interview) go to Google
@@ -332,6 +332,8 @@ export interface CaseDataForCalendar {
 
   /** Employment or family (perm/greenCard.ts): a family case has no PERM or I-140 deadline. */
   caseBasis?: CaseBasis;
+  /** The preference category (perm/greenCard.ts): one that needs no labor certification has no PERM deadline. */
+  ebCategory?: EbCategory;
 
   // The green card's appointments, and the decisions that end them
   i485BiometricsDate?: string;

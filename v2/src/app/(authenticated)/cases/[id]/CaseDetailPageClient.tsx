@@ -31,7 +31,7 @@ import { CaseStageBadge } from "@/components/status/case-stage-badge";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
-import { CaseDetailTabs, PERM_ONLY_TABS, TabPanel, type TabId, isTabId } from "@/components/cases/detail/CaseDetailTabs";
+import { CaseDetailTabs, TabPanel, type TabId, isTabId, tabsHiddenFor } from "@/components/cases/detail/CaseDetailTabs";
 import { OverviewTab } from "@/components/cases/detail/OverviewTab";
 import { RecruitmentTab } from "@/components/cases/detail/RecruitmentTab";
 import { ETA9089Tab } from "@/components/cases/detail/ETA9089Tab";
@@ -51,7 +51,7 @@ import { validateDocumentFile } from "@/lib/documents/validation";
 import { useDerivedDates } from "@/hooks/useDerivedDates";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { caseBasisOf, greenCardPathOf, isFamilyBased, isRecruitmentComplete, shownProgress } from "@/lib/perm";
+import { caseRoadOf, greenCardPathOf, isRecruitmentComplete, shownProgress } from "@/lib/perm";
 import { readerToday } from "@/lib/readerToday";
 import type { CaseDetailData } from "@/components/cases/detail/case-detail-types";
 import { formatCompactDate } from "@/components/cases/case-card.utils";
@@ -485,9 +485,10 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // The open tab is in the address (?tab=), so a reload, Back or a link lands on it.
   const searchParams = useSearchParams();
   const tabInAddress = searchParams.get("tab");
-  // A family case has no PERM tabs, so an address naming one opens the overview.
-  const familyCase = isFamilyBased(caseData);
-  const hiddenTabs = familyCase ? PERM_ONLY_TABS : undefined;
+  // A family case has no PERM tabs, and a case whose category needs no labor certification only its I-140's, so an
+  // address naming a tab the case doesn't have opens the overview.
+  const road = caseRoadOf(caseData);
+  const hiddenTabs = tabsHiddenFor(road);
   const [activeTab, setActiveTabState] = useState<TabId>(
     isTabId(tabInAddress) && !hiddenTabs?.includes(tabInAddress) ? tabInAddress : "overview",
   );
@@ -656,7 +657,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         </div>
 
         {!isClosed ? (
-          <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} basis={caseBasisOf(caseData)} />
+          <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} road={road} />
         ) : null}
       </header>
 
@@ -672,7 +673,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             jobDescProps={{ onSave: handleJobDescSave, onClear: handleJobDescClear }}
           />
         </TabPanel>
-        {familyCase ? null : (
+        {road !== "perm" ? null : (
           <>
             <TabPanel id="recruitment" activeTab={activeTab}>
               <RecruitmentTab caseData={caseData} onUpload={handleUploadDocument} />
@@ -685,10 +686,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 employer={employerPage}
               />
             </TabPanel>
-            <TabPanel id="i140" activeTab={activeTab}>
-              <I140Tab caseData={caseData} />
-            </TabPanel>
           </>
+        )}
+        {road === "family" ? null : (
+          <TabPanel id="i140" activeTab={activeTab}>
+            <I140Tab caseData={caseData} />
+          </TabPanel>
         )}
         <TabPanel id="greenCard" activeTab={activeTab}>
           <GreenCardTab caseData={caseData} />

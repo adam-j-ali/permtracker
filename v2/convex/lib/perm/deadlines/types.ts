@@ -10,7 +10,7 @@
 import type { Id } from "../../../_generated/dataModel";
 import type { TimezoneRule } from "./timezones";
 import type { CaseStatus, ProgressStatus } from "../statusTypes";
-import type { CaseBasis } from "../greenCard";
+import type { CaseBasis, EbCategory } from "../greenCard";
 
 // ============================================================================
 // DEADLINE TYPE ENUM
@@ -108,6 +108,11 @@ export interface CaseDataForDeadlines {
 
   /** Employment or family (greenCard.ts). A family-based case has no PERM or I-140 deadlines. */
   caseBasis?: CaseBasis;
+  /**
+   * The preference category (greenCard.ts). One that needs no labor certification has no PERM deadline, even from
+   * PERM dates the case kept when its category changed.
+   */
+  ebCategory?: EbCategory;
 
   // Status fields (for filtering)
   caseStatus?: CaseStatus;
@@ -212,6 +217,7 @@ export const SUPERSESSION_REASONS = {
   CASE_CLOSED: "Case is closed",
   CASE_DELETED: "Case is deleted",
   FAMILY_BASED: "A family-based case has no labor certification or I-140",
+  NO_LABOR_CERTIFICATION: "This case's category needs no labor certification",
   ETA9089_FILED: "ETA 9089 has been filed",
   I140_FILED: "I-140 has been filed",
   RFI_RESPONDED: "RFI response has been submitted",

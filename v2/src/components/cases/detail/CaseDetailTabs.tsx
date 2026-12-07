@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, type KeyboardEvent } from "rea
 import { FileTextIcon, FolderOpenIcon, IdentificationCardIcon, NoteIcon as StickyNote, ScalesIcon as Scale, SquaresFourIcon as LayoutDashboard, UsersIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
+import type { CaseRoad } from "@/lib/perm";
 
 export type TabId =
   | "overview"
@@ -32,6 +33,14 @@ const ALL_TABS: TabConfig[] = [
 
 /** The PERM's own tabs, which a family-based case doesn't have. */
 export const PERM_ONLY_TABS: readonly TabId[] = ["recruitment", "eta9089", "i140"];
+
+/** A labor certification's tabs: a case whose category needs none keeps its I-140's. */
+const LABOR_CERTIFICATION_TABS: readonly TabId[] = ["recruitment", "eta9089"];
+
+/** The tabs a case on this road doesn't have (convex/lib/perm/greenCard.ts's caseRoadOf). */
+export function tabsHiddenFor(road: CaseRoad): readonly TabId[] | undefined {
+  return road === "family" ? PERM_ONLY_TABS : road === "petition" ? LABOR_CERTIFICATION_TABS : undefined;
+}
 
 /** True for a tab this page has, so a value read from the address can be trusted. */
 export function isTabId(value: string | null | undefined): value is TabId {

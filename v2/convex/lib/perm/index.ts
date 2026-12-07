@@ -91,6 +91,13 @@ export {
   EMPLOYMENT_ONLY_FIELDS,
   FAMILY_ONLY_FIELDS,
   fieldsOutsideBasis,
+  // The labor certification and the self-petition: which road a case is on
+  NO_LABOR_CERTIFICATION_CATEGORIES,
+  needsLaborCertification,
+  SELF_PETITION_CATEGORIES,
+  isSelfPetition,
+  type CaseRoad,
+  caseRoadOf,
 } from './greenCard';
 
 // ============================================================================
@@ -522,6 +529,7 @@ export {
 
 export {
   calculateAutoStatus,
+  firstStageOf,
   calculateGreenCardStatus,
   getWaitingPeriod,
   shownProgress,

@@ -7,6 +7,7 @@
 
 import type { Id } from "@convex/_generated/dataModel";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
+import type { CaseBasis, EbCategory } from "@convex/lib/perm/greenCard";
 
 // Re-export shared types for convenience
 export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
@@ -207,6 +208,13 @@ export const MILESTONE_CONFIG: readonly MilestoneConfig[] = [
  * Uses camelCase field names matching Convex schema.
  */
 export interface CaseWithDates {
+  /**
+   * Employment or family, and the preference category (convex/lib/perm/greenCard.ts): a case whose category needs no
+   * labor certification shows none of the PERM dates it may have kept (extractMilestones).
+   */
+  caseBasis?: CaseBasis | null;
+  ebCategory?: EbCategory | null;
+
   _id?: Id<"cases">;
 
   // PWD phase

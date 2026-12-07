@@ -46,6 +46,7 @@ import {
   type RecruitmentCheckInput,
 } from "./perm/recruitment/isRecruitmentComplete";
 import { pwdBearingFromCase, type PwdBearing } from "./perm/dates/pwdValidity";
+import { needsLaborCertification, type CaseBasis, type EbCategory } from "./perm/greenCard";
 
 // ============================================================================
 // CONSTANTS
@@ -167,6 +168,12 @@ export interface CaseDataForEnforcement {
 export function mapCaseToEnforcementData(
   caseDoc: CaseDataForEnforcement & Record<string, unknown>
 ): CaseDataForEnforcement {
+  // A case whose category needs no labor certification has no PERM deadline to miss: the PERM dates it may have kept
+  // when its category changed are hidden (perm/greenCard.ts), so nothing closes the case, or says it could close,
+  // over them.
+  if (!needsLaborCertification({ caseBasis: caseDoc.caseBasis as CaseBasis | undefined, ebCategory: caseDoc.ebCategory as EbCategory | undefined })) {
+    return { caseStatus: caseDoc.caseStatus, deletedAt: caseDoc.deletedAt, i140FilingDate: caseDoc.i140FilingDate };
+  }
   return {
     caseStatus: caseDoc.caseStatus,
     deletedAt: caseDoc.deletedAt,

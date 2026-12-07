@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CheckIcon, CircleIcon, ClockIcon } from "@phosphor-icons/react";
 import { parseISO, format } from "date-fns";
 import { extractMilestones } from "@/lib/timeline/milestones";
-import { isFamilyBased, isRecruitmentComplete } from "@/lib/perm";
+import { caseRoadOf, isRecruitmentComplete, type CaseRoad } from "@/lib/perm";
 import { getEditFieldForTimelineStep, buildEditUrl } from "@/lib/cases/editDeepLinks";
 import type { CaseDetailData } from "./case-detail-types";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -29,6 +29,18 @@ const FAMILY_STAGES: { field: string; label: string }[] = [
   { field: "i130FilingDate", label: "I-130 filed" },
   { field: "i130ApprovalDate", label: "I-130 approved" },
 ];
+
+// A case whose category needs no labor certification: its I-140 alone
+const PETITION_STAGES: { field: string; label: string }[] = [
+  { field: "i140FilingDate", label: "I-140 filed" },
+  { field: "i140ApprovalDate", label: "I-140 approved" },
+];
+
+const STAGES_BY_ROAD: Record<CaseRoad, { field: string; label: string }[]> = {
+  perm: ALL_STAGES,
+  petition: PETITION_STAGES,
+  family: FAMILY_STAGES,
+};
 
 interface VerticalTimelineProps {
   caseData: CaseDetailData;
@@ -88,7 +100,7 @@ export function VerticalTimeline({ caseData }: VerticalTimelineProps) {
     const combined: { field: string; label: string; date: string; status: "done" | "current" | "pending"; isCalculated?: boolean }[] = [];
     let foundCurrent = false;
 
-    for (const stage of isFamilyBased(caseData) ? FAMILY_STAGES : ALL_STAGES) {
+    for (const stage of STAGES_BY_ROAD[caseRoadOf(caseData)]) {
       const m = milestoneByField.get(stage.field);
       if (m && m.date && m.date <= today && !m.isCalculated) {
         combined.push({ ...m, label: m.label || stage.label, status: "done" });

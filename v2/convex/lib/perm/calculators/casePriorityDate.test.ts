@@ -50,3 +50,23 @@ describe("a family-based case's priority date, by 8 CFR 204.1(b)", () => {
     });
   });
 });
+
+describe("a case's priority date by its preference category", () => {
+  it("is the I-140's filing day for every category that needs no labor certification, EB-4 and EB-5 included", () => {
+    for (const ebCategory of ["EB-1A", "EB-1B", "EB-1C", "EB-2-NIW", "EB-4", "EB-5"] as const) {
+      expect(casePriorityDate({ ebCategory, eta9089FilingDate: "2025-03-04", i140FilingDate: "2026-01-10" }), ebCategory).toEqual({
+        date: "2026-01-10",
+        from: "i140",
+      });
+    }
+  });
+
+  it("is the ETA 9089's filing day for EB-2 and EB-3, whatever the older I-140 category says", () => {
+    for (const ebCategory of ["EB-2", "EB-3-professional", "EB-3-skilled", "EB-3-other"] as const) {
+      expect(casePriorityDate({ ebCategory, i140Category: "EB-2-NIW", eta9089FilingDate: "2025-03-04", i140FilingDate: "2026-01-10" })).toEqual({
+        date: "2025-03-04",
+        from: "eta9089",
+      });
+    }
+  });
+});

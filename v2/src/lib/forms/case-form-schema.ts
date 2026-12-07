@@ -16,6 +16,7 @@ import {
   GREEN_CARD_PATHS,
   I140_CATEGORIES,
   isCountryCode,
+  needsLaborCertification,
 } from '@convex/lib/perm/greenCard';
 import {
   validateCase,
@@ -1040,9 +1041,9 @@ export function validateStatusSelection(
     }
   }
 
-  // I-140 stage validation
+  // I-140 stage validation. A case whose category needs no labor certification files its I-140 first.
   if (caseStatus === 'i140') {
-    if (!values.eta9089CertificationDate) {
+    if (needsLaborCertification(values) && !values.eta9089CertificationDate) {
       return {
         valid: false,
         warning: 'I-140 stage selected but no ETA 9089 certification date entered',
