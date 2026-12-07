@@ -367,6 +367,11 @@ export const ACTION_CONFIG: Record<NextActionName, ActionConfig> = {
     linkToFullForm: true,
   },
 
+  "Pay the NVC fees": {
+    type: "editable",
+    fields: [{ name: "nvcFeesPaidDate", label: "NVC fees paid", type: "date", placeholder: "Select the date" }],
+  },
+
   "Submit DS-260": {
     type: "editable",
     fields: [{ name: "ds260SubmittedDate", label: "DS-260 submitted", type: "date", placeholder: "Select the date" }],

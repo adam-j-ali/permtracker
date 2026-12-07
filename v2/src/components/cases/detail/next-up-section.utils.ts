@@ -91,7 +91,7 @@ export type NextActionName =
   | "Wait for certification" | "File I-140" | "Wait for I-140 decision"
   | "File I-130" | "Wait for I-130 decision"
   | "Choose the green card path" | "File I-485" | "Wait for I-485 decision" | "Plan the next step"
-  | "Submit DS-260" | "Wait for the interview" | "Wait for the card"
+  | "Pay the NVC fees" | "Submit DS-260" | "Wait for the interview" | "Wait for the card"
   | "Case complete" | "Respond to RFI" | "Respond to RFE"
   | "Respond to denial" | "Wait for reconsideration" | "Request BALCA review"
   | "Wait for BALCA decision";
@@ -244,6 +244,11 @@ function greenCardNextAction(caseData: NextUpCaseData): NextAction | null {
     return done("Wait for the card", "Approved. The card comes by mail, usually within a few weeks.");
   }
   if (path === "consular") {
+    // State's order (travel.state.gov, The Immigrant Visa Process): the fees come after NVC's welcome letter, and the
+    // DS-260 opens once they're paid. Asked only when the welcome letter is entered, so a case that skips it is as before.
+    if (caseData.nvcWelcomeLetterDate && !caseData.nvcFeesPaidDate && !caseData.ds260SubmittedDate) {
+      return done("Pay the NVC fees", "The immigrant visa fee and, where one is needed, the affidavit of support fee, paid in CEAC", createElement(FileTextIcon, { className: "h-5 w-5" }));
+    }
     if (!caseData.ds260SubmittedDate) {
       return done("Submit DS-260", "The immigrant visa application, submitted to the National Visa Center", createElement(FileTextIcon, { className: "h-5 w-5" }));
     }
