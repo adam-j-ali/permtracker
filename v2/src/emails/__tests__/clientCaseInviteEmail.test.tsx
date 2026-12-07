@@ -35,6 +35,8 @@ describe("the client's invitation", () => {
 
   it("says how long it works and what happens if it's ignored or declined", async () => {
     const text = wordsOf(await render(ClientCaseInvite(props)));
+    // Only an account on the invited address can accept (convex/clientCaseLinks.ts accept), so the email says so.
+    expect(text).toContain("sign in to PERM Tracker with this email address");
     expect(text).toContain("The link works until December 21, 2026.");
     expect(text).toContain("If you don’t want to see this case, ignore this email. Nothing more will be sent");
     expect(text).toContain("decline it with one click");

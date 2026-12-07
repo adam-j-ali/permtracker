@@ -77,6 +77,12 @@ describe("sharing a case with a client", () => {
     expect(linkLine(row({ ...ended, endedHow: "expired" }), now)).toBe("The invitation ran out on December 9, 2026 without an answer.");
   });
 
+  it("says the client accepts from an account on the address typed", () => {
+    state.rows = [];
+    render(<ClientLinkCard caseId={caseId} />);
+    expect(screen.getByText(/accept from a PERM Tracker account on this address/)).toBeTruthy();
+  });
+
   it("sends an invitation and shows the server's reason when it can't", async () => {
     state.rows = [];
     state.invite.mockResolvedValueOnce({ ok: false, message: "That email address doesn't look right." });
