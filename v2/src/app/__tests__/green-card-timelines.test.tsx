@@ -118,7 +118,8 @@ describe("/green-card-timelines", () => {
         { form: "I-131", subtype: "141B-OTH", office: "SCD", posted: 26.5, postedText: null, requestDate: null, label: "Advance parole", officeLabel: "Service Center Operations (SCOPS)" },
       ],
     });
-    const out = (await html()).replace(/\s+/g, " ");
+    // The text as read: a form name sits in its own unbreakable span (keepWhole), so the tags come out first.
+    const out = (await html()).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
     expect(out).toContain("USCIS&#x27;s own posted times, as of its October 19, 2026 posting: 12 months for a work permit based on a pending I-485, at the National Benefits Center, and 26.5 months for advance parole.");
   });
 
