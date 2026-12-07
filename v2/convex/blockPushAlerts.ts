@@ -2,7 +2,7 @@ import { v } from "convex/values";
 
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { earnedKeys } from "./blockAlerts";
+import { earnedKeys, keepTold } from "./blockAlerts";
 import { parseSubscription } from "./casePushAlerts";
 import { BLOCKS_PER_BROWSER, PUSH_BUDGETS, PUSH_SUBSCRIBE_IP_LIMIT, pushWindowFor } from "./lib/alertBudgets";
 import { FORM_RE } from "./lib/blockUpdate";
@@ -27,7 +27,6 @@ const CLOSE_AFTER_FAILURES = 5;
 const ENDPOINT_READ = 2 * BLOCKS_PER_BROWSER;
 /** Open rows read for one block's send. */
 export const FOLLOWS_READ = 2000;
-const TOLD_CAP = 100;
 
 export const OFF_REPLY = "Browser notifications for receipt blocks aren't available yet. Email follows work today.";
 
@@ -151,7 +150,7 @@ export const claim = internalMutation({
     if (!row || row.closedAt !== undefined) return [];
     const fresh = a.keys.filter((k) => !row.toldKeys.includes(k));
     if (fresh.length === 0) return [];
-    await ctx.db.patch(a.id, { toldKeys: [...row.toldKeys, ...fresh].slice(-TOLD_CAP), lastCheckedAt: Date.now() });
+    await ctx.db.patch(a.id, { toldKeys: keepTold([...row.toldKeys, ...fresh]), lastCheckedAt: Date.now() });
     return fresh;
   },
 });

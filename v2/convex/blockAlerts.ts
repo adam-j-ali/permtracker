@@ -142,6 +142,20 @@ export function dueKeys(
   return out;
 }
 
+/**
+ * What a follow has been told, kept within TOLD_CAP: every lasting piece ("every", a milestone) whatever its age, and
+ * the newest dated ones ("week:", "day:") in the room left. Cutting the oldest of everything dropped "every" and the
+ * first milestones once two years of weekly summaries piled up, and the next load told them again.
+ */
+export function keepTold(keys: readonly string[]): string[] {
+  const all = [...new Set(keys)];
+  const dated = (k: string) => k.startsWith("week:") || k.startsWith("day:");
+  const lasting = all.filter((k) => !dated(k));
+  const room = Math.max(0, TOLD_CAP - lasting.length);
+  const recent = room > 0 ? all.filter(dated).slice(-room) : [];
+  return [...lasting, ...recent];
+}
+
 /** Everything a follow has already earned, marked told at its confirming click: what the page showed isn't news. */
 export function earnedKeys(snap: { every: boolean; byForm: Record<string, BlockCounts> } | null, form: string | undefined): string[] {
   if (!snap) return [];
@@ -484,7 +498,7 @@ async function tellBlockHooks(
     if (!accounts) continue;
     const keys = dueKeys(snap, f.form, [...(f.toldKeys ?? []), ...(f.hookToldKeys ?? [])], monday);
     if (keys.length === 0) continue;
-    await ctx.db.patch(f._id, { hookToldKeys: [...(f.hookToldKeys ?? []), ...keys].slice(-TOLD_CAP) });
+    await ctx.db.patch(f._id, { hookToldKeys: keepTold([...(f.hookToldKeys ?? []), ...keys]) });
     const news = blockNews(block, f.form, keys, snap);
     for (const account of accounts) {
       await enqueueEvent(ctx, {
@@ -626,7 +640,7 @@ export const recordTold = internalMutation({
   handler: async (ctx, args) => {
     const row = await ctx.db.get(args.id);
     if (!row) return null;
-    const told = [...(row.toldKeys ?? []), ...args.keys].slice(-TOLD_CAP);
+    const told = keepTold([...(row.toldKeys ?? []), ...args.keys]);
     // The send's claim is spent with the record (patching undefined deletes the fields).
     await ctx.db.patch(args.id, {
       toldKeys: told,
@@ -674,7 +688,7 @@ export const claimBlockSend = internalMutation({
       if (claimHolds(row.sendingAt, now)) return [];
       const was = row.sendingKeys ?? [];
       if (was.length > 0 && (await deliveredSince(ctx, sendRef(row._id, was), row.sendingAt))) {
-        told = [...told, ...was].slice(-TOLD_CAP);
+        told = keepTold([...told, ...was]);
         await ctx.db.patch(row._id, { toldKeys: told, lastAlertSentAt: now, alertCount: (row.alertCount ?? 0) + 1 });
       }
     }

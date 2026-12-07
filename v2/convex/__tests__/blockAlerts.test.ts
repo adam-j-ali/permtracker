@@ -457,3 +457,19 @@ describe("sending a block's news", () => {
     expect(sends.filter((s) => s.to === "daily-late@example.com")).toHaveLength(1);
   });
 });
+
+describe("what's been told, kept", () => {
+  it("never forgets a milestone or the block's last number, however many weekly summaries follow", async () => {
+    const t = createTestContext();
+    stub();
+    const weeks = Array.from({ length: 99 }, (_, i) => `week:2025-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 28) + 1).padStart(2, "0")}-${i}`);
+    const id = await follow(t, "keeper@example.com", "IOE09366", { toldKeys: ["every", "m25:I-765", "m50:I-765", ...weeks] });
+    await t.mutation(internal.blockAlerts.recordTold, { id, keys: ["week:2027-01-04"] });
+    await t.mutation(internal.blockAlerts.recordTold, { id, keys: ["week:2027-01-11"] });
+    const row = await t.run(async (ctx) => ctx.db.get(id));
+    expect(row!.toldKeys).toEqual(expect.arrayContaining(["every", "m25:I-765", "m50:I-765", "week:2027-01-11"]));
+    expect(row!.toldKeys!.length).toBeLessThanOrEqual(100);
+    // So the next load tells nothing old again.
+    expect(dueKeys({ every: true, byForm: { "I-765": counts(20000, 11000) } }, "I-765", row!.toldKeys!, null)).toEqual([]);
+  });
+});

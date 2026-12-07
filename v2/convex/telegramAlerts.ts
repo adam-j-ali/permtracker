@@ -2,7 +2,7 @@ import { v } from "convex/values";
 
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
-import { earnedKeys } from "./blockAlerts";
+import { earnedKeys, keepTold } from "./blockAlerts";
 import { CATEGORIES, COUNTRIES } from "./bulletinAlerts";
 import {
   FOLLOWS_PER_CHAT,
@@ -66,7 +66,6 @@ export const LINK_TTL_MS = 60 * 60 * 1000;
 /** Follows read for one chat: twice what it may hold. */
 const CHAT_READ = 2 * FOLLOWS_PER_CHAT;
 const CLOSE_AFTER_FAILURES = 5;
-const TOLD_CAP = 100;
 
 export const OFF_REPLY = "Telegram alerts aren't available yet. Email alerts work today.";
 
@@ -552,7 +551,7 @@ export const claimBlock = internalMutation({
     const fresh = a.keys.filter((k) => !told.includes(k));
     if (fresh.length === 0) return { keys: [], spent: false };
     if (!(await chargeSend(ctx))) return { keys: [], spent: true };
-    await ctx.db.patch(a.id, { toldKeys: [...told, ...fresh].slice(-TOLD_CAP), lastCheckedAt: Date.now() });
+    await ctx.db.patch(a.id, { toldKeys: keepTold([...told, ...fresh]), lastCheckedAt: Date.now() });
     return { keys: fresh, spent: false };
   },
 });
