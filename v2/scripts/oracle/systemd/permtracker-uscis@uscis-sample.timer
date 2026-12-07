@@ -5,6 +5,9 @@ Description=Schedule for permtracker-uscis@uscis-sample
 # Only the first load builds indexes; a day's load writes what changed (about 300,000 rows, two minutes) and the pages
 # held about 0.4 s through a full 1.47 million-row load at 8:50 AM. Persistent: a missed run loads at the next boot.
 [Timer]
+# Two night runs (the full load runs only 1 to 5 AM): 1:50 AM, after the 1:35 AM database refresh, and 3:40 AM, which
+# resumes whatever the first left within its budget. 7 AM writes the figures only.
+OnCalendar=*-*-* 01:50:00 America/New_York
 OnCalendar=*-*-* 03:40:00 America/New_York
 OnCalendar=*-*-* 07:00:00 America/New_York
 Persistent=true

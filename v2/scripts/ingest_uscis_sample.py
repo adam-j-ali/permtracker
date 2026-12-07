@@ -287,10 +287,12 @@ def merge_statements(changes, counts: dict, drawn: list | None = None):
         yield from case_statements([v] if kind == "put" else [], [v] if kind == "delete" else [], [v] if kind == "move" else [])
 
 
-# The cases load's own budget, inside the runner's 50 minutes (Dec 3 2026: the runner's timeout killed each load, which
-# then recorded nothing, and the next night diffed against the same old file with a day more to write). It stops
-# between requests, and the file the next load diffs against becomes what the table holds (rebase_cases).
-CASES_BUDGET_S = 44 * 60
+# The cases load's own budget, well inside the runner's 70 minutes (Dec 3 2026: the runner's timeout killed each load,
+# which then recorded nothing, and the next night diffed against the same old file with a day more to write). It stops
+# between requests, and the file the next load diffs against becomes what the table holds (rebase_cases). After the
+# budget it still writes the figures and rewrites that 2 GB file: with 44 minutes under a 50-minute kill there wasn't
+# room, and the 3:40 AM load was killed on Dec 5, 6 and 7 2026 (scripts/oracle/test_sample_load_window.py holds the gap).
+CASES_BUDGET_S = 40 * 60
 CASES_PAUSE_S = 0.02
 
 

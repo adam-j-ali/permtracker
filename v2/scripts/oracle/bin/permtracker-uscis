@@ -510,10 +510,18 @@ case "$job" in
   uscis-sample)
     # After a load, the pages that print the sample are expired (Nov 26 2026: a block checked in the day otherwise waited
     # for its page's hour, and a page pre-rendered by a build before the load kept the morning's figures).
-    # 50 minutes: a load that runs out of time records nothing, so the next one diffs against the same old file with a
-    # day more to write and runs out again (Dec 1 2026: 29 minutes for a day's changes, about three million cases, nearly
-    # all a new checked day). Each case is an upsert since Dec 2, a fraction of a REPLACE's writes.
-    if timeout 50m nice -n 10 python3 scripts/ingest_uscis_sample.py load "${2:-/srv/permtracker/inbox/uscis-sample}"; then
+    # 70 minutes: the load stops itself at its own 40-minute budget and records where the next one resumes, then writes
+    # the figures and rewrites its 2 GB resume file. A load killed before that records nothing, so the next one diffs
+    # against the same old file with a day more to write and runs out again (Dec 1 2026: 29 minutes for a day's changes;
+    # Dec 5, 6 and 7 2026: killed at 50 minutes, three nights running). Two night runs share the work (the timer).
+    # The 1:35 AM database refresh may be stopping a database for a few seconds: wait for it first (at most 15 minutes).
+    for _ in $(seq 1 30); do
+      [ "$(systemctl is-active permtracker-db-refresh.service 2>/dev/null)" = activating ] || break
+      sleep 30
+    done
+    lrc=0
+    timeout 70m nice -n 10 python3 scripts/ingest_uscis_sample.py load "${2:-/srv/permtracker/inbox/uscis-sample}" || lrc=$?
+    if [ "$lrc" -eq 0 ]; then
       REVALIDATE_SECRET="$(sed -n 's/^REVALIDATE_SECRET=//p' /srv/permtracker/app/env/production.env | head -1)"
       [ -n "$REVALIDATE_SECRET" ] && curl -s -m 60 -o /dev/null -w "refresh %{http_code}\n" -X POST \
         -H "Host: permtracker.app" -H "x-revalidate-secret: $REVALIDATE_SECRET" \
@@ -535,8 +543,10 @@ case "$job" in
         timeout 30m nice -n 10 python3 scripts/ingest_uscis_sample.py history "${2:-/srv/permtracker/inbox/uscis-sample}" \
           || { rc=1; fail "ingest_uscis_sample.py:history" "exited non-zero or ran past 30m; the last good history stands"; }
       fi
+    elif [ "$lrc" -eq 124 ]; then
+      rc=1; fail ingest_uscis_sample.py "ran past 70m and was stopped before it recorded where to resume; the next load repeats its work"
     else
-      rc=1; fail ingest_uscis_sample.py "the sample's files were refused or didn't load; the last good load stands"
+      rc=1; fail ingest_uscis_sample.py "the sample's files were refused or didn't load (exit $lrc); the last good load stands"
     fi ;;
   # The first history load writes every row, so it runs by hand in the 1 to 5 AM window:
   #   sudo -u permtracker permtracker-uscis uscis-history [/srv/permtracker/inbox/uscis-sample]
