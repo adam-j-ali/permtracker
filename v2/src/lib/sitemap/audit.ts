@@ -6,7 +6,7 @@
  * Crawl Credits in Site Audit spent?"). The site has hundreds of thousands of
  * pages, most of them a handful of templates filled from data, so a full crawl
  * can never fit. This list is a weekly crawl of at most AUDIT_BUDGET pages,
- * which a month of five weekly crawls still fits:
+ * which a month of five weekly crawls still fits, with room to crawl again after a fix:
  *
  * - every hand-built page, every article and every tool;
  * - one page of every template, so a template's defect shows at once;
@@ -25,7 +25,8 @@
 import knownRoutes from "../../../scripts/known-routes.json";
 
 
-export const AUDIT_BUDGET = 1000;
+// 900: five Friday crawls (4,500) plus half a crawl's room to check a fix, inside 5,000 credits.
+export const AUDIT_BUDGET = 900;
 
 /**
  * Every public page with its own route (scripts/known-routes.json, the list a new page must join). A page here is

@@ -80,6 +80,9 @@ describe("pickAuditPaths", () => {
     // can hold five weekly crawls. A list of 4,500 would be crawled once and the next three refused.
     expect(AUDIT_BUDGET * 5).toBeLessThanOrEqual(5000);
     expect(AUDIT_BUDGET).toBeLessThanOrEqual(4500);
+    // And room for one more crawl of the list after a fix, so the month's last Friday is never refused half done
+    // (Nov 27 and Dec 4 2026 were refused: the Nov 20 crawl spent the month's credits before the budget existed).
+    expect(AUDIT_BUDGET * 5 + AUDIT_BUDGET / 2).toBeLessThanOrEqual(5000);
   });
 
   it("lists the hand-built pages and one page of every template", () => {
