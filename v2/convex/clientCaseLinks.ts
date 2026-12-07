@@ -590,6 +590,36 @@ const acceptV = v.union(
   v.object({ ok: v.literal(false), message: v.string() }),
 );
 
+/**
+ * One inbox, strictly, for deciding who may take an invitation: trimmed and lowercased, and only on Gmail its dots and
+ * a "+tag" dropped (Gmail delivers those to one inbox). Elsewhere a "+tag" or a dot can be another person's mailbox, so
+ * nothing more is folded: canonicalAddress folds a "+tag" on every domain, which is the safe side for a refusal list
+ * and the unsafe side for handing over a case.
+ */
+export function strictInbox(email: string): string {
+  const lower = email.trim().toLowerCase();
+  const at = lower.lastIndexOf("@");
+  if (at < 0) return lower;
+  const domain = lower.slice(at + 1);
+  if (domain !== "gmail.com" && domain !== "googlemail.com") return lower;
+  let local = lower.slice(0, at);
+  const plus = local.indexOf("+");
+  if (plus > 0) local = local.slice(0, plus);
+  return `${local.replace(/\./g, "") || local}@gmail.com`;
+}
+
+/** The addresses a sign-in confirmed for an account: a password sign-in's confirmed address, and for a Google sign-in
+ * the account's address, which Google confirms. Never the profile's address alone. */
+async function confirmedAddresses(ctx: QueryCtx, userId: Id<"users">): Promise<string[]> {
+  const user = await ctx.db.get("users", userId);
+  const out: string[] = [];
+  for await (const a of ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", userId))) {
+    if (a.provider === "password" && typeof a.emailVerified === "string" && a.emailVerified) out.push(a.emailVerified);
+    if (a.provider === "google" && user?.email) out.push(user.email);
+  }
+  return out;
+}
+
 /** The page's Accept button: the case joins the caller's account, read-only. */
 export const accept = mutation({
   args: { key: v.string() },
@@ -608,13 +638,8 @@ export const accept = mutation({
     if (Date.now() > row.expiresAt) return { ok: false as const, message: EXPIRED };
     // Only the account the invitation went to, with that address confirmed, can take the case: a forwarded or leaked
     // link otherwise hands a firm's client record to whoever opens it first.
-    const me = await ctx.db.get("users", userId);
-    if (
-      !row.email ||
-      !me?.email ||
-      canonicalAddress(me.email) !== canonicalAddress(row.email) ||
-      !(await isEmailVerified(ctx, userId))
-    ) {
+    const invited = row.email ? strictInbox(row.email) : null;
+    if (!invited || !(await confirmedAddresses(ctx, userId)).some((a) => strictInbox(a) === invited)) {
       return { ok: false as const, message: OTHER_ADDRESS };
     }
 

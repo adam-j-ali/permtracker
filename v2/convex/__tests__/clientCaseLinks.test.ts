@@ -401,6 +401,30 @@ describe("accepting an invitation", () => {
     expect(await other.query(api.clientCaseLinks.sharedWithMe, {})).toEqual([]);
   });
 
+  it("compares addresses strictly: a +tag on a company domain is another mailbox, and is refused", async () => {
+    const { t, owner, other, caseId } = await setup();
+    await t.run((ctx) => ctx.db.patch("users", other.userId, { email: "alice+x@corp.example" } as never));
+    await verify(t, other.userId);
+    const key = await inviteKey(owner, caseId, "alice@corp.example");
+    expect(await other.mutation(api.clientCaseLinks.accept, { key })).toEqual({ ok: false, message: OTHER_ADDRESS });
+  });
+
+  it("reads Gmail as Gmail does: dots and a +tag reach the same inbox", async () => {
+    const { t, owner, other, caseId } = await setup();
+    await t.run((ctx) => ctx.db.patch("users", other.userId, { email: "alice.client@gmail.com" } as never));
+    await verify(t, other.userId);
+    const key = await inviteKey(owner, caseId, "AliceClient+firm@googlemail.com");
+    expect((await other.mutation(api.clientCaseLinks.accept, { key })).ok).toBe(true);
+  });
+
+  it("checks the address a sign-in confirmed, not the profile's: a changed profile address doesn't count", async () => {
+    const { t, owner, other, caseId } = await setup();
+    await verify(t, other.userId); // confirms the address the account had
+    await t.run((ctx) => ctx.db.patch("users", other.userId, { email: "taken@clients.example" } as never));
+    const key = await inviteKey(owner, caseId, "taken@clients.example");
+    expect(await other.mutation(api.clientCaseLinks.accept, { key })).toEqual({ ok: false, message: OTHER_ADDRESS });
+  });
+
   it("needs the address confirmed: an account on the invited address that never confirmed it is refused", async () => {
     const { t, owner, other, caseId } = await setup();
     await t.run((ctx) => ctx.db.patch("users", other.userId, { email: "unconfirmed@clients.example" } as never));
