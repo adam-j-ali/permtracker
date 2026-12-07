@@ -63,6 +63,10 @@ import ingest_pwd_status_direct as flag  # noqa: E402
 BATCH = perm.BATCH
 PACE_S = perm.PACE_S
 SCRIPT = "check_watched_cases.py"
+# perm_docs key holding the start of the last run that asked for alerts (or had nothing to ask).
+ASKED_DOC = "watched_check_asked"
+# With no record of a last run: the longest gap between due runs (30 minutes at night), and margin.
+FIRST_LOOK_MS = 40 * 60 * 1000
 
 
 def split_programs(numbers: list[str]) -> dict[str, list[str]]:
@@ -132,6 +136,28 @@ def plan_changes(program: str, stored: dict[str, list], answers: list[dict], sta
             "case": cn,
         })
     return stmts
+
+
+def moved_since(db: Database, groups: dict[str, list[str]], since_ms: int) -> int:
+    """Watched cases with a move recorded after `since_ms`, whoever recorded it.
+
+    This check, the DOL sweeps and the walks write the same event tables, and the sweep of active cases starts on the
+    same minute as this check. When it reaches a watched case first, this check finds nothing left to write: on Dec 2
+    2026 a certification written at 2:15:01 PM asked for no alerts, and the email went out three hours later. The
+    events tables' primary key (case_number, changed_at) makes this a keyed read.
+    """
+    n = 0
+    for program, nums in groups.items():
+        if not nums:
+            continue
+        _, events = tables_for(program)
+        for i in range(0, len(nums), 200):
+            chunk = nums[i:i + 200]
+            q = ",".join("?" * len(chunk))
+            rows = query_rows(db, f"SELECT count(*) FROM {events} WHERE case_number IN ({q}) AND changed_at > ?",
+                              [*chunk, since_ms])
+            n += int(rows[0][0]) if rows else 0
+    return n
 
 
 def iso_of(stamp: int) -> str:
@@ -358,16 +384,35 @@ def main() -> int:
         note += "; FAILED " + "; ".join(failed)
     print(note)
     swept = ""
-    if a.sweep and changed and not a.dry_run:
+    elsewhere = 0
+    started_ms = int(started * 1000)
+    if a.sweep and not a.dry_run:
+        try:
+            last = (read_doc(db, ASKED_DOC) or {}).get("through")
+            since = int(last) if isinstance(last, (int, float)) else started_ms - FIRST_LOOK_MS
+            elsewhere = moved_since(db, groups, since)
+        except Exception as exc:  # noqa: BLE001 - can't tell what moved: ask, since an ask with nothing new sends nothing
+            print(f"::warning::moves since the last run not read: {exc}")
+            elsewhere = 1
+        if elsewhere and not changed:
+            print(f"{elsewhere} watched move(s) recorded by another job since the last run")
+    asked_ok = True
+    if a.sweep and (changed or elsewhere) and not a.dry_run:
         try:
             convex_call("/watched-cases/sweep", "POST")
             swept = "; alerts asked for"
         except Exception as exc:  # noqa: BLE001
             # The Convex crons still sweep twice a day (the app case watch too, since Nov 4), so a refused call
-            # delays the email, never loses it.
+            # delays the email, never loses it. The mark below stays put, so the next run asks again.
             swept = f"; alert call failed ({exc})"
             failed.append("the alert call")
+            asked_ok = False
         print(swept.lstrip("; "))
+    if a.sweep and not a.dry_run and asked_ok:
+        try:
+            write_doc(db, ASKED_DOC, {"through": started_ms})
+        except Exception as exc:  # noqa: BLE001 - the next run reads further back and asks once more, nothing lost
+            print(f"::warning::last run not kept: {exc}")
     # Every 5 minutes is 288 runs a day: record the ones that changed or
     # failed something, and one an hour so the health check sees it alive.
     on_the_hour = datetime.datetime.now(datetime.timezone.utc).minute < 5
