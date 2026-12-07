@@ -4,10 +4,10 @@
     "status": "paused",
     "since": "2026-08-25",
     "sinceLabel": "about August 25, 2026",
-    "checked": "2026-12-02",
-    "recheckBy": "2026-12-05",
+    "checked": "2026-12-06",
+    "recheckBy": "2026-12-12",
     "summary": "The State Department postponed immigrant visa interviews worldwide in late August 2026 so consular officers could finish new public charge training, including an in-person part. It has published no list of the posts that have restarted and no end date.",
-    "reinterviewsExempt": "Cases refused under the 75-country pause and sent back for review are exempt from the in-person training, so some posts hold those second interviews while their first interviews stay paused.",
+    "reinterviewsExempt": "Cases refused under the 75-country pause and sent back for review are exempt from the in-person training, so some posts hold those second interviews while their first interviews stay paused. State told the court on Dec 4 2026 that of about 44,274 applications refused under that pause, 6,106 had been decided again by Dec 3: 3,932 approved and 2,174 refused.",
     "sources": [
       {
         "label": "State's sworn declaration, Aug 28 2026",
@@ -29,6 +29,13 @@
         "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.657161/gov.uscourts.nysd.657161.114.1.pdf",
         "date": "2026-10-05",
         "kind": "sworn"
+      },
+      {
+        "label": "State's sworn declaration, Dec 4 2026",
+        "quote": "6,106 applications have been reconsidered",
+        "url": "https://storage.courtlistener.com/recap/gov.uscourts.nysd.657161/gov.uscourts.nysd.657161.147.1.pdf",
+        "date": "2026-12-04",
+        "kind": "sworn"
       }
     ],
     "reported": [
@@ -37,6 +44,12 @@
         "says": "Processing resumed in Hungary and Poland.",
         "url": "https://www.usnews.com/news/world/articles/2026-09-08/exclusive-us-resumes-immigrant-visa-processing-for-hungary-poland-as-pause-remains-elsewhere",
         "date": "2026-09-08"
+      },
+      {
+        "label": "House Foreign Affairs Committee Democrats, Nov 30 2026",
+        "says": "Asked State which posts have resumed immigrant visa interviews and how many were cancelled; answers due Dec 11.",
+        "url": "https://democrats-foreignaffairs.house.gov/wp-content/uploads/2026/12/Amo-Meeks-Letter-to-State-on-Consular-Officials-Training.pdf",
+        "date": "2026-11-30"
       }
     ]
   },
