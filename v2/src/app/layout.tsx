@@ -27,6 +27,7 @@ const jetbrainsMono = JetBrains_Mono({
 import { SITE_URL } from "@/lib/constants/site";
 import { Preloader, PRELOADER_BOOT, PRELOADER_CSS } from "@/components/home/Preloader";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { NavigationProgress } from "@/components/layout/NavigationProgress";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -196,6 +197,9 @@ export default async function RootLayout({
             the boot script arms it (hard loads of "/" only).
           */}
           <Preloader />
+          {/* The bar along the top while a page is on its way, for every link, form and back or forward, public pages
+              and the signed-in app alike. */}
+          <NavigationProgress />
           <SharedProviders>{children}</SharedProviders>
           {/*
             Ahrefs Web Analytics. EXTERNAL-SCRIPT form deliberately - Ahrefs

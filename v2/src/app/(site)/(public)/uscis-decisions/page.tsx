@@ -11,6 +11,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -37,6 +38,8 @@ import {
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { easternDay } from "@convex/lib/time";
+
+import { DECISIONS_FRAME, DecisionsHead, DecisionsSkeleton } from "./DecisionsShell";
 
 // Rendered per request: it reads its filters from the address. A day's rows are read once per half hour per server
 // copy (src/lib/db/uscisDecisions.ts), so a visit costs no database read past the first.
@@ -88,7 +91,8 @@ function Choice({ href, picked, children }: { href: string; picked: boolean; chi
 
 const int = (n: number) => n.toLocaleString("en-US");
 
-export default async function UscisDecisionsPage({ searchParams }: { searchParams: Promise<Search> }) {
+/** Everything that reads the day's decisions: streamed behind the page's own skeleton (DecisionsShell.tsx). */
+async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }) {
   const q = await searchParams;
   const days = await getDecisionDays();
   const ask = readDecisionsAsk(q, days);
@@ -119,15 +123,8 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
-      <div className="pt-10 sm:pt-12" />
+    <>
       {dataset ? <JsonLdScript schema={dataset} /> : null}
-      <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">USCIS decisions by day</h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          Every decision our sample read on USCIS&apos;s own Case Status page, on the day USCIS&apos;s notice gives.
-        </p>
-      </header>{" "}
       {days.length === 0 ? (
         <p className="mt-8 max-w-2xl border-2 border-border bg-card p-5 text-base">
           The sample&apos;s decisions load overnight. Until then, see{" "}
@@ -321,7 +318,23 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
             </ul>
           </section>
         </>
-      )}{" "}
+      )}
+    </>
+  );
+}
+
+/**
+ * The heading draws at once and the day's numbers stream in behind the page's own skeleton; loading.tsx draws the same
+ * frame, heading and skeleton, so a tap on a link here shows this page's outline at once.
+ */
+export default function UscisDecisionsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  return (
+    <div className={DECISIONS_FRAME}>
+      <div className="pt-10 sm:pt-12" />
+      <DecisionsHead />{" "}
+      <Suspense fallback={<DecisionsSkeleton />}>
+        <DecisionsBody searchParams={searchParams} />
+      </Suspense>{" "}
       <DataProvenance datasets={["uscis-sample"]} className="mt-10" />
     </div>
   );

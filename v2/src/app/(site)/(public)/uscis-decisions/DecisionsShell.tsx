@@ -1,0 +1,53 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
+/**
+ * The parts of /uscis-decisions that draw before its data: the frame, the heading, and the skeleton the page shows
+ * while a day's decisions are read. The page renders the heading and, inside its Suspense boundary, this skeleton; the
+ * route's loading.tsx renders the same two, so a tap on any link to the page, its loading state and the page's first
+ * paint are one picture, and the only change a reader sees is the numbers arriving (the owner, Dec 7 2026: feedback,
+ * "not just waiting").
+ *
+ * The skeleton holds the page's own sizes: a row of day chips, the three tiles, the "Every decision" button, the
+ * filters' heading and chips, and the list's first rows, so nothing below moves when the data comes.
+ */
+export const DECISIONS_FRAME = "mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16";
+
+export function DecisionsHead() {
+  return (
+    <header className="max-w-3xl">
+      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">USCIS decisions by day</h1>{" "}
+      <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+        Every decision our sample read on USCIS&apos;s own Case Status page, on the day USCIS&apos;s notice gives.
+      </p>
+    </header>
+  );
+}
+
+export function DecisionsSkeleton() {
+  return (
+    <div role="status" aria-label="Loading the day's decisions" className="mt-8">
+      <div className="flex flex-wrap gap-2">
+        {[7.5, 7.5, 6.5, 7, 7, 6.5, 7.5].map((w, i) => (
+          <Skeleton key={i} className="h-11" style={{ width: `${w}rem` }} />
+        ))}
+      </div>
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-[6.75rem] border-2" />
+        ))}
+      </div>
+      <Skeleton className="mt-3 h-11 w-56" />
+      <Skeleton variant="line" className="mt-10 h-7 w-48" />
+      <div className="mt-5 flex flex-wrap gap-2">
+        {[6.5, 6.5, 6, 5.5, 5.5, 5.5].map((w, i) => (
+          <Skeleton key={i} className="h-11" style={{ width: `${w}rem` }} />
+        ))}
+      </div>
+      <div className="mt-8 grid gap-2">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-12" />
+        ))}
+      </div>
+    </div>
+  );
+}

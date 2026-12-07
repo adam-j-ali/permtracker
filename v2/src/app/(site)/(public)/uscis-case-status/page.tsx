@@ -37,7 +37,8 @@ import { formatInt } from "@/lib/format";
 import { uscisPublic } from "@/lib/uscis/torchClient";
 import { MoreText } from "@/components/data/MoreText";
 import { buttonVariants } from "@/components/ui/button";
-import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { USCIS_STATUS_FRAME, UscisStatusHeading, UscisStatusIntro } from "./UscisStatusShell";
 
 /**
  * A USCIS receipt number in; what it encodes, and (with USCIS's API keys on
@@ -191,42 +192,16 @@ export default async function UscisCaseStatusPage({
 
   const prefixes = Object.entries(RECEIPT_PREFIXES);
   // With a number typed, its answer comes first and this line follows it (first things first on a phone).
-  const intro = (
-    <>
-      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
-        <KeepWhole>
-          {"The number at the top of an I-797 notice. See which office issued it, what the digits mean, and"}
-        </KeepWhole>{" "}
-        {enabled
-          ? "the case's current status from USCIS."
-          : "where USCIS shows its status."}
-      </p>{" "}
-      <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
-        <KeepWhole>{"A DOL number (G-100-…) goes on the"}</KeepWhole>{" "}
-        <Link href="/perm-case-status" className={link}>
-          PERM case page
-        </Link>
-        .
-      </p>{" "}
-      <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
-        What USCIS approved and denied each day, by form:{" "}
-        <Link href="/uscis-decisions" className={link}>
-          USCIS decisions by day
-        </Link>
-        .
-      </p>
-    </>
-  );
+  // One drawing of the intro, shared with the loading state (UscisStatusShell.tsx).
+  const intro = <UscisStatusIntro live={enabled} />;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
+    <div className={USCIS_STATUS_FRAME}>
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
-          Check your USCIS case status
-        </h1>{" "}
+        <UscisStatusHeading />{" "}
         {receipt ? null : intro}
       </header>
 

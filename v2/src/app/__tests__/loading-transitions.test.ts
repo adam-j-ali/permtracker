@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 import { PRELOADER_BOOT, PRELOADER_CSS } from "@/components/home/Preloader";
 
@@ -107,12 +107,18 @@ describe("loading.tsx files", () => {
 
   it("has no loading boundary on prerendered public pages", () => {
     // Static pages prefetch whole; a skeleton only appeared on a click that
-    // had not prefetched yet, and never matched the page.
-    const publicLoading = loadingFiles
-      .map((p) => relative(APP, p))
-      .filter((p) => p.startsWith("(site)/"));
-    // The case lookup renders per request.
-    expect(publicLoading.sort()).toEqual(["(site)/(public)/perm-case-status/loading.tsx"]);
+    // had not prefetched yet, and never matched the page. A public loading.tsx
+    // sits only beside a page that renders per request (it reads the address),
+    // where a tap would otherwise leave the old page standing (Dec 7 2026), and
+    // that never calls notFound(): a boundary above it streams a 200 first, so a
+    // missing page would become a soft 404.
+    const publicLoading = loadingFiles.filter((p) => relative(APP, p).startsWith("(site)/"));
+    expect(publicLoading.map((p) => relative(APP, p))).toContain("(site)/(public)/perm-case-status/loading.tsx");
+    for (const file of publicLoading) {
+      const page = readFileSync(join(dirname(file), "page.tsx"), "utf8");
+      expect(/searchParams|force-dynamic/.test(page), `${relative(APP, file)}: its page renders per request`).toBe(true);
+      expect(/notFound\(/.test(page), `${relative(APP, file)}: its page never calls notFound()`).toBe(false);
+    }
   });
 });
 
