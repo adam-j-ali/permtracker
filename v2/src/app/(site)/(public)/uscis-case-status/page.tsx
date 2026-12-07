@@ -207,6 +207,13 @@ export default async function UscisCaseStatusPage({
           PERM case page
         </Link>
         .
+      </p>{" "}
+      <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
+        What USCIS approved and denied each day, by form:{" "}
+        <Link href="/uscis-decisions" className={link}>
+          USCIS decisions by day
+        </Link>
+        .
       </p>
     </>
   );
