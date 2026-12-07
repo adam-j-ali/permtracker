@@ -178,6 +178,9 @@ def timeline_record(row: dict) -> dict:
         "i485_decided": None if consular else approved,
         "i485_decision": "approved" if approved and not consular else None,
         "card": row.get("cardArrivedOn"),
+        # The day the National Visa Center found the case documentarily complete: Convex's export sends it only once
+        # the Privacy Policy names it (convex/lib/communityTimeline.ts NVC_TIMELINE_OPEN), and only abroad.
+        "nvc_complete": row.get("nvcDocumentarilyCompleteOn") if consular else None,
         "consular_interview": row.get("interviewOn") if consular else None,
         "visa_issued": approved if consular else None,
         "consular_outcome": "issued" if approved and consular else None,
