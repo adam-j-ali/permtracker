@@ -402,6 +402,24 @@ export function parseProcessingTimes(htmlDoc: string): DolProcessingTimesSnapsho
     return parseWithoutQueue(htmlDoc, tables, permTable, permAsOf);
   }
 
+  const permQueues = readPermQueues(permTable);
+
+  // --- Average calendar days to a determination. ---
+  const permAverageDays = readPermAverages(requireByCaption(tables, "Average Number of Days to Process PERM"));
+
+  const pwd = parsePwdSections(htmlDoc, tables);
+
+  return {
+    permAsOf,
+    permQueues,
+    permAverageDays,
+    ...pwd,
+    sourceUrl: SOURCE_URL,
+  };
+}
+
+/** The PERM queue table's rows, the Analyst Review row required. */
+function readPermQueues(permTable: ParsedTable): PermQueueRow[] {
   const permQueues: PermQueueRow[] = permTable.rows
     .filter((cells) => cells.length >= 2 && cells[0]!.length > 0)
     .map((cells) => ({
@@ -428,10 +446,11 @@ export function parseProcessingTimes(htmlDoc: string): DolProcessingTimesSnapsho
         ")",
     );
   }
+  return permQueues;
+}
 
-  // --- Average calendar days to a determination. ---
-  const avgTable = requireByCaption(tables, "Average Number of Days to Process PERM");
-
+/** The average-days table's rows: each determination, its month and its calendar days. */
+function readPermAverages(avgTable: ParsedTable): PermDeterminationRow[] {
   const permAverageDays: PermDeterminationRow[] = avgTable.rows
     .filter((cells) => cells.length >= 3 && cells[0]!.length > 0)
     .map((cells) => ({
@@ -444,14 +463,47 @@ export function parseProcessingTimes(htmlDoc: string): DolProcessingTimesSnapsho
   if (permAverageDays.length === 0) {
     throw new DolParseError("PERM average-days table parsed to zero rows");
   }
+  return permAverageDays;
+}
 
-  const pwd = parsePwdSections(htmlDoc, tables);
+/** A table by its caption or, where a page had none (2020), by its headers; undefined when neither matches. */
+function findTable(tables: ParsedTable[], caption: string, headers: string[]): ParsedTable | undefined {
+  const lower = caption.toLowerCase();
+  return (
+    tables.find((t) => t.caption.toLowerCase().includes(lower)) ??
+    tables.find((t) => headers.every((h, i) => (t.headers[i] ?? "").toLowerCase().startsWith(h.toLowerCase())))
+  );
+}
 
+/**
+ * A copy of DOL's page as the Internet Archive kept it, for the readings before this site kept its own (Aug 20 2026).
+ * A page the full parser reads gives exactly what it gives. Otherwise the PERM half alone: its queue and its average
+ * days, found by caption or, on the 2020 page that had no captions, by header, dated by the caption or the "PERM
+ * Processing Times (as of ...)" line above the table. The wage half changed layout four times (by 2023 its table markup
+ * doesn't close), so such a reading carries no wage figures.
+ */
+export function parseArchivedProcessingTimes(htmlDoc: string): DolProcessingTimesSnapshot {
+  try {
+    return parseProcessingTimes(htmlDoc);
+  } catch (err) {
+    if (!(err instanceof DolParseError)) throw err;
+  }
+  const tables = extractTables(htmlDoc);
+  const permTable = findTable(tables, "PERM Processing Times", ["Processing Queue", "Priority Date"]);
+  if (!permTable) throw new DolParseError("no PERM queue table, by caption or by header");
+  const dated = /PERM Processing Times\s*\(as of ([^)]+)\)/i.exec(textOf(htmlDoc));
+  const permAsOf = parseUsDate(permTable.caption) ?? (dated ? parseUsDate(dated[1]!) : null);
+  if (!permAsOf) throw new DolParseError("no as-of date for the PERM half");
+  const avgTable = findTable(tables, "Average Number of Days to Process PERM", ["Determinations", "Month", "Calendar Days"]);
+  if (!avgTable) throw new DolParseError("no PERM average-days table, by caption or by header");
   return {
     permAsOf,
-    permQueues,
-    permAverageDays,
-    ...pwd,
+    permQueues: readPermQueues(permTable),
+    permAverageDays: readPermAverages(avgTable),
+    pwdAsOf: null,
+    pwdQueues: [],
+    pwdPermBacklog: [],
+    pwdReviews: [],
     sourceUrl: SOURCE_URL,
   };
 }
