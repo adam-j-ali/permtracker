@@ -927,9 +927,51 @@ def test_the_history_budget_comes_from_the_command():
             lib_db.Database = was
 
 
+def test_a_resumed_history_load_reuses_its_step_times():
+    """A stopped history load's next run on the same file reuses the step times it already worked out (Dec 7 2026: the
+    7:00 AM run spent its 35 minutes reading the file and working out every step time, then wrote 1,000 rows before
+    its budget ran out; each run on the same file would have spent the same minutes again and written the same rows)."""
+    import lib_db
+    import lib_step_times
+    import ingest_uscis_sample as m
+    a = "EAC3512345678,I-485,Case Was Received,waiting,2026-11-03,2026-11-04,2026-12-02,"
+    c = "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,"
+    with tempfile.TemporaryDirectory() as folder:
+        db = _shim_db()
+        was, figures, probe = lib_db.Database, lib_step_times.step_figures, m.write_probe
+        lib_db.Database = lambda: db
+        calls: list[int] = []
+
+        def counted(*args, **kw):
+            calls.append(1)
+            return figures(*args, **kw)
+
+        lib_step_times.step_figures = counted
+        try:
+            with open(os.path.join(folder, "sample-history.csv"), "w") as f:
+                f.write(HHEAD + "\n".join((a, c)) + "\n")
+            m.write_probe = lambda db_: 9.0  # a busy database: the load stops before writing
+            check(m.load_history(folder) == 0 and calls == [1], "the first run works out the step times, then stops")
+            m.write_probe = lambda db_: 0.01
+            check(m.load_history(folder) == 0 and calls == [1], "the next run on the same file reuses them")
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_history")) == 2 and
+                  db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_steps'") is not None,
+                  "and finishes the load, step times written")
+            check(not os.path.exists(os.path.join(folder, m.LOADED, m.HISTORY_FIGURES)),
+                  "a whole load leaves no saved step times behind")
+            with open(os.path.join(folder, "sample-history.csv"), "w") as f:
+                f.write(HHEAD + "\n".join((a, c, "LIN5590000001,I-765,Case Was Approved,approved,,2026-12-24,2026-12-24,")) + "\n")
+            m.write_probe = lambda db_: 9.0
+            m.load_history(folder)
+            check(calls == [1, 1], "a new file works them out again")
+        finally:
+            lib_db.Database, lib_step_times.step_figures, m.write_probe = was, figures, probe
+
+
 def main() -> int:
     for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
-               test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command):
+               test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
+               test_a_resumed_history_load_reuses_its_step_times):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
