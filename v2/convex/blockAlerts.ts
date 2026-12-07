@@ -28,9 +28,9 @@
  */
 import { v } from "convex/values";
 
-import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { recordConsentAtConfirm } from "./lib/policyConsentStore";
 import { SITE_URL, actionUrl } from "./lib/links";
@@ -40,7 +40,7 @@ import { recordError } from "./lib/errorRecording";
 import { checkAndRecordRateLimit, checkRateLimit, recordRateLimitAttempt } from "./lib/rateLimit";
 import { createLogger } from "./lib/logging";
 import { CASE_ALERT_KEY, CONFIRMATION_COOLDOWN_MS, SUBSCRIBE_IP_LIMIT, noteRefusal, windowFor } from "./lib/alertBudgets";
-import { deliverAlert } from "./lib/alertDelivery";
+import { claimHolds, deliverAlert, deliveredSince, type AlertItem } from "./lib/alertDelivery";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { connectionThrottleReply } from "./lib/throttleReply";
 import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmationQueue";
@@ -627,7 +627,14 @@ export const recordTold = internalMutation({
     const row = await ctx.db.get(args.id);
     if (!row) return null;
     const told = [...(row.toldKeys ?? []), ...args.keys].slice(-TOLD_CAP);
-    await ctx.db.patch(args.id, { toldKeys: told, lastAlertSentAt: Date.now(), alertCount: (row.alertCount ?? 0) + 1 });
+    // The send's claim is spent with the record (patching undefined deletes the fields).
+    await ctx.db.patch(args.id, {
+      toldKeys: told,
+      lastAlertSentAt: Date.now(),
+      alertCount: (row.alertCount ?? 0) + 1,
+      sendingKeys: undefined,
+      sendingAt: undefined,
+    });
     // Scheduled, never inline: its case lookup runs in its own transaction, so it can't undo the told record.
     if (args.title && ALERT_NEWS_IN_APP) {
       await ctx.scheduler.runAfter(0, internal.caseReceipts.noticeBlockNews, {
@@ -641,7 +648,102 @@ export const recordTold = internalMutation({
   },
 });
 
-/** Each follow of one block: the news it has earned and not been told, in one email, budget claimed first. */
+/** The ref an alert about these keys goes out under: the outbox row a lapsed claim is looked up by. */
+function sendRef(id: string, keys: readonly string[]): `block:${string}` {
+  return `block:${id}:${keys.join(",")}`;
+}
+
+/**
+ * Claim the news one follow is about to be emailed, before anything is rendered: the keys of `keys` it hasn't been
+ * told. Two runs for one block (two loads close together, a day posted again) read the same follows; without a claim
+ * each emails the same news. Mutations are serialised per document, so exactly one claim wins. Empty when the follow
+ * isn't live, was told all of it, or another run holds a fresh claim.
+ *
+ * A claim older than SEND_CLAIM_MS is a run that died. If its email reached the outbox (`deliveredSince`), only the
+ * record was lost: its keys are recorded as told here and never sent again. Otherwise this claim takes the row over.
+ */
+export const claimBlockSend = internalMutation({
+  args: { id: v.id("blockAlerts"), keys: v.array(v.string()) },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const row = await ctx.db.get(args.id);
+    if (!row || !isLive(row)) return [];
+    const now = Date.now();
+    let told = row.toldKeys ?? [];
+    if (row.sendingAt !== undefined) {
+      if (claimHolds(row.sendingAt, now)) return [];
+      const was = row.sendingKeys ?? [];
+      if (was.length > 0 && (await deliveredSince(ctx, sendRef(row._id, was), row.sendingAt))) {
+        told = [...told, ...was].slice(-TOLD_CAP);
+        await ctx.db.patch(row._id, { toldKeys: told, lastAlertSentAt: now, alertCount: (row.alertCount ?? 0) + 1 });
+      }
+    }
+    const fresh = args.keys.filter((k) => !told.includes(k));
+    if (fresh.length === 0) {
+      if (row.sendingAt !== undefined) await ctx.db.patch(row._id, { sendingKeys: undefined, sendingAt: undefined });
+      return [];
+    }
+    await ctx.db.patch(row._id, { sendingKeys: fresh, sendingAt: now });
+    return fresh;
+  },
+});
+
+/** A claimed send that didn't go out: the news is owed again, free for the next run. */
+export const releaseBlockSend = internalMutation({
+  args: { id: v.id("blockAlerts") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const row = await ctx.db.get(args.id);
+    if (!row || row.sendingAt === undefined) return null;
+    await ctx.db.patch(row._id, { sendingKeys: undefined, sendingAt: undefined });
+    return null;
+  },
+});
+
+/**
+ * One follow's claimed email, through `deliverAlert`, with what happens after it said once for both sends below: the
+ * budget's unit charged first, a failure recorded where the owner reads it and the claim freed so the next run sends
+ * it, a delivery recorded as told. Returns "sent", "failed", or "spent" when the day's pool is out (the claim freed).
+ */
+async function sendClaimed(
+  ctx: ActionCtx,
+  id: Id<"blockAlerts">,
+  keys: string[],
+  where: string,
+  build: () => Promise<{ item: Omit<AlertItem, "ref" | "kind">; title?: string; line?: string }>,
+): Promise<"sent" | "failed" | "spent"> {
+  const granted = await ctx.runMutation(internal.blockAlerts.claimAlertBudget, { want: 1 });
+  if (granted < 1) {
+    await ctx.runMutation(internal.blockAlerts.releaseBlockSend, { id });
+    return "spent";
+  }
+  let delivered = false;
+  try {
+    const { item, title, line } = await build();
+    const result = await deliverAlert(ctx, { ...item, kind: "block", ref: sendRef(id, keys) });
+    if (result.status === "failed") {
+      log.error("block alert send failed", { error: result.error });
+      await recordError(ctx, "action", where, new Error(`Resend: ${result.error}`));
+      return "failed";
+    }
+    // Set before the record: if recordTold throws, the claim stays, and once it lapses claimBlockSend finds this email
+    // in the outbox and records it, instead of a later run sending it again.
+    delivered = true;
+    await ctx.runMutation(internal.blockAlerts.recordTold, { id, keys, ...(title ? { title, line } : {}) });
+    return "sent";
+  } catch (error) {
+    await recordError(ctx, "action", where, error);
+    return "failed";
+  } finally {
+    if (!delivered) {
+      await ctx.runMutation(internal.blockAlerts.releaseBlockSend, { id }).catch((e: unknown) => {
+        log.error("releasing a block send claim failed; it lapses on its own", { error: e });
+      });
+    }
+  }
+}
+
+/** Each follow of one block: the news it has earned and not been told, in one email, claimed and budgeted first. */
 export const sendForBlock = internalAction({
   args: { block: v.string(), monday: v.optional(v.string()) },
   returns: v.number(),
@@ -650,39 +752,42 @@ export const sendForBlock = internalAction({
     if (!snap) return 0;
     let sent = 0;
     for (const f of follows) {
-      const keys = dueKeys(snap, f.form, f.told, args.monday ?? null);
+      const due = dueKeys(snap, f.form, f.told, args.monday ?? null);
+      if (due.length === 0) continue;
+      // Another run is sending this follow's news, or already has.
+      const keys = await ctx.runMutation(internal.blockAlerts.claimBlockSend, { id: f.id, keys: due });
       if (keys.length === 0) continue;
-      const granted = await ctx.runMutation(internal.blockAlerts.claimAlertBudget, { want: 1 });
-      if (granted < 1) break;
-      const news = blockNews(args.block, f.form, keys, snap);
-      const stop = actionUrl("/block-alert/unsubscribe", await makeUnsubscribeToken(f.email, unsubscribeSecret(), "block-unsubscribe"));
-      const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `block:${f.id}`);
-      const result = await deliverAlert(ctx, {
-        email: f.email,
-        kind: "block",
-        ref: `block:${f.id}:${keys.join(",")}`,
-        subject: news.subject,
-        text: [
-          `${args.block}, a USCIS receipt block you follow on PERM Tracker:`,
-          "",
-          ...news.lines,
-          "",
-          `See every case in the block: ${blockUrl(args.block, f.form)}`,
-          "",
-          "Next:",
-          ...nextSteps(f.form).map((s) => `${s.label}: ${s.href}`),
-          "",
-          `Stop following ${args.block}: ${stop}`,
-          `All your email settings: ${prefsUrl}`,
-          TEXT_LEGAL_LINE,
-        ].join("\n"),
-        listUnsubscribe: stop,
-        summary: { title: args.block, line: news.lines[0] ?? news.subject, url: blockUrl(args.block, f.form), tone: "neutral" },
+      const outcome = await sendClaimed(ctx, f.id, keys, "blockAlerts.sendForBlock", async () => {
+        const news = blockNews(args.block, f.form, keys, snap);
+        const stop = actionUrl("/block-alert/unsubscribe", await makeUnsubscribeToken(f.email, unsubscribeSecret(), "block-unsubscribe"));
+        const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `block:${f.id}`);
+        return {
+          title: news.subject,
+          line: news.lines[0],
+          item: {
+            email: f.email,
+            subject: news.subject,
+            text: [
+              `${args.block}, a USCIS receipt block you follow on PERM Tracker:`,
+              "",
+              ...news.lines,
+              "",
+              `See every case in the block: ${blockUrl(args.block, f.form)}`,
+              "",
+              "Next:",
+              ...nextSteps(f.form).map((s) => `${s.label}: ${s.href}`),
+              "",
+              `Stop following ${args.block}: ${stop}`,
+              `All your email settings: ${prefsUrl}`,
+              TEXT_LEGAL_LINE,
+            ].join("\n"),
+            listUnsubscribe: stop,
+            summary: { title: args.block, line: news.lines[0] ?? news.subject, url: blockUrl(args.block, f.form), tone: "neutral" },
+          },
+        };
       });
-      if (result.status === "sent" || result.status === "queued") {
-        await ctx.runMutation(internal.blockAlerts.recordTold, { id: f.id, keys, title: news.subject, line: news.lines[0] });
-        sent++;
-      }
+      if (outcome === "spent") break;
+      if (outcome === "sent") sent++;
     }
     return sent;
   },
@@ -695,15 +800,20 @@ export const sendForBlock = internalAction({
 const dayTopValidator = v.object({ block: v.string(), moves: v.number(), approved: v.number(), denied: v.number() });
 
 /**
- * The newest whole day's moves from the server (POST /block-day-moves). A day already stored changes nothing, so a
- * repeated post never sends twice; a new day is kept and its email scheduled. The last few days are kept.
+ * The newest whole day's moves from the server (POST /block-day-moves). A new day is kept and its email scheduled; the
+ * last few days are kept. A day already stored keeps its figures, and its send runs again: it reaches only the
+ * followers still owed that day (a failed send, a spent pool), each claimed first, so a repeated post never sends
+ * twice.
  */
 export const recordDayMoves = internalMutation({
   args: { day: v.string(), total: v.number(), blocks: v.number(), top: v.array(dayTopValidator) },
   returns: v.object({ stored: v.boolean() }),
   handler: async (ctx, args) => {
     const had = await ctx.db.query("blockDayMoves").withIndex("by_day", (q) => q.eq("day", args.day)).first();
-    if (had) return { stored: false };
+    if (had) {
+      await ctx.scheduler.runAfter(0, internal.blockAlerts.sendDayMoves, { day: args.day });
+      return { stored: false };
+    }
     await ctx.db.insert("blockDayMoves", { ...args, createdAt: Date.now() });
     const old = await ctx.db.query("blockDayMoves").withIndex("by_day").order("desc").collect();
     for (const r of old.slice(DAY_MOVES_KEPT)) await ctx.db.delete(r._id);
@@ -714,7 +824,10 @@ export const recordDayMoves = internalMutation({
 
 const DAY_MOVES_KEPT = 14;
 
-/** The day's moves and every live daily follow not yet told about that day. */
+/**
+ * The day's moves and every live daily follow not yet told about that day. Only follows confirmed before the day was
+ * first stored: a send run again for a repeated post never mails someone who joined later a day they didn't sign up for.
+ */
 export const dayMovesFollows = internalQuery({
   args: { day: v.string() },
   returns: v.object({
@@ -727,7 +840,9 @@ export const dayMovesFollows = internalQuery({
     const rows = await ctx.db.query("blockAlerts").withIndex("by_block", (q) => q.eq("block", DAILY_MOVES)).take(FOLLOWS_PER_BLOCK);
     return {
       moves: m ? { total: m.total, blocks: m.blocks, top: m.top } : null,
-      follows: rows.filter((r) => isLive(r) && !(r.toldKeys ?? []).includes(key)).map((r) => ({ id: r._id, email: r.email })),
+      follows: rows
+        .filter((r) => isLive(r) && !(r.toldKeys ?? []).includes(key) && m !== null && (r.confirmedAt ?? Infinity) <= m.createdAt)
+        .map((r) => ({ id: r._id, email: r.email })),
     };
   },
 });
@@ -752,37 +867,38 @@ export const sendDayMoves = internalAction({
     const key = `day:${args.day}`;
     let sent = 0;
     for (const f of follows) {
-      const granted = await ctx.runMutation(internal.blockAlerts.claimAlertBudget, { want: 1 });
-      if (granted < 1) break;
-      const stop = actionUrl("/block-alert/unsubscribe", await makeUnsubscribeToken(f.email, unsubscribeSecret(), "block-unsubscribe"));
-      const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `block:${f.id}`);
-      const result = await deliverAlert(ctx, {
-        email: f.email,
-        kind: "block",
-        ref: `block:${f.id}:${key}`,
-        subject,
-        text: [
-          `The USCIS receipt blocks whose cases moved on ${on}, as PERM Tracker's sample saw them.`,
-          "",
-          `The sample saw ${formatInt(moves.total)} cases change status that day, in ${formatInt(moves.blocks)} blocks. The blocks with the most changes:`,
-          ...moves.top.map(dayMovesLine),
-          "",
-          `Every block, with what its cases changed to: ${blockUrl(DAILY_MOVES)}`,
-          "",
-          "Next:",
-          ...nextSteps(undefined).map((s) => `${s.label}: ${s.href}`),
-          "",
-          `Stop receipt block emails: ${stop}`,
-          `All your email settings: ${prefsUrl}`,
-          TEXT_LEGAL_LINE,
-        ].join("\n"),
-        listUnsubscribe: stop,
-        summary: { title: "Receipt blocks", line: subject, url: blockUrl(DAILY_MOVES), tone: "neutral" },
+      // Another run is sending this follower the day, or already has.
+      const keys = await ctx.runMutation(internal.blockAlerts.claimBlockSend, { id: f.id, keys: [key] });
+      if (keys.length === 0) continue;
+      const outcome = await sendClaimed(ctx, f.id, keys, "blockAlerts.sendDayMoves", async () => {
+        const stop = actionUrl("/block-alert/unsubscribe", await makeUnsubscribeToken(f.email, unsubscribeSecret(), "block-unsubscribe"));
+        const prefsUrl = await prefsLink(f.email, unsubscribeSecret(), `block:${f.id}`);
+        return {
+          item: {
+            email: f.email,
+            subject,
+            text: [
+              `The USCIS receipt blocks whose cases moved on ${on}, as PERM Tracker's sample saw them.`,
+              "",
+              `The sample saw ${formatInt(moves.total)} cases change status that day, in ${formatInt(moves.blocks)} blocks. The blocks with the most changes:`,
+              ...moves.top.map(dayMovesLine),
+              "",
+              `Every block, with what its cases changed to: ${blockUrl(DAILY_MOVES)}`,
+              "",
+              "Next:",
+              ...nextSteps(undefined).map((s) => `${s.label}: ${s.href}`),
+              "",
+              `Stop receipt block emails: ${stop}`,
+              `All your email settings: ${prefsUrl}`,
+              TEXT_LEGAL_LINE,
+            ].join("\n"),
+            listUnsubscribe: stop,
+            summary: { title: "Receipt blocks", line: subject, url: blockUrl(DAILY_MOVES), tone: "neutral" },
+          },
+        };
       });
-      if (result.status === "sent" || result.status === "queued") {
-        await ctx.runMutation(internal.blockAlerts.recordTold, { id: f.id, keys: [key] });
-        sent++;
-      }
+      if (outcome === "spent") break;
+      if (outcome === "sent") sent++;
     }
     return sent;
   },

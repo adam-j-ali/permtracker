@@ -2559,6 +2559,12 @@ export default defineSchema({
      * the same keys; cleared at a confirming click, as `toldKeys` starts over then.
      */
     hookToldKeys: v.optional(v.array(v.string())),
+    /**
+     * A send's claim on news it's about to email (blockAlerts.claimBlockSend), written before the send and cleared
+     * when it's recorded or fails, so two runs for one block email it once.
+     */
+    sendingKeys: v.optional(v.array(v.string())),
+    sendingAt: v.optional(v.number()),
     followingFrom: v.optional(v.string()),
     lastAlertSentAt: v.optional(v.number()),
     alertCount: v.optional(v.number()),
