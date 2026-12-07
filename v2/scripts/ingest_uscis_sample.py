@@ -254,21 +254,25 @@ class CaseFile:
         return self._n
 
 
-def merge_diff(prev_items, new_items):
+def merge_diff(prev_items, new_items, part: str = "all"):
     """diff_cases over two streams in receipt order: ("put", row) for a new or changed case, ("delete", receipt) for one
-    gone, ("move", event) for a changed status, in receipt order."""
+    gone, ("move", event) for a changed status, in receipt order. `part` "moves" gives only what moves a case (a new
+    case, one gone, a changed status with its row), "rest" only the cases whose status held; "all" gives both."""
     prev_items, new_items = iter(prev_items), iter(new_items)
     p, n = next(prev_items, None), next(new_items, None)
+    moves, rest = part in ("all", "moves"), part in ("all", "rest")
     while p is not None or n is not None:
         if n is None or (p is not None and p[0] < n[0]):
-            yield "delete", p[0]
+            if moves:
+                yield "delete", p[0]
             p = next(prev_items, None)
         elif p is None or n[0] < p[0]:
-            yield "put", n[1]
+            if moves:
+                yield "put", n[1]
             n = next(new_items, None)
         else:
             old, row = p[1], n[1]
-            if old != row:
+            if old != row and (moves if old["status"] != row["status"] else rest):
                 yield "put", row
                 if old["status"] != row["status"]:
                     yield "move", {"receipt": n[0], "on_day": row["since_on"], "from_grp": old["grp"], "to_grp": row["grp"],
@@ -277,13 +281,15 @@ def merge_diff(prev_items, new_items):
             p, n = next(prev_items, None), next(new_items, None)
 
 
-def merge_statements(changes, counts: dict, drawn: list | None = None):
+def merge_statements(changes, counts: dict, drawn: list | None = None, written: set | None = None):
     """The writes for merge_diff's changes, counted by kind as they're drawn; with `drawn`, its first item is kept as
-    the receipt of the last statement drawn."""
+    the receipt of the last statement drawn; with `written`, every receipt drawn is added to it."""
     for kind, v in changes:
         counts[kind] = counts.get(kind, 0) + 1
         if drawn is not None:
             drawn[0] = v if kind == "delete" else v["receipt"]
+        if written is not None:
+            written.add(v if kind == "delete" else v["receipt"])
         yield from case_statements([v] if kind == "put" else [], [v] if kind == "delete" else [], [v] if kind == "move" else [])
 
 
@@ -296,25 +302,45 @@ CASES_BUDGET_S = 40 * 60
 CASES_PAUSE_S = 0.02
 
 
-def rebase_cases(base_path: str, new_path: str, upto: str) -> int:
+def rebase_cases(base_path: str, new_path: str, upto: str, moved: set | None = None) -> int:
     """The next load's file after a stop at `upto`: the new file's cases before it, the old file's from it on (it may be
-    written in part; an upsert and an event written twice change nothing). Both files are in receipt order, so the
-    result is too. The number of cases it holds."""
+    written in part; an upsert and an event written twice change nothing), except the cases the first pass wrote
+    (`moved`: new, gone or a changed status), which are the new file's wherever they fall (a gone one is left out). Both
+    files are in receipt order, so the result is too. The number of cases it holds."""
+    import heapq
+    moved = moved or set()
     tmp = base_path + ".tmp"
     n = 0
     with open(tmp, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(CASE_FIELDS)
-        for receipt, row in iter_cases(new_path):
+        rows = iter_cases(new_path)
+        first_after = None
+        for receipt, row in rows:
             if receipt >= upto:
+                first_after = (receipt, row)
                 break
             w.writerow(row)
             n += 1
-        if os.path.exists(base_path):
-            for receipt, row in iter_cases(base_path):
-                if receipt >= upto:
-                    w.writerow(row)
-                    n += 1
+
+        def new_moved():
+            if not moved:
+                return
+            if first_after is not None and first_after[0] in moved:
+                yield first_after
+            for receipt, row in rows:
+                if receipt in moved:
+                    yield receipt, row
+
+        def base_kept():
+            if os.path.exists(base_path):
+                for receipt, row in iter_cases(base_path):
+                    if receipt >= upto and receipt not in moved:
+                        yield receipt, row
+
+        for _, row in heapq.merge(new_moved(), base_kept(), key=lambda item: item[0]):
+            w.writerow(row)
+            n += 1
     os.replace(tmp, base_path)
     return n
 
@@ -567,8 +593,9 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
     prev = CaseFile(prev_path) if os.path.exists(prev_path) and last else None
     if prev is not None:
         len(prev)  # the whole last file checked, in order, before anything is written
-    changes = lambda: merge_diff(prev.items() if prev is not None else iter(()), new.items())  # noqa: E731
+    changes = lambda part="all": merge_diff(prev.items() if prev is not None else iter(()), new.items(), part)  # noqa: E731
     counts: dict[str, int] = {}
+    day_note, day_failed = "", False
     if dry_run:
         for kind, _ in changes():
             counts[kind] = counts.get(kind, 0) + 1
@@ -578,19 +605,40 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
         # One transaction a request: each case committed alone ran about 150 a second on the server, so the first full
         # load (1.47 million cases) stopped at its 30 minutes with 275,000 written (Nov 26 2026); in one, about 5,000 a second.
         drawn: list = [None]
-        stopped = run_guarded(db, merge_statements(changes(), counts, drawn), started, per_request=500,
-                              budget_s=CASES_BUDGET_S, pause_s=CASES_PAUSE_S)
+        moved: set = set()
+        stopped = None
+        if prev is not None:
+            # What moves a case first (a new case, one gone, a changed status: tens of thousands a night), then the day's
+            # moves by block, which the block alerts read, and only then the cases whose checked day alone moved (Dec 7
+            # 2026: the day's moves waited for a whole load, none finished from Dec 1, and the block alerts sent nothing).
+            first = Drained(merge_statements(changes("moves"), counts, None, moved))
+            stopped = run_guarded(db, first, started, per_request=500, budget_s=CASES_BUDGET_S, pause_s=CASES_PAUSE_S)
+            stopped = None if first.done else stopped
+            if not stopped:
+                try:
+                    from lib_days import today_et
+
+                    day_note = f", {write_day_moves(db, today_et().isoformat()):,} moves in the day's block list"
+                except Exception as exc:  # noqa: BLE001 - the cases go on; the run ends red, naming why
+                    day_failed = True
+                    day_note = f"; the day's moves by block failed: {type(exc).__name__}: {str(exc)[:120]}"
+        if not stopped:
+            rest = Drained(merge_statements(changes("rest" if prev is not None else "all"), counts, drawn))
+            stopped = run_guarded(db, rest, started, per_request=500, budget_s=CASES_BUDGET_S, pause_s=CASES_PAUSE_S)
+            stopped = None if rest.done else stopped
         if stopped:
             # The figures go in (every page reads them); the table resumes the next night from where this one stopped.
             write_figures(db, figures, len(new), block_mix(new), reached_by_month(new, figures["as_of"]), eb_split_of(new))
-            kept = rebase_cases(prev_path, cases_path, drawn[0]) if drawn[0] is not None else None
+            kept = (rebase_cases(prev_path, cases_path, drawn[0] if drawn[0] is not None else "", moved)
+                    if drawn[0] is not None or moved else None)
             done = (f"{counts.get('put', 0):,} written, {counts.get('delete', 0):,} deleted, {counts.get('move', 0):,} "
                     f"moves")
             note = (f"{figures['as_of']}: stopped, {stopped}, after {done}; the next load resumes from there"
-                    + (f" ({kept:,} cases in its file)" if kept is not None else ""))
+                    + (f" ({kept:,} cases in its file)" if kept is not None else "") + day_note)
             print(note)
-            record_run(db, SCRIPT, status="ok", rows_written=sum(counts.values()), note=note[:500], started_at=started)
-            return 0
+            record_run(db, SCRIPT, status="failed" if day_failed else "ok", rows_written=sum(counts.values()),
+                       note=note[:500], started_at=started)
+            return 1 if day_failed else 0
     upserts, deletes, events = counts.get("put", 0), counts.get("delete", 0), counts.get("move", 0)
     print(f"{figures['as_of']}: {len(new):,} cases, {upserts:,} {'to write' if dry_run else 'written'}, "
           f"{deletes:,} {'to delete' if dry_run else 'deleted'}, {events:,} moves")
@@ -602,14 +650,17 @@ def load(folder: str, dry_run: bool, figures_only: bool = False) -> int:
     shutil.copyfile(cases_path, prev_path + ".tmp")
     os.replace(prev_path + ".tmp", prev_path)
     note = f"{figures['as_of']}: {len(new):,} cases, {upserts:,} written, {deletes:,} deleted, {events:,} moves"
-    status = "ok"
-    try:
-        from lib_days import today_et
+    status = "failed" if day_failed else "ok"
+    if day_note:  # counted after the first pass (a load with a file to diff against)
+        note += day_note
+    else:
+        try:
+            from lib_days import today_et
 
-        note += f", {write_day_moves(db, today_et().isoformat()):,} moves in the day's block list"
-    except Exception as exc:  # noqa: BLE001 - the cases are in; the run still ends red, naming why
-        status = "failed"
-        note += f"; the day's moves by block failed: {type(exc).__name__}: {str(exc)[:120]}"
+            note += f", {write_day_moves(db, today_et().isoformat()):,} moves in the day's block list"
+        except Exception as exc:  # noqa: BLE001 - the cases are in; the run still ends red, naming why
+            status = "failed"
+            note += f"; the day's moves by block failed: {type(exc).__name__}: {str(exc)[:120]}"
     landed = record_run(db, SCRIPT, status=status, rows_written=upserts + deletes + events, note=note,
                         started_at=started)
     return 0 if landed and status == "ok" else 1
@@ -804,6 +855,18 @@ def write_probe(db) -> float:
     return float("inf") if any(isinstance(r, dict) and r.get("type") == "error" for r in results) else time.monotonic() - t
 
 
+class Drained:
+    """A statement stream that notes when it has nothing left: run_guarded checks its budget before drawing the next
+    request, so a budget spent just after the last request read as a stop (Dec 7 2026) though everything was written."""
+
+    def __init__(self, items):
+        self.items, self.done = items, False
+
+    def __iter__(self):
+        yield from self.items
+        self.done = True
+
+
 def run_guarded(db, stmts, started: float, per_request: int = 500, budget_s: float | None = None,
                 pause_s: float | None = None) -> str | None:
     """Write `stmts` a request at a time, each one transaction, minding the database (the guard above). None when all
@@ -911,7 +974,9 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
         prev = table_history(db)
     counts: dict[str, int] = {}
     changes = merge_keyed(prev, iter_history(path), settle_current=True)
-    stopped = run_guarded(db, history_statements(changes, counts), started, budget_s=budget_s)
+    stmts = Drained(history_statements(changes, counts))
+    stopped = run_guarded(db, stmts, started, budget_s=budget_s)
+    stopped = None if stmts.done else stopped
     if stopped:
         done = (f"{counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, {counts.get('delete', 0):,} "
                 f"deleted")
