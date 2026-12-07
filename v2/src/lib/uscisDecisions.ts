@@ -13,6 +13,14 @@ import { receiptBlock } from "@convex/lib/receiptBlocks";
 export const DECISION_GROUPS = ["approved", "denied", "rfe", "withdrawn", "closed", "revoked", "rejected"] as const;
 export type DecisionGroup = (typeof DECISION_GROUPS)[number];
 
+/**
+ * A decision is a move INTO its group. A later notice inside the same group ("Card Was Mailed To Me" after "Case Was
+ * Approved") is no new decision: on Dec 5 2026 such moves were 3,325 of the 8,063 the page first counted as approved.
+ */
+export function isDecisionMove(from: string | null, to: string): boolean {
+  return !from || from !== to;
+}
+
 /** Rows a page shows, the first the default. */
 export const DECISIONS_PER = [25, 50, 100] as const;
 

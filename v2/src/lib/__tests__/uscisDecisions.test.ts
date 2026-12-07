@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DECISIONS_PER,
   decisionsHref,
+  isDecisionMove,
   maskReceipt,
   pickDecisions,
   readDecisionsAsk,
@@ -85,5 +86,15 @@ describe("decisionsHref", () => {
     expect(decisionsHref(base, { day: "2026-12-04" }, DAYS)).toBe("/uscis-decisions?day=2026-12-04");
     // A new filter starts at page 1.
     expect(decisionsHref({ ...base, page: 3 }, { center: "IOE" }, DAYS)).toBe("/uscis-decisions?center=IOE");
+  });
+});
+
+describe("isDecisionMove", () => {
+  it("counts a move into a decision, never a later notice inside the same one", () => {
+    // "Card Was Mailed To Me" after "Case Was Approved" is no new approval: 3,325 of 8,063 on Dec 5 2026.
+    expect(isDecisionMove("approved", "approved")).toBe(false);
+    expect(isDecisionMove("waiting", "approved")).toBe(true);
+    expect(isDecisionMove("rfe", "approved")).toBe(true);
+    expect(isDecisionMove(null, "denied")).toBe(true);
   });
 });
