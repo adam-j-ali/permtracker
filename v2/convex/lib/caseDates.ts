@@ -12,7 +12,7 @@
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { CaseDataForCalendar } from "./calendarTypes";
-import { GREEN_CARD_DATE_FIELDS, type GreenCardDateField } from "./perm/greenCard";
+import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
 
 /** The dates past the I-140 (the I-485 or consulate, the card), as the calendar and timeline rows carry them. */
 export type CaseGreenCardDates = Pick<Doc<"cases">, GreenCardDateField>;
@@ -57,7 +57,23 @@ export type CaseDeadlineDates = Pick<
   | "recruitmentWindowCloses"
 >;
 
+/**
+ * A case whose category needs no labor certification (perm/greenCard.ts) carries its I-140's dates and none of the
+ * PERM dates it may have kept when its category changed: they're hidden, so no calendar entry, timeline row or
+ * deadline is drawn from them.
+ */
 export function caseDeadlineDates(caseDoc: Doc<"cases">): CaseDeadlineDates {
+  if (!needsLaborCertification(caseDoc)) {
+    return {
+      i140FilingDate: caseDoc.i140FilingDate,
+      i140ReceiptDate: caseDoc.i140ReceiptDate,
+      i140ApprovalDate: caseDoc.i140ApprovalDate,
+      i140DenialDate: caseDoc.i140DenialDate,
+      // A PERM's recruitment facts, hidden with its dates.
+      isProfessionalOccupation: false,
+      additionalRecruitmentMethods: [],
+    };
+  }
   return {
     // PWD dates
     pwdFilingDate: caseDoc.pwdFilingDate,
@@ -104,8 +120,10 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     positionTitle: caseDoc.positionTitle,
     caseStatus: caseDoc.caseStatus,
     progressStatus: caseDoc.progressStatus,
-    // Employment or family: a family case has no PERM or I-140 deadline (perm/deadlines).
+    // Employment or family: a family case has no PERM or I-140 deadline (perm/deadlines). The preference category:
+    // one that needs no labor certification has no PERM deadline either.
     caseBasis: caseDoc.caseBasis,
+    ebCategory: caseDoc.ebCategory,
     ...caseDeadlineDates(caseDoc),
     ...caseGreenCardDates(caseDoc),
     // RFI/RFE entries - default to empty arrays
@@ -129,6 +147,7 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     deletedAt: caseDoc.deletedAt,
     ...dates,
     caseBasis: caseDoc.caseBasis,
+    ebCategory: caseDoc.ebCategory,
     // The green card's appointments, and the decisions that end them
     i485BiometricsDate: caseDoc.i485BiometricsDate,
     i485InterviewDate: caseDoc.i485InterviewDate,
