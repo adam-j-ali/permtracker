@@ -11,7 +11,7 @@ import { ResponseEntryGrid } from "./ResponseEntryGrid";
 import { ReportedI140ForCase } from "./ReportedI140ForCase";
 import { PublicNumber } from "./PublicNumber";
 import { BULLETIN_CATEGORIES_HREF, receiptPageHref } from "@/lib/cases/publicLinks";
-import { casePriorityDate, needsLaborCertification } from "@/lib/perm";
+import { casePriorityDate, needsLaborCertification, petitionFormOf } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 interface I140TabProps {
@@ -19,6 +19,8 @@ interface I140TabProps {
 }
 
 export function I140Tab({ caseData }: I140TabProps) {
+  // The petition's own form: the I-360 for an EB-4, the I-526 for an EB-5, else the I-140 (petitionFormOf).
+  const form = petitionFormOf(caseData);
   const rfeEntries = caseData.rfeEntries || [];
 
   const isFiled = !!caseData.i140FilingDate;
@@ -31,7 +33,7 @@ export function I140Tab({ caseData }: I140TabProps) {
     ? computeWindowStatus(
         caseData.eta9089CertificationDate,
         caseData.eta9089ExpirationDate,
-        { filed: isFiled || isApproved, filedLabel: caseData.i140FilingDate ? `I-140 filed ${fmtISODate(caseData.i140FilingDate)}` : "I-140 filed" },
+        { filed: isFiled || isApproved, filedLabel: caseData.i140FilingDate ? `${form} filed ${fmtISODate(caseData.i140FilingDate)}` : `${form} filed` },
       )
     : null;
 
@@ -51,13 +53,16 @@ export function I140Tab({ caseData }: I140TabProps) {
       {/* I-140 Petition Card */}
       <I140PetitionCard caseData={caseData} />
 
-      {/* How I-140s like this one are going, from every case people reported */}
-      <ReportedI140ForCase
-        category={caseData.i140Category}
-        premium={caseData.i140PremiumProcessing}
-        filedOn={caseData.i140FilingDate}
-        decidedOn={caseData.i140ApprovalDate || caseData.i140DenialDate}
-      />{" "}
+      {/* How I-140s like this one are going, from every case people reported: only for an I-140, never an EB-4's
+          I-360 or an EB-5's I-526, which people's I-140 reports say nothing about. */}
+      {form === "I-140" ? (
+        <ReportedI140ForCase
+          category={caseData.i140Category}
+          premium={caseData.i140PremiumProcessing}
+          filedOn={caseData.i140FilingDate}
+          decidedOn={caseData.i140ApprovalDate || caseData.i140DenialDate}
+        />
+      ) : null}{" "}
 
       {/* RFE Section */}
       <Link href={buildEditSectionUrl(caseData._id, "i140")} className="detail-card-link" title="Edit in case form">
@@ -66,7 +71,7 @@ export function I140Tab({ caseData }: I140TabProps) {
           subtitle="USCIS"
           entries={rfeEntries}
           emptyIcon={<ShieldIcon className="h-8 w-8" />}
-          emptyDescription="Entries will appear here if USCIS issues a request during I-140 review."
+          emptyDescription={`Entries will appear here if USCIS issues a request during ${form} review.`}
         />
       </Link>
     </div>
@@ -78,6 +83,7 @@ export function I140Tab({ caseData }: I140TabProps) {
  * case whose category needs no labor certification, where the petition is the case's first step.
  */
 export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
+  const form = petitionFormOf(caseData);
   const isFiled = !!caseData.i140FilingDate;
   const priority = casePriorityDate(caseData);
   const isApproved = !!caseData.i140ApprovalDate;
@@ -91,7 +97,7 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
           <div className="detail-card-head ch-i140">
             <h2 className="flex items-center gap-1.5">
               <ShieldIcon className="h-3.5 w-3.5" />
-              <KeepWhole>{"I-140 petition"}</KeepWhole>
+              <KeepWhole>{`${form} petition`}</KeepWhole>
             </h2>{" "}
             <span className="head-badge">{statusLabel}</span>
           </div>
@@ -171,9 +177,9 @@ export function I140PetitionCard({ caseData }: { caseData: CaseDetailData }) {
               <ClockIcon className="h-4 w-4 shrink-0" style={{ color: "var(--stage-i140-ink)" }} />
               <span>
                 {keepWhole(isFiled
-                  ? "I-140 filed. Awaiting USCIS decision."
+                  ? `${form} filed. Awaiting USCIS decision.`
                   : !certified
-                    ? "This category needs no labor certification. File the I-140 with USCIS when it's ready."
+                    ? `This category needs no labor certification. File the ${form} with USCIS when it's ready.`
                     : caseData.eta9089CertificationDate
                     ? "PERM certified. Ready to file I-140 with USCIS."
                     : "Awaiting PERM certification before I-140 can be filed with USCIS.")}

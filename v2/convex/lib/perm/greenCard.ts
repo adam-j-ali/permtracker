@@ -455,6 +455,19 @@ export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">)
   return needsLaborCertification(c) ? "perm" : "petition";
 }
 
+/**
+ * The form a case's petition is filed on: the I-140 for EB-1, EB-2 and EB-3; the I-360 for an EB-4 special immigrant;
+ * the I-526 for an EB-5 investor (the I-526E for a regional center investor, which the app counts as the I-526). The
+ * app keeps the petition's dates in its I-140 fields for every one; this names the form wherever a person reads it.
+ */
+export type PetitionForm = "I-140" | "I-360" | "I-526";
+
+export function petitionFormOf(c: Pick<GreenCardFields, "ebCategory">): PetitionForm {
+  if (c.ebCategory === "EB-4") return "I-360";
+  if (c.ebCategory === "EB-5") return "I-526";
+  return "I-140";
+}
+
 /** The older, coarser category the I-140 section stored before the subclasses. */
 export const I140_CATEGORIES = ["EB-1", "EB-2", "EB-2-NIW", "EB-3"] as const;
 export type I140Category = (typeof I140_CATEGORIES)[number];

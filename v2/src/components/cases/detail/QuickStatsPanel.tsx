@@ -2,7 +2,7 @@
 
 import { TrendUpIcon as TrendingUp } from "@phosphor-icons/react";
 import { parseISO, differenceInDays } from "date-fns";
-import { buildDeadlineInput, caseRoadOf, extractActiveDeadlines, isDeadlineActive, type LooseDeadlineCaseData } from "@/lib/perm";
+import { buildDeadlineInput, caseRoadOf, extractActiveDeadlines, isDeadlineActive, petitionFormOf, type LooseDeadlineCaseData } from "@/lib/perm";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import { countDueDeadlines } from "./next-up-section.utils";
 import type { CaseDetailData } from "./case-detail-types";
@@ -44,7 +44,7 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
   // A family case's clock is its I-130, and a case whose category needs no labor certification its I-140: how long the
   // petition has been with USCIS, and the case counted from its filing.
   const road = caseRoadOf(caseData);
-  const petition = road === "family" ? "I-130" : "I-140";
+  const petition = road === "family" ? "I-130" : petitionFormOf(caseData);
   const petitionFiledOn = road === "family" ? caseData.i130FilingDate : road === "petition" ? caseData.i140FilingDate : undefined;
   const petitionFiledDays = petitionFiledOn ? Math.max(0, differenceInDays(now, parseISO(petitionFiledOn))) : null;
 
