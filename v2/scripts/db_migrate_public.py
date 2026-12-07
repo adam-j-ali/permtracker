@@ -214,9 +214,18 @@ def main() -> int:
         # Volume order still decides RANK and which newcomer gets the clean
         # slug; it no longer moves a slug an entity already holds.
         ordered = sorted(rows, key=lambda r: -r["total"])
+        # A renamed employer or firm (its busiest spelling changed) keeps the URL of the prior page with its merge key.
+        merge_of, prior_merge = None, None
+        if kind != "occupation":
+            held: dict[str, list[str]] = {}
+            for old_slug, mkey in (prior_key.get(kind) or {}).items():
+                held.setdefault(mkey, []).append(old_slug)
+            prior_merge = {mkey: slugs[0] for mkey, slugs in held.items() if len(slugs) == 1}
+            merge_of = lambda r, n=name_of: entity_key(n(r))
         assigned, vanished = plan_sticky_slugs(
             ordered, name_of, prior_slug.get(kind, {}),
-            key_of=lambda r, k=kind, n=name_of: identity_key(k, n(r), r.get("code")))
+            key_of=lambda r, k=kind, n=name_of: identity_key(k, n(r), r.get("code")),
+            merge_of=merge_of, prior_merge=prior_merge)
         key_slug: dict[str, str] = {}
         for slug, item in assigned:            # busiest first, so first wins
             key_slug.setdefault(entity_key(name_of(item)), slug)

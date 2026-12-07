@@ -31,7 +31,8 @@ def with_unique_slugs(items: list[dict], name_of) -> list[tuple[str, dict]]:
 
 
 def plan_sticky_slugs(items: list, name_of, prior: dict[str, str],
-                      key_of=None) -> tuple[list[tuple[str, object]], list[str]]:
+                      key_of=None, merge_of=None,
+                      prior_merge: dict[str, str] | None = None) -> tuple[list[tuple[str, object]], list[str]]:
     """Assign slugs so that an entity keeps the slug it already has.
 
     `prior` maps an entity's identity key to the slug it holds in the live
@@ -45,6 +46,11 @@ def plan_sticky_slugs(items: list, name_of, prior: dict[str, str],
     holds. Every prior slug stays reserved even when its owner is gone, so a
     newcomer can never inherit another entity's URL and the links Google holds.
 
+    A page is named by its busiest single spelling, so a new quarter can rename it. `merge_of` gives an item's
+    merge key and `prior_merge` maps a merge key to the one prior slug that holds it: an item whose identity is new
+    keeps the slug of the prior entity with its merge key, as long as that entity isn't in this run under its own
+    identity. Without it the renamed entity moved to `-2` and its own URL redirected (992 pages by Dec 7 2026).
+
     This exists because with_unique_slugs assigns suffixes in volume order,
     and volume order changes every quarter: `acme` and `acme-2` would swap
     owners when the second firm out-filed the first. Returns (assigned in input
@@ -52,12 +58,18 @@ def plan_sticky_slugs(items: list, name_of, prior: dict[str, str],
     """
     key_of = key_of or name_of
     reserved = set(prior.values())
+    present = {key_of(item) for item in items}
+    # A prior slug whose own identity is gone this run: only those can pass to a renamed entity.
+    orphaned = {slug for ident, slug in prior.items() if ident not in present}
     used: set[str] = set()
     counters: dict[str, int] = {}
     out: list[tuple[str, object]] = []
     for item in items:
         name = name_of(item)
         keep = prior.get(key_of(item))
+        if not keep and merge_of is not None and prior_merge:
+            heir = prior_merge.get(merge_of(item))
+            keep = heir if heir in orphaned else None
         if keep and keep not in used:
             slug = keep
         else:

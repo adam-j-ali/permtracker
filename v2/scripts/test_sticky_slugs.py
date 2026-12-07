@@ -148,6 +148,26 @@ def main() -> int:
     kept, refused = carry_vanished([str(i) for i in range(11)], total_prior=1000)
     check("a loss past 1% refuses", (len(kept), len(refused)), (0, 11))
 
+    # The page's name is its busiest single spelling, so a new quarter can rename it ("T AYTAC INSURANCE SERVICES PLLC"
+    # to "T. Aytac Insurance Services, PLLC"). Keyed by the name alone, the renamed employer counted as new: its own
+    # URL stayed reserved and it moved to "-2", the old URL redirecting (913 employers and 79 firms by Dec 7 2026;
+    # Search Console listed 60 such sitemap URLs). The same merge key keeps the URL.
+    print("a renamed entity keeps its URL when its merge key is the same")
+    prior = {"T AYTAC INSURANCE SERVICES PLLC": "t-aytac-insurance-services-pllc", "ACME": "acme"}
+    merge = {"t aytac insurance services": "t-aytac-insurance-services-pllc", "acme": "acme"}
+    mk = lambda r: r["name"].lower().replace(".", "").replace(",", "").replace(" pllc", "")
+    renamed = [{"name": "T. Aytac Insurance Services, PLLC", "total": 5}, {"name": "ACME", "total": 3}]
+    got, vanished = plan_sticky_slugs(renamed, name_of, prior, merge_of=mk, prior_merge=merge)
+    check("the renamed employer keeps its URL", got[0][0], "t-aytac-insurance-services-pllc")
+    check("and nothing is left to redirect", vanished, [])
+    both = [{"name": "T AYTAC INSURANCE SERVICES PLLC", "total": 1}, {"name": "T. Aytac Insurance Services, PLLC", "total": 9}]
+    got, _ = plan_sticky_slugs(both, name_of, prior, merge_of=mk, prior_merge=merge)
+    check("a URL's own holder keeps it when a second spelling appears beside it",
+          dict((item["name"], slug) for slug, item in got)["T AYTAC INSURANCE SERVICES PLLC"], "t-aytac-insurance-services-pllc")
+    other = [{"name": "Acme Labs", "total": 2}]
+    got, _ = plan_sticky_slugs(other, name_of, prior, merge_of=mk, prior_merge=merge)
+    check("another entity never takes a URL by its base", got[0][0], "acme-labs")
+
     print()
     print(f"{CHECKS} checks")
     if CHECKS < 12:
