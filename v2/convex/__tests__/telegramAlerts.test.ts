@@ -590,7 +590,7 @@ describe("a visa bulletin line's messages", () => {
 
     one.mockResolvedValue({ bulletin_month: "2027-01", final_action: JSON.stringify({ EB2: { india: "15MAR13" } }) });
     expect((await t.action(internal.telegramSend.sweepBulletin, {})).sent).toBe(1);
-    expect(sent()[0]!.text.split("\n")[0]).toBe("The State Department's January 2027 visa bulletin changed the final-action cutoff for EB2 India.");
+    expect(sent()[0]!.text.split("\n")[0]).toBe("The State Department's January 2027 visa bulletin changed the final-action cutoff for EB-2 India.");
     await t.action(internal.telegramSend.sweepBulletin, {});
     expect(sent()).toHaveLength(1);
   });
