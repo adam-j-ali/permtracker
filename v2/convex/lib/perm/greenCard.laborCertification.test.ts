@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  petitionFormOf,
   EB_CATEGORIES,
   caseRoadOf,
   isSelfPetition,
@@ -61,5 +62,15 @@ describe("caseRoadOf", () => {
     expect(caseRoadOf({ ebCategory: "EB-1A" })).toBe("petition");
     expect(caseRoadOf({ ebCategory: "EB-1C" })).toBe("petition");
     expect(caseRoadOf({ caseBasis: "family" })).toBe("family");
+  });
+});
+
+describe("petitionFormOf", () => {
+  it("names each category's own petition: the I-360 for EB-4, the I-526 for EB-5, the I-140 for the rest", () => {
+    expect(petitionFormOf({ ebCategory: "EB-4" })).toBe("I-360");
+    expect(petitionFormOf({ ebCategory: "EB-5" })).toBe("I-526");
+    expect(petitionFormOf({ ebCategory: "EB-2-NIW" })).toBe("I-140");
+    expect(petitionFormOf({ ebCategory: "EB-3-skilled" })).toBe("I-140");
+    expect(petitionFormOf({})).toBe("I-140");
   });
 });

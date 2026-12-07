@@ -51,7 +51,7 @@ import { validateDocumentFile } from "@/lib/documents/validation";
 import { useDerivedDates } from "@/hooks/useDerivedDates";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { caseRoadOf, greenCardPathOf, isRecruitmentComplete, shownProgress } from "@/lib/perm";
+import { caseRoadOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
 import { readerToday } from "@/lib/readerToday";
 import type { CaseDetailData } from "@/components/cases/detail/case-detail-types";
 import { formatCompactDate } from "@/components/cases/case-card.utils";
@@ -663,7 +663,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
       {closableReason ? <ClosureHint caseId={caseId} reason={closableReason} /> : null}
 
-      <CaseDetailTabs activeTab={activeTab} onTabChange={setActiveTab} hidden={hiddenTabs}>
+      <CaseDetailTabs activeTab={activeTab} onTabChange={setActiveTab} hidden={hiddenTabs} petitionForm={petitionFormOf(caseData)}>
         <TabPanel id="overview" activeTab={activeTab}>
           <OverviewTab
             caseData={caseData}

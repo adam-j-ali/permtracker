@@ -20,7 +20,7 @@ import { CharLimit } from "@/components/ui/char-limit";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { describeTypedReceipt } from "@/lib/uscis/receipt";
-import { needsLaborCertification } from "@/lib/perm";
+import { needsLaborCertification, petitionFormOf } from "@/lib/perm";
 
 type ServiceCenter = "" | "Texas" | "Nebraska" | "California" | "Vermont";
 const SERVICE_CENTERS: readonly { value: ServiceCenter; label: string }[] = [
@@ -275,7 +275,7 @@ export function I140Section(props: I140SectionProps) {
         {isApproved && (
           <p className="flex items-center gap-2 font-semibold text-primary-text">
             <CheckCircle2 className="size-5" aria-hidden="true" />
-            <KeepWhole>{"I-140 approved. The green card section comes next."}</KeepWhole>
+            <KeepWhole>{`${petitionFormOf(values)} approved. The green card section comes next.`}</KeepWhole>
           </p>
         )}
 

@@ -132,3 +132,12 @@ describe("roadEstimateLines", () => {
     expect(roadEstimateLines({ step: null }, day)).toEqual({});
   });
 });
+
+describe("caseRoadView: the petition's own form", () => {
+  it("names an EB-5 case's petition the I-526 and an EB-4's the I-360, its dates too", () => {
+    const eb5 = caseRoadView({ caseStatus: "i140", ebCategory: "EB-5", i140FilingDate: "2026-01-05" });
+    expect(eb5[0]).toMatchObject({ id: "i140", name: "I-526", events: [{ label: "I-526 filed", date: "2026-01-05" }] });
+    expect(caseRoadView({ caseStatus: "i140", ebCategory: "EB-4" })[0]!.name).toBe("I-360");
+    expect(caseRoadView({ caseStatus: "i140", ebCategory: "EB-2-NIW" })[0]!.name).toBe("I-140");
+  });
+});

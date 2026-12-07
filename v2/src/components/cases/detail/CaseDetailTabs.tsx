@@ -52,6 +52,8 @@ interface CaseDetailTabsProps {
   onTabChange: (tab: TabId) => void;
   /** Tabs this case doesn't have (a family case has no PERM tabs). */
   hidden?: readonly TabId[];
+  /** The petition's own form for the I-140 tab's name (petitionFormOf: the I-360 for EB-4, the I-526 for EB-5). */
+  petitionForm?: string;
   className?: string;
   children: React.ReactNode;
 }
@@ -60,11 +62,18 @@ export function CaseDetailTabs({
   activeTab,
   onTabChange,
   hidden,
+  petitionForm = "I-140",
   className,
   children,
 }: CaseDetailTabsProps) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const TABS = useMemo(() => (hidden && hidden.length > 0 ? ALL_TABS.filter((t) => !hidden.includes(t.id)) : ALL_TABS), [hidden]);
+  const TABS = useMemo(
+    () =>
+      (hidden && hidden.length > 0 ? ALL_TABS.filter((t) => !hidden.includes(t.id)) : ALL_TABS).map((t) =>
+        t.id === "i140" ? { ...t, label: petitionForm } : t,
+      ),
+    [hidden, petitionForm],
+  );
 
   // On a phone the bar scrolls sideways; keep the open section's tab in view.
   useEffect(() => {

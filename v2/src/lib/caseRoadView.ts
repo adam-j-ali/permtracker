@@ -5,7 +5,7 @@
  * case stands is the case's own computed stage (caseStatus), never worked out again here. Pure, so the view and its
  * test share it.
  */
-import { caseRoadOf, isEbCategory, type CaseRoad, type CaseStatus } from "@/lib/perm";
+import { caseRoadOf, isEbCategory, petitionFormOf, type CaseRoad, type CaseStatus } from "@/lib/perm";
 import { ROAD } from "@/lib/road";
 
 export type CaseRoadStepId = "pwd" | "recruitment" | "perm" | "i130" | "i140" | "visa" | "i485" | "consular" | "card";
@@ -124,7 +124,11 @@ function stepOfStatus(c: RoadCase, finalStep: CaseRoadStepId): CaseRoadStepId | 
 }
 
 export function caseRoadView(c: RoadCase): RoadViewStep[] {
-  const road = caseRoadOf({ caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined });
+  const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };
+  const road = caseRoadOf(category);
+  // An EB-4's petition is the I-360 and an EB-5's the I-526: the step and its dates carry the form's own name.
+  const form = petitionFormOf(category);
+  const named = (id: CaseRoadStepId, words: string) => (id === "i140" ? words.replace("I-140", form) : words);
   const finalStep: CaseRoadStepId = c.greenCardPath === "consular" ? "consular" : "i485";
   const steps = ROADS[road].map((id) => (id === "i485" ? finalStep : id));
   const at = stepOfStatus(c, finalStep);
@@ -133,7 +137,7 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   return steps.map((id, i) => {
     const events = EVENTS[id].flatMap(([field, label]) => {
       const date = dateOf(c, field);
-      return date ? [{ label, date }] : [];
+      return date ? [{ label: named(id, label), date }] : [];
     });
     events.sort((a, b) => a.date.localeCompare(b.date));
     let state: RoadStepState;
@@ -143,7 +147,7 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
     else state = i < nowIndex ? "done" : i === nowIndex ? "now" : "ahead";
     return {
       id,
-      name: id === "i485" && !c.greenCardPath ? "I-485 or consulate" : NAMES[id],
+      name: id === "i485" && !c.greenCardPath ? "I-485 or consulate" : named(id, NAMES[id]),
       state,
       events,
       started: events[0]?.date ?? null,
