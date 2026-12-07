@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   DECISIONS_PER,
+  decisionsFormFields,
   decisionsHref,
+  monthsNewestFirst,
   isDecisionMove,
   maskReceipt,
   pickDecisions,
@@ -96,5 +98,19 @@ describe("isDecisionMove", () => {
     expect(isDecisionMove("waiting", "approved")).toBe(true);
     expect(isDecisionMove("rfe", "approved")).toBe(true);
     expect(isDecisionMove(null, "denied")).toBe(true);
+  });
+});
+
+
+describe("the month form (any receipt month, not only the six busiest)", () => {
+  it("carries the other choices as hidden fields, from the same rule as the links, and starts at page 1", () => {
+    const base = readDecisionsAsk({}, DAYS);
+    expect(decisionsFormFields(base, DAYS)).toEqual([]);
+    const asked = { ...base, day: "2026-12-04", group: "denied" as const, center: "IOE", month: "2026-03", page: 4 };
+    expect(decisionsFormFields(asked, DAYS)).toEqual([["day", "2026-12-04"], ["group", "denied"], ["center", "IOE"]]);
+  });
+
+  it("lists every month with a decision, newest first", () => {
+    expect(monthsNewestFirst({ "2026-10": 40, "2025-03": 2, "2026-11": 900 })).toEqual(["2026-11", "2026-10", "2025-03"]);
   });
 });

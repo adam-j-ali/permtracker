@@ -24,7 +24,16 @@ import { getBlockReceivedSpans } from "@/lib/db/uscisSample";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
-import { DECISIONS_PATH, DECISIONS_PER, decisionsHref, pickDecisions, readDecisionsAsk, type DecisionsAsk } from "@/lib/uscisDecisions";
+import {
+  DECISIONS_PATH,
+  DECISIONS_PER,
+  decisionsFormFields,
+  decisionsHref,
+  monthsNewestFirst,
+  pickDecisions,
+  readDecisionsAsk,
+  type DecisionsAsk,
+} from "@/lib/uscisDecisions";
 import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { easternDay } from "@convex/lib/time";
@@ -95,6 +104,8 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
   const forms = Object.entries(got.counts.form).slice(0, 10);
   const centers = Object.entries(got.counts.center);
   const months = Object.entries(got.counts.month).slice(0, 6);
+  // Every month with a decision, for a receipt older than the six busiest (the chips): "filed near my date".
+  const allMonths = monthsNewestFirst(got.counts.month);
   // The sample's decisions as a dataset (Search Console's Datasets report, Google's dataset search), dated by the
   // newest day listed.
   const dataset = days.length
@@ -232,7 +243,32 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
                       </Choice>
                     </li>
                   ))}
-                </ul>
+                </ul>{" "}
+                {allMonths.length > months.length ? (
+                  <form action={DECISIONS_PATH} method="get" className="mt-3 flex flex-wrap items-end gap-2">
+                    {decisionsFormFields(ask, days).map(([k, v]) => (
+                      <input key={k} type="hidden" name={k} value={v} />
+                    ))}
+                    <label className="grid grid-cols-1 gap-1 text-sm font-semibold [&>*]:min-w-0">
+                      All months{" "}
+                      <select
+                        name="month"
+                        defaultValue={ask.month ?? ""}
+                        className="min-h-11 border-2 border-border bg-card px-3 text-base font-normal"
+                      >
+                        <option value="">Any month</option>
+                        {allMonths.map((m) => (
+                          <option key={m} value={m}>
+                            {`${MONTH(m)} (${int(got.counts.month[m] ?? 0)})`}
+                          </option>
+                        ))}
+                      </select>
+                    </label>{" "}
+                    <button type="submit" className={`${CHOICE} border-foreground bg-primary text-primary-foreground`}>
+                      Show that month
+                    </button>
+                  </form>
+                ) : null}
               </div>
             ) : null}
           </section>{" "}

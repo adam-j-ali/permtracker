@@ -154,3 +154,18 @@ export function decisionsHref(ask: DecisionsAsk, change: Partial<DecisionsAsk>, 
   const s = p.toString();
   return s ? `${DECISIONS_PATH}?${s}` : DECISIONS_PATH;
 }
+
+/**
+ * The choices other than the month as hidden fields, for the form that picks any receipt month (the chips show the six
+ * busiest): read from the address decisionsHref writes, so the form and the links never disagree. Page 1, as any new
+ * filter.
+ */
+export function decisionsFormFields(ask: DecisionsAsk, days: readonly string[]): [string, string][] {
+  const query = decisionsHref(ask, { month: null }, days).split("?")[1] ?? "";
+  return [...new URLSearchParams(query)];
+}
+
+/** Every receipt month with a decision, newest first. */
+export function monthsNewestFirst(counts: Record<string, number>): string[] {
+  return Object.keys(counts).sort((a, b) => b.localeCompare(a));
+}
