@@ -99,6 +99,33 @@ describe("calendar addresses", () => {
     expect((await t.fetch("/cal/short.ics", { method: "GET" })).status).toBe(404);
   });
 
+  it("serves each immigration court hearing ahead as its own event once the person turns hearings on", async () => {
+    const t = createTestContext();
+    const { userId, caseId } = await userWithCase(t, "f@example.com", {
+      courtHearings: [
+        { id: "hearing-1765000000000-a1", date: "2099-02-01", kind: "master" },
+        { id: "hearing-1765000000000-b2", date: "2099-05-01", kind: "individual" },
+      ],
+    });
+    const made = await as(t, userId).action(api.calendarFeeds.create, { caseId });
+    if (!made.ok) throw new Error("should be made");
+    // Opt-in, like the appointments: a profile made before hearings (the switch unset) gets none; a new one has it on.
+    await t.mutation(internal.users.ensureUserProfileInternal, { userId });
+    const profile = await t.run((ctx) =>
+      ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).unique(),
+    );
+    expect(profile!.calendarSyncHearings).toBe(true);
+    await t.run((ctx) => ctx.db.patch("userProfiles", profile!._id, { calendarSyncHearings: undefined }));
+    expect(await (await fetchFeed(t, made.url)).text()).not.toContain("hearing");
+    await t.run((ctx) => ctx.db.patch("userProfiles", profile!._id, { calendarSyncHearings: true }));
+    // Unfolded: a calendar file breaks a line past 75 bytes, carrying on after a space (RFC 5545 3.1).
+    const body = (await (await fetchFeed(t, made.url)).text()).replace(/\r\n /g, "");
+    expect(body).toContain(`UID:${caseId}-court_hearing-hearing-1765000000000-a1@permtracker.app`);
+    expect(body).toContain(`UID:${caseId}-court_hearing-hearing-1765000000000-b2@permtracker.app`);
+    expect(body).toContain("SUMMARY:Master calendar hearing: Acme\\, Inc.");
+    expect(body).toContain("DTSTART;VALUE=DATE:20990501");
+  });
+
   it("lists your cases with whether each address is on, never the address", async () => {
     const t = createTestContext();
     const { userId, caseId } = await userWithCase(t, "e@example.com");

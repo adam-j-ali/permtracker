@@ -12,6 +12,7 @@ import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/green
 import { NVC_TIMELINE_OPEN } from "@convex/lib/communityTimeline";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarTypes";
+import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
 import { POLICY_CHANGE_SUMMARIES, POLICY_CONSENT_VERSION } from "@convex/lib/policyConsent";
@@ -118,6 +119,13 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: NVC_TIMELINE_OPEN,
     heading: "Timelines You Share",
     says: /For[\s"+]+a[\s"+]+case[\s"+]+finishing[\s"+]+abroad:[\s\S]{0,300}documentarily[\s"+]+complete[\s\S]{0,200}only[\s"+]+for[\s"+]+the[\s"+]+consular[\s"+]+figures/,
+  },
+  {
+    name: "HEARING_DATES_OPEN (an immigration court case's court and hearings)",
+    on: HEARING_DATES_OPEN,
+    heading: "Case Data",
+    // Between words: a space, a line break, or a string joined across lines with + (the page's KeepWhole strings).
+    says: /For[\s"+]+an[\s"+]+immigration[\s"+]+court[\s"+]+case,[\s"+]+if[\s"+]+you[\s"+]+enter[\s"+]+them:[\s"+]+the[\s"+]+court,[\s"+]+and[\s"+]+the[\s"+]+date[\s"+]+and[\s"+]+kind[\s"+]+of[\s"+]+each[\s"+]+hearing\.[\s"+]+We[\s"+]+use[\s"+]+them[\s"+]+only[\s"+]+to[\s"+]+remind[\s"+]+you[\s"+]+before[\s"+]+each[\s"+]+hearing[\s"+]+and,[\s"+]+if[\s"+]+you[\s"+]+ask,[\s"+]+to[\s"+]+put[\s"+]+them[\s"+]+on[\s"+]+your[\s"+]+calendar\.[\s"+]+We[\s"+]+never[\s"+]+ask[\s"+]+for[\s"+]+your[\s"+]+A-number,[\s"+]+and[\s"+]+none[\s"+]+of[\s"+]+this[\s"+]+shows[\s"+]+on[\s"+]+any[\s"+]+public[\s"+]+page/,
   },
   {
     name: "APPOINTMENT_SYNC_OPEN (appointments on Google Calendar)",

@@ -141,6 +141,12 @@ export const updateCaseCalendarEventIds = internalMutation({
       biometrics_appointment: v.optional(v.string()),
       i485_interview: v.optional(v.string()),
       consular_interview: v.optional(v.string()),
+      court_hearing_1: v.optional(v.string()),
+      court_hearing_2: v.optional(v.string()),
+      court_hearing_3: v.optional(v.string()),
+      court_hearing_4: v.optional(v.string()),
+      court_hearing_5: v.optional(v.string()),
+      court_hearing_6: v.optional(v.string()),
     }),
   },
   handler: async (ctx, args): Promise<void> => {

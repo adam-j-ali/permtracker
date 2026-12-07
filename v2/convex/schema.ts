@@ -50,6 +50,7 @@ import { telegramKind, telegramTarget } from "./lib/telegramKinds";
 import { contactEventTypeValidator } from "./marketingWebhook";
 import { CASE_STATUSES, PROGRESS_STATUSES } from "./lib/perm/statusTypes";
 import { CASE_BASES, EB_CATEGORIES, FAMILY_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./lib/perm/greenCard";
+import { courtHearingValidator } from "./lib/courtHearings";
 
 // Reusable literal-union validators built from the single-source status arrays
 // in `lib/perm/statusTypes.ts`, so schema + app code never drift. `caseStatus`
@@ -175,6 +176,8 @@ export default defineSchema({
     // unset is on, the default the other types have.
     calendarSyncBiometrics: v.optional(v.boolean()),
     calendarSyncInterviews: v.optional(v.boolean()),
+    // Immigration court hearings (lib/courtHearings.ts), opt-in like the appointments: unset is off.
+    calendarSyncHearings: v.optional(v.boolean()),
 
     // Google OAuth
     googleEmail: v.optional(v.string()),
@@ -549,6 +552,11 @@ export default defineSchema({
     // The card, on either path. A received card makes the case complete.
     cardProducedDate: v.optional(v.string()),
     cardReceivedDate: v.optional(v.string()),
+    // An immigration court case (convex/lib/courtHearings.ts): the court, as its /immigration-courts page's address
+    // segment, and each hearing's date and kind. Kept only while the Privacy Policy names them (HEARING_DATES_OPEN),
+    // and read only by the reminders and the person's calendar. No field holds an A-number.
+    immigrationCourt: v.optional(v.string()),
+    courtHearings: v.optional(v.array(courtHearingValidator)),
 
     // Organization & Metadata
     priorityLevel: v.union(
@@ -638,6 +646,13 @@ export default defineSchema({
         biometrics_appointment: v.optional(v.string()),
         i485_interview: v.optional(v.string()),
         consular_interview: v.optional(v.string()),
+        // Immigration court hearings, one slot each for the nearest six ahead (lib/calendarTypes.ts HEARING_SLOTS)
+        court_hearing_1: v.optional(v.string()),
+        court_hearing_2: v.optional(v.string()),
+        court_hearing_3: v.optional(v.string()),
+        court_hearing_4: v.optional(v.string()),
+        court_hearing_5: v.optional(v.string()),
+        court_hearing_6: v.optional(v.string()),
       })
     ),
     calendarSyncEnabled: v.boolean(),

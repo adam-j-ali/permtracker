@@ -20,6 +20,7 @@ import { isValidISODate } from "./dateTypes";
 import { loggers } from "./logging";
 import { SITE_URL } from "./links";
 import { caseTitle } from "./caseLabel";
+import { hearingTitle } from "./courtHearings";
 
 const log = loggers.calendar;
 
@@ -89,6 +90,11 @@ export function toGoogleCalendarDate(dateStr: string): GoogleCalendarDate {
 // EVENT TITLE FORMATTING
 // ============================================================================
 
+/** What an event is called: its type's label, or for a court hearing the hearing's kind (lib/courtHearings.ts). */
+function eventLabel(input: CalendarEventInput): string {
+  return input.eventType === "court_hearing" ? hearingTitle(input.hearingKind) : CALENDAR_EVENT_LABELS[input.eventType];
+}
+
 /**
  * Format a calendar event title.
  *
@@ -107,7 +113,7 @@ export function toGoogleCalendarDate(dateStr: string): GoogleCalendarDate {
  * // Returns: "PWD Expiration: Acme Corp"
  */
 export function formatEventTitle(input: CalendarEventInput): string {
-  const label = CALENDAR_EVENT_LABELS[input.eventType];
+  const label = eventLabel(input);
   // A case may carry no employer (a person's own case): the person names it then, or the event stands alone.
   const name = caseTitle(input, "");
   return name ? `${label}: ${name}` : label;
@@ -149,8 +155,7 @@ export function formatEventDescription(input: CalendarEventInput): string {
   const lines: string[] = [];
 
   // Event type label as header
-  const label = CALENDAR_EVENT_LABELS[input.eventType];
-  lines.push(label);
+  lines.push(eventLabel(input));
   lines.push("");
 
   // Case details
@@ -269,6 +274,7 @@ export const ALL_CALENDAR_EVENT_TYPES: CalendarEventType[] = [
   "biometrics_appointment",
   "i485_interview",
   "consular_interview",
+  "court_hearing",
 ];
 
 /**

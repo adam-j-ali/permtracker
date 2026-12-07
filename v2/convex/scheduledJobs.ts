@@ -41,8 +41,10 @@ import {
 import { extractReminderDeadlines } from "./lib/perm/deadlines";
 import {
   getTodayForDeadline,
+  getTodayInTimezone,
   DEFAULT_USER_TIMEZONE,
 } from "./lib/perm/deadlines/timezones";
+import { HEARING_DATES_OPEN, HEARING_REMINDER_TYPE, hearingRemindersDue } from "./lib/courtHearings";
 import type { DeadlineType } from "./lib/perm/deadlines";
 import {
   buildDigestContent,
@@ -192,6 +194,10 @@ export const getCasesNeedingReminders = internalQuery({
         // with "deadline_reminder" alone, a second run on the same day sent those two again.
         if (REMINDER_NOTIFICATION_TYPES.has(notif.type) && notif.deadlineType && notif.daysUntilDeadline !== undefined) {
           existingKeys.add(`${caseDoc._id}:${notif.deadlineType}:${notif.daysUntilDeadline}`);
+          // A hearing's reminder is also keyed by its day, so a hearing moved to a new day is reminded again.
+          if (notif.deadlineType === HEARING_REMINDER_TYPE && notif.deadlineDate) {
+            existingKeys.add(`${caseDoc._id}:${HEARING_REMINDER_TYPE}:${notif.deadlineDate}:${notif.daysUntilDeadline}`);
+          }
         }
       }
 
@@ -242,6 +248,28 @@ export const getCasesNeedingReminders = internalQuery({
       // list the dashboard, case cards and calendar show.
       for (const d of extractReminderDeadlines(caseDoc, userTz)) {
         checkDeadline(d.date, d.type, d.type);
+      }
+
+      // An immigration court case's hearings (lib/courtHearings.ts): each one a reminder day away, or on its day, in
+      // the person's own time zone. Never after the hearing. Two hearings on one day make one reminder.
+      if (HEARING_DATES_OPEN) {
+        const today = getTodayInTimezone(userTz);
+        for (const { hearing, daysUntil } of hearingRemindersDue(caseDoc.courtHearings, today, reminderDays.map(Number))) {
+          const key = `${caseDoc._id}:${HEARING_REMINDER_TYPE}:${hearing.date}:${daysUntil}`;
+          if (existingKeys.has(key)) continue;
+          existingKeys.add(key);
+          reminders.push({
+            userId: caseDoc.userId,
+            caseId: caseDoc._id,
+            deadlineType: HEARING_REMINDER_TYPE,
+            deadlineDate: hearing.date,
+            daysUntilDeadline: daysUntil,
+            employerName: caseDoc.employerName,
+            beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+            userEmail,
+            userPrefs,
+          });
+        }
       }
     }
 

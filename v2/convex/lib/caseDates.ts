@@ -156,6 +156,8 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     consularInterviewDate: caseDoc.consularInterviewDate,
     cardProducedDate: caseDoc.cardProducedDate,
     cardReceivedDate: caseDoc.cardReceivedDate,
+    // An immigration court case's hearings (lib/courtHearings.ts): the calendar is one of their two uses.
+    courtHearings: caseDoc.courtHearings,
     rfiEntries: caseDoc.rfiEntries?.map((entry) => ({
       id: entry.id,
       receivedDate: entry.receivedDate,

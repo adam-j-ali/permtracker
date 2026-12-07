@@ -90,6 +90,7 @@ import {
 import type { ActionMode } from '@/lib/ai/tool-permissions';
 import { executeWithCache, createCacheStats, type CacheableToolName } from '@/lib/ai/cache';
 import { captureError } from '@/lib/sentry';
+import { withoutCourtDetails } from '@convex/lib/courtHearings';
 import { annotateCaseQuery, rateLimitedToolResult, webSearchUnavailableResult } from '@/lib/ai/limits';
 import {
   buildConfirmationResponse,
@@ -219,7 +220,7 @@ export async function publicRecord(read: () => Promise<ReadResult<unknown>>): Pr
 const QUERY_CASES_DESCRIPTION = `Query the user's PERM cases with flexible filters and field projection.
 Use for: listing/counting cases, finding by employer/beneficiary/status, deadline inquiries, RFI/RFE tracking, professional occupation cases.
 Parameters: caseStatus, progressStatus, hasRfi/hasRfe, hasOverdueDeadline, deadlineWithinDays, searchText, isProfessionalOccupation, countOnly, limit, sortBy.
-Every case carries updatedAt (when it last changed): for "a question" use sortBy "updated" with limit 1.`;
+Every case carries updatedAt (when it last changed): for "which case changed most recently?" use sortBy "updated" with limit 1.`;
 
 const SEARCH_KNOWLEDGE_DESCRIPTION = `Search the PERM knowledge base for regulatory information, deadlines, and procedures.
 Use for: PERM regulation questions, deadline rules, process questions, CFR lookups.
@@ -607,7 +608,8 @@ AUTONOMOUS: No confirmation needed.`,
                 { id: pageContext.currentCaseId as Id<'cases'> },
                 { token }
               );
-              result.currentCaseData = caseData;
+              // Never the immigration court or its hearings: they're kept for the reminders and the calendar alone.
+              result.currentCaseData = caseData ? withoutCourtDetails(caseData) : caseData;
             } catch (e) {
               console.error('[Chat API] Error fetching current case data:', e);
               captureError(e);

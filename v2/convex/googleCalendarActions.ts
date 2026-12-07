@@ -244,7 +244,8 @@ import type {
   CalendarEventType,
   CalendarEventInput,
 } from "./lib/calendarTypes";
-import { CALENDAR_EVENT_SLOTS, EVENT_TYPE_TO_SLOT } from "./lib/calendarTypes";
+import { CALENDAR_EVENT_SLOTS, slotsForEvents } from "./lib/calendarTypes";
+import { hearingKindValidator } from "./lib/courtHearings";
 
 /** Google Calendar API base URL */
 const GOOGLE_CALENDAR_API_BASE = "https://www.googleapis.com/calendar/v3";
@@ -285,6 +286,7 @@ export const createCalendarEvent = internalAction({
       caseNumber: v.optional(v.string()),
       internalCaseNumber: v.optional(v.string()),
       entryId: v.optional(v.string()),
+      hearingKind: v.optional(hearingKindValidator),
     }),
   },
   handler: async (ctx, args): Promise<CalendarEventOperationResult> => {
@@ -328,6 +330,7 @@ export const createCalendarEvent = internalAction({
         caseNumber: event.caseNumber,
         internalCaseNumber: event.internalCaseNumber,
         entryId: event.entryId,
+        hearingKind: event.hearingKind,
       };
       const formattedEvent = formatCalendarEvent(eventInput);
 
@@ -546,6 +549,7 @@ export const updateCalendarEvent = internalAction({
       caseNumber: v.optional(v.string()),
       internalCaseNumber: v.optional(v.string()),
       entryId: v.optional(v.string()),
+      hearingKind: v.optional(hearingKindValidator),
     }),
   },
   handler: async (ctx, args): Promise<CalendarEventOperationResult> => {
@@ -897,11 +901,15 @@ export const syncCaseCalendarEvents = internalAction({
       // 5. Extract events based on preferences
       const extractionResult = extractCalendarEvents(caseData, preferences);
 
-      // 6. Create new events and collect IDs
+      // 6. Create new events and collect IDs. Each event's id goes in its own slot (slotsForEvents); one with no slot
+      // left is never created, so every event made has a stored id to delete it by.
       const newEventIds: Record<string, string | undefined> = {};
       let eventsCreated = 0;
+      const slots = slotsForEvents(extractionResult.events);
 
-      for (const event of extractionResult.events) {
+      for (const [i, event] of extractionResult.events.entries()) {
+        const schemaField = slots[i];
+        if (!schemaField) continue;
         const createResult = await ctx.runAction(
           internal.googleCalendarActions.createCalendarEvent,
           {
@@ -915,13 +923,12 @@ export const syncCaseCalendarEvents = internalAction({
               caseNumber: event.caseNumber,
               internalCaseNumber: event.internalCaseNumber,
               entryId: event.entryId,
+              hearingKind: event.hearingKind,
             },
           }
         );
 
         if (createResult.success && createResult.eventId) {
-          // Map event type to schema field
-          const schemaField = EVENT_TYPE_TO_SLOT[event.eventType];
           newEventIds[schemaField] = createResult.eventId;
           eventsCreated++;
         }

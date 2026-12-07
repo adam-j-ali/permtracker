@@ -16,6 +16,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
+import { withoutCourtDetails } from "./lib/courtHearings";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, extractActiveDeadlines, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
 
@@ -128,7 +129,9 @@ export function caseMatchesSearch(c: CaseDoc, query: string): boolean {
  * @param returnAllFields - If true, return all fields regardless of fields array
  * @returns Projected case data
  */
-const HIDDEN_FIELDS = new Set(["userId", "employerFein", "calendarEventIds"]);
+// An immigration court and its hearings are kept only for the reminders and the calendar (lib/courtHearings.ts), so
+// the assistant never reads them.
+const HIDDEN_FIELDS = new Set(["userId", "employerFein", "calendarEventIds", "immigrationCourt", "courtHearings"]);
 
 function projectFields(
   caseData: CaseDoc,
@@ -141,10 +144,11 @@ function projectFields(
   };
 
   if (returnAllFields || !fields || fields.length === 0) {
-    // Every field but the owner, the calendar's own ids, and the employer's
-    // FEIN: it's stored encrypted, and the assistant has no use for a tax id.
+    // Every field but the owner, the calendar's own ids, the employer's FEIN
+    // (it's stored encrypted, and the assistant has no use for a tax id), and
+    // the immigration court and its hearings.
     const { userId: _userId, employerFein: _fein, calendarEventIds: _events, ...rest } = caseData;
-    return { ...result, ...rest };
+    return { ...result, ...withoutCourtDetails(rest) };
   }
 
   // Return only requested fields
