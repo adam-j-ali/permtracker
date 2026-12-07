@@ -1257,15 +1257,16 @@ def load_dc(f: str | None) -> list[dict]:
 
 
 # --- Iowa ---------------------------------------------------------------------
-# Iowa Workforce Development's WARN log, a workbook with a sheet a year, linked
-# from its page.
+# Iowa Workforce Development's WARN log, a workbook linked from its page: a sheet
+# a year until Dec 2026, then one sheet named "WARN Log" holding every year. A
+# stray "Sheet2" (one leftover row) is never read.
 IA_PAGE = "https://workforce.iowa.gov/employers/resources/warn"
 
 
 def parse_iowa(data: bytes) -> list[dict]:
     out = []
     for name, rows in sheets_newest_first(xlsx_sheets(data)):
-        if not re.fullmatch(r"20\d\d", name.strip()):
+        if not re.fullmatch(r"20\d\d|warn log", name.strip().lower()):
             continue
         hi = find_header(rows, "company", "notice date")
         if hi is None:
@@ -1275,6 +1276,8 @@ def parse_iowa(data: bytes) -> list[dict]:
                                          "county": ("county",), "st": ("st",), "zip": ("zip",),
                                          "type": ("notice type",), "n": ("emp",), "date": ("notice date",),
                                          "eff": ("layoff date",), "ind": ("industry",)}.items()}
+        # The state's column was "St"; since Dec 2026 it's "State", beside "Street Address", which "st" also names.
+        c["st"] = col(h, "st", exclude=("street", "address"))
         for r in rows[hi + 1:]:
             d = parse_date(cell(r, c["date"]))
             if not d:

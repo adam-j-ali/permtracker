@@ -137,6 +137,10 @@ CASES = [
     ("IA", "Iowa log", lambda: ws.parse_iowa(b("ia_warn_log.xlsx")), 5,
      {"company": "CNH Industrial America LLC", "notice_date": "2026-01-20", "employees": 7, "kind": "Closing",
       "county": "Des Moines", "site": "1930 Des Moines Ave, Burlington, IA 52601"}),
+    # Since Dec 2026 the log is one sheet, "WARN Log", every year in it (served Dec 6 2026, the five newest rows kept).
+    ("IA", "Iowa log, one sheet", lambda: ws.parse_iowa(b("ia_warn_log_2026-12.xlsx")), 5,
+     {"company": "Cedar Valley Medical Specialist", "notice_date": "2026-11-03", "effective_date": "2026-10-28",
+      "employees": 31, "kind": "Closing", "county": "Black Hawk", "site": "4150 Kimball Ave, Waterloo, IA 50701"}),
     ("KY", "Kentucky report", lambda: ws.parse_kentucky(b("ky_current.xlsx")), 3,
      {"company": "RNDC of Kentucky, LLC", "notice_date": "2026-10-12", "employees": 7, "kind": "Layoff",
       "county": "Jefferson County - Louisville"}),

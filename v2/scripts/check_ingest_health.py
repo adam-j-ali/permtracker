@@ -1027,6 +1027,7 @@ ROW_DROP_EXEMPT = {
     "ingest_warn.py": "writes the notices new or changed since the last read",
     "ingest_warn.py:server": "writes the notices new or changed since the last read",
     "ingest_whd.py": "writes the cases that changed (sync_rows)",
+    "ingest_oflc_wages.py": "writes only a wage year whose file changed; a month with none writes 0 (Nov 14 2026)",
     "ingest_osha.py": "writes the inspections that changed (sync_rows)",
     "ingest_sam_exclusions.py": "writes the exclusions that changed (sync_rows)",
     "ingest_taa.py": "writes the petitions that changed (sync_rows)",

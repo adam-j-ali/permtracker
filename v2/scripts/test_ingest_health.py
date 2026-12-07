@@ -1033,6 +1033,9 @@ def check_a_loader_writing_far_less_warns() -> None:
     code, said = verdict(runs("ingest_whd.py", [3, 900, 950, 920, 910]))
     check("rows: an exempt loader is never compared, and the line names the exempt ones",
           "::warning::" not in said and "ingest_whd.py" in said, said)
+    code, said = verdict(runs("ingest_oflc_wages.py", [0, 678500, 678500, 680832, 612203]))
+    check("rows: the wage-level files' loader writes only a year whose file changed, so a month with none is no warning",
+          "::warning::" not in said and "ingest_oflc_wages.py" in said, said)
     code, said = verdict(runs("build_groups.py", [10, 60, 55, 58, 61]))
     check("rows: a loader writing a few dozen rows is never compared", "::warning::" not in said, said)
     code, said = verdict(runs("ingest_debarments.py", [300, 820, 800, 790]))
