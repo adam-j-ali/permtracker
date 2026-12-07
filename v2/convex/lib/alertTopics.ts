@@ -5,9 +5,10 @@
  * Each channel grew its own list, so one topic went by two ids (a USCIS receipt is "uscis" in email and its links,
  * "receipt" in Telegram) and nothing said which channels a topic lacks. alertTopics.test.ts fails a kind any channel
  * gains or loses that this list doesn't name: a new topic starts here, and a channel it skips is a `null` someone chose.
+ * Telegram's kinds are read from here (convex/lib/telegramKinds.ts), so a topic given a Telegram id becomes a kind
+ * the schema stores and every switch over the kinds must handle, or the typecheck fails.
  */
 import type { AlertKind } from "./alertKinds";
-import type { TelegramKind } from "./telegramKinds";
 
 /** The browser-notification table each topic keeps its follows in. */
 export type PushTable = "caseStatusPushAlerts" | "bulletinPushAlerts" | "uscisPushAlerts" | "blockPushAlerts";
@@ -17,8 +18,8 @@ export interface AlertTopic {
   email: AlertKind;
   /** Its browser-notification table, or null where the topic has none yet. */
   push: PushTable | null;
-  /** Its Telegram kind, or null where the topic has none yet. */
-  telegram: TelegramKind | null;
+  /** Its Telegram kind (TELEGRAM_KINDS is read from these), or null where the topic has none yet. */
+  telegram: string | null;
 }
 
 export const ALERT_TOPICS = {
@@ -34,6 +35,9 @@ export const ALERT_TOPICS = {
 } as const satisfies Record<string, AlertTopic>;
 
 export type AlertTopicId = keyof typeof ALERT_TOPICS;
+
+/** Every topic's Telegram id: Telegram's kinds (convex/lib/telegramKinds.ts). */
+export type TopicTelegramKind = NonNullable<(typeof ALERT_TOPICS)[AlertTopicId]["telegram"]>;
 
 /** The topics a channel doesn't carry yet, for the admin page and the gaps list. */
 export function topicsWithout(channel: "push" | "telegram"): AlertTopicId[] {
