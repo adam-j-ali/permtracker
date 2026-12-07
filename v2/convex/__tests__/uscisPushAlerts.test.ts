@@ -152,7 +152,7 @@ describe("a receipt's browser notification: what the checker finds", () => {
     expect(pushed()).toEqual([
       {
         title: `USCIS updated ${R2}`,
-        body: "The status changed from Case Was Received to Interview Was Scheduled. Tap to open the receipt.",
+        body: "USCIS changed the status from Case Was Received to Interview Was Scheduled. Tap to open the receipt.",
         tag: `receipt-${R2}`,
         url: `https://permtracker.app/uscis-case-status?receipt=${R2}`,
       },

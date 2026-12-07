@@ -12,7 +12,7 @@ import { placeholders, query, type Statement } from "./lib/publicMirror";
 import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
 import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCaseNumber";
 import { v } from "convex/values";
-import { SITE_URL } from "./lib/links";
+import { casePush } from "./lib/casePushWords";
 import { parseSubscription } from "./casePushAlerts";
 import { CASE_LIFETIME, caseWatchStep } from "./lib/caseWatchRules";
 
@@ -123,12 +123,8 @@ export const sweep = internalAction({
       }
       // Another sweep may be sending this one: whoever claims the new status sends.
       if (!(await ctx.runMutation(internal.casePushAlerts.claimPush, { id: r._id, status: cur.status }))) continue;
-      const payload = JSON.stringify({
-        title: `${r.caseNumber} moved`,
-        body: `DOL's status changed from ${previous} to ${cur.status}. Tap to open the case.`,
-        tag: `case-${r.caseNumber}`,
-        url: `${SITE_URL}/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`,
-      });
+      // The email's words, in one sentence (convex/lib/casePushWords.ts).
+      const payload = JSON.stringify(casePush(r.caseNumber, previous, cur.status));
       // Rows stored before the push-host check are held to it here too.
       if (!parseSubscription(r.subscription)) {
         await ctx.runMutation(internal.casePushAlerts.close, { id: r._id });

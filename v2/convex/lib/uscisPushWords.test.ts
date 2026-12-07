@@ -8,10 +8,14 @@ describe("a receipt's browser notification", () => {
   it("names the receipt, the move and where to look", () => {
     expect(receiptPush(R, "Case Was Received", "Case Was Approved")).toEqual({
       title: `USCIS updated ${R}`,
-      body: "The status changed from Case Was Received to Case Was Approved. Tap to open the receipt.",
+      body: "USCIS changed the status from Case Was Received to Case Was Approved. Tap to open the receipt.",
       tag: `receipt-${R}`,
       url: `https://permtracker.app/uscis-case-status?receipt=${R}`,
     });
+  });
+
+  it("never repeats the title's receipt number in its body: a lock screen shows about three lines", () => {
+    expect(receiptPush(R, "Case Was Received", "Case Was Approved").body).not.toContain(R);
   });
 
   it("keeps a long status inside what a notification shows", () => {

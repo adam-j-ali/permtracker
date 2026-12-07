@@ -162,3 +162,15 @@ describe("a case's browser notifications after DOL decides", () => {
     expect((await row(t, id))?.lastSeenStatus).toBe("CERTIFIED - EXPIRED");
   });
 });
+
+describe("what a case's browser notification says", () => {
+  it("is the shared sentence the email and Telegram open with", async () => {
+    const t = createTestContext();
+    await caseRow(t);
+    query.mockResolvedValue([[{ case_number: CASE, current_status: "RFI ISSUED", is_final: 0 }]]);
+    await t.action(internal.casePushAlertsSweep.sweep, {});
+    const payload = JSON.parse(String(sendNotification.mock.calls[0]![1])) as { body: string };
+    expect(payload.body).toBe("DOL's status changed from ANALYST REVIEW to RFI ISSUED. Tap to open the case.");
+    expect(payload.body, "the title already names the case").not.toContain(CASE);
+  });
+});

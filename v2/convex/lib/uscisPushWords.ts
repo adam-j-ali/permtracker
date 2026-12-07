@@ -5,6 +5,7 @@
  * receipt or block into one notification, and the page a tap opens.
  */
 import { blockNews, blockUrl } from "../blockAlerts";
+import { receiptMoveSentence } from "./alertChangeWords";
 import type { BlockCounts } from "./blockUpdate";
 import { receiptPageUrl } from "./uscisWatch";
 
@@ -25,7 +26,8 @@ function cut(s: string): string {
 export function receiptPush(receipt: string, from: string, to: string): PushMessage {
   return {
     title: `USCIS updated ${receipt}`,
-    body: cut(`The status changed from ${from} to ${to}. Tap to open the receipt.`),
+    // Unnamed: the title already names the receipt (convex/lib/alertChangeWords.ts).
+    body: cut(`${receiptMoveSentence({ from, to })} Tap to open the receipt.`),
     tag: `receipt-${receipt}`,
     url: receiptPageUrl(receipt),
   };

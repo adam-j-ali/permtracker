@@ -1,11 +1,16 @@
 /**
- * What a Telegram alert can follow (convex/telegramAlerts.ts): every kind a browser notification can, one field set
- * per kind. Shared by the schema's two tables and the module, so a link and the follow it becomes can't disagree.
+ * What a Telegram alert can follow (convex/telegramAlerts.ts): each alert topic with a Telegram id in ALERT_TOPICS
+ * (convex/lib/alertTopics.ts, the one list), one field set per kind. Shared by the schema's two tables and the module,
+ * so a link and the follow it becomes can't disagree.
  */
 import { v } from "convex/values";
 
-export const TELEGRAM_KINDS = ["case", "receipt", "block", "bulletin"] as const;
-export type TelegramKind = (typeof TELEGRAM_KINDS)[number];
+import { ALERT_TOPICS, type TopicTelegramKind } from "./alertTopics";
+
+export type TelegramKind = TopicTelegramKind;
+export const TELEGRAM_KINDS: readonly TelegramKind[] = Object.values(ALERT_TOPICS).flatMap((t) =>
+  t.telegram === null ? [] : [t.telegram],
+);
 
 export const telegramKind = v.union(...TELEGRAM_KINDS.map((k) => v.literal(k)));
 
