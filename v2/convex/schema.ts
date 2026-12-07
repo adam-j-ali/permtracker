@@ -2975,6 +2975,8 @@ export default defineSchema({
      * opt-out drops the email here too, not only in the outbox (Oct 10 2026).
      */
     refs: v.optional(v.array(v.string())),
+    /** The Idempotency-Key the first try sent (an alert's), sent again so Resend never delivers it twice. */
+    idempotencyKey: v.optional(v.string()),
   })
     .index("by_next", ["nextAttemptAt"])
     .index("by_queuedAt", ["queuedAt"])

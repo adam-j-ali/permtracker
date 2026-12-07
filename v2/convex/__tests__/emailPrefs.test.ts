@@ -50,10 +50,10 @@ const bulletin = {
 };
 
 /** Resend sends observed by the stub. */
-let resendSends: { to: string; subject: string }[] = [];
+let resendSends: { to: string; subject: string; key: string | null }[] = [];
 
 function stubFetch() {
-  global.fetch = (async (url: unknown, init?: { body?: string }) => {
+  global.fetch = (async (url: unknown, init?: { body?: string; headers?: HeadersInit }) => {
     const href = String(url);
     if (href.includes("/v2/pipeline")) {
       const body = JSON.parse(init?.body ?? "{}") as {
@@ -81,7 +81,7 @@ function stubFetch() {
     }
     if (href.includes("api.resend.com")) {
       const body = JSON.parse(init?.body ?? "{}") as { to?: string; subject?: string };
-      resendSends.push({ to: String(body.to), subject: String(body.subject) });
+      resendSends.push({ to: String(body.to), subject: String(body.subject), key: new Headers(init?.headers).get("Idempotency-Key") });
       return new Response(JSON.stringify({ id: `email_${resendSends.length}` }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -411,6 +411,18 @@ describe("bulletin alerts", () => {
     ]);
     expect(a.sent + b.sent).toBe(1);
     expect(alertSends()).toHaveLength(1);
+  });
+
+  it("sends a move with an Idempotency-Key, so Resend takes a second try of it as the same email", async () => {
+    const t = createTestContext();
+    await confirmedSub(t);
+    await t.action(internal.bulletinAlerts.sweep, {});
+    bulletin.month = "2026-11";
+    bulletin.finalAction = { EB2: { worldwide: "C", india: "01NOV21" } };
+    await t.action(internal.bulletinAlerts.sweep, {});
+    const sent = resendSends.filter((s) => s.subject.includes("moved in the"));
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.key).toMatch(/^bulletin-alert\/[0-9a-f]{64}$/);
   });
 
   it("claims a row's new bulletin once, frees a claim whose send failed, and records a lapsed one whose email went", async () => {

@@ -21,7 +21,7 @@ import { FROM_EMAIL, getResend, sendOrQueue } from "./lib/email";
 import { SITE_URL } from "./lib/links";
 import { oneClickUnsubscribeUrl, prefsLink } from "./lib/prefsLink";
 import { makeUnsubscribeToken } from "./lib/unsubscribeToken";
-import { ACCUMULATING_KINDS, oneClickHeaders } from "./lib/alertDelivery";
+import { ACCUMULATING_KINDS, alertIdempotencyKey, oneClickHeaders } from "./lib/alertDelivery";
 import { dropQueued } from "./lib/alertOutboxStore";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
@@ -441,7 +441,11 @@ export const sendBundles = internalAction({
           html,
           text,
           ...(stopUrl ? { headers: oneClickHeaders(stopUrl) } : {}),
-        }, { refs: items.map((i) => i.ref) });
+        }, {
+          refs: items.map((i) => i.ref),
+          // The bundle's own key, from what it carries: a second run over the same waiting items is one email.
+          idempotencyKey: await alertIdempotencyKey({ email, kind: "bundle", ref: items.map((i) => i.ref).join(","), subject, text }),
+        });
         if (result.error) {
           failed += 1;
           // An address on the blocklist can never take mail: its follows end, as a direct send's do (deliverAlert).

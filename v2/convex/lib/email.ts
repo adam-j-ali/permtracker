@@ -74,7 +74,12 @@ export type EmailSendResult =
 export async function sendEmailWithRetry(
   resend: Resend,
   params: SendEmailParams,
-  maxRetries = 3
+  maxRetries = 3,
+  /**
+   * Resend's Idempotency-Key, the same on every try: a network error can follow a send Resend already took, and the
+   * key makes the next try return that send instead of a second email (Resend keeps a key 24 hours).
+   */
+  opts: { idempotencyKey?: string } = {},
 ): Promise<EmailSendResult> {
   // Fail-safe: any blocklisted recipient (to/cc/bcc) aborts the send entirely.
   // Returns an EmailBlocked error so existing callers log it naturally.
@@ -97,7 +102,9 @@ export async function sendEmailWithRetry(
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     let result;
     try {
-      result = await resend.emails.send(params);
+      result = opts.idempotencyKey
+        ? await resend.emails.send(params, { idempotencyKey: opts.idempotencyKey })
+        : await resend.emails.send(params);
     } catch (thrown) {
       const errMsg = thrown instanceof Error ? thrown.message : String(thrown);
       const isNetworkError = /ECONNREFUSED|ETIMEDOUT|ECONNRESET|ENOTFOUND|fetch failed|socket hang up/i.test(errMsg);
@@ -171,7 +178,7 @@ export async function sendOrQueue(
   kind: string,
   resend: Resend,
   params: SendEmailParams,
-  opts: { priority?: "high" | "public"; refs?: string[]; noQueue?: boolean } = {},
+  opts: { priority?: "high" | "public"; refs?: string[]; noQueue?: boolean; idempotencyKey?: string } = {},
 ): Promise<SendOutcome> {
   const recipients = [...toRecipientArray(params.to), ...toRecipientArray(params.cc), ...toRecipientArray(params.bcc)];
   const firstTo = recipients[0] ?? "";
@@ -184,6 +191,7 @@ export async function sendOrQueue(
       error: `${error.name}: ${error.message}`,
       quota,
       ...(opts.refs?.length ? { refs: opts.refs } : {}),
+      ...(opts.idempotencyKey ? { idempotencyKey: opts.idempotencyKey } : {}),
     });
     return r.ok ? { queued: true } : null;
   };
@@ -225,7 +233,7 @@ export async function sendOrQueue(
     }
   }
 
-  const result = await sendEmailWithRetry(resend, params);
+  const result = await sendEmailWithRetry(resend, params, 3, opts.idempotencyKey ? { idempotencyKey: opts.idempotencyKey } : {});
   if (!result.error) {
     try {
       await ctx.runMutation(internal.emailLedger.recordSend, { quota: result.quota });

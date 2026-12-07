@@ -118,6 +118,22 @@ describe("sendEmailWithRetry", () => {
     expect(resend.emails.send).toHaveBeenCalledTimes(2);
   });
 
+  it("sends the same idempotency key on every try, so a send Resend took before a network error isn't sent twice", async () => {
+    let callCount = 0;
+    const resend = createMockResend(async () => {
+      callCount++;
+      if (callCount === 1) throw new Error("ETIMEDOUT: the answer never came");
+      return { data: { id: "msg_once" }, error: null };
+    });
+
+    const result = await sendEmailWithRetry(resend, baseParams, 3, { idempotencyKey: "case-alert/abc" });
+
+    expect(result.data).toEqual({ id: "msg_once" });
+    const calls = (resend.emails.send as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls.map((c) => c[1])).toEqual([{ idempotencyKey: "case-alert/abc" }, { idempotencyKey: "case-alert/abc" }]);
+  });
+
   it("returns error after exhausting retries on network exceptions", async () => {
     const resend = createMockResend(async () => {
       throw new Error("ENOTFOUND: getaddrinfo failed");
