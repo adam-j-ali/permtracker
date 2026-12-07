@@ -1,6 +1,7 @@
 /**
- * USCIS decisions by day (/uscis-decisions): every case our sample saw USCIS approve, deny or send an evidence request
- * on a day, by form, service center and the month its receipt was issued. The rows come from the sample's moves
+ * USCIS decisions by day (/uscis-decisions): every case our sample saw USCIS approve, deny or send an evidence request,
+ * on the day USCIS's own notice gives (the sample's sighting day when it gives none), by form, service center and the
+ * month its receipt was issued. The rows come from the sample's moves
  * (uscis_sample_events, src/lib/db/uscisDecisions.ts); this module reads the page's address, filters, counts and pages
  * them. Pure, so the page and its tests share it.
  *
