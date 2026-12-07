@@ -21,7 +21,7 @@ import {
 } from "../lib/clientCaseLinks";
 import { ROWS_PER_CASE } from "../lib/clientCaseLinkStore";
 import { purgeAllUserData } from "../lib/deletion";
-import { CANT_INVITE, EXPIRED, NOT_VALID, OWN_CASE, USED } from "../clientCaseLinks";
+import { CANT_INVITE, EXPIRED, NOT_VALID, OTHER_ADDRESS, OWN_CASE, USED } from "../clientCaseLinks";
 
 type Sent = { to: string[] | string; subject: string; html?: string; text?: string };
 let sent: Sent[] = [];
@@ -139,12 +139,17 @@ async function verify(t: T, userId: Id<"users">) {
   });
 }
 
+const CLIENT_ADDRESS = "client@clients.example";
+
 async function setup(opts: { verified?: boolean } = {}) {
   const t = trackedTestContext();
   const owner = await createAuthenticatedContext(t, "Jordan Lee");
   const client = await createAuthenticatedContext(t, "Sam Client");
   const other = await createAuthenticatedContext(t, "Someone Else");
   if (opts.verified !== false) await verify(t, owner.userId);
+  // The invitation is bound to its address: the client's own account is on it, and confirmed.
+  await t.run((ctx) => ctx.db.patch("users", client.userId, { email: CLIENT_ADDRESS } as never));
+  await verify(t, client.userId);
   const ownerEmail = await t.run(async (ctx) => (await ctx.db.get(owner.userId))!.email!);
   const clientEmail = await t.run(async (ctx) => (await ctx.db.get(client.userId))!.email!);
   const caseId = await t.run((ctx) => ctx.db.insert("cases", caseRow(owner.userId)));
@@ -164,7 +169,7 @@ function keyIn(mail: Sent): string {
 async function inviteKey(
   owner: Awaited<ReturnType<typeof setup>>["owner"],
   caseId: Id<"cases">,
-  email = "client@clients.example",
+  email = CLIENT_ADDRESS,
 ): Promise<string> {
   const before = sent.length;
   const r = await owner.action(api.clientCaseLinks.invite, { caseId, email });
@@ -387,6 +392,23 @@ describe("inviting a client to see a case", () => {
 // ============================================================================
 
 describe("accepting an invitation", () => {
+  it("belongs to the address it went to: another account holding a forwarded link is refused", async () => {
+    const { t, owner, other, caseId } = await setup();
+    await verify(t, other.userId);
+    const key = await inviteKey(owner, caseId);
+    expect(await other.mutation(api.clientCaseLinks.accept, { key })).toEqual({ ok: false, message: OTHER_ADDRESS });
+    expect((await links(t))[0]).toMatchObject({ status: "invited" });
+    expect(await other.query(api.clientCaseLinks.sharedWithMe, {})).toEqual([]);
+  });
+
+  it("needs the address confirmed: an account on the invited address that never confirmed it is refused", async () => {
+    const { t, owner, other, caseId } = await setup();
+    await t.run((ctx) => ctx.db.patch("users", other.userId, { email: "unconfirmed@clients.example" } as never));
+    const key = await inviteKey(owner, caseId, "unconfirmed@clients.example");
+    expect(await other.mutation(api.clientCaseLinks.accept, { key })).toEqual({ ok: false, message: OTHER_ADDRESS });
+    expect((await links(t))[0]).toMatchObject({ status: "invited" });
+  });
+
   it("opening the invitation changes nothing: only the Accept button accepts", async () => {
     const { t, owner, client, caseId } = await setup();
     const key = await inviteKey(owner, caseId);
@@ -400,7 +422,7 @@ describe("accepting an invitation", () => {
 
   it("accepts once, for the account that clicks, and the owner sees only that and when", async () => {
     const { t, owner, client, clientEmail, caseId } = await setup();
-    const key = await inviteKey(owner, caseId, "invited@clients.example");
+    const key = await inviteKey(owner, caseId, "Client@Clients.example");
     const r = await client.mutation(api.clientCaseLinks.accept, { key });
     expect(r.ok).toBe(true);
     const [row] = await links(t);
@@ -411,10 +433,10 @@ describe("accepting an invitation", () => {
     expect(Object.keys(seen[0]!).sort()).toEqual(
       ["acceptedAt", "canResend", "email", "endedAt", "endedHow", "expiresAt", "invitedAt", "inviteFailed", "lastSentAt", "linkId", "status"].sort(),
     );
-    expect(seen[0]).toMatchObject({ status: "accepted", email: "invited@clients.example", acceptedAt: row!.acceptedAt });
-    // Nothing of the client's account: not its id, its name or its own address.
+    expect(seen[0]).toMatchObject({ status: "accepted", email: clientEmail, acceptedAt: row!.acceptedAt });
+    // Nothing of the client's account beyond the address the owner typed: not its id or its name.
     const whole = JSON.stringify(seen);
-    for (const secret of [client.userId, clientEmail, "Sam Client"]) expect(whole).not.toContain(secret);
+    for (const secret of [client.userId, "Sam Client"]) expect(whole).not.toContain(secret);
   });
 
   it("works once: another account gets a plain no, and the same client lands on the case again", async () => {

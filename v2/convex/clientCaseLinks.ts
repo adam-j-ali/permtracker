@@ -120,6 +120,9 @@ export const NOT_VALID = "This invitation isn't valid anymore. It may have been 
 export const EXPIRED = "This invitation has expired. Ask whoever sent it to invite you again.";
 export const OWN_CASE = "This is your own case, so it's already in your account.";
 export const USED = "This invitation was already accepted by another account.";
+/** The invitation belongs to the address it went to (Dec 7 2026): a forwarded link opens nothing for another account. */
+export const OTHER_ADDRESS =
+  "This invitation went to another email address. Sign in with that address, or ask whoever sent it to invite the address you use here.";
 const NOT_SHARED = "That case isn't shared with you.";
 
 // ============================================================================
@@ -603,6 +606,17 @@ export const accept = mutation({
     }
     if (row.status !== "invited") return { ok: false as const, message: NOT_VALID };
     if (Date.now() > row.expiresAt) return { ok: false as const, message: EXPIRED };
+    // Only the account the invitation went to, with that address confirmed, can take the case: a forwarded or leaked
+    // link otherwise hands a firm's client record to whoever opens it first.
+    const me = await ctx.db.get("users", userId);
+    if (
+      !row.email ||
+      !me?.email ||
+      canonicalAddress(me.email) !== canonicalAddress(row.email) ||
+      !(await isEmailVerified(ctx, userId))
+    ) {
+      return { ok: false as const, message: OTHER_ADDRESS };
+    }
 
     const mine = await ctx.db
       .query("clientCaseLinks")
