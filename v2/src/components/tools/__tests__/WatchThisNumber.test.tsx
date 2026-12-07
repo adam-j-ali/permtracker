@@ -31,3 +31,17 @@ describe("WatchThisNumber", () => {
     expect(screen.getByRole("textbox", { name: /email/i })).toBeTruthy();
   });
 });
+
+describe("WatchThisNumber after DOL issues the wage", () => {
+  it("offers the PERM that may follow it by email and Telegram, never a status change (the browser's: CasePushAlert.afterIssue.test)", () => {
+    const { container } = render(
+      <WatchThisNumber caseNumber="P-100-26270-000001" program="pwd" afterIssue expires="2027-06-30" />,
+    );
+    expect(screen.getByRole("textbox", { name: /a PERM case may follow this wage request/i })).toBeTruthy();
+    const text = container.textContent || "";
+    expect(text).toMatch(/until the wage expires on June 30, 2027/);
+    expect(text).toMatch(/one message for each PERM case that may follow this wage request/i);
+    expect(text).not.toMatch(/minutes after (the|DOL's) status/i);
+  });
+});
+
