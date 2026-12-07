@@ -20,6 +20,35 @@ describe("caseRoadView: which steps", () => {
     expect(ids(caseRoadView({ caseStatus: "i140", greenCardPath: "consular" }))).toEqual(theRoad("consular"));
   });
 
+  it("walks the consulate's steps in State's order, each the person typed", () => {
+    const r = caseRoadView({
+      caseStatus: "consular",
+      greenCardPath: "consular",
+      nvcReceivedDate: "2024-10-01",
+      nvcWelcomeLetterDate: "2024-10-03",
+      nvcFeesPaidDate: "2024-10-10",
+      ds260SubmittedDate: "2024-11-01",
+      nvcDocumentarilyCompleteDate: "2025-01-15",
+      consularInterviewLetterDate: "2025-04-02",
+      consularInterviewDate: "2025-05-06",
+      consularAdminProcessingDate: "2025-05-06",
+      visaIssuedDate: "2025-06-02",
+      usEntryDate: "2025-07-01",
+    });
+    expect(r.find((s) => s.id === "consular")?.events.map((e) => e.label)).toEqual([
+      "At the NVC",
+      "Welcome letter",
+      "Fees paid",
+      "DS-260 sent",
+      "Documentarily complete",
+      "Interview letter",
+      "Interview",
+      "221(g) processing",
+      "Visa issued",
+      "Entered the US",
+    ]);
+  });
+
   it("starts a self-petition at its I-140 and a family case at its I-130", () => {
     expect(ids(caseRoadView({ caseStatus: "i140", ebCategory: "EB-2-NIW" }))[0]).toBe("i140");
     expect(ids(caseRoadView({ caseStatus: "i130", caseBasis: "family" }))[0]).toBe("i130");

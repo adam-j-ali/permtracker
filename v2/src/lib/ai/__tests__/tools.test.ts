@@ -189,6 +189,25 @@ describe('Input Schemas', () => {
     });
   });
 
+  describe('createCase and updateCase on the consular path', () => {
+    it("take the National Visa Center's steps, the interview letter and a 221(g), and none of the held three", () => {
+      const steps = {
+        nvcWelcomeLetterDate: '2026-10-03',
+        nvcFeesPaidDate: '2026-10-10',
+        nvcDocumentarilyCompleteDate: '2027-01-15',
+        consularInterviewLetterDate: '2027-04-02',
+        consularAdminProcessingDate: '2027-05-06',
+      };
+      const created = CreateCaseInputSchema.safeParse({ employerName: 'Acme', positionTitle: 'Engineer', ...steps });
+      expect(created.success && created.data).toMatchObject(steps);
+      const updated = UpdateCaseInputSchema.safeParse({ caseId: 'x', ...steps, consularPost: 'mumbai', visaIssuedDate: '2027-05-09' });
+      expect(updated.success && updated.data).toMatchObject(steps);
+      // The consulate, the visa and the entry wait for the Privacy Policy (CONSULAR_DETAILS_OPEN): the chat never sends them.
+      expect(updated.success && 'consularPost' in updated.data).toBe(false);
+      expect(updated.success && 'visaIssuedDate' in updated.data).toBe(false);
+    });
+  });
+
   describe('SearchKnowledgeInputSchema', () => {
     const schema = SearchKnowledgeInputSchema;
 

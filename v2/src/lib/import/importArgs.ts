@@ -103,8 +103,17 @@ export function toImportCaseArgs(c: Record<string, unknown>): ImportCaseArgs {
     apReceiptNumber: pick("apReceiptNumber"),
     apApprovalDate: pick("apApprovalDate"),
     nvcReceivedDate: pick("nvcReceivedDate"),
+    nvcWelcomeLetterDate: pick("nvcWelcomeLetterDate"),
+    nvcFeesPaidDate: pick("nvcFeesPaidDate"),
     ds260SubmittedDate: pick("ds260SubmittedDate"),
+    nvcDocumentarilyCompleteDate: pick("nvcDocumentarilyCompleteDate"),
+    consularInterviewLetterDate: pick("consularInterviewLetterDate"),
     consularInterviewDate: pick("consularInterviewDate"),
+    consularAdminProcessingDate: pick("consularAdminProcessingDate"),
+    // Held for the Privacy Policy (CONSULAR_DETAILS_OPEN): the server refuses a file that holds them until then.
+    consularPost: pick("consularPost"),
+    visaIssuedDate: pick("visaIssuedDate"),
+    usEntryDate: pick("usEntryDate"),
     cardProducedDate: pick("cardProducedDate"),
     cardReceivedDate: pick("cardReceivedDate"),
     // Requests and notes

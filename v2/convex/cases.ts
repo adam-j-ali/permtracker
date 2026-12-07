@@ -42,7 +42,7 @@ import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
 import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./lib/dolCaseNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseInSentence, duplicateKey } from "./lib/caseLabel";
-import { FAMILY_CASES_OPEN } from "./lib/perm/greenCard";
+import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
 
 const log = loggers.cases;
 
@@ -451,6 +451,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   const validationErrors = validationResult.valid
     ? []
     : validationResult.errors.map((e) => `[${e.ruleId}] ${e.field}: ${e.message}`);
+  // The consulate, the visa and the entry wait for the Privacy Policy (CONSULAR_DETAILS_OPEN).
+  const consularRefusal = consularDetailsRefused(args, CONSULAR_DETAILS_OPEN);
+  if (consularRefusal) validationErrors.push(`[V-GC-19] consular_details: ${consularRefusal}`);
 
   // Auto-calculate status from dates unless explicitly overridden
   // This ensures status is always consistent with the case data
@@ -871,6 +874,9 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   const validationErrors: string[] = [];
   const basisRefusal = basisChangeRefused(caseDoc, args.caseBasis);
   if (basisRefusal) validationErrors.push(`[V-FAM-06] case_basis: ${basisRefusal}`);
+  // The consulate, the visa and the entry wait for the Privacy Policy (CONSULAR_DETAILS_OPEN); a clear is taken.
+  const consularRefusal = consularDetailsRefused(args, CONSULAR_DETAILS_OPEN);
+  if (consularRefusal) validationErrors.push(`[V-GC-19] consular_details: ${consularRefusal}`);
   if (!isMetadataOnlyUpdate) {
     const validationResult = validateCase(mapToValidatorFormat(fullCaseData));
     if (!validationResult.valid) {
@@ -2338,6 +2344,15 @@ export const importCases = mutation({
             "consularInterviewDate",
             "cardProducedDate",
             "cardReceivedDate",
+            // The consular path, finished (export v5)
+            "nvcWelcomeLetterDate",
+            "nvcFeesPaidDate",
+            "nvcDocumentarilyCompleteDate",
+            "consularInterviewLetterDate",
+            "consularAdminProcessingDate",
+            "consularPost",
+            "visaIssuedDate",
+            "usEntryDate",
           )
           .partial().fields,
         // A second job title the case once carried beside the position title. No case held one on
@@ -2397,6 +2412,13 @@ export const importCases = mutation({
     // before anything is written, so a refused file leaves no half an import behind.
     if (!FAMILY_CASES_OPEN && args.cases.some((c) => c.caseBasis === "family")) {
       throw new ConvexError("This file holds a family-based case, and family-based cases can't be added yet. Remove it and import the rest.");
+    }
+    // So do the consulate, the visa and the entry (CONSULAR_DETAILS_OPEN).
+    for (const c of args.cases) {
+      const held = consularDetailsHeld(c, CONSULAR_DETAILS_OPEN);
+      if (held.length > 0) {
+        throw new ConvexError(`This file holds ${held.join(", ")}, which a case can't keep yet. Remove it and import the rest.`);
+      }
     }
 
     // Fetch all existing cases for this user to check for duplicates

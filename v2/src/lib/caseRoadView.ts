@@ -68,7 +68,19 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
     ["i485ApprovalDate", "I-485 approved"],
     ["i485DenialDate", "I-485 denied"],
   ],
-  consular: [["nvcReceivedDate", "At the NVC"], ["ds260SubmittedDate", "DS-260 sent"], ["consularInterviewDate", "Interview"]],
+  // State's order (convex/lib/perm/greenCard.ts CONSULAR_DATE_FIELDS); the visa and the entry only once a case keeps them.
+  consular: [
+    ["nvcReceivedDate", "At the NVC"],
+    ["nvcWelcomeLetterDate", "Welcome letter"],
+    ["nvcFeesPaidDate", "Fees paid"],
+    ["ds260SubmittedDate", "DS-260 sent"],
+    ["nvcDocumentarilyCompleteDate", "Documentarily complete"],
+    ["consularInterviewLetterDate", "Interview letter"],
+    ["consularInterviewDate", "Interview"],
+    ["consularAdminProcessingDate", "221(g) processing"],
+    ["visaIssuedDate", "Visa issued"],
+    ["usEntryDate", "Entered the US"],
+  ],
   card: [["cardProducedDate", "Card made"], ["cardReceivedDate", "Card received"]],
 };
 
