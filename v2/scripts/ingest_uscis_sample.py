@@ -765,6 +765,10 @@ _HISTORY_COLUMNS = "receipt, form, status, grp, usc_on, first_seen, last_seen, o
 # Written in the loaded folder by every whole history load; scripts/oracle/bin/permtracker-uscis runs the nightly
 # history step only once it exists (the first load, every row, runs by hand: `permtracker-uscis uscis-history`).
 HISTORY_STARTED = "history-started"
+# A stopped history load's step times, kept beside the file they came from (by its size and time), so the next run on
+# the same file goes straight to its writes (Dec 7 2026: a run spent its whole budget reading the file and working out
+# every step time, then wrote 1,000 rows; each run on that file would have done the same). Removed by a whole load.
+HISTORY_FIGURES = "history-figures.json"
 
 
 def table_history(db, page: int | None = None):
@@ -852,24 +856,42 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
         return 0 if record_run(db, f"{SCRIPT}:history", status="ok", rows_written=0, note=note, started_at=started) else 1
     try:
         # One read of the file for its checks, its count, its newest day and the step times (Dec 7 2026: three reads
-        # of a 2 GB file were most of the step's time); the shrink is refused before anything is written all the same.
-        seen = {"count": 0, "as_of": ""}
+        # of a 2 GB file were most of the step's time), or none when a stopped run on this same file saved them; the
+        # shrink is refused before anything is written all the same.
+        figures_path = os.path.join(folder, LOADED, HISTORY_FIGURES)
+        signature = f"{os.path.getsize(path)}:{int(os.path.getmtime(path))}"
+        saved = None
+        if os.path.exists(figures_path):
+            try:
+                saved = json.loads(open(figures_path).read())
+            except ValueError:
+                saved = None
+        if saved and saved.get("signature") == signature:
+            figs, count, as_of = saved["figs"], int(saved["count"]), str(saved["as_of"])
+        else:
+            seen = {"count": 0, "as_of": ""}
 
-        def counted():
-            for _, row in iter_history(path):
-                seen["count"] += 1
-                if row[6] > seen["as_of"]:
-                    seen["as_of"] = row[6]
-                yield row
+            def counted():
+                for _, row in iter_history(path):
+                    seen["count"] += 1
+                    if row[6] > seen["as_of"]:
+                        seen["as_of"] = row[6]
+                    yield row
 
-        figs = lib_step_times.step_figures(lib_step_times.history_from_rows(counted()),
-                                           as_of=lambda: seen["as_of"], since=HISTORY_FROM)
-        count, as_of = seen["count"], seen["as_of"]
+            figs = lib_step_times.step_figures(lib_step_times.history_from_rows(counted()),
+                                               as_of=lambda: seen["as_of"], since=HISTORY_FROM)
+            count, as_of = seen["count"], seen["as_of"]
+            saved = None
         last = read_doc(db, "uscis_sample_history_load")
         if last and count < SHRINK_FLOOR * int(last.get("rows") or 0):
             raise SampleError(f"{count:,} history rows against the last load's {last.get('rows'):,}: a shrink past 5%")
         if ANY_RECEIPT.search(json.dumps(figs)):
             raise SampleError("the step figures hold a receipt number")
+        if saved is None:
+            os.makedirs(os.path.join(folder, LOADED), exist_ok=True)
+            with open(figures_path + ".tmp", "w") as f:
+                json.dump({"signature": signature, "count": count, "as_of": as_of, "figs": figs}, f)
+            os.replace(figures_path + ".tmp", figures_path)
     except SampleError as exc:
         record_run(db, f"{SCRIPT}:history", status="failed", rows_written=0, note=f"refused: {exc}"[:500], started_at=started)
         print(f"refused: {exc}", file=sys.stderr)
@@ -909,6 +931,8 @@ def load_history(folder: str, budget_s: float | None = None) -> int:
     # stopped load sets aside, it stays, so one stopped night never ends the nightly history loads.
     with open(os.path.join(folder, LOADED, HISTORY_STARTED), "w") as f:
         f.write(as_of + "\n")
+    if os.path.exists(figures_path):
+        os.remove(figures_path)
     note = (f"{as_of}: {count:,} history rows, {counts.get('put', 0):,} written, {counts.get('change', 0):,} updated, "
             f"{counts.get('delete', 0):,} deleted, {len(figs['figures'])} step figures")
     print(note)
