@@ -250,6 +250,16 @@ describe("calculateNextAction", () => {
       ).toBe("Wait for the card");
     });
 
+    it("asks for the NVC fees after the welcome letter, in State's order, before the DS-260", () => {
+      const consular = { ...approved, greenCardPath: "consular" as const };
+      expect(calculateNextAction({ ...consular, nvcWelcomeLetterDate: "2025-06-01" })!.action).toBe("Pay the NVC fees");
+      expect(calculateNextAction({ ...consular, nvcWelcomeLetterDate: "2025-06-01", nvcFeesPaidDate: "2025-06-10" })!.action).toBe(
+        "Submit DS-260",
+      );
+      // Without a welcome letter entered, the DS-260 comes first, as before.
+      expect(calculateNextAction(consular)!.action).toBe("Submit DS-260");
+    });
+
     it("is complete only when the card arrived", () => {
       expect(calculateNextAction({ ...approved, cardReceivedDate: "2026-02-01", caseStatus: "complete" })!.action).toBe(
         "Case complete",
