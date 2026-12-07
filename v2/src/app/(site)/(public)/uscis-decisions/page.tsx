@@ -22,13 +22,15 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
 import { DECISIONS_PATH, DECISIONS_PER, decisionsHref, pickDecisions, readDecisionsAsk, type DecisionsAsk } from "@/lib/uscisDecisions";
-import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
+import { CASE_STATUS_MARK } from "@/lib/statusTone";
+import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { easternDay } from "@convex/lib/time";
 
 // Rendered per request: it reads its filters from the address. A day's rows are read once per half hour per server
 // copy (src/lib/db/uscisDecisions.ts), so a visit costs no database read past the first.
 
-const TITLE = "USCIS Decisions by Day";
+// The searched phrase first ("uscis approvals"), then what the page holds; the H1 keeps the site map's name.
+const TITLE = "USCIS Approvals and Denials by Day, by Form";
 const DESCRIPTION =
   "Every case our sample saw USCIS approve, deny or send an evidence request on each day, by form, service center and the month its receipt was issued.";
 
@@ -137,7 +139,10 @@ export default async function UscisDecisionsPage({ searchParams }: { searchParam
                       aria-current={picked ? "true" : undefined}
                       className={`block border-2 p-4 ${picked ? "border-foreground bg-primary text-primary-foreground shadow-[4px_4px_0_0_var(--foreground)]" : "border-border bg-card hover:bg-tint"}`}
                     >
-                      <span className="block text-base font-semibold">{t.word}</span>{" "}
+                      <span className="flex items-center gap-2 text-base font-semibold">
+                        <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[t.group] ?? "flat"]}`} />
+                        {t.word}
+                      </span>{" "}
                       <span className="mt-1 block font-mono text-4xl font-bold tabular-nums">{int(n)}</span>
                     </Link>
                   </li>

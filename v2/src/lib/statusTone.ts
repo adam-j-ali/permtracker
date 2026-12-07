@@ -77,6 +77,16 @@ export function caseStatusTint(status: string | null | undefined): CaseStatusTin
 }
 
 /** Each tint's fill: a pastel wash under ink words, in both themes. */
+/** A small square that marks a status beside its word: the chart fills, strong enough to read as a shape on paper. */
+export const CASE_STATUS_MARK: Record<CaseStatusTint, string> = {
+  wait: "bg-chart-yellow",
+  good: "bg-chart-green",
+  withdrawn: "bg-chart-purple",
+  bad: "bg-chart-red",
+  aside: "bg-chart-blue",
+  flat: "bg-muted",
+};
+
 export const CASE_STATUS_FILL: Record<CaseStatusTint, string> = {
   wait: "bg-soft-wait",
   good: "bg-soft-good",
