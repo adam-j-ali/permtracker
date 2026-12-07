@@ -1,7 +1,8 @@
 /**
  * The opening lines of a change alert, said once for every channel: the alert emails' plain text (convex/caseAlerts.ts,
- * convex/uscisAlerts.ts, convex/bulletinAlerts.ts) and the Telegram messages (convex/lib/telegramWords.ts) both build
- * on these, so an email and a message about one change can't tell it two ways. A receipt block's news has its own
+ * convex/uscisAlerts.ts, convex/bulletinAlerts.ts), the Telegram messages (convex/lib/telegramWords.ts) and the browser
+ * notifications (convex/lib/casePushWords.ts, convex/lib/uscisPushWords.ts) all build on these, so no two channels can
+ * tell one change two ways. A receipt block's news has its own
  * shared words already (`blockNews` in convex/blockAlerts.ts).
  */
 import { cutoffWords } from "./bulletinPushWords";
@@ -21,6 +22,22 @@ export function cutoffInWords(cutoff: string): string {
 /** A DOL case's move: which case, then what it was and what it is. `noun` is `programNoun` ("PERM case"). */
 export function caseChangeLines(a: { noun: string; caseNumber: string; from: string; to: string }): string[] {
   return [`DOL's status for ${a.noun} ${a.caseNumber} has changed.`, "", `Was: ${a.from}`, `Now: ${a.to}`];
+}
+
+/**
+ * A case's move in one sentence, with the email's opening. `named` puts the case in it, for a place nothing else names
+ * the case; leave it out where a title already does (a browser notification, whose lock screen shows about three
+ * lines: "DOL's status changed from X to Y.").
+ */
+export function caseMoveSentence(a: { from: string; to: string; named?: { noun: string; caseNumber: string } }): string {
+  const whose = a.named ? `DOL's status for ${a.named.noun} ${a.named.caseNumber}` : "DOL's status";
+  return `${whose} changed from ${a.from} to ${a.to}.`;
+}
+
+/** A receipt's move in one sentence, the same way: named ("of receipt IOE..."), or unnamed under a title that names it. */
+export function receiptMoveSentence(a: { from: string; to: string; named?: { receipt: string } }): string {
+  const what = a.named ? `the status of receipt ${a.named.receipt}` : "the status";
+  return `USCIS changed ${what} from ${a.from} to ${a.to}.`;
 }
 
 /** The first sentence when one receipt moved. */
