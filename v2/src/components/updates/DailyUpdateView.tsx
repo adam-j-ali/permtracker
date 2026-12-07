@@ -339,7 +339,7 @@ export function DailyUpdateView({
             DOL issued <b className="font-semibold">{formatInt(wage.certified)}</b> {wage.certified === 1 ? "wage determination" : "wage determinations"}
             {wage.certifiedCore ? <>, 8 in 10 of them on requests filed between {daySpan(wage.certifiedCore.from, wage.certifiedCore.to)}</> : null}
             {wage.asked > 0 ? <>, and asked for more on {formatInt(wage.asked)}</> : null}.{" "}
-            <Link href={`/perm-decision-activity?day=${day}#day`} className="link">
+            <Link href={`/perm-decision-activity?day=${day}&program=pwd#day`} className="link">
               Every wage request DOL moved that day
             </Link>
           </p>

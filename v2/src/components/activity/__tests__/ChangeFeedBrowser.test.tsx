@@ -27,6 +27,9 @@ import { filterSortList, readListAsk, suggestionsFor } from "@/lib/lists/serverL
 
 const usePublicQuery = vi.fn();
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
+// The page's address, empty unless a test sets it (a link carrying ?day= or ?program=).
+const url = { params: new URLSearchParams() };
+vi.mock("@/hooks/useUrlSearchParams", () => ({ useUrlSearchParams: () => url.params }));
 
 const { ChangeFeedBrowser } = await import("../ChangeFeedBrowser");
 
@@ -154,6 +157,7 @@ function caseNumbers(): string[] {
 
 beforeEach(() => {
   usePublicQuery.mockReset();
+  url.params = new URLSearchParams();
 });
 
 describe("filters DOL's data cannot support", () => {
@@ -276,6 +280,22 @@ describe("searching, filtering and sorting one day", () => {
     const lca = within(select).getByRole("option", { name: /H-1B LCA/ }) as HTMLOptionElement;
     expect(lca.disabled).toBe(true);
     expect(lca.textContent).toContain("(0)");
+  });
+
+  it("opens on the program a link names (?program=pwd: the daily page's \"every wage request DOL moved that day\")", () => {
+    url.params = new URLSearchParams("program=pwd");
+    loaded();
+    render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day()} windows={WINDOWS} />);
+    expect((screen.getByLabelText("Program") as HTMLSelectElement).value).toBe("pwd");
+    expect(caseNumbers()).toEqual(["P-100-26100-222222"]);
+  });
+
+  it("ignores a program it doesn't know, and shows every program", () => {
+    url.params = new URLSearchParams("program=bogus");
+    loaded();
+    render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day()} windows={WINDOWS} />);
+    expect((screen.getByLabelText("Program") as HTMLSelectElement).value).toBe("");
+    expect(caseNumbers().length).toBeGreaterThan(1);
   });
 
   it("sorts on any column, and a click on the active one reverses it", () => {
