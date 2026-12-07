@@ -25,6 +25,7 @@
  */
 
 import { USCIS_OFFICES, isCenter } from "../../src/lib/uscisOffices";
+import { GREEN_CARD_FIELD_LABELS } from "./perm/greenCard";
 import { MS_PER_DAY, daysBetweenOrNull } from "./time";
 
 /**
@@ -148,6 +149,34 @@ export const H4_DATES = [
   { id: "h4EadApprovedOn", label: "H-4 work permit approved", routes: ["adjustment", "consular"] },
 ] as const;
 export type H4DateId = (typeof H4_DATES)[number]["id"];
+
+/**
+ * The National Visa Center's steps on a case finishing abroad, before its interview, in State's order: the case form's
+ * own steps (CONSULAR_DATE_FIELDS, `caseField`) under the names the case form gives them. A consular timeline's
+ * interview and visa are its `interviewOn` and `greenCardOn`, as they always were. Kept apart from DATE_FIELDS, so no
+ * board, office, case or weekly count draws them: they count only in the consular figures the server works out
+ * (scripts/lib_reported_summary.py, the documentarily complete day as `nvc_complete`).
+ */
+export const NVC_DATES = [
+  { id: "nvcReceivedOn", caseField: "nvcReceivedDate", label: GREEN_CARD_FIELD_LABELS.nvcReceivedDate },
+  { id: "nvcWelcomeLetterOn", caseField: "nvcWelcomeLetterDate", label: GREEN_CARD_FIELD_LABELS.nvcWelcomeLetterDate },
+  { id: "nvcFeesPaidOn", caseField: "nvcFeesPaidDate", label: GREEN_CARD_FIELD_LABELS.nvcFeesPaidDate },
+  { id: "ds260SubmittedOn", caseField: "ds260SubmittedDate", label: GREEN_CARD_FIELD_LABELS.ds260SubmittedDate },
+  {
+    id: "nvcDocumentarilyCompleteOn",
+    caseField: "nvcDocumentarilyCompleteDate",
+    label: GREEN_CARD_FIELD_LABELS.nvcDocumentarilyCompleteDate,
+  },
+] as const;
+export type NvcDateId = (typeof NVC_DATES)[number]["id"];
+
+/**
+ * Whether a shared timeline may keep the National Visa Center's steps (NVC_DATES). Off until the Privacy Policy's
+ * "Timelines You Share" names them; policy-covers-switches.test.ts holds this to that text. While off, the form shows
+ * none of them, the HTTP layer drops them as it drops any field it doesn't know (timelineTextFields), every save
+ * refuses them (validateTimeline), and no read hands one back.
+ */
+export const NVC_TIMELINE_OPEN = false;
 
 /** How the H-4 work permit went in: with the I-539 extension, or on its own. Asked beside its dates. */
 export const H4_EAD_ROUTES = [
@@ -337,6 +366,12 @@ export interface TimelineInput {
   h4EadApprovedOn?: string | null;
   /** How the H-4 work permit was filed (H4_EAD_ROUTES). */
   h4EadRoute?: string | null;
+  /** The National Visa Center's steps (NVC_DATES), taken only while NVC_TIMELINE_OPEN is on. */
+  nvcReceivedOn?: string | null;
+  nvcWelcomeLetterOn?: string | null;
+  nvcFeesPaidOn?: string | null;
+  ds260SubmittedOn?: string | null;
+  nvcDocumentarilyCompleteOn?: string | null;
   /** Whether the interview was held or waived (INTERVIEW_OUTCOMES). */
   interview?: string | null;
   /** What the person did to move the case, as the form sends it. */
@@ -382,6 +417,11 @@ export interface TimelineFields {
   h4EadFiledOn?: string;
   h4EadApprovedOn?: string;
   h4EadRoute?: H4EadRouteId;
+  nvcReceivedOn?: string;
+  nvcWelcomeLetterOn?: string;
+  nvcFeesPaidOn?: string;
+  ds260SubmittedOn?: string;
+  nvcDocumentarilyCompleteOn?: string;
   interview?: InterviewOutcomeId;
   /** Sorted by day, exact repeats dropped. */
   contacts?: Contact[];
@@ -410,6 +450,16 @@ export const TIMELINE_TEXT_FIELDS = [
   "interview",
   "rfeForm", "rfeReason", "rfeIssuedOn", "rfeRespondedOn", "rfeOutcome",
 ] as const satisfies readonly (keyof TimelineFields & keyof TimelineInput)[];
+
+export type TimelineTextField = (typeof TIMELINE_TEXT_FIELDS)[number] | NvcDateId;
+
+/**
+ * The text fields a save takes, an edit reads back and the HTTP layer narrows: TIMELINE_TEXT_FIELDS, and the National
+ * Visa Center's steps once their switch is on. The caller passes the switch it imported, so a test can turn it.
+ */
+export function timelineTextFields(open: boolean = NVC_TIMELINE_OPEN): readonly TimelineTextField[] {
+  return open ? [...TIMELINE_TEXT_FIELDS, ...NVC_DATES.map((f) => f.id)] : TIMELINE_TEXT_FIELDS;
+}
 
 /** The choice fields, each checked against its own list. */
 export type TimelineChoiceField =
@@ -455,7 +505,10 @@ export type TimelineProblem =
   | { code: "account-form" }
   | { code: "account-code" }
   | { code: "account-many" }
-  | { code: "account-consular" };
+  | { code: "account-consular" }
+  | { code: "nvc-held" }
+  | { code: "nvc-consular-only"; field: NvcDateId }
+  | { code: "nvc-order"; field: NvcDateId | "interviewOn" };
 
 export type ValidationResult =
   | { ok: true; value: TimelineFields }
@@ -491,8 +544,12 @@ export function isoToday(now: number = Date.now()): string {
  * filing, an I-485 or interview cannot precede the I-140 filing, a response
  * cannot precede the RFE). Anything subtler (an EAD before the I-485 receipt
  * notice arrived, say) is left alone: a person's own dates are theirs.
+ *
+ * `nvcOpen` is NVC_TIMELINE_OPEN, passed by the caller that imported it: while it's off, a National Visa Center step
+ * is refused, and a cleared one (null or empty) is taken. Their order against each other is checked by
+ * `checkTimeline` (./communityTimelineNvc.ts), with the case form's own rule.
  */
-export function validateTimeline(input: TimelineInput, today: string = isoToday()): ValidationResult {
+export function validateTimeline(input: TimelineInput, today: string = isoToday(), nvcOpen: boolean = NVC_TIMELINE_OPEN): ValidationResult {
   const out: TimelineFields = { public: input.public === true };
 
   const choices: [TimelineChoiceField, readonly { id: string }[], unknown, string][] = [
@@ -516,10 +573,16 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   }
   if (input.premium === true || input.premium === false) out.premium = input.premium;
 
+  const nvcSent = NVC_DATES.some((f) => input[f.id] !== undefined && input[f.id] !== null && input[f.id] !== "");
+  if (nvcSent && !nvcOpen) {
+    return { ok: false, code: "nvc-held", message: "A timeline can't keep the National Visa Center's dates yet." };
+  }
+
   const dates: [keyof TimelineFields, unknown][] = [
     ...DATE_FIELDS.map((f) => [f.id, input[f.id]] as [keyof TimelineFields, unknown]),
     ...DETAIL_DATES.map((f) => [f.id, input[f.id]] as [keyof TimelineFields, unknown]),
     ...H4_DATES.map((f) => [f.id, input[f.id]] as [keyof TimelineFields, unknown]),
+    ...(nvcOpen ? NVC_DATES.map((f) => [f.id, input[f.id]] as [keyof TimelineFields, unknown]) : []),
     ["rfeIssuedOn", input.rfeIssuedOn],
     ["rfeRespondedOn", input.rfeRespondedOn],
   ];
@@ -559,12 +622,15 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
   const any = DATE_FIELDS.some((f) => out[f.id] !== undefined);
   if (!any) {
     const h4Only = H4_DATES.some((f) => typeof input[f.id] === "string" && input[f.id] !== "");
+    const nvcOnly = NVC_DATES.some((f) => out[f.id] !== undefined);
     return {
       ok: false,
       code: "no-dates",
-      message: h4Only
-        ? "The H-4 dates go with a green card timeline: add at least one I-140 or I-485 date too."
-        : "Add at least one date to record a timeline.",
+      message: nvcOnly
+        ? "The National Visa Center's dates go with a green card timeline: add at least one I-140, I-130 or interview date too."
+        : h4Only
+          ? "The H-4 dates go with a green card timeline: add at least one I-140 or I-485 date too."
+          : "Add at least one date to record a timeline.",
     };
   }
 
@@ -647,6 +713,17 @@ export function validateTimeline(input: TimelineInput, today: string = isoToday(
           message: `${f.label} applies to an adjustment in the US, not consular processing.`,
         };
       }
+    }
+  } else {
+    // The other way round: the National Visa Center's steps on a timeline that isn't finishing abroad.
+    const nvc = NVC_DATES.find((f) => out[f.id] !== undefined);
+    if (nvc) {
+      return {
+        ok: false,
+        code: "nvc-consular-only",
+        field: nvc.id,
+        message: `${nvc.label} applies to consular processing abroad, not an adjustment in the US.`,
+      };
     }
   }
   return { ok: true, value: out };

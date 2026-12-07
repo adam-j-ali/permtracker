@@ -2,7 +2,7 @@ import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { TimelineWire } from "./communityTimelines";
-import { MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, TIMELINE_TEXT_FIELDS } from "./lib/communityTimeline";
+import { MAX_ACCOUNT_EVENTS, MAX_CONTACTS, MAX_MORE_RFES, NVC_TIMELINE_OPEN, timelineTextFields } from "./lib/communityTimeline";
 import { consulateListed, type ReportWire } from "./consularReports";
 import { POST_SLUG, REPORT_FIELD_KEYS } from "./lib/consularReport";
 import { auth } from "./auth";
@@ -2628,9 +2628,10 @@ http.route({
     if (!parsed.ok) return json({ ok: false, message: parsed.message }, parsed.status);
     const b = parsed.body;
     // Narrow every field to a short string, a boolean or nothing; the mutation
-    // validates meaning.
+    // validates meaning. A field not in the list is dropped: the National Visa
+    // Center's steps are, until their switch is on.
     const input: Record<string, string | boolean | null> = {};
-    for (const k of TIMELINE_TEXT_FIELDS) {
+    for (const k of timelineTextFields(NVC_TIMELINE_OPEN)) {
       const x = b[k];
       if (x === undefined || x === null || x === "") continue;
       if (typeof x !== "string" || x.length > 24) return json({ ok: false, message: "Malformed request." }, 400);
