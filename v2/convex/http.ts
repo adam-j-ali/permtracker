@@ -53,6 +53,7 @@ import { ipHash as hashIp } from "./lib/ipHash";
 import { TELEGRAM_ON, USCIS_PUSH_ON } from "../src/lib/alertChannels";
 import { OFF_REPLY as USCIS_PUSH_OFF_REPLY } from "./uscisPushAlerts";
 import { OFF_REPLY as BLOCK_PUSH_OFF_REPLY } from "./blockPushAlerts";
+import { serveFeed } from "./calendarFeeds";
 import { addTelegramRoutes } from "./lib/telegramRoutes";
 
 const http = httpRouter();
@@ -3417,5 +3418,12 @@ http.route({
 
 // Telegram: the forms' one-time links and the bot's webhook (convex/lib/telegramRoutes.ts).
 addTelegramRoutes(http, corsHeaders);
+
+// A saved case's private calendar address (convex/calendarFeeds.ts), relayed from permtracker.app/cal/.
+http.route({
+  pathPrefix: "/cal/",
+  method: "GET",
+  handler: serveFeed,
+});
 
 export default http;

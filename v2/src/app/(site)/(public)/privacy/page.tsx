@@ -1525,6 +1525,12 @@ export default function PrivacyPage() {
             <p className="text-soft leading-relaxed mt-4">
               We don’t access your existing calendar events, contacts, or other
               Google services through this integration.
+            </p>{" "}
+            <p id="calendar-addresses" className="text-soft leading-relaxed mt-4">
+              You can also turn on a private calendar address for a case. A calendar app that subscribes to it reads the
+              case&apos;s deadline and appointment dates, with event titles naming the employer and the step. The address
+              is long and random, works until you turn it off or make a new one in Settings, and isn&apos;t listed or
+              indexed anywhere.
             </p>
           </details>{" "}
 

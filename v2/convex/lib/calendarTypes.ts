@@ -22,6 +22,12 @@ import type { CaseBasis, EbCategory } from "./perm/greenCard";
  */
 export const APPOINTMENT_SYNC_OPEN = true;
 
+/**
+ * Whether a saved case can have a private calendar address (convex/calendarFeeds.ts). On only while the Privacy Policy's
+ * section 11 describes it (since Dec 7 2026; policy-covers-switches.test.ts holds the two together).
+ */
+export const CALENDAR_FEED_OPEN = true;
+
 // ============================================================================
 // CALENDAR EVENT TYPE
 // ============================================================================

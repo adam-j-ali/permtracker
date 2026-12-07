@@ -67,6 +67,8 @@ export default function robots(): MetadataRoute.Robots {
     '/pwd-cases?',
     // Reads searchParams, so every ?job= and page variant renders per request; each names the bare page canonical.
     '/sponsor-finder?',
+    // A saved case's private calendar address (convex/calendarFeeds.ts): never listed or indexed.
+    '/cal/',
     // A filing day's list of cases (/perm-queue/2026-01/15): thousands of small pages,
     // each noindex. The month pages above them stay open.
     '/perm-queue/*/',

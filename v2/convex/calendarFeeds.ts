@@ -1,0 +1,186 @@
+/**
+ * A private calendar address for a saved case: a calendar app subscribes to it once and keeps the case's deadline and
+ * appointment dates current, where the download goes stale the day a date changes and Google sync covers one
+ * calendar. The Privacy Policy's section 11 names it (CALENDAR_FEED_OPEN, policy-covers-switches.test.ts).
+ *
+ * The address carries a long random token, made in an action (mutations have no true randomness) and stored only as
+ * its SHA-256 hash, the way API keys are. Anyone holding the address reads that case's dates, so it's shown once, a new
+ * one replaces the old, and turning it off ends it. The feed is the Google sync's own events (extractCalendarEvents
+ * over calendarSyncCase, with the user's event preferences), so the two never disagree about a date.
+ *
+ * Served at /cal/<token>.ics through the site's relay to this deployment (nginx, next.config), never indexed: a GET
+ * that only reads, as an emailed link may be fetched by a mail scanner and a calendar app fetches on its own schedule.
+ */
+import { v } from "convex/values";
+
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import { action, httpAction, internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
+import { hashApiKey, randomBase62 } from "./lib/apiKeyFormat";
+import { extractUserIdFromAction, getCurrentUserId } from "./lib/auth";
+import { calendarSyncCase } from "./lib/caseDates";
+import { extractCalendarEvents } from "./lib/calendarEventExtractor";
+import { formatCalendarEvent } from "./lib/calendarHelpers";
+import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN, calendarPreferencesOf } from "./lib/calendarTypes";
+import { getDefaultCalendarPreferences } from "./lib/calendarEventExtractor";
+import { icsCalendar, icsStamp, type IcsEvent } from "./lib/ics";
+
+/** The token's length in base62 characters: about 238 bits. */
+export const FEED_TOKEN_LENGTH = 40;
+const TOKEN_RE = /^[A-Za-z0-9]{40}$/;
+const SITE = "https://permtracker.app";
+
+/** The address a calendar app subscribes to. */
+export function feedUrl(token: string): string {
+  return `${SITE}/cal/${token}.ics`;
+}
+
+/** The token in a feed path, or null for anything that isn't one. */
+export function tokenFromPath(pathname: string): string | null {
+  const m = /^\/cal\/([A-Za-z0-9]+)\.ics$/.exec(pathname);
+  return m && TOKEN_RE.test(m[1]!) ? m[1]! : null;
+}
+
+async function ownedCase(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases"> | null> {
+  const c = await ctx.db.get("cases", caseId);
+  return c && c.userId === userId && !c.deletedAt ? c : null;
+}
+
+/** Whether a case of yours has an address on, and since when. Never the address itself: it's shown once. */
+export const status = query({
+  args: { caseId: v.id("cases") },
+  returns: v.union(v.object({ createdAt: v.number() }), v.null()),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    if (!(await ownedCase(ctx, userId, args.caseId))) return null;
+    const feed = await ctx.db
+      .query("calendarFeeds")
+      .withIndex("by_case", (q) => q.eq("caseId", args.caseId))
+      .first();
+    return feed ? { createdAt: feed.createdAt } : null;
+  },
+});
+
+/** Your saved cases, each with whether its address is on: the Settings list. */
+export const listMine = query({
+  args: {},
+  returns: v.array(
+    v.object({ caseId: v.id("cases"), employerName: v.string(), beneficiaryIdentifier: v.string(), onSince: v.union(v.number(), v.null()) }),
+  ),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserId(ctx);
+    const on = new Map<string, number>();
+    for await (const f of ctx.db.query("calendarFeeds").withIndex("by_user", (q) => q.eq("userId", userId))) {
+      on.set(f.caseId, f.createdAt);
+    }
+    const out: { caseId: Id<"cases">; employerName: string; beneficiaryIdentifier: string; onSince: number | null }[] = [];
+    for await (const c of ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", userId))) {
+      if (c.deletedAt) continue;
+      out.push({
+        caseId: c._id,
+        employerName: c.employerName ?? "",
+        beneficiaryIdentifier: c.beneficiaryIdentifier ?? "",
+        onSince: on.get(c._id) ?? null,
+      });
+      if (out.length >= 200) break;
+    }
+    return out;
+  },
+});
+
+export const ownsCase = internalQuery({
+  args: { userId: v.id("users"), caseId: v.id("cases") },
+  returns: v.boolean(),
+  handler: async (ctx, args) => (await ownedCase(ctx, args.userId, args.caseId)) !== null,
+});
+
+/** One address per case: a new one replaces the old, so the old stops working at once. */
+export const replace = internalMutation({
+  args: { userId: v.id("users"), caseId: v.id("cases"), tokenHash: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for await (const f of ctx.db.query("calendarFeeds").withIndex("by_case", (q) => q.eq("caseId", args.caseId))) {
+      await ctx.db.delete("calendarFeeds", f._id);
+    }
+    await ctx.db.insert("calendarFeeds", { userId: args.userId, caseId: args.caseId, tokenHash: args.tokenHash, createdAt: Date.now() });
+    return null;
+  },
+});
+
+/** Turn the address on, or make a new one. The answer is the only time the address is shown. */
+export const create = action({
+  args: { caseId: v.id("cases") },
+  returns: v.union(v.object({ ok: v.literal(true), url: v.string() }), v.object({ ok: v.literal(false), message: v.string() })),
+  handler: async (ctx, args): Promise<{ ok: true; url: string } | { ok: false; message: string }> => {
+    if (!CALENDAR_FEED_OPEN) return { ok: false, message: "Calendar addresses aren't available yet." };
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return { ok: false, message: "Sign in to make a calendar address." };
+    const userId = extractUserIdFromAction(identity.subject);
+    if (!(await ctx.runQuery(internal.calendarFeeds.ownsCase, { userId, caseId: args.caseId }))) {
+      return { ok: false, message: "That case isn't one of yours." };
+    }
+    const token = randomBase62(FEED_TOKEN_LENGTH, (n) => crypto.getRandomValues(new Uint8Array(n)));
+    await ctx.runMutation(internal.calendarFeeds.replace, { userId, caseId: args.caseId, tokenHash: await hashApiKey(token) });
+    return { ok: true, url: feedUrl(token) };
+  },
+});
+
+/** Turn the address off: whoever holds it reads nothing from then on. */
+export const turnOff = mutation({
+  args: { caseId: v.id("cases") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    if (!(await ownedCase(ctx, userId, args.caseId))) return null;
+    for await (const f of ctx.db.query("calendarFeeds").withIndex("by_case", (q) => q.eq("caseId", args.caseId))) {
+      await ctx.db.delete("calendarFeeds", f._id);
+    }
+    return null;
+  },
+});
+
+/** The events behind an address, or null when it's off, its case is gone, or the case changed hands. */
+export const feedEvents = internalQuery({
+  args: { tokenHash: v.string() },
+  returns: v.union(
+    v.object({
+      name: v.string(),
+      events: v.array(v.object({ uid: v.string(), date: v.string(), summary: v.string(), description: v.string() })),
+    }),
+    v.null(),
+  ),
+  handler: async (ctx, args) => {
+    const feed = await ctx.db.query("calendarFeeds").withIndex("by_token_hash", (q) => q.eq("tokenHash", args.tokenHash)).first();
+    if (!feed) return null;
+    const c = await ownedCase(ctx, feed.userId, feed.caseId);
+    if (!c) return null;
+    const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", feed.userId)).unique();
+    const prefs = profile ? calendarPreferencesOf(profile) : getDefaultCalendarPreferences();
+    // The address is its own choice: it serves the case whether or not the case is on Google sync.
+    const data = { ...calendarSyncCase(c), calendarSyncEnabled: true };
+    const { events } = extractCalendarEvents(data, prefs, undefined, { appointments: APPOINTMENT_SYNC_OPEN });
+    return {
+      name: `PERM Tracker: ${c.employerName || "a case"}`,
+      events: events.map((e) => {
+        const f = formatCalendarEvent(e);
+        return { uid: `${c._id}-${e.eventType}${e.entryId ? `-${e.entryId}` : ""}@permtracker.app`, date: e.date, summary: f.summary, description: f.description };
+      }),
+    };
+  },
+});
+
+const NOT_FOUND = "This calendar address is off. Turn on a new one in PERM Tracker's Settings.";
+
+/** GET /cal/<token>.ics: the calendar file, read only. */
+export const serveFeed = httpAction(async (ctx, request) => {
+  const token = tokenFromPath(new URL(request.url).pathname);
+  const headers = { "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store" };
+  if (!token || !CALENDAR_FEED_OPEN) {
+    return new Response(NOT_FOUND, { status: 404, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
+  }
+  const got = await ctx.runQuery(internal.calendarFeeds.feedEvents, { tokenHash: await hashApiKey(token) });
+  if (!got) return new Response(NOT_FOUND, { status: 404, headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" } });
+  const events: IcsEvent[] = got.events;
+  const body = icsCalendar({ prodId: "-//PERM Tracker//Case calendar//EN", name: got.name, stampUtc: icsStamp(), events });
+  return new Response(body, { status: 200, headers: { ...headers, "Content-Type": "text/calendar; charset=utf-8" } });
+});

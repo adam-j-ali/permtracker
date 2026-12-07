@@ -3076,6 +3076,20 @@ export default defineSchema({
    * its public id. A revoked key keeps its row so a call with it can be told
    * "revoked" rather than "unknown".
    */
+  /**
+   * A saved case's private calendar address (convex/calendarFeeds.ts): one per case, the token kept only as its SHA-256
+   * hash. A new address replaces the row; turning it off deletes it; the case's or the account's deletion deletes it.
+   */
+  calendarFeeds: defineTable({
+    userId: v.id("users"),
+    caseId: v.id("cases"),
+    tokenHash: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_token_hash", ["tokenHash"])
+    .index("by_case", ["caseId"])
+    .index("by_user", ["userId"]),
+
   apiKeys: defineTable({
     userId: v.id("users"),
     account: v.string(),

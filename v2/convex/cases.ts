@@ -37,7 +37,7 @@ import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } fro
 import { scheduleCalendarSync, scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
-import { deleteCaseApplicants, deleteCaseReminderRecipients, deleteCaseShares } from "./lib/deletion";
+import { deleteCaseApplicants, deleteCaseCalendarFeeds, deleteCaseReminderRecipients, deleteCaseShares } from "./lib/deletion";
 import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
 import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./lib/dolCaseNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
@@ -1386,6 +1386,13 @@ async function clearCaseReferences(
     await deleteCaseReminderRecipients(ctx, caseIds);
   } catch (err) {
     await failed("reminder recipients", "cleanupReminderRecipients", err);
+  }
+
+  // And their private calendar addresses (convex/calendarFeeds.ts).
+  try {
+    await deleteCaseCalendarFeeds(ctx, caseIds);
+  } catch (err) {
+    await failed("calendar addresses", "cleanupCalendarFeeds", err);
   }
 }
 
