@@ -147,3 +147,39 @@ describe("a case past the I-140", () => {
     expect(p).toMatchObject({ valid: true, caseStatus: "complete", progressStatus: "approved" });
   });
 });
+
+describe("a case whose category needs no labor certification", () => {
+  async function fresh(args: Record<string, unknown>) {
+    const t = createTestContext();
+    const owner = await createAuthenticatedContext(t, "Owner");
+    const caseId = await owner.mutation(api.cases.create, args);
+    await finishScheduledFunctions(t);
+    return { t, owner, caseId, read: () => t.run(async (ctx) => (await ctx.db.get(caseId))!) };
+  }
+
+  it("saves a self-petition with no employer, starting at the I-140", async () => {
+    const { read } = await fresh({ ebCategory: "EB-2-NIW" });
+    const c = await read();
+    expect(c).toMatchObject({ caseStatus: "i140", progressStatus: "working", employerName: "" });
+  });
+
+  it("starts a stage set by hand at the I-140 too", async () => {
+    const { read } = await fresh({ ebCategory: "EB-1A", progressStatusOverride: true });
+    expect((await read()).caseStatus).toBe("i140");
+  });
+
+  it("keeps the PERM dates of a case that changes to a national interest waiver, and moves by the I-140 alone", async () => {
+    const { t, owner, caseId, read } = await seed({ ebCategory: "EB-2", i140ApprovalDate: undefined });
+    expect((await read()).caseStatus).toBe("i140");
+    await owner.mutation(api.cases.update, { id: caseId, ebCategory: "EB-2-NIW" });
+    await finishScheduledFunctions(t);
+    const c = await read();
+    expect(c).toMatchObject({
+      ebCategory: "EB-2-NIW",
+      pwdFilingDate: PERM_DONE.pwdFilingDate,
+      eta9089CertificationDate: PERM_DONE.eta9089CertificationDate,
+      caseStatus: "i140",
+      progressStatus: "filed",
+    });
+  });
+});

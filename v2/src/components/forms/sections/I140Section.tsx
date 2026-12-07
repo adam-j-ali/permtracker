@@ -10,7 +10,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { RequestEntryList } from "@/components/forms/sections/RequestEntryList";
 import { differenceInDays, addDays, format as formatDate } from "date-fns";
-import { cn } from "@/lib/utils";
 import { useI140Section } from "@/components/forms/useCaseFormSection";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
@@ -21,19 +20,7 @@ import { CharLimit } from "@/components/ui/char-limit";
 import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { describeTypedReceipt } from "@/lib/uscis/receipt";
-import { EB_CATEGORIES, EB_CATEGORY_LABELS, i140CategoryFor, isEbCategory } from "@/lib/perm";
-
-/**
- * The preference category the select shows: the subclass when the case has one, otherwise the older I-140 category
- * where it names one subclass alone (EB-2, the national interest waiver). An older EB-1 or EB-3 doesn't say which
- * kind, so the select keeps it on show as itself until one is picked.
- */
-function categoryShown(values: { ebCategory?: string; i140Category?: string }): string {
-  if (values.ebCategory) return values.ebCategory;
-  if (values.i140Category === "EB-2" || values.i140Category === "EB-2-NIW") return values.i140Category;
-  if (values.i140Category === "EB-1" || values.i140Category === "EB-3") return `older-${values.i140Category}`;
-  return "";
-}
+import { needsLaborCertification } from "@/lib/perm";
 
 type ServiceCenter = "" | "Texas" | "Nebraska" | "California" | "Vermont";
 const SERVICE_CENTERS: readonly { value: ServiceCenter; label: string }[] = [
@@ -278,7 +265,8 @@ export function I140Section(props: I140SectionProps) {
 
   // An approved I-140 isn't the end of the case: the green card section comes next
   const isApproved = !!values.i140ApprovalDate;
-  const shownCategory = categoryShown(values);
+  // A case whose category needs no labor certification has no certification to start or end an I-140 window.
+  const certified = needsLaborCertification(values);
 
   return (
     <div className="space-y-4">
@@ -292,7 +280,7 @@ export function I140Section(props: I140SectionProps) {
         )}
 
         {/* ========== FILING WINDOW INDICATOR ========== */}
-        {!values.i140FilingDate && (
+        {certified && !values.i140FilingDate && (
           <FilingWindowIndicator
             window={windowData}
             label="I-140 filing window"
@@ -362,52 +350,6 @@ export function I140Section(props: I140SectionProps) {
                 placeholder="e.g., WAC3512345678"
               />
             </CharLimit>
-          </FormField>
-
-          {/* Preference category, with its subclass. The older I-140 category follows it (lib/perm/greenCard.ts). */}
-          <FormField
-            label="Preference category"
-            name="ebCategory"
-            error={errors?.ebCategory || errors?.i140Category}
-            hint="The employment-based category and its kind: it names the visa bulletin line"
-          >
-            <select
-              id="ebCategory"
-              name="ebCategory"
-              value={shownCategory}
-              onChange={(event) => {
-                const picked = event.target.value;
-                if (!isEbCategory(picked)) {
-                  onChange("ebCategory", undefined);
-                  onChange("i140Category", undefined);
-                  return;
-                }
-                onChange("ebCategory", picked);
-                onChange("i140Category", i140CategoryFor(picked));
-              }}
-              className={cn(
-                // 16px on a phone (iOS zooms into anything smaller) and 44px tall to tap.
-                "flex min-h-11 w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base md:text-sm",
-                "ring-offset-background placeholder:text-muted-foreground",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                "disabled:cursor-not-allowed disabled:text-muted-foreground",
-                "transition-colors shadow-hard-sm",
-                (errors?.ebCategory || errors?.i140Category) && "border-destructive"
-              )}
-              aria-invalid={!!(errors?.ebCategory || errors?.i140Category)}
-            >
-              <option value="">Select category (optional)</option>
-              {shownCategory.startsWith("older-") ? (
-                <option value={shownCategory} disabled>
-                  {`${values.i140Category}, kind not picked yet`}
-                </option>
-              ) : null}
-              {EB_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {EB_CATEGORY_LABELS[c]}
-                </option>
-              ))}
-            </select>
           </FormField>
 
           {/* Approval Date */}

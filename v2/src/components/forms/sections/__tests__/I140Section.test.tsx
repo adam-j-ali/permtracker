@@ -263,52 +263,17 @@ describe("I140Section - Validation", () => {
   });
 });
 
-// TESTS: Category Dropdown
+// TESTS: Category, asked in the basic information now (BasicInfoSection.test.tsx)
 
-describe("I140Section - Category Dropdown", () => {
-  it("offers every preference category with its subclass, EB-1A to EB-5", () => {
-    const values = createMockValues();
-
-    renderI140Section(values);
-
-    const categorySelect = screen.getByLabelText(/Preference category/i) as HTMLSelectElement;
-    expect(categorySelect).toHaveValue("");
-    expect(screen.getByRole("option", { name: /Select category/i })).toBeInTheDocument();
-    for (const name of [
-      "EB-1A, extraordinary ability",
-      "EB-1B, outstanding researcher or professor",
-      "EB-1C, multinational manager or executive",
-      "EB-2, advanced degree or exceptional ability",
-      "EB-2 with a national interest waiver",
-      "EB-3, professional",
-      "EB-3, skilled worker",
-      "EB-3, other worker",
-      "EB-4, special immigrant",
-      "EB-5, investor",
-    ]) {
-      expect(screen.getByRole("option", { name })).toBeInTheDocument();
-    }
+describe("I140Section - a case with no PERM", () => {
+  it("leaves the category to the basic information", () => {
+    renderI140Section(createMockValues());
+    expect(screen.queryByLabelText(/Preference category/i)).not.toBeInTheDocument();
   });
 
-  it("sets the subclass and the older category it belongs to, so the I-140 estimate still reads it", () => {
-    const values = createMockValues();
-
-    renderI140Section(values);
-
-    fireEvent.change(screen.getByLabelText(/Preference category/i), { target: { value: "EB-3-other" } });
-
-    expect(mockOnChange).toHaveBeenCalledWith("ebCategory", "EB-3-other");
-    expect(mockOnChange).toHaveBeenCalledWith("i140Category", "EB-3");
-  });
-
-  it("shows an older case's EB-2 as the same category", () => {
-    renderI140Section(createMockValues({ i140Category: "EB-2" }));
-    expect(screen.getByLabelText(/Preference category/i)).toHaveValue("EB-2");
-  });
-
-  it("keeps an older EB-3 case's category on show until the kind is picked", () => {
-    renderI140Section(createMockValues({ i140Category: "EB-3" }));
-    expect(screen.getByRole("option", { name: "EB-3, kind not picked yet" })).toBeInTheDocument();
+  it("shows no filing window: no certification starts or ends one, even one the case kept", () => {
+    renderI140Section(createMockValues({ ebCategory: "EB-2-NIW", eta9089CertificationDate: "2026-01-02", i140FilingDate: undefined }));
+    expect(screen.queryByText(/I-140 filing window/i)).not.toBeInTheDocument();
   });
 });
 
@@ -396,7 +361,7 @@ describe("I140Section - Form Fields", () => {
     expect(screen.getByLabelText(/Receipt number/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Approval date/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Denial date/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Category/i)).toBeInTheDocument();
+    // The preference category is asked with the basic information (BasicInfoSection.test.tsx).
     expect(screen.getByLabelText(/Service center/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Premium processing/i)).toBeInTheDocument();
   });
@@ -431,7 +396,6 @@ describe("I140Section - Form Fields", () => {
     expect(screen.getByLabelText(/Receipt date/i)).toHaveValue("2024-12-05");
     expect(screen.getByLabelText(/Receipt number/i)).toHaveValue("WAC3512345678");
     expect(screen.getByLabelText(/Approval date/i)).toHaveValue("2025-01-15");
-    expect(screen.getByLabelText(/Category/i)).toHaveValue("EB-2");
     expect(screen.getByRole("group", { name: "Service center" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Texas" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText(/Premium processing/i)).toBeChecked();

@@ -296,6 +296,12 @@ export interface BasicInfoValues {
   progressStatus: CaseFormData["progressStatus"];
   /** Employment or family (convex/lib/perm/greenCard.ts): a family case has no employer, job or DOL number. */
   caseBasis?: CaseFormData["caseBasis"];
+  /**
+   * The preference category, asked here because it decides the case's road (greenCard.ts's caseRoadOf), and the
+   * older I-140 category that follows it.
+   */
+  ebCategory?: CaseFormData["ebCategory"];
+  i140Category?: CaseFormData["i140Category"];
 }
 
 interface BasicInfoSectionHookReturn {
@@ -338,6 +344,8 @@ export function useBasicInfoSection(props?: {
     caseStatus: context?.formData.caseStatus || "pwd",
     progressStatus: context?.formData.progressStatus || "working",
     caseBasis: context?.formData.caseBasis,
+    ebCategory: context?.formData.ebCategory,
+    i140Category: context?.formData.i140Category,
   };
 
   const errors = props?.errors || context?.errors || {};

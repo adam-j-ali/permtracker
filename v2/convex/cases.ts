@@ -20,12 +20,11 @@ import {
 } from "./lib/caseListTypes";
 import { filterBySearch, projectCaseForCard, sortCases, determineReopenStatus } from "./lib/caseListHelpers";
 import { calculateDerivedDates, resolveEta9089ExpirationDate } from "./lib/derivedCalculations";
-import { validateCase, mapToValidatorFormat, calculateAutoStatus, isCaseOpen } from "./lib/perm";
+import { validateCase, mapToValidatorFormat, calculateAutoStatus, firstStageOf, isCaseOpen } from "./lib/perm";
 import {
   GREEN_CARD_TEXT_FIELDS,
   basisChangeRefused,
   i140CategoryFor,
-  isFamilyBased,
   type CaseBasis,
   type EbCategory,
   type FamilyCategory,
@@ -491,7 +490,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // Use auto-calculated status unless progressStatusOverride is explicitly true
   // When override is true, use the passed values (or defaults if not passed)
   const effectiveCaseStatus = args.progressStatusOverride
-    ? (args.caseStatus ?? (isFamilyBased(args) ? "i130" : "pwd"))
+    ? (args.caseStatus ?? firstStageOf(args))
     : autoStatus.caseStatus;
   const effectiveProgressStatus = args.progressStatusOverride
     ? (args.progressStatus ?? "working")

@@ -2,7 +2,7 @@
 
 import { TrendUpIcon as TrendingUp } from "@phosphor-icons/react";
 import { parseISO, differenceInDays } from "date-fns";
-import { buildDeadlineInput, extractActiveDeadlines, isDeadlineActive, isFamilyBased, type LooseDeadlineCaseData } from "@/lib/perm";
+import { buildDeadlineInput, caseRoadOf, extractActiveDeadlines, isDeadlineActive, type LooseDeadlineCaseData } from "@/lib/perm";
 import { extractMilestones } from "@/lib/timeline/milestones";
 import { countDueDeadlines } from "./next-up-section.utils";
 import type { CaseDetailData } from "./case-detail-types";
@@ -41,15 +41,16 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
     ? Math.max(0, differenceInDays(now, parseISO(caseData.eta9089FilingDate)))
     : null;
 
-  // A family case's clock is its I-130: how long it has been with USCIS, and the case counted from its filing.
-  const family = isFamilyBased(caseData);
-  const i130FiledDays = caseData.i130FilingDate
-    ? Math.max(0, differenceInDays(now, parseISO(caseData.i130FilingDate)))
-    : null;
+  // A family case's clock is its I-130, and a case whose category needs no labor certification its I-140: how long the
+  // petition has been with USCIS, and the case counted from its filing.
+  const road = caseRoadOf(caseData);
+  const petition = road === "family" ? "I-130" : "I-140";
+  const petitionFiledOn = road === "family" ? caseData.i130FilingDate : road === "petition" ? caseData.i140FilingDate : undefined;
+  const petitionFiledDays = petitionFiledOn ? Math.max(0, differenceInDays(now, parseISO(petitionFiledOn))) : null;
 
-  // Time in process, counted from the PWD filing (the start of the PERM path), or a family case's I-130 filing,
-  // or from when the case was added here while neither is recorded.
-  const startDate = family ? caseData.i130FilingDate : caseData.pwdFilingDate;
+  // Time in process, counted from the PWD filing (the start of the PERM path), or the petition's filing on a road
+  // without a PERM, or from when the case was added here while neither is recorded.
+  const startDate = road === "perm" ? caseData.pwdFilingDate : petitionFiledOn;
   const processStart = startDate ? parseISO(startDate) : new Date(caseData.createdAt);
   const daysInProcess = Math.max(0, differenceInDays(now, processStart));
 
@@ -73,12 +74,12 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
         </h2>
       </div>
       <div className="stats-grid">
-        {family ? (
+        {road !== "perm" ? (
           <CountUpStat
-            target={i130FiledDays}
-            color="var(--stage-i130-ink)"
-            label="I-130 filed"
-            sub={i130FiledDays === null ? "no date yet" : "days with USCIS"}
+            target={petitionFiledDays}
+            color={road === "family" ? "var(--stage-i130-ink)" : "var(--stage-i140-ink)"}
+            label={`${petition} filed`}
+            sub={petitionFiledDays === null ? "no date yet" : "days with USCIS"}
           />
         ) : !pwdMatters && etaFiledDays !== null ? (
           <CountUpStat target={etaFiledDays} color="var(--stage-eta9089-ink)" label="ETA 9089 filed" sub="days with DOL" />
@@ -93,7 +94,7 @@ export function QuickStatsPanel({ caseData }: QuickStatsPanelProps) {
         <CountUpStat
           target={daysInProcess}
           label="In process"
-          sub={startDate ? (family ? "days since the I-130 was filed" : "days since PWD filed") : "days since added"}
+          sub={startDate ? (road === "perm" ? "days since PWD filed" : `days since the ${petition} was filed`) : "days since added"}
         />
         <CountUpStat target={completedMilestones} color="var(--primary-text)" label="Milestones" sub={`of ${allMilestones.length} done`} />
         <CountUpStat

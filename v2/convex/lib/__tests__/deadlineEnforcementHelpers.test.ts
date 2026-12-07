@@ -899,3 +899,23 @@ describe("Constants", () => {
     expect(MIN_DAYS_FOR_RESTART).toBe(0);
   });
 });
+
+describe("a case whose category needs no labor certification", () => {
+  it("is never closed, or hinted closable, over PERM dates it kept when its category changed", () => {
+    const kept = {
+      caseStatus: "i140",
+      ebCategory: "EB-2-NIW",
+      pwdExpirationDate: "2024-06-30",
+      recruitmentWindowCloses: "2024-05-01",
+      filingWindowCloses: "2024-06-01",
+      eta9089CertificationDate: "2024-01-02",
+      eta9089ExpirationDate: "2024-06-30",
+    };
+    const data = mapCaseToEnforcementData(kept);
+    expect(data.pwdExpirationDate).toBeUndefined();
+    expect(data.eta9089ExpirationDate).toBeUndefined();
+    expect(checkDeadlineViolations(data, "2026-12-07")).toBeNull();
+    // The same dates on a case that needs one still close it, as before.
+    expect(checkDeadlineViolations(mapCaseToEnforcementData({ ...kept, ebCategory: "EB-2" }), "2026-12-07")).not.toBeNull();
+  });
+});

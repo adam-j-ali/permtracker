@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { isFamilyBased, type CaseStatus } from "@/lib/perm";
+import { caseRoadOf, isSelfPetition, type CaseRoad, type CaseStatus } from "@/lib/perm";
+import { PreferenceCategoryField } from "@/components/forms/sections/PreferenceCategoryField";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import { useBasicInfoSection, type BasicInfoValues } from "@/components/forms/useCaseFormSection";
 import { SocCodeField } from "@/components/forms/sections/SocCodeField";
@@ -81,9 +82,12 @@ export interface BasicInfoSectionProps {
  */
 const EMPLOYMENT_STAGES: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089", "i140", "i485", "consular", "complete", "closed"];
 const FAMILY_STAGES: readonly CaseStatus[] = ["i130", "i485", "consular", "complete", "closed"];
+/** A case whose category needs no labor certification starts at its I-140. */
+const PETITION_STAGES: readonly CaseStatus[] = ["i140", "i485", "consular", "complete", "closed"];
+const STAGES_BY_ROAD: Record<CaseRoad, readonly CaseStatus[]> = { perm: EMPLOYMENT_STAGES, petition: PETITION_STAGES, family: FAMILY_STAGES };
 
-function caseStatusOptions(family: boolean) {
-  return (family ? FAMILY_STAGES : EMPLOYMENT_STAGES).map((value) => ({
+function caseStatusOptions(road: CaseRoad) {
+  return STAGES_BY_ROAD[road].map((value) => ({
     value,
     label: STAGE_VISUALS[value].label,
     color: `var(--stage-${value})`,
@@ -161,9 +165,13 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
     }
   };
 
-  // A family case has no employer, job or DOL number: the person and an internal reference are all it asks for.
-  const family = isFamilyBased(values);
-  const CASE_STATUS_OPTIONS = caseStatusOptions(family);
+  // A family case has no employer, job or DOL number: the person and an internal reference are all it asks for. A
+  // case whose category needs no labor certification has no DOL number, and a self-petition (EB-1A, the national
+  // interest waiver) needs no employer (convex/lib/perm/greenCard.ts).
+  const road = caseRoadOf(values);
+  const family = road === "family";
+  const selfPetition = isSelfPetition(values);
+  const CASE_STATUS_OPTIONS = caseStatusOptions(road);
 
   // Get color for current case status
   // Extracted to local variable (React Compiler disabled; kept for SWC safety)
@@ -175,11 +183,22 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
       <div className="space-y-4">
         {/* ========== PRIMARY FIELDS ========== */}
         <div className="grid [&>*]:min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+          {/* The preference category first: it decides whether a PERM comes before the petition. */}
+          {family ? null : (
+            <PreferenceCategoryField
+              values={values}
+              errors={errors}
+              onChange={(field, value) => onChange(field, value as string)}
+              className="md:col-span-2"
+            />
+          )}
+
           {/* Employer Name (Full Width) */}
           {family ? null : (
           <FormField
             label="Employer name"
             name="employerName"
+            hint={selfPetition ? "A self-petition needs no employer. Leave it empty if there isn't one." : undefined}
             error={errors?.employerName}
             className="md:col-span-2"
           >
@@ -222,7 +241,7 @@ export function BasicInfoSection(props: BasicInfoSectionProps) {
             `internalCaseNumber` existed in the schema, the CSV export, the
             importer and the AI tools with no input anywhere in the form.
           */}
-          {family ? null : (
+          {road !== "perm" ? null : (
           <FormField
             label="DOL case number"
             name="caseNumber"

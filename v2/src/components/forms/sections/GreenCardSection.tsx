@@ -162,7 +162,7 @@ function lineMissing(values: Partial<CaseFormData>): string {
   }
   return values.ebCategory || values.i140Category
     ? "Add the country of birth to name it."
-    : "Pick the preference category in the I-140 section and add the country of birth to name it.";
+    : "Pick the preference category under Basic information and add the country of birth to name it.";
 }
 
 export function GreenCardSection(props: GreenCardSectionProps) {

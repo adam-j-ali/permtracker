@@ -22,6 +22,7 @@ import { ALL_DEADLINE_TYPES, SUPERSESSION_REASONS } from "./types";
 import { isRecruitmentComplete } from "../recruitment/isRecruitmentComplete";
 import { pwdBearingFromCase } from "../dates/pwdValidity";
 import { denialReviewStep } from "../calculators/denialReview";
+import { needsLaborCertification } from "../greenCard";
 
 // ============================================================================
 // MAIN SUPERSESSION CHECK
@@ -74,6 +75,11 @@ export function isDeadlineActive(
   // A family-based case's only deadline is an open RFE's: the rest belong to a labor certification or an I-140.
   if (caseData.caseBasis === "family" && deadlineType !== "rfe_due") {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.FAMILY_BASED };
+  }
+  // So is a case whose category needs no labor certification: every other deadline is a PERM's (the I-140's filing
+  // deadline counts from a certification), and the PERM dates it may hold are hidden (greenCard.ts).
+  if (!needsLaborCertification(caseData) && deadlineType !== "rfe_due") {
+    return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_LABOR_CERTIFICATION };
   }
 
   // Type-specific supersession rules
