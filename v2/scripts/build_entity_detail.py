@@ -464,7 +464,7 @@ def write_live_recent(db: Database, live: list[dict],
     ok = got == len(live)
     log(f"  {'ok ' if ok else 'MISMATCH'} perm_live_recent       {got:>7,} of {len(live):,} "
         f"({len(changed):,} written, {len(gone):,} removed)")
-    write_changed_slugs(changed, gone, stored, extra_changed)
+    write_changed_slugs(changed, gone, stored, extra_changed, busiest=busiest_employers(live))
     return ok
 
 
@@ -562,10 +562,26 @@ CHANGED_SLUGS_PATH = "changed-employer-slugs.json"
 # moved most, instead of refreshing nothing.
 MAX_CHANGED_SLUGS = 800
 
+# The busiest employers' pages are expired every night, a case of theirs moved or not: each prints the sweep's day
+# beside its statuses ("data through"), and check_page_dates read Google's a day behind on Dec 5 and Dec 7 2026, the
+# nights none of its cases moved. They're the pages read most; each costs one render, on its first visit.
+ALWAYS_BUSIEST = 100
+
+
+def busiest_employers(live: list[dict], n: int = ALWAYS_BUSIEST) -> list[str]:
+    """The employers with the most live cases tonight, most first (ties by slug), at most `n`."""
+    counts: dict[str, int] = {}
+    for row in live:
+        slug = row.get("employer_slug")
+        if slug:
+            counts[str(slug)] = counts.get(str(slug), 0) + 1
+    return sorted(counts, key=lambda s: (-counts[s], s))[:n]
+
 
 def write_changed_slugs(changed: list[dict], gone: list[str],
                         stored: dict[str, tuple],
-                        extra: dict[str, int] | None = None) -> None:
+                        extra: dict[str, int] | None = None,
+                        busiest: list[str] | None = None) -> None:
     """Name the employer pages whose live content moved, busiest first.
 
     BOTH HALVES OF THE DIFF COUNT. A case that CHANGED names its employer
@@ -596,7 +612,8 @@ def write_changed_slugs(changed: list[dict], gone: list[str],
         if slug:
             counts[str(slug)] = counts.get(str(slug), 0) + 1
 
-    ranked = sorted(counts, key=lambda s: (-counts[s], s))
+    first = list(dict.fromkeys(busiest or []))
+    ranked = first + [s for s in sorted(counts, key=lambda s: (-counts[s], s)) if s not in set(first)]
     kept = ranked[:MAX_CHANGED_SLUGS]
     with open(CHANGED_SLUGS_PATH, "w", encoding="utf-8") as fh:
         json.dump({"slugs": kept}, fh)

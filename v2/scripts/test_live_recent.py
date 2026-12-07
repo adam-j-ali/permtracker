@@ -23,8 +23,9 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 from build_entity_detail import (  # noqa: E402
-    LIVE_COLS, decided_seen_days, employer_waits, et_date, live_norm, live_only_rows, pending_diff, pending_norm,
-    wait_summary)
+    LIVE_COLS, busiest_employers, decided_seen_days, employer_waits, et_date, live_norm, live_only_rows, pending_diff,
+    pending_norm, wait_summary)
+import build_entity_detail  # noqa: E402
 
 FAILURES: list[str] = []
 
@@ -191,9 +192,37 @@ def check_decided_seen_days() -> None:
           {"G-100-26001-000001": "2026-11-19", "G-100-26001-000003": "2026-10-05"})
 
 
+def check_busiest_expire_nightly() -> None:
+    """The busiest employers' pages are expired every night, a case of theirs moved or not: each prints the sweep's day
+    beside its statuses, and check_page_dates read Google's a day behind on Dec 5 and Dec 7 2026, the nights none of its
+    cases moved. They go first (the pages read most), the moved ones after, each once, within the cap."""
+    import json
+    import os
+    import tempfile
+    live = ([{"employer_slug": "big"}] * 5 + [{"employer_slug": "mid"}] * 3 + [{"employer_slug": "small"}]
+            + [{"employer_slug": None}] * 4)
+    check("busiest employers by live cases, most first, none unnamed", busiest_employers(live, 2), ["big", "mid"])
+    with tempfile.TemporaryDirectory() as d:
+        was = os.getcwd()
+        os.chdir(d)
+        try:
+            build_entity_detail.write_changed_slugs([{"employer_slug": "moved"}, {"employer_slug": "big"}], [], {},
+                                                    busiest=["big", "mid"])
+            got = json.load(open(build_entity_detail.CHANGED_SLUGS_PATH))["slugs"]
+            check("the busiest first, then what moved, each once", got, ["big", "mid", "moved"])
+            cap = build_entity_detail.MAX_CHANGED_SLUGS
+            many = [{"employer_slug": f"e{i:04d}"} for i in range(cap + 50)]
+            build_entity_detail.write_changed_slugs(many, [], {}, busiest=["big"])
+            got = json.load(open(build_entity_detail.CHANGED_SLUGS_PATH))["slugs"]
+            check("within the endpoint's cap, the busiest kept", (len(got), got[0]), (cap, "big"))
+        finally:
+            os.chdir(was)
+
+
 def main() -> int:
     print("live_recent diff normaliser")
     check_decided_seen_days()
+    check_busiest_expire_nightly()
 
     # THE REGRESSION. These two describe the same row and must compare equal;
     # they did not, and that was the whole bug.
