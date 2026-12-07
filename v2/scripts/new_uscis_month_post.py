@@ -36,7 +36,18 @@ def post_text(month: str, date: str) -> str:
     base = (ROOT / "content" / "blog" / f"{slug_of('2026-10')}.mdx").read_text()
     text = base.replace('month="2026-10"', f'month="{month}"').replace("October 2026", words(month))
     text = text.replace(f"/{slug_of('2026-10')}.webp", f"/{slug_of(month)}.webp")
-    return re.sub(r'^date: "[^"]*"$', f'date: "{date}"', text, count=1, flags=re.M)
+    text = re.sub(r'^date: "[^"]*"$', f'date: "{date}"', text, count=1, flags=re.M)
+    # October's own observations never carry over: the new month's are written by hand, each checked against its
+    # table, and the article audit's word count fails the post until they are.
+    return re.sub(r"(## What stands out in [A-Za-z]+ \d{4}\n\n).*?(?=\n## )",
+                  r"\1{/* Two or three sentences on this month, each checked against the table below, before publishing. */}\n",
+                  text, count=1, flags=re.S)
+
+
+def link_forward(prev_text: str, month: str) -> str:
+    """The month before's post, with a line at its foot to this month's: the new post's link in."""
+    line = f"\nThe next month: [USCIS's report for {words(month)}](/blog/{slug_of(month)}).\n"
+    return prev_text if f"/blog/{slug_of(month)}" in prev_text else prev_text.rstrip("\n") + "\n" + line
 
 
 def main(argv: list[str]) -> int:
@@ -53,6 +64,11 @@ def main(argv: list[str]) -> int:
     if out.exists():
         sys.exit(f"{out.relative_to(ROOT)} exists already")
     out.write_text(post_text(a.month, date))
+    y, m = int(a.month[:4]), int(a.month[5:7])
+    prev = f"{y - 1}-12" if m == 1 else f"{y}-{m - 1:02d}"
+    prev_path = ROOT / "content" / "blog" / f"{slug_of(prev)}.mdx"
+    if prev_path.exists():
+        prev_path.write_text(link_forward(prev_path.read_text(), a.month))
     heroes_path = ROOT / "scripts" / "article-heroes.json"
     heroes = json.loads(heroes_path.read_text())
     heroes.setdefault(f"blog/{slug_of(a.month)}", heroes[TEMPLATE_KEY])
