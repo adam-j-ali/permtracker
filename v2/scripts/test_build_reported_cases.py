@@ -140,6 +140,25 @@ def main() -> int:
           and consular["consular_outcome"] == "issued" and consular.get("interview") is None
           and consular.get("i485_decided") is None,
           "a consular timeline's interview and visa land on the consular step")
+    # The day the National Visa Center found the case documentarily complete (convex/lib/communityTimeline.ts
+    # NVC_DATES): Convex's export carries it only once NVC_TIMELINE_OPEN is on, and the record reads it only abroad.
+    check(consular.get("nvc_complete") is None, "a consular timeline without the day has none")
+    abroad = {**tl, "route": "consular", "i485FiledOn": None, "interviewOn": "2026-08-01", "greenCardOn": None,
+              "nvcDocumentarilyCompleteOn": "2026-04-15"}
+    check(b.timeline_record(abroad)["nvc_complete"] == "2026-04-15", "a consular timeline's documentarily complete day")
+    check(b.timeline_record({**tl, "nvcDocumentarilyCompleteOn": "2026-04-15"}).get("nvc_complete") is None,
+          "an adjustment's is never read")
+    import lib_reported_summary as rs
+    # Five people, no two sharing a day, so the merge keeps them five.
+    nvc_rows = [{**abroad, "id": f"n{i}", "permFiledOn": None, "permCertifiedOn": None, "i140FiledOn": None,
+                 "i140ApprovedOn": f"2025-0{i + 1}-0{i + 1}", "rfeForm": None, "fieldOffice": None, "premium": None,
+                 "premiumOn": None, "officeMovedOn": None, "cardArrivedOn": None,
+                 "nvcDocumentarilyCompleteOn": f"2026-0{i + 1}-10", "interviewOn": f"2026-0{i + 5}-1{i}",
+                 **({"category": "family-ir"} if i == 4 else {})} for i in range(5)]
+    nvc_cases, nvc_counts = b.build_cases({"timelines": nvc_rows})
+    figures = {s["id"]: s for s in rs.summarize([c["figures"] for c in nvc_cases], b.dt.date(2026, 11, 20))["steps"]}
+    check(nvc_counts["cases"] == 5 and figures["nvc-interview"]["allTime"] == 5 and figures["nvc-interview-eb"]["allTime"] == 4,
+          f"the day counts in the consular step, a family case's only where every category counts: {nvc_counts}")
     check(b.timeline_record({**tl, "premium": True, "premiumOn": None})["premium"] == "yes"
           and b.timeline_record({**tl, "premium": False, "premiumOn": None})["premium"] == "none", "premium kinds")
     cr = b.consular_record({"id": "c1", "updatedAt": 1795118400000, "post": "mumbai", "line": "eb3",

@@ -24,7 +24,8 @@ import {
   OFFICE_LIST_OPENS_AT,
   PERM_CASE,
   EVENT_FORMS,
-  TIMELINE_TEXT_FIELDS,
+  NVC_DATES,
+  NVC_TIMELINE_OPEN,
   APPLICANTS,
   METRIC_MIN_N,
   recentApprovals,
@@ -45,14 +46,16 @@ import {
   summarizeRfes,
   tallyCodes,
   thirdFta0,
+  timelineTextFields,
   toBoardRow,
   toOfficeRow,
   typedCodes,
-  validateTimeline,
+  isoToday,
   type AccountEvent,
   type TimelineRecord,
   whoIsWaiting,
 } from "./lib/communityTimeline";
+import { checkTimeline } from "./lib/communityTimelineNvc";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { SITE_URL } from "./lib/links";
@@ -150,6 +153,12 @@ const timelineInput = v.object({
   h4EadFiledOn: v.optional(v.union(v.string(), v.null())),
   h4EadApprovedOn: v.optional(v.union(v.string(), v.null())),
   h4EadRoute: v.optional(v.union(v.string(), v.null())),
+  // The National Visa Center's steps: every save refuses them while NVC_TIMELINE_OPEN is off.
+  nvcReceivedOn: v.optional(v.union(v.string(), v.null())),
+  nvcWelcomeLetterOn: v.optional(v.union(v.string(), v.null())),
+  nvcFeesPaidOn: v.optional(v.union(v.string(), v.null())),
+  ds260SubmittedOn: v.optional(v.union(v.string(), v.null())),
+  nvcDocumentarilyCompleteOn: v.optional(v.union(v.string(), v.null())),
   interview: v.optional(v.union(v.string(), v.null())),
   contacts: v.optional(
     v.union(v.array(v.object({ on: v.optional(v.union(v.string(), v.null())), kind: v.optional(v.union(v.string(), v.null())) })), v.null()),
@@ -209,8 +218,11 @@ function readCase(raw: string | undefined): string | undefined | null {
   return c.length <= 24 && PERM_CASE.test(c) ? c : null;
 }
 
-/** The self-reported fields of a row, every one written so an edit can clear it: the lib's one list, and two beside it. */
-const FIELD_KEYS = [...TIMELINE_TEXT_FIELDS, "premium", "accountEvents", "contacts", "moreRfes"] as const;
+/**
+ * The self-reported fields of a row, every one written so an edit can clear it: the lib's one list (the National Visa
+ * Center's steps in it only while their switch is on), and four beside it. Read at each call, so the switch is too.
+ */
+const fieldKeys = () => [...timelineTextFields(NVC_TIMELINE_OPEN), "premium", "accountEvents", "contacts", "moreRfes"] as const;
 
 /** A row from before reviews existed has no status until `backfillStatus` runs; it was public then, so it reads as approved. */
 const statusOf = (r: Doc<"communityTimelines">) => r.status ?? "approved";
@@ -250,7 +262,7 @@ export const save = internalMutation({
     const caseNumber = readCase(a.caseNumber);
     if (caseNumber === null) return { ok: false, message: "That isn't a PERM case number. Leave the box empty if the case has none." };
     if (!HEX64.test(a.editKeyHash) || !HEX64.test(a.ipHash)) return { ok: false, message: "Malformed request." };
-    const checked = validateTimeline(a.input);
+    const checked = checkTimeline(a.input, isoToday(), NVC_TIMELINE_OPEN);
     if (!checked.ok) return { ok: false, message: checked.message };
     const fields = checked.value;
     if (caseNumber !== undefined && fields.category !== undefined && !isPermCategory(fields.category)) {
@@ -292,7 +304,7 @@ export const save = internalMutation({
     // edit that removes a date really removes it. Patching a field to
     // undefined deletes it, which is exactly what a cleared field means.
     const patch: Record<string, unknown> = { public: fields.public, updatedAt: now };
-    for (const k of FIELD_KEYS) patch[k] = fields[k];
+    for (const k of fieldKeys()) patch[k] = fields[k];
     // The reader's yes, only from a save that carries it; a save without it leaves an earlier one as it was.
     if (a.readerConsentAt !== undefined) {
       patch.readerConsent = { at: readerConsentTime(a.readerConsentAt, now), version: POLICY_CONSENT_VERSION };
@@ -396,7 +408,7 @@ export const mine = internalQuery({
     const row = await rowForKey(ctx, a.editKeyHash);
     if (!row || (caseNumber !== undefined && row.caseNumber !== caseNumber)) return null;
     const input: Record<string, unknown> = { public: row.public };
-    for (const k of FIELD_KEYS) if (row[k] !== undefined) input[k] = row[k];
+    for (const k of fieldKeys()) if (row[k] !== undefined) input[k] = row[k];
     return {
       input: input as Infer<typeof timelineInput>,
       caseNumber: row.caseNumber ?? null,
@@ -732,6 +744,11 @@ const mergeRowV = v.object({
   h4EadFiledOn: v.optional(v.string()),
   h4EadApprovedOn: v.optional(v.string()),
   h4EadRoute: v.optional(v.union(v.literal("with-i539"), v.literal("alone"))),
+  /**
+   * A consular timeline's documentarily complete day, the one National Visa Center step the consular figures read
+   * (the summary's `nvc_complete`); sent only while NVC_TIMELINE_OPEN is on.
+   */
+  nvcDocumentarilyCompleteOn: v.optional(v.string()),
 });
 
 /**
@@ -778,6 +795,7 @@ export const exportForMerge = internalQuery({
       h4EadFiledOn: r.h4EadFiledOn,
       h4EadApprovedOn: r.h4EadApprovedOn,
       h4EadRoute: h4EadRoute(r) ?? undefined,
+      nvcDocumentarilyCompleteOn: NVC_TIMELINE_OPEN && r.route === "consular" ? r.nvcDocumentarilyCompleteOn : undefined,
     }));
   },
 });
@@ -958,6 +976,8 @@ function adminRow(r: Doc<"communityTimelines">): Infer<typeof adminRowV> {
     ...(r.permFiledOn ? [{ label: "PERM filed", on: r.permFiledOn, verified: true }] : []),
     ...(r.permCertifiedOn ? [{ label: "PERM certified", on: r.permCertifiedOn, verified: true }] : []),
     ...DATE_FIELDS.flatMap((f) => (r[f.id] ? [{ label: f.short as string, on: r[f.id] as string, verified: false }] : [])),
+    // The National Visa Center's steps, shown to the owner only while their switch is on, like every other read.
+    ...(NVC_TIMELINE_OPEN ? NVC_DATES.flatMap((f) => (r[f.id] ? [{ label: f.label as string, on: r[f.id] as string, verified: false }] : [])) : []),
     ...DETAIL_DATES.flatMap((f) => (r[f.id] ? [{ label: f.label as string, on: r[f.id] as string, verified: false }] : [])),
     ...H4_DATES.flatMap((f) => {
       if (!r[f.id]) return [];

@@ -531,6 +531,14 @@ export default function PrivacyPage() {
                 </KeepWhole>
               </li>{" "}
               <li>
+                <KeepWhole>
+                  {"For a case finishing abroad: the day the National Visa Center created the case, the welcome " +
+                    "letter, the fees paid, the DS-260 submitted and the day the case was documentarily complete. We " +
+                    "use them only for the consular figures on the site, and they never show with your name or a " +
+                    "case number"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
                 No account is needed. Your browser keeps a random key for your
                 timeline, and we keep only a one-way hash of it. Anyone using
                 that browser can change or remove the timeline, and removing it

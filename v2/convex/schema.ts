@@ -2116,6 +2116,15 @@ export default defineSchema({
     h4EadApprovedOn: v.optional(v.string()),
     /** How the H-4 work permit was filed (lib H4_EAD_ROUTES); the filing days decide when it is absent. */
     h4EadRoute: v.optional(v.union(v.literal("with-i539"), v.literal("alone"))),
+    /**
+     * A consular timeline's National Visa Center steps (lib NVC_DATES). Every save refuses them until the Privacy
+     * Policy names them (NVC_TIMELINE_OPEN).
+     */
+    nvcReceivedOn: v.optional(v.string()),
+    nvcWelcomeLetterOn: v.optional(v.string()),
+    nvcFeesPaidOn: v.optional(v.string()),
+    ds260SubmittedOn: v.optional(v.string()),
+    nvcDocumentarilyCompleteOn: v.optional(v.string()),
     /** Whether the interview was held or waived (lib INTERVIEW_OUTCOMES). */
     interview: v.optional(v.union(v.literal("held"), v.literal("waived"))),
     /** What the person did to move the case, sorted by day; each kind is checked against lib CONTACT_KINDS on save. */
