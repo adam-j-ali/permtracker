@@ -14,6 +14,7 @@ import type { Id } from "../_generated/dataModel";
 import { recordError } from "./errorRecording";
 import { deleteCaseDocumentBlobs } from "./caseDocumentBlobs";
 import { APPLICANTS_PER_CASE_MAX } from "./perm/recruitment/applicantReport";
+import { clientLinksGoWithAccount, deleteCaseClientLinks } from "./clientCaseLinkStore";
 
 interface PurgeResult {
   /** The deleted user's email, captured before the user row is removed. */
@@ -137,6 +138,12 @@ export async function deleteCaseReminderRecipients(ctx: MutationCtx, caseIds: re
   return n;
 }
 
+/**
+ * End every client link of the given cases (convex/clientCaseLinks.ts): run when a case is deleted, so the case leaves
+ * each client's account at once and the alerts they turned on through it stop, as the Privacy Policy says.
+ */
+export { deleteCaseClientLinks };
+
 export async function purgeAllUserData(
   ctx: MutationCtx,
   userId: Id<"users">
@@ -189,6 +196,10 @@ export async function purgeAllUserData(
   for await (const f of ctx.db.query("calendarFeeds").withIndex("by_user", (q) => q.eq("userId", userId))) {
     await ctx.db.delete("calendarFeeds", f._id);
   }
+
+  // The cases it shared with clients leave the clients' accounts, and the cases shared with it leave this one: each
+  // owner's card then says only that the link ended (convex/clientCaseLinks.ts).
+  await clientLinksGoWithAccount(ctx, userId);
 
   // So does anyone else who got those cases' deadline reminders (convex/reminderRecipients.ts), with their mail
   // still waiting in the retry queue.

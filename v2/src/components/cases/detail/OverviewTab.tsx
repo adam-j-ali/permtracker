@@ -18,6 +18,7 @@ import { shortDate } from "@convex/lib/months";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { HouseholdCard } from "./HouseholdCard";
 import { ReminderRecipientCard } from "./ReminderRecipientCard";
+import { ClientLinkCard } from "./ClientLinkCard";
 import { JobDescriptionCard, type JobDescEditProps } from "./JobDescriptionCard";
 import { caseRoadOf, isRecruitmentComplete } from "@/lib/perm";
 import { I130Card } from "./GreenCardTab";
@@ -258,6 +259,9 @@ export function OverviewTab({
       {caseData.isSample !== true && (
         <ReminderRecipientCard caseId={caseId} closed={caseData.caseStatus === "closed"} />
       )}
+
+      {/* The case shared with the client's own account, read-only (convex/clientCaseLinks.ts); never the sample case. */}
+      {caseData.isSample !== true && <ClientLinkCard caseId={caseId} />}
 
       {/* The family's cases in one view (convex/households.ts); the sample case has none. */}
       {caseData.isSample !== true && <HouseholdCard caseId={caseId} />}

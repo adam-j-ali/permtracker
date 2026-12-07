@@ -220,6 +220,14 @@
     "/tools/asylum-clock": {
       "day": "2026-12-07",
       "reason": "When can I apply for a work permit after applying for asylum? The 150 days to Form I-765 and the 180 to a card under 8 CFR 208.7, counted from the filing date or the days USCIS or the court gives, with what stops the clock at each and when the annual asylum fee falls due."
+    },
+    "/cases/shared/accept": {
+      "day": "2026-12-07",
+      "reason": "Do I accept the case my lawyer invited me to see? The signed-in page an invitation's link opens: who invited you and which case, what accepting means, and its Accept and Decline buttons. No other page holds an invitation."
+    },
+    "/cases/shared/[linkId]": {
+      "day": "2026-12-07",
+      "reason": "Where does the case my lawyer keeps for me stand? A case another account shared with yours, read-only: its stage, DOL's live status, the road, the timeline and its numbers, with its alert and a way to leave. The case page is the owner's and edits; this one only reads."
     }
   }
 }

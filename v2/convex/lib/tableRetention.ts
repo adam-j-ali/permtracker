@@ -29,6 +29,10 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   calendarFeeds: { kind: "account", rule: "deleted when turned off or replaced, with its case and with the account" },
   reminderRefusals: { kind: "record", rule: "kept: an address that asked not to be added again" },
   reminderInviteCounts: { kind: "account", rule: "deleted with the account" },
+  clientCaseLinks: {
+    kind: "account",
+    rule: "deleted when the owner ends it, with its case and with either account; an ended or expired one 30 days on (clientCaseLinks.expireLinks)",
+  },
   notifications: { kind: "account", rule: "deleted with the account; old read ones are cleared by the scheduled jobs" },
   conversations: { kind: "account", rule: "deleted with the account, or by the person" },
   conversationMessages: { kind: "account", rule: "deleted with their conversation" },

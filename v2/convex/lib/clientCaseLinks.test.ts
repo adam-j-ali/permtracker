@@ -1,0 +1,167 @@
+/**
+ * The rules for sharing a case with a client that need no database: the invitation's key and what's stored for it,
+ * the link the email carries, who the email says asked, and which of a case's fields the client's account reads.
+ */
+import { describe, expect, it } from "vitest";
+
+import type { Doc } from "../_generated/dataModel";
+import schema from "../schema";
+import {
+  CLIENT_CASE_FIELDS,
+  CLIENT_LINK_KEY_LENGTH,
+  clientAcceptUrl,
+  clientCaseView,
+  clientInviterLabel,
+  hashClientLinkKey,
+  isClientLinkKey,
+  newClientLinkKey,
+} from "./clientCaseLinks";
+import { SOMEONE } from "./reminderRecipients";
+
+const random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+
+describe("the invitation's key", () => {
+  it("is pcl_ and 40 random letters and digits, different every time", () => {
+    const keys = new Set(Array.from({ length: 200 }, () => newClientLinkKey(random)));
+    expect(keys.size).toBe(200);
+    for (const key of keys) {
+      expect(key).toMatch(/^pcl_[A-Za-z0-9]{40}$/);
+      expect(key).toHaveLength(CLIENT_LINK_KEY_LENGTH);
+      expect(isClientLinkKey(key)).toBe(true);
+    }
+  });
+
+  it("skips the bytes that would favour some characters", () => {
+    // Every byte 248 or more is dropped; the key still comes out whole.
+    let call = 0;
+    const key = newClientLinkKey((n) => new Uint8Array(n).fill(call++ === 0 ? 250 : 7));
+    expect(key).toBe(`pcl_${"H".repeat(40)}`);
+  });
+
+  it("refuses anything else by its shape, the length first", () => {
+    for (const text of ["", "pcl_", `pcl_${"a".repeat(39)}`, `pcl_${"a".repeat(41)}`, `pcl-${"a".repeat(40)}`, `pcl_${"a".repeat(39)}-`, "x".repeat(1_000_000)]) {
+      expect(isClientLinkKey(text)).toBe(false);
+    }
+  });
+
+  it("is stored as a purpose-scoped SHA-256 only: never the key, and never the hash any other table would keep", async () => {
+    const key = newClientLinkKey(random);
+    const hash = await hashClientLinkKey(key);
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(hash).not.toContain(key.slice(4));
+    const plain = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+    expect(hash).not.toBe(plain);
+    expect(await hashClientLinkKey(key)).toBe(hash);
+  });
+
+  it("rides after the # of the invitation's page, so no server sees it", () => {
+    const key = newClientLinkKey(random);
+    const url = new URL(clientAcceptUrl(key));
+    expect(url.origin).toBe("https://permtracker.app");
+    expect(url.pathname).toBe("/cases/shared/accept");
+    expect(url.search).toBe("");
+    expect(url.hash).toBe(`#${key}`);
+    // Sign-in carries a section of up to 64 letters, digits, hyphens and underscores back (src/lib/auth/returnTo.ts).
+    expect(url.hash).toMatch(/^#[A-Za-z0-9_-]{1,64}$/);
+  });
+});
+
+describe("who the invitation says asked", () => {
+  it("is the name when it can be shown, else the account's own address, else a PERM Tracker user", () => {
+    expect(clientInviterLabel("Jordan Lee", "office@firm.example")).toBe("Jordan Lee");
+    expect(clientInviterLabel(SOMEONE, " Office@Firm.example ")).toBe("office@firm.example");
+    expect(clientInviterLabel(SOMEONE, undefined)).toBe(SOMEONE);
+  });
+});
+
+/** Every field the client's account never reads, each kept with the account that keeps the case. */
+const KEPT_FROM_CLIENT = [
+  "userId",
+  "internalCaseNumber",
+  "employerFein",
+  "beneficiaryIdentifier",
+  "socCode",
+  "socTitle",
+  "jobOrderState",
+  "isSample",
+  "watchEnabled",
+  "pwdWageAmount",
+  "pwdWageLevel",
+  "sundayAdNewspaper",
+  "recruitmentNotes",
+  "recruitmentApplicantsCount",
+  "recruitmentSummaryCustom",
+  "householdOf",
+  "householdRole",
+  "countryOfBirth",
+  "chargeabilityCountry",
+  "i140ServiceCenter",
+  "consularPost",
+  "immigrationCourt",
+  "courtHearings",
+  "priorityLevel",
+  "isFavorite",
+  "isPinned",
+  "notes",
+  "tags",
+  "jobDescriptionPositionTitle",
+  "jobDescription",
+  "jobDescriptionTemplateId",
+  "calendarEventIds",
+  "calendarSyncEnabled",
+  "showOnTimeline",
+  "documents",
+  "duplicateOf",
+  "markedAsDuplicateAt",
+  "closureHintFor",
+  "createdAt",
+  "deletedAt",
+];
+/** Read, with the firm's own words taken out (clientCaseView). */
+const READ_WITHOUT_WORDS = ["rfiEntries", "rfeEntries", "additionalRecruitmentMethods"];
+
+describe("what the client's account reads of a case", () => {
+  it("decides every field of the cases table: a new field reaches the client only by being named", () => {
+    const fields = Object.keys(schema.tables.cases.validator.fields).sort();
+    const decided = [...CLIENT_CASE_FIELDS, ...KEPT_FROM_CLIENT, ...READ_WITHOUT_WORDS];
+    expect(new Set(decided).size).toBe(decided.length);
+    expect([...decided].sort()).toEqual(fields);
+  });
+
+  it("copies the named fields, drops the rest, and takes the firm's words out of requests and recruitment steps", () => {
+    const doc = {
+      _id: "c1",
+      _creationTime: 1,
+      userId: "u1",
+      employerName: "ACME Robotics",
+      positionTitle: "Robotics Engineer",
+      beneficiaryIdentifier: "PRIVATE",
+      notes: [{ id: "n", content: "PRIVATE", createdAt: 1, status: "pending" }],
+      caseStatus: "eta9089",
+      progressStatus: "filed",
+      isProfessionalOccupation: false,
+      eta9089FilingDate: "2026-07-01",
+      rfiEntries: [{ id: "r", title: "PRIVATE", notes: "PRIVATE", receivedDate: "2026-08-01", responseDueDate: "2026-08-31", createdAt: 2 }],
+      additionalRecruitmentMethods: [{ method: "job_fair", date: "2026-04-01", description: "PRIVATE", subEntries: [{ date: "2026-04-02", description: "PRIVATE" }] }],
+      documents: [],
+      tags: [],
+      updatedAt: 3,
+    } as unknown as Doc<"cases">;
+    const view = clientCaseView(doc);
+    expect(view).toEqual({
+      employerName: "ACME Robotics",
+      positionTitle: "Robotics Engineer",
+      caseStatus: "eta9089",
+      progressStatus: "filed",
+      isProfessionalOccupation: false,
+      eta9089FilingDate: "2026-07-01",
+      updatedAt: 3,
+      rfiEntries: [{ id: "r", receivedDate: "2026-08-01", responseDueDate: "2026-08-31", createdAt: 2 }],
+      rfeEntries: [],
+      additionalRecruitmentMethods: [{ method: "job_fair", date: "2026-04-01", subEntries: [{ date: "2026-04-02" }] }],
+    });
+    expect(JSON.stringify(view)).not.toContain("PRIVATE");
+  });
+});

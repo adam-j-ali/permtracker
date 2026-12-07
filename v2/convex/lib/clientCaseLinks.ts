@@ -1,0 +1,305 @@
+/**
+ * The rules for sharing a case with a client that need no database (convex/clientCaseLinks.ts holds the table's
+ * functions): the switch the Privacy Policy holds, the limits, the invitation's key and its hash, the link in the
+ * email, who the email says asked, and which of a case's fields the client's account may read.
+ *
+ * @module
+ */
+import type { Doc } from "../_generated/dataModel";
+import { SITE_URL } from "./links";
+import { TEXT_LEGAL_LINE } from "./textFooter";
+import { sentenceStart, SOMEONE } from "./reminderRecipients";
+import { MS_PER_DAY } from "./time";
+
+/**
+ * On while the Privacy Policy's section 2 describes a case a law firm shares with you (since Dec 7 2026).
+ * src/lib/__tests__/policy-covers-switches.test.ts holds it to that text.
+ */
+export const CLIENT_LINK_OPEN = true;
+
+/** Days an invitation's link works. Past them it ends, its address and key are erased, and the row goes 30 days on. */
+export const INVITE_DAYS = 14;
+export const INVITE_MS = INVITE_DAYS * MS_PER_DAY;
+
+/** Days an ended link stays on the owner's card before it's deleted. */
+export const ENDED_KEEP_DAYS = 30;
+export const ENDED_KEEP_MS = ENDED_KEEP_DAYS * MS_PER_DAY;
+
+/** Links one case may hold at once, invited or accepted: a client and a spouse, say, never an office's list. */
+export const LIVE_LINKS_PER_CASE = 3;
+
+/** Emails one invitation may send: the first, and one more if the owner sends it again. */
+export const SENDS_PER_INVITATION = 2;
+
+/** Cases shared with one account at once; the list it reads is bounded by this. */
+export const SHARED_CASES_MAX = 50;
+
+/** The kind the invitation is sent as (convex/lib/email.ts, sendOrQueue). */
+export const CLIENT_INVITE_KIND = "client-link-invite";
+
+// ============================================================================
+// THE INVITATION'S KEY
+// ============================================================================
+
+/**
+ * What every key starts with. The prefix makes a key recognisable wherever it might leak into a page address:
+ * src/lib/analyticsRedact.ts blanks it for PostHog, Sentry and the browser's error reports, and PostHog never starts
+ * on a page load whose address carries one.
+ */
+export const CLIENT_LINK_KEY_PREFIX = "pcl_";
+/** Random base62 characters after the prefix: about 238 bits. */
+export const CLIENT_LINK_KEY_BODY = 40;
+export const CLIENT_LINK_KEY_LENGTH = CLIENT_LINK_KEY_PREFIX.length + CLIENT_LINK_KEY_BODY;
+const KEY_RE = /^pcl_[A-Za-z0-9]{40}$/;
+
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+/**
+ * A new key. `randomBytes` is crypto.getRandomValues in production, called in an action: queries and mutations have
+ * no true randomness. A byte of 248 or more is skipped, so every character is equally likely.
+ */
+export function newClientLinkKey(randomBytes: (n: number) => Uint8Array): string {
+  let body = "";
+  while (body.length < CLIENT_LINK_KEY_BODY) {
+    for (const b of randomBytes(CLIENT_LINK_KEY_BODY * 2)) {
+      if (b < 248) body += ALPHABET[b % 62];
+      if (body.length === CLIENT_LINK_KEY_BODY) break;
+    }
+  }
+  return `${CLIENT_LINK_KEY_PREFIX}${body}`;
+}
+
+/** Whether text has the shape of a key. The length is checked first, so a long string costs nothing. */
+export function isClientLinkKey(text: string): boolean {
+  return text.length === CLIENT_LINK_KEY_LENGTH && KEY_RE.test(text);
+}
+
+/**
+ * What's stored for a key: the SHA-256 of `client-link-accept:<key>`, lowercase hex. The purpose is part of the
+ * hashed text, so a key or hash from any other table (an API key, a share link, a calendar address) never matches.
+ */
+export async function hashClientLinkKey(key: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`client-link-accept:${key}`));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The signed-in page an invitation opens. */
+export const CLIENT_ACCEPT_PATH = "/cases/shared/accept";
+
+/**
+ * The invitation's link. The key rides after the `#`, so a browser never sends it to a server: not in the request,
+ * not in a Referer, not in a log. Sign-in keeps it across its redirect (src/lib/auth/returnTo.ts, a section of up to
+ * 64 letters, digits, hyphens and underscores).
+ */
+export function clientAcceptUrl(key: string): string {
+  return `${SITE_URL}${CLIENT_ACCEPT_PATH}#${key}`;
+}
+
+/** The page a shared case opens on, in the client's account. */
+export function sharedCasePath(linkId: string): string {
+  return `/cases/shared/${linkId}`;
+}
+
+// ============================================================================
+// WHAT THE EMAIL SAYS
+// ============================================================================
+
+/**
+ * Who the invitation says asked: the account's display name when it passes the plain-text rule (`named`, from
+ * inviterName in convex/lib/reminderRecipients.ts, the rule a second reminder recipient's invitation uses), else the
+ * account's own address, which it confirmed before it could invite anyone, else "a PERM Tracker user".
+ */
+export function clientInviterLabel(named: string, email: string | undefined): string {
+  if (named !== SOMEONE) return named;
+  const address = email?.trim().toLowerCase();
+  return address ? address : SOMEONE;
+}
+
+/** Who asked, opening a sentence: a name capitalised ("A PERM Tracker user"), an address as it is. */
+export function inviterAtStart(inviter: string): string {
+  return inviter.includes("@") ? inviter : sentenceStart(inviter);
+}
+
+/** The invitation's subject: who asked, and nothing of the case a stranger's inbox would show. */
+export function clientInviteSubject(inviter: string): string {
+  return `${inviterAtStart(inviter)} invited you to see a case on PERM Tracker`;
+}
+
+/** The invitation as plain text, for mail apps that show no HTML. */
+export function inviteText(inviter: string, caseLine: string, link: string, worksUntil: string): string {
+  const who = inviterAtStart(inviter);
+  return [
+    `A case shared with you: ${caseLine}`,
+    "",
+    `${who} keeps this case for you on PERM Tracker and invited you to see it in your own account.`,
+    "",
+    `Once you accept, the case shows in your account, read-only: its steps, its dates and where it stands. You can turn on email alerts for it. ${who} sees only that you accepted, never anything else in your account. Either of you can end the link at any time.`,
+    "",
+    "See the invitation (the page has an Accept and a Decline button):",
+    link,
+    "",
+    `To accept, sign in to PERM Tracker, or make an account first. The link works until ${worksUntil}.`,
+    "",
+    "If you don't want to see this case, ignore this email. Nothing more will be sent, and we'll delete your address when the invitation ends. You can also decline it with one click on the invitation's page.",
+    "",
+    "PERM Tracker",
+    SITE_URL,
+    TEXT_LEGAL_LINE,
+  ].join("\n");
+}
+
+// ============================================================================
+// WHAT THE CLIENT'S ACCOUNT READS
+// ============================================================================
+
+/**
+ * The case's fields a client's account may read: what names the case, where it stands, and the dates, case numbers
+ * and receipt numbers of its steps. Everything else stays with the account that keeps the case: the beneficiary
+ * identifier, the firm's own reference, the FEIN, the wage, notes, documents, tags, the recruitment record and its
+ * results, the job description, the household, the countries, the consulate, the court and its hearings, the calendar
+ * links and the owner's own switches. A field added to the cases table later reaches the client only by being named
+ * here.
+ */
+export const CLIENT_CASE_FIELDS = [
+  "caseNumber",
+  "employerName",
+  "positionTitle",
+  "caseStatus",
+  "progressStatus",
+  "progressStatusOverride",
+  "liveStatus",
+  "liveStatusSeenAt",
+  "liveStatusIsFinal",
+  "pwdFilingDate",
+  "pwdDeterminationDate",
+  "pwdExpirationDate",
+  "pwdCaseNumber",
+  "jobOrderStartDate",
+  "jobOrderEndDate",
+  "sundayAdFirstDate",
+  "sundayAdSecondDate",
+  "additionalRecruitmentStartDate",
+  "additionalRecruitmentEndDate",
+  "recruitmentStartDate",
+  "recruitmentEndDate",
+  "filingWindowOpens",
+  "filingWindowCloses",
+  "recruitmentWindowCloses",
+  "isProfessionalOccupation",
+  "noticeOfFilingStartDate",
+  "noticeOfFilingEndDate",
+  "eta9089FilingDate",
+  "eta9089AuditDate",
+  "eta9089CertificationDate",
+  "eta9089DenialDate",
+  "eta9089ReconsiderationDate",
+  "eta9089ReconsiderationDeniedDate",
+  "eta9089BalcaRequestDate",
+  "eta9089ExpirationDate",
+  "eta9089CaseNumber",
+  "i140FilingDate",
+  "i140ReceiptDate",
+  "i140ReceiptNumber",
+  "i140ApprovalDate",
+  "i140DenialDate",
+  "i140Category",
+  "i140PremiumProcessing",
+  "caseBasis",
+  "familyCategory",
+  "i130FilingDate",
+  "i130ReceiptDate",
+  "i130ReceiptNumber",
+  "i130ApprovalDate",
+  "i130DenialDate",
+  "greenCardPath",
+  "ebCategory",
+  "i485FilingDate",
+  "i485ReceiptDate",
+  "i485ReceiptNumber",
+  "i485BiometricsDate",
+  "i485InterviewDate",
+  "i485ApprovalDate",
+  "i485DenialDate",
+  "eadFilingDate",
+  "eadReceiptNumber",
+  "eadApprovalDate",
+  "apFilingDate",
+  "apReceiptNumber",
+  "apApprovalDate",
+  "nvcReceivedDate",
+  "nvcWelcomeLetterDate",
+  "nvcFeesPaidDate",
+  "ds260SubmittedDate",
+  "nvcDocumentarilyCompleteDate",
+  "consularInterviewLetterDate",
+  "consularInterviewDate",
+  "consularAdminProcessingDate",
+  "visaIssuedDate",
+  "usEntryDate",
+  "cardProducedDate",
+  "cardReceivedDate",
+  "closureReason",
+  "closedAt",
+  "updatedAt",
+] as const satisfies readonly (keyof Doc<"cases">)[];
+
+export type ClientCaseField = (typeof CLIENT_CASE_FIELDS)[number];
+
+/** A request DOL or USCIS sent, as the client reads it: its dates, never the firm's title, description or notes. */
+export interface ClientRequestEntry {
+  id: string;
+  receivedDate: string;
+  responseDueDate: string;
+  responseSubmittedDate?: string;
+  createdAt: number;
+}
+
+/** A recruitment step's dates, as the client reads them: never the firm's description of it. */
+export interface ClientRecruitmentMethod {
+  method: string;
+  date: string;
+  startDate?: string;
+  endDate?: string;
+  subEntries?: { date: string }[];
+}
+
+export type ClientCaseView = Partial<Pick<Doc<"cases">, ClientCaseField>> &
+  Pick<Doc<"cases">, "employerName" | "positionTitle" | "caseStatus" | "progressStatus" | "isProfessionalOccupation" | "updatedAt"> & {
+    rfiEntries: ClientRequestEntry[];
+    rfeEntries: ClientRequestEntry[];
+    additionalRecruitmentMethods: ClientRecruitmentMethod[];
+  };
+
+function requestEntries(entries: Doc<"cases">["rfiEntries"]): ClientRequestEntry[] {
+  return (entries ?? []).map((e) => ({
+    id: e.id,
+    receivedDate: e.receivedDate,
+    responseDueDate: e.responseDueDate,
+    ...(e.responseSubmittedDate !== undefined ? { responseSubmittedDate: e.responseSubmittedDate } : {}),
+    createdAt: e.createdAt,
+  }));
+}
+
+function recruitmentMethods(methods: Doc<"cases">["additionalRecruitmentMethods"]): ClientRecruitmentMethod[] {
+  return methods.map((m) => ({
+    method: m.method,
+    date: m.date,
+    ...(m.startDate !== undefined ? { startDate: m.startDate } : {}),
+    ...(m.endDate !== undefined ? { endDate: m.endDate } : {}),
+    ...(m.subEntries !== undefined ? { subEntries: m.subEntries.map((s) => ({ date: s.date })) } : {}),
+  }));
+}
+
+/** The case as a client's account reads it: CLIENT_CASE_FIELDS and the dates of its requests and recruitment steps. */
+export function clientCaseView(c: Doc<"cases">): ClientCaseView {
+  const out: Record<string, unknown> = {};
+  for (const field of CLIENT_CASE_FIELDS) {
+    const value = c[field];
+    // An absent field stays absent: undefined isn't a value Convex sends.
+    if (value !== undefined) out[field] = value;
+  }
+  out.rfiEntries = requestEntries(c.rfiEntries);
+  out.rfeEntries = requestEntries(c.rfeEntries);
+  out.additionalRecruitmentMethods = recruitmentMethods(c.additionalRecruitmentMethods);
+  return out as ClientCaseView;
+}
