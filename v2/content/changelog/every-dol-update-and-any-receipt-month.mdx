@@ -1,0 +1,26 @@
+---
+title: "Every DOL update since 2020, and any receipt month on USCIS decisions"
+seoTitle: "Every DOL processing times update since 2020"
+description: "Each update DOL made to its PERM processing times since April 2020 in one table, any receipt month on USCIS decisions by day, and block alerts back."
+date: "2026-12-08"
+author: "PERM Tracker team"
+image: "/images/content/heroes/changelog/every-dol-update-and-any-receipt-month.webp"
+imageAlt: "The Every DOL update table on the PERM backlog page: October 31, 2026 with no queue month printed and 300 days over the last 30 days, then each earlier update with the month analyst review was working (January 2026 on October 21), audit review's month and the average days, down to August 7, 2026, the first row read from the Internet Archive's copy of DOL's page."
+imageCredit: "Screenshot of permtracker.app, December 7, 2026"
+category: "Release"
+tags: ["changelog", "release", "perm", "processing times", "uscis", "alerts", "open data"]
+---
+
+These shipped on December 8. The biggest is a record DOL doesn't keep itself: every update it made to its PERM processing times since April 2020.
+
+## On the site
+
+- [Every DOL update](/perm-queue#every-update) lists each time DOL changed its processing-times page since April 30, 2020. Each row gives the date DOL printed, the filing months its analyst and audit review queues were working, and its average days to a decision. DOL overwrites that page at each update, so the 80 updates before August 20, 2026 come from the Internet Archive's copies of it. Each of those rows links the copy it was read from. Two January updates where DOL printed the previous year are left out.
+- The [open data](/open-data) history of DOL's processing times now reaches back to 2020 too, and a new last column, source, names the Archive's copy for each of those rows.
+- [USCIS decisions by day](/uscis-decisions) has a list of every month a receipt was issued, beside the six months with the most decisions, so a receipt from an older month can find its decisions.
+- The busiest employers' pages show the day DOL's case statuses were last read, every morning, even when none of their cases moved overnight.
+
+## In alerts and email
+
+- Emails for a followed receipt block weren't sent from December 2 to December 7, because the day's moves by block waited for a whole night's load to finish. They're counted first now, every night.
+- The weekly case summary opens with one sentence on what matters most, such as "1 deadline is overdue, and 2 fall this week." Its fourth figure now says "Unread alerts", and an update from three days ago says "3 days ago".
