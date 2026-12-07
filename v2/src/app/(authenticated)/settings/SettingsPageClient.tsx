@@ -174,6 +174,7 @@ export function SettingsPageClient() {
               calendarSyncFilingWindow: profile?.calendarSyncFilingWindow,
               calendarSyncBiometrics: profile?.calendarSyncBiometrics,
               calendarSyncInterviews: profile?.calendarSyncInterviews,
+              calendarSyncHearings: profile?.calendarSyncHearings,
               googleCalendarConnected: profile?.googleCalendarConnected,
               googleEmail: profile?.googleEmail,
             }}

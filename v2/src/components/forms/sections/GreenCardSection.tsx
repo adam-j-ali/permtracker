@@ -6,7 +6,8 @@
  * First the adjustment-or-consulate choice, drawn as the two paths' own steps so the choice shows what it means.
  * Then the country of birth and the chargeability country, which can differ, and the visa bulletin line they put
  * the case in. Then the chosen path's dates (the I-485 with the work permit and travel document, or the National
- * Visa Center, the DS-260 and the interview), and the card on either path.
+ * Visa Center, the DS-260 and the interview), and the card on either path. Last, an immigration court case's court
+ * and hearings, on either path or none, while the Privacy Policy names them (HEARING_DATES_OPEN).
  *
  * Every rule here is read from convex/lib/perm/greenCard.ts: the field names, the labels, the path the dates
  * belong to when no choice was made, the bulletin row and column.
@@ -19,7 +20,9 @@ import { FormField } from "@/components/forms/FormField";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
 import { useI140Section } from "@/components/forms/useCaseFormSection";
-import type { CaseFormData } from "@/lib/forms/case-form-schema";
+import type { CaseFormData, CourtHearingEntry } from "@/lib/forms/case-form-schema";
+import { useFormSectionContextOptional } from "@/components/forms/useCaseFormSection";
+import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import type { DateConstraint } from "@/lib/forms/date-constraints";
 import { COUNTRY_OPTIONS } from "@/lib/countries";
 import { lineName } from "@/lib/bulletinLines";
@@ -36,6 +39,7 @@ import {
 } from "@/lib/perm";
 import { SELECT_CLASS, caseFieldRenderers } from "./caseFieldRenderers";
 import { ConsularPostField } from "./ConsularPostField";
+import { CourtHearingsField } from "./CourtHearingsField";
 
 /** What each path's steps are called in its picture. */
 const PATH_STEPS: Record<GreenCardPath, readonly string[]> = {
@@ -64,6 +68,8 @@ export interface GreenCardSectionProps {
   onChange?: (field: keyof CaseFormData, value: string | number | boolean | undefined) => void;
   onDateChange?: (field: keyof CaseFormData, value: string) => void;
   onBlur?: (field: string, value: string | undefined) => void;
+  /** An immigration court case's hearings, as a whole list; the form's own handler when absent. */
+  onHearingsChange?: (hearings: CourtHearingEntry[]) => void;
 }
 
 /** The adjustment-or-consulate choice, as the two paths' steps side by side. */
@@ -170,6 +176,9 @@ function lineMissing(values: Partial<CaseFormData>): string {
 export function GreenCardSection(props: GreenCardSectionProps) {
   const section = useI140Section(props);
   const { values, errors, onChange } = section;
+  const context = useFormSectionContextOptional();
+  const onHearingsChange =
+    props.onHearingsChange ?? ((hearings: CourtHearingEntry[]) => context?.onChange("courtHearings", hearings));
   const { dateField, receiptField } = caseFieldRenderers(section);
 
   const following = greenCardPathOf({ ...values, greenCardPath: undefined });
@@ -278,6 +287,16 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             {dateField("cardReceivedDate", "When it arrived. This completes the case.")}
           </div>
         </div>
+      ) : null}
+
+      {HEARING_DATES_OPEN ? (
+        <CourtHearingsField
+          court={values.immigrationCourt}
+          hearings={values.courtHearings ?? []}
+          errors={errors}
+          onCourtChange={(court) => onChange("immigrationCourt", court)}
+          onHearingsChange={onHearingsChange}
+        />
       ) : null}
     </div>
   );

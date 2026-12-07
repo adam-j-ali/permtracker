@@ -19,6 +19,7 @@ import {
   needsLaborCertification,
 } from '@convex/lib/perm/greenCard';
 import { POST_SLUG } from '@convex/lib/consularReport';
+import { COURT_SLUG, HEARINGS_MAX, HEARING_KINDS } from '@convex/lib/courtHearings';
 import {
   validateCase,
   validateProfessionalMethods,
@@ -167,6 +168,19 @@ const rfeEntrySchema = z.object({
   createdAt: z.number(),
 });
 
+/**
+ * An immigration court hearing (convex/lib/courtHearings.ts): its day and its kind, and nothing typed, so no field
+ * invites an A-number.
+ */
+const courtHearingSchema = z.object({
+  id: z.string().min(1),
+  // A plain string while it's typed (a new hearing starts with no day), refused on save until it's a real day.
+  date: z.string().refine((d): boolean => isISODateString(d), { message: 'Pick the day of the hearing.' }),
+  kind: z.enum(HEARING_KINDS),
+});
+
+export type CourtHearingEntry = z.infer<typeof courtHearingSchema>;
+
 export type NoteEntry = z.infer<typeof noteSchema>;
 
 /**
@@ -300,6 +314,9 @@ export const caseFormSchema = z
     visaIssuedDate: optionalIsoDateSchema,
     usEntryDate: optionalIsoDateSchema,
     consularPost: z.string().refine((p) => !p || POST_SLUG.test(p), 'Pick a consulate from the list').optional(),
+    // An immigration court case (HEARING_DATES_OPEN): the form shows them only while it's on.
+    immigrationCourt: z.string().refine((c) => !c || COURT_SLUG.test(c), 'Pick the court from the list').optional(),
+    courtHearings: z.array(courtHearingSchema).max(HEARINGS_MAX, `A case keeps at most ${HEARINGS_MAX} hearings`).optional(),
     cardProducedDate: optionalIsoDateSchema,
     cardReceivedDate: optionalIsoDateSchema,
     i485ReceiptNumber: z.string().max(50, 'I-485 receipt number must be 50 characters or less').optional(),

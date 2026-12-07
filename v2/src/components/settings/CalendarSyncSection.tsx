@@ -49,6 +49,7 @@ import { SettingsCard } from "./SettingsCard";
 import { ArrowsClockwiseIcon as RefreshCw, TrashIcon as Trash2, XIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "@/lib/toast";
 import { APPOINTMENT_SYNC_OPEN, calendarPreferencesOf } from "@convex/lib/calendarTypes";
+import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { captureError } from "@/lib/sentry";
 import { KeepWhole } from "@/components/ui/keep-whole";
 
@@ -68,6 +69,7 @@ export interface CalendarSyncSectionProps {
     calendarSyncFilingWindow?: boolean;
     calendarSyncBiometrics?: boolean;
     calendarSyncInterviews?: boolean;
+    calendarSyncHearings?: boolean;
     googleCalendarConnected?: boolean;
     googleEmail?: string;
   };
@@ -217,7 +219,19 @@ const APPOINTMENT_TYPES = [
   },
 ] as const;
 
-type DeadlineTypeField = (typeof DEADLINE_TYPES)[number]["id"] | (typeof APPOINTMENT_TYPES)[number]["id"];
+/** An immigration court case's hearings (lib/courtHearings.ts), opt-in like the appointments. */
+const HEARING_TYPES = [
+  {
+    id: "calendarSyncHearings",
+    label: "Immigration court hearings",
+    description: "Each hearing you enter on a case, while it's ahead",
+  },
+] as const;
+
+type DeadlineTypeField =
+  | (typeof DEADLINE_TYPES)[number]["id"]
+  | (typeof APPOINTMENT_TYPES)[number]["id"]
+  | (typeof HEARING_TYPES)[number]["id"];
 
 // ============================================================================
 // MAIN COMPONENT
@@ -243,6 +257,7 @@ export default function CalendarSyncSection({
     calendarSyncFilingWindow: profile.calendarSyncFilingWindow ?? true,
     calendarSyncBiometrics: calendarPreferencesOf(profile).calendarSyncBiometrics,
     calendarSyncInterviews: calendarPreferencesOf(profile).calendarSyncInterviews,
+    calendarSyncHearings: calendarPreferencesOf(profile).calendarSyncHearings,
   });
 
   // Loading states for toggles
@@ -336,6 +351,7 @@ export default function CalendarSyncSection({
       // The appointments are opt-in: unset is off (calendarPreferencesOf), read from the two fields this effect follows.
       calendarSyncBiometrics: calendarPreferencesOf({ calendarSyncBiometrics: profile.calendarSyncBiometrics }).calendarSyncBiometrics,
       calendarSyncInterviews: calendarPreferencesOf({ calendarSyncInterviews: profile.calendarSyncInterviews }).calendarSyncInterviews,
+      calendarSyncHearings: calendarPreferencesOf({ calendarSyncHearings: profile.calendarSyncHearings }).calendarSyncHearings,
     });
   }, [
     profile.calendarSyncEnabled,
@@ -348,6 +364,7 @@ export default function CalendarSyncSection({
     profile.calendarSyncFilingWindow,
     profile.calendarSyncBiometrics,
     profile.calendarSyncInterviews,
+    profile.calendarSyncHearings,
   ]);
 
   // Mutation for saving profile
@@ -732,6 +749,26 @@ export default function CalendarSyncSection({
                   "decided or the card is made."}
               </KeepWhole>
             </p>
+          </div>
+        ) : null}
+
+        {/* An immigration court case's hearings: shown while the Privacy Policy names them (HEARING_DATES_OPEN). */}
+        {HEARING_DATES_OPEN ? (
+          <div className="space-y-4">
+            <p className="text-sm font-medium text-foreground">Court hearings to sync</p>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0 md:grid-cols-2">
+              {HEARING_TYPES.map((type) => (
+                <ToggleRow
+                  key={type.id}
+                  id={type.id}
+                  label={type.label}
+                  description={type.description}
+                  checked={deadlineToggles[type.id]}
+                  onCheckedChange={(checked) => handleDeadlineToggle(type.id, checked)}
+                  disabled={subTogglesDisabled || updatingDeadlineId === type.id}
+                />
+              ))}
+            </div>
           </div>
         ) : null}
       </div>
