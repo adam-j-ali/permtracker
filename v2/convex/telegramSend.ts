@@ -10,14 +10,16 @@ import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { one, placeholders, query, type Statement } from "./lib/publicMirror";
 import { sendTelegram, telegramToken, tokenReady, type TelegramOutcome } from "./lib/telegramDelivery";
-import { blockMessage, bulletinMessage, caseMessage, matchMessage, receiptMessage, type TelegramMessage } from "./lib/telegramWords";
-import { MATCH_CHANNELS_ON, TELEGRAM_ON } from "../src/lib/alertChannels";
+import { blockMessage, bulletinMessage, caseMessage, employerMessage, matchMessage, queueMessage, receiptMessage, type TelegramMessage } from "./lib/telegramWords";
+import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON } from "../src/lib/alertChannels";
 import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
 import { CASE_LIFETIME, caseWatchStep, decisionEnds } from "./lib/caseWatchRules";
 import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCaseNumber";
 import { MATCH_CAP, matchWindowOpen } from "./lib/pipelineMatch";
 import { REQUESTS_PER_RUN, matchesToTell, wageRequests } from "./lib/pipelineMatchReads";
 import { easternDay } from "./lib/time";
+import { employerUrl, freshMoves, groupMoveRows, readDoc, unheard } from "./employerAlerts";
+import { queueValidator } from "./queuePushAlerts";
 
 /**
  * Every Telegram send (convex/telegramAlerts.ts holds the tables and the design), through the one sender
@@ -31,6 +33,10 @@ import { easternDay } from "./lib/time";
  * - `sweepBulletin`: scheduled by the bulletin email sweep, every hour.
  * - `sweepMatches`: once a day after the match email's run, a PERM case that may follow an issued wage request a chat
  *   follows, by the email's rules; it ends such a follow once the wage determination expires.
+ * - `sendForQueue`: scheduled wherever the queue email's run is (`scheduleQueueChannels` in convex/queueAlerts.ts),
+ *   one message when DOL's queue reaches the month a chat follows, then the follow ends.
+ * - `sweepEmployers`: a few minutes after the employer email's twice-daily sweep, the employer-wide moves a chat
+ *   following an employer hasn't been told.
  *
  * Every message is claimed and charged against the day's sends before it goes (`claimStatus`, `claimBlock`,
  * `claimBulletin`, `claimMatch`), and the claim is put back if the send fails, so overlapping runs send once and a failure is tried
@@ -348,6 +354,120 @@ export const sweepBulletin = internalAction({
       }
     }
     log.info("bulletin Telegram sweep", out);
+    await countRun(ctx, "telegram", { ...out, held });
+    return out;
+  },
+});
+
+/** Every chat whose month DOL's queue has now reached: its one message, then the follow ends, as the email is one email. */
+export const sendForQueue = internalAction({
+  args: {
+    frontier: v.string(),
+    asOf: v.string(),
+    queue: queueValidator,
+    source: v.optional(v.union(v.literal("dol"), v.literal("check"))),
+  },
+  returns: counts,
+  handler: async (ctx, a): Promise<Counts> => {
+    const out = { sent: 0, closed: 0, failed: 0 };
+    if (!TELEGRAM_ON || !QUEUE_CHANNELS_ON) return out;
+    const rows = await ctx.runQuery(internal.telegramAlerts.queueFollows, { queue: a.queue, frontier: a.frontier });
+    if (rows.length === 0) return out;
+    const token = await tokenReady(ctx, "telegramSend.sendForQueue");
+    if (!token) return out;
+    const run = new Run(ctx, token, "telegramSend.sendForQueue.delivery");
+    let held = 0;
+    for (const row of rows) {
+      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
+        held = 1;
+        break;
+      }
+      const claim = await ctx.runMutation(internal.telegramAlerts.claimQueue, { id: row.id });
+      if (claim.spent) {
+        log.error("the day's Telegram messages are spent; queue alerts wait for the next run", out);
+        held = 1;
+        break;
+      }
+      if (!claim.send) continue;
+      const outcome = await run.send(
+        row.chatId,
+        queueMessage({ queue: a.queue, frontier: a.frontier, filingMonth: row.filingMonth, asOf: a.asOf, source: a.source ?? "dol" }),
+      );
+      if (outcome.outcome === "sent") {
+        out.sent++;
+        // The one message went: the follow is done.
+        await ctx.runMutation(internal.telegramAlerts.delivered, { id: row.id, close: true }).catch(() => undefined);
+      } else if (outcome.outcome === "gone") {
+        out.closed++;
+      } else {
+        out.failed++;
+        await ctx.runMutation(internal.telegramAlerts.unclaimQueue, { id: row.id, count: counts5(outcome) });
+      }
+    }
+    log.info("queue Telegram send", out);
+    await countRun(ctx, "telegram", { ...out, held });
+    return out;
+  },
+});
+
+type EmployerFollow = { id: Id<"telegramFollows">; chatId: string; employer: string; employerName: string; told: string[]; followingFrom: string };
+
+/**
+ * Every chat following an employer: the employer-wide moves it hasn't been told, in one message. A few minutes after
+ * the email's twice-daily sweep, from the same census.
+ */
+export const sweepEmployers = internalAction({
+  args: {},
+  returns: counts,
+  handler: async (ctx): Promise<Counts> => {
+    const out = { sent: 0, closed: 0, failed: 0 };
+    if (!TELEGRAM_ON || !EMPLOYER_CHANNELS_ON) return out;
+    const rows: EmployerFollow[] = [];
+    let cursor: string | null = null;
+    for (let pages = 0; pages < MAX_PAGES; pages++) {
+      const page: { rows: EmployerFollow[]; cursor: string; isDone: boolean } = await ctx.runQuery(internal.telegramAlerts.employerFollows, { cursor });
+      rows.push(...page.rows);
+      if (page.isDone) break;
+      cursor = page.cursor;
+    }
+    if (rows.length === 0) return out;
+    const doc = await readDoc().catch(async (error: unknown) => {
+      await recordError(ctx, "action", "telegramSend.sweepEmployers.read", error);
+      return null;
+    });
+    if (!doc) return out;
+    const moves = freshMoves(doc, easternDay());
+    const owed = rows.map((r) => ({ ...r, news: unheard(moves.get(r.employer), r.told, r.followingFrom) })).filter((r) => r.news.length > 0);
+    if (owed.length === 0) return out;
+    const token = await tokenReady(ctx, "telegramSend.sweepEmployers");
+    if (!token) return out;
+    const run = new Run(ctx, token, "telegramSend.sweepEmployers.delivery");
+    let held = 0;
+    for (const row of owed) {
+      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
+        held = 1;
+        break;
+      }
+      const claim = await ctx.runMutation(internal.telegramAlerts.claimEmployer, { id: row.id, keys: row.news.map((m) => m.key) });
+      if (claim.spent) {
+        log.error("the day's Telegram messages are spent; employer moves wait for the next sweep", out);
+        held = 1;
+        break;
+      }
+      if (claim.keys.length === 0) continue;
+      const news = row.news.filter((m) => claim.keys.includes(m.key));
+      const outcome = await run.send(row.chatId, employerMessage({ employerName: row.employerName, url: employerUrl(row.employer), rows: groupMoveRows(news) }));
+      if (outcome.outcome === "sent") {
+        out.sent++;
+        await ctx.runMutation(internal.telegramAlerts.delivered, { id: row.id, close: false }).catch(() => undefined);
+      } else if (outcome.outcome === "gone") {
+        out.closed++;
+      } else {
+        out.failed++;
+        await ctx.runMutation(internal.telegramAlerts.unclaimBlock, { id: row.id, keys: claim.keys, count: counts5(outcome) });
+      }
+    }
+    log.info("employer Telegram sweep", out);
     await countRun(ctx, "telegram", { ...out, held });
     return out;
   },

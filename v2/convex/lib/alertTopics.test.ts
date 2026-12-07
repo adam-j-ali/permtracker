@@ -46,7 +46,7 @@ describe("alert topics", () => {
   });
 
   it("say which topics each channel doesn't carry yet", () => {
-    expect(topicsWithout("telegram")).toEqual(["queue", "employer"]);
-    expect(topicsWithout("push")).toEqual(["queue", "employer"]);
+    expect(topicsWithout("telegram")).toEqual([]);
+    expect(topicsWithout("push")).toEqual([]);
   });
 });

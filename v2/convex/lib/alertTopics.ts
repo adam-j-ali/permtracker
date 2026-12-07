@@ -11,7 +11,13 @@
 import type { AlertKind } from "./alertKinds";
 
 /** The browser-notification table each topic keeps its follows in. */
-export type PushTable = "caseStatusPushAlerts" | "bulletinPushAlerts" | "uscisPushAlerts" | "blockPushAlerts";
+export type PushTable =
+  | "caseStatusPushAlerts"
+  | "bulletinPushAlerts"
+  | "uscisPushAlerts"
+  | "blockPushAlerts"
+  | "queuePushAlerts"
+  | "employerPushAlerts";
 
 export interface AlertTopic {
   /** The email alert's kind, and the `kind` in its emailed links. */
@@ -27,9 +33,10 @@ export const ALERT_TOPICS = {
   receipt: { email: "uscis", push: "uscisPushAlerts", telegram: "receipt" },
   block: { email: "block", push: "blockPushAlerts", telegram: "block" },
   bulletin: { email: "bulletin", push: "bulletinPushAlerts", telegram: "bulletin" },
-  // Email only so far: DOL's PERM line moving, and an employer's new filings.
-  queue: { email: "queue", push: null, telegram: null },
-  employer: { email: "employer", push: null, telegram: null },
+  // DOL's queue reaching a filing month (convex/queuePushAlerts.ts), and DOL moving one employer's cases as a group
+  // (convex/employerPushAlerts.ts).
+  queue: { email: "queue", push: "queuePushAlerts", telegram: "queue" },
+  employer: { email: "employer", push: "employerPushAlerts", telegram: "employer" },
   // A PERM that may follow a watched wage request (convex/lib/pipelineMatch.ts) rides on the wage request's own follow
   // on every channel: the email's case alert, the browser's case notification and the chat's case follow, so it has no
   // table or kind of its own (RIDES_ON_CASE).

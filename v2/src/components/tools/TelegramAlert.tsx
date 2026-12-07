@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowSquareOutIcon, CaretRightIcon, TelegramLogoIcon, WarningIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
-import { TELEGRAM_ON } from "@/lib/alertChannels";
+import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON } from "@/lib/alertChannels";
 import { convexSiteUrl } from "@/lib/convexSite";
 import { isPermWageRequest } from "@/lib/flagCaseNumber";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,13 @@ import { cn } from "@/lib/utils";
  * while TELEGRAM_ON is off.
  */
 
-export type TelegramPath = "/case-alert/telegram" | "/uscis-alert/telegram" | "/block-alert/telegram" | "/bulletin-alert/telegram";
+export type TelegramPath =
+  | "/case-alert/telegram"
+  | "/uscis-alert/telegram"
+  | "/block-alert/telegram"
+  | "/bulletin-alert/telegram"
+  | "/queue-alert/telegram"
+  | "/employer-alert/telegram";
 
 type State = { kind: "idle" } | { kind: "working" } | { kind: "ready"; url: string } | { kind: "refused"; message: string };
 
@@ -142,6 +148,40 @@ export function BulletinTelegramAlert({ category, country, className }: { catego
       path="/bulletin-alert/telegram"
       fields={{ category, country }}
       explanation="When a new visa bulletin moves this line's cutoff, our Telegram bot sends one message saying where it went."
+      className={className}
+    />
+  );
+}
+
+/** DOL's queue reaching the month picked on the form (convex/telegramAlerts.ts, kind "queue"). Off with its switch. */
+export function QueueTelegramAlert({
+  queue,
+  filingMonth,
+  className,
+}: {
+  queue: "perm" | "pwd-oews" | "pwd-nonoews";
+  filingMonth: string;
+  className?: string;
+}) {
+  if (!QUEUE_CHANNELS_ON) return null;
+  return (
+    <TelegramAlert
+      path="/queue-alert/telegram"
+      fields={{ queue, filingMonth }}
+      explanation="Our Telegram bot sends one message when DOL's queue reaches the month you picked above, and nothing after it."
+      className={className}
+    />
+  );
+}
+
+/** DOL moving one employer's cases as a group (kind "employer"). The route looks the employer's name up itself. */
+export function EmployerTelegramAlert({ slug, className }: { slug: string; className?: string }) {
+  if (!EMPLOYER_CHANNELS_ON) return null;
+  return (
+    <TelegramAlert
+      path="/employer-alert/telegram"
+      fields={{ employer: slug }}
+      explanation="Our Telegram bot sends one message on a day DOL moves this employer's cases as a group: five or more put on hold or taken off it, or a large batch decided."
       className={className}
     />
   );

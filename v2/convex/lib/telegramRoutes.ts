@@ -1,8 +1,9 @@
 /**
  * The Telegram alerts' HTTP routes (convex/telegramAlerts.ts), added to the router in convex/http.ts.
  *
- * - The forms' links: POST /case-alert/telegram, /uscis-alert/telegram, /block-alert/telegram and
- *   /bulletin-alert/telegram, under the alert paths so nginx's forms relay, next.config's rewrite and the defense's
+ * - The forms' links: POST /case-alert/telegram, /uscis-alert/telegram, /block-alert/telegram,
+ *   /bulletin-alert/telegram, /queue-alert/telegram and /employer-alert/telegram (whose employer's name is looked up
+ *   here from the slug, as the email follow's is), under the alert paths so nginx's forms relay, next.config's rewrite and the defense's
  *   SECTION_NEVER already cover them. Each makes a random one-time code here (an action has real randomness; a
  *   mutation doesn't), hands its hash and what to follow to `startLink`, and answers with the t.me link. 404 while
  *   TELEGRAM_ON is off, before anything is read.
@@ -18,6 +19,8 @@ import type { HttpRouter } from "convex/server";
 import { internal } from "../_generated/api";
 import { httpAction } from "../_generated/server";
 import { checkTarget } from "../telegramAlerts";
+import { employerNameFor } from "../employerAlerts";
+import { recordError } from "./errorRecording";
 import { callerIp } from "./callerIp";
 import { ipHash } from "./ipHash";
 import { botUsername, telegramToken, webhookSecret } from "./telegramDelivery";
@@ -34,6 +37,9 @@ const LINK_ROUTES: { path: string; kind: TelegramKind; fields: Record<string, nu
   { path: "/uscis-alert/telegram", kind: "receipt", fields: { receipt: 40 } },
   { path: "/block-alert/telegram", kind: "block", fields: { block: 16, form: 16 } },
   { path: "/bulletin-alert/telegram", kind: "bulletin", fields: { category: 8, country: 16 } },
+  { path: "/queue-alert/telegram", kind: "queue", fields: { queue: 16, filingMonth: 7 } },
+  // The employer's slug only: its name comes from our records below, never from the form.
+  { path: "/employer-alert/telegram", kind: "employer", fields: { employer: 120 } },
 ];
 
 const NOT_READY = "Telegram alerts aren't ready right now. Email alerts work today.";
@@ -111,6 +117,19 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
         // Shape here too, so a bad number answers before the bot is asked anything.
         const checked = checkTarget({ kind: route.kind, ...target });
         if (!checked.ok) return json({ ok: false, message: checked.message }, 400);
+        if (route.kind === "employer") {
+          // The employer's name, from our own records: an employer we don't hold is refused, and nothing the form
+          // typed ever reaches a message.
+          let name: string | null;
+          try {
+            name = await employerNameFor(target.employer ?? "");
+          } catch (error) {
+            await recordError(ctx, "webhook", "telegramRoutes.employerLookup", error);
+            return json({ ok: false, message: "We can't check that employer right now. Please try again shortly.", throttled: true }, 503);
+          }
+          if (!name) return json({ ok: false, message: "We don't know that employer." }, 400);
+          target.employerName = name.slice(0, 200);
+        }
 
         const token = telegramToken();
         const bot = token ? await botUsername(token) : null;

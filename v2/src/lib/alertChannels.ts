@@ -34,6 +34,8 @@ export const TELEGRAM_ON = true;
  * - EMPLOYER_CHANNELS_ON: DOL moving cases for one employer (convex/employerAlerts.ts).
  */
 export const MATCH_CHANNELS_ON = true;
+export const QUEUE_CHANNELS_ON = true;
+export const EMPLOYER_CHANNELS_ON = true;
 
 /** Where Telegram alerts stop, said the same in Settings and on /prefs (convex/lib/mailPages.ts) while the switch is on. */
 export const TELEGRAM_STOP_LINE =
