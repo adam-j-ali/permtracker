@@ -14,6 +14,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
+import { firstThatFits } from "@/lib/describe";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { fitTitle, metadataTitle } from "@/lib/pageTitle";
@@ -54,7 +55,13 @@ export async function generateMetadata({ params }: { params: Promise<{ court: st
       ? [(n) => `${n} Backlog and Decisions`, (n) => `${n} Backlog`, (n) => n]
       : [(n) => `${n} Immigration Court Backlog`, (n) => `${n} Immigration Court`, (n) => n],
   );
-  const description = `${formatInt(c.pending)} cases waiting at the ${heading(c)}, what it decided each year, its median wait for a decision and how its decisions ended, from EOIR's case file.`;
+  // The longest that fits in what a search result shows (all 79 courts fit one of these at 127 to 155 characters).
+  const waiting = formatInt(c.pending);
+  const description = firstThatFits([
+    `${waiting} cases waiting at the ${heading(c)}: what it decided each year, its median wait and how its decisions ended, from EOIR's case file.`,
+    `${waiting} cases waiting at the ${heading(c)}, what it decided each year, its wait and how its decisions ended, from EOIR.`,
+    `${waiting} cases waiting at the ${heading(c)}: its decisions each year, its wait and how they ended, from EOIR.`,
+  ]);
   const path = courtHref(c);
   return withSocialCard(
     {
