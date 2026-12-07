@@ -617,6 +617,26 @@ describe("the alerts", () => {
     expect(alerts()).toHaveLength(1);
   });
 
+  it("stop for an address on the blocklist after its one refused send, and charge the pool nothing more", async () => {
+    vi.stubEnv("BLOCKED_EMAILS", PERSON);
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A, "Case Was Received");
+    await post(t, [result(A, "Case Was Approved", "approved")]);
+    await drain(t);
+    expect(alerts()).toHaveLength(0);
+    // The address can never take mail: the watch ends instead of being tried every 30 minutes forever.
+    expect(await watches(t)).toHaveLength(0);
+    const charged = () =>
+      t.run(async (ctx) =>
+        (await ctx.db.query("rateLimits").collect()).filter((r) => r.action === BUDGETS.uscisAlert.key).length,
+      );
+    const before = await charged();
+    vi.advanceTimersByTime(HOUR);
+    expect(await t.mutation(internal.uscisAlerts.sendDue, {})).toEqual({ addresses: 0 });
+    await drain(t);
+    expect(await charged()).toBe(before);
+  });
+
   it("keep watching a year after a final status, then end the watch", async () => {
     const t = createTestContext();
     await seedWatch(t, PERSON, A, "Case Was Approved");

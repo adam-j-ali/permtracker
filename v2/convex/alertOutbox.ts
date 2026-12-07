@@ -433,6 +433,10 @@ export const sendBundles = internalAction({
         }, { refs: items.map((i) => i.ref) });
         if (result.error) {
           failed += 1;
+          // An address on the blocklist can never take mail: its follows end, as a direct send's do (deliverAlert).
+          if (result.error.name === "EmailBlocked") {
+            await ctx.runMutation(internal.undeliverable.stopMailTo, { emails: [email], reason: "blocked" });
+          }
           const gaveUp = await ctx.runMutation(internal.alertOutbox.markAttempt, {
             ids,
             error: `${result.error.name}: ${result.error.message}`,
