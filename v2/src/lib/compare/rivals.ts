@@ -58,6 +58,15 @@ import type { Tracker } from "./trackers";
  * links. H1BPerm's search, employer and law firm pages answered every request with Cloudflare's check. Its LCA mark now
  * rests on its statistics page. Its H-2B mark keeps the law firm page it was read on November 3. The December 2026
  * bulletin's figures were checked against State's bulletin as this site's own reading stored it.
+ *
+ * December 6: three more join. PERMTime (registered Aug 14 2026, no operator named) and Track My PERM (Wikivec Inc.,
+ * registered Oct 18 2026) go in the PERM list, Inmigreat in the green card list. Each was read by plain GET requests,
+ * robots.txt first, nothing submitted, signed up for or signed in to: every URL in PERMTime's sitemap, Track My PERM's
+ * 13 pages that aren't employer pages plus one employer page, and 30 of Inmigreat's English pages with its App Store
+ * listing (`~/.claude/explanations/20261206_rivals_articles/raw/`, a folder per site). TrackMyI140 was read again the
+ * same night (homepage, About, Pro, the install page and its daily block page) and its row is re-dated to that reading:
+ * Pro now checks 4 times a day and sends a phone notification from the installed site. Each quote was matched word for
+ * word against the page's text with its inline tags taken out. MyCasesHub keeps its November 29 reading.
  */
 
 const PU = "https://permupdate.com";
@@ -81,11 +90,15 @@ const TMV = "https://trackmyvisa.com";
 const MCH = "https://mycaseshub.com";
 const TMI = "https://trackmyi140.com";
 const IV = "https://usciscasetracker.com";
+const PMT = "https://permtime.com";
+const TMP = "https://trackmyperm.com";
+const IG = "https://www.inmigreat.com";
 /** App store listings, kept in one object so the stores' own hosts never read as a tracker's address. */
 const STORE = {
   tmvIos: "https://apps.apple.com/us/app/track-my-visa/id6802897282",
   ivIos: "https://apps.apple.com/us/app/case-tracker-for-uscis-nvc/id921827126",
   ivPlay: "https://play.google.com/store/apps/details?id=com.saldous.casetracker",
+  igIos: "https://apps.apple.com/us/app/inmigreat-case-tracker/id6450058436",
 };
 
 export const RIVALS: readonly Tracker[] = [
@@ -435,6 +448,96 @@ export const RIVALS: readonly Tracker[] = [
       "A decision month from a filing date, with a public backtest of its own errors",
       "English, Chinese and Spanish",
       "Every figure dated, with JSON and CSV files to download",
+    ],
+  },
+  {
+    slug: "permtime",
+    name: "PERMTime",
+    url: PMT,
+    operator: null,
+    price: "Free",
+    group: "perm",
+    checkedOn: "2026-12-06",
+    newestData: {
+      day: "2026-10-05",
+      note: "DOL's processing times as of October 5, under its own badge reading Update needed",
+      evidence: { url: PMT, quote: "Official DOL data through October 5, 2026" },
+    },
+    cells: {
+      lookup: { mark: "no", note: "No case lookup. It compares a filing month with DOL's queue", evidence: { url: `${PMT}/case-status`, quote: "PERMTime does not collect a case number." } },
+      pending: { mark: "partial", note: "DOL's count of PERM wage requests still waiting, by month, as DOL printed it on September 30. No PERM cases", evidence: { url: `${PMT}/pwd`, quote: "Published remaining PWD requests" } },
+      source: { mark: "partial", note: "DOL's published processing times, not each case's status", evidence: { url: PMT, quote: "Data sourced from DOL FLAG. Public queue context, not individual case status." } },
+      uscis: { mark: "no", note: "PERM and wage requests only, across the 15 pages in its sitemap", evidence: { url: `${PMT}/sitemap.xml` } },
+      wage: { mark: "partial", note: "DOL's wage-request months and the requests left, as of DOL's September 30 page. No lookup or estimate", evidence: { url: `${PMT}/pwd`, quote: "Published PWD queue snapshot" } },
+      lca: { mark: "no", note: "No LCA pages among the 15 in its sitemap", evidence: { url: `${PMT}/sitemap.xml` } },
+      seasonal: { mark: "no", note: "No H-2A or H-2B pages among the 15 in its sitemap", evidence: { url: `${PMT}/sitemap.xml` } },
+      alerts: { mark: "no", note: "No email sign-up on any of its 15 pages", evidence: { url: `${PMT}/sitemap.xml` } },
+      push: { mark: "no", note: "No notification offer on any of its 15 pages", evidence: { url: `${PMT}/sitemap.xml` } },
+      bulletinAlerts: { mark: "no", note: "No visa bulletin on any of its 15 pages", evidence: { url: `${PMT}/sitemap.xml` } },
+      employers: { mark: "no", note: "No employer pages among the 15 in its sitemap", evidence: { url: `${PMT}/sitemap.xml` } },
+      bulletin: { mark: "no", note: "No visa bulletin on any of its 15 pages", evidence: { url: `${PMT}/sitemap.xml` } },
+      community: { mark: "no", note: "No timelines, reports or forum on any of its 15 pages", evidence: { url: `${PMT}/sitemap.xml` } },
+      attorney: { mark: "no", note: "No case or deadline tool on any of its 15 pages", evidence: { url: `${PMT}/sitemap.xml` } },
+      app: { mark: "no", note: "No app or install offer on its pages", evidence: { url: PMT } },
+      languages: { mark: "no", note: "English only", evidence: { url: PMT } },
+      noAccount: { mark: "yes", note: "No account anywhere. It takes a month, never a case number", evidence: { url: PMT, quote: "No case number required" } },
+      free: { mark: "yes", note: "No price, plan or sign-up on any of its 15 pages", evidence: { url: `${PMT}/sitemap.xml` } },
+      noAds: { mark: "yes", note: "No ad code in the pages read", evidence: { url: PMT } },
+      openData: { mark: "no", note: "No download or API on any of its 15 pages", evidence: { url: `${PMT}/sitemap.xml` } },
+    },
+    bestFor: "Comparing your PERM filing month with the month DOL last said it was reviewing",
+    dataFrom: "DOL's published PERM and wage-request processing times",
+    beatsUs: [],
+    strengths: [
+      "Keeps DOL's analyst review, audit and reconsideration queues apart, as DOL publishes them",
+      "A dated table of DOL's processing-times publications since January 2026, with the source of each row",
+      "Says plainly on its own page when its figures are waiting for DOL's next update",
+    ],
+  },
+  {
+    slug: "trackmyperm",
+    name: "Track My PERM",
+    url: TMP,
+    operator: "Wikivec Inc.",
+    price: "Free, with Case Watch email updates at $19 once",
+    group: "perm",
+    checkedOn: "2026-12-06",
+    newestData: {
+      day: "2026-10-21",
+      note: "DOL's processing-times page as it last read it",
+      evidence: { url: `${TMP}/processing-times`, quote: "From DOL's FLAG processing-times page, as of Oct 21, 2026" },
+    },
+    cells: {
+      lookup: { mark: "partial", note: "A FLAG case number gives an estimate from the filing date the number holds. It doesn't show the case's status", evidence: { url: TMP, quote: "Date DOL received your PERM or your case number" } },
+      pending: { mark: "partial", note: "DOL's count of PERM wage requests still waiting, by month. PERM cases only once decided, from DOL's files", evidence: { url: `${TMP}/prevailing-wage-processing-time`, quote: "Requests still waiting" } },
+      source: { mark: "partial", note: "DOL's processing-times page and its quarterly disclosure files, not each case's status", evidence: { url: `${TMP}/about`, quote: "DOL's PERM disclosure files" } },
+      uscis: { mark: "no", note: "PERM only. Its own list of what it doesn't cover names USCIS forms", evidence: { url: `${TMP}/llms.txt`, quote: "USCIS forms (I-140, I-485), the Visa Bulletin, and legal advice." } },
+      wage: { mark: "yes", note: "DOL's PERM wage-request queue, the requests left by month and an estimate for a request date, as of DOL's September 30 page", evidence: { url: `${TMP}/prevailing-wage-processing-time`, quote: "Enter the date your employer or attorney filed the prevailing wage request." } },
+      lca: { mark: "no", note: "Level I to IV wages and the H-1B lottery weight for a salary, from DOL's wage data. No LCA lookup or LCA figures", evidence: { url: `${TMP}/h1b-wage-level`, quote: "Add the offered salary to see the highest level it meets and its weight in the H-1B lottery." } },
+      seasonal: { mark: "no", note: "No H-2A or H-2B pages among the 1,617 in its sitemap", evidence: { url: `${TMP}/sitemap.xml` } },
+      alerts: { mark: "partial", note: "Case Watch, $19 once: an email after each monthly DOL update with a new estimate, not on a status change. A free monthly update too", evidence: { url: `${TMP}/case-watch`, quote: "An email after every DOL update with your new estimate" } },
+      push: { mark: "no", note: "Email only, on the pages read", evidence: { url: `${TMP}/case-watch` } },
+      bulletinAlerts: { mark: "no", note: "Its own list of what it doesn't cover names the visa bulletin", evidence: { url: `${TMP}/llms.txt`, quote: "USCIS forms (I-140, I-485), the Visa Bulletin, and legal advice." } },
+      employers: { mark: "partial", note: "Employers with 3 or more PERM decisions from October 2024 to June 2026, decided cases only", evidence: { url: TMP, quote: "12,192 employers with 3 or more PERM decisions between Oct 1, 2024 and Jun 30, 2026" } },
+      bulletin: { mark: "no", note: "Its own list of what it doesn't cover names the visa bulletin", evidence: { url: `${TMP}/llms.txt`, quote: "USCIS forms (I-140, I-485), the Visa Bulletin, and legal advice." } },
+      community: { mark: "no", note: "No timelines, reports or forum on the pages read", evidence: { url: `${TMP}/about` } },
+      attorney: { mark: "no", note: "No case or deadline tool for attorneys on the pages read", evidence: { url: `${TMP}/about` } },
+      app: { mark: "no", note: "No phone app or install offer. It works inside Claude and ChatGPT as a connector", evidence: { url: `${TMP}/connect` } },
+      languages: { mark: "no", note: "English only", evidence: { url: TMP } },
+      noAccount: { mark: "yes", evidence: { url: `${TMP}/privacy`, quote: "There is no account." } },
+      free: { mark: "partial", note: "The estimator, pages and connector are free. Case Watch is $19 once", evidence: { url: `${TMP}/case-watch`, quote: "Case Watch, $19 once" } },
+      noAds: { mark: "yes", note: "No ad code in the pages read", evidence: { url: `${TMP}/privacy` } },
+      openData: { mark: "partial", note: "A free connector for Claude, ChatGPT and other MCP apps. No download or REST API", evidence: { url: `${TMP}/docs`, quote: "Track My PERM is a remote MCP server (Streamable HTTP) with five read-only tools" } },
+    },
+    bestFor: "An estimated PERM decision window from a filing date or case number, also inside Claude",
+    dataFrom: "DOL's published processing times and quarterly PERM files",
+    beatsUs: [],
+    strengths: [
+      "A decision window from a filing date or a FLAG case number, with how firm it is",
+      "Every DOL processing-times update since November 2023 in one dated table",
+      "How each filing month was decided: certified, denied, and the day half were decided",
+      "Employer records with the certified share, median days and median offered wage",
+      "A free connector for Claude and ChatGPT with five read-only tools",
     ],
   },
   {
@@ -863,11 +966,15 @@ export const RIVALS: readonly Tracker[] = [
     slug: "trackmyi140",
     name: "TrackMyI140",
     url: TMI,
-    operator: null,
-    price: "Free with ads, and a paid Pro plan that removes them and adds status emails",
+    operator: "a founder named only as Anto",
+    price: "Free with ads, and Pro at $4.99 a month ($3.99 for accounts made by December 31) without ads, with status emails",
     group: "greenCard",
-    checkedOn: "2026-11-29",
-    newestData: { day: null, note: "No data stamp on the pages read" },
+    checkedOn: "2026-12-06",
+    newestData: {
+      day: "2026-12-05",
+      note: "Its daily I-140 block page's own snapshot line",
+      evidence: { url: `${TMI}/daily-block`, quote: "Snapshot for 2026-12-05 (most recent complete day)" },
+    },
     cells: {
       lookup: { mark: "partial", note: "I-140 receipts, and I-129 and I-485 receipts filed online. No DOL case lookup", evidence: { url: TMI, quote: "Works for I-140 receipts and for I-129 receipts filed online (IOE)." } },
       pending: { mark: "partial", note: "USCIS cases it tracks, by receipt block. Nothing on PERM", evidence: { url: TMI, quote: "Public USCIS case statuses for I-140 and I-129 petitions and I-485 applications, grouped by receipt block" } },
@@ -876,26 +983,29 @@ export const RIVALS: readonly Tracker[] = [
       wage: { mark: "no", note: "USCIS petitions and applications only, on the pages read", evidence: { url: TMI } },
       lca: { mark: "no", note: "It tracks USCIS's I-129 petitions. DOL's LCAs aren't in it", evidence: { url: TMI, quote: "USCIS statuses don’t say whether a petition is H-1B, L-1 or O-1." } },
       seasonal: { mark: "no", note: "Its I-129 tracker can't tell an H-2A or H-2B petition from the rest. No DOL applications", evidence: { url: TMI, quote: "USCIS statuses don’t say whether a petition is H-1B, L-1 or O-1." } },
-      alerts: { mark: "partial", note: "On Pro: up to 3 cases checked twice a day, with an email when one changes. Free accounts get a weekly email", evidence: { url: `${TMI}/privacy`, quote: "check up to 3 of the cases you follow twice a day, email you when their status changes" } },
-      push: { mark: "no", note: "Emails only, on the pages read", evidence: { url: `${TMI}/privacy` } },
+      alerts: { mark: "partial", note: "On Pro: up to 3 cases checked 4 times a day, with an email when one changes", evidence: { url: `${TMI}/pro`, quote: "We check up to 3 of the cases you follow 4 times a day, every 6 hours" } },
+      push: { mark: "partial", note: "On Pro: a phone notification from the site installed on the home screen when a case changes", evidence: { url: `${TMI}/app`, quote: "Notifications with Pro: when your own case status changes, and when the weekly report is out every Sunday." } },
       bulletinAlerts: { mark: "no", note: "No visa bulletin on the pages read", evidence: { url: TMI } },
       employers: { mark: "no", note: "No employer pages on the pages read", evidence: { url: TMI } },
       bulletin: { mark: "no", note: "No visa bulletin on the pages read", evidence: { url: TMI } },
       community: { mark: "no", note: "No timelines, reports or forum on the pages read", evidence: { url: `${TMI}/about` } },
       attorney: { mark: "no", note: "No case or deadline tool for attorneys on the pages read", evidence: { url: TMI } },
-      app: { mark: "partial", note: "Installs from the browser. None found in Apple's App Store search", evidence: { url: TMI, quote: "Install the app" } },
+      app: { mark: "partial", note: "Installs from the browser to the home screen. No app-store app", evidence: { url: `${TMI}/app`, quote: "Nothing to download from a store." } },
       languages: { mark: "yes", note: "English and Spanish", evidence: { url: TMI, quote: "Every dashboard and copy available in English and Spanish." } },
       noAccount: { mark: "yes", note: "A lookup needs no account. Following a case needs a free one", evidence: { url: `${TMI}/about`, quote: "Look up any receipt number and see every status change we have recorded, then follow your cases from a free account." } },
-      free: { mark: "partial", note: "Free with ads. Pro removes them and adds status emails", evidence: { url: TMI, quote: "With an ad blocker on, the information is limited until you allow ads on trackmyi140.com or go Pro." } },
+      free: { mark: "partial", note: "Free with ads. Pro removes them and adds status emails and phone notifications", evidence: { url: TMI, quote: "With an ad blocker on, the information is limited until you allow ads on trackmyi140.com or go Pro." } },
       noAds: { mark: "no", note: "Display ads, and less shown to anyone blocking them", evidence: { url: TMI, quote: "We show a few unobtrusive ads to cover our hosting costs and keep case tracking free." } },
       openData: { mark: "no", note: "No download or API offered on the pages read", evidence: { url: TMI } },
     },
-    bestFor: "Watching an I-140 receipt block move, with a forecast for your case",
+    bestFor: "Watching an I-140, I-129 or I-485 receipt block move, with a forecast for an I-140",
     dataFrom: "USCIS's public case status page, grouped by receipt block",
-    beatsUs: ["The whole site in Spanish as well as English. Ours is in English only"],
+    beatsUs: [
+      "A decision forecast for an I-140 receipt that states its own average error (96 days) and a confidence level. Ours has no forecast for a receipt",
+      "The whole site in Spanish as well as English. Ours is in English only",
+    ],
     strengths: [
-      "Approvals, RFEs and daily activity for each I-140 receipt block",
-      "A decision forecast for an I-140 with a range, checked each day against real decisions",
+      "Approvals, RFEs and denials for each I-140 and I-129 receipt block, day by day, with a note when USCIS posts nothing on a weekend",
+      "A decision forecast for an I-140 with a range and a stated average error, checked each day against real decisions",
       "Your I-140's place in line",
       "The whole site in English and Spanish",
     ],
@@ -943,6 +1053,56 @@ export const RIVALS: readonly Tracker[] = [
       "A notification when a new visa bulletin is out",
       "The statuses of a range of receipts around yours",
       "A civics quiz for the citizenship interview",
+    ],
+  },
+  {
+    slug: "inmigreat",
+    name: "Inmigreat",
+    url: IG,
+    operator: "Inmigreat LLC, a Florida company in Miami",
+    price: "Free, with Pro at $6.99 a month or $29.99 a year in its app, and a paid service for attorneys",
+    group: "greenCard",
+    checkedOn: "2026-12-06",
+    newestData: {
+      day: "2026-12-06",
+      note: "Its receipt block figures",
+      evidence: { url: `${IG}/en/case-status/block/ioe0912/`, quote: "Data as of 2026-12-06" },
+    },
+    cells: {
+      lookup: { mark: "partial", note: "A USCIS receipt shows its block's figures on the site. The case itself, and a court case by A-number, are in its app. No DOL case lookup", evidence: { url: `${IG}/en/`, quote: "Enter your receipt number and see how your block is moving" } },
+      pending: { mark: "partial", note: "The share of each receipt block still waiting among the cases it checks, and USCIS's pending counts by form and office. Nothing on PERM", evidence: { url: `${IG}/en/statistics/`, quote: "My Block shows you, every day, how many people from your same filing date were approved and how many are still waiting." } },
+      source: { mark: "no", note: "USCIS's case status, USCIS's reports and the immigration courts' data. Nothing from DOL", evidence: { url: `${IG}/en/privacy/`, quote: "We retrieve case status through the official USCIS Case Status API" } },
+      uscis: { mark: "yes", note: "Free in its phone app: the case's history and a notification when it changes. On the site, the receipt's block", evidence: { url: STORE.igIos, quote: "Add your receipt number (I-485, I-130, I-765, I-131, N-400, I-589, I-821 TPS, parole and more) and see your full case history." } },
+      wage: { mark: "no", note: "No DOL wage requests among its 2,182 English pages: receipt blocks, judges, courts, field offices, TPS and guides", evidence: { url: `${IG}/sitemap-index.xml` } },
+      lca: { mark: "no", note: "No LCA pages among its 2,182 English pages", evidence: { url: `${IG}/sitemap-index.xml` } },
+      seasonal: { mark: "no", note: "No H-2A or H-2B pages among its 2,182 English pages", evidence: { url: `${IG}/sitemap-index.xml` } },
+      alerts: { mark: "partial", note: "A weekly email on how a receipt block moves. A case's own alerts are phone notifications in its app", evidence: { url: `${IG}/en/case-status/block/ioe0912/`, quote: "Once a week we email you how much the approved share went up and how RFEs and interviews are going." } },
+      push: { mark: "yes", note: "Phone notifications in its app when a USCIS or immigration court case changes. Pro checks more often", evidence: { url: STORE.igIos, quote: "Instant alerts when USCIS changes your status." } },
+      bulletinAlerts: { mark: "no", note: "No visa bulletin alert on the pages read or in its App Store listing", evidence: { url: STORE.igIos } },
+      employers: { mark: "no", note: "No employer pages among its 2,182 English pages", evidence: { url: `${IG}/sitemap-index.xml` } },
+      bulletin: { mark: "partial", note: "A guide to how the bulletin works, and the bulletin among its named sources. No page of current dates in its sitemaps", evidence: { url: `${IG}/en/methodology/`, quote: "the Visa Bulletin and its priority dates" } },
+      community: { mark: "yes", note: "Groups by case type in its app, linked from the site", evidence: { url: STORE.igIos, quote: "Groups for I-485, asylum, parole, TPS, N-400 and court." } },
+      attorney: { mark: "partial", note: "A paid service for attorneys: case tracking with bulk import, immigration judge data and leads from its users. Priced by demo. No PERM deadlines", evidence: { url: `${IG}/en/pro/`, quote: "Import hundreds of receipt numbers in one upload." } },
+      app: { mark: "yes", note: "iPhone and Android apps", evidence: { url: `${IG}/en/`, quote: "Download the app iOS Android" } },
+      languages: { mark: "yes", note: "English, Spanish and Portuguese in its app. The site is in English and Spanish", evidence: { url: STORE.igIos, quote: "in English, Spanish or Portuguese" } },
+      noAccount: { mark: "yes", note: "Block figures, judges, courts and statistics on the site need no account. Following a case is in its app", evidence: { url: `${IG}/en/judges/`, quote: "No account and no cost." } },
+      free: { mark: "partial", note: "Free app and site. Pro is $6.99 a month or $29.99 a year, with one-off in-app purchases up to $350", evidence: { url: `${IG}/en/compare/`, quote: "$6.99/month or $29.99/year" } },
+      noAds: { mark: "yes", note: "No ad code in the pages read, and no ads in its app by its listing", evidence: { url: STORE.igIos, quote: "Official data, no rumors, no ads." } },
+      openData: { mark: "yes", note: "A free API, an MCP server, and CSV and JSON files", evidence: { url: `${IG}/en/developers/`, quote: "No cost, no key, read-only, under a CC BY 4.0 license." } },
+    },
+    bestFor: "Following a USCIS or immigration court case on a phone, with your receipt block and your judge",
+    dataFrom: "USCIS's case status and reports, and the immigration courts' own data",
+    beatsUs: [
+      "Immigration court figures: every judge's and court's decisions from the courts' own data. Ours has none yet",
+      "iPhone and Android apps in the stores. Ours installs from the browser",
+      "The site and app in Spanish, and the app in Portuguese, as well as English. Ours is in English only",
+    ],
+    strengths: [
+      "A page for each USCIS receipt block it checks, with the share approved and a weekly email",
+      "Profiles of 912 immigration judges and 71 courts from the courts' own data, free with no account",
+      "A page for each USCIS field office, with its rank and its pending cases by category",
+      "A free API, an MCP server and downloadable files under CC BY 4.0",
+      "iPhone and Android apps in English, Spanish and Portuguese",
     ],
   },
 ];
