@@ -54,8 +54,9 @@ import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
  * beyond the follow it asks for, and the name and username Telegram sends with each message are never stored.
  *
  * WAYS OUT. /stop in the chat (it works whatever the switch says), blocking the bot (the next send is refused and
- * closes the chat's follows), five failed sends in a row, DOL deciding a case, and a receipt's watches retiring a year
- * after its final status.
+ * closes the chat's follows), five failed sends in a row, a DOL case going a year after its decision with nothing new
+ * (convex/lib/caseWatchRules.ts, as the email alert does), and a receipt's watches retiring a year after its final
+ * status.
  *
  * Off until the Privacy Policy describes it (TELEGRAM_ON in src/lib/alertChannels.ts).
  */
@@ -242,8 +243,9 @@ async function startFollow(ctx: MutationCtx, chatId: string, target: TelegramTar
   // Each kind's baseline, so the first message is the next change, never what the page already showed.
   const now = Date.now();
   // Every detector reset: a chat back after /stop starts again, never told about the gap.
-  const fresh: { lastSeenStatus?: string; toldKeys?: string[]; lastSeenBulletin?: string; lastSeenCutoff?: string } = {
+  const fresh: { lastSeenStatus?: string; decidedAt?: number; toldKeys?: string[]; lastSeenBulletin?: string; lastSeenCutoff?: string } = {
     lastSeenStatus: undefined,
+    decidedAt: undefined,
     toldKeys: undefined,
     lastSeenBulletin: undefined,
     lastSeenCutoff: undefined,
@@ -409,6 +411,7 @@ const sweepRow = v.object({
   id: v.id("telegramFollows"),
   chatId: v.string(),
   caseNumber: v.optional(v.string()),
+  decidedAt: v.optional(v.number()),
   category: v.optional(v.string()),
   country: v.optional(v.string()),
   lastSeenStatus: v.optional(v.string()),
@@ -430,6 +433,7 @@ export const openFollows = internalQuery({
         id: r._id,
         chatId: r.chatId,
         caseNumber: r.caseNumber,
+        decidedAt: r.decidedAt,
         category: r.category,
         country: r.country,
         lastSeenStatus: r.lastSeenStatus,
@@ -465,13 +469,52 @@ export const claimStatus = internalMutation({
   },
 });
 
-/** A first status found after linking, taken silently. */
+/** A first status found after linking, taken silently. A DOL case first seen decided starts its year of watching. */
 export const seedStatus = internalMutation({
-  args: { id: v.id("telegramFollows"), status: v.string() },
+  args: { id: v.id("telegramFollows"), status: v.string(), isFinal: v.optional(v.boolean()) },
   returns: v.null(),
   handler: async (ctx, a) => {
     const row = await ctx.db.get(a.id);
-    if (row && row.lastSeenStatus === undefined) await ctx.db.patch(a.id, { lastSeenStatus: a.status, lastCheckedAt: Date.now() });
+    if (row && row.lastSeenStatus === undefined) {
+      const now = Date.now();
+      await ctx.db.patch(a.id, { lastSeenStatus: a.status, lastCheckedAt: now, ...(a.isFinal === true ? { decidedAt: now } : {}) });
+    }
+    return null;
+  },
+});
+
+/**
+ * A DOL case's status recorded without a message, or its year of watching moved on (convex/lib/caseWatchRules.ts):
+ * "lapse" takes a certification running out on its own clock; "decide" starts a decided case's year when none has
+ * started; "told" follows a message about a move (a decision starts the year, a move out of one ends it); "retire"
+ * ends the follow a year after the decision with nothing new.
+ */
+export const caseStep = internalMutation({
+  args: {
+    id: v.id("telegramFollows"),
+    step: v.union(v.literal("lapse"), v.literal("decide"), v.literal("told"), v.literal("retire")),
+    status: v.string(),
+    isFinal: v.boolean(),
+  },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (!row || row.kind !== "case" || row.closedAt !== undefined) return null;
+    const now = Date.now();
+    if (a.step === "retire") {
+      await closeFollow(ctx, row);
+      return null;
+    }
+    if (a.step === "decide") {
+      if (row.decidedAt === undefined) await ctx.db.patch(row._id, { decidedAt: now });
+      return null;
+    }
+    if (a.step === "lapse") {
+      await ctx.db.patch(row._id, { lastSeenStatus: a.status, lastCheckedAt: now });
+      return null;
+    }
+    // Patching undefined deletes the field: a move back out of a final status ends the year.
+    await ctx.db.patch(row._id, { decidedAt: a.isFinal ? now : undefined, lastCheckedAt: now });
     return null;
   },
 });

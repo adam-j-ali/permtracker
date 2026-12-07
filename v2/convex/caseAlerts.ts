@@ -211,6 +211,7 @@ import { admitConfirmation, queueConfirmation, replayArgs } from "./confirmation
 import { formatInt } from "./lib/format";
 import { scaled } from "./lib/emailAllowance";
 import { MS_PER_HOUR, MS_PER_MINUTE, easternDay } from "./lib/time";
+import { WATCH_AFTER_DECISION_MS, isLapse } from "./lib/caseWatchRules";
 import { isPlausibleEmail } from "./lib/emailShape";
 import {
   alsoLinksFor,
@@ -257,22 +258,10 @@ const ALERT_COOLDOWN_MS = 6 * MS_PER_HOUR;
 export const ALERT_SEND_CLAIM_MS = 15 * MS_PER_MINUTE;
 
 /**
- * How long a decided case stays watched. A final status still moves (an
- * appeal, a reconsideration, a withdrawn case certified after all), and the
- * person who asked to hear about this case wants to hear about that too. A
- * year with nothing moved retires the row. Every email carries the stop link.
+ * How long a decided case stays watched, and a certification lapsing on its own clock: one rule for every channel
+ * that watches a DOL case (convex/lib/caseWatchRules.ts). Every email carries the stop link.
  */
-export const WATCH_AFTER_DECISION_MS = 365 * 24 * MS_PER_HOUR;
-
-/**
- * A certification running out on its own clock: CERTIFIED to CERTIFIED -
- * EXPIRED, 180 days on, whether or not the I-140 was filed. Not DOL acting on
- * the case, and an email saying "expired" would alarm someone whose petition
- * went in months ago, so it is recorded without an email.
- */
-export function isLapse(from: string, to: string): boolean {
-  return to.toUpperCase() === `${from.toUpperCase()} - EXPIRED`;
-}
+export { WATCH_AFTER_DECISION_MS, isLapse };
 
 /**
  * How many cases one address may watch.

@@ -86,7 +86,9 @@ function compose(body: string[], tail: string): string {
 
 export function caseMessage(a: { caseNumber: string; from: string; to: string; isFinal: boolean }): TelegramMessage {
   const lines = caseChangeLines({ noun: programNoun(programOf(a.caseNumber)), caseNumber: a.caseNumber, from: a.from, to: a.to });
-  const after = a.isFinal ? "DOL has decided this case, so this is the last message about it." : "We'll tell you here if it moves again.";
+  const after = a.isFinal
+    ? "DOL has decided this case. We'll keep watching it for a year in case it's appealed or reopened, and tell you here only if it moves."
+    : "We'll tell you here if it moves again.";
   return { text: compose([...lines, "", after], STOP_LINE), url: `${SITE_URL}/perm-case-status?case=${encodeURIComponent(a.caseNumber)}`, button: "Open the case" };
 }
 

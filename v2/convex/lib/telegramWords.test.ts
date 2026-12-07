@@ -60,7 +60,7 @@ describe("a case's message", () => {
 
   it("says a decision is the last message", () => {
     const m = caseMessage({ caseNumber: CASE, from: "ANALYST REVIEW", to: "CERTIFIED", isFinal: true });
-    expect(m.text).toContain("DOL has decided this case, so this is the last message about it.");
+    expect(m.text).toContain("DOL has decided this case. We'll keep watching it for a year in case it's appealed or reopened, and tell you here only if it moves.");
     expect(m.text).not.toContain("moves again");
   });
 });

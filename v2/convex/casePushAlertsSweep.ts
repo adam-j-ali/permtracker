@@ -14,6 +14,7 @@ import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCase
 import { v } from "convex/values";
 import { SITE_URL } from "./lib/links";
 import { parseSubscription } from "./casePushAlerts";
+import { caseWatchStep } from "./lib/caseWatchRules";
 
 /**
  * The browser-push sweep. In its own file because `web-push` needs the Node
@@ -95,12 +96,26 @@ export const sweep = internalAction({
     for (const r of rows) {
       const cur = now.get(r.caseNumber);
       if (!cur) continue;
-      if (r.lastSeenStatus === undefined) {
-        await ctx.runMutation(internal.casePushAlerts.seed, { id: r._id, status: cur.status });
-        out.seeded++;
+      // The same rule as the email alert and the Telegram message (convex/lib/caseWatchRules.ts).
+      const step = caseWatchStep(r, cur, Date.now());
+      if (step === "seed" || step === "lapse") {
+        await ctx.runMutation(internal.casePushAlerts.seed, { id: r._id, status: cur.status, isFinal: cur.isFinal });
+        if (step === "seed") out.seeded++;
         continue;
       }
-      if (cur.status === r.lastSeenStatus) continue;
+      if (step === "decide") {
+        await ctx.runMutation(internal.casePushAlerts.startYear, { id: r._id });
+        continue;
+      }
+      if (step === "retire") {
+        await ctx.runMutation(internal.casePushAlerts.close, { id: r._id });
+        out.closed++;
+        continue;
+      }
+      if (step === "same") continue;
+      // "tell": the row holds a status (a row without one was seeded above).
+      const previous = r.lastSeenStatus;
+      if (previous === undefined) continue;
       if (out.sent >= SEND_CAP) {
         held = 1;
         break;
@@ -109,7 +124,7 @@ export const sweep = internalAction({
       if (!(await ctx.runMutation(internal.casePushAlerts.claimPush, { id: r._id, status: cur.status }))) continue;
       const payload = JSON.stringify({
         title: `${r.caseNumber} moved`,
-        body: `DOL's status changed from ${r.lastSeenStatus} to ${cur.status}. Tap to open the case.`,
+        body: `DOL's status changed from ${previous} to ${cur.status}. Tap to open the case.`,
         tag: `case-${r.caseNumber}`,
         url: `${SITE_URL}/perm-case-status?case=${encodeURIComponent(r.caseNumber)}`,
       });
@@ -130,7 +145,7 @@ export const sweep = internalAction({
           gone++;
         } else {
           out.failed++;
-          await ctx.runMutation(internal.casePushAlerts.unclaimPush, { id: r._id, claimed: cur.status, previous: r.lastSeenStatus });
+          await ctx.runMutation(internal.casePushAlerts.unclaimPush, { id: r._id, claimed: cur.status, previous });
           await ctx.runMutation(internal.casePushAlerts.bumpFailure, { id: r._id });
           await recordError(ctx, "action", "casePushAlerts.sweep.delivery", e).catch(() => undefined);
         }
@@ -140,8 +155,7 @@ export const sweep = internalAction({
       // there: the next run doesn't send it again.
       out.sent++;
       try {
-        await ctx.runMutation(internal.casePushAlerts.markSeen, { id: r._id as Id<"caseStatusPushAlerts">, status: cur.status, close: cur.isFinal });
-        if (cur.isFinal) out.closed++;
+        await ctx.runMutation(internal.casePushAlerts.markSeen, { id: r._id as Id<"caseStatusPushAlerts">, status: cur.status, isFinal: cur.isFinal });
       } catch (e: unknown) {
         await recordError(ctx, "action", "casePushAlerts.sweep.markSeen", e).catch(() => undefined);
       }

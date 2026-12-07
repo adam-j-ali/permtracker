@@ -98,7 +98,7 @@ export const subscribe = internalMutation({
     if (existing) {
       // A browser that stopped and came back: reopen its own row with a fresh
       // baseline, so it is seeded again rather than told about the interval.
-      await ctx.db.patch(existing._id, { closedAt: undefined, lastSeenStatus: undefined, subscription: a.subscription, failures: 0, createdAt: Date.now() });
+      await ctx.db.patch(existing._id, { closedAt: undefined, lastSeenStatus: undefined, decidedAt: undefined, subscription: a.subscription, failures: 0, createdAt: Date.now() });
       return { ok: true, message: "This browser will be notified when DOL's status for that case changes." };
     }
     await ctx.db.insert("caseStatusPushAlerts", {
@@ -135,6 +135,7 @@ const activeRow = v.object({
   caseNumber: v.string(),
   subscription: v.string(),
   lastSeenStatus: v.optional(v.string()),
+  decidedAt: v.optional(v.number()),
   failures: v.number(),
 });
 
@@ -152,18 +153,47 @@ export const activeRows = internalQuery({
       .withIndex("by_closed", (q) => q.eq("closedAt", undefined))
       .paginate({ numItems: SWEEP_READ, cursor: args.cursor });
     return {
-      rows: page.page.map((r) => ({ _id: r._id, caseNumber: r.caseNumber, subscription: r.subscription, lastSeenStatus: r.lastSeenStatus, failures: r.failures })),
+      rows: page.page.map((r) => ({
+        _id: r._id,
+        caseNumber: r.caseNumber,
+        subscription: r.subscription,
+        lastSeenStatus: r.lastSeenStatus,
+        decidedAt: r.decidedAt,
+        failures: r.failures,
+      })),
       cursor: page.continueCursor,
       isDone: page.isDone,
     };
   },
 });
 
+/**
+ * DOL's status taken without a notification: a first sighting, or a certification lapsing on its own clock. A final
+ * status starts the year of watching (convex/lib/caseWatchRules.ts) when none has started.
+ */
 export const seed = internalMutation({
-  args: { id: v.id("caseStatusPushAlerts"), status: v.string() },
+  args: { id: v.id("caseStatusPushAlerts"), status: v.string(), isFinal: v.optional(v.boolean()) },
   returns: v.null(),
   handler: async (ctx, a) => {
-    await ctx.db.patch(a.id, { lastSeenStatus: a.status, lastCheckedAt: Date.now() });
+    const row = await ctx.db.get(a.id);
+    if (!row) return null;
+    const now = Date.now();
+    await ctx.db.patch(a.id, {
+      lastSeenStatus: a.status,
+      lastCheckedAt: now,
+      ...(a.isFinal === true && row.decidedAt === undefined ? { decidedAt: now } : {}),
+    });
+    return null;
+  },
+});
+
+/** A decided case first seen decided, or decided before the year began to count: its year starts now, quietly. */
+export const startYear = internalMutation({
+  args: { id: v.id("caseStatusPushAlerts") },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const row = await ctx.db.get(a.id);
+    if (row && row.decidedAt === undefined) await ctx.db.patch(a.id, { decidedAt: Date.now() });
     return null;
   },
 });
@@ -196,11 +226,16 @@ export const unclaimPush = internalMutation({
   },
 });
 
+/**
+ * A notification went. A decision starts the year of watching for an appeal; a move back out of a final status ends
+ * it (patching undefined deletes the field). The row stays open either way (convex/lib/caseWatchRules.ts).
+ */
 export const markSeen = internalMutation({
-  args: { id: v.id("caseStatusPushAlerts"), status: v.string(), close: v.boolean() },
+  args: { id: v.id("caseStatusPushAlerts"), status: v.string(), isFinal: v.boolean() },
   returns: v.null(),
   handler: async (ctx, a) => {
-    await ctx.db.patch(a.id, { lastSeenStatus: a.status, lastCheckedAt: Date.now(), failures: 0, ...(a.close ? { closedAt: Date.now() } : {}) });
+    const now = Date.now();
+    await ctx.db.patch(a.id, { lastSeenStatus: a.status, lastCheckedAt: now, failures: 0, decidedAt: a.isFinal ? now : undefined });
     return null;
   },
 });
