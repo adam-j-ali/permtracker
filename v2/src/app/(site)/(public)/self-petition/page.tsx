@@ -8,7 +8,7 @@ import { StackedBar } from "@/components/data/BarRows";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
 import { VisaChooser } from "@/components/tools/VisaChooser";
-import { buttonVariants } from "@/components/ui/button";
+import { BUTTON_WRAPS, buttonVariants } from "@/components/ui/button";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { getReportedSummary } from "@/lib/db/reportedSummary";
 import { getI140Snapshot } from "@/lib/db/uscisI140";
@@ -20,6 +20,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
+import { cn } from "@/lib/utils";
 
 /**
  * "Can I get a green card without an employer?" Two employment categories let a person file their own I-140, with
@@ -82,6 +83,7 @@ const STATUS_TONES = ["bg-chart-green", "bg-chart-red"] as const;
 function DecisionBar({ path }: { path: SelfPetitionPath }) {
   return (
     <li className="object p-5">
+      {" "}
       <p className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <span className="font-heading text-lg font-bold">
           <KeepWhole>{path.name}</KeepWhole>
@@ -133,10 +135,12 @@ export default async function SelfPetitionPage() {
   const quarter = snapshot ? quarterName(snapshot.asOfQuarter) : null;
   const reports = summary ? selfPetitionReports(summary.i140) : [];
 
-  const lead =
+  // The opening answers in one short sentence (the page shape allows 25 words); the approval figures follow it.
+  const lead = "Yes: with the EB-2 national interest waiver or EB-1A, you file the I-140 yourself, with no employer and no PERM.";
+  const higherBar =
     niw?.approvedShare != null && withPerm?.approvedShare != null && quarter
-      ? `Yes: the EB-2 national interest waiver and EB-1A let you file the I-140 yourself, with no employer and no PERM. The bar is higher: USCIS approved ${formatShare(niw.approvedShare)} of national interest waivers it decided in ${quarter}, against ${formatShare(withPerm.approvedShare)} of EB-2 petitions with a PERM.`
-      : "Yes: the EB-2 national interest waiver and EB-1A let you file the I-140 yourself, with no employer and no PERM, on a higher bar of evidence.";
+      ? `The bar is higher: USCIS approved ${formatShare(niw.approvedShare)} of national interest waivers it decided in ${quarter}, against ${formatShare(withPerm.approvedShare)} of EB-2 petitions with a PERM. `
+      : "";
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -157,7 +161,7 @@ export default async function SelfPetitionPage() {
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
             {keepWhole(
-              `Each bar is the I-140s USCIS decided in ${quarter ?? "its newest quarter"}, approved against denied, from its own I-140 file. The national interest waiver also has the most petitions waiting of any category.`,
+              `${higherBar}Each bar is the I-140s USCIS decided in ${quarter ?? "its newest quarter"}, approved against denied, from its own I-140 file. The national interest waiver also has the most petitions waiting of any category.`,
             )}
           </p>{" "}
           <ul className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3 [&>*]:min-w-0">
@@ -172,30 +176,34 @@ export default async function SelfPetitionPage() {
         <h2 id="paths-h" className="font-heading text-2xl font-bold sm:text-3xl">
           The two paths side by side
         </h2>{" "}
-        <dl className="object mt-5 grid grid-cols-1 md:grid-cols-[12rem_1fr_1fr] [&>*]:min-w-0">
-          <div className="hidden border-b-2 border-border p-4 md:block" aria-hidden="true" />{" "}
-          <p className="hidden border-b-2 border-border p-4 font-heading text-lg font-bold md:block" id="niw">
+        <div className="object mt-5">
+        <div className="hidden md:grid md:grid-cols-[12rem_1fr_1fr]" aria-hidden="true">
+          <div className="border-b-2 border-border p-4" />{" "}
+          <p className="border-b-2 border-border p-4 font-heading text-lg font-bold" id="niw">
             <KeepWhole>{"EB-2 national interest waiver"}</KeepWhole>
           </p>{" "}
-          <p className="hidden border-b-2 border-border p-4 font-heading text-lg font-bold md:block" id="eb1a">
+          <p className="border-b-2 border-border p-4 font-heading text-lg font-bold" id="eb1a">
             <KeepWhole>{"EB-1A extraordinary ability"}</KeepWhole>
-          </p>{" "}
+          </p>
+        </div>{" "}
+        <dl className="grid grid-cols-1 md:grid-cols-[12rem_1fr_1fr] [&>*]:min-w-0">
           {ROWS.map((r) => (
             <div key={r.label} className="contents">
               <dt className="border-t-2 border-border bg-muted/40 px-4 pb-1 pt-4 font-bold md:border-t-0 md:border-b md:bg-transparent md:py-4">
                 {r.label}
               </dt>{" "}
               <dd className="px-4 py-2 md:border-b md:border-border md:py-4">
-                <span className="text-sm font-bold text-muted-foreground md:hidden">{"National interest waiver: "}</span>
+                <span className="text-sm font-bold text-muted-foreground md:sr-only">{"National interest waiver: "}</span>
                 <KeepWhole>{r.niw}</KeepWhole>
               </dd>{" "}
               <dd className="px-4 pb-4 pt-2 md:border-b md:border-border md:py-4">
-                <span className="text-sm font-bold text-muted-foreground md:hidden"><KeepWhole>{"EB-1A: "}</KeepWhole></span>
+                <span className="text-sm font-bold text-muted-foreground md:sr-only"><KeepWhole>{"EB-1A: "}</KeepWhole></span>
                 <KeepWhole>{r.eb1a}</KeepWhole>
               </dd>
             </div>
           ))}
-        </dl>{" "}
+        </dl>
+        </div>{" "}
         {niw && eb1a ? (
           <p className="mt-3 text-sm text-muted-foreground">
             {keepWhole(
@@ -274,7 +282,7 @@ export default async function SelfPetitionPage() {
             </Link>
           </li>
         </ul>{" "}
-        <Link href="/tools/which-green-card" className={buttonVariants({ variant: "outline", size: "lg", className: "mt-6" })}>
+        <Link href="/tools/which-green-card" className={cn(buttonVariants({ variant: "outline", size: "lg", className: "mt-6" }), BUTTON_WRAPS)}>
           Every employment category, compared
           <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
         </Link>
