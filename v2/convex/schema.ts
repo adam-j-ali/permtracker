@@ -844,6 +844,49 @@ export default defineSchema({
     lastInvitedAt: v.number(),
   }).index("by_userId_and_addressKey", ["userId", "addressKey"]),
 
+  /**
+   * A case one account keeps for a client, shared with the client's own account to read (convex/clientCaseLinks.ts).
+   * The owner invites an address; the email carries a random key, and only its purpose-scoped SHA-256 is stored
+   * (hashClientLinkKey), so the link can't be shown again. The client accepts while signed in to their own account, and
+   * from then on reads the case's dates and statuses (clientCaseView), never the owner's other cases or account. The
+   * owner sees only the invited address it typed, and that and when the client accepted, never the client's account.
+   * Either side ends it: the owner's end deletes the row; the client's (declining, or leaving after accepting) and an
+   * invitation's expiry erase the address and the key, and the row stays ENDED_KEEP_DAYS for the owner's card. It goes
+   * with its case and with either account (lib/deletion.ts), as the Privacy Policy says.
+   */
+  clientCaseLinks: defineTable({
+    ownerId: v.id("users"),
+    caseId: v.id("cases"),
+    /** The address invited, trimmed and lowercased. Erased when the link ends. */
+    email: v.optional(v.string()),
+    /** Who the invitation said asked (clientInviterLabel), shown to the client beside the case. */
+    sharedBy: v.string(),
+    /** The SHA-256 of `client-link-accept:<key>`; the key itself is never stored. Erased when the link ends. */
+    tokenHash: v.optional(v.string()),
+    status: v.union(v.literal("invited"), v.literal("accepted"), v.literal("ended")),
+    invitedAt: v.number(),
+    /** When the newest invitation email was sent, and how many were (SENDS_PER_INVITATION at most). */
+    lastSentAt: v.number(),
+    sentCount: v.number(),
+    /** Set when the newest invitation email couldn't be sent. */
+    inviteFailedAt: v.optional(v.number()),
+    /** While invited, when the key stops working; once ended, when the row is deleted. */
+    expiresAt: v.number(),
+    /** The client's account, while the link is accepted. */
+    clientId: v.optional(v.id("users")),
+    acceptedAt: v.optional(v.number()),
+    endedAt: v.optional(v.number()),
+    /** The client declined or left ("client"), or the invitation ran out ("expired"). The owner's end deletes the row. */
+    endedBy: v.optional(v.union(v.literal("client"), v.literal("expired"))),
+    /** The DOL case number whose alert the client turned on through this link, so ending the link stops it. */
+    alertNumber: v.optional(v.string()),
+  })
+    .index("by_caseId", ["caseId"])
+    .index("by_ownerId", ["ownerId"])
+    .index("by_clientId", ["clientId"])
+    .index("by_tokenHash", ["tokenHash"])
+    .index("by_status_and_expiresAt", ["status", "expiresAt"]),
+
   // Notifications for deadline alerts and system messages
   notifications: defineTable({
     // Relationships

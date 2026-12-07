@@ -228,8 +228,11 @@ async function endAccountRowsFor(ctx: MutationCtx, userId: Id<"users">, email: s
   return matches.length;
 }
 
-/** Who the emails say asked: the account's display name in Settings, else its sign-in name, else nobody named. */
-async function inviterFor(ctx: QueryCtx | MutationCtx, userId: Id<"users">): Promise<string> {
+/**
+ * Who the emails say asked: the account's display name in Settings, else its sign-in name, else nobody named. A case
+ * shared with a client names its inviter the same way (convex/clientCaseLinks.ts).
+ */
+export async function inviterFor(ctx: QueryCtx | MutationCtx, userId: Id<"users">): Promise<string> {
   const user = await ctx.db.get("users", userId);
   let fullName: string | undefined;
   for await (const p of ctx.db

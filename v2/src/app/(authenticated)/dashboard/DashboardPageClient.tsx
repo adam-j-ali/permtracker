@@ -17,6 +17,7 @@ import AutoClosureAlertBanner from "@/components/dashboard/AutoClosureAlertBanne
 import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { CarriedCaseCard } from "@/components/dashboard/CarriedCaseCard";
+import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
 /** An account younger than this is greeted "Welcome", not "Welcome back". */
@@ -87,6 +88,11 @@ export function DashboardPageClient() {
         <MyReceiptsWidget />
       </ErrorBoundary>
       <MyWatchesWidget />
+      {/* Cases another account keeps for this one and shared with it, read-only. A server a release behind has no
+          such query: the dashboard keeps everything else. */}
+      <ErrorBoundary fallback={<></>}>
+        <SharedWithYouList />
+      </ErrorBoundary>
       <OnboardingChecklist />
       <SummaryTilesGrid />
       <RecentActivityWidget />

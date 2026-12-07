@@ -31,7 +31,14 @@ import {
   framelessStackOverflowOnChromeIos,
   fromServiceWorkerRegister,
 } from "@/lib/exceptionNoise";
-import { isFieldFocusClick, isPrivatePageEvent, isPrivatePath, redactEventAddresses, scrubClickEvent } from "@/lib/analyticsRedact";
+import {
+  carriesClientLinkKey,
+  isFieldFocusClick,
+  isPrivatePageEvent,
+  isPrivatePath,
+  redactEventAddresses,
+  scrubClickEvent,
+} from "@/lib/analyticsRedact";
 import { droppedForAllowance, tagSampleRate } from "@/lib/analyticsSample";
 import { guardDomAgainstTranslators } from "@/lib/translateSafeDom";
 import { guardStorage } from "@/lib/storageGuard";
@@ -291,7 +298,9 @@ const onLocalHost =
 // A recruitment record shared by link (src/app/share): its address is the link's key, so PostHog never starts on
 // one, not even for its flags request, which sends the page's address and passes no before_send. This file runs
 // once per full page load, and the page links out with plain links, so the next page starts PostHog afresh.
-const onPrivatePage = typeof window !== "undefined" && isPrivatePath(window.location.pathname);
+// A client's invitation to a shared case carries its key after the `#` (and, through sign-in, in `next`): the same.
+const onPrivatePage =
+  typeof window !== "undefined" && (isPrivatePath(window.location.pathname) || carriesClientLinkKey(window.location.href));
 
 if (posthogKey && !onLocalHost && !onPrivatePage) {
   // Calls the app makes before PostHog is up are held, then replayed.
