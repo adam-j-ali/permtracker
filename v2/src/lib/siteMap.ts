@@ -101,6 +101,7 @@ export type DataSection =
   | "self-petition"
   | "uscis-decisions"
   | "immigration-courts"
+  | "asylum-clock"
   | "pwd-validity"
   | "deadlines"
   | "rfi-deadline"
@@ -268,6 +269,7 @@ export const SECTIONS: DataNavSection[] = [
   s("cap-exempt", "Other visas", "H-1B cap-exempt employers", "/h1b-cap-exempt-employers"),
   s("wage-violations", "Other visas", "Visa wage violations", "/wage-violations"),
   s("immigration-courts", "Other visas", "Immigration court backlog", "/immigration-courts"),
+  t("asylum-clock", "Other visas", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
 
   s("opt-employers", "Students and OPT", "OPT and CPT employers", "/opt-employers"),
   t("cap-gap", "Students and OPT", "Cap-gap and OPT days", "/tools/cap-gap-calculator", "How far a pending H-1B carries status and OPT."),

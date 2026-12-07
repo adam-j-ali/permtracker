@@ -16,6 +16,7 @@
     { "question": "Who is at RFI, audit or appeal?", "page": "/perm-rfi-audit" },
     { "question": "When is my RFI or audit response due?", "page": "/tools/rfi-deadline" },
     { "question": "When must my answer to a USCIS RFE arrive?", "page": "/tools/rfe-response-deadline" },
+    { "question": "When can I apply for a work permit after applying for asylum?", "page": "/tools/asylum-clock" },
     { "question": "When do I file the I-751 to remove conditions?", "page": "/tools/i751-filing-window" },
     { "question": "When can I apply for citizenship?", "page": "/tools/n400-early-filing" },
     { "question": "What was filed on a given day?", "page": "/perm-queue#filings" },
