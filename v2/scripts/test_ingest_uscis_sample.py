@@ -663,7 +663,11 @@ def test_history_resumes_from_the_table_and_guards_the_database():
                                            d.replace("waiting,,2026-11-26,2026-12-20", "waiting,2026-11-25,2026-11-26,2026-12-27"))) + "\n")
             check(m.load_history(folder) == 0 and sent == [], f"newest rows seen again only: nothing written: {sent}")
 
-            # A load that stops sets that file aside, so the next one reads the table instead of a file it outran.
+            # A load that stops sets that file aside, so the next one reads the table instead of a file it outran. (The
+            # file has a new row: the same file again is skipped before anything is read, its own test below.)
+            e = "YSC5590000001,I-129,Case Was Received,waiting,,2026-11-27,2026-12-27,"
+            with open(os.path.join(folder, "sample-history.csv"), "a") as f:
+                f.write(e + "\n")
             m.write_probe = lambda db_: 9.0
             check(m.load_history(folder) == 0 and not os.path.exists(loaded), "a stopped load leaves no last-load file")
             m.write_probe = lambda db_: 0.01
@@ -857,8 +861,75 @@ def test_a_stopped_cases_load_resumes_where_it_stopped():
             lib_db.Database, m.time = was, real_time
 
 
+def test_a_history_file_already_loaded_is_skipped_at_once():
+    """The same history file twice (two night runs, or a run in the day, before the kit sends the next one): the second
+    load stops at once, recorded ok, before reading the file. Dec 7 2026: each such run still read the whole file three
+    times and worked out every step time, 18 to 21 minutes with nothing to write, and that fixed cost is what pushed a
+    big day past the night unit's limit."""
+    import lib_db
+    import lib_step_times
+    import ingest_uscis_sample as m
+    a = "EAC3512345678,I-485,Case Was Received,waiting,2026-11-03,2026-11-04,2026-12-02,"
+    c = "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,"
+    with tempfile.TemporaryDirectory() as folder:
+        db = _shim_db()
+        was, figures = lib_db.Database, lib_step_times.step_figures
+        lib_db.Database = lambda: db
+        try:
+            with open(os.path.join(folder, "sample-history.csv"), "w") as f:
+                f.write(HHEAD + "\n".join((a, c)) + "\n")
+            check(m.load_history(folder) == 0, "the first load runs whole")
+            check(os.path.exists(os.path.join(folder, m.LOADED, m.HISTORY_STARTED)),
+                  "and leaves the mark the night unit reads, which a stopped load never sets aside")
+            def no_figures(*_a, **_k):
+                raise AssertionError("worked out the step times for a file it had already loaded")
+            lib_step_times.step_figures = no_figures
+            check(m.load_history(folder) == 0, "the same file again is nothing to do")
+            note = db.scalar("SELECT note FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:history' ORDER BY id DESC LIMIT 1")
+            status = db.scalar("SELECT status FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:history' ORDER BY id DESC LIMIT 1")
+            check(status == "ok" and "already loaded" in (note or ""), f"recorded ok, saying so: {status} {note}")
+            lib_step_times.step_figures = figures
+            with open(os.path.join(folder, "sample-history.csv"), "w") as f:
+                f.write(HHEAD + "\n".join((a, c, "LIN5590000001,I-765,Case Was Approved,approved,,2026-12-24,2026-12-24,")) + "\n")
+            check(m.load_history(folder) == 0 and
+                  int(db.scalar("SELECT count(*) FROM uscis_sample_history WHERE receipt = 'LIN5590000001'")) == 2,
+                  "a changed file still loads")
+        finally:
+            lib_db.Database, lib_step_times.step_figures = was, figures
+
+
+def test_the_history_budget_comes_from_the_command():
+    """The night unit gives the history step a budget under its own limit (`history --budget-min`), so a big day stops
+    cleanly and records where it got to; killed by the unit's timeout instead, it recorded nothing and left the next run
+    to diff against the whole table (Dec 7 2026, 5:17 AM)."""
+    import lib_db
+    import ingest_uscis_sample as m
+    a = "EAC3512345678,I-485,Case Was Received,waiting,2026-11-03,2026-11-04,2026-12-02,"
+    with tempfile.TemporaryDirectory() as folder:
+        db = _shim_db()
+        was = lib_db.Database
+        lib_db.Database = lambda: db
+        try:
+            with open(os.path.join(folder, "sample-history.csv"), "w") as f:
+                f.write(HHEAD + a + "\n")
+            check(m.load_history(folder, budget_s=-1) == 0, "a spent budget given by the command stops the load cleanly")
+            note = db.scalar("SELECT note FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:history' ORDER BY id DESC LIMIT 1")
+            check("budget" in (note or ""), f"and the note names the budget: {note}")
+            old = sys.argv
+            sys.argv = ["ingest_uscis_sample.py", "history", folder, "--budget-min", "0"]
+            try:
+                check(m.main() == 0, "the command takes --budget-min")
+            finally:
+                sys.argv = old
+            note = db.scalar("SELECT note FROM ingest_runs WHERE script = 'ingest_uscis_sample.py:history' ORDER BY id DESC LIMIT 1")
+            check("budget" in (note or ""), f"--budget-min 0 stops at once: {note}")
+        finally:
+            lib_db.Database = was
+
+
 def main() -> int:
-    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves):
+    for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
+               test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

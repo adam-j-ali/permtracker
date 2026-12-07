@@ -538,10 +538,25 @@ case "$job" in
       ( convex_export_env && timeout 3m python3 scripts/block_update.py "${2:-/srv/permtracker/inbox/uscis-sample}/sample-figures.json" ) \
         || { rc=1; fail block_update.py "the block update after the sample load failed; block alerts wait for the next load"; }
       # Then each receipt's history and the step times (plan N27 E, Nov 29 2026), once the first history load has run at
-      # night (uscis-history below): a later load writes only what changed. It records its own run row.
-      if [ -f "${2:-/srv/permtracker/inbox/uscis-sample}/loaded/sample-history.csv" ]; then
-        timeout 30m nice -n 10 python3 scripts/ingest_uscis_sample.py history "${2:-/srv/permtracker/inbox/uscis-sample}" \
-          || { rc=1; fail "ingest_uscis_sample.py:history" "exited non-zero or ran past 30m; the last good history stands"; }
+      # night (uscis-history below): a later load writes only what changed, and the file it already loaded is skipped at
+      # once. It records its own run row. Its own 35-minute budget stops it cleanly inside the 45-minute limit: killed by
+      # the limit instead (Dec 7 2026, a big day past the old 30), it recorded nothing and the next run diffed the table.
+      # The mark (HISTORY_STARTED in the script) stays through a stopped load; the copy beside it doesn't.
+      if [ -f "${2:-/srv/permtracker/inbox/uscis-sample}/loaded/history-started" ] \
+         || [ -f "${2:-/srv/permtracker/inbox/uscis-sample}/loaded/sample-history.csv" ]; then
+        # history-budget: 35 minutes, or what's left before the 3:40 AM run less 5, so this run never holds the unit
+        # when the next night run should start (systemd skips a start while the unit runs); under 25 minutes, the
+        # step's fixed reading time, it leaves the history to that run. PT_NOW_MIN stands in for the clock in its test.
+        now_min=${PT_NOW_MIN:-$(( 10#$(TZ=America/New_York date +%H) * 60 + 10#$(TZ=America/New_York date +%M) ))}
+        hist_budget=35
+        if [ "$now_min" -lt 220 ] && [ $(( 220 - now_min - 5 )) -lt "$hist_budget" ]; then hist_budget=$(( 220 - now_min - 5 )); fi
+        if [ "$hist_budget" -ge 25 ]; then
+          timeout $(( hist_budget + 10 ))m nice -n 10 python3 scripts/ingest_uscis_sample.py history "${2:-/srv/permtracker/inbox/uscis-sample}" --budget-min "$hist_budget" \
+            || { rc=1; fail "ingest_uscis_sample.py:history" "exited non-zero or ran past $(( hist_budget + 10 ))m; the last good history stands"; }
+        else
+          echo "history: ${hist_budget} minutes before the 3:40 AM run, under the 25 it needs; that run loads it"
+        fi
+        # end history-budget
       fi
     elif [ "$lrc" -eq 124 ]; then
       rc=1; fail ingest_uscis_sample.py "ran past 70m and was stopped before it recorded where to resume; the next load repeats its work"
