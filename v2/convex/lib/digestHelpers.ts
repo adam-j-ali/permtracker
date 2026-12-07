@@ -204,6 +204,22 @@ export function formatRelativeDays(daysUntil: number): string {
   return `in ${daysUntil} days`;
 }
 
+/**
+ * The weekly summary's first line: the week's most urgent thing in one sentence, above the tiles (overdue first, then
+ * the next seven days, then the seven after).
+ */
+export function digestStatusLine(n: { overdue: number; thisWeek: number; nextWeek: number }): string {
+  const deadlines = (k: number) => `${k} deadline${k === 1 ? "" : "s"}`;
+  const fall = (k: number) => (k === 1 ? "falls" : "fall");
+  if (n.overdue > 0) {
+    const lead = `${deadlines(n.overdue)} ${n.overdue === 1 ? "is" : "are"} overdue`;
+    return n.thisWeek > 0 ? `${lead}, and ${n.thisWeek} ${fall(n.thisWeek)} this week.` : `${lead}.`;
+  }
+  if (n.thisWeek > 0) return `${deadlines(n.thisWeek)} ${fall(n.thisWeek)} this week.`;
+  if (n.nextWeek > 0) return `Nothing is due this week. ${deadlines(n.nextWeek)} ${fall(n.nextWeek)} next week.`;
+  return "Nothing is due in the next two weeks.";
+}
+
 // ============================================================================
 // DIGEST BUILDER
 // ============================================================================

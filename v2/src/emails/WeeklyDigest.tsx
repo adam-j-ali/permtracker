@@ -19,7 +19,7 @@ import { Text, Section, Link, Hr } from "react-email";
 import * as React from "react";
 import { EmailLayout } from "./components";
 import type { DigestContent, DigestDeadline, DigestCaseUpdate } from "../../convex/lib/digestHelpers";
-import { formatRelativeDays } from "../../convex/lib/digestHelpers";
+import { digestStatusLine, formatRelativeDays } from "../../convex/lib/digestHelpers";
 import { MS_PER_DAY } from "../../convex/lib/time";
 import { SITE_URL } from "../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
@@ -87,6 +87,15 @@ export function WeeklyDigest({
         <Text className="em-text-secondary" style={styles.weekRange}>
           Week of {weekRange}
         </Text>
+        {!isEmpty ? (
+          <Text className="em-text" style={styles.statusLine}>
+            {digestStatusLine({
+              overdue: stats.overdueCount,
+              thisWeek: digestContent.next7DaysDeadlines.length,
+              nextWeek: digestContent.next14DaysDeadlines.length,
+            })}
+          </Text>
+        ) : null}
       </Section>
 
       {/* Stats Summary */}
@@ -108,7 +117,7 @@ export function WeeklyDigest({
               </td>
               <td className="em-stat-cell" style={styles.statCell}>
                 <Text className="em-stat-number" style={styles.statNumber}>{stats.unreadNotificationCount}</Text>
-                <Text className="em-text-secondary" style={styles.statLabel}>Unread</Text>
+                <Text className="em-text-secondary" style={styles.statLabel}>Unread alerts</Text>
               </td>
             </tr>
           </tbody>
@@ -278,7 +287,7 @@ function ActivityRow({
 
     if (days === 0) return "Today";
     if (days === 1) return "Yesterday";
-    return `${days}d ago`;
+    return `${days} days ago`;
   };
 
   return (
@@ -357,6 +366,13 @@ const styles = {
     fontSize: "14px",
     fontWeight: "500" as const,
     margin: "0",
+  },
+  statusLine: {
+    color: "#18181b",
+    fontSize: "17px",
+    fontWeight: "700" as const,
+    lineHeight: "1.4",
+    margin: "14px 0 0",
   },
   statsContainer: {
     marginBottom: "24px",
