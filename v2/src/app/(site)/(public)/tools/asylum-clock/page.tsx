@@ -27,7 +27,7 @@ export const metadata: Metadata = withSocialCard(
     alternates: { canonical: PATH },
     openGraph: { ...openGraphBase, title: `${TITLE} | PERM Tracker`, description: DESCRIPTION, url: PATH },
   },
-  "asylum-clock",
+  "asylum-clock"
 );
 
 export const dynamic = "force-static";

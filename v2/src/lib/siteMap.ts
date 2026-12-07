@@ -258,6 +258,8 @@ export const SECTIONS: DataNavSection[] = [
   s("wage-sources", "Wages", "H-1B wage sources", "/lca-wage-sources"),
   t("soc-codes", "Wages", "Find a SOC code", "/soc-codes", "The codes employers filed a job title under, and how often."),
   s("bright-outlook", "Wages", "Fast-growing jobs", "/bright-outlook-jobs"),
+  // Wage violations sit with the wages (Dec 7 2026): Other visas reached its ten pages with the asylum clock.
+  s("wage-violations", "Wages", "Visa wage violations", "/wage-violations"),
 
   s("lca-cases", "Other visas", "H-1B LCAs", "/lca-cases"),
   s("h1b-lottery", "Other visas", "H-1B lottery odds", "/h1b-lottery-odds"),
@@ -267,7 +269,6 @@ export const SECTIONS: DataNavSection[] = [
   s("visa-wait-times", "Other visas", "Visa interview waits", "/visa-wait-times"),
   s("visa-refusals", "Other visas", "Why visas are refused", "/visa-refusals"),
   s("cap-exempt", "Other visas", "H-1B cap-exempt employers", "/h1b-cap-exempt-employers"),
-  s("wage-violations", "Other visas", "Visa wage violations", "/wage-violations"),
   s("immigration-courts", "Other visas", "Immigration court backlog", "/immigration-courts"),
   t("asylum-clock", "Other visas", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
 
