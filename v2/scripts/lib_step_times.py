@@ -40,7 +40,7 @@ import os
 import re
 from array import array
 from dataclasses import dataclass
-from typing import Iterable, Iterator, NamedTuple
+from typing import Callable, Iterable, Iterator, NamedTuple
 
 from lib_days import ET, days_between
 from lib_reported_summary import MAX_DAYS
@@ -303,8 +303,9 @@ def _figure(form: str, office: str | None, mid: str, a: str, b: str, pool: _Pool
     }
 
 
-def step_figures(histories: Iterable[dict], as_of: str, since: str) -> dict:
-    """Every measure for every form, and for each office with enough entries: the doc the pages read."""
+def step_figures(histories: Iterable[dict], as_of: str | Callable[[], str], since: str) -> dict:
+    """Every measure for every form, and for each office with enough entries: the doc the pages read. `as_of` may be a
+    function, read once the histories are drawn, so a caller can learn the newest day in the same pass."""
     pooled: dict[tuple[str, str | None, str], _Pool] = {}
     for h in histories:
         form = h.get("form") or ""
@@ -322,7 +323,8 @@ def step_figures(histories: Iterable[dict], as_of: str, since: str) -> dict:
         fig = _figure(form, office, mid, *ends[mid], rows)
         if fig:
             figs.append(fig)
-    return {"as_of": as_of, "since": since, "days": days_between(since, as_of) or 0, "figures": figs}
+    day = as_of() if callable(as_of) else as_of
+    return {"as_of": day, "since": since, "days": days_between(since, day) or 0, "figures": figs}
 
 
 def receipt_road(visits: Iterable[Visit], received_on: str | None = None) -> dict:
