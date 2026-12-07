@@ -33,6 +33,7 @@ export function DecisionTable({ rows, label }: { rows: readonly ShownDecision[];
       <ul className="mt-4 space-y-2 sm:hidden" aria-label={label}>
         {rows.map((r, i) => (
           <li key={`${r.shown}-${i}`} className="border-2 border-border bg-card p-3">
+            {" "}
             <p>{number(r)}</p>{" "}
             <p className="text-sm">{r.form ? keepWhole(r.form) : "Form not shown"}</p>{" "}
             <p className="mt-1 inline-flex items-center gap-2 font-semibold">
@@ -66,16 +67,16 @@ export function DecisionTable({ rows, label }: { rows: readonly ShownDecision[];
           <tbody>
             {rows.map((r, i) => (
               <tr key={`${r.shown}-${i}`} className="border-b border-border align-top">
-                <td className="px-4 py-2">{number(r)}</td>
-                <td className="px-4 py-2">{r.form ? keepWhole(r.form) : "Not shown"}</td>
+                <td className="px-4 py-2">{number(r)}{" "}</td>
+                <td className="px-4 py-2">{r.form ? keepWhole(r.form) : "Not shown"}{" "}</td>
                 <td className="px-4 py-2">
                   <span className="inline-flex items-center gap-2 font-semibold">
                     <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[r.grp] ?? "flat"]}`} />
                     {SAMPLE_GROUP_WORD[r.grp] ?? r.grp}
                   </span>{" "}
-                  <span className="block text-sm text-muted-foreground">{r.status}</span>
+                  <span className="block text-sm text-muted-foreground">{r.status}</span>{" "}
                 </td>
-                <td className="px-4 py-2 whitespace-nowrap">{receivedWords(r)}</td>
+                <td className="px-4 py-2 whitespace-nowrap">{receivedWords(r)}{" "}</td>
               </tr>
             ))}
           </tbody>
