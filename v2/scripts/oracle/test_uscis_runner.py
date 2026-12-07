@@ -14,6 +14,8 @@ alarm emailed for each. These hold:
 * the FLAG notice's limit is longer than its own two tries can take;
 * the quarterly, I-140 and H-1B hub jobs ask the site to rebuild their pages only after a loader said it changed what
   they print, and a refused refresh fails the unit with a failure row.
+* EOIR's monthly court load runs its loader, fails the unit with a failure row when it fails, and its own time
+  limit ends before its unit's start limit (the drop-in), on a monthly night timer.
 
 Run: python3 scripts/oracle/test_uscis_runner.py
 """
@@ -139,6 +141,22 @@ def main() -> int:
         worst = 30 + attempts * per_try + 20 * sum(3 ** i for i in range(attempts - 1))
         check("the FLAG notice's two tries fit inside its limit",
               limit is not None and worst < int(limit.group(1)) * 60, f"worst {worst}s, limit {limit and limit.group(1)}m")
+
+        print("eoir-courts")
+        rc, out, ran, recorded = run(root, "eoir-courts", "")
+        check("the monthly court load runs its loader and exits 0", rc == 0 and ran == ["ingest_eoir_courts.py"],
+              f"{rc} {ran}")
+        rc, out, ran, recorded = run(root, "eoir-courts", "ingest_eoir_courts.py")
+        check("a failed load fails the unit and records why", rc == 1 and len(recorded) == 1, out[-300:])
+        job = re.search(r"eoir-courts\)\n\s+timeout (\d+)h ", SCRIPT.read_text())
+        unit = re.search(r"^TimeoutStartSec=(\d+)h$",
+                         (HERE / "systemd" / "dropins" / "eoir-courts-limit.conf").read_text(), re.M)
+        check("its own limit ends before its unit's start limit", bool(job and unit and int(job.group(1))
+                                                                     < int(unit.group(1))),
+              f"job {job and job.group(1)}h, unit {unit and unit.group(1)}h")
+        timer = (HERE / "systemd" / "permtracker-uscis@eoir-courts.timer").read_text()
+        check("it runs once a month, at night Eastern", re.search(
+            r"^OnCalendar=\*-\*-\d\d (2[2-3]|0[0-4]):\d\d:00 America/New_York$", timer, re.M) is not None, timer)
 
         print("quarterly figures' pages")
         curl_log = lambda: (root / "curl").read_text().splitlines() if (root / "curl").exists() else []  # noqa: E731

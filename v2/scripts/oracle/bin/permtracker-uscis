@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|i140|uscis-typed|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|i140|uscis-typed|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|eoir-courts|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -329,6 +329,13 @@ case "$job" in
   ppp)
     site_refresh_env
     timeout 90m nice -n 10 python3 scripts/ingest_ppp.py || { rc=1; fail ingest_ppp.py "exited non-zero or ran past 90m"; } ;;
+  # EOIR's immigration court figures (Dec 6 2026): the monthly case file linked from EOIR's FOIA Library page, a 4.6 GB
+  # zip read by Range requests and never saved, only its proceedings, applications and representatives (about 1.2 GB),
+  # into court totals in perm_docs['eoir_courts']. It writes its own run row; a file unchanged since the last load is
+  # read no further than its directory. Three hours at most: its unit's start limit is four
+  # (systemd/dropins/eoir-courts-limit.conf), over the template's two.
+  eoir-courts)
+    timeout 3h nice -n 10 python3 scripts/ingest_eoir_courts.py || { rc=1; fail ingest_eoir_courts.py "exited non-zero or ran past 3h"; } ;;
   i140)
     watch_pages
     t=$(mktemp -d)

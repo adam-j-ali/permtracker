@@ -1,0 +1,902 @@
+#!/usr/bin/env python3
+"""Immigration court figures, court by court, from EOIR's monthly case file: perm_docs['eoir_courts'].
+
+WHAT IT IS. The Justice Department's Executive Office for Immigration Review (EOIR) runs the immigration courts. Each
+month it posts its whole case database as one public-domain zip ("EOIR Case Data", about 4.6 GB, 19 tables and about
+80 lookup tables), linked from its FOIA Library page. This loader works out, for the nation and for each court (EOIR's
+"base city"): cases pending, cases received and decided in each of the last ten fiscal years, how long decisions took,
+how they ended, how often people had a representative, and asylum applications decided and granted. Totals only: no
+judge, no person and no case is named or counted alone (see WHAT IS NEVER KEPT).
+
+DISCOVERED, NEVER BUILT. The zip's address is read from the FOIA Library page (https://www.justice.gov/eoir/foia-library-0,
+"EOIR Case Data"), and the data's date from the folder inside it ("EOIR Case Data 2026-1101" is Nov 1 2026).
+fileshare.eoir.justice.gov's robots.txt lets every user agent read it and turns away named AI crawlers; this reads it
+as the other loaders do (lib_gov_data.headers_for), after asking robots.txt.
+
+HOW IT'S READ, WITHOUT THE DISK. The server has about 28 GB free and the file unzips to 23 GB, so nothing is saved:
+RangeFile is a seekable view of the remote file made of HTTP Range requests (8 MB at a time, one at a time, retried
+with backoff), so Python's zipfile reads the directory from the file's end and then streams only the three tables and
+five lookups this needs (about 1.2 GB of the 4.6), row by row. EOIR's ".csv" files are tab-separated with CRLF line
+ends, and a NUL byte in a cell means empty (read Dec 6 2026). Memory stays bounded: counts are kept as they stream, and
+the per-case state is a few arrays indexed by EOIR's own integer ids (about 17 million each, 4 bytes or less a slot),
+never the rows. A file unchanged since the last load (same folder, size and date) is read no further than its
+directory.
+
+WHAT EACH FIGURE MEANS. Field numbers are the code key's (EOIR's "EOIR Case Data Code Key", May 2019); code meanings
+are read from the zip's own lookup tables at every run, since the key predates codes EOIR uses now.
+- A proceeding's court is BASE_CITY_CODE (key 54, "the immigration court having jurisdiction"); EOIR updates it in
+  place when a proceeding is transferred, and a change of venue ends the proceeding and opens a new one at the new
+  court (OTHER_COMP "C", key 68).
+- A proceeding started on INPUT_DATE (key 53, "the date the proceeding was received by the court"), or OSC_DATE (key
+  52, the charging document) when that is blank, and ended on COMP_DATE (key 71). It was decided when it carries a
+  DEC_CODE (key 65, "the decision of the immigration judge"); OTHER_COMP (key 68: change of venue, transfer,
+  administrative closing) ends a proceeding without a decision.
+- Pending: distinct cases (IDNCASE) with a proceeding that has no completion date, no decision and no other
+  completion, among removal, deportation, exclusion, asylum-only and withholding-only cases (CASE_TYPE RMV, DEP, EXC,
+  AOC, WHO, key 79), the five EOIR's own pending count covers (its footnote 1). An administratively closed case isn't
+  pending until a new proceeding puts it back on the calendar. At the file date for every court; at each fiscal year's
+  end (Sep 30) for the national series, by the same rule against the dates.
+- Received: each case once, in the fiscal year and at the court of its first proceeding of those five kinds (EOIR's
+  "initial receipts", footnote 2).
+- Completed: proceedings decided in the fiscal year, of every case type: EOIR's "total completions" are initial plus
+  subsequent case completions (footnote 3) and its own decision tables count credible and reasonable fear reviews.
+- Median days: for decisions of the five kinds in the newest full fiscal year, from the case's first proceeding to the
+  decision, so a case that changed venue keeps its whole wait.
+- Outcomes: decisions in removal, deportation and exclusion cases (RMV, DEP, EXC), the cases EOIR's own outcome table
+  covers, sorted by OUTCOME_CODES below. "protection" is a removal order with withholding of removal or protection
+  under the Convention Against Torture granted (RMV E, G, Z), which EOIR's table lists apart from removal. In absentia:
+  removal orders with ABSENTIA "Y" (key 72), as a share of those decisions.
+- Represented share: the newest fiscal year's decisions in those three kinds, leaving out in absentia orders,
+  terminations and dismissals (EOIR's own measure, "Current Representation Rates"), where the person had a court-level
+  representative (tbl_RepsAssigned STRATTYLEVEL "COURT", STRATTYTYPE "ALIEN", keys 254-255) whose EOIR-28 (E_28_DATE,
+  key 262) was filed on or before the decision. EOIR counts a representative who hasn't filed an EOIR-28 as none.
+- Asylum: applications for asylum (tbl_Court_Appln APPL_CODE "ASYL", key 151) on proceedings decided in the newest
+  full fiscal year (the table has no decision date of its own), decided when APPL_DEC (key 153) is a grant or a
+  denial; withdrawn, abandoned and not adjudicated applications aren't decisions.
+- The series and the courts cover the ten fiscal years ending with the newest full one (FY2026 for a file dated Nov 1
+  2026). A median or share over fewer than MIN_CELL cases isn't printed; the counts are.
+
+WHAT IS NEVER KEPT. No judge (IJ_CODE is never read), no person, no A-number, no nationality or language, no
+representative, and no case or proceeding id leaves this script: ids index the arrays and are dropped.
+
+THE CHECK. EOIR publishes its own national totals (Adjudication Statistics); PUBLISHED holds FY2026's. Our pending at
+that year's end and its completions must each be within LIMIT_PCT of EOIR's, or a definition is wrong and the run
+fails, writing nothing. The other figures are compared and printed in the doc's `checks`. A decision code the map
+doesn't know is counted as "other" and named there; past UNMAPPED_MAX_SHARE of decisions the run fails, and a mapped
+code whose meaning changed in EOIR's own table fails it before the big tables are read.
+
+Usage:
+    python3 scripts/ingest_eoir_courts.py                                  # read the file and store the figures
+    python3 scripts/ingest_eoir_courts.py --dry-run                        # work them out and print, write nothing
+    python3 scripts/ingest_eoir_courts.py --dry-run --max-rows 200000      # a capped look at the live file
+    python3 scripts/ingest_eoir_courts.py --force                          # load even when the file is unchanged
+"""
+from __future__ import annotations
+
+import argparse
+import bisect
+import datetime as dt
+import http.client
+import io
+import json
+import operator
+import re
+import statistics
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from array import array
+from collections import Counter
+from pathlib import Path
+from typing import Callable, Iterator
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lib_db import Database, read_doc, record_run, stamp_freshness, write_doc  # noqa: E402
+from lib_gov_data import discover_links, fetch, headers_for, log, robots_allowed  # noqa: E402
+
+SCRIPT = "ingest_eoir_courts.py"
+DATASET = "eoir-courts"
+DOC = "eoir_courts"
+PAGE = "https://www.justice.gov/eoir/foia-library-0"
+HOST = "https://www.justice.gov"
+# EOIR posts a file a month (the Nov 1 2026 file is dated Nov 2): a data date older than this is a month missed.
+MAX_AGE_DAYS = 75
+
+# ── Reading ─────────────────────────────────────────────────────────────────
+CHUNK_BYTES = 8 << 20          # each Range request; one at a time
+MAX_READ_BYTES = 64 << 20      # no single read may ask for more (zipfile reads kilobytes at a time)
+PAUSE_S = 0.2                  # between requests, so a 1.2 GB read is about 150 requests over several minutes
+HTTP_TIMEOUT_S = 120
+ATTEMPTS = 6
+BACKOFF_FIRST_S = 10
+BACKOFF_FACTOR = 2             # 10, 20, 40, 80, 160 s
+RETRY_STATUS = (403, 408, 429, 500, 502, 503, 504)
+MAX_ID = 60_000_000            # EOIR's ids reached about 17 million in 2026; a larger one is a broken row
+MAX_BAD_ROW_SHARE = 0.001      # rows whose cell count isn't the header's
+MIN_PROCEEDINGS = 5_000_000    # the Nov 2026 file: 3.6 GB at about 210 bytes a row, an estimated 17 million
+MIN_YEAR = 1950
+
+TABLES = {
+    "proceedings": "B_TblProceeding.csv",
+    "applications": "tbl_Court_Appln.csv",
+    "representatives": "tbl_RepsAssigned.csv",
+    "courts": "tblLookupBaseCity.csv",
+    "places": "tblLookupHloc.csv",
+    "decisions": "tblLookupCourtDecision.csv",
+    "app_decisions": "tblLookupCourtAppDecisions.csv",
+    "app_codes": "tblLookUp_Appln.csv",
+}
+
+# ── What is counted ─────────────────────────────────────────────────────────
+YEARS = 10
+MIN_CELL = 10
+FIVE_KINDS = frozenset({"RMV", "DEP", "EXC", "AOC", "WHO"})   # EOIR's pending and receipts footnotes
+OUTCOME_KINDS = frozenset({"RMV", "DEP", "EXC"})              # EOIR's outcome table: removal, deportation, exclusion
+OUTCOME_KEYS = ("removal", "protection", "relief", "voluntary_departure", "terminated", "other")
+# (case type, DEC_CODE) -> (outcome, EOIR's description of the code in tblLookupCourtDecision, strDecType "C", as read
+# from the Nov 1 2026 file on Dec 6 2026). A description that changes stops the run (check_codes).
+OUTCOME_CODES: dict[tuple[str, str], tuple[str, str]] = {
+    ("RMV", "X"): ("removal", "Remove"),
+    ("RMV", "E"): ("protection", "Remove-INA Withholding Granted"),
+    ("RMV", "G"): ("protection", "Remove-CAT Deferral Granted"),
+    ("RMV", "Z"): ("protection", "Remove-CAT Withholding Granted"),
+    ("RMV", "R"): ("relief", "Relief Granted"),
+    ("RMV", "Q"): ("relief", "Final Grant of EOIR 42B/SUSP"),
+    ("RMV", "V"): ("voluntary_departure", "Voluntary Departure"),
+    # EOIR's table: "Voluntary Departure / Withdrawal of Application for Admission".
+    ("RMV", "W"): ("voluntary_departure", "Withdrawn"),
+    ("RMV", "T"): ("terminated", "Terminated"),
+    ("RMV", "U"): ("terminated", "Dismissed by IJ"),
+    ("RMV", "I"): ("terminated", "Prosecutorial Discretion - Terminated"),
+    ("RMV", "O"): ("other", "Other"),
+    ("RMV", "J"): ("other", "Jurisdiction Transferred to the BIA"),
+    ("DEP", "D"): ("removal", "Deport"),
+    ("DEP", "R"): ("relief", "Relief Granted"),
+    ("DEP", "Q"): ("relief", "Final Grant of EOIR 42B/SUSP"),
+    ("DEP", "V"): ("voluntary_departure", "Voluntary Departure"),
+    ("DEP", "T"): ("terminated", "Terminate"),
+    ("DEP", "U"): ("terminated", "Dismissed by IJ"),
+    ("DEP", "I"): ("terminated", "Prosecutorial Discretion - Terminated"),
+    ("DEP", "J"): ("other", "Jurisdiction Transferred to the BIA"),
+    ("EXC", "E"): ("removal", "Exclude"),
+    ("EXC", "A"): ("relief", "Admit"),
+    ("EXC", "T"): ("terminated", "Terminate"),
+    ("EXC", "U"): ("terminated", "Dismissed by IJ"),
+    ("EXC", "I"): ("terminated", "Prosecutorial Discretion - Terminated"),
+    ("EXC", "O"): ("other", "Other"),
+    ("EXC", "J"): ("other", "Jurisdiction Transferred to the BIA"),
+}
+OUTCOMES = {key: cat for key, (cat, _desc) in OUTCOME_CODES.items()}
+UNMAPPED_MAX_SHARE = 0.01
+# tblLookUp_Appln and tblLookupCourtAppDecisions, read Dec 6 2026.
+ASYLUM_CODE, ASYLUM_NAME = "ASYL", "ASYLUM"
+ASYLUM_GRANTED = {"G": "GRANT", "F": "FULL GRANT", "C": "CONDITIONAL GRANT", "I": "IN COURT STIPULATED GRANT",
+                  "P": "PAPER STIPULATED GRANT"}
+ASYLUM_DENIED = {"D": "DENY"}
+
+# ── The check ───────────────────────────────────────────────────────────────
+# EOIR's Adjudication Statistics, "Pending Cases, New Cases, and Total Completions" and "FY 2026 Decision Outcomes",
+# both "Data Generated: October 22, 2026" (read Dec 4 2026). Protection is EOIR's three removal-with-protection rows
+# (CAT deferral 100, CAT withholding 325, INA withholding 1,370). EOIR's outcome rows count initial decisions only, and
+# ours count every decision, so ours run a little higher; only pending and completions are gated.
+PUBLISHED = {
+    "fy": 2026,
+    "source": "EOIR Adjudication Statistics, data generated October 22, 2026",
+    "pending": 3_300_793, "received": 528_889, "completed": 973_669,
+    "removal": 730_264, "in_absentia": 446_104, "protection": 1_795, "relief": 18_660,
+    "voluntary_departure": 100_399, "terminated": 94_413,
+}
+GATED = ("pending", "completed")
+LIMIT_PCT = 10.0
+MAX_DOC_BYTES = 400_000
+
+
+class Refusal(Exception):
+    """A file or a result that must not be written, with the reason."""
+
+
+class ShortRead(Exception):
+    """A range answered with fewer bytes than asked: worth asking again."""
+
+
+def is_decision(dec_code: str, other_comp: str) -> bool:
+    """A proceeding was decided when it carries an IJ decision code (key 65); an other completion (key 68: change of
+    venue, transfer, administrative closing) ends it without one, and EOIR's completions don't count those."""
+    return bool(dec_code)
+
+
+def norm(text: str) -> str:
+    """A description for comparing: letters and digits only, so a dash or capitals aren't a change."""
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+# ── The remote file ─────────────────────────────────────────────────────────
+class HttpRanges:
+    """The file's bytes by HTTP Range request; refuses any answer that isn't the range asked for."""
+
+    def __init__(self, url: str, *, referer: str, opener: Callable = urllib.request.urlopen,
+                 timeout: float = HTTP_TIMEOUT_S) -> None:
+        if not robots_allowed(url):
+            raise Refusal(f"{url} is a path the host's robots.txt asks automated clients not to read")
+        self.url, self.opener, self.timeout = url, opener, timeout
+        self.headers = {**headers_for(url), "Referer": referer}
+
+    def _get(self, start: int, end: int) -> tuple[bytes, int, str]:
+        req = urllib.request.Request(self.url, headers={**self.headers, "Range": f"bytes={start}-{end}"})
+        with self.opener(req, timeout=self.timeout) as resp:
+            if resp.status != 206:
+                # Closed unread: a 200 here is the whole file on its way.
+                raise Refusal(f"asked for bytes {start}-{end} and the server answered {resp.status}, which would "
+                              "send the whole file")
+            got = re.match(r"bytes (\d+)-(\d+)/(\d+)", resp.headers.get("Content-Range", "") or "")
+            if not got or int(got.group(1)) != start:
+                raise Refusal(f"asked for bytes {start}-{end}, got Content-Range "
+                              f"{resp.headers.get('Content-Range')!r}")
+            return resp.read(), int(got.group(3)), resp.headers.get("Last-Modified", "") or ""
+
+    def probe(self) -> tuple[int, str]:
+        _body, total, modified = self._get(0, 0)
+        return total, modified
+
+    def read(self, start: int, end: int) -> bytes:
+        return self._get(start, end)[0]
+
+
+class RangeFile(io.RawIOBase):
+    """A read-only, seekable file over a source's ranges, with one read-ahead buffer.
+
+    zipfile seeks to the end for the directory, then to each member, and reads a few kilobytes at a time; each read
+    outside the buffer fetches `chunk` bytes from where it starts. A throttle, a dropped connection or a short answer
+    is asked again with backoff; anything else (a 404, a refusal) raises at once.
+    """
+
+    def __init__(self, source, *, chunk: int = CHUNK_BYTES, attempts: int = ATTEMPTS,
+                 backoff_s: float = BACKOFF_FIRST_S, pause_s: float = PAUSE_S, max_read: int = MAX_READ_BYTES,
+                 sleep: Callable[[float], None] = time.sleep) -> None:
+        super().__init__()
+        self.source, self.chunk, self.attempts = source, chunk, attempts
+        self.backoff_s, self.pause_s, self.max_read, self.sleep = backoff_s, pause_s, max_read, sleep
+        self.requests = 0
+        self.fetched = 0
+        self.size, self.last_modified = self._retrying("the file's size", source.probe)
+        self.pos = 0
+        self._buf = b""
+        self._buf_at = 0
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self.pos
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        base = {io.SEEK_SET: 0, io.SEEK_CUR: self.pos, io.SEEK_END: self.size}[whence]
+        if base + offset < 0:
+            raise ValueError(f"seek to {base + offset}")
+        self.pos = base + offset
+        return self.pos
+
+    def read(self, n: int | None = -1) -> bytes:
+        if n is None or n < 0:
+            n = self.size - self.pos
+        n = min(n, self.size - self.pos)
+        if n <= 0:
+            return b""
+        if n > self.max_read:
+            raise Refusal(f"a single read of {n:,} bytes; refusing to hold that much")
+        off = self.pos - self._buf_at
+        if off < 0 or off + n > len(self._buf):
+            end = min(self.pos + max(n, self.chunk), self.size) - 1
+            self._buf = self._fetch(self.pos, end)
+            self._buf_at, off = self.pos, 0
+        self.pos += n
+        return self._buf[off:off + n]
+
+    def readinto(self, b) -> int:
+        data = self.read(len(b))
+        b[:len(data)] = data
+        return len(data)
+
+    def _fetch(self, start: int, end: int) -> bytes:
+        def once() -> bytes:
+            body = self.source.read(start, end)
+            if len(body) != end - start + 1:
+                raise ShortRead(f"{len(body):,} of {end - start + 1:,} bytes")
+            return body
+        body = self._retrying(f"bytes {start:,}-{end:,}", once)
+        self.requests += 1
+        self.fetched += len(body)
+        if self.pause_s:
+            self.sleep(self.pause_s)
+        return body
+
+    def _retrying(self, what: str, fn: Callable):
+        delay = self.backoff_s
+        for attempt in range(1, self.attempts + 1):
+            try:
+                return fn()
+            except urllib.error.HTTPError as exc:
+                if exc.code not in RETRY_STATUS or attempt == self.attempts:
+                    raise
+                why = f"HTTP {exc.code}"
+            except (ShortRead, http.client.HTTPException, OSError) as exc:
+                if attempt == self.attempts:
+                    raise
+                why = f"{type(exc).__name__}: {exc}"[:160]
+            log(f"  {what}: {why} (attempt {attempt}/{self.attempts}); waiting {delay}s")
+            self.sleep(delay)
+            delay *= BACKOFF_FACTOR
+        raise AssertionError("unreachable")
+
+
+def zip_url(html: str) -> str:
+    """The case data zip's address on the FOIA Library page, its path escaped (the page writes the spaces raw)."""
+    found = set(discover_links(html, r".*case(\s|%20|_|-)*data.*\.zip$", HOST).values())
+    if len(found) != 1:
+        raise Refusal(f"the FOIA Library page links {len(found)} EOIR Case Data zips, not one: {sorted(found)[:3]}")
+    parts = urllib.parse.urlsplit(found.pop())
+    path = urllib.parse.quote(urllib.parse.unquote(parts.path))
+    return urllib.parse.urlunsplit((parts.scheme, parts.netloc, path, parts.query, ""))
+
+
+def folder_date(folder: str) -> str:
+    """The data's date from the zip's folder: "EOIR Case Data 2026-1101" is 2026-11-01."""
+    got = re.search(r"(\d{4})-(\d{2})(\d{2})$", folder.strip())
+    if not got:
+        raise Refusal(f"no date in the zip's folder name {folder!r}")
+    try:
+        return dt.date(int(got.group(1)), int(got.group(2)), int(got.group(3))).isoformat()
+    except ValueError as exc:
+        raise Refusal(f"no real date in the zip's folder name {folder!r}") from exc
+
+
+def newest_fy(as_of: str) -> int:
+    """The newest federal fiscal year that ended on or before the data's date (FY ends Sep 30)."""
+    day = dt.date.fromisoformat(as_of)
+    return day.year if day.month >= 10 else day.year - 1
+
+
+def locate(zf: zipfile.ZipFile) -> tuple[str, dict[str, str]]:
+    """The zip's folder and each needed member's path, found by file name in any folder."""
+    by_name = {name.rsplit("/", 1)[-1].lower(): name for name in zf.namelist()}
+    paths = {}
+    for key, file in TABLES.items():
+        if file.lower() not in by_name:
+            raise Refusal(f"{file} isn't in EOIR's zip")
+        paths[key] = by_name[file.lower()]
+    return paths["proceedings"].split("/", 1)[0], paths
+
+
+# ── Rows ────────────────────────────────────────────────────────────────────
+def table(zf: zipfile.ZipFile, member: str, need: list[str], counts: Counter,
+          max_rows: int | None = None) -> Iterator[tuple]:
+    """Each row's `need` cells, streamed. Tab-separated, CRLF; a NUL cell is empty; a row whose cell count isn't the
+    header's is skipped and counted, and past MAX_BAD_ROW_SHARE of the table the run stops."""
+    name = member.rsplit("/", 1)[-1]
+    with zf.open(member) as raw:
+        text = io.TextIOWrapper(raw, encoding="cp1252", errors="replace", newline="\n")
+        header = text.readline().replace("\x00", "").lstrip("﻿").rstrip("\r\n").split("\t")
+        missing = [c for c in need if c not in header]
+        if missing:
+            raise Refusal(f"{name} has no column {', '.join(missing)}")
+        pick = operator.itemgetter(*[header.index(c) for c in need])
+        width, rows, bad = len(header), 0, 0
+        for line in text:
+            if "\x00" in line:
+                line = line.replace("\x00", "")
+            cells = line.rstrip("\r\n").split("\t")
+            if len(cells) != width:
+                bad += 1
+                continue
+            rows += 1
+            yield pick(cells)
+            if max_rows and rows >= max_rows:
+                break
+    counts[name] = rows
+    if bad:
+        counts[f"{name}: rows of the wrong width"] = bad
+    if bad > max(100, MAX_BAD_ROW_SHARE * rows):
+        raise Refusal(f"{name}: {bad:,} rows of the wrong width in {rows:,}")
+
+
+_DAYS: dict[str, tuple[int, int]] = {}
+
+
+def day(raw: str) -> tuple[int, int] | None:
+    """(ordinal, fiscal year) of "2024-06-16 00:00:00.000", or None for a blank or impossible date."""
+    key = raw.strip()[:10]
+    if not key:
+        return None
+    got = _DAYS.get(key)
+    if got is None:
+        try:
+            y, m, d = int(key[:4]), int(key[5:7]), int(key[8:10])
+            got = (dt.date(y, m, d).toordinal(), y + (m >= 10)) if MIN_YEAR <= y <= 2100 else (0, 0)
+        except ValueError:
+            got = (0, 0)
+        _DAYS[key] = got
+    return got if got[0] else None
+
+
+class Bits:
+    """A growable set of non-negative ints, one bit each: about 2 MB for 17 million case ids."""
+
+    def __init__(self) -> None:
+        self.b = bytearray()
+        self.n = 0
+
+    def add(self, i: int) -> bool:
+        """Add `i`; True when it wasn't there."""
+        byte, bit = i >> 3, 1 << (i & 7)
+        if byte >= len(self.b):
+            self.b.extend(bytes(byte + 1 - len(self.b) + len(self.b) // 2))
+        if self.b[byte] & bit:
+            return False
+        self.b[byte] |= bit
+        self.n += 1
+        return True
+
+
+def put(arr: array, i: int, value: int) -> None:
+    """arr[i] = value, growing the array with zeros (by half again) as needed."""
+    if i >= len(arr):
+        arr.frombytes(bytes(arr.itemsize * (i + 1 - len(arr) + len(arr) // 2)))
+    arr[i] = value
+
+
+class Court:
+    def __init__(self, code: str, years: list[int]) -> None:
+        self.code = code
+        self.pending = 0
+        self.received = dict.fromkeys(years, 0)
+        self.completed = dict.fromkeys(years, 0)
+        self.decisions = 0
+        self.outcomes = Counter()
+        self.absentia = 0
+        self.days: list[int] = []
+        self.rep_n = self.rep_yes = 0
+        self.asylum_decided = self.asylum_granted = 0
+
+
+class Tally:
+    """Everything counted while the rows stream. Per-case state is indexed by EOIR's integer ids and holds no row."""
+
+    def __init__(self, fy: int) -> None:
+        self.fy = fy
+        self.years = list(range(fy - YEARS + 1, fy + 1))
+        self.courts: list[Court] = []
+        self.index: dict[str, int] = {}
+        self.case_start = array("i")       # by IDNCASE: the first proceeding's start (ordinal), 0 for none
+        self.case_court = array("H")       # by IDNCASE: that proceeding's court, plus one
+        self.pending_now = Bits()
+        self.pending_end = {y: Bits() for y in self.years}
+        self.completed = dict.fromkeys(self.years, 0)
+        self.decisions = dict.fromkeys(self.years, 0)
+        self.outcomes = {y: Counter() for y in self.years}
+        self.absentia = dict.fromkeys(self.years, 0)
+        self.received = dict.fromkeys(self.years, 0)
+        # The newest year's decisions of the five kinds, for the median and asylum; and its decisions inside the
+        # representation measure. Ids only, dropped when the figures are built.
+        self.done_case, self.done_day, self.done_court = array("i"), array("i"), array("H")
+        self.rep_case, self.rep_day, self.rep_court = array("i"), array("i"), array("H")
+        self.proc_court = array("H")       # by IDNPROCEEDING: the court of a proceeding decided in the newest year, +1
+        self.unmapped = Counter()
+        self.skipped = Counter()
+
+    def court(self, code: str) -> int:
+        got = self.index.get(code)
+        if got is None:
+            got = self.index[code] = len(self.courts)
+            self.courts.append(Court(code, self.years))
+        return got
+
+
+def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
+    """One pass over B_TblProceeding (see WHAT EACH FIGURE MEANS)."""
+    fy, first_year = t.fy, t.years[0]
+    courts, pending_end = t.courts, t.pending_end
+    for pid_s, case_s, osc, inp, base, kind, dec, other, comp_s, absent in rows:
+        try:
+            pid, case = int(pid_s), int(case_s)
+        except ValueError:
+            t.skipped["a proceeding with no usable id"] += 1
+            continue
+        if not (0 < pid < MAX_ID and 0 < case < MAX_ID):
+            t.skipped["a proceeding with no usable id"] += 1
+            continue
+        kind, dec, other = kind.strip(), dec.strip(), other.strip()
+        c = t.court(base.strip())
+        court = courts[c]
+        start = day(inp) or day(osc)
+        comp = day(comp_s)
+        five = kind in FIVE_KINDS
+        if five:
+            if start:
+                if case >= len(t.case_start) or not t.case_start[case] or start[0] < t.case_start[case]:
+                    put(t.case_start, case, start[0])
+                    put(t.case_court, case, c + 1)
+            elif not comp:
+                t.skipped["an open proceeding with no start date"] += 1
+            if not comp and (dec or other):
+                t.skipped["a proceeding ended with no date"] += 1
+            elif start:
+                # Pending at the end of fiscal year y: started by Sep 30 of y, and still open or ended after it.
+                last = comp[1] - 1 if comp else fy
+                for y in range(max(start[1], first_year), min(last, fy) + 1):
+                    pending_end[y].add(case)
+            if not comp and not dec and not other and t.pending_now.add(case):
+                court.pending += 1
+        if not comp or not is_decision(dec, other):
+            continue
+        year = comp[1]
+        if year < first_year or year > fy:
+            continue
+        t.completed[year] += 1
+        court.completed[year] += 1
+        if kind in OUTCOME_KINDS:
+            cat = OUTCOMES.get((kind, dec))
+            if cat is None:
+                cat = "other"
+                t.unmapped[(kind, dec)] += 1
+            in_absentia = absent.strip() == "Y"
+            t.decisions[year] += 1
+            t.outcomes[year][cat] += 1
+            if cat == "removal" and in_absentia:
+                t.absentia[year] += 1
+            if year == fy:
+                court.decisions += 1
+                court.outcomes[cat] += 1
+                if cat == "removal" and in_absentia:
+                    court.absentia += 1
+                if not in_absentia and cat != "terminated":
+                    t.rep_case.append(case)
+                    t.rep_day.append(comp[0])
+                    t.rep_court.append(c)
+        if five and year == fy:
+            t.done_case.append(case)
+            t.done_day.append(comp[0])
+            t.done_court.append(c)
+            put(t.proc_court, pid, c + 1)
+
+
+def count_received(t: Tally) -> None:
+    """Each case once, in the fiscal year and at the court of its first proceeding."""
+    bounds = [dt.date(y - 1, 10, 1).toordinal() for y in t.years] + [dt.date(t.fy, 10, 1).toordinal()]
+    lo, hi = bounds[0], bounds[-1]
+    for case, start in enumerate(t.case_start):
+        if start < lo or start >= hi:
+            continue
+        y = t.years[bisect.bisect_right(bounds, start) - 1]
+        t.received[y] += 1
+        t.courts[t.case_court[case] - 1].received[y] += 1
+
+
+def count_waits(t: Tally) -> None:
+    """Days from each newest-year decision's case start to the decision."""
+    starts = t.case_start
+    for case, done, c in zip(t.done_case, t.done_day, t.done_court):
+        start = starts[case] if case < len(starts) else 0
+        if not start or done < start:
+            t.skipped["a decision with no start date"] += 1
+            continue
+        t.courts[c].days.append(done - start)
+
+
+def count_applications(t: Tally, rows: Iterator[tuple]) -> None:
+    """Asylum applications on proceedings decided in the newest fiscal year."""
+    pc = t.proc_court
+    for pid_s, code, dec in rows:
+        if code.strip() != ASYLUM_CODE:
+            continue
+        try:
+            pid = int(pid_s)
+        except ValueError:
+            continue
+        c = pc[pid] if 0 < pid < len(pc) else 0
+        if not c:
+            continue
+        dec = dec.strip()
+        court = t.courts[c - 1]
+        if dec in ASYLUM_GRANTED:
+            court.asylum_decided += 1
+            court.asylum_granted += 1
+        elif dec in ASYLUM_DENIED:
+            court.asylum_decided += 1
+
+
+def count_representatives(t: Tally, rows: Iterator[tuple]) -> None:
+    """Whether each decision in the representation measure had an EOIR-28 on file by its day."""
+    first_e28 = dict.fromkeys(t.rep_case, 0)
+    for case_s, level, kind, e28 in rows:
+        if level.strip() != "COURT" or kind.strip() != "ALIEN":
+            continue
+        try:
+            case = int(case_s)
+        except ValueError:
+            continue
+        if case not in first_e28:
+            continue
+        filed = day(e28)
+        if filed and (not first_e28[case] or filed[0] < first_e28[case]):
+            first_e28[case] = filed[0]
+    for case, done, c in zip(t.rep_case, t.rep_day, t.rep_court):
+        court = t.courts[c]
+        court.rep_n += 1
+        if first_e28[case] and first_e28[case] <= done:
+            court.rep_yes += 1
+
+
+# ── Lookups ─────────────────────────────────────────────────────────────────
+def lookup_rows(zf: zipfile.ZipFile, paths: dict[str, str], key: str, need: list[str], counts: Counter) -> list[tuple]:
+    return [tuple(v.strip() for v in row) for row in table(zf, paths[key], need, counts)]
+
+
+def check_codes(zf: zipfile.ZipFile, paths: dict[str, str], counts: Counter) -> dict[tuple[str, str], str]:
+    """Hold each mapped code to its meaning in EOIR's own tables; returns every decision code's description."""
+    described: dict[tuple[str, str], str] = {}
+    decided: dict[tuple[str, str], str] = {}
+    for kind, code, desc, dec_type in lookup_rows(
+            zf, paths, "decisions", ["strCaseType", "strDecCode", "strDecDescription", "strDecType"], counts):
+        described.setdefault((kind, code), desc)
+        if dec_type == "C":
+            decided[(kind, code)] = desc
+            described[(kind, code)] = desc
+    for (kind, code), (_cat, want) in OUTCOME_CODES.items():
+        got = decided.get((kind, code))
+        if got is None:
+            raise Refusal(f"{kind} {code} ({want!r}) is no longer a decision in EOIR's decision table")
+        if norm(got) != norm(want):
+            raise Refusal(f"EOIR's decision table now calls {kind} {code} {got!r}, not {want!r}: the outcome it's "
+                          "counted under may be wrong")
+    app_decisions = dict(lookup_rows(zf, paths, "app_decisions", ["strCourtApplnDecCode", "strCourtApplnDecDesc"],
+                                     counts))
+    for code, want in {**ASYLUM_GRANTED, **ASYLUM_DENIED}.items():
+        if norm(app_decisions.get(code, "")) != norm(want):
+            raise Refusal(f"EOIR's application decisions now call {code} {app_decisions.get(code)!r}, not {want!r}")
+    apps = dict(lookup_rows(zf, paths, "app_codes", ["strcode", "strdescription"], counts))
+    if norm(apps.get(ASYLUM_CODE, "")) != norm(ASYLUM_NAME):
+        raise Refusal(f"EOIR's applications now call {ASYLUM_CODE} {apps.get(ASYLUM_CODE)!r}, not {ASYLUM_NAME!r}")
+    return described
+
+
+def court_places(zf: zipfile.ZipFile, paths: dict[str, str], counts: Counter) -> dict[str, dict]:
+    """Each court's name (its own hearing location's, as EOIR prints it) and its city and state."""
+    places = {code: name for code, name, base in lookup_rows(
+        zf, paths, "places", ["HEARING_LOC_CODE", "HEARING_LOC_NAME", "HEARING_BASE_CITY"], counts) if code == base}
+    out = {}
+    for code, city, state in lookup_rows(zf, paths, "courts", ["BASE_CITY_CODE", "BASE_CITY", "BASE_STATE"], counts):
+        out[code] = {"name": places.get(code) or f"{city}, {state}", "city": city or None, "state": state or None}
+    return out
+
+
+# ── Figures ─────────────────────────────────────────────────────────────────
+def share(part: int, whole: int) -> float | None:
+    return round(part / whole, 3) if whole >= MIN_CELL else None
+
+
+def median_days(spans: list[int]) -> int | None:
+    return int(statistics.median(spans) + 0.5) if len(spans) >= MIN_CELL else None
+
+
+def by_year(counts: dict[int, int]) -> dict[str, int]:
+    return {str(y): n for y, n in sorted(counts.items())}
+
+
+def outcome_counts(counter: Counter) -> dict[str, int]:
+    return {k: counter.get(k, 0) for k in OUTCOME_KEYS}
+
+
+def figures(t: Tally, places: dict[str, dict]) -> tuple[dict, list[dict], list[dict]]:
+    """The national figures, the courts and the series."""
+    courts = []
+    for court in t.courts:
+        if not (court.pending or any(court.received.values()) or any(court.completed.values())):
+            continue
+        place = places.get(court.code)
+        if place is None:
+            t.skipped["a court missing from EOIR's court list"] += 1
+            place = {"name": court.code, "city": None, "state": None}
+        courts.append({
+            "code": court.code, **place, "pending": court.pending,
+            "received_by_fy": by_year(court.received), "completed_by_fy": by_year(court.completed),
+            "median_days": median_days(court.days), "outcomes": outcome_counts(court.outcomes),
+            "in_absentia": share(court.absentia, court.decisions),
+            "represented_share": share(court.rep_yes, court.rep_n),
+            "asylum": {"decided": court.asylum_decided, "granted": court.asylum_granted},
+        })
+    courts.sort(key=lambda c: (-c["pending"], c["code"]))
+    fy = t.fy
+    national = {
+        "pending": t.pending_now.n,
+        "received_by_fy": by_year(t.received), "completed_by_fy": by_year(t.completed),
+        "median_days": median_days([d for c in t.courts for d in c.days]),
+        "decisions": t.decisions[fy], "outcomes": outcome_counts(t.outcomes[fy]),
+        "in_absentia": share(t.absentia[fy], t.decisions[fy]),
+        "represented_share": share(sum(c.rep_yes for c in t.courts), sum(c.rep_n for c in t.courts)),
+        "asylum": {"decided": sum(c.asylum_decided for c in t.courts),
+                   "granted": sum(c.asylum_granted for c in t.courts)},
+    }
+    series = [{"fy": y, "pending": t.pending_end[y].n, "received": t.received[y], "completed": t.completed[y],
+               "decisions": t.decisions[y], "outcomes": outcome_counts(t.outcomes[y]), "in_absentia": t.absentia[y]}
+              for y in t.years]
+    return national, courts, series
+
+
+def reconcile(doc: dict, published: dict, *, applied: bool) -> dict:
+    """Our figures for the published year against EOIR's: each with its difference; ok when the gated ones are
+    within LIMIT_PCT. A capped run has no check applied."""
+    row = next((s for s in doc["series"] if s["fy"] == published["fy"]), None)
+    if row is None:
+        raise Refusal(f"EOIR's published year FY{published['fy']} is outside the series; add the newer year's "
+                      "figures to PUBLISHED")
+    ours = {"pending": row["pending"], "received": row["received"], "completed": row["completed"],
+            "in_absentia": row["in_absentia"], **row["outcomes"]}
+    out = {}
+    for key, eoir in published.items():
+        if key in ("fy", "source") or key not in ours:
+            continue
+        out[key] = {"ours": ours[key], "eoir": eoir,
+                    "diff_pct": round(100 * (ours[key] - eoir) / eoir, 1) if eoir else None, "gate": key in GATED}
+    ok = all(out[k]["diff_pct"] is not None and abs(out[k]["diff_pct"]) <= LIMIT_PCT for k in GATED if k in out)
+    return {"published": {"fy": published["fy"], "source": published["source"]}, "limit_pct": LIMIT_PCT,
+            "figures": out, "applied": applied, "ok": ok if applied else None}
+
+
+def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict, published: dict,
+         max_rows: int | None = None) -> tuple[dict, list[str]]:
+    """Read the file and work out the doc; returns it with the problems that stop it being stored."""
+    counts: Counter = Counter()
+    described = check_codes(zf, paths, counts)
+    places = court_places(zf, paths, counts)
+    t = Tally(newest_fy(as_of))
+    log(f"  reading {TABLES['proceedings']}")
+    count_proceedings(t, table(zf, paths["proceedings"], [
+        "IDNPROCEEDING", "IDNCASE", "OSC_DATE", "INPUT_DATE", "BASE_CITY_CODE", "CASE_TYPE", "DEC_CODE", "OTHER_COMP",
+        "COMP_DATE", "ABSENTIA"], counts, max_rows))
+    proceedings = counts[TABLES["proceedings"]]
+    if max_rows is None and proceedings < MIN_PROCEEDINGS:
+        raise Refusal(f"{proceedings:,} proceedings, under {MIN_PROCEEDINGS:,}: a cut-off file")
+    count_received(t)
+    count_waits(t)
+    t.case_start = t.case_court = array("i")   # done with the per-case arrays
+    log(f"  reading {TABLES['applications']}")
+    count_applications(t, table(zf, paths["applications"], ["IDNPROCEEDING", "APPL_CODE", "APPL_DEC"], counts,
+                                max_rows))
+    t.proc_court = array("H")
+    log(f"  reading {TABLES['representatives']}")
+    count_representatives(t, table(zf, paths["representatives"], ["IDNCASE", "STRATTYLEVEL", "STRATTYTYPE",
+                                                                  "E_28_DATE"], counts, max_rows))
+    national, courts, series = figures(t, places)
+    doc = {"as_of": as_of, "source": source, "fy": t.fy, "national": national, "courts": courts, "series": series}
+    checks = reconcile(doc, published, applied=max_rows is None)
+    checks["unmapped_codes"] = {f"{kind} {code}": {"count": n, "described": described.get((kind, code), "")}
+                                for (kind, code), n in t.unmapped.most_common()}
+    checks["rows"] = {k: v for k, v in sorted(counts.items()) if k.startswith(("B_", "tbl_"))}
+    checks["skipped"] = dict(sorted(t.skipped.items()))
+    doc["checks"] = checks
+    problems = [f"FY{published['fy']} {k} {f['ours']:,} against EOIR's {f['eoir']:,} ({f['diff_pct']:+.1f}%, over "
+                f"{LIMIT_PCT:.0f}%)" for k, f in checks["figures"].items()
+                if f["gate"] and checks["applied"] and (f["diff_pct"] is None or abs(f["diff_pct"]) > LIMIT_PCT)]
+    decided = sum(t.decisions.values())
+    unknown = sum(t.unmapped.values())
+    if unknown and unknown > UNMAPPED_MAX_SHARE * decided:
+        problems.append(f"decision codes the map doesn't know cover {unknown:,} of {decided:,} decisions: "
+                        + ", ".join(checks["unmapped_codes"]))
+    size = len(json.dumps(doc, separators=(",", ":")))
+    if size > MAX_DOC_BYTES:
+        problems.append(f"the figures come to {size:,} bytes, over {MAX_DOC_BYTES:,}")
+    return doc, problems
+
+
+def unchanged(db, as_of: str, source: dict) -> bool:
+    stored = read_doc(db, DOC)
+    if not stored:
+        return False
+    was = stored.get("source") or {}
+    return (stored.get("as_of") == as_of and was.get("bytes") == source["bytes"]
+            and was.get("last_modified") == source["last_modified"])
+
+
+def report(doc: dict, rf: RangeFile) -> None:
+    nat, checks = doc["national"], doc["checks"]
+    fy = str(doc["fy"])
+    log(f"EOIR case file as of {doc['as_of']} ({doc['source']['folder']}), FY{fy}: {len(doc['courts'])} courts")
+    log(f"  pending now {nat['pending']:,}; FY{fy} received {nat['received_by_fy'][fy]:,}, completed "
+        f"{nat['completed_by_fy'][fy]:,}, median {nat['median_days']} days")
+    log(f"  outcomes {nat['outcomes']}; in absentia {nat['in_absentia']}; represented {nat['represented_share']}; "
+        f"asylum {nat['asylum']}")
+    for c in doc["courts"][:10]:
+        log(f"  {c['code']} {c['name']} ({c['city']}, {c['state']}): pending {c['pending']:,}, FY{fy} completed "
+            f"{c['completed_by_fy'][fy]:,}, median {c['median_days']}, in absentia {c['in_absentia']}")
+    for key, f in checks["figures"].items():
+        diff = "n/a" if f["diff_pct"] is None else f"{f['diff_pct']:+.1f}%"
+        log(f"  check {key:20s} ours {f['ours']:>10,}  EOIR {f['eoir']:>10,}  {diff}{'  (gated)' if f['gate'] else ''}")
+    log(f"  applied: {checks['applied']}, ok: {checks['ok']}; unmapped codes {checks['unmapped_codes']}")
+    log(f"  rows {checks['rows']}; skipped {checks['skipped']}")
+    log(f"  doc {len(json.dumps(doc, separators=(',', ':'))):,} bytes; read {rf.fetched / 1e6:,.1f} MB of "
+        f"{rf.size / 1e6:,.0f} MB in {rf.requests} requests")
+
+
+def store(db, doc: dict, rf: RangeFile, started: float) -> int:
+    write_doc(db, DOC, doc)
+    back = read_doc(db, DOC)
+    if not back or back.get("as_of") != doc["as_of"] or len(back.get("courts", [])) != len(doc["courts"]):
+        raise Refusal("the stored figures didn't read back")
+    fy = str(doc["fy"])
+    nat = doc["national"]
+    note = (f"{len(doc['courts'])} courts from {doc['source']['folder']}: {nat['pending']:,} pending, "
+            f"FY{fy} {nat['completed_by_fy'][fy]:,} completed; {rf.fetched / 1e6:,.0f} MB read in {rf.requests} "
+            "requests")
+    stamp_freshness(db, DATASET, as_of=doc["as_of"], source=PAGE, cadence="Monthly", note=note,
+                    max_age_days=MAX_AGE_DAYS)
+    if not record_run(db, SCRIPT, status="ok", rows_written=len(doc["courts"]), note=note, started_at=started):
+        log("the run row couldn't be written")
+        return 1
+    log(note)
+    return 0
+
+
+def run(rf: RangeFile, *, url: str, db, published: dict = PUBLISHED, max_rows: int | None = None,
+        force: bool = False, dry_run: bool = False, started: float | None = None) -> int:
+    """Read the file behind `rf` and store its figures in `db` (nothing on a dry run). Returns the exit code."""
+    started = time.time() if started is None else started
+    writes = db is not None and not dry_run
+    try:
+        zf = zipfile.ZipFile(rf)
+        folder, paths = locate(zf)
+        as_of = folder_date(folder)
+        source = {"page": PAGE, "url": url, "bytes": rf.size, "last_modified": rf.last_modified, "folder": folder}
+        if writes and not force and unchanged(db, as_of, source):
+            note = f"EOIR's file ({folder}) is unchanged since the last load; read no further than its directory"
+            stamp_freshness(db, DATASET, as_of=as_of, source=PAGE, cadence="Monthly", note=note,
+                            max_age_days=MAX_AGE_DAYS)
+            record_run(db, SCRIPT, status="ok", rows_written=0, note=note, started_at=started)
+            log(note)
+            return 0
+        doc, problems = load(zf, paths, as_of=as_of, source=source, published=published, max_rows=max_rows)
+        report(doc, rf)
+        if problems:
+            raise Refusal("; ".join(problems))
+        return store(db, doc, rf, started) if writes else 0
+    except Refusal as exc:
+        log(f"REFUSED: {exc}")
+        if writes:
+            record_run(db, SCRIPT, status="failed", note=str(exc)[:300], started_at=started)
+        return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dry-run", action="store_true", help="work the figures out and print them; write nothing")
+    ap.add_argument("--max-rows", type=int, help="read at most this many rows of each big table (dry runs only)")
+    ap.add_argument("--force", action="store_true", help="load even when the file is unchanged")
+    args = ap.parse_args(argv)
+    if args.max_rows is not None and not args.dry_run:
+        ap.error("--max-rows only with --dry-run: a capped read must never be stored")
+    started = time.time()
+    db = None if args.dry_run else Database()
+    try:
+        url = zip_url(fetch(PAGE).decode("utf-8", errors="replace"))
+        log(f"EOIR Case Data: {url}")
+        rf = RangeFile(HttpRanges(url, referer=PAGE))
+        return run(rf, url=url, db=db, max_rows=args.max_rows, force=args.force, dry_run=args.dry_run,
+                   started=started)
+    except Refusal as exc:
+        log(f"REFUSED: {exc}")
+        if db is not None:
+            record_run(db, SCRIPT, status="failed", note=str(exc)[:300], started_at=started)
+        return 1
+    except Exception as exc:  # noqa: BLE001 - recorded, then raised
+        if db is not None:
+            record_run(db, SCRIPT, status="failed", note=f"{type(exc).__name__}: {exc}"[:300], started_at=started)
+        raise
+
+
+if __name__ == "__main__":
+    sys.exit(main())

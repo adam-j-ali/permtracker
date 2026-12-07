@@ -36,6 +36,8 @@ function registeredDatasets(): string[] {
       ids.add(m[1]!);
     }
     for (const m of src.matchAll(/dataset\s*=\s*["']([a-z0-9-]+)["']/g)) ids.add(m[1]!);
+    // Most loaders name their dataset once, `DATASET = "taa-petitions"`, and stamp it through the constant.
+    for (const m of src.matchAll(/^DATASET\s*=\s*["']([a-z0-9-]+)["']/gm)) ids.add(m[1]!);
     // The community sheets stamp `community-sheet-<key>` from scripts/data/community_sheets.json, which no literal names.
     if (src.includes("community-sheet-{sheet['key']}")) {
       const sheets = JSON.parse(readFileSync(join(ROOT, "scripts/data/community_sheets.json"), "utf8")) as { sheets: { key: string }[] };
@@ -129,11 +131,12 @@ describe("dataset coverage", () => {
     // WARN states to their readers; 63 with the Telegram reports (community-posts-telegram); 64 with the Facebook
     // groups' posts typed in by hand (community-posts-facebook, Nov 20 2026); 65 with WhatsApp's exported group chats
     // (community-posts-whatsapp, Nov 21 2026); 70 with USCIS's five more quarterly files the same day (the I-765 by
-    // category and by days pending, the net backlog, premium processing and the N-400 by office).
+    // category and by days pending, the net backlog, premium processing and the N-400 by office); 71 with EOIR's
+    // immigration court figures (eoir-courts, Dec 6 2026).
     const sheetRows = ids.filter((d) => d.startsWith("community-sheet-"));
     const sheetConfig = JSON.parse(readFileSync(join(ROOT, "scripts/data/community_sheets.json"), "utf8")) as { sheets: { key: string }[] };
     expect([...sheetRows].sort()).toEqual(sheetConfig.sheets.map((s) => `community-sheet-${s.key}`).sort());
-    expect(ids.length - warnStates.length - policy.length - sheetRows.length).toBeLessThanOrEqual(70);
+    expect(ids.length - warnStates.length - policy.length - sheetRows.length).toBeLessThanOrEqual(71);
     const read = new Set<string>();
     for (const f of ["ingest_warn.py", "warn_states.py"]) {
       const src = readFileSync(join(ROOT, "scripts", f), "utf8");

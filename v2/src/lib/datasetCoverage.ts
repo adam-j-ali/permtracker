@@ -287,6 +287,9 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   // --- ICE SEVIS by the Numbers -------------------------------------------------
   "sevp-top-employers":
     official("The 200 employers with the most F-1 students on OPT or STEM OPT, and on CPT, for each year ICE published a list, under ICE's own employer names. Top 200 only. A student in two programs at one employer is counted in each."),
+  // --- EOIR's immigration courts (added Dec 6 2026) ------------------------------
+  "eoir-courts":
+    measured("Immigration court totals worked out here from the Justice Department's monthly EOIR case file: cases pending, received and decided at each court in each fiscal year, how the decisions ended, how long they took and how often people had a representative. Court totals only; no judge, person or case is named."),
   // --- what a job is, pays and costs where it is (added Oct 5 2026) -----------
   onet:
     official("O*NET's account of each occupation: its description, tasks, Job Zone and the education workers report. It describes the job in general. It doesn't describe any one employer's opening."),
@@ -466,6 +469,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "uscis-n400-offices": "N-400 by field office",
   "uscis-rfe": "USCIS I-129 requests for evidence",
   "sevp-top-employers": "ICE top OPT and CPT employers",
+  "eoir-courts": "Immigration court figures",
   "uscis-h1b-hub": "USCIS H-1B Employer Data Hub",
   onet: "O*NET occupation data",
   "bls-oews": "BLS market pay",
