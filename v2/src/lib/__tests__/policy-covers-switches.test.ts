@@ -9,6 +9,7 @@ import { TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
+import { NVC_TIMELINE_OPEN } from "@convex/lib/communityTimeline";
 import { APPOINTMENT_SYNC_OPEN } from "@convex/lib/calendarTypes";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
@@ -97,6 +98,15 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     heading: "Case Data",
     // Between words: a space, a line break, or a string joined across lines with + (the page's KeepWhole strings).
     says: /The[\s"+]+consulate[\s"+]+handling[\s"+]+your[\s"+]+immigrant[\s"+]+visa,[\s"+]+the[\s"+]+day[\s"+]+the[\s"+]+visa[\s"+]+was[\s"+]+issued[\s"+]+and[\s"+]+the[\s"+]+day[\s"+]+you[\s"+]+entered[\s"+]+the[\s"+]+US,[\s"+]+if[\s"+]+you[\s"+]+enter[\s"+]+them\.[\s"+]+We[\s"+]+use[\s"+]+the[\s"+]+consulate[\s"+]+only[\s"+]+to[\s"+]+estimate[\s"+]+when[\s"+]+your[\s"+]+interview[\s"+]+should[\s"+]+be[\s"+]+scheduled/,
+  },
+  {
+    // Off until the owner approves this line: "Timelines You Share" lists the I-130 through the card's arrival, but no
+    // step of the National Visa Center's.
+    name: "NVC_TIMELINE_OPEN (the National Visa Center's steps on a shared timeline)",
+    on: NVC_TIMELINE_OPEN,
+    heading: "Timelines You Share",
+    // Between words: a space, a line break, or a string joined across lines with + (the page's KeepWhole strings).
+    says: /For[\s"+]+a[\s"+]+case[\s"+]+finishing[\s"+]+abroad:[\s"+]+the[\s"+]+day[\s"+]+the[\s"+]+National[\s"+]+Visa[\s"+]+Center[\s"+]+received[\s"+]+it,[\s"+]+the[\s"+]+welcome[\s"+]+letter,[\s"+]+the[\s"+]+fees[\s"+]+paid,[\s"+]+the[\s"+]+DS-260[\s"+]+submitted,[\s"+]+the[\s"+]+day[\s"+]+the[\s"+]+case[\s"+]+was[\s"+]+documentarily[\s"+]+complete[\s\S]{0,200}only[\s"+]+for[\s"+]+the[\s"+]+consular[\s"+]+figures/,
   },
   {
     name: "APPOINTMENT_SYNC_OPEN (appointments on Google Calendar)",

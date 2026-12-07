@@ -129,6 +129,7 @@ import type * as lib_caseReceipts from "../lib/caseReceipts.js";
 import type * as lib_caseWatchRules from "../lib/caseWatchRules.js";
 import type * as lib_chatLimits from "../lib/chatLimits.js";
 import type * as lib_communityTimeline from "../lib/communityTimeline.js";
+import type * as lib_communityTimelineNvc from "../lib/communityTimelineNvc.js";
 import type * as lib_congratsNote from "../lib/congratsNote.js";
 import type * as lib_consularReport from "../lib/consularReport.js";
 import type * as lib_contactMessageRef from "../lib/contactMessageRef.js";
@@ -490,6 +491,7 @@ declare const fullApi: ApiFromModules<{
   "lib/caseWatchRules": typeof lib_caseWatchRules;
   "lib/chatLimits": typeof lib_chatLimits;
   "lib/communityTimeline": typeof lib_communityTimeline;
+  "lib/communityTimelineNvc": typeof lib_communityTimelineNvc;
   "lib/congratsNote": typeof lib_congratsNote;
   "lib/consularReport": typeof lib_consularReport;
   "lib/contactMessageRef": typeof lib_contactMessageRef;
