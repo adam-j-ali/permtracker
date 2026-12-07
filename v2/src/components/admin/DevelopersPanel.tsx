@@ -125,7 +125,7 @@ export function DevelopersPanel() {
           <p className="mt-2 text-base text-muted-foreground">Nobody has made a key yet.</p>
         ) : (
           <ScrollBox label="API accounts" className="mt-3">
-            <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
+            <table className="pin-first w-full min-w-[48rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b-2 border-border">
                   {["Email ", "Plan ", "Keys ", "Webhooks ", "Since ", "Yesterday ", "30 days "].map((h) => (

@@ -46,7 +46,7 @@ export function FigureScoresPanel() {
         </p>
       ) : (
         <ScrollBox className="mt-4" label="Our figures against the agency's own">
-          <table className="w-full min-w-[760px] border-2 border-border text-left text-sm">
+          <table className="pin-first w-full min-w-[760px] border-2 border-border text-left text-sm">
             <thead className="bg-tint">
               <tr>
                 <th scope="col" className="px-3 py-2">Figure{" "}</th>
