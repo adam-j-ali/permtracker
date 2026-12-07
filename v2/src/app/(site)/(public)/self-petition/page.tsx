@@ -30,7 +30,7 @@ import { quarterLabel } from "@/lib/uscisQuarterlyShape";
  */
 
 const PATH = "/self-petition";
-const TITLE = "Green Card Without an Employer: EB-2 NIW and EB-1A";
+const TITLE = "Green Card Without an Employer: NIW and EB-1A";
 const DESCRIPTION =
   "Two green cards let you file the I-140 yourself, with no employer and no PERM: the EB-2 national interest waiver and EB-1A. How often USCIS approves each, the tests, and people's reported times.";
 
