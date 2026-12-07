@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { caseRoadView } from "../caseRoadView";
+import { ROAD } from "../road";
+
+// The steps come from the one road (src/lib/road.ts): a PERM case's are all of them, the consulate standing in for
+// the I-485 when it finishes abroad, and the card after.
+const theRoad = (finish: "i485" | "consular") => [...ROAD.map((s) => s.id).filter((id) => id !== (finish === "i485" ? "consular" : "i485")), "card"];
 
 const ids = (steps: { id: string }[]) => steps.map((s) => s.id);
 const stateOf = (steps: { id: string; state: string }[], id: string) => steps.find((s) => s.id === id)?.state;
@@ -8,13 +13,11 @@ const stateOf = (steps: { id: string; state: string }[], id: string) => steps.fi
 describe("caseRoadView: which steps", () => {
   it("takes a PERM case from the wage request to the card, through the I-485 when it adjusts", () => {
     const r = caseRoadView({ caseStatus: "pwd", greenCardPath: "adjustment" });
-    expect(ids(r)).toEqual(["pwd", "recruitment", "perm", "i140", "visa", "i485", "card"]);
+    expect(ids(r)).toEqual(theRoad("i485"));
   });
 
   it("goes through the consulate on a consular case", () => {
-    expect(ids(caseRoadView({ caseStatus: "i140", greenCardPath: "consular" }))).toEqual([
-      "pwd", "recruitment", "perm", "i140", "visa", "consular", "card",
-    ]);
+    expect(ids(caseRoadView({ caseStatus: "i140", greenCardPath: "consular" }))).toEqual(theRoad("consular"));
   });
 
   it("starts a self-petition at its I-140 and a family case at its I-130", () => {

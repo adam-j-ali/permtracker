@@ -6,8 +6,9 @@
  * test share it.
  */
 import { caseRoadOf, isEbCategory, type CaseRoad, type CaseStatus } from "@/lib/perm";
+import { ROAD } from "@/lib/road";
 
-export type RoadStepId = "pwd" | "recruitment" | "perm" | "i130" | "i140" | "visa" | "i485" | "consular" | "card";
+export type CaseRoadStepId = "pwd" | "recruitment" | "perm" | "i130" | "i140" | "visa" | "i485" | "consular" | "card";
 export type RoadStepState = "done" | "now" | "ahead" | "stopped";
 
 export interface RoadEvent {
@@ -16,7 +17,7 @@ export interface RoadEvent {
 }
 
 export interface RoadViewStep {
-  id: RoadStepId;
+  id: CaseRoadStepId;
   name: string;
   state: RoadStepState;
   events: RoadEvent[];
@@ -38,20 +39,15 @@ const dateOf = (c: RoadCase, field: string): string | null => {
   return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
 };
 
-const NAMES: Record<RoadStepId, string> = {
-  pwd: "Wage request",
-  recruitment: "Recruitment",
-  perm: "PERM",
+/** The road's own names (src/lib/road.ts, its menu names), and the two steps a case has beside it. */
+const NAMES: Record<CaseRoadStepId, string> = {
+  ...(Object.fromEntries(ROAD.map((s) => [s.id, s.menu])) as Record<(typeof ROAD)[number]["id"], string>),
   i130: "I-130",
-  i140: "I-140",
-  visa: "Green card line",
-  i485: "I-485",
-  consular: "Consulate",
   card: "Green card",
 };
 
 /** Each step's dates, in the order they happen, by the case field that holds each. */
-const EVENTS: Record<RoadStepId, readonly (readonly [field: string, label: string])[]> = {
+const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: string])[]> = {
   pwd: [["pwdFilingDate", "Wage request filed"], ["pwdDeterminationDate", "Wage determined"]],
   recruitment: [
     ["jobOrderStartDate", "Job order started"],
@@ -77,16 +73,23 @@ const EVENTS: Record<RoadStepId, readonly (readonly [field: string, label: strin
 };
 
 /** A denial on these fields stops the road at its step. */
-const DENIED: Partial<Record<RoadStepId, string>> = { i130: "i130DenialDate", i485: "i485DenialDate" };
+const DENIED: Partial<Record<CaseRoadStepId, string>> = { i130: "i130DenialDate", i485: "i485DenialDate" };
 
-const ROADS: Record<CaseRoad, readonly RoadStepId[]> = {
-  perm: ["pwd", "recruitment", "perm", "i140", "visa", "i485", "card"],
-  petition: ["i140", "visa", "i485", "card"],
-  family: ["i130", "visa", "i485", "card"],
+/**
+ * Each kind of case's steps, read from the one road: a PERM case walks it all, a self-petition from its I-140, a family
+ * case from its I-130 to the green card line; the consulate stands in for the I-485 below, and every road ends at the
+ * card.
+ */
+const ROAD_IDS: readonly CaseRoadStepId[] = ROAD.map((s) => s.id).filter((id) => id !== "consular");
+const from = (id: CaseRoadStepId) => ROAD_IDS.slice(ROAD_IDS.indexOf(id));
+const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
+  perm: [...ROAD_IDS, "card"],
+  petition: [...from("i140"), "card"],
+  family: ["i130", ...from("visa"), "card"],
 };
 
 /** The step a case's computed stage is on. */
-function stepOfStatus(c: RoadCase, finalStep: RoadStepId): RoadStepId | "done" | "closed" {
+function stepOfStatus(c: RoadCase, finalStep: CaseRoadStepId): CaseRoadStepId | "done" | "closed" {
   switch (c.caseStatus) {
     case "pwd":
       return "pwd";
@@ -110,7 +113,7 @@ function stepOfStatus(c: RoadCase, finalStep: RoadStepId): RoadStepId | "done" |
 
 export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const road = caseRoadOf({ caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined });
-  const finalStep: RoadStepId = c.greenCardPath === "consular" ? "consular" : "i485";
+  const finalStep: CaseRoadStepId = c.greenCardPath === "consular" ? "consular" : "i485";
   const steps = ROADS[road].map((id) => (id === "i485" ? finalStep : id));
   const at = stepOfStatus(c, finalStep);
   const stoppedAt = steps.find((id) => DENIED[id] && dateOf(c, DENIED[id]!)) ?? null;
