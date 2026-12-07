@@ -210,7 +210,7 @@ export function CaseAlertForm({
           data-ph-capture-attribute-cta="case-alert"
           className="sm:w-auto"
         >
-          Email me changes
+          {afterIssue ? "Watch for the PERM" : "Email me changes"}
         </Button>
       </div>{" "}
       {state.kind === "refused" ? (
