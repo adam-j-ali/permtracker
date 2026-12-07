@@ -25,6 +25,13 @@ export function captureTime(ts: string): number {
   return Date.UTC(y!, mo! - 1, d!, h || 0, mi || 0, s || 0);
 }
 
+/**
+ * The most days a DOL date may sit before the capture that showed it. DOL updates about monthly and the Archive's copies
+ * can be months apart, but a date a year before its copy is DOL's January year slip: it printed "1/05/2025" in January
+ * 2026 (the Archive's copy of Jan 7 2026) and corrected it the next week.
+ */
+export const MAX_CAPTURE_LAG_DAYS = 300;
+
 export interface ArchivedReading {
   permAsOf: string;
   /** "" when the reading has no wage date (processing_time_readings keys on it). */
@@ -45,6 +52,8 @@ export function archivedReadings(
   const out: ArchivedReading[] = [];
   for (const { ts, snap } of [...parsed].sort((a, b) => a.ts.localeCompare(b.ts))) {
     if (ownFrom && snap.permAsOf >= ownFrom) continue;
+    const lag = (captureTime(ts) - Date.parse(`${snap.permAsOf}T00:00:00Z`)) / 86_400_000;
+    if (!(lag >= -2 && lag <= MAX_CAPTURE_LAG_DAYS)) continue;
     const key = `${snap.permAsOf}|${snap.pwdAsOf ?? ""}`;
     if (seen.has(key)) continue;
     seen.add(key);

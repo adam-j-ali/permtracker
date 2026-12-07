@@ -41,4 +41,17 @@ describe("the Internet Archive's copies of DOL's page", () => {
     const got = archivedReadings([{ ts: "20260820000000", snap: snap("2026-08-20", "2026-08-15") }, { ts: "20260801000000", snap: snap("2026-07-31", "2026-07-30") }], "2026-08-20");
     expect(got.map((r) => r.permAsOf)).toEqual(["2026-07-31"]);
   });
+
+  it("leaves out a reading dated far from the capture that showed it: DOL's January year slip", () => {
+    // DOL printed "1/05/2025" on its page in January 2026 (the Archive's Jan 7 2026 copy) and corrected it a week later.
+    const got = archivedReadings(
+      [
+        { ts: "20260107202859", snap: snap("2025-01-05", "2025-01-05", "2024-08") },
+        { ts: "20260114203113", snap: snap("2026-01-05", "2026-01-05", "2024-08") },
+        { ts: "20250114203040", snap: snap("2025-01-01", null, "2023-09") },
+      ],
+      null,
+    );
+    expect(got.map((r) => r.permAsOf)).toEqual(["2025-01-01", "2026-01-05"]);
+  });
 });
