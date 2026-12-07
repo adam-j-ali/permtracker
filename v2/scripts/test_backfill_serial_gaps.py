@@ -114,5 +114,20 @@ st = run([26100, 26099, 26098], [ok, ok, ok], max_days=1)
 check(calls == [26100] and st["nextDay"] == 26099 and not st["finished"],
       "a capped test run stops and points at the next day")
 
+# The daily tail runs on its own (Dec 7 2026: the history sat on June 2017 days, each a near-million numbers to ask, and
+# the tail of recent days that left the nightly window waited behind it from Oct 3). Its own record, never the history's.
+tail_saved: list[tuple[str, dict]] = []
+calls.clear()
+def tail_sweep(code):
+    calls.append(code)
+    return ok
+doc = b.run_tail(None, {26100: (1, 2, 3), 26050: (1, 2, 3), 25001: (1, 2, 3)}, datetime.date(2026, 6, 1), 30, 70,
+                 sweep_day=tail_sweep, sleep=slept.append, now=lambda: at(12, 0), quiet=(),
+                 save=lambda key, st: tail_saved.append((key, dict(st))))
+check(calls == [26100], f"the tail sweeps the days between the window and its span: Apr 10 2026, not Feb 19 or 2025 (got {calls})")
+check(tail_saved and tail_saved[-1][0] == b.DOC_TAIL and tail_saved[-1][1]["days"] == 1,
+      f"and keeps its own record, apart from the history's ({tail_saved[-1:] if tail_saved else None})")
+check(doc["requests"] == 10 and doc["found"] == 3, f"with what it asked and found ({doc})")
+
 print(f"\n{'ALL PASS' if not fails else str(len(fails)) + ' FAILURE(S)'}")
 raise SystemExit(1 if fails else 0)

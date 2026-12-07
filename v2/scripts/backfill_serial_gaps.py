@@ -40,6 +40,8 @@ from lib_days import today_et  # noqa: E402 - the scripts folder is on the path
 
 SCRIPT = "backfill_serial_gaps.py"
 DOC = "gap_backfill"
+# The daily tail's own record (run_tail): it runs beside the history, so it never writes the history's.
+DOC_TAIL = "gap_backfill_tail"
 ET = ZoneInfo("America/New_York")
 # Our own DOL-heavy jobs: the full sweep and its gap sweep from 4:10 AM, the
 # pending sweep from 3:40 PM (ET). The backfill steps aside for both.
@@ -87,6 +89,22 @@ def todo_codes(bounds: dict[int, tuple[int, int, int]], today: datetime.date,
     oldest = today - datetime.timedelta(days=oldest_days) if oldest_days is not None else None
     return sorted((c for c in bounds if code_date(c) <= newest
                    and (oldest is None or code_date(c) >= oldest)), reverse=True)
+
+
+def run_tail(db, bounds: dict[int, tuple[int, int, int]], today: datetime.date, window: int, tail_days: int, *,
+             sweep_day, sleep=time.sleep, now=lambda: datetime.datetime.now(ET), quiet=(), save=None) -> dict:
+    """The days that left the nightly window in the last `tail_days`, swept once, newest first, beside the history (Dec 7
+    2026: the history sat on June 2017 days, each a near-million numbers to ask, and the tail of recent days waited
+    behind it from Oct 3). Its record is DOC_TAIL, never the history's DOC."""
+    save = save or (lambda key, st: write_doc(db, key, st))
+    codes = todo_codes(bounds, today, window, window + tail_days)
+    tail = {k: 0 for k, _ in TOTAL_KEYS}
+    tail = run_days(db, codes, tail, sweep_day=sweep_day, sleep=sleep, now=now, quiet=quiet,
+                    save=lambda _st: None, record=lambda _st, _n: None)
+    doc = {"at": now().isoformat(timespec="seconds"), "days": len(codes), "span": tail_days,
+           "requests": tail["requests"], "found": tail["found"]}
+    save(DOC_TAIL, doc)
+    return {**doc, **{k: tail[k] for k in ("insertedPerm", "insertedOther") if k in tail}}
 
 
 def read_state(db) -> dict:
@@ -163,6 +181,9 @@ def main() -> int:
     ap.add_argument("--max-days", type=int, default=0, help="stop after N days and exit (testing)")
     ap.add_argument("--once", action="store_true", help="one pass, then exit (no daily tail)")
     ap.add_argument("--status", action="store_true", help="print progress and exit")
+    ap.add_argument("--tail-only", action="store_true", help="sweep the days that left the nightly window, once, and exit "
+                    "(the server's daily timer, beside the history)")
+    ap.add_argument("--tail-days", type=int, default=TAIL_DAYS, help="how far past the window the tail reaches")
     a = ap.parse_args()
 
     db = Database()
@@ -177,6 +198,24 @@ def main() -> int:
     def paced(nums):
         time.sleep(a.pace)
         return g.core.lookup_with_retry(nums)
+
+    if a.tail_only:
+        # The daily timer's run (permtracker-gap-tail.timer), beside the history; once the history is done, its own
+        # loop sweeps the tail each day instead.
+        if read_state(db).get("finished"):
+            print("the history is done: its own loop sweeps the tail each day")
+            return 0
+        tail_bounds = g.day_bounds(db)
+
+        def tail_day(code: int) -> dict:
+            return g.sweep(db, [str(code)], cap=10**9, lookup=paced, bounds=tail_bounds, settle_after=a.settle_after)
+
+        tail = run_tail(db, tail_bounds, today_et(), a.window, a.tail_days, sweep_day=tail_day, quiet=quiet)
+        record_run(db, SCRIPT, status="ok", rows_written=tail.get("insertedPerm", 0) + tail.get("insertedOther", 0),
+                   note=f"daily tail: {tail['days']} days that left the nightly window (reaching {a.tail_days} days "
+                        f"past it), {tail['requests']} requests, {tail['found']} found")
+        print(json.dumps(tail), flush=True)
+        return 0
 
     while True:
         state = read_state(db)
