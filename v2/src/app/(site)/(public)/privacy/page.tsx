@@ -181,6 +181,11 @@ export default function PrivacyPage() {
                 the view
               </li>{" "}
               <li>
+                For an immigration court case, if you enter them: the court, and the date and kind of each hearing. We
+                use them only to remind you before each hearing and, if you ask, to put them on your calendar. We never
+                ask for your A-number, and none of this shows on any public page
+              </li>{" "}
+              <li>
                 Notes, and any documents you upload to a case. An uploaded file is
                 deleted when you delete it, its case or your account
               </li>{" "}

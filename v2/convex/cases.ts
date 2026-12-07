@@ -49,6 +49,7 @@ import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./li
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseInSentence, duplicateKey } from "./lib/caseLabel";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
+import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 
 const log = loggers.cases;
 
@@ -113,6 +114,8 @@ const DEADLINE_RELEVANT_FIELDS = [
   "recruitmentWindowCloses",
   "rfiEntries",
   "rfeEntries",
+  // An immigration court case's hearings: each one ahead is an event (lib/courtHearings.ts)
+  "courtHearings",
   "calendarSyncEnabled",
   "caseStatus",
   "progressStatus",
@@ -340,6 +343,8 @@ const caseUpdateArgs = {
   greenCardPath: v.optional(v.union(...caseTable.fields.greenCardPath.members, v.null())),
   ebCategory: v.optional(v.union(...caseTable.fields.ebCategory.members, v.null())),
   familyCategory: v.optional(v.union(...caseTable.fields.familyCategory.members, v.null())),
+  // The immigration court (lib/courtHearings.ts): null clears it. Its hearings are a list, cleared by an empty one.
+  immigrationCourt: clearableText,
 };
 
 /**
@@ -460,6 +465,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // The consulate, the visa and the entry wait for the Privacy Policy (CONSULAR_DETAILS_OPEN).
   const consularRefusal = consularDetailsRefused(args, CONSULAR_DETAILS_OPEN);
   if (consularRefusal) validationErrors.push(`[V-GC-19] consular_details: ${consularRefusal}`);
+  // So do an immigration court and its hearings (HEARING_DATES_OPEN), which keep only a listed court and real days.
+  const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
+  if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
 
   // Auto-calculate status from dates unless explicitly overridden
   // This ensures status is always consistent with the case data
@@ -637,6 +645,10 @@ export async function insertCaseByCreateRules(
     i140ServiceCenter: args.i140ServiceCenter,
     // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
     ...greenCardFieldsForCreate(args),
+    // An immigration court case (lib/courtHearings.ts): the court and its hearings, read only by the reminders and
+    // the person's calendar.
+    ...(args.immigrationCourt ? { immigrationCourt: args.immigrationCourt } : {}),
+    ...(args.courtHearings && args.courtHearings.length > 0 ? { courtHearings: args.courtHearings } : {}),
 
     // Optional text fields. A DOL number typed only in a step's box becomes the case's DOL number, so it's
     // watched wherever it was entered (convex/lib/dolCaseNumber.ts).
@@ -883,6 +895,9 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // The consulate, the visa and the entry wait for the Privacy Policy (CONSULAR_DETAILS_OPEN); a clear is taken.
   const consularRefusal = consularDetailsRefused(args, CONSULAR_DETAILS_OPEN);
   if (consularRefusal) validationErrors.push(`[V-GC-19] consular_details: ${consularRefusal}`);
+  // So do an immigration court and its hearings (HEARING_DATES_OPEN); a clear is taken.
+  const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
+  if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
   if (!isMetadataOnlyUpdate) {
     const validationResult = validateCase(mapToValidatorFormat(fullCaseData));
     if (!validationResult.valid) {

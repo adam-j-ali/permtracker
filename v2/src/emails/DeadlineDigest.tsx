@@ -29,7 +29,7 @@ import type { DeadlineDigestItem } from "../../convex/lib/reminderDigest";
 import { SITE_URL } from "../../convex/lib/links";
 import { NOTIFICATION_SETTINGS_PATH } from "../../convex/lib/mailKinds";
 import { urgencyHeadStyle, urgencyHeadText, urgencyRow, urgencyRowLast } from "./components/emailStyles";
-import { deadlineDigestWords } from "../../convex/lib/deadlineDigestWords";
+import { digestItemWords } from "../../convex/lib/deadlineDigestWords";
 import { caseInSentence } from "../../convex/lib/caseLabel";
 
 export interface DeadlineDigestProps {
@@ -60,7 +60,7 @@ export function DeadlineDigest({
   baseUrl = SITE_URL,
   settingsUrl = `${SITE_URL}${NOTIFICATION_SETTINGS_PATH}`,
 }: DeadlineDigestProps) {
-  const words = deadlineDigestWords(items.length, items.filter((i) => i.urgency === "overdue").length);
+  const words = digestItemWords(items);
   const headline = words.headline;
   const previewText = words.preview;
 
@@ -87,7 +87,7 @@ export function DeadlineDigest({
             </Section>
             {sectionItems.map((item, i) => (
               <DeadlineRow
-                key={`${item.caseId}-${item.deadlineType}`}
+                key={`${item.caseId}-${item.deadlineType}-${item.deadlineDate}`}
                 item={item}
                 baseUrl={baseUrl}
                 last={i === sectionItems.length - 1}

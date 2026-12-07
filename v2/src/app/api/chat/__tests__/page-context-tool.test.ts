@@ -33,6 +33,17 @@ describe("getPageContext", () => {
     expect(out.currentCaseDataError).toBeUndefined();
   });
 
+  it("never hands over the case's immigration court or its hearings", async () => {
+    fetchQuery.mockResolvedValue({
+      _id: CASE_ID,
+      employerName: "Acme Corp",
+      immigrationCourt: "miami-florida",
+      courtHearings: [{ id: "hearing-1765000000000-a1", date: "2027-02-01", kind: "master" }],
+    });
+    const out = await run({ includeVisibleCaseData: true });
+    expect(out.currentCaseData).toEqual({ _id: CASE_ID, employerName: "Acme Corp" });
+  });
+
   it("says the case couldn't be read when the read fails", async () => {
     fetchQuery.mockRejectedValue(new Error("fetch failed"));
     const out = await run({ includeVisibleCaseData: true });

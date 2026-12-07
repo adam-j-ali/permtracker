@@ -19,6 +19,7 @@ import {
 import { DEFAULT_NOTIFICATION_PREFS, DEFAULT_URGENT_DAYS } from "./userDefaults";
 import { DEADLINE_LABELS } from "./perm/deadlines/types";
 import { caseInSentence } from "./caseLabel";
+import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import type { CaseStatus } from "./perm/statusTypes";
 
 /** The most unread notifications counted for one user; a badge past it shows the cap. */
@@ -65,7 +66,9 @@ export type DeadlineNotificationType =
   | "first_sunday_ad_deadline"
   | "second_sunday_ad_deadline"
   | "denial_review_due"
-  | "balca_request_due";
+  | "balca_request_due"
+  // An immigration court hearing (lib/courtHearings.ts): a date the court set, reminded like a deadline
+  | "court_hearing";
 
 /**
  * Context for generating notification titles and messages.
@@ -137,9 +140,10 @@ export type DeadlineReminderSwitch =
  * Which of Settings' deadline switches covers each reminder, by the name the reminder is shown under
  * (formatDeadlineType): the certification's expiry reads "ETA 9089 expiration", so it's the ETA 9089 switch's. An RFE
  * answers the I-140, so its response reminder is the I-140 switch's (owner, Dec 1 2026; perm_flow.md takes RFE out of
- * the notification types): the RFE switch Settings showed until then is no longer read.
+ * the notification types): the RFE switch Settings showed until then is no longer read. A court hearing has no switch
+ * of its own: its reminder follows the email switch and "Deadline reminders".
  */
-export const DEADLINE_REMINDER_SWITCH: Record<DeadlineNotificationType, DeadlineReminderSwitch> = {
+export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, "court_hearing">, DeadlineReminderSwitch> = {
   pwd_expiration: "emailDeadlineReminderPwd",
   recruitment_window: "emailDeadlineReminderRecruitment",
   recruitment_window_closes: "emailDeadlineReminderRecruitment",
@@ -159,7 +163,7 @@ export const DEADLINE_REMINDER_SWITCH: Record<DeadlineNotificationType, Deadline
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
 export function remindsAbout(deadlineType: string, prefs: UserNotificationPrefs): boolean {
-  const covering = DEADLINE_REMINDER_SWITCH[deadlineType as DeadlineNotificationType];
+  const covering = (DEADLINE_REMINDER_SWITCH as Partial<Record<string, DeadlineReminderSwitch>>)[deadlineType];
   return covering === undefined || prefs[covering] !== false;
 }
 
@@ -551,6 +555,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   rfe_due: { noun: "RFE response", verb: "due" },
   denial_review_due: { noun: "Reconsideration or BALCA request", verb: "due" },
   balca_request_due: { noun: "BALCA request", verb: "due" },
+  court_hearing: { noun: "Immigration court hearing", verb: "is" },
 };
 
 /** Each verb in a title ("due", "expires"), a sentence ("is due") and the past. */
@@ -559,6 +564,7 @@ const VERBS = {
   expires: { title: "expires", now: "expires", past: "expired", missed: "expired" },
   opens: { title: "opens", now: "opens", past: "opened", missed: "is open" },
   closes: { title: "closes", now: "closes", past: "closed", missed: "closed" },
+  is: { title: "is", now: "is", past: "was", missed: "has passed" },
 } as const;
 
 /**
@@ -596,6 +602,8 @@ export function formatDeadlineType(
     case "recruitment_window":
     case "recruitment_window_closes":
       return "Recruitment window closes";
+    case "court_hearing":
+      return HEARING_REMINDER_LABEL;
     default:
       return DEADLINE_LABELS[deadlineType] ?? deadlineType;
   }

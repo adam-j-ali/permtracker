@@ -44,7 +44,7 @@ import { rateLimiter } from "./rateLimitConfig";
 import { SITE_URL } from "./lib/links";
 import { caseInSentence } from "./lib/caseLabel";
 import { NOTIFICATION_SETTINGS_PATH } from "./lib/mailKinds";
-import { deadlineDigestWords } from "./lib/deadlineDigestWords";
+import { digestItemWords } from "./lib/deadlineDigestWords";
 import { forSavedCase, nextStepsFor, type NextSteps } from "./lib/alertNextSteps";
 import { isProgramApproval, programOf } from "../src/lib/flagCaseNumber";
 
@@ -557,7 +557,7 @@ export const sendDeadlineDigestEmail = internalAction({
       })
     );
 
-    const { subject } = deadlineDigestWords(items.length, items.filter((i) => i.urgency === "overdue").length);
+    const { subject } = digestItemWords(items);
 
     const resend = getResend();
     const { error } = await sendOrQueue(ctx, "notification:sendDeadlineDigestEmail", resend, {

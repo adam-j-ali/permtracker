@@ -13,6 +13,7 @@
 import type { Id } from "../_generated/dataModel";
 import type { CaseDataForDeadlines } from "./perm/deadlines/types";
 import type { CaseBasis, EbCategory } from "./perm/greenCard";
+import type { CourtHearing, HearingKind } from "./courtHearings";
 
 /**
  * Whether the green card's appointments (the I-485 biometrics and interview, the consular interview) go to Google
@@ -56,7 +57,9 @@ export type CalendarEventType =
   // The green card's appointments: dates USCIS or the consulate sets, never a deadline
   | "biometrics_appointment"
   | "i485_interview"
-  | "consular_interview";
+  | "consular_interview"
+  // An immigration court hearing (lib/courtHearings.ts): a date the court sets, one event per hearing
+  | "court_hearing";
 
 /**
  * Human-readable labels for each calendar event type.
@@ -79,6 +82,7 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   biometrics_appointment: "Biometrics appointment",
   i485_interview: "I-485 interview",
   consular_interview: "Consular interview",
+  court_hearing: "Immigration court hearing",
 };
 
 // ============================================================================
@@ -97,6 +101,8 @@ export const CALENDAR_SYNC_PREFERENCES = [
   // The green card's appointments (optional on the profile: unset is on, as the others default)
   "calendarSyncBiometrics",
   "calendarSyncInterviews",
+  // Immigration court hearings (optional on the profile: unset is off, like the appointments)
+  "calendarSyncHearings",
 ] as const;
 export type CalendarSyncPreference = (typeof CALENDAR_SYNC_PREFERENCES)[number];
 
@@ -124,6 +130,7 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   biometrics_appointment: "calendarSyncBiometrics",
   i485_interview: "calendarSyncInterviews",
   consular_interview: "calendarSyncInterviews",
+  court_hearing: "calendarSyncHearings",
 };
 
 /**
@@ -149,6 +156,9 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   biometrics_appointment: "biometrics_appointment",
   i485_interview: "i485_interview",
   consular_interview: "consular_interview",
+  // The first of HEARING_SLOTS: a case can have more than one hearing ahead, so the sync gives each its own
+  // (slotsForEvents).
+  court_hearing: "court_hearing_1",
 };
 
 /**
@@ -183,15 +193,52 @@ export const CALENDAR_EVENT_SLOTS = [
   "biometrics_appointment",
   "i485_interview",
   "consular_interview",
+  "court_hearing_1",
+  "court_hearing_2",
+  "court_hearing_3",
+  "court_hearing_4",
+  "court_hearing_5",
+  "court_hearing_6",
 ] as const;
 export type CalendarEventSlot = (typeof CALENDAR_EVENT_SLOTS)[number];
+
+/**
+ * One slot per hearing ahead, the nearest six (extractCalendarEvents takes no more): a type with one slot holds one
+ * event, and a case can have a master calendar hearing and an individual hearing both set.
+ */
+export const HEARING_SLOTS = [
+  "court_hearing_1",
+  "court_hearing_2",
+  "court_hearing_3",
+  "court_hearing_4",
+  "court_hearing_5",
+  "court_hearing_6",
+] as const satisfies readonly CalendarEventSlot[];
+
+/** The slots a type's events live in: its own, or every hearing slot. */
+function slotsForType(type: CalendarEventType): readonly CalendarEventSlot[] {
+  return type === "court_hearing" ? HEARING_SLOTS : [EVENT_TYPE_TO_SLOT[type]];
+}
 
 /** The slots a preference's events live in, so turning it off deletes all of them. */
 export function slotsForPreference(pref: CalendarSyncPreference): CalendarEventSlot[] {
   const current = (Object.keys(EVENT_TYPE_TO_PREF) as CalendarEventType[])
     .filter((type) => EVENT_TYPE_TO_PREF[type] === pref)
-    .map((type) => EVENT_TYPE_TO_SLOT[type]);
+    .flatMap((type) => slotsForType(type));
   return [...new Set([...current, ...(RETIRED_SLOTS[pref] ?? [])])];
+}
+
+/**
+ * The slot each event's id is kept in, in the events' order: a type's own slot, and for the hearings the next free
+ * hearing slot. Null for a hearing past the last slot, which the sync then never creates, so no event is left without
+ * a stored id to delete it by.
+ */
+export function slotsForEvents(events: readonly Pick<CalendarEventInput, "eventType">[]): (CalendarEventSlot | null)[] {
+  let hearings = 0;
+  return events.map((e) => {
+    if (e.eventType !== "court_hearing") return EVENT_TYPE_TO_SLOT[e.eventType];
+    return HEARING_SLOTS[hearings++] ?? null;
+  });
 }
 
 // ============================================================================
@@ -225,8 +272,11 @@ export interface CalendarEventInput {
   /** Internal case number (if available) */
   internalCaseNumber?: string;
 
-  /** RFI/RFE entry ID (for rfi_due and rfe_due events) */
+  /** RFI/RFE entry ID (for rfi_due and rfe_due events), or the hearing's (court_hearing) */
   entryId?: string;
+
+  /** A court_hearing's kind, which names its event */
+  hearingKind?: HearingKind;
 }
 
 /**
@@ -350,6 +400,9 @@ export interface CaseDataForCalendar {
   cardProducedDate?: string;
   cardReceivedDate?: string;
 
+  /** An immigration court case's hearings (lib/courtHearings.ts) */
+  courtHearings?: CourtHearing[];
+
   // RFI/RFE entries
   rfiEntries?: CalendarRfiEntry[];
   rfeEntries?: CalendarRfeEntry[];
@@ -373,15 +426,16 @@ export interface UserCalendarPreferences {
   calendarSyncI140: boolean;
   calendarSyncRfi: boolean;
   calendarSyncRfe: boolean;
-  /** The appointment types: opt-in, so unset is off (calendarPreferencesOf). */
+  /** The appointment types and the court hearings: opt-in, so unset is off (calendarPreferencesOf). */
   calendarSyncBiometrics?: boolean;
   calendarSyncInterviews?: boolean;
+  calendarSyncHearings?: boolean;
 }
 
 /**
  * A profile's switches as the sync reads them: each type's own. An unset deadline switch is on (the default a new
- * profile has). An unset appointment switch is off: the appointments are opt-in, so a person already syncing deadlines
- * gets none until they turn a switch on in Settings.
+ * profile has). An unset appointment or hearing switch is off: they're opt-in, so a person already syncing deadlines
+ * gets none until they turn a switch on in Settings. A new profile has them on (userDefaults.ts).
  */
 export function calendarPreferencesOf(
   p: Partial<Record<"calendarSyncEnabled" | CalendarSyncPreference, boolean | undefined>>,
@@ -397,5 +451,6 @@ export function calendarPreferencesOf(
     calendarSyncRfe: p.calendarSyncRfe !== false,
     calendarSyncBiometrics: p.calendarSyncBiometrics === true,
     calendarSyncInterviews: p.calendarSyncInterviews === true,
+    calendarSyncHearings: p.calendarSyncHearings === true,
   };
 }

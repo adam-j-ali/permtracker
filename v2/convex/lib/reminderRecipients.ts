@@ -11,6 +11,7 @@ import { canonicalAddress } from "./canonicalAddress";
 import { isPlausibleEmail } from "./emailShape";
 import { SITE_URL } from "./links";
 import { emailsDeadlineReminder, type UserNotificationPrefs } from "./notificationHelpers";
+import { HEARING_REMINDER_TYPE } from "./courtHearings";
 import { keyedHash, type TokenPurpose } from "./unsubscribeToken";
 import { MS_PER_DAY } from "./time";
 
@@ -272,6 +273,8 @@ export interface CopyItem {
 export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyItem[]> {
   const out = new Map<string, CopyItem[]>();
   for (const r of reminders) {
+    // A court hearing is reminded to the account alone: the Privacy Policy names no other use (lib/courtHearings.ts).
+    if (r.deadlineType === HEARING_REMINDER_TYPE) continue;
     if (!emailsDeadlineReminder(r.deadlineType, r.userPrefs)) continue;
     const items = out.get(r.caseId) ?? [];
     items.push({

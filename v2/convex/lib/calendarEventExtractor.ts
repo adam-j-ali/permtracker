@@ -19,7 +19,9 @@ import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
 import {
   APPOINTMENT_SYNC_OPEN,
   EVENT_TYPE_TO_PREF,
+  HEARING_SLOTS,
 } from "./calendarTypes";
+import { HEARING_DATES_OPEN, type HearingKind } from "./courtHearings";
 import type {
   CalendarEventType,
   CalendarEventInput,
@@ -80,7 +82,8 @@ function createEventInput(
   caseData: CaseDataForCalendar,
   eventType: CalendarEventType,
   date: string,
-  entryId?: string
+  entryId?: string,
+  hearingKind?: HearingKind
 ): CalendarEventInput {
   return {
     eventType,
@@ -91,6 +94,7 @@ function createEventInput(
     caseNumber: caseData.caseNumber,
     internalCaseNumber: caseData.internalCaseNumber,
     entryId,
+    ...(hearingKind ? { hearingKind } : {}),
   };
 }
 
@@ -110,10 +114,16 @@ function createEventInput(
  * those still ahead. `options.appointments` is APPOINTMENT_SYNC_OPEN unless a
  * test says otherwise.
  *
+ * Then an immigration court case's hearings, by their own switch: each one
+ * still ahead, soonest first, as many as there are hearing slots (six). They
+ * stay until the case is closed, since a court case runs beside the green
+ * card's steps. `options.hearings` is HEARING_DATES_OPEN unless a test says
+ * otherwise.
+ *
  * @param caseData - Case data to extract events from
  * @param preferences - User's calendar sync preferences
  * @param todayISO - Optional today's date for testing (YYYY-MM-DD)
- * @param options - Whether the appointments are synced at all
+ * @param options - Whether the appointments and the hearings are synced at all
  * @returns Extraction result with events and metadata
  *
  * @example
@@ -124,7 +134,7 @@ export function extractCalendarEvents(
   caseData: CaseDataForCalendar,
   preferences: UserCalendarPreferences,
   todayISO?: string,
-  options: { appointments: boolean } = { appointments: APPOINTMENT_SYNC_OPEN }
+  options: { appointments: boolean; hearings?: boolean } = { appointments: APPOINTMENT_SYNC_OPEN }
 ): ExtractionResult {
   const events: CalendarEventInput[] = [];
   const skippedByPreference: CalendarEventType[] = [];
@@ -153,24 +163,26 @@ export function extractCalendarEvents(
   const tryAddEvent = (
     eventType: CalendarEventType,
     date: string | undefined,
-    entryId?: string
-  ) => {
+    entryId?: string,
+    hearingKind?: HearingKind
+  ): boolean => {
     // Check preference
     if (!isEventTypeEnabled(eventType, preferences)) {
       skippedByPreference.push(eventType);
-      return;
+      return false;
     }
 
-    if (!date) return;
+    if (!date) return false;
 
     // Check if date is in the future
     if (!isFutureDate(date, todayISO)) {
       skippedPastDates.push(eventType);
-      return;
+      return false;
     }
 
     // Add the event
-    events.push(createEventInput(caseData, eventType, date, entryId));
+    events.push(createEventInput(caseData, eventType, date, entryId, hearingKind));
+    return true;
   };
 
   // A planned ETA 9089 filing date, while it is still ahead and uncertified.
@@ -207,6 +219,16 @@ export function extractCalendarEvents(
     }
   }
 
+  // An immigration court case's hearings ahead, soonest first, one event each, up to the slots the sync keeps.
+  if (options.hearings ?? HEARING_DATES_OPEN) {
+    const hearings = [...(caseData.courtHearings ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+    let added = 0;
+    for (const h of hearings) {
+      if (added >= HEARING_SLOTS.length) break;
+      if (tryAddEvent("court_hearing", h.date, h.id, h.kind)) added++;
+    }
+  }
+
   return {
     events,
     skippedByPreference,
@@ -231,5 +253,6 @@ export function getDefaultCalendarPreferences(): UserCalendarPreferences {
     calendarSyncRfe: true,
     calendarSyncBiometrics: true,
     calendarSyncInterviews: true,
+    calendarSyncHearings: true,
   };
 }

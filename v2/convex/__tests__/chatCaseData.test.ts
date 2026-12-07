@@ -595,6 +595,28 @@ describe("queryCases", () => {
       expect(getCases(asked)[0]).not.toHaveProperty("employerFein");
     });
 
+    it("never hands an immigration court or its hearings to the assistant", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      await asUser.run(async (ctx) => {
+        await ctx.db.insert("cases", {
+          ...createCaseData({ employerName: "Court Co" }),
+          immigrationCourt: "miami-florida",
+          courtHearings: [{ id: "hearing-1765000000000-a1", date: "2027-02-01", kind: "master" }],
+          userId: asUser.userId,
+        });
+      });
+      const all = getCases(await asUser.query(api.chatCaseData.queryCases, { returnAllFields: true }))[0];
+      expect(all).toHaveProperty("employerName", "Court Co");
+      expect(all).not.toHaveProperty("immigrationCourt");
+      expect(all).not.toHaveProperty("courtHearings");
+      const asked = getCases(
+        await asUser.query(api.chatCaseData.queryCases, { fields: ["immigrationCourt", "courtHearings", "employerName"] }),
+      )[0];
+      expect(asked).not.toHaveProperty("immigrationCourt");
+      expect(asked).not.toHaveProperty("courtHearings");
+    });
+
     it("multiple filters combine correctly", async () => {
       const t = createTestContext();
       const asUser = await createAuthenticatedContext(t, "Test User");

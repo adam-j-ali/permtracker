@@ -10,6 +10,7 @@
 
 import type { Id } from "../_generated/dataModel";
 import { DEADLINE_LABELS, type DeadlineType } from "./perm/deadlines/types";
+import { HEARING_REMINDER_LABEL, HEARING_REMINDER_TYPE } from "./courtHearings";
 
 // ============================================================================
 // TYPES
@@ -141,6 +142,8 @@ export function getDeadlineUrgency(
  * Format deadline type for human-readable display (a central type key).
  */
 export function formatDeadlineType(deadlineType: string): string {
+  // A court hearing isn't a PERM deadline: it has its own name (lib/courtHearings.ts).
+  if (deadlineType === HEARING_REMINDER_TYPE) return HEARING_REMINDER_LABEL;
   // The central labels, so a digest row reads exactly like the dashboard.
   return DEADLINE_LABELS[deadlineType as DeadlineType] ?? deadlineType;
 }

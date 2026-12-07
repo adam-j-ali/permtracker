@@ -400,6 +400,7 @@ describe("getEventTypeLabel", () => {
     biometrics_appointment: "Biometrics appointment",
     i485_interview: "I-485 interview",
     consular_interview: "Consular interview",
+    court_hearing: "Immigration court hearing",
   };
 
   for (const [type, label] of Object.entries(expectedLabels)) {
