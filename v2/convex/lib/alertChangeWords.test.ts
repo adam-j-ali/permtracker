@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { bulletinChangeLines, caseChangeLines, receiptChangeLines, receiptChangeSentence } from "./alertChangeWords";
+import {
+  bulletinChangeLines,
+  caseChangeLines,
+  caseMoveSentence,
+  receiptChangeLines,
+  receiptChangeSentence,
+  receiptMoveSentence,
+} from "./alertChangeWords";
 
 /**
  * The opening lines an alert email and a Telegram message share (convex/lib/alertChangeWords.ts). These are the
@@ -53,5 +60,26 @@ describe("a bulletin line's move, as the email says it", () => {
       "Before: Unavailable (no visa numbers)",
       "Now: April 1, 2025",
     ]);
+  });
+});
+
+describe("a move in one sentence", () => {
+  it("says a case's move named, where nothing else names the case, with the email's opening", () => {
+    expect(caseMoveSentence({ from: "ANALYST REVIEW", to: "CERTIFIED", named: { noun: "PERM case", caseNumber: "G-100-26125-868956" } })).toBe(
+      "DOL's status for PERM case G-100-26125-868956 changed from ANALYST REVIEW to CERTIFIED.",
+    );
+  });
+
+  it("says a case's move unnamed, where a title already names it (a browser notification)", () => {
+    expect(caseMoveSentence({ from: "ANALYST REVIEW", to: "CERTIFIED" })).toBe("DOL's status changed from ANALYST REVIEW to CERTIFIED.");
+  });
+
+  it("says a receipt's move named or unnamed the same way", () => {
+    expect(receiptMoveSentence({ from: "Case Was Received", to: "Case Was Approved", named: { receipt: "EAC3512345678" } })).toBe(
+      "USCIS changed the status of receipt EAC3512345678 from Case Was Received to Case Was Approved.",
+    );
+    expect(receiptMoveSentence({ from: "Case Was Received", to: "Case Was Approved" })).toBe(
+      "USCIS changed the status from Case Was Received to Case Was Approved.",
+    );
   });
 });
