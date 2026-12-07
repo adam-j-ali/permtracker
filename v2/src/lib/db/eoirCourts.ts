@@ -1,0 +1,18 @@
+import "server-only";
+
+import { cache } from "react";
+
+import type { EoirDoc } from "@/lib/eoirCourts";
+
+import { one } from "./client";
+
+/**
+ * perm_docs['eoir_courts'], as scripts/ingest_eoir_courts.py writes it each month. A failed read throws, so a page
+ * keeps its last good render; no document yet is null.
+ */
+export const getEoirCourts = cache(async (): Promise<EoirDoc | null> => {
+  const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'eoir_courts'");
+  if (!r) return null;
+  const d = JSON.parse(String(r.json)) as EoirDoc;
+  return d && d.national && Array.isArray(d.courts) ? d : null;
+});

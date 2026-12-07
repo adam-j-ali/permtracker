@@ -118,6 +118,15 @@ vi.mock("@/lib/db/uscisSample", () => ({
     },
   })),
 }));
+vi.mock("@/lib/db/eoirCourts", () => ({
+  getEoirCourts: vi.fn(async () => ({
+    as_of: "2026-11-01",
+    source: { page: "", url: "", bytes: 0, last_modified: "", folder: "" },
+    fy: 2026,
+    national: { pending: 10, received_by_fy: {}, completed_by_fy: {}, median_days: null, decisions: 0, outcomes: {}, in_absentia: null, represented_share: null, asylum: null },
+    courts: [{ code: "MIA", name: "MIAMI, FLORIDA", city: "MIAMI", state: "FL", pending: 10, received_by_fy: {}, completed_by_fy: {}, median_days: null, outcomes: {}, in_absentia: null, represented_share: null, asylum: null }],
+  })),
+}));
 vi.mock("@/lib/db/consularPosts", () => ({
   getConsularIndex: vi.fn(async () => ({
     asOf: "2026-10-07",

@@ -49,6 +49,7 @@
     { "question": "How accurate have the estimates been?", "page": "/estimate-scorecard" },
     { "question": "Where is my wage request?", "page": "/pwd-cases", "top": true },
     { "question": "What does my USCIS update mean?", "page": "/after-perm", "top": true },
-    { "question": "Which USCIS cases were approved today?", "page": "/uscis-decisions" }
+    { "question": "Which USCIS cases were approved today?", "page": "/uscis-decisions" },
+    { "question": "How backed up is my immigration court?", "page": "/immigration-courts" }
   ]
 }

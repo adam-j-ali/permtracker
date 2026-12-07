@@ -490,6 +490,12 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
       "The two employment green cards a person files for themselves, with no job offer and no PERM: the EB-2 national interest waiver (8 CFR 204.5(k), Matter of Dhanasar) and EB-1A extraordinary ability (8 CFR 204.5(h)). USCIS's newest quarter of I-140 decisions for each against EB-2 with a PERM (approved and denied, and how many are waiting), the tests side by side, premium processing, the priority date and visa bulletin line, people's reported self-petition times, and what a founder sponsoring themselves through their own company faces under 20 CFR 656.17(l). General information, not legal advice.",
   },
   {
+    path: "/immigration-courts",
+    label: "Immigration court backlog, court by court",
+    blurb:
+      "Cases waiting in the US immigration courts and at each court, what each decided a fiscal year, the median wait from the court receiving a case to a decision, how the decisions ended (ordered removed, protection granted, relief granted, voluntary departure, terminated or dismissed), the share decided in absentia and the share with a representative, and asylum applications decided and granted, worked out from the Justice Department's monthly EOIR case file. A page for each court at /immigration-courts/<court>. Court totals only: no judge, person or case is named.",
+  },
+  {
     path: "/uscis-decisions",
     label: "USCIS decisions by day",
     blurb:

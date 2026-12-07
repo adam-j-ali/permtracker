@@ -46,6 +46,8 @@ import { FORM_PAGES } from "@/lib/uscisForms";
 import { USCIS_OFFICES } from "@/lib/uscisOffices";
 import { softFail } from "@/lib/softRead";
 import { getConsularIndex } from "@/lib/db/consularPosts";
+import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { shownCourts } from "@/lib/eoirCourts";
 import { getMixBlockTotals, getSampleBlocks } from "@/lib/db/uscisSample";
 import { PAPER_BLOCK_INDEX_MIN, blockForms, parseBlock } from "@/lib/uscisSample";
 import { getSocTitlePages } from "@/lib/db/socTitles";
@@ -178,6 +180,15 @@ export async function pagesEntries(): Promise<Entry[]> {
     consularPosts = (await getConsularIndex()).posts;
   } catch {
     consularPosts = [];
+  }
+  // A page per immigration court, from the same figures the court pages read; a failed read lists none and keeps the
+  // rest of the file.
+  let courtSlugs: string[] = [];
+  try {
+    const eoir = await getEoirCourts();
+    courtSlugs = eoir ? shownCourts(eoir).map((c) => c.slug) : [];
+  } catch {
+    courtSlugs = [];
   }
   // A page per receipt block with sampled cases, from the same figures the block pages read; a read that fails, or a
   // sample not loaded yet, lists none and keeps the rest of the file.
@@ -343,6 +354,7 @@ export async function pagesEntries(): Promise<Entry[]> {
     { url: `${base}/consular-posts`, lastModified: at("/consular-posts"), images: [`${base}/og/consular-posts.jpg`] },
     // A page per consulate State's tables name, from the same read the index makes.
     ...consularPosts.map((p) => ({ url: `${base}/consular-posts/${p.slug}`, lastModified: at("/consular-posts/[post]") })),
+    ...courtSlugs.map((c) => ({ url: `${base}/immigration-courts/${c}`, lastModified: at("/immigration-courts/[court]") })),
     ...sampleBlocks.map((b) => ({ url: `${base}/uscis-receipt-blocks/${b}`, lastModified: at("/uscis-receipt-blocks/[block]") })),
     { url: `${base}/visa-wait-times`, lastModified: at("/visa-wait-times"), images: [`${base}/og/visa-wait-times.jpg`] },
     // Its social card is still to be drawn; the image joins this entry with it.
@@ -507,6 +519,7 @@ export async function pagesEntries(): Promise<Entry[]> {
     { url: `${base}/perm-case-status`, lastModified: at("/perm-case-status"), images: [`${base}/og/perm-case-status.jpg`] },
     { url: `${base}/uscis-receipt-blocks`, lastModified: at("/uscis-receipt-blocks") },
     { url: `${base}/uscis-decisions`, lastModified: at("/uscis-decisions"), images: [`${base}/og/uscis-decisions.jpg`] },
+    { url: `${base}/immigration-courts`, lastModified: at("/immigration-courts"), images: [`${base}/og/immigration-courts.jpg`] },
     { url: `${base}/uscis-case-status`, lastModified: at("/uscis-case-status"), images: [`${base}/og/uscis-case-status.jpg`] },
     { url: `${base}/uscis-account-reader`, lastModified: at("/uscis-account-reader"), images: [`${base}/og/uscis-account-reader.jpg`] },
     { url: `${base}/perm-denial-risk`, lastModified: at("/perm-denial-risk"), images: [`${base}/og/perm-denial-risk.jpg`] },

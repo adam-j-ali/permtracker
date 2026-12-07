@@ -100,6 +100,7 @@ export type DataSection =
   | "which-green-card"
   | "self-petition"
   | "uscis-decisions"
+  | "immigration-courts"
   | "pwd-validity"
   | "deadlines"
   | "rfi-deadline"
@@ -266,6 +267,7 @@ export const SECTIONS: DataNavSection[] = [
   s("visa-refusals", "Other visas", "Why visas are refused", "/visa-refusals"),
   s("cap-exempt", "Other visas", "H-1B cap-exempt employers", "/h1b-cap-exempt-employers"),
   s("wage-violations", "Other visas", "Visa wage violations", "/wage-violations"),
+  s("immigration-courts", "Other visas", "Immigration court backlog", "/immigration-courts"),
 
   s("opt-employers", "Students and OPT", "OPT and CPT employers", "/opt-employers"),
   t("cap-gap", "Students and OPT", "Cap-gap and OPT days", "/tools/cap-gap-calculator", "How far a pending H-1B carries status and OPT."),
