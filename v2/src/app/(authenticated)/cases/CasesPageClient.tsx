@@ -87,6 +87,7 @@ import {
   parseURLPage,
   caseListQueryArgs,
 } from "./cases-storage";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
 // COMPONENT
@@ -283,7 +284,7 @@ export function CasesPageClient() {
       if (newPage > 1) params.set("page", newPage.toString());
 
       const newURL = params.toString() ? `?${params.toString()}` : "/cases";
-      router.push(newURL, { scroll: false });
+      pushWithProgress(router, newURL, { scroll: false });
     },
     [router]
   );

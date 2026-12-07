@@ -29,6 +29,7 @@ import { captureError } from "@/lib/sentry";
 import { api } from "@convex/_generated/api";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import type { Id } from "@convex/_generated/dataModel";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // Map notification priority to Sonner toast type
 type ToastVariant = "info" | "warning" | "error" | "success";
@@ -109,7 +110,7 @@ export function useNotificationToasts(): void {
 
       // Navigate to case if it exists
       if (notification.caseId) {
-        router.push(`/cases/${notification.caseId}`);
+        pushWithProgress(router, `/cases/${notification.caseId}`);
       }
     },
     [markAsRead, router]

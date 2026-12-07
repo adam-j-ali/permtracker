@@ -46,6 +46,7 @@ import { KIND_NOUN } from "@/lib/search/suggestTypes";
 import { understand } from "@/lib/search/understand";
 import { looksLikeReceipt } from "@/lib/uscis/receipt";
 import { cn } from "@/lib/utils";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 /** The box's label, everywhere it's named. */
 export const FIND_LABEL = "Case number, receipt, employer, law firm or job";
@@ -240,7 +241,7 @@ export function FindBox({ className, source, placeholder, examples }: FindBoxPro
     setDismissed(true);
     // A name's page is a full server render: the box says it heard the pick until the page arrives.
     setOpening(o.label);
-    startOpening(() => router.push(href));
+    startOpening(() => pushWithProgress(router, href));
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

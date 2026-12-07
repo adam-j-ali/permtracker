@@ -54,6 +54,7 @@ import {
   BUG_REPORT_URL,
   FEATURE_REQUEST_URL,
 } from "@/lib/constants/externalLinks";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
 // CONSTANTS
@@ -140,13 +141,13 @@ export default function SupportSection({ profile }: SupportSectionProps) {
       beginSignOut();
       try {
         await signOut();
-        router.push("/login");
+        pushWithProgress(router, "/login");
       } catch (signOutError) {
         console.error("Failed to sign out after deletion:", signOutError);
         captureError(signOutError);
         cancelSignOut();
         // Still redirect since account is deleted
-        router.push("/login");
+        pushWithProgress(router, "/login");
       }
     } catch (error) {
       console.error("Failed to request account deletion:", error);
@@ -240,7 +241,7 @@ export default function SupportSection({ profile }: SupportSectionProps) {
                 setIsRestarting(true);
                 try {
                   await restartTour();
-                  router.push("/dashboard");
+                  pushWithProgress(router, "/dashboard");
                 } finally {
                   setIsRestarting(false);
                 }

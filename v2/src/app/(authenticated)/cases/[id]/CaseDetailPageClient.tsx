@@ -64,6 +64,7 @@ import {
   type DocumentCategory,
 } from "@/lib/documents";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
 // TYPES
@@ -136,7 +137,7 @@ function NotFoundState() {
           The case you&apos;re looking for doesn&apos;t exist or has been deleted.
         </p>
       </div>
-      <Button onClick={() => router.push("/cases")} className="gap-2">
+      <Button onClick={() => pushWithProgress(router, "/cases")} className="gap-2">
         <ArrowLeftIcon className="h-4 w-4" />
         Back to cases
       </Button>
@@ -361,7 +362,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
     setIsDeleting(true);
     try {
       await removeMutation({ id: caseId });
-      router.push("/cases");
+      pushWithProgress(router, "/cases");
     } catch (error) {
       handleOperationError(error, {
         userMessage: "Couldn’t delete the case. Try again.",
@@ -437,7 +438,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
     // Sync is on but Google isn't connected: the fix is in Settings, which is
     // what the button says it does in this state.
     if (caseData.calendarSyncEnabled && !isGoogleConnected) {
-      router.push("/settings?tab=calendar-sync");
+      pushWithProgress(router, "/settings?tab=calendar-sync");
       return;
     }
 
@@ -447,7 +448,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         description: "Go to Settings to connect your Google Calendar account.",
         action: {
           label: "Go to settings",
-          onClick: () => router.push("/settings?tab=calendar-sync"),
+          onClick: () => pushWithProgress(router, "/settings?tab=calendar-sync"),
         },
       });
       return;

@@ -20,6 +20,7 @@ import {
 import { LightningIcon as Zap, WarningIcon as AlertTriangle } from "@phosphor-icons/react";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 const DELETE_CONFIRMATION_TEXT = "DELETE";
 
@@ -56,7 +57,7 @@ export default function DeleteNowDialog({
       } catch {
         // Sign out may fail since account is deleted
       }
-      router.push("/login");
+      pushWithProgress(router, "/login");
     } catch (error) {
       cancelSignOut();
       console.error("Failed to delete account immediately:", error);

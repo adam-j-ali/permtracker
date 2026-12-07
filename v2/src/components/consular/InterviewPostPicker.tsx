@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 const CONTROL =
   "w-full min-w-0 min-h-[44px] border-2 border-input bg-card px-3 text-base font-medium focus-visible:ring-2 focus-visible:ring-primary";
@@ -31,7 +32,7 @@ export function InterviewPostPicker({ posts, className }: { posts: readonly { sl
         className="mt-4 flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-end"
         onSubmit={(e) => {
           e.preventDefault();
-          if (slug) router.push(`/consular-posts/${slug}#interview`);
+          if (slug) pushWithProgress(router, `/consular-posts/${slug}#interview`);
         }}
       >
         <label className="block min-w-0 flex-1">

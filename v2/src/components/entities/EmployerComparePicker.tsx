@@ -8,6 +8,7 @@ import { DidYouMean, useNameSuggestions } from "@/components/search/DidYouMean";
 import { searchEntities } from "@/lib/fetchEntities";
 import { useClearanceFor } from "@/hooks/useClearanceFor";
 import { buttonVariants } from "@/components/ui/button";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 /**
  * Two employer pickers and a Compare button. Each box searches the entity
@@ -161,7 +162,7 @@ export function EmployerComparePicker({ a, b }: { a: Chosen | null; b: Chosen | 
       onSubmit={(e) => {
         e.preventDefault();
         if (!ready || !left || !right) return;
-        router.push(`/perm-employers/compare?a=${encodeURIComponent(left.slug)}&b=${encodeURIComponent(right.slug)}`);
+        pushWithProgress(router, `/perm-employers/compare?a=${encodeURIComponent(left.slug)}&b=${encodeURIComponent(right.slug)}`);
       }}
       className="grid grid-cols-1 gap-5 object p-5 [&>*]:min-w-0 sm:grid-cols-2 sm:p-6"
     >

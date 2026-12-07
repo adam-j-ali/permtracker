@@ -34,6 +34,7 @@ import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { choiceVariants } from "@/components/ui/choice";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 /**
  * The ranked list on /h1b-employers and its state pages.
@@ -279,7 +280,7 @@ export function H1bEmployerRanks({
     const base = nextState === NATION ? "/h1b-employers" : `/h1b-employers/${stateSlug(nextState)}`;
     const href = `${base}${viewQuery(fy, nextBy, summary, nextState)}`;
     if (base === pathname) router.replace(href, { scroll: false });
-    else router.push(href);
+    else pushWithProgress(router, href);
   };
   const chooseYear = (fy: number) => {
     const y = summary.years.find((x) => x.fy === fy);

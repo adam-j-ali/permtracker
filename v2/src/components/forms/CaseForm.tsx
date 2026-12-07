@@ -78,6 +78,7 @@ import { NotesJournal } from "./NotesJournal";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { FormSectionProvider } from "./useCaseFormSection";
 import { useFormCalculations } from "@/hooks/useFormCalculations";
+import { pushWithProgress } from "@/lib/navigationProgress";
 import { useDateFieldValidation } from "@/hooks/useDateFieldValidation";
 import { useFormErrors } from "@/hooks/useFormErrors";
 import { useFormSubmission } from "@/hooks/useFormSubmission";
@@ -534,7 +535,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
       await removeMutation({ id: caseId });
       toast.success("Case deleted");
       setDeleteDialogOpen(false);
-      router.push("/cases");
+      pushWithProgress(router, "/cases");
     } catch (error) {
       handleOperationError(error, {
         userMessage: "Couldn’t delete the case. Try again.",

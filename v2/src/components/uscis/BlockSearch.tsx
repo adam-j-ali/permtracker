@@ -6,6 +6,8 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { blockFromInput } from "@/lib/uscisSample";
+import { pushWithProgress } from "@/lib/navigationProgress";
+import { SubmitSpinner } from "@/components/ui/submit-spinner";
 
 /**
  * A receipt number or block name in, that block's page out, online and paper numbers alike (Nov 29 2026); anything else
@@ -18,7 +20,7 @@ export function BlockSearch({ defaultValue = "" }: { defaultValue?: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <form
-      className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end [&>*]:min-w-0"
+      className="group/form grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end [&>*]:min-w-0"
       onSubmit={(e) => {
         e.preventDefault();
         const block = blockFromInput(value);
@@ -29,7 +31,7 @@ export function BlockSearch({ defaultValue = "" }: { defaultValue?: string }) {
           return;
         }
         setProblem(null);
-        router.push(`/uscis-receipt-blocks/${block}`);
+        pushWithProgress(router, `/uscis-receipt-blocks/${block}`);
       }}
     >
       <div>
@@ -47,8 +49,9 @@ export function BlockSearch({ defaultValue = "" }: { defaultValue?: string }) {
           aria-describedby={problem ? `${id}-problem` : undefined}
         />
       </div>{" "}
-      <Button type="submit" className="min-h-11">
-        Show the block
+      <Button type="submit" className="min-h-11 gap-2">
+        <SubmitSpinner />{" "}
+        <span>Show the block</span>
       </Button>{" "}
       {problem ? (
         <p id={`${id}-problem`} role="status" className="text-base text-data-warn-ink sm:col-span-2">

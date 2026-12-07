@@ -28,6 +28,7 @@ import type { SectionName } from "@/hooks/useSectionState";
 import { prepareUpdatePayload } from "@/lib/forms/prepareUpdatePayload";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
 // COMPONENTS
@@ -154,7 +155,7 @@ export function EditCasePageClient() {
         });
 
         toast.success("Case updated");
-        await router.push(`/cases/${caseId}`);
+        await pushWithProgress(router, `/cases/${caseId}`);
       } catch (error) {
         console.error("Failed to update case:", error);
         captureError(error);
@@ -184,7 +185,7 @@ export function EditCasePageClient() {
       // Navigation happens here - duplicate checking already happened in mutation.
       if (typeof formDataOrId === "string") {
         // Edit mode: mutation already done by useFormSubmission, just navigate
-        await router.push(`/cases/${formDataOrId}`);
+        await pushWithProgress(router, `/cases/${formDataOrId}`);
         return;
       }
 
@@ -262,7 +263,7 @@ export function EditCasePageClient() {
    * Cancel handler - navigate back to case detail page
    */
   const handleCancel = useCallback(async () => {
-    await router.push(`/cases/${caseId}`);
+    await pushWithProgress(router, `/cases/${caseId}`);
   }, [router, caseId]);
 
   // ============================================================================
@@ -337,7 +338,7 @@ export function EditCasePageClient() {
               <p className="text-sm text-muted-foreground">
                 You can{" "}
                 <button
-                  onClick={() => router.push(`/cases/${duplicateCaseId}`)}
+                  onClick={() => pushWithProgress(router, `/cases/${duplicateCaseId}`)}
                   className="text-primary-text underline font-medium"
                 >
                   view the existing case

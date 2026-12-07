@@ -3,6 +3,7 @@
 import { useCallback, useState, useEffect, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useNavigationContext } from "@/components/ui/nav-link";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 const BACK_SENTINEL = "__nav_back__";
 
@@ -42,7 +43,7 @@ export function useNavigationLoading() {
     (path: string) => {
       setMyTarget(path);
       context?.setActiveNavigation(path);
-      router.push(path);
+      pushWithProgress(router, path);
     },
     [router, context]
   );

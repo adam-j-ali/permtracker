@@ -40,6 +40,7 @@ import { StorageBlockedNotice } from "@/components/auth/StorageBlockedNotice";
 import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { AuthAudienceLine } from "@/components/auth/AuthAudienceLine";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 type LoginStep = "login" | "verification";
 
@@ -142,7 +143,7 @@ export function LoginPageClient() {
         localStorage.setItem("perm_last_login_at", String(Date.now()));
         recordMyLogin({ analyticsOff: analyticsOffHere() }).catch((err) => console.warn("[recordMyLogin] failed:", err));
         trackLoginSucceeded("email_password");
-        router.push(afterSignIn("login"));
+        pushWithProgress(router, afterSignIn("login"));
       } else {
         // Email not verified — provider re-sent a verification code
         setStep("verification");
@@ -200,7 +201,7 @@ export function LoginPageClient() {
       localStorage.setItem("perm_last_login_at", String(Date.now()));
       recordMyLogin({ analyticsOff: analyticsOffHere() }).catch((err) => console.warn("[recordMyLogin] failed:", err));
       trackLoginSucceeded("email_password");
-      router.push(afterSignIn("login"));
+      pushWithProgress(router, afterSignIn("login"));
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 

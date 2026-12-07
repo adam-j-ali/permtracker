@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { captureError } from '@/lib/sentry';
 import type { ClientAction, AnyClientAction } from '@/lib/ai/client-actions';
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // =============================================================================
 // Types
@@ -111,7 +112,7 @@ export function useClientActions(
         switch (action.type) {
           case 'navigate': {
             const { path } = action.payload as { path: string };
-            router.push(path);
+            pushWithProgress(router, path);
             result = { success: true };
             break;
           }
@@ -126,7 +127,7 @@ export function useClientActions(
             // has never existed, so the assistant navigated to a 404.
             const path =
               section === 'edit' ? `/cases/${caseId}/edit` : `/cases/${caseId}`;
-            router.push(path);
+            pushWithProgress(router, path);
             result = { success: true };
             break;
           }

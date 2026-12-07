@@ -36,6 +36,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import type { Id } from "@convex/_generated/dataModel";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 // Type for notification from getRecentNotifications
 type NotificationType =
@@ -346,7 +347,7 @@ export default function NotificationDropdown() {
 
   const handleNavigate = (caseId?: Id<"cases">) => {
     if (caseId) {
-      router.push(`/cases/${caseId}`);
+      pushWithProgress(router, `/cases/${caseId}`);
     }
   };
 

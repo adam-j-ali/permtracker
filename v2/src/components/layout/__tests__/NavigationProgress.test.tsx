@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { NavigationProgress, PROGRESS_DELAY_MS, PROGRESS_GIVE_UP_MS } from "../NavigationProgress";
+import { signalNavigation } from "@/lib/navigationProgress";
 
 function page() {
   const out = render(
@@ -107,6 +108,28 @@ describe("NavigationProgress", () => {
     expect(bar().dataset.on).toBe("true");
     act(() => void vi.advanceTimersByTime(PROGRESS_GIVE_UP_MS));
     expect(bar().dataset.on).toBeUndefined();
+  });
+
+  it("shows for a navigation a page starts in code, and marks the form whose search started it", () => {
+    const { out, bar } = page();
+    act(() => signalNavigation("/uscis-receipt-blocks/IOE09392"));
+    act(() => void vi.advanceTimersByTime(PROGRESS_DELAY_MS + 10));
+    expect(bar().dataset.on).toBe("true");
+    nav.pathname = "/uscis-receipt-blocks/IOE09392";
+    out.rerender(<div><NavigationProgress /></div>);
+    expect(bar().dataset.on).toBeUndefined();
+  });
+
+  it("marks the form being sent, so its button can show a spinner, and clears it when the page arrives", () => {
+    const { out } = page();
+    const form = out.container.querySelector("form")!;
+    act(() => void form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(form.dataset.submitting).toBeUndefined();
+    act(() => void vi.advanceTimersByTime(PROGRESS_DELAY_MS + 10));
+    expect(form.dataset.submitting).toBe("true");
+    nav.pathname = "/case-search";
+    out.rerender(<div><NavigationProgress /><form /></div>);
+    expect(form.dataset.submitting).toBeUndefined();
   });
 
   it("tells a screen reader only when the wait is long", () => {

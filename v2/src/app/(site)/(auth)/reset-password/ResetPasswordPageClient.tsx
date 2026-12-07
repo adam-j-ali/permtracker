@@ -44,6 +44,7 @@ import {
 } from "@/lib/auth/auth-telemetry";
 import { authRateLimitText } from "@/lib/auth/rateLimitText";
 import { useFormDomSync } from "@/hooks/useFormDomSync";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 type ResetStep = "email" | "reset";
 
@@ -211,7 +212,7 @@ export function ResetPasswordPageClient() {
       trackPasswordResetCompleted();
       toast.success("Password reset. Please sign in.");
       // Back through sign-in, which sends a signed-in visitor on to the page they first asked for.
-      router.push(authPageHref("/login", window.location.search, window.location.hash));
+      pushWithProgress(router, authPageHref("/login", window.location.search, window.location.hash));
     } catch (error) {
       if (handleStaleDeployment(error)) return;
 

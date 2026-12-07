@@ -25,6 +25,7 @@ import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { recordSearch } from "@/lib/search/recentSearches";
 import { ClearRecentButton, RECENT_CLEARED, RECENT_HEADING, recentSearchCount, useRecentSearches } from "@/components/search/RecentSearches";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
+import { pushWithProgress } from "@/lib/navigationProgress";
 
 /** Cases shown in the box; the cases page holds every match. */
 const CASES_SHOWN = 8;
@@ -91,7 +92,7 @@ export function AppSearchPalette({
     if (search) recordSearch({ label: search, href });
     onOpenChange(false);
     setQuery("");
-    router.push(href);
+    pushWithProgress(router, href);
   }
 
   return (
