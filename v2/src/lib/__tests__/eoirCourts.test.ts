@@ -56,6 +56,17 @@ describe("shownCourts", () => {
     expect(got[0]).toMatchObject({ title: "Annandale, Virginia", rank: 1 });
   });
 
+  it("keeps the plain name for the court with the most cases waiting, and names the other by its code", () => {
+    // EOIR files leftover cases under an old code with the same name (Annandale WAS beside ANN, Chelmsford LOW beside
+    // CHE): a list or a page naming both alike can't be told apart.
+    const got = shownCourts(doc([court("ANN", "ANNANDALE, VIRGINIA", 9), court("WAS", "ANNANDALE, VIRGINIA", 3), court("MIA", "MIAMI, FLORIDA", 5)]));
+    const by = Object.fromEntries(got.map((c) => [c.code, c]));
+    expect(by.ANN).toMatchObject({ title: "Annandale, Virginia", place: "Annandale, Virginia", codeNote: "" });
+    expect(by.WAS).toMatchObject({ title: "Annandale, Virginia (court code WAS)", place: "Annandale, Virginia", codeNote: " (court code WAS)" });
+    expect(by.MIA).toMatchObject({ title: "Miami, Florida", codeNote: "" });
+    expect(new Set(got.map((c) => c.title)).size).toBe(got.length);
+  });
+
   it("ranks by cases waiting, most first", () => {
     const got = shownCourts(doc([court("A", "A COURT", 1), court("B", "B COURT", 7), court("C", "C COURT", 3)]));
     expect(got.map((c) => [c.code, c.rank])).toEqual([["B", 1], ["C", 2], ["A", 3]]);

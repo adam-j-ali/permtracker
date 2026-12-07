@@ -33,7 +33,7 @@ export async function generateStaticParams() {
 const NAMED = /\b(court|location|center|centre)\b/i;
 
 function heading(c: ShownCourt): string {
-  return NAMED.test(c.title) ? c.title : `${c.title} immigration court`;
+  return (NAMED.test(c.place) ? c.place : `${c.place} immigration court`) + c.codeNote;
 }
 
 async function findCourt(slug: string): Promise<{ court: ShownCourt; courts: ShownCourt[] } | null> {
@@ -49,11 +49,12 @@ export async function generateMetadata({ params }: { params: Promise<{ court: st
   const found = await findCourt(slug);
   if (!found) return { title: "Immigration court", robots: { index: false, follow: true } };
   const c = found.court;
+  const note = c.codeNote;
   const t = fitTitle(
-    c.title,
-    NAMED.test(c.title)
-      ? [(n) => `${n} Backlog and Decisions`, (n) => `${n} Backlog`, (n) => n]
-      : [(n) => `${n} Immigration Court Backlog`, (n) => `${n} Immigration Court`, (n) => n],
+    c.place,
+    NAMED.test(c.place)
+      ? [(n) => `${n} Backlog and Decisions${note}`, (n) => `${n} Backlog${note}`, (n) => `${n}${note}`]
+      : [(n) => `${n} Immigration Court Backlog${note}`, (n) => `${n} Immigration Court${note}`, (n) => `${n}${note}`],
   );
   // The longest that fits in what a search result shows (all 79 courts fit one of these at 127 to 155 characters).
   const waiting = formatInt(c.pending);
