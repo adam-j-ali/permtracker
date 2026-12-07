@@ -87,6 +87,21 @@ export async function deleteCaseShares(ctx: MutationCtx, caseIds: readonly Id<"c
 }
 
 /**
+ * Delete the private calendar addresses of the given cases (convex/calendarFeeds.ts): run when a case is deleted, so a
+ * subscribed calendar reads nothing from then on, as the Privacy Policy's section 11 says.
+ */
+export async function deleteCaseCalendarFeeds(ctx: MutationCtx, caseIds: readonly Id<"cases">[]): Promise<number> {
+  let n = 0;
+  for (const caseId of caseIds) {
+    for await (const f of ctx.db.query("calendarFeeds").withIndex("by_case", (q) => q.eq("caseId", caseId))) {
+      await ctx.db.delete("calendarFeeds", f._id);
+      n += 1;
+    }
+  }
+  return n;
+}
+
+/**
  * Delete the second reminder recipients of the given cases (convex/reminderRecipients.ts), with any of their mail
  * still waiting in the retry queue: run when a case is deleted, as the Privacy Policy says. A case holds one, so the
  * read is small.
@@ -154,6 +169,10 @@ export async function purgeAllUserData(
   // The links that shared those cases' recruitment records stop with the account (the Privacy Policy says so).
   for await (const share of ctx.db.query("recruitmentShares").withIndex("by_userId", (q) => q.eq("userId", userId))) {
     await ctx.db.delete("recruitmentShares", share._id);
+  }
+  // So do the cases' private calendar addresses.
+  for await (const f of ctx.db.query("calendarFeeds").withIndex("by_user", (q) => q.eq("userId", userId))) {
+    await ctx.db.delete("calendarFeeds", f._id);
   }
 
   // So does anyone else who got those cases' deadline reminders (convex/reminderRecipients.ts), with their mail

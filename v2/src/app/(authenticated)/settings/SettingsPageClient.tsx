@@ -16,6 +16,7 @@ import ProfileSection from "@/components/settings/ProfileSection";
 import NotificationPreferencesSection from "@/components/settings/NotificationPreferencesSection";
 import QuietHoursSection from "@/components/settings/QuietHoursSection";
 import CalendarSyncSection from "@/components/settings/CalendarSyncSection";
+import { CalendarAddressesSection } from "@/components/settings/CalendarAddressesSection";
 import SupportSection from "@/components/settings/SupportSection";
 import ApiKeysSection from "@/components/settings/ApiKeysSection";
 import WebhooksSection from "@/components/settings/WebhooksSection";
@@ -160,6 +161,7 @@ export function SettingsPageClient() {
         );
       case "calendar-sync":
         return (
+          <>
           <CalendarSyncSection
             profile={{
               calendarSyncEnabled: profile?.calendarSyncEnabled,
@@ -175,7 +177,9 @@ export function SettingsPageClient() {
               googleCalendarConnected: profile?.googleCalendarConnected,
               googleEmail: profile?.googleEmail,
             }}
-          />
+          />{" "}
+          <CalendarAddressesSection />
+          </>
         );
       case "auto-close":
         return <DeadlineEnforcementToggle />;
