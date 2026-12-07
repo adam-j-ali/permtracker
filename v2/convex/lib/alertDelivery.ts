@@ -135,6 +135,19 @@ export function oneClickHeaders(url: string): Record<string, string> {
   };
 }
 
+/**
+ * Resend's Idempotency-Key for an alert: its kind and a SHA-256 of the address, the ref, the subject and the text. The
+ * same email always gets the same key, so a try after a network error, a run that died before it recorded its send, or
+ * two runs at once reach Resend as one email (Resend keeps a key 24 hours). Any difference in what it says is a new key,
+ * so real news is never held back as a repeat.
+ */
+export async function alertIdempotencyKey(item: { email: string; kind: string; ref: string; subject: string; text: string }): Promise<string> {
+  const bytes = new TextEncoder().encode(`${item.email}\n${item.ref}\n${item.subject}\n${item.text}`);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${item.kind}-alert/${hex}`;
+}
+
 export async function deliverAlert(ctx: ActionCtx, item: AlertItem): Promise<DeliveryResult> {
   const now = Date.now();
   const day = easternDay(now);
@@ -164,7 +177,7 @@ export async function deliverAlert(ctx: ActionCtx, item: AlertItem): Promise<Del
     html: item.html,
     text: item.text,
     headers: oneClickHeaders(item.listUnsubscribe),
-  }, { refs: [item.ref] });
+  }, { refs: [item.ref], idempotencyKey: await alertIdempotencyKey(item) });
   if (result.error) {
     // An address on the blocklist can never take mail: its follows end here, or the alert would stay owed and be
     // tried, and charged, on every run (convex/undeliverable.ts).
