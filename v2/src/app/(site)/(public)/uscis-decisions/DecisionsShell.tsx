@@ -12,10 +12,12 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export const DECISIONS_FRAME = "mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16";
 
-export function DecisionsHead() {
+/** `loading`: the route's loading picture shows the title as a paragraph, so the streamed page's <h1> is the only one. */
+export function DecisionsHead({ loading = false }: { loading?: boolean } = {}) {
+  const Title = loading ? "p" : "h1";
   return (
     <header className="max-w-3xl">
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">USCIS decisions by day</h1>{" "}
+      <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">USCIS decisions by day</Title>{" "}
       <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
         Every decision our sample read on USCIS&apos;s own Case Status page, on the day USCIS&apos;s notice gives.
       </p>

@@ -10,7 +10,7 @@ export default function DecisionsLoading() {
   return (
     <div className={DECISIONS_FRAME}>
       <div className="pt-10 sm:pt-12" />
-      <DecisionsHead />{" "}
+      <DecisionsHead loading />{" "}
       <DecisionsSkeleton />
     </div>
   );

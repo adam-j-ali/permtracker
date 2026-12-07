@@ -8,10 +8,12 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 export const SPONSOR_FINDER_FRAME = "mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16";
 
-export function SponsorFinderHead() {
+/** `loading`: the route's loading picture shows the title as a paragraph, so the streamed page's <h1> is the only one. */
+export function SponsorFinderHead({ loading = false }: { loading?: boolean } = {}) {
+  const Title = loading ? "p" : "h1";
   return (
     <header className="max-w-3xl">
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Find a green card sponsor</h1>{" "}
+      <Title className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Find a green card sponsor</Title>{" "}
       <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
         Employers that file PERM cases for your job, where you want to work, and what DOL&apos;s records show about each.
       </p>
@@ -32,7 +34,7 @@ export function SponsorFinderLoading() {
   return (
     <div className={SPONSOR_FINDER_FRAME}>
       <div className="pt-10 sm:pt-12" />
-      <SponsorFinderHead />{" "}
+      <SponsorFinderHead loading />{" "}
       <div role="status" aria-label="Finding sponsors" className="mt-8 object p-5 sm:p-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <Field />
