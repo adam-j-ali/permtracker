@@ -795,6 +795,36 @@ def slow_verdict(path: str, first_ms: float, again_ms: float | None) -> tuple[st
     return f"{path} {first_ms / 1000:.1f}s, and {again} again", True
 
 
+RULE_FIX = "write rule 4 from scripts/data/data_routes.json (docs/notes/ops.md, Dec 7 2026)"
+
+
+def data_rule_line(doc: dict | None, today: str) -> tuple[str, str]:
+    """Pure: perm_docs['cf_data_rule'] (bin/permtracker-perf, once a day) -> one line and its status. Cloudflare's
+    browser check (the managed-challenge rule) must name every data route the list marks for it; the list reaches
+    Cloudflare only by hand."""
+    if doc is None:
+        return "Cloudflare's browser check on the data routes: not checked yet (the server's perf job checks it daily)", "warn"
+    yday = (dt.date.fromisoformat(today) - dt.timedelta(days=1)).isoformat()
+    if str(doc.get("day", "")) < yday:
+        return (f"Cloudflare's browser check on the data routes: last checked {doc.get('day')}; the server's perf job "
+                "stopped checking it", "warn")
+    if not doc.get("ruleFound"):
+        return "Cloudflare's browser check on the data routes wasn't found among the zone's custom rules", "warn"
+    if doc.get("enabled") is False:
+        return "Cloudflare's browser check on the data routes is switched off", "warn"
+    missing = doc.get("missing") or []
+    if missing:
+        return (f"Cloudflare's browser check misses {len(missing)} data route{'s' if len(missing) != 1 else ''} the list "
+                f"marks: {', '.join(missing)}; {RULE_FIX}", "warn")
+    if not doc.get("ok"):
+        return f"Cloudflare's browser check names every data route but wasn't written from the current list; {RULE_FIX}", "warn"
+    line = f"Cloudflare's browser check covers all {doc.get('routes')} data routes the list marks"
+    extra = doc.get("extra") or []
+    if extra:
+        line += f"; it still checks {', '.join(extra)}, which the list no longer marks"
+    return line, "ok"
+
+
 def site_section() -> dict:
     lines, statuses, slow, cold = [], [], [], []
     for path in PROBES:
@@ -827,6 +857,15 @@ def site_section() -> dict:
                 statuses.append("warn")
     except Exception as e:  # noqa: BLE001
         lines.append(f"Domain registration: could not read ({type(e).__name__})")
+    try:
+        from lib_db import Database, read_doc  # noqa: PLC0415 - only needed here
+
+        line, st = data_rule_line(read_doc(Database(), "cf_data_rule"), dt.datetime.now(ET).date().isoformat())
+        lines.append(line)
+        statuses.append(st)
+    except Exception as e:  # noqa: BLE001
+        lines.append(f"Cloudflare's browser check on the data routes: could not read ({type(e).__name__})")
+        statuses.append("warn")
     bad = sum(1 for s in statuses if s == "fail")
     return section("site", "The site", worst(statuses),
                    f"{len(PROBES) - bad} of {len(PROBES)} pages answered" + (", some slowly" if slow else ""),

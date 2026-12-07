@@ -1170,6 +1170,22 @@ def ai_assistant_visits_are_counted() -> None:
     check("newest count is for 2026-11-23" in dm.assistant_fetch_line(dict(fetched, day="2026-11-23"), "2026-11-24"),
           "an old count says which day it's for")
     check("not counted yet" in dm.assistant_fetch_line(None, "2026-11-24"), "no count yet says so")
+    # Cloudflare's data rule against the route list (bin/permtracker-perf, perm_docs['cf_data_rule'], once a day).
+    good = {"day": "2026-12-07", "routes": 23, "ruleFound": True, "enabled": True, "ok": True, "missing": [], "extra": []}
+    check(dm.data_rule_line(good, "2026-12-07") == ("Cloudflare's browser check covers all 23 data routes the list marks", "ok"),
+          "rule: a rule written from the list is OK", str(dm.data_rule_line(good, "2026-12-07")))
+    line, st = dm.data_rule_line(dict(good, ok=False, missing=["/api/consular-scheduling", "/api/case-search"]), "2026-12-07")
+    check(st == "warn" and "misses 2 data routes the list marks: /api/consular-scheduling, /api/case-search" in line
+          and "scripts/data/data_routes.json" in line, "rule: a missing route warns, names it and says how to fix", line)
+    line, st = dm.data_rule_line(dict(good, extra=["/api/old-route"]), "2026-12-07")
+    check(st == "ok" and "still checks /api/old-route" in line, "rule: a retired route still checked is said, not warned", line)
+    check(dm.data_rule_line(dict(good, ok=False), "2026-12-07")[1] == "warn", "rule: names all but differs from the list warns")
+    check(dm.data_rule_line(dict(good, ruleFound=False, ok=False), "2026-12-07")[1] == "warn", "rule: no rule found warns")
+    check("switched off" in dm.data_rule_line(dict(good, enabled=False), "2026-12-07")[0], "rule: a disabled rule says so")
+    line, st = dm.data_rule_line(dict(good, day="2026-12-04"), "2026-12-07")
+    check(st == "warn" and "last checked 2026-12-04" in line, "rule: a check that stopped warns with its day", line)
+    check(dm.data_rule_line(dict(good, day="2026-12-06"), "2026-12-07")[1] == "ok", "rule: yesterday's check still counts")
+    check(dm.data_rule_line(None, "2026-12-07")[1] == "warn", "rule: never checked warns")
     checks = {"day": "2026-11-30", "model": "gemini-2.5-flash", "asked": 3, "cited": 1, "results": [
         {"q": "How long does PERM take?", "status": "ok", "cited": False},
         {"q": "How do I check my PERM case?", "status": "ok", "cited": True},
