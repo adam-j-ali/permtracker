@@ -602,6 +602,36 @@ html:has(.chapter-ground) {
     }
   }
 
+  /* The page-on-its-way bar (NavigationProgress.tsx): lime, the action's colour, since a tap made it. A segment sweeps
+     across a faint track at the skeleton sweep's pace; it fades in after the component's 150ms wait, so a fast page
+     never shows it. Under reduced motion the whole bar holds still. */
+  .nav-progress {
+    background-color: color-mix(in oklab, var(--primary) 25%, transparent);
+    background-image: linear-gradient(90deg, transparent 0%, var(--primary) 30%, var(--primary) 70%, transparent 100%);
+    background-size: 40% 100%;
+    background-repeat: no-repeat;
+    transition: opacity 120ms ease-out;
+  }
+  .nav-progress[data-on] {
+    animation: nav-progress-sweep 1.4s ease-in-out infinite;
+  }
+  @keyframes nav-progress-sweep {
+    0% {
+      background-position: -40% 0;
+    }
+    100% {
+      background-position: 140% 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav-progress,
+    .nav-progress[data-on] {
+      animation: none;
+      background-image: none;
+      background-color: var(--primary);
+    }
+  }
+
   /* An OBJECT: one of the few things on a page meant to stand out (the
      lookup box, the answer card, a case folder). A 2px ink edge and a hard
      shadow; everything else sits on the ground with no box. */

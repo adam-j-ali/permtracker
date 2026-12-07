@@ -2,6 +2,7 @@
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { CircleNotchIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 
 import { CaseSearchBox } from "./CaseSearchBox";
@@ -284,10 +285,13 @@ export function MasterSearch({
               ) : null}
             </div>
           </div>{" "}
-          <p role="status" className="mt-2 min-h-6 text-sm text-soft">
-            {live && ((view.mode === "list" && !list.data && !list.failed) || (view.mode === "period" && !bars.data && !bars.failed))
-              ? "Updating…"
-              : ""}
+          <p role="status" className="mt-2 flex min-h-6 items-center gap-2 text-sm text-soft">
+            {live && ((view.mode === "list" && !list.data && !list.failed) || (view.mode === "period" && !bars.data && !bars.failed)) ? (
+              <>
+                <CircleNotchIcon size={14} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />{" "}
+                <span>Updating…</span>
+              </>
+            ) : null}
           </p>{" "}
           {view.mode === "list" ? (
             <div className="mt-2">

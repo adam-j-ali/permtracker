@@ -7,6 +7,7 @@ import type { SearchCase } from "./searchParts";
 import { CaseStatusChip } from "@/components/ui/badge";
 import { IntentLink } from "@/components/ui/intent-link";
 import { ScrollBox } from "@/components/ui/scroll-box";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SortMark } from "@/components/ui/sort-mark";
 import { caseHref } from "@/lib/caseLinks";
 import { entityHref } from "@/lib/entityPayload";
@@ -156,8 +157,13 @@ export function ResultsList({
   };
   const seen = rows.some((r) => r.decidedSeen);
 
+  // A first search, with nothing to show yet: the list's own outline (a card each on a phone, the table's rows on a
+  // wide screen) rather than an empty space (Dec 7 2026: feedback, "a request").
+  if (busy && rows.length === 0) return <ResultsSkeleton />;
+
+  // A new search over an old answer: the old rows stay, dimmed, until the new ones replace them.
   return (
-    <div aria-busy={busy || undefined}>
+    <div aria-busy={busy || undefined} className={cn("transition-opacity duration-150 motion-reduce:transition-none", busy && "opacity-50")}>
       {/* A phone: a short card each. */}
       <ul className="divide-y-2 divide-border border-b-2 border-border sm:hidden">
         {rows.map((c) => {
@@ -237,6 +243,30 @@ export function ResultsList({
           replaces it once DOL publishes the case in its file.
         </p>
       ) : null}
+    </div>
+  );
+}
+
+
+/** The results' outline while a first search loads: six cards on a phone, ten table rows on a wide screen. */
+export function ResultsSkeleton() {
+  return (
+    <div role="status" aria-label="Loading the matching cases">
+      <ul className="grid gap-3 sm:hidden">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <li key={i}>
+            <Skeleton className="h-[5.5rem]" />
+          </li>
+        ))}
+      </ul>{" "}
+      <div className="hidden sm:block">
+        <Skeleton variant="line" className="h-10 border-b-2 border-foreground/40" />
+        <div className="mt-1 grid gap-1">
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+            <Skeleton key={i} className="h-12" />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
