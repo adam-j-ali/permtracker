@@ -135,6 +135,8 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
     official("Every announcement OFLC posts on its own page, H-2A, H-2B and CW-1 included, which is where program changes appear before the Federal Register."),
   "policy-notices-dol":
     official("DOL's news releases on foreign labor and work visas (H-1B, PERM, H-2A, H-2B, Project Firewall), from its newsroom. The rest of DOL's news is left out."),
+  "policy-notices-oig":
+    official("The press releases of DOL's Inspector General, the department's own watchdog, that name a work visa or foreign labor: its H-1B and PERM investigations and audits, and visa fraud cases. Its pandemic, unemployment and union cases are left out."),
   "policy-notices-pi":
     official("Today's Federal Register public inspection list, kept by the policy feed's rules on the title: documents the Register files the business day before it publishes them, followed until published or withdrawn. No abstract until publication."),
   "policy-notices-wh":
@@ -381,6 +383,7 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
   "policy-notices": "Federal Register notices",
   "policy-notices-oflc": "OFLC announcements",
   "policy-notices-dol": "DOL news releases",
+  "policy-notices-oig": "DOL Inspector General releases",
   "policy-notices-pi": "Federal Register public inspection",
   "policy-notices-wh": "White House presidential actions",
   "policy-notices-uscis": "USCIS news and alerts",
