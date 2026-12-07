@@ -7,7 +7,7 @@
  * one person when their dates agree (scripts/build_reported_cases.py).
  */
 
-import type { TimelineInput } from "@convex/lib/communityTimeline";
+import { NVC_DATES, NVC_TIMELINE_OPEN, type TimelineInput } from "@convex/lib/communityTimeline";
 import {
   bulletinCountryOf,
   chargeabilityOf,
@@ -40,8 +40,11 @@ export type CaseForTimeline = GreenCardFields & {
   i140ApprovalDate?: string | null;
 };
 
-/** The case's answers, each left out when the case doesn't hold it or the day is still ahead of `today`. */
-export function timelineFromCase(c: CaseForTimeline, today: string): TimelineInput {
+/**
+ * The case's answers, each left out when the case doesn't hold it or the day is still ahead of `today`. A consular
+ * case's National Visa Center steps come only once the share form takes them (`nvcOpen`, NVC_TIMELINE_OPEN).
+ */
+export function timelineFromCase(c: CaseForTimeline, today: string, nvcOpen: boolean = NVC_TIMELINE_OPEN): TimelineInput {
   const past = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today ? d : undefined);
   const route = greenCardPathOf(c);
   const column = bulletinCountryOf(chargeabilityOf(c));
@@ -64,6 +67,7 @@ export function timelineFromCase(c: CaseForTimeline, today: string): TimelineInp
     apOn: past(c.apApprovalDate),
     greenCardOn: route === "consular" ? undefined : past(c.i485ApprovalDate),
     cardArrivedOn: past(c.cardReceivedDate),
+    ...(nvcOpen && route === "consular" ? Object.fromEntries(NVC_DATES.map((f) => [f.id, past(c[f.caseField])])) : {}),
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as TimelineInput;
 }

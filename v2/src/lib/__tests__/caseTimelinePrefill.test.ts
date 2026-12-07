@@ -109,3 +109,32 @@ describe("timelineFromCase", () => {
     expect(cat("F4")).toBe("f4");
   });
 });
+
+describe("timelineFromCase: the National Visa Center's steps (NVC_TIMELINE_OPEN)", () => {
+  const abroad = {
+    greenCardPath: "consular" as const,
+    nvcReceivedDate: "2025-02-01",
+    nvcWelcomeLetterDate: "2025-02-03",
+    nvcFeesPaidDate: "2025-02-10",
+    ds260SubmittedDate: "2025-03-01",
+    nvcDocumentarilyCompleteDate: "2026-12-01",
+    consularInterviewDate: "2026-05-05",
+  };
+
+  it("fills none of them while the switch is off", () => {
+    expect(timelineFromCase(abroad, TODAY, false)).toEqual({ route: "consular", interviewOn: "2026-05-05" });
+  });
+
+  it("fills a consular case's past steps once it's on, never an adjustment's", () => {
+    expect(timelineFromCase(abroad, TODAY, true)).toEqual({
+      route: "consular",
+      interviewOn: "2026-05-05",
+      nvcReceivedOn: "2025-02-01",
+      nvcWelcomeLetterOn: "2025-02-03",
+      nvcFeesPaidOn: "2025-02-10",
+      ds260SubmittedOn: "2025-03-01",
+    });
+    const home = timelineFromCase({ ...abroad, greenCardPath: "adjustment" }, TODAY, true);
+    expect(Object.keys(home).filter((k) => k.startsWith("nvc") || k.startsWith("ds260"))).toEqual([]);
+  });
+});

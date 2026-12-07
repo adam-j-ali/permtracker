@@ -26,6 +26,8 @@ import {
   MAX_CONTACTS,
   MAX_MORE_RFES,
   MAX_ACCOUNT_EVENTS,
+  NVC_DATES,
+  NVC_TIMELINE_OPEN,
   RFE_FORMS,
   RFE_OUTCOMES,
   RFE_REASONS,
@@ -118,6 +120,26 @@ function Dates({ uid, ids, form, set }: { uid: string; ids: readonly DateFieldId
     </>
   );
 }
+
+/** The National Visa Center's steps on a case finishing abroad (NVC_DATES), in State's order, drawn like the other dates. */
+function NvcDates({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
+  return (
+    <>
+      {NVC_DATES.map((f) => (
+        <Fragment key={f.id}>
+          {" "}
+          <div>
+            <Label htmlFor={`${uid}-${f.id}`}>{keepWhole(f.label)}</Label>
+            <DateInput id={`${uid}-${f.id}`} value={form[f.id] ?? ""} onChange={(e) => set(f.id, e.target.value || null)} className="mt-1.5" />
+          </div>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** A consular timeline's own steps after its petition: the interview and the visa. The National Visa Center's go before them. */
+const ABROAD_LAST: readonly DateFieldId[] = ["interviewOn", "greenCardOn"];
 
 function OfficePick({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
   return (
@@ -625,6 +647,13 @@ export function TimelineFormFields({
   const family = basisOf(form.category) === "family";
   const forRoute = stepsFor(route, basisOf(form.category)).map((f) => f.id);
   const kept = "This browser keeps a key for it so you can edit or remove it later.";
+  // The National Visa Center's steps, asked abroad once the Privacy Policy names them.
+  const nvc = NVC_TIMELINE_OPEN && route === "consular";
+  const pickRoute = (v: string) => {
+    set("route", v);
+    // Leaving the consulate clears its steps, so no day the form no longer shows is sent.
+    if (NVC_TIMELINE_OPEN && v !== "consular") for (const f of NVC_DATES) if (form[f.id]) set(f.id, null);
+  };
 
   if (variant === "case") {
     return (
@@ -634,7 +663,7 @@ export function TimelineFormFields({
           <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={CATEGORIES.filter((c) => c.perm)} onChange={(v) => set("category", v || null)} />{" "}
           <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
           <Pick id={`${uid}-applicant`} label="Whose case this is" value={form.applicant ?? ""} empty="Not saying" options={APPLICANTS} onChange={(v) => set("applicant", v || null)} />{" "}
-          <Pick id={`${uid}-route`} label="After the I-140" value={route} options={ROUTES} onChange={(v) => set("route", v)} />{" "}
+          <Pick id={`${uid}-route`} label="After the I-140" value={route} options={ROUTES} onChange={pickRoute} />{" "}
           <Pick id={`${uid}-center`} label="Where the I-140 was decided" value={form.i140Center ?? ""} empty="Not sure" options={I140_CENTERS} onChange={(v) => set("i140Center", v || null)} />{" "}
           {route === "adjustment" ? <OfficePick uid={uid} form={form} set={set} /> : null}{" "}
           {route === "adjustment" ? <CenterPick uid={uid} form={form} set={set} /> : null}{" "}
@@ -642,7 +671,15 @@ export function TimelineFormFields({
         </fieldset>{" "}
         <fieldset className={gridCls}>
           <legend className={legendCls}>Dates, only the ones that have happened</legend>
-          <Dates uid={uid} ids={forRoute} form={form} set={set} />{" "}
+          {nvc ? (
+            <>
+              <Dates uid={uid} ids={forRoute.filter((id) => !ABROAD_LAST.includes(id))} form={form} set={set} />
+              <NvcDates uid={uid} form={form} set={set} />
+              <Dates uid={uid} ids={forRoute.filter((id) => ABROAD_LAST.includes(id))} form={form} set={set} />
+            </>
+          ) : (
+            <Dates uid={uid} ids={forRoute} form={form} set={set} />
+          )}{" "}
           <Details uid={uid} form={form} set={set} route={route} />
         </fieldset>{" "}
         <AccountUpdates uid={uid} form={form} set={set} />{" "}
@@ -660,9 +697,18 @@ export function TimelineFormFields({
   return (
     <>
       <fieldset className={gridCls}>
-        <legend className={legendCls}>{keepWhole(route === "adjustment" ? "Your I-485, only the dates that have happened" : "Your interview abroad, only the dates that have happened")}</legend>
+        <legend className={legendCls}>
+          {keepWhole(
+            route === "adjustment"
+              ? "Your I-485, only the dates that have happened"
+              : nvc
+                ? "Your case abroad, only the dates that have happened"
+                : "Your interview abroad, only the dates that have happened",
+          )}
+        </legend>
         {route === "adjustment" ? <OfficePick uid={uid} form={form} set={set} /> : null}{" "}
         {route === "adjustment" ? <CenterPick uid={uid} form={form} set={set} /> : null}{" "}
+        {nvc ? <NvcDates uid={uid} form={form} set={set} /> : null}
         <Dates uid={uid} ids={first} form={form} set={set} />{" "}
         <Details uid={uid} form={form} set={set} route={route} />
       </fieldset>{" "}
@@ -679,7 +725,7 @@ export function TimelineFormFields({
           <CaretRightIcon className="size-4 shrink-0 transition-transform group-open/more:rotate-90" weight="bold" aria-hidden="true" /><KeepWhole>{family ? " More, if you have it: the I-130, the work permit, the travel document" : " More, if you have it: the I-140, the work permit, the travel document"}</KeepWhole>
         </summary>
         <div className={`mt-3 ${gridCls}`}>
-          <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={(v) => set("route", v)} />{" "}
+          <Pick id={`${uid}-route`} label={family ? "After the I-130" : "After the I-140"} value={route} options={ROUTES} onChange={pickRoute} />{" "}
           {family ? null : <Pick id={`${uid}-center`} label="Where the I-140 was decided" value={form.i140Center ?? ""} empty="Not sure" options={I140_CENTERS} onChange={(v) => set("i140Center", v || null)} />}{" "}
           <Dates uid={uid} ids={rest} form={form} set={set} />{" "}
           {family ? null : <Premium uid={uid} form={form} set={set} />}{" "}
