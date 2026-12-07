@@ -160,11 +160,11 @@ export const GREEN_CARD_TEXT_FIELDS = [
 /**
  * Whether a case may keep the consulate it's at, the day its immigrant visa was issued and the day the person entered
  * the US. Off until the Privacy Policy's Case Data list names them: it names "the dates of ... the National Visa
- * Center, the DS-260, the interview and the card", which holds the NVC's steps, the interview letter and a 221(g)
- * after the interview, but no consulate, visa or entry. policy-covers-switches.test.ts holds this to that text.
- * While off, the form shows none of the three and every save refuses them (consularDetailsRefused).
+ * Center, the DS-260, the interview and the card" and, since Dec 7 2026, the consulate, the visa issued and the day
+ * of entry. policy-covers-switches.test.ts holds this to that text. While off, the form shows none of the three and
+ * every save refuses them (consularDetailsRefused).
  */
-export const CONSULAR_DETAILS_OPEN = false;
+export const CONSULAR_DETAILS_OPEN = true;
 
 /** The three the switch holds. */
 export const CONSULAR_DETAIL_FIELDS = ["consularPost", "visaIssuedDate", "usEntryDate"] as const;

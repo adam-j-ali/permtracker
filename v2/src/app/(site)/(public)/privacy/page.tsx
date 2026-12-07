@@ -171,6 +171,11 @@ export default function PrivacyPage() {
                 else. They&apos;re deleted with the case or your account
               </li>{" "}
               <li>
+                The consulate handling your immigrant visa, the day the visa was issued and the day you entered the
+                US, if you enter them. We use the consulate only to estimate when your interview should be scheduled,
+                from the State Department&apos;s public scheduling figures for that consulate
+              </li>{" "}
+              <li>
                 Notes, and any documents you upload to a case. An uploaded file is
                 deleted when you delete it, its case or your account
               </li>{" "}
