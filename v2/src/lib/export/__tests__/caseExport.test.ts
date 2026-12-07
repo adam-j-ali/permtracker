@@ -654,7 +654,7 @@ describe("exportFullCasesCSV", () => {
     const columns = header!.split(",");
     const cells = row!.split(",");
     expect(columns.indexOf("i485DenialDate")).toBeLessThan(columns.indexOf("caseBasis"));
-    expect(columns.slice(columns.indexOf("caseBasis"))).toEqual([
+    expect(columns.slice(columns.indexOf("caseBasis"), columns.indexOf("i130DenialDate") + 1)).toEqual([
       "caseBasis",
       "familyCategory",
       "i130FilingDate",
@@ -667,6 +667,40 @@ describe("exportFullCasesCSV", () => {
     expect(cells[columns.indexOf("familyCategory")]).toBe("F3");
     expect(cells[columns.indexOf("i130ReceiptNumber")]).toBe("IOE0000000072");
     expect(cells[columns.indexOf("caseStatus")]).toBe("i130");
+  });
+
+  it("adds the consular path's steps (v5) after a family case's columns, every older column where it was", async () => {
+    exportFullCasesCSV([
+      {
+        ...mockFullCaseData,
+        caseStatus: "consular",
+        greenCardPath: "consular",
+        nvcWelcomeLetterDate: "2024-10-03",
+        nvcFeesPaidDate: "2024-10-10",
+        nvcDocumentarilyCompleteDate: "2025-01-15",
+        consularInterviewLetterDate: "2025-04-02",
+        consularAdminProcessingDate: "2025-05-06",
+      } as typeof mockFullCaseData,
+    ]);
+    const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
+    const [header, row] = (await blob.text()).split("\n");
+    const columns = header!.split(",");
+    const cells = row!.split(",");
+    expect(EXPORT_VERSION).toBe("v5");
+    expect(columns.slice(columns.indexOf("i130DenialDate") + 1)).toEqual([
+      "nvcWelcomeLetterDate",
+      "nvcFeesPaidDate",
+      "nvcDocumentarilyCompleteDate",
+      "consularInterviewLetterDate",
+      "consularAdminProcessingDate",
+      "consularPost",
+      "visaIssuedDate",
+      "usEntryDate",
+    ]);
+    expect(cells[columns.indexOf("nvcDocumentarilyCompleteDate")]).toBe("2025-01-15");
+    expect(cells[columns.indexOf("consularAdminProcessingDate")]).toBe("2025-05-06");
+    expect(cells[columns.indexOf("consularPost")]).toBe("");
+    expect(cells).toHaveLength(columns.length);
   });
 
   it("should convert BigInt fields to numbers in CSV", async () => {
