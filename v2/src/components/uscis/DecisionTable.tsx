@@ -3,7 +3,7 @@ import Link from "next/link";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { formatAsOf } from "@/lib/dolFormat";
-import { CASE_STATUS_FILL } from "@/lib/statusTone";
+import { CASE_STATUS_MARK } from "@/lib/statusTone";
 import { SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import type { ShownDecision } from "@/lib/uscisDecisions";
 
@@ -36,7 +36,7 @@ export function DecisionTable({ rows, label }: { rows: readonly ShownDecision[];
             <p>{number(r)}</p>{" "}
             <p className="text-sm">{r.form ? keepWhole(r.form) : "Form not shown"}</p>{" "}
             <p className="mt-1 inline-flex items-center gap-2 font-semibold">
-              <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_FILL[SAMPLE_GROUP_TINT[r.grp] ?? "flat"]}`} />
+              <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[r.grp] ?? "flat"]}`} />
               {SAMPLE_GROUP_WORD[r.grp] ?? r.grp}
             </p>{" "}
             <p className="text-sm text-muted-foreground">{r.status}</p>{" "}
@@ -70,7 +70,7 @@ export function DecisionTable({ rows, label }: { rows: readonly ShownDecision[];
                 <td className="px-4 py-2">{r.form ? keepWhole(r.form) : "Not shown"}</td>
                 <td className="px-4 py-2">
                   <span className="inline-flex items-center gap-2 font-semibold">
-                    <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_FILL[SAMPLE_GROUP_TINT[r.grp] ?? "flat"]}`} />
+                    <span aria-hidden="true" className={`inline-block size-3 shrink-0 border border-foreground ${CASE_STATUS_MARK[SAMPLE_GROUP_TINT[r.grp] ?? "flat"]}`} />
                     {SAMPLE_GROUP_WORD[r.grp] ?? r.grp}
                   </span>{" "}
                   <span className="block text-sm text-muted-foreground">{r.status}</span>
