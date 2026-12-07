@@ -183,8 +183,10 @@ export function RoadStage({ stops }: { stops: RoadStop[] }) {
             className="pointer-events-none bottom-4 left-[16px] top-4 hidden w-1 origin-top bg-foreground [transform:scaleY(var(--road-fill,0))] lg:motion-safe:absolute lg:motion-safe:block"
           />
         </div>{" "}
-        {/* The road draws the I-485 route; the consulate is the other way to the same card (Batch 8, Nov 25 2026). */}
-        <p className="mt-6 text-base text-soft">
+        {/* The road draws the I-485 route; the consulate is the other way to the same card (Batch 8, Nov 25 2026).
+            Pinned, it keeps to the stops' column: the document's frame beside them is taller than the six stops,
+            and a full-width line ran under it (Dec 7 2026). */}
+        <p className="mt-6 text-base text-soft lg:motion-safe:w-[38%]">
           <KeepWhole>{"Living abroad? The green card comes through a US consulate instead of the I-485."}</KeepWhole>{" "}
           <Link href="/consular-posts" className="link font-bold">
             The consulate route

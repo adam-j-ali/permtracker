@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { RoadSection } from "../RoadSection";
 
-const html = renderToStaticMarkup(<RoadSection pwdPending={47941} frontierMonth="2025-12-01" />);
+const html = renderToStaticMarkup(<RoadSection pwdPending={47941} frontierMonth="2025-12-01" bulletinMonth="2026-12" />);
 
 const TOOLS = [
   "/tools/pwd-calculator",
@@ -58,12 +58,22 @@ describe("RoadStage on the server", () => {
       "Form ETA-9141, from DOL&#x27;s FLAG site",
       "Form ETA-9089, from DOL&#x27;s forms page",
       "Form I-140, from USCIS",
-      "The November 2026 visa bulletin, from the State Department",
+      "The December 2026 visa bulletin, from the State Department",
       "Form I-485, from USCIS",
       "USCIS&#x27;s specimen green card",
     ]) {
       expect(html).toContain(doc);
     }
+  });
+
+  it("draws the bulletin stop from the newest bulletin held, its month in the picture's address", () => {
+    expect(html).toContain('src="/visa-bulletin/employment-chart.webp?m=2026-12"');
+    expect(html).toContain("The employment-based final action dates chart from the December 2026 visa bulletin");
+    // Without a month to name, the stop never names a stale one.
+    const bare = renderToStaticMarkup(<RoadSection pwdPending={null} frontierMonth={null} bulletinMonth={null} />);
+    expect(bare).toContain("The newest visa bulletin, from the State Department");
+    expect(bare).toContain('src="/visa-bulletin/employment-chart.webp"');
+    expect(bare).not.toMatch(/(January|February|March|April|May|June|July|August|September|October|November|December) \d{4} visa bulletin/);
   });
 
   it("pins only from 1024px with motion allowed, never by default", () => {

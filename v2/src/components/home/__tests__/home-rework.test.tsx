@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { ROAD_BULLETIN_LAYOUT } from "@/lib/roadBulletin";
 import { webpSize } from "../../../../test-utils/image-size";
 
 vi.mock("next/image", () => ({
@@ -119,11 +120,15 @@ describe("the answer and the figures at the top of the homepage", () => {
 describe("RoadSection", () => {
   const html = renderToStaticMarkup(<RoadSection pwdPending={47941} frontierMonth="2025-12-01" />);
 
-  it("shows six stops, each with a real document on disk at the size it declares", () => {
+  it("shows six stops, each with a real document at the size it declares", () => {
     const imgs = [...html.matchAll(/<img src="([^"]+)" alt="([^"]*)" width="(\d+)" height="(\d+)"/g)];
     expect(imgs).toHaveLength(6);
     for (const [, src, , w, h] of imgs) {
-      const size = webpSize(join(PUBLIC, src!));
+      // The bulletin's chart is drawn by its route from the newest bulletin, at the layout size (its own test reads
+      // the picture the route answers); every other document is a file on disk.
+      const size = src!.startsWith("/visa-bulletin/employment-chart.webp")
+        ? { w: ROAD_BULLETIN_LAYOUT.width, h: ROAD_BULLETIN_LAYOUT.height }
+        : webpSize(join(PUBLIC, src!));
       expect(size, src).toEqual({ w: Number(w), h: Number(h) });
     }
   });
