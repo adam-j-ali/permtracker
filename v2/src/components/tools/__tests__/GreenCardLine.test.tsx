@@ -60,6 +60,34 @@ describe("GreenCardLine", () => {
     expect(details.every((d) => !d.open)).toBe(true);
   });
 
+  it("names the month each chart should reach the date, the filing chart first", () => {
+    // Arrange: both charts moved a year of dates a year; the filing cutoff is ahead of the final action one
+    const cell = (iso: string) => ({ latest: { kind: "date" as const, iso }, movedDays: 365, spanMonths: 12, retrogressions: [] });
+    render(
+      <GreenCardLine
+        snapshot={lineSnapshot()}
+        pace={{ "EW3|worldwide": cell("2022-04-01") }}
+        filingPace={{ "EW3|worldwide": cell("2023-01-01") }}
+        paceMonth="2026-12"
+        defaultCategory="EW3"
+        defaultCountry="worldwide"
+      />,
+    );
+    // Act
+    setDate("2024-06-01");
+    // Assert: 517 days behind the filing cutoff is 17 months on, 792 behind the final action one 26
+    const when = screen.getByRole("heading", { name: "When your date should come current" }).parentElement!;
+    expect(when).toHaveTextContent(/You can file the I-485.*About May 2028/);
+    expect(when).toHaveTextContent(/A green card can be approved.*About February 2029/);
+    expect(when.textContent!.indexOf("May 2028")).toBeLessThan(when.textContent!.indexOf("February 2029"));
+  });
+
+  it("leaves the months out when no chart has a pace", () => {
+    renderLine();
+    setDate("2024-06-01");
+    expect(screen.queryByRole("heading", { name: "When your date should come current" })).not.toBeInTheDocument();
+  });
+
   it("prints years at last year's pace by default, labelled as that year's pace", () => {
     // The owner turned this on 2026-09-26. The figure must always name the
     // year it divides by, so it can never read as a date.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimatePriorityDate, parseCutoff, type BulletinMonth } from './priorityDate';
+import { estimatePriorityDate, parseCutoff, whenCurrent, type BulletinMonth, type Cutoff, type PaceBasis } from './priorityDate';
 
 /** The real archived EB-2 India final-action series, June 2025 to July 2026. */
 const EB2_INDIA = [
@@ -148,5 +148,35 @@ describe('estimatePriorityDate: honest degradation', () => {
     const r = estimatePriorityDate({ ...BASE, chart: 'datesForFiling', priorityDate: '2013-01-01' });
     expect(r.latest).toEqual({ kind: 'date', iso: '2015-01-15' });
     expect(r.isCurrent).toBe(true);
+  });
+});
+
+describe('whenCurrent', () => {
+  // A line whose cutoff moved 365 days over 12 months: about a month of priority dates a month.
+  const cell = (latest: Cutoff, movedDays: number | null = 365, spanMonths: number | null = 12): PaceBasis => ({
+    latest, movedDays, spanMonths, retrogressions: [],
+  });
+
+  it('names the bulletin month the cutoff should pass the date in, at the past pace', () => {
+    // Arrange: the cutoff is 1 Jan 2024; the date is 1 Jul 2024, 182 days on (about 6 months at this pace)
+    const c = cell({ kind: 'date', iso: '2024-01-01' });
+    // Act
+    const w = whenCurrent(c, '2024-07-01', '2026-12');
+    // Assert: six months after the December 2026 bulletin
+    expect(w).toEqual({ kind: 'month', month: '2027-06', months: 6 });
+  });
+
+  it('is now when the date is earlier than the cutoff, and never now on the cutoff itself', () => {
+    const c = cell({ kind: 'date', iso: '2024-01-01' });
+    expect(whenCurrent(c, '2023-12-31', '2026-12')).toEqual({ kind: 'now' });
+    // On the cutoff the date is still behind it (a date is current only when earlier): the next bulletin at the soonest
+    expect(whenCurrent(c, '2024-01-01', '2026-12')).toEqual({ kind: 'month', month: '2027-01', months: 0 });
+  });
+
+  it('is now for a current chart, shut for an unavailable one, stalled for a line that did not move', () => {
+    expect(whenCurrent(cell({ kind: 'current' }), '2030-01-01', '2026-12')).toEqual({ kind: 'now' });
+    expect(whenCurrent(cell({ kind: 'unavailable' }), '2020-01-01', '2026-12')).toEqual({ kind: 'shut' });
+    expect(whenCurrent(cell({ kind: 'date', iso: '2024-01-01' }, 0, 12), '2025-01-01', '2026-12')).toEqual({ kind: 'stalled' });
+    expect(whenCurrent(cell({ kind: 'date', iso: '2024-01-01' }, null, null), '2025-01-01', '2026-12')).toEqual({ kind: 'stalled' });
   });
 });
