@@ -152,6 +152,32 @@ def wait_up(db: dict) -> float | None:
     return None
 
 
+JOB_WAIT_S = 600
+
+
+def running_jobs(listing: str) -> list[str]:
+    """The PERM Tracker jobs running now, from `systemctl list-units --state=activating --plain --no-legend`, never this
+    job itself: a database stopped under one fails it (the USCIS sample load writes for up to 70 minutes at night)."""
+    out = []
+    for line in listing.splitlines():
+        unit = line.split()[0] if line.split() else ""
+        if unit.startswith("permtracker-") and unit.endswith(".service") and not unit.startswith("permtracker-db-refresh"):
+            out.append(unit)
+    return out
+
+
+def postponed_exit(snaps: int, snap_limit: int) -> int:
+    """A clear-out put off for a running job waits for tomorrow night quietly, unless the snapshots are already past
+    twice their line: then the unit fails, so the alarm says the disk is being left to fill."""
+    return 1 if snaps > 2 * snap_limit else 0
+
+
+def jobs_now() -> list[str]:
+    out = subprocess.run(["systemctl", "list-units", "--state=activating", "--plain", "--no-legend", "permtracker-*"],
+                         capture_output=True, text=True, check=False).stdout
+    return running_jobs(out)
+
+
 def refresh(db: dict, dry: bool, deploying: bool) -> int:
     """One database's night: 0 when it needed nothing or came back answering with the same rows, 1 otherwise."""
     import pathlib
@@ -168,6 +194,18 @@ def refresh(db: dict, dry: bool, deploying: bool) -> int:
     print(f"{unit}: {why}")
     if act == "none" or dry:
         return 0
+    waited = 0
+    while (busy := jobs_now()) and waited < JOB_WAIT_S and not dry:
+        if waited == 0:
+            print(f"{unit}: waiting for {', '.join(busy)} to finish before stopping it")
+        time.sleep(30)
+        waited += 30
+    if busy and not dry:
+        snaps = snapshot_bytes(folder)
+        print(f"{unit}: {', '.join(busy)} still running after {JOB_WAIT_S // 60} minutes; the {act} waits for tomorrow"
+              f" night ({snaps / (1 << 30):.1f} GB of snapshots)",
+              file=sys.stderr if postponed_exit(snaps, SNAPSHOT_LIMIT) else sys.stdout)
+        return postponed_exit(snaps, SNAPSHOT_LIMIT)
     before = sample(db)
     if before is None:
         print(f"::error::{unit}: its row count couldn't be read before the {act}; nothing was stopped", file=sys.stderr)
