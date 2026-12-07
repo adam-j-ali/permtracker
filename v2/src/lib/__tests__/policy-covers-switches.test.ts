@@ -100,8 +100,8 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     says: /The[\s"+]+consulate[\s"+]+handling[\s"+]+your[\s"+]+immigrant[\s"+]+visa,[\s"+]+the[\s"+]+day[\s"+]+the[\s"+]+visa[\s"+]+was[\s"+]+issued[\s"+]+and[\s"+]+the[\s"+]+day[\s"+]+you[\s"+]+entered[\s"+]+the[\s"+]+US,[\s"+]+if[\s"+]+you[\s"+]+enter[\s"+]+them\.[\s"+]+We[\s"+]+use[\s"+]+the[\s"+]+consulate[\s"+]+only[\s"+]+to[\s"+]+estimate[\s"+]+when[\s"+]+your[\s"+]+interview[\s"+]+should[\s"+]+be[\s"+]+scheduled/,
   },
   {
-    // Off until the owner approves this line: "Timelines You Share" lists the I-130 through the card's arrival, but no
-    // step of the National Visa Center's.
+    // Off until the policy's part on Timelines You Share names these steps. It lists the I-130 through the card's
+    // arrival, and no step of the National Visa Center's.
     name: "NVC_TIMELINE_OPEN (the National Visa Center's steps on a shared timeline)",
     on: NVC_TIMELINE_OPEN,
     heading: "Timelines You Share",
