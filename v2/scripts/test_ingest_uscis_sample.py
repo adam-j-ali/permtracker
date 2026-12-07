@@ -968,10 +968,68 @@ def test_a_resumed_history_load_reuses_its_step_times():
             lib_db.Database, lib_step_times.step_figures, m.write_probe = was, figures, probe
 
 
+def test_a_stopped_load_still_writes_every_move_and_the_days_moves():
+    """The status changes go first, then the day's moves by block, then the cases whose status didn't change (Dec 7
+    2026: the day's moves were counted only once a whole load finished, none had since Dec 1, and the block alerts that
+    read them sent nothing for a week). A night that stops early still has every move written and counted, and the next
+    run writes neither twice."""
+    import json
+    import lib_db
+    import lib_days
+    import ingest_uscis_sample as m
+    # A case whose status changed on a day has that day as its "since".
+    row = lambda i, day, st="Case Was Received", since="2026-11-20": f"IOE00000{i:05d},I-765,waiting,{st},{day},{since},2026-10,daily\n"
+    with tempfile.TemporaryDirectory() as folder:
+        def night(as_of: str, rows: str) -> None:
+            with open(os.path.join(folder, "sample-cases.csv"), "w") as f:
+                f.write(HEAD + rows)
+            with open(os.path.join(folder, "sample-figures.json"), "w") as f:
+                json.dump({"as_of": as_of, "cases": 1200, "by_month": {}, "by_block": {"IOE00000": {}}}, f)
+        db = _shim_db()
+        was, real_time, real_today = lib_db.Database, m.time, lib_days.today_et
+        lib_db.Database = lambda: db
+        try:
+            night("2026-11-25", "".join(row(i, "2026-11-25") for i in range(1200)))
+            check(m.load(folder, dry_run=False) == 0, "the first night loads whole")
+            # The second night: three cases change status near the end of the file, the rest only their checked day.
+            moved = {1100, 1150, 1199}
+            night("2026-11-26", "".join(row(i, "2026-11-26", "Case Was Approved", "2026-11-26") if i in moved else row(i, "2026-11-26")
+                                        for i in range(1200)))
+
+            class Clock:  # each budget check moves the clock on 25 minutes: the second pass stops after a request or two
+                now = 0.0
+
+                def time(self):
+                    self.now += 1500
+                    return self.now
+
+                monotonic = staticmethod(real_time.monotonic)
+                sleep = staticmethod(lambda s: None)
+            import datetime as _dt
+            lib_days.today_et = lambda: _dt.date(2026, 11, 27)
+            m.time = Clock()
+            check(m.load(folder, dry_run=False) == 0, "a load out of budget stops cleanly")
+            m.time = real_time
+            approved = int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE status = 'Case Was Approved'"))
+            events = int(db.scalar("SELECT count(*) FROM uscis_sample_events WHERE to_status = 'Case Was Approved'"))
+            check(approved == 3 and events == 3, f"every status change is in, past the stop too: {approved} cases, {events} events")
+            day = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_day_moves'") or "{}")
+            check(day.get("day") == "2026-11-26" and day.get("total") == 3, f"and the day's moves are counted: {day}")
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE checked_on = '2026-11-26'")) < 1200,
+                  "the cases that only moved their day are left for the next run")
+            check(m.load(folder, dry_run=False) == 0, "the next run finishes")
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_events WHERE to_status = 'Case Was Approved'")) == 3,
+                  "no move written twice")
+            check(int(db.scalar("SELECT count(*) FROM uscis_sample_cases WHERE checked_on = '2026-11-26'")) == 1200,
+                  "every case now holds the night's day")
+        finally:
+            lib_db.Database, m.time, lib_days.today_et = was, real_time, real_today
+
+
 def main() -> int:
     for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
-               test_a_resumed_history_load_reuses_its_step_times):
+               test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0
