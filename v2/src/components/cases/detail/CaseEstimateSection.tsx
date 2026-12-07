@@ -341,17 +341,15 @@ function QueueBar({ rows, perDay }: { rows: readonly LineAheadRow[]; perDay: num
 /* The card                                                            */
 /* ------------------------------------------------------------------ */
 
-export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectionCase }) {
+/**
+ * The case's estimate, read once from the central estimator (caseStepEstimate): this card and the road at the top of
+ * the Overview (CaseRoadView) both show it, so they can never name different days.
+ */
+export function useCaseStepEstimate(caseData: CaseEstimateSectionCase) {
   const corpus = useCaseCorpus();
   const today = easternDay();
-
   const watched = caseData.caseNumber?.trim() || null;
-  const watchOff = caseData.watchEnabled === false;
-  const live = watched && caseData.liveStatus ? canonicalStatus(caseData.liveStatus) : null;
-  const seen =
-    typeof caseData.liveStatusSeenAt === "number" ? day(easternDay(caseData.liveStatusSeenAt), false) : null;
-
-  const result = caseStepEstimate({
+  return caseStepEstimate({
     corpus,
     caseStatus: caseData.caseStatus,
     caseNumber: watched,
@@ -367,6 +365,19 @@ export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectio
     rfiEnteredOn: null, // the client has no per-case server read; the stage reading covers it
     today,
   });
+}
+
+export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectionCase }) {
+  const corpus = useCaseCorpus();
+  const today = easternDay();
+  const result = useCaseStepEstimate(caseData);
+
+  const watched = caseData.caseNumber?.trim() || null;
+  const watchOff = caseData.watchEnabled === false;
+  const live = watched && caseData.liveStatus ? canonicalStatus(caseData.liveStatus) : null;
+  const seen =
+    typeof caseData.liveStatusSeenAt === "number" ? day(easternDay(caseData.liveStatusSeenAt), false) : null;
+
 
   // With no DOL number, offer to find it from the employer + filing date.
   const suggest = !watched ? suggestionParams(caseData) : null;

@@ -139,3 +139,27 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
     };
   });
 }
+
+/** The estimate's shape the road reads (src/lib/caseStepEstimate.ts's result, narrowed to what it shows). */
+export type RoadEstimate =
+  | { step: "perm"; perm: { estimate: { kind: string; estimatedDate?: string; earliestDate?: string | null; latestDate?: string | null } | null } }
+  | { step: "pwd"; pwd: { date: string } }
+  | { step: null };
+
+/**
+ * The line under the step a case is on, from the same estimate as the DOL decision card: when DOL likely decides the
+ * PERM (with its range) or the wage request. Nothing for any other step, or when there's no dated estimate.
+ */
+export function roadEstimateLines(e: RoadEstimate, day: (iso: string) => string): Partial<Record<CaseRoadStepId, string>> {
+  if (e.step === "perm" && e.perm.estimate?.kind === "date" && e.perm.estimate.estimatedDate) {
+    const { estimatedDate, earliestDate, latestDate } = e.perm.estimate;
+    return {
+      perm:
+        `Likely decided around ${day(estimatedDate)}` +
+        (earliestDate && latestDate ? `, between ${day(earliestDate)} and ${day(latestDate)}` : "") +
+        ".",
+    };
+  }
+  if (e.step === "pwd") return { pwd: `Likely determined around ${day(e.pwd.date)}.` };
+  return {};
+}
