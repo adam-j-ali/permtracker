@@ -260,7 +260,7 @@ export const QueryCasesInputSchema = z.object({
     .enum(['updated', 'created'])
     .optional()
     .describe(
-      'Order of the cases returned: "updated" = most recently changed first (each case carries updatedAt), "created" = newest case first. Use "updated" with a small limit for "a question"'
+      'Order of the cases returned: "updated" = most recently changed first (each case carries updatedAt), "created" = newest case first. Use "updated" with a small limit for "which case changed most recently?"'
     ),
 
   idsOnly: z
@@ -1022,8 +1022,13 @@ export const CreateCaseInputSchema = z.object({
   apFilingDate: ISODateString.optional().describe('When the travel document (I-131, advance parole) was filed'),
   apApprovalDate: ISODateString.optional().describe('When the travel document was approved'),
   nvcReceivedDate: ISODateString.optional().describe('When the National Visa Center created the consular case'),
+  nvcWelcomeLetterDate: ISODateString.optional().describe("The date on the National Visa Center's welcome letter"),
+  nvcFeesPaidDate: ISODateString.optional().describe("When the last of the National Visa Center's fees was paid"),
   ds260SubmittedDate: ISODateString.optional().describe('When the DS-260 was submitted'),
+  nvcDocumentarilyCompleteDate: ISODateString.optional().describe('When NVC said the case is documentarily complete (DQ)'),
+  consularInterviewLetterDate: ISODateString.optional().describe('The date on the letter that set the consular interview'),
   consularInterviewDate: ISODateString.optional().describe('The immigrant visa interview at the consulate'),
+  consularAdminProcessingDate: ISODateString.optional().describe('When 221(g) administrative processing began, after the interview'),
   cardProducedDate: ISODateString.optional().describe('When USCIS produced the green card'),
   cardReceivedDate: ISODateString.optional().describe('When the green card arrived: this makes the case complete'),
   i485ReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the I-485'),
@@ -1201,8 +1206,13 @@ export const UpdateCaseInputSchema = z.object({
   apFilingDate: ISODateString.optional().describe('When the travel document (I-131, advance parole) was filed'),
   apApprovalDate: ISODateString.optional().describe('When the travel document was approved'),
   nvcReceivedDate: ISODateString.optional().describe('When the National Visa Center created the consular case'),
+  nvcWelcomeLetterDate: ISODateString.optional().describe("The date on the National Visa Center's welcome letter"),
+  nvcFeesPaidDate: ISODateString.optional().describe("When the last of the National Visa Center's fees was paid"),
   ds260SubmittedDate: ISODateString.optional().describe('When the DS-260 was submitted'),
+  nvcDocumentarilyCompleteDate: ISODateString.optional().describe('When NVC said the case is documentarily complete (DQ)'),
+  consularInterviewLetterDate: ISODateString.optional().describe('The date on the letter that set the consular interview'),
   consularInterviewDate: ISODateString.optional().describe('The immigrant visa interview at the consulate'),
+  consularAdminProcessingDate: ISODateString.optional().describe('When 221(g) administrative processing began, after the interview'),
   cardProducedDate: ISODateString.optional().describe('When USCIS produced the green card'),
   cardReceivedDate: ISODateString.optional().describe('When the green card arrived: this makes the case complete'),
   i485ReceiptNumber: z.string().max(100).optional().describe('USCIS receipt number for the I-485'),

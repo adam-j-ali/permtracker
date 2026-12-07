@@ -34,6 +34,15 @@ describe("/consulates.json", () => {
     expect(list[0]!.keywords).toMatch(/embassy/);
   });
 
+  it("names each one's page slug and name, so the case form's consulate list is the pages' own", async () => {
+    vi.mocked(getConsularIndex).mockResolvedValue({
+      asOf: "2026-11-20", readings: [], issuedFrom: null, issuedTo: null,
+      posts: [post("mumbai", "Mumbai", 9000)],
+    });
+    const list = (await (await route.GET()).json()) as { slug: string; name: string }[];
+    expect(list[0]).toMatchObject({ slug: "mumbai", name: "Mumbai" });
+  });
+
   it("answers 503 when the consulates can't be read, never an empty list", async () => {
     vi.mocked(getConsularIndex).mockImplementation(async () => {
       throw new Error("down");
