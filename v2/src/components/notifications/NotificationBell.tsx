@@ -57,7 +57,7 @@ export default function NotificationBell({ className, children }: NotificationBe
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`Notifications${showBadge ? ` (${unreadCount} unread)` : ""}`}
+          aria-label={showBadge ? `${displayCount} unread notifications` : "Notifications"}
           className={cn(
             "relative flex size-11 cursor-pointer items-center justify-center text-soft transition-colors",
             "hover:bg-accent hover:text-foreground",
