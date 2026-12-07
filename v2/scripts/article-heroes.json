@@ -1868,5 +1868,14 @@
     },
     "credit": "Screenshot of permtracker.app, December 2, 2026",
     "alt": "The PERM board's filing months: a bar for each month PERM cases were filed, January 2025 to December 2026, certified in green, denied in red, withdrawn in purple and still waiting in yellow, with DOL marked at March 2026. Under it, November 2026: 8,034 filed and 7,911 still waiting."
+  },
+  "changelog/uscis-decisions-and-immigration-courts": {
+    "capture": {
+      "url": "/uscis-decisions?day=2026-12-05",
+      "clip": "sel:main",
+      "maxHeight": 840
+    },
+    "credit": "Screenshot of permtracker.app, December 7, 2026",
+    "alt": "The USCIS decisions by day page with Saturday, December 5 picked: 5,284 approved, 1,756 denied and 464 evidence requests, every decision 8,061, then the choices by form (I-765 1,705 first), by where it was filed (IOE 5,190, EAC 94) and by the month the receipt was issued."
   }
 }
