@@ -86,6 +86,17 @@ async function liveAtMostTwo(ctx: QueryCtx, email: string): Promise<number> {
       if (++n >= 2) return n;
     }
   }
+  // A USCIS receipt watch (deleted when stopped) and a receipt block follow are things the address follows too.
+  for await (const r of ctx.db.query("uscisWatches").withIndex("by_email", (q) => q.eq("email", email))) {
+    if (r.confirmedAt !== undefined) {
+      if (++n >= 2) return n;
+    }
+  }
+  for await (const r of ctx.db.query("blockAlerts").withIndex("by_email", (q) => q.eq("email", email))) {
+    if (r.confirmedAt !== undefined && r.unsubscribedAt === undefined && r.pendingBlock === undefined) {
+      if (++n >= 2) return n;
+    }
+  }
   return n;
 }
 
