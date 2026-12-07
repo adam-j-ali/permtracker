@@ -54,6 +54,7 @@ import { api } from "@convex/_generated/api";
 import { TrashIcon as Trash2, WarningIcon as AlertTriangle, XCircleIcon } from "@phosphor-icons/react/ssr";
 import { toast } from "@/lib/toast";
 import type { Id } from "@convex/_generated/dataModel";
+import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -555,6 +556,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
     if (fieldName.startsWith("eta9089") || fieldName.startsWith("rfi")) return "eta9089";
     if (fieldName.startsWith("i140") || fieldName.startsWith("rfe") || fieldName === "ebCategory") return "i140";
     if (GREEN_CARD_FORM_FIELDS.has(fieldName)) return "greenCard";
+    // An immigration court case's court and hearings sit in the green card section (CourtHearingsField).
+    if (fieldName === "immigrationCourt" || fieldName.startsWith("courtHearings")) return "greenCard";
     if (fieldName.startsWith("notes")) return "notes";
     return null;
   }, []);
@@ -706,7 +709,7 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         )}
 
         {/* Green card Section: the I-485 or the consulate, and the card */}
-        <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={sectionStates.greenCard} onToggle={() => toggleSection("greenCard")} description="The path to the card, its dates and receipts, and the visa bulletin line">
+        <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={sectionStates.greenCard} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
           <GreenCardSection />
         </CollapsibleSection>
 

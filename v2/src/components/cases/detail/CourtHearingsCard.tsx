@@ -1,0 +1,115 @@
+"use client";
+
+import Link from "next/link";
+import { format } from "date-fns";
+import { GavelIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+
+import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
+import { useCourts } from "@/lib/courtList";
+import { COURTS_PATH } from "@/lib/eoirCourts";
+import { daysBetween } from "@/lib/time";
+import { HEARING_DATES_OPEN, HEARING_KIND_LABELS, upcomingHearings, type CourtHearing } from "@convex/lib/courtHearings";
+
+import type { CaseDetailData } from "./case-detail-types";
+import { fmtISODate } from "./case-detail-utils";
+
+/** How far off a hearing is, in words. */
+function whenWords(today: string, day: string): string {
+  const n = daysBetween(today, day);
+  if (n === 0) return "Today";
+  if (n === 1) return "Tomorrow";
+  return `In ${n.toLocaleString("en-US")} days`;
+}
+
+/** One hearing's line: the day, its kind and, for one ahead, how far off it is. */
+function HearingRow({ hearing, today, ahead }: { hearing: CourtHearing; today: string; ahead: boolean }) {
+  return (
+    <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-border px-4 py-3 first:border-t-0">
+      <span className="min-w-0">
+        <span className="font-semibold">{fmtISODate(hearing.date)}</span>{" "}
+        <span className="text-soft">{HEARING_KIND_LABELS[hearing.kind]}</span>
+      </span>{" "}
+      {ahead ? <span className="text-sm font-semibold">{whenWords(today, hearing.date)}</span> : null}
+    </li>
+  );
+}
+
+/**
+ * A saved case's immigration court and its hearings (convex/lib/courtHearings.ts): the court, linked to its page's
+ * public figures, the hearings ahead soonest first, then the ones past. Shown only to the case's owner, and only once
+ * the case has a court or a hearing, while the Privacy Policy names them (HEARING_DATES_OPEN).
+ */
+export function CourtHearingsCard({ caseData }: { caseData: CaseDetailData }) {
+  const court = caseData.immigrationCourt;
+  const hearings = caseData.courtHearings ?? [];
+  const show = HEARING_DATES_OPEN && (!!court || hearings.length > 0);
+  const { list } = useCourts(show && !!court);
+  if (!show) return null;
+
+  const today = format(new Date(), "yyyy-MM-dd");
+  const ahead = upcomingHearings(hearings, today);
+  const past = hearings.filter((h) => h.date < today).sort((a, b) => b.date.localeCompare(a.date));
+  const courtName = court ? (list.find((c) => c.slug === court)?.name ?? null) : null;
+
+  return (
+    <section aria-label="Immigration court" className="detail-card">
+      <div className="detail-card-head ch-muted">
+        <h2 className="flex items-center gap-1.5">
+          <GavelIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          Immigration court
+        </h2>{" "}
+        <Link
+          href={buildEditSectionUrl(caseData._id, "greenCard")}
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline underline-offset-4"
+        >
+          <PencilSimpleIcon aria-hidden="true" className="size-4" />
+          Edit
+        </Link>
+      </div>
+      <div className="space-y-3 p-4 text-sm">
+        <p>
+          <span className="font-semibold">Court:</span>{" "}
+          {court ? (
+            <Link href={`${COURTS_PATH}/${court}`} className="font-semibold underline underline-offset-4">
+              {courtName ?? court}
+            </Link>
+          ) : (
+            <span className="text-soft">Not set</span>
+          )}
+        </p>
+      </div>{" "}
+      <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>
+        Hearings ahead
+      </div>{" "}
+      {ahead.length > 0 ? (
+        <ul>
+          {ahead.map((h) => (
+            <HearingRow key={h.id} hearing={h} today={today} ahead />
+          ))}
+        </ul>
+      ) : (
+        <p className="px-4 py-3 text-sm text-soft">None set. Add the next one when the court sends its notice.</p>
+      )}{" "}
+      {past.length > 0 ? (
+        <>
+          <div className="detail-subhead" style={{ borderTop: "1px solid var(--border)" }}>
+            Past hearings
+          </div>{" "}
+          <ul>
+            {past.map((h) => (
+              <HearingRow key={h.id} hearing={h} today={today} ahead={false} />
+            ))}
+          </ul>
+        </>
+      ) : null}{" "}
+      <div className="detail-status-bar">
+        <span>
+          We remind you before each hearing.{" "}
+          <Link href="/settings?tab=calendar-sync" className="font-semibold underline underline-offset-4">
+            Put hearings on your calendar in Settings
+          </Link>
+        </span>
+      </div>
+    </section>
+  );
+}

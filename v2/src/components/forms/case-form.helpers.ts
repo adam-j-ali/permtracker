@@ -76,6 +76,9 @@ export function initializeFormData(
     recruitmentApplicantsCount: base.recruitmentApplicantsCount ?? 0,
     rfiEntries: base.rfiEntries || [],
     rfeEntries: base.rfeEntries || [],
+    // An immigration court case's court and hearings (convex/lib/courtHearings.ts)
+    immigrationCourt: base.immigrationCourt,
+    courtHearings: base.courtHearings || [],
 
     // All other optional fields
     caseNumber: base.caseNumber,

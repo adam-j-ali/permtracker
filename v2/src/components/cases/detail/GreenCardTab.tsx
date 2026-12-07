@@ -48,6 +48,7 @@ import { StepEstimatesCard } from "./StepEstimatesCard";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { CaseReceiptsCard } from "./CaseReceiptsCard";
 import { CaseTimelineShare } from "./CaseTimelineShare";
+import { CourtHearingsCard } from "./CourtHearingsCard";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { dataFetch } from "@/lib/net/dataFetch";
 
@@ -383,6 +384,9 @@ export function GreenCardTab({ caseData }: GreenCardTabProps) {
             </div>
           )}
       </div>
+
+      {/* An immigration court case's court and hearings, on either path, once the case has one (HEARING_DATES_OPEN). */}
+      <CourtHearingsCard caseData={caseData} />
 
       {/* A server a release behind has no receipts query: the tab keeps its rows without the card. */}
       <ErrorBoundary fallback={<></>}>
