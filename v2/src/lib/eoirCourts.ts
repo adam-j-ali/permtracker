@@ -42,7 +42,13 @@ export interface EoirDoc {
 
 export interface ShownCourt extends EoirCourt {
   slug: string;
+  /** The name it's listed and picked by: its place, with its code note when another court shares the name. */
   title: string;
+  /** EOIR's name as words ("Annandale, Virginia"). */
+  place: string;
+  /** " (court code WAS)" for a court that shares its name with one holding more cases waiting; "" otherwise. EOIR
+   * files leftover cases under an old code with the same name, and a list naming both alike can't be told apart. */
+  codeNote: string;
   /** 1 for the court with the most cases waiting. */
   rank: number;
 }
@@ -77,8 +83,8 @@ export function courtTitle(name: string): string {
 
 /**
  * The courts a page lists, most cases waiting first: never the row with no court, EOIR's test court, or a court with
- * nothing waiting and nothing decided in the newest year. A page is named by its court's name, and by its code too
- * when two courts share a name (two sit in Annandale, Virginia).
+ * nothing waiting and nothing decided in the newest year. When two courts share a name (two sit in Annandale,
+ * Virginia), both pages' addresses carry the code, and the one with fewer cases waiting is named by its code too.
  */
 export function shownCourts(doc: EoirDoc): ShownCourt[] {
   const fy = String(doc.fy);
@@ -87,13 +93,18 @@ export function shownCourts(doc: EoirDoc): ShownCourt[] {
   );
   const seen = new Map<string, number>();
   for (const c of kept) seen.set(slugify(c.name), (seen.get(slugify(c.name)) ?? 0) + 1);
+  const named = new Set<string>();
   return kept
     .slice()
-    .sort((a, b) => b.pending - a.pending || a.name.localeCompare(b.name))
+    .sort((a, b) => b.pending - a.pending || a.name.localeCompare(b.name) || a.code.localeCompare(b.code))
     .map((c, i) => {
       const base = slugify(c.name);
       const slug = (seen.get(base) ?? 0) > 1 ? `${base}-${slugify(c.code)}` : base;
-      return { ...c, slug, title: courtTitle(c.name), rank: i + 1 };
+      const place = courtTitle(c.name);
+      // Sorted by cases waiting, so the first court to take a name is the one that keeps it plain.
+      const codeNote = named.has(base) ? ` (court code ${c.code.trim().toUpperCase()})` : "";
+      named.add(base);
+      return { ...c, slug, place, codeNote, title: place + codeNote, rank: i + 1 };
     });
 }
 
