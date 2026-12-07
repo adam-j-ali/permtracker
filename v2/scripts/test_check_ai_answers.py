@@ -58,8 +58,35 @@ def test_questions() -> None:
     check(not any("permtracker" in q.lower() for q in ca.QUESTIONS), "no question names this site (that would lead the answer)")
 
 
+def test_first_model_with_search() -> None:
+    """Dec 7 2026: Google stopped answering 2.5 Flash's search-grounded requests on the free tier (429 on every
+    question) while 2.5 Flash-Lite kept its 500 a day. The check tries each model on the first question and keeps the
+    first that answers, so a model losing its free search costs nothing; it names the model it used."""
+    calls: list[str] = []
+
+    def fake(answers: dict):
+        def ask(question: str, key: str, model: str):
+            calls.append(model)
+            return answers.get(model, ("error 404", {}))
+        return ask
+
+    was = ca.ask
+    try:
+        ca.ask = fake({"gemini-2.5-flash": ("error 429", {}), "gemini-2.5-flash-lite": ("ok", answer())})
+        model, first = ca.pick_model("q", "k")
+        check(model == "gemini-2.5-flash-lite" and first[0] == "ok", f"the first model that answers is kept: {model}")
+        check(calls == ["gemini-2.5-flash", "gemini-2.5-flash-lite"], f"in the list's order, stopping there: {calls}")
+        calls.clear()
+        ca.ask = fake({})
+        model, first = ca.pick_model("q", "k")
+        check(model is None and first[0].startswith("error") and calls == list(ca.MODELS),
+              f"none answering: every model tried, the last error kept: {model} {first[0]} {calls}")
+    finally:
+        ca.ask = was
+
+
 if __name__ == "__main__":
-    for t in (test_sources, test_doc, test_questions):
+    for t in (test_sources, test_doc, test_questions, test_first_model_with_search):
         t()
     print(f"{len(failures)} failure(s)")
     sys.exit(1 if failures else 0)

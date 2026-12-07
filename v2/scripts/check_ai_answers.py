@@ -28,7 +28,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 SCRIPT = "check_ai_answers.py"
 DOC_KEY = "ai_answer_checks"
-MODEL = "gemini-2.5-flash"
+# The models tried, in order, on the first question; the first that answers with its sources asks the rest. Search
+# grounding is free only for the 2.5 Flash family (500 a day, shared; "Not available" free for Gemini 3 and newer,
+# Google's pricing page read Dec 7 2026), and on Dec 7 Google refused 2.5 Flash's grounded requests (429) while
+# 2.5 Flash-Lite answered.
+MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite")
 SITE = "permtracker.app"
 KEYS_FILE = "/srv/permtracker/app/env/production.env"
 QUESTIONS = (
@@ -70,10 +74,10 @@ def cited(domains: list[str]) -> bool:
     return any(d == SITE or d.endswith("." + SITE) for d in domains)
 
 
-def ask(question: str, key: str) -> tuple[str, dict]:
+def ask(question: str, key: str, model: str) -> tuple[str, dict]:
     body = json.dumps({"contents": [{"parts": [{"text": question}]}], "tools": [{"google_search": {}}]}).encode()
     req = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         body, {"x-goog-api-key": key, "Content-Type": "application/json", "User-Agent": "permtracker-ai-answers/1"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -82,6 +86,17 @@ def ask(question: str, key: str) -> tuple[str, dict]:
         return f"error {e.code}", {}
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
         return f"error {type(e).__name__}", {}
+
+
+def pick_model(question: str, key: str) -> tuple[str | None, tuple[str, dict]]:
+    """The first model in MODELS that answers `question` with search, and that answer; (None, the last error) when
+    none does."""
+    got: tuple[str, dict] = ("error none tried", {})
+    for model in MODELS:
+        got = ask(question, key, model)
+        if got[0] == "ok":
+            return model, got
+    return None, got
 
 
 def make_doc(rows: list[dict], *, day: str, model: str) -> dict:
@@ -107,13 +122,18 @@ def main() -> int:
     if not key:
         print("no Google key in the app's environment file")
         return _finish(None, "failed", "no Google key", started, args.dry_run)
+    model, first = pick_model(QUESTIONS[0], key)
+    if model is None:
+        print(f"no model answered with its sources ({', '.join(MODELS)}): {first[0]}")
+        return _finish(None, "failed", f"no question got an answer: no model in {', '.join(MODELS)} answered ({first[0]})",
+                       started, args.dry_run)
     rows = []
-    for q in QUESTIONS:
-        status, resp = ask(q, key)
+    for i, q in enumerate(QUESTIONS):
+        status, resp = first if i == 0 else ask(q, key, model)
         domains = sources_of(resp) if status == "ok" else []
         rows.append({"q": q, "status": status, "cited": cited(domains), "sources": domains[:8]})
         time.sleep(2)
-    doc = make_doc(rows, day=today_et().isoformat(), model=MODEL)
+    doc = make_doc(rows, day=today_et().isoformat(), model=model)
     print(f"{doc['cited']} of {doc['asked']} answers cite {SITE}" + (f"; {doc['failed']} failed" if doc["failed"] else ""))
     if all_failed(rows):
         return _finish(None, "failed", f"no question got an answer ({rows[0]['status']})", started, args.dry_run)
