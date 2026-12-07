@@ -1901,5 +1901,14 @@
     "credit": "Photo: Grand Canyon NPS / Wikimedia Commons, public domain",
     "source": "https://commons.wikimedia.org/wiki/File:2025_Naturalization_Ceremony_at_Grand_Canyon_National_Park_-_6414_(54790456593).jpg",
     "alt": "A USCIS officer at a wooden podium reads to a row of candidates for citizenship standing in the sun at Grand Canyon National Park, with guests watching from the stone seats behind them"
+  },
+  "changelog/every-dol-update-and-any-receipt-month": {
+    "capture": {
+      "url": "/perm-queue",
+      "clip": "sel:#every-update",
+      "maxHeight": 840
+    },
+    "credit": "Screenshot of permtracker.app, December 7, 2026",
+    "alt": "The Every DOL update table on the PERM backlog page: October 31, 2026 with no queue month printed and 300 days over the last 30 days, then each earlier update with the month analyst review was working (January 2026 on October 21), audit review's month and the average days, down to August 7, 2026, the first row read from the Internet Archive's copy of DOL's page."
   }
 }
