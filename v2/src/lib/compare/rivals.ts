@@ -66,7 +66,12 @@ import type { Tracker } from "./trackers";
  * listing (`~/.claude/explanations/20261206_rivals_articles/raw/`, a folder per site). TrackMyI140 was read again the
  * same night (homepage, About, Pro, the install page and its daily block page) and its row is re-dated to that reading:
  * Pro now checks 4 times a day and sends a phone notification from the installed site. Each quote was matched word for
- * word against the page's text with its inline tags taken out. MyCasesHub keeps its November 29 reading.
+ * word against the page's text with its inline tags taken out.
+ *
+ * December 7: MyCasesHub read again whole, signed out, in one headless Chromium with no clicks: its homepage, /perm,
+ * /firms, /privacy-policy, /visa-bulletin, /mobile, /pricing and /insights, and its llms.txt by a plain request, robots.txt
+ * first (`~/.claude/explanations/20261207_mycaseshub_recheck/raw/`). Every quote in its row held word for word. Its pages
+ * now load Google ads for a visitor who isn't signed in, so its no-ads mark moves to no, and its row is re-dated.
  */
 
 const PU = "https://permupdate.com";
@@ -917,13 +922,13 @@ export const RIVALS: readonly Tracker[] = [
     name: "MyCasesHub",
     url: MCH,
     operator: "MyCasesHub, Inc.",
-    price: "Free for 3 cases, with paid plans from $5.99 a month and law firm seats from $49 a month",
+    price: "Free for 3 cases with ads, with paid plans from $5.99 a month and law firm seats from $49 a month",
     group: "greenCard",
-    checkedOn: "2026-11-29",
+    checkedOn: "2026-12-07",
     newestData: {
-      day: "2026-11-16",
-      note: "Its weekly approval brief, published November 16",
-      evidence: { url: MCH, quote: "Published November 16, 2026" },
+      day: "2026-11-23",
+      note: "Its weekly approval brief, published November 23",
+      evidence: { url: MCH, quote: "Published November 23, 2026" },
     },
     cells: {
       lookup: { mark: "yes", note: "USCIS receipts, and DOL's PERM, wage request and LCA numbers", evidence: { url: `${MCH}/perm`, quote: "Check the status of a U.S. Department of Labor (FLAG) PERM, PWD, or LCA case by case number, no sign-up required." } },
@@ -943,8 +948,8 @@ export const RIVALS: readonly Tracker[] = [
       app: { mark: "partial", note: "A Chrome extension reads your USCIS account. Its phone app is marked coming soon", evidence: { url: `${MCH}/mobile`, quote: "Coming soon App Store and Google Play" } },
       languages: { mark: "partial", note: "Its law firms' client portal is in English or Spanish. The public pages read are in English", evidence: { url: `${MCH}/firms`, quote: "The portal carries your firm's name and logo, in English or Spanish." } },
       noAccount: { mark: "yes", evidence: { url: MCH, quote: "No account is needed to look up a case status" } },
-      free: { mark: "partial", note: "Free for 3 cases and 1 alert. Lite and Premium are paid", evidence: { url: `${MCH}/pricing`, quote: "$5.99/month Billed monthly" } },
-      noAds: { mark: "partial", note: "No ad code in the pages read. Its pricing lists an ad-free experience on its paid plans only", evidence: { url: `${MCH}/pricing`, quote: "More room to track. No ads in the way." } },
+      free: { mark: "partial", note: "Free for 3 cases and 1 alert, with ads. Lite and Premium are paid", evidence: { url: `${MCH}/pricing`, quote: "$5.99/month Billed monthly" } },
+      noAds: { mark: "no", note: "Google ads on its homepage and its PERM, pricing, bulletin and insights pages for a visitor not signed in. Its paid plans remove them", evidence: { url: `${MCH}/pricing`, quote: "More room to track. No ads in the way." } },
       openData: { mark: "no", note: "No download or API offered on the pages read", evidence: { url: `${MCH}/llms.txt` } },
     },
     bestFor: "Following USCIS and DOL cases in one account, with figures on nearby receipts",
