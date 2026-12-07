@@ -72,8 +72,9 @@ function wordScore(q: string, c: string): number {
   if (q === c) return 1;
   if (c.startsWith(q)) return q.length >= 2 ? 0.92 : 0.7;
   const allowed = allowedEdits(q.length);
-  // A query word a little longer than the candidate's ("microsofts").
-  if (q.startsWith(c) && c.length >= 3 && c.length >= q.length - allowed) return 0.85;
+  // A query word a little longer than the candidate's ("microsofts"), a little less for each letter past the first, so
+  // a name one swapped letter away ("goolge" for Google) stays above a shorter one the query only runs past ("Gool").
+  if (q.startsWith(c) && c.length >= 3 && c.length >= q.length - allowed) return 0.85 - 0.05 * (q.length - c.length - 1);
   if (allowed === 0) return 0;
   const d = editDistance(q, c, allowed);
   let best = d <= allowed ? 1 - d / Math.max(q.length, c.length) : 0;
@@ -273,6 +274,11 @@ function yieldToLoop(): Promise<void> {
 /** A triplet in more than this share of names says little about which one. */
 const COMMON_GRAM_SHARE = 0.08;
 
+/** A query word this short or shorter also reaches names by its first or last triplet alone (candidates, below). */
+const SHORT_WORD = 8;
+/** In a small list every triplet is "common" by share: up to this many names still count as few. */
+const SHORT_WORD_FLOOR = 200;
+
 /**
  * A prebuilt index for a long list (hundreds of thousands of names).
  *
@@ -384,7 +390,25 @@ export class FuzzyIndex<T> {
         counts[id] = counts[id]! + 1;
       }
     }
-    return hit.filter((id) => counts[id]! >= need);
+    const out = hit.filter((id) => counts[id]! >= need);
+    // One short word: a single swap or change in its middle breaks three of a six-letter word's four triplets, so the
+    // third above can't be met ("goolge" shares only "goo" with Google). Names sharing its first or last triplet are
+    // scored too, when that triplet isn't one most names carry.
+    if (!nq.includes(" ") && cq.length <= SHORT_WORD) {
+      const seen = new Set(out);
+      for (const g of [cq.slice(0, 3), cq.slice(-3)]) {
+        const list = this.postings.get(g);
+        if (!list || list.length > Math.max(common, SHORT_WORD_FLOOR)) continue;
+        for (let k = 0; k < list.length; k++) {
+          const id = list[k]!;
+          if (!seen.has(id)) {
+            seen.add(id);
+            out.push(id);
+          }
+        }
+      }
+    }
+    return out;
   }
 
   search(query: string, { limit = DEFAULT_LIMIT, min = FUZZY_MATCH_MIN }: RankOptions = {}): Ranked<T>[] {

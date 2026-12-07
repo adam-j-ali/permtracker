@@ -212,3 +212,29 @@ describe("opensWordRun", () => {
     expect(opensWordRun("a", ["a"])).toBeNull();
   });
 });
+
+describe("a swapped letter against a shorter name", () => {
+  it("ranks the name one swap away above a shorter name the query merely runs past", () => {
+    // "goolge" is "google" with two letters swapped; "Gool" is "goolge" with its last two letters missing.
+    expect(fuzzyScore("goolge", "Google LLC")).toBeGreaterThan(fuzzyScore("goolge", "Gool, Inc."));
+    expect(rankFuzzy("goolge", ["Gool, Inc.", "Google LLC"], (s) => s)[0]?.item).toBe("Google LLC");
+  });
+
+  it("still reads one extra letter as the same name", () => {
+    expect(fuzzyScore("microsofts", "Microsoft Corporation")).toBeGreaterThanOrEqual(0.85);
+  });
+});
+
+describe("FuzzyIndex and a typo in the middle of a short word", () => {
+  const names = ["Gool, Inc.", "Google LLC", "Goolee's Grille LLC", "Seoul Gool Dae Gee Inc", "Oracle America, Inc."];
+  const filings: Record<string, number> = { "Google LLC": 1617 };
+  const index = new FuzzyIndex(names, (s) => s, (s) => filings[s] ?? 1);
+
+  it("finds the name two swapped letters away, though they break most of its letter triplets", () => {
+    expect(index.search("goolge").map((r) => r.item)[0]).toBe("Google LLC");
+  });
+
+  it("finds it with a changed letter in the middle too", () => {
+    expect(index.search("goxgle").map((r) => r.item)).toContain("Google LLC");
+  });
+});
