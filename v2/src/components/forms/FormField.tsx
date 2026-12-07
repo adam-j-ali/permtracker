@@ -100,6 +100,9 @@ export function FormField({
 
   // Clone children to add accessibility attributes
   const enhancedChildren = React.Children.map(children, (child) => {
+    // A plain wrapper (<div className="relative"> around a select and its dot) isn't the field: ARIA's required,
+    // invalid and described-by aren't allowed on it, and the field inside carries its own (WCAG 4.1.2, Dec 7 2026).
+    if (React.isValidElement(child) && (child.type === "div" || child.type === "span")) return child;
     if (React.isValidElement<React.HTMLAttributes<HTMLElement>>(child)) {
       return React.cloneElement(child, {
         "aria-invalid": error ? true : undefined,

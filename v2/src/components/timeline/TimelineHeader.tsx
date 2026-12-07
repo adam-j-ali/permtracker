@@ -18,10 +18,12 @@ interface TimelineHeaderProps {
   months: Date[];
   /** Today's date for highlighting current month */
   today: Date;
+  /** A row of column headers inside the timeline page's grid; false where no grid surrounds it (the case page). */
+  grid?: boolean;
 }
 
 
-export function TimelineHeader({ months, today }: TimelineHeaderProps) {
+export function TimelineHeader({ months, today, grid = true }: TimelineHeaderProps) {
   return (
     <div
       className={cn(
@@ -29,8 +31,8 @@ export function TimelineHeader({ months, today }: TimelineHeaderProps) {
         // Match sidebar header height with minimum 44px touch target
         "h-11 min-h-[44px]"
       )}
-      role="row"
-      aria-label="Timeline month headers"
+      role={grid ? "row" : undefined}
+      aria-label={grid ? "Timeline month headers" : undefined}
     >
       {months.map((month, index) => {
         const isCurrentMonth = isSameMonth(month, today);
@@ -50,13 +52,14 @@ export function TimelineHeader({ months, today }: TimelineHeaderProps) {
               // First cell or January gets left border
               index === 0 && "border-l border-border"
             )}
-            role="columnheader"
-            aria-label={format(month, "MMMM yyyy")}
+            role={grid ? "columnheader" : undefined}
+            aria-label={grid ? format(month, "MMMM yyyy") : undefined}
           >
             <span
               className={cn(
                 "font-semibold",
-                isCurrentMonth ? "text-primary" : "text-foreground"
+                // Black on the lime highlight: green on it measured 2.54:1 (Dec 7 2026).
+                isCurrentMonth ? "text-black" : "text-foreground"
               )}
             >
               {/* Three letters at every size: a month is never narrower than
@@ -66,7 +69,7 @@ export function TimelineHeader({ months, today }: TimelineHeaderProps) {
             </span>{" "}
             {/* Show year on January or first month of range */}
             {(isJanuary || index === 0) && (
-              <span className="text-sm text-muted-foreground leading-none">
+              <span className={cn("text-sm leading-none", isCurrentMonth ? "text-black" : "text-muted-foreground")}>
                 {yearLabel}
               </span>
             )}
