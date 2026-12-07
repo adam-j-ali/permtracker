@@ -719,14 +719,35 @@ export const claimEndedUnit = internalMutation({
   },
 });
 
-/** The last email about a receipt: its watch ended a year after a final status with nothing new. */
+/** Tries of the watch-ended note, an hour apart: a little over the receipt pool's rolling day, so a spent pool frees. */
+const ENDED_TRIES = 26;
+
+/**
+ * The last email about a receipt: its watch ended a year after a final status with nothing new. The watch is gone by
+ * now, so this run is the only record that the note is owed: a spent pool or a failed send tries again an hour on, and
+ * after a day of tries the note is recorded where the owner reads it.
+ */
 export const sendWatchEnded = internalAction({
-  args: { email: v.string(), receipt: v.string() },
+  args: { email: v.string(), receipt: v.string(), attempt: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, args) => {
-    if (!(await ctx.runMutation(internal.uscisAlerts.claimEndedUnit, {}))) {
-      log.warn("receipt alert pool spent; the watch-ended note isn't sent", { receipts: 1 });
+    const attempt = args.attempt || 1;
+    const again = async (why: string): Promise<null> => {
+      if (attempt < ENDED_TRIES) {
+        await ctx.scheduler.runAfter(MS_PER_HOUR, internal.uscisAlerts.sendWatchEnded, { ...args, attempt: attempt + 1 });
+        return null;
+      }
+      await recordError(
+        ctx,
+        "action",
+        "uscisAlerts.sendWatchEnded",
+        new Error(`a receipt's watch-ended note couldn't be sent after ${ENDED_TRIES} tries an hour apart: ${why}`),
+      );
       return null;
+    };
+    if (!(await ctx.runMutation(internal.uscisAlerts.claimEndedUnit, {}))) {
+      log.warn("receipt alert pool spent; the watch-ended note waits an hour", { attempt });
+      return await again("the receipt alert pool was spent");
     }
     const secret = unsubscribeSecret();
     const unsubscribeUrl = actionUrl("/uscis-alert/unsubscribe", await makeUnsubscribeToken(args.email, secret, "uscis-unsubscribe"));
@@ -736,7 +757,7 @@ export const sendWatchEnded = internalAction({
       const { UscisWatchEnded } = await import("../src/emails/UscisWatchEnded");
       return UscisWatchEnded({ receipts: [args.receipt], lookupUrl, prefsUrl });
     });
-    await deliverAlert(ctx, {
+    const result = await deliverAlert(ctx, {
       email: args.email,
       kind: "uscis",
       ref: `uscis:ended:${args.receipt}`,
@@ -753,6 +774,8 @@ export const sendWatchEnded = internalAction({
         `Email preferences: ${prefsUrl}`,
       ].join("\n"),
     });
+    // An address on the blocklist can never take it (deliverAlert has stopped its mail); anything else is tried again.
+    if (result.status === "failed" && !result.error.startsWith("EmailBlocked")) return await again(result.error);
     return null;
   },
 });

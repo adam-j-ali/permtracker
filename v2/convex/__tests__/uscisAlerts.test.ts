@@ -652,6 +652,42 @@ describe("the alerts", () => {
     expect(await (await list(t)).json()).toEqual({ receipts: [], capped: false });
   });
 
+  it("send the watch's last email once the pool has room, never dropping it", async () => {
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A, "Case Was Approved");
+    await post(t, [result(A, "Case Was Approved", "approved")]);
+    vi.advanceTimersByTime(WATCH_AFTER_FINAL_MS + 24 * HOUR);
+    await t.run(async (ctx) => {
+      for (let i = 0; i < BUDGETS.uscisAlert.limit; i++) {
+        await ctx.db.insert("rateLimits", {
+          key: `${BUDGETS.uscisAlert.key}:all`,
+          identifier: "all",
+          action: BUDGETS.uscisAlert.key,
+          timestamp: Date.now() - i * 1000,
+        });
+      }
+    });
+    await post(t, [result(A, "Case Was Approved", "approved")]);
+    expect(await watches(t)).toHaveLength(0);
+    await drain(t);
+    const ended = sends.filter((s) => String(s.subject).startsWith("We've stopped watching"));
+    expect(ended).toHaveLength(1);
+    expect(to(ended[0]!)).toBe(PERSON);
+  });
+
+  it("record the watch's last email where the owner reads when it can't be sent after a day of tries", async () => {
+    const t = createTestContext();
+    await seedWatch(t, PERSON, A, "Case Was Approved");
+    await post(t, [result(A, "Case Was Approved", "approved")]);
+    vi.advanceTimersByTime(WATCH_AFTER_FINAL_MS + 24 * HOUR);
+    global.fetch = (async () =>
+      new Response(JSON.stringify({ name: "validation_error", message: "stubbed" }), { status: 422 })) as unknown as typeof fetch;
+    await post(t, [result(A, "Case Was Approved", "approved")]);
+    await drain(t);
+    const errors = await t.run(async (ctx) => ctx.db.query("systemErrors").collect());
+    expect(errors.filter((e) => e.operation === "uscisAlerts.sendWatchEnded")).toHaveLength(1);
+  });
+
   it("start the year again when a final status moves on", async () => {
     const t = createTestContext();
     await seedWatch(t, PERSON, A, "Case Was Denied");
