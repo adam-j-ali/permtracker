@@ -27,9 +27,14 @@ export interface CourtHearingsFieldProps {
  * An immigration court case's court and hearings (convex/lib/courtHearings.ts): the court picked from the courts the
  * site's /immigration-courts pages list, and each hearing's day and kind. Nothing here is typed text, so no box
  * invites an A-number. A court the list no longer holds stays on show as the case keeps it, and a failed read says so.
+ *
+ * Most cases are never in court, so the block opens on the person's word (or on a case that already has a court or a
+ * hearing), and only then reads the list of courts.
  */
 export function CourtHearingsField({ court, hearings, errors, onCourtChange, onHearingsChange }: CourtHearingsFieldProps) {
-  const { list, failed, ready } = useCourts(true);
+  const [asked, setAsked] = React.useState(false);
+  const open = asked || !!court || hearings.length > 0;
+  const { list, failed, ready } = useCourts(open);
   const kept = court && !list.some((c) => c.slug === court) ? court : null;
   const courtHint = failed
     ? "The list of courts couldn't be read just now. Try again in a minute."
@@ -40,6 +45,19 @@ export function CourtHearingsField({ court, hearings, errors, onCourtChange, onH
   const add = () => onHearingsChange([...hearings, { id: newEntryId("hearing"), date: "", kind: "master" }]);
   const remove = (i: number) => onHearingsChange(hearings.filter((_, j) => j !== i));
   const full = hearings.length >= HEARINGS_MAX;
+
+  if (!open) {
+    return (
+      <div className="space-y-3">
+        <h3 className="text-sm font-semibold">Immigration court</h3>{" "}
+        <p className="text-sm text-soft">Only if the case is in immigration court.</p>{" "}
+        <Button type="button" variant="outline" size="sm" className="min-h-11 gap-1.5" onClick={() => setAsked(true)}>
+          <PlusIcon aria-hidden="true" className="size-4" />
+          Add the court and its hearings
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
