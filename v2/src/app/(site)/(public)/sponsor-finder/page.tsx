@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import type { Metadata } from "next";
+import { SPONSOR_FINDER_FRAME, SponsorFinderHead } from "./SponsorFinderShell";
 import Link from "next/link";
 
 import { shortDate } from "@convex/lib/months";
@@ -247,15 +248,9 @@ export default async function SponsorFinderPage({
   const jobSlug = pick.kind === "job" ? pick.slug : null;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
+    <div className={SPONSOR_FINDER_FRAME}>
       <div className="pt-10 sm:pt-12" />
-      <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Find a green card sponsor</h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-          Employers that file PERM cases for your job, where you want to work, and what DOL&apos;s records show about
-          each.
-        </p>
-      </header>
+      <SponsorFinderHead />
 
       <form method="get" action={`${PATH}#${ANSWER_ID}`} className="mt-8 object p-5 sm:p-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
