@@ -525,9 +525,10 @@ case "$job" in
         && timeout 2m python3 scripts/purge_edge.py "$pages" || echo "edge purge of the sample pages skipped or refused"
       rm -f "$pages"
       # Then each block's counts go to Convex, which emails the people following a block that moved
-      # (scripts/block_update.py). Counts only; a refused send only delays the news to the next load.
+      # (scripts/block_update.py). Counts only. A failed post fails the unit with a failure row: every block follow's
+      # email, browser notification and Telegram message waits on it, and an echo here was read by nobody.
       ( convex_export_env && timeout 3m python3 scripts/block_update.py "${2:-/srv/permtracker/inbox/uscis-sample}/sample-figures.json" ) \
-        || echo "block update skipped or refused"
+        || { rc=1; fail block_update.py "the block update after the sample load failed; block alerts wait for the next load"; }
       # Then each receipt's history and the step times (plan N27 E, Nov 29 2026), once the first history load has run at
       # night (uscis-history below): a later load writes only what changed. It records its own run row.
       if [ -f "${2:-/srv/permtracker/inbox/uscis-sample}/loaded/sample-history.csv" ]; then

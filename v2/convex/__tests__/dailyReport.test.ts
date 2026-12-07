@@ -60,6 +60,22 @@ describe("dailyReport.facts", () => {
     expect(f.channels.reduce((n, r) => n + r.sent, 0)).toBe(12);
   });
 
+  it("reads when the server last posted block counts and receipt results", async () => {
+    const t = createTestContext();
+    const now = Date.now();
+    expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({ blockDayAt: null, receiptResultsAt: null, receiptsWatched: 0 });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("blockDayMoves", { day: "2026-11-29", total: 5, blocks: 1, top: [], createdAt: now - 50 * 3_600_000 });
+      await ctx.db.insert("blockDayMoves", { day: "2026-11-30", total: 9, blocks: 2, top: [], createdAt: now - 2 * 3_600_000 });
+      await ctx.db.insert("uscisWatchMeta", { key: "main", receipts: 7, lastResultsAt: now - 3_600_000 });
+    });
+    expect((await t.query(internal.dailyReport.facts, {})).feeds).toEqual({
+      blockDayAt: now - 2 * 3_600_000,
+      receiptResultsAt: now - 3_600_000,
+      receiptsWatched: 7,
+    });
+  });
+
   it("counts held mail by subject and domain, never an address", async () => {
     const t = createTestContext();
     const now = Date.now();

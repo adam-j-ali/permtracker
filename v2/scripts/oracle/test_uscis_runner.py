@@ -16,6 +16,8 @@ alarm emailed for each. These hold:
   they print, and a refused refresh fails the unit with a failure row.
 * EOIR's monthly court load runs its loader, fails the unit with a failure row when it fails, and its own time
   limit ends before its unit's start limit (the drop-in), on a monthly night timer.
+* a USCIS sample load whose block update fails (the post every block follow's email, browser notification and
+  Telegram message waits on) fails the unit with a failure row, instead of an echo nobody reads.
 
 Run: python3 scripts/oracle/test_uscis_runner.py
 """
@@ -157,6 +159,13 @@ def main() -> int:
         timer = (HERE / "systemd" / "permtracker-uscis@eoir-courts.timer").read_text()
         check("it runs once a month, at night Eastern", re.search(
             r"^OnCalendar=\*-\*-\d\d (2[2-3]|0[0-4]):\d\d:00 America/New_York$", timer, re.M) is not None, timer)
+
+        print("uscis-sample")
+        rc, out, ran, recorded = run(root, "uscis-sample", "")
+        check("a clean load sends the block update and exits 0", rc == 0 and "block_update.py" in ran, f"{rc} {ran}")
+        rc, out, ran, recorded = run(root, "uscis-sample", "block_update.py")
+        check("a failed block update fails the unit and records why",
+              rc == 1 and any("block_update.py" in r for r in recorded), f"{rc} {recorded} {out[-300:]}")
 
         print("quarterly figures' pages")
         curl_log = lambda: (root / "curl").read_text().splitlines() if (root / "curl").exists() else []  # noqa: E731

@@ -150,6 +150,11 @@ export interface Facts {
   outbox: { sent24h: number; failed24h: number; queued: number; oldestQueuedAt: number | null };
   /** `count`: got no email at all. `queued`: a full pool held them for the queue. */
   refusals: Array<{ day: string; pool: string; count: number; queued?: number }>;
+  /**
+   * When the server last posted what block and receipt alerts read: the newest day of block moves stored (a new day
+   * comes with each day's first sample load), and the USCIS receipt checker's last results. Absent in older reports.
+   */
+  feeds?: { blockDayAt: number | null; receiptResultsAt: number | null; receiptsWatched: number };
   /** Browser notifications and Telegram messages since yesterday (convex/channelSends.ts); absent in older reports. */
   channels?: Array<{ day: string; channel: "push" | "telegram"; sent: number; failed: number; closed: number; held: number }>;
   /** Confirmations waiting in convex/confirmationQueue.ts (absent in older callers). */
@@ -241,6 +246,42 @@ export function channelSection(f: Facts): ReportSection | null {
     title: "Browser notifications and Telegram",
     status: warn ? "warn" : "ok",
     summary: `${total} sent since yesterday`,
+    lines,
+  };
+}
+
+/** Block counts older than this mean the server's block update has stopped: a new day comes with every day's load. */
+const BLOCK_FEED_STALE_MS = 36 * 3_600_000;
+/** The receipt checker asks USCIS every 4 hours: three missed rounds, with receipts watched, is a checker that stopped. */
+const RECEIPT_FEED_STALE_MS = 12 * 3_600_000;
+
+/**
+ * When the server last posted the figures block alerts and receipt alerts read. Every channel's block news and every
+ * receipt alert waits on these posts, so one that stops is every such alert stopping with nothing else saying so.
+ */
+export function feedSection(f: Facts, now: number): ReportSection | null {
+  const feeds = f.feeds;
+  if (!feeds || (feeds.blockDayAt === null && feeds.receiptResultsAt === null)) return null;
+  const lines: string[] = [];
+  const stale: string[] = [];
+  const hours = (ms: number) => `${Math.floor(ms / 3_600_000)} h`;
+  if (feeds.blockDayAt !== null) {
+    lines.push(`Receipt block counts last posted ${checkedLabel(feeds.blockDayAt)}`);
+    if (now - feeds.blockDayAt > BLOCK_FEED_STALE_MS) stale.push(`block counts ${hours(now - feeds.blockDayAt)} old`);
+  }
+  if (feeds.receiptResultsAt !== null) {
+    lines.push(
+      `The USCIS receipt checker last posted ${checkedLabel(feeds.receiptResultsAt)}, for ${feeds.receiptsWatched} watched receipt${feeds.receiptsWatched === 1 ? "" : "s"}`,
+    );
+    if (feeds.receiptsWatched > 0 && now - feeds.receiptResultsAt > RECEIPT_FEED_STALE_MS) {
+      stale.push(`the receipt checker quiet ${hours(now - feeds.receiptResultsAt)}`);
+    }
+  }
+  return {
+    key: "feeds",
+    title: "What block and receipt alerts read",
+    status: stale.length > 0 ? "warn" : "ok",
+    summary: stale.length > 0 ? stale.join("; ") : "both posted on time",
     lines,
   };
 }
@@ -359,6 +400,8 @@ export function convexSections(f: Facts, resend: ResendDay | string, now: number
   const sections: ReportSection[] = [app, email];
   const channels = channelSection(f);
   if (channels) sections.push(channels);
+  const feeds = feedSection(f, now);
+  if (feeds) sections.push(feeds);
   const firms = firmSection(f, now);
   if (firms) sections.push(firms);
   const reviews = reviewSection(f, now);

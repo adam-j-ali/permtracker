@@ -412,3 +412,43 @@ describe("browser notifications and Telegram", () => {
     );
   });
 });
+
+describe("the server's alert feeds", () => {
+  const HOUR = 3_600_000;
+
+  it("stays out of the report until either feed has posted", () => {
+    expect(convexSections(facts(), RESEND_SEND_ONLY, NOW).map((x) => x.key)).not.toContain("feeds");
+    expect(
+      convexSections(facts({ feeds: { blockDayAt: null, receiptResultsAt: null, receiptsWatched: 0 } }), RESEND_SEND_ONLY, NOW).map((x) => x.key),
+    ).not.toContain("feeds");
+  });
+
+  it("names when each feed last posted, in Eastern time, and stays ok while both are fresh", () => {
+    const s = convexSections(
+      facts({ feeds: { blockDayAt: NOW - 20 * HOUR, receiptResultsAt: NOW - 3 * HOUR, receiptsWatched: 40 } }),
+      RESEND_SEND_ONLY,
+      NOW,
+    ).find((x) => x.key === "feeds")!;
+    expect(s.status).toBe("ok");
+    expect(s.lines).toEqual([
+      "Receipt block counts last posted 11:30 AM ET, Sep 27",
+      "The USCIS receipt checker last posted 4:30 AM ET, Sep 28, for 40 watched receipts",
+    ]);
+  });
+
+  it("asks for a look when the block counts are a day and a half old, or the checker is quiet 12 hours with receipts watched", () => {
+    const stale = convexSections(
+      facts({ feeds: { blockDayAt: NOW - 40 * HOUR, receiptResultsAt: NOW - 13 * HOUR, receiptsWatched: 40 } }),
+      RESEND_SEND_ONLY,
+      NOW,
+    ).find((x) => x.key === "feeds")!;
+    expect(stale.status).toBe("warn");
+    expect(stale.summary).toBe("block counts 40 h old; the receipt checker quiet 13 h");
+    const idle = convexSections(
+      facts({ feeds: { blockDayAt: NOW - 2 * HOUR, receiptResultsAt: NOW - 13 * HOUR, receiptsWatched: 0 } }),
+      RESEND_SEND_ONLY,
+      NOW,
+    ).find((x) => x.key === "feeds")!;
+    expect(idle.status, "nothing watched, nothing to check").toBe("ok");
+  });
+});
