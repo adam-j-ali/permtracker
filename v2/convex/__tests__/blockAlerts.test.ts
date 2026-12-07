@@ -389,3 +389,71 @@ describe("the daily email of the blocks that moved", () => {
     expect((await dayMoves(t, { ...DAY_BODY, top: Array.from({ length: 21 }, () => DAY_BODY.top[0]) })).status).toBe(400);
   });
 });
+
+describe("sending a block's news", () => {
+  const SNAP = [{ block: "IOE09366", every: true, checked: 100000, byForm: { "I-765": counts(20000, 9000) } }];
+
+  /** Resend refuses every send for good while `refusing` is true, and takes it after. */
+  function flakyStub(): { sends: { to: string; subject: string }[]; refusing: { on: boolean } } {
+    const sends: { to: string; subject: string }[] = [];
+    const refusing = { on: true };
+    global.fetch = (async (_url: unknown, init?: { body?: string }) => {
+      const body = init?.body ? JSON.parse(init.body) : {};
+      if (refusing.on) {
+        return new Response(JSON.stringify({ statusCode: 422, name: "validation_error", message: "The request is invalid." }), {
+          status: 422,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      sends.push({ to: String(body.to ?? ""), subject: String(body.subject ?? "") });
+      return new Response(JSON.stringify({ id: "stub" }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }) as unknown as typeof fetch;
+    return { sends, refusing };
+  }
+
+  it("sends a follow its news once when two runs for the block overlap", async () => {
+    const t = createTestContext();
+    const { sends } = stub();
+    await follow(t, "twice@example.com");
+    await update(t, SNAP);
+    // The load's own scheduled run, and two more at the same moment (a second load, a POST sent again).
+    await Promise.all([
+      t.action(internal.blockAlerts.sendForBlock, { block: "IOE09366" }),
+      t.action(internal.blockAlerts.sendForBlock, { block: "IOE09366" }),
+    ]);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => s.to === "twice@example.com")).toHaveLength(1);
+  });
+
+  it("records a failed send where the owner reads, and sends it on the next run", async () => {
+    const t = createTestContext();
+    const { sends, refusing } = flakyStub();
+    await follow(t, "later@example.com");
+    await update(t, SNAP);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => s.to === "later@example.com")).toHaveLength(0);
+    const errors = await t.run(async (ctx) => ctx.db.query("systemErrors").collect());
+    expect(errors.some((e) => e.operation === "blockAlerts.sendForBlock")).toBe(true);
+
+    refusing.on = false;
+    await t.action(internal.blockAlerts.sendForBlock, { block: "IOE09366" });
+    expect(sends.filter((s) => s.to === "later@example.com")).toHaveLength(1);
+  });
+
+  it("finishes the day's email for a follower a failed send held back, when the day is posted again", async () => {
+    const t = createTestContext();
+    const { sends, refusing } = flakyStub();
+    await follow(t, "daily-late@example.com", "DAILY", { form: undefined });
+    await dayMoves(t, DAY_BODY);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => s.to === "daily-late@example.com")).toHaveLength(0);
+
+    // The server posts the same day after its next load: the follower still owed it gets it, once.
+    refusing.on = false;
+    await dayMoves(t, DAY_BODY);
+    await finishScheduledNow(t);
+    await dayMoves(t, DAY_BODY);
+    await finishScheduledNow(t);
+    expect(sends.filter((s) => s.to === "daily-late@example.com")).toHaveLength(1);
+  });
+});
