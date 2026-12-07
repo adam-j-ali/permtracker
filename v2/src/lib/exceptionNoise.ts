@@ -85,6 +85,38 @@ export function sentryEventFromInjectedPageScript(
   return onlyPageDocuments(frames.map((f) => f.filename || ""));
 }
 
+/**
+ * True when Chrome for iPhone reports "Maximum call stack size exceeded" with no frame at all. Its Translate script
+ * overflows on a translated page and, from Chrome 150, files the error with an empty stack, so fromInjectedPageScript
+ * (which places it by its frames) can't see it: Dec 6 2026, one reader in Traditional Chinese, 42 errors on 50 page
+ * loads in eight hours, each within a second of the load, every page still working. An overflow in this site's own
+ * code always carries frames in its script files, so it still reports, as does any other frameless error.
+ */
+export function framelessStackOverflowOnChromeIos(
+  props: Record<string, unknown> | undefined,
+  msg = "",
+  userAgent = "",
+): boolean {
+  if (!/\bCriOS\//.test(userAgent) || !/^\s*Maximum call stack size exceeded\.?\s*$/.test(msg)) return false;
+  const list = props?.$exception_list as ExceptionList | undefined;
+  if (!list || list.length === 0) return false;
+  return list.every((e) => (e.stacktrace?.frames || []).length === 0);
+}
+
+/** The same rule for a Sentry event (its first exception's message, `exception.values[].stacktrace.frames`). */
+export function sentryEventFramelessStackOverflowOnChromeIos(
+  event: { exception?: { values?: Array<{ value?: string; stacktrace?: { frames?: unknown[] } }> } } | undefined,
+  userAgent = "",
+): boolean {
+  const values = event?.exception?.values || [];
+  if (values.length === 0) return false;
+  return framelessStackOverflowOnChromeIos(
+    { $exception_list: values.map((v) => ({ stacktrace: { frames: (v.stacktrace?.frames || []) as Array<{ filename?: string }> } })) },
+    values[0]?.value || "",
+    userAgent,
+  );
+}
+
 /** A browser extension's own script: Chrome's, Firefox's and Safari's (packaged as an app on a Mac). */
 const EXTENSION_FILE = /^(?:chrome|moz|safari|safari-web)-extension:\/\/|^file:\/\/.*\.(?:safariextension|appex)\//;
 

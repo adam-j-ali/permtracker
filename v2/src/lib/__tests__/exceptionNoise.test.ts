@@ -9,6 +9,7 @@ import {
   fromInjectedBridge,
   fromInjectedPageScript,
   fromServiceWorkerRegister,
+  framelessStackOverflowOnChromeIos,
   sentryEventFromInjectedPageScript,
   serverEventFromStrayPost,
 } from "../exceptionNoise";
@@ -49,6 +50,35 @@ describe("fromInjectedBridge", () => {
     expect(fromInjectedBridge("window.ethereumish is not defined")).toBe(false);
     expect(fromInjectedBridge("webkitRequestFullscreen is not a function")).toBe(false);
     expect(fromInjectedBridge()).toBe(false);
+  });
+});
+
+describe("framelessStackOverflowOnChromeIos", () => {
+  const CHROME_IOS =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 26_6_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/150.0.0.0 Mobile/15E148 Safari/604.1";
+  const SAFARI_IOS =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.6 Mobile/15E148 Safari/604.1";
+  const noFrames = { $exception_list: [{ stacktrace: { frames: [] } }] };
+  const ours = { $exception_list: [{ stacktrace: { frames: [{ filename: "https://permtracker.app/_next/static/chunks/app-1.js" }] } }] };
+  const MSG = "Maximum call stack size exceeded.";
+
+  it("drops Chrome for iPhone's translator overflowing with no frame at all (Dec 6 2026, one zh-TW reader, 42 on 50 pages)", () => {
+    expect(framelessStackOverflowOnChromeIos(noFrames, MSG, CHROME_IOS)).toBe(true);
+    expect(framelessStackOverflowOnChromeIos({ $exception_list: [{}] }, "Maximum call stack size exceeded", CHROME_IOS)).toBe(true);
+  });
+
+  it("keeps an overflow with any frame, any other message, and any other browser", () => {
+    expect(framelessStackOverflowOnChromeIos(ours, MSG, CHROME_IOS)).toBe(false);
+    expect(framelessStackOverflowOnChromeIos(noFrames, "Cannot read properties of undefined", CHROME_IOS)).toBe(false);
+    expect(framelessStackOverflowOnChromeIos(noFrames, MSG, SAFARI_IOS)).toBe(false);
+    expect(framelessStackOverflowOnChromeIos(undefined, MSG, CHROME_IOS)).toBe(false);
+  });
+
+  it("is applied by both PostHog's and Sentry's filters", () => {
+    const posthog = readFileSync(join(process.cwd(), "src/instrumentation-client.ts"), "utf8");
+    const sentry = readFileSync(join(process.cwd(), "src/components/layout/SentryClientInit.tsx"), "utf8");
+    expect(posthog).toMatch(/framelessStackOverflowOnChromeIos\(event\.properties, msg, navigator\.userAgent\)/);
+    expect(sentry).toMatch(/sentryEventFramelessStackOverflowOnChromeIos\(event, navigator\.userAgent\)/);
   });
 });
 

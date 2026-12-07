@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { isStaleDeploymentError } from "@/components/error/auth-error";
-import { sentryEventFromInjectedPageScript } from "@/lib/exceptionNoise";
+import { sentryEventFramelessStackOverflowOnChromeIos, sentryEventFromInjectedPageScript } from "@/lib/exceptionNoise";
 import { SENTRY_DATA_COLLECTION } from "@/lib/sentryDataCollection";
 import { CLIENT_IGNORE_ERRORS } from "@/lib/sentryIgnore";
 import { redactBrowserEvent, scrubShareKeys, scrubShareKeysOnSend } from "@/lib/sentryRedact";
@@ -64,6 +64,7 @@ export function SentryClientInit() {
           // Chrome for iPhone's own Translate and form scripts, filed under the
           // page's address (Sentry 5E): the same rule PostHog applies.
           if (sentryEventFromInjectedPageScript(event, navigator.userAgent)) return null;
+          if (sentryEventFramelessStackOverflowOnChromeIos(event, navigator.userAgent)) return null;
           if (event.request?.data) delete event.request.data;
           if (
             process.env.NODE_ENV === "development" &&
