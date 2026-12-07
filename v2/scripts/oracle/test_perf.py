@@ -303,9 +303,29 @@ def test_assistants() -> None:
     check("every assistant has a name", set(perf.ASSISTANT_NAMES) == {x.lower() for x in ours})
 
 
+def test_data_rule() -> None:
+    print("Cloudflare's data rule against the route list")
+    sys.path.insert(0, str(HERE.parent))
+    import lib_data_routes as L
+    routes = L.checked()
+    checked = [p for r in routes for p in [*r.get("paths", []), *r.get("prefixes", [])]]
+    clause = L.cloudflare_clause()
+    whole = f"({clause} and not cf.client.bot)"
+    got = perf.data_rule_gaps(whole, clause, checked)
+    check("a rule written from the list holds it, nothing missing", got == {"ok": True, "missing": [], "extra": []}, str(got))
+    older = L.cloudflare_clause([r for r in routes if "/api/consular-scheduling" not in r.get("paths", [])])
+    got = perf.data_rule_gaps(f"({older} and not cf.client.bot)", clause, checked)
+    check("a rule written from an older list names the route it lacks",
+          got["ok"] is False and got["missing"] == ["/api/consular-scheduling"] and got["extra"] == [], str(got))
+    retired = whole.replace('"/api/perm-cases"', '"/api/perm-cases" "/api/old-route" "/api/old-route/"')
+    got = perf.data_rule_gaps(retired, clause, checked)
+    check("a route the list dropped shows as extra, once, without its slash", got["extra"] == ["/api/old-route"], str(got))
+    check("the rule is found by a route the list checks", f'"{perf.DATA_RULE_ANCHOR}"' in clause)
+
+
 if __name__ == "__main__":
     for t in (test_logs, test_site_audit_is_left_out, test_tail, test_db, test_source_maps, test_profile, test_judge,
-              test_rollup, test_assistants):
+              test_rollup, test_assistants, test_data_rule):
         t()
     print(f"{len(failures)} failure(s)")
     sys.exit(1 if failures else 0)

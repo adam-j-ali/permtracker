@@ -722,6 +722,69 @@ def write_doc(doc: dict, now: float, key: str = "server_perf") -> None:
         raise SystemExit(f"{key} not written: {res.get('error', {}).get('message')}")
 
 
+# 6: once a day, whether Cloudflare's browser check (the managed-challenge custom rule, "rule 4") names every data route
+# the list marks for it. The list (scripts/data/data_routes.json) reaches Cloudflare only by hand, so a route added to it
+# stayed unchecked twice (Dec 2 and Dec 7 2026) until someone remembered; this makes the gap a morning-report line.
+DEFEND_ENV = pathlib.Path("/etc/permtracker/defend.env")   # CF_API_TOKEN, CF_ZONE_ID, shared with the defense
+REPO_SCRIPTS = APP / "repo" / "v2" / "scripts"
+DATA_RULE_ANCHOR = "/api/perm-cases"                      # the route that marks the data rule among the zone's rules
+API_PATH = re.compile(r'"(/api/[^"]*)"')
+
+
+def read_env(path: pathlib.Path) -> dict:
+    out = {}
+    try:
+        for ln in path.read_text().splitlines():
+            if "=" in ln and not ln.lstrip().startswith("#"):
+                k, v = ln.split("=", 1)
+                out[k.strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return out
+
+
+def data_rule_gaps(expression: str, clause: str, checked: list[str]) -> dict:
+    """Pure: does the rule's expression hold the list's clause (lib_data_routes.cloudflare_clause), and if not, which
+    checked paths or prefixes it doesn't name; and the /api paths it names that the list no longer checks."""
+    missing = [p for p in checked if f'"{p}"' not in expression]
+    named = {m.rstrip("/") for m in API_PATH.findall(expression)}
+    extra = sorted(named - {p.rstrip("/") for p in checked})
+    return {"ok": clause in expression, "missing": missing, "extra": extra}
+
+
+def data_rule_done() -> pathlib.Path:
+    return HEALTH / "data-rule-day"
+
+
+def check_data_rule(now: float) -> dict | None:
+    """Today's comparison of the live rule with the deployed list, or None when today's is already stored."""
+    import datetime as dt  # noqa: PLC0415
+    from zoneinfo import ZoneInfo  # noqa: PLC0415
+
+    day = dt.datetime.fromtimestamp(now, ZoneInfo("America/New_York")).date().isoformat()
+    done = data_rule_done()
+    if done.exists() and done.read_text().strip() == day:
+        return None
+    sys.path.insert(0, str(REPO_SCRIPTS))
+    import lib_data_routes  # noqa: PLC0415 - the deployed list's own rule for the clause
+
+    routes = lib_data_routes.checked()
+    checked = [p for r in routes for p in [*r.get("paths", []), *r.get("prefixes", [])]]
+    env = read_env(DEFEND_ENV)
+    req = urllib.request.Request(
+        f"https://api.cloudflare.com/client/v4/zones/{env['CF_ZONE_ID']}/rulesets/phases/http_request_firewall_custom/entrypoint",
+        headers={"Authorization": f"Bearer {env['CF_API_TOKEN']}"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        rules = json.load(r)["result"]["rules"]
+    rule = next((x for x in rules if x.get("action") == "managed_challenge"
+                 and f'"{DATA_RULE_ANCHOR}"' in x.get("expression", "")), None)
+    base = {"day": day, "checkedAt": int(now * 1000), "routes": len(checked)}
+    if rule is None:
+        return {**base, "ruleFound": False, "ok": False, "missing": checked, "extra": []}
+    return {**base, "ruleFound": True, "enabled": rule.get("enabled", True),
+            **data_rule_gaps(rule["expression"], lib_data_routes.cloudflare_clause(), checked)}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true")
@@ -784,6 +847,7 @@ def main() -> int:
     if a.dry_run:
         print(json.dumps(doc, indent=1))
         print(json.dumps({"assistant_fetches": yesterdays_assistants(now)}, indent=1))
+        print(json.dumps({"cf_data_rule": check_data_rule(now)}, indent=1))
         return 0
 
     write_doc(doc, now)
@@ -796,6 +860,15 @@ def main() -> int:
             assistants_done().write_text(fetched["day"])
     except Exception as e:  # noqa: BLE001
         print(f"assistant fetches not counted: {type(e).__name__}: {e}")
+    # 6: once a day, Cloudflare's data rule against the route list (check_data_rule). A failure is printed and left to
+    # the next hour's run; a stored day that stops moving is the morning report's warning.
+    try:
+        rule = check_data_rule(now)
+        if rule is not None:
+            write_doc(rule, now, "cf_data_rule")
+            data_rule_done().write_text(rule["day"])
+    except Exception as e:  # noqa: BLE001
+        print(f"data rule not checked: {type(e).__name__}: {e}")
     if snap is not None:
         DB_PREV.write_text(json.dumps(snap))
     row = {"t": int(now), "entityBuildP50": (pages or {}).get("entityBuilds", {}).get("p50"),
