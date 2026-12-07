@@ -199,8 +199,13 @@ function greenCardStage(input: StatusCalculationInput): AutoStatusResult | null 
   const caseStatus = path === 'consular' ? 'consular' : 'i485';
   if (input.cardProducedDate) return { caseStatus, progressStatus: 'approved' };
   if (caseStatus === 'consular') {
-    if (input.consularInterviewDate) return { caseStatus, progressStatus: 'under_review' };
-    if (input.ds260SubmittedDate) return { caseStatus, progressStatus: 'filed' };
+    // State's order: the visa, then the interview (and any 221(g) after it), then NVC's queue once the DS-260 is in
+    // or the case is documentarily complete, then the welcome letter and the fees, still being worked on.
+    if (input.visaIssuedDate) return { caseStatus, progressStatus: 'approved' };
+    if (input.consularInterviewDate || input.consularAdminProcessingDate) return { caseStatus, progressStatus: 'under_review' };
+    if (input.ds260SubmittedDate || input.nvcDocumentarilyCompleteDate || input.consularInterviewLetterDate) {
+      return { caseStatus, progressStatus: 'filed' };
+    }
     return { caseStatus, progressStatus: 'working' };
   }
   if (input.i485ApprovalDate) return { caseStatus, progressStatus: 'approved' };

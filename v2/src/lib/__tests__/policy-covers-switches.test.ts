@@ -8,7 +8,7 @@ import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
-import { FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
+import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { APPOINTMENT_SYNC_OPEN } from "@convex/lib/calendarTypes";
 import { SESSION_DAYS } from "@convex/lib/extensionLink";
 import { LATER_DATES_COUNTED, LATER_DATES_VERSION } from "@convex/lib/countedCaseDates";
@@ -88,6 +88,14 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: FAMILY_CASES_OPEN,
     heading: "Case Data",
     says: /USCIS\s+receipt\s+numbers\s+you\s+enter\s+for\s+the\s+I-130,\s+the\s+I-485/,
+  },
+  {
+    // Off until the owner approves this line: the Case Data list names the dates of the National Visa Center, the
+    // DS-260, the interview and the card, but no consulate, visa or entry.
+    name: "CONSULAR_DETAILS_OPEN (the consulate, the visa issued and the entry to the US)",
+    on: CONSULAR_DETAILS_OPEN,
+    heading: "Case Data",
+    says: /The\s+consulate\s+handling\s+your\s+immigrant\s+visa,\s+the\s+day\s+the\s+visa\s+was\s+issued\s+and\s+the\s+day\s+you\s+entered\s+the\s+US,\s+if\s+you\s+enter\s+them\.\s+We\s+use\s+the\s+consulate\s+only\s+to\s+estimate\s+when\s+your\s+interview\s+should\s+be\s+scheduled/,
   },
   {
     name: "APPOINTMENT_SYNC_OPEN (appointments on Google Calendar)",

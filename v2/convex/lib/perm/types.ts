@@ -207,8 +207,17 @@ export interface CaseData {
   ead_approval_date?: string | null;
   ap_filing_date?: string | null;
   ap_approval_date?: string | null;
+  nvc_received_date?: string | null;
+  nvc_welcome_letter_date?: string | null;
+  nvc_fees_paid_date?: string | null;
   ds260_submitted_date?: string | null;
+  nvc_documentarily_complete_date?: string | null;
+  consular_interview_letter_date?: string | null;
   consular_interview_date?: string | null;
+  consular_admin_processing_date?: string | null;
+  visa_issued_date?: string | null;
+  us_entry_date?: string | null;
+  consular_post?: string | null;
   card_produced_date?: string | null;
   card_received_date?: string | null;
   country_of_birth?: string | null;

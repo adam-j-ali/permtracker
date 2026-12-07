@@ -109,8 +109,25 @@ export const ADJUSTMENT_DATE_FIELDS = [
   "apApprovalDate",
 ] as const;
 
-/** The consulate's steps: the National Visa Center's case, the DS-260 and the interview. */
-export const CONSULAR_DATE_FIELDS = ["nvcReceivedDate", "ds260SubmittedDate", "consularInterviewDate"] as const;
+/**
+ * The consulate's steps, in State's order (its Immigrant Visa Process pages, steps 2 to 12): the National Visa Center
+ * makes the case and sends its welcome letter; the fees are paid; the DS-260 goes in; NVC finds the case documentarily
+ * complete (DQ) and schedules the interview, sending the interview letter; the interview; any 221(g) administrative
+ * processing after it; the visa; the entry to the US. The person types each one: never a CEAC or State lookup.
+ * The visa's and the entry's dates wait for the Privacy Policy (CONSULAR_DETAILS_OPEN).
+ */
+export const CONSULAR_DATE_FIELDS = [
+  "nvcReceivedDate",
+  "nvcWelcomeLetterDate",
+  "nvcFeesPaidDate",
+  "ds260SubmittedDate",
+  "nvcDocumentarilyCompleteDate",
+  "consularInterviewLetterDate",
+  "consularInterviewDate",
+  "consularAdminProcessingDate",
+  "visaIssuedDate",
+  "usEntryDate",
+] as const;
 
 /** The card itself, on either path. */
 export const CARD_DATE_FIELDS = ["cardProducedDate", "cardReceivedDate"] as const;
@@ -129,12 +146,51 @@ export type GreenCardReceiptField = (typeof GREEN_CARD_RECEIPT_FIELDS)[number];
 /** Two-letter country codes (ISO 3166-1 alpha-2). */
 export const GREEN_CARD_COUNTRY_FIELDS = ["countryOfBirth", "chargeabilityCountry"] as const;
 
-/** Every text field past the I-140: dates, receipt numbers, countries. Each takes `null` on update to clear it. */
+/** The consulate the case is at, by its page's address segment (consularReport.ts postSlug, POST_SLUG). */
+export const GREEN_CARD_POST_FIELDS = ["consularPost"] as const;
+
+/** Every text field past the I-140: dates, receipt numbers, countries, the post. Each takes `null` on update to clear it. */
 export const GREEN_CARD_TEXT_FIELDS = [
   ...GREEN_CARD_DATE_FIELDS,
   ...GREEN_CARD_RECEIPT_FIELDS,
   ...GREEN_CARD_COUNTRY_FIELDS,
+  ...GREEN_CARD_POST_FIELDS,
 ] as const;
+
+/**
+ * Whether a case may keep the consulate it's at, the day its immigrant visa was issued and the day the person entered
+ * the US. Off until the Privacy Policy's Case Data list names them: it names "the dates of ... the National Visa
+ * Center, the DS-260, the interview and the card", which holds the NVC's steps, the interview letter and a 221(g)
+ * after the interview, but no consulate, visa or entry. policy-covers-switches.test.ts holds this to that text.
+ * While off, the form shows none of the three and every save refuses them (consularDetailsRefused).
+ */
+export const CONSULAR_DETAILS_OPEN = false;
+
+/** The three the switch holds. */
+export const CONSULAR_DETAIL_FIELDS = ["consularPost", "visaIssuedDate", "usEntryDate"] as const;
+
+const CONSULAR_DETAIL_WORDS: Record<(typeof CONSULAR_DETAIL_FIELDS)[number], string> = {
+  consularPost: "the consulate the case is at",
+  visaIssuedDate: "the day the visa was issued",
+  usEntryDate: "the day you entered the US",
+};
+
+type ConsularDetailsSent = Partial<Record<(typeof CONSULAR_DETAIL_FIELDS)[number], string | null | undefined>>;
+
+/**
+ * Which of the three a save sends while the switch is off, in words. A clear (null or empty) or an absent field is
+ * always taken, so a save that leaves them alone never fails on them.
+ */
+export function consularDetailsHeld(sent: ConsularDetailsSent, open: boolean = CONSULAR_DETAILS_OPEN): string[] {
+  if (open) return [];
+  return CONSULAR_DETAIL_FIELDS.filter((f) => !!sent[f]).map((f) => CONSULAR_DETAIL_WORDS[f]);
+}
+
+/** Why a save can't keep one of the three yet, or null. */
+export function consularDetailsRefused(sent: ConsularDetailsSent, open: boolean = CONSULAR_DETAILS_OPEN): string | null {
+  const held = consularDetailsHeld(sent, open);
+  return held.length > 0 ? `A case can't keep ${held.join(", ")} yet.` : null;
+}
 export type GreenCardTextField = (typeof GREEN_CARD_TEXT_FIELDS)[number];
 
 /** What each field is called wherever a person reads it: the form, the case page, the timeline, the export. */
@@ -167,8 +223,16 @@ export const GREEN_CARD_FIELD_LABELS: Record<
   apReceiptNumber: "Travel document receipt number",
   apApprovalDate: "Travel document approved",
   nvcReceivedDate: "National Visa Center case created",
+  nvcWelcomeLetterDate: "NVC welcome letter",
+  nvcFeesPaidDate: "NVC fees paid",
   ds260SubmittedDate: "DS-260 submitted",
+  nvcDocumentarilyCompleteDate: "Documentarily complete (DQ)",
+  consularInterviewLetterDate: "Interview letter",
   consularInterviewDate: "Consular interview",
+  consularAdminProcessingDate: "221(g) administrative processing began",
+  visaIssuedDate: "Immigrant visa issued",
+  usEntryDate: "Entered the US",
+  consularPost: "Consulate",
   cardProducedDate: "Card produced",
   cardReceivedDate: "Card received",
 };

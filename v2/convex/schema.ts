@@ -524,10 +524,22 @@ export default defineSchema({
     apFilingDate: v.optional(v.string()),
     apReceiptNumber: v.optional(v.string()),
     apApprovalDate: v.optional(v.string()),
-    // Consular processing: the National Visa Center, the DS-260, the interview
+    // Consular processing, in State's order: the National Visa Center's case, welcome letter and fees, the DS-260,
+    // documentarily complete (DQ), the interview letter and the interview, any 221(g) administrative processing after it
+    // (convex/lib/perm/greenCard.ts). The person types each one.
     nvcReceivedDate: v.optional(v.string()),
+    nvcWelcomeLetterDate: v.optional(v.string()),
+    nvcFeesPaidDate: v.optional(v.string()),
     ds260SubmittedDate: v.optional(v.string()),
+    nvcDocumentarilyCompleteDate: v.optional(v.string()),
+    consularInterviewLetterDate: v.optional(v.string()),
     consularInterviewDate: v.optional(v.string()),
+    consularAdminProcessingDate: v.optional(v.string()),
+    // The consulate (a post page's address segment), the visa and the entry: kept only once the Privacy Policy names
+    // them (CONSULAR_DETAILS_OPEN); until then every save refuses them.
+    consularPost: v.optional(v.string()),
+    visaIssuedDate: v.optional(v.string()),
+    usEntryDate: v.optional(v.string()),
     // The card, on either path. A received card makes the case complete.
     cardProducedDate: v.optional(v.string()),
     cardReceivedDate: v.optional(v.string()),
