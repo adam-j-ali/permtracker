@@ -98,6 +98,7 @@ afterEach(() => {
   delete process.env.USCIS_CLIENT_ID;
   delete process.env.USCIS_CLIENT_SECRET;
   delete process.env.REVALIDATE_SECRET;
+  delete process.env.USCIS_DEMO_ID;
 });
 
 /** A request to the route, carrying the sandbox caller's header when given. */
@@ -268,6 +269,25 @@ describe("the token", () => {
     // And the case call carries it.
     const h = new Headers(calls[1]?.init?.headers);
     expect(h.get("authorization")).toBe("Bearer tok-1");
+  });
+
+  it("carries USCIS's demo_id on every API request once one is set, and never on the token request", async () => {
+    setEnv("sandbox");
+    process.env.USCIS_DEMO_ID = "1234";
+    const { f, calls } = fakeFetch(() => jsonRes(200, CASE));
+    await fetchCaseStatus("EAC3599103403", { fetchImpl: f, now: () => T0 });
+    await fetchProcessingTimesRaw("/", { fetchImpl: f, now: () => new Date(T0.getTime() + 1000) });
+    expect(calls[0]?.url).toContain("/oauth/accesstoken");
+    expect(new Headers(calls[0]?.init?.headers).get("demo_id")).toBeNull();
+    expect(new Headers(calls[1]?.init?.headers).get("demo_id")).toBe("1234");
+    expect(new Headers(calls[2]?.init?.headers).get("demo_id")).toBe("1234");
+  });
+
+  it("sends no demo_id when none is set", async () => {
+    setEnv("sandbox");
+    const { f, calls } = fakeFetch(() => jsonRes(200, CASE));
+    await fetchCaseStatus("EAC3599103403", { fetchImpl: f, now: () => T0 });
+    expect(new Headers(calls[1]?.init?.headers).get("demo_id")).toBeNull();
   });
 
   it("is sent as form-urlencoded client credentials, never in a query string", async () => {

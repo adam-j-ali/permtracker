@@ -199,6 +199,16 @@ export function resetUscisReports(): void {
  */
 export const USCIS_TIMEOUT_MS = 10_000;
 
+/**
+ * The headers on every Case Status and processing-times request. Before the production demo, USCIS's developer
+ * support gives each app a demo id to send as a `demo_id` header on its API requests, so it can see the app's calls;
+ * the server sets it as USCIS_DEMO_ID, and with none set no such header goes out. The token request never carries it.
+ */
+function apiHeaders(token: string): Record<string, string> {
+  const demo = (process.env.USCIS_DEMO_ID || "").trim();
+  return { authorization: `Bearer ${token}`, accept: "application/json", ...(demo ? { demo_id: demo } : {}) };
+}
+
 async function accessToken(env: UscisEnv, now: Date, f: typeof fetch): Promise<string> {
   if (cached && cached.env === env && cached.expiresAt > now.getTime()) return cached.token;
   const body = new URLSearchParams({
@@ -373,7 +383,7 @@ export async function fetchCaseStatus(receipt: string, deps: ClientDeps = {}): P
   let res: Response;
   try {
     res = await f(`${ENVS[env].caseStatusBase}/${encodeURIComponent(receipt)}`, {
-      headers: { authorization: `Bearer ${token}`, accept: "application/json" },
+      headers: apiHeaders(token),
       signal: AbortSignal.timeout(USCIS_TIMEOUT_MS),
     });
   } catch {
@@ -430,7 +440,7 @@ export async function fetchProcessingTimesRaw(
   let res: Response;
   try {
     res = await f(`${ENVS[env].processingTimesBase}${path}`, {
-      headers: { authorization: `Bearer ${token}`, accept: "application/json" },
+      headers: apiHeaders(token),
       signal: AbortSignal.timeout(USCIS_TIMEOUT_MS),
     });
   } catch {
