@@ -54,6 +54,7 @@ import * as dataCharts from "@/components/tools/DataCharts.stories";
 import * as queue from "@/components/tools/Queue.stories";
 import * as wageQueue from "@/components/tools/WageQueue.stories";
 import * as uscisTimeline from "@/components/tools/UscisTimeline.stories";
+import * as greenCardLines from "@/components/tools/GreenCardLines.stories";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example-123.convex.cloud");
@@ -68,7 +69,7 @@ afterAll(() => {
 });
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms, otherChannels , calculators , caseResults , nextSteps , answers , lookups , overlays , stageParts , caseRecords , estimates , tables , guides , diagrams , charts , dataCharts , queue , wageQueue, uscisTimeline };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms, otherChannels , calculators , caseResults , nextSteps , answers , lookups , overlays , stageParts , caseRecords , estimates , tables , guides , diagrams , charts , dataCharts , queue , wageQueue, uscisTimeline , greenCardLines };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
