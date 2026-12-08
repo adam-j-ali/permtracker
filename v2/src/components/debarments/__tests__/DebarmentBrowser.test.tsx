@@ -59,3 +59,19 @@ describe("debarment filters", () => {
     expect(screen.getByRole("heading", { name: "H-2A" })).toBeInTheDocument();
   });
 });
+
+describe("a program's list, a page at a time", () => {
+  it("keeps every entry in the page, shows 25, hides past 10 on a phone until the reader picks, and offers the size", () => {
+    // Arrange
+    const many = Array.from({ length: 30 }, (_, i) => d({ entity: `FIRM ${String(i).padStart(2, "0")}`, startDate: `2025-01-${String(i + 1).padStart(2, "0")}` }));
+    // Act
+    render(<DebarmentBrowser rows={many} sections={SECTIONS.slice(0, 1)} />);
+    // Assert
+    const items = [...document.querySelectorAll("section ul.divide-y > li")];
+    expect(items).toHaveLength(30);
+    expect(items.filter((li) => !li.hasAttribute("hidden"))).toHaveLength(25);
+    expect(items.filter((li) => !li.hasAttribute("hidden") && !li.classList.contains("max-sm:hidden"))).toHaveLength(10);
+    expect(screen.getByRole("group", { name: "Rows per page" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Pages of PERM" })).toHaveTextContent("1 to 25 of 30 entries");
+  });
+});

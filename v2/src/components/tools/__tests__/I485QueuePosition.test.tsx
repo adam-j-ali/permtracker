@@ -262,6 +262,18 @@ describe("I485QueuePosition", () => {
     expect(screen.getByText(/makes each\s+figure a floor/i)).toBeInTheDocument();
   });
 
+  it("shows the releases a page at a time, newest first, every release kept in the page", () => {
+    const trend = Array.from({ length: 30 }, (_, i) => ({ asOf: `20${24 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}-05`, total: 200000 + i }));
+    const { container } = renderTool({ trend });
+    const items = container.querySelectorAll("#i485-releases > li");
+    expect(items).toHaveLength(30);
+    expect(items[0]?.textContent).toContain("200,029");
+    const rules = [...container.querySelectorAll("style")].map((s) => s.textContent ?? "").join(" ");
+    expect(rules).toContain("#i485-releases > :nth-child(n+26) { display: none; }");
+    expect(rules).toContain("@media (max-width: 639px) { #i485-releases > :nth-child(n+11) { display: none; } }");
+    expect(screen.getByRole("navigation", { name: "Pages of releases" })).toBeInTheDocument();
+  });
+
   it("narrates no single step in the release series", () => {
     // The series carries a 19,209 move from June to July that nothing here can
     // explain, and an earlier version narrated the 183 move two rows below it
