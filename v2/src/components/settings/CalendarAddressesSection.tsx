@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
 import { SettingsCard } from "./SettingsCard";
+import { PagedList } from "@/components/ui/paged-list";
 
 /**
  * A private calendar address per saved case (convex/calendarFeeds.ts): turned on, made new or turned off here, as the
@@ -74,8 +75,7 @@ export function CalendarAddressesSection() {
       ) : cases.length === 0 ? (
         <p className="text-sm text-muted-foreground">Save a case first, and its calendar address can be turned on here.</p>
       ) : (
-        <ul className="divide-y-2 divide-border border-y-2 border-border">
-          {cases.map((c) => {
+        <PagedList listClassName="divide-y-2 divide-border border-y-2 border-border" items={cases} noun="cases" label="Calendar addresses" render={(c) => {
             const name = c.employerName || "A case";
             const open = shown?.caseId === c.caseId ? shown.url : null;
             const going = busy === c.caseId;
@@ -148,8 +148,7 @@ export function CalendarAddressesSection() {
                 ) : null}
               </li>
             );
-          })}
-        </ul>
+          }} />
       )}
     </SettingsCard>
   );

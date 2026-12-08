@@ -17,6 +17,7 @@ import {
   readReport,
 } from "@convex/lib/dailyReportCompose";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PagedList } from "@/components/ui/paged-list";
 
 const WORD: Record<SectionStatus, string> = {
   fail: "Failing",
@@ -60,16 +61,14 @@ export function MonitorPanel() {
           {`Daily report, ${dayLabel(report.day)}`}
         </h2>{" "}
         {/* A day, its verdict, and for a red day the parts that were red: a row of red chips said nothing to act on. */}
-        <ol className="mt-4 space-y-1.5" aria-label="Verdicts, newest first">
-          {data.history.map((h) => (
+        <PagedList as="ol" className="mt-4" listClassName="space-y-1.5" items={data.history} noun="days" label="Verdicts, newest first" render={(h) => (
             <li key={h.day} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
               <span className={`border-2 border-border px-2 py-0.5 font-bold ${CHIP[asStatus(h.overall)]}`}>
                 {`${dayLabel(h.day)}: ${WORD[asStatus(h.overall)]}`}
               </span>{" "}
               {h.failing && h.failing.length > 0 ? <span>{h.failing.join(", ")}</span> : null}
             </li>
-          ))}
-        </ol>
+          )} />
       </section>{" "}
       <ul className="space-y-4">
         {sections.map((s) => (

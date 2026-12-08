@@ -23,6 +23,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { useFocusNext } from "@/components/ui/use-focus-next";
+import { PagedList } from "@/components/ui/paged-list";
 
 export type InboxFilterData = FunctionReturnType<typeof api.inboundFilter.forAdmin>;
 type Row = InboxFilterData["held"][number];
@@ -261,11 +262,9 @@ function Loaded({ data }: { data: InboxFilterData }) {
         {data.recent.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">No mail yet.</p>
         ) : (
-          <ul className="mt-2 border-2 border-border bg-card px-4">
-            {data.recent.map((r) => (
+          <PagedList listClassName="mt-2 border-2 border-border bg-card px-4" items={data.recent} noun="messages" label="Recent mail" render={(r) => (
               <RecentRow key={r.id} r={r} />
-            ))}
-          </ul>
+            )} />
         )}
       </div>
     </section>

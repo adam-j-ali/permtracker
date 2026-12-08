@@ -29,6 +29,7 @@ export function PagedTable({
   rows,
   noun,
   tableClassName,
+  bodyClassName,
   boxClassName,
   className,
 }: {
@@ -42,6 +43,8 @@ export function PagedTable({
   /** What a row is, plural ("law firms"), for "26 to 50 of 75 law firms". */
   noun: string;
   tableClassName?: string;
+  /** The `<tbody>`'s own class (a monospace body, say). */
+  bodyClassName?: string;
   boxClassName?: string;
   className?: string;
 }) {
@@ -55,7 +58,9 @@ export function PagedTable({
         <table className={tableClassName}>
           {caption}
           {head}
-          <tbody id={bodyId}>{rows}</tbody>
+          <tbody id={bodyId} className={bodyClassName}>
+            {rows}
+          </tbody>
         </table>
       </ScrollBox>{" "}
       <Pagination

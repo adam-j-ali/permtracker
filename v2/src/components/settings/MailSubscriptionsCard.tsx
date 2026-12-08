@@ -16,6 +16,7 @@ import {
 } from "@/lib/mailKinds";
 import { AskedBlocksList } from "@/components/uscis/AskedBlocksList";
 import { SettingsCard } from "./SettingsCard";
+import { PagedList } from "@/components/ui/paged-list";
 
 /**
  * Alerts, the weekly digest and product news sent to the account's own
@@ -61,8 +62,7 @@ export function MailSubscriptionsCard({ email }: { email: string }) {
           </Link>
         </p>
       ) : (
-        <ul className="divide-y divide-border border-y-2 border-border">
-          {rows.map((row) => {
+        <PagedList listClassName="divide-y divide-border border-y-2 border-border" items={rows} noun="subscriptions" label="Your email subscriptions" render={(row) => {
             const key = `${row.kind}:${row.id ?? ""}`;
             return (
               <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -83,8 +83,7 @@ export function MailSubscriptionsCard({ email }: { email: string }) {
                 </Button>
               </li>
             );
-          })}
-        </ul>
+          }} />
       )}
       {/* Beside the receipt alerts and block follows above: the blocks this browser asked us to check. */}
       <AskedBlocksList />

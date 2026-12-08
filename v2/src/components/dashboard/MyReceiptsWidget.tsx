@@ -27,6 +27,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
 import { formName, shownStatus, type ReceiptFigures } from "@/lib/myReceipts";
 import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
+import { PagedList } from "@/components/ui/paged-list";
 
 const caseHref = (r: AppReceipt) => `/cases/${r.caseId}?tab=greenCard`;
 
@@ -106,8 +107,7 @@ export default function MyReceiptsWidget(): ReactNode {
         count={receipts.length}
         action={<WidgetLink href="/uscis-case-status">Check another receipt</WidgetLink>}
       />
-      <ul className="divide-y divide-border px-5">
-        {receipts.map((item) => (
+      <PagedList listClassName="divide-y divide-border px-5" items={receipts} noun="receipts" label="Your receipts" render={(item) => (
           <MyReceiptRow
             key={`${item.caseId}:${item.receipt}`}
             item={item}
@@ -116,8 +116,7 @@ export default function MyReceiptsWidget(): ReactNode {
             sampleUnreadable={sampleUnreadable}
             canWatch={list.canWatch}
           />
-        ))}
-      </ul>
+        )} />
     </section>
   );
 }

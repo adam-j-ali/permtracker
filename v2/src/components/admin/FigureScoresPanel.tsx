@@ -3,7 +3,6 @@
 import { useAction } from "convex/react";
 import { useEffect, useState } from "react";
 
-import { ScrollBox } from "@/components/ui/scroll-box";
 import {
   scoreLines,
   waitLines,
@@ -13,6 +12,7 @@ import {
   type WaitLine,
 } from "@/lib/figureScores";
 import { api } from "@convex/_generated/api";
+import { PagedTable } from "@/components/ui/paged-table";
 
 const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 
@@ -45,9 +45,7 @@ export function FigureScoresPanel() {
           No scores yet. They appear after the server&apos;s daily job reads DOL&apos;s Selected Statistics.
         </p>
       ) : (
-        <ScrollBox className="mt-4" label="Our figures against the agency's own">
-          <table className="pin-first w-full min-w-[760px] border-2 border-border text-left text-sm">
-            <thead className="bg-tint">
+        <PagedTable label="Our figures against the agency's own" className="mt-4" noun="figures" tableClassName="pin-first w-full min-w-[760px] border-2 border-border text-left text-sm" head={<thead className="bg-tint">
               <tr>
                 <th scope="col" className="px-3 py-2">Figure{" "}</th>
                 <th scope="col" className="px-3 py-2">As of{" "}</th>
@@ -56,9 +54,7 @@ export function FigureScoresPanel() {
                 <th scope="col" className="px-3 py-2">Gap{" "}</th>
                 <th scope="col" className="px-3 py-2">Inside tolerance{" "}</th>
               </tr>
-            </thead>
-            <tbody>
-              {lines.map((l) => (
+            </thead>} rows={lines.map((l) => (
                 <tr key={l.key} className="border-t-2 border-border align-top">
                   <th scope="row" className="px-3 py-2 font-bold">
                     {l.title}
@@ -76,10 +72,7 @@ export function FigureScoresPanel() {
                     {l.within ? "Yes" : "No"} (within {num(l.tolerance)} {l.unit}){" "}
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollBox>
+              ))} />
       )}{" "}
       {waits.length > 0 ? (
         <>

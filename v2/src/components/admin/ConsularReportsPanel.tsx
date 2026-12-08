@@ -25,6 +25,7 @@ import {
   type ReportOutcomeId,
 } from "@/lib/consularReport";
 import { shortDate } from "@convex/lib/months";
+import { PagedList } from "@/components/ui/paged-list";
 
 export type ConsularReportsData = FunctionReturnType<typeof api.consularReports.listForAdmin>;
 type Row = ConsularReportsData[number];
@@ -156,11 +157,9 @@ export function ConsularReportsPanel({ data }: { data: ConsularReportsData | und
       ) : data.length === 0 ? (
         <p className="mt-4 text-base">No consulate reports yet.</p>
       ) : (
-        <ol className="mt-4 space-y-3">
-          {data.map((r) => (
+        <PagedList as="ol" listClassName="mt-4 space-y-3" items={data} noun="reports" label="Consulate reports" render={(r) => (
             <ReportItem key={r.id} r={r} />
-          ))}
-        </ol>
+          )} />
       )}
     </section>
   );
