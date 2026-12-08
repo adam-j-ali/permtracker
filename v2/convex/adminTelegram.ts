@@ -53,6 +53,9 @@ const kindCounts = v.object({
   employer: v.number(),
 });
 
+/** Open evening messages counted; past this the panel shows a floor. */
+const DAILY_READ = 5000;
+
 export const getTelegram = query({
   args: {},
   returns: v.object({
@@ -62,6 +65,8 @@ export const getTelegram = query({
     people: v.number(),
     /** Every chat that ever followed anything. */
     chatsEver: v.number(),
+    /** Chats with the evening message (/daily) on. */
+    daily: v.number(),
     open: kindCounts,
     stoppedLast7d: v.number(),
     sentLast24h: v.number(),
@@ -149,6 +154,7 @@ export const getTelegram = query({
       botReady: telegramToken() !== null,
       people: openChats.size,
       chatsEver: chatNo.size,
+      daily: (await ctx.db.query("telegramDaily").withIndex("by_closed", (q) => q.eq("closedAt", undefined)).take(DAILY_READ)).length,
       open,
       stoppedLast7d,
       sentLast24h,

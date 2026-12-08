@@ -141,6 +141,7 @@
  *
  *   Telegram messages              2000 a day, across every chat
  *   new Telegram links             1000 a day, across every connection
+ *   Telegram evening messages      1000 a day, apart from the alerts' 2000
  *
  * The weekly digest (convex/newsletter.ts) has its own cap,
  * NEWSLETTER_DAILY_CAP (default 30), and goes through `sendOrQueue` like the

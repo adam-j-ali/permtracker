@@ -159,6 +159,8 @@ export function pushWindowFor(name: keyof typeof PUSH_BUDGETS): { limit: number;
 export const TELEGRAM_BUDGETS = {
   send: { key: "telegram-send-global", limit: 2000, label: "Telegram messages" },
   link: { key: "telegram-link-global", limit: 1000, label: "New Telegram links" },
+  // The evening message (/daily) has its own pool, so a busy evening never spends what the case alerts need.
+  daily: { key: "telegram-daily-global", limit: 1000, label: "Telegram evening messages" },
 } as const;
 export const TELEGRAM_LINK_IP_LIMIT = { limit: 20, windowMs: MS_PER_HOUR };
 export const TELEGRAM_CHAT_REPLY_LIMIT = { limit: 10, windowMs: MS_PER_HOUR };
