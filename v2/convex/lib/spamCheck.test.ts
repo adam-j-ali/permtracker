@@ -308,6 +308,19 @@ describe("Cloudflare's AI opinion", () => {
     expect(verdictFor(REAL[0]![1], NONE, "spam")).toMatchObject({ action: "forward", score: 2 });
   });
 
+  it("holds a purchase order or inquiry we never asked for, with the AI's spam read (Dec 8 2026)", () => {
+    // Live, Dec 8 2026: three "purchase orders" from one stranger reached the inbox on the AI's 2 points alone.
+    for (const subject of ["Purchase Order #201601", "Purchase Inquiry PP30P1269483 from Weyra Group", "Purchase Order PP30P1269483 from Weyra Group"]) {
+      const po: MailForCheck = { from: "sales@shipping-example.live", fromName: "Linda G", subject, text: "Dear Sales,\n\nThank you" };
+      const v = verdictFor(po, NONE, "spam");
+      expect(v.action).toBe("hold");
+      expect(v.reasons).toContain("a purchase order or payment notice we never asked for");
+    }
+    // A person who mentions an order in passing is no such thing.
+    const asked: MailForCheck = { from: "pat@example.com", subject: "Question about my case", text: "My employer placed the job order in March." };
+    expect(verdictFor(asked, NONE, "spam").reasons).not.toContain("a purchase order or payment notice we never asked for");
+  });
+
   it("can rescue a weak score and never a strong one", () => {
     const code = REAL.find(([label]) => label.includes("code"))![1];
     expect(verdictFor(code, NONE, "spam").action).toBe("hold");
