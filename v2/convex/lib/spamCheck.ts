@@ -134,6 +134,9 @@ const PITCHES: Array<[RegExp, string]> = [
   // The Japanese pair has no \b: a word boundary never falls between two characters that aren't ASCII letters.
   [/\b(verification code|delivery (failure|error|status)|undelivered|mail(box)? (is )?full)\b|配信エラー|配信されませんでした/i, "a fake account or delivery notice"],
   [/\b(rfq|request for quotation|quotation|manufacturer|factory|wholesale|oem|odm)\b/i, "a factory or trade cold pitch"],
+  // The site sells nothing, so an order or a payment notice from a stranger is a lure (Dec 8 2026: three "purchase
+  // orders" from one sender); a bill from a service we hold an account with goes through before the rules run.
+  [/\b(purchase (order|inquiry|enquiry)|p\.?o\.? ?#\s?\d|pro-?forma invoice|payment advice|remittance advice|swift copy|wire transfer copy)\b/i, "a purchase order or payment notice we never asked for"],
   [/\b(loan|credit facility|funding offer|investment opportunit|crypto|forex|casino|betting|direct deposit)\b/i, "money, loan or gambling pitch"],
   [/\b(web ?design|website redesign|app development|lead generation|marketing services|grow your (business|traffic|sales)|more customers)\b/i, "a marketing or development pitch"],
 ];
