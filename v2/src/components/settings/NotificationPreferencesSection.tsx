@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { MailSubscriptionsCard } from "./MailSubscriptionsCard";
 import { PageBrowserAlertsRow } from "./PageBrowserAlertsRow";
 import { TELEGRAM_ON, TELEGRAM_STOP_LINE } from "@/lib/alertChannels";
+import { isPushRefusal, PUSH_REFUSED_WORDS } from "@/lib/pushErrors";
 import { captureError } from "@/lib/sentry";
 import {
   isPushSupported,
@@ -340,10 +341,14 @@ export default function NotificationPreferencesSection({
       const newStatus = await getPushSubscriptionStatus();
       setPushStatus(newStatus);
     } catch (error) {
-      console.error("Failed to update push notifications:", error);
-      captureError(error, { operation: "togglePushNotifications" });
-      const errorMessage = error instanceof Error ? error.message : "Failed to update push settings";
-      toast.error(errorMessage);
+      if (isPushRefusal(error)) {
+        toast.error(PUSH_REFUSED_WORDS);
+      } else {
+        console.error("Failed to update push notifications:", error);
+        captureError(error, { operation: "togglePushNotifications" });
+        const errorMessage = error instanceof Error ? error.message : "Failed to update push settings";
+        toast.error(errorMessage);
+      }
     } finally {
       setIsUpdatingPush(false);
     }

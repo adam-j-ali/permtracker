@@ -124,6 +124,18 @@ describe("a document our own article explains", () => {
     expect(out).toMatch(/<a [^>]*href="\/blog\/dol-h1b-perm-audit"[^>]*>What it means, in plain words<\/a>/);
     expect(plain).not.toContain("What it means, in plain words");
   });
+
+  it("draws the link only for a path on this site, never a scheme or another host", () => {
+    // Arrange
+    const release: PolicyNotice = { ...base, documentNumber: "oig-OIG-Press-Release-120426", commentsCloseOn: null, commentUrl: null };
+    // Act and assert
+    for (const bad of ["javascript:alert(1)", "//example.com/x", "https://example.com/x", "/blog/../x", "blog/x"]) {
+      expect(renderToStaticMarkup(<DocRow doc={release} today="2026-12-08" explainer={bad} />)).not.toContain("What it means, in plain words");
+    }
+    expect(renderToStaticMarkup(<DocRow doc={release} today="2026-12-08" explainer="/guides/what-a-perm-audit-means" />)).toContain(
+      "What it means, in plain words",
+    );
+  });
 });
 
 describe("the agencies' archive", () => {

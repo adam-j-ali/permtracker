@@ -17,6 +17,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "../../../../test-utils/render-utils";
 import NotificationPreferencesSection from "../NotificationPreferencesSection";
+import { PUSH_REFUSED_WORDS, PushPermissionDeniedError } from "@/lib/pushErrors";
 
 // MOCKS
 
@@ -77,6 +78,9 @@ vi.mock("@/lib/pushSubscription", () => ({
   subscribeToPush: () => mockSubscribeToPush(),
   unsubscribeFromPush: () => mockUnsubscribeFromPush(),
 }));
+
+const mockCaptureError = vi.fn();
+vi.mock("@/lib/sentry", () => ({ captureError: (...args: unknown[]) => mockCaptureError(...args) }));
 
 // Mock auth-aware toast wrapper (not sonner directly)
 const mockToastSuccess = vi.fn();
@@ -506,6 +510,22 @@ describe("NotificationPreferencesSection", () => {
         const pushToggle = screen.getByRole("switch", { name: /push notifications/i });
         expect(pushToggle).toBeDisabled();
       });
+    });
+
+    it("says how to allow notifications when the browser's prompt is refused, and reports nothing (Dec 8 2026)", async () => {
+      // Sentry JAVASCRIPT-NEXTJS-6H: a visitor saying no to the prompt was reported as an error.
+      // Arrange
+      mockGetPushSubscriptionStatus.mockResolvedValue({ supported: true, permission: "default", subscribed: false });
+      mockSubscribeToPush.mockRejectedValueOnce(new PushPermissionDeniedError());
+      const user = userEvent.setup();
+      renderWithProviders(<NotificationPreferencesSection profile={defaultProfile} userEmail={TEST_EMAIL} />);
+      const pushToggle = await screen.findByRole("switch", { name: /push notifications/i });
+      await waitFor(() => expect(pushToggle).toBeEnabled());
+      // Act
+      await user.click(pushToggle);
+      // Assert
+      await waitFor(() => expect(mockToastError).toHaveBeenCalledWith(PUSH_REFUSED_WORDS));
+      expect(mockCaptureError).not.toHaveBeenCalled();
     });
 
     it("shows error toast when toggling unsupported push", async () => {
