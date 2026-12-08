@@ -21,6 +21,7 @@ import type { api } from "@convex/_generated/api";
 import { between, sourceWords } from "./elapsed";
 import { EASTERN_TIMEZONE } from "@/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
+import { PagedList } from "@/components/ui/paged-list";
 
 export type Signals = FunctionReturnType<typeof api.adminSignals.getSignals>;
 type Sub = Signals["subscriptions"]["caseAlerts"][number];
@@ -34,7 +35,6 @@ const STATUS_CLASS: Record<string, string> = {
   unsubscribed: "bg-destructive/15 text-destructive",
 };
 
-const SHOWN = 10;
 /** Rows adminSignals reads per list (`take(500)`), newest first. */
 const SUB_READ_CAP = 500;
 
@@ -61,9 +61,7 @@ function SubClock({ r }: { r: Sub }) {
 }
 
 function SubList({ title, rows, open, capped }: { title: string; rows: Sub[]; open: boolean; capped: boolean }) {
-  const [all, setAll] = useState(false);
   const confirmed = rows.filter((r) => r.status === "confirmed").length;
-  const shown = all ? rows : rows.slice(0, SHOWN);
   return (
     <details open={open} className="border-border bg-card border">
       <summary className="flex min-h-[48px] cursor-pointer flex-wrap items-center gap-x-3 px-4 py-2">
@@ -75,26 +73,22 @@ function SubList({ title, rows, open, capped }: { title: string; rows: Sub[]; op
       {rows.length === 0 ? (
         <p className="border-t-2 border-border px-4 py-3 text-sm text-muted-foreground">None match.</p>
       ) : (
-        <ul className="divide-y divide-border border-t-2 border-border">
-          {shown.map((r, i) => (
+        <PagedList
+          className="pb-4"
+          listClassName="divide-y divide-border border-t-2 border-border"
+          items={rows}
+          noun="subscriptions"
+          label={title}
+          render={(r, i) => (
             <li key={`${r.email}-${r.subject}-${i}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2 text-sm">
               <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{r.email}</span>{" "}
               <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">{r.subject}</span>{" "}
               <span className={`px-1.5 py-0.5 text-sm font-bold ${STATUS_CLASS[r.status] ?? ""}`}>{r.status}</span>{" "}
               <SubClock r={r} />
             </li>
-          ))}
-        </ul>
+          )}
+        />
       )}
-      {rows.length > SHOWN ? (
-        <button
-          type="button"
-          onClick={() => setAll((v) => !v)}
-          className="min-h-[44px] w-full border-t-2 border-border px-4 text-left text-sm font-bold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"
-        >
-          {all ? "Show the first 10" : `Show all ${rows.length}`}
-        </button>
-      ) : null}
     </details>
   );
 }
@@ -150,30 +144,26 @@ export function ActivityPanel({ signals }: { signals: Signals }) {
       <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         <div>
           <h3 className="text-base font-bold">Latest signups</h3>
-          <ul className="mt-1 divide-y divide-border">
-            {recentUsers.map((u) => (
+          <PagedList listClassName="mt-1 divide-y divide-border" items={recentUsers} noun="sign-ups" label="Latest signups" render={(u) => (
               <li key={`${u.email}-${u.createdAt}`} className="flex items-baseline justify-between gap-3 py-1.5 text-sm">
                 <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{u.email}</span>{" "}
                 <span className="text-sm tabular-nums text-muted-foreground">{when(u.createdAt)}</span>
               </li>
-            ))}
-          </ul>
+            )} />
         </div>
         <div>
           <h3 className="text-base font-bold">Latest cases added in the app</h3>
           {recentCases.length === 0 ? (
             <p className="mt-1 text-sm text-muted-foreground">None yet.</p>
           ) : (
-            <ul className="mt-1 divide-y divide-border">
-              {recentCases.map((c, i) => (
+            <PagedList listClassName="mt-1 divide-y divide-border" items={recentCases} noun="cases" label="Latest cases" render={(c, i) => (
                 <li key={`${c.email}-${i}`} className="flex flex-wrap items-baseline gap-x-3 py-1.5 text-sm">
                   <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{c.email}</span>{" "}
                   <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">{c.employerName}</span>{" "}
                   {c.caseNumber ? <span className="font-mono text-sm text-muted-foreground">{c.caseNumber}</span> : null}{" "}
                   <span className="ml-auto text-sm tabular-nums text-muted-foreground">{when(c.createdAt)}</span>
                 </li>
-              ))}
-            </ul>
+              )} />
           )}
         </div>
       </div>

@@ -22,6 +22,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { DECLINE_REASONS, type DeclineReasonId } from "@convex/lib/communityTimeline";
 import { Skeleton } from "@/components/ui/skeleton";
 import { shortDate } from "@convex/lib/months";
+import { PagedList } from "@/components/ui/paged-list";
 
 export type TimelinesData = FunctionReturnType<typeof api.communityTimelines.listForAdmin>;
 type Row = TimelinesData["waiting"][number];
@@ -182,11 +183,9 @@ function Group({ title, note, rows, empty }: { title: string; note: string; rows
       {rows.length === 0 ? (
         <p className="mt-3 text-sm">{empty}</p>
       ) : (
-        <ul className="mt-3 grid grid-cols-1 gap-3">
-          {rows.map((r) => (
+        <PagedList listClassName="mt-3 grid grid-cols-1 gap-3" items={rows} noun="timelines" label={title} render={(r) => (
             <TimelineCard key={r._id} r={r} />
-          ))}
-        </ul>
+          )} />
       )}
     </section>
   );

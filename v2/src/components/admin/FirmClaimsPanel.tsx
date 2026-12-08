@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { focusLabel } from "@/lib/firmProfile";
 import { entityHref } from "@/lib/entityPayload";
 import { useFocusNext } from "@/components/ui/use-focus-next";
+import { PagedList } from "@/components/ui/paged-list";
 
 export type FirmClaimsData = FunctionReturnType<typeof api.firmClaims.listForAdmin>;
 type Claim = FirmClaimsData["review"][number];
@@ -337,11 +338,9 @@ export function FirmClaimsPanel({ data }: { data: FirmClaimsData | undefined }) 
         {data.edits.length === 0 ? (
           <p className="mt-3 text-sm">None.</p>
         ) : (
-          <ul className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0">
-            {data.edits.map((e) => (
+          <PagedList listClassName="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0" items={data.edits} noun="edits" label="Profile edits" render={(e) => (
               <EditCard key={e.slug} e={e} />
-            ))}
-          </ul>
+            )} />
         )}
       </section>{" "}
       <Group title="Verified" note="Live claims. Revoking the last one on a firm takes its profile down." claims={data.verified} />

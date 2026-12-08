@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback } from "react";
-import { CaretDoubleLeftIcon, CaretDoubleRightIcon, CaretLeftIcon, CaretRightIcon, EnvelopeIcon as Mail, MagnifyingGlassIcon as Search, TrashIcon as Trash2 } from "@phosphor-icons/react";
+import { useCallback, useRef } from "react";
+import { EnvelopeIcon as Mail, MagnifyingGlassIcon as Search, TrashIcon as Trash2 } from "@phosphor-icons/react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -10,6 +10,7 @@ import { SortMark } from "@/components/ui/sort-mark";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/ui/pagination";
 import {
   Tooltip,
   TooltipContent,
@@ -38,11 +39,14 @@ interface UsersTableProps {
   onSortChange: (field: string, order: "asc" | "desc") => void;
   search: string;
   onSearchChange: (value: string) => void;
+  /** Rows a page: the screen's default until the reader picks (useListSize). */
+  perPage: number;
+  perOptions: readonly number[];
+  onPerPage: (n: number) => void;
 }
 
 type SortField = keyof UserSummary;
 
-const PAGE_SIZE = 25;
 
 const formatTimestamp = (ts: number | null): string => {
   if (!ts) return "-";
@@ -261,6 +265,9 @@ export function UsersTable({
   totalPages,
   page,
   onPageChange,
+  perPage,
+  perOptions,
+  onPerPage,
   sortField,
   sortOrder,
   onSortChange,
@@ -305,11 +312,11 @@ export function UsersTable({
     });
   };
 
-  const showPagination = totalCount > PAGE_SIZE;
+  const usersTop = useRef<HTMLDivElement>(null);
 
   return (
     <>
-      <Card>
+      <Card ref={usersTop} className="scroll-mt-24">
         <CardHeader className="border-b-2 border-border">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <CardTitle className="font-heading text-xl font-bold">
@@ -415,55 +422,18 @@ export function UsersTable({
             )}
           </div>
 
-          {/* Pagination */}
-          {showPagination && (
-            <div className="flex items-center justify-between border-t-2 border-border px-4 py-3">
-              <span className="text-sm text-muted-foreground">
-                Showing {page * PAGE_SIZE + 1} to {Math.min((page + 1) * PAGE_SIZE, totalCount)} of {totalCount}
-              </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  onClick={() => onPageChange(0)}
-                  disabled={page === 0}
-                  title="First page"
-                >
-                  <CaretDoubleLeftIcon className="size-4" />
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  onClick={() => onPageChange(Math.max(0, page - 1))}
-                  disabled={page === 0}
-                  title="Previous page"
-                >
-                  <CaretLeftIcon className="size-4" />
-                </Button>
-                <span className="px-3 text-sm font-bold tabular-nums">
-                  {page + 1} / {totalPages}
-                </span>
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  onClick={() => onPageChange(Math.min(totalPages - 1, page + 1))}
-                  disabled={page >= totalPages - 1}
-                  title="Next page"
-                >
-                  <CaretRightIcon className="size-4" />
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  onClick={() => onPageChange(totalPages - 1)}
-                  disabled={page >= totalPages - 1}
-                  title="Last page"
-                >
-                  <CaretDoubleRightIcon className="size-4" />
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            className="border-t-2 border-border px-4 py-4"
+            page={page + 1}
+            pageCount={Math.max(1, totalPages)}
+            onPage={(p) => onPageChange(p - 1)}
+            total={totalCount}
+            perPage={perPage}
+            noun="users"
+            label="Users"
+            scrollTo={usersTop}
+            per={{ per: perPage, options: perOptions, setPer: onPerPage }}
+          />
         </CardContent>
       </Card>
 

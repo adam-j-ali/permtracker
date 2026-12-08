@@ -14,6 +14,8 @@ import type { api } from "@convex/_generated/api";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatInt } from "@/lib/format";
+import { PagedList } from "@/components/ui/paged-list";
+import { PagedTable } from "@/components/ui/paged-table";
 
 export type TelegramData = FunctionReturnType<typeof api.adminTelegram.getTelegram>;
 
@@ -96,9 +98,7 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
         {data.follows.length === 0 ? (
           <p className="mt-2 text-base text-muted-foreground">Nobody has followed anything on Telegram yet.</p>
         ) : (
-          <ScrollBox label="Newest Telegram follows" className="mt-2">
-            <table className="pin-first w-full min-w-[40rem] border-2 border-border text-left text-sm">
-              <thead className="bg-muted">
+          <PagedTable label="Newest Telegram follows" noun="follows" tableClassName="pin-first w-full min-w-[40rem] border-2 border-border text-left text-sm" className="mt-2" head={<thead className="bg-muted">
                 <tr>
                   <th scope="col" className="p-2">
                     Chat
@@ -116,9 +116,7 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
                     State
                   </th>
                 </tr>
-              </thead>
-              <tbody>
-                {data.follows.map((f, i) => (
+              </thead>} rows={data.follows.map((f, i) => (
                   <tr key={`${f.chat}-${f.createdAt}-${i}`} className="border-t-2 border-border align-top">
                     <td className="p-2 font-bold">{f.chat}</td>
                     <td className="p-2">
@@ -134,23 +132,18 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
                         : `Stopped ${when(f.closedAt)}${f.failures > 0 ? ` after ${count(f.failures, "failed send", "failed sends")}` : ""}`}
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </ScrollBox>
+                ))} />
         )}
       </div>{" "}
       {data.recentFailures.length > 0 ? (
         <div>
           <h3 className="font-heading text-lg font-bold">Newest failures</h3>{" "}
-          <ul className="mt-2 space-y-2">
-            {data.recentFailures.map((e) => (
+          <PagedList listClassName="mt-2 space-y-2" items={data.recentFailures} noun="failures" label="Newest failures" render={(e) => (
               <li key={`${e.at}-${e.operation}`} className="border-2 border-border bg-card p-3 text-sm">
                 <span className="font-bold">{when(e.at)}</span> <span className="font-mono">{e.operation}</span>{" "}
                 <span className="[overflow-wrap:anywhere]">{e.message}</span>
               </li>
-            ))}
-          </ul>
+            )} />
         </div>
       ) : null}
     </section>
