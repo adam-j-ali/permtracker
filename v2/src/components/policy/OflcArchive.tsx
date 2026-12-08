@@ -6,7 +6,7 @@ import type { PolicyFeed } from "@/lib/policyFeed";
 import { ArchiveYear } from "./ArchiveYear";
 import { DocRow } from "./DocRow";
 
-const NOUN: Record<ArchiveList, string> = { agencies: "announcement", decisions: "decision" };
+const NOUN: Record<ArchiveList, string> = { agencies: "announcement", decisions: "decision", refugee: "ruling" };
 
 /**
  * A long list (the agencies' own announcements, or the courts' and BALCA's

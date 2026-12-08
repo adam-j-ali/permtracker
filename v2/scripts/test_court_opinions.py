@@ -24,6 +24,7 @@ import os
 import socket
 import sys
 import urllib.error
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ.pop("REVALIDATE_SECRET", None)  # no call to the site from a test
@@ -71,6 +72,25 @@ def fetcher(answers: list):
 
 def no_sleep(_s):
     pass
+
+
+def work_calls(f) -> list:
+    """The work-visa search's requests (a run also asks the refugee and asylum search once)."""
+    return [c for c in f.calls if "refugee" not in urllib.parse.unquote(c[0])]
+
+
+def by_query(work, refugee):
+    """A stand-in fetch answering each search with its own answer (text, or an exception to raise)."""
+    calls: list[tuple[str, str | None]] = []
+
+    def fetch(url: str, _sleep, token=None) -> str:
+        calls.append((url, token))
+        a = refugee if "refugee" in urllib.parse.unquote(url) else work
+        if isinstance(a, BaseException):
+            raise a
+        return a
+    fetch.calls = calls
+    return fetch
 
 
 def rows(db) -> list[dict]:
@@ -261,10 +281,10 @@ def main() -> int:
     page2 = answer([item("Gamma LLC v. Noem", cid=3)])
     f = fetcher([page1, page2])
     co.run(db, fetch=f, sleep=no_sleep, force=True)
-    check("a first run walks on while nothing is stored", len(f.calls) == 2, str(len(f.calls)))
+    check("a first run walks on while nothing is stored", len(work_calls(f)) == 2, str(len(f.calls)))
     f = fetcher([page1, page2])
     co.run(db, fetch=f, sleep=no_sleep, force=True)
-    check("a later run stops at the first page holding a stored opinion", len(f.calls) == 1, str(len(f.calls)))
+    check("a later run stops at the first page holding a stored opinion", len(work_calls(f)) == 1, str(len(f.calls)))
     check("the search is bounded by a filing window", "filed_after=" in f.calls[0][0], f.calls[0][0])
 
     # --- trouble -----------------------------------------------------------
@@ -280,7 +300,7 @@ def main() -> int:
     f = fetcher([co.TokenRefused(), NEW])
     rc = co.run(db, fetch=f, sleep=no_sleep, force=True, token="not-a-real-token")
     check("a refused token is dropped and the answer asked without it",
-          rc == 0 and len(f.calls) == 2 and f.calls[1][1] is None and len(rows(db)) == 6, f"{f.calls}")
+          rc == 0 and len(work_calls(f)) == 2 and work_calls(f)[1][1] is None and len(rows(db)) == 6, f"{f.calls}")
     check("and the run says so", "token was refused" in (runs(db)[-1]["note"] or ""), str(runs(db)[-1]["note"]))
     for label, text in (("no results", answer([])), ("results without captions", answer([{"dateFiled": "2026-10-01"}])),
                         ("an answer that isn't JSON", "<html>busy</html>")):
@@ -294,6 +314,57 @@ def main() -> int:
     except KeyError:
         crashed = True
     check("a defect crashes", crashed)
+
+    # --- refugee and asylum rulings: their own search and their own list (Adam, Dec 7 2026) ---
+    url = urllib.parse.unquote_plus(co.search_url("2026-12-07", query=co.REFUGEE_QUERY))
+    check("the second search asks for refugee or asylum beside a class or an APA claim",
+          '"refugee"' in url and '"asylum"' in url and '"class certification"' in url
+          and '"Administrative Procedure Act"' in url, url)
+
+    def refugee_item(name, **kw):
+        i = parse_one(name=name, **kw)
+        i["refugee"] = True
+        return i
+    dvd = refugee_item("D.V.D. v. U.S. Department of Homeland Security", court="Court of Appeals for the First Circuit",
+                       juris="F", snippet="third-country removals of <mark>asylum</mark> seekers; <mark>class certification</mark>")
+    check("a class suit over asylum seekers is kept", co.keep_result(dvd)[0], str(co.keep_result(dvd)))
+    pfr = refugee_item("Sofiqul Islam v. Attorney General United States of America",
+                       court="Court of Appeals for the Third Circuit", juris="F", snippet="denied <mark>asylum</mark>")
+    check("a petition for review against the Attorney General is dropped",
+          co.keep_result(pfr) == (False, "a petition for review of a removal order"), str(co.keep_result(pfr)))
+    off = refugee_item("Common Cause v. U.S. Department of Justice", snippet="the <mark>Census</mark> count")
+    check("a ruling whose matched passage names none of the words is dropped", not co.keep_result(off)[0])
+    crim = refugee_item("A. v. Mullin", docket="1:26-cr-00010", snippet="<mark>asylum</mark>")
+    check("a criminal docket is dropped here too", not co.keep_result(crim)[0])
+    row = co.build(dvd)[0]
+    check("a kept refugee or asylum ruling carries its own topic", co.REFUGEE_TOPIC in row["topics"], str(row["topics"]))
+    check("a work-visa ruling doesn't", co.REFUGEE_TOPIC not in co.build(parse_one(name="Acme LLC v. Rubio"))[0]["topics"])
+
+    db = SqliteTurso()
+    ref_answer = answer([
+        item("D.V.D. v. U.S. Department of Homeland Security", court="Court of Appeals for the First Circuit", juris="F",
+             cid=900, snippet="<mark>asylum</mark> seekers and <mark>class certification</mark>"),
+        item("Acme Farms, LLC v. Mullin", cid=78, snippet="<mark>refugee</mark> workers and <mark>labor certification</mark>"),
+    ])
+    work_answer = answer([item("Acme Farms, LLC v. Mullin", cid=78)])
+    f = by_query(work_answer, ref_answer)
+    rc = co.run(db, fetch=f, sleep=no_sleep, force=True)
+    got = {r["document_number"]: json.loads(r["topics"]) if isinstance(r["topics"], str) else r["topics"] for r in rows(db)}
+    check("one run asks both searches", rc == 0 and len(f.calls) == 2, f"rc={rc} calls={len(f.calls)}")
+    check("the refugee and asylum ruling is written with its topic", co.REFUGEE_TOPIC in got.get("cl-900", []), str(got))
+    check("a ruling both searches found stays in the work-visa list", co.REFUGEE_TOPIC not in got.get("cl-78", ["x"]),
+          str(got))
+    check("the run's note counts the second search", "refugee and asylum" in (runs(db)[-1]["note"] or ""),
+          str(runs(db)[-1]["note"]))
+
+    db = SqliteTurso()
+    f = by_query(work_answer, http(503))
+    rc = co.run(db, fetch=f, sleep=no_sleep, force=True)
+    check("a failed second search leaves the first one's rows and an ok run",
+          rc == 0 and [r["document_number"] for r in rows(db)] == ["cl-78"] and runs(db)[-1]["status"] == "ok",
+          f"rc={rc} {rows(db)} {runs(db)}")
+    check("and says the second search went unread", "refugee and asylum search unread" in (runs(db)[-1]["note"] or ""),
+          str(runs(db)[-1]["note"]))
 
     print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
     return 1 if FAILS else 0

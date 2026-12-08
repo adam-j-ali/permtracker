@@ -61,7 +61,7 @@ describe("GET /policy-changes/archive.json", () => {
     const body = (await res.json()) as Record<string, Record<string, string[][]>>;
     // Assert
     expect(res.status).toBe(200);
-    expect(Object.keys(body).sort()).toEqual(["agencies", "decisions"]);
+    expect(Object.keys(body).sort()).toEqual(["agencies", "decisions", "refugee"]);
     const fold = foldArchive(buildFeed(ROWS, easternDay()).announcements, ARCHIVE_LEAD.agencies);
     // Control: the fixture really folds something, so an empty answer can't pass.
     expect(fold.years.flatMap((y) => y.notices)).toHaveLength(4);
@@ -69,6 +69,7 @@ describe("GET /policy-changes/archive.json", () => {
     const drawn = new Set(fold.recent.map((d) => d.documentNumber));
     for (const lines of Object.values(body.agencies!)) for (const [id] of lines) expect(drawn.has(id!)).toBe(false);
     expect(body.decisions).toEqual({});
+    expect(body.refugee).toEqual({});
   });
 
   it("is kept out of search results", async () => {

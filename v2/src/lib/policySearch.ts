@@ -35,7 +35,15 @@ export interface PolicyFacets {
  * every year.
  */
 export function policySearchItems(feed: PolicyFeed, today: string): PolicyItem[] {
-  return [...feed.filed, ...feed.signed, ...feed.register, ...feed.announcements, ...feed.bills, ...feed.decisions]
+  return [
+    ...feed.filed,
+    ...feed.signed,
+    ...feed.register,
+    ...feed.announcements,
+    ...feed.bills,
+    ...feed.decisions,
+    ...feed.refugee,
+  ]
     .map((n) => ({
       id: n.documentNumber,
       date: n.publicationDate,

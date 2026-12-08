@@ -128,6 +128,8 @@ def label_of(kind: str, description: str) -> str:
 
 
 def build(entry: dict, docket: dict) -> dict | None:
+    """One kept docket entry as a feed row. A followed case may name its own `topic` (the refugee and asylum
+    cases' "Refugees and asylum"), which the policy page reads to list its filings apart."""
     kind = kind_of(entry.get("description") or "")
     day = (entry.get("date_filed") or "")[:10]
     if not kind or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
@@ -144,7 +146,7 @@ def build(entry: dict, docket: dict) -> dict | None:
         "abstract": docket["about"],
         "html_url": pdf or f"{SITE}{docket['path']}",
         "agencies": [docket["court"]],
-        "topics": topics_of(docket["about"], docket.get("topicsText", "")),
+        "topics": topics_of(docket["about"], docket.get("topicsText", "")) + ([docket["topic"]] if docket.get("topic") else []),
         "citation": f"No. {docket['number']}" + (f", ECF {number}" if number else ""),
     }
 

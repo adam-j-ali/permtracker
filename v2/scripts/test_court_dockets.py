@@ -58,6 +58,12 @@ names = " ".join(json.dumps(r) for r in rows)
 check("no stored row carries a filer's name", "filed by" not in names.lower() and "Rubio, United" not in names)
 
 no_doc = dict(entries[0], description="OPINION AND ORDER re: 47.", recap_documents=[])
+refugee_case = next((x for x in d.followed() if x["id"] == 72343601), None)
+check("the Massachusetts refugee detention case is followed", refugee_case is not None and refugee_case["short"] == "A. v. Noem")
+ref_row = d.build(no_doc, refugee_case) if refugee_case else None
+check("a followed case's own topic is written on its filings (its rulings list apart)",
+      ref_row is not None and "Refugees and asylum" in ref_row["topics"], str(ref_row and ref_row["topics"]))
+check("a case without one gets the topics its words name", "Refugees and asylum" not in d.build(no_doc, docket)["topics"])
 check("an entry with no PDF links its docket", d.build(no_doc, docket)["html_url"] == d.SITE + docket["path"])
 
 # Trouble.

@@ -36,6 +36,17 @@ export const BALCA_TYPE = "BALCA decision";
 export const FILING_TYPE = "Court filing";
 /** Decisions on these programs, a court's or BALCA's: not Register documents. */
 export const DECISION_TYPES: readonly string[] = [COURT_TYPE, BALCA_TYPE, FILING_TYPE];
+/**
+ * The topic the court reader's second search writes on a refugee or asylum ruling (`REFUGEE_TOPIC` in
+ * scripts/ingest_court_opinions.py, the same name): those rulings have their own list on the page, apart from the
+ * work-visa decisions.
+ */
+export const REFUGEE_TOPIC = "Refugees and asylum";
+
+/** A court ruling or filing on refugees or asylum: listed apart from the work-visa decisions. */
+export function isRefugeeRuling(n: PolicyNotice): boolean {
+  return DECISION_TYPES.includes(n.type) && n.topics.includes(REFUGEE_TOPIC);
+}
 
 /** Posts an agency made on its own site, which aren't Register documents. */
 export const ANNOUNCEMENT_TYPES: readonly string[] = [OFLC_TYPE, USCIS_TYPE, PM_TYPE, DOL_TYPE, OIG_TYPE, STATE_TYPE, DOJ_TYPE, EMBASSY_TYPE];
@@ -63,8 +74,10 @@ export interface PolicyFeed {
    * it was introduced.
    */
   bills: PolicyNotice[];
-  /** Federal court opinions and BALCA decisions, newest decision first. */
+  /** Federal court opinions and BALCA decisions on the work programs, newest decision first. */
   decisions: PolicyNotice[];
+  /** Federal court rulings on refugee and asylum policy, newest first. */
+  refugee: PolicyNotice[];
 }
 
 function isCorrection(n: PolicyNotice): boolean {
@@ -122,7 +135,8 @@ export function buildFeed(all: readonly PolicyNotice[], today?: string): PolicyF
   const bills = all
     .filter((n) => n.type === BILL_TYPE)
     .sort((a, b) => billActionDay(b).localeCompare(billActionDay(a)) || byDateDesc(a, b));
-  const decisions = all.filter((n) => DECISION_TYPES.includes(n.type)).sort(byDateDesc);
+  const decisions = all.filter((n) => DECISION_TYPES.includes(n.type) && !isRefugeeRuling(n)).sort(byDateDesc);
+  const refugee = all.filter(isRefugeeRuling).sort(byDateDesc);
   const rows = all.filter((n) => n.type !== BILL_TYPE && !DECISION_TYPES.includes(n.type));
   const isAnnouncement = (n: PolicyNotice) =>
     ANNOUNCEMENT_TYPES.includes(n.type) || (n.type === WH_TYPE && !n.supersededBy && !awaitsRegister(n, today));
@@ -134,7 +148,7 @@ export function buildFeed(all: readonly PolicyNotice[], today?: string): PolicyF
     rows.filter((n) => !isAnnouncement(n) && n.type !== WH_TYPE && n.status !== "public-inspection"),
   );
   const announcements = rows.filter(isAnnouncement).sort(byDateDesc);
-  return { register, filed, signed, announcements, bills, decisions };
+  return { register, filed, signed, announcements, bills, decisions, refugee };
 }
 
 export interface CommentWindow {
@@ -174,6 +188,7 @@ export interface FeedLedger {
   announcementsSince: string | null;
   bills: number;
   decisions: number;
+  refugee: number;
   earliest: string | null;
   newest: string | null;
 }
@@ -194,6 +209,7 @@ export function feedLedger(feed: PolicyFeed, today: string): FeedLedger {
     announcementsSince: a.length ? a[a.length - 1]!.publicationDate : null,
     bills: feed.bills.length,
     decisions: feed.decisions.length,
+    refugee: feed.refugee.length,
     earliest: reg.length ? reg[reg.length - 1]!.publicationDate : null,
     newest: dates.length ? dates[dates.length - 1]! : null,
   };
