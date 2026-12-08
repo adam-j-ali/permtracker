@@ -43,6 +43,7 @@ import { bulletinCheckSentence, type BulletinCheck } from "@/lib/bulletinCheck";
 import { scenarioMonths } from "@/lib/bulletinNext";
 import { monthsToReach, type PaceBasis } from "@/lib/perm";
 import { ChartTips } from "@/components/data/ChartTips";
+import { ListPages } from "@/components/ui/list-pages";
 import { Label } from "@/components/ui/label";
 import { CaveatBox } from "@/components/ui/note";
 import { cn } from "@/lib/utils";
@@ -637,7 +638,7 @@ export function I485QueuePosition({
             const max = Math.max(...trend.map((x) => x.total));
             return (
               <ChartTips label="Employment I-485s pending, release by release" className="mt-6">
-              <ol className="space-y-2">
+              <ol id="i485-releases" className="space-y-2">
                 {[...trend].reverse().map((t) => (
                   // Mapped siblings arrive with nothing between them, so the
                   // rows read as one glued run to any extractor.
@@ -682,6 +683,7 @@ export function I485QueuePosition({
               </ChartTips>
             );
           })()}{" "}
+          <ListPages listId="i485-releases" total={trend.length} perPage={25} phonePerPage={10} paramKey="releases" noun="releases" />{" "}
           <p className="mt-4 text-sm text-muted-foreground">
             Lime: pending with a visa number available (USCIS&apos;s part). Yellow: waiting for a number (the
             bulletin&apos;s part). Each release counts what was pending that day, so a month moves with both
