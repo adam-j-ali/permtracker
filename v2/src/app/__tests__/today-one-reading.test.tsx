@@ -59,6 +59,7 @@ const emptyDay = (date: string) => ({
   certifiedCore: null,
   busiestFilingDay: null,
   certifiedByMonth: [],
+  certifiedMedian: null,
 });
 
 describe("today's decisions, one reading on every surface", () => {
