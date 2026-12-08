@@ -240,6 +240,18 @@ def main() -> int:
     r = read("I-140 RFE issued 02/03/2026, RFE responded 03/01/2026", "mixed", p6)
     check(r is not None and r.get("i140_rfe_answered") == "2026-03-01", f"an I-140's own still reads: {r}")
 
+    # A waived interview is no interview: a Reddit timeline's "06/30 Emma said interview waived" was read as an interview
+    # on Jun 30 (a spot check of 20 Reddit records, Dec 7 2026: 9 of 1,659 interview dates sat beside a waiver).
+    p9 = dt.date(2026, 9, 29)
+    timeline = ("My backend timeline:\n05/29 - Silent update\n06/30 Emma said interview waived\n"
+                "09/21 Emma said my case was transferred to San Fernando FO")
+    r = read(timeline, "mixed", p9)
+    check(not r or "interview" not in r, f"a waived interview gives no interview date: {r}")
+    r = read(timeline.replace("interview waived", "my interview has been waived"), "mixed", p9)
+    check(not r or "interview" not in r, f"nor written another way: {r}")
+    r = read(timeline.replace("Emma said interview waived", "Interview at the field office"), "mixed", p9)
+    check(r is not None and r.get("interview") == "2026-06-30", f"a real interview still reads: {r}")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 
