@@ -162,7 +162,7 @@ export const pruneOperationalLogs = internalMutation({
         out.unconfirmedOtherAlerts++;
       }
     }
-    // Stopped browser notifications, STOPPED_PUSH_DAYS after they stopped. An open row's closedAt is
+    // Stopped browser notifications, Telegram follows and evening messages, STOPPED_PUSH_DAYS after they stopped. An open row's closedAt is
     // undefined, which sorts before every number, so the range reads stopped rows only.
     const stoppedBefore = now - STOPPED_PUSH_DAYS * MS_PER_DAY;
     for (const table of [
@@ -173,6 +173,7 @@ export const pruneOperationalLogs = internalMutation({
       "queuePushAlerts",
       "employerPushAlerts",
       "telegramFollows",
+      "telegramDaily",
     ] as const) {
       const old = await ctx.db
         .query(table)
