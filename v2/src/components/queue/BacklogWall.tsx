@@ -3,6 +3,7 @@ import Link from "next/link";
 import { WarningIcon } from "@phosphor-icons/react/ssr";
 
 import { ChartTips } from "@/components/data/ChartTips";
+import { ListPages } from "@/components/ui/list-pages";
 import { formatMonth, formatMonthShort } from "@/lib/dolFormat";
 import type { VolumeAnomaly } from "@/lib/queueAhead";
 import { cn } from "@/lib/utils";
@@ -119,7 +120,7 @@ export function BacklogWall({
             {passedPending === 1 ? "is" : "are"} still open
           </summary>
           <ChartTips label="Earlier filing months, cases still pending by stage">
-          <ol className="space-y-1 border-t-2 border-border px-4 py-3">
+          <ol id="earlier-months" className="space-y-1 border-t-2 border-border px-4 py-3">
             {passed.map((m) => (
               <Fragment key={m.month}>
                 {" "}
@@ -134,7 +135,10 @@ export function BacklogWall({
               </Fragment>
             ))}
           </ol>
-          </ChartTips>
+          </ChartTips>{" "}
+          <div className="px-4 pb-4">
+            <ListPages listId="earlier-months" total={passed.length} perPage={12} phonePerPage={12} paramKey="earlier" noun="months" />
+          </div>
         </details>
       ) : null}
 
