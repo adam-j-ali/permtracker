@@ -195,6 +195,18 @@ describe("/uscis-receipt-blocks: blocks with every number checked", () => {
     expect(container.textContent).not.toContain("IOE09360");
   });
 
+  it("shows the blocks walked whole a page at a time, every card kept in the page, each list on its own address key", async () => {
+    const blocks = Array.from({ length: 30 }, (_, i) => `IOE0937${String(i).padStart(2, "0")}`);
+    getSampleBlocks.mockResolvedValue({ as_of: "2026-11-29", groups: [], by_block: Object.fromEntries(blocks.map((b) => [b, { _walked_share: 1 }])) });
+    getBlockMixes.mockResolvedValue(Object.fromEntries(blocks.map((b) => [b, { "I-765": [{ grp: "approved", status: "", n: 5 }] }])));
+    const { container } = render(await UscisReceiptBlocksPage());
+    expect(container.querySelectorAll("#whole-blocks-list > li")).toHaveLength(30);
+    const rules = [...container.querySelectorAll("style")].map((s) => s.textContent ?? "").join(" ");
+    expect(rules).toContain("#whole-blocks-list > :nth-child(n+25) { display: none; }");
+    expect(rules).toContain("@media (max-width: 639px) { #whole-blocks-list > :nth-child(n+11) { display: none; } }");
+    expect(container.querySelector('nav[aria-label="Pages of blocks"]')).not.toBeNull();
+  });
+
   it("leaves the list out before any block is walked whole", async () => {
     getSampleBlocks.mockResolvedValue({ as_of: "2026-11-29", groups: [], by_block: { IOE09360: { _walked_share: 0.2 } } });
     const { container } = render(await UscisReceiptBlocksPage());
