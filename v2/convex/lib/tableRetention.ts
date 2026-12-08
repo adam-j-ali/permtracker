@@ -70,6 +70,7 @@ export const TABLE_RETENTION: Record<string, { kind: RetentionKind; rule: string
   queuePushAlerts: { kind: "subscription", rule: "deleted STOPPED_PUSH_DAYS (90) after it stops or is told" },
   employerPushAlerts: { kind: "subscription", rule: "deleted STOPPED_PUSH_DAYS (90) after it stops" },
   telegramFollows: { kind: "subscription", rule: "deleted STOPPED_PUSH_DAYS (90) after it stops" },
+  telegramDaily: { kind: "subscription", rule: "deleted STOPPED_PUSH_DAYS (90) after /daily off or /stop closes it" },
   telegramLinks: { kind: "pruned", rule: "used once and deleted, or deleted an hour on (convex/retention.ts)" },
   contactMessages: { kind: "record", rule: "kept, a deleted account's too (owner, Nov 4 2026)" },
   siteReviews: { kind: "record", rule: "kept, a deleted account's too (owner, Nov 4 2026); spam declined" },

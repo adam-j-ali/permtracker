@@ -230,6 +230,24 @@ describe("stopped browser notifications", () => {
     }));
     expect(left).toEqual({ cases: ["open", "recent"], lines: ["open"] });
   });
+
+  it("deletes a Telegram evening message 90 days after it was turned off, and keeps open and recently closed ones", async () => {
+    // Arrange
+    const t = createTestContext();
+    const now = Date.now();
+    await t.run(async (ctx) => {
+      const base = { parts: ["perm"], failures: 0, createdAt: now - 200 * DAY };
+      await ctx.db.insert("telegramDaily", { ...base, chatId: "old", closedAt: now - 91 * DAY });
+      await ctx.db.insert("telegramDaily", { ...base, chatId: "recent", closedAt: now - 30 * DAY });
+      await ctx.db.insert("telegramDaily", { ...base, chatId: "open" });
+    });
+    // Act
+    const out = await t.mutation(internal.retention.pruneOperationalLogs, { now });
+    // Assert
+    expect(out.stoppedPush).toBe(1);
+    const left = await t.run(async (ctx) => (await ctx.db.query("telegramDaily").collect()).map((r) => r.chatId).sort());
+    expect(left).toEqual(["open", "recent"]);
+  });
 });
 
 describe("deleted cases' copies", () => {
