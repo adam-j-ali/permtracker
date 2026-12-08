@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { WithoutSearchParams } from "@/hooks/useUrlSearchParams";
+import { AsylumClockCalculator } from "./AsylumClockCalculator";
+import { CapGapPart, OptDaysPart, OptJobDaysPart } from "./CapGapCalculator";
 import { CaseNumberAnatomy } from "./CaseNumberAnatomy";
+import { CspaCalculator } from "./CspaCalculator";
+import { EadExtensionCalculator } from "./EadExtensionCalculator";
+import { GreenCardFeesCalculator } from "./GreenCardFeesCalculator";
+import { H1bLotteryCalculator } from "./H1bLotteryCalculator";
+import { PermDeadlineCalculator } from "./PermDeadlineCalculator";
 import { H1bMaxOutCalculator } from "./H1bMaxOutCalculator";
 import { I751WindowCalculator } from "./I751WindowCalculator";
 import { N400EarlyFilingCalculator } from "./N400EarlyFilingCalculator";
@@ -41,3 +49,31 @@ export const CitizenshipEarlyFiling: Story = { render: () => <N400EarlyFilingCal
 export const UscisEvidenceRequest: Story = { render: () => <UscisRfeDeadlineCalculator /> };
 
 export const PremiumProcessingClock: Story = { render: () => <PremiumClock /> };
+
+export const WorkPermitExtension: Story = { render: () => <EadExtensionCalculator /> };
+
+export const AsylumClock: Story = { render: () => <AsylumClockCalculator /> };
+
+export const GreenCardFees: Story = { render: () => <GreenCardFeesCalculator /> };
+
+export const CapGap: Story = {
+  render: () => (
+    <div className="space-y-8">
+      <CapGapPart /> <OptJobDaysPart /> <OptDaysPart />
+    </div>
+  ),
+};
+
+export const ChildStatusAge: Story = {
+  render: () => <CspaCalculator employmentCategories={["EB1", "EB2", "EB3"]} familyCategories={["F1", "F2A", "F2B"]} />,
+};
+
+export const LotteryOdds: Story = {
+  render: () => (
+    <WithoutSearchParams>
+      <H1bLotteryCalculator />
+    </WithoutSearchParams>
+  ),
+};
+
+export const PermDeadlines: Story = { render: () => <PermDeadlineCalculator /> };
