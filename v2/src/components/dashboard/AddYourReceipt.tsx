@@ -7,6 +7,7 @@ import { IdentificationCardIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
 import { WIDGET_CONTAINER_CLASSES } from "./widget-primitives";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 /**
  * For someone waiting on their own green card with no receipt in the account yet: the first thing on their dashboard is
@@ -25,8 +26,11 @@ export function AddYourReceipt(): ReactNode {
             Add your USCIS receipt
           </h2>{" "}
           <p className="mt-1 text-sm text-muted-foreground">
-            It&apos;s the number at the top of your I-797 notice, three letters and ten digits. You&apos;ll see its status,
-            every change USCIS makes and how far USCIS has got for your form, and get an email when it moves.
+            <KeepWhole>
+              {"It's the number at the top of your I-797 notice, three letters and ten digits. You'll see its " +
+                "status, every change USCIS makes and how far USCIS has got for your form, and get an email when " +
+                "it moves."}
+            </KeepWhole>
           </p>
         </div>
       </div>{" "}
