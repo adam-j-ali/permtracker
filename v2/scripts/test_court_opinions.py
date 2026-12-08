@@ -315,7 +315,7 @@ def main() -> int:
         crashed = True
     check("a defect crashes", crashed)
 
-    # --- refugee and asylum rulings: their own search and their own list (Adam, Dec 7 2026) ---
+    # --- refugee and asylum rulings: their own search and their own list ---
     url = urllib.parse.unquote_plus(co.search_url("2026-12-07", query=co.REFUGEE_QUERY))
     check("the second search asks for refugee or asylum beside a class or an APA claim",
           '"refugee"' in url and '"asylum"' in url and '"class certification"' in url
