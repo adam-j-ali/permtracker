@@ -27,6 +27,7 @@ import {
   type FiguresState,
 } from "@/components/receipts/ReceiptParts";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
+import { monthYear } from "@convex/lib/months";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
 import { formName, shownStatus, type ReceiptFigures } from "@/lib/myReceipts";
@@ -81,14 +82,24 @@ export function MyReceiptRow({
           <span className={state === "failed" || sampleUnreadable ? "text-data-warn-ink" : ""}>{statusWords}</span>
         </p>
       </div>{" "}
-      {block ? (
+      {block || figures?.reached ? (
         <div>
-          <BlockMixBar mix={block.mix} size="sm" label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block} by status`} />{" "}
-          <p className="mt-1 text-sm text-muted-foreground">
-            <Link href={`/uscis-receipt-blocks/${block.block}${block.form ? `#form=${block.form}` : ""}`} className="link">
-              {`${block.block}: ${formatShareOf(approved, block.mix.total)} approved`}
-            </Link>
-          </p>
+          {block ? (
+            <>
+              <BlockMixBar mix={block.mix} size="sm" label={`The ${block.form ? `${block.form} ` : ""}cases in ${block.block} by status`} />{" "}
+              <p className="mt-1 text-sm text-muted-foreground">
+                <Link href={`/uscis-receipt-blocks/${block.block}${block.form ? `#form=${block.form}` : ""}`} className="link">
+                  {`${block.block}: ${formatShareOf(approved, block.mix.total)} approved`}
+                </Link>
+              </p>
+            </>
+          ) : null}{" "}
+          {figures?.reached ? (
+            // How far USCIS has got for this form: the month most receipts are decided through, against this one.
+            <p className="mt-1 text-sm text-muted-foreground">
+              {`USCIS has decided most ${figures.reached.form}s filed through ${monthYear(figures.reached.reached.month)} (${Math.round(figures.reached.reached.decided * 100)}%)`}
+            </p>
+          ) : null}
         </div>
       ) : (
         <div className="hidden sm:block" aria-hidden="true" />

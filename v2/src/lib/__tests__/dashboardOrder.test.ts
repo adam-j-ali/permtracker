@@ -9,7 +9,7 @@ import { dashboardOrder } from "@/lib/dashboardOrder";
 describe("dashboardOrder", () => {
   it("leads with receipts and follows for an account waiting on its own case", () => {
     const order = dashboardOrder("own-case");
-    expect(order.slice(0, 2)).toEqual(["receipts", "watches"]);
+    expect(order.slice(0, 3)).toEqual(["addReceipt", "receipts", "watches"]);
     expect(order.indexOf("deadlines")).toBeGreaterThan(order.indexOf("watches"));
   });
 
@@ -19,10 +19,11 @@ describe("dashboardOrder", () => {
     }
   });
 
-  it("shows every part to everyone, each once", () => {
+  it("shows every part to everyone, each once, the add-a-receipt box only to someone waiting on their own case", () => {
     const own = dashboardOrder("own-case");
     const practice = dashboardOrder("practice");
-    expect([...own].sort()).toEqual([...practice].sort());
+    expect([...own].filter((p) => p !== "addReceipt").sort()).toEqual([...practice].sort());
+    expect(practice).not.toContain("addReceipt");
     expect(new Set(own).size).toBe(own.length);
   });
 });

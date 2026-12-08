@@ -18,6 +18,7 @@ import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { CarriedCaseCard } from "@/components/dashboard/CarriedCaseCard";
 import { CountCasesAsk } from "@/components/dashboard/CountCasesAsk";
+import { AddYourReceipt } from "@/components/dashboard/AddYourReceipt";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { audienceOf } from "@/lib/audience";
@@ -29,6 +30,11 @@ const NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
 /** Each dashboard part, placed by `dashboardOrder`. A server a release behind lacks some queries: those parts sit in a
  * boundary so the dashboard keeps everything else. */
 const PARTS: Record<DashboardPart, ReactNode> = {
+  addReceipt: (
+    <ErrorBoundary fallback={<></>}>
+      <AddYourReceipt />
+    </ErrorBoundary>
+  ),
   deadlines: <DeadlineHeroWidget />,
   countAsk: (
     <ErrorBoundary fallback={<></>}>

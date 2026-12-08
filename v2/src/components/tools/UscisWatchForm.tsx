@@ -41,9 +41,12 @@ export function UscisWatchForm({
   receipt,
   source,
   className,
+  defaultEmail,
 }: {
   /** The receipt the page already read. Without it the form asks for one. */
   receipt?: string;
+  /** A signed-in account's own address, filled in for it (still editable). */
+  defaultEmail?: string;
   /** Which page, for the sign-up's `source`. */
   source: string;
   className?: string;
@@ -54,7 +57,7 @@ export function UscisWatchForm({
   const dolId = useId();
   const noteId = useId();
   const newsId = useId();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(defaultEmail ?? "");
   const [typedReceipt, setTypedReceipt] = useState("");
   const [dol, setDol] = useState("");
   const [news, setNews] = useState(false);

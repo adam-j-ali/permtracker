@@ -118,4 +118,19 @@ describe("MyReceiptsWidget", () => {
     // A receipt the sample never saw has no road to open.
     expect(screen.getAllByText(/Its road so far: /)).toHaveLength(1);
   });
+
+  it("says how far USCIS has got for each receipt's form", async () => {
+    const reached = {
+      form: "I-485",
+      name: "green card",
+      asOf: "2026-12-07",
+      reached: { month: "2026-03", counted: 51005, decided: 0.52, low: 0.51, high: 0.53 },
+      next: { month: "2026-04", counted: 48000, decided: 0.36, low: 0.35, high: 0.37 },
+      blocks: null,
+    };
+    const withReached = { ...FIGURES, figures: { ...FIGURES.figures, IOE0000000001: { ...FIGURES.figures.IOE0000000001, reached } } };
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(withReached), { status: 200 }));
+    render(<MyReceiptsWidget />);
+    expect(await screen.findByText("USCIS has decided most I-485s filed through March 2026 (52%)")).toBeInTheDocument();
+  });
 });
