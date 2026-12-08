@@ -17,10 +17,11 @@ import * as bars from "@/components/data/BarRows.stories";
 import * as plate from "@/components/tools/FigurePlate.stories";
 import * as scroll from "@/components/ui/scroll-box.stories";
 import * as pages from "@/components/ui/list-pages.stories";
+import * as pageParts from "@/components/data/PageParts.stories";
 
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
