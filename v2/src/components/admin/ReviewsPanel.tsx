@@ -18,6 +18,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { DECLINE_NOTE_MAX } from "@convex/lib/siteReview";
 import { choiceVariants } from "@/components/ui/choice";
+import { PagedList } from "@/components/ui/paged-list";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export type ReviewsData = FunctionReturnType<typeof api.siteReviews.listForAdmin>;
@@ -312,13 +313,14 @@ export function ReviewsPanel({ data }: { data: ReviewsData | undefined }) {
           Decline only spam, abuse or a review of something else, never a review for its stars. An approved review shows
           on /reviews and the homepage within about 10 minutes.
         </p>{" "}
-        {data.waiting.length ? (
-          <ul className="mt-4 space-y-4">
-            {data.waiting.map((r) => (
-              <ReviewCard key={r._id} r={r} />
-            ))}
-          </ul>
-        ) : null}
+        <PagedList
+          className="mt-4"
+          listClassName="space-y-4"
+          items={data.waiting}
+          noun="reviews"
+          label="Reviews waiting"
+          render={(r) => <ReviewCard key={r._id} r={r} />}
+        />
       </section>
       )}{" "}
       {filter === "waiting" ? null : (
@@ -327,11 +329,15 @@ export function ReviewsPanel({ data }: { data: ReviewsData | undefined }) {
           {filter === "posted" ? "Posted on the site" : filter === "declined" ? "Declined or kept off" : "Decided"}
         </h2>{" "}
         {decidedShown.length ? (
-          <ul className="mt-4 space-y-4">
-            {decidedShown.map((r) => (
-              <ReviewCard key={r._id} r={r} />
-            ))}
-          </ul>
+          <PagedList
+            key={filter}
+            className="mt-4"
+            listClassName="space-y-4"
+            items={decidedShown}
+            noun="reviews"
+            label="Decided reviews"
+            render={(r) => <ReviewCard key={r._id} r={r} />}
+          />
         ) : (
           <p className="mt-1 text-sm text-muted-foreground">None here yet.</p>
         )}

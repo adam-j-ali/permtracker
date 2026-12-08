@@ -8,6 +8,7 @@ import { useAdminAuth } from "@/lib/admin/adminAuth";
 import { ShieldIcon, WarningCircleIcon as AlertCircle } from "@phosphor-icons/react";
 import { AdminStatsGrid } from "@/components/admin/AdminStatsGrid";
 import { UsersTable } from "@/components/admin/UsersTable";
+import { useListSize } from "@/components/ui/pagination";
 import { ActivityPanel, DigestPanel, SubscriptionsPanel } from "@/components/admin/SignalsPanel";
 import { BudgetPools, DeliveryPanel } from "@/components/admin/DeliveryPanel";
 import { AdminTabs } from "@/components/admin/AdminTabs";
@@ -32,6 +33,8 @@ export default function AdminDashboardClient() {
 
   // Server-side pagination state
   const [page, setPage] = useState(0);
+  // The users table's page: 25 rows on a wide screen, 10 on a phone, until the reader picks.
+  const usersPer = useListSize();
   const [sortField, setSortField] = useState<string>("lastActivity");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [search, setSearch] = useState("");
@@ -51,7 +54,7 @@ export default function AdminDashboardClient() {
     api.admin.getAdminDashboardData,
     isSigningOut || authLoading || !isAdmin ? "skip" : {
       page,
-      pageSize: 25,
+      pageSize: usersPer.size,
       sortBy: sortField,
       sortOrder,
       search: debouncedSearch || undefined,
@@ -217,6 +220,12 @@ export default function AdminDashboardClient() {
                   totalPages={data.totalPages}
                   page={data.page}
                   onPageChange={handlePageChange}
+                  perPage={usersPer.size}
+                  perOptions={usersPer.options}
+                  onPerPage={(n) => {
+                    usersPer.setSize(n);
+                    setPage(0);
+                  }}
                   sortField={sortField}
                   sortOrder={sortOrder}
                   onSortChange={handleSortChange}

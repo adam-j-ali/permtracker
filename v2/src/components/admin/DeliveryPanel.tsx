@@ -29,6 +29,7 @@ import type { api } from "@convex/_generated/api";
 import { between } from "./elapsed";
 import { entityHref } from "@/lib/entityPayload";
 import { cn } from "@/lib/utils";
+import { PagedList } from "@/components/ui/paged-list";
 
 export type Delivery = FunctionReturnType<typeof api.adminDelivery.getDelivery>;
 
@@ -233,8 +234,7 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
             <div aria-hidden="true" className={cn("hidden gap-x-4 bg-muted px-3 py-2 text-sm font-bold lg:grid", ALERT_COLS)}>
               <span>When</span> <span>Signed up</span> <span>To</span> <span>What</span> <span>State</span>
             </div>{" "}
-            <ul className="divide-y-2 divide-border">
-              {data.recent.map((r, i) => (
+            <PagedList listClassName="divide-y-2 divide-border" items={data.recent} noun="alerts" label="Recent alerts" render={(r, i) => (
                 <li
                   key={`${r.email}-${r.createdAt}-${i}`}
                   className={cn("grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-3 py-3 text-sm lg:py-2", ALERT_COLS)}
@@ -281,8 +281,7 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
                     )}{" "}
                   </div>
                 </li>
-              ))}
-            </ul>
+              )} />
           </div>
           </>
         )}
@@ -303,8 +302,7 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
           </p>
         ) : null}{" "}
         {data.follows.top.length > 0 ? (
-          <ol className="mt-4 divide-y divide-border border-y-2 border-border">
-            {data.follows.top.map((f) => (
+          <PagedList as="ol" listClassName="mt-4 divide-y divide-border border-y-2 border-border" items={data.follows.top} noun="employers" label="Most followed employers" render={(f) => (
               <li key={f.slug} className="flex items-baseline justify-between gap-3 py-2 text-sm">
                 <Link href={entityHref("employer", f.slug)} className="link min-w-0 [overflow-wrap:anywhere]">
                   {f.name}
@@ -312,8 +310,7 @@ export function DeliveryPanel({ data }: { data: Delivery }) {
                 {/* The count keeps its line; a long employer name is what wraps. */}
                 <span className="shrink-0 whitespace-nowrap tabular-nums">{`${formatInt(f.followers)} following`}</span>
               </li>
-            ))}
-          </ol>
+            )} />
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">No one follows an employer yet. The form is on every employer page.</p>
         )}
