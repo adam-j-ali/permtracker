@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { nextSort, sortRows, type SortColumn, type SortState } from "@/lib/tableSort";
 import { SortableHeader } from "./SortableHeader";
+import { WageProposalTable } from "./WageProposalTable";
 
 interface Row {
   employer: string;
@@ -53,3 +54,17 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Sortable: Story = {};
+
+export const WageLevelsUnderTheProposal: Story = {
+  render: () => (
+    <WageProposalTable
+      stage={{ sentToReview: null, finalPublished: null }}
+      levels={[
+        { level: "I", hourly: 45.1, yearly: 93808 },
+        { level: "II", hourly: 54.2, yearly: 112736 },
+        { level: "III", hourly: 63.3, yearly: 131664 },
+        { level: "IV", hourly: 72.4, yearly: 150592 },
+      ]}
+    />
+  ),
+};
