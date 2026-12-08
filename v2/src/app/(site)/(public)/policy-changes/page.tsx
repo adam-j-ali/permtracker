@@ -197,7 +197,7 @@ export default async function PolicyChangesPage() {
               {ledger.announcementsSince ? `, back to ${ledger.announcementsSince.slice(0, 4)}` : ""}. A change
               often appears here before it reaches the Federal Register.
             </p>{" "}
-            <OflcArchive feed={feed} list="agencies" today={today} />
+            <OflcArchive feed={feed} list="agencies" today={today} explainers={explainers} />
           </section>{" "}
 
           {feed.decisions.length > 0 ? (
@@ -207,7 +207,7 @@ export default async function PolicyChangesPage() {
                 {feed.decisions.length} federal court opinions and decisions of DOL&apos;s Board of Alien Labor
                 Certification Appeals on these programs, newest first. A person named in a case is shown by initials.
               </p>{" "}
-              <OflcArchive feed={feed} list="decisions" today={today} />
+              <OflcArchive feed={feed} list="decisions" today={today} explainers={explainers} />
             </section>
           ) : null}{" "}
 
@@ -219,7 +219,7 @@ export default async function PolicyChangesPage() {
                 challenge a rule or a practice for a whole group, kept apart from the work-visa decisions above. A
                 person named in a case is shown by initials.
               </p>{" "}
-              <OflcArchive feed={feed} list="refugee" today={today} />
+              <OflcArchive feed={feed} list="refugee" today={today} explainers={explainers} />
             </section>
           ) : null}{" "}
 

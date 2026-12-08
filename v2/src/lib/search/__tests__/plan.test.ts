@@ -584,6 +584,24 @@ describe("programs and a date range with no status (Dec 8 2026)", () => {
     expect((db.prepare(plan.countSql).get(...(plan.countArgs as never[])) as { n: number }).n).toBe(run(lettered).total);
   });
 
+  it("sorts oldest first in the date index's own order when the range rules out a missing date", () => {
+    // Live, Dec 8 2026: PERM under "A" for a year, oldest first, took 2.15 s, since "filed_on IS NULL" first in the order
+    // made SQLite sort every case in the range; in the index's order it took 0.03 s.
+    // Arrange
+    const oldest = q({ ...ranged, letters: ["G"], sort: "filed-asc" });
+    // Act
+    const plan = planList(oldest, "case_search");
+    // Assert
+    expect(plan.sql).toMatch(/ORDER BY filed_on ASC, case_number ASC/);
+    const shown = db.prepare(`EXPLAIN QUERY PLAN ${plan.sql}`).all(...plan.args).map((r) => String((r as { detail: string }).detail)).join(" ");
+    expect(shown).not.toMatch(/TEMP B-TREE/);
+    const got = (db.prepare(plan.sql).all(...plan.args) as { case_number: string }[]).map((r) => r.case_number);
+    const before = plan.sql.replace("ORDER BY filed_on ASC", "ORDER BY filed_on IS NULL, filed_on ASC");
+    expect(got).toEqual((db.prepare(before).all(...plan.args) as { case_number: string }[]).map((r) => r.case_number));
+    // No range: a case with no filing date still goes last.
+    expect(planList(q({ programs: ["perm"], sort: "filed-asc" }), "case_search").sql).toMatch(/filed_on IS NULL, filed_on ASC/);
+  });
+
   it("leaves a status, a sort by the other date or no range as they were", () => {
     expect(planList(q({ ...ranged, groups: ["approved"] }), "case_search").sql).not.toMatch(/\+program/);
     expect(planList(q({ ...ranged, sort: "decided-desc" }), "case_search").sql).not.toMatch(/\+program/);

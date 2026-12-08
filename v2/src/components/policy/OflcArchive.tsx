@@ -14,14 +14,25 @@ const NOUN: Record<ArchiveList, string> = { agencies: "announcement", decisions:
  * year's count. A year's lines load when a reader opens it (ArchiveYear), and
  * the search box above finds every one of them.
  */
-export function OflcArchive({ feed, list, today }: { feed: PolicyFeed; list: ArchiveList; today: string }) {
+export function OflcArchive({
+  feed,
+  list,
+  today,
+  explainers,
+}: {
+  feed: PolicyFeed;
+  list: ArchiveList;
+  today: string;
+  /** Our own article on a document, by its number (docExplainers), linked from its row. */
+  explainers?: ReadonlyMap<string, string>;
+}) {
   const { recent, years } = foldArchive(archiveItems(feed, list), ARCHIVE_LEAD[list]);
 
   return (
     <>
       <div className="mt-6 border-border bg-card border">
         {recent.map((n) => (
-          <DocRow key={n.documentNumber} doc={n} today={today} />
+          <DocRow key={n.documentNumber} doc={n} today={today} explainer={explainers?.get(n.documentNumber)} />
         ))}
       </div>{" "}
       {years.length > 0 ? (

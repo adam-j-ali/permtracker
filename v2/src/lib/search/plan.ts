@@ -393,6 +393,17 @@ const ORDER: Record<Sort, string> = {
 const NEEDS_DECISION: readonly Sort[] = ["decided-desc", "decided-asc", "days-asc", "days-desc"];
 
 /**
+ * The list's order. A range on the sort's own date rules out a missing one, so oldest first drops its "missing last"
+ * term and the date index gives the order (Dec 8 2026, live: PERM under "A" for a year, oldest first, 2.15 s sorting
+ * every case in the range, 0.03 s in the index's order).
+ */
+function orderOf(sort: Sort, q: SearchQuery): string {
+  if (sort === "filed-asc" && (q.filedFrom || q.filedTo)) return "filed_on ASC, case_number ASC";
+  if (sort === "decided-asc" && (q.decidedFrom || q.decidedTo)) return "decided_on ASC, case_number ASC";
+  return ORDER[sort];
+}
+
+/**
  * One page of cases and the count of every match. `broadWords`: the words match over BROAD_WORDS cases here;
  * `broadAttrs`: the states, occupations or visas match over BROAD_ATTRS (planAttributeCount).
  */
@@ -435,7 +446,7 @@ export function planList(
     ? `, (SELECT m.from_status || '|' || m.to_status || '|' || m.day FROM ${table}_moves AS m WHERE m.program = ${table}.program AND m.case_number = ${table}.case_number${moved.clause ? ` AND ${moved.clause.slice("WHERE ".length)}` : ""} ORDER BY m.changed_at DESC LIMIT 1) AS moved`
     : "";
   return {
-    sql: `SELECT *${movedColumn} FROM ${table} ${where.clause} ORDER BY ${ORDER[sort]} LIMIT ? OFFSET ?`,
+    sql: `SELECT *${movedColumn} FROM ${table} ${where.clause} ORDER BY ${orderOf(sort, q)} LIMIT ? OFFSET ?`,
     args: [...(moved ? moved.args : []), ...where.args, q.per, (q.page - 1) * q.per],
     countSql: counted
       ? `SELECT COALESCE(SUM(n), 0) AS n FROM ${table}_counts ${counted.clause}`
