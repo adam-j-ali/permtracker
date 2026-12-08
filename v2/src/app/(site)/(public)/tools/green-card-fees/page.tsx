@@ -77,7 +77,8 @@ export default function GreenCardFeesPage() {
           The attorney, the recruitment and the medical exam aren&apos;t in it, and the page says so.
         </p>
       </header>
-      <section data-embed="green-card-fees" className="mt-10">
+      {/* The calculator is the answer; it opens with a choice, which the first-screen check counts by this mark. */}
+      <section data-embed="green-card-fees" className="mt-10" data-answer="">
         <GreenCardFeesCalculator />
       </section>
       <section className="mt-12">

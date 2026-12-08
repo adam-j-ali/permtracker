@@ -61,7 +61,7 @@ export default async function LayoffsPage() {
         </MoreText>
       </header>
 
-      <section className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
+      <section className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0" data-answer="">
         <div className="bg-tint p-5 border-2 shadow-hard border-border">
           <p className="text-sm text-muted-foreground">Notices held{asOf ? `, to ${formatAsOf(asOf)}` : ""}</p>{" "}
           <p className="mt-1 font-heading text-3xl font-bold tabular-nums">{totals.notices.toLocaleString("en-US")}</p>

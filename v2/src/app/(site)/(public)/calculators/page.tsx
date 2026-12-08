@@ -122,7 +122,7 @@ export default function CalculatorsPage() {
       </header>
     </div>{" "}
     {/* Every calculator, stretch by stretch, each band showing one of them answered. */}
-    <div className="mt-10">
+    <div className="mt-10" data-answer="">
       <CalculatorTour />
     </div>{" "}
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">

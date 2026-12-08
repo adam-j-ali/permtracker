@@ -134,9 +134,7 @@ export default async function PriorityDateCalculatorPage() {
           cutoffs, and which way those cutoffs have been moving.
         </p>
       </header>
-      <ConsularPauseNote className="mt-6" />{" "}
-
-      <section data-embed="priority-date" className="mt-10">
+      <section data-embed="priority-date" className="mt-8">
         <PriorityDateEstimator
           bulletins={bulletins}
           categoryCodes={categoryCodes}
@@ -145,7 +143,10 @@ export default async function PriorityDateCalculatorPage() {
           currentEmploymentChart={uscis?.employment ?? null}
           provenance={provenance}
         />
-      </section>
+      </section>{" "}
+      {/* The pause qualifies the answer (a date current abroad isn't an interview yet): it follows the tool, so the box
+          comes first on a phone. */}
+      <ConsularPauseNote className="mt-6" />
 
       {board ? (
         <section data-embed="visa-bulletin" className="mt-12">

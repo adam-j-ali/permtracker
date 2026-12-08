@@ -244,7 +244,7 @@ export default async function UscisRfeRatesPage() {
         </p>
       </header>
 
-      <section id="h1b-now" className="mt-10 scroll-mt-24" aria-labelledby="h1b-now-title">
+      <section id="h1b-now" className="mt-10 scroll-mt-24" aria-labelledby="h1b-now-title" data-answer="">
         <h2 id="h1b-now-title" className="font-heading text-2xl font-bold">
           <KeepWhole>{"H-1B, FY"}</KeepWhole>{h1b.fy} so far
         </h2>{" "}

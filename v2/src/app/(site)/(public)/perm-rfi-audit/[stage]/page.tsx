@@ -252,6 +252,7 @@ export default async function StagePage({ params }: { params: Promise<{ stage: s
         <IndexHeader
           title={`PERM ${stageInSentence(status)}`}
           lede={lede}
+          ledeAnswers
           figures={listing === "list" ? figures : []}
           aside={
             entry?.deadline ? (

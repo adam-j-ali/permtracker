@@ -112,11 +112,12 @@ export default async function GreenCardLinePage() {
           It also shows what that means in years at the pace the line got green cards last year.
         </p>
       </header>
-      <ConsularPauseNote className="mt-6" />{" "}
-
-      <section className="mt-10">
+      <section className="mt-8">
         <GreenCardLine snapshot={snapshot} pace={pace} filingPace={filingPace} paceMonth={board?.lastMonth ?? null} check={check} />
       </section>{" "}
+      {/* The pause qualifies the answer (a date current abroad isn't an interview yet): it follows the tool, so the box
+          comes first on a phone. */}
+      <ConsularPauseNote className="mt-6" />{" "}
 
       <StepBothSources here="/tools/green-card-line" groups={["i485"]} />{" "}
       <section className="mt-12">

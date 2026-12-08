@@ -147,7 +147,8 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               ))}
             </ul>
           </nav>{" "}
-          <section aria-labelledby="day-totals" className="mt-6">
+          {/* The day's totals are the page's answer: how many USCIS approved, denied or asked about that day. */}
+          <section aria-labelledby="day-totals" className="mt-6" data-answer="">
             <h2 id="day-totals" className="sr-only">
               {`Decisions on ${dayName(ask.day)}`}
             </h2>{" "}

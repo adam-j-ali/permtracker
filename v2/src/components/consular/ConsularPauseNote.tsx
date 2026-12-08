@@ -48,7 +48,8 @@ export function ConsularPauseNote({
     );
   }
   return (
-    <section aria-labelledby="pause-status" style={INK_LINKS} className={cn("border-l-4 border-data-warn-ink bg-soft-warn p-5 sm:p-6", className)}>
+    // The full panel is the consulate pages' headline answer (interviews paused, since when, State's words).
+    <section aria-labelledby="pause-status" style={INK_LINKS} className={cn("border-l-4 border-data-warn-ink bg-soft-warn p-5 sm:p-6", className)} data-answer="">
       <h2 id="pause-status" className="flex items-center gap-2 font-heading text-xl font-bold">
         <WarningCircleIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 text-data-warn-ink" /> Interviews paused
         since {pause.sinceLabel}

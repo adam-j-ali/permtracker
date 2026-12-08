@@ -81,13 +81,10 @@ function Movement({ cell }: { cell: BoardCell | null }) {
 
 function Board({ cells, title, note }: { cells: BoardCell[]; title: string; note: string }) {
   return (
-    <section className="mt-10">
+    // Each chart, its title and what it means: the page's answer, so the first-screen check counts its start.
+    <section className="mt-10" data-answer="">
       <h2 className="font-heading text-2xl font-bold tracking-tight">{title}</h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">{note}</p>{" "}
-      <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-        Each bar is the cutoff&apos;s pace: full means it kept up with the calendar, half means it moved six months
-        a year, red means it ended further back than it started.
-      </p>{" "}
       <ScrollBox label={title} className="mt-4 overscroll-x-none">
         <table className="w-full min-w-[720px] border-t-2 border-[var(--object-border)] text-sm">
           <thead className="dark border-b border-black bg-[#141414] text-foreground">
@@ -116,7 +113,12 @@ function Board({ cells, title, note }: { cells: BoardCell[]; title: string; note
             ))}
           </tbody>
         </table>
-      </ScrollBox>
+      </ScrollBox>{" "}
+      {/* The legend after the cutoffs: on a phone the chart comes right under its title and meaning. */}
+      <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+        Each bar is the cutoff&apos;s pace: full means it kept up with the calendar, half means it moved six months
+        a year, red means it ended further back than it started.
+      </p>
     </section>
   );
 }
@@ -158,8 +160,6 @@ export default async function FamilyBulletinPage() {
             ? `Every family cutoff State printed in ${board.bulletinCount} bulletins from ${formatMonth(board.firstMonth)} to ${formatMonth(board.lastMonth)}, by category and country: how far each moved, and every month it went backwards.`
             : "The family charts are being read from the bulletin archive. Check back shortly."}
         </p>{" "}
-        <UscisChartNote charts={uscisCharts} only="family" className="mt-6" />
-        <ConsularPauseNote className="mt-6" />{" "}
       </header>
 
       {board ? (
@@ -169,6 +169,10 @@ export default async function FamilyBulletinPage() {
             title={`Final action dates, ${formatMonth(board.lastMonth)}`}
             note="The cutoff a priority date has to be earlier than for the case to be approved. Movement is measured across the months held, and a retrogression is any month the date went backwards."
           />
+          {/* The final action dates first on a phone; which chart USCIS takes and the consulate pause come before the
+              dates for filing they qualify. */}
+          <UscisChartNote charts={uscisCharts} only="family" className="mt-8" />
+          <ConsularPauseNote className="mt-6" />{" "}
           <Board
             cells={board.datesForFiling}
             title={`Dates for filing, ${formatMonth(board.lastMonth)}`}

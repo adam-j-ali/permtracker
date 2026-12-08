@@ -66,7 +66,8 @@ export default function WhichGreenCardPage() {
         </p>
       </header>
 
-      <section className="mt-10">
+      {/* The questions are the tool: its first ones are choices, which the first-screen check counts by this mark. */}
+      <section className="mt-10" data-answer="">
         <VisaChooser />
       </section>
 

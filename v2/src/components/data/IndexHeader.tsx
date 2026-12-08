@@ -81,12 +81,15 @@ export function IndexHeader({
   figures = [],
   aside,
   className,
+  ledeAnswers = false,
 }: {
   title: string;
   lede: ReactNode;
   figures?: IndexFigure[];
   aside?: ReactNode;
   className?: string;
+  /** The lede states the page's answer (a count today): marked so the first-screen check counts it. */
+  ledeAnswers?: boolean;
 }) {
   return (
     // Two columns by the header's own width, never the screen's: beside the data rail a 1024px screen leaves the
@@ -99,7 +102,9 @@ export function IndexHeader({
           same line: one of them always stood over empty space, and the figures broke two and one. */}
       <div className="[&>*]:min-w-0">
         <h1 className="text-balance font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{title}</KeepWhole></h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">{keepWhole(lede)}</p>{" "}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft" data-answer={ledeAnswers ? "" : undefined}>
+          {keepWhole(lede)}
+        </p>{" "}
         {aside ? <div className="mt-6 max-w-3xl">{aside}</div> : null}{" "}
         <IndexFigures figures={figures} className="mt-6" />
       </div>{" "}

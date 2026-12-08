@@ -280,19 +280,6 @@ export default async function VisaBulletinPage() {
           {monthLabel(series[0]!.bulletinMonth)}.
         </span>
       </p>{" "}
-      <p className="mt-3 max-w-3xl text-lg leading-relaxed">
-        {waiting
-          ? `The ${monthLabel(next)} bulletin isn't out yet: State's page didn't list it when we last checked (${emailStamp(waiting.checkedAt)}).`
-          : `The ${monthLabel(next)} bulletin usually comes out in ${dueIn}.`}{" "}
-        {release?.halfBy
-          ? `Half of past bulletins were out by the ${ordinal(release.halfBy)} of the month before${release.ninetyBy ? `, and nine in ten by the ${ordinal(release.ninetyBy)}` : ""}.`
-          : null}{" "}
-        <a href="#bulletin-release" className="link font-bold">
-          When it comes out
-        </a>
-      </p>{" "}
-      <UscisChartNote charts={uscisCharts} className="mt-6" />
-      <ConsularPauseNote className="mt-6" />{" "}
 
       {latestMoves.some((s) => s.rows.some((r) => r.move)) ? (
         <>
@@ -344,6 +331,21 @@ export default async function VisaBulletinPage() {
           </ScrollBox>
         </>
       ) : null}
+      {/* What the bulletin did comes first on a phone; when the next one comes out, the chart USCIS takes and the
+          consulate pause follow it, each qualifying the dates just shown. */}
+      <p className="mt-8 max-w-3xl text-lg leading-relaxed">
+        {waiting
+          ? `The ${monthLabel(next)} bulletin isn't out yet: State's page didn't list it when we last checked (${emailStamp(waiting.checkedAt)}).`
+          : `The ${monthLabel(next)} bulletin usually comes out in ${dueIn}.`}{" "}
+        {release?.halfBy
+          ? `Half of past bulletins were out by the ${ordinal(release.halfBy)} of the month before${release.ninetyBy ? `, and nine in ten by the ${ordinal(release.ninetyBy)}` : ""}.`
+          : null}{" "}
+        <a href="#bulletin-release" className="link font-bold">
+          When it comes out
+        </a>
+      </p>{" "}
+      <UscisChartNote charts={uscisCharts} className="mt-6" />
+      <ConsularPauseNote className="mt-6" />{" "}
 
       <h2 className="mt-12 font-heading text-2xl font-bold tracking-tight">
         What earlier {monthName(targetMonth)} bulletins did, by category

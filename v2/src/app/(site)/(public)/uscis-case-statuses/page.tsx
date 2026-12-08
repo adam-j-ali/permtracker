@@ -75,7 +75,8 @@ export default function UscisCaseStatusesPage() {
           <span className="text-soft">explains why statuses read the way they do and what one can&apos;t tell you.</span>
         </p>
       </header>{" "}
-      <nav aria-label="The ten kinds" className="mt-8">
+      {/* The ten kinds every status comes down to: the page's answer, each a jump to its statuses. */}
+      <nav aria-label="The ten kinds" className="mt-8" data-answer="">
         <ul className="flex flex-wrap gap-2">
           {USCIS_STATUS_GROUPS.map((g) => (
             <li key={g.key}>

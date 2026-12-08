@@ -123,16 +123,6 @@ export default async function NvcWaitingListPage() {
           National Visa Center, by category.
         </p>
       </header>
-      <ConsularPauseNote className="mt-6" />{" "}
-
-      <div className="mt-8 border-l-4 border-primary bg-card p-5 shadow-hard">
-        <p className="text-base leading-relaxed">
-          <b className="font-bold">Consular cases only, families included.</b> Everyone adjusting status inside the US
-          is left out, so for employment categories it understates demand (&ldquo;significantly&rdquo;, in
-          State&apos;s words). Consulates also remove cases unlikely to move, so the list shrinks for reasons other
-          than visas issued.
-        </p>
-      </div>
 
       {!wl || !newest ? (
         <p className="mt-10 max-w-2xl text-base text-soft">
@@ -149,7 +139,7 @@ export default async function NvcWaitingListPage() {
         </p>
       ) : (
         <>
-          <section className="mt-10" aria-labelledby="totals">
+          <section className="mt-10" aria-labelledby="totals" data-answer="">
             <h2 id="totals" className="sr-only">
               Totals
             </h2>
@@ -172,7 +162,17 @@ export default async function NvcWaitingListPage() {
                 </Fragment>
               ))}
             </dl>
-          </section>
+          </section>{" "}
+          {/* The totals first on a phone; who they leave out and the consulate pause follow, qualifying them. */}
+          <div className="mt-8 border-l-4 border-primary bg-card p-5 shadow-hard">
+            <p className="text-base leading-relaxed">
+              <b className="font-bold">Consular cases only, families included.</b> Everyone adjusting status inside the US
+              is left out, so for employment categories it understates demand (&ldquo;significantly&rdquo;, in
+              State&apos;s words). Consulates also remove cases unlikely to move, so the list shrinks for reasons other
+              than visas issued.
+            </p>
+          </div>
+          <ConsularPauseNote className="mt-6" />{" "}
 
           <section className="mt-12" aria-labelledby="employment">
             <h2 id="employment" className="font-heading text-2xl font-bold">
