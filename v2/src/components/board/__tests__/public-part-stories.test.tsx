@@ -4,7 +4,9 @@
  * from its part's props fails here, not only in a Storybook build nobody runs on a push.
  *
  * The public forms post through the site's form relay and draw nothing without a Convex address, so the address is
- * set here as Storybook's environment sets it, and every form story draws its form.
+ * set here as Storybook's environment sets it, and every form story draws its form. The browser notification boxes
+ * draw only in a browser that takes push messages and with the site's push key set; the test's DOM takes none, so
+ * it's given the two names the box looks for, and the key, as a browser that does.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -34,16 +36,22 @@ import * as lists from "@/components/ui/lists.stories";
 import * as choices from "@/components/ui/choices.stories";
 import * as linksAndPictures from "@/components/ui/links-and-pictures.stories";
 import * as alertForms from "@/components/tools/AlertForms.stories";
+import * as otherChannels from "@/components/tools/OtherChannels.stories";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example-123.convex.cloud");
+  vi.stubEnv("NEXT_PUBLIC_VAPID_PUBLIC_KEY", "story-key");
+  vi.stubGlobal("PushManager", class {});
+  Object.defineProperty(navigator, "serviceWorker", { value: {}, configurable: true });
 });
 afterAll(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, "serviceWorker");
 });
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms, otherChannels };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
@@ -62,12 +70,18 @@ describe("the shared public parts' stories", () => {
     expect(screen.getByRole("figure", { name: "From July 21, filed, to October 20, decided" })).toBeTruthy();
   });
 
-  it("draws every alert form, none left out for want of an address", () => {
+  it("draws every alert form and every other channel, none left out for want of an address", () => {
     const forms = composeStories(alertForms);
     for (const Story of [forms.OneCase, forms.ManyCases, forms.BulletinLine, forms.ReceiptToType, forms.WeeklySummary]) {
       const { container, unmount } = render(<Story />);
       expect(container.querySelector("form")).not.toBeNull();
       unmount();
     }
+    const { BrowserNotifications, TelegramForEveryKind } = composeStories(otherChannels);
+    render(<BrowserNotifications />);
+    expect(screen.getAllByText(/^Or a browser notification/)).toHaveLength(6);
+    cleanup();
+    render(<TelegramForEveryKind />);
+    expect(screen.getAllByText("Or a Telegram message")).toHaveLength(5);
   });
 });
