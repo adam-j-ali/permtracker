@@ -70,11 +70,16 @@ HEADERS = {
     "datCreatedOn datModifiedOn Comments",
     "tblLookUp_Appln.csv": "idnAppln strcode strdescription strAllowedCaseTypes strAllowedDecisionCodes "
     "datCreatedOn datModifiedOn blnActive",
+    "tblLookupJudge.csv": "idnJudge JUDGE_CODE JUDGE_NAME JUDGE_ST_ADDRESS JUDGE_CITY JUDGE_STATE JUDGE_ZIP_1 JUDGE_ZIP_2 "
+    "JUDGE_PHONE_NO datCreatedOn datModifiedOn blnActive blnSkippedOnWheel blnLastOnWheel blnSkippedOnWheelMA "
+    "blnLastOnWheelMA intOrderMA intOrderMM",
 }
 FOLDER = "EOIR Case Data 2026-1101"
 WHERE = {name: f"{FOLDER}/{'Lookup' if 'lookup' in name.lower() else 'EOIR Case Data'}/{name}" for name in HEADERS}
 # Things that identify a person, a case or a judge in the rows below; none may reach the stored figures.
 JUDGE, NATION, LANGUAGE, ATTORNEY = "QZJ", "ZQ", "QQZ", "ATTYQZ9"
+# The judge's own lookup row: the name is kept with the judge's figures; the street and phone never are.
+JUDGE_NAME, JUDGE_STREET, JUDGE_PHONE = "DOE, JANE Q", "100 QZSTREET", "5550100999"
 CASE0, PROC0 = 9_100_000, 8_200_000
 
 
@@ -198,6 +203,10 @@ def lookups(decisions: list[dict] | None = None) -> dict[str, bytes]:
         "tblLookUp_Appln.csv": tsv("tblLookUp_Appln.csv", [
             {"idnAppln": 38, "strcode": eoir.ASYLUM_CODE, "strdescription": eoir.ASYLUM_NAME},
             {"idnAppln": 29, "strcode": "WCAT", "strdescription": "WITHHOLDING-CONVENTION AGAINST TORTURE"}]),
+        "tblLookupJudge.csv": tsv("tblLookupJudge.csv", [
+            {"idnJudge": 1, "JUDGE_CODE": JUDGE, "JUDGE_NAME": JUDGE_NAME, "JUDGE_ST_ADDRESS": JUDGE_STREET,
+             "JUDGE_CITY": "ATLANTA", "JUDGE_STATE": "GA", "JUDGE_PHONE_NO": JUDGE_PHONE, "blnActive": 1},
+            {"idnJudge": 2, "JUDGE_CODE": "QZK", "JUDGE_NAME": "ROE, RICHARD", "blnActive": 0}]),
     }
 
 
@@ -388,6 +397,30 @@ def test_nothing_per_person(tmp: pathlib.Path) -> None:
     check("the doc is small", len(text) < eoir.MAX_DOC_BYTES, True)
 
 
+def test_judges(tmp: pathlib.Path) -> None:
+    """Each judge's newest-year decisions, kept apart from the courts' figures (Dec 8 2026: judge pages, the owner's
+    go on Dec 7): EOIR's code and name, the court the judge sat in most, and the counts; never the judge's street or
+    phone, and nothing about a person or a case."""
+    _code, db, _rf = load(tmp)
+    got = read_doc(db, eoir.JUDGES_DOC)
+    courts = read_doc(db, eoir.DOC)
+    judges = (got or {}).get("judges") or []
+    check("the judges doc has the court doc's date and year", ((got or {}).get("as_of"), (got or {}).get("fy")),
+          (courts["as_of"], courts["fy"]))
+    check("one judge decided in the newest year", [j["code"] for j in judges], [JUDGE])
+    j = judges[0] if judges else {}
+    check("named as EOIR prints it, active", (j.get("name"), j.get("active")), (JUDGE_NAME, True))
+    # Every fixture proceeding carries the one judge, so the judge's counts are the nation's.
+    check("the judge's decisions are the newest year's", j.get("decisions"), courts["national"]["decisions"])
+    check("and the outcomes", j.get("outcomes"), courts["national"]["outcomes"])
+    check("the court the judge sat in most", j.get("court") in {c["code"] for c in courts["courts"]}, True)
+    text = json.dumps(got)
+    leaks = [s for s in (JUDGE_STREET, JUDGE_PHONE, NATION, LANGUAGE, ATTORNEY) if s in text]
+    leaks += [str(CASE0 + n) for n in range(100, 130) if str(CASE0 + n) in text]
+    check("no street, phone, nationality, language, attorney or case reaches it", leaks, [])
+    check("the court doc still names no judge", JUDGE in json.dumps(courts), False)
+
+
 def test_small_cells(tmp: pathlib.Path) -> None:
     eoir.MIN_CELL = 10
     try:
@@ -568,7 +601,7 @@ def main() -> int:
     eoir.MIN_CELL = 1
     eoir.MIN_PROCEEDINGS = 1
     test_page_and_dates()
-    for test in (test_figures, test_nothing_per_person, test_small_cells, test_wrong_definition_is_refused,
+    for test in (test_figures, test_nothing_per_person, test_judges, test_small_cells, test_wrong_definition_is_refused,
                  test_codes, test_reader, test_http, test_unchanged_and_capped, test_short_file):
         with tempfile.TemporaryDirectory(prefix="eoir-test-") as tmp:
             try:
