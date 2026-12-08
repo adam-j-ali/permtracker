@@ -18,10 +18,11 @@ import * as plate from "@/components/tools/FigurePlate.stories";
 import * as scroll from "@/components/ui/scroll-box.stories";
 import * as pages from "@/components/ui/list-pages.stories";
 import * as pageParts from "@/components/data/PageParts.stories";
+import * as smallParts from "@/components/data/SmallParts.stories";
 
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {

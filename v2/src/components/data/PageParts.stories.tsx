@@ -24,7 +24,7 @@ export const Section: Story = {
     title: "How long a PERM case takes",
     lede: "DOL's own average and our measured wait, side by side.",
     id: "story-section",
-    children: <p className="text-base">A PERM case filed in March 2026 is being reviewed now.</p>,
+    children: <p className="text-base">A section holds one part of the page, under its own heading.</p>,
   },
 };
 
@@ -68,7 +68,7 @@ export const Record: Story = {
 export const TwoColumns: Story = {
   render: () => (
     <SplitColumns aside={<p className="text-base">Your case: filed March 30, 2026.</p>}>
-      <p className="text-base">DOL is reviewing cases filed in March 2026, about 16 months after filing.</p>
+      <p className="text-base">The main column holds the answer; the side column holds the reader&apos;s own case.</p>
     </SplitColumns>
   ),
 };
