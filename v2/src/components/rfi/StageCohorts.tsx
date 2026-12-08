@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { PagedTable } from "@/components/ui/paged-table";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import type { StageCohort } from "@/lib/db/rfi";
 import { GROUP_STYLE, stageMeta } from "./stageMeta";
@@ -218,7 +219,8 @@ function Strip({
 }
 
 /**
- * The same counts as a table, always in the served HTML.
+ * The same counts as a table, always in the served HTML, a page of filing months at a time (every month stays in the
+ * page; the pager hides the rest).
  *
  * Not a fallback. The chart deliberately prints one number per row, so this is
  * where the other 120 live, and a crawler or an assistant reading the page
@@ -234,9 +236,12 @@ export function StageCohortsTable({
   const rows = stageRows(cohorts, statuses);
   if (rows.length === 0) return null;
   return (
-    <div className="max-h-[32rem] overflow-auto">
-      <table className="w-full border-collapse text-sm">
-        <thead className="sticky top-0 bg-background">
+    <PagedTable
+      label="Cases at each review stage, by filing month"
+      noun="filing months"
+      tableClassName="w-full border-collapse text-sm"
+      head={
+        <thead className="bg-background">
           <tr className="border-b-2 border-border text-left text-sm">
             {/* The space lives INSIDE each cell: a whitespace text node is
                 not legal as a child of <tr> or <tbody> and React warns that it
@@ -250,29 +255,27 @@ export function StageCohortsTable({
             ))}
           </tr>
         </thead>
-        <tbody>
-          {cohorts.map((c, i) => (
-            <tr key={c.month} className="border-b border-border/25">
-              <td className="py-1.5 pr-3 font-mono tabular-nums">{c.month} {" "}</td>
-              <td className="py-1.5 pr-3 text-right font-mono tabular-nums text-muted-foreground">
-                {c.filed.toLocaleString()}{" "}
-              </td>
-              {rows.map((r) => (
-                <td
-                  key={r.status}
-                  className="py-1.5 pr-3 text-right font-mono tabular-nums"
-                >
-                  {(r.counts[i] ?? 0) > 0 ? (
-                    (r.counts[i] ?? 0).toLocaleString()
-                  ) : (
-                    <span className="text-muted-foreground">0</span>
-                  )}{" "}
-                </td>
-              ))}
-            </tr>
+      }
+      rows={cohorts.map((c, i) => (
+        <tr key={c.month} className="border-b border-border/25">
+          <td className="py-1.5 pr-3 font-mono tabular-nums">{c.month} {" "}</td>
+          <td className="py-1.5 pr-3 text-right font-mono tabular-nums text-muted-foreground">
+            {c.filed.toLocaleString()}{" "}
+          </td>
+          {rows.map((r) => (
+            <td
+              key={r.status}
+              className="py-1.5 pr-3 text-right font-mono tabular-nums"
+            >
+              {(r.counts[i] ?? 0) > 0 ? (
+                (r.counts[i] ?? 0).toLocaleString()
+              ) : (
+                <span className="text-muted-foreground">0</span>
+              )}{" "}
+            </td>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </tr>
+      ))}
+    />
   );
 }
