@@ -67,6 +67,12 @@ const listValidator = v.object({
   /** That address, for the block follow form to fill in; null when there's none. */
   email: v.union(v.string(), v.null()),
   receipts: v.array(receiptValidator),
+  /**
+   * Receipts the account's proved address follows by email but none of its cases holds (followed from the public
+   * lookup, often before the account existed), so an account shows every receipt it hears about. Empty for an address
+   * the account hasn't proved: anyone can sign up with an address, and its follows are the address owner's.
+   */
+  followed: v.array(v.object({ receipt: v.string(), watch: watchValidator })),
 });
 
 type ReceiptRow = typeof receiptValidator.type;
@@ -118,6 +124,16 @@ async function rowsFor(ctx: QueryCtx, email: string | null, cases: readonly Doc<
   return out;
 }
 
+/** The receipts the address follows that no listed case holds, each with what the checker last read. */
+async function followedOnly(ctx: QueryCtx, email: string | null, onCases: readonly ReceiptRow[]): Promise<{ receipt: string; watch: ReceiptRow["watch"] }[]> {
+  const held = new Set(onCases.map((r) => r.receipt));
+  const out: { receipt: string; watch: ReceiptRow["watch"] }[] = [];
+  for (const [receipt, watch] of await watchesByReceipt(ctx, email)) {
+    if (!held.has(receipt) && out.length < RECEIPTS_LISTED_MAX) out.push({ receipt, watch });
+  }
+  return out;
+}
+
 async function ownCase(ctx: QueryCtx, userId: Id<"users">, caseId: Id<"cases">): Promise<Doc<"cases"> | null> {
   const c = await ctx.db.get(caseId);
   return c && c.userId === userId && c.deletedAt === undefined ? c : null;
@@ -138,6 +154,8 @@ export const forCase = query({
       canWatch: email !== null,
       email,
       receipts: await rowsFor(ctx, email, [c]),
+      // One case's tab lists that case's receipts alone; the dashboard's list carries the address's other follows.
+      followed: [],
     };
   },
 });
@@ -153,12 +171,9 @@ export const mine = query({
     const { cases } = await readUserCases(ctx, userId);
     cases.reverse();
     const email = await accountEmail(ctx, userId);
-    return {
-      verified: email !== null && (await isEmailVerified(ctx, userId)),
-      canWatch: email !== null,
-      email,
-      receipts: await rowsFor(ctx, email, cases),
-    };
+    const verified = email !== null && (await isEmailVerified(ctx, userId));
+    const receipts = await rowsFor(ctx, email, cases);
+    return { verified, canWatch: email !== null, email, receipts, followed: verified ? await followedOnly(ctx, email, receipts) : [] };
   },
 });
 

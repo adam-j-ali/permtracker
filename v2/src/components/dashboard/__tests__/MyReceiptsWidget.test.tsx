@@ -18,6 +18,7 @@ const LIST = {
   verified: true,
   canWatch: true,
   email: "owner@example.com",
+  followed: [],
   receipts: [
     { caseId: "case1", caseLabel: "Acme", field: "i485ReceiptNumber", form: "I-485", receipt: "IOE0000000001", watch: off },
     { caseId: "case2", caseLabel: "Beta", field: "i140ReceiptNumber", form: "I-140", receipt: "LIN5590000001", watch: { ...off, state: "on" } },
@@ -59,10 +60,25 @@ describe("MyReceiptsWidget", () => {
     useQuery.mockReturnValue(undefined);
     const { container, rerender } = render(<MyReceiptsWidget />);
     expect(container).toBeEmptyDOMElement();
-    useQuery.mockReturnValue({ ...LIST, receipts: [] });
+    useQuery.mockReturnValue({ ...LIST, receipts: [], followed: [] });
     rerender(<MyReceiptsWidget />);
     expect(container).toBeEmptyDOMElement();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("lists the receipts the address follows by email that no case holds, each with its status and page", () => {
+    useQuery.mockReturnValue({
+      ...LIST,
+      receipts: [],
+      followed: [
+        { receipt: "LIN5590000009", watch: { state: "on", status: "Case Was Approved", group: "approved", checkedAt: 1, changedAt: 1, notFound: false } },
+        { receipt: "LIN5590000008", watch: { state: "pending", status: null, group: null, checkedAt: null, changedAt: null, notFound: false } },
+      ],
+    });
+    render(<MyReceiptsWidget />);
+    expect(screen.getByRole("heading", { name: "Followed by email" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "LIN5590000009" }).getAttribute("href")).toBe("/uscis-case-status?receipt=LIN5590000009");
+    expect(screen.getByText("Waiting for the email's confirm link")).toBeDefined();
   });
 
   it("lists every receipt on every case with its status, block share and alert", async () => {

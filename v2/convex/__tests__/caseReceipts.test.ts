@@ -215,6 +215,29 @@ describe("a case's receipts in the app", () => {
     expect(got!.receipts.some((r) => r.receipt === "WAC7012345678")).toBe(false);
   });
 
+  it("lists a receipt the account's proved address follows by email but no case holds, once", async () => {
+    const { t, user, email } = await owner(true);
+    await user.mutation(api.cases.create, CASE);
+    await finishScheduledFunctions(t);
+    await t.run(async (ctx) => {
+      const now = Date.now();
+      // Followed from the public lookup before the account existed, and one a case already holds.
+      await ctx.db.insert("uscisWatches", { email, receipt: "LIN5590000009", createdAt: now, confirmedAt: now, source: "lookup" });
+      await ctx.db.insert("uscisWatches", { email, receipt: "LIN5590000001", createdAt: now, confirmedAt: now, source: "lookup" });
+    });
+    const got = await user.query(api.caseReceipts.mine, {});
+    expect(got!.followed.map((f) => f.receipt)).toEqual(["LIN5590000009"]);
+    expect(got!.followed[0]!.watch.state).toBe("on");
+    expect(got!.receipts.filter((r) => r.receipt === "LIN5590000001")).toHaveLength(1);
+  });
+
+  it("never lists an address's follows for an account that hasn't proved it", async () => {
+    const { t, user, email } = await owner(false);
+    await t.run((ctx) => ctx.db.insert("uscisWatches", { email, receipt: "LIN5590000009", createdAt: 1, confirmedAt: 1, source: "lookup" }));
+    const got = await user.query(api.caseReceipts.mine, {});
+    expect(got!.followed).toEqual([]);
+  });
+
   it("answers nothing when signed out", async () => {
     const t = createTestContext();
     expect(await t.query(api.caseReceipts.mine, {})).toBeNull();

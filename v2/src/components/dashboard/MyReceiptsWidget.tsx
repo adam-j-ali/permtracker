@@ -10,6 +10,7 @@
  */
 
 import type { ReactNode } from "react";
+import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 
@@ -91,12 +92,36 @@ export function MyReceiptRow({
   );
 }
 
+type Followed = NonNullable<FunctionReturnType<typeof api.caseReceipts.mine>>["followed"];
+
+/** Receipts the account's address follows by email that no saved case holds: each with its status and its page. */
+function FollowedByEmail({ followed }: { followed: Followed }): ReactNode {
+  return (
+    <div className="border-t-2 border-border px-5 pb-4 pt-3">
+      <h3 className="text-sm font-bold">Followed by email{" "}</h3>{" "}
+      <PagedList listClassName="divide-y divide-border" items={followed} noun="receipts" label="Receipts followed by email" render={(f) => (
+          <li key={f.receipt} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+            <Link href={`/uscis-case-status?receipt=${encodeURIComponent(f.receipt)}`} className="font-mono text-base underline underline-offset-4">
+              {f.receipt}
+            </Link>{" "}
+            {f.watch.group ? (
+              <ReceiptStatusBadge grp={f.watch.group} />
+            ) : (
+              <span className="text-sm text-soft">{f.watch.state === "pending" ? "Waiting for the email's confirm link" : "Not read yet"}{" "}</span>
+            )}
+          </li>
+        )} />
+    </div>
+  );
+}
+
 export default function MyReceiptsWidget(): ReactNode {
   const list = useQuery(api.caseReceipts.mine);
   const receipts: AppReceipt[] = list?.receipts ?? [];
   const key = receipts.map((r) => r.receipt).join(",");
   const { data, failed } = useReceiptFigures(null, key);
-  if (!list || receipts.length === 0) return null;
+  const followed = list?.followed ?? [];
+  if (!list || (receipts.length === 0 && followed.length === 0)) return null;
   const state: FiguresState = failed ? "failed" : data ? "ready" : "loading";
   const sampleUnreadable = data?.unreadable.includes("sample") ?? false;
   return (
@@ -104,19 +129,22 @@ export default function MyReceiptsWidget(): ReactNode {
       <WidgetHeader
         id="my-receipts-title"
         title="Your receipts"
-        count={receipts.length}
+        count={receipts.length + followed.length}
         action={<WidgetLink href="/uscis-case-status">Check another receipt</WidgetLink>}
       />
-      <PagedList listClassName="divide-y divide-border px-5" items={receipts} noun="receipts" label="Your receipts" render={(item) => (
-          <MyReceiptRow
-            key={`${item.caseId}:${item.receipt}`}
-            item={item}
-            figures={data?.figures[item.receipt]}
-            state={state}
-            sampleUnreadable={sampleUnreadable}
-            canWatch={list.canWatch}
-          />
-        )} />
+      {receipts.length > 0 ? (
+        <PagedList listClassName="divide-y divide-border px-5" items={receipts} noun="receipts" label="Your receipts" render={(item) => (
+            <MyReceiptRow
+              key={`${item.caseId}:${item.receipt}`}
+              item={item}
+              figures={data?.figures[item.receipt]}
+              state={state}
+              sampleUnreadable={sampleUnreadable}
+              canWatch={list.canWatch}
+            />
+          )} />
+      ) : null}
+      {followed.length > 0 ? <FollowedByEmail followed={followed} /> : null}
     </section>
   );
 }
