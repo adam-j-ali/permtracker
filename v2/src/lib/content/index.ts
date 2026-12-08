@@ -90,6 +90,7 @@ export function getPostBySlug(type: ContentType, slug: string): Post | null {
     featured: (data.featured as boolean | undefined) ?? false,
     seoTitle: data.seoTitle as string | undefined,
     seoDescription: data.seoDescription as string | undefined,
+    explains: Array.isArray(data.explains) ? (data.explains as unknown[]).map(String) : undefined,
   };
 
   return { slug, type, meta, content };

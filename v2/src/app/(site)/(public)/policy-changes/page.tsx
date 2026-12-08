@@ -9,7 +9,7 @@ import { PolicySearch } from "@/components/policy/PolicySearch";
 import { monthYear } from "@/components/policy/format";
 import { OflcArchive } from "@/components/policy/OflcArchive";
 import { PolicyStrip, StripLegend } from "@/components/policy/PolicyStrip";
-import { ruleExplainers } from "@/lib/policy/ruleExplainers";
+import { docExplainers, ruleExplainers } from "@/lib/policy/ruleExplainers";
 import { RulePipeline } from "@/components/policy/RulePipeline";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -107,6 +107,7 @@ export default async function PolicyChangesPage() {
   // The search box's parts; its documents load when someone uses it (src/lib/policySearch.ts).
   const facets = policyFacets(policySearchItems(feed, today));
 
+  const explainers = docExplainers();
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
       <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
@@ -145,7 +146,7 @@ export default async function PolicyChangesPage() {
             {coming.length > 0 ? (
               <div className="mt-6 border-2 border-border bg-card shadow-hard-sm">
                 {coming.map((d) => (
-                  <DocRow key={d.documentNumber} doc={d} today={today} />
+                  <DocRow key={d.documentNumber} doc={d} today={today} explainer={explainers.get(d.documentNumber)} />
                 ))}
               </div>
             ) : (
@@ -181,7 +182,7 @@ export default async function PolicyChangesPage() {
             </p>{" "}
             <div className="mt-6 border-2 border-border bg-card shadow-hard-sm">
               {feed.register.map((d) => (
-                <DocRow key={d.documentNumber} doc={d} today={today} comments={comments.get(d.documentNumber)} />
+                <DocRow key={d.documentNumber} doc={d} today={today} comments={comments.get(d.documentNumber)} explainer={explainers.get(d.documentNumber)} />
               ))}
             </div>
           </section>{" "}
@@ -232,7 +233,7 @@ export default async function PolicyChangesPage() {
               </p>{" "}
               <div className="mt-6 border-2 border-border bg-card shadow-hard-sm">
                 {feed.bills.map((d) => (
-                  <DocRow key={d.documentNumber} doc={d} today={today} />
+                  <DocRow key={d.documentNumber} doc={d} today={today} explainer={explainers.get(d.documentNumber)} />
                 ))}
               </div>
             </section>
