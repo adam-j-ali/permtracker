@@ -343,6 +343,22 @@ describe("StageCohorts", () => {
   });
 });
 
+describe("StageCohortsTable pages", () => {
+  it("shows the filing months a page at a time, every month kept in the page", () => {
+    const cohorts: StageCohort[] = Array.from({ length: 30 }, (_, i) => ({
+      month: `20${23 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`,
+      filed: 1000 + i,
+      stages: { "RFI ISSUED": i + 1 },
+    }));
+    const { container } = render(<StageCohortsTable cohorts={cohorts} statuses={["RFI ISSUED"]} />);
+    const body = container.querySelector('tbody[id^="paged-"]');
+    expect(body?.children).toHaveLength(30);
+    const rules = [...container.querySelectorAll("style")].map((s) => s.textContent ?? "").join(" ");
+    expect(rules).toContain(`#${body?.id} > :nth-child(n+26) { display: none; }`);
+    expect(screen.getByRole("navigation", { name: "Pages of filing months" })).toBeInTheDocument();
+  });
+});
+
 describe("StageGlossary counts", () => {
   /**
    * A count and its date have to come from the same measurement.
