@@ -49,11 +49,16 @@ describe("adminTelegram.getTelegram", () => {
       await err("telegramSend.sweep", 2);
       await err("telegramSend.reply", 50);
       await err("caseAlerts.send", 1); // another sender's failure is not the bot's
+      // Two chats with the evening message on, one that turned it off.
+      await ctx.db.insert("telegramDaily", { chatId: "5550000001", parts: ["perm"], createdAt: now, failures: 0 });
+      await ctx.db.insert("telegramDaily", { chatId: "5550000005", parts: ["uscis"], createdAt: now, failures: 0 });
+      await ctx.db.insert("telegramDaily", { chatId: "5550000006", parts: ["perm"], createdAt: now, closedAt: now, failures: 0 });
     });
 
     const d = await t.withIdentity({ subject: adminId, email: ADMIN }).query(api.adminTelegram.getTelegram, {});
     expect(d.people).toBe(3);
     expect(d.chatsEver).toBe(4);
+    expect(d.daily).toBe(2);
     expect(d.open).toEqual({ case: 1, receipt: 2, block: 1, bulletin: 1, queue: 0, employer: 0 });
     expect(d.stoppedLast7d).toBe(1);
     expect(d.sentLast24h).toBe(12);

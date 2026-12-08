@@ -66,7 +66,8 @@ export function TelegramPanel({ data }: { data: TelegramData | undefined }) {
       </h2>{" "}
       <p className={`border-l-4 ${status.tone} bg-card px-4 py-3 text-base`}>{status.text}</p>{" "}
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
-        <Figure label="People using it now" value={formatInt(data.people)} note={`${formatInt(data.chatsEver)} chats ever`} />
+        <Figure label="People using it now" value={formatInt(data.people)} note={`${formatInt(data.chatsEver)} chats ever`} />{" "}
+        <Figure label="Evening message on" value={formatInt(data.daily)} note="chats that sent /daily" />
         <Figure
           label="Open follows"
           value={formatInt(openTotal)}

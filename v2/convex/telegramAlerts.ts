@@ -395,6 +395,16 @@ export const dailyChat = internalMutation({
       if (row && row.closedAt === undefined) await ctx.db.patch(row._id, { closedAt: Date.now() });
       return await say(dailyReply(false, asked.parts));
     }
+    // Changing the parts of an open row costs nothing. Starting one, or turning a closed one back on, is charged like a
+    // follow: the chat's hourly share, then the day's link budget last, before the write.
+    if (row && row.closedAt === undefined) {
+      await ctx.db.patch(row._id, { parts: asked.parts });
+      return await say(dailyReply(true, asked.parts));
+    }
+    const perChat = await checkAndRecordRateLimit(ctx, a.chatHash, "telegram-chat-follow", TELEGRAM_CHAT_FOLLOW_LIMIT);
+    if (!perChat.allowed) return await say("That's enough for one hour. Try again later.");
+    const budget = await checkAndRecordRateLimit(ctx, "all", TELEGRAM_BUDGETS.link.key, telegramWindowFor("link"));
+    if (!budget.allowed) return await say("New Telegram alerts are paused for today. Try again tomorrow.");
     if (row) await ctx.db.patch(row._id, { parts: asked.parts, closedAt: undefined, failures: 0 });
     else await ctx.db.insert("telegramDaily", { chatId: a.chatId, parts: asked.parts, createdAt: Date.now(), failures: 0 });
     return await say(dailyReply(true, asked.parts));

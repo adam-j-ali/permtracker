@@ -3,14 +3,15 @@
  * one chat's choice of parts (convex/lib/telegramDailyParts.ts); the evening sweep (`sweepDaily` in
  * convex/telegramSend.ts) reads the day's worded parts from the site once (/api/telegram-daily), adds the green card
  * timelines and consulate reports counted here, and sends each chat the parts it chose, claimed and charged before it
- * goes, so overlapping runs send once. A new bulletin is told once a chat; a day with nothing in a chat's parts sends
+ * goes (its own daily pool, TELEGRAM_BUDGETS.daily, so it never spends what the alerts need), so overlapping runs
+ * send once. A new bulletin is told once a chat; a day with nothing in a chat's parts sends
  * nothing. /daily off, /stop, a blocked bot and five failed sends in a row close a row.
  */
 import { v } from "convex/values";
 
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { easternDay } from "./lib/time";
-import { chargeSend } from "./lib/telegramStore";
+import { chargeDailySend } from "./lib/telegramStore";
 
 const CLOSE_AFTER_FAILURES = 5;
 const PAGE = 200;
@@ -62,7 +63,7 @@ export const claimDaily = internalMutation({
   handler: async (ctx, a) => {
     const row = await ctx.db.get(a.id);
     if (!row || row.closedAt !== undefined || row.lastSentDay === a.day) return { send: false, spent: false };
-    if (!(await chargeSend(ctx))) return { send: false, spent: true };
+    if (!(await chargeDailySend(ctx))) return { send: false, spent: true };
     await ctx.db.patch(a.id, { lastSentDay: a.day, ...(a.bulletin ? { lastBulletin: a.bulletin } : {}) });
     return { send: true, spent: false };
   },
