@@ -60,6 +60,21 @@ describe("ReconsiderationNow", () => {
     expect(screen.getByText(/has left this line out since its October 31, 2026 update/)).toBeInTheDocument();
   });
 
+  it("shows DOL's posted months a page at a time, every month kept in the page", async () => {
+    // Thirty months, each posted on one reading, oldest last in the history as DOL's readings come newest first.
+    const months = Array.from({ length: 30 }, (_, i) => {
+      const d = new Date(Date.UTC(2023, 0 + i, 15));
+      return { asOf: d.toISOString().slice(0, 10), month: d.toISOString().slice(0, 7) };
+    });
+    reads.history = months.reverse().map((m) => reading(m.asOf, m.month));
+    const { container } = render((await ReconsiderationNow()) as ReactElement);
+    expect(container.querySelectorAll("#dol-reconsideration-months > li")).toHaveLength(30);
+    const rules = [...container.querySelectorAll("style")].map((s) => s.textContent ?? "").join(" ");
+    expect(rules).toContain("#dol-reconsideration-months > :nth-child(n+26) { display: none; }");
+    expect(rules).toContain("@media (max-width: 639px) { #dol-reconsideration-months > :nth-child(n+11) { display: none; } }");
+    expect(screen.getByRole("navigation", { name: "Pages of posted months" })).toBeInTheDocument();
+  });
+
   it("gives our own record from the furthest day enough requests were followed to, and how the decided ones ended", async () => {
     const { container } = render((await ReconsiderationNow()) as ReactElement);
     const text = container.textContent?.replace(/\s+/g, " ") ?? "";

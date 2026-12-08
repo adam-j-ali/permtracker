@@ -106,6 +106,16 @@ describe("StateConcentration", () => {
     expect(within(visible(container)).getByText("3,127 of 4,986")).toBeInTheDocument();
   });
 
+  it("shows every state's exact figures a page at a time, every row kept in the page", () => {
+    const many = Array.from({ length: 30 }, (_, i) => profile({ state: `S${String(i).padStart(2, "0")}`, topOccupationShare: 90 - i }));
+    const { container } = render(<StateConcentration states={many} />);
+    const body = container.querySelector('table tbody[id^="paged-"]');
+    expect(body?.children).toHaveLength(30);
+    const rules = [...container.querySelectorAll("style")].map((s) => s.textContent ?? "").join(" ");
+    expect(rules).toContain(`#${body?.id} > :nth-child(n+26) { display: none; }`);
+    expect(screen.getByRole("navigation", { name: "Pages of states", hidden: true })).toBeInTheDocument();
+  });
+
   it("omits a state with no leader rather than ranking it at zero", () => {
     render(<StateConcentration states={STATES} />);
     // Absent from BOTH panes, not merely from the one on screen.

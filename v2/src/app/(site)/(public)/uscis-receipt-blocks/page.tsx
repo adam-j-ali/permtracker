@@ -327,7 +327,7 @@ export default async function UscisReceiptBlocksPage() {
                     </li>
                   ))}
                 </ul>{" "}
-                <ListPages listId="moved-blocks" total={movedShown.length} perPage={15} phonePerPage={10} noun="blocks" />
+                <ListPages listId="moved-blocks" total={movedShown.length} perPage={15} phonePerPage={10} paramKey="moved" noun="blocks" />
                 {movedRest.blocks > 0 ? (
                   <p className="mt-2 text-base text-muted-foreground">
                     {`The other ${int(movedRest.blocks)} ${movedRest.blocks === 1 ? "block" : "blocks"} had ${int(movedRest.cases)} ${movedRest.cases === 1 ? "change" : "changes"} between them. Each block's page shows its own.`}
@@ -390,7 +390,7 @@ export default async function UscisReceiptBlocksPage() {
                   Each of these blocks had all 100,000 receipt numbers checked, one at a time, so its figures count every
                   case in it. Open one for its full card.
                 </p>{" "}
-                <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+                <ul id="whole-blocks-list" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
                   {counted.map(({ block, mix }) => {
                     const approved = mix.groups.find((g) => g.key === "approved");
                     const waiting = mix.groups.find((g) => g.key === "waiting");
@@ -414,7 +414,8 @@ export default async function UscisReceiptBlocksPage() {
                       </Fragment>
                     );
                   })}
-                </ul>
+                </ul>{" "}
+                <ListPages listId="whole-blocks-list" total={counted.length} perPage={24} phonePerPage={10} paramKey="whole" noun="blocks" />
               </section>
             ) : null}
 
@@ -466,7 +467,7 @@ export default async function UscisReceiptBlocksPage() {
                   metaRight
                   rows={paperBlocks.map(({ block, total, office }): BlockLinkRow => [block, `${office}, ${int(total)} cases checked`])}
                 />{" "}
-                <ListPages listId="paper-blocks" total={paperBlocks.length} perPage={60} phonePerPage={25} noun="blocks" />
+                <ListPages listId="paper-blocks" total={paperBlocks.length} perPage={60} phonePerPage={25} paramKey="paper" noun="blocks" />
               </section>
             ) : null}
           </>

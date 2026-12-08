@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 
+import { ListPages } from "@/components/ui/list-pages";
 import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
 import { getStageStats } from "@/lib/db/stageStats";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
@@ -58,7 +59,7 @@ export async function ReconsiderationNow({ part = "all" }: { part?: "all" | "dol
             On {formatAsOf(posted.last.asOf)}, DOL&apos;s processing-times page said it was working on reconsideration
             requests from {formatMonth(posted.last.month)}.
           </p>{" "}
-          <ul className="mt-3 list-disc pl-5">
+          <ul id="dol-reconsideration-months" className="mt-3 list-disc pl-5">
             {posted.runs.map((r) => (
               <Fragment key={r.month}>
                 <li>
@@ -68,6 +69,14 @@ export async function ReconsiderationNow({ part = "all" }: { part?: "all" | "dol
               </Fragment>
             ))}
           </ul>{" "}
+          <ListPages
+            listId="dol-reconsideration-months"
+            total={posted.runs.length}
+            perPage={25}
+            phonePerPage={10}
+            paramKey="months"
+            noun="posted months"
+          />{" "}
           {posted.droppedAsOf ? (
             <p className="mt-3">
               DOL&apos;s page has left this line out since its {formatAsOf(posted.droppedAsOf)} update, so no newer
