@@ -17,6 +17,7 @@ import AutoClosureAlertBanner from "@/components/dashboard/AutoClosureAlertBanne
 import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { CarriedCaseCard } from "@/components/dashboard/CarriedCaseCard";
+import { CountCasesAsk } from "@/components/dashboard/CountCasesAsk";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
@@ -83,6 +84,10 @@ export function DashboardPageClient() {
       <CaseCapNotice />
       <AutoClosureAlertBanner />
       <DeadlineHeroWidget />
+      {/* Asked once, after the deadlines: a server a release behind has no such query, and the rest stays. */}
+      <ErrorBoundary fallback={<></>}>
+        <CountCasesAsk />
+      </ErrorBoundary>
       {/* A server a release behind has no receipts query: the dashboard keeps everything else. */}
       <ErrorBoundary fallback={<></>}>
         <MyReceiptsWidget />

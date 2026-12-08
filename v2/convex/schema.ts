@@ -208,6 +208,8 @@ export default defineSchema({
     // count toward the waits the public pages show, never listed or shown (convex/caseFigures.ts). When it was set.
     countCaseDates: v.optional(v.boolean()),
     countCaseDatesAt: v.optional(v.number()),
+    // When the dashboard asked once and the person answered Not now: never asked again (convex/users.ts, countCasesAsk).
+    countCaseDatesAskedAt: v.optional(v.number()),
 
     // Chatbot action mode
     /**

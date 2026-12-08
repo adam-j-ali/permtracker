@@ -130,6 +130,55 @@ export const setCountCaseDates = mutation({
  * Get the current user's profile
  * Returns null if not authenticated or if profile doesn't exist
  */
+/**
+ * Whether the dashboard asks this account, once, to count its cases in the public figures: signed in, at least one
+ * saved case, and no choice yet (not switched either way in Settings, not answered Not now). The switch stays off until
+ * the person says yes: the Privacy Policy promises it, and USCIS's attestation wants active consent for any disclosure.
+ */
+export const countCasesAsk = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (userId === null) return false;
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", userId))
+      .unique();
+    if (!profile || profile.countCaseDates !== undefined || profile.countCaseDatesAskedAt !== undefined) return false;
+    const aCase = await ctx.db
+      .query("cases")
+      .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+      .first();
+    return aCase !== null;
+  },
+});
+
+/** The answer to that one question: Yes switches counting on; Not now leaves it off and is never asked again. */
+export const answerCountCasesAsk = mutation({
+  args: { yes: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { yes }) => {
+    const userId = await getCurrentUserId(ctx);
+    const now = Date.now();
+    const patch = yes ? { countCaseDates: true, countCaseDatesAt: now } : { countCaseDatesAskedAt: now };
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", userId))
+      .unique();
+    if (profile) {
+      await ctx.db.patch(profile._id, patch);
+      return null;
+    }
+    const user = await ctx.db.get(userId);
+    await ctx.db.insert("userProfiles", {
+      ...buildDefaultProfile(userId, { fullName: user?.name, profilePhotoUrl: user?.image }),
+      ...patch,
+    });
+    return null;
+  },
+});
+
 export const currentUserProfile = query({
   args: {},
   handler: async (ctx) => {

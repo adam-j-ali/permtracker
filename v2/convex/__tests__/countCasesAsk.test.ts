@@ -1,0 +1,63 @@
+/**
+ * "Count my cases in the public figures" is off until a person switches it on (Privacy Policy; USCIS's attestation
+ * wants active consent for any disclosure, de-identified data included). The app asks once, on the dashboard, an
+ * account that has a saved case and hasn't chosen yet: Yes switches it on, Not now is never asked again, and a choice
+ * made in Settings ends the asking too.
+ */
+import { describe, it, expect } from "vitest";
+
+import { createAuthenticatedContext, createTestContext, finishScheduledFunctions, setupSchedulerTests } from "../../test-utils/convex";
+import { api } from "../_generated/api";
+
+async function setup(withCase: boolean) {
+  const t = createTestContext();
+  const user = await createAuthenticatedContext(t, "Asked");
+  await user.mutation(api.users.ensureUserProfile, {});
+  if (withCase) {
+    await user.mutation(api.cases.create, { employerName: "Acme", beneficiaryIdentifier: "Person", positionTitle: "Engineer" });
+    await finishScheduledFunctions(t);
+  }
+  return { t, user };
+}
+
+describe("asking once to count an account's cases", () => {
+  setupSchedulerTests();
+
+  it("asks an account with a saved case that hasn't chosen", async () => {
+    const { user } = await setup(true);
+    expect(await user.query(api.users.countCasesAsk, {})).toBe(true);
+  });
+
+  it("doesn't ask an account with no case", async () => {
+    const { user } = await setup(false);
+    expect(await user.query(api.users.countCasesAsk, {})).toBe(false);
+  });
+
+  it("Yes switches counting on and ends the asking", async () => {
+    const { user } = await setup(true);
+    await user.mutation(api.users.answerCountCasesAsk, { yes: true });
+    const p = await user.query(api.users.currentUserProfile, {});
+    expect(p?.countCaseDates).toBe(true);
+    expect(await user.query(api.users.countCasesAsk, {})).toBe(false);
+  });
+
+  it("Not now leaves it off and never asks again", async () => {
+    const { user } = await setup(true);
+    await user.mutation(api.users.answerCountCasesAsk, { yes: false });
+    const p = await user.query(api.users.currentUserProfile, {});
+    expect(p?.countCaseDates).toBeUndefined();
+    expect(p?.countCaseDatesAskedAt).toBeTypeOf("number");
+    expect(await user.query(api.users.countCasesAsk, {})).toBe(false);
+  });
+
+  it("a choice made in Settings ends the asking", async () => {
+    const { user } = await setup(true);
+    await user.mutation(api.users.setCountCaseDates, { on: false });
+    expect(await user.query(api.users.countCasesAsk, {})).toBe(false);
+  });
+
+  it("a signed-out visitor is never asked", async () => {
+    const t = createTestContext();
+    expect(await t.query(api.users.countCasesAsk, {})).toBe(false);
+  });
+});
