@@ -28,6 +28,7 @@ import { formatInt, formatShareOf } from "@/lib/format";
 import { codeHref, majorGroups } from "@/lib/socFinder";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { ListPages } from "@/components/ui/list-pages";
 
 const TITLE = "SOC Code Lookup: Find a Job's Occupation Code";
 const DESCRIPTION =
@@ -145,7 +146,7 @@ export default async function SocCodesPage() {
                     {g.filings > 0 && allFilings > 0 ? formatShareOf(g.filings, allFilings) : "no filings"}
                   </span>
                 </summary>{" "}
-                <ul className="grid grid-cols-1 gap-x-6 border-t-2 border-border/40 px-5 py-3 sm:grid-cols-2 sm:px-6">
+                <ul id={`codes-${g.major}`} className="grid grid-cols-1 gap-x-6 border-t-2 border-border/40 px-5 py-3 sm:grid-cols-2 sm:px-6">
                   {g.codes.map((c) => (
                     <li key={c.soc}>
                       <Link href={codeHref(c.soc, c.slug)} className="link inline-flex min-h-11 items-center">
@@ -155,7 +156,10 @@ export default async function SocCodesPage() {
                       </Link>{" "}
                     </li>
                   ))}
-                </ul>
+                </ul>{" "}
+                <div className="px-5 pb-4 sm:px-6">
+                  <ListPages listId={`codes-${g.major}`} total={g.codes.length} perPage={40} phonePerPage={20} paramKey={`codes-${g.major}`} noun="codes" />
+                </div>
               </details>
             ))}
           </div>

@@ -13,7 +13,7 @@ import { ROW_LINK } from "@/components/entities/caseRows";
 import { OnetCredit } from "@/components/reference/OnetCredit";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FaqList } from "@/components/tools/FaqList";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { BRIGHT_CATEGORIES, brightTotals, growingAndSponsored, type BrightCategory, type BrightJob } from "@/lib/brightOutlook";
 import { SITE_URL } from "@/lib/constants/site";
 import { getBrightOutlook } from "@/lib/db/brightOutlook";
@@ -237,14 +237,20 @@ export default async function Page() {
           ) : null}{" "}
           <PageSection id="every-job" title="Every Bright Outlook job" lede={`All ${formatInt(totals.jobs)}, busiest in PERM first.`}>
             <FinePrint summary={`The ${formatInt(totals.jobs)} jobs as a table`}>
-              <ScrollBox label="Every Bright Outlook job" className="border-2 border-border">
-                <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
+              <PagedTable
+                label="Every Bright Outlook job"
+                noun="jobs"
+                boxClassName="border-2 border-border"
+                tableClassName="w-full min-w-[56rem] border-collapse text-left text-sm"
+                caption={
                   <caption className="sr-only">
                     <KeepWhole>
                       {"Every Bright Outlook job with its projected growth, openings, median pay, PERM cases and " +
                         "H-1B LCAs"}
                     </KeepWhole>{" "}
                   </caption>
+                }
+                head={
                   <thead>
                     <tr className="border-b-2 border-border">
                       <th scope="col" className="p-2.5 font-semibold">Job{" "}</th>
@@ -257,30 +263,28 @@ export default async function Page() {
                       <th scope="col" className="p-2.5 text-right font-semibold"><KeepWhole>{"H-1B LCAs"}</KeepWhole>{" "}</th>
                     </tr>
                   </thead>
-                  <tbody>
-                    {jobs.map((j) => (
-                      <tr key={j.soc7} className="border-b border-border/40 align-top last:border-b-0">
-                        <th scope="row" className="p-2.5 font-semibold">
-                          {jobName(j, ROW_LINK)}{" "}
-                          <span className="block font-mono text-sm font-normal text-muted-foreground">{j.soc7}{" "}</span>
-                          {j.marked.length > 0 ? (
-                            <span className="block text-sm font-normal text-muted-foreground">
-                              O*NET marks {j.marked.join(" and ")}{" "}
-                            </span>
-                          ) : null}
-                        </th>
-                        <td className="p-2.5">{j.categories.join(", ")}{" "}</td>
-                        <td className="p-2.5 text-right font-mono tabular-nums">{pct(j.growthPct)}{" "}</td>
-                        <td className="p-2.5 text-right font-mono tabular-nums">{j.openings !== null ? formatInt(j.openings) : "None published"}{" "}</td>
-                        <td className="p-2.5 text-right font-mono tabular-nums">{money(j.blsMedian)}{" "}</td>
-                        <td className="p-2.5 text-right font-mono tabular-nums">{formatInt(j.permDecided)}{" "}</td>
-                        <td className="p-2.5 text-right font-mono tabular-nums">{j.approval !== null ? formatShare(j.approval) : "Too few"}{" "}</td>
-                        <td className="p-2.5 text-right font-mono tabular-nums">{j.lcaCertified !== null ? formatInt(j.lcaCertified) : "Under the floor"}{" "}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </ScrollBox>
+                }
+                rows={jobs.map((j) => (
+                    <tr key={j.soc7} className="border-b border-border/40 align-top last:border-b-0">
+                      <th scope="row" className="p-2.5 font-semibold">
+                        {jobName(j, ROW_LINK)}{" "}
+                        <span className="block font-mono text-sm font-normal text-muted-foreground">{j.soc7}{" "}</span>
+                        {j.marked.length > 0 ? (
+                          <span className="block text-sm font-normal text-muted-foreground">
+                            O*NET marks {j.marked.join(" and ")}{" "}
+                          </span>
+                        ) : null}
+                      </th>
+                      <td className="p-2.5">{j.categories.join(", ")}{" "}</td>
+                      <td className="p-2.5 text-right font-mono tabular-nums">{pct(j.growthPct)}{" "}</td>
+                      <td className="p-2.5 text-right font-mono tabular-nums">{j.openings !== null ? formatInt(j.openings) : "None published"}{" "}</td>
+                      <td className="p-2.5 text-right font-mono tabular-nums">{money(j.blsMedian)}{" "}</td>
+                      <td className="p-2.5 text-right font-mono tabular-nums">{formatInt(j.permDecided)}{" "}</td>
+                      <td className="p-2.5 text-right font-mono tabular-nums">{j.approval !== null ? formatShare(j.approval) : "Too few"}{" "}</td>
+                      <td className="p-2.5 text-right font-mono tabular-nums">{j.lcaCertified !== null ? formatInt(j.lcaCertified) : "Under the floor"}{" "}</td>
+                    </tr>
+                  ))}
+              />
             </FinePrint>
           </PageSection>
         </>
