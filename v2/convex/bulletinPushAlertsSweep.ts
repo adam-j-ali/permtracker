@@ -38,13 +38,22 @@ function vapidReady(): boolean {
   return true;
 }
 
-const out = v.object({ checked: v.number(), seeded: v.number(), sent: v.number(), closed: v.number(), failed: v.number() });
+const out = v.object({
+  checked: v.number(),
+  seeded: v.number(),
+  unmoved: v.number(),
+  sent: v.number(),
+  closed: v.number(),
+  failed: v.number(),
+});
 
 export const sweep = internalAction({
   args: {},
   returns: out,
-  handler: async (ctx): Promise<{ checked: number; seeded: number; sent: number; closed: number; failed: number }> => {
-    const res = { checked: 0, seeded: 0, sent: 0, closed: 0, failed: 0 };
+  handler: async (
+    ctx,
+  ): Promise<{ checked: number; seeded: number; unmoved: number; sent: number; closed: number; failed: number }> => {
+    const res = { checked: 0, seeded: 0, unmoved: 0, sent: 0, closed: 0, failed: 0 };
     const row = await one("SELECT bulletin_month, final_action FROM visa_bulletins ORDER BY bulletin_month DESC LIMIT 1");
     if (!row) return res;
     const month = String(row.bulletin_month);
@@ -80,6 +89,13 @@ export const sweep = internalAction({
         continue;
       }
       if (month <= r.lastSeenBulletin) continue;
+      if (cutoff === r.lastSeenCutoff) {
+        // A line that didn't move sends nothing: a notification always means the date moved. The row moves to
+        // this bulletin quietly, so the next move is measured from here.
+        await ctx.runMutation(internal.bulletinPushAlerts.seed, { id: r._id, month, cutoff });
+        res.unmoved++;
+        continue;
+      }
       if (res.sent >= SEND_CAP) {
         held = 1;
         break;

@@ -12,9 +12,9 @@ export function BulletinPushAlert({ category, country, className }: { category: 
       subscribePath="/bulletin-alert/push"
       stopPath="/bulletin-alert/push/stop"
       fields={{ category, country }}
-      summary="Or a browser notification each new bulletin"
-      explanation="No email and no account. When the next visa bulletin is out, this browser gets one notification saying where this line's cutoff moved, or that it held. Turn it off here or in the browser's settings."
-      onMessage="This browser will be notified when the next visa bulletin is out."
+      summary="Or a browser notification when this line moves"
+      explanation="No email and no account. When a visa bulletin moves this line's cutoff, this browser gets one notification saying where it moved. A bulletin that leaves it where it was sends nothing. Turn it off here or in the browser's settings."
+      onMessage="This browser will be notified when a visa bulletin moves this line."
       className={className}
     />
   );

@@ -25,7 +25,7 @@ describe("BrowserPushAlert", () => {
     ua("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1");
     render(<BulletinPushAlert category="EB2" country="india" />);
     expect(await screen.findByText(/add PERM Tracker to your home screen first/)).toBeTruthy();
-    expect(screen.getByText("Or a browser notification each new bulletin")).toBeTruthy();
+    expect(screen.getByText("Or a browser notification when this line moves")).toBeTruthy();
   });
 
   it("says nothing about the home screen elsewhere, and the case box keeps its own words", async () => {
