@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { exampleCard } from "@/lib/timelinePicture";
 import { FrontierProgressChart } from "./FrontierProgressChart";
 import { I140Trends } from "./I140Trends";
+import { QueueHistoryChart } from "./QueueHistoryChart";
 import { QueueMonthChart } from "./QueueMonthChart";
 import { StateConcentration, StateLeaders } from "./StateProfiles";
+import { TimelinePictures } from "./TimelinePictures";
 import { USStateMap } from "./USStateMap";
 
 /** The data pages' charts: cases by state on a map, how far decisions have reached by filing month, each filing
@@ -107,3 +110,18 @@ const PROFILES = [profile("CA", 9000, 0.4), profile("TX", 5000, 0.3), profile("W
 export const WhereOneJobLeads: Story = { render: () => <StateConcentration states={PROFILES} /> };
 
 export const StateLeadersTable: Story = { render: () => <StateLeaders states={PROFILES} /> };
+
+export const QueueMonthOverTime: Story = {
+  render: () => (
+    <QueueHistoryChart
+      points={[
+        { asOf: "2026-07-01", frontierMonth: "2024-11" },
+        { asOf: "2026-08-01", frontierMonth: "2024-12" },
+        { asOf: "2026-09-01", frontierMonth: "2025-02" },
+        { asOf: "2026-10-01", frontierMonth: "2025-03" },
+      ]}
+    />
+  ),
+};
+
+export const TimelinePicture: Story = { render: () => <TimelinePictures cards={[exampleCard()]} /> };
