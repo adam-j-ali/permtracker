@@ -24,6 +24,7 @@
  * ```
  */
 
+import { PushPermissionDeniedError } from "@/lib/pushErrors";
 import { captureError } from "@/lib/sentry";
 
 /**
@@ -184,7 +185,7 @@ export async function subscribeToPush(): Promise<string> {
   // Request permission from user
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
-    throw new Error("Push notification permission denied");
+    throw new PushPermissionDeniedError();
   }
 
   // Get VAPID public key from environment

@@ -137,6 +137,12 @@ export function commentsLine(c: CommentCount | null | undefined, open: boolean):
   return `${c.comments.toLocaleString("en-US")} ${c.comments === 1 ? "comment" : "comments"} posted so far`;
 }
 
+/**
+ * Our own article's address on a row: a path on this site, letters, digits, hyphens and slashes only, so a value read
+ * from the content files can never be a scheme ("javascript:") or another host ("//"). docExplainers builds it.
+ */
+const SITE_PATH = /^\/[a-z0-9]+(?:[/-][a-z0-9]+)*$/;
+
 export function DocRow({
   doc,
   today,
@@ -239,7 +245,7 @@ export function DocRow({
           </dl>
         ) : null}{" "}
         <p className="mt-3 flex flex-wrap gap-x-5">
-          {explainer ? (
+          {explainer && SITE_PATH.test(explainer) ? (
             <Link href={explainer} className={LINK}>
               What it means, in plain words
             </Link>
