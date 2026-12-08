@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 import { ChartTips } from "@/components/data/ChartTips";
 import { choiceVariants } from "@/components/ui/choice";
 import { Pager } from "@/components/ui/pager";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { SplitLadderNote } from "@/components/wages/SplitLadderNote";
 import { formatDollars, formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -144,8 +144,12 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">
           {`All ${formatInt(rows.length)} states, as a table`}
         </summary>
-        <ScrollBox label="Every state, as a table" className="border-t border-border">
-          <table className="w-full min-w-[44rem] text-left text-sm">
+        <PagedTable
+          label="Every state, as a table"
+          noun="states"
+          boxClassName="border-t border-border"
+          tableClassName="w-full min-w-[44rem] text-left text-sm"
+          head={
             <thead className="dark border-b border-black bg-[#141414] text-foreground">
               <tr>
                 {columns.map((h, i) => (
@@ -155,36 +159,35 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
                 ))}
               </tr>
             </thead>
-            <tbody>
-              {rows.map((r, i) => {
-                const ends = r.n >= SPREAD_MIN;
-                const cells = [
-                  formatInt(r.n),
-                  ends ? usd(r.p5) : "n/a",
-                  ...(tens ? [ends ? usd(r.p10) : "n/a"] : []),
-                  usd(r.p25),
-                  usd(r.p50),
-                  usd(r.p75),
-                  ...(tens ? [ends ? usd(r.p90) : "n/a"] : []),
-                  ends ? usd(r.p95) : "n/a",
-                  usd(r.avg),
-                ];
-                return (
-                  <tr key={r.state} className={cn("border-t-2 border-border", i % 2 === 1 && "bg-sage")}>
-                    <th scope="row" className="px-3 py-2 font-bold">
-                      {r.state}{" "}
-                    </th>
-                    {cells.map((c, j) => (
-                      <td key={columns[j + 1]} className={cn("px-3 py-2 text-right tabular-nums", columns[j + 1] === "Median" && "font-bold")}>
-                        {c}{" "}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </ScrollBox>
+          }
+          rows={rows.map((r, i) => {
+            const ends = r.n >= SPREAD_MIN;
+            const cells = [
+              formatInt(r.n),
+              ends ? usd(r.p5) : "n/a",
+              ...(tens ? [ends ? usd(r.p10) : "n/a"] : []),
+              usd(r.p25),
+              usd(r.p50),
+              usd(r.p75),
+              ...(tens ? [ends ? usd(r.p90) : "n/a"] : []),
+              ends ? usd(r.p95) : "n/a",
+              usd(r.avg),
+            ];
+            return (
+              <tr key={r.state} className={cn("border-t-2 border-border", i % 2 === 1 && "bg-sage")}>
+                <th scope="row" className="px-3 py-2 font-bold">
+                  {r.state}{" "}
+                </th>
+                {cells.map((c, j) => (
+                  <td key={columns[j + 1]} className={cn("px-3 py-2 text-right tabular-nums", columns[j + 1] === "Median" && "font-bold")}>
+                    {c}{" "}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+          className="pb-4"
+        />
       </details>
     </div>
   );
