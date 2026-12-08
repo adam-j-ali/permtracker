@@ -4,7 +4,8 @@
  * Ratings from the last alert email of each case (convex/alertRatings.ts), newest first, with everything known
  * about who gave each one: every open of the email's boxes and every tap on the page (when, which score, which
  * browser, and whether it looked like a mail scanner), their note, the watch it came from, the name on their
- * account, and any review they left on the site.
+ * account, and any review they left on the site. A rating from a Telegram decision's buttons shows its kind of
+ * decision and its tap, and nothing of the chat, which isn't kept.
  *
  * SECURITY: rows carry addresses; admin page only.
  */
@@ -56,8 +57,12 @@ function RatingItem({ r }: { r: Row }) {
       <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr] [&>*]:min-w-0">
         <dt className="font-bold">Who</dt>{" "}
         <dd className="[overflow-wrap:anywhere]">
-          {r.anonymous ? "Asked to leave their email off" : [r.name, r.email].filter(Boolean).join(", ") || "Unknown"}
-          {r.name === null && r.email ? " (no account)" : ""}
+          {r.channel === "telegram"
+            ? `A Telegram chat, on a ${r.kind === "receipt" ? "USCIS receipt's" : "DOL case's"} decision (no chat or person kept)`
+            : r.anonymous
+              ? "Asked to leave their email off"
+              : [r.name, r.email].filter(Boolean).join(", ") || "Unknown"}
+          {r.channel !== "telegram" && r.name === null && r.email ? " (no account)" : ""}
         </dd>{" "}
         {r.caseNumber ? (
           <>
@@ -86,7 +91,13 @@ function RatingItem({ r }: { r: Row }) {
           </>
         ) : null}
         <dt className="font-bold">Review</dt>{" "}
-        <dd>{r.review ? `${r.review.rating} of 5, ${r.review.status}, ${when(r.review.at)}` : "None from this address"}</dd>{" "}
+        <dd>
+          {r.review
+            ? `${r.review.rating} of 5, ${r.review.status}, ${when(r.review.at)}`
+            : r.channel === "telegram"
+              ? "None linked: a Telegram rating carries no address"
+              : "None from this address"}
+        </dd>{" "}
         <dt className="font-bold">First rated</dt> <dd>{when(r.createdAt)}</dd>
       </dl>{" "}
       <details className="mt-3">
@@ -99,7 +110,9 @@ function RatingItem({ r }: { r: Row }) {
             .reverse()
             .map((c, i) => (
               <li key={`${c.at}-${i}`} className={c.scanner ? "text-muted-foreground" : undefined}>
-                {`${when(c.at)}: ${c.score} of 5, ${c.via === "email" ? "the email's box" : "on the page"}, ${shortBrowser(c.browser)}${c.scanner ? " (scanner, not counted)" : ""}`}
+                {c.via === "telegram"
+                  ? `${when(c.at)}: ${c.score} of 5, a Telegram button`
+                  : `${when(c.at)}: ${c.score} of 5, ${c.via === "email" ? "the email's box" : "on the page"}, ${shortBrowser(c.browser)}${c.scanner ? " (scanner, not counted)" : ""}`}
               </li>
             ))}
         </ol>

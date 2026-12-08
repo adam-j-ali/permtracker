@@ -24,7 +24,9 @@
  *
  * The row in the email ships only while `ALERT_RATING_ENABLED` is "1" on the
  * deployment (`ratingsOn`): the pages answer either way, the email asks only
- * once the owner has seen them.
+ * once the owner has seen them. The same switch puts five rating buttons under
+ * a Telegram decision message (convex/lib/telegramWords.ts); a tap is kept here
+ * too (`saveTelegramRating`), one row per message, with no chat id.
  */
 
 import { v } from "convex/values";
@@ -35,7 +37,7 @@ import { requireAdmin } from "./lib/admin";
 import { SITE_URL } from "./lib/links";
 import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeToken";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
-import { MS_PER_DAY } from "./lib/time";
+import { MS_PER_DAY, easternDay } from "./lib/time";
 import { queueAlertRating, raterKeyFor, withdrawAlertRating } from "./siteReviews";
 
 /** Whether the last alert carries the rating row: the owner's switch. */
@@ -222,6 +224,45 @@ async function saveRating(
   return answer(counted, note !== undefined || existing?.note !== undefined);
 }
 
+/**
+ * A Telegram rating's key: SHA-256 of the chat's keyed hash and the message's id, so each decision message is rated
+ * once and nothing in the row leads back to the chat.
+ */
+export async function telegramRatingKey(chatHash: string, messageId: number): Promise<string> {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`telegram|${chatHash}|${messageId}`));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** The rating kept under a key, or null. */
+export async function ratingByKey(ctx: QueryCtx | MutationCtx, key: string): Promise<Doc<"alertRatings"> | null> {
+  return await ctx.db
+    .query("alertRatings")
+    .withIndex("by_key", (q) => q.eq("key", key))
+    .first();
+}
+
+/**
+ * A rating from a Telegram decision message's buttons (convex/telegramAlerts.ts `rateTap`), kept beside the email's:
+ * the kind of alert, the score, the Eastern day and the channel, and no person (no chat id, no address, no case or
+ * receipt number). One row per message; the caller keeps a second tap from writing. A button is a person's tap, never
+ * a mail scanner's, so the score counts at once, in the week's ratings like the email's. With no address it can't
+ * become a review (`queueAlertRating`).
+ */
+export async function saveTelegramRating(ctx: MutationCtx, a: { key: string; kind: "case" | "receipt"; score: number }): Promise<void> {
+  const now = Date.now();
+  const clicks = addClick([], { score: a.score, at: now, via: "telegram" });
+  await ctx.db.insert("alertRatings", {
+    key: a.key,
+    channel: "telegram",
+    kind: a.kind,
+    day: easternDay(now),
+    score: scoreFrom(clicks),
+    clicks,
+    createdAt: now,
+    updatedAt: now,
+  });
+}
+
 const savedShape = v.union(
   v.object({
     email: v.string(),
@@ -312,7 +353,7 @@ export const ADMIN_LIST = 100;
 const clickShape = v.object({
   score: v.number(),
   at: v.number(),
-  via: v.union(v.literal("email"), v.literal("page")),
+  via: v.union(v.literal("email"), v.literal("page"), v.literal("telegram")),
   browser: v.optional(v.string()),
   scanner: v.optional(v.boolean()),
 });
@@ -329,6 +370,10 @@ export const forAdmin = query({
   returns: v.array(
     v.object({
       id: v.id("alertRatings"),
+      /** "telegram" for a rating from a Telegram decision's buttons; null for the email's. */
+      channel: v.union(v.literal("telegram"), v.null()),
+      /** A Telegram rating's kind of alert: "case" or "receipt". */
+      kind: v.union(v.string(), v.null()),
       email: v.union(v.string(), v.null()),
       caseNumber: v.union(v.string(), v.null()),
       anonymous: v.boolean(),
@@ -401,6 +446,8 @@ export const forAdmin = query({
         }
         return {
           id: r._id,
+          channel: r.channel ?? null,
+          kind: r.kind ?? null,
           email,
           caseNumber,
           anonymous: r.anonymous === true,

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { SEARCH_MISS_ON } from "@/lib/funnelEvents";
 import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
-import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
+import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON, USCIS_PUSH_ON } from "@/lib/alertChannels";
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
@@ -175,6 +175,14 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: TELEGRAM_ON,
     heading: "Telegram Messages",
     says: /we\s+keep\s+its\s+Telegram\s+chat\s+ID\s+and\s+what\s+you\s+asked\s+to\s+follow\.\s+We\s+also\s+keep\s+the\s+last\s+status\s+or\s+news\s+we\s+told\s+you\s+about\.\s+Telegram\s+also\s+sends\s+us\s+your\s+name\s+and\s+username,\s+which\s+we\s+don(?:&apos;|'|’)t\s+keep[\s\S]{0,400}Send\s+\/stop\s+in\s+the\s+chat\s+to\s+stop\s+every\s+alert\s+there/,
+  },
+  {
+    name: "TELEGRAM_RATINGS_ON (the rating buttons under a Telegram decision)",
+    on: TELEGRAM_RATINGS_ON,
+    heading: "Telegram Messages",
+    says: phrase(
+      "A 1 to 5 rating you tap under a decision in Telegram is kept with the kind of alert, the day and the time you tapped, never with your chat ID, name or case.",
+    ),
   },
   {
     name: "TELEGRAM_DAILY_ON (the bot's evening message, /daily)",

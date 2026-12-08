@@ -37,6 +37,16 @@ export const MATCH_CHANNELS_ON = true;
 export const QUEUE_CHANNELS_ON = true;
 export const EMPLOYER_CHANNELS_ON = true;
 
+/**
+ * The five rating buttons under a Telegram decision message, and the taps on them kept beside the email ratings
+ * (convex/alertRatings.ts `saveTelegramRating`: the kind of alert, the score, the day and the tap's time, no chat ID,
+ * no name, no case). A new use of a Telegram tap, so it's on only while the Privacy Policy's Telegram part describes
+ * it (policy-covers-switches.test.ts holds the sentence), and only while the email's own rating row is on
+ * (`ratingsOn`). Off, a decision still opens with its congratulations, its next steps and the review ask; a tap on an
+ * old button gets no answer.
+ */
+export const TELEGRAM_RATINGS_ON = false;
+
 /** Where Telegram alerts stop, said the same in Settings and on /prefs (convex/lib/mailPages.ts) while the switch is on. */
 export const TELEGRAM_STOP_LINE =
   "Telegram alerts belong to the chat with our bot, not to an email address, so they aren't listed here. Send /stop in that chat to stop every one.";

@@ -167,6 +167,13 @@ export const TELEGRAM_BUDGETS = {
 } as const;
 /** /today a chat may ask an hour: a spot check now and then, never a feed. */
 export const TELEGRAM_DAILY_NOW_CHAT_LIMIT = { limit: 6, windowMs: MS_PER_HOUR };
+/**
+ * Taps on a decision message's rating buttons (convex/alertRatings.ts `saveTelegramRating`). A tap's answer is no
+ * message, so it spends no send pool; these bound the writes instead: a chat's hourly share, then a day's ratings
+ * across every chat, the global cap no number of chats can rotate around.
+ */
+export const TELEGRAM_CHAT_RATING_LIMIT = { limit: 10, windowMs: MS_PER_HOUR };
+export const TELEGRAM_RATINGS_DAY = { key: "telegram-rating-global", limit: 500, windowMs: MS_PER_DAY };
 export const TELEGRAM_LINK_IP_LIMIT = { limit: 20, windowMs: MS_PER_HOUR };
 export const TELEGRAM_CHAT_REPLY_LIMIT = { limit: 10, windowMs: MS_PER_HOUR };
 /** Follows a chat may start by sending a number or a line to the bot, an hour: a form's link has its per-address share. */

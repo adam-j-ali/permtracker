@@ -42,11 +42,12 @@ export const NOTE_SUBJECT = "Congrats, and a quick question";
  * `verb` serve a note about several cases. `next` names what the site offers for the step that follows, each with its
  * address. The beta is never called paid or free.
  */
-const WORDS: Record<Exclude<NoteProgram, "receipt">, { thing: string; things: string; done: string; verb: string; next: string }> = {
+const WORDS: Record<Exclude<NoteProgram, "receipt">, { thing: string; things: string; done: string; doneOn: string; verb: string; next: string }> = {
   perm: {
     thing: "your PERM case",
     things: "your PERM cases",
     done: "DOL has certified it",
+    doneOn: "DOL has certified",
     verb: "certified",
     next:
       "Next comes the I-140, which your employer has 180 days to file. Once it's filed, look up its receipt number " +
@@ -57,6 +58,7 @@ const WORDS: Record<Exclude<NoteProgram, "receipt">, { thing: string; things: st
     thing: "your H-1B LCA",
     things: "your H-1B LCAs",
     done: "DOL has certified it",
+    doneOn: "DOL has certified",
     verb: "certified",
     next:
       "Next comes the H-1B petition. Once it's filed, you can look up its receipt number at " +
@@ -66,6 +68,7 @@ const WORDS: Record<Exclude<NoteProgram, "receipt">, { thing: string; things: st
     thing: "your prevailing wage request",
     things: "your prevailing wage requests",
     done: "DOL has issued the determination",
+    doneOn: "DOL has issued the wage determination for",
     verb: "issued determinations on",
     next:
       "Next comes the PERM filing. Once it's filed, look up the case number on permtracker.app and turn on " +
@@ -149,6 +152,30 @@ export function isReceiptApproval(status: string | undefined): boolean {
  */
 export function isReceiptGoodNews(status: string | undefined): boolean {
   return !/\b(returned|destroyed|undeliverable)\b/i.test(status ?? "");
+}
+
+/**
+ * Good news on a receipt, as the notes count it: a status in USCIS's approved group that isn't a card gone wrong.
+ * The notes (convex/congratsNotes.ts) and a Telegram decision message both ask this.
+ */
+export function receiptGoodNews(group: string | null | undefined, status: string | undefined): boolean {
+  return group === "approved" && isReceiptGoodNews(status);
+}
+
+/**
+ * The one line a Telegram decision message opens with on good news: the outcomes a note is written about
+ * (`noteProgram` for a DOL case, `receiptGoodNews` for a receipt), in the note's words. An approval says approved;
+ * another good receipt status is quoted as USCIS shows it, so it's never wrong. Congratulations keeps its exclamation
+ * mark, as the note's does.
+ */
+export function congratsLine(c: NoteCase): string {
+  if (c.program === "receipt") {
+    return isReceiptApproval(c.status)
+      ? `Congratulations! USCIS has approved ${receiptThing(c)}.`
+      : `Congratulations! USCIS now shows "${c.status}" for ${receiptThing(c)}.`;
+  }
+  const w = WORDS[c.program];
+  return `Congratulations! ${w.doneOn} ${w.thing}, ${c.caseNumber}.`;
 }
 
 /** A receipt as the note names it: "your I-485, " and the receipt number. */

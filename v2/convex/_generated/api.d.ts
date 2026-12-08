@@ -123,6 +123,7 @@ import type * as lib_canonicalAddress from "../lib/canonicalAddress.js";
 import type * as lib_caseActivityNotice from "../lib/caseActivityNotice.js";
 import type * as lib_caseChangeNotice from "../lib/caseChangeNotice.js";
 import type * as lib_caseDates from "../lib/caseDates.js";
+import type * as lib_caseDecisionDay from "../lib/caseDecisionDay.js";
 import type * as lib_caseDocumentBlobs from "../lib/caseDocumentBlobs.js";
 import type * as lib_caseLabel from "../lib/caseLabel.js";
 import type * as lib_caseListHelpers from "../lib/caseListHelpers.js";
@@ -500,6 +501,7 @@ declare const fullApi: ApiFromModules<{
   "lib/caseActivityNotice": typeof lib_caseActivityNotice;
   "lib/caseChangeNotice": typeof lib_caseChangeNotice;
   "lib/caseDates": typeof lib_caseDates;
+  "lib/caseDecisionDay": typeof lib_caseDecisionDay;
   "lib/caseDocumentBlobs": typeof lib_caseDocumentBlobs;
   "lib/caseLabel": typeof lib_caseLabel;
   "lib/caseListHelpers": typeof lib_caseListHelpers;

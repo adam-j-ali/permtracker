@@ -9,12 +9,27 @@ import { countRun } from "./channelSends";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { one, placeholders, query, type Statement } from "./lib/publicMirror";
-import { sendTelegram, telegramToken, tokenReady, type TelegramOutcome } from "./lib/telegramDelivery";
-import { blockMessage, bulletinMessage, caseMessage, employerMessage, matchMessage, queueMessage, receiptMessage, type TelegramMessage } from "./lib/telegramWords";
-import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON } from "../src/lib/alertChannels";
+import { callTelegram, sendTelegram, telegramToken, tokenReady, type TelegramOutcome } from "./lib/telegramDelivery";
+import {
+  blockMessage,
+  bulletinMessage,
+  caseMessage,
+  employerMessage,
+  matchMessage,
+  queueMessage,
+  receiptMessage,
+  REVIEW_BUTTON,
+  type CaseRecord,
+  type TelegramMessage,
+} from "./lib/telegramWords";
+import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON } from "../src/lib/alertChannels";
 import { canonicalStatus } from "../src/lib/caseStatusVocabulary";
 import { CASE_LIFETIME, caseWatchStep, decisionEnds } from "./lib/caseWatchRules";
-import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCaseNumber";
+import { isProgramApproval, programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCaseNumber";
+import { filingDayOnRecord } from "./lib/alertNextSteps";
+import { dayRecordMoved } from "./lib/caseDecisionDay";
+import { ratingsOn } from "./alertRatings";
+import { reviewUrlWithRating } from "../src/lib/constants/externalLinks";
 import { MATCH_CAP, matchWindowOpen } from "./lib/pipelineMatch";
 import { REQUESTS_PER_RUN, matchesToTell, wageRequests } from "./lib/pipelineMatchReads";
 import { easternDay } from "./lib/time";
@@ -87,6 +102,37 @@ class Run {
   }
 }
 
+/**
+ * A tap on a decision's rating button, answered as `rateTap` (convex/telegramAlerts.ts) decided: Telegram's answer to
+ * the tap, so the button stops its spin, and, once the message has its rating, the rating buttons taken off it. Its
+ * other buttons stay, the review form's with the stars picked from 3 up, as the email's rating leads there. Neither
+ * call is a message, so no send pool is spent; the chat's hourly share of taps bounds them.
+ */
+export const answerTap = internalAction({
+  args: {
+    callbackId: v.string(),
+    chatId: v.string(),
+    messageId: v.number(),
+    text: v.string(),
+    /** The message's rating, kept now or before; 0 when it has none. */
+    score: v.number(),
+    /** The message's page buttons, as Telegram handed them back with the tap. */
+    links: v.array(v.object({ text: v.string(), url: v.string() })),
+    strip: v.boolean(),
+  },
+  returns: v.null(),
+  handler: async (_ctx, a) => {
+    const token = telegramToken();
+    if (!token) return null;
+    await callTelegram(token, "answerCallbackQuery", { callback_query_id: a.callbackId, text: a.text });
+    if (!a.strip) return null;
+    const rows = a.links.map((l) => [l.text === REVIEW_BUTTON && a.score >= 3 ? { text: l.text, url: reviewUrlWithRating(a.score) } : l]);
+    const edit = await callTelegram(token, "editMessageReplyMarkup", { chat_id: Number(a.chatId), message_id: a.messageId, reply_markup: { inline_keyboard: rows } });
+    if (!edit.ok) log.warn("a rated message kept its rating buttons", { status: edit.status });
+    return null;
+  },
+});
+
 /** True for a failure that counts toward closing a follow: a flood refusal isn't the chat's fault. */
 const counts5 = (o: TelegramOutcome) => !(o.outcome === "failed" && o.retryAfter !== undefined);
 
@@ -114,7 +160,8 @@ export const sendForReceipts = internalAction({
     const token = await tokenReady(ctx, "telegramSend.sendForReceipts");
     if (!token) return out;
     const run = new Run(ctx, token, "telegramSend.sendForReceipts.delivery");
-    for (const { receipt, status, form, rows } of all) {
+    const rate = TELEGRAM_RATINGS_ON && ratingsOn();
+    for (const { receipt, status, form, group, rows } of all) {
       if (status === null) continue;
       for (const row of rows) {
         if (row.lastSeenStatus === undefined || row.lastSeenStatus === status) continue;
@@ -130,7 +177,7 @@ export const sendForReceipts = internalAction({
           return out;
         }
         if (claim.previous === null) continue;
-        const outcome = await run.send(row.chatId, receiptMessage({ receipt, form, from: claim.previous, to: status }));
+        const outcome = await run.send(row.chatId, receiptMessage({ receipt, form, from: claim.previous, to: status, group, rate }));
         if (outcome.outcome === "sent") {
           out.sent++;
           await ctx.runMutation(internal.telegramAlerts.delivered, { id: row.id, close: false }).catch(() => undefined);
@@ -231,15 +278,25 @@ export const sweepCases = internalAction({
     for (const [program, numbers] of byProgram) {
       const list = [...numbers];
       const marks = placeholders(list.length);
-      if (marks) statements.push({ sql: `SELECT case_number, current_status, is_final FROM ${statusTableFor(program)} WHERE case_number IN (${marks})`, args: list });
+      // The record's filing day, employer and job beside the status: the email's own inputs to a decision's next steps.
+      if (marks) {
+        statements.push({
+          sql: `SELECT case_number, current_status, is_final, filing_date, submitted_date, employer_name, job_title FROM ${statusTableFor(program)} WHERE case_number IN (${marks})`,
+          args: list,
+        });
+      }
     }
     if (statements.length === 0) return out;
-    const now = new Map<string, { status: string; isFinal: boolean }>();
+    const now = new Map<string, { status: string; isFinal: boolean; record: CaseRecord }>();
+    const text = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : null);
     for (const row of (await query(statements)).flat()) {
       const n = row.case_number == null ? "" : String(row.case_number);
       const s = row.current_status == null ? "" : String(row.current_status);
-      if (n && s) now.set(n, { status: canonicalStatus(s), isFinal: Number(row.is_final) === 1 });
+      if (!n || !s) continue;
+      const record = { priorityDate: filingDayOnRecord(text(row.submitted_date), text(row.filing_date)), employerName: text(row.employer_name), jobTitle: text(row.job_title) };
+      now.set(n, { status: canonicalStatus(s), isFinal: Number(row.is_final) === 1, record });
     }
+    const rate = TELEGRAM_RATINGS_ON && ratingsOn();
 
     let run: Run | null = null;
     let held = 0;
@@ -279,7 +336,14 @@ export const sweepCases = internalAction({
         break;
       }
       if (claim.previous === null) continue;
-      const outcome = await run.send(r.chatId, caseMessage({ caseNumber: r.caseNumber, from: claim.previous, to: cur.status, isFinal: cur.isFinal }));
+      // A certification's I-140 window counts from the day DOL's record moved, as the email's does; unread, the step
+      // still goes, with the rule and no computed day.
+      const certified = programOf(r.caseNumber) === "perm" && cur.isFinal && isProgramApproval("perm", cur.status);
+      const certifiedOn = certified ? await dayRecordMoved(r.caseNumber, cur.status).catch(() => null) : null;
+      const outcome = await run.send(
+        r.chatId,
+        caseMessage({ caseNumber: r.caseNumber, from: claim.previous, to: cur.status, isFinal: cur.isFinal, record: { ...cur.record, certifiedOn }, rate }),
+      );
       if (outcome.outcome === "sent") {
         out.sent++;
         // The claim already moved the follow to the new status, so a failed record leaves it there: never sent twice.

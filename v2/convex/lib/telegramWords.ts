@@ -13,12 +13,14 @@ import type { BlockCounts } from "./blockUpdate";
 import { lineName, lineSlug } from "./bulletinLineNames";
 import { SITE_URL } from "./links";
 import type { CountryKey } from "./perm/calculators/priorityDate";
-import { receiptPageUrl } from "./uscisWatch";
+import { groupTone, isFinalGroup, receiptPageUrl } from "./uscisWatch";
 import type { TelegramTarget } from "./telegramKinds";
 import { FOLLOWS_PER_CHAT } from "./alertBudgets";
-import { programNoun, programOf } from "../../src/lib/flagCaseNumber";
+import { isProgramApproval, programNoun, programOf } from "../../src/lib/flagCaseNumber";
+import { REVIEW_URL } from "../../src/lib/constants/externalLinks";
 import { CASE_LIFETIME, decisionEnds } from "./caseWatchRules";
-import { isPermWageRequest } from "./alertNextSteps";
+import { isPermWageRequest, nextStepsFor, receiptNextSteps, type NextSteps } from "./alertNextSteps";
+import { congratsLine, isReceiptApproval, noteProgram, receiptGoodNews } from "./congratsNote";
 import { MATCH_CAVEAT, MATCH_TITLE, matchCaseUrl, matchFacts, type MatchTold } from "./matchWords";
 import { type DolQueue, queueLabel } from "./mailKinds";
 import { QUEUE_PAGE_URL, queueReachedLines, type QueueReached, type QueueSource } from "./queueReachedWords";
@@ -32,6 +34,54 @@ export interface TelegramMessage {
   /** The page the message's one button opens. */
   url: string;
   button: string;
+  /** A decision's five rating buttons, for this kind of alert (`rate:<1-5>:<kind>`), above the rest. */
+  rating?: RatedKind;
+  /** The review form, as a button after the rating buttons: good news only. */
+  review?: string;
+}
+
+/** The alerts a decision's rating is asked for. */
+export const RATED_KINDS = ["case", "receipt"] as const;
+export type RatedKind = (typeof RATED_KINDS)[number];
+
+/** A rating button's data, as Telegram hands it back with a tap (at most 64 bytes). */
+export const ratingData = (score: number, kind: RatedKind) => `rate:${score}:${kind}`;
+
+/** A tap's data read back: a score from 1 to 5 and a kind rated, or null for anything else. */
+export function readRatingData(data: unknown): { score: number; kind: RatedKind } | null {
+  if (typeof data !== "string" || data.length > 64) return null;
+  const m = /^rate:([1-5]):([a-z]+)$/.exec(data);
+  const kind = m ? RATED_KINDS.find((k) => k === m[2]) : undefined;
+  return m && kind ? { score: Number(m[1]), kind } : null;
+}
+
+/** A message's buttons, top to bottom: the five rating buttons, the review form on good news, then its page. */
+export function keyboardFor(m: TelegramMessage): { text: string; url?: string; callback_data?: string }[][] {
+  return [
+    ...(m.rating ? [[1, 2, 3, 4, 5].map((n) => ({ text: String(n), callback_data: ratingData(n, m.rating!) }))] : []),
+    ...(m.review ? [[{ text: REVIEW_BUTTON, url: m.review }]] : []),
+    [{ text: m.button, url: m.url }],
+  ];
+}
+
+export const REVIEW_BUTTON = "Leave a review";
+
+/** The email's rating question (convex/caseAlerts.ts), for the buttons under a decision. */
+export const RATING_QUESTION = "How useful were these alerts? Tap a number below, from 1 (not useful) to 5 (very useful).";
+
+/** The review ask on good news, before its button; it keeps its exclamation mark, as the notes' does. */
+export const REVIEW_LINE = "If you have a minute, a short review would mean a lot!";
+
+/** The email's next steps (convex/lib/alertNextSteps.ts), worded for a chat: each step's sentence, then its link. */
+export function nextStepsLines(next: NextSteps | null): string[] {
+  if (!next || next.steps.length === 0) return [];
+  return ["What comes next:", ...next.steps.flatMap((s) => ["", `${s.title}. ${s.body}`, ...(s.link ? [`${s.link.text}: ${s.link.href}`] : [])])];
+}
+
+/** The lines a decision ends with: the rating question when it's asked, then the review ask on good news. */
+function askLines(rate: boolean, review: boolean): string[] {
+  if (!rate && !review) return [];
+  return ["", ...(rate ? [RATING_QUESTION] : []), ...(review ? [REVIEW_LINE] : [])];
 }
 
 /** Every message's way out; Telegram shows /stop as a tap that sends it. */
@@ -120,8 +170,38 @@ function compose(body: string[], tail: string): string {
   return `${fitted}\n\n${tail}`;
 }
 
-export function caseMessage(a: { caseNumber: string; from: string; to: string; isFinal: boolean }): TelegramMessage {
-  const lines = caseChangeLines({ noun: programNoun(programOf(a.caseNumber)), caseNumber: a.caseNumber, from: a.from, to: a.to });
+/** What DOL's record holds for a case, the email's own inputs to its next steps (`nextStepsFor`). */
+export interface CaseRecord {
+  priorityDate?: string | null;
+  certifiedOn?: string | null;
+  employerName?: string | null;
+  jobTitle?: string | null;
+}
+
+/**
+ * A DOL case's move. A decision is level with the email: good news (the congratulations note's own rule,
+ * `noteProgram`) opens with congratulations, every decision carries the email's next steps (`nextStepsFor`, the same
+ * call with the same inputs), `rate` (the rating switches) adds the rating question and its buttons, and good news
+ * ends with the review ask and its button after them.
+ */
+export function caseMessage(a: { caseNumber: string; from: string; to: string; isFinal: boolean; record?: CaseRecord; rate?: boolean }): TelegramMessage {
+  const program = programOf(a.caseNumber);
+  const good = a.isFinal && noteProgram(a.caseNumber, a.to) !== null;
+  const rate = a.isFinal && a.rate === true;
+  const next = nextStepsFor({
+    program,
+    caseNumber: a.caseNumber,
+    status: a.to,
+    isFinal: a.isFinal,
+    approved: isProgramApproval(program, a.to),
+    priorityDate: program === "perm" ? (a.record?.priorityDate ?? null) : null,
+    certifiedOn: a.record?.certifiedOn ?? null,
+    employerName: a.record?.employerName ?? null,
+    jobTitle: a.record?.jobTitle ?? null,
+    channel: "telegram",
+  });
+  const congrats = good ? [congratsLine({ program: noteProgram(a.caseNumber, a.to)!, caseNumber: a.caseNumber }), ""] : [];
+  const lines = [...congrats, ...caseChangeLines({ noun: programNoun(program), caseNumber: a.caseNumber, from: a.from, to: a.to })];
   // What the follow does next is the channel's own rule (CASE_LIFETIME.telegram), said the way the policy says it. An
   // issued wage goes on looking for its PERM (convex/lib/caseWatchRules.ts).
   const after = !a.isFinal
@@ -131,7 +211,14 @@ export function caseMessage(a: { caseNumber: string; from: string; to: string; i
       : CASE_LIFETIME.telegram === "decision"
         ? "DOL has decided this case, so this is the last message about it."
         : "DOL has decided this case. We'll keep watching it for a year in case it's appealed or reopened, and tell you here only if it moves.";
-  return { text: compose([...lines, "", after], STOP_LINE), url: `${SITE_URL}/perm-case-status?case=${encodeURIComponent(a.caseNumber)}`, button: "Open the case" };
+  const steps = nextStepsLines(next);
+  return {
+    text: compose([...lines, "", after, ...(steps.length ? ["", ...steps] : []), ...askLines(rate, good)], STOP_LINE),
+    url: `${SITE_URL}/perm-case-status?case=${encodeURIComponent(a.caseNumber)}`,
+    button: "Open the case",
+    ...(rate ? { rating: "case" as const } : {}),
+    ...(good ? { review: REVIEW_URL } : {}),
+  };
 }
 
 /** DOL's queue reached the month the chat follows: the email's opening, and the end of this one-time alert. */
@@ -177,9 +264,38 @@ export function matchMessage(m: MatchTold): TelegramMessage {
   };
 }
 
-export function receiptMessage(a: { receipt: string; form: string | null | undefined; from: string; to: string }): TelegramMessage {
-  const lines = [receiptChangeSentence(a.receipt), "", ...receiptChangeLines(a)];
-  return { text: compose(lines, STOP_LINE), url: receiptPageUrl(a.receipt), button: "Open the receipt" };
+/**
+ * A receipt's move. A final status (its group, `isFinalGroup`) is level with the email: good news (the notes' own
+ * rule, `receiptGoodNews`) opens with congratulations, and it carries the email's receipt steps (`receiptNextSteps`).
+ * The rating is asked once, on the decision itself (an approval, or a status that isn't good news), never again for
+ * the card's later steps; the review ask follows it on good news.
+ */
+export function receiptMessage(a: {
+  receipt: string;
+  form: string | null | undefined;
+  from: string;
+  to: string;
+  /** USCIS's status group, as the checker read it; unknown, the move is told plainly. */
+  group?: string | null;
+  rate?: boolean;
+}): TelegramMessage {
+  const group = a.group ?? undefined;
+  const isFinal = isFinalGroup(group);
+  const good = isFinal && receiptGoodNews(group, a.to);
+  // The decision itself: an approval, or a final status that isn't good news; never the card's later steps.
+  const decision = isFinal && (!good || isReceiptApproval(a.to));
+  const rate = decision && a.rate === true;
+  const review = decision && good;
+  const congrats = good ? [congratsLine({ program: "receipt", caseNumber: a.receipt, form: a.form ?? undefined, status: a.to }), ""] : [];
+  const steps = isFinal ? nextStepsLines(receiptNextSteps([{ form: a.form ?? null, tone: groupTone(group), isFinal }])) : [];
+  const lines = [...congrats, receiptChangeSentence(a.receipt), "", ...receiptChangeLines(a), ...(steps.length ? ["", ...steps] : []), ...askLines(rate, review)];
+  return {
+    text: compose(lines, STOP_LINE),
+    url: receiptPageUrl(a.receipt),
+    button: "Open the receipt",
+    ...(rate ? { rating: "receipt" as const } : {}),
+    ...(review ? { review: REVIEW_URL } : {}),
+  };
 }
 
 export function blockMessage(a: {

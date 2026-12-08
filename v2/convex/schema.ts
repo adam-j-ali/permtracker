@@ -1576,7 +1576,10 @@ export default defineSchema({
    * address and case: a second rating replaces the first. Written by
    * `alertRatings.recordClick` (a box opened from the email, saved on open) and
    * `alertRatings.record` (a tap or a note on the page), behind a signed link,
-   * and only for an address that really watched that case.
+   * and only for an address that really watched that case. A rating from a
+   * Telegram decision message's buttons (`saveTelegramRating`) has its own row
+   * per message, with its channel, kind and day, and no person: no address, no
+   * case or receipt, no chat id.
    */
   alertRatings: defineTable({
     /**
@@ -1589,6 +1592,12 @@ export default defineSchema({
     caseNumber: v.optional(v.string()),
     /** They ticked "leave my email off this note"; never undone by a later tap. */
     anonymous: v.optional(v.boolean()),
+    /** "telegram" for a rating from a Telegram decision's buttons; absent for the email's. */
+    channel: v.optional(v.literal("telegram")),
+    /** A Telegram rating's kind of alert. */
+    kind: v.optional(v.union(v.literal("case"), v.literal("receipt"))),
+    /** A Telegram rating's Eastern day, YYYY-MM-DD. */
+    day: v.optional(v.string()),
     /**
      * 1 (not useful) to 5 (very useful): the newest pick a person made. Absent while every open of the links
      * looks like a mail scanner (a burst of different scores within a minute), which is no one's rating.
@@ -1605,7 +1614,7 @@ export default defineSchema({
         v.object({
           score: v.number(),
           at: v.number(),
-          via: v.union(v.literal("email"), v.literal("page")),
+          via: v.union(v.literal("email"), v.literal("page"), v.literal("telegram")),
           browser: v.optional(v.string()),
           scanner: v.optional(v.boolean()),
         }),

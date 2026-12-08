@@ -15,7 +15,7 @@
 import type { ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import { recordError } from "./errorRecording";
-import type { TelegramMessage } from "./telegramWords";
+import { keyboardFor, type TelegramMessage } from "./telegramWords";
 
 const API = "https://api.telegram.org";
 /** A request Telegram hasn't answered in this long is treated as failed, and tried again at the next check. */
@@ -85,8 +85,8 @@ export type TelegramOutcome = { outcome: "sent" } | { outcome: "gone" } | { outc
 const GONE_400 = /chat not found|user is deactivated|bot was blocked|peer_id_invalid|bot can't initiate/i;
 
 /**
- * Send one message to one chat: its text, link previews off, and its one button when it has a page. A bare string is
- * a reply in the chat, with no button.
+ * Send one message to one chat: its text, link previews off, and its buttons when it has a page (`keyboardFor`: a
+ * decision's rating buttons and review form, then the page). A bare string is a reply in the chat, with no button.
  */
 export async function sendTelegram(token: string, chatId: string, message: TelegramMessage | string): Promise<TelegramOutcome> {
   if (!chatIdOk(chatId)) return { outcome: "gone" };
@@ -95,7 +95,7 @@ export async function sendTelegram(token: string, chatId: string, message: Teleg
     chat_id: Number(chatId),
     text: m.text,
     link_preview_options: { is_disabled: true },
-    ...("url" in m ? { reply_markup: { inline_keyboard: [[{ text: m.button, url: m.url }]] } } : {}),
+    ...("url" in m ? { reply_markup: { inline_keyboard: keyboardFor(m) } } : {}),
   });
   if (a.ok) return { outcome: "sent" };
   if (a.status === 403 || (a.status === 400 && GONE_400.test(a.description ?? ""))) return { outcome: "gone" };
