@@ -128,7 +128,7 @@ export default async function ComparePage() {
       <MarkSprite />
       {/* The side box's finder opens in the dock's panel, under both columns, at the page's width. */}
       <FinderDock>
-      <header className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end [&>*]:min-w-0">
+      <header className="grid grid-cols-1 gap-6 lg:gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end [&>*]:min-w-0">
         <div>
           <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM trackers compared</h1>{" "}
           {/* The answer first (Google: say which suits which use; Ahrefs: never crown yourself). */}

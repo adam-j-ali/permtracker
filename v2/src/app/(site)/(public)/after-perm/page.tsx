@@ -72,7 +72,8 @@ export default function AfterPermPage() {
           A new status, a silent update in your account, or the cases around yours moving: start with your receipt.
         </p>{" "}
         <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0">
-          <div className="object p-5 sm:p-6">
+          {/* The receipt check is the page's answer to "what does my update mean?": the first-screen check counts it. */}
+          <div className="object p-5 sm:p-6" data-answer="">
             <h3 className="font-heading text-xl font-bold leading-tight">Check a USCIS receipt</h3>{" "}
             <p className="mt-2 text-base leading-relaxed">
               The last status our sample saw for it, how the cases filed near it are moving, and an email when it
