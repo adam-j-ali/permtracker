@@ -4,6 +4,7 @@ import { internalAction } from "./_generated/server";
 import { recordError } from "./lib/errorRecording";
 import { createLogger } from "./lib/logging";
 import { botUsername, callTelegram, tokenReady, webhookSecret } from "./lib/telegramDelivery";
+import { MENU_COMMANDS } from "./lib/telegramCommands";
 import { TELEGRAM_ON } from "../src/lib/alertChannels";
 
 /**
@@ -12,9 +13,9 @@ import { TELEGRAM_ON } from "../src/lib/alertChannels";
  * first time: `npx convex run telegramSetup:connect --prod`.
  *
  * It checks the token (getMe), and when the bot's webhook isn't this deployment's `/telegram/webhook` it points it
- * there with the secret header (convex/lib/telegramDelivery.ts `webhookSecret`), asking only for messages, and names
- * /stop in the bot's menu with a short description. Nothing while TELEGRAM_ON is off. With it on and no token, the
- * owner hears once a day.
+ * there with the secret header (convex/lib/telegramDelivery.ts `webhookSecret`), asking only for messages. Every run
+ * then sets the bot's menu (every command it answers, convex/lib/telegramCommands.ts) and its descriptions. Nothing
+ * while TELEGRAM_ON is off. With it on and no token, the owner hears once a day.
  */
 
 const log = createLogger("TelegramSetup");
@@ -47,28 +48,31 @@ export const connect = internalAction({
 
     const info = await callTelegram(token, "getWebhookInfo");
     const current = info.ok ? (info.result as { url?: unknown } | undefined)?.url : undefined;
-    if (current === url) return { ok: true, username, webhook: "unchanged" as const };
-
-    const set = await callTelegram(token, "setWebhook", {
-      url,
-      secret_token: await webhookSecret(token),
-      allowed_updates: ["message"],
-      max_connections: 10,
-    });
-    if (!set.ok) {
-      await recordError(ctx, "action", "telegramSetup.connect", new Error(`Telegram setWebhook: ${set.status} ${set.description ?? ""}`.trim()));
-      return { ok: false, username, reason: "setWebhook refused" };
+    const webhook = current === url ? ("unchanged" as const) : ("set" as const);
+    if (webhook === "set") {
+      const set = await callTelegram(token, "setWebhook", {
+        url,
+        secret_token: await webhookSecret(token),
+        allowed_updates: ["message"],
+        max_connections: 10,
+      });
+      if (!set.ok) {
+        await recordError(ctx, "action", "telegramSetup.connect", new Error(`Telegram setWebhook: ${set.status} ${set.description ?? ""}`.trim()));
+        return { ok: false, username, reason: "setWebhook refused" };
+      }
+      log.info("Telegram webhook set", { username });
     }
-    // The menu and the words shown before Start. A refusal here costs nothing that matters, so it's only logged.
+    // The menu (convex/lib/telegramCommands.ts, the commands the webhook answers) and the words shown before Start, on
+    // every run, so a change to them reaches Telegram by the next day whether or not the webhook moved. A refusal here
+    // costs nothing that matters, so it's only logged.
     for (const [method, body] of [
-      ["setMyCommands", { commands: [{ command: "list", description: "What this chat follows" }, { command: "daily", description: "The day's figures each evening, the parts you choose" }, { command: "help", description: "How to follow a case, a receipt, a block or a bulletin line" }, { command: "stop", description: "Stop every alert in this chat" }] }],
+      ["setMyCommands", { commands: MENU_COMMANDS }],
       ["setMyDescription", { description: DESCRIPTION }],
       ["setMyShortDescription", { short_description: SHORT_DESCRIPTION }],
     ] as const) {
       const a = await callTelegram(token, method, body);
       if (!a.ok) log.error("Telegram setup step refused", { method, status: a.status });
     }
-    log.info("Telegram webhook set", { username });
-    return { ok: true, username, webhook: "set" as const };
+    return { ok: true, username, webhook };
   },
 });

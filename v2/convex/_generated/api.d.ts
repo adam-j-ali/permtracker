@@ -298,6 +298,7 @@ import type * as lib_spamCheck from "../lib/spamCheck.js";
 import type * as lib_supportEmailForward from "../lib/supportEmailForward.js";
 import type * as lib_suspension from "../lib/suspension.js";
 import type * as lib_tableRetention from "../lib/tableRetention.js";
+import type * as lib_telegramCommands from "../lib/telegramCommands.js";
 import type * as lib_telegramDailyParts from "../lib/telegramDailyParts.js";
 import type * as lib_telegramDelivery from "../lib/telegramDelivery.js";
 import type * as lib_telegramKinds from "../lib/telegramKinds.js";
@@ -674,6 +675,7 @@ declare const fullApi: ApiFromModules<{
   "lib/supportEmailForward": typeof lib_supportEmailForward;
   "lib/suspension": typeof lib_suspension;
   "lib/tableRetention": typeof lib_tableRetention;
+  "lib/telegramCommands": typeof lib_telegramCommands;
   "lib/telegramDailyParts": typeof lib_telegramDailyParts;
   "lib/telegramDelivery": typeof lib_telegramDelivery;
   "lib/telegramKinds": typeof lib_telegramKinds;

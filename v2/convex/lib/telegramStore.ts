@@ -30,6 +30,11 @@ export async function chargeDailySend(ctx: MutationCtx): Promise<boolean> {
   return (await checkAndRecordRateLimit(ctx, "all", TELEGRAM_BUDGETS.daily.key, telegramWindowFor("daily"))).allowed;
 }
 
+/** Charge one answer to /today (or /daily now) against its own day's pool, before it's scheduled: false when spent. */
+export async function chargeDailyNow(ctx: MutationCtx): Promise<boolean> {
+  return (await checkAndRecordRateLimit(ctx, "all", TELEGRAM_BUDGETS.dailyNow.key, telegramWindowFor("dailyNow"))).allowed;
+}
+
 /** Close one follow, and let go of its receipt. A follow already closed is left as it is. */
 export async function closeFollow(ctx: MutationCtx, row: Doc<"telegramFollows">): Promise<boolean> {
   if (row.closedAt !== undefined) return false;

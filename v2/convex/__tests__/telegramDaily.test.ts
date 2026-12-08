@@ -11,10 +11,10 @@ vi.mock("../lib/publicMirror", () => ({ one: vi.fn(), query: vi.fn(), rows: vi.f
 
 const { settleScheduled, finishScheduledNow, trackedTestContext: createTestContext } = await import("../../test-utils/convexSettle");
 const { internal } = await import("../_generated/api");
-const { TELEGRAM_BUDGETS } = await import("../lib/alertBudgets");
+const { TELEGRAM_BUDGETS, TELEGRAM_DAILY_NOW_CHAT_LIMIT } = await import("../lib/alertBudgets");
 const { webhookSecret } = await import("../lib/telegramDelivery");
-const { DAILY_DEFAULTS } = await import("../lib/telegramDailyParts");
-const { dailyMessage } = await import("../telegramSend");
+const { DAILY_DEFAULTS, DAILY_NOW_PAUSED_REPLY, DAILY_NOW_UNREAD_REPLY } = await import("../lib/telegramDailyParts");
+const { DAILY_NOW_FOOT, dailyMessage } = await import("../telegramSend");
 
 type T = ReturnType<typeof createTestContext>;
 const TOKEN = "123456:test-token-not-real";
@@ -24,13 +24,16 @@ const SITE = "https://example.convex.site";
 let calls: { method: string; body: Record<string, unknown> }[] = [];
 let telegramAnswer: () => { status: number; json: unknown } = () => ({ status: 200, json: { ok: true, result: true } });
 let siteParts: { part: "perm" | "uscis" | "bulletin"; text: string; url: string; key?: string }[] = [];
+let siteUnread: string[] = [];
 let siteDay = "2026-12-07";
+let siteAsked = 0;
 
 function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
   const url = String(input instanceof Request ? input.url : input);
   if (url.endsWith("/api/telegram-daily")) {
+    siteAsked++;
     const ok = (init?.headers as Record<string, string> | undefined)?.["x-revalidate-secret"] === "site-secret";
-    return Promise.resolve(ok ? Response.json({ day: siteDay, parts: siteParts }) : new Response("no", { status: 403 }));
+    return Promise.resolve(ok ? Response.json({ day: siteDay, parts: siteParts, unread: siteUnread }) : new Response("no", { status: 403 }));
   }
   const m = /^https:\/\/api\.telegram\.org\/bot([^/]+)\/(\w+)$/.exec(url);
   if (!m) return Promise.reject(new Error(`unexpected fetch ${url}`));
@@ -63,7 +66,9 @@ beforeEach(() => {
   calls = [];
   telegramAnswer = () => ({ status: 200, json: { ok: true, result: true } });
   siteParts = [PERM, USCIS, BULLETIN];
+  siteUnread = [];
   siteDay = "2026-12-07";
+  siteAsked = 0;
   vi.stubGlobal("fetch", vi.fn(fakeFetch));
   vi.stubEnv("TELEGRAM_BOT_TOKEN", TOKEN);
   vi.stubEnv("IP_HASH_SECRET", "test-ip-secret");
@@ -204,6 +209,126 @@ describe("the evening send", () => {
     calls = [];
     const out = await t.action(internal.telegramSend.sweepDaily, {});
     expect(out.sent).toBe(0);
+  });
+});
+
+describe("/today and /daily now: the figures at once", () => {
+  const pool = (t: T, key: string) => t.run(async (ctx) => (await ctx.db.query("rateLimits").collect()).filter((r) => r.action === key).length);
+  const NOW_HEAD = "PERM Tracker, so far on Monday, December 7, 2026";
+
+  it("answers a chat with no evening message with the defaults' figures, and keeps nothing", async () => {
+    // Arrange
+    const t = createTestContext();
+    // Act
+    await chatSays(t, "/today");
+    // Assert: one message, the default parts the site had, and no row made
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]!.split("\n\n")).toEqual([NOW_HEAD, `${PERM.text}\n${PERM.url}`, `${USCIS.text}\n${USCIS.url}`, `${BULLETIN.text}\n${BULLETIN.url}`, DAILY_NOW_FOOT]);
+    expect(DAILY_DEFAULTS).toEqual(expect.arrayContaining(["perm", "uscis", "bulletin"]));
+    expect(await rows(t)).toEqual([]);
+  });
+
+  it("answers with just the parts named, the bulletin even when the evening told it, and changes nothing saved", async () => {
+    // Arrange: an evening message on for PERM and the bulletin, already sent today
+    const t = createTestContext();
+    await chatSays(t, "/daily only perm bulletin");
+    await t.action(internal.telegramSend.sweepDaily, {});
+    const before = await rows(t);
+    expect(before[0]).toMatchObject({ lastSentDay: "2026-12-07", lastBulletin: "2026-12" });
+    calls = [];
+    // Act
+    await chatSays(t, "/daily now uscis bulletin");
+    await chatSays(t, "/today h1b i485");
+    // Assert
+    const [first, second] = sent();
+    expect(first).toContain(USCIS.text);
+    expect(first).toContain(BULLETIN.text);
+    expect(first).not.toContain(PERM.text);
+    expect(second).toContain(USCIS.text);
+    expect(second).not.toContain(BULLETIN.text);
+    expect(await rows(t)).toEqual(before);
+    // The evening send still counts today as sent.
+    expect((await t.action(internal.telegramSend.sweepDaily, {})).sent).toBe(0);
+  });
+
+  it("reads an open evening message's parts, and the defaults once it's off, leaving the row as it was", async () => {
+    const t = createTestContext();
+    await chatSays(t, "/daily only uscis");
+    calls = [];
+    await chatSays(t, "/today");
+    expect(sent()[0]).toContain(USCIS.text);
+    expect(sent()[0]).not.toContain(PERM.text);
+    await chatSays(t, "/daily off");
+    const before = await rows(t);
+    calls = [];
+    await chatSays(t, "/daily now");
+    expect(sent()[0]).toContain(PERM.text);
+    expect(sent()[0]).toContain(USCIS.text);
+    expect(await rows(t)).toEqual(before);
+  });
+
+  it("answers a word it doesn't know as /daily does, asking the site nothing and charging nothing", async () => {
+    const t = createTestContext();
+    await chatSays(t, "/today weather");
+    expect(sent()).toEqual(['I don\'t know "weather". The parts are: perm, pwd, lca, seasonal, uscis, bulletin, timelines.']);
+    expect(siteAsked).toBe(0);
+    expect(await pool(t, TELEGRAM_BUDGETS.dailyNow.key)).toBe(0);
+  });
+
+  it("says plainly when nothing in the parts asked for has come in today", async () => {
+    const t = createTestContext();
+    await chatSays(t, "/today lca seasonal");
+    expect(sent()).toEqual(["Nothing so far today for lca and seasonal. Ask again later, or try /today all."]);
+  });
+
+  it("answers a chat a few times an hour, charging its own pool before the site is asked, and says when to ask again", async () => {
+    // Arrange
+    const t = createTestContext();
+    const limit = TELEGRAM_DAILY_NOW_CHAT_LIMIT.limit;
+    // Act
+    for (let i = 0; i <= limit; i++) await chatSays(t, "/today perm");
+    // Assert
+    expect(sent().filter((m) => m.includes(PERM.text))).toHaveLength(limit);
+    expect(sent()[limit]).toMatch(new RegExp(`^You've asked for the figures ${limit} times in the last hour\\. You can ask again in (1 minute|\\d+ minutes)\\.$`));
+    expect(siteAsked).toBe(limit);
+    expect(await pool(t, TELEGRAM_BUDGETS.dailyNow.key)).toBe(limit);
+    // Neither the evening's pool nor the alerts' is spent on the figures.
+    expect(await pool(t, TELEGRAM_BUDGETS.daily.key)).toBe(0);
+    expect(await pool(t, TELEGRAM_BUDGETS.send.key)).toBe(1);
+    // Another chat isn't held by this one's share.
+    calls = [];
+    await chatSays(t, "/today perm", 6262);
+    expect(sent()[0]).toContain(PERM.text);
+  });
+
+  it("refuses once the day's pool is spent, before the site is asked or anything is scheduled", async () => {
+    const t = createTestContext();
+    const action = TELEGRAM_BUDGETS.dailyNow.key;
+    await t.run(async (ctx) => {
+      for (let i = 0; i < TELEGRAM_BUDGETS.dailyNow.limit; i++) await ctx.db.insert("rateLimits", { identifier: "all", action, key: `${action}:all`, timestamp: Date.now() });
+    });
+    await chatSays(t, "/today");
+    expect(sent()).toEqual([DAILY_NOW_PAUSED_REPLY]);
+    expect(siteAsked).toBe(0);
+  });
+
+  it("says the figures couldn't be read, and never sends half a message", async () => {
+    // The site didn't answer.
+    const t = createTestContext();
+    vi.stubEnv("REVALIDATE_SECRET", "wrong");
+    await chatSays(t, "/today");
+    expect(sent()).toEqual([DAILY_NOW_UNREAD_REPLY]);
+    expect(DAILY_NOW_UNREAD_REPLY).toBe("The figures couldn't be read just now; try again in a few minutes.");
+    // The site answered, but couldn't read a part that was asked for: the same, never the rest alone.
+    vi.stubEnv("REVALIDATE_SECRET", "site-secret");
+    siteUnread = ["uscis"];
+    calls = [];
+    await chatSays(t, "/today perm uscis");
+    expect(sent()).toEqual([DAILY_NOW_UNREAD_REPLY]);
+    // A part it couldn't read that wasn't asked for doesn't matter.
+    calls = [];
+    await chatSays(t, "/today perm");
+    expect(sent()[0]).toContain(PERM.text);
   });
 });
 
