@@ -544,3 +544,62 @@ describe("planFacets", () => {
     expect(() => planFacets(q({}), "case_number; DROP" as never, "case_search")).toThrow();
   });
 });
+
+describe("programs and a date range with no status (Dec 8 2026)", () => {
+  // Live, Dec 8 2026: PERM filed in November 2025, newest first, took 23.4 s through the program-wage index (the
+  // program-status-date index can't use the date without a status) and 0.01 s walking the date index.
+  beforeAll(() => {
+    db.exec("CREATE INDEX IF NOT EXISTS case_search_prog_wage ON case_search (program, wage_yearly)");
+    db.exec("CREATE INDEX IF NOT EXISTS case_search_walk_filed ON case_search (filed_on, case_number, program, status_group, state, soc_group, visa_class)");
+  });
+  const ranged = q({ programs: ["perm"], filedFrom: "2026-01-01", filedTo: "2026-06-30" });
+
+  it("walks the date index for the list, and answers the same cases as before", () => {
+    // Act
+    const plan = planList(ranged, "case_search");
+    // Assert
+    expect(plan.sql).toMatch(/\+program IN \(\?\)/);
+    const shown = db.prepare(`EXPLAIN QUERY PLAN ${plan.sql}`).all(...plan.args).map((r) => String((r as { detail: string }).detail)).join(" ");
+    expect(shown).toMatch(/case_search_walk_filed/);
+    const walked = (db.prepare(plan.sql).all(...plan.args) as { case_number: string }[]).map((r) => r.case_number);
+    const plain = (db.prepare(plan.sql.replace("+program", "program")).all(...plan.args) as { case_number: string }[]).map((r) => r.case_number);
+    expect(walked).toEqual(plain);
+  });
+
+  it("leaves a status, a sort by the other date or no range as they were", () => {
+    expect(planList(q({ ...ranged, groups: ["approved"] }), "case_search").sql).not.toMatch(/\+program/);
+    expect(planList(q({ ...ranged, sort: "decided-desc" }), "case_search").sql).not.toMatch(/\+program/);
+    expect(planList(q({ ...ranged, sort: "wage-desc" }), "case_search").sql).not.toMatch(/\+program/);
+  });
+
+  it("counts a range of a year or less along the dates, a longer one through the program", () => {
+    // Live: a month 0.04 s walked against 0.69 s by the program; five years 0.82 against 0.61.
+    expect(planList(ranged, "case_search").countSql).toMatch(/\+program IN/);
+    const long = planList(q({ ...ranged, filedFrom: "2021-01-01" }), "case_search");
+    expect(long.sql).toMatch(/\+program IN/);
+    expect(long.countSql).not.toMatch(/\+program/);
+    const n = (p: { countSql: string; countArgs: unknown[] }) => (db.prepare(p.countSql).get(...(p.countArgs as never[])) as { n: number }).n;
+    expect(n(planList(ranged, "case_search"))).toBe(run(ranged).total);
+  });
+});
+
+describe("the program chip on the LCA table (Dec 8 2026)", () => {
+  it("is the search's own count, since every row there is an LCA, and the same number the grouping gave", () => {
+    // Live, Dec 8 2026: a common word's program chip joined millions of matches to group them by program, over 25 s.
+    // Arrange
+    const lca = new DatabaseSync(":memory:");
+    makeIndex(lca, [{ table: "lca_search", rows: ROWS.map((r) => ({ ...r, program: "lca" })) }]);
+    const query = q({ programs: ["lca"], text: "acme" });
+    // Act
+    const plan = planFacets(query, "program", "lca_search");
+    // Assert
+    expect(plan.sql).not.toMatch(/GROUP BY/);
+    const got = lca.prepare(plan.sql).all(...plan.args) as { value: string; n: number }[];
+    const grouped = lca.prepare(
+      "SELECT program AS value, COUNT(*) AS n FROM lca_search WHERE rowid IN (SELECT rowid FROM lca_search_text WHERE lca_search_text MATCH ?) GROUP BY program",
+    ).all('"acme"*') as { value: string; n: number }[];
+    expect(got.map((r) => [r.value, Number(r.n)])).toEqual(grouped.map((r) => [r.value, Number(r.n)]));
+    expect(grouped.length).toBe(1);
+    lca.close();
+  });
+});
