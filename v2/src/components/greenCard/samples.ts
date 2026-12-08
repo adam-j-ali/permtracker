@@ -1,10 +1,11 @@
 import { caseRoadView } from "@/lib/caseRoadView";
 import type { GreenCardHomeData } from "@/lib/greenCard/home";
 import type { BlockMix } from "@/lib/uscisSample";
+import { EXAMPLE_ONLINE_RECEIPT, EXAMPLE_RECEIPT, EXAMPLE_RECEIPTS } from "@/lib/uscis/exampleReceipts";
 
 /**
- * Four made-up people at four steps, for the green card home's stories, tests and previews. Every number is impossible
- * on purpose (all zeros) and every figure is a sample: never a reader's case or an agency's own count.
+ * Four made-up people at four steps, for the green card home's stories, tests and previews. Every number is one the site's
+ * examples use (src/lib/uscis/exampleReceipts.ts, never a real case) or impossible (all zeros) and every figure is a sample: never a reader's case or an agency's own count.
  */
 
 const WAITING_MIX: BlockMix = {
@@ -83,7 +84,7 @@ export const I140_REGULAR: GreenCardHomeData = {
       key: "i140",
       kind: "receipt",
       form: "I-140",
-      number: "IOE0000000001",
+      number: EXAMPLE_RECEIPTS[4],
       status: "Case Was Received",
       grp: "waiting",
       since: "2026-09-03",
@@ -94,7 +95,7 @@ export const I140_REGULAR: GreenCardHomeData = {
           { status: "Case Was Received", grp: "waiting", firstSeen: "2026-09-03", lastSeen: "2026-12-07", uscOn: "2026-09-03" },
         ],
       },
-      block: { id: "IOE00000", mix: WAITING_MIX },
+      block: { id: EXAMPLE_RECEIPTS[4].slice(0, 8), mix: WAITING_MIX },
       alert: "on",
       href: "/uscis-case-status",
     },
@@ -155,7 +156,7 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
       key: "i485",
       kind: "receipt",
       form: "I-485",
-      number: "IOE0000000002",
+      number: EXAMPLE_ONLINE_RECEIPT,
       status: "Case Was Transferred And A New Office Has Jurisdiction",
       grp: "waiting",
       since: "2026-11-02",
@@ -176,7 +177,7 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
       key: "i765",
       kind: "receipt",
       form: "I-765",
-      number: "IOE0000000003",
+      number: EXAMPLE_RECEIPT,
       status: "Card Was Delivered To Me By The Post Office",
       grp: "approved",
       since: "2026-09-22",
@@ -230,7 +231,7 @@ export const CONSULATE_PAUSED: GreenCardHomeData = {
       key: "i140",
       kind: "receipt",
       form: "I-140",
-      number: "LIN0000000004",
+      number: EXAMPLE_RECEIPTS[3],
       status: "Case Was Approved",
       grp: "approved",
       since: "2025-06-12",

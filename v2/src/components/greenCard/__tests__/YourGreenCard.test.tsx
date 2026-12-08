@@ -3,6 +3,8 @@ import { composeStories } from "@storybook/react";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
+
 import * as stories from "../YourGreenCard.stories";
 
 const { WaitingAtDol, RegularI140, I485AtFieldOffice, ConsulatePaused } = composeStories(stories);
@@ -27,7 +29,7 @@ describe("Your green card", () => {
   it("lists each number with its status, since when, and the line that places it", () => {
     render(<I485AtFieldOffice />);
     const numbers = screen.getByRole("region", { name: "Your numbers" });
-    expect(within(numbers).getByRole("link", { name: "IOE0000000002" })).toHaveAttribute("href", "/uscis-case-status");
+    expect(within(numbers).getByRole("link", { name: EXAMPLE_ONLINE_RECEIPT })).toHaveAttribute("href", "/uscis-case-status");
     expect(within(numbers).getAllByText(/Case Was Transferred And A New Office Has Jurisdiction/).length).toBeGreaterThan(0);
     expect(whole("USCIS has decided most I-485s filed through March (52%). Yours was filed in May.", numbers)).toBeInTheDocument();
     // The receipt's road folds away, closed, with how many statuses it holds.
