@@ -103,10 +103,17 @@ export const OneSearchReach: Story = {
   render: () => (
     <RecordShares
       rows={[
-        { key: "perm", label: "PERM", prefixes: ["A-", "G-"], n: 4200, href: "#perm", swatch: "bg-data-good" },
-        { key: "pwd", label: "Wage requests", prefixes: ["P-100", "P-400"], n: 3100, href: "#pwd", swatch: "bg-data-info" },
-        { key: "lca", label: "H-1B and other LCAs", prefixes: ["I-200", "I-201"], n: 9800, href: "#lca", swatch: "bg-data-warn" },
-        { key: "seasonal", label: "Seasonal jobs", prefixes: ["H-300", "H-400"], n: null, href: "#seasonal", swatch: "bg-chart-purple" },
+        { key: "perm", label: "PERM", prefixes: ["G-100", "G-200", "G-300", "G-400"], n: 4200, href: "#perm", swatch: "bg-data-good" },
+        { key: "pwd", label: "Wage requests", prefixes: ["P-100"], n: 3100, href: "#pwd", swatch: "bg-data-info" },
+        { key: "lca", label: "H-1B labor condition applications", prefixes: ["I-200", "I-201", "I-202", "I-203"], n: 9800, href: "#lca", swatch: "bg-data-warn" },
+        {
+          key: "seasonal",
+          label: "H-2A, H-2B and CW-1",
+          prefixes: ["H-300", "H-400", "C-500", "P-400", "P-500", "JO-A-300"],
+          n: null,
+          href: "#seasonal",
+          swatch: "bg-chart-purple",
+        },
       ]}
     />
   ),
