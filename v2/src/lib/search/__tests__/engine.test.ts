@@ -372,6 +372,48 @@ describe("chip counts for a common word (Dec 8 2026)", () => {
     expect(await chipCountsOf(q({ text: "software", programs: ["lca"], states: ["CA"] }), "status_group", words(FACET_WORDS_MAX + 1, []))).not.toBeNull();
   });
 
+  // Live, Dec 8 2026: a word's prefix ("software"*) builds its whole match list before the first row (FTS5 without a
+  // prefix index), 1.9 s even counting to 2,001; the exact word streams, 0.06 s for two. The exact matches are a part
+  // of the prefix's, so an exact count over the line settles it: broad, and the prefix count is never read.
+  const exactFirst = (exact: number, prefix: number, args: string[]): Reader => async (sql, a) => {
+    if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM \w+_text WHERE \w+_text MATCH \? LIMIT \d+\)$/.test(sql)) {
+      const words = String(a?.[0]);
+      args.push(words);
+      const cap = Number(/LIMIT (\d+)/.exec(sql)![1]);
+      return [{ n: Math.min(words.includes("*") ? prefix : exact, cap) }];
+    }
+    if (/AS value, COUNT\(\*\) AS n/.test(sql)) return [{ value: "approved", n: 3 }];
+    return [];
+  };
+
+  it("settles a broad word by its exact count, never reading the prefix count", async () => {
+    // Arrange
+    const args: string[] = [];
+    // Act
+    const chips = await chipCountsOf(q({ text: "software engineer", programs: ["lca"] }), "status_group", exactFirst(400_000, 500_000, args));
+    // Assert
+    expect(chips).toBeNull();
+    expect(args).toEqual(['"software" "engineer"']);
+  });
+
+  it("reads the prefix count when the exact words are under the line, so a partly typed word still counts", async () => {
+    // Arrange
+    const args: string[] = [];
+    // Act
+    const chips = await chipCountsOf(q({ text: "eng", programs: ["lca"] }), "status_group", exactFirst(12, FACET_WORDS_MAX + 1, args));
+    // Assert
+    expect(chips).toBeNull();
+    expect(args).toEqual(['"eng"', '"eng"*']);
+  });
+
+  it("keeps a narrow word narrow when both counts are under the line", async () => {
+    const args: string[] = [];
+    expect(await chipCountsOf(q({ text: "netflix", programs: ["lca"] }), "status_group", exactFirst(3404, 3410, args))).toEqual([
+      { value: "approved", n: 3 },
+    ]);
+    expect(args).toEqual(['"netflix"', '"netflix"*']);
+  });
+
   it("tells a broad word from a narrow one by counting at most one past the line", async () => {
     const seen: string[] = [];
     await searchCases(q({ text: "software" }), words(500_000, seen));

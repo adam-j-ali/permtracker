@@ -95,10 +95,13 @@ export function idOf(text: string | null): ListPlan["direct"] | null {
 /** At most this many words go to the word search. */
 const MAX_WORDS = 8;
 
-/** The words as an FTS5 query: each word quoted with a trailing * (a prefix), all required. Null when none. */
-function wordQuery(text: string): string | null {
+/**
+ * The words as an FTS5 query: each word quoted with a trailing * (a prefix), all required; `exact` leaves the * off, so
+ * each word matches only itself. Null when none.
+ */
+function wordQuery(text: string, exact = false): string | null {
   const words = (text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, MAX_WORDS);
-  return words.length ? words.map((w) => `"${w}"*`).join(" ") : null;
+  return words.length ? words.map((w) => (exact ? `"${w}"` : `"${w}"*`)).join(" ") : null;
 }
 
 const onlyWaiting = (q: SearchQuery) => q.groups.length > 0 && q.groups.every((g) => g === "waiting");
@@ -160,11 +163,19 @@ export function planAttributeCount(q: SearchQuery, table: IndexTable): { sql: st
  */
 /**
  * Whether a search's words match more than `cap` cases in `table`: counted to one past the line, never to the end
- * (Dec 8 2026, live: "software" matches over 300,000 LCAs; counting them all took 2.7 s, to 2,001 a few ms).
+ * (Dec 8 2026, live: "software" matches over 300,000 LCAs; counting them all took 2.7 s, to 2,001 a few ms). `exact`
+ * counts the words as whole words: a part of the prefix count's matches, so a lower bound on it, and cheap, since an
+ * exact word streams where a prefix builds its whole match list first (Dec 8 2026, live: "software"* to 2,001 in
+ * 1.9 s, "software" "engineer" in 0.06 s).
  */
-export function planWordCount(q: SearchQuery, table: IndexTable, cap = BROAD_WORDS): { sql: string; args: Arg[] } | null {
+export function planWordCount(
+  q: SearchQuery,
+  table: IndexTable,
+  cap = BROAD_WORDS,
+  exact = false,
+): { sql: string; args: Arg[] } | null {
   if (!q.text || idOf(q.text) || q.numbers !== null) return null;
-  const words = wordQuery(q.text);
+  const words = wordQuery(q.text, exact);
   return words
     ? { sql: `SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${table}_text WHERE ${table}_text MATCH ? LIMIT ${cap + 1})`, args: [words] }
     : null;

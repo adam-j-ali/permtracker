@@ -110,12 +110,23 @@ export function compareRows(sort: Sort, a: SearchRow, b: SearchRow): number {
 }
 
 /** One page of cases and the total, across every table the search reads. */
+/**
+ * Whether a search's words match more than `cap` cases in `table`. The exact words are counted first: their matches are
+ * a part of the prefix's, so an exact count over the line settles it without the prefix count, which builds a common
+ * word's whole match list before counting (Dec 8 2026, live: "software"* 1.9 s to 2,001; the exact words 0.06 s).
+ * Under the line (a rare word, or one still being typed), the prefix count decides, as before.
+ */
+async function wordsOver(q: SearchQuery, table: IndexTable, cap: number, read: Reader): Promise<boolean> {
+  const exact = planWordCount(q, table, cap, true);
+  if (!exact) return false;
+  if (num((await read(exact.sql, exact.args, table))[0]?.n ?? 0) > cap) return true;
+  const prefix = planWordCount(q, table, cap);
+  return !!prefix && num((await read(prefix.sql, prefix.args, table))[0]?.n ?? 0) > cap;
+}
+
 /** Whether a search's words match more than BROAD_WORDS cases in `table` (see ListShape in plan.ts). */
-async function broadWordsIn(q: SearchQuery, table: IndexTable, read: Reader): Promise<boolean> {
-  const count = planWordCount(q, table);
-  if (!count) return false;
-  const got = await read(count.sql, count.args, table);
-  return num(got[0]?.n ?? 0) > BROAD_WORDS;
+function broadWordsIn(q: SearchQuery, table: IndexTable, read: Reader): Promise<boolean> {
+  return wordsOver(q, table, BROAD_WORDS, read);
 }
 
 /** Whether a state, occupation or visa search matches more than BROAD_ATTRS cases in `table` (planAttributeCount). */
@@ -305,8 +316,7 @@ export async function seriesOf(q: SearchQuery, grain: Grain, lens: Lens, read: R
 export async function chipCountsOf(q: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[] | null> {
   if (field !== "program" && q.text && countsOnly({ ...q, text: null })) {
     for (const table of tablesFor(q)) {
-      const count = planWordCount(q, table, FACET_WORDS_MAX);
-      if (count && num((await read(count.sql, count.args, table))[0]?.n ?? 0) > FACET_WORDS_MAX) return null;
+      if (await wordsOver(q, table, FACET_WORDS_MAX, read)) return null;
     }
   }
   return facetsOf(q, field, read);
