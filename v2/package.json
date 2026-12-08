@@ -43,10 +43,10 @@
     "audit:registration": "python3 scripts/audit_page_registration.py"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.125",
-    "@ai-sdk/groq": "^4.0.86",
+    "@ai-sdk/google": "^4.0.129",
+    "@ai-sdk/groq": "^4.0.89",
     "@ai-sdk/provider": "^4.0.39",
-    "@ai-sdk/react": "^4.0.186",
+    "@ai-sdk/react": "^4.0.191",
     "@auth/core": "^0.41.3",
     "@convex-dev/auth": "^0.0.98",
     "@convex-dev/rag": "^0.7.9",
@@ -76,7 +76,7 @@
     "@sentry/nextjs": "~11.14.0",
     "@serwist/next": "^9.5.15",
     "@types/react-big-calendar": "^1.16.3",
-    "ai": "^7.0.181",
+    "ai": "^7.0.186",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
