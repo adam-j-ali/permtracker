@@ -6,9 +6,10 @@ import { describe, expect, it } from "vitest";
 import { billNumber } from "@convex/lib/billNumber";
 import type { CommentCount } from "@/lib/db/policyComments";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
-import { BALCA_TYPE, BILL_TYPE, COURT_TYPE } from "@/lib/policyFeed";
+import { BALCA_TYPE, BILL_TYPE, COURT_TYPE, type PolicyFeed } from "@/lib/policyFeed";
 
 import { commentsLine, dateLine, DocRow, typeLabel } from "../DocRow";
+import { OflcArchive } from "../OflcArchive";
 
 const base: PolicyNotice = {
   documentNumber: "2026-18631", publicationDate: "2026-09-11", type: "Proposed Rule", title: "Grace periods",
@@ -122,5 +123,22 @@ describe("a document our own article explains", () => {
     // Assert
     expect(out).toMatch(/<a [^>]*href="\/blog\/dol-h1b-perm-audit"[^>]*>What it means, in plain words<\/a>/);
     expect(plain).not.toContain("What it means, in plain words");
+  });
+});
+
+describe("the agencies' archive", () => {
+  it("passes each newest row its explainer, so the inspector general's release links the article (Dec 8 2026)", () => {
+    // Live, Dec 8 2026: the release sits in the agencies' archive, which drew its rows without the explainer.
+    // Arrange
+    const release: PolicyNotice = {
+      ...base, documentNumber: "oig-OIG-Press-Release-120426", publicationDate: "2026-12-04", type: "DOL OIG",
+      commentsCloseOn: null, commentUrl: null, source: "oig",
+    };
+    const feed = { register: [], filed: [], signed: [], announcements: [release], decisions: [], refugee: [] } as unknown as PolicyFeed;
+    const explainers = new Map([["oig-OIG-Press-Release-120426", "/blog/dol-h1b-perm-audit"]]);
+    // Act
+    const out = renderToStaticMarkup(<OflcArchive feed={feed} list="agencies" today="2026-12-08" explainers={explainers} />);
+    // Assert
+    expect(out).toMatch(/<a [^>]*href="\/blog\/dol-h1b-perm-audit"[^>]*>What it means, in plain words<\/a>/);
   });
 });
