@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { CaseNotFound } from "./CaseNotFound";
+import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { DolUnanswered } from "./DolUnanswered";
 import { LineAhead } from "./LineAhead";
+import { SavedReceipts } from "./SavedReceipts";
 
 /** A lookup's harder answers: DOL's service didn't answer for a number, and how many cases sit ahead of a filing month. */
 const meta = {
@@ -48,3 +50,6 @@ export const NotFoundYet: Story = {
     />
   ),
 };
+
+// The site's own example receipt, never a real case; the list lives in this browser's storage only.
+export const ReceiptsKeptHere: Story = { render: () => <SavedReceipts current={EXAMPLE_ONLINE_RECEIPT} /> };
