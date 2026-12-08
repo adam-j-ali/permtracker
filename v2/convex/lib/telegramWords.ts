@@ -54,6 +54,7 @@ export const HELP_REPLY = [
   "- a visa bulletin line, such as EB-2 India",
   "",
   "/list shows what this chat follows.",
+  "/daily sends the day's figures each evening: PERM, wage requests, USCIS decisions, the bulletin and more, the parts you choose.",
   STOP_LINE,
 ].join("\n");
 

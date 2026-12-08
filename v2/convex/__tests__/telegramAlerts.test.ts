@@ -628,7 +628,7 @@ describe("setting the bot up", () => {
     expect(out).toMatchObject({ ok: true, username: BOT, webhook: "set" });
     const set = calls.find((c) => c.method === "setWebhook")!;
     expect(set.body).toMatchObject({ url: `${SITE}/telegram/webhook`, secret_token: await webhookSecret(TOKEN), allowed_updates: ["message"] });
-    expect((calls.find((c) => c.method === "setMyCommands")!.body as { commands: { command: string }[] }).commands.map((c) => c.command)).toEqual(["list", "help", "stop"]);
+    expect((calls.find((c) => c.method === "setMyCommands")!.body as { commands: { command: string }[] }).commands.map((c) => c.command)).toEqual(["list", "daily", "help", "stop"]);
     expect(calls.some((c) => c.method === "setMyDescription")).toBe(true);
   });
 
