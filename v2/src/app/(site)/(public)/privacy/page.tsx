@@ -1478,8 +1478,9 @@ export default function PrivacyPage() {
               keeps looking for the PERM case that may follow it until the wage determination expires. A
               receipt&apos;s alerts stop a year after USCIS&apos;s final decision. A stopped alert is kept in our
               records, marked stopped and never used again,
-              and deleted 90 days after it stopped. Telegram delivers the messages and can read them, under its own
-              privacy policy.
+              and deleted 90 days after it stopped. A 1 to 5 rating you tap under a decision in Telegram is kept with
+              the kind of alert, the day and the time you tapped, never with your chat ID, name or case. Telegram
+              delivers the messages and can read them, under its own privacy policy.
             </p>{" "}
 
             <h3 className="font-heading text-lg font-bold mt-6 mb-3">

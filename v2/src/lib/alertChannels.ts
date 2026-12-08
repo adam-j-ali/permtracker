@@ -45,7 +45,7 @@ export const EMPLOYER_CHANNELS_ON = true;
  * (`ratingsOn`). Off, a decision still opens with its congratulations, its next steps and the review ask; a tap on an
  * old button gets no answer.
  */
-export const TELEGRAM_RATINGS_ON = false;
+export const TELEGRAM_RATINGS_ON = true;
 
 /** Where Telegram alerts stop, said the same in Settings and on /prefs (convex/lib/mailPages.ts) while the switch is on. */
 export const TELEGRAM_STOP_LINE =
