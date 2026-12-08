@@ -403,16 +403,17 @@ function Figures({ loaded }: { loaded: Loaded }) {
       <h3 className="font-heading text-xl font-bold sm:text-2xl" aria-live="polite">
         {keepWhole(leadCompare ? `${name}, compared with ${periodLabel(leadCompare.against)}` : name)}
       </h3>{" "}
-      {leadSentence ? <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">{keepWhole(leadSentence)}</p> : null}{" "}
       {offDay ? <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">{keepWhole(offWords(pick.period.start))}</p> : null}{" "}
-      {said.map((line) => (
-        <Fragment key={line}>
-          <p className="mt-1 max-w-3xl text-base leading-relaxed text-soft">{keepWhole(line)}</p>{" "}
-        </Fragment>
-      ))}
       {cards.length ? (
         <div className="mt-4 flex flex-wrap gap-[2px] border-2 border-border bg-border shadow-hard-sm">{cards}</div>
       ) : null}
+      {/* How the two periods were set side by side, under the figures it explains: the figures come first on a phone. */}
+      {leadSentence ? <p className="mt-3 max-w-3xl text-sm leading-relaxed text-soft">{keepWhole(leadSentence)}</p> : null}{" "}
+      {said.map((line) => (
+        <Fragment key={line}>
+          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-soft">{keepWhole(line)}</p>{" "}
+        </Fragment>
+      ))}
     </div>
   );
 }

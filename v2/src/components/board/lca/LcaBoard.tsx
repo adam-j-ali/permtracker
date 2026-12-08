@@ -222,12 +222,6 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
             scheme={LCA_STEP}
             records={records}
             today={today}
-            intro={
-              <p>
-                Any day, week, month, quarter, year, fiscal year or range of <KeepWhole>H-1B</KeepWhole> LCAs, set beside the
-                one before, a year earlier or any other.
-              </p>
-            }
           />
         </SearchParamsBoundary>
       }

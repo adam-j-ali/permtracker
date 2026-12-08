@@ -399,19 +399,14 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
         records={records[program]}
         today={today}
         intro={
-          <p>
-            {keepWhole(
-              `Any day, week, month, quarter, year, fiscal year or range of ${programWords(program)} applications, set beside the one before, a year earlier or any other.`,
-            )}
-            {short && lastFile ? (
-              <>
-                {" "}
-                {keepWhole(
-                  `Decisions after ${longDate(lastFile)} wait for DOL's next file. Our check is missing many H-2A applications, so its own count would read low.`,
-                )}
-              </>
-            ) : null}
-          </p>
+          // Only what the figures can't say themselves: the switches need no words.
+          short && lastFile ? (
+            <p>
+              {keepWhole(
+                `Decisions after ${longDate(lastFile)} wait for DOL's next file. Our check is missing many H-2A applications, so its own count would read low.`,
+              )}
+            </p>
+          ) : undefined
         }
       />
     );

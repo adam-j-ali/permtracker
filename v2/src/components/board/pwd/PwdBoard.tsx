@@ -237,7 +237,6 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
             scheme={PWD_STEP}
             records={records}
             today={stepToday}
-            intro={<p>Any day, week, month, quarter, year, fiscal year or range of PERM wage requests, set beside the one before, a year earlier or any other.</p>}
           />
         </SearchParamsBoundary>
       }

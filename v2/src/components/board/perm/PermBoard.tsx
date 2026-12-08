@@ -308,7 +308,6 @@ export async function PermBoard({ decisions, filings }: { decisions?: ReactNode;
             scheme={PERM_STEP}
             records={records}
             today={stepToday}
-            intro={<p>Any day, week, month, quarter, year, fiscal year or range, set beside the one before, a year earlier or any other.</p>}
           />
         </SearchParamsBoundary>
       }
