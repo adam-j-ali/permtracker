@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { nextSort, sortRows, type SortColumn, type SortState } from "@/lib/tableSort";
+import { FilterableStatTable, type StatColumn } from "./FilterableStatTable";
 import { SortableHeader } from "./SortableHeader";
 import { WageProposalTable } from "./WageProposalTable";
 
@@ -65,6 +66,39 @@ export const WageLevelsUnderTheProposal: Story = {
         { level: "III", hourly: 63.3, yearly: 131664 },
         { level: "IV", hourly: 72.4, yearly: 150592 },
       ]}
+    />
+  ),
+};
+
+interface EmployerRow {
+  name: string;
+  total: number;
+  state: string | null;
+}
+
+const EMPLOYER_ROWS: EmployerRow[] = Array.from({ length: 40 }, (_, i) => ({
+  name: `Sample Employer ${String(i + 1).padStart(2, "0")}`,
+  total: 1200 - i * 25,
+  state: i % 3 === 0 ? "CA" : i % 3 === 1 ? "TX" : "WA",
+}));
+
+const EMPLOYER_COLUMNS: StatColumn<EmployerRow>[] = [
+  { key: "name", label: "Employer", sortValue: (r) => r.name, render: (r) => r.name },
+  { key: "total", label: "Cases", numeric: true, sortValue: (r) => r.total, render: (r) => r.total.toLocaleString("en-US") },
+];
+
+export const FilterAndSort: Story = {
+  render: () => (
+    <FilterableStatTable
+      rows={EMPLOYER_ROWS}
+      columns={EMPLOYER_COLUMNS}
+      searchText={(r) => r.name}
+      searchPlaceholder="Find an employer"
+      initialSort="total"
+      caption="Sample employers by cases"
+      noun="employers"
+      facets={[{ key: "state", label: "State", value: (r) => r.state }]}
+      pageSize={10}
     />
   ),
 };
