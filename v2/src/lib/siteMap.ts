@@ -232,8 +232,6 @@ export const SECTIONS: DataNavSection[] = [
   s("nvc-waiting-list", "Consulate", "NVC waiting list", "/nvc-waiting-list"),
   s("visa-issuances", "Consulate", "Visas issued", "/visa-issuances"),
   s("consular-posts", "Consulate", "Consulates", "/consular-posts"),
-  s("visa-wait-times", "Consulate", "Visa interview waits", "/visa-wait-times"),
-  s("visa-refusals", "Consulate", "Why visas are refused", "/visa-refusals"),
   t("consulate-interview", "Consulate", "When will my interview be scheduled?", "/consular-posts#interview", "When NVC should reach the month your documents were accepted, at your consulate."),
 
   // The steps past the green card: removing the conditions on a two-year card, then citizenship.
@@ -249,6 +247,7 @@ export const SECTIONS: DataNavSection[] = [
   s("h1b-employers", "Employers and firms", "Top H-1B employers", "/h1b-employers"),
   s("layoffs", "Employers and firms", "Layoff notices", "/layoffs"),
   s("debarments", "Employers and firms", "Debarments", "/debarments"),
+  s("cap-exempt", "Employers and firms", "H-1B cap-exempt employers", "/h1b-cap-exempt-employers"),
 
   s("by-state", "Breakdowns", "By state", "/perm-by-state"),
   s("by-city", "Breakdowns", "By city", "/perm-cities"),
@@ -269,7 +268,8 @@ export const SECTIONS: DataNavSection[] = [
   t("lottery-calculator", "Other visas", "H-1B lottery odds for one job", "/tools/h1b-lottery-odds-calculator", "An offer's wage level and its chance in the draw."),
   t("six-year-limit", "Other visas", "H-1B six-year limit", "/tools/h1b-six-year-limit", "The end of six years and the 365-day rule."),
   s("seasonal-cases", "Other visas", "H-2A, H-2B or CW-1 filings", "/seasonal-cases"),
-  s("cap-exempt", "Other visas", "H-1B cap-exempt employers", "/h1b-cap-exempt-employers"),
+  s("visa-wait-times", "Other visas", "Visa interview waits", "/visa-wait-times"),
+  s("visa-refusals", "Other visas", "Why visas are refused", "/visa-refusals"),
   s("immigration-courts", "Other visas", "Immigration court backlog", "/immigration-courts"),
   s("immigration-judges", "Other visas", "Immigration judges", "/immigration-judges"),
   t("asylum-clock", "Other visas", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
