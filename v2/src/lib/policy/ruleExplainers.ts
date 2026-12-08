@@ -16,6 +16,19 @@ function articleHref(type: ContentType, slug: string): string {
  * 1205-AC29. The address names the rule, so /policy-changes links each card to its article with no list kept by hand.
  * A file whose name isn't a plain slug gives no link.
  */
+/**
+ * Our own plain-words article on one policy document (a release, a court order), by the feed's document number: an
+ * article lists the documents it explains in its front matter (`explains:`), and /policy-changes links each one's row
+ * to it.
+ */
+export function docExplainers(): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const p of getAllPosts()) {
+    for (const doc of p.meta.explains ?? []) out.set(doc, articleHref(p.type, p.slug));
+  }
+  return out;
+}
+
 export function ruleExplainers(): Map<string, string> {
   const out = new Map<string, string>();
   for (const p of getAllPosts()) {

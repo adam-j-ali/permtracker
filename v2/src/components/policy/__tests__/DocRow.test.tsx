@@ -111,3 +111,16 @@ describe("a ruling's passage", () => {
     expect(plain).not.toContain("<blockquote");
   });
 });
+
+describe("a document our own article explains", () => {
+  it("links the explainer first among the row's links, in the site's own words", () => {
+    // Arrange
+    const release: PolicyNotice = { ...base, documentNumber: "oig-OIG-Press-Release-120426", commentsCloseOn: null, commentUrl: null };
+    // Act
+    const out = renderToStaticMarkup(<DocRow doc={release} today="2026-12-08" explainer="/blog/dol-h1b-perm-audit" />);
+    const plain = renderToStaticMarkup(<DocRow doc={release} today="2026-12-08" />);
+    // Assert
+    expect(out).toMatch(/<a [^>]*href="\/blog\/dol-h1b-perm-audit"[^>]*>What it means, in plain words<\/a>/);
+    expect(plain).not.toContain("What it means, in plain words");
+  });
+});

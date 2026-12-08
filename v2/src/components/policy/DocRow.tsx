@@ -1,4 +1,5 @@
 import { billNumber } from "@convex/lib/billNumber";
+import Link from "next/link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { SiteImage } from "@/components/ui/site-image";
@@ -140,11 +141,14 @@ export function DocRow({
   doc,
   today,
   comments,
+  explainer,
 }: {
   doc: FeedDoc | PolicyNotice;
   today: string;
   /** regulations.gov's count, while the comment period is open. */
   comments?: CommentCount | null;
+  /** Our own article on this document (docExplainers), linked first. */
+  explainer?: string;
 }) {
   const corrections = "corrections" in doc ? doc.corrections : [];
   const abstract = doc.abstract?.trim() ?? "";
@@ -235,6 +239,11 @@ export function DocRow({
           </dl>
         ) : null}{" "}
         <p className="mt-3 flex flex-wrap gap-x-5">
+          {explainer ? (
+            <Link href={explainer} className={LINK}>
+              What it means, in plain words
+            </Link>
+          ) : null}{" "}
           <a href={doc.url} rel="noopener" target="_blank" className={LINK}>
             {readOn(doc)}
           </a>{" "}

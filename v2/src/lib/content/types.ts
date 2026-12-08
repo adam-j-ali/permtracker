@@ -42,6 +42,8 @@ export interface PostMeta {
   featured?: boolean; // Pin to top of listings
   seoTitle?: string; // Override for <title> tag
   seoDescription?: string; // Override for meta description
+  /** Policy documents this article explains, by the feed's document number; /policy-changes links each to it. */
+  explains?: string[];
 }
 
 export interface Post {
