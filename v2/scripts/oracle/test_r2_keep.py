@@ -6,9 +6,10 @@ rules that matter, each from the Oct 5 2026 question "if the server ever goes
 down, would the backups delete themselves?":
 
 * the copy just uploaded must be the newest one listed, or nothing goes;
-* the newest 8 always stay, and so does the first copy of each of the 2
-  newest months (fewer since Nov 23 2026: the owner wanted the bucket well
-  under its free 10 GB);
+* the newest 8 always stay (4 for the LCA database, which uploads only when it
+  changed), and so does the first copy of the newest month (fewer since Dec 7
+  2026, to stay inside the bucket's free 10 GB; 2 months and 8 for every folder
+  before);
 * nothing under 8 days old is a candidate (the bucket locks those for 7);
 * a name without a readable stamp is never deleted.
 
@@ -57,11 +58,21 @@ gone = r2_keep.to_delete(names, newest, NOW)
 kept = set(names) - set(gone)
 check("the newest 8 stay", set(names[:8]) <= kept)
 check("the copy just uploaded stays", newest in kept)
-check("the first copy of the 2 newest months stays",
-      {"db-20261201-0715.sql.zst", "db-20261101-0715.sql.zst"} <= kept)
-check("a third month's first copy goes", "db-20261001-0715.sql.zst" in gone)
-# Dec 13 to 20 are the newest 8; Dec 1 and Nov 1 are the monthly firsts.
-check("90 nightly copies keep 8 + 2 monthly firsts", len(kept) == 10, f"kept {len(kept)}: {sorted(kept)}")
+check("the first copy of the newest month stays", "db-20261201-0715.sql.zst" in kept)
+check("an older month's first copy goes", {"db-20261101-0715.sql.zst", "db-20261001-0715.sql.zst"} <= set(gone))
+# Dec 13 to 20 are the newest 8; Dec 1 is the month's first.
+check("90 nightly copies keep 8 + the month's first", len(kept) == 9, f"kept {len(kept)}: {sorted(kept)}")
+
+# 1b. The LCA database uploads only when it changed: its newest 4 stay, with the month's first.
+weekly = [f"lca-{(NOW - timedelta(days=7 * i)):%Y%m%d}-0822.sql.zst" for i in range(12)]
+lca_gone = r2_keep.to_delete(weekly, weekly[0], NOW)
+lca_kept = set(weekly) - set(lca_gone)
+check("LCA: the newest 4 stay", set(weekly[:4]) <= lca_kept, str(sorted(lca_kept)))
+check("LCA: the newest month's first copy stays", "lca-20261206-0822.sql.zst" in lca_kept, str(sorted(lca_kept)))
+check("LCA: 12 weekly copies keep 4 (the month's first, Dec 6, is one of them)", len(lca_kept) == 4, str(sorted(lca_kept)))
+check("LCA: a copy under 8 days old stays whatever the count",
+      not set(r2_keep.to_delete(weekly[:1] + [f"lca-{(NOW - timedelta(days=d)):%Y%m%d}-0822.sql.zst" for d in (1, 2, 3, 4, 5)],
+                                weekly[0], NOW)))
 
 # 2. The server died: the newest copy listed is NOT the one being reported.
 # (Nothing runs then, but a stale call must still delete nothing.)

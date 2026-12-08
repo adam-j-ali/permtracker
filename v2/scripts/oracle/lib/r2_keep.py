@@ -7,8 +7,8 @@ deleted themselves. Copies are now removed only by permtracker-r2-prune, which
 the three backup jobs run right after a new copy's upload and size check. No
 new copy, nothing deleted.
 
-Kept: the newest 8 copies, the first copy of each of the 2 newest months, and
-anything under 8 days old (the bucket's 7-day lock refuses those deletes
+Kept: the newest 8 copies (4 of the LCA database, which uploads only when it
+changed), the first copy of the newest month, and anything under 8 days old (the bucket's 7-day lock refuses those deletes
 anyway). Nothing is deleted unless the copy just uploaded is the newest one
 listed, so a stale or partial listing deletes nothing.
 
@@ -24,8 +24,11 @@ import re
 import sys
 from datetime import datetime, timedelta, timezone
 
-KEEP_NEWEST = 8  # 15 until Nov 23 2026: the owner wanted fewer copies kept
-KEEP_MONTHS = 2  # 3 until Nov 23 2026
+# Sized to keep the bucket inside its free 10 GB (Dec 7 2026): 8 nightly copies is also the least the bucket's 7-day
+# lock allows. 15 newest and 3 months until Nov 23 2026; 8 for every folder and 2 months until Dec 7 2026.
+KEEP_NEWEST = 8
+KEEP_NEWEST_BY_FOLDER = {"lca": 4}
+KEEP_MONTHS = 1
 MIN_AGE = timedelta(days=8)
 # db-20261005-0715.sql.zst, server-20261005-0735.tar.zst.cms, convex-...zip.cms
 STAMP = re.compile(r"-(\d{8})-(\d{4})\.")
@@ -46,7 +49,8 @@ def to_delete(names: list[str], just_uploaded: str, now: datetime) -> list[str]:
     dated = sorted(((t, n) for n in names if (t := stamp(n)) is not None), reverse=True)
     if not dated or dated[0][1] != just_uploaded:
         return []
-    keep = {n for _, n in dated[:KEEP_NEWEST]}
+    folder = just_uploaded.split("-", 1)[0]
+    keep = {n for _, n in dated[:KEEP_NEWEST_BY_FOLDER.get(folder, KEEP_NEWEST)]}
     first_of_month: dict[tuple[int, int], str] = {}
     for t, n in dated:  # newest first, so the last write per month is its first copy
         first_of_month[(t.year, t.month)] = n
