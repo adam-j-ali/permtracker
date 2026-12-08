@@ -123,6 +123,15 @@ export default async function NvcWaitingListPage() {
           National Visa Center, by category.
         </p>
       </header>
+      {/* What the list leaves out comes before any number (a test holds it): the totals would mislead without it. */}
+      <div className="mt-8 border-l-4 border-primary bg-card p-5 shadow-hard">
+        <p className="text-base leading-relaxed">
+          <b className="font-bold">Consular cases only, families included.</b> Everyone adjusting status inside the US
+          is left out, so for employment categories it understates demand (&ldquo;significantly&rdquo;, in
+          State&apos;s words). Consulates also remove cases unlikely to move, so the list shrinks for reasons other
+          than visas issued.
+        </p>
+      </div>
 
       {!wl || !newest ? (
         <p className="mt-10 max-w-2xl text-base text-soft">
@@ -163,15 +172,7 @@ export default async function NvcWaitingListPage() {
               ))}
             </dl>
           </section>{" "}
-          {/* The totals first on a phone; who they leave out and the consulate pause follow, qualifying them. */}
-          <div className="mt-8 border-l-4 border-primary bg-card p-5 shadow-hard">
-            <p className="text-base leading-relaxed">
-              <b className="font-bold">Consular cases only, families included.</b> Everyone adjusting status inside the US
-              is left out, so for employment categories it understates demand (&ldquo;significantly&rdquo;, in
-              State&apos;s words). Consulates also remove cases unlikely to move, so the list shrinks for reasons other
-              than visas issued.
-            </p>
-          </div>
+          {/* The consulate pause follows the totals it qualifies; the scope note stays above them. */}
           <ConsularPauseNote className="mt-6" />{" "}
 
           <section className="mt-12" aria-labelledby="employment">
