@@ -95,4 +95,27 @@ describe("MyReceiptsWidget", () => {
     expect(screen.getByRole("button", { name: /Email me when USCIS changes the I-485, green card receipt IOE0000000001/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Stop the email alert for the I-140, worker petition receipt LIN5590000001/ })).toBeInTheDocument();
   });
+
+  it("opens each receipt's road: every status it held, in order", async () => {
+    const withRoad = {
+      ...FIGURES,
+      roads: {
+        IOE0000000001: {
+          source: "history",
+          visits: [
+            { status: "Case Was Received", grp: "waiting", firstSeen: "2026-11-02", lastSeen: "2026-11-20", uscOn: "2026-11-02" },
+            { status: "Case Is Being Actively Reviewed By USCIS", grp: "waiting", firstSeen: "2026-11-21", lastSeen: "2026-11-28", uscOn: null },
+          ],
+        },
+      },
+      steps: null,
+    };
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify(withRoad), { status: 200 }));
+    render(<MyReceiptsWidget />);
+    const summary = await screen.findByText(/Its road so far: 2 statuses since November 2, 2026/);
+    expect(summary.closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("Case Was Received")).toBeInTheDocument();
+    // A receipt the sample never saw has no road to open.
+    expect(screen.getAllByText(/Its road so far: /)).toHaveLength(1);
+  });
 });

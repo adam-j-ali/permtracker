@@ -17,6 +17,9 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
+import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
+import type { ReceiptVisits } from "@/lib/db/uscisSample";
+import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
 import {
   ReceiptAlertControl,
   ReceiptStatusBadge,
@@ -39,12 +42,17 @@ export function MyReceiptRow({
   state,
   sampleUnreadable,
   canWatch,
+  road,
+  steps,
 }: {
   item: AppReceipt;
   figures: ReceiptFigures | undefined;
   state: FiguresState;
   sampleUnreadable: boolean;
   canWatch: boolean;
+  /** Every status the sample saw this receipt hold (/api/my-receipts), drawn as its road when there are two or more. */
+  road?: ReceiptVisits;
+  steps?: StepTimesDoc | null;
 }): ReactNode {
   const shown = shownStatus(item.watch.state === "on" ? item.watch : null, figures?.seen ?? null);
   const block = figures?.block ?? null;
@@ -87,7 +95,23 @@ export function MyReceiptRow({
       )}{" "}
       <div>
         <ReceiptAlertControl item={item} canWatch={canWatch} compact />
-      </div>
+      </div>{" "}
+      {road && road.visits.length > 1 ? (
+        // The receipt's history, the way its public page draws it: closed by default, so the list stays short.
+        <details className="sm:col-span-3">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold">
+            {`Its road so far: ${road.visits.length} statuses since ${formatAsOf(road.visits[0]!.firstSeen) ?? road.visits[0]!.firstSeen}`}
+          </summary>
+          <ReceiptRoad
+            road={receiptRoad(road.visits)}
+            form={figures?.form ?? item.form}
+            source={road.source}
+            steps={steps ?? null}
+            title="Its road so far"
+            headingAs="h3"
+          />
+        </details>
+      ) : null}
     </li>
   );
 }
@@ -141,6 +165,8 @@ export default function MyReceiptsWidget(): ReactNode {
               state={state}
               sampleUnreadable={sampleUnreadable}
               canWatch={list.canWatch}
+              road={data?.roads?.[item.receipt]}
+              steps={data?.steps ?? null}
             />
           )} />
       ) : null}

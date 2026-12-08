@@ -1,3 +1,5 @@
+import type { ReceiptVisits } from "@/lib/db/uscisSample";
+import type { StepTimesDoc } from "@/lib/uscisSteps";
 /**
  * What the signed-in app shows beside each of a person's own receipts, worked out from the receipt sample's figures
  * (/api/my-receipts builds it; the case page's green card tab and the dashboard's "Your receipts" card draw it):
@@ -70,6 +72,10 @@ export interface MyReceiptsPayload {
   figures: Record<string, ReceiptFigures>;
   /** The sources that couldn't be read just now: their parts say so, never "not checked". */
   unreadable: ("sample" | "blocks" | "reached")[];
+  /** Each receipt's road (every status the sample saw it hold), for receipts the sample has seen. */
+  roads?: Record<string, ReceiptVisits>;
+  /** How long each next step usually takes, from the sample, for every road at once. */
+  steps?: StepTimesDoc | null;
 }
 
 /** What the receipt alert's checker last read for a watched receipt (caseReceipts' `watch`). */

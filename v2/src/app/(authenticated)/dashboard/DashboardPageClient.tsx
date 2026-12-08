@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { currentPage, loginHrefFor } from "@/lib/auth/returnTo";
 import { captureError } from "@/lib/sentry";
 import { useQuery, useMutation } from "convex/react";
@@ -20,13 +20,42 @@ import { CarriedCaseCard } from "@/components/dashboard/CarriedCaseCard";
 import { CountCasesAsk } from "@/components/dashboard/CountCasesAsk";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { audienceOf } from "@/lib/audience";
+import { dashboardOrder, type DashboardPart } from "@/lib/dashboardOrder";
 
 /** An account younger than this is greeted "Welcome", not "Welcome back". */
 const NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
 
+/** Each dashboard part, placed by `dashboardOrder`. A server a release behind lacks some queries: those parts sit in a
+ * boundary so the dashboard keeps everything else. */
+const PARTS: Record<DashboardPart, ReactNode> = {
+  deadlines: <DeadlineHeroWidget />,
+  countAsk: (
+    <ErrorBoundary fallback={<></>}>
+      <CountCasesAsk />
+    </ErrorBoundary>
+  ),
+  receipts: (
+    <ErrorBoundary fallback={<></>}>
+      <MyReceiptsWidget />
+    </ErrorBoundary>
+  ),
+  watches: <MyWatchesWidget />,
+  shared: (
+    <ErrorBoundary fallback={<></>}>
+      <SharedWithYouList />
+    </ErrorBoundary>
+  ),
+  onboarding: <OnboardingChecklist />,
+  summary: <SummaryTilesGrid />,
+  activity: <RecentActivityWidget />,
+};
+
 export function DashboardPageClient() {
   const router = useRouter();
   const currentUser = useQuery(api.users.currentUser);
+  // The role picked at setup decides which parts come first (src/lib/dashboardOrder.ts); until it loads, the usual order.
+  const profile = useQuery(api.users.currentUserProfile);
   const hasRunEnforcement = useRef(false);
   // Read once per mount: the greeting only needs to know whether the account
   // is under a day old.
@@ -83,24 +112,10 @@ export function DashboardPageClient() {
       <CarriedCaseCard />
       <CaseCapNotice />
       <AutoClosureAlertBanner />
-      <DeadlineHeroWidget />
-      {/* Asked once, after the deadlines: a server a release behind has no such query, and the rest stays. */}
-      <ErrorBoundary fallback={<></>}>
-        <CountCasesAsk />
-      </ErrorBoundary>
-      {/* A server a release behind has no receipts query: the dashboard keeps everything else. */}
-      <ErrorBoundary fallback={<></>}>
-        <MyReceiptsWidget />
-      </ErrorBoundary>
-      <MyWatchesWidget />
-      {/* Cases another account keeps for this one and shared with it, read-only. A server a release behind has no
-          such query: the dashboard keeps everything else. */}
-      <ErrorBoundary fallback={<></>}>
-        <SharedWithYouList />
-      </ErrorBoundary>
-      <OnboardingChecklist />
-      <SummaryTilesGrid />
-      <RecentActivityWidget />
+      {/* Someone waiting on their own case sees their receipts first; someone managing cases, the deadlines. */}
+      {dashboardOrder(audienceOf(profile?.jobTitle)).map((part) => (
+        <Fragment key={part}>{PARTS[part]}</Fragment>
+      ))}
     </div>
   );
 }

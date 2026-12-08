@@ -17,6 +17,8 @@ const getBlockMixes = vi.fn();
 const getBlockFiguresFor = vi.fn();
 const getSampleMonths = vi.fn();
 const getBlockReceivedSpans = vi.fn();
+const getReceiptVisits = vi.fn();
+const getSampleSteps = vi.fn();
 vi.mock("@/lib/db/uscisSample", () => ({
   OWN_RECEIPTS_MAX: 200,
   getReceiptsLastStatus,
@@ -25,6 +27,8 @@ vi.mock("@/lib/db/uscisSample", () => ({
   getBlockFiguresFor,
   getSampleMonths,
   getBlockReceivedSpans,
+  getReceiptVisits,
+  getSampleSteps,
 }));
 
 const { GET } = await import("../route");
@@ -54,6 +58,14 @@ describe("GET /api/my-receipts", () => {
     getBlockFiguresFor.mockReset().mockResolvedValue({ IOE00000: { _walked_share: 1 } });
     getSampleMonths.mockReset().mockResolvedValue(null);
     getBlockReceivedSpans.mockReset().mockResolvedValue({});
+    getReceiptVisits.mockReset().mockResolvedValue({
+      source: "history",
+      visits: [
+        { status: "Case Was Received", grp: "waiting", firstSeen: "2026-11-02", lastSeen: "2026-11-20", uscOn: "2026-11-02" },
+        { status: "Fingerprint Fee Was Received", grp: "waiting", firstSeen: "2026-11-21", lastSeen: "2026-11-28", uscOn: null },
+      ],
+    });
+    getSampleSteps.mockReset().mockResolvedValue(null);
   });
 
   it("answers each of the account's own receipts, never cached", async () => {
@@ -69,6 +81,16 @@ describe("GET /api/my-receipts", () => {
     // Only the receipts Convex named for this session were read, and only the online one's block.
     expect(getReceiptsLastStatus).toHaveBeenCalledWith(["IOE0000000001", "LIN5590000001"]);
     expect(getBlockMixes).toHaveBeenCalledWith(["IOE00000"]);
+  });
+
+  it("gives each receipt the sample has seen its road, every status it held with its days", async () => {
+    const body = await (await GET(req())).json();
+    expect(body.roads.IOE0000000001.visits).toHaveLength(2);
+    expect(body.roads.IOE0000000001.source).toBe("history");
+    // A receipt the sample never saw has no road, and nothing is asked for it.
+    expect(body.roads.LIN5590000001).toBeUndefined();
+    expect(getReceiptVisits).toHaveBeenCalledTimes(1);
+    expect(getSampleSteps).toHaveBeenCalledTimes(1);
   });
 
   it("asks Convex for one case's receipts when a case is named, with the session's own token", async () => {

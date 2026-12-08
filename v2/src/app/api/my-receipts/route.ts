@@ -11,8 +11,11 @@ import {
   getBlockMixAsOf,
   getBlockMixes,
   getBlockReceivedSpans,
+  getReceiptVisits,
   getReceiptsLastStatus,
   getSampleMonths,
+  getSampleSteps,
+  type ReceiptVisits,
 } from "@/lib/db/uscisSample";
 import { blockOfReceipt, receiptFigures, type MyReceiptsPayload, type ReceiptSources } from "@/lib/myReceipts";
 
@@ -32,6 +35,8 @@ export const dynamic = "force-dynamic";
  */
 
 type Source = MyReceiptsPayload["unreadable"][number];
+/** The most receipts one answer draws a road for: each is one indexed read. */
+const ROADS_MAX = 20;
 const HEADERS = { "Cache-Control": "private, no-store" };
 
 export async function GET(request: Request): Promise<NextResponse> {
@@ -81,6 +86,21 @@ export async function GET(request: Request): Promise<NextResponse> {
   ]);
   const src: ReceiptSources = { seen, mixAsOf, mixes, blockFigures, reached, spans };
   const figures = Object.fromEntries(receipts.map((r) => [r, receiptFigures(r, fieldForm.get(r) ?? "", src)]));
-  const body: MyReceiptsPayload = { ok: true, figures, unreadable };
+
+  // Each receipt's road, the way the public receipt page draws it: every status the sample saw it hold, with its
+  // days, and once for all of them how long the next step usually takes. Only for receipts the sample has seen.
+  const seenReceipts = receipts.filter((r) => seen[r]).slice(0, ROADS_MAX);
+  const [visits, steps] = seenReceipts.length
+    ? await Promise.all([
+        Promise.all(seenReceipts.map((r) => read("sample", () => getReceiptVisits(r, seen[r] ?? null), null))),
+        read("sample", getSampleSteps, null),
+      ])
+    : [[], null];
+  const roads: Record<string, ReceiptVisits> = {};
+  seenReceipts.forEach((r, i) => {
+    const v = visits[i];
+    if (v && v.visits.length > 0) roads[r] = v;
+  });
+  const body: MyReceiptsPayload = { ok: true, figures, unreadable, roads, steps };
   return NextResponse.json(body, { headers: HEADERS });
 }
