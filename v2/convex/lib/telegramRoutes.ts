@@ -9,8 +9,9 @@
  *   TELEGRAM_ON is off, before anything is read.
  * - The bot's webhook: POST /telegram/webhook, which Telegram calls on the deployment's own .convex.site host (set by
  *   convex/telegramSetup.ts), never through the site. It refuses any request without the secret header, compared in
- *   constant time; then reads a private chat's message as one of: `/start <code>`, `/stop`, `/list`, `/daily ...`, a bare `/start`,
- *   `/help` or any other command (the help), or text naming something to follow. A group's message, or anything not
+ *   constant time; then reads a private chat's message as one of the commands in convex/lib/telegramCommands.ts
+ *   (`/start <code>`, a follow command such as `/case <number>`, `/today ...`, `/daily ...`, `/list`, `/help`,
+ *   `/stop`), the help for any other command, or text naming something to follow. A group's message, or anything not
  *   text, gets nothing, and every update answers 200 so Telegram doesn't send it again. The bot's reply goes out
  *   through the one sender, scheduled.
  */
@@ -24,6 +25,7 @@ import { recordError } from "./errorRecording";
 import { callerIp } from "./callerIp";
 import { ipHash } from "./ipHash";
 import { botUsername, telegramToken, webhookSecret } from "./telegramDelivery";
+import type { BotCommandName } from "./telegramCommands";
 import type { TelegramKind } from "./telegramKinds";
 import { sharedSecretOk } from "../watchedCases";
 import { TELEGRAM_ON } from "../../src/lib/alertChannels";
@@ -55,13 +57,44 @@ function newCode(): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export type ChatAsk =
-  | { chatId: string; act: "start"; code: string }
-  | { chatId: string; act: "stop" }
-  | { chatId: string; act: "list" }
-  | { chatId: string; act: "daily"; text: string }
-  | { chatId: string; act: "help" }
-  | { chatId: string; act: "follow"; text: string };
+type Ask =
+  | { act: "start"; code: string }
+  | { act: "stop" }
+  | { act: "list" }
+  | { act: "daily"; text: string }
+  | { act: "help" }
+  /** Text to follow; from a follow command, the kind it must be. */
+  | { act: "follow"; text: string; kind?: TelegramKind };
+export type ChatAsk = Ask & { chatId: string };
+
+/**
+ * Each command the bot answers (convex/lib/telegramCommands.ts, the one list), read from the words after it. Null
+ * sends the help: a /start without a code, or words after a command that takes none.
+ */
+const COMMAND_READS: Record<BotCommandName, (rest: string) => Ask | null> = {
+  case: (rest) => ({ act: "follow", kind: "case", text: rest }),
+  uscis: (rest) => ({ act: "follow", kind: "receipt", text: rest }),
+  block: (rest) => ({ act: "follow", kind: "block", text: rest }),
+  bulletin: (rest) => ({ act: "follow", kind: "bulletin", text: rest }),
+  queue: (rest) => ({ act: "follow", kind: "queue", text: rest }),
+  employer: (rest) => ({ act: "follow", kind: "employer", text: rest }),
+  // /today is /daily now (convex/lib/telegramDailyParts.ts): the day's figures at once, nothing changed.
+  today: (rest) => ({ act: "daily", text: rest ? `now ${rest}` : "now" }),
+  // /daily, with the words that change it after: "off", "+lca", "only uscis perm", "now".
+  daily: (rest) => ({ act: "daily", text: rest }),
+  list: (rest) => (rest ? null : { act: "list" }),
+  help: () => ({ act: "help" }),
+  stop: (rest) => (rest ? null : { act: "stop" }),
+  start: (rest) => (/^[A-Za-z0-9_-]{32}$/.test(rest) ? { act: "start", code: rest } : null),
+};
+const READS = new Map<string, (rest: string) => Ask | null>(Object.entries(COMMAND_READS));
+
+/** Every command the reader answers, for the test that holds it to the menu. */
+export const ANSWERED_COMMANDS: readonly string[] = [...READS.keys()];
+
+/** A command, an optional @bot name, and the words after it on the same line. */
+// eslint-disable-next-line security/detect-unsafe-regex -- safe-regex counts the optional @bot name as nesting; it starts at a required '@' its class leaves out, and the text is capped at 200 before it runs, so the match is linear
+const COMMAND_RE = /^\/(\w+)(?:@\w+)?(?:\s+([^\n]*))?$/;
 
 /** What a private chat's message asks for. A group's message, a non-text update or an empty text is null. */
 export function readUpdate(update: unknown): ChatAsk | null {
@@ -72,21 +105,19 @@ export function readUpdate(update: unknown): ChatAsk | null {
   if (!chat || chat.type !== "private" || typeof chat.id !== "number" || !Number.isSafeInteger(chat.id)) return null;
   if (typeof text !== "string" || text.length > 200) return null;
   const chatId = String(chat.id);
-  // eslint-disable-next-line security/detect-unsafe-regex -- safe-regex counts the optional @bot name as nesting; it starts at a required '@' its class leaves out, and the text is capped at 200 above, so the match is linear
-  const start = /^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{32})$/.exec(text.trim());
-  if (start) return { chatId, act: "start", code: start[1]! };
-  // eslint-disable-next-line security/detect-unsafe-regex -- the same optional @bot name, linear for the same reason
-  if (/^\/stop(?:@\w+)?$/i.test(text.trim())) return { chatId, act: "stop" };
-  // eslint-disable-next-line security/detect-unsafe-regex -- the same optional @bot name, linear for the same reason
-  if (/^\/list(?:@\w+)?$/i.test(text.trim())) return { chatId, act: "list" };
-  // /daily, with the words that change it after (convex/lib/telegramDailyParts.ts): "off", "+lca", "only uscis perm".
-  // eslint-disable-next-line security/detect-unsafe-regex -- the same optional @bot name, linear for the same reason
-  const daily = /^\/daily(?:@\w+)?(?:\s+([^\n]*))?$/i.exec(text.trim());
-  if (daily) return { chatId, act: "daily", text: (daily[1] ?? "").trim() };
-  // A bare /start, /help, a /start with anything but a code, or any other command: the help.
-  if (text.trim().startsWith("/")) return { chatId, act: "help" };
-  return text.trim() ? { chatId, act: "follow", text: text.trim() } : null;
+  const trimmed = text.trim();
+  if (trimmed.startsWith("/")) {
+    // A command from the list, read by its own entry. One the bot doesn't answer, a bare /start, /help, or words a
+    // command can't take: the help.
+    const command = COMMAND_RE.exec(trimmed);
+    const read = command ? READS.get(command[1]!.toLowerCase()) : undefined;
+    const asked = command && read ? read((command[2] ?? "").trim()) : null;
+    return { chatId, ...(asked ?? HELP) };
+  }
+  return trimmed ? { chatId, act: "follow", text: trimmed } : null;
 }
+
+const HELP: Ask = { act: "help" };
 
 export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string | null) => Record<string, string>): void {
   for (const route of LINK_ROUTES) {
@@ -189,7 +220,7 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
           out = await ctx.runMutation(internal.telegramAlerts.helpChat, chat);
           break;
         case "follow":
-          out = await ctx.runMutation(internal.telegramAlerts.followText, { ...chat, text: asked.text });
+          out = await ctx.runMutation(internal.telegramAlerts.followText, { ...chat, text: asked.text, ...(asked.kind ? { kind: asked.kind } : {}) });
           break;
       }
       if (out.reply) await ctx.scheduler.runAfter(0, internal.telegramSend.reply, { chatId: asked.chatId, text: out.reply });

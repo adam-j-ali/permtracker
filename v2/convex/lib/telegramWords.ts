@@ -43,20 +43,39 @@ export const CHAT_FULL_REPLY = `This chat follows ${FOLLOWS_PER_CHAT} alerts, th
 export const STOPPED_REPLY = "Stopped. This chat won't get any more alerts from PERM Tracker. You can start again from any alert on the site.";
 export const NOTHING_TO_STOP_REPLY = "This chat had no alerts to stop.";
 
-/** The answer to a bare /start, /help or any other command: what the bot follows and how to ask. */
+/**
+ * The answer to a bare /start, /help or any other command: what the bot follows and how to ask, one line for each
+ * command in the menu (convex/lib/telegramCommands.ts).
+ */
 export const HELP_REPLY = [
   "PERM Tracker's alerts, here in Telegram.",
   "",
-  "Send me what to follow, and I'll message you when it moves:",
-  "- a DOL case number, such as a PERM case (G-100-...)",
-  "- a USCIS receipt number: three letters and ten digits",
-  "- a receipt block, such as IOE09366",
-  "- a visa bulletin line, such as EB-2 India",
+  "Tell me what to follow, and I'll message you when it moves:",
+  "/case and a DOL case number, such as a PERM case (G-100-...)",
+  "/uscis and a USCIS receipt number: three letters and ten digits",
+  "/block and a receipt block, such as /block IOE09366",
+  "/bulletin and a visa bulletin line, such as /bulletin EB-2 India",
+  "/queue, DOL's queue and the month you filed, such as /queue PERM 2025-11",
+  "You can also send a number or a line on its own. To follow an employer, use Get it on Telegram on its page.",
   "",
+  "/today (or /daily now) sends the day's figures so far: PERM, wage requests, USCIS decisions, the bulletin and more. /today uscis perm sends just those parts.",
+  "/daily sends them each evening, the parts you choose.",
   "/list shows what this chat follows.",
-  "/daily sends the day's figures each evening: PERM, wage requests, USCIS decisions, the bulletin and more, the parts you choose.",
   STOP_LINE,
 ].join("\n");
+
+/**
+ * How to use a follow command, when the words after it aren't what it follows (or there are none). An employer can't
+ * be followed from the chat: its follow needs the employer's page, which looks the name up in our records.
+ */
+export const FOLLOW_HOW: Record<TelegramTarget["kind"], string> = {
+  case: "Send /case and the DOL case number, such as a PERM case number starting G-100.",
+  receipt: "Send /uscis and the USCIS receipt number: three letters and ten digits.",
+  block: "Send /block and the receipt block, such as /block IOE09366. To hear about one form's cases only, add the form: /block IOE09366 I-485.",
+  bulletin: "Send /bulletin and the visa bulletin line, such as /bulletin EB-2 India.",
+  queue: "Send /queue, DOL's queue and the month you filed, such as /queue PERM 2025-11. The wage queues are OEWS and non-OEWS: /queue OEWS 2025-11.",
+  employer: `To follow an employer's PERM cases, find it at ${SITE_URL}/perm-employers and use Get it on Telegram on its page.`,
+};
 
 /** The answer to a message the bot can't read as anything to follow. Nothing in it is kept. */
 export const UNKNOWN_REPLY = `I didn't recognize that.\n\n${HELP_REPLY}`;

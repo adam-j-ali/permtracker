@@ -49,9 +49,29 @@ describe("POST /api/telegram-daily", () => {
     expect(JSON.stringify(body)).not.toMatch(/IOE\d{10}/);
   });
 
-  it("answers what it could read when one reading fails", async () => {
+  it("answers what it could read when one reading fails, and names the part it couldn't", async () => {
     reads.getDayDecisions.mockRejectedValue(new Error("db down"));
-    const body = (await (await call()).json()) as { parts: { part: string }[] };
+    const body = (await (await call()).json()) as { parts: { part: string }[]; unread: string[] };
     expect(body.parts.map((p) => p.part)).toEqual(["bulletin"]);
+    expect(body.unread).toEqual(["uscis"]);
+  });
+
+  it("names nothing unread when every reading answered, an empty bulletin archive included", async () => {
+    reads.getNewestBulletin.mockResolvedValue(null);
+    const body = (await (await call()).json()) as { parts: { part: string }[]; unread: string[] };
+    expect(body.parts.map((p) => p.part)).toEqual(["uscis"]);
+    expect(body.unread).toEqual([]);
+  });
+
+  it("names every program when the change feed failed, a program the feed capped, and a failed bulletin", async () => {
+    reads.getChangeDay.mockRejectedValue(new Error("db down"));
+    reads.getNewestBulletin.mockRejectedValue(new Error("db down"));
+    const failed = (await (await call()).json()) as { unread: string[] };
+    expect(failed.unread).toEqual(["perm", "pwd", "lca", "seasonal", "bulletin"]);
+    // A program whose day holds more rows than the feed returned would undercount, so it's unread too.
+    reads.getChangeDay.mockResolvedValue({ changes: [], byProgram: { perm: 5, pwd: 0, lca: 0, seasonal: 0 } });
+    reads.getNewestBulletin.mockResolvedValue({ month: "2026-12", finalAction: {} });
+    const capped = (await (await call()).json()) as { unread: string[] };
+    expect(capped.unread).toEqual(["perm"]);
   });
 });

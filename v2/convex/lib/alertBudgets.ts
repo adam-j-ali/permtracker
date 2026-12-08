@@ -161,7 +161,12 @@ export const TELEGRAM_BUDGETS = {
   link: { key: "telegram-link-global", limit: 1000, label: "New Telegram links" },
   // The evening message (/daily) has its own pool, so a busy evening never spends what the case alerts need.
   daily: { key: "telegram-daily-global", limit: 1000, label: "Telegram evening messages" },
+  // The day's figures asked for at once (/today, /daily now): each asks the site's /api/telegram-daily and sends one
+  // message, so it has its own pool too, and a stranger asking from many chats can't spend the evening's.
+  dailyNow: { key: "telegram-daily-now-global", limit: 500, label: "Telegram figures on request" },
 } as const;
+/** /today a chat may ask an hour: a spot check now and then, never a feed. */
+export const TELEGRAM_DAILY_NOW_CHAT_LIMIT = { limit: 6, windowMs: MS_PER_HOUR };
 export const TELEGRAM_LINK_IP_LIMIT = { limit: 20, windowMs: MS_PER_HOUR };
 export const TELEGRAM_CHAT_REPLY_LIMIT = { limit: 10, windowMs: MS_PER_HOUR };
 /** Follows a chat may start by sending a number or a line to the bot, an hour: a form's link has its per-address share. */
