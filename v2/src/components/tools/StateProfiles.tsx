@@ -10,7 +10,7 @@ import { CENSUS_REGION } from "./USStateMap";
 import { DataView } from "./DataView";
 import { FilterableStatTable, type CsvSpec, type StatColumn } from "./FilterableStatTable";
 import { choiceVariants } from "@/components/ui/choice";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -141,13 +141,20 @@ function Bars({ bars, unit }: { bars: Bar[]; unit: string }) {
   );
 }
 
+/** Every state's exact figures, a page at a time: the bars show the leaders, this is the whole set. */
 function BarTable({ bars, unit }: { bars: Bar[]; unit: string }) {
   return (
-    <ScrollBox label={`Every state by its biggest ${unit.toLowerCase()}`}>
-      <table className="w-full border-t-2 border-[var(--object-border)] text-left text-sm">
+    <PagedTable
+      label={`Every state by its biggest ${unit.toLowerCase()}`}
+      noun="states"
+      tableClassName="w-full border-t-2 border-[var(--object-border)] text-left text-sm"
+      bodyClassName="bg-card"
+      caption={
         <caption className="sr-only">
           Every state by the share of its filings in its single biggest {unit.toLowerCase()}
         </caption>
+      }
+      head={
         <thead className="dark border-b border-black bg-[#141414] text-foreground">
           <tr>
             <th scope="col" className="p-3 text-sm font-bold">
@@ -164,18 +171,16 @@ function BarTable({ bars, unit }: { bars: Bar[]; unit: string }) {
             </th>
           </tr>
         </thead>
-        <tbody className="bg-card">
-          {bars.map((b) => (
-            <tr key={b.state} className="border-t border-border/40">
-              <td className="p-3 font-bold">{stateName(b.state)}{" "}</td>
-              <td className="p-3">{keepWhole(b.label)}{" "}</td>
-              <td className="p-3 text-right tabular-nums">{formatInt(b.count)}{" "}</td>
-              <td className="p-3 text-right font-bold tabular-nums">{pct(b.share)}{" "}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </ScrollBox>
+      }
+      rows={bars.map((b) => (
+        <tr key={b.state} className="border-t border-border/40">
+          <td className="p-3 font-bold">{stateName(b.state)}{" "}</td>
+          <td className="p-3">{keepWhole(b.label)}{" "}</td>
+          <td className="p-3 text-right tabular-nums">{formatInt(b.count)}{" "}</td>
+          <td className="p-3 text-right font-bold tabular-nums">{pct(b.share)}{" "}</td>
+        </tr>
+      ))}
+    />
   );
 }
 
