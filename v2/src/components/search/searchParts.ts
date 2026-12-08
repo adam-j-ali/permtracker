@@ -49,7 +49,8 @@ export interface SeriesAnswer {
 }
 
 export interface FacetsAnswer {
-  values: { value: string; n: number }[];
+  /** Null when the field wasn't counted: words alone too common to count it (chipCountsOf, src/lib/search/engine.ts). */
+  values: { value: string; n: number }[] | null;
   refused: string[];
 }
 

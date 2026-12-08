@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { compareOf, facetsOf, MERGED_PAGE_MAX, searchCases, seriesOf, type Reader } from "../engine";
-import { planList, type IndexTable } from "../plan";
+import { chipCountsOf, compareOf, facetsOf, MERGED_PAGE_MAX, searchCases, seriesOf, type Reader } from "../engine";
+import { BROAD_WORDS, FACET_WORDS_MAX, planList, type IndexTable } from "../plan";
 import { EMPTY_QUERY, SORTS, type SearchQuery } from "../query";
 import { LCA_ROWS, makeIndex, ROWS } from "./fixture";
 
@@ -92,6 +92,9 @@ describe("searchCases across the two databases", () => {
   const fake = (wordsMatch: number, filtered: number, seen: string[]): Reader => async (sql) => {
     seen.push(sql);
     if (/^SELECT COUNT\(\*\) AS n FROM case_search_text WHERE case_search_text MATCH \?$/.test(sql)) return [{ n: wordsMatch }];
+    if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM case_search_text WHERE case_search_text MATCH \? LIMIT (\d+)\)$/.test(sql)) {
+      return [{ n: Math.min(wordsMatch, Number(/LIMIT (\d+)/.exec(sql)![1])) }];
+    }
     if (/^SELECT COUNT\(\*\) AS n FROM case_search /.test(sql)) return [{ n: filtered }];
     return [];
   };
@@ -125,6 +128,7 @@ describe("searchCases across the two databases", () => {
     const lcaFake: Reader = async (sql) => {
       seen.push(sql);
       if (/^SELECT COUNT\(\*\) AS n FROM lca_search_text WHERE lca_search_text MATCH \?$/.test(sql)) return [{ n: 5000 }];
+      if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM lca_search_text WHERE lca_search_text MATCH \? LIMIT (\d+)\)$/.test(sql)) return [{ n: Math.min(5000, Number(/LIMIT (\d+)/.exec(sql)![1])) }];
       return [];
     };
     await searchCases(q({ text: "acme", programs: ["lca"] }), lcaFake);
@@ -336,5 +340,43 @@ describe("compareOf", () => {
     await expect(
       compareOf(q({}), { preset: "previous", grain: "month", lens: "filed", focus: "2027-01-01" }, split, "2026-12-01"),
     ).rejects.toThrow(/hasn't started/);
+  });
+});
+
+describe("chip counts for a common word (Dec 8 2026)", () => {
+  // Live, Dec 8 2026: LCAs by status over a word's matches took 3.1 s for 3,404 matches, 8.5 s for 18,290 and past
+  // 25 s for 109,598, each match a read into the 13 GB index; 220 such chips hit the 20 s limit in a day.
+  const words = (matches: number, seen: string[]): Reader => async (sql) => {
+    seen.push(sql);
+    if (/^SELECT COUNT\(\*\) AS n FROM \(SELECT 1 FROM \w+_text WHERE \w+_text MATCH \? LIMIT \d+\)$/.test(sql)) {
+      const cap = Number(/LIMIT (\d+)/.exec(sql)![1]);
+      return [{ n: Math.min(matches, cap) }];
+    }
+    if (/AS value, COUNT\(\*\) AS n/.test(sql)) return [{ value: "approved", n: 3 }];
+    return [];
+  };
+
+  it("leaves the status chips uncounted when the words alone match more than FACET_WORDS_MAX, without grouping them", async () => {
+    // Arrange
+    const seen: string[] = [];
+    // Act
+    const got = await chipCountsOf(q({ text: "software", programs: ["lca"] }), "status_group", words(FACET_WORDS_MAX + 1, seen));
+    // Assert
+    expect(got).toBeNull();
+    expect(seen.some((s) => /AS value, COUNT\(\*\)/.test(s))).toBe(false);
+  });
+
+  it("counts them as before for a word under the line, for the program chip, or with another filter that narrows", async () => {
+    expect(await chipCountsOf(q({ text: "netflix", programs: ["lca"] }), "status_group", words(3404, []))).toEqual([{ value: "approved", n: 3 }]);
+    expect(await chipCountsOf(q({ text: "software", programs: ["lca"] }), "program", words(FACET_WORDS_MAX + 1, []))).not.toBeNull();
+    expect(await chipCountsOf(q({ text: "software", programs: ["lca"], states: ["CA"] }), "status_group", words(FACET_WORDS_MAX + 1, []))).not.toBeNull();
+  });
+
+  it("tells a broad word from a narrow one by counting at most one past the line", async () => {
+    const seen: string[] = [];
+    await searchCases(q({ text: "software" }), words(500_000, seen));
+    const checks = seen.filter((s) => /LIMIT \d+\)$/.test(s));
+    expect(checks.length).toBeGreaterThan(0);
+    expect(checks.every((s) => s.endsWith(`LIMIT ${BROAD_WORDS + 1})`))).toBe(true);
   });
 });

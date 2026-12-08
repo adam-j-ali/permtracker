@@ -4,7 +4,7 @@ import { easternDay } from "@/lib/time";
 import { rows } from "@/lib/db/client";
 import { listPagingRefusal, takeListPage } from "@/lib/net/deepPaging";
 import { PRESETS, type Preset } from "@/lib/search/compare";
-import { compareOf, facetsOf, searchCases, seriesOf, type Reader, type SearchRow } from "@/lib/search/engine";
+import { chipCountsOf, compareOf, searchCases, seriesOf, type Reader, type SearchRow } from "@/lib/search/engine";
 import { GRAINS, type Grain } from "@/lib/search/periods";
 import { FACET_FIELDS, type FacetField, type Lens } from "@/lib/search/plan";
 import { dayBound, parseSearch, searchToParams } from "@/lib/search/query";
@@ -134,7 +134,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       if (!(FACET_FIELDS as readonly string[]).includes(field)) {
         return bad(`"${field ?? ""}" isn't a filter that has counts: ${FACET_FIELDS.join(", ")}`);
       }
-      const values = await facetsOf(query, field, read);
+      const values = await chipCountsOf(query, field, read);
       return NextResponse.json({ values, refused }, { headers: CACHE });
     }
     if (view === "compare") {
