@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
 import { SettingsCard } from "./SettingsCard";
+import { PagedList } from "@/components/ui/paged-list";
 
 interface Usage {
   today: number;
@@ -257,8 +258,7 @@ export default function ApiKeysSection() {
         )}
 
         {mine.keys.length > 0 && (
-          <ul className="mb-6 divide-y divide-border border-y-2 border-border">
-            {mine.keys.map((k) => {
+          <PagedList listClassName="mb-6 divide-y divide-border border-y-2 border-border" items={mine.keys} noun="keys" label="Your API keys" render={(k) => {
               const u = perKey.get(k.keyId);
               const state = keyState(k, now);
               const last = u?.lastAt ? checkedLabel(u.lastAt) : u?.lastDay ? u.lastDay : null;
@@ -313,8 +313,7 @@ export default function ApiKeysSection() {
                   </div>
                 </li>
               );
-            })}
-          </ul>
+            }} />
         )}
 
         <form

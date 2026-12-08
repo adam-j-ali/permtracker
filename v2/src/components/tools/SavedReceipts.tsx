@@ -6,6 +6,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { normaliseReceipt } from "@/lib/uscis/receipt";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PagedList } from "@/components/ui/paged-list";
 
 /**
  * A short list of receipt numbers, kept in this browser only.
@@ -98,8 +99,7 @@ export function SavedReceipts({ current }: { current: string | null }) {
         site never sees the list, and clearing the browser&apos;s site data removes it.
       </p>
       {list.length ? (
-        <ul className="mt-3 divide-y divide-border/60">
-          {list.map((s) => (
+        <PagedList listClassName="mt-3 divide-y divide-border/60" items={list} noun="receipts" label="Your saved receipts" render={(s) => (
             <Fragment key={s.receipt}>
               {" "}
               <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
@@ -117,8 +117,7 @@ export function SavedReceipts({ current }: { current: string | null }) {
                 </button>
               </li>
             </Fragment>
-          ))}
-        </ul>
+          )} />
       ) : null}{" "}
       {canName && receipt ? (
         <form

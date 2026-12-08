@@ -17,6 +17,7 @@ import { formatCaseStatus } from "@convex/lib/notificationHelpers";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetRow } from "@/components/dashboard/widget-primitives";
+import { PagedList } from "@/components/ui/paged-list";
 
 export interface SharedCaseItem {
   linkId: Id<"clientCaseLinks">;
@@ -32,8 +33,7 @@ export function SharedWithYouView({ items, className }: { items: readonly Shared
   return (
     <section aria-labelledby="shared-with-you-title" className={cn(WIDGET_CONTAINER_CLASSES, className)}>
       <WidgetHeader id="shared-with-you-title" title="Cases shared with you" count={items.length} />
-      <ul className="divide-y divide-border px-5">
-        {items.map((item) => (
+      <PagedList listClassName="divide-y divide-border px-5" items={items} noun="cases" label="Cases shared with you" render={(item) => (
           <li key={item.linkId}>
             <WidgetRow
               href={sharedCasePath(item.linkId)}
@@ -42,8 +42,7 @@ export function SharedWithYouView({ items, className }: { items: readonly Shared
               aside={item.liveStatus ? canonicalStatus(item.liveStatus) : formatCaseStatus(item.caseStatus)}
             />
           </li>
-        ))}
-      </ul>
+        )} />
     </section>
   );
 }

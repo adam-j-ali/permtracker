@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
+import { PagedTable } from "@/components/ui/paged-table";
 
 type TabId = "events" | "blocked" | "flagged" | "settings";
 
@@ -237,9 +238,7 @@ function EventsTab() {
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <div className="overflow-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b-2 border-border bg-muted/40 text-sm font-bold">
+        <PagedTable label="Security events" noun="events" tableClassName="w-full text-sm" bodyClassName="mono" head={<thead className="border-b-2 border-border bg-muted/40 text-sm font-bold">
               <tr>
                 <th className="px-3 py-2 text-left">Time</th>
                 <th className="px-3 py-2 text-left">Kind</th>
@@ -247,9 +246,7 @@ function EventsTab() {
                 <th className="px-3 py-2 text-left">Actor</th>
                 <th className="px-3 py-2 text-left">Reason</th>
               </tr>
-            </thead>
-            <tbody className="mono">
-              {events.map((e) => (
+            </thead>} rows={events.map((e) => (
                 <tr
                   key={e.id}
                   className={cn(
@@ -281,10 +278,7 @@ function EventsTab() {
                     {e.reason}
                   {" "}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              ))} />
       </CardContent>
     </Card>
   );
@@ -389,8 +383,7 @@ function BlockedIpsTab() {
               </p>
             </div>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="border-b-2 border-border bg-muted/40 text-sm font-bold">
+            <PagedTable label="Blocked addresses" noun="blocks" tableClassName="w-full text-sm" bodyClassName="mono" head={<thead className="border-b-2 border-border bg-muted/40 text-sm font-bold">
                 <tr>
                   <th className="px-3 py-2 text-left">IP</th>
                   <th className="px-3 py-2 text-left">Reason</th>
@@ -399,9 +392,7 @@ function BlockedIpsTab() {
                   <th className="px-3 py-2 text-left">Type</th>
                   <th className="px-3 py-2 text-right">Action</th>
                 </tr>
-              </thead>
-              <tbody className="mono">
-                {blocks.map((b) => (
+              </thead>} rows={blocks.map((b) => (
                   <tr key={b._id} className="border-b border-border">
                     <td className="px-3 py-2 text-sm">{b.ip}{" "}</td>
                     <td className="px-3 py-2 text-sm text-muted-foreground">{b.reason}{" "}</td>
@@ -434,9 +425,7 @@ function BlockedIpsTab() {
                       </Button>
                     {" "}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                ))} />
           )}
         </CardContent>
       </Card>

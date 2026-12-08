@@ -13,6 +13,7 @@ import type { FunctionReturnType } from "convex/server";
 
 import type { api } from "@convex/_generated/api";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PagedList } from "@/components/ui/paged-list";
 
 export type AlertRatingsData = FunctionReturnType<typeof api.alertRatings.forAdmin>;
 type Row = AlertRatingsData[number];
@@ -120,11 +121,9 @@ export function AlertRatingsPanel({ data }: { data: AlertRatingsData | undefined
       {!data ? (
         <Skeleton className="mt-4 h-40" />
       ) : data.length ? (
-        <ul className="mt-4 space-y-4">
-          {data.map((r) => (
+        <PagedList listClassName="mt-4 space-y-4" items={data} noun="ratings" label="Alert ratings" render={(r) => (
             <RatingItem key={r.id} r={r} />
-          ))}
-        </ul>
+          )} />
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">No ratings yet.</p>
       )}
