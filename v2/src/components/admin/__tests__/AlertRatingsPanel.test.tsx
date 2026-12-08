@@ -8,6 +8,8 @@ const AT = Date.UTC(2026, 9, 24, 6, 42);
 
 const row = (over: Partial<AlertRatingsData[number]> = {}): AlertRatingsData[number] => ({
   id: "r1" as AlertRatingsData[number]["id"],
+  channel: null,
+  kind: null,
   email: "pat@example.com",
   caseNumber: "G-100-25356-503779",
   anonymous: false,
@@ -50,6 +52,25 @@ describe("AlertRatingsPanel", () => {
     render(<AlertRatingsPanel data={[row({ score: null, anonymous: true, email: null, name: null, caseNumber: null, watch: null })]} />);
     expect(screen.getByText(/only a mail scanner opened the links/)).toBeTruthy();
     expect(screen.getByText("Asked to leave their email off")).toBeTruthy();
+  });
+
+  it("shows a Telegram rating as a chat's, with its kind of decision and its button, and no person", () => {
+    const tg = row({
+      channel: "telegram",
+      kind: "receipt",
+      email: null,
+      name: null,
+      caseNumber: null,
+      watch: null,
+      review: null,
+      score: 4,
+      clicks: [{ score: 4, at: AT, via: "telegram" }],
+    });
+    render(<AlertRatingsPanel data={[tg]} />);
+    expect(screen.getByText("A Telegram chat, on a USCIS receipt's decision (no chat or person kept)")).toBeTruthy();
+    expect(screen.getByText(/4 of 5, a Telegram button/)).toBeTruthy();
+    expect(screen.getByText("None linked: a Telegram rating carries no address")).toBeTruthy();
+    expect(screen.queryByText(/No browser line/)).toBeNull();
   });
 
   it("says when there are none", () => {
