@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { caseRoadView, roadEstimateLines } from "../caseRoadView";
+import { caseRoadView, roadEstimateLines, roadStepLines } from "../caseRoadView";
+import type { StepFiguresPayload } from "../caseStepEstimates";
 import { ROAD } from "../road";
 
 // The steps come from the one road (src/lib/road.ts): a PERM case's are all of them, the consulate standing in for
@@ -141,3 +142,25 @@ describe("caseRoadView: the petition's own form", () => {
     expect(caseRoadView({ caseStatus: "i140", ebCategory: "EB-2-NIW" })[0]!.name).toBe("I-140");
   });
 });
+
+describe("roadStepLines", () => {
+  const official = { min: 9.5, max: 24, postedOn: "2026-11-03", where: "field offices" };
+  const figures = {
+    steps: { i485: { official, measured: null, community: null }, ead: { official: null, measured: null, community: null } },
+    unreadable: [],
+  } as unknown as StepFiguresPayload;
+  const day = (iso: string) => iso;
+
+  it("puts USCIS's posted window under a pending I-485, counted from its filing", () => {
+    expect(roadStepLines(figures, { i485FilingDate: "2026-07-15" }, day)).toEqual({
+      i485: "USCIS's posted time puts the decision between 2027-04-30 and 2028-07-15.",
+    });
+  });
+
+  it("says nothing before the figures come, before the filing, or once it's decided", () => {
+    expect(roadStepLines(null, { i485FilingDate: "2026-07-15" }, day)).toEqual({});
+    expect(roadStepLines(figures, {}, day)).toEqual({});
+    expect(roadStepLines(figures, { i485FilingDate: "2026-07-15", i485ApprovalDate: "2027-01-02" }, day)).toEqual({});
+  });
+});
+

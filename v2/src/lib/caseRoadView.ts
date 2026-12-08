@@ -7,6 +7,7 @@
  */
 import { caseRoadOf, isEbCategory, petitionFormOf, type CaseRoad, type CaseStatus } from "@/lib/perm";
 import { ROAD } from "@/lib/road";
+import { officialWindow, type EstimateCaseDates, type StepFiguresPayload } from "./caseStepEstimates";
 
 export type CaseRoadStepId = "pwd" | "recruitment" | "perm" | "i130" | "i140" | "visa" | "i485" | "consular" | "card";
 export type RoadStepState = "done" | "now" | "ahead" | "stopped";
@@ -154,6 +155,19 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
       ended: state === "done" || state === "stopped" ? events[events.length - 1]?.date ?? null : null,
     };
   });
+}
+
+/**
+ * The line under a pending I-485 on the road: USCIS's posted time counted from its filing (officialWindow, the same
+ * rule as the green card tab's figure). Nothing until the figures come, before the filing, or once it's decided.
+ */
+export function roadStepLines(
+  figures: StepFiguresPayload | null,
+  c: EstimateCaseDates,
+  day: (iso: string) => string,
+): Partial<Record<CaseRoadStepId, string>> {
+  const w = figures ? officialWindow("i485", figures, c) : null;
+  return w ? { i485: `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.` } : {};
 }
 
 /** The estimate's shape the road reads (src/lib/caseStepEstimate.ts's result, narrowed to what it shows). */

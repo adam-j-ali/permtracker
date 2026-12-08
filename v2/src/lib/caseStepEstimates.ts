@@ -131,6 +131,18 @@ const UNAVAILABLE = (kind: SourceKind, what: string): StepEstimate => ({
   note: `${what} can't be read just now.`,
 });
 
+/**
+ * USCIS's posted time counted from the case's own filing: the days the step's decision likely falls between, while
+ * it's filed and not decided (null otherwise, or with no posted time). One rule for the green card tab's figure and the
+ * road's line under the step (src/lib/caseRoadView.ts).
+ */
+export function officialWindow(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): { from: string; to: string } | null {
+  const o = figures.steps[step]?.official;
+  const { filed, decided } = caseClock(step, c);
+  if (!o || !filed || decided) return null;
+  return { from: plusDays(filed, o.min * DAYS_PER_MONTH), to: plusDays(filed, o.max * DAYS_PER_MONTH) };
+}
+
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */
 export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): StepEstimate[] {
   const set = figures.steps[step];
@@ -143,8 +155,9 @@ export function stepEstimates(step: EstimateStep, figures: StepFiguresPayload, c
     out.push(UNAVAILABLE("official", "USCIS's posted time"));
   } else {
     const value = o.min === o.max ? months(o.min) : `${o.min} to ${o.max} months`;
-    const from = filed && !decided ? plusDays(filed, o.min * DAYS_PER_MONTH) : null;
-    const to = filed && !decided ? plusDays(filed, o.max * DAYS_PER_MONTH) : null;
+    const w = officialWindow(step, figures, c);
+    const from = w?.from ?? null;
+    const to = w?.to ?? null;
     const yours = from && to ? ` Counted from your filing on ${shown(filed!)}, that's ${from === to ? shown(from) : `${shown(from)} to ${shown(to)}`}.` : "";
     out.push({
       kind: "official",

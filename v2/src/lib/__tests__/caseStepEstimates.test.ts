@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { KIND_LABELS, stepEstimates, type StepFiguresPayload } from "../caseStepEstimates";
+import { KIND_LABELS, officialWindow, stepEstimates, type StepFiguresPayload } from "../caseStepEstimates";
 
 /**
  * The green card tab's per-step estimates, worked out in the browser from the case's own dates and the three kinds of
@@ -93,3 +93,18 @@ describe("stepEstimates", () => {
     expect(measured!.note).toMatch(/the month yours was/);
   });
 });
+
+describe("officialWindow", () => {
+  it("is USCIS's posted time counted from the case's own filing, rounded to whole days", () => {
+    // 9.5 and 24 months of 30.44 days: 289 and 731 days from Jul 15 2026.
+    expect(officialWindow("i485", FIGURES, { i485FilingDate: "2026-07-15" })).toEqual({ from: "2027-04-30", to: "2028-07-15" });
+  });
+
+  it("is nothing before the filing, after the decision, or without a posted time", () => {
+    expect(officialWindow("i485", FIGURES, {})).toBeNull();
+    expect(officialWindow("i485", FIGURES, { i485FilingDate: "2026-07-15", i485ApprovalDate: "2027-01-02" })).toBeNull();
+    const none = { ...FIGURES, steps: { ...FIGURES.steps, i485: { ...FIGURES.steps.i485, official: null } } } as StepFiguresPayload;
+    expect(officialWindow("i485", none, { i485FilingDate: "2026-07-15" })).toBeNull();
+  });
+});
+
