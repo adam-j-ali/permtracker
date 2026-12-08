@@ -196,7 +196,9 @@ function shortWindow(q: SearchQuery): boolean {
  */
 function rangeWalk(q: SearchQuery): boolean {
   if (!q.programs.length || q.groups.length) return false;
-  if (!countsOnly({ ...q, filedFrom: null, filedTo: null, decidedFrom: null, decidedTo: null })) return false;
+  // A first letter is a test on each case, never an index, so it rides along the walk (Dec 8 2026, live: the employer
+  // directory's crawl, PERM filed on one day under "A", passed the 20 s deadline through the program).
+  if (!countsOnly({ ...q, filedFrom: null, filedTo: null, decidedFrom: null, decidedTo: null, letters: [] })) return false;
   if (q.sort === "filed-desc" || q.sort === "filed-asc") return !!(q.filedFrom || q.filedTo);
   if (q.sort === "decided-desc" || q.sort === "decided-asc") return !!(q.decidedFrom || q.decidedTo);
   return false;

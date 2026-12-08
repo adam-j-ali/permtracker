@@ -566,6 +566,24 @@ describe("programs and a date range with no status (Dec 8 2026)", () => {
     expect(walked).toEqual(plain);
   });
 
+  it("walks the dates with a first letter too: the letter is a test on each case, never an index", () => {
+    // Live, Dec 8 2026: the employer directory's crawl, PERM filed on one April day under "A", oldest first, ran past
+    // the 20 s deadline through the program, 18 times that morning.
+    // Arrange
+    const lettered = q({ ...ranged, letters: ["G"], sort: "filed-asc" });
+    // Act
+    const plan = planList(lettered, "case_search");
+    // Assert
+    expect(plan.sql).toMatch(/\+program IN \(\?\)/);
+    const shown = db.prepare(`EXPLAIN QUERY PLAN ${plan.sql}`).all(...plan.args).map((r) => String((r as { detail: string }).detail)).join(" ");
+    expect(shown).toMatch(/case_search_walk_filed/);
+    const walked = (db.prepare(plan.sql).all(...plan.args) as { case_number: string }[]).map((r) => r.case_number);
+    const plain = (db.prepare(plan.sql.replace("+program", "program")).all(...plan.args) as { case_number: string }[]).map((r) => r.case_number);
+    expect(walked).toEqual(plain);
+    expect(plan.countSql).toMatch(/\+program IN/);
+    expect((db.prepare(plan.countSql).get(...(plan.countArgs as never[])) as { n: number }).n).toBe(run(lettered).total);
+  });
+
   it("leaves a status, a sort by the other date or no range as they were", () => {
     expect(planList(q({ ...ranged, groups: ["approved"] }), "case_search").sql).not.toMatch(/\+program/);
     expect(planList(q({ ...ranged, sort: "decided-desc" }), "case_search").sql).not.toMatch(/\+program/);
