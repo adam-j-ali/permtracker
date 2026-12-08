@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { FrontierProgressChart } from "./FrontierProgressChart";
 import { I140Trends } from "./I140Trends";
 import { QueueMonthChart } from "./QueueMonthChart";
+import { StateConcentration, StateLeaders } from "./StateProfiles";
 import { USStateMap } from "./USStateMap";
 
 /** The data pages' charts: cases by state on a map, how far decisions have reached by filing month, each filing
@@ -87,3 +88,22 @@ export const I140ByQuarter: Story = {
     />
   ),
 };
+
+const profile = (state: string, total: number, topShare: number) => ({
+  state,
+  total,
+  decided: Math.round(total * 0.95),
+  denied: Math.round(total * 0.03),
+  withdrawn: Math.round(total * 0.05),
+  denialRate: 3.2,
+  topOccupations: [{ key: "15-1252", label: "Software Developers", count: Math.round(total * topShare) }],
+  topEmployers: [{ key: "an-employer-llc", label: "An Employer LLC", count: Math.round(total * topShare * 0.4) }],
+  topOccupationShare: topShare * 100,
+  topEmployerShare: topShare * 40,
+});
+
+const PROFILES = [profile("CA", 9000, 0.4), profile("TX", 5000, 0.3), profile("WA", 3000, 0.5), profile("NE", 600, 0.6)];
+
+export const WhereOneJobLeads: Story = { render: () => <StateConcentration states={PROFILES} /> };
+
+export const StateLeadersTable: Story = { render: () => <StateLeaders states={PROFILES} /> };
