@@ -34,12 +34,6 @@ import {
 const ALERTS_READ = 5000;
 /** Notes one run hands back. */
 const DUE_READ = 200;
-/**
- * Saved cases an account may hold and still earn a note for one of them. A person waiting on their own case saves a
- * case or two; an account holding more manages other people's, and "your PERM case" would be the wrong words to it.
- */
-export const SAVED_CASES_FOR_A_NOTE = 3;
-
 function norm(email: string): string {
   return email.trim().toLowerCase();
 }
@@ -204,8 +198,8 @@ async function stale(ctx: MutationCtx, note: Doc<"congratsNotes">, today: string
 /**
  * A note for a case saved in an account, the moment the saved-case watch records DOL deciding it well
  * (`appCaseWatch.recordLiveChange`, which only ever sees a change from a status it already held, so the account was
- * watching before DOL decided). Only for an account holding SAVED_CASES_FOR_A_NOTE live cases or fewer, and once per
- * address across every kind of note, as the alerts' notes are.
+ * watching before DOL decided). Any account, however many cases it holds, and once per address across every kind of
+ * note, as the alerts' notes are.
  */
 export async function queueSavedCaseNote(
   ctx: MutationCtx,
@@ -216,13 +210,6 @@ export async function queueSavedCaseNote(
   if (!program) return false;
   const user = await ctx.db.get(c.userId);
   if (!user || user.deletedAt !== undefined || !user.email) return false;
-  const saved = (
-    await ctx.db
-      .query("cases")
-      .withIndex("by_user_and_deleted", (q) => q.eq("userId", c.userId).eq("deletedAt", undefined))
-      .take(SAVED_CASES_FOR_A_NOTE + 5)
-  ).filter((k) => k.isSample !== true);
-  if (saved.length > SAVED_CASES_FOR_A_NOTE) return false;
   const email = norm(user.email);
   const had = await ctx.db
     .query("congratsNotes")

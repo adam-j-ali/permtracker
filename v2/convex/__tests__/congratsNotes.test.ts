@@ -460,15 +460,17 @@ describe("congratsNotes.due: a case saved in an account", () => {
     }
   });
 
-  it("writes no note for an account that manages many cases: its decisions aren't one person's own", async () => {
+  it("congratulates an account holding many cases too, in one note: one per address, whatever it holds", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       vi.setSystemTime(MON);
       const t = createTestContext();
       const ids = await saver(t, "office@example.com", ["G-100-26070-000001", "G-100-26070-000002", "G-100-26070-000003", "G-100-26070-000004"]);
       await certify(t, ids[0]!);
+      await certify(t, ids[1]!);
       const fri = await t.mutation(internal.congratsNotes.due, { now: FRI });
-      expect(fri.notes).toHaveLength(0);
+      expect(fri.notes).toHaveLength(1);
+      expect(fri.notes[0]!.email).toBe("office@example.com");
     } finally {
       vi.useRealTimers();
     }

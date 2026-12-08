@@ -148,7 +148,7 @@ export const MAIL_KINDS: Record<MailKindId, MailKind> = {
  */
 export const MAIL_RULES = [
   { title: "You confirm first", body: "Nothing is sent until you click the link in a confirmation email." },
-  { title: "Case changes come at once", body: "Other alerts from the same day arrive together, in one email." },
+  { title: "Case and employer changes come at once", body: "Other alerts from the same day arrive together, in one email." },
   { title: "Off in one click", body: "Every email links here, and turning things off never needs a password." },
 ] as const;
 
