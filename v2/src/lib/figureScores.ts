@@ -46,6 +46,14 @@ function titleOf(figure: string): string {
   if (receipts) return `${receipts[1]} receipts in the month`;
   const pending = /^uscis\.pending\.(.+)$/.exec(figure);
   if (pending) return `${pending[1]} pending at the month's end`;
+  const share = /^uscis\.(denied_share|pending_6mo_share)\.(.+)$/.exec(figure);
+  if (share) {
+    return share[1] === "denied_share"
+      ? `${share[2]} denials among the month's decisions`
+      : `${share[2]} pending over six months at the month's end`;
+  }
+  const months = /^uscis\.processing_months\.(.+)$/.exec(figure);
+  if (months) return `${months[1]} months from receipt to decision`;
   return figure;
 }
 
@@ -70,7 +78,8 @@ export interface WaitLine {
 
 const WAIT_TITLES: Record<string, string> = {
   "uscis.pending": "Pending at the month's end",
-  "uscis.completions": "Completions in the month",
+  "uscis.denied_share": "Denials among the month's decisions",
+  "uscis.pending_6mo_share": "Pending over six months at the month's end",
   "uscis.processing_months": "Average months from receipt to completion",
 };
 
@@ -110,7 +119,11 @@ export function scoreLines(rows: FigureScoreRow[]): ScoreLine[] {
         unit: r.unit,
         tolerance: Number(r.tolerance),
         within: Number(r.within) === 1,
-        gapText: `${signed(gap, 1)} ${r.unit}${pct === null ? "" : ` (${pct > 0 ? "+" : ""}${pct.toFixed(2)}%)`}`,
+        // A share's gap is in points: a percent of a percent would read as nonsense.
+        gapText:
+          r.unit === "percent"
+            ? `${signed(gap, 1)} points`
+            : `${signed(gap, 1)} ${r.unit}${pct === null ? "" : ` (${pct > 0 ? "+" : ""}${pct.toFixed(2)}%)`}`,
         oursSource: r.ours_source,
         theirsSource: r.theirs_source,
         note: r.note ?? "",

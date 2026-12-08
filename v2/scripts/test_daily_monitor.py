@@ -1286,17 +1286,32 @@ def mac_section_reads_the_macs_own_check() -> None:
           "a pending score names the form, its scope and the month's last day", str(got))
     # The figures that can't score yet, each with why (figure_score_waits, R4-USCIS steps 3 and 4, Dec 2 2026): one
     # line per figure and reason, its forms listed, never amber.
-    why = "a month's completions are scored only once the sample's decisions are dated"
-    waits = [("uscis.completions.I-765", "decisions in the month", why),
-             ("uscis.completions.I-485", "decisions in the month", why),
+    why = "these are the sample's month estimates, frozen on the 1st after each month"
+    waits = [("uscis.denied_share.I-765", "denials among the month's approvals and denials", why),
+             ("uscis.denied_share.I-485", "denials among the month's approvals and denials", why),
+             ("uscis.pending_6mo_share.I-485", "pending over six months", why),
              ("uscis.processing_months.I-485", "receipt to completion", "it needs the same dated completions"),
              ("uscis.pending.I-485", "at the month's end", "USCIS's newest report is for 2026-10")]
     got = dm.official_wait_lines(waits)
-    check(got == [f"Not scored yet against USCIS: completions in the month (I-485, I-765): {why}",
+    check(got == [f"Not scored yet against USCIS: the denial share (I-485, I-765): {why}",
+                  f"Not scored yet against USCIS: the share pending over six months (I-485): {why}",
                   "Not scored yet against USCIS: average processing time (I-485): it needs the same dated completions",
                   "Not scored yet against USCIS: pending at the month's end (I-485): USCIS's newest report is for "
                   "2026-10"],
           "each waiting figure in one plain line with its forms and why", str(got))
+    # The month estimates (R4, Dec 8 2026): a share in percent and points, a time in months, dated by the month.
+    est_scope = "the sample's rolling group: cases drawn at random from the online numbers, watched to their decision"
+    got = dm.official_score_lines([
+        ("uscis.denied_share.I-765", est_scope, "2026-12-31", "percent", 5.0, 4.5, 0.5, 11.11, 1),
+        ("uscis.pending_6mo_share.I-765", est_scope, "2026-12-31", "percent", 40.0, 38.0, 2.0, 5.26, 1),
+        ("uscis.processing_months.I-765", est_scope, "2026-12-31", "months", 4.0, 4.2, -0.2, -4.76, 1)])
+    check(got == [f"Against USCIS: I-765 denials among the month's decisions ({est_scope}), December 2026: ours 5.0%, "
+                  "USCIS's 4.5%, 0.5 points over, inside tolerance",
+                  f"Against USCIS: I-765 pending over six months at the month's end ({est_scope}), December 2026: "
+                  "ours 40.0%, USCIS's 38.0%, 2.0 points over, inside tolerance",
+                  f"Against USCIS: I-765 months from receipt to decision ({est_scope}), December 2026: ours 4.0 "
+                  "months, USCIS's 4.2, 0.2 under (4.76%), inside tolerance"],
+          "a share reads in percent with its gap in points, a time in months, each dated by its month", str(got))
     check(dm.official_wait_lines(None) == [] and dm.official_wait_lines([]) == [], "nothing waiting says nothing")
 
 

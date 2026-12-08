@@ -46,17 +46,32 @@ describe("scoreLines", () => {
     expect(l).toMatchObject({ title: "I-751 pending at the month's end", agency: "USCIS",
                               gapText: "-10,649 cases (-2.81%)" });
   });
+  it("names the month estimates by form, a share's gap in points and a time's in months", () => {
+    const scope = "the sample's rolling group: cases drawn at random from the online numbers, watched to their decision";
+    const [denied, months, old] = scoreLines([
+      row({ figure: "uscis.denied_share.I-765", scope, as_of: "2026-12-31", unit: "percent", ours: 5, theirs: 4.5,
+            gap: 0.5, gap_pct: 11.11, within: 1 }),
+      row({ figure: "uscis.pending_6mo_share.I-765", scope, as_of: "2026-12-31", unit: "percent", ours: 40,
+            theirs: 38, gap: 2, gap_pct: 5.26, within: 1 }),
+      row({ figure: "uscis.processing_months.I-765", scope, as_of: "2026-12-31", unit: "months", ours: 4,
+            theirs: 4.2, gap: -0.2, gap_pct: -4.76, within: 1 }),
+    ]);
+    expect(denied).toMatchObject({ title: "I-765 denials among the month's decisions", agency: "USCIS",
+                                   gapText: "+0.5 points" });
+    expect(old).toMatchObject({ title: "I-765 pending over six months at the month's end", gapText: "+2 points" });
+    expect(months).toMatchObject({ title: "I-765 months from receipt to decision", gapText: "-0.2 months (-4.76%)" });
+  });
   it("lists each figure that can't score yet once, with its forms and why", () => {
-    const why = "a month's completions are scored only once the sample's decisions are dated";
+    const why = "these are the sample's month estimates, frozen on the 1st after each month";
     const lines = waitLines([
-      { figure: "uscis.completions.I-765", scope: "decisions in the month", reason: why },
-      { figure: "uscis.completions.I-485", scope: "decisions in the month", reason: why },
+      { figure: "uscis.denied_share.I-765", scope: "denials among the month's approvals and denials", reason: why },
+      { figure: "uscis.denied_share.I-485", scope: "denials among the month's approvals and denials", reason: why },
       { figure: "uscis.processing_months.I-485", scope: "receipt to completion", reason: "it needs dated completions" },
       { figure: "uscis.pending.I-485", scope: "at the month's end", reason: "USCIS's newest report is for 2026-10" },
     ]);
     expect(lines).toEqual([
-      { key: `uscis.completions|${why}`, title: "Completions in the month", agency: "USCIS", forms: ["I-485", "I-765"],
-        reason: why },
+      { key: `uscis.denied_share|${why}`, title: "Denials among the month's decisions", agency: "USCIS",
+        forms: ["I-485", "I-765"], reason: why },
       { key: "uscis.processing_months|it needs dated completions", title: "Average months from receipt to completion",
         agency: "USCIS", forms: ["I-485"], reason: "it needs dated completions" },
       { key: "uscis.pending|USCIS's newest report is for 2026-10", title: "Pending at the month's end",

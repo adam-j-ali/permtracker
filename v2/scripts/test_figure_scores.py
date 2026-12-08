@@ -21,6 +21,7 @@ from lib_figure_scores import (  # noqa: E402
     RECEIPT_SCOPE,
     analyst_review_scores,
     keep_month_end,
+    month_estimate_scores,
     month_end_reading,
     pending_month_end_scores,
     pending_scores,
@@ -432,28 +433,103 @@ def test_month_end_kept_once():
     check(keep_month_end(None, held) == (held, None, None), "no figures: nothing kept, nothing to say")
 
 
+# USCIS's monthly report rows with every column (uscis_monthly_forms). SYNTHETIC: a December 2026 built for the test
+# from the shape of September 2026's real file; the I-485 employment line keeps September's real counts.
+DEC_FILE = "appropriation_requirement_december_2026_v1.csv"
+USCIS_DEC_FULL = [
+    {"month": "2026-12", "form": "I-765", "approved": 190000, "denied": 9000, "pending": 1000000,
+     "pending_6mo": 380000, "avg_months": 4.2, "source": DEC_FILE},
+    {"month": "2026-12", "form": "I-485", "approved": 20000, "denied": 2000, "pending": 500000,
+     "pending_6mo": 200000, "avg_months": 10.0, "source": DEC_FILE},
+    {"month": "2026-12", "form": "I-485", "approved": 8068, "denied": 1497, "pending": 278532,
+     "pending_6mo": 155350, "avg_months": 12.9, "source": DEC_FILE},
+    {"month": "2026-12", "form": "N-400", "approved": None, "denied": 3000, "pending": 400000,
+     "pending_6mo": 90000, "avg_months": 6.0, "source": DEC_FILE},
+]
+
+
+def share(k: int, n: int) -> dict:
+    lo, hi = wilson_interval(k, n)
+    return {"value": k / n, "low": lo / 100, "high": hi / 100, "k": k, "n": n}
+
+
+DEC_FROZEN = {"month": "2026-12", "answers_from": "2026-11-22", "answers_to": "2027-01-01", "forms": {
+    "I-765": {"denied_share": share(10, 200), "clearance": share(50, 400), "pending_over_6mo": share(160, 400),
+              "months_to_decision": {"n": 190, "mean": 4.0, "sd": 2.0, "median": 3.5}},
+    "I-485": {"denied_share": share(2, 12), "clearance": share(5, 90), "pending_over_6mo": share(40, 90),
+              "months_to_decision": {"n": 12, "mean": 11.0, "sd": None, "median": 10.0}},
+    "N-400": {"denied_share": share(6, 60), "clearance": share(9, 70), "pending_over_6mo": share(14, 70),
+              "months_to_decision": {"n": 60, "mean": 6.5, "sd": 1.5, "median": 6.0}},
+}}
+
+
+def test_month_estimates_against_uscis():
+    est = {"as_of": "2027-01-02", "months": {"2026-11": {"month": "2026-11", "forms": {}}, "2026-12": DEC_FROZEN},
+           "unread": []}
+    scores, skipped = month_estimate_scores(USCIS_DEC_FULL, est, read_on="2027-02-14")
+    by = {s.figure: s for s in scores}
+
+    d = by.get("uscis.denied_share.I-765")
+    want = 100 * 9000 / 199000
+    check(d is not None and d.ours == 5.0 and abs(d.theirs - round(want, 1)) < 1e-9 and d.unit == "percent"
+          and abs(d.tolerance - round(100 * max(DEC_FROZEN["forms"]["I-765"]["denied_share"]["high"] - 0.05,
+                                               0.05 - DEC_FROZEN["forms"]["I-765"]["denied_share"]["low"]), 1)) < 1e-9
+          and d.as_of == "2026-12-31", f"the denial share: ours from the group's decisions, USCIS's denials over its "
+          f"approvals and denials, the tolerance the Wilson interval's wider side: {d}")
+    p6 = by.get("uscis.pending_6mo_share.I-765")
+    check(p6 is not None and p6.ours == 40.0 and p6.theirs == 38.0, f"the share pending over six months: {p6}")
+    pm = by.get("uscis.processing_months.I-765")
+    check(pm is not None and pm.ours == 4.0 and pm.theirs == 4.2 and pm.unit == "months"
+          and abs(pm.tolerance - round(1.96 * 2.0 / 190 ** 0.5, 2)) < 1e-9 and pm.within,
+          f"processing months: the group's mean, within 1.96 standard errors: {pm}")
+
+    i485 = by.get("uscis.pending_6mo_share.I-485")
+    check(i485 is not None and abs(i485.theirs - round(100 * 355350 / 778532, 1)) < 1e-9,
+          f"USCIS's I-485 lines by basis are summed before the share: {i485}")
+    check("uscis.denied_share.I-485" not in by and any("denied_share.I-485" in k and "12" in k for k in skipped),
+          f"a share from fewer than 20 of the group's cases isn't scored, and says so: {[k for k in skipped if 'I-485' in k]}")
+    check("uscis.processing_months.I-485" not in by and any("processing_months.I-485" in k and "spread" in k for k in skipped),
+          "months with no spread aren't scored, and say so")
+    check("uscis.denied_share.N-400" not in by and any("denied_share.N-400" in k and "printed no" in k for k in skipped),
+          "a blank in USCIS's line scores nothing for that share, never a zero")
+    check("uscis.pending_6mo_share.N-400" in by, "the form's other shares still score")
+    check(not any(s.as_of.startswith("2026-11") for s in scores) and any("2026-11" in k and "Nov 22 2026" in k for k in skipped),
+          "a month the group didn't watch whole isn't scored, and says why")
+    check(all(s.theirs_read_on == "2027-02-14" and DEC_FILE in s.theirs_source and "2026-12" in s.ours_source
+              for s in scores), "each score names both sources and the day USCIS's report was read")
+    check(all(not re.search(r"[A-Z]{3}[0-9]{10}", s.ours_source + s.note) for s in scores), "no receipt number")
+
+    early, why = month_estimate_scores([r for r in USCIS_DEC_FULL if r["month"] != "2026-12"], est, read_on=None)
+    check(early == [] and any("2026-12" in k and "report" in k for k in why),
+          f"a frozen month USCIS hasn't reported scores nothing and says so: {why}")
+    none, why = month_estimate_scores(USCIS_DEC_FULL, None, read_on=None)
+    check(none == [] and "haven't" in why[0], "no estimates loaded: nothing scored, and said")
+    _, why = month_estimate_scores(USCIS_DEC_FULL, {**est, "unread": ["estimate-2026-12.json: ValueError: bad"]},
+                                   read_on=None)
+    check(any("estimate-2026-12.json" in k for k in why), "a frozen file the sample couldn't read is named")
+
+
 def test_uscis_waits_say_why():
     receipts_scored = {f"uscis.receipts.{f}" for f in RECEIPT_FORMS}
     waits = uscis_waits(USCIS_OCT_PENDING, {}, receipts_scored)
     by = {}
     for w in waits:
         by.setdefault(w.figure.rsplit(".", 1)[0], []).append(w)
-    check(sorted(by) == ["uscis.completions", "uscis.pending", "uscis.processing_months"]
+    check(sorted(by) == ["uscis.denied_share", "uscis.pending", "uscis.pending_6mo_share", "uscis.processing_months"]
           and all(len(v) == len(RECEIPT_FORMS) for v in by.values()),
-          "one row per form for each figure that scores nothing: pending, completions and processing time")
+          "one row per form for each figure that scores nothing: pending, the denial share, the share pending over "
+          "six months and processing time")
     check(not any(w.figure.startswith("uscis.receipts.") for w in waits), "a figure that scored has no waiting row")
     check(all("2026-10" in w.reason for w in waits), "every reason names USCIS's newest month")
     check(all("none is kept yet" in w.reason for w in by["uscis.pending"]),
           "pending with no month-end reading kept says so")
-    check(all("dated" in w.reason and "Nov 22 2026" in w.reason for w in by["uscis.completions"]),
-          "completions wait for dated decisions, and say since when the sample watches decisions happen")
-    check(all("2026-12" in w.reason and "No dated decisions" not in w.reason for w in by["uscis.completions"]),
-          "completions name the first month watched whole, December 2026, and never say no decision is dated "
+    estimate_waits = by["uscis.denied_share"] + by["uscis.pending_6mo_share"] + by["uscis.processing_months"]
+    check(all("dated" in w.reason and "Nov 22 2026" in w.reason for w in estimate_waits),
+          "the month estimates wait for dated decisions, and say since when the sample watches decisions happen")
+    check(all("2026-12" in w.reason and "No dated decisions" not in w.reason for w in estimate_waits),
+          "they name the first month watched whole, December 2026, and never say no decision is dated "
           "(USCIS's own notice day dates every one since Dec 8 2026)")
-    check(all("2026-12" in w.reason for w in by["uscis.processing_months"]),
-          "processing time names the same first whole month")
-    check(all("completions" in w.reason for w in by["uscis.processing_months"]),
-          "processing time waits on the same dated completions")
+    check(all("frozen" in w.reason for w in estimate_waits), "and say the month's estimates are frozen first")
     check(all(w.scope for w in waits) and len({(w.figure, w.scope) for w in waits}) == len(waits),
           "each row has a scope, and figure and scope name it once")
     check(all(not re.search(r"[A-Z]{3}[0-9]{10}", w.reason) for w in waits), "no receipt number in any reason")
@@ -530,7 +606,7 @@ def main() -> int:
                test_receipts_months_that_score_nothing, test_month_end_reading_counts_open_cases,
                test_month_end_reading_margins_from_draws, test_month_end_reading_only_from_figures_at_the_month_end,
                test_pending_month_end_scores, test_pending_months_that_score_nothing, test_month_end_kept_once,
-               test_uscis_waits_say_why, test_pwd_waiting_counts_what_dols_table_counts):
+               test_uscis_waits_say_why, test_month_estimates_against_uscis, test_pwd_waiting_counts_what_dols_table_counts):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

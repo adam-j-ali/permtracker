@@ -917,6 +917,8 @@ def official_score_lines(rows: list | None) -> list[str]:
         mean = re.fullmatch(r"perm\.analyst_review_mean_(\d+)d", figure)
         receipts = re.fullmatch(r"uscis\.receipts\.(.+)", figure)
         pending = re.fullmatch(r"uscis\.pending\.(.+)", figure)
+        share = re.fullmatch(r"uscis\.(denied_share|pending_6mo_share)\.(.+)", figure)
+        months = re.fullmatch(r"uscis\.processing_months\.(.+)", figure)
         agency = "USCIS" if figure.startswith("uscis.") else "DOL"
         when = dt.date.fromisoformat(as_of).strftime("%b %-d %Y")
         if figure == "perm.pending":
@@ -928,15 +930,27 @@ def official_score_lines(rows: list | None) -> list[str]:
             name, when = f"{receipts.group(1)} receipts ({scope})", dt.date.fromisoformat(as_of).strftime("%B %Y")
         elif pending:
             name = f"{pending.group(1)} pending at the month's end ({scope})"
+        elif share:
+            # The month estimates (R4, Dec 8 2026): a share of the month, dated by the month.
+            what = ("denials among the month's decisions" if share.group(1) == "denied_share"
+                    else "pending over six months at the month's end")
+            name, when = f"{share.group(2)} {what} ({scope})", dt.date.fromisoformat(as_of).strftime("%B %Y")
+        elif months:
+            name, when = (f"{months.group(1)} months from receipt to decision ({scope})",
+                          dt.date.fromisoformat(as_of).strftime("%B %Y"))
         else:
             name = f"{figure} ({scope})"
-        days = str(unit) == "days"
-        show = (lambda x: f"{float(x):,.1f}") if days else (lambda x: f"{round(float(x)):,}")
+        unit = str(unit)
+        percent = unit == "percent"
+        tenths = unit in ("days", "months", "percent")
+        show = (lambda x: f"{float(x):,.1f}") if tenths else (lambda x: f"{round(float(x)):,}")
+        mark = "%" if percent else ""
         g = float(gap)
         side = "over" if g > 0 else "under" if g < 0 else "level"
-        pct = f" ({abs(float(gap_pct)):.2f}%)" if gap_pct not in (None, "") else ""
-        lines.append(f"Against {agency}: {name}, {when}: ours {show(ours)}{' days' if days else ''}, {agency}'s "
-                     f"{show(theirs)}, {show(abs(g))} {side}{pct}, "
+        # A share's gap is in points: a percent of a percent would read as nonsense.
+        pct = f" ({abs(float(gap_pct)):.2f}%)" if gap_pct not in (None, "") and not percent else ""
+        lines.append(f"Against {agency}: {name}, {when}: ours {show(ours)}{mark}{' ' + unit if unit in ('days', 'months') else ''}, "
+                     f"{agency}'s {show(theirs)}{mark}, {show(abs(g))}{' points' if percent else ''} {side}{pct}, "
                      f"{'inside' if str(within) in ('1', 'True') else 'outside'} tolerance")
     return lines
 
@@ -944,7 +958,8 @@ def official_score_lines(rows: list | None) -> list[str]:
 # The figures that can't score yet (figure_score_waits), named by their family: the figure id without its form.
 WAIT_NAMES = {
     "uscis.pending": "pending at the month's end",
-    "uscis.completions": "completions in the month",
+    "uscis.denied_share": "the denial share",
+    "uscis.pending_6mo_share": "the share pending over six months",
     "uscis.processing_months": "average processing time",
 }
 

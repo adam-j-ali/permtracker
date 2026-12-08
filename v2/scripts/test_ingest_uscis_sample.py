@@ -154,7 +154,8 @@ def test_load_one_commit():
             f.write(HEAD + rows)
         with open(os.path.join(folder, "sample-figures.json"), "w") as f:
             json.dump({"as_of": "2026-11-25", "cases": 1200, "by_month": {}, "by_block": {"IOE00000": {}},
-                       "by_paper_block": {"EAC359021": {"_draws": 40}}}, f)
+                       "by_paper_block": {"EAC359021": {"_draws": 40}},
+                       "frozen": {"2026-11": {"month": "2026-11", "forms": {"I-765": {}}}}, "frozen_unread": []}, f)
         db = SqliteTurso()
         db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
         sent = []
@@ -180,10 +181,35 @@ def test_load_one_commit():
             online = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_blocks'") or "{}")
             check(paper.get("by_block") == {"EAC359021": {"_draws": 40}} and list(online.get("by_block", {})) == ["IOE00000"],
                   f"paper blocks' estimates go in their own document, the online one untouched: {str(paper)[:100]}")
+            est = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_month_estimates'") or "{}")
+            check(est == {"as_of": "2026-11-25", "months": {"2026-11": {"month": "2026-11", "forms": {"I-765": {}}}},
+                          "unread": []},
+                  f"the sample's frozen month estimates are kept for scoring against USCIS's monthly report: {str(est)[:120]}")
             again = ingest_uscis_sample.load(folder, dry_run=False)
             check(again == 0, "the same day again is a repeat, nothing written")
         finally:
             lib_db.Database = was
+
+
+def test_frozen_estimates_kept_only_when_sent():
+    """Figures made before Dec 8 2026 carry no frozen months: the document kept from an earlier load stays as it was,
+    never emptied (R4)."""
+    import json
+    import ingest_uscis_sample
+    from lib_sqlite_shim import SqliteTurso
+    db = SqliteTurso()
+    db.execute("CREATE TABLE IF NOT EXISTS perm_docs (key TEXT PRIMARY KEY, json TEXT NOT NULL, computed_at INTEGER)")
+    kept = {"as_of": "2026-12-01", "months": {"2026-11": {"month": "2026-11", "forms": {}}}, "unread": []}
+    db.execute("INSERT INTO perm_docs (key, json, computed_at) VALUES ('uscis_sample_month_estimates', ?, 0)",
+               [json.dumps(kept)])
+    ingest_uscis_sample.write_figures(db, {"as_of": "2026-12-08", "by_month": {}, "by_block": {}}, 0)
+    got = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_month_estimates'"))
+    check(got == kept, f"figures with no frozen months leave the kept document untouched: {str(got)[:100]}")
+    ingest_uscis_sample.write_figures(db, {"as_of": "2026-12-09", "by_month": {}, "by_block": {}, "frozen": {},
+                                           "frozen_unread": ["estimate-2026-12.json: ValueError: bad"]}, 0)
+    got = json.loads(db.scalar("SELECT json FROM perm_docs WHERE key = 'uscis_sample_month_estimates'"))
+    check(got == {"as_of": "2026-12-09", "months": {}, "unread": ["estimate-2026-12.json: ValueError: bad"]},
+          f"figures that send them, even none, replace it, a frozen file the sample couldn't read named: {str(got)[:120]}")
 
 
 def test_stream_diff():
@@ -1079,7 +1105,7 @@ def main() -> int:
     for fn in (test_big_documents_stay_under_the_value_cap, test_read_cases, test_block_of, test_check_figures, test_diff_cases, test_rows_stay_small, test_block_mix, test_reached_by_month, test_load_one_commit, test_typed_load, test_stream_diff, test_move_windows, test_eb_split_doc, test_history_load, test_history_resumes_from_the_table_and_guards_the_database, test_a_changed_row_is_updated_in_place, test_the_current_status_last_day_is_left_to_the_cases_table, test_the_cases_table_loads_only_in_the_night_window, test_a_figures_only_load_writes_the_figures_and_no_case, test_a_stopped_cases_load_resumes_where_it_stopped, test_block_rows, test_day_moves,
                test_a_history_file_already_loaded_is_skipped_at_once, test_the_history_budget_comes_from_the_command,
                test_a_resumed_history_load_reuses_its_step_times, test_a_stopped_load_still_writes_every_move_and_the_days_moves,
-               test_a_decision_takes_the_day_uscis_dates_it):
+               test_a_decision_takes_the_day_uscis_dates_it, test_frozen_estimates_kept_only_when_sent):
         fn()
     print(f"\n{len(fails)} failure(s)")
     return 1 if fails else 0

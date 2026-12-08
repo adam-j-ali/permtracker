@@ -17,7 +17,8 @@ Each load writes only what changed since the last one (the last loaded file is k
 is upserted into uscis_sample_cases, a number gone from the file deleted, and a status that changed recorded in
 uscis_sample_events (a first sighting isn't a move), with the days the old status was first and last seen. Each block's
 I-485s filed with an I-485J go to 'uscis_sample_eb_split' (scripts/lib_eb_split.py). The figures go to perm_docs 'uscis_sample_months' and
-'uscis_sample_blocks', and 'uscis_sample' holds the day, the count and when it loaded; 'uscis_sample_load' records the
+'uscis_sample_blocks', the sample's frozen month estimates to 'uscis_sample_month_estimates' (scored against USCIS's
+monthly report), and 'uscis_sample' holds the day, the count and when it loaded; 'uscis_sample_load' records the
 last load of the cases table, which --figures-only (a few small documents, safe in the day) leaves alone. A repeat of
 the last day is skipped; an older day, a file under 95% of the last load's cases, figures that disagree with the cases file, and
 figures holding any receipt number are refused, leaving the last good load in place. A receipt number reaches a reader
@@ -584,6 +585,11 @@ def write_figures(db, figures: dict, cases: int, mix: dict[str, list[list]] | No
             "as_of": figures["as_of"], "groups": figures.get("groups"), "by_block": paper}))
     if figures.get("issued"):
         write_doc(db, "uscis_sample_issued", {"as_of": figures["as_of"], "runs": figures["issued"]})
+    # The sample's frozen month estimates (denial share, share pending over six months, months to decision), scored against
+    # USCIS's monthly report (R4, Dec 8 2026). Figures made before then carry none: the kept document stays.
+    if isinstance(figures.get("frozen"), dict):
+        write_doc(db, "uscis_sample_month_estimates", {"as_of": figures["as_of"], "months": figures["frozen"],
+                                                        "unread": list(figures.get("frozen_unread") or [])})
     write_doc(db, "uscis_sample", {"as_of": figures["as_of"], "cases": cases, "made_at": figures.get("made_at"),
                                    "loaded_at": int(time.time() * 1000)})
     stamp_freshness(db, DATASET, as_of=figures["as_of"], source="USCIS Case Status Online, a spread of receipt numbers",

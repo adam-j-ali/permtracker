@@ -366,24 +366,36 @@ class FigureWait:
 DECISIONS_WATCHED_FROM = "Nov 22 2026"
 # The first month the sample watched from its first day to its last: decisions are watched from Nov 22 2026, so December.
 FIRST_WHOLE_MONTH = "2026-12"
-COMPLETIONS_WAIT = ("a month's completions are scored only once the sample's decisions are dated: a decision is dated "
-                    "when the sample watches a case it drew at random go from pending to decided, by the day on "
-                    f"USCIS's notice. The sample has watched decisions happen only since {DECISIONS_WATCHED_FROM}, "
-                    f"so the first month watched whole is {FIRST_WHOLE_MONTH}, scored when USCIS reports it (its "
-                    "newest report is for {newest})")
-PROCESSING_WAIT = ("USCIS's average processing time is the months from receipt to completion over a month's "
-                   f"completions, so it waits for the same dated completions, from {FIRST_WHOLE_MONTH}, the first month "
-                   "watched whole (USCIS's newest report is for {newest})")
+# USCIS's monthly report also prints each form's approvals, denials, cases pending over six months and average months
+# from receipt to completion. Counts of those are no fair match for ours (the sample reads only its own receipt
+# numbers), but three figures made from them are, whatever the scope: the denial share among the month's decisions,
+# the share pending at the month's end received over six months before, and the mean months from receipt to decision.
+# Ours are the sample's month estimates, frozen on the 1st after each month and never rewritten (perm_docs
+# 'uscis_sample_month_estimates'), from its rolling group: cases drawn at random from the online numbers and watched to
+# their decision, dated by the day on USCIS's notice.
+ESTIMATES_DOC = "uscis_sample_month_estimates"
+ESTIMATE_SCOPE = "the sample's rolling group: cases drawn at random from the online numbers, watched to their decision"
+ESTIMATE_NOTE = ("USCIS counts every case of the form however it was filed; ours is the sample's rolling group, cases "
+                 "drawn at random from the online receipt numbers and looked at again each week, each decision dated by "
+                 "USCIS's notice, so a share or a time can differ where paper filings differ")
+# A share or a mean from fewer of the group's cases than this is too loose to score.
+MIN_ESTIMATE_N = 20
+Z95 = 1.96
+ESTIMATE_WAIT = ("these are the sample's month estimates, from its rolling group: cases drawn at random and watched to "
+                 "each decision, dated by the day on USCIS's notice, since " + DECISIONS_WATCHED_FROM + ". A month's "
+                 "estimates are frozen on the 1st after it, and the first month watched whole is " + FIRST_WHOLE_MONTH
+                 + ", frozen Jan 1 2027 and scored when USCIS reports it (its newest report is for {newest})")
 
 
 def uscis_waits(official: list[dict], readings: dict[str, dict], scored: set[str]) -> list[FigureWait]:
     """The USCIS figures R4-USCIS's method names that scored nothing this run, one row per form with why: pending at a
-    month's end (step 2) until a month-end reading meets a month USCIS reported, and completions a month and the
-    average processing time (steps 3 and 4), which wait for dated decisions. `scored` holds the figures that scored."""
+    month's end (step 2) until a month-end reading meets a month USCIS reported, and the month estimates (the denial
+    share, the share pending over six months, the average processing time; steps 3 and 4), which wait for a month
+    watched whole. `scored` holds the figures that scored."""
     reported = sorted({str(r["month"]) for r in official if str(r.get("form")) in RECEIPT_FORMS})
     newest = reported[-1] if reported else None
     if newest is None:
-        pending_why = completions_why = processing_why = "USCIS's monthly report hasn't been read"
+        pending_why = estimate_why = "USCIS's monthly report hasn't been read"
     else:
         if not readings:
             pending_why = (f"the sample keeps a reading of its open cases at each month's end, from its figures dated "
@@ -396,17 +408,138 @@ def uscis_waits(official: list[dict], readings: dict[str, dict], scored: set[str
         else:
             pending_why = (f"no month USCIS has reported (its newest is {newest}) has both a pending count and a "
                            "reading of the sample at its end")
-        completions_why = COMPLETIONS_WAIT.format(newest=newest)
-        processing_why = PROCESSING_WAIT.format(newest=newest)
+        estimate_why = ESTIMATE_WAIT.format(newest=newest)
     waits: list[FigureWait] = []
     for family, scope, why in (("uscis.pending", "cases open at the month's end", pending_why),
-                               ("uscis.completions", "approvals and denials in the month", completions_why),
+                               ("uscis.denied_share", "denials among the month's approvals and denials", estimate_why),
+                               ("uscis.pending_6mo_share", "cases pending at the month's end received over six months "
+                                                           "before", estimate_why),
                                ("uscis.processing_months", "months from receipt to completion, over the month's "
-                                                           "completions", processing_why)):
+                                                           "completions", estimate_why)):
         waits += [FigureWait(f"{family}.{form}", scope, why) for form in RECEIPT_FORMS
                   if f"{family}.{form}" not in scored]
     return waits
 
+
+
+def _sums(rows: list[dict], *keys: str) -> list[float] | None:
+    """Each key summed over USCIS's lines (the I-485's bases), or None when any line printed no figure for one."""
+    if any(r.get(k) is None for r in rows for k in keys):
+        return None
+    return [float(sum(r[k] for r in rows)) for k in keys]
+
+
+def _share_tolerance(sh: dict) -> float:
+    """A share's tolerance in points: the wider side of its Wilson interval."""
+    v = float(sh["value"])
+    return 100 * max(float(sh["high"]) - v, v - float(sh["low"]))
+
+
+def month_estimate_scores(official: list[dict], estimates: dict | None, *, read_on: str | None
+                          ) -> tuple[list[FigureScore], list[str]]:
+    """USCIS's monthly report against the sample's frozen month estimates, for each month watched whole and reported:
+    the denial share (USCIS's denials over its approvals and denials), the share of cases pending at the month's end
+    received over six months before, and the mean months from receipt to decision (USCIS's average processing time,
+    its lines by basis weighted by their completions). The I-485's lines by basis are summed. A share's tolerance is
+    the wider side of its Wilson interval, a mean's 1.96 standard errors; a figure from fewer than MIN_ESTIMATE_N of
+    the group's cases, a mean with no spread (frozen before Dec 8 2026), and a blank in USCIS's line score nothing,
+    each said. `official` holds uscis_monthly_forms rows as dicts; `estimates` is the uscis_sample_month_estimates
+    document."""
+    if not estimates or not isinstance(estimates.get("months"), dict):
+        return [], ["uscis.month_estimates: the sample's frozen month estimates haven't loaded"]
+    skipped = [f"uscis.month_estimates: a frozen file the sample couldn't read, {u}" for u in estimates.get("unread") or []]
+    lines: dict[tuple[str, str], list[dict]] = {}
+    files: dict[str, str] = {}
+    for r in official:
+        month, form = str(r["month"]), str(r["form"])
+        if form in RECEIPT_FORMS:
+            lines.setdefault((month, form), []).append(r)
+            files.setdefault(month, str(r.get("source") or ""))
+    reported = {m for m, _ in lines}
+    newest = max(reported) if reported else "not read"
+    scores: list[FigureScore] = []
+    for month, doc in sorted(estimates["months"].items()):
+        if month < FIRST_WHOLE_MONTH:
+            skipped.append(f"uscis.month_estimates {month}: the group watched decisions only from "
+                           f"{DECISIONS_WATCHED_FROM}, so the month isn't whole")
+            continue
+        if month not in reported:
+            skipped.append(f"uscis.month_estimates {month}: USCIS's report for the month isn't out yet (its newest "
+                           f"is {newest})")
+            continue
+        forms = doc.get("forms") if isinstance(doc, dict) else None
+        if not isinstance(forms, dict):
+            skipped.append(f"uscis.month_estimates {month}: the frozen document holds no forms")
+            continue
+        ours_source = (f"the sample's estimates for {month}, frozen after it, from answers {doc.get('answers_from') or '?'} "
+                       f"to {doc.get('answers_to') or '?'}")
+        theirs_source = f"USCIS monthly report to Congress, {files.get(month) or 'its file for ' + month}"
+        for form in RECEIPT_FORMS:
+            got = lines.get((month, form))
+            if not got:
+                continue
+            mine = forms.get(form) if isinstance(forms.get(form), dict) else {}
+            note = ESTIMATE_NOTE + ("; USCIS's I-485 lines by basis are summed" if form == "I-485" else "")
+
+            def score(family: str, unit: str, ours: float, theirs: float, tolerance: float, digits: int) -> None:
+                scores.append(FigureScore(f"{family}.{form}", ESTIMATE_SCOPE, month_end(month), unit,
+                                          round(ours, digits), round(theirs, digits), round(tolerance, digits),
+                                          ours_source, theirs_source, read_on, note))
+
+            def blank(family: str, what: str) -> None:
+                skipped.append(f"{family}.{form} {month}: USCIS printed no {what} on a line of the form, so no share")
+
+            def few(family: str, n: int, what: str) -> None:
+                skipped.append(f"{family}.{form} {month}: the group saw {n} {what} of the form, fewer than "
+                               f"{MIN_ESTIMATE_N}")
+
+            # The denial share among the month's decisions.
+            sums = _sums(got, "approved", "denied")
+            sh = mine.get("denied_share") or {}
+            n = int(sh.get("n") or 0)
+            if sums is None:
+                blank("uscis.denied_share", "approvals or denials")
+            elif sum(sums) <= 0:
+                skipped.append(f"uscis.denied_share.{form} {month}: USCIS reported no decisions of the form")
+            elif n < MIN_ESTIMATE_N or sh.get("value") is None:
+                few("uscis.denied_share", n, "decisions")
+            else:
+                score("uscis.denied_share", "percent", 100 * float(sh["value"]), 100 * sums[1] / sum(sums),
+                      _share_tolerance(sh), 1)
+
+            # The share pending at the month's end received over six months before.
+            sums = _sums(got, "pending", "pending_6mo")
+            sh = mine.get("pending_over_6mo") or {}
+            n = int(sh.get("n") or 0)
+            if sums is None:
+                blank("uscis.pending_6mo_share", "pending count or pending over six months")
+            elif sums[0] <= 0:
+                skipped.append(f"uscis.pending_6mo_share.{form} {month}: USCIS reported nothing pending of the form")
+            elif n < MIN_ESTIMATE_N or sh.get("value") is None:
+                few("uscis.pending_6mo_share", n, "pending cases")
+            else:
+                score("uscis.pending_6mo_share", "percent", 100 * float(sh["value"]), 100 * sums[1] / sums[0],
+                      _share_tolerance(sh), 1)
+
+            # The mean months from receipt to decision, USCIS's lines weighted by their completions.
+            mtd = mine.get("months_to_decision") or {}
+            n, mean, sd = int(mtd.get("n") or 0), mtd.get("mean"), mtd.get("sd")
+            weights = [(r.get("avg_months"), r.get("approved"), r.get("denied")) for r in got]
+            if any(a is None or ap is None or de is None for a, ap, de in weights):
+                skipped.append(f"uscis.processing_months.{form} {month}: USCIS printed no average or no completions on "
+                               "a line of the form")
+            elif sum(ap + de for _, ap, de in weights) <= 0:
+                skipped.append(f"uscis.processing_months.{form} {month}: USCIS reported no completions of the form")
+            elif sd is None:
+                skipped.append(f"uscis.processing_months.{form} {month}: the frozen months carry no spread, so no "
+                               "margin to score them with")
+            elif n < MIN_ESTIMATE_N or mean is None:
+                few("uscis.processing_months", n, "decisions")
+            else:
+                done = sum(ap + de for _, ap, de in weights)
+                theirs = sum(a * (ap + de) for a, ap, de in weights) / done
+                score("uscis.processing_months", "months", float(mean), theirs, Z95 * float(sd) / math.sqrt(n), 2)
+    return scores, skipped
 
 def _spread(group: dict) -> float:
     """How far a group's share can sit from its estimate within its Wilson range (0 for a count)."""
