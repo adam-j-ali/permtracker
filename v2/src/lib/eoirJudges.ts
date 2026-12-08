@@ -51,15 +51,46 @@ function unshout(word: string): string {
   return word.toLowerCase().replace(/(^|[-'\s])([a-z])/g, (_m, sep: string, ch: string) => sep + ch.toUpperCase());
 }
 
+/** A generational suffix, however EOIR wrote it: "JR.", "Jr", "III". */
+const SUFFIX = /^(jr|sr|ii|iii|iv|v)\.?$/i;
+
+/** A suffix the way a person writes it: "Jr." and "Sr." in small letters, a numeral in capitals. */
+function suffixOf(word: string): string {
+  const w = word.replace(/\.$/, "").toLowerCase();
+  return w === "jr" || w === "sr" ? `${w[0]!.toUpperCase()}${w[1]}.` : w.toUpperCase();
+}
+
+/** A lone letter is an initial and takes its period: "H" to "H.". */
+function initial(word: string): string {
+  return /^\p{L}$/u.test(word) ? `${word}.` : word;
+}
+
 /** EOIR's "Last, First Middle." as a person says it: "First Middle Last". A stray period after a whole word goes; an
- *  initial keeps its own ("Amiena A."). */
+ *  initial keeps its own ("Amiena A."). A suffix goes after the last name wherever EOIR put it ("Crossan, Thomas G.,
+ *  JR.", "Greene III, Charles S.", "Miller, Jr. James J."), and a third part that isn't one is a middle initial
+ *  ("Brown, Bianca, H"). */
 export function judgeName(raw: string): string {
   const clean = raw.trim().replace(/(\p{L}{2,})\.+$/u, "$1").trim();
   const shouted = clean === clean.toUpperCase();
-  const [last, ...rest] = clean.split(",");
-  const first = rest.join(",").trim();
-  const name = first ? `${first} ${last!.trim()}` : last!.trim();
-  return (shouted ? name.split(/\s+/).map(unshout).join(" ") : name).replace(/\s+/g, " ");
+  const say = (part: string) => (shouted ? part.split(/\s+/).map(unshout).join(" ") : part);
+  const parts = clean.split(",").map((x) => x.trim()).filter(Boolean);
+  const suffixes: string[] = [];
+  const lastWords = (parts[0] ?? "").split(/\s+/).filter(Boolean);
+  while (lastWords.length > 1 && SUFFIX.test(lastWords[lastWords.length - 1]!)) suffixes.unshift(lastWords.pop()!);
+  const firstWords = (parts[1] ?? "").split(/\s+/).filter(Boolean);
+  while (firstWords.length > 1 && SUFFIX.test(firstWords[0]!)) suffixes.push(firstWords.shift()!);
+  for (const extra of parts.slice(2)) {
+    if (SUFFIX.test(extra)) suffixes.push(extra);
+    else firstWords.push(...extra.split(/\s+/).map(initial));
+  }
+  const name = [say(firstWords.join(" ")), say(lastWords.join(" ")), ...suffixes.map(suffixOf)].filter(Boolean).join(" ");
+  return name.replace(/\s+/g, " ");
+}
+
+/** EOIR's own placeholder entries, never a judge: its test judge ("Test IJ for OIT YYY") and the unnamed visiting
+ *  judges ("Visiting Judge 5"). Their few decisions stay in every court's figures. */
+export function isPlaceholderJudge(raw: string): boolean {
+  return /^(visiting judge\b|test\b)|\b(yyy|xxx)\b/i.test(raw.trim());
 }
 
 /**
@@ -67,7 +98,9 @@ export function judgeName(raw: string): string {
  * by EOIR's code in both addresses.
  */
 export function shownJudges(doc: EoirJudgesDoc): ShownJudge[] {
-  const named = doc.judges.filter((j): j is EoirJudge & { name: string } => !!j.name && j.name.trim() !== "" && j.decisions > 0);
+  const named = doc.judges.filter(
+    (j): j is EoirJudge & { name: string } => !!j.name && j.name.trim() !== "" && !isPlaceholderJudge(j.name) && j.decisions > 0,
+  );
   const display = new Map(named.map((j) => [j.code, judgeName(j.name)]));
   const counts = new Map<string, number>();
   for (const j of named) {
