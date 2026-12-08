@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { receiptBlock } from "@convex/lib/receiptBlocks";
 import type { CaseChange } from "@/lib/db/changes";
 import { approvalsByReceived, permStepsOf, topCertifiers } from "@/lib/telegramDailyInputs";
 
@@ -57,13 +58,16 @@ describe("the day message's inputs", () => {
 
   it("counts the day's USCIS approvals by the month their block was received, never a decision of another kind", () => {
     // Arrange
+    // Test numbers that can't be a real case (test-receipts-safe.test.ts): the IOE00000000 family, a fiscal year 30.
     const rows = [
-      { receipt: "IOE0912345678", grp: "approved", status: "Case Was Approved", form: "I-485" },
-      { receipt: "IOE0912345679", grp: "approved", status: "Case Was Approved", form: "I-485" },
-      { receipt: "IOE0912345680", grp: "rfe", status: "Request for Evidence Was Sent", form: "I-485" },
-      { receipt: "IOE0899999999", grp: "approved", status: "Case Was Approved", form: "I-765" },
+      { receipt: "IOE0000000001", grp: "approved", status: "Case Was Approved", form: "I-485" },
+      { receipt: "IOE0000000002", grp: "approved", status: "Case Was Approved", form: "I-485" },
+      { receipt: "IOE0000000003", grp: "rfe", status: "Request for Evidence Was Sent", form: "I-485" },
+      { receipt: "LIN3099999999", grp: "approved", status: "Case Was Approved", form: "I-765" },
     ];
-    const spans = { IOE09123: { _received_from: "2026-03-02", _received_to: "2026-03-05" } };
+    const block = receiptBlock("IOE0000000001")!;
+    expect(receiptBlock("LIN3099999999")).not.toBe(block);
+    const spans = { [block]: { _received_from: "2026-03-02", _received_to: "2026-03-05" } };
     // Act and assert: a block with no received days is left out, never guessed
     expect(approvalsByReceived(rows, spans)).toEqual({ "2026-03": 2 });
   });
