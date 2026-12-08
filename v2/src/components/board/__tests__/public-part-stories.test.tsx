@@ -49,6 +49,7 @@ import * as estimates from "@/components/tools/Estimates.stories";
 import * as tables from "@/components/tools/Tables.stories";
 import * as guides from "@/components/tools/Guides.stories";
 import * as diagrams from "@/components/tools/Diagrams.stories";
+import * as charts from "@/components/tools/Charts.stories";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example-123.convex.cloud");
@@ -63,7 +64,7 @@ afterAll(() => {
 });
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms, otherChannels , calculators , caseResults , nextSteps , answers , lookups , overlays , stageParts , caseRecords , estimates , tables , guides , diagrams };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms, otherChannels , calculators , caseResults , nextSteps , answers , lookups , overlays , stageParts , caseRecords , estimates , tables , guides , diagrams , charts };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
