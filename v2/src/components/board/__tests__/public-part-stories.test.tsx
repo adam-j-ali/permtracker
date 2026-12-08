@@ -2,8 +2,11 @@
 /**
  * The stories for the shared public parts render as they are (Storybook's portable stories), so a story that drifts
  * from its part's props fails here, not only in a Storybook build nobody runs on a push.
+ *
+ * The public forms post through the site's form relay and draw nothing without a Convex address, so the address is
+ * set here as Storybook's environment sets it, and every form story draws its form.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { composeStories } from "@storybook/react";
 
@@ -30,10 +33,17 @@ import * as boardPickers from "@/components/board/BoardPickers.stories";
 import * as lists from "@/components/ui/lists.stories";
 import * as choices from "@/components/ui/choices.stories";
 import * as linksAndPictures from "@/components/ui/links-and-pictures.stories";
+import * as alertForms from "@/components/tools/AlertForms.stories";
 
+beforeAll(() => {
+  vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example-123.convex.cloud");
+});
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
@@ -50,5 +60,14 @@ describe("the shared public parts' stories", () => {
     const { ShortWait } = composeStories(board);
     render(<ShortWait />);
     expect(screen.getByRole("figure", { name: "From July 21, filed, to October 20, decided" })).toBeTruthy();
+  });
+
+  it("draws every alert form, none left out for want of an address", () => {
+    const forms = composeStories(alertForms);
+    for (const Story of [forms.OneCase, forms.ManyCases, forms.BulletinLine, forms.ReceiptToType, forms.WeeklySummary]) {
+      const { container, unmount } = render(<Story />);
+      expect(container.querySelector("form")).not.toBeNull();
+      unmount();
+    }
   });
 });
