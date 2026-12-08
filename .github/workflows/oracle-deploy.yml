@@ -318,6 +318,11 @@ jobs:
           # heading and the start of its answer? Every static page, one browser, here on the built copy and never
           # on the live site. It never stops a deploy; its findings go in the run's summary.
           timeout 900 node scripts/audit_first_screen.mjs http://127.0.0.1:3000 > "$RUNNER_TEMP/first-screen.txt" 2>&1 || :
+          # In the log too: a job's summary can't be read back through GitHub's API, the log can.
+          echo "::group::First screens on a phone (report only)"
+          grep -v '^ok ' "$RUNNER_TEMP/first-screen.txt" | sed 's/^/first-screen: /' || :
+          echo "first-screen: $(grep -c '^ok ' "$RUNNER_TEMP/first-screen.txt" || true) pages ok"
+          echo "::endgroup::"
           {
             echo "### First screens on a phone (report only)"
             echo '```'
