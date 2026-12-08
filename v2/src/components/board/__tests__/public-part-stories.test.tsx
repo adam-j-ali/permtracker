@@ -25,10 +25,12 @@ import * as chartParts from "@/components/data/ChartParts.stories";
 import * as notes from "@/components/data/Notes.stories";
 import * as indexHeader from "@/components/data/IndexHeader.stories";
 import * as caseBoxes from "@/components/tools/CaseBoxes.stories";
+import * as monthCharts from "@/components/data/MonthCharts.stories";
+import * as boardPickers from "@/components/board/BoardPickers.stories";
 
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
