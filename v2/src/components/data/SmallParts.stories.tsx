@@ -45,9 +45,9 @@ export const Words: Story = {
       <p>
         <SocCodeText text="15-1252 Software Developers" />
       </p>{" "}
-      <p>
+      <div>
         $120,000 per month <YearlyPayNote wage={120000} unit="Month" />
-      </p>
+      </div>
     </div>
   ),
 };
