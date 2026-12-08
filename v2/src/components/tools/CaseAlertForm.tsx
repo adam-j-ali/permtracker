@@ -149,7 +149,7 @@ export function CaseAlertForm({
   }
 
   if (state.kind === "done") {
-    return <AlertDone message={state.message} queued={state.queued} className={className} />;
+    return <AlertDone message={state.message} queued={state.queued} email={email} className={className} />;
   }
 
   if (askedOn) {

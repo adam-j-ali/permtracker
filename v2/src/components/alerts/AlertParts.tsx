@@ -1,8 +1,11 @@
 import { CaretRightIcon, CheckCircleIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
 
+import { AccountOffer, SIGNUP_EMAIL_KEY } from "@/components/alerts/AccountOffer";
 import { MAIL_KINDS } from "@/lib/mailKinds";
 import { cn } from "@/lib/utils";
+
+export { SIGNUP_EMAIL_KEY };
 
 /**
  * The parts every alert form shares (case, queue month, bulletin, employer):
@@ -66,9 +69,15 @@ export function AlertNote({ limit, id, className }: { limit?: string; id?: strin
  * What replaces a form once it's sent: the server's own words, verbatim (they
  * are the same for every address on purpose), then the fixed rules.
  */
-export function AlertDone({ message, queued, className }: { message: string; queued?: boolean; className?: string }) {
-  return (
-    <p role="status" aria-live="polite" className={cn("flex items-start gap-2 text-base leading-relaxed text-soft", className)}>
+export function AlertDone({ message, queued, email, className }: {
+  message: string;
+  queued?: boolean;
+  /** The address the form just used: with one, a free account for it is offered under the line. */
+  email?: string;
+  className?: string;
+}) {
+  const done = (
+    <p role="status" aria-live="polite" className={cn("flex items-start gap-2 text-base leading-relaxed text-soft", !email && className)}>
       <CheckCircleIcon className="mt-1 size-5 shrink-0 text-data-good-ink" weight="fill" aria-hidden="true" />{" "}
       <span>
         <b className="font-semibold text-foreground">{message}</b>{" "}
@@ -77,6 +86,14 @@ export function AlertDone({ message, queued, className }: { message: string; que
         we find it. A filing month and the visa bulletin come together in one email a day.
       </span>
     </p>
+  );
+  const address = email?.trim();
+  if (!address) return done;
+  return (
+    <div className={className}>
+      {done}{" "}
+      <AccountOffer email={address} />
+    </div>
   );
 }
 

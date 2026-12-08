@@ -80,7 +80,7 @@ export function EmployerFollowForm({
   }
 
   if (status === "done") {
-    return <AlertDone message={message} />;
+    return <AlertDone message={message} email={email} />;
   }
 
   return (

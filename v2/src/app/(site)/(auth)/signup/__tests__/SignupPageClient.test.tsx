@@ -147,3 +147,19 @@ describe("asking for a second code", () => {
     expect(tokens).toEqual(["turnstile-token-1", "turnstile-token-2"]);
   });
 });
+
+describe("an address handed over by an alert form", () => {
+  afterEach(() => window.sessionStorage.clear());
+
+  it("fills the email box with the address the alert form just used, once", async () => {
+    window.sessionStorage.setItem("pt:signup-email", "follower@example.com");
+    render(<SignupPageClient />);
+    await waitFor(() => expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe("follower@example.com"));
+    expect(window.sessionStorage.getItem("pt:signup-email")).toBeNull();
+  });
+
+  it("starts empty with nothing handed over", () => {
+    render(<SignupPageClient />);
+    expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe("");
+  });
+});

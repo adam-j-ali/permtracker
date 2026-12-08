@@ -146,7 +146,7 @@ export function BulletinAlertForm({
     return (
       <div className={bare ? undefined : "object p-5 sm:p-6"}>
         <p className="font-heading text-xl font-bold">{replyHeading(queued)}</p>{" "}
-        <AlertDone message={message} queued={queued} className="mt-2" />{" "}
+        <AlertDone message={message} queued={queued} email={email} className="mt-2" />{" "}
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           Once confirmed, you&apos;ll hear from us when a new bulletin moves your cutoff, and not otherwise.
         </p>

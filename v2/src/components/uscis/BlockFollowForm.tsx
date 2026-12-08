@@ -100,7 +100,7 @@ export function BlockFollowForm({
     }
   }
 
-  if (status === "done") return <AlertDone message={message} />;
+  if (status === "done") return <AlertDone message={message} email={defaultEmail ? undefined : email} />;
 
   const what = block ? (form === "all" ? `every form's cases in ${block}` : `the ${form} cases in ${block}`) : "the block you type";
   // The browser choice follows the same block and form: the page's, or a block typed in full.

@@ -3,8 +3,9 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useAction, useMutation } from "convex/react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SIGNUP_EMAIL_KEY } from "@/components/alerts/AccountOffer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -75,6 +76,19 @@ export function SignupPageClient() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+
+  // The address an alert form just used (AccountOffer), handed over in this tab's session storage and read once after
+  // the first render, so the server's HTML and the first paint agree.
+  useEffect(() => {
+    let handed: string | null = null;
+    try {
+      handed = window.sessionStorage.getItem(SIGNUP_EMAIL_KEY);
+      window.sessionStorage.removeItem(SIGNUP_EMAIL_KEY);
+    } catch {
+      // Storage refused: the box starts empty.
+    }
+    if (handed) setEmail((now) => now || (handed as string));
+  }, []);
 
   // "Touched" flags — a field only shows invalid state after first blur or
   // an attempted submit, so users aren’t yelled at while typing.

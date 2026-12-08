@@ -146,7 +146,13 @@ export function UscisStatusChanged({ items, unsubscribeUrl, prefsUrl, next = nul
             ? [{ href: item.dolCaseUrl, text: `Your PERM case ${item.dolCaseNumber} at DOL` }]
             : []),
         ]).concat(
-          first ? [{ href: `${new URL(first.statusUrl).origin}/uscis-case-statuses`, text: "What each USCIS case status means" }] : [],
+          first
+            ? [
+                { href: `${new URL(first.statusUrl).origin}/uscis-case-statuses`, text: "What each USCIS case status means" },
+                // Every receipt this address follows shows in an account opened with it (caseReceipts.mine's followed).
+                { href: `${new URL(first.statusUrl).origin}/signup`, text: "Every receipt and case in one place, in an account" },
+              ]
+            : [],
         )}
       />
     </EmailLayout>
