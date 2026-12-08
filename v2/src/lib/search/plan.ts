@@ -176,6 +176,30 @@ function shortWindow(q: SearchQuery): boolean {
   );
 }
 
+/**
+ * Programs and a date range with no status, sorted by that date: the date's own index is the way in (Dec 8 2026,
+ * live: PERM filed in November 2025 took 23.4 s through the program-wage index, since the program-status-date index
+ * can't use a date without a status, and 0.01 s walking the dates). With a status, that index serves it (Dec 2 2026).
+ */
+function rangeWalk(q: SearchQuery): boolean {
+  if (!q.programs.length || q.groups.length) return false;
+  if (!countsOnly({ ...q, filedFrom: null, filedTo: null, decidedFrom: null, decidedTo: null })) return false;
+  if (q.sort === "filed-desc" || q.sort === "filed-asc") return !!(q.filedFrom || q.filedTo);
+  if (q.sort === "decided-desc" || q.sort === "decided-asc") return !!(q.decidedFrom || q.decidedTo);
+  return false;
+}
+
+/**
+ * The most days a walked range is counted along the dates too (Dec 8 2026, live, PERM: a month 0.04 s walked against
+ * 0.69 s through the program, a year 0.27 against 0.34, five years 0.82 against 0.61).
+ */
+const COUNT_WALK_DAYS = 400;
+
+function shortRange(q: SearchQuery): boolean {
+  const days = q.sort.startsWith("filed") ? daysBetweenOrNull(q.filedFrom, q.filedTo) : daysBetweenOrNull(q.decidedFrom, q.decidedTo);
+  return days !== null && days >= 0 && days <= COUNT_WALK_DAYS;
+}
+
 /** The filters as one WHERE, leaving out `omit` (a facet's own filter); `shape` only changes how a list reads. */
 function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: ListShape): Where {
   // A list of case numbers (Dec 2 2026) is read by the primary key, at most a few hundred lookups: every other term is
@@ -373,10 +397,13 @@ export function planList(
   // live: "amazon" in PERM read every PERM case through the program index and sorted them, 10 s; walked, 0.4 s).
   const datesFirst =
     DATE_SORTS.includes(q.sort) &&
-    (countsOnly(q) || (broadWords && walkWords) || (broadAttrs && planAttributeCount(q, table) !== null));
+    (countsOnly(q) || rangeWalk(q) || (broadWords && walkWords) || (broadAttrs && planAttributeCount(q, table) !== null));
   const where = whereOf(q, table, undefined, { datesFirst, broadWords, byAttribute });
-  // The count never walks: it reads through the filter's own index.
-  const counting = datesFirst && !countsOnly(q) ? whereOf(q, table, undefined, { datesFirst: false, broadWords, byAttribute }) : where;
+  // The count reads through the filter's own index, but a walked range of a year or less is counted along the dates.
+  const counting =
+    datesFirst && !countsOnly(q) && !(rangeWalk(q) && shortRange(q))
+      ? whereOf(q, table, undefined, { datesFirst: false, broadWords, byAttribute })
+      : where;
   const refused = [...where.refused];
   let sort = q.sort;
   if (onlyWaiting(q) && NEEDS_DECISION.includes(sort)) {
@@ -457,6 +484,13 @@ export type FacetField = (typeof FACET_FIELDS)[number];
 export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable): { sql: string; args: Arg[] } {
   if (!(FACET_FIELDS as readonly string[]).includes(field)) throw new Error(`"${String(field)}" isn't a filter`);
   if (field === "changed_from" || field === "changed_to") return planMoveFacets(q, field, table);
+  // A table that holds one program (the LCA table): its program chip is the search's own count, never a grouping of
+  // every match (Dec 8 2026, live: a common word's chip joined millions of matches, over 25 s).
+  const only = NUMBERED[table].length === 1 ? NUMBERED[table][0]! : null;
+  if (field === "program" && only && !countsOnly(q)) {
+    const counted = planList({ ...q, programs: [] }, table);
+    return { sql: `SELECT ? AS value, n FROM (${counted.countSql}) WHERE n > 0`, args: [only, ...counted.countArgs] };
+  }
   if ((field === "program" || field === "status_group") && countsOnly(q)) {
     const counted = countsWhere(q, field);
     return {
