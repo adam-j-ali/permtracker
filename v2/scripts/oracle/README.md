@@ -345,11 +345,11 @@ changed (Oracle tunnel)" (`tunnel_health_event` on tunnel `permtracker-oracle`,
 emails on any status change, set Oct 5 2026), then the review routine's "NO
 daily report arrived" the next morning.
 
-**R2 keeps copies until a newer one lands.** Each copy is locked for 7 days.
+**R2 keeps copies until a newer one lands.** Each copy is locked for 3 days (7 until Dec 7 2026).
 Older ones are removed only by `bin/permtracker-r2-prune`, which the three
-backup jobs run right after a new copy's upload and size check: the newest 8
-(4 of the LCA database) and the first copy of the newest month stay, nothing
-under 8 days old is touched, and nothing goes unless the copy just uploaded is the newest
+backup jobs run right after a new copy's upload and size check: the newest 4
+and the first copy of the newest month stay, nothing under 4 days old is
+touched, and nothing goes unless the copy just uploaded is the newest
 listed (`lib/r2_keep.py`, `test_r2_keep.py`). The bucket's own "delete after
 15 days" rule was removed Oct 5 2026: a dead server uploads nothing, so it
 would have emptied the bucket 15 days later. The bucket's size against the

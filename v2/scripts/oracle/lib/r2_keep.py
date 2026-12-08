@@ -7,9 +7,8 @@ deleted themselves. Copies are now removed only by permtracker-r2-prune, which
 the three backup jobs run right after a new copy's upload and size check. No
 new copy, nothing deleted.
 
-Kept: the newest 8 copies (4 of the LCA database, which uploads only when it
-changed), the first copy of the newest month, and anything under 8 days old (the bucket's 7-day lock refuses those deletes
-anyway). Nothing is deleted unless the copy just uploaded is the newest one
+Kept: the newest 4 copies, the first copy of the newest month, and anything
+under 4 days old (the bucket's 3-day lock refuses those deletes anyway). Nothing is deleted unless the copy just uploaded is the newest one
 listed, so a stale or partial listing deletes nothing.
 
 Reads `rclone lsjson` of one folder on stdin and prints one name per line to
@@ -24,12 +23,12 @@ import re
 import sys
 from datetime import datetime, timedelta, timezone
 
-# Sized to keep the bucket inside its free 10 GB (Dec 7 2026): 8 nightly copies is also the least the bucket's 7-day
-# lock allows. 15 newest and 3 months until Nov 23 2026; 8 for every folder and 2 months until Dec 7 2026.
-KEEP_NEWEST = 8
-KEEP_NEWEST_BY_FOLDER = {"lca": 4}
+# Sized to keep the bucket inside its free 10 GB (Dec 7 2026, with the bucket's lock cut from 7 days to 3 the same
+# night). 15 newest and 3 months until Nov 23 2026; 8 and 2 months until Dec 7 2026.
+KEEP_NEWEST = 4
+KEEP_NEWEST_BY_FOLDER: dict[str, int] = {}
 KEEP_MONTHS = 1
-MIN_AGE = timedelta(days=8)
+MIN_AGE = timedelta(days=4)
 # db-20261005-0715.sql.zst, server-20261005-0735.tar.zst.cms, convex-...zip.cms
 STAMP = re.compile(r"-(\d{8})-(\d{4})\.")
 
