@@ -24,6 +24,14 @@ describe("which pages are noindex for the queue", () => {
     expect(alwaysNoindex(`  robots: { index: true },`)).toBe(false);
   });
 
+  it("doesn't count a not-found branch: the pages that render are indexable (Dec 8 2026)", () => {
+    // Live, Dec 8 2026: every judge and court page was left out of IndexNow and the Search Console queue because the
+    // metadata's "no such judge" branch, on one line, named robots noindex.
+    expect(alwaysNoindex(`  if (!found) return { title: "Immigration judge", robots: { index: false, follow: true } };`)).toBe(false);
+    expect(alwaysNoindex(read("src/app/(site)/(public)/immigration-judges/[judge]/page.tsx"))).toBe(false);
+    expect(alwaysNoindex(read("src/app/(site)/(public)/immigration-courts/[court]/page.tsx"))).toBe(false);
+  });
+
   it("reads the real pages the way they render", () => {
     expect(alwaysNoindex(read("src/app/(site)/(public)/perm-queue/page.tsx"))).toBe(false);
     expect(alwaysNoindex(read("src/app/(site)/(public)/perm-queue/[month]/page.tsx"))).toBe(false);
