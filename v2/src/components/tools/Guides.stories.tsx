@@ -6,6 +6,7 @@ import { CompareMyOffer } from "./CompareMyOffer";
 import { DataTour } from "./DataTour";
 import { JobChangeCheck } from "./JobChangeCheck";
 import { VisaChooser } from "./VisaChooser";
+import { WageLevelsTool } from "./WageLevelsTool";
 
 /** The guided tools: which green card fits, whether a job change keeps the case, and the tours of the data and the
  *  calculators. */
@@ -45,3 +46,5 @@ export const CompareAnOffer: Story = {
     </WithoutSearchParams>
   ),
 };
+
+export const WageLevels: Story = { render: () => <WageLevelsTool /> };
