@@ -143,6 +143,7 @@ export default async function ImmigrationJudgesPage() {
             const s = judgeShares(j);
             return (
               <li key={j.slug} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                {" "}
                 <Link href={judgeHref(j)} className="link inline-flex min-h-11 items-center font-semibold sm:min-h-0">
                   {j.display}
                 </Link>{" "}
