@@ -8,6 +8,7 @@ const AT = Date.UTC(2026, 11, 6, 23, 0);
 const data = (over: Partial<TelegramData> = {}): TelegramData => ({
   botReady: true,
   people: 6,
+  daily: 3,
   chatsEver: 7,
   open: { case: 3, receipt: 5, block: 1, bulletin: 0, queue: 0, employer: 0 },
   stoppedLast7d: 1,

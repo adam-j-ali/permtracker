@@ -23,7 +23,7 @@ const SITE = "https://example.convex.site";
 
 let calls: { method: string; body: Record<string, unknown> }[] = [];
 let telegramAnswer: () => { status: number; json: unknown } = () => ({ status: 200, json: { ok: true, result: true } });
-let siteParts: { part: string; text: string; url: string; key?: string }[] = [];
+let siteParts: { part: "perm" | "uscis" | "bulletin"; text: string; url: string; key?: string }[] = [];
 let siteDay = "2026-12-07";
 
 function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
@@ -55,9 +55,9 @@ async function chatSays(t: T, text: string, chat = CHAT) {
   await finishScheduledNow(t);
 }
 
-const PERM = { part: "perm", text: "PERM: DOL decided 37 cases today: 32 certified, 4 denied, 1 withdrawn.", url: "https://permtracker.app/perm-updates/2026-12-07" };
-const USCIS = { part: "uscis", text: "USCIS, in our sample: 3 decisions dated today, 2 approved.", url: "https://permtracker.app/uscis-decisions" };
-const BULLETIN = { part: "bulletin", text: "Visa bulletin: the December 2026 bulletin is out.", url: "https://permtracker.app/visa-bulletin", key: "2026-12" };
+const PERM = { part: "perm" as const, text: "PERM: DOL decided 37 cases today: 32 certified, 4 denied, 1 withdrawn.", url: "https://permtracker.app/perm-updates/2026-12-07" };
+const USCIS = { part: "uscis" as const, text: "USCIS, in our sample: 3 decisions dated today, 2 approved.", url: "https://permtracker.app/uscis-decisions" };
+const BULLETIN = { part: "bulletin" as const, text: "Visa bulletin: the December 2026 bulletin is out.", url: "https://permtracker.app/visa-bulletin", key: "2026-12" };
 
 beforeEach(() => {
   calls = [];
@@ -102,6 +102,22 @@ describe("/daily in a chat", () => {
     const back = (await rows(t))[0]!;
     expect(back.parts).toEqual(["lca", "uscis"]);
     expect(back.closedAt).toBeUndefined();
+  });
+
+  it("charges starting it like a follow, and refuses once the day's links are spent; changing parts is free", async () => {
+    const t = createTestContext();
+    const action = TELEGRAM_BUDGETS.link.key;
+    const links = () => t.run(async (ctx) => (await ctx.db.query("rateLimits").collect()).filter((r) => r.action === action).length);
+    await chatSays(t, "/daily");
+    expect(await links()).toBe(1);
+    await chatSays(t, "/daily +lca");
+    expect(await links()).toBe(1);
+    await t.run(async (ctx) => {
+      for (let i = 0; i < TELEGRAM_BUDGETS.link.limit; i++) await ctx.db.insert("rateLimits", { identifier: "all", action, key: `${action}:all`, timestamp: Date.now() });
+    });
+    await chatSays(t, "/daily", 6262);
+    expect((await rows(t)).filter((r) => r.chatId === "6262")).toEqual([]);
+    expect(sent().pop()).toBe("New Telegram alerts are paused for today. Try again tomorrow.");
   });
 
   it("ends with /stop, beside every follow", async () => {
@@ -150,13 +166,26 @@ describe("the evening send", () => {
     const t = createTestContext();
     await chatSays(t, "/daily");
     calls = [];
-    const action = TELEGRAM_BUDGETS.send.key;
+    const action = TELEGRAM_BUDGETS.daily.key;
     await t.run(async (ctx) => {
-      for (let i = 0; i < TELEGRAM_BUDGETS.send.limit; i++) await ctx.db.insert("rateLimits", { identifier: "all", action, key: `${action}:all`, timestamp: Date.now() });
+      for (let i = 0; i < TELEGRAM_BUDGETS.daily.limit; i++) await ctx.db.insert("rateLimits", { identifier: "all", action, key: `${action}:all`, timestamp: Date.now() });
     });
     const out = await t.action(internal.telegramSend.sweepDaily, {});
     expect(out.sent).toBe(0);
     expect((await rows(t))[0]!.lastSentDay).toBeUndefined();
+  });
+
+  it("spends its own day's pool, never the alerts' messages", async () => {
+    const t = createTestContext();
+    await chatSays(t, "/daily");
+    await t.action(internal.telegramSend.sweepDaily, {});
+    const pool = (key: string) => t.run(async (ctx) => (await ctx.db.query("rateLimits").collect()).filter((r) => r.action === key).length);
+    expect(await pool(TELEGRAM_BUDGETS.daily.key)).toBe(1);
+    // The /daily reply itself is the only alert-pool message: the bot's answer in the chat.
+    const before = await pool(TELEGRAM_BUDGETS.send.key);
+    siteDay = "2026-12-08";
+    await t.action(internal.telegramSend.sweepDaily, {});
+    expect(await pool(TELEGRAM_BUDGETS.send.key)).toBe(before);
   });
 
   it("closes the evening message of a chat that blocked the bot", async () => {

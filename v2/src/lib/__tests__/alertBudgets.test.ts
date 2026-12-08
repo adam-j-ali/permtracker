@@ -58,6 +58,7 @@ describe("the daily email budget table", () => {
     const ledger = readFileSync(join(process.cwd(), "convex/caseAlerts.ts"), "utf8");
     expect(ledger).toMatch(new RegExp(`Telegram messages\\s+${TELEGRAM_BUDGETS.send.limit} a day`));
     expect(ledger).toMatch(new RegExp(`new Telegram links\\s+${TELEGRAM_BUDGETS.link.limit} a day`));
+    expect(ledger).toMatch(new RegExp(`Telegram evening messages\\s+${TELEGRAM_BUDGETS.daily.limit} a day`));
     // A message spends no email, so no Telegram bound may sit among the email pools.
     for (const b of Object.values(TELEGRAM_BUDGETS)) expect(Object.values(BUDGETS).map((x) => x.key)).not.toContain(b.key);
   });
