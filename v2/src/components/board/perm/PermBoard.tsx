@@ -372,8 +372,6 @@ export async function PermBoard({ decisions, filings }: { decisions?: ReactNode;
               Each bar is one filing month&rsquo;s cases still waiting, in the colours above. Open a month to see its cases day by day.
             </p>{" "}
 
-            {since && sinceDay ? <SinceDay className="mt-5" shift={since} since={sinceDay} hrefFor={(status) => statusCasesHref(status)} /> : null}{" "}
-
             <div data-embed="perm-queue" className="mt-6">
               <QueueDayPicker
                 days={pastDays}
@@ -388,6 +386,9 @@ export async function PermBoard({ decisions, filings }: { decisions?: ReactNode;
                 }}
               />
             </div>{" "}
+
+            {/* What moved since the last working day, under the wall it describes: the bars come first on a phone. */}
+            {since && sinceDay ? <SinceDay className="mt-6" shift={since} since={sinceDay} hrefFor={(status) => statusCasesHref(status)} /> : null}{" "}
 
             {reviewLine.length >= 2 ? (
               <div className="mt-8">
