@@ -54,6 +54,11 @@ export const revalidate = 86400;
 
 const FAQS = [
   {
+    // USCIS's own rule, read from its premium processing page on Dec 8 2026 (uscis.gov/forms/all-forms/how-do-i-request-premium-processing).
+    q: "How long does an I-140 take with premium processing?",
+    a: "USCIS must act within 15 business days for most I-140s, and within 45 business days for EB-1C multinational executives and managers and EB-2 national interest waivers. The clock starts when USCIS receives the premium request (Form I-907). Acting means an approval, a denial, a request for evidence or a notice of intent to deny; a request for evidence or a notice of intent to deny stops the clock, and it starts again once USCIS has the answer.",
+  },
+  {
     q: "Why does the queue imply a longer wait than the processing time USCIS publishes?",
     a: "They measure different things. The published time looks backwards at petitions USCIS has already decided. The queue looks at the pile that’s still there. When more petitions arrive than leave, as is happening with national interest waivers, the pile grows and a case filed today sits behind more work than the cases that have just finished did.",
   },
