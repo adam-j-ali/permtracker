@@ -83,6 +83,9 @@ export interface DailyUpdate {
   busiestFilingDay: { day: string; n: number } | null;
   /** Certifications by filing month, oldest first. */
   certifiedByMonth: { month: string; n: number }[];
+  /** The middle filing day of the certified cases that carry one (the lower middle of an even count), so the day's
+   *  wait is measured from its own cases; null when none carries one. */
+  certifiedMedian: string | null;
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -128,6 +131,7 @@ export function summariseDay(date: string, changes: readonly CaseChange[], progr
     certifiedCore: filed.length >= CORE_NEEDS && lo && hi ? { from: lo, to: hi } : null,
     busiestFilingDay: busiest,
     certifiedByMonth: [...perMonth].sort(([a], [b]) => (a < b ? -1 : 1)).map(([month, n]) => ({ month, n })),
+    certifiedMedian: filed.length ? filed[Math.floor((filed.length - 1) / 2)]! : null,
   };
 }
 

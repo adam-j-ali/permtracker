@@ -15,6 +15,7 @@ const { TELEGRAM_BUDGETS, TELEGRAM_DAILY_NOW_CHAT_LIMIT } = await import("../lib
 const { webhookSecret } = await import("../lib/telegramDelivery");
 const { DAILY_DEFAULTS, DAILY_NOW_PAUSED_REPLY, DAILY_NOW_UNREAD_REPLY } = await import("../lib/telegramDailyParts");
 const { DAILY_NOW_FOOT, dailyMessage } = await import("../telegramSend");
+const { DAILY_EVENING_HELP } = await import("../lib/telegramDailyParts");
 
 type T = ReturnType<typeof createTestContext>;
 const TOKEN = "123456:test-token-not-real";
@@ -88,7 +89,7 @@ describe("/daily in a chat", () => {
     await chatSays(t, "/daily");
     const [row] = await rows(t);
     expect(row).toMatchObject({ chatId: String(CHAT), parts: DAILY_DEFAULTS });
-    expect(sent().pop()).toMatch(/^Each evening you'll get the day's figures:\nOn: PERM decisions/);
+    expect(sent().pop()).toMatch(/^Each evening you'll get the day's figures:\nOn: Wage determinations/);
   });
 
   it("changes its parts, refuses a word it doesn't know, and turns off", async () => {
@@ -98,7 +99,7 @@ describe("/daily in a chat", () => {
     await chatSays(t, "/daily +h1b");
     expect((await rows(t))[0]!.parts).toEqual(["lca", "uscis"]);
     await chatSays(t, "/daily +weather");
-    expect(sent().pop()).toBe('I don\'t know "weather". The parts are: perm, pwd, lca, seasonal, uscis, bulletin, timelines.');
+    expect(sent().pop()).toBe('I don\'t know "weather". The parts are: pwd, perm, lca, seasonal, uscis, bulletin, policy, employers, timelines.');
     expect((await rows(t))[0]!.parts).toEqual(["lca", "uscis"]);
     await chatSays(t, "/daily off");
     expect((await rows(t))[0]!.closedAt).toEqual(expect.any(Number));
@@ -214,7 +215,8 @@ describe("the evening send", () => {
 
 describe("/today and /daily now: the figures at once", () => {
   const pool = (t: T, key: string) => t.run(async (ctx) => (await ctx.db.query("rateLimits").collect()).filter((r) => r.action === key).length);
-  const NOW_HEAD = "PERM Tracker, so far on Monday, December 7, 2026";
+  const NOW_HEAD = "<b>PERM Tracker</b>, so far on Monday, December 7, 2026";
+  const heads = (msg: string) => msg.split("\n\n").map((b) => b.split("\n")[0]);
 
   it("answers a chat with no evening message with the defaults' figures, and keeps nothing", async () => {
     // Arrange
@@ -223,7 +225,20 @@ describe("/today and /daily now: the figures at once", () => {
     await chatSays(t, "/today");
     // Assert: one message, the default parts the site had, and no row made
     expect(sent()).toHaveLength(1);
-    expect(sent()[0]!.split("\n\n")).toEqual([NOW_HEAD, `${PERM.text}\n${PERM.url}`, `${USCIS.text}\n${USCIS.url}`, `${BULLETIN.text}\n${BULLETIN.url}`, DAILY_NOW_FOOT]);
+    const msg = sent()[0]!;
+    const blocks = msg.split("\n\n");
+    // Every default part in the road's order, the ones with nothing yet saying so, and how to pick at the end.
+    expect(heads(msg)).toEqual([
+      NOW_HEAD, "<b>Wage requests</b>", "<b>PERM</b>", "<b>USCIS, in our sample</b>", "<b>Visa bulletin</b>",
+      "<b>Rules, courts and notices</b>", "<b>From people waiting</b>", "<b>Pick what shows</b>",
+    ]);
+    expect(blocks[1]).toBe("<b>Wage requests</b>\nNothing yet today.");
+    expect(blocks[2]).toContain(PERM.text);
+    expect(blocks[2]).toContain(`<a href="${PERM.url}">`);
+    expect(blocks[blocks.length - 1]).toBe(DAILY_NOW_FOOT);
+    // Sent in Telegram's HTML, so headings are bold and pages are named, never a bare address.
+    expect(calls.find((c) => c.method === "sendMessage")!.body.parse_mode).toBe("HTML");
+    expect(msg).not.toMatch(/\n https?:/);
     expect(DAILY_DEFAULTS).toEqual(expect.arrayContaining(["perm", "uscis", "bulletin"]));
     expect(await rows(t)).toEqual([]);
   });
@@ -270,15 +285,15 @@ describe("/today and /daily now: the figures at once", () => {
   it("answers a word it doesn't know as /daily does, asking the site nothing and charging nothing", async () => {
     const t = createTestContext();
     await chatSays(t, "/today weather");
-    expect(sent()).toEqual(['I don\'t know "weather". The parts are: perm, pwd, lca, seasonal, uscis, bulletin, timelines.']);
+    expect(sent()).toEqual(['I don\'t know "weather". The parts are: pwd, perm, lca, seasonal, uscis, bulletin, policy, employers, timelines.']);
     expect(siteAsked).toBe(0);
     expect(await pool(t, TELEGRAM_BUDGETS.dailyNow.key)).toBe(0);
   });
 
-  it("says plainly when nothing in the parts asked for has come in today", async () => {
+  it("says plainly, part by part, when nothing asked for has come in today", async () => {
     const t = createTestContext();
     await chatSays(t, "/today lca seasonal");
-    expect(sent()).toEqual(["Nothing so far today for lca and seasonal. Ask again later, or try /today all."]);
+    expect(sent()[0]!.split("\n\n").slice(1, 3)).toEqual(["<b>H-1B and other LCAs</b>\nNothing yet today.", "<b>H-2A, H-2B and CW-1</b>\nNothing yet today."]);
   });
 
   it("answers a chat a few times an hour, charging its own pool before the site is asked, and says when to ask again", async () => {
@@ -312,19 +327,21 @@ describe("/today and /daily now: the figures at once", () => {
     expect(siteAsked).toBe(0);
   });
 
-  it("says the figures couldn't be read, and never sends half a message", async () => {
+  it("says the figures couldn't be read when the site didn't answer, and names a part it couldn't read", async () => {
     // The site didn't answer.
     const t = createTestContext();
     vi.stubEnv("REVALIDATE_SECRET", "wrong");
     await chatSays(t, "/today");
     expect(sent()).toEqual([DAILY_NOW_UNREAD_REPLY]);
     expect(DAILY_NOW_UNREAD_REPLY).toBe("The figures couldn't be read just now; try again in a few minutes.");
-    // The site answered, but couldn't read a part that was asked for: the same, never the rest alone.
+    // The site answered, but couldn't read a part that was asked for: that part says so, the rest are told.
     vi.stubEnv("REVALIDATE_SECRET", "site-secret");
     siteUnread = ["uscis"];
+    siteParts = [PERM, BULLETIN];
     calls = [];
     await chatSays(t, "/today perm uscis");
-    expect(sent()).toEqual([DAILY_NOW_UNREAD_REPLY]);
+    expect(sent()[0]).toContain(PERM.text);
+    expect(sent()[0]).toContain("<b>USCIS, in our sample</b>\nCouldn't be read just now. Ask again in a few minutes.");
     // A part it couldn't read that wasn't asked for doesn't matter.
     calls = [];
     await chatSays(t, "/today perm");
@@ -335,11 +352,24 @@ describe("/today and /daily now: the figures at once", () => {
 describe("one chat's message", () => {
   it("is headed by the day, carries each part's link, and ends with how to change it", () => {
     const msg = dailyMessage("2026-12-07", [PERM, USCIS], ["perm", "uscis"], null)!;
-    expect(msg.split("\n\n")).toEqual([
-      "PERM Tracker, Monday, December 7, 2026",
-      `${PERM.text}\n${PERM.url}`,
-      `${USCIS.text}\n${USCIS.url}`,
-      "Change what you get with /daily. /stop stops every message.",
-    ]);
+    const blocks = msg.split("\n\n");
+    expect(blocks[0]).toBe("<b>PERM Tracker</b>, Monday, December 7, 2026");
+    expect(blocks[1]).toBe(`<b>PERM</b>\n${PERM.text}\n<a href="${PERM.url}">Open the page</a>`);
+    expect(blocks[2]).toBe(`<b>USCIS, in our sample</b>\n${USCIS.text}\n<a href="${USCIS.url}">Open the page</a>`);
+    expect(blocks[3]).toBe(DAILY_EVENING_HELP);
+  });
+
+  it("words each part from the site's heading, lines and named pages, escaped for Telegram's HTML, and leaves out an empty one", () => {
+    const worded = {
+      part: "perm" as const, title: "PERM", lines: ["DOL decided 2 cases today: all certified.", "A & B <Co>: 2"], text: "x", url: "https://permtracker.app/x",
+      links: [{ label: "Today's PERM decisions", url: "https://permtracker.app/perm-updates/2026-12-07" }, { label: "Bad", url: "javascript:alert(1)" }],
+    };
+    const empty = { part: "uscis" as const, title: "USCIS, in our sample", lines: ["No decisions dated today yet in our sample."], links: [], empty: true, text: "y", url: "https://permtracker.app/y" };
+    const msg = dailyMessage("2026-12-07", [worded, empty], ["perm", "uscis"], null)!;
+    expect(msg.split("\n\n")[1]).toBe(
+      '<b>PERM</b>\nDOL decided 2 cases today: all certified.\nA &amp; B &lt;Co&gt;: 2\n<a href="https://permtracker.app/perm-updates/2026-12-07">Today\'s PERM decisions</a>',
+    );
+    expect(msg).not.toContain("USCIS");
+    expect(dailyMessage("2026-12-07", [empty], ["uscis"], null)).toBeNull();
   });
 });
