@@ -2,7 +2,7 @@ import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
 import type { OutcomeQuarter } from "@/lib/activityStats";
-import { ScrollBox } from "@/components/ui/scroll-box";
+import { PagedTable } from "@/components/ui/paged-table";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -101,9 +101,13 @@ export function OutcomeMix({
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">
           Every quarter&apos;s figures
         </summary>
-        <ScrollBox label="Every quarter's figures" className="border-t border-border">
-          <table className="w-full min-w-[30rem] text-left text-sm tabular-nums">
-            <caption className="sr-only">Decided PERM cases by quarter: certified, denied and withdrawn shares</caption>
+        <PagedTable
+          label="Every quarter's figures"
+          noun="quarters"
+          boxClassName="border-t border-border"
+          tableClassName="w-full min-w-[30rem] text-left text-sm tabular-nums"
+          caption={<caption className="sr-only">Decided PERM cases by quarter: certified, denied and withdrawn shares</caption>}
+          head={
             <thead className="bg-muted">
               <tr>
                 <th scope="col" className="px-3 py-2">Quarter{" "}</th>
@@ -113,19 +117,18 @@ export function OutcomeMix({
                 <th scope="col" className="px-3 py-2 text-right">Decided{" "}</th>
               </tr>
             </thead>
-            <tbody>
-              {[...quarters].reverse().map((q) => (
-                <tr key={q.quarter} className="border-t border-border/40">
-                  <th scope="row" className="px-3 py-1.5 font-mono font-bold">{q.quarter}{" "}</th>
-                  <td className="px-3 py-1.5">{q.certifiedPct.toFixed(1)}% certified{" "}</td>
-                  <td className="px-3 py-1.5">{q.deniedPct.toFixed(2)}%{" "}</td>
-                  <td className="px-3 py-1.5">{q.withdrawnPct.toFixed(2)}%{" "}</td>
-                  <td className="px-3 py-1.5 text-right">{q.total.toLocaleString("en-US")} decided{" "}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollBox>
+          }
+          rows={[...quarters].reverse().map((q) => (
+            <tr key={q.quarter} className="border-t border-border/40">
+              <th scope="row" className="px-3 py-1.5 font-mono font-bold">{q.quarter}{" "}</th>
+              <td className="px-3 py-1.5">{q.certifiedPct.toFixed(1)}% certified{" "}</td>
+              <td className="px-3 py-1.5">{q.deniedPct.toFixed(2)}%{" "}</td>
+              <td className="px-3 py-1.5">{q.withdrawnPct.toFixed(2)}%{" "}</td>
+              <td className="px-3 py-1.5 text-right">{q.total.toLocaleString("en-US")} decided{" "}</td>
+            </tr>
+          ))}
+          className="pb-4"
+        />
       </details>{" "}
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
         Both strips share one scale. Each quarter is when DOL decided the cases, whatever quarter they were filed
