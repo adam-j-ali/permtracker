@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ErrorBoundary } from "./error-boundary";
 import { Lightbox } from "./lightbox";
 import { ScrollArea } from "./scroll-area";
+import { UnsavedChangesDialog } from "./unsaved-changes-dialog";
 
 /** The pieces that open over or around a page: a confirmation, a menu, a picture made larger, a scrolling area, and
  *  the box a broken part falls back to. */
@@ -86,5 +87,14 @@ export const FallBack: Story = {
     <ErrorBoundary fallback={<p className="text-base">This part couldn&apos;t load. The rest of the page still works.</p>}>
       <p className="text-base">A part that drew without trouble.</p>
     </ErrorBoundary>
+  ),
+};
+
+export const LeaveWithoutSaving: Story = {
+  render: () => (
+    <div>
+      <p className="text-base">The case form has changes that aren&apos;t saved.</p>{" "}
+      <UnsavedChangesDialog open onStay={() => undefined} onLeave={() => undefined} />
+    </div>
   ),
 };
