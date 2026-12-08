@@ -23,34 +23,74 @@ const base: DailyInputs = {
   bulletinMonth: "2026-12",
 };
 
-describe("the daily message's parts", () => {
-  it("words each part from the day's figures, with its page", () => {
+describe("the day message's parts", () => {
+  const inputs: DailyInputs = {
+    ...base,
+    perm: { ...day({ certified: 32, denied: 4, withdrawn: 1 }), certifiedByMonth: [{ month: "2026-03", n: 9 }, { month: "2026-04", n: 21 }, { month: "2026-02", n: 2 }], certifiedMedian: "2026-03-31" },
+    pwd: { ...day({ certified: 410 }), certifiedByMonth: [{ month: "2026-08", n: 410 }], certifiedMedian: "2026-08-20" },
+    permSteps: { rfi: 12, audit: 3, supervised: 0, onHold: 2, appeals: 1 },
+    permFront: { month: "April 2026", by: "our check of December 7, 2026" },
+    uscisReceived: { "2026-03": 2 },
+    policy: [{ type: "DOL OIG release", title: "An audit of PERM certifications", url: "https://permtracker.app/blog/dol-h1b-perm-audit" }],
+    employers: [{ name: "An Employer LLC", url: "https://permtracker.app/perm-employers/an-employer-llc", n: 5 }],
+  };
+
+  it("words each part with a heading, measured figures and its pages by name", () => {
     // Act
-    const parts = composeDailyParts(base);
-    const byPart = Object.fromEntries(parts.map((p) => [p.part, p]));
-    // Assert
-    expect(byPart.perm!.text).toBe(
-      "PERM: DOL decided 37 cases today: 32 certified, 4 denied, 1 withdrawn.\nAbout 480 days from filing to a decision. DOL is now deciding cases filed in April 2026.",
-    );
-    expect(byPart.perm!.url).toBe("https://permtracker.app/perm-updates/2026-12-07");
-    expect(byPart.pwd!.text).toBe("Wage requests: DOL issued 410 wage determinations today.\nPERM wage requests take 4 months at DOL now.");
-    expect(byPart.lca!.text).toBe("H-1B and other LCAs: 1,242 decided today, 1,200 certified.");
-    expect(byPart.seasonal!.text).toBe("H-2A, H-2B and CW-1: 87 decided today, 85 certified.");
-    expect(byPart.uscis!.text).toBe("USCIS, in our sample: 3 decisions dated today, 2 approved. By form: I-485 2, I-765 1.");
-    expect(byPart.bulletin).toMatchObject({ text: "Visa bulletin: the December 2026 bulletin is out.", key: "2026-12" });
-    // Never a whole receipt number in a message.
-    expect(JSON.stringify(parts)).not.toMatch(/IOE\d{10}/);
+    const byPart = Object.fromEntries(composeDailyParts(inputs).map((p) => [p.part, p]));
+    // Assert: PERM, its wait measured from today's own certifications (March 31 to December 7 is 251 days)
+    expect(byPart.perm!.title).toBe("PERM");
+    expect(byPart.perm!.lines).toEqual([
+      "DOL decided 37 cases today: 32 certified, 4 denied, 1 withdrawn.",
+      "Most certified were filed in April 2026 (21) and March 2026 (9), and 2 from other months.",
+      "The certified cases waited a median of 251 days from filing.",
+      "Also today: 12 RFIs, 3 audit letters, 2 cases put on hold, 1 appeal (reconsideration, review or BALCA).",
+      "DOL is now deciding cases filed in April 2026, by our check of December 7, 2026.",
+    ]);
+    expect(byPart.perm!.links).toEqual([
+      { label: "Today's PERM decisions", url: "https://permtracker.app/perm-updates/2026-12-07" },
+      { label: "Check a case", url: "https://permtracker.app/perm-case-status" },
+    ]);
+    // Wage requests: every one from August, waiting 109 days (August 20 to December 7)
+    expect(byPart.pwd!.lines).toEqual([
+      "DOL issued 410 wage determinations today.",
+      "All were for requests filed in August 2026.",
+      "They waited a median of 109 days from the request.",
+    ]);
+    expect(byPart.lca!.lines).toEqual(["1,242 applications decided today: 1,200 certified, 30 denied, 12 withdrawn."]);
+    expect(byPart.uscis!.lines).toEqual([
+      "3 decisions dated today: 2 approved, 1 denied.",
+      "Approved by form: I-485 1, I-765 1.",
+      "Most approvals were received in March 2026 (2).",
+    ]);
+    expect(byPart.bulletin).toMatchObject({ lines: ["The December 2026 bulletin is out."], key: "2026-12" });
+    expect(byPart.policy!.links[0]).toEqual({ label: "DOL OIG release: An audit of PERM certifications", url: "https://permtracker.app/blog/dol-h1b-perm-audit" });
+    expect(byPart.employers!.links[0]).toEqual({ label: "An Employer LLC: 5", url: "https://permtracker.app/perm-employers/an-employer-llc" });
+    // A plain copy for a bot older than the words, and never a whole receipt number.
+    expect(byPart.perm!.text.startsWith("PERM: DOL decided 37 cases today")).toBe(true);
+    expect(JSON.stringify(composeDailyParts(inputs))).not.toMatch(/IOE\d{10}/);
   });
 
-  it("leaves out a part with nothing new, and says nothing false when a read failed", () => {
-    const parts = composeDailyParts({ ...base, perm: day({}), lca: null, uscis: [], pwd: null, pwdQueue: null });
-    expect(parts.map((p) => p.part).sort()).toEqual(["bulletin", "seasonal"]);
+  it("comes in the road's order, every part it could read", () => {
+    expect(composeDailyParts(inputs).map((p) => p.part)).toEqual(["pwd", "perm", "lca", "seasonal", "uscis", "bulletin", "policy", "employers"]);
+  });
+
+  it("says a part has nothing yet instead of leaving it out, and gives no part for a reading that failed", () => {
+    // Act
+    const parts = composeDailyParts({ ...inputs, perm: day({}), permSteps: null, lca: null, uscis: [], policy: [], employers: [], pwd: day({}), pwdQueue: "PERM wage requests take 3 to 4 months at DOL now." });
+    const byPart = Object.fromEntries(parts.map((p) => [p.part, p]));
+    // Assert
+    expect(byPart.perm).toMatchObject({ empty: true, lines: ["No PERM decisions yet today.", "DOL is now deciding cases filed in April 2026, by our check of December 7, 2026."] });
+    expect(byPart.pwd).toMatchObject({ empty: true, lines: ["No wage determinations yet today.", "PERM wage requests take 3 to 4 months at DOL now."] });
+    expect(byPart.uscis).toMatchObject({ empty: true, lines: ["No decisions dated today yet in our sample."] });
+    expect(byPart.policy).toMatchObject({ empty: true, lines: ["Nothing new today."] });
+    expect(byPart.lca).toBeUndefined();
   });
 
   it("offers every part, with defaults that need no setup", () => {
-    expect([...DAILY_PARTS]).toEqual(["perm", "pwd", "lca", "seasonal", "uscis", "bulletin", "timelines"]);
+    expect([...DAILY_PARTS]).toEqual(["pwd", "perm", "lca", "seasonal", "uscis", "bulletin", "policy", "employers", "timelines"]);
     expect(DAILY_DEFAULTS.every((p) => DAILY_PARTS.includes(p))).toBe(true);
-    expect(DAILY_DEFAULTS).toContain("perm");
+    expect(DAILY_DEFAULTS).toEqual(["pwd", "perm", "uscis", "bulletin", "policy", "timelines"]);
   });
 });
 
@@ -58,18 +98,20 @@ describe("the /daily command's words", () => {
   it("turns it on with the defaults, or off", () => {
     expect(parseDailyArgs("", null)).toEqual({ on: true, parts: [...DAILY_DEFAULTS] });
     expect(parseDailyArgs("off", ["perm"])).toEqual({ on: false, parts: ["perm"] });
+    expect(parseDailyArgs("none", ["perm"])).toEqual({ on: false, parts: ["perm"] });
   });
 
   it("adds and removes parts, by name or the words people use", () => {
     expect(parseDailyArgs("+lca -pwd", ["perm", "pwd"])).toEqual({ on: true, parts: ["perm", "lca"] });
     expect(parseDailyArgs("+h1b +i485", ["perm"])).toEqual({ on: true, parts: ["perm", "lca", "uscis"] });
+    expect(parseDailyArgs("+news +sponsors", ["perm"])).toEqual({ on: true, parts: ["perm", "policy", "employers"] });
     expect(parseDailyArgs("only uscis perm", ["pwd"])).toEqual({ on: true, parts: ["perm", "uscis"] });
     expect(parseDailyArgs("all", ["perm"])).toEqual({ on: true, parts: [...DAILY_PARTS] });
     expect(parseDailyArgs("defaults", ["lca"])).toEqual({ on: true, parts: [...DAILY_DEFAULTS] });
   });
 
   it("refuses words it doesn't know, keeping the chat's parts", () => {
-    expect(parseDailyArgs("+weather", ["perm"])).toEqual({ error: 'I don\'t know "weather". The parts are: perm, pwd, lca, seasonal, uscis, bulletin, timelines.' });
+    expect(parseDailyArgs("+weather", ["perm"])).toEqual({ error: 'I don\'t know "weather". The parts are: pwd, perm, lca, seasonal, uscis, bulletin, policy, employers, timelines.' });
   });
 });
 
@@ -98,14 +140,15 @@ describe("/daily now and /today: the figures at once, changing nothing", () => {
   });
 
   it("refuses a word it doesn't know with /daily's own reply, and an ask that leaves no part", () => {
-    const known = "The parts are: perm, pwd, lca, seasonal, uscis, bulletin, timelines.";
+    const known = "The parts are: pwd, perm, lca, seasonal, uscis, bulletin, policy, employers, timelines.";
     expect(parseDailyArgs("now weather", null, false)).toEqual({ error: `I don't know "weather". ${known}` });
     expect(parseDailyArgs("now off", ["perm"], true)).toEqual({ error: `I don't know "off". ${known}` });
     expect(parseDailyArgs("now -perm", ["perm"], true)).toEqual({ error: `That leaves no parts. ${known}` });
   });
 
   it("is named in /daily's replies, on or off", () => {
-    expect(dailyReply(true, ["perm"])).toContain("/today (or /daily now) sends the figures so far today");
+    expect(dailyReply(true, ["perm"])).toContain("/today sends the figures so far today the same way");
+    expect(dailyReply(true, ["perm"])).toContain("Nothing: /daily off");
     expect(dailyReply(false, [])).toContain("/today still sends the figures so far today");
   });
 });

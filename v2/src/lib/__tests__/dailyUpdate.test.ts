@@ -63,6 +63,16 @@ describe("summariseDay", () => {
     expect(u.other).toBe(1);
   });
 
+  it("names the middle filing day of the day's certifications, so the wait is measured, never DOL's posted figure", () => {
+    // Arrange: five filed in January, two in February; the middle one (fourth of seven) is the last January day.
+    const day = [...certified(3, "2026-01-10"), ...certified(1, "2026-01-30"), ...certified(2, "2026-02-14"), ...certified(1, "2026-02-20")];
+    // Act
+    const u = summariseDay("2026-11-10", day);
+    // Assert
+    expect(u.certifiedMedian).toBe("2026-01-30");
+    expect(summariseDay("2026-11-10", [move({ toStatus: "DENIED" })]).certifiedMedian).toBeNull();
+  });
+
   it("reads one program at a time: a wage request's move is no PERM decision", () => {
     const day = [...certified(2, "2026-01-30"), move({ program: "pwd", fromStatus: "IN PROCESS", toStatus: "DETERMINATION ISSUED", filingDate: "2026-06-01" })];
 

@@ -7,11 +7,12 @@
 /** On while the Privacy Policy's Telegram section names the evening message (policy-covers-switches.test.ts). */
 export const TELEGRAM_DAILY_ON = true;
 
-export const DAILY_PARTS = ["perm", "pwd", "lca", "seasonal", "uscis", "bulletin", "timelines"] as const;
+/** In the order of the road to a green card: DOL's steps, USCIS's, the bulletin, then the news and the people. */
+export const DAILY_PARTS = ["pwd", "perm", "lca", "seasonal", "uscis", "bulletin", "policy", "employers", "timelines"] as const;
 export type DailyPart = (typeof DAILY_PARTS)[number];
 
 /** What a chat gets when it never picks: the figures most people here follow. */
-export const DAILY_DEFAULTS: DailyPart[] = ["perm", "pwd", "uscis", "bulletin", "timelines"];
+export const DAILY_DEFAULTS: DailyPart[] = ["pwd", "perm", "uscis", "bulletin", "policy", "timelines"];
 
 /** The words people type for a part, beside its own name. */
 const ALIASES: Record<string, DailyPart> = {
@@ -22,6 +23,8 @@ const ALIASES: Record<string, DailyPart> = {
   uscis: "uscis", i485: "uscis", "i-485": "uscis", i140: "uscis", "i-140": "uscis", i765: "uscis", "i-765": "uscis",
   i131: "uscis", "i-131": "uscis", receipts: "uscis", blocks: "uscis",
   bulletin: "bulletin", vb: "bulletin",
+  policy: "policy", news: "policy", rules: "policy", courts: "policy", balca: "policy", oig: "policy", embassies: "policy",
+  employers: "employers", employer: "employers", sponsors: "employers", sponsor: "employers", companies: "employers",
   timelines: "timelines", timeline: "timelines", community: "timelines", consulate: "timelines", consulates: "timelines",
 };
 
@@ -49,7 +52,7 @@ export function parseDailyArgs(text: string, current: readonly DailyPart[] | nul
   const words = text.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
   if (words.some((w) => NOW_WORDS.has(w))) return parseNow(words.filter((w) => !NOW_WORDS.has(w)), on && current && current.length ? current : null);
   if (words.length === 0) return { on: true, parts: current && current.length ? [...current] : [...DAILY_DEFAULTS] };
-  if (words.length === 1 && (words[0] === "off" || words[0] === "stop")) return { on: false, parts: current ? [...current] : [] };
+  if (words.length === 1 && (words[0] === "off" || words[0] === "stop" || words[0] === "none")) return { on: false, parts: current ? [...current] : [] };
   if (words.length === 1 && words[0] === "all") return { on: true, parts: [...DAILY_PARTS] };
   if (words.length === 1 && (words[0] === "defaults" || words[0] === "default")) return { on: true, parts: [...DAILY_DEFAULTS] };
   const only = words[0] === "only";
@@ -91,24 +94,89 @@ function parseNow(words: string[], mine: readonly DailyPart[] | null): DailyArgs
 
 /** Each part as a chat reads it in a reply. */
 export const DAILY_PART_NAMES: Record<DailyPart, string> = {
-  perm: "PERM decisions and DOL's queue (perm)",
   pwd: "Wage determinations (pwd)",
+  perm: "PERM decisions, RFIs, audits, appeals and DOL's queue (perm)",
   lca: "H-1B and other LCAs (lca)",
   seasonal: "H-2A, H-2B and CW-1 (seasonal)",
-  uscis: "USCIS decisions in our sample: I-485, I-140, I-765, I-131 (uscis)",
+  uscis: "USCIS decisions and evidence requests in our sample: I-485, I-140, I-765, I-131 and more (uscis)",
   bulletin: "A new visa bulletin (bulletin)",
+  policy: "New rules, court and BALCA decisions, agency and embassy notices (policy)",
+  employers: "The employers DOL certified the most PERM cases for (employers)",
   timelines: "Green card timelines and consulate reports people shared (timelines)",
 };
 
+/** Each part's heading in a message. */
+export const DAILY_PART_TITLES: Record<DailyPart, string> = {
+  pwd: "Wage requests",
+  perm: "PERM",
+  lca: "H-1B and other LCAs",
+  seasonal: "H-2A, H-2B and CW-1",
+  uscis: "USCIS, in our sample",
+  bulletin: "Visa bulletin",
+  policy: "Rules, courts and notices",
+  employers: "Sponsors today",
+  timelines: "From people waiting",
+};
+
+/** One part of a message as the site words it: a heading, a few lines and its pages by name, never a bare address. */
+export interface DailyPartWords {
+  part: DailyPart;
+  title: string;
+  lines: string[];
+  links: { label: string; url: string }[];
+  /** True when the part has nothing today: /today says so, the evening message leaves it out. */
+  empty?: boolean;
+  /** Each page on its own line (a list of notices or employers) instead of one line of links. */
+  linksOnLines?: boolean;
+}
+
+/** Text for Telegram's HTML mode: the three characters it reads as markup. */
+export function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/** A page's address inside an <a href>: only our own site or an https page, quotes escaped. */
+function href(url: string): string | null {
+  return /^https:\/\/[^\s"<>]+$/.test(url) ? url.replace(/&/g, "&amp;") : null;
+}
+
+/** One part in Telegram's HTML: the heading in bold, its lines, then its pages by name. */
+export function partHtml(p: DailyPartWords): string {
+  const links = p.links
+    .map((l) => {
+      const at = href(l.url);
+      return at ? `<a href="${at}">${escapeHtml(l.label)}</a>` : null;
+    })
+    .filter((l): l is string => l !== null);
+  const body = [...p.lines.map(escapeHtml), ...(p.linksOnLines ? links : links.length ? [links.join("  ·  ")] : [])];
+  return [`<b>${escapeHtml(p.title)}</b>`, ...body].join("\n");
+}
+
+/** The end of an answer to /today: how to pick what it shows, and the evening message. */
+export const DAILY_NOW_HELP =
+  "<b>Pick what shows</b>\n" +
+  "Everything: /today all\n" +
+  "Just some: <code>/today perm uscis</code>\n" +
+  "Add or drop: <code>/today +lca -pwd</code>\n" +
+  `Parts: ${DAILY_PARTS.join(", ")}\n` +
+  "Each evening: /daily, picked the same way. /stop stops every message.";
+
+/** The end of the evening message. */
+export const DAILY_EVENING_HELP =
+  "Change what comes each evening with /daily, like <code>/daily +lca -pwd</code> or /daily all. /today sends it any time. /stop stops every message.";
+
 /** The bot's answer to /daily: what the chat will get, and how to change it. */
 export function dailyReply(on: boolean, parts: readonly DailyPart[]): string {
-  if (!on) return "The evening message is off. Send /daily to turn it back on. /today still sends the figures so far today.";
+  if (!on) return "The evening message is off. Send /daily to turn it back on, or /daily perm uscis for just those. /today still sends the figures so far today.";
   const list = DAILY_PARTS.map((p) => `${parts.includes(p) ? "On" : "Off"}: ${DAILY_PART_NAMES[p]}`).join("\n");
   return (
     "Each evening you'll get the day's figures:\n" +
     list +
-    "\n\nChange it with /daily +lca or /daily -pwd, /daily only uscis perm, /daily all or /daily defaults. /daily off stops it." +
-    "\n\n/today (or /daily now) sends the figures so far today, and /today uscis perm just those parts. Neither changes what you get each evening."
+    "\n\nChange it:\n" +
+    "Add or drop a part: /daily +lca or /daily -pwd\n" +
+    "Just the parts you name: /daily only perm uscis\n" +
+    "Everything: /daily all. The usual set: /daily defaults. Nothing: /daily off\n" +
+    "\n/today sends the figures so far today the same way (/today all, /today perm uscis, /today +lca), and never changes what comes each evening."
   );
 }
 

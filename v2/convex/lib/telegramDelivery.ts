@@ -88,12 +88,19 @@ const GONE_400 = /chat not found|user is deactivated|bot was blocked|peer_id_inv
  * Send one message to one chat: its text, link previews off, and its buttons when it has a page (`keyboardFor`: a
  * decision's rating buttons and review form, then the page). A bare string is a reply in the chat, with no button.
  */
-export async function sendTelegram(token: string, chatId: string, message: TelegramMessage | string): Promise<TelegramOutcome> {
+/** A message written in Telegram's HTML (the day message: bold headings, pages by name), every text part escaped. */
+export interface TelegramHtml {
+  text: string;
+  html: true;
+}
+
+export async function sendTelegram(token: string, chatId: string, message: TelegramMessage | TelegramHtml | string): Promise<TelegramOutcome> {
   if (!chatIdOk(chatId)) return { outcome: "gone" };
   const m = typeof message === "string" ? { text: message } : message;
   const a = await callTelegram(token, "sendMessage", {
     chat_id: Number(chatId),
     text: m.text,
+    ...("html" in m && m.html ? { parse_mode: "HTML" } : {}),
     link_preview_options: { is_disabled: true },
     ...("url" in m ? { reply_markup: { inline_keyboard: keyboardFor(m) } } : {}),
   });
