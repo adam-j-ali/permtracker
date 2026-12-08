@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { parseSeasonalTiming, timingView, type SeasonalTiming } from "@/lib/seasonalTiming";
 import { DecidedTimeline } from "./DecidedTimeline";
 import { SameDayCases } from "./SameDayCases";
+import { SeasonalTimingPanel } from "./SeasonalTimingPanel";
 
 /** A decided case's record drawn as a timeline, and the cases DOL received the same day with how each ended. */
 const meta = {
@@ -51,4 +53,26 @@ export const ReceivedTheSameDay: Story = {
       }}
     />
   ),
+};
+
+// Sample figures in the timing table's own shape, parsed by the site's own reader.
+const TIMING = parseSeasonalTiming(
+  JSON.stringify({
+    asOf: "2026-10-03T21:09:04Z",
+    "H-2A": {
+      daysToDecision: { n: 40000, p10: 11, p25: 17, p50: 26, p75: 35, p90: 44 },
+      leadDays: { n: 40000, p10: 13, p25: 25, p50: 33, p75: 42, p90: 52 },
+      decidedFrom: "2024-10-01",
+      decidedTo: "2026-06-30",
+      files: 2,
+      onTime: { n: 40000, share: 0.65, deadlineDays: 30 },
+    },
+  }),
+) as SeasonalTiming;
+
+export const SeasonalTiming: Story = {
+  render: () => {
+    const view = timingView({ caseNumber: "H-300-26276-000001", filingDate: "2026-10-03", firstDay: "2026-12-01", today: "2026-10-03", timing: TIMING });
+    return view ? <SeasonalTimingPanel view={view} firstDay="2026-12-01" filingDate="2026-10-03" /> : null;
+  },
 };
