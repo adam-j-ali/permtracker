@@ -42,7 +42,10 @@ function measure() {
     const s = getComputedStyle(el);
     if (s.visibility === "hidden" || s.display === "none") return false;
     // A page's own <header> holds its h1, so only the site's banner is left out (it sits outside <main> anyway).
-    return !el.closest('[aria-hidden="true"], [hidden], details:not([open]) > :not(summary), nav, [role="banner"]');
+    if (el.closest('[aria-hidden="true"], [hidden], details:not([open]) > :not(summary), [role="banner"]')) return false;
+    // Menus aren't answers, except a nav the page marks as its answer (a directory's letters, a board's totals).
+    const nav = el.closest("nav");
+    return !nav || nav.hasAttribute("data-answer");
   };
   const top = (el) => Math.round(el.getBoundingClientRect().top + window.scrollY);
   const h1 = [...main.querySelectorAll("h1")].find(seen) ?? null;

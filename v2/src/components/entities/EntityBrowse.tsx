@@ -130,7 +130,8 @@ export function BrowseIndexGrid({
   // so the grid reads as a distribution before any count is read.
   const max = Math.max(1, ...BROWSE_BUCKETS.map((b) => counts[b] ?? 0));
   return (
-    <ul
+    // The letters with their counts are the A to Z index's answer: the first-screen check counts them.
+    <ul data-answer=""
       className={cn(
         "grid list-none grid-cols-2 gap-3 p-0 [&>*]:min-w-0 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6",
         className,

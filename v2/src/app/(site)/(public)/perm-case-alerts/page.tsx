@@ -118,33 +118,23 @@ export default function Page() {
       <JsonLdScript schema={faqSchema} />
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Email alerts when your PERM case changes</h1>{" "}
+        {/* The kinds as links: with the case box right under them, a phone's first screen reaches every alert. */}
         <p className="mt-4 text-lg leading-relaxed text-soft">
-          Free alerts for your case, USCIS receipt and its block, filing month, wage request, the visa bulletin and
-          any employer. No account needed.
+          Free alerts for your <a href="#case" className="link">case</a>,{" "}
+          <a href="#uscis" className="link">USCIS receipt</a> and its <a href="#block" className="link">block</a>,{" "}
+          <a href="#month" className="link">filing month</a>, <a href="#wage" className="link">wage request</a>, the{" "}
+          <a href="#bulletin" className="link">visa bulletin</a> and any <a href="#employer" className="link">employer</a>.
+          No account needed.
         </p>{" "}
         <p className="mt-3 text-base text-soft">
-          There&apos;s a weekly digest too, and one click stops any email. Already signed up?{" "}
+          There&apos;s a <a href="#digest" className="link">weekly digest</a> too, and one click stops any email. Already
+          signed up?{" "}
           <Link href="/email-preferences" className="link">
             See and change everything your address gets
           </Link>
           .
         </p>
       </header>{" "}
-      <nav aria-label="Alerts on this page" className="mt-8">
-        <ul className="grid grid-cols-1 gap-[2px] border-2 border-border bg-border shadow-hard-sm sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-          {KINDS.map(({ id, icon: Icon, title, note }) => (
-            <li key={id} className="bg-card">
-              <a href={`#${id}`} className="flex min-h-[44px] items-start gap-3 p-4 hover:bg-sage">
-                <Icon className="mt-0.5 size-6 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" />{" "}
-                <span>
-                  <span className="block font-heading text-lg font-bold">{title}</span>{" "}
-                  <span className="block text-sm text-muted-foreground">{note}</span>
-                </span>
-              </a>{" "}
-            </li>
-          ))}
-        </ul>
-      </nav>{" "}
       <PageSection id="case" title="Your case" lede="Enter its number. On the next page, add your email under the answer.">
         <div className="max-w-2xl">
           <CaseLookupForm action="/perm-case-status#watch" label="Your case number" source="alerts-page" buttonLabel="Next" />
@@ -180,6 +170,21 @@ export default function Page() {
           <CaseListAlertForm source="alerts-page" className="mt-5" />
         </div>
       </PageSection>{" "}
+      <nav aria-label="Alerts on this page" className="mt-12">
+        <ul className="grid grid-cols-1 gap-[2px] border-2 border-border bg-border shadow-hard-sm sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+          {KINDS.map(({ id, icon: Icon, title, note }) => (
+            <li key={id} className="bg-card">
+              <a href={`#${id}`} className="flex min-h-[44px] items-start gap-3 p-4 hover:bg-sage">
+                <Icon className="mt-0.5 size-6 shrink-0 text-primary-text" weight="duotone" aria-hidden="true" />{" "}
+                <span>
+                  <span className="block font-heading text-lg font-bold">{title}</span>{" "}
+                  <span className="block text-sm text-muted-foreground">{note}</span>
+                </span>
+              </a>{" "}
+            </li>
+          ))}
+        </ul>
+      </nav>{" "}
       <PageSection
         id="uscis"
         title="Your USCIS receipt"

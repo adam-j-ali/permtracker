@@ -215,15 +215,16 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
           Every {cfg.singular} DOL&apos;s published files name has a page of its
           own, even one with a single case.
         </p>{" "}
-        <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-          {BROWSE_NOTE[kind]}
-        </p>
         <BrowseIndexGrid
           base={cfg.base}
           counts={counts}
           plural={cfg.plural}
           className="mt-6"
-        />
+        />{" "}
+        {/* The letters first, then how to read them: on a phone the note pushed the letters off the first screen. */}
+        <p className="mt-6 max-w-2xl text-base text-muted-foreground">
+          {BROWSE_NOTE[kind]}
+        </p>
       </section>
 
       <DataProvenance datasets={["entities", "perm-cases"]} />
