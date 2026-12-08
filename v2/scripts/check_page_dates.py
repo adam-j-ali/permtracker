@@ -12,7 +12,7 @@ DataProvenance writes beside every source line (`data-dataset`, `data-as-of`: th
 compares each with `data_freshness.as_of`. Dates are compared at the source's own grain, a month or a quarter by its
 last day (check_ingest_health.parse_as_of).
 
-WHAT IT SAYS. A page a day or more behind the database is a failure: the run's row in ingest_runs is `failed` and
+WHAT IT SAYS. A page two days or more behind the database is a failure (BEHIND_DAYS): the run's row in ingest_runs is `failed` and
 names each page, which the morning report's health section prints (check_ingest_health, RUNS BROKEN), and the script
 exits 1. A page that couldn't be read is a failure too, named apart: a page the check didn't read is never a page that
 was current. Datasets no page in the list showed are named in the run's note, so what isn't checked is on the record.
@@ -66,8 +66,11 @@ PAGES = [
     "/layoffs",
     "/perm-employers/google-llc",
 ]
-# A page this many days or more behind the database is named.
-BEHIND_DAYS = 1
+# A page this many days or more behind the database is named. One day's lag is every page's own window: a page
+# re-renders within a day, and a daily "checked" date (debarments, 3:16 AM) or the morning sweep's (perm-case-status,
+# 5:27 AM) moves before the 6 AM check while the page still shows the day before (Dec 5, 7 and 8 2026, each a false
+# failure). Two days is a refresh that truly missed; a monthly or quarterly source misses by weeks, caught at once.
+BEHIND_DAYS = 2
 # Between two pages, so the check never takes the site's load at once.
 PAUSE_S = 0.5
 
@@ -100,7 +103,7 @@ def behind(page_as_of: str, db_as_of: str) -> int | None:
 
 
 def compare(read: dict[str, list[tuple[str, str]]], held: dict[str, str]) -> tuple[list[dict], set[str]]:
-    """(each page and dataset a day or more behind, the datasets some page showed). `read`: path -> its stamps."""
+    """(each page and dataset BEHIND_DAYS or more behind, the datasets some page showed). `read`: path -> its stamps."""
     late: list[dict] = []
     seen: set[str] = set()
     for path, stamps in read.items():
