@@ -60,6 +60,7 @@ import * as priorityDate from "@/components/tools/PriorityDate.stories";
 import * as estimators from "@/components/tools/Estimators.stories";
 import * as employerLinks from "@/components/tools/EmployerLinks.stories";
 import * as entityContext from "@/components/tools/EntityContext.stories";
+import * as dataFrame from "@/components/tools/DataFrame.stories";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example-123.convex.cloud");
@@ -74,7 +75,7 @@ afterAll(() => {
 });
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms, otherChannels , calculators , caseResults , nextSteps , answers , lookups , overlays , stageParts , caseRecords , estimates , tables , guides , diagrams , charts , dataCharts , queue , wageQueue, uscisTimeline , greenCardLines , i485Queue , priorityDate , estimators , employerLinks , entityContext };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms, otherChannels , calculators , caseResults , nextSteps , answers , lookups , overlays , stageParts , caseRecords , estimates , tables , guides , diagrams , charts , dataCharts , queue , wageQueue, uscisTimeline , greenCardLines , i485Queue , priorityDate , estimators , employerLinks , entityContext , dataFrame };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
