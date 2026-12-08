@@ -56,8 +56,11 @@ are read from the zip's own lookup tables at every run, since the key predates c
 - The series and the courts cover the ten fiscal years ending with the newest full one (FY2026 for a file dated Nov 1
   2026). A median or share over fewer than MIN_CELL cases isn't printed; the counts are.
 
-WHAT IS NEVER KEPT. No judge (IJ_CODE is never read), no person, no A-number, no nationality or language, no
-representative, and no case or proceeding id leaves this script: ids index the arrays and are dropped.
+WHAT IS NEVER KEPT. No person, no A-number, no nationality or language, no representative, and no case or
+proceeding id leaves this script: ids index the arrays and are dropped. Judges (Dec 8 2026, the owner's go for judge
+pages on Dec 7) are kept apart from the courts' figures, in JUDGES_DOC: EOIR's code and name for each judge, whether
+EOIR lists the judge as active, the court the judge decided most in, and the judge's newest-year decisions and
+outcomes. Never the judge's street, city or phone from tblLookupJudge.
 
 THE CHECK. EOIR publishes its own national totals (Adjudication Statistics); PUBLISHED holds FY2026's. Our pending at
 that year's end and its completions must each be within LIMIT_PCT of EOIR's, or a definition is wrong and the run
@@ -100,6 +103,7 @@ from lib_gov_data import discover_links, fetch, headers_for, log, robots_allowed
 SCRIPT = "ingest_eoir_courts.py"
 DATASET = "eoir-courts"
 DOC = "eoir_courts"
+JUDGES_DOC = "eoir_judges"
 PAGE = "https://www.justice.gov/eoir/foia-library-0"
 HOST = "https://www.justice.gov"
 # EOIR posts a file a month (the Nov 1 2026 file is dated Nov 2): a data date older than this is a month missed.
@@ -128,6 +132,7 @@ TABLES = {
     "decisions": "tblLookupCourtDecision.csv",
     "app_decisions": "tblLookupCourtAppDecisions.csv",
     "app_codes": "tblLookUp_Appln.csv",
+    "judges": "tblLookupJudge.csv",
 }
 
 # ── What is counted ─────────────────────────────────────────────────────────
@@ -464,6 +469,17 @@ class Court:
         self.asylum_decided = self.asylum_granted = 0
 
 
+class Judge:
+    """One judge's decisions: the newest year's outcomes and the courts they were in, and every year's count."""
+
+    def __init__(self, years: list[int]) -> None:
+        self.decisions = 0
+        self.outcomes = Counter()
+        self.absentia = 0
+        self.courts = Counter()
+        self.by_year = dict.fromkeys(years, 0)
+
+
 class Tally:
     """Everything counted while the rows stream. Per-case state is indexed by EOIR's integer ids and holds no row."""
 
@@ -488,6 +504,13 @@ class Tally:
         self.proc_court = array("H")       # by IDNPROCEEDING: the court of a proceeding decided in the newest year, +1
         self.unmapped = Counter()
         self.skipped = Counter()
+        self.judges: dict[str, Judge] = {}
+
+    def judge(self, code: str) -> Judge:
+        got = self.judges.get(code)
+        if got is None:
+            got = self.judges[code] = Judge(self.years)
+        return got
 
     def court(self, code: str) -> int:
         got = self.index.get(code)
@@ -501,7 +524,7 @@ def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
     """One pass over B_TblProceeding (see WHAT EACH FIGURE MEANS)."""
     fy, first_year = t.fy, t.years[0]
     courts, pending_end = t.courts, t.pending_end
-    for pid_s, case_s, osc, inp, base, kind, dec, other, comp_s, absent in rows:
+    for pid_s, case_s, osc, inp, base, kind, dec, other, comp_s, absent, ij in rows:
         try:
             pid, case = int(pid_s), int(case_s)
         except ValueError:
@@ -549,11 +572,20 @@ def count_proceedings(t: Tally, rows: Iterator[tuple]) -> None:
             t.outcomes[year][cat] += 1
             if cat == "removal" and in_absentia:
                 t.absentia[year] += 1
+            judge = t.judge(ij.strip()) if ij.strip() else None
+            if judge is not None:
+                judge.by_year[year] += 1
             if year == fy:
                 court.decisions += 1
                 court.outcomes[cat] += 1
                 if cat == "removal" and in_absentia:
                     court.absentia += 1
+                if judge is not None:
+                    judge.decisions += 1
+                    judge.outcomes[cat] += 1
+                    judge.courts[court.code] += 1
+                    if cat == "removal" and in_absentia:
+                        judge.absentia += 1
                 if not in_absentia and cat != "terminated":
                     t.rep_case.append(case)
                     t.rep_day.append(comp[0])
@@ -758,7 +790,7 @@ def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict
     log(f"  reading {TABLES['proceedings']}")
     count_proceedings(t, table(zf, paths["proceedings"], [
         "IDNPROCEEDING", "IDNCASE", "OSC_DATE", "INPUT_DATE", "BASE_CITY_CODE", "CASE_TYPE", "DEC_CODE", "OTHER_COMP",
-        "COMP_DATE", "ABSENTIA"], counts, max_rows))
+        "COMP_DATE", "ABSENTIA", "IJ_CODE"], counts, max_rows))
     proceedings = counts[TABLES["proceedings"]]
     if max_rows is None and proceedings < MIN_PROCEEDINGS:
         raise Refusal(f"{proceedings:,} proceedings, under {MIN_PROCEEDINGS:,}: a cut-off file")
@@ -791,7 +823,33 @@ def load(zf: zipfile.ZipFile, paths: dict[str, str], *, as_of: str, source: dict
     size = len(json.dumps(doc, separators=(",", ":")))
     if size > MAX_DOC_BYTES:
         problems.append(f"the figures come to {size:,} bytes, over {MAX_DOC_BYTES:,}")
+    # Stored apart from the courts (JUDGES_DOC), so the court doc and its size stay as they were.
+    doc["judges"] = judge_figures(t, judge_names(zf, paths, counts))
     return doc, problems
+
+
+def judge_names(zf: zipfile.ZipFile, paths: dict[str, str], counts: Counter) -> dict[str, tuple[str, bool]]:
+    """Each judge code's name and whether EOIR lists the judge as active; the lookup's street and phone are never read."""
+    return {code: (name, active == "1") for code, name, active
+            in lookup_rows(zf, paths, "judges", ["JUDGE_CODE", "JUDGE_NAME", "blnActive"], counts) if code}
+
+
+def judge_figures(t: Tally, names: dict[str, tuple[str, bool]]) -> list[dict]:
+    """Each judge with a decision in the newest year: name, court, decisions and outcomes, busiest first."""
+    out = []
+    for code, judge in t.judges.items():
+        if not judge.decisions:
+            continue
+        name, active = names.get(code, (None, False))
+        if name is None:
+            t.skipped["a judge missing from EOIR's judge list"] += 1
+        out.append({
+            "code": code, "name": name, "active": active, "court": judge.courts.most_common(1)[0][0],
+            "decisions": judge.decisions, "outcomes": outcome_counts(judge.outcomes),
+            "in_absentia": share(judge.absentia, judge.decisions), "decisions_by_fy": by_year(judge.by_year),
+        })
+    out.sort(key=lambda j: (-j["decisions"], j["code"]))
+    return out
 
 
 def unchanged(db, as_of: str, source: dict) -> bool:
@@ -819,13 +877,21 @@ def report(doc: dict, rf: RangeFile) -> None:
         log(f"  check {key:20s} ours {f['ours']:>10,}  EOIR {f['eoir']:>10,}  {diff}{'  (gated)' if f['gate'] else ''}")
     log(f"  applied: {checks['applied']}, ok: {checks['ok']}; unmapped codes {checks['unmapped_codes']}")
     log(f"  rows {checks['rows']}; skipped {checks['skipped']}")
+    judges = doc.get("judges") or []
+    named = sum(1 for j in judges if j["name"])
+    log(f"  judges with a FY{fy} decision: {len(judges):,} ({named:,} named in EOIR's list); busiest "
+        + ", ".join(f"{j['code']} {j['decisions']:,}" for j in judges[:3]))
     log(f"  doc {len(json.dumps(doc, separators=(',', ':'))):,} bytes; read {rf.fetched / 1e6:,.1f} MB of "
         f"{rf.size / 1e6:,.0f} MB in {rf.requests} requests")
 
 
 def store(db, doc: dict, rf: RangeFile, started: float) -> int:
+    judges = doc.pop("judges", [])
     write_doc(db, DOC, doc)
+    write_doc(db, JUDGES_DOC, {"as_of": doc["as_of"], "fy": doc["fy"], "source": doc["source"], "judges": judges})
     back = read_doc(db, DOC)
+    if len((read_doc(db, JUDGES_DOC) or {}).get("judges", [])) != len(judges):
+        raise Refusal("the stored judges didn't read back")
     if not back or back.get("as_of") != doc["as_of"] or len(back.get("courts", [])) != len(doc["courts"]):
         raise Refusal("the stored figures didn't read back")
     fy = str(doc["fy"])
