@@ -54,3 +54,31 @@ describe("the listings' filter and sort", () => {
     expect(screen.getByLabelText("Kind")).toHaveValue("Correction");
   });
 });
+
+describe("the listings' pages", () => {
+  const many = Array.from({ length: 30 }, (_, i) => post(`Guide ${String(i + 1).padStart(2, "0")}`, `2026-10-${String((i % 28) + 1).padStart(2, "0")}`));
+  /** The cards on the current page (the rest stay in the HTML, hidden, so every article keeps its link). */
+  const onPage = (c: HTMLElement) => c.querySelectorAll("div.contents h3").length;
+
+  it("shows 12 cards a page on a wide screen, with a choice of how many", () => {
+    // Arrange
+    window.history.replaceState(null, "", "/guides?sort=title");
+    // Act
+    const { container } = render(<ContentListing posts={many} type="guides" />);
+    // Assert
+    expect(onPage(container)).toBe(12);
+    expect(screen.getByRole("button", { name: "24 rows per page" })).toBeInTheDocument();
+  });
+
+  it("shows the number the reader picked, kept in the address", () => {
+    window.history.replaceState(null, "", "/guides?sort=title&per=24");
+    const { container } = render(<ContentListing posts={many} type="guides" />);
+    expect(onPage(container)).toBe(24);
+  });
+
+  it("hides a phone's extra cards from the first paint of the first page", () => {
+    window.history.replaceState(null, "", "/guides?sort=title");
+    const { container } = render(<ContentListing posts={many} type="guides" />);
+    expect(container.querySelectorAll("div.contents.max-sm\\:hidden").length).toBe(6);
+  });
+});

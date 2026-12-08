@@ -23,13 +23,16 @@ import ContentGrid from "./ContentGrid";
 import ContentSearch from "./ContentSearch";
 import { choiceVariants } from "@/components/ui/choice";
 import { SpotPicture } from "@/components/ui/spot-picture";
-import { clampPage, Pagination, usePageParam, useQueryParam } from "@/components/ui/pagination";
+import { clampPage, Pagination, usePageParam, usePerPage, useQueryParam } from "@/components/ui/pagination";
 import { SelectInput } from "@/components/forms/SelectInput";
 import { AUDIENCES, SORTS, audienceOf, forAudience, sortOf, sortPosts, sortedHeading } from "@/lib/content/listing";
 import { keepWhole } from "@/components/ui/keep-whole";
 
 /** Articles a page (the owner's call, Oct 21 2026). */
 export const PER_PAGE = 12;
+/** A phone shows one card a row, each a picture and its words: six is about three screens. */
+export const PHONE_PER_PAGE = 6;
+export const PER_PAGE_CHOICES = [6, 12, 24, 48] as const;
 
 interface ContentListingProps {
   posts: PostSummary[];
@@ -75,12 +78,18 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
     ? topics.filter((t) => !active || t.id === active).flatMap((t) => matches.filter((p) => p.meta.category === t.id))
     : matches.filter((p) => !active || p.meta.category === active);
   const shown = ordered.length;
-  const pageCount = Math.max(1, Math.ceil(shown / PER_PAGE));
+  const per = usePerPage({ wide: PER_PAGE, narrow: PHONE_PER_PAGE, options: PER_PAGE_CHOICES });
+  const pageCount = Math.max(1, Math.ceil(shown / per.per));
   const page = clampPage(pageParam, pageCount);
   // Every matching article stays in the page, so each keeps its link from this list (Google follows links, not the
   // page buttons); the ones off the current page are hidden. Measured live Oct 22 2026: cut to twelve, /guides linked
   // 29 of 86 guides and /blog 15 of 27.
-  const onPage = new Set(ordered.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((p) => p.slug));
+  const pageStart = (page - 1) * per.per;
+  const onPage = new Set(ordered.slice(pageStart, pageStart + per.per).map((p) => p.slug));
+  // Before the screen is known the server draws the wide page; a phone's extra cards are hidden from the first paint.
+  const phoneHidden = new Set(
+    ordered.slice(pageStart, pageStart + per.per).flatMap((p, i) => (per.narrowHidden(pageStart === 0 ? i : 0) ? [p.slug] : [])),
+  );
   const sections = byTopic
     ? topics
         .filter((t) => !active || t.id === active)
@@ -144,7 +153,7 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
           <h2 id="sorted-h" className="mb-5 border-b-2 border-border pb-3 font-heading text-2xl font-bold sm:text-3xl">
             {sortedHeading(shown, noun, sort)}
           </h2>
-          <ContentGrid posts={ordered} headingLevel={3} shown={onPage} priorityFirst />
+          <ContentGrid posts={ordered} headingLevel={3} shown={onPage} phoneHidden={phoneHidden} priorityFirst />
         </section>
       ) : null}
 
@@ -159,7 +168,7 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
               <p className="mt-1 text-base text-soft">{keepWhole(topic.blurb)}</p>
             </div>
           </div>
-          <ContentGrid posts={list} headingLevel={3} shown={onPage} priorityFirst={here && i === sections.findIndex((s) => s.here)} />
+          <ContentGrid posts={list} headingLevel={3} shown={onPage} phoneHidden={phoneHidden} priorityFirst={here && i === sections.findIndex((s) => s.here)} />
         </section>
       ))}
 
@@ -173,7 +182,8 @@ export default function ContentListing({ posts, type }: ContentListingProps) {
           pageCount={pageCount}
           onPage={setPage}
           total={shown}
-          perPage={PER_PAGE}
+          perPage={per.per}
+          per={per}
           noun={search ? (closest ? `close to "${search}"` : `matching "${search}"`) : noun}
           label={type === "blog" ? "Pages of posts" : "Pages of guides"}
           scrollTo={top}

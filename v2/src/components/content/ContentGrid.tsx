@@ -16,11 +16,13 @@ interface ContentGridProps {
   headingLevel?: 2 | 3;
   /** Paging: the slugs on the current page. Every post is rendered; the rest are hidden, so their links stay. */
   shown?: Set<string>;
+  /** Of the shown, the ones a phone's shorter first page leaves out (hidden under 640px until the screen is known). */
+  phoneHidden?: Set<string>;
   /** The first card leads the page's first screen: its picture is fetched first (the largest paint). */
   priorityFirst?: boolean;
 }
 
-export default function ContentGrid({ posts, showType, headingLevel = 2, shown, priorityFirst = false }: ContentGridProps) {
+export default function ContentGrid({ posts, showType, headingLevel = 2, shown, phoneHidden, priorityFirst = false }: ContentGridProps) {
   const first = posts.find((p) => !shown || shown.has(p.slug))?.slug;
   if (posts.length === 0) {
     return (
@@ -40,7 +42,10 @@ export default function ContentGrid({ posts, showType, headingLevel = 2, shown, 
       {posts.map((post) =>
         shown ? (
           // Off the current page, a card stays in the HTML (every article keeps its link from the list) and is hidden.
-          <div key={`${post.type}-${post.slug}`} className={shown.has(post.slug) ? "contents" : "hidden"}>
+          <div
+            key={`${post.type}-${post.slug}`}
+            className={shown.has(post.slug) ? (phoneHidden?.has(post.slug) ? "contents max-sm:hidden" : "contents") : "hidden"}
+          >
             <ContentCard headingLevel={headingLevel} post={post} showType={showType} priority={priorityFirst && post.slug === first} />
           </div>
         ) : (
