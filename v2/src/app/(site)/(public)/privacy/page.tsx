@@ -74,7 +74,7 @@ export default function PrivacyPage() {
       <div>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 7, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 8, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -308,7 +308,8 @@ export default function PrivacyPage() {
                 If a law firm&apos;s account invites you to see a case it keeps for you, we store your email address
                 with the invitation. Once you accept, you see that case in your own account, read-only, and you can
                 turn on its alerts. You or the firm can end the link at any time, and ending it removes the case from
-                your account. The firm sees only that you accepted, never anything else in your account
+                your account. The firm sees only that you accepted, never anything else in your account. The invited
+                address is deleted when an invitation ends, and the invitation&apos;s record 30 days after
               </li>
             </ul>{" "}
 
