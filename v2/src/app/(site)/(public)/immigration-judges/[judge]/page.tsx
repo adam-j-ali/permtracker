@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: { params: Promise<{ judge: st
   const description = firstThatFits([
     `Immigration Judge ${j.display} decided ${formatInt(j.decisions)} removal cases this fiscal year. How they ended, beside every court's, from EOIR's case file.`,
     `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases this fiscal year: how they ended, from EOIR's case file.`,
-    `Judge ${j.display}'s removal case decisions this fiscal year and how they ended, from EOIR.`,
+    `The removal case decisions of Judge ${j.display} this fiscal year and how they ended, from EOIR.`,
   ]);
   const path = judgeHref(j);
   return withSocialCard(
@@ -143,14 +143,14 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
       </FigureRow>{" "}
       {decisions >= MIN_SHARE_DECISIONS ? (
         <FigurePlate
-          title={`How Judge ${j.display}'s FY${fy} decisions ended`}
+          title={`How the judge's FY${fy} decisions ended`}
           subject={`${formatInt(decisions)} decisions in removal cases`}
           caption="Protection granted is a removal order with withholding of removal or protection under the torture convention, which EOIR counts apart from removal."
           source="Justice Department, EOIR case data"
           className="mt-10"
         >
           <StackedBar
-            label={`How Judge ${j.display}'s FY${fy} decisions ended`}
+            label={`How the FY${fy} decisions of Judge ${j.display} ended`}
             segments={outcomes.map((o) => ({ key: o.key, label: o.label, value: o.n }))}
             tones={OUTCOMES.map((o) => o.tone)}
           />
@@ -164,7 +164,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           source="Justice Department, EOIR case data"
           className="mt-10"
         >
-          <BarRows rows={yearRows} max={most} label={`Judge ${j.display}'s decisions each fiscal year`} />
+          <BarRows rows={yearRows} max={most} label={`Decisions each fiscal year by Judge ${j.display}`} />
         </FigurePlate>
       ) : null}{" "}
       <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
@@ -172,7 +172,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           What these figures can tell you
         </h2>{" "}
         <p className="mt-2 text-base leading-relaxed">
-          {`A judge's outcomes follow the cases the court assigns: a detained docket, children's cases or cases from one country end differently from a general calendar, and a case with a lawyer ends differently from one without. These say what happened in Judge ${j.display}'s courtroom in FY${fy}, not how a new case will go. Worked out from EOIR's case file dated ${asOf}, by EOIR's own judge list.`}
+          {`A judge's outcomes follow the cases the court assigns: a detained docket, children's cases or cases from one country end differently from a general calendar, and a case with a lawyer ends differently from one without. These say what happened in this judge's courtroom in FY${fy}, not how a new case will go. Worked out from EOIR's case file dated ${asOf}, by EOIR's own judge list.`}
         </p>
       </section>{" "}
       <nav aria-label="More judges and courts" className="mt-10">
