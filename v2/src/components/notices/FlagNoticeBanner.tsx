@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
  * from FLAG and a reader should know why one hasn't moved.
  *
  * Fetched after the page loads (`/api/flag-notice`, cached five minutes), so
- * no page's cached HTML carries a notice that has since ended. DOL's words
- * are kept whole, folded under a line saying what it means here.
+ * no page's cached HTML carries a notice that has since ended. One line, the
+ * notice's own title; what it means here and DOL's words, kept whole, behind it.
  */
 export function FlagNoticeBanner() {
   const [notice, setNotice] = useState<FlagNotice | null>(null);
@@ -37,27 +37,24 @@ export function FlagNoticeBanner() {
   if (!notice) return null;
   return (
     <section aria-label="DOL notice on FLAG" className="border-b-2 border-data-warn bg-card">
-      <div className={cn("mx-auto flex max-w-[1200px] items-start gap-3 px-4 py-3 sm:px-6", dataPage && "max-lg:pl-14")}>
-        <WarningIcon size={22} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-data-warn-ink" />{" "}
-        <div className="min-w-0">
-          <p className="text-base font-semibold">
+      {/* One line above every page's own title: on a phone the notice once took 186 of 844 px and pushed most pages'
+          answers below the first screen (Dec 8 2026). What it means here and DOL's own words sit behind the line. */}
+      <details className={cn("group mx-auto max-w-[1200px] px-4 sm:px-6", dataPage && "max-lg:pl-14")}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-1.5 text-base font-semibold [&::-webkit-details-marker]:hidden">
+          <WarningIcon size={20} weight="fill" aria-hidden="true" className="shrink-0 text-data-warn-ink" />{" "}
+          <span className="min-w-0 flex-1">
             DOL notice on FLAG{notice.heading ? `: ${notice.heading}` : ""}{" "}
-          </p>{" "}
-          <p className="text-sm text-soft">
+          </span>{" "}
+          <CaretRightIcon size={14} weight="bold" aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
+        </summary>{" "}
+        <div className="pb-3 pl-7 text-sm">
+          <p className="text-soft">
             Every status here comes from FLAG, so a change may show late. Read on flag.dol.gov{" "}
             {checkedLabel(notice.checkedAt)}.
           </p>{" "}
-          {notice.body ? (
-            <details className="group mt-1 text-sm">
-              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold [&::-webkit-details-marker]:hidden">
-                <CaretRightIcon size={14} weight="bold" aria-hidden="true" className="transition-transform group-open:rotate-90 motion-reduce:transition-none" />
-                DOL&apos;s notice in full
-              </summary>{" "}
-              <p className="max-w-3xl pb-1 leading-relaxed text-soft">{notice.body}</p>
-            </details>
-          ) : null}
+          {notice.body ? <p className="mt-2 max-w-3xl leading-relaxed text-soft">{notice.body}</p> : null}
         </div>
-      </div>
+      </details>
     </section>
   );
 }
