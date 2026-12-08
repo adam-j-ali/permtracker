@@ -51,13 +51,28 @@ describe("RoleStep", () => {
     expect(calls.push).not.toHaveBeenCalled();
   });
 
-  it("keeps Other, which continues into the wizard like every other role", async () => {
+  it("leads Other to the case-number step too: only the roles that file cases continue into the case manager's setup", async () => {
     const onNext = vi.fn();
     render(<RoleStep onNext={onNext} />);
     fireEvent.click(screen.getByRole("button", { name: /Other/ }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    await waitFor(() => expect(onNext).toHaveBeenCalled());
+    expect(await screen.findByRole("heading", { name: "Watch your case" })).toBeInTheDocument();
+    expect(calls.saveRole).toHaveBeenCalledWith({ role: "Other" });
+    expect(onNext).not.toHaveBeenCalled();
   });
+
+  it.each(["Immigration Attorney", "Paralegal", "HR Professional", "Employer/Petitioner"])(
+    "keeps %s on the case manager's setup",
+    async (role) => {
+      const onNext = vi.fn();
+      render(<RoleStep onNext={onNext} />);
+      const option = screen.getAllByRole("button").find((b) => b.textContent?.includes(role));
+      expect(option).toBeDefined();
+      fireEvent.click(option!);
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+      await waitFor(() => expect(onNext).toHaveBeenCalled());
+    },
+  );
 });
 
 describe("OwnCaseStep", () => {

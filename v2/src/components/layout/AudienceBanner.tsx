@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "convex/react";
-import { PlusIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { useMutation, useQuery } from "convex/react";
+import { UserCheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { analytics } from "@/lib/analytics";
-import { audienceOf } from "@/lib/audience";
+import { handleOperationError } from "@/lib/errors";
+import { audienceOf, OWN_CASE_ROLE } from "@/lib/audience";
 
 /**
  * Caution tape at the top of the signed-in app for an account that doesn't file cases: the app is theirs too, and
@@ -34,14 +35,17 @@ const KEY = "pt-audience-banner-closed:";
 /** Setup has asked who an account is for since Oct 6 2026; a newer account without a role skipped the question. */
 export const ROLE_ASKED_FROM = Date.parse("2026-10-06T00:00:00-04:00");
 
-/** Who sees the banner: anyone not in practice, except older accounts that never gave a role. */
+/**
+ * Who sees the banner: only a newer account that never gave a role, so it can say which side it's on. Someone waiting
+ * on their own case, or who chose Other, already has the dashboard built for them (src/lib/dashboardOrder.ts), so the
+ * banner would only send them to the case manager's form; and the roles that file cases never needed it.
+ */
 export function showsAudienceBanner(profile: { jobTitle?: string; createdAt?: number; _creationTime: number }): boolean {
   const audience = audienceOf(profile.jobTitle);
-  if (audience === "own-case" || audience === "other") return true;
   return audience === "unstated" && (profile.createdAt ?? profile._creationTime) >= ROLE_ASKED_FROM;
 }
 
-export function AudienceBannerView({ onClose }: { onClose: () => void }) {
+export function AudienceBannerView({ onClose, onOwnCase }: { onClose: () => void; onOwnCase: () => void | Promise<void> }) {
   return (
     <section aria-label="Who this app is for" className="relative z-10 border-b-2 border-border bg-card">
       <div className="h-2 border-b-2 border-border" style={TAPE} aria-hidden="true" />
@@ -54,21 +58,20 @@ export function AudienceBannerView({ onClose }: { onClose: () => void }) {
         </span>{" "}
         <div className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-6">
           <div className="min-w-0">
-            <p className="font-heading text-base font-bold leading-snug">Waiting on your own case? Track it here</p>{" "}
+            <p className="font-heading text-base font-bold leading-snug">Waiting on your own case?</p>{" "}
             <p className="mt-0.5 text-sm leading-snug text-soft">
-              Add it with or without the employer&rsquo;s name. Your email alerts show on the dashboard, each with a way
-              to stop it.
+              Say so, and your dashboard puts your case, your receipts and your alerts first.
             </p>
           </div>{" "}
           <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 sm:mt-0 sm:shrink-0">
-            <Link
-              href="/cases/new"
-              onClick={() => analytics.capture("audience_banner_taken", { door: "add_case" })}
+            <button
+              type="button"
+              onClick={onOwnCase}
               className="inline-flex min-h-11 items-center gap-2 border-2 border-border bg-primary px-3.5 font-heading text-sm font-bold text-black"
             >
-              <PlusIcon size={15} weight="bold" aria-hidden="true" />
-              Add my case
-            </Link>{" "}
+              <UserCheckIcon size={15} weight="bold" aria-hidden="true" />
+              Yes, my own case
+            </button>{" "}
             <Link href="/settings#role" className="link inline-flex min-h-11 items-center text-sm font-semibold">
               I file cases
             </Link>
@@ -90,6 +93,7 @@ export function AudienceBannerView({ onClose }: { onClose: () => void }) {
 
 export default function AudienceBanner() {
   const profile = useQuery(api.users.currentUserProfile, {});
+  const saveRole = useMutation(api.onboarding.saveOnboardingRole);
   // null until this browser's storage is read, so a closed banner never flashes on load.
   const [closed, setClosed] = useState<boolean | null>(null);
   const id = profile?._id;
@@ -117,5 +121,16 @@ export default function AudienceBanner() {
     }
   };
 
-  return <AudienceBannerView onClose={close} />;
+  // Answering here records the role setup would have, so the dashboard turns to the waiting side at once.
+  const ownCase = async () => {
+    analytics.capture("audience_banner_taken", { door: "own_case" });
+    try {
+      await saveRole({ role: OWN_CASE_ROLE });
+      close();
+    } catch (error) {
+      handleOperationError(error, { userMessage: "Couldn’t save that. Try again, or choose it in Settings." });
+    }
+  };
+
+  return <AudienceBannerView onClose={close} onOwnCase={ownCase} />;
 }

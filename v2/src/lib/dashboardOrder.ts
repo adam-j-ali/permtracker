@@ -18,8 +18,9 @@ const WAITING: readonly DashboardPart[] = ["addReceipt", "receipts", "watches", 
 
 /**
  * Someone waiting on their own green card comes for where their receipts stand and what they follow; someone managing
- * cases comes for the deadlines. Both see every part, in the order that suits them.
+ * cases comes for the deadlines. Both see every part, in the order that suits them. "Other" is the waiting side too:
+ * the roles that file cases (attorney, paralegal, HR, employer) are the managing side, and everyone else is waiting.
  */
 export function dashboardOrder(audience: Audience): readonly DashboardPart[] {
-  return audience === "own-case" ? WAITING : MANAGING;
+  return audience === "own-case" || audience === "other" ? WAITING : MANAGING;
 }

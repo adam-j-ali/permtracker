@@ -3,7 +3,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mockUseQuery = vi.fn();
-vi.mock("convex/react", () => ({ useQuery: () => mockUseQuery() }));
+const mockSaveRole = vi.fn().mockResolvedValue(null);
+vi.mock("convex/react", () => ({ useQuery: () => mockUseQuery(), useMutation: () => mockSaveRole }));
+vi.mock("@/lib/errors", () => ({ handleOperationError: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ analytics: { capture: vi.fn() } }));
 
 import AudienceBanner from "../AudienceBanner";
@@ -26,21 +28,21 @@ describe("AudienceBanner", () => {
     Object.defineProperty(window, "localStorage", { value: realStorage, configurable: true });
   });
 
-  it.each(["Waiting on my own case", "Other"])("shows for %s, with a way to add the case here and to change the role", (role) => {
+  it.each(["Waiting on my own case", "Other"])("stays away from %s: the dashboard is already their side", (role) => {
     mockUseQuery.mockReturnValue(profile(role));
     render(<AudienceBanner />);
-    expect(banner()).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /add my case/i })).toHaveAttribute("href", "/cases/new");
-    expect(screen.getByRole("link", { name: /i file cases/i })).toHaveAttribute("href", "/settings#role");
+    expect(banner()).not.toBeInTheDocument();
   });
 
-  it("keeps someone waiting on their own case in the app: it says the app is theirs and sends them nowhere else", () => {
-    mockUseQuery.mockReturnValue(profile("Waiting on my own case"));
+  it("asks an account without a role whether it's their own case, records the answer in place, and never sends them to the case form", async () => {
+    mockUseQuery.mockReturnValue(profile(undefined, OCT_20));
     render(<AudienceBanner />);
-    for (const link of screen.getAllByRole("link")) {
-      expect(link.getAttribute("href")).not.toMatch(/perm-case-status|uscis-case-status/);
-    }
-    expect(banner()).not.toHaveTextContent(/for people who file/i);
+    expect(screen.queryByRole("link", { name: /add my case/i })).not.toBeInTheDocument();
+    for (const link of screen.getAllByRole("link")) expect(link.getAttribute("href")).not.toBe("/cases/new");
+    expect(screen.getByRole("link", { name: /i file cases/i })).toHaveAttribute("href", "/settings#role");
+    await userEvent.click(screen.getByRole("button", { name: /yes, my own case/i }));
+    expect(mockSaveRole).toHaveBeenCalledWith({ role: "Waiting on my own case" });
+    expect(banner()).not.toBeInTheDocument();
   });
 
   it.each([["Immigration Attorney"], ["Paralegal"], ["HR Professional"], ["Employer/Petitioner"], ["Global Mobility counsel"]])(
@@ -71,7 +73,7 @@ describe("AudienceBanner", () => {
   });
 
   it("stays closed for this account once closed", async () => {
-    mockUseQuery.mockReturnValue(profile("Waiting on my own case"));
+    mockUseQuery.mockReturnValue(profile(undefined, OCT_20));
     const { unmount } = render(<AudienceBanner />);
     await userEvent.click(screen.getByRole("button", { name: /close this notice/i }));
     expect(banner()).not.toBeInTheDocument();
@@ -87,7 +89,7 @@ describe("AudienceBanner", () => {
         throw new Error("SecurityError");
       },
     });
-    mockUseQuery.mockReturnValue(profile("Other"));
+    mockUseQuery.mockReturnValue(profile(undefined, OCT_20));
     render(<AudienceBanner />);
     expect(banner()).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /close this notice/i }));

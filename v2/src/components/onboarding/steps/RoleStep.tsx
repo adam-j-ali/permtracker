@@ -45,8 +45,9 @@ export function RoleStep({ onNext }: RoleStepProps) {
       // the rest of this wizard. The next steps are "create a case" and a
       // caseload preview, which are the wrong questions for someone who has
       // one case, did not file it and cannot edit it. What they came for is
-      // the status and an email when it moves.
-      if (selectedRole === OWN_CASE_ROLE) {
+      // the status and an email when it moves. "Other" takes the same path: the roles that file cases are the
+      // case manager's side, and everyone else is waiting on a case of their own or someone close to them.
+      if (selectedRole === OWN_CASE_ROLE || selectedRole === "Other") {
         setOwnCase(true);
         return;
       }

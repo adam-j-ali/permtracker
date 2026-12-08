@@ -13,8 +13,12 @@ describe("dashboardOrder", () => {
     expect(order.indexOf("deadlines")).toBeGreaterThan(order.indexOf("watches"));
   });
 
-  it("leads with deadlines for everyone else", () => {
-    for (const a of ["practice", "other", "unstated"] as const) {
+  it("treats Other as waiting too: the roles that file cases are the only managing side", () => {
+    expect(dashboardOrder("other")).toEqual(dashboardOrder("own-case"));
+  });
+
+  it("leads with deadlines for those who file cases, and for an account that never said", () => {
+    for (const a of ["practice", "unstated"] as const) {
       expect(dashboardOrder(a)[0]).toBe("deadlines");
     }
   });
