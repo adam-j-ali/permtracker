@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { BarRows } from "@/components/data/BarRows";
 import { DailyDecisionsChart } from "./DailyDecisionsChart";
+import { DataView } from "./DataView";
 import { QueueTape } from "./QueueTape";
 import { RateBars } from "./RateBars";
 import { StateWageSpread } from "./StateWageSpread";
@@ -52,6 +54,39 @@ export const WagesByState: Story = {
         const base = 90_000 + i * 4_000;
         return { state, n: 900 - i * 60, avg: base * 1.1, p5: base * 0.6, p10: base * 0.7, p25: base * 0.85, p50: base, p75: base * 1.2, p90: base * 1.4, p95: base * 1.6 };
       })}
+    />
+  ),
+};
+
+const YEARS = [
+  { key: "2024", label: "FY2024", value: 110000, text: "110,000" },
+  { key: "2025", label: "FY2025", value: 140000, text: "140,000" },
+];
+
+export const ChartOrTable: Story = {
+  render: () => (
+    <DataView
+      label="Sample decisions each fiscal year"
+      chart={<BarRows label="Sample decisions each fiscal year" rows={YEARS.map((y) => ({ ...y, tone: "green" as const }))} />}
+      table={
+        <table className="w-full text-left text-base">
+          <caption className="sr-only">Sample decisions each fiscal year</caption>
+          <thead>
+            <tr>
+              <th className="px-3 py-2">Year </th>
+              <th className="px-3 py-2 text-right">Decisions </th>
+            </tr>
+          </thead>
+          <tbody>
+            {YEARS.map((y) => (
+              <tr key={y.key}>
+                <td className="px-3 py-2">{y.label} </td>
+                <td className="px-3 py-2 text-right">{y.text} </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      }
     />
   ),
 };
