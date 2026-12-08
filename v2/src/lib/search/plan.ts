@@ -158,11 +158,24 @@ export function planAttributeCount(q: SearchQuery, table: IndexTable): { sql: st
  * The words table's count of a search's words in `table`, so a list knows whether they're broad; null with none, and
  * with a list of case numbers, which is read by its numbers whatever the words.
  */
-export function planWordCount(q: SearchQuery, table: IndexTable): { sql: string; args: Arg[] } | null {
+/**
+ * Whether a search's words match more than `cap` cases in `table`: counted to one past the line, never to the end
+ * (Dec 8 2026, live: "software" matches over 300,000 LCAs; counting them all took 2.7 s, to 2,001 a few ms).
+ */
+export function planWordCount(q: SearchQuery, table: IndexTable, cap = BROAD_WORDS): { sql: string; args: Arg[] } | null {
   if (!q.text || idOf(q.text) || q.numbers !== null) return null;
   const words = wordQuery(q.text);
-  return words ? { sql: `SELECT COUNT(*) AS n FROM ${table}_text WHERE ${table}_text MATCH ?`, args: [words] } : null;
+  return words
+    ? { sql: `SELECT COUNT(*) AS n FROM (SELECT 1 FROM ${table}_text WHERE ${table}_text MATCH ? LIMIT ${cap + 1})`, args: [words] }
+    : null;
 }
+
+/**
+ * The most cases a search's words may match in a table for its other chips to be counted (Dec 8 2026, live, LCAs by
+ * status: 3,404 matches 3.1 s, 12,674 7.2 s, 18,290 8.5 s, 109,598 past 25 s; each match is a read into the 13 GB
+ * index). Past it, the status, state, occupation and visa chips show no numbers.
+ */
+export const FACET_WORDS_MAX = 10_000;
 
 /**
  * A filing or decision window this short, with words, is read through its date index: the window's cases are walked
@@ -321,7 +334,7 @@ function movesWhere(q: SearchQuery, omit?: "changed_from" | "changed_to", alias 
  * `<table>_counts`, which the index's triggers keep exact (scripts/build_case_index.py counts_ddl), so the opening
  * search reads a few rows instead of counting 13 million (Dec 2 2026: 8 s on the Mac).
  */
-function countsOnly(q: SearchQuery): boolean {
+export function countsOnly(q: SearchQuery): boolean {
   return (
     !q.text &&
     q.numbers === null &&

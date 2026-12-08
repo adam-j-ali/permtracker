@@ -17,6 +17,12 @@ import type { SearchQuery } from "@/lib/search/query";
  * `total` is the cases the search matches, read from the program counts: every case has a program, so the counts of
  * the programs asked for (or all of them) add up to the search's total, with no list read.
  */
+/** A chip answer's counts: the newest answer's, none when the newest wasn't counted, and the last search's only while
+ *  the new one loads. */
+export function chipValues(data: FacetsAnswer | undefined, previous: FacetsAnswer | undefined): { value: string; n: number }[] | undefined {
+  return (data ?? previous)?.values ?? undefined;
+}
+
 export function useFacets(query: SearchQuery, carried: URLSearchParams | undefined, on: boolean) {
   const [needed, setNeeded] = useState<FacetField[]>([]);
   const need = useCallback((field: FacetField) => setNeeded((cur) => (cur.includes(field) ? cur : [...cur, field])), []);
@@ -31,15 +37,15 @@ export function useFacets(query: SearchQuery, carried: URLSearchParams | undefin
   const changedTo = usePublicQuery<FacetsAnswer>(url("changed_to", needed.includes("changed_to")));
 
   const facets: FacetCounts = {
-    program: (program.data ?? program.previous)?.values,
-    status_group: (status.data ?? status.previous)?.values,
-    ...(needed.includes("state") ? { state: state.data?.values } : {}),
-    ...(needed.includes("soc_group") ? { soc_group: soc.data?.values } : {}),
-    ...(needed.includes("visa_class") ? { visa_class: visa.data?.values } : {}),
-    ...(needed.includes("changed_from") ? { changed_from: changedFrom.data?.values } : {}),
-    ...(needed.includes("changed_to") ? { changed_to: changedTo.data?.values } : {}),
+    program: chipValues(program.data, program.previous),
+    status_group: chipValues(status.data, status.previous),
+    ...(needed.includes("state") ? { state: state.data?.values || undefined } : {}),
+    ...(needed.includes("soc_group") ? { soc_group: soc.data?.values || undefined } : {}),
+    ...(needed.includes("visa_class") ? { visa_class: visa.data?.values || undefined } : {}),
+    ...(needed.includes("changed_from") ? { changed_from: changedFrom.data?.values || undefined } : {}),
+    ...(needed.includes("changed_to") ? { changed_to: changedTo.data?.values || undefined } : {}),
   };
-  const programs = program.data?.values;
+  const programs = program.data?.values || undefined;
   const total = programs
     ? programs.filter((v) => query.programs.length === 0 || (query.programs as string[]).includes(v.value)).reduce((s, v) => s + v.n, 0)
     : null;

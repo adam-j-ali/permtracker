@@ -16,6 +16,8 @@ import { isCurrent, periodLabel, periodOf, periodsCovering, type Grain, type Per
 import {
   BROAD_ATTRS,
   BROAD_WORDS,
+  countsOnly,
+  FACET_WORDS_MAX,
   idOf,
   planAttributeCount,
   planFacets,
@@ -292,6 +294,22 @@ export async function seriesOf(q: SearchQuery, grain: Grain, lens: Lens, read: R
       total: Object.values(c).reduce((s, n) => s + n, 0),
     };
   });
+}
+
+/**
+ * The search page's chip counts: facetsOf, except a field other than program over words alone that match more than
+ * FACET_WORDS_MAX cases in a table, which isn't counted (null: the chips show no numbers). Grouping those matches ran
+ * past the 20 s limit (Dec 8 2026, live: 220 such chips in a day); the program chip, which gives the page its total,
+ * is always counted.
+ */
+export async function chipCountsOf(q: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[] | null> {
+  if (field !== "program" && q.text && countsOnly({ ...q, text: null })) {
+    for (const table of tablesFor(q)) {
+      const count = planWordCount(q, table, FACET_WORDS_MAX);
+      if (count && num((await read(count.sql, count.args, table))[0]?.n ?? 0) > FACET_WORDS_MAX) return null;
+    }
+  }
+  return facetsOf(q, field, read);
 }
 
 /** How many cases each value of `field` holds, within every other filter, over every table the search reads. */
