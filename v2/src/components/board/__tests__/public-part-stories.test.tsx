@@ -22,10 +22,11 @@ import * as smallParts from "@/components/data/SmallParts.stories";
 import * as toolParts from "@/components/tools/ToolParts.stories";
 import * as controls from "@/components/ui/controls.stories";
 import * as chartParts from "@/components/data/ChartParts.stories";
+import * as notes from "@/components/data/Notes.stories";
 
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
