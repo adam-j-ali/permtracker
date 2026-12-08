@@ -1,9 +1,19 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, configure, fireEvent, getConfig, render, screen, waitFor, within } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { FoundCase } from "@/lib/caseFinder";
 
 import { CaseFinder } from "../CaseFinder";
+
+// The finder asks only once a name has rested (350 ms, real timers here), so each answer takes a pause and a render
+// before it reads. Testing Library's own 1-second wait ran out on the whole suite under load (Dec 8 2026: "9 are from
+// an employer matching" not found in the gate, while the file alone passed 3 of 3). The waits get 5 seconds.
+let asyncWas = 1000;
+beforeAll(() => {
+  asyncWas = getConfig().asyncUtilTimeout;
+  configure({ asyncUtilTimeout: 5000 });
+});
+afterAll(() => configure({ asyncUtilTimeout: asyncWas }));
 
 /**
  * The finder asks /api/find-case for what a person knows about a case: any of the employer's name, the job title

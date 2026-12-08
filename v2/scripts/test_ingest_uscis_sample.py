@@ -967,8 +967,10 @@ def test_a_resumed_history_load_reuses_its_step_times():
     c = "LIN5590000001,I-765,Case Was Received,waiting,,2026-11-25,2026-12-23,"
     with tempfile.TemporaryDirectory() as folder:
         db = _shim_db()
-        was, figures, probe = lib_db.Database, lib_step_times.step_figures, m.write_probe
+        was, figures, probe, sleep = lib_db.Database, lib_step_times.step_figures, m.write_probe, m.time.sleep
         lib_db.Database = lambda: db
+        # The busy database below backs off HISTORY_BUSY_TRIES times: real sleeps would add two minutes to every check.
+        m.time.sleep = lambda s: None
         calls: list[int] = []
 
         def counted(*args, **kw):
@@ -994,7 +996,7 @@ def test_a_resumed_history_load_reuses_its_step_times():
             m.load_history(folder)
             check(calls == [1, 1], "a new file works them out again")
         finally:
-            lib_db.Database, lib_step_times.step_figures, m.write_probe = was, figures, probe
+            lib_db.Database, lib_step_times.step_figures, m.write_probe, m.time.sleep = was, figures, probe, sleep
 
 
 def test_a_stopped_load_still_writes_every_move_and_the_days_moves():
