@@ -2528,6 +2528,25 @@ export default defineSchema({
     .index("by_expires", ["expiresAt"]),
 
   /**
+   * A Telegram chat's evening message (/daily, convex/telegramDaily.ts): the parts it chose
+   * (convex/lib/telegramDailyParts.ts), the day it was last sent and the bulletin it last told, so each goes once.
+   * One row a chat; /daily off, /stop, a blocked bot or five failed sends close it.
+   */
+  telegramDaily: defineTable({
+    chatId: v.string(),
+    parts: v.array(v.string()),
+    createdAt: v.number(),
+    closedAt: v.optional(v.number()),
+    /** The Eastern day of the last message sent (YYYY-MM-DD). */
+    lastSentDay: v.optional(v.string()),
+    /** The newest bulletin month already told (YYYY-MM). */
+    lastBulletin: v.optional(v.string()),
+    failures: v.number(),
+  })
+    .index("by_chat", ["chatId"])
+    .index("by_closed", ["closedAt"]),
+
+  /**
    * A Telegram chat's alert (convex/telegramAlerts.ts): the chat ID Telegram gave, what it follows, and the change
    * detector its kind uses, as the browser notifications do (`lastSeenStatus` for a case or a receipt, `toldKeys` for
    * a block, the last bulletin and cutoff for a line). Telegram's name and username for the person are never stored.

@@ -18,6 +18,9 @@ import { programOf, statusTableFor, type FlagProgram } from "../src/lib/flagCase
 import { MATCH_CAP, matchWindowOpen } from "./lib/pipelineMatch";
 import { REQUESTS_PER_RUN, matchesToTell, wageRequests } from "./lib/pipelineMatchReads";
 import { easternDay } from "./lib/time";
+import { SITE_URL } from "./lib/links";
+import { longDate, weekdayName } from "./lib/months";
+import { TELEGRAM_DAILY_ON, type DailyPart } from "./lib/telegramDailyParts";
 import { employerUrl, freshMoves, groupMoveRows, readDoc, unheard } from "./employerAlerts";
 import { queueValidator } from "./queuePushAlerts";
 
@@ -37,6 +40,8 @@ import { queueValidator } from "./queuePushAlerts";
  *   one message when DOL's queue reaches the month a chat follows, then the follow ends.
  * - `sweepEmployers`: a few minutes after the employer email's twice-daily sweep, the employer-wide moves a chat
  *   following an employer hasn't been told.
+ * - `sweepDaily`: each evening, the day's figures to every chat that asked with /daily, the parts it chose
+ *   (convex/telegramDaily.ts), worded by the site (/api/telegram-daily).
  *
  * Every message is claimed and charged against the day's sends before it goes (`claimStatus`, `claimBlock`,
  * `claimBulletin`, `claimMatch`), and the claim is put back if the send fails, so overlapping runs send once and a failure is tried
@@ -556,3 +561,114 @@ export const sweepMatches = internalAction({
     return out;
   },
 });
+
+/** A part as the site words it (src/lib/telegramDaily.ts). */
+interface DailyPartText {
+  part: DailyPart;
+  text: string;
+  url: string;
+  key?: string;
+}
+
+/** The day's parts from the site, with the site's shared secret; null when the site didn't answer. */
+async function dailyParts(): Promise<{ day: string; parts: DailyPartText[] } | null> {
+  const secret = process.env.REVALIDATE_SECRET;
+  if (!secret) return null;
+  try {
+    const res = await fetch(`${SITE_URL}/api/telegram-daily`, { method: "POST", headers: { "x-revalidate-secret": secret } });
+    if (!res.ok) return null;
+    return (await res.json()) as { day: string; parts: DailyPartText[] };
+  } catch {
+    return null;
+  }
+}
+
+/** One chat's evening message from the day's parts: null when none of its parts has anything today. */
+export function dailyMessage(day: string, parts: readonly DailyPartText[], chosen: readonly string[], lastBulletin: string | null): string | null {
+  const mine = parts.filter((p) => chosen.includes(p.part) && !(p.part === "bulletin" && p.key && p.key === lastBulletin));
+  if (mine.length === 0) return null;
+  const when = [weekdayName(day), longDate(day)].filter(Boolean).join(", ");
+  return [`PERM Tracker, ${when}`, ...mine.map((p) => `${p.text}\n${p.url}`), "Change what you get with /daily. /stop stops every message."].join("\n\n");
+}
+
+/** Each evening: the day's figures to every chat that asked with /daily, once a day, the parts each chose. */
+export const sweepDaily = internalAction({
+  args: {},
+  returns: sweepCounts,
+  handler: async (ctx): Promise<SweepCounts> => {
+    const out = { checked: 0, seeded: 0, sent: 0, closed: 0, failed: 0 };
+    if (!TELEGRAM_ON || !TELEGRAM_DAILY_ON) return out;
+    type DailyRow = { id: Id<"telegramDaily">; chatId: string; parts: string[]; lastSentDay: string | null; lastBulletin: string | null };
+    const rows: DailyRow[] = [];
+    let cursor: string | null = null;
+    for (let pages = 0; pages < MAX_PAGES; pages++) {
+      const page: { rows: DailyRow[]; cursor: string; isDone: boolean } = await ctx.runQuery(internal.telegramDaily.openRows, { cursor });
+      rows.push(...page.rows);
+      if (page.isDone) break;
+      cursor = page.cursor;
+    }
+    out.checked = rows.length;
+    if (rows.length === 0) return out;
+    const got = await dailyParts();
+    if (!got) {
+      await recordError(ctx, "action", "telegramSend.sweepDaily", new Error("the site's daily figures didn't answer")).catch(() => undefined);
+      return out;
+    }
+    const day = got.day;
+    const counted = await ctx.runQuery(internal.telegramDaily.timelinesToday, { day });
+    const parts: DailyPartText[] = [...got.parts];
+    if (counted) {
+      const bits = [
+        counted.timelines ? `${counted.timelines.toLocaleString("en-US")} green card timeline${counted.timelines === 1 ? "" : "s"} shared` : null,
+        counted.consulates ? `${counted.consulates.toLocaleString("en-US")} consulate report${counted.consulates === 1 ? "" : "s"} posted` : null,
+      ].filter(Boolean);
+      parts.push({ part: "timelines", text: `From people waiting: ${bits.join(" and ")} today.`, url: `${SITE_URL}/green-card-timelines` });
+    }
+    const bulletin = parts.find((p) => p.part === "bulletin")?.key ?? null;
+
+    let run: Run | null = null;
+    let held = 0;
+    for (const r of rows) {
+      if (r.lastSentDay === day) continue;
+      const text = dailyMessage(day, parts, r.parts, r.lastBulletin);
+      if (!text) continue;
+      if (!run) {
+        const token = await tokenReady(ctx, "telegramSend.sweepDaily");
+        if (!token) return out;
+        run = new Run(ctx, token, "telegramSend.sweepDaily.delivery");
+      }
+      if (out.sent >= TELEGRAM_SEND_CAP || run.flooded) {
+        held = 1;
+        break;
+      }
+      const told = r.parts.includes("bulletin") && bulletin && bulletin !== r.lastBulletin ? bulletin : null;
+      const claim = await ctx.runMutation(internal.telegramDaily.claimDaily, { id: r.id, day, bulletin: told });
+      if (claim.spent) {
+        log.error("the day's Telegram messages are spent; evening messages wait for the next run", out);
+        held = 1;
+        break;
+      }
+      if (!claim.send) continue;
+      const outcome = await run.send(r.chatId, text);
+      if (outcome.outcome === "sent") {
+        out.sent++;
+        await ctx.runMutation(internal.telegramDaily.dailyDelivered, { id: r.id }).catch(() => undefined);
+      } else if (outcome.outcome === "gone") {
+        out.closed++;
+      } else {
+        out.failed++;
+        await ctx.runMutation(internal.telegramDaily.unclaimDaily, {
+          id: r.id,
+          day,
+          lastSentDay: r.lastSentDay,
+          lastBulletin: r.lastBulletin,
+          count: counts5(outcome),
+        });
+      }
+    }
+    log.info("daily Telegram sweep", out);
+    await countRun(ctx, "telegram", { ...out, held });
+    return out;
+  },
+});
+

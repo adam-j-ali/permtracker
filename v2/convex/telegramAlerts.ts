@@ -41,6 +41,8 @@ import { frontierFor, isPlausibleFilingMonth } from "./queueAlerts";
 import { isQueue, queueValidator } from "./queuePushAlerts";
 import { internal } from "./_generated/api";
 import { easternDay } from "./lib/time";
+import { dailyReply, parseDailyArgs, TELEGRAM_DAILY_ON, type DailyPart } from "./lib/telegramDailyParts";
+import { closeDailyForChat } from "./telegramDaily";
 
 /**
  * Alerts by Telegram, beside email: a DOL case's status, a USCIS receipt's, a receipt block's news and a visa bulletin
@@ -377,6 +379,28 @@ export const helpChat = internalMutation({
   },
 });
 
+/** /daily: turn the evening message on or off, or change its parts (convex/lib/telegramDailyParts.ts). A closed row
+ * keeps its parts, so turning it back on keeps the chat's choice. */
+export const dailyChat = internalMutation({
+  args: { ...chatArgs, text: v.string() },
+  returns: replyResult,
+  handler: async (ctx, a) => {
+    if (!TELEGRAM_ON || !TELEGRAM_DAILY_ON) return { reply: null };
+    if (a.chatHash.length !== 64 || !chatIdOk(a.chatId) || a.text.length > 200) return { reply: null };
+    const say = async (text: string) => ({ reply: (await mayReply(ctx, a.chatHash)) ? text : null });
+    const row = await ctx.db.query("telegramDaily").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).first();
+    const asked = parseDailyArgs(a.text, row ? (row.parts as DailyPart[]) : null);
+    if ("error" in asked) return await say(asked.error);
+    if (!asked.on) {
+      if (row && row.closedAt === undefined) await ctx.db.patch(row._id, { closedAt: Date.now() });
+      return await say(dailyReply(false, asked.parts));
+    }
+    if (row) await ctx.db.patch(row._id, { parts: asked.parts, closedAt: undefined, failures: 0 });
+    else await ctx.db.insert("telegramDaily", { chatId: a.chatId, parts: asked.parts, createdAt: Date.now(), failures: 0 });
+    return await say(dailyReply(true, asked.parts));
+  },
+});
+
 /** /stop: close every follow of the chat. Works whatever the switch says, so nobody is left without a way out. */
 export const stopChat = internalMutation({
   args: { chatId: v.string(), chatHash: v.string() },
@@ -386,6 +410,7 @@ export const stopChat = internalMutation({
     const rows = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
     let closed = 0;
     for (const r of rows) if (await closeFollow(ctx, r)) closed++;
+    if (await closeDailyForChat(ctx, a.chatId)) closed++;
     const reply = (await mayReply(ctx, a.chatHash)) ? (closed > 0 ? STOPPED_REPLY : NOTHING_TO_STOP_REPLY) : null;
     return { reply, closed };
   },
@@ -399,6 +424,7 @@ export const closeChat = internalMutation({
     const rows = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
     let closed = 0;
     for (const r of rows) if (await closeFollow(ctx, r)) closed++;
+    if (await closeDailyForChat(ctx, a.chatId)) closed++;
     return closed;
   },
 });
