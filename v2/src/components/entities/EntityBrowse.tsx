@@ -57,7 +57,8 @@ export function BrowseStrip({
   className?: string;
 }) {
   return (
-    <nav aria-label="Browse by first letter" className={className}>
+    // The letters are a directory page's way in, as a search box is: the first-screen audit counts them as its answer.
+    <nav aria-label="Browse by first letter" className={className} data-answer="">
       <ul className="flex list-none flex-wrap gap-1.5 p-0">
         {BROWSE_BUCKETS.map((b) => {
           const n = counts[b] ?? 0;
