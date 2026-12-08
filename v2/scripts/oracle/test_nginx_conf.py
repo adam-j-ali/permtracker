@@ -672,8 +672,8 @@ def run(conf_text: str) -> None:
     # $uri of a turned-away request is the busy page's /503.html; the defense
     # needs the page the visitor asked for (Oct 12 2026).
     check("defend: the path is the one asked for, not the busy page's", fmt is not None and '"$uri"' not in fmt.group(1))
-    check("defense log records whether a request is a pre-load",
-          fmt is not None and fmt.group(1).endswith('"$http_user_agent" $http_next_router_prefetch'))
+    check("defense log records whether a request is a pre-load, then whether it carried the audit key",
+          fmt is not None and fmt.group(1).endswith('"$http_user_agent" $http_next_router_prefetch $pt_audit'))
 
     # A recruitment record shared by link opens to anyone holding the key in its
     # path (/share/recruitment/<key>), and the Privacy Policy says only a one-way
@@ -849,7 +849,8 @@ def probe() -> None:
         "assistants refused instead of paced": good.replace("zone=pt_assist burst=60 delay=8", "zone=pt_assist burst=60 nodelay", 1),
         "every crawler counted as an assistant": good.replace('"~*(ChatGPT-User|Claude-User|', '"~*(bot|ChatGPT-User|Claude-User|', 1),
         "pre-load cap counts every request": good.replace('{ "1" prefetch; default ""; }', '{ default prefetch; }', 1),
-        "defense log loses the pre-load flag": good.replace(' $http_next_router_prefetch\';', "';", 1),
+        "defense log loses the pre-load flag": good.replace(' $http_next_router_prefetch $pt_audit\';', " $pt_audit';", 1),
+        "defense log loses the audit flag": good.replace(' $http_next_router_prefetch $pt_audit\';', " $http_next_router_prefetch';", 1),
         "refusal views no longer logged": good.replace("        access_log /var/log/permtracker-busy/seen.log pt_busy_seen;\n", "", 1),
         "refusal-view log loses the status": good.replace("'$time_iso8601 $status $remote_addr", "'$time_iso8601 $remote_addr", 1),
         "counting image answered before its limit": good.replace("        empty_gif;\n    }", "        return 204;\n    }", 1),

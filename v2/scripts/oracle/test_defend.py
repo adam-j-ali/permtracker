@@ -76,6 +76,16 @@ src = d.find_source(d.page_requests(isp, NOW - 300), NOW)
 check("on a home ISP, the browser label is the source instead", src and src["kind"] == "ua" and src["value"] == SCRAPER, str(src))
 bots = [dl(NOW - i % 200, asn=15169, bot="true", ua="Googlebot") for i in range(900)] + [dl(NOW - i % 200) for i in range(100)]
 check("verified crawlers are never the source", d.find_source(d.page_requests(bots, NOW - 300), NOW) is None)
+# Our own page checks carry the audit key, which nginx verifies and logs as the line's last field (Dec 8 2026: the
+# daily monitor ran from GitHub's runners on Microsoft's network, AS8075, and the defense challenged the whole network).
+MONITOR = "Mozilla/5.0 (permtracker glue audit)"
+ours = [dl(NOW - i % 200, asn=8075, ua=MONITOR) + " - 1" for i in range(500)] + [dl(NOW - i % 200) for i in range(200)]
+check("our own key-verified checks are never the source", d.find_source(d.page_requests(ours, NOW - 300), NOW) is None,
+      str(d.find_source(d.page_requests(ours, NOW - 300), NOW)))
+faked = [dl(NOW - i % 200, asn=8075, ua=MONITOR) + " - -" for i in range(500)] + [dl(NOW - i % 200) for i in range(200)]
+src = d.find_source(d.page_requests(faked, NOW - 300), NOW)
+check("our checks' label without the key is still the source", src and src["kind"] == "asn" and src["value"] == 8075, str(src))
+check("a line from before the key field still reads", len(d.page_requests([dl(NOW - 10) + " -"], NOW - 300)) == 1)
 spread = [dl(NOW - i % 200, asn=1000 + i % 10, ua=f"UA {i % 10}") for i in range(900)]
 check("no network or label at 30% means no single source", d.find_source(d.page_requests(spread, NOW - 300), NOW) is None)
 check("a label is quoted safely in the rule", d.rule_expression({"kind": "ua", "value": 'a"b\\c'}) == 'http.user_agent eq "a\\"b\\\\c"')

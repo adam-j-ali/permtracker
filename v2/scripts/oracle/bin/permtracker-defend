@@ -155,8 +155,8 @@ NOT_PERSON = re.compile(
     r"bot|crawl|spider|slurp|externalagent|externalhit|fetcher|headless|lighthouse|python|curl|wget|"
     r"httpclient|java/|go-http|node-fetch|axios|okhttp|scrapy|playwright|puppeteer|phantom", re.I)
 # nginx pt_defend: $msec $status $http_x_pt_asn $http_x_pt_verified_bot "$request_uri" "$http_user_agent"
-# $http_next_router_prefetch (the last field since Oct 20 2026; older lines lack it)
-DEFEND_LINE = re.compile(r'^(\d+(?:\.\d+)?) (\d{3}) (\S+) (\S+) "([^"]*)" "(.*)"(?: (\S+))?$')
+# $http_next_router_prefetch (since Oct 20 2026) $pt_audit (since Dec 8 2026; older lines lack one or both)
+DEFEND_LINE = re.compile(r'^(\d+(?:\.\d+)?) (\d{3}) (\S+) (\S+) "([^"]*)" "(.*)"(?: (\S+))?(?: (\S+))?$')
 # A browser running the site's scripts sends analytics beacons; a scraper that
 # only fetches pages sends none. A browser label that sends at least this many
 # beacons per page it asks for is people, and is never challenged as a label
@@ -202,7 +202,9 @@ def page_requests(lines: list[str], since: float) -> list[tuple[float, int, int 
         if t < since or STATIC.match(path) or path.startswith("/ingest") or m.group(7) == "1":
             continue
         asn = int(m.group(3)) if m.group(3).isdigit() else None
-        out.append((t, int(m.group(2)), asn, m.group(4) == "true", m.group(6), path))
+        # Our own page checks carry the audit key nginx verifies: counted like a verified crawler, never a source.
+        ours = m.group(8) == "1"
+        out.append((t, int(m.group(2)), asn, m.group(4) == "true" or ours, m.group(6), path))
     return out
 
 
