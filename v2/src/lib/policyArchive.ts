@@ -12,7 +12,7 @@ import type { PolicyFeed } from "@/lib/policyFeed";
  */
 
 /** How many of each list's newest the page draws as full rows. */
-export const ARCHIVE_LEAD = { agencies: 8, decisions: 6 } as const;
+export const ARCHIVE_LEAD = { agencies: 8, decisions: 6, refugee: 6 } as const;
 
 export type ArchiveList = keyof typeof ARCHIVE_LEAD;
 
@@ -46,7 +46,8 @@ export function archiveLine(n: PolicyNotice): ArchiveLine {
 
 /** Which of the feed's lists each archive folds. */
 export function archiveItems(feed: PolicyFeed, list: ArchiveList): PolicyNotice[] {
-  return list === "agencies" ? feed.announcements : feed.decisions;
+  if (list === "agencies") return feed.announcements;
+  return list === "refugee" ? feed.refugee : feed.decisions;
 }
 
 export function archiveBook(feed: PolicyFeed): ArchiveBook {
@@ -54,5 +55,5 @@ export function archiveBook(feed: PolicyFeed): ArchiveBook {
     Object.fromEntries(
       foldArchive(archiveItems(feed, list), ARCHIVE_LEAD[list]).years.map(({ year, notices }) => [year, notices.map(archiveLine)]),
     );
-  return { agencies: book("agencies"), decisions: book("decisions") };
+  return { agencies: book("agencies"), decisions: book("decisions"), refugee: book("refugee") };
 }

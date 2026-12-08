@@ -99,6 +99,7 @@ export default async function PolicyChangesPage() {
     [...feed.filed.map((d) => d.piFiled ?? d.publicationDate), ...feed.signed.map((d) => d.publicationDate)].sort().pop() ?? null);
   push(ledger.announcements, "agency announcements", "#agencies", feed.announcements[0]?.publicationDate ?? null);
   push(ledger.decisions, "court and BALCA decisions", "#decisions", feed.decisions[0]?.publicationDate ?? null);
+  push(ledger.refugee, "refugee and asylum rulings", "#refugee-asylum-rulings", feed.refugee[0]?.publicationDate ?? null);
   push(ledger.bills, "bills in Congress", "#congress", feed.bills[0] ? (feed.bills[0].dates ?? feed.bills[0].publicationDate) : null);
   const earlier = strip.earlierRegister + strip.earlierAnnouncements;
   const coming = [...feed.filed, ...feed.signed];
@@ -209,6 +210,18 @@ export default async function PolicyChangesPage() {
             </section>
           ) : null}{" "}
 
+          {feed.refugee.length > 0 ? (
+            <section className="mt-12" id="refugee-asylum-rulings">
+              <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">Refugee and asylum rulings</h2>{" "}
+              <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+                {feed.refugee.length} federal court rulings on refugee and asylum policy, newest first: suits that
+                challenge a rule or a practice for a whole group, kept apart from the work-visa decisions above. A
+                person named in a case is shown by initials.
+              </p>{" "}
+              <OflcArchive feed={feed} list="refugee" today={today} />
+            </section>
+          ) : null}{" "}
+
           {feed.bills.length > 0 ? (
             <section className="mt-12" id="congress">
               <h2 className="font-heading text-2xl font-bold tracking-tight sm:text-3xl">In Congress</h2>{" "}
@@ -254,8 +267,11 @@ export default async function PolicyChangesPage() {
                     "the current Congress are kept when the title names a work visa or an employment-based green " +
                     "card. Federal court opinions come from CourtListener when the passage that matched names " +
                     "labor certification, H-1B, H-2A, H-2B, I-140, ETA 9089, an employment-based category or the " +
-                    "visa bulletin, from federal courts only. Criminal cases and petitions for review of removal " +
-                    "orders are left out. BALCA's decisions are OALJ's own lists: every en banc PERM decision, and " +
+                    "visa bulletin, from federal courts only. Refugee and asylum rulings come from a second " +
+                    "CourtListener search, for opinions that name refugees or asylum beside a class or an " +
+                    "Administrative Procedure Act claim, and are listed in their own section. Criminal cases and " +
+                    "petitions for review of removal orders are left out of both. BALCA's decisions are OALJ's " +
+                    "own lists: every en banc PERM decision, and " +
                     "prevailing wage, H-2A and H-2B appeals decided since October 2024. A person named in a case " +
                     "is shown by initials. The comment count beside an open proposed rule is regulations.gov's " +
                     "count of comments posted, which trails what people have sent while the agency screens them. " +

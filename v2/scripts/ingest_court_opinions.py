@@ -128,6 +128,21 @@ STRICT = re.compile(
     r"^(labor certification|H-1B|H-2A|H-2B|I-140|ETA[- ]9089|employment-based|EB-[23]|visa bulletin"
     r"|immigrant visa interviews?|public charge)$", re.I)
 
+# Refugee and asylum rulings, asked as a second search and listed apart on the policy page, so the work-visa
+# list keeps its measured precision. A plain "asylum" or "refugee" is in nearly every removal case; beside a class
+# or an Administrative Procedure Act claim it's a challenge to a policy. Measured Dec 7 2026 over four months of
+# federal opinions: paired with class certification, 11 rulings, all but one a refugee or asylum policy suit
+# (D.V.D., L.G.M.L., Garcia Ramirez, W.M.M., Padilla); paired with the APA, 27, its petitions for review of
+# removal orders dropped below.
+REFUGEE_TOPIC = "Refugees and asylum"
+REFUGEE_TERMS = ("refugee", "refugees", "asylum")
+REFUGEE_WITH = ("class certification", "certify a class", "certified class", "Administrative Procedure Act")
+REFUGEE_QUERY = ("(" + " OR ".join(f'"{t}"' for t in REFUGEE_TERMS) + ") AND ("
+                 + " OR ".join(f'"{t}"' for t in REFUGEE_WITH) + ")")
+REFUGEE_STRICT = re.compile(
+    r"^(refugees?|asylum|class certification|certify a class|certified class|administrative procedure act)$", re.I)
+ATTORNEY_GENERAL = re.compile(r"\bAttorney General\b", re.I)
+
 FEDERAL_JURISDICTIONS = {"F", "FD"}  # appellate and district (CourtListener's codes); FS is a board
 FEDERAL_COURT = re.compile(
     r"^(Supreme Court of the United States|Court of Appeals for the (First|Second|Third|Fourth|Fifth|Sixth"
@@ -209,6 +224,12 @@ def keep_result(item: dict) -> tuple[bool, str]:
         last = cc._bare(cc._words(rest)[-1]) if cc._words(rest) else ""
         if last in ATTORNEYS_GENERAL:
             return False, "a petition for review of a removal order"
+    if item.get("refugee"):
+        if ATTORNEY_GENERAL.search(rest):
+            return False, "a petition for review of a removal order"
+        if not any(REFUGEE_STRICT.match(m) for m in marks(item["snippet"])):
+            return False, "the refugee or asylum words aren't in the matched passage"
+        return True, ""
     hits = [m for m in marks(item["snippet"]) if STRICT.match(m)]
     if not hits:
         return False, "the visa words aren't in the matched passage"
@@ -238,6 +259,9 @@ def build(item: dict, ruling: str | None = None) -> tuple[dict, cc.Caption, list
     cap = cc.caption_rule(item["name"], context="court", year=int(item["day"][:4]), ruling=ruling)
     abstract, unsafe = cc.safe_abstract(excerpt(item["snippet"]), cap)
     docket = re.sub(r"^(Civil Action|Civil|Case|Docket)\s+No\.?\s*", "", item.get("docket") or "", flags=re.I)
+    topics = topics_of(cap.text, excerpt(item["snippet"]))
+    if item.get("refugee") and REFUGEE_TOPIC not in topics:
+        topics.append(REFUGEE_TOPIC)
     citation = item["citations"][0] if item.get("citations") else (f"No. {docket}" if docket else None)
     row = {
         "document_number": f"cl-{item['id']}",
@@ -247,7 +271,7 @@ def build(item: dict, ruling: str | None = None) -> tuple[dict, cc.Caption, list
         "abstract": abstract,
         "html_url": f"{SITE}/opinion/{item['id']}/{slug(cap.text)}/",
         "agencies": [item["court"]],
-        "topics": topics_of(cap.text, excerpt(item["snippet"])),
+        "topics": topics,
         "citation": citation,
     }
     return row, cap, unsafe
@@ -257,10 +281,10 @@ def build(item: dict, ruling: str | None = None) -> tuple[dict, cc.Caption, list
 # Reading
 # ---------------------------------------------------------------------------
 
-def search_url(today: str, days: int = WINDOW_DAYS) -> str:
+def search_url(today: str, days: int = WINDOW_DAYS, query: str = QUERY) -> str:
     after = (dt.date.fromisoformat(today) - dt.timedelta(days=days)).isoformat()
     return API + "?" + urllib.parse.urlencode(
-        {"q": QUERY, "type": "o", "order_by": "dateFiled desc", "highlight": "on", "filed_after": after})
+        {"q": query, "type": "o", "order_by": "dateFiled desc", "highlight": "on", "filed_after": after})
 
 
 class TokenRefused(Exception):
@@ -314,14 +338,15 @@ class Read:
 
 
 def read_pages(fetch=fetch_url, sleep=time.sleep, *, stored: set[str] | None = None,
-               pages: int | None = None, token: str | None = None, save_to: str | None = None) -> Read:
+               pages: int | None = None, token: str | None = None, save_to: str | None = None,
+               query: str = QUERY) -> Read:
     """Newest first. Stops at a page holding an opinion already stored,
     after `pages` when given, else after one page (CATCHUP_PAGES while
     nothing on them is stored)."""
     out = Read()
     stored = stored or set()
     limit = pages if pages else CATCHUP_PAGES
-    url: str | None = search_url(et_today(), WALK_DAYS if pages else WINDOW_DAYS)
+    url: str | None = search_url(et_today(), WALK_DAYS if pages else WINDOW_DAYS, query)
     notes = []
     while url and out.pages < limit:
         if out.pages:
@@ -337,7 +362,8 @@ def read_pages(fetch=fetch_url, sleep=time.sleep, *, stored: set[str] | None = N
                 text = fetch(url, sleep, None)
             if save_to:
                 os.makedirs(save_to, exist_ok=True)
-                with open(os.path.join(save_to, f"page{out.pages + 1}.json"), "w", encoding="utf-8") as f:
+                prefix = "refugee-" if query == REFUGEE_QUERY else ""
+                with open(os.path.join(save_to, f"{prefix}page{out.pages + 1}.json"), "w", encoding="utf-8") as f:
                     f.write(text)
             items, nxt, _ = parse_answer(text)
         except LostStructure as e:
@@ -357,6 +383,9 @@ def read_pages(fetch=fetch_url, sleep=time.sleep, *, stored: set[str] | None = N
                 out.warned, out.note = True, f"page {out.pages + 1} unread ({describe(e)})"
             break
         out.pages += 1
+        if query == REFUGEE_QUERY:
+            for i in items:
+                i["refugee"] = True
         out.items.extend(items)
         url = nxt
         if not pages and any(f"cl-{i['id']}" in stored for i in items):
@@ -390,15 +419,17 @@ def ran_recently(db, now: float | None = None) -> bool:
     return newest is not None and now_ms - int(newest) < MIN_GAP_HOURS * 3600 * 1000
 
 
-def sort_items(items: list[dict], rulings: dict[str, str]) -> tuple[list[dict], list[tuple[dict, str, str]], dict]:
-    """(rows for the page, rows to hold with caption and reason, counts)."""
+def sort_items(items: list[dict], rulings: dict[str, str], skip: set | None = None,
+               ) -> tuple[list[dict], list[tuple[dict, str, str]], dict]:
+    """(rows for the page, rows to hold with caption and reason, counts). `skip` holds the ids the work-visa
+    search already kept or held, so a ruling both searches found stays in the work-visa list."""
     rows, held = [], []
     counts: dict = {"read": len(items), "kept": 0, "held": 0, "dropped": {}, "abstracts_dropped": 0}
-    seen = set()
+    seen = {str(x) for x in skip or ()}
     for i in items:
-        if i["id"] in seen:
+        if str(i["id"]) in seen:
             continue
-        seen.add(i["id"])
+        seen.add(str(i["id"]))
         ok, why = keep_result(i)
         if not ok:
             counts["dropped"][why] = counts["dropped"].get(why, 0) + 1
@@ -415,9 +446,25 @@ def sort_items(items: list[dict], rulings: dict[str, str]) -> tuple[list[dict], 
     return rows, held, counts
 
 
-def finish(db, got: Read, started: float, dry_run: bool) -> int:
+def finish(db, got: Read, started: float, dry_run: bool, ref: Read | None = None) -> int:
     rulings = {k: v["decision"] for k, v in cc.held_rows(db, SOURCE).items() if v.get("decision")} if db else {}
     rows, held, counts = sort_items(got.items, rulings) if got.status == "ok" else ([], [], {})
+    ref_note, ref_trouble = "", False
+    if got.status == "ok" and ref is not None:
+        if ref.status == "ok":
+            taken = {r["document_number"].removeprefix("cl-") for r in rows} | {
+                row["document_number"].removeprefix("cl-") for row, _c, _w in held}
+            rrows, rheld, rcounts = sort_items(ref.items, rulings, skip=taken)
+            rows, held = rows + rrows, held + rheld
+            counts["kept"] += rcounts["kept"]
+            counts["held"] += rcounts["held"]
+            counts["abstracts_dropped"] += rcounts["abstracts_dropped"]
+            ref_note = (f"refugee and asylum: {rcounts['kept']} kept, {rcounts['held']} held of {rcounts['read']}, "
+                        f"dropped {rcounts['dropped'] or 'none'}")
+            if ref.warned:
+                ref_trouble, ref_note = True, f"{ref_note}; refugee and asylum search: {ref.note}"
+        else:
+            ref_trouble, ref_note = True, f"refugee and asylum search unread: {ref.note}"
     if got.status == "refused":
         log(f"::warning::{got.note}")
     elif got.status == "broken":
@@ -426,7 +473,7 @@ def finish(db, got: Read, started: float, dry_run: bool) -> int:
         log(f"{counts['read']} opinions on {got.pages} page(s) ({got.requests} requests): {counts['kept']} kept, "
             f"{counts['held']} held for review, dropped {counts['dropped'] or 'none'}; "
             f"{counts['abstracts_dropped']} abstracts dropped as possibly naming someone"
-            + (f"; {got.note}" if got.note else ""))
+            + (f"; {got.note}" if got.note else "") + (f"; {ref_note}" if ref_note else ""))
     if dry_run:
         for r in rows[:30]:
             log(f"  {r['publication_date']}  {r['agencies'][0][:40]:40}  {r['title'][:70]}")
@@ -450,15 +497,17 @@ def finish(db, got: Read, started: float, dry_run: bool) -> int:
     if got.status == "ok":
         note = (f"{counts['kept']} kept, {counts['held']} held of {counts['read']} on {got.pages} page(s), "
                 f"{written} written" + (f", {held_written} newly held" if held_written else "")
-                + (f"; {got.note}" if got.note else ""))
+                + (f"; {got.note}" if got.note else "") + (f"; {ref_note}" if ref_note else ""))
     if written and expire_policy_page(log) is False:
         note += "; policy page refresh refused"
     if got.status == "broken":
         record_run(db, SCRIPT, status="failed", rows_written=0, note=note, started_at=started)
         return 1
-    if got.status == "refused" or got.warned or held_written:
+    if got.status == "refused" or got.warned or held_written or ref_trouble:
         if got.warned:
             log(f"::warning::{got.note}")
+        if ref_trouble:
+            log(f"::warning::{ref_note}")
         if held_written:
             log(f"::warning::{held_written} caption(s) held for review (--held)")
         record_run(db, SCRIPT, status="ok", rows_written=written, note=note, started_at=started)
@@ -482,9 +531,13 @@ def run(db=None, *, fetch=fetch_url, sleep=time.sleep, dry_run: bool = False, fr
         except LostStructure as e:
             got.status, got.note = "broken", str(e)
     else:
-        got = read_pages(fetch, sleep, stored=stored_ids(None if dry_run else db), pages=pages, token=token,
-                         save_to=save_to)
-    return finish(None if dry_run else db, got, started, dry_run)
+        stored = stored_ids(None if dry_run else db)
+        got = read_pages(fetch, sleep, stored=stored, pages=pages, token=token, save_to=save_to)
+    ref = None
+    if not from_file and got.status != "broken":
+        sleep(PAGE_GAP_S)
+        ref = read_pages(fetch, sleep, stored=stored, pages=pages, token=token, save_to=save_to, query=REFUGEE_QUERY)
+    return finish(None if dry_run else db, got, started, dry_run, ref)
 
 
 def show_held(db) -> int:

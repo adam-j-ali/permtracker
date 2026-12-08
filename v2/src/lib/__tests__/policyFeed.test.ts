@@ -12,11 +12,15 @@ import {
   commentWindow,
   effectiveState,
   feedLedger,
+  FILING_TYPE,
   foldCorrections,
+  REFUGEE_TOPIC,
   STRIP_PAD,
   STRIP_W,
 } from "@/lib/policyFeed";
 import type { PolicyNotice } from "@/lib/db/policyNotices";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 function n(over: Partial<PolicyNotice> & { documentNumber: string; publicationDate: string }): PolicyNotice {
   return {
@@ -152,7 +156,7 @@ describe("feedLedger", () => {
     ]);
     expect(feedLedger(feed, TODAY)).toEqual({
       rules: 1, proposed: 2, proposedOpen: 1, notices: 1, presidential: 0, coming: 0, announcements: 2,
-      announcementsSince: "2019-01-04", bills: 0, decisions: 0, earliest: "2026-03-27", newest: "2026-09-11",
+      announcementsSince: "2019-01-04", bills: 0, decisions: 0, refugee: 0, earliest: "2026-03-27", newest: "2026-09-11",
     });
   });
 });
@@ -258,5 +262,31 @@ describe("court and BALCA decisions", () => {
     expect(feed.announcements).toEqual([]);
     expect(feedLedger(feed, TODAY).decisions).toBe(2);
     expect(buildStrip(feed, TODAY).register.map((m) => m.documentNumber)).toEqual(["2026-1"]);
+  });
+});
+
+describe("refugee and asylum rulings", () => {
+  it("get their own list, apart from the work-visa decisions; only rulings and filings move there", () => {
+    // Arrange
+    const ruling = n({ documentNumber: "cl-9", publicationDate: "2026-12-04", type: COURT_TYPE, topics: [REFUGEE_TOPIC] });
+    const filing = n({ documentNumber: "dk-9", publicationDate: "2026-12-05", type: FILING_TYPE, topics: [REFUGEE_TOPIC] });
+    const work = n({ documentNumber: "cl-1", publicationDate: "2026-12-06", type: COURT_TYPE, topics: ["H-1B"] });
+    const rule = n({ documentNumber: "2026-9", publicationDate: "2026-12-01", topics: [REFUGEE_TOPIC] });
+    // Act
+    const feed = buildFeed([ruling, work, rule, filing], TODAY);
+    // Assert
+    expect(feed.refugee.map((d) => d.documentNumber)).toEqual(["dk-9", "cl-9"]);
+    expect(feed.decisions.map((d) => d.documentNumber)).toEqual(["cl-1"]);
+    expect(feed.register.map((d) => d.documentNumber)).toEqual(["2026-9"]);
+    expect(feedLedger(feed, TODAY).refugee).toBe(2);
+  });
+
+  it("go by one topic name, the same as the court reader writes", () => {
+    const reader = readFileSync(join(process.cwd(), "scripts/ingest_court_opinions.py"), "utf8");
+    expect(reader).toContain(`REFUGEE_TOPIC = "${REFUGEE_TOPIC}"`);
+    const followed = JSON.parse(readFileSync(join(process.cwd(), "scripts/data/court_dockets.json"), "utf8")) as {
+      dockets: Array<{ topic?: string }>;
+    };
+    for (const d of followed.dockets) if (d.topic !== undefined) expect(d.topic).toBe(REFUGEE_TOPIC);
   });
 });

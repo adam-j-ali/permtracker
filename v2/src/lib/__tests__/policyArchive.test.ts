@@ -71,13 +71,14 @@ describe("archiveLine", () => {
 });
 
 describe("archiveBook", () => {
-  const feed = { register: [], filed: [], signed: [], bills: [], announcements: ITEMS, decisions: ITEMS.slice(0, 7) } as unknown as PolicyFeed;
+  const feed = { register: [], filed: [], signed: [], bills: [], announcements: ITEMS, decisions: ITEMS.slice(0, 7),
+    refugee: ITEMS.slice(0, 8) } as unknown as PolicyFeed;
 
   it("holds every folded line of both lists by year, and none of the rows the page draws", () => {
     // Act
     const book = archiveBook(feed);
     // Assert
-    expect(Object.keys(book).sort()).toEqual(["agencies", "decisions"]);
+    expect(Object.keys(book).sort()).toEqual(["agencies", "decisions", "refugee"]);
     const agencies = foldArchive(ITEMS, ARCHIVE_LEAD.agencies);
     for (const y of agencies.years) {
       expect(book.agencies[y.year]).toEqual(y.notices.map(archiveLine));
@@ -86,6 +87,8 @@ describe("archiveBook", () => {
     for (const lines of Object.values(book.agencies)) for (const [id] of lines) expect(drawn.has(id)).toBe(false);
     // Decisions lead with six: the seventh is folded under its year.
     expect(book.decisions).toEqual({ "2025": [archiveLine(ITEMS[6]!)] });
+    // Refugee and asylum rulings lead with six too: the seventh and eighth are folded.
+    expect(Object.values(book.refugee).flat()).toEqual([archiveLine(ITEMS[6]!), archiveLine(ITEMS[7]!)]);
   });
 
   it("is plain data: every line four strings", () => {
