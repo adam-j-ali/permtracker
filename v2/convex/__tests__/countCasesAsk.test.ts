@@ -2,7 +2,8 @@
  * "Count my cases in the public figures" is off until a person switches it on (Privacy Policy; USCIS's attestation
  * wants active consent for any disclosure, de-identified data included). The app asks once, on the dashboard, an
  * account that has a saved case and hasn't chosen yet: Yes switches it on, Not now is never asked again, and a choice
- * made in Settings ends the asking too.
+ * made in Settings ends the asking too. An account holding more than three cases is most likely a firm keeping its
+ * clients' cases, which aren't its own to count, so it isn't asked (Settings still has the switch).
  */
 import { describe, it, expect } from "vitest";
 
@@ -53,6 +54,15 @@ describe("asking once to count an account's cases", () => {
   it("a choice made in Settings ends the asking", async () => {
     const { user } = await setup(true);
     await user.mutation(api.users.setCountCaseDates, { on: false });
+    expect(await user.query(api.users.countCasesAsk, {})).toBe(false);
+  });
+
+  it("doesn't ask an account holding more than three cases, most likely a firm's clients", async () => {
+    const { t, user } = await setup(true);
+    for (const n of [2, 3, 4]) {
+      await user.mutation(api.cases.create, { employerName: `Acme ${n}`, beneficiaryIdentifier: `Person ${n}`, positionTitle: "Engineer" });
+    }
+    await finishScheduledFunctions(t);
     expect(await user.query(api.users.countCasesAsk, {})).toBe(false);
   });
 

@@ -36,6 +36,7 @@ describe("CountCasesAsk", () => {
     expect(screen.getByRole("heading", { name: /count your cases in the public wait times/i })).toBeInTheDocument();
     expect(screen.getByText(/never your case, name, employer or case number/i)).toBeInTheDocument();
     expect(screen.getByText(/a family-based case can hold a relative/i)).toBeInTheDocument();
+    expect(screen.getByText(/a client.s case is the client.s/i)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /how it.s handled/i })).toHaveAttribute("href", "/privacy#counted-cases");
   });
 

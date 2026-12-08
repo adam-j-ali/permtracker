@@ -58,8 +58,8 @@ export default function CountCasesToggle() {
             <KeepWhole>
               {"The dates on your cases (when each step was filed and decided), the I-140's category and premium " +
                 "processing count toward the waits on the site's public pages. No name, employer, job, case number " +
-                "or note is shared, and no case is ever listed or shown on its own. Switch it off and they leave " +
-                "the figures within the hour."}
+                "or note is shared, and no case is ever listed or shown on its own. A case you keep for a client " +
+                "or a relative counts only with their agreement. Switch it off and they leave the figures within the hour."}
             </KeepWhole>{" "}
             <Link href="/privacy#counted-cases" className="link">
               How it&apos;s handled

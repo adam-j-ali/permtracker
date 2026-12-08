@@ -53,7 +53,8 @@ export function CountCasesAsk() {
             <KeepWhole>
               {"Your cases' dates make the waits on our public pages more accurate for everyone at the same step. " +
                 "We only publish counts and times across many cases, never your case, name, employer or case number. " +
-                "A family-based case can hold a relative's dates, so count it only if they're comfortable with that. " +
+                "A family-based case can hold a relative's dates, and a client's case is the client's, so count those " +
+                "only with their agreement. " +
                 "You can change this any time in Settings."}
             </KeepWhole>{" "}
             <Link href="/privacy#counted-cases" className="link">

@@ -130,6 +130,9 @@ export const setCountCaseDates = mutation({
  * Get the current user's profile
  * Returns null if not authenticated or if profile doesn't exist
  */
+/** The most cases an account can hold and still be asked to count them (convex/users.ts, countCasesAsk). */
+const ASK_MAX_CASES = 3;
+
 /**
  * Whether the dashboard asks this account, once, to count its cases in the public figures: signed in, at least one
  * saved case, and no choice yet (not switched either way in Settings, not answered Not now). The switch stays off until
@@ -146,11 +149,14 @@ export const countCasesAsk = query({
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .unique();
     if (!profile || profile.countCaseDates !== undefined || profile.countCaseDatesAskedAt !== undefined) return false;
-    const aCase = await ctx.db
+    // One to three cases: a person's own, or a household's. More is most likely a firm keeping its clients' cases,
+    // which aren't the account holder's to count; Settings still has the switch, with the same warning.
+    const cases = await ctx.db
       .query("cases")
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
-      .first();
-    return aCase !== null;
+      .take(ASK_MAX_CASES + 1);
+    const own = cases.filter((c) => !c.isSample).length;
+    return own >= 1 && cases.length <= ASK_MAX_CASES;
   },
 });
 
