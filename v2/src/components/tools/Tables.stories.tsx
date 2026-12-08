@@ -25,7 +25,7 @@ const COLUMNS: SortColumn<Row>[] = [
 ];
 
 function SortedTable() {
-  const [sort, setSort] = useState<SortState>({ key: "filed", dir: "desc" });
+  const [sort, setSort] = useState<SortState>({ key: "filed", dir: -1 });
   return (
     <table className="w-full border-collapse text-left text-base">
       <caption className="sr-only">Sample cases, sortable by each column</caption>

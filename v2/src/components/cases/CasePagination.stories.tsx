@@ -277,6 +277,8 @@ export const Interactive: Story = {
 // ============================================================================
 
 export const AllVariants: Story = {
+  // The render draws its own variants; the args only satisfy the meta's required props.
+  args: { currentPage: 1, totalPages: 10, totalCount: 120, pageSize: 12 },
   render: () => (
     <div className="space-y-8 p-4">
       {/* Navigation States */}

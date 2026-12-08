@@ -9,6 +9,10 @@ const COHORTS = ["2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11
   cohortMonth,
   decided: Math.max(0, 12000 - i * 2200),
   totalReceived: 12500,
+  p25: 380,
+  p50: 420,
+  p75: 470,
+  p90: 520,
 }));
 
 const meta = {

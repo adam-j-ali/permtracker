@@ -63,7 +63,7 @@ type Story = StoryObj<typeof meta>;
 function daysFromToday(days: number): string {
   const date = new Date();
   date.setDate(date.getDate() + days);
-  return date.toISOString().split("T")[0];
+  return date.toISOString().slice(0, 10);
 }
 
 function daysAgo(days: number): string {

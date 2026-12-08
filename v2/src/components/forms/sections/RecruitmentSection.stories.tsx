@@ -6,7 +6,7 @@ import { addDays } from 'date-fns';
  * Format date to ISO string (YYYY-MM-DD)
  */
 function toISODate(date: Date): string {
-  return date.toISOString().split('T')[0];
+  return date.toISOString().slice(0, 10);
 }
 
 /**

@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 import { LimitsPanel, PeerList, RankLadder, ReliabilityBand, rateReliability, type PeerEntity } from "./EntityContext";
+import { EntityExplorer } from "./EntityExplorer";
+import { UscisAccountReader } from "./UscisAccountReader";
 
 /** An employer page's context: how far to trust its rate, its place in the ranking, similar employers, and what the
  *  figures can't say. Sample employers only, the reliability worked out by the site's own rule. */
@@ -69,3 +71,16 @@ export const WhatItCantSay: Story = {
     />
   ),
 };
+
+export const ExploreEmployers: Story = {
+  render: () => (
+    <EntityExplorer
+      kind="employer"
+      total={3}
+      listTotal={3}
+      rows={[1, 2, 3].map((rank) => ({ ...peer(rank, `Sample Employer ${rank}`, 900 - rank * 100, 10 + rank), code: null, recent12m: 300 - rank * 40 }))}
+    />
+  ),
+};
+
+export const ReadYourUscisAccount: Story = { render: () => <UscisAccountReader /> };

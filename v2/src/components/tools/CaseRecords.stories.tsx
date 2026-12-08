@@ -70,9 +70,9 @@ const TIMING = parseSeasonalTiming(
   }),
 ) as SeasonalTiming;
 
-export const SeasonalTiming: Story = {
+export const SeasonalCaseTiming: Story = {
   render: () => {
     const view = timingView({ caseNumber: "H-300-26276-000001", filingDate: "2026-10-03", firstDay: "2026-12-01", today: "2026-10-03", timing: TIMING });
-    return view ? <SeasonalTimingPanel view={view} firstDay="2026-12-01" filingDate="2026-10-03" /> : null;
+    return <>{view ? <SeasonalTimingPanel view={view} firstDay="2026-12-01" filingDate="2026-10-03" /> : null}</>;
   },
 };

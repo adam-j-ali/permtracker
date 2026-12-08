@@ -44,6 +44,8 @@ export const PWDStage: Story = {
     case: createCaseCardData({
       _id: mockCaseId(1),
       employerName: "Google Inc.",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "John Smith",
       caseStatus: "pwd",
       progressStatus: "filed",
@@ -74,6 +76,8 @@ export const RecruitmentStage: Story = {
     case: createCaseCardData({
       _id: mockCaseId(2),
       employerName: "Microsoft Corp.",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "Jane Doe",
       caseStatus: "recruitment",
       progressStatus: "under_review",
@@ -82,8 +86,6 @@ export const RecruitmentStage: Story = {
       isFavorite: true, // Favorite!
       calendarSyncEnabled: true,
       notes: "Recruitment ads posted on 12/15. Waiting for applicant responses.",
-      jobOrderStartDate: getDate(-20),
-      additionalRecruitmentEndDate: getDate(15),
       pwdFilingDate: getDate(-60),
       pwdDeterminationDate: getDate(-50),
       pwdExpirationDate: getDate(200),
@@ -106,6 +108,8 @@ export const ETA9089Stage: Story = {
     case: createCaseCardData({
       _id: mockCaseId(3),
       employerName: "Amazon LLC",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "Alice Johnson",
       caseStatus: "eta9089",
       progressStatus: "rfi_rfe",
@@ -119,8 +123,6 @@ export const ETA9089Stage: Story = {
       pwdFilingDate: getDate(-120),
       pwdDeterminationDate: getDate(-110),
       pwdExpirationDate: getDate(150),
-      jobOrderStartDate: getDate(-90),
-      additionalRecruitmentEndDate: getDate(-60),
       eta9089FilingDate: getDate(-30),
       eta9089WindowOpens: getDate(-30),
       _creationTime: Date.now() - 120 * 24 * 60 * 60 * 1000,
@@ -142,6 +144,8 @@ export const I140Stage: Story = {
     case: createCaseCardData({
       _id: mockCaseId(4),
       employerName: "Apple Inc.",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "Bob Williams",
       caseStatus: "i140",
       progressStatus: "filed",
@@ -153,8 +157,6 @@ export const I140Stage: Story = {
       pwdFilingDate: getDate(-180),
       pwdDeterminationDate: getDate(-170),
       pwdExpirationDate: getDate(50),
-      jobOrderStartDate: getDate(-150),
-      additionalRecruitmentEndDate: getDate(-120),
       eta9089FilingDate: getDate(-90),
       eta9089WindowOpens: getDate(-90),
       eta9089CertificationDate: getDate(-60),
@@ -183,6 +185,8 @@ export const WithUrgentDeadline: Story = {
     case: createCaseCardData({
       _id: mockCaseId(5),
       employerName: "Meta Platforms Inc.",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "Charlie Brown",
       caseStatus: "recruitment",
       progressStatus: "working",
@@ -192,7 +196,6 @@ export const WithUrgentDeadline: Story = {
       isProfessionalOccupation: true,
       calendarSyncEnabled: true,
       notes: "URGENT: Sunday ad placement deadline approaching!",
-      jobOrderStartDate: getDate(-10),
       pwdFilingDate: getDate(-40),
       pwdDeterminationDate: getDate(-35),
       pwdExpirationDate: getDate(200),
@@ -215,6 +218,8 @@ export const WithSoonDeadline: Story = {
     case: createCaseCardData({
       _id: mockCaseId(6),
       employerName: "Netflix Inc.",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "Diana Prince",
       caseStatus: "eta9089",
       progressStatus: "working",
@@ -226,8 +231,6 @@ export const WithSoonDeadline: Story = {
       pwdFilingDate: getDate(-80),
       pwdDeterminationDate: getDate(-70),
       pwdExpirationDate: getDate(180),
-      jobOrderStartDate: getDate(-60),
-      additionalRecruitmentEndDate: getDate(-30),
       eta9089WindowOpens: getDate(0),
       _creationTime: Date.now() - 80 * 24 * 60 * 60 * 1000,
       updatedAt: Date.now() - 1 * 24 * 60 * 60 * 1000,
@@ -248,6 +251,8 @@ export const WithActiveRFE: Story = {
     case: createCaseCardData({
       _id: mockCaseId(7),
       employerName: "Tesla Inc.",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "Eve Martinez",
       caseStatus: "i140",
       progressStatus: "rfi_rfe",
@@ -261,8 +266,6 @@ export const WithActiveRFE: Story = {
       pwdFilingDate: getDate(-200),
       pwdDeterminationDate: getDate(-190),
       pwdExpirationDate: getDate(30),
-      jobOrderStartDate: getDate(-170),
-      additionalRecruitmentEndDate: getDate(-140),
       eta9089FilingDate: getDate(-110),
       eta9089WindowOpens: getDate(-110),
       eta9089CertificationDate: getDate(-80),
@@ -287,6 +290,8 @@ export const WithAllBadges: Story = {
     case: createCaseCardData({
       _id: mockCaseId(8),
       employerName: "SpaceX",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "Frank Castle",
       caseStatus: "eta9089",
       progressStatus: "rfi_rfe",
@@ -300,8 +305,6 @@ export const WithAllBadges: Story = {
       pwdFilingDate: getDate(-100),
       pwdDeterminationDate: getDate(-90),
       pwdExpirationDate: getDate(80),
-      jobOrderStartDate: getDate(-80),
-      additionalRecruitmentEndDate: getDate(-50),
       eta9089FilingDate: getDate(-30),
       eta9089WindowOpens: getDate(-30),
       _creationTime: Date.now() - 100 * 24 * 60 * 60 * 1000,
@@ -323,6 +326,8 @@ export const WithSelectionMode: Story = {
     case: createCaseCardData({
       _id: mockCaseId(9),
       employerName: "NVIDIA Corporation",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "Grace Hopper",
       caseStatus: "pwd",
       progressStatus: "working",
@@ -353,6 +358,8 @@ export const WithNoDeadline: Story = {
     case: createCaseCardData({
       _id: mockCaseId(10),
       employerName: "IBM Corporation",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "Henry Ford",
       caseStatus: "closed",
       progressStatus: "approved",
@@ -363,14 +370,12 @@ export const WithNoDeadline: Story = {
       pwdFilingDate: getDate(-365),
       pwdDeterminationDate: getDate(-355),
       pwdExpirationDate: getDate(-90),
-      jobOrderStartDate: getDate(-340),
-      additionalRecruitmentEndDate: getDate(-310),
       eta9089FilingDate: getDate(-280),
       eta9089WindowOpens: getDate(-280),
       eta9089CertificationDate: getDate(-250),
       eta9089ExpirationDate: getDate(-70),
       i140FilingDate: getDate(-220),
-      i140Approved: getDate(-150),
+      i140ApprovalDate: getDate(-150),
       _creationTime: Date.now() - 365 * 24 * 60 * 60 * 1000,
       updatedAt: Date.now() - 150 * 24 * 60 * 60 * 1000,
     }),
@@ -390,6 +395,8 @@ export const WithLongNotes: Story = {
     case: createCaseCardData({
       _id: mockCaseId(11),
       employerName: "Oracle Corporation",
+      positionTitle: "Software Engineer",
+      isPinned: false,
       beneficiaryIdentifier: "Irene Adler",
       caseStatus: "recruitment",
       progressStatus: "under_review",
@@ -400,8 +407,6 @@ export const WithLongNotes: Story = {
       calendarSyncEnabled: true,
       notes:
         "This case has extensive notes that will be truncated in the preview. The notes section shows a maximum of 2 lines with ellipsis. Hover over the card to see the full notes preview in the expanded content area. Additional recruitment activities scheduled for next week including professional journal posting and university outreach.",
-      jobOrderStartDate: getDate(-15),
-      additionalRecruitmentEndDate: getDate(25),
       pwdFilingDate: getDate(-50),
       pwdDeterminationDate: getDate(-40),
       pwdExpirationDate: getDate(210),
@@ -424,6 +429,8 @@ export const WithLongNotes: Story = {
 // ============================================================================
 
 export const AllVariants: Story = {
+  // The render draws its own variants; the args only satisfy the meta's required case.
+  args: { case: PWDStage.args!.case! },
   render: () => (
     <div className="space-y-8 p-4">
       {/* Stage Variants */}
@@ -434,6 +441,8 @@ export const AllVariants: Story = {
             case={createCaseCardData({
               _id: mockCaseId(101),
               employerName: "Google Inc.",
+              positionTitle: "Software Engineer",
+              isPinned: false,
               beneficiaryIdentifier: "PWD Stage",
               caseStatus: "pwd",
               progressStatus: "filed",
@@ -452,14 +461,14 @@ export const AllVariants: Story = {
             case={createCaseCardData({
               _id: mockCaseId(102),
               employerName: "Microsoft Corp.",
+              positionTitle: "Software Engineer",
+              isPinned: false,
               beneficiaryIdentifier: "Recruitment Stage",
               caseStatus: "recruitment",
               progressStatus: "under_review",
               nextDeadline: getDate(15),
               nextDeadlineLabel: "ETA window closes",
               isFavorite: false,
-              jobOrderStartDate: getDate(-20),
-              additionalRecruitmentEndDate: getDate(15),
               _creationTime: Date.now(),
               updatedAt: Date.now(),
             })}
@@ -468,6 +477,8 @@ export const AllVariants: Story = {
             case={createCaseCardData({
               _id: mockCaseId(103),
               employerName: "Amazon LLC",
+              positionTitle: "Software Engineer",
+              isPinned: false,
               beneficiaryIdentifier: "ETA 9089 Stage",
               caseStatus: "eta9089",
               progressStatus: "filed",
@@ -483,6 +494,8 @@ export const AllVariants: Story = {
             case={createCaseCardData({
               _id: mockCaseId(104),
               employerName: "Apple Inc.",
+              positionTitle: "Software Engineer",
+              isPinned: false,
               beneficiaryIdentifier: "I-140 Stage",
               caseStatus: "i140",
               progressStatus: "filed",
@@ -509,6 +522,8 @@ export const AllVariants: Story = {
               case={createCaseCardData({
                 _id: mockCaseId(201),
                 employerName: "Meta Platforms",
+                positionTitle: "Software Engineer",
+                isPinned: false,
                 beneficiaryIdentifier: "Urgent Case",
                 caseStatus: "recruitment",
                 progressStatus: "working",
@@ -528,6 +543,8 @@ export const AllVariants: Story = {
               case={createCaseCardData({
                 _id: mockCaseId(202),
                 employerName: "Netflix Inc.",
+                positionTitle: "Software Engineer",
+                isPinned: false,
                 beneficiaryIdentifier: "Soon Case",
                 caseStatus: "eta9089",
                 progressStatus: "working",
@@ -547,6 +564,8 @@ export const AllVariants: Story = {
               case={createCaseCardData({
                 _id: mockCaseId(203),
                 employerName: "Tesla Inc.",
+                positionTitle: "Software Engineer",
+                isPinned: false,
                 beneficiaryIdentifier: "Normal Case",
                 caseStatus: "pwd",
                 progressStatus: "filed",
@@ -573,6 +592,8 @@ export const AllVariants: Story = {
               case={createCaseCardData({
                 _id: mockCaseId(301),
                 employerName: "SpaceX",
+                positionTitle: "Software Engineer",
+                isPinned: false,
                 beneficiaryIdentifier: "Special Case 1",
                 caseStatus: "recruitment",
                 progressStatus: "working",
@@ -594,6 +615,8 @@ export const AllVariants: Story = {
               case={createCaseCardData({
                 _id: mockCaseId(302),
                 employerName: "NVIDIA Corp.",
+                positionTitle: "Software Engineer",
+                isPinned: false,
                 beneficiaryIdentifier: "Special Case 2",
                 caseStatus: "eta9089",
                 progressStatus: "rfi_rfe",
@@ -614,6 +637,8 @@ export const AllVariants: Story = {
               case={createCaseCardData({
                 _id: mockCaseId(303),
                 employerName: "Intel Corporation",
+                positionTitle: "Software Engineer",
+                isPinned: false,
                 beneficiaryIdentifier: "Special Case 3",
                 caseStatus: "i140",
                 progressStatus: "rfi_rfe",
@@ -642,6 +667,8 @@ export const AllVariants: Story = {
               case={createCaseCardData({
                 _id: mockCaseId(401),
                 employerName: "Adobe Inc.",
+                positionTitle: "Software Engineer",
+                isPinned: false,
                 beneficiaryIdentifier: "Selected Case",
                 caseStatus: "pwd",
                 progressStatus: "working",
@@ -663,6 +690,8 @@ export const AllVariants: Story = {
               case={createCaseCardData({
                 _id: mockCaseId(402),
                 employerName: "Salesforce Inc.",
+                positionTitle: "Software Engineer",
+                isPinned: false,
                 beneficiaryIdentifier: "Unselected Case",
                 caseStatus: "pwd",
                 progressStatus: "working",

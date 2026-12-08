@@ -19,7 +19,7 @@ PY=python3
 t0=$(date +%s); tlast=$t0
 took(){ now=$(date +%s); echo "   ($(( now - tlast ))s)"; tlast=$now; }
 
-echo "== 1/6 typecheck (app, Convex, extension, SDK)"
+echo "== 1/6 typecheck (app, stories, Convex, extension, SDK)"
 pnpm -s typecheck
 took
 
