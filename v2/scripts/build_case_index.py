@@ -76,8 +76,8 @@ def table_ddl(table: str) -> str:
 def index_ddl(table: str) -> list[str]:
     """The contract's indexes: the questions people ask, each with its range column last.
 
-    The ten led by a field only DOL's cases carry (employer, firm, state, occupation, visa, and the program-first
-    counts of the last three) are partial, on that field being there: the 12.5 million USCIS receipts and people's reports have none, and a query naming the field
+    The eleven led by a field only DOL's cases carry (employer, firm, state, occupation, visa, the program-first
+    counts of the last three, and DOL's own status word) are partial, on that field being there: the 12.5 million USCIS receipts and people's reports have none, and a query naming the field
     implies it isn't null, so SQLite still uses them. Every other index holds every row.
     """
     shapes = [
@@ -104,6 +104,9 @@ def index_ddl(table: str) -> list[str]:
         ("prog_state_grp", "program, state, status_group", "state IS NOT NULL"),
         ("prog_soc_grp", "program, soc_group, status_group", "soc_group IS NOT NULL"),
         ("prog_visa_grp", "program, visa_class, status_group", "visa_class IS NOT NULL"),
+        # One DOL status's counts by program and group (Dec 8 2026, live: a search filtered to one status counted by
+        # reading every row, 20 s each, and queued the searches behind it).
+        ("status_prog_grp", "status, program, status_group", "status IS NOT NULL"),
     ]
     return [f"CREATE INDEX IF NOT EXISTS {table}_{name} ON {table} ({cols})" + (f" WHERE {where}" if where else "")
             for name, cols, where in shapes]
