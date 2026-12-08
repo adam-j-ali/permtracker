@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { dailyReply } from "@convex/lib/telegramDailyParts";
 import { composeDailyParts, DAILY_DEFAULTS, DAILY_PARTS, parseDailyArgs, type DailyInputs } from "@/lib/telegramDaily";
 
 const day = (over: Partial<{ certified: number; denied: number; withdrawn: number }>) => ({
@@ -69,5 +70,42 @@ describe("the /daily command's words", () => {
 
   it("refuses words it doesn't know, keeping the chat's parts", () => {
     expect(parseDailyArgs("+weather", ["perm"])).toEqual({ error: 'I don\'t know "weather". The parts are: perm, pwd, lca, seasonal, uscis, bulletin, timelines.' });
+  });
+});
+
+describe("/daily now and /today: the figures at once, changing nothing", () => {
+  it("reads the chat's parts while its evening message is on, else the defaults", () => {
+    expect(parseDailyArgs("now", ["uscis"], true)).toEqual({ now: true, parts: ["uscis"] });
+    expect(parseDailyArgs("now", ["uscis"], false)).toEqual({ now: true, parts: [...DAILY_DEFAULTS] });
+    expect(parseDailyArgs("now", null, false)).toEqual({ now: true, parts: [...DAILY_DEFAULTS] });
+    expect(parseDailyArgs("now", [], true)).toEqual({ now: true, parts: [...DAILY_DEFAULTS] });
+  });
+
+  it("reads just the parts named, by name or the words people use, wherever now sits", () => {
+    expect(parseDailyArgs("now uscis perm", ["lca"], true)).toEqual({ now: true, parts: ["perm", "uscis"] });
+    expect(parseDailyArgs("now h1b, i485", null, false)).toEqual({ now: true, parts: ["lca", "uscis"] });
+    expect(parseDailyArgs("uscis now", null, false)).toEqual({ now: true, parts: ["uscis"] });
+    expect(parseDailyArgs("today uscis", null, false)).toEqual({ now: true, parts: ["uscis"] });
+    expect(parseDailyArgs("now only uscis", ["perm"], true)).toEqual({ now: true, parts: ["uscis"] });
+    expect(parseDailyArgs("now +lca uscis", ["perm"], true)).toEqual({ now: true, parts: ["lca", "uscis"] });
+    expect(parseDailyArgs("now all", ["lca"], true)).toEqual({ now: true, parts: [...DAILY_PARTS] });
+    expect(parseDailyArgs("now defaults", ["lca"], true)).toEqual({ now: true, parts: [...DAILY_DEFAULTS] });
+  });
+
+  it("adds to or takes from the chat's parts when every part named carries a sign", () => {
+    expect(parseDailyArgs("now -pwd +lca", ["perm", "pwd"], true)).toEqual({ now: true, parts: ["perm", "lca"] });
+    expect(parseDailyArgs("now -pwd", ["lca"], false)).toEqual({ now: true, parts: DAILY_DEFAULTS.filter((p) => p !== "pwd") });
+  });
+
+  it("refuses a word it doesn't know with /daily's own reply, and an ask that leaves no part", () => {
+    const known = "The parts are: perm, pwd, lca, seasonal, uscis, bulletin, timelines.";
+    expect(parseDailyArgs("now weather", null, false)).toEqual({ error: `I don't know "weather". ${known}` });
+    expect(parseDailyArgs("now off", ["perm"], true)).toEqual({ error: `I don't know "off". ${known}` });
+    expect(parseDailyArgs("now -perm", ["perm"], true)).toEqual({ error: `That leaves no parts. ${known}` });
+  });
+
+  it("is named in /daily's replies, on or off", () => {
+    expect(dailyReply(true, ["perm"])).toContain("/today (or /daily now) sends the figures so far today");
+    expect(dailyReply(false, [])).toContain("/today still sends the figures so far today");
   });
 });

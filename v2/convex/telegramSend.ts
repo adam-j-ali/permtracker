@@ -20,7 +20,7 @@ import { REQUESTS_PER_RUN, matchesToTell, wageRequests } from "./lib/pipelineMat
 import { easternDay } from "./lib/time";
 import { SITE_URL } from "./lib/links";
 import { longDate, weekdayName } from "./lib/months";
-import { TELEGRAM_DAILY_ON, type DailyPart } from "./lib/telegramDailyParts";
+import { DAILY_NOW_UNREAD_REPLY, dailyNowNothingReply, TELEGRAM_DAILY_ON, type DailyPart } from "./lib/telegramDailyParts";
 import { employerUrl, freshMoves, groupMoveRows, readDoc, unheard } from "./employerAlerts";
 import { queueValidator } from "./queuePushAlerts";
 
@@ -42,6 +42,8 @@ import { queueValidator } from "./queuePushAlerts";
  *   following an employer hasn't been told.
  * - `sweepDaily`: each evening, the day's figures to every chat that asked with /daily, the parts it chose
  *   (convex/telegramDaily.ts), worded by the site (/api/telegram-daily).
+ * - `sendDailyNow`: the same figures at once to one chat that sent /today (or /daily now), charged by `dailyChat`
+ *   against the chat's hourly share and its own day's pool, changing nothing the evening message keeps.
  *
  * Every message is claimed and charged against the day's sends before it goes (`claimStatus`, `claimBlock`,
  * `claimBulletin`, `claimMatch`), and the claim is put back if the send fails, so overlapping runs send once and a failure is tried
@@ -570,26 +572,90 @@ interface DailyPartText {
   key?: string;
 }
 
-/** The day's parts from the site, with the site's shared secret; null when the site didn't answer. */
-async function dailyParts(): Promise<{ day: string; parts: DailyPartText[] } | null> {
+/**
+ * The day's figures: the site's worded parts (with the site's shared secret) and the timelines part counted here.
+ * `unread` names the parts the site couldn't read, so an answer asked for at once never reads a failed part as a day
+ * with nothing (a site from before it named them sends none). Null when the site didn't answer; a failed count of
+ * the timelines throws.
+ */
+interface DayParts {
+  day: string;
+  parts: DailyPartText[];
+  unread: string[];
+}
+
+async function dayParts(ctx: ActionCtx): Promise<DayParts | null> {
   const secret = process.env.REVALIDATE_SECRET;
   if (!secret) return null;
+  let got: { day: string; parts: DailyPartText[]; unread?: string[] };
   try {
     const res = await fetch(`${SITE_URL}/api/telegram-daily`, { method: "POST", headers: { "x-revalidate-secret": secret } });
     if (!res.ok) return null;
-    return (await res.json()) as { day: string; parts: DailyPartText[] };
+    got = (await res.json()) as typeof got;
   } catch {
     return null;
   }
+  const counted = await ctx.runQuery(internal.telegramDaily.timelinesToday, { day: got.day });
+  const parts: DailyPartText[] = [...got.parts];
+  if (counted) {
+    const bits = [
+      counted.timelines ? `${counted.timelines.toLocaleString("en-US")} green card timeline${counted.timelines === 1 ? "" : "s"} shared` : null,
+      counted.consulates ? `${counted.consulates.toLocaleString("en-US")} consulate report${counted.consulates === 1 ? "" : "s"} posted` : null,
+    ].filter(Boolean);
+    parts.push({ part: "timelines", text: `From people waiting: ${bits.join(" and ")} today.`, url: `${SITE_URL}/green-card-timelines` });
+  }
+  return { day: got.day, parts, unread: Array.isArray(got.unread) ? got.unread : [] };
 }
+
+const dayName = (day: string) => [weekdayName(day), longDate(day)].filter(Boolean).join(", ");
+const partLines = (parts: readonly DailyPartText[]) => parts.map((p) => `${p.text}\n${p.url}`);
 
 /** One chat's evening message from the day's parts: null when none of its parts has anything today. */
 export function dailyMessage(day: string, parts: readonly DailyPartText[], chosen: readonly string[], lastBulletin: string | null): string | null {
   const mine = parts.filter((p) => chosen.includes(p.part) && !(p.part === "bulletin" && p.key && p.key === lastBulletin));
   if (mine.length === 0) return null;
-  const when = [weekdayName(day), longDate(day)].filter(Boolean).join(", ");
-  return [`PERM Tracker, ${when}`, ...mine.map((p) => `${p.text}\n${p.url}`), "Change what you get with /daily. /stop stops every message."].join("\n\n");
+  return [`PERM Tracker, ${dayName(day)}`, ...partLines(mine), "Change what you get with /daily. /stop stops every message."].join("\n\n");
 }
+
+/** The last line of an answer to /today. */
+export const DAILY_NOW_FOOT = "/daily sets the evening message. /stop stops every message.";
+
+/**
+ * The answer to /today (or /daily now): the parts asked for so far today, the bulletin whether or not the evening
+ * told it. The whole answer or none: a part asked for that couldn't be read, or figures that didn't come, say so
+ * instead of sending the rest.
+ */
+export function dailyNowMessage(got: DayParts | null, asked: readonly string[]): string {
+  if (!got || asked.some((p) => got.unread.includes(p))) return DAILY_NOW_UNREAD_REPLY;
+  const mine = got.parts.filter((p) => asked.includes(p.part));
+  if (mine.length === 0) return dailyNowNothingReply(asked);
+  return [`PERM Tracker, so far on ${dayName(got.day)}`, ...partLines(mine), DAILY_NOW_FOOT].join("\n\n");
+}
+
+/**
+ * /today (or /daily now) in a chat: the day's figures at once, the parts asked for. Charged already by `dailyChat`
+ * (the chat's hourly share and the day's own pool), and nothing saved changes: not the parts, not on or off, not the
+ * day or the bulletin the evening message last told.
+ */
+export const sendDailyNow = internalAction({
+  args: { chatId: v.string(), parts: v.array(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, a) => {
+    const token = telegramToken();
+    if (!token) return null;
+    let got: DayParts | null = null;
+    let failure: unknown = null;
+    try {
+      got = await dayParts(ctx);
+      if (!got) failure = new Error("the site's daily figures didn't answer");
+    } catch (error) {
+      failure = error;
+    }
+    if (failure) await recordError(ctx, "action", "telegramSend.sendDailyNow.read", failure).catch(() => undefined);
+    await new Run(ctx, token, "telegramSend.sendDailyNow.delivery").send(a.chatId, dailyNowMessage(got, a.parts));
+    return null;
+  },
+});
 
 /** Each evening: the day's figures to every chat that asked with /daily, once a day, the parts each chose. */
 export const sweepDaily = internalAction({
@@ -609,21 +675,12 @@ export const sweepDaily = internalAction({
     }
     out.checked = rows.length;
     if (rows.length === 0) return out;
-    const got = await dailyParts();
+    const got = await dayParts(ctx);
     if (!got) {
       await recordError(ctx, "action", "telegramSend.sweepDaily", new Error("the site's daily figures didn't answer")).catch(() => undefined);
       return out;
     }
-    const day = got.day;
-    const counted = await ctx.runQuery(internal.telegramDaily.timelinesToday, { day });
-    const parts: DailyPartText[] = [...got.parts];
-    if (counted) {
-      const bits = [
-        counted.timelines ? `${counted.timelines.toLocaleString("en-US")} green card timeline${counted.timelines === 1 ? "" : "s"} shared` : null,
-        counted.consulates ? `${counted.consulates.toLocaleString("en-US")} consulate report${counted.consulates === 1 ? "" : "s"} posted` : null,
-      ].filter(Boolean);
-      parts.push({ part: "timelines", text: `From people waiting: ${bits.join(" and ")} today.`, url: `${SITE_URL}/green-card-timelines` });
-    }
+    const { day, parts } = got;
     const bulletin = parts.find((p) => p.part === "bulletin")?.key ?? null;
 
     let run: Run | null = null;
