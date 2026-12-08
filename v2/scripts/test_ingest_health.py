@@ -1003,6 +1003,12 @@ def check_a_stopped_daily_loader_fails_within_days() -> None:
     got = health.run_interval([int(NOW - d * day) for d in (3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 17, 18, 19)], NOW)
     check("intervals: a weekday loader's weekend gap stretches its own interval past three days",
           got is not None and got[1] == 4.5, str(got))
+    # Dec 8 2026: build_h1b_ranks.py runs about monthly (the H-1B hub's load on the 20th, the disclosure workflow on the
+    # 10th) but ran by hand in bursts while it was built: Nov 4, 5, 10, 20, 21 and 22 in the window, gaps whose median
+    # is one day, so it was judged daily and failed the morning check 15.9 days after its last run.
+    burst = [int(NOW - d * day) for d in (34, 33, 28, 18, 17, 16)]
+    check("intervals: a monthly job run in bursts is never judged daily (its days cover a third of its span)",
+          health.run_interval(burst, NOW) is None, str(health.run_interval(burst, NOW)))
     check("intervals: a run written by a failure hook counts as a run too",
           verdict(daily("ingest_debarments.py", 4) + [("ingest_debarments.py", "failed", None, int(NOW - day / 2))])[0] == 0)
 

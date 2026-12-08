@@ -901,6 +901,10 @@ RUN_INTERVAL_SLACK = 1.5
 RUN_INTERVAL_FLOOR_DAYS = 3.0
 RUN_INTERVAL_MIN_DAYS = 5
 RUN_INTERVAL_SPAN_DAYS = 7
+# And a daily job runs on most days of its span: a weekday loader on 5 in 7. A monthly job run by hand in bursts has
+# one-day gaps too, but its days cover a third of the span or less (build_h1b_ranks.py, Dec 8 2026: judged daily from
+# six days in 18 and failed the morning check 15.9 days after its last run).
+RUN_DAILY_COVERAGE = 0.5
 # Modes that run until their work is done (a backfill, an archive walk, one year or one file by hand).
 FINITE_MODES = frozenset({"--backfill", "--archive", "--all", "--fy", "--from-file", "--local", "--local-csv",
                           "--resume-check", "--dry-run", "--force"})
@@ -928,7 +932,7 @@ def run_interval(finished: list[int], now_ms: float) -> tuple[float, float] | No
     if len(days) < RUN_INTERVAL_MIN_DAYS or (days[-1] - days[0]).days < RUN_INTERVAL_SPAN_DAYS:
         return None
     gaps = sorted((b - a).days for a, b in zip(days, days[1:]))
-    if statistics.median(gaps) > RUN_DAILY_MEDIAN:
+    if statistics.median(gaps) > RUN_DAILY_MEDIAN or len(days) / ((days[-1] - days[0]).days + 1) < RUN_DAILY_COVERAGE:
         return None
     p90 = gaps[max(0, -(-9 * len(gaps) // 10) - 1)]
     return (now_ms - max(finished)) / 86_400_000, max(RUN_INTERVAL_FLOOR_DAYS, RUN_INTERVAL_SLACK * p90)
