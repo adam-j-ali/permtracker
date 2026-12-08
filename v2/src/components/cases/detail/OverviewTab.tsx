@@ -13,7 +13,8 @@ import { InlineCaseTimeline } from "./InlineCaseTimeline";
 import { CaseEstimateSection, useCaseStepEstimate } from "./CaseEstimateSection";
 import { QuickStatsPanel } from "./QuickStatsPanel";
 import { CaseRoadView } from "./CaseRoadView";
-import { caseRoadView, roadEstimateLines } from "@/lib/caseRoadView";
+import { caseRoadView, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
+import { useStepFigures } from "@/hooks/useStepFigures";
 import { shortDate } from "@convex/lib/months";
 import { RecruitmentResultsCard } from "./RecruitmentResultsCard";
 import { HouseholdCard } from "./HouseholdCard";
@@ -54,7 +55,13 @@ export function OverviewTab({
   // A PERM, the petition alone (a category that needs no labor certification), or a relative's I-130.
   const road = caseRoadOf(caseData);
   // The estimate under the step the case is on, from the same read as the DOL decision card below.
-  const roadExtra = roadEstimateLines(useCaseStepEstimate(caseData), (iso) => shortDate(iso) ?? iso);
+  const dayOf = (iso: string) => shortDate(iso) ?? iso;
+  // And under a pending I-485, USCIS's posted window from its filing (the same figures as the green card tab's card).
+  const stepFigures = useStepFigures(Boolean(caseData.i485FilingDate || caseData.i485ReceiptDate));
+  const roadExtra = {
+    ...roadEstimateLines(useCaseStepEstimate(caseData), dayOf),
+    ...roadStepLines(stepFigures.figures, caseData, dayOf),
+  };
 
   return (
     <div className="space-y-8">

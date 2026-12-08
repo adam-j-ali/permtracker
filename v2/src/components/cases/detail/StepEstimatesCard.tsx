@@ -9,14 +9,13 @@
  * The figures come from /api/step-estimates, which takes no case data, so the case's dates stay in the page.
  */
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { HourglassMediumIcon } from "@phosphor-icons/react";
 
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { stepEstimates, type EstimateCaseDates, type EstimateStep, type StepFiguresPayload } from "@/lib/caseStepEstimates";
-import { dataFetch } from "@/lib/net/dataFetch";
+import { stepEstimates, type EstimateCaseDates, type EstimateStep } from "@/lib/caseStepEstimates";
+import { useStepFigures } from "@/hooks/useStepFigures";
 
 const STEPS: readonly { step: EstimateStep; title: string }[] = [
   { step: "i485", title: "The I-485" },
@@ -24,25 +23,7 @@ const STEPS: readonly { step: EstimateStep; title: string }[] = [
 ];
 
 export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates }) {
-  const [figures, setFigures] = useState<StepFiguresPayload | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    dataFetch("/api/step-estimates")
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`step estimates ${r.status}`);
-        const body = (await r.json()) as Partial<StepFiguresPayload>;
-        if (!body.steps?.i485 || !body.steps.ead) throw new Error("step estimates: no figures");
-        if (live) setFigures({ steps: body.steps, unreadable: body.unreadable ?? [] });
-      })
-      .catch(() => {
-        if (live) setFailed(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
+  const { figures, failed } = useStepFigures();
 
   return (
     <section aria-label="How long these steps take" className="detail-card">
