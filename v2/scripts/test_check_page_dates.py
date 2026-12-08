@@ -103,11 +103,16 @@ def main() -> int:
     check("a date that can't be read is no verdict either way", cpd.behind("", "2026-12-01") is None
           and cpd.behind("2026-12-01", "soon") is None)
     late, seen = cpd.compare({"/stale": cpd.stamps_of(PAGES["/stale"])}, HELD)
-    check("a page behind names its dataset, its date and the database's, the furthest behind first",
-          [(x["dataset"], x["days"]) for x in late] == [("uscis-h1b-hub", 92), ("debarments", 1)], str(late))
+    check("a page behind names its dataset, its date and the database's; a day's lag is the page's own window",
+          [(x["dataset"], x["days"]) for x in late] == [("uscis-h1b-hub", 92)], str(late))
+    # Dec 8 2026, 6:02 AM: /debarments and Google's page showed the day before, the stamps having moved at 3:16 and
+    # 5:27 AM (a daily "checked" date and the morning sweep): within each page's one-day window, never a missed refresh.
+    check("one day behind is within a page's daily window: not named", cpd.BEHIND_DAYS == 2
+          and not cpd.compare({"/p": [("debarments", "2026-12-07")]}, {"debarments": "2026-12-08"})[0]
+          and cpd.compare({"/p": [("debarments", "2026-12-06")]}, {"debarments": "2026-12-08"})[0] != [])
     note = cpd.note_of(late, ["/gone (503)"], 1, seen, HELD)
     check("the note leads with the pages behind, then the unread, then what no page showed",
-          note.startswith("2 page date(s) behind the database: /stale shows uscis-h1b-hub 2026-06-30, the database holds 2026-09-30")
+          note.startswith("1 page date(s) behind the database: /stale shows uscis-h1b-hub 2026-06-30, the database holds 2026-09-30")
           and "1 page(s) not read: /gone (503)" in note and "nvc-waiting-list" in note.split("no page in the list shows")[1], note)
     unserved = [p for p in cpd.PAGES if not served(p)]
     check("every page it reads is a page the site serves", len(cpd.PAGES) >= 20 and not unserved, str(unserved))
@@ -120,7 +125,7 @@ def main() -> int:
         code, out = run(base, ["/fresh"])
         check("current pages pass: exit 0", code == 0, out[-400:])
         code, out = run(base, ["/fresh", "/stale"])
-        check("a page a day or more behind fails: exit 1, and names it",
+        check("a page two days or more behind fails: exit 1, and names it",
               code == 1 and "BEHIND /stale: uscis-h1b-hub 2026-06-30 on the page, 2026-09-30 in the database" in out, out[-400:])
         code, out = run(base, ["/reordered"])
         check("a quarter behind fails too", code == 1 and "uscis-form-quarters" in out, out[-400:])
