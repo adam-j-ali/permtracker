@@ -13,6 +13,7 @@ vi.mock("../../src/lib/alertChannels", () => ({
     return flag.on;
   },
   TELEGRAM_ON: false,
+  TELEGRAM_RATINGS_ON: false,
 }));
 const sendNotification = vi.fn();
 vi.mock("web-push", () => ({ setVapidDetails: vi.fn(), sendNotification }));

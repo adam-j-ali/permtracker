@@ -8,11 +8,14 @@ import {
   FOLLOWS_PER_CHAT,
   TELEGRAM_BUDGETS,
   TELEGRAM_CHAT_FOLLOW_LIMIT,
+  TELEGRAM_CHAT_RATING_LIMIT,
   TELEGRAM_CHAT_REPLY_LIMIT,
   TELEGRAM_DAILY_NOW_CHAT_LIMIT,
   TELEGRAM_LINK_IP_LIMIT,
+  TELEGRAM_RATINGS_DAY,
   telegramWindowFor,
 } from "./lib/alertBudgets";
+import { ratingByKey, saveTelegramRating, telegramRatingKey } from "./alertRatings";
 import { FORM_RE } from "./lib/blockUpdate";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { isBlock } from "./lib/receiptBlocks";
@@ -34,7 +37,7 @@ import {
 import { watchableReceipt } from "./lib/uscisWatch";
 import { addWatcher, betaFull, receiptRow } from "./lib/uscisWatchStore";
 import { FULL_REPLY } from "./uscisAlerts";
-import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON } from "../src/lib/alertChannels";
+import { EMPLOYER_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON, TELEGRAM_RATINGS_ON } from "../src/lib/alertChannels";
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { keepsLookingForPerm } from "./lib/caseWatchRules";
 import { MATCH_CAP } from "./lib/pipelineMatch";
@@ -525,6 +528,41 @@ export const closeChat = internalMutation({
   },
 });
 
+/** A tap on a decision's rating button, answered in the chat's own words (convex/telegramSend.ts `answerTap`). */
+export const RATED_REPLY = "Thanks for rating this alert.";
+export const ALREADY_RATED_REPLY = "You've already rated this alert.";
+export const NOTHING_TO_RATE_REPLY = "There's no alert here to rate.";
+export const RATINGS_PAUSED_REPLY = "Ratings are paused for today. Thanks for trying.";
+
+/**
+ * A tap on a decision message's rating button (convex/lib/telegramWords.ts `keyboardFor`), kept beside the email
+ * ratings with no chat id (`saveTelegramRating` in convex/alertRatings.ts), once per message. The chat's hourly share
+ * of taps is charged first, and past it a tap gets no answer at all; a message already rated keeps its rating; only a
+ * chat that follows, or followed, that kind of alert can rate one; and the day's ratings across every chat are
+ * charged last, before the write. A tap's answer is no message, so no send pool is charged.
+ */
+export const rateTap = internalMutation({
+  args: { ...chatArgs, messageId: v.number(), score: v.number(), kind: v.union(v.literal("case"), v.literal("receipt")) },
+  returns: v.object({ answer: v.union(v.string(), v.null()), score: v.number(), strip: v.boolean() }),
+  handler: async (ctx, a) => {
+    const silent = { answer: null, score: 0, strip: false };
+    if (!TELEGRAM_ON || !TELEGRAM_RATINGS_ON) return silent;
+    if (a.chatHash.length !== 64 || !chatIdOk(a.chatId) || !Number.isSafeInteger(a.messageId) || a.messageId <= 0) return silent;
+    if (!Number.isInteger(a.score) || a.score < 1 || a.score > 5) return silent;
+    const perChat = await checkAndRecordRateLimit(ctx, a.chatHash, "telegram-chat-rating", TELEGRAM_CHAT_RATING_LIMIT);
+    if (!perChat.allowed) return silent;
+    const key = await telegramRatingKey(a.chatHash, a.messageId);
+    const rated = await ratingByKey(ctx, key);
+    if (rated) return { answer: ALREADY_RATED_REPLY, score: rated.score ?? 0, strip: true };
+    const mine = await ctx.db.query("telegramFollows").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).take(CHAT_READ);
+    if (!mine.some((r) => r.kind === a.kind)) return { answer: NOTHING_TO_RATE_REPLY, score: 0, strip: false };
+    const day = await checkAndRecordRateLimit(ctx, "all", TELEGRAM_RATINGS_DAY.key, TELEGRAM_RATINGS_DAY);
+    if (!day.allowed) return { answer: RATINGS_PAUSED_REPLY, score: 0, strip: false };
+    await saveTelegramRating(ctx, { key, kind: a.kind, score: a.score });
+    return { answer: RATED_REPLY, score: a.score, strip: true };
+  },
+});
+
 // ============================================================================
 // What the sends read (convex/telegramSend.ts)
 // ============================================================================
@@ -534,7 +572,16 @@ const statusRow = v.object({ id: v.id("telegramFollows"), chatId: v.string(), la
 /** Each receipt's newest status and form, and its open follows. */
 export const receiptFollows = internalQuery({
   args: { receipts: v.array(v.string()) },
-  returns: v.array(v.object({ receipt: v.string(), status: v.union(v.string(), v.null()), form: v.union(v.string(), v.null()), rows: v.array(statusRow) })),
+  returns: v.array(
+    v.object({
+      receipt: v.string(),
+      status: v.union(v.string(), v.null()),
+      form: v.union(v.string(), v.null()),
+      /** USCIS's status group, as the checker read it: what makes a move a decision. */
+      group: v.union(v.string(), v.null()),
+      rows: v.array(statusRow),
+    }),
+  ),
   handler: async (ctx, a) => {
     const out = [];
     for (const receipt of a.receipts.slice(0, 500)) {
@@ -547,6 +594,7 @@ export const receiptFollows = internalQuery({
         receipt,
         status: held?.status ?? null,
         form: held?.form ?? null,
+        group: held?.group ?? null,
         rows: rows.map((r) => ({ id: r._id, chatId: r.chatId, lastSeenStatus: r.lastSeenStatus })),
       });
     }

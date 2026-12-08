@@ -82,6 +82,11 @@ export interface NextStepInput {
   deniedOn?: string | null;
   employerName?: string | null;
   jobTitle?: string | null;
+  /**
+   * Where the steps are read: the email (the default), or a Telegram chat, whose follow of a case ends with DOL's
+   * decision and whose news comes as a message, so only the words about how we keep watching differ.
+   */
+  channel?: "email" | "telegram";
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -307,14 +312,19 @@ function permDenied(input: NextStepInput, status: string): NextSteps {
             : "It can ask DOL to reconsider, or ask DOL's appeals board to review the denial, within 30 days of the date on the denial letter.",
           link: { href: at(NEXT_PATHS.appealGuide), text: "How reconsideration and the appeals board work" },
         },
-        {
-          title: "We're still watching",
-          body: "If the employer asks, DOL's record moves to RECONSIDERATION APPEALS or BALCA APPEALS, and we'll email you when it does.",
-          link: {
-            href: at(stagePagePath("RECONSIDERATION APPEALS")!),
-            text: "How long reconsideration is taking, from the cases we've followed",
-          },
-        },
+        // A Telegram chat's follow ends with the decision, so only the email can say it's still watching.
+        ...(input.channel === "telegram"
+          ? []
+          : [
+              {
+                title: "We're still watching",
+                body: "If the employer asks, DOL's record moves to RECONSIDERATION APPEALS or BALCA APPEALS, and we'll email you when it does.",
+                link: {
+                  href: at(stagePagePath("RECONSIDERATION APPEALS")!),
+                  text: "How long reconsideration is taking, from the cases we've followed",
+                },
+              },
+            ]),
       ],
       links: [{ href: at(NEXT_PATHS.denialGuide), text: "What a denial means, and the options after one" }],
     };
@@ -345,10 +355,11 @@ function pwdIssued(input: NextStepInput): NextSteps {
       links: [],
     };
   }
+  const tell = input.channel === "telegram" ? "we'll send its case number here" : "we'll email you its case number";
   const who =
     input.employerName && input.jobTitle
-      ? `If DOL's record shows a PERM application from ${input.employerName} for ${input.jobTitle}, we'll email you its case number.`
-      : "If DOL's record shows a PERM application from the same employer for the same job, we'll email you its case number.";
+      ? `If DOL's record shows a PERM application from ${input.employerName} for ${input.jobTitle}, ${tell}.`
+      : `If DOL's record shows a PERM application from the same employer for the same job, ${tell}.`;
   return {
     steps: [
       {

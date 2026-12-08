@@ -11,9 +11,10 @@
  *   convex/telegramSetup.ts), never through the site. It refuses any request without the secret header, compared in
  *   constant time; then reads a private chat's message as one of the commands in convex/lib/telegramCommands.ts
  *   (`/start <code>`, a follow command such as `/case <number>`, `/today ...`, `/daily ...`, `/list`, `/help`,
- *   `/stop`), the help for any other command, or text naming something to follow. A group's message, or anything not
- *   text, gets nothing, and every update answers 200 so Telegram doesn't send it again. The bot's reply goes out
- *   through the one sender, scheduled.
+ *   `/stop`), the help for any other command, or text naming something to follow; and a tap on a decision's rating
+ *   button (a callback_query, `rateTap`), answered without a message. A group's message, or anything not text, gets
+ *   nothing, and every update answers 200 so Telegram doesn't send it again. The bot's reply goes out through the one
+ *   sender, scheduled.
  */
 import type { HttpRouter } from "convex/server";
 
@@ -27,6 +28,8 @@ import { ipHash } from "./ipHash";
 import { botUsername, telegramToken, webhookSecret } from "./telegramDelivery";
 import type { BotCommandName } from "./telegramCommands";
 import type { TelegramKind } from "./telegramKinds";
+import { readRatingData, type RatedKind } from "./telegramWords";
+import { SITE_URL } from "./links";
 import { sharedSecretOk } from "../watchedCases";
 import { TELEGRAM_ON } from "../../src/lib/alertChannels";
 
@@ -64,8 +67,40 @@ type Ask =
   | { act: "daily"; text: string }
   | { act: "help" }
   /** Text to follow; from a follow command, the kind it must be. */
-  | { act: "follow"; text: string; kind?: TelegramKind };
+  | { act: "follow"; text: string; kind?: TelegramKind }
+  /** A tap on a decision's rating button, with the message's page buttons as Telegram handed them back. */
+  | { act: "rate"; callbackId: string; messageId: number; score: number; kind: RatedKind; links: { text: string; url: string }[] };
 export type ChatAsk = Ask & { chatId: string };
+
+/** A message's page buttons, from the keyboard Telegram hands back with a tap: our own pages only, a few at most. */
+function pageButtons(markup: unknown): { text: string; url: string }[] {
+  const rows = typeof markup === "object" && markup !== null ? (markup as { inline_keyboard?: unknown }).inline_keyboard : undefined;
+  if (!Array.isArray(rows)) return [];
+  const out: { text: string; url: string }[] = [];
+  for (const row of rows.slice(0, 8)) {
+    if (!Array.isArray(row)) continue;
+    for (const b of row.slice(0, 8)) {
+      const { text, url } = (typeof b === "object" && b !== null ? b : {}) as { text?: unknown; url?: unknown };
+      if (typeof text === "string" && typeof url === "string" && text.length <= 64 && url.length <= 500 && url.startsWith(`${SITE_URL}/`)) {
+        out.push({ text, url });
+      }
+    }
+  }
+  return out.slice(0, 4);
+}
+
+/** A tap on a rating button in a private chat, or null for any other tap. */
+function readTap(tap: unknown): ChatAsk | null {
+  if (typeof tap !== "object" || tap === null) return null;
+  const { id, data, message } = tap as { id?: unknown; data?: unknown; message?: unknown };
+  if (typeof id !== "string" || !/^[\w-]{1,64}$/.test(id)) return null;
+  const rating = readRatingData(data);
+  if (!rating || typeof message !== "object" || message === null) return null;
+  const { message_id: messageId, chat, reply_markup: markup } = message as { message_id?: unknown; chat?: { id?: unknown; type?: unknown }; reply_markup?: unknown };
+  if (!chat || chat.type !== "private" || typeof chat.id !== "number" || !Number.isSafeInteger(chat.id)) return null;
+  if (typeof messageId !== "number" || !Number.isSafeInteger(messageId) || messageId <= 0) return null;
+  return { chatId: String(chat.id), act: "rate", callbackId: id, messageId, ...rating, links: pageButtons(markup) };
+}
 
 /**
  * Each command the bot answers (convex/lib/telegramCommands.ts, the one list), read from the words after it. Null
@@ -96,9 +131,14 @@ export const ANSWERED_COMMANDS: readonly string[] = [...READS.keys()];
 // eslint-disable-next-line security/detect-unsafe-regex -- safe-regex counts the optional @bot name as nesting; it starts at a required '@' its class leaves out, and the text is capped at 200 before it runs, so the match is linear
 const COMMAND_RE = /^\/(\w+)(?:@\w+)?(?:\s+([^\n]*))?$/;
 
-/** What a private chat's message asks for. A group's message, a non-text update or an empty text is null. */
+/**
+ * What a private chat's message, or its tap on a rating button, asks for. A group's message or tap, a non-text
+ * update, any other tap or an empty text is null.
+ */
 export function readUpdate(update: unknown): ChatAsk | null {
   if (typeof update !== "object" || update === null) return null;
+  const tap = (update as { callback_query?: unknown }).callback_query;
+  if (tap !== undefined) return readTap(tap);
   const message = (update as { message?: unknown }).message;
   if (typeof message !== "object" || message === null) return null;
   const { chat, text } = message as { chat?: { id?: unknown; type?: unknown }; text?: unknown };
@@ -202,6 +242,22 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
       if (!asked) return new Response(null, { status: 200 });
       const chatHash = await ipHash("telegram-chat", asked.chatId);
       const chat = { chatId: asked.chatId, chatHash };
+      if (asked.act === "rate") {
+        // Kept or refused by the mutation, then answered: nothing at all past the chat's hourly share of taps.
+        const rated = await ctx.runMutation(internal.telegramAlerts.rateTap, { ...chat, messageId: asked.messageId, score: asked.score, kind: asked.kind });
+        if (rated.answer !== null) {
+          await ctx.scheduler.runAfter(0, internal.telegramSend.answerTap, {
+            callbackId: asked.callbackId,
+            chatId: asked.chatId,
+            messageId: asked.messageId,
+            text: rated.answer,
+            score: rated.score,
+            links: asked.links,
+            strip: rated.strip,
+          });
+        }
+        return new Response(null, { status: 200 });
+      }
       let out: { reply: string | null };
       switch (asked.act) {
         case "start":

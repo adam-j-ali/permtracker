@@ -13,6 +13,7 @@ vi.mock("../../src/lib/alertChannels", () => ({
   TELEGRAM_ON: true,
   QUEUE_CHANNELS_ON: true,
   EMPLOYER_CHANNELS_ON: true,
+  TELEGRAM_RATINGS_ON: false,
 }));
 vi.mock("../lib/publicMirror", () => ({ one: vi.fn(), query: vi.fn(), rows: vi.fn(), placeholders: () => null }));
 
@@ -181,7 +182,10 @@ describe("the follow commands in a chat", () => {
 describe("the menu Telegram is given", () => {
   it("is the list's menu, sent on every setup run, the webhook already right or not", async () => {
     const t = createTestContext();
-    answer = (method) => (method === "getWebhookInfo" ? { status: 200, json: { ok: true, result: { url: `${SITE}/telegram/webhook` } } } : { status: 200, json: { ok: true, result: true } });
+    answer = (method) =>
+      method === "getWebhookInfo"
+        ? { status: 200, json: { ok: true, result: { url: `${SITE}/telegram/webhook`, allowed_updates: ["message", "callback_query"] } } }
+        : { status: 200, json: { ok: true, result: true } };
     const out = await t.action(internal.telegramSetup.connect, {});
     expect(out).toMatchObject({ ok: true, webhook: "unchanged" });
     const menu = calls.find((c) => c.method === "setMyCommands");

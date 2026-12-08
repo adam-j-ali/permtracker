@@ -13,7 +13,8 @@ import { TELEGRAM_ON } from "../src/lib/alertChannels";
  * first time: `npx convex run telegramSetup:connect --prod`.
  *
  * It checks the token (getMe), and when the bot's webhook isn't this deployment's `/telegram/webhook` it points it
- * there with the secret header (convex/lib/telegramDelivery.ts `webhookSecret`), asking only for messages. Every run
+ * there with the secret header (convex/lib/telegramDelivery.ts `webhookSecret`), asking only for messages and taps on
+ * a decision's rating buttons (`ALLOWED_UPDATES`, set again whenever Telegram's copy differs). Every run
  * then sets the bot's menu (every command it answers, convex/lib/telegramCommands.ts) and its descriptions. Nothing
  * while TELEGRAM_ON is off. With it on and no token, the owner hears once a day.
  */
@@ -21,6 +22,8 @@ import { TELEGRAM_ON } from "../src/lib/alertChannels";
 const log = createLogger("TelegramSetup");
 
 export const WEBHOOK_PATH = "/telegram/webhook";
+/** What the webhook asks Telegram for: a chat's messages, and taps on a decision's rating buttons. */
+export const ALLOWED_UPDATES = ["message", "callback_query"];
 const DESCRIPTION =
   "PERM Tracker's alerts in Telegram: a DOL case's status, a USCIS receipt's, a receipt block's news and a visa bulletin line. Send a case number, a receipt, a receipt block or a line such as EB-2 India, or start from an alert on permtracker.app. /list shows what you follow, and /stop stops every alert here.";
 const SHORT_DESCRIPTION = "Alerts from PERM Tracker: a case, a receipt, a receipt block or a visa bulletin line.";
@@ -47,13 +50,16 @@ export const connect = internalAction({
     const url = `${site.replace(/\/$/, "")}${WEBHOOK_PATH}`;
 
     const info = await callTelegram(token, "getWebhookInfo");
-    const current = info.ok ? (info.result as { url?: unknown } | undefined)?.url : undefined;
-    const webhook = current === url ? ("unchanged" as const) : ("set" as const);
+    const current = info.ok ? (info.result as { url?: unknown; allowed_updates?: unknown } | undefined) : undefined;
+    // Pointed again when the address or the kinds of update it asks for differ, so a kind added here reaches Telegram.
+    const asks = Array.isArray(current?.allowed_updates) ? current.allowed_updates : [];
+    const same = current?.url === url && asks.length === ALLOWED_UPDATES.length && ALLOWED_UPDATES.every((u) => asks.includes(u));
+    const webhook = same ? ("unchanged" as const) : ("set" as const);
     if (webhook === "set") {
       const set = await callTelegram(token, "setWebhook", {
         url,
         secret_token: await webhookSecret(token),
-        allowed_updates: ["message"],
+        allowed_updates: ALLOWED_UPDATES,
         max_connections: 10,
       });
       if (!set.ok) {

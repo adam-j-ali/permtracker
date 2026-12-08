@@ -15,6 +15,7 @@ vi.mock("../../src/lib/alertChannels", () => ({
   get TELEGRAM_ON() {
     return flag.on;
   },
+  TELEGRAM_RATINGS_ON: false,
 }));
 const one = vi.fn();
 const query = vi.fn();
@@ -627,7 +628,7 @@ describe("setting the bot up", () => {
     const out = await t.action(internal.telegramSetup.connect, {});
     expect(out).toMatchObject({ ok: true, username: BOT, webhook: "set" });
     const set = calls.find((c) => c.method === "setWebhook")!;
-    expect(set.body).toMatchObject({ url: `${SITE}/telegram/webhook`, secret_token: await webhookSecret(TOKEN), allowed_updates: ["message"] });
+    expect(set.body).toMatchObject({ url: `${SITE}/telegram/webhook`, secret_token: await webhookSecret(TOKEN), allowed_updates: ["message", "callback_query"] });
     expect((calls.find((c) => c.method === "setMyCommands")!.body as { commands: { command: string }[] }).commands.map((c) => c.command)).toEqual([
       "case",
       "uscis",
@@ -645,7 +646,10 @@ describe("setting the bot up", () => {
 
   it("leaves a webhook that's already right alone", async () => {
     const t = createTestContext();
-    answer = (method) => (method === "getWebhookInfo" ? { status: 200, json: { ok: true, result: { url: `${SITE}/telegram/webhook` } } } : { status: 200, json: { ok: true, result: true } });
+    answer = (method) =>
+      method === "getWebhookInfo"
+        ? { status: 200, json: { ok: true, result: { url: `${SITE}/telegram/webhook`, allowed_updates: ["message", "callback_query"] } } }
+        : { status: 200, json: { ok: true, result: true } };
     const out = await t.action(internal.telegramSetup.connect, {});
     expect(out).toMatchObject({ ok: true, webhook: "unchanged" });
     expect(calls.some((c) => c.method === "setWebhook")).toBe(false);
