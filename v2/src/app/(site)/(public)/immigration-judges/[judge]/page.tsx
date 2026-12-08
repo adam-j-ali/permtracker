@@ -99,9 +99,10 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{name}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
+          {/* The answer in 25 words at most (the page shape's rule): the court sits in the figure below. */}
           {shares
-            ? `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases in FY${fy}, most at the ${courtName} court. ${formatShare(shares.removed)} ended in a removal order and ${formatShare(shares.reliefOrProtection)} in relief or protection.`
-            : `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases in FY${fy}, most at the ${courtName} court: too few to give shares from.`}
+            ? `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases in FY${fy}: ${formatShare(shares.removed)} ended in a removal order, ${formatShare(shares.reliefOrProtection)} in relief or protection.`
+            : `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases in FY${fy}, too few to give shares from.`}
         </p>
       </header>{" "}
       <FigureRow className="mt-8">
@@ -111,7 +112,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           label={`Decided in FY${fy}`}
           icon={<GavelIcon weight="bold" />}
           value={formatInt(j.decisions)}
-          note={j.rank === 1 ? `the most of the ${formatInt(judges.length)} judges` : `the ${ordinal(j.rank)} most of ${formatInt(judges.length)} judges`}
+          note={`${j.rank === 1 ? `the most of the ${formatInt(judges.length)} judges` : `the ${ordinal(j.rank)} most of ${formatInt(judges.length)} judges`}, most at the ${courtName} court`}
         />{" "}
         {shares ? (
           <Figure

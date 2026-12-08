@@ -8,7 +8,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { GavelIcon, ScalesIcon, UserListIcon } from "@phosphor-icons/react/ssr";
 
-import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { JudgeFinder, type JudgeEntry } from "@/components/courts/JudgeFinder";
@@ -65,22 +64,7 @@ export default async function ImmigrationJudgesPage() {
   const median = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)]! : 0;
   const removedNational = outcomeRows(courtsDoc.national.outcomes)[0]?.share ?? null;
   const entries: JudgeEntry[] = judges.map((j) => [j.display, j.slug, courtOf(j.court)]);
-  const rows: BarRow[] = judges.map((j) => {
-    const s = judgeShares(j);
-    return {
-      key: j.slug,
-      label: (
-        <Link href={judgeHref(j)} className="link font-semibold">
-          {j.display}
-        </Link>
-      ),
-      sub: `${courtOf(j.court)}${s ? `, ${formatShare(s.removed)} ordered removed, ${formatShare(s.reliefOrProtection)} relief or protection` : ""}`,
-      value: j.decisions,
-      text: formatInt(j.decisions),
-      tone: "green",
-      tip: `${j.display}\n${formatInt(j.decisions)} decisions in FY${fy}`,
-    };
-  });
+
   const dataset = datasetSchemaFor(SITE_URL, ["eoir-courts"], {
     name: "US immigration judges' decisions by judge",
     description: DESCRIPTION,
@@ -126,7 +110,7 @@ export default async function ImmigrationJudgesPage() {
           label={`Decisions in FY${fy}`}
           icon={<GavelIcon weight="bold" className="text-primary-text" />}
           value={formatInt(decisions)}
-          note="in removal cases, by every judge"
+          note="in removal cases, by the judges listed here"
         />{" "}
         <Figure
           kind="measured"
@@ -152,8 +136,24 @@ export default async function ImmigrationJudgesPage() {
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           {`Each judge's decisions in FY${fy}, with the court where they decided the most. A share shows from ${MIN_SHARE_DECISIONS} decisions up.`}
         </p>{" "}
-        <BarRows inline rows={rows} id="judges" label={`Decisions by each immigration judge in FY${fy}`} className="mt-5" />{" "}
-        <ListPages listId="judges" total={rows.length} perPage={25} phonePerPage={10} noun="judges" />
+        {/* A plain list, every judge's link in the HTML: 1,025 bar rows with their tips made the page 2.3 MB (Dec 8 2026),
+            past the 2 MB Googlebot reads. */}
+        <ol id="judges" className="mt-5 divide-y-2 divide-border border-y-2 border-border">
+          {judges.map((j) => {
+            const s = judgeShares(j);
+            return (
+              <li key={j.slug} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                <Link href={judgeHref(j)} className="link inline-flex min-h-11 items-center font-semibold sm:min-h-0">
+                  {j.display}
+                </Link>{" "}
+                <span className="text-sm text-soft sm:text-right">
+                  {`${courtOf(j.court)}, ${formatInt(j.decisions)} decisions${s ? `, ${formatShare(s.removed)} ordered removed` : ""}`}
+                </span>
+              </li>
+            );
+          })}
+        </ol>{" "}
+        <ListPages listId="judges" total={judges.length} perPage={25} phonePerPage={10} noun="judges" />
       </section>{" "}
       <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
         <h2 id="read-title" className="font-heading text-xl font-bold">

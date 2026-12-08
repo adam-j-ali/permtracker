@@ -37,6 +37,20 @@ describe("judgeName", () => {
     expect(judgeName("Diao, Anna ")).toBe("Anna Diao");
   });
 
+  it("puts a suffix after the last name, wherever EOIR wrote it, and keeps a numeral in capitals", () => {
+    expect(judgeName("Crossan, Thomas G., JR.")).toBe("Thomas G. Crossan Jr.");
+    expect(judgeName("Hoover, Forrest W., III")).toBe("Forrest W. Hoover III");
+    expect(judgeName("Brown, Sam, IV")).toBe("Sam Brown IV");
+    expect(judgeName("Greene III, Charles S.")).toBe("Charles S. Greene III");
+    expect(judgeName("Robinson JR., Eugene H.")).toBe("Eugene H. Robinson Jr.");
+    expect(judgeName("Miller, Jr. James J.")).toBe("James J. Miller Jr.");
+    expect(judgeName("Mabry III, William")).toBe("William Mabry III");
+  });
+
+  it("reads a third part that isn't a suffix as a middle initial", () => {
+    expect(judgeName("Brown, Bianca, H")).toBe("Bianca H. Brown");
+  });
+
   it("gives a name EOIR wrote in capitals its capitals back only at the start of each part", () => {
     expect(judgeName("O'NEIL, MARY-KATE")).toBe("Mary-Kate O'Neil");
     expect(judgeName("SMITH")).toBe("Smith");
@@ -55,6 +69,13 @@ describe("shownJudges", () => {
       ["Anna Diao", "anna-diao", 2],
     ]);
     expect(judgeHref(shown[0]!)).toBe("/immigration-judges/arkesia-jenkins");
+  });
+
+  it("leaves out EOIR's placeholder entries: its test judge and the unnamed visiting judges", () => {
+    const shown = shownJudges(
+      doc([judge("A", "Smith, John", 40), judge("T", "Test IJ for OIT YYY", 2), judge("V", "Visiting Judge 5", 8)]),
+    );
+    expect(shown.map((j) => j.code)).toEqual(["A"]);
   });
 
   it("tells two judges with one name apart by EOIR's code in both addresses", () => {
