@@ -60,7 +60,9 @@ LABELS = (
     ("ap", r"(?:ap|advance\s*parole)\s*(?:approv\w*|received)(?:\s*(?:date|on))?"),
     ("biometrics", r"bio(?:metrics?|s)?(?:\s*(?:appointment|appt|done|date|scheduled|completed))?(?:\s*on)?"),
     ("transfer", r"transferr?(?:ed|ing)?(?:\s*to\s*[a-z]{2,}(?:\s*fo)?)?(?:\s*(?:date|on))?"),
-    ("interview", r"interview(?:\s*(?:date|scheduled|notice|on))?"),
+    # A waived interview is no interview ("06/30 Emma said interview waived", "my interview has been waived").
+    ("interview", r"interview(?!\s*(?:was\s+|is\s+|has\s+been\s+|had\s+been\s+|been\s+|got\s+|gets\s+)?waiv)"
+                  r"(?:\s*(?:date|scheduled|notice|on))?"),
     ("card", r"(?:gc|green\s*card)\s*(?:card\s*)?(?:produced|mailed|delivered|received|is\s*being\s*produced)"
              r"(?:\s*(?:date|on))?"),
     ("perm_filed", r"perm\s*(?:filed|filing|submitted|submission|applied)(?:\s*(?:date|on))?"),
