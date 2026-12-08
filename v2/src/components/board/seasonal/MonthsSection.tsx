@@ -54,7 +54,7 @@ export function SeasonalMonthsSection({ bars, months, nouns, filesThrough, short
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
         {keepWhole(
-          `Count ${nouns} by the month they were filed to see how each month stands now, or by the month DOL decided them. These filings follow the seasons, so each bar is set against the same period a year earlier. Wage requests and job orders are counted in their own figures.`,
+          `These filings follow the seasons, so each bar is set against the same period a year earlier. Wage requests and job orders are counted in their own figures.`,
         )}
         {shortNote ? <> {keepWhole(shortNote)}</> : null}
       </p>{" "}

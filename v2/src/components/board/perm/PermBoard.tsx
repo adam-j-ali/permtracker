@@ -323,8 +323,7 @@ export async function PermBoard({ decisions, filings }: { decisions?: ReactNode;
               Every filing month
             </h2>{" "}
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-              Count PERM cases by the month they were filed, to see how each month stands now, or by the month DOL decided
-              them. Each bar is set against the period before it or the same period a year earlier.
+              PERM cases by the month they were filed: decided, and still waiting.
             </p>{" "}
             <div className="mt-6">
               <MonthBars bars={bars} />

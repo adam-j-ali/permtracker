@@ -54,9 +54,8 @@ export function LcaMonthsSection({ bars, months, frontDay, frontMonth, where, de
         Every filing month
       </h2>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-        Count <KeepWhole>H-1B</KeepWhole> LCAs by the month they were filed to see how each month stands now. Or count
-        them by the month DOL decided them. Each bar is set against the period before it or the same period a year earlier. DOL has
-        seven working days to certify an LCA (20 CFR 655.740), so only the newest filings are still in process.
+        DOL has seven working days to certify an <KeepWhole>H-1B</KeepWhole> LCA (20 CFR 655.740), so only the newest
+        filings are still in process.
         {where ? ` ${where}` : ""}
       </p>{" "}
       <div className="mt-6">
