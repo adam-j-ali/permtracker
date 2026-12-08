@@ -314,6 +314,17 @@ jobs:
           # stays one at a time (page_checks.py refuses --jobs for any host but this one).
           python3 scripts/page_checks.py --base http://127.0.0.1:3000 --pages-file "$RUNNER_TEMP/changed.txt" \
             --only glued,hidden,headings,pages,trust,axe,phone,flows --jobs 3 || code=$?
+          # First screens, report only until a full run has been read (P4): on a phone, does each page show its
+          # heading and the start of its answer? Every static page, one browser, here on the built copy and never
+          # on the live site. It never stops a deploy; its findings go in the run's summary.
+          timeout 900 node scripts/audit_first_screen.mjs http://127.0.0.1:3000 > "$RUNNER_TEMP/first-screen.txt" 2>&1 || :
+          {
+            echo "### First screens on a phone (report only)"
+            echo '```'
+            grep -v '^ok ' "$RUNNER_TEMP/first-screen.txt" | head -120
+            echo "$(grep -c '^ok ' "$RUNNER_TEMP/first-screen.txt" || true) pages ok"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || :
           pkill -f "node server.js" || :
           if [ "$code" != 0 ]; then
             echo "::error::a page check failed on this build, so it won't ship; the findings are above"
