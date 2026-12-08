@@ -88,6 +88,22 @@ describe("the bulletin push sweep", () => {
     expect(sendNotification).toHaveBeenCalledTimes(1);
   });
 
+  it("sends nothing for a line that didn't move, and moves the row to the new bulletin", async () => {
+    // Arrange: the row last saw 01MAR13, and the new bulletin holds the same date
+    const t = createTestContext();
+    const id = await bulletinRow(t);
+    await t.run(async (ctx) => ctx.db.patch(id, { lastSeenCutoff: "01MAR13" }));
+    // Act
+    const res = await t.action(internal.bulletinPushAlertsSweep.sweep, {});
+    // Assert
+    expect(sendNotification).not.toHaveBeenCalled();
+    expect(res.sent).toBe(0);
+    expect(res.unmoved).toBe(1);
+    const row = await t.run(async (ctx) => ctx.db.get(id));
+    expect(row?.lastSeenBulletin).toBe("2026-11");
+    expect(row?.lastSeenCutoff).toBe("01MAR13");
+  });
+
   it("tells the owner once a day when the push keys aren't set", async () => {
     vi.stubEnv("VAPID_PRIVATE_KEY", "");
     const t = createTestContext();

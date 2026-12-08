@@ -138,7 +138,7 @@ export const PERM_TRACKER: Tracker = {
     seasonal: { mark: "yes", evidence: { url: `${OURS}/seasonal-cases` } },
     alerts: { mark: "yes", note: "Free. A DOL status change is emailed at once, a USCIS receipt's within hours, and a receipt block's moves as they're checked", evidence: { url: `${OURS}/perm-case-status` } },
     push: { mark: "yes", note: "A browser notification when a DOL case or a USCIS receipt changes, when a receipt block moves, or when a new bulletin is out for your line. No account needed", evidence: { url: `${OURS}/perm-case-status` } },
-    bulletinAlerts: { mark: "yes", note: "An email when your category's cutoff moves, or a browser notification each new bulletin", evidence: { url: `${OURS}/visa-bulletin/categories/eb2-india` } },
+    bulletinAlerts: { mark: "yes", note: "An email or a browser notification when your category's cutoff moves", evidence: { url: `${OURS}/visa-bulletin/categories/eb2-india` } },
     employers: { mark: "yes", note: "Every employer in DOL's files, PERM or not", evidence: { url: `${OURS}/perm-employers` } },
     bulletin: { mark: "yes", note: "Every bulletin since October 2014, most back to June 2005", evidence: { url: `${OURS}/visa-bulletin` } },
     community: { mark: "yes", note: "Applicants' green card timelines, their PERM dates checked against DOL, and consular interview reports with 221(g) requests. No forum", evidence: { url: `${OURS}/green-card-timelines` } },
