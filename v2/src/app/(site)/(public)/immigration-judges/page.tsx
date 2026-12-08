@@ -5,6 +5,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { GavelIcon, ScalesIcon, UserListIcon } from "@phosphor-icons/react/ssr";
 
 import { BarRows, type BarRow } from "@/components/data/BarRows";
@@ -13,6 +14,7 @@ import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { JudgeFinder, type JudgeEntry } from "@/components/courts/JudgeFinder";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { WithoutSearchParams } from "@/hooks/useUrlSearchParams";
 import { ListPages } from "@/components/ui/list-pages";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
@@ -98,7 +100,17 @@ export default async function ImmigrationJudgesPage() {
         </p>
       </header>{" "}
       <div className="mt-8 max-w-3xl">
-        <JudgeFinder judges={entries} path={JUDGES_PATH} />
+        {/* The finder reads ?q=, so the prerendered page holds the finder itself with no words (WithoutSearchParams),
+            never an empty box that grows once the page comes alive. */}
+        <Suspense
+          fallback={
+            <WithoutSearchParams>
+              <JudgeFinder judges={entries} path={JUDGES_PATH} />
+            </WithoutSearchParams>
+          }
+        >
+          <JudgeFinder judges={entries} path={JUDGES_PATH} />
+        </Suspense>
       </div>{" "}
       <FigureRow className="mt-10">
         <Figure
