@@ -21,7 +21,7 @@ const DEPTH = 2;
 /**
  * True when a page's source asks not to be indexed on every render: a plain
  * `robots: { index: false ... }`. One written inside a condition
- * (`...(FLAG ? {} : { robots: { index: false } })`, `cond ? { robots: ... } : {}`)
+ * (`...(FLAG ? {} : { robots: { index: false } })`, `cond ? { robots: ... } : {}`, `if (!found) return { robots: ... }`)
  * is indexable some of the time, and /perm-queue and its month pages are indexable
  * while their switch is on, so a conditional one doesn't count.
  */
@@ -31,7 +31,9 @@ export function alwaysNoindex(src) {
     const at = line.search(NOINDEX_LINE);
     if (at < 0) return false;
     const before = line.slice(0, at);
-    return !/\.\.\.\s*\(|\?/.test(before);
+    // A spread, a ternary or an if on the same line ("if (!found) return { robots: ... }", a missing judge's metadata)
+    // makes it conditional: the pages that render are indexable.
+    return !/\.\.\.\s*\(|\?|\bif\s*\(/.test(before);
   });
 }
 
