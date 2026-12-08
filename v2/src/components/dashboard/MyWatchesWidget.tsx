@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { MAIL_KINDS, NOTIFICATION_SETTINGS_PATH, subscriptionRows, type SubscriptionRow } from "@/lib/mailKinds";
 import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
+import { PagedList } from "@/components/ui/paged-list";
 
 const rowKey = (row: SubscriptionRow) => `${row.kind}:${row.id ?? ""}`;
 
@@ -45,8 +46,7 @@ export function MyWatchesView({
         count={rows.length}
         action={<WidgetLink href={NOTIFICATION_SETTINGS_PATH}>All your email</WidgetLink>}
       />
-      <ul className="divide-y divide-border px-5">
-        {rows.map((row) => {
+      <PagedList listClassName="divide-y divide-border px-5" items={rows} noun="follows" label="Your follows" render={(row) => {
           const key = rowKey(row);
           const one = MAIL_KINDS[row.kind].one;
           return (
@@ -71,8 +71,7 @@ export function MyWatchesView({
               </Button>
             </li>
           );
-        })}
-      </ul>
+        }} />
     </section>
   );
 }
