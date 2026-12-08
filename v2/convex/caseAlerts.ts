@@ -224,11 +224,11 @@ import { WATCH_AFTER_DECISION_MS, isLapse } from "./lib/caseWatchRules";
 import { isPlausibleEmail } from "./lib/emailShape";
 import {
   alsoLinksFor,
-  dayDolActed,
   filingDayOnRecord,
   nextStepsFor,
   nextStepsText,
 } from "./lib/alertNextSteps";
+import { dayRecordMoved } from "./lib/caseDecisionDay";
 import { TEXT_LEGAL_LINE } from "./lib/textFooter";
 import { caseChangeLines } from "./lib/alertChangeWords";
 import { CASES_PER_ADDRESS, LIST_ENTRIES_MAX, uniqueCaseNumbers } from "../src/lib/caseList";
@@ -1839,21 +1839,6 @@ async function rfiFunnel(): Promise<{
     tracked: num(row.total_tracked),
     observedAt: num(row.observed_at),
   };
-}
-
-/**
- * The day DOL's record moved a PERM case to `status`, from the event the
- * writer logged when it saw the move (scripts/check_watched_cases.py every few
- * minutes, the sweeps twice a day), or null when no event was logged.
- */
-async function dayRecordMoved(caseNumber: string, status: string): Promise<string | null> {
-  const row = await one(
-    `SELECT max(changed_at) AS seen FROM perm_case_events
-      WHERE case_number = ? AND to_status = ?`,
-    [caseNumber, status],
-  );
-  const seen = Number(row?.seen);
-  return Number.isFinite(seen) && seen > 0 ? dayDolActed(seen) : null;
 }
 
 /**

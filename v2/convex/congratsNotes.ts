@@ -25,9 +25,9 @@ import {
   composeNotes,
   dueOn,
   earnsNote,
-  isReceiptGoodNews,
   lateAfter,
   noteProgram,
+  receiptGoodNews,
 } from "./lib/congratsNote";
 
 /** Live case alerts one run reads. Far above how many exist (436 rows on Oct 22 2026). */
@@ -95,7 +95,7 @@ async function enqueueReceipts(ctx: MutationCtx, now: number): Promise<number> {
     if (w.confirmedAt === undefined || toldAt === undefined || !w.lastAlertedStatus) continue;
     if (toldAt < NOTES_FROM_MS || toldAt < now - LOOK_BACK_MS || w.confirmedAt >= toldAt) continue;
     const rec = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", w.receipt)).first();
-    if (!rec || rec.group !== "approved" || rec.status !== w.lastAlertedStatus || !isReceiptGoodNews(rec.status)) continue;
+    if (!rec || rec.status !== w.lastAlertedStatus || !receiptGoodNews(rec.group, rec.status)) continue;
     const existing = await ctx.db
       .query("congratsNotes")
       .withIndex("by_watch", (q) => q.eq("watchId", w._id))
@@ -163,7 +163,7 @@ async function stale(ctx: MutationCtx, note: Doc<"congratsNotes">, today: string
     const w = await ctx.db.get(note.watchId);
     if (!w) return "the alert is gone";
     const rec = await ctx.db.query("uscisReceipts").withIndex("by_receipt", (q) => q.eq("receipt", w.receipt)).first();
-    if (!rec || rec.group !== "approved" || !isReceiptGoodNews(rec.status)) return "the case moved again";
+    if (!rec || !receiptGoodNews(rec.group, rec.status)) return "the case moved again";
     const out = await ctx.db
       .query("congratsNoteOptOuts")
       .withIndex("by_email", (q) => q.eq("email", note.email))

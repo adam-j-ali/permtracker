@@ -8,11 +8,16 @@ import {
   EXPIRED_REPLY,
   linkedReply,
   NOTHING_TO_STOP_REPLY,
+  RATING_QUESTION,
   receiptMessage,
+  REVIEW_LINE,
   STOP_LINE,
   STOPPED_REPLY,
   TEXT_MAX,
 } from "./telegramWords";
+import { nextStepsFor, receiptNextSteps } from "./alertNextSteps";
+import { noteProgram, receiptGoodNews } from "./congratsNote";
+import { REVIEW_URL } from "../../src/lib/constants/externalLinks";
 
 /**
  * What a Telegram alert says (convex/lib/telegramWords.ts): the email's own opening lines, the one way out, and a
@@ -62,6 +67,116 @@ describe("a case's message", () => {
     const m = caseMessage({ caseNumber: CASE, from: "ANALYST REVIEW", to: "CERTIFIED", isFinal: true });
     expect(m.text).toContain("DOL has decided this case, so this is the last message about it.");
     expect(m.text).not.toContain("moves again");
+  });
+});
+
+describe("a decision's message, level with the email", () => {
+  const record = { priorityDate: "2024-05-01", certifiedOn: "2026-12-07", employerName: "Acme Corp", jobTitle: "Engineer" };
+  /** Each step of the email's own next steps, as the chat must carry it: the title and sentence, then the link. */
+  const expectSteps = (text: string, next: ReturnType<typeof nextStepsFor>) => {
+    expect(next).not.toBeNull();
+    expect(text).toContain("What comes next:");
+    for (const s of next!.steps) {
+      expect(text).toContain(`${s.title}. ${s.body}`);
+      if (s.link) expect(text).toContain(`${s.link.text}: ${s.link.href}`);
+    }
+  };
+
+  it("opens a certification with congratulations, then the email's next steps, a rating and the review ask", () => {
+    // Act
+    const m = caseMessage({ caseNumber: CASE, from: "ANALYST REVIEW", to: "CERTIFIED", isFinal: true, record, rate: true });
+    // Assert
+    expect(m.text.split("\n")[0]).toBe(`Congratulations! DOL has certified your PERM case, ${CASE}.`);
+    expectSteps(m.text, nextStepsFor({ program: "perm", caseNumber: CASE, status: "CERTIFIED", isFinal: true, approved: true, ...record, channel: "telegram" }));
+    expect(m.text).toContain("by about"); // the I-140's last day, from the certification day
+    expect(m.text).toContain(RATING_QUESTION);
+    expect(m.text).toContain(REVIEW_LINE);
+    expect(m.text.endsWith(STOP_LINE)).toBe(true);
+    expect(m.rating).toBe("case");
+    expect(m.review).toBe(REVIEW_URL);
+  });
+
+  it("gives a denial its steps, never congratulations or the review ask", () => {
+    const m = caseMessage({ caseNumber: CASE, from: "ANALYST REVIEW", to: "DENIED", isFinal: true, record, rate: true });
+    expect(m.text).not.toMatch(/congrat/i);
+    expect(m.text).not.toContain(REVIEW_LINE);
+    expectSteps(m.text, nextStepsFor({ program: "perm", caseNumber: CASE, status: "DENIED", isFinal: true, approved: false, ...record, channel: "telegram" }));
+    // The chat's follow ends with the decision, so the steps never say we'll go on watching or email anyone.
+    expect(m.text).not.toMatch(/still watching|email you/);
+    expect(m.rating).toBe("case");
+    expect(m.review).toBeUndefined();
+  });
+
+  it("gives a withdrawal no congratulations and no steps, since the email has none, and still asks for a rating", () => {
+    const m = caseMessage({ caseNumber: CASE, from: "ANALYST REVIEW", to: "WITHDRAWN", isFinal: true, record, rate: true });
+    expect(m.text).not.toMatch(/congrat/i);
+    expect(m.text).not.toContain("What comes next:");
+    expect(m.text).toContain(RATING_QUESTION);
+    expect(m.review).toBeUndefined();
+  });
+
+  it("asks for no rating on a move that isn't a decision, or while the email's rating switch is off", () => {
+    expect(caseMessage({ caseNumber: CASE, from: "IN PROCESS", to: "ANALYST REVIEW", isFinal: false, rate: true }).rating).toBeUndefined();
+    const off = caseMessage({ caseNumber: CASE, from: "ANALYST REVIEW", to: "CERTIFIED", isFinal: true, record, rate: false });
+    expect(off.rating).toBeUndefined();
+    expect(off.text).not.toContain(RATING_QUESTION);
+    // The congratulations, the steps and the review ask don't wait for the switch.
+    expect(off.text.split("\n")[0]).toMatch(/^Congratulations! /);
+    expect(off.text).toContain("What comes next:");
+    expect(off.text).toContain(REVIEW_LINE);
+    expect(off.review).toBe(REVIEW_URL);
+  });
+
+  it("congratulates a receipt's approval as approved, with the email's receipt steps", () => {
+    const m = receiptMessage({ receipt: R, form: "I-485", from: "Case Was Received", to: "Case Was Approved", group: "approved", rate: true });
+    expect(m.text.split("\n")[0]).toBe(`Congratulations! USCIS has approved your I-485, ${R}.`);
+    expectSteps(m.text, receiptNextSteps([{ form: "I-485", tone: "good", isFinal: true }]));
+    expect(m.rating).toBe("receipt");
+    expect(m.review).toBe(REVIEW_URL);
+  });
+
+  it("quotes another good final status in USCIS's words, and asks for no second rating for the card's later steps", () => {
+    const m = receiptMessage({ receipt: R, form: "I-485", from: "Case Was Approved", to: "Card Was Mailed To Me", group: "approved", rate: true });
+    expect(m.text.split("\n")[0]).toBe(`Congratulations! USCIS now shows "Card Was Mailed To Me" for your I-485, ${R}.`);
+    expect(m.rating).toBeUndefined();
+    expect(m.review).toBeUndefined();
+  });
+
+  it("congratulates nobody for a card that went wrong, a denial or a move that isn't final", () => {
+    for (const [to, group] of [
+      ["Card Was Returned To USCIS", "approved"],
+      ["Case Was Denied", "denied"],
+      ["Case Was Received", "waiting"],
+    ] as const) {
+      expect(receiptMessage({ receipt: R, form: "I-485", from: "A", to, group, rate: true }).text, to).not.toMatch(/congrat/i);
+    }
+    const denied = receiptMessage({ receipt: R, form: "I-485", from: "A", to: "Case Was Denied", group: "denied", rate: true });
+    expect(denied.rating).toBe("receipt");
+    expect(receiptMessage({ receipt: R, form: "I-485", from: "A", to: "Case Was Received", group: "waiting", rate: true }).rating).toBeUndefined();
+  });
+
+  it("tells a wage request's chat it hears about the PERM here, where the email says email", () => {
+    const pwd = "P-100-26001-123456";
+    const chat = caseMessage({ caseNumber: pwd, from: "IN PROCESS", to: "DETERMINATION ISSUED", isFinal: true, rate: true });
+    expectSteps(chat.text, nextStepsFor({ program: "pwd", caseNumber: pwd, status: "DETERMINATION ISSUED", isFinal: true, approved: true, channel: "telegram" }));
+    expect(chat.text).toContain("we'll send its case number here");
+    expect(nextStepsFor({ program: "pwd", caseNumber: pwd, status: "DETERMINATION ISSUED", isFinal: true, approved: true })!.steps[1]!.body).toContain("we'll email you its case number");
+  });
+
+  it("uses the congratulations note's own rule for who is congratulated", () => {
+    // An E-3 LCA's certification earns no note, so no congratulations here either.
+    const e3 = "I-203-26001-123456";
+    expect(noteProgram(e3, "CERTIFIED")).toBeNull();
+    expect(caseMessage({ caseNumber: e3, from: "IN PROCESS", to: "CERTIFIED", isFinal: true, rate: true }).text).not.toMatch(/congrat/i);
+    expect(receiptGoodNews("approved", "Card Was Destroyed")).toBe(false);
+    expect(receiptGoodNews("approved", "Case Was Approved")).toBe(true);
+  });
+
+  it("are words a person reads: an exclamation only after Congratulations and in the review ask, no em dash", () => {
+    const m = caseMessage({ caseNumber: CASE, from: "ANALYST REVIEW", to: "CERTIFIED", isFinal: true, record, rate: true });
+    expect(m.text).not.toContain("—");
+    const bangs = m.text.match(/\S+!/g) ?? [];
+    expect(bangs).toEqual(["Congratulations!", "lot!"]);
   });
 });
 
