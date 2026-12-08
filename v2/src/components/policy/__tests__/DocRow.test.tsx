@@ -92,3 +92,22 @@ describe("a document's own title", () => {
     expect(out).toMatch(/<h3[^>]*><cite class="not-italic">Visa Fraud Audit\u2014Targeting Employers<\/cite><\/h3>/);
   });
 });
+
+describe("a ruling's passage", () => {
+  it("is quoted as the court's words, while another document's abstract stays a paragraph", () => {
+    // Arrange: a court opinion's passage carries the court's own punctuation (Dec 8 2026: an em dash held a build)
+    const ruling: PolicyNotice = {
+      ...base, documentNumber: "cl-1", type: COURT_TYPE, source: "courtlistener", title: "A. v. Noem",
+      abstract: "the court’s preliminary injunction — and provisional class certification",
+      url: "https://www.courtlistener.com/opinion/1/a-v-noem/", commentsCloseOn: null, commentUrl: null, status: null,
+    };
+    const notice: PolicyNotice = { ...base, abstract: "This rule changes the grace periods." };
+    // Act
+    const quoted = renderToStaticMarkup(<DocRow doc={ruling} today="2026-12-08" />);
+    const plain = renderToStaticMarkup(<DocRow doc={notice} today="2026-12-08" />);
+    // Assert
+    expect(quoted).toMatch(/<blockquote[^>]*><p>the court’s preliminary injunction — and provisional class certification<\/p><\/blockquote>/);
+    expect(plain).toContain("<p>This rule changes the grace periods.</p>");
+    expect(plain).not.toContain("<blockquote");
+  });
+});

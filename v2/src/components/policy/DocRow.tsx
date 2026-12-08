@@ -194,7 +194,15 @@ export function DocRow({
         />
       </summary>{" "}
       <div className="border-t-2 border-border/40 px-5 pb-5 pt-4 text-base leading-relaxed text-soft sm:px-6">
-        {abstract ? <p>{abstract}</p> : null}{" "}
+        {/* A ruling's passage is the court's own words, quoted with its punctuation; every other abstract stays a
+            paragraph, since some are our own sentence (an OCAHO case's line). */}
+        {abstract && doc.type === COURT_TYPE ? (
+          <blockquote>
+            <p>{abstract}</p>
+          </blockquote>
+        ) : abstract ? (
+          <p>{abstract}</p>
+        ) : null}{" "}
         {doc.dates && !isBill ? (
           <p className="mt-3">
             <span className="font-bold text-foreground">Dates, as published: </span>
