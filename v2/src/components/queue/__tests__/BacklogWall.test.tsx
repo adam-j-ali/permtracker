@@ -61,3 +61,22 @@ describe("BacklogWall's percent column", () => {
     for (const row of rows) expect(row.className.split(/\s+/)).toContain(PHONE_COLUMNS);
   });
 });
+
+describe("the months DOL has worked past, a page at a time", () => {
+  it("keeps all 31 earlier months in the fold, shows a year, and offers the pager", () => {
+    // Arrange: 31 months before the front, January 2023 to July 2025
+    const earlier = Array.from({ length: 31 }, (_, i) => {
+      const d = new Date(Date.UTC(2023, i, 1));
+      return month(d.toISOString().slice(0, 7), 10 + i, 9_000);
+    });
+    // Act
+    const { container } = render(
+      <BacklogWall months={[...earlier, month("2026-01", 9_998, 2)]} frontierMonth={null} frontierAsOf={null} frontMonth="2026-01" />,
+    );
+    // Assert
+    const list = container.querySelector("details ol") as HTMLElement;
+    expect(list.querySelectorAll(":scope > li")).toHaveLength(31);
+    expect(container.querySelector("style")?.textContent).toContain(`#${list.id} > :nth-child(n+13)`);
+    expect(screen.getByRole("navigation", { name: "Pages of months" })).toHaveTextContent("1 to 12 of 31 months");
+  });
+});

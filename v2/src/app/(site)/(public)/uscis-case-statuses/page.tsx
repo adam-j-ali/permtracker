@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { ListPages } from "@/components/ui/list-pages";
 import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -99,13 +100,14 @@ export default function UscisCaseStatusesPage() {
               <summary className="flex min-h-11 cursor-pointer items-center text-base font-bold">
                 {`USCIS's ${g.titles.length === 1 ? "wording" : `${g.titles.length} wordings`}`}
               </summary>
-              <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2 [&>*]:min-w-0">
+              <ul id={`${g.key}-wordings`} className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2 [&>*]:min-w-0">
                 {g.titles.map((t) => (
                   <li key={t} id={anchor(t)} className="text-base">
                     {keepWhole(t)}{" "}
                   </li>
                 ))}
-              </ul>
+              </ul>{" "}
+              <ListPages listId={`${g.key}-wordings`} total={g.titles.length} perPage={20} phonePerPage={10} paramKey={g.key} noun="wordings" />
             </details>
           </section>
         ))}
