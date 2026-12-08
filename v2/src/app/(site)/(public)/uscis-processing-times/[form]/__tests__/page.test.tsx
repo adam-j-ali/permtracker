@@ -29,7 +29,8 @@ vi.mock("@/lib/db/reportedSummary", () => ({ getReportedSummary }));
 const getSampleMonths = vi.fn(async () => null as unknown);
 vi.mock("@/lib/db/uscisSample", () => ({ getSampleMonths }));
 
-const { default: UscisFormPage } = await import("../page");
+const { default: UscisFormPage, generateMetadata: formMetadata } = await import("../page");
+const { FORM_PAGES } = await import("@/lib/uscisForms");
 const { default: MonthPage, generateMetadata, generateStaticParams, revalidate } = await import("../[month]/page");
 
 const row = (form: string, subtype: string, office: string, posted: number, label: string, officeLabel: string) => ({
@@ -384,5 +385,15 @@ describe("a shared receipt month's address, /uscis-processing-times/<form>/<mont
   it("is built on a link's first visit and kept in the form page's window", () => {
     expect(generateStaticParams()).toEqual([]);
     expect(revalidate).toBe(604800);
+  });
+});
+
+describe("every form page's title and description fit a search result", () => {
+  it("keeps each description within 155 characters and each title within 60 with the brand", async () => {
+    for (const f of FORM_PAGES) {
+      const meta = await formMetadata({ params: Promise.resolve({ form: f.slug }) });
+      expect(String(meta.description).length, f.form).toBeLessThanOrEqual(155);
+      expect(`${String(meta.title)} | PERM Tracker`.length, f.form).toBeLessThanOrEqual(60);
+    }
   });
 });
