@@ -1,7 +1,7 @@
 # Architecture
 
 **Analysis Date:** 2026-02-21
-**Last Updated:** 2026-12-02 (hosting and versions; the diagrams below still show the Vercel layout of the snapshot)
+**Last Updated:** 2026-12-08 (hosting, versions and the table count; the table list below is the Feb 2026 snapshot's)
 
 ## Pattern Overview
 
@@ -19,8 +19,8 @@
 
 ```mermaid
 graph TB
-    subgraph "Vercel (Frontend)"
-        NextJS["Next.js 16.2<br/>App Router"]
+    subgraph "Oracle server behind Cloudflare (Frontend, since Sep 28 2026)"
+        NextJS["Next.js 16.4<br/>App Router"]
         RSC["Server Components<br/>(public pages, layouts)"]
         CC["Client Components<br/>(interactive UI)"]
         API["API Routes<br/>/api/chat, /api/google, /api/health"]
@@ -33,7 +33,7 @@ graph TB
         A["Actions<br/>(side effects)"]
         CRON["Cron Jobs<br/>(6 scheduled tasks)"]
         HTTP["HTTP Routes<br/>(webhooks)"]
-        DB["Convex Database<br/>(14 tables)"]
+        DB["Convex Database<br/>(89 tables)"]
         RAG["RAG Vector Search<br/>(@convex-dev/rag)"]
     end
 
@@ -571,7 +571,7 @@ graph LR
     dashboard_ts --> auth_lib
 ```
 
-## Database Tables (14 tables)
+## Database Tables (89 tables on Dec 8 2026; the 14 described below are the snapshot's)
 
 | Table | Purpose | Key Indexes |
 |-------|---------|-------------|

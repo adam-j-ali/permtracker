@@ -198,7 +198,7 @@
 | `v2/vitest.config.ts` | Vitest test config (3 project tiers, coverage) |
 | `v2/playwright.config.ts` | Playwright E2E config (Chromium only) |
 | `v2/convex.json` | Convex project config (tsgo compiler) |
-| `v2/convex/schema.ts` | Database schema definition (16 tables) |
+| `v2/convex/schema.ts` | Database schema definition (89 tables, Dec 8 2026) |
 | `v2/convex/auth.ts` | Authentication provider config |
 | `v2/convex/crons.ts` | Scheduled jobs (6 cron jobs) |
 | `v2/convex/http.ts` | HTTP router (webhook endpoints) |
