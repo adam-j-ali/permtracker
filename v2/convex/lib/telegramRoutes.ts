@@ -9,7 +9,7 @@
  *   TELEGRAM_ON is off, before anything is read.
  * - The bot's webhook: POST /telegram/webhook, which Telegram calls on the deployment's own .convex.site host (set by
  *   convex/telegramSetup.ts), never through the site. It refuses any request without the secret header, compared in
- *   constant time; then reads a private chat's message as one of: `/start <code>`, `/stop`, `/list`, a bare `/start`,
+ *   constant time; then reads a private chat's message as one of: `/start <code>`, `/stop`, `/list`, `/daily ...`, a bare `/start`,
  *   `/help` or any other command (the help), or text naming something to follow. A group's message, or anything not
  *   text, gets nothing, and every update answers 200 so Telegram doesn't send it again. The bot's reply goes out
  *   through the one sender, scheduled.
@@ -59,6 +59,7 @@ export type ChatAsk =
   | { chatId: string; act: "start"; code: string }
   | { chatId: string; act: "stop" }
   | { chatId: string; act: "list" }
+  | { chatId: string; act: "daily"; text: string }
   | { chatId: string; act: "help" }
   | { chatId: string; act: "follow"; text: string };
 
@@ -78,6 +79,10 @@ export function readUpdate(update: unknown): ChatAsk | null {
   if (/^\/stop(?:@\w+)?$/i.test(text.trim())) return { chatId, act: "stop" };
   // eslint-disable-next-line security/detect-unsafe-regex -- the same optional @bot name, linear for the same reason
   if (/^\/list(?:@\w+)?$/i.test(text.trim())) return { chatId, act: "list" };
+  // /daily, with the words that change it after (convex/lib/telegramDailyParts.ts): "off", "+lca", "only uscis perm".
+  // eslint-disable-next-line security/detect-unsafe-regex -- the same optional @bot name, linear for the same reason
+  const daily = /^\/daily(?:@\w+)?(?:\s+([^\n]*))?$/i.exec(text.trim());
+  if (daily) return { chatId, act: "daily", text: (daily[1] ?? "").trim() };
   // A bare /start, /help, a /start with anything but a code, or any other command: the help.
   if (text.trim().startsWith("/")) return { chatId, act: "help" };
   return text.trim() ? { chatId, act: "follow", text: text.trim() } : null;
@@ -176,6 +181,9 @@ export function addTelegramRoutes(http: HttpRouter, corsHeaders: (origin: string
           break;
         case "list":
           out = await ctx.runMutation(internal.telegramAlerts.listChat, chat);
+          break;
+        case "daily":
+          out = await ctx.runMutation(internal.telegramAlerts.dailyChat, { ...chat, text: asked.text });
           break;
         case "help":
           out = await ctx.runMutation(internal.telegramAlerts.helpChat, chat);

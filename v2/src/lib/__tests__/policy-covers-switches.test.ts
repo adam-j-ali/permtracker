@@ -11,6 +11,7 @@ import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
 import { NVC_TIMELINE_OPEN } from "@convex/lib/communityTimeline";
 import { HOUSEHOLD_OPEN } from "@convex/households";
+import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
 import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
 import { APPOINTMENT_SYNC_OPEN, CALENDAR_FEED_OPEN } from "@convex/lib/calendarTypes";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
@@ -174,6 +175,12 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: TELEGRAM_ON,
     heading: "Telegram Messages",
     says: /we\s+keep\s+its\s+Telegram\s+chat\s+ID\s+and\s+what\s+you\s+asked\s+to\s+follow\.\s+We\s+also\s+keep\s+the\s+last\s+status\s+or\s+news\s+we\s+told\s+you\s+about\.\s+Telegram\s+also\s+sends\s+us\s+your\s+name\s+and\s+username,\s+which\s+we\s+don(?:&apos;|'|’)t\s+keep[\s\S]{0,400}Send\s+\/stop\s+in\s+the\s+chat\s+to\s+stop\s+every\s+alert\s+there/,
+  },
+  {
+    name: "TELEGRAM_DAILY_ON (the bot's evening message, /daily)",
+    on: TELEGRAM_DAILY_ON,
+    heading: "Telegram Messages",
+    says: /Send\s+\/daily\s+and\s+the\s+bot\s+sends\s+the\s+day&apos;s\s+figures\s+each\s+evening,\s+the\s+parts\s+you\s+choose,\s+until\s+you\s+send\s+\/daily\s+off\s+or\s+\/stop\./,
   },
   {
     name: "MATCH_CHANNELS_ON (a browser notification for a PERM that may follow a wage request)",

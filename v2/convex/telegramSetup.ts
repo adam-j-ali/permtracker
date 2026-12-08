@@ -61,7 +61,7 @@ export const connect = internalAction({
     }
     // The menu and the words shown before Start. A refusal here costs nothing that matters, so it's only logged.
     for (const [method, body] of [
-      ["setMyCommands", { commands: [{ command: "list", description: "What this chat follows" }, { command: "help", description: "How to follow a case, a receipt, a block or a bulletin line" }, { command: "stop", description: "Stop every alert in this chat" }] }],
+      ["setMyCommands", { commands: [{ command: "list", description: "What this chat follows" }, { command: "daily", description: "The day's figures each evening, the parts you choose" }, { command: "help", description: "How to follow a case, a receipt, a block or a bulletin line" }, { command: "stop", description: "Stop every alert in this chat" }] }],
       ["setMyDescription", { description: DESCRIPTION }],
       ["setMyShortDescription", { short_description: SHORT_DESCRIPTION }],
     ] as const) {
