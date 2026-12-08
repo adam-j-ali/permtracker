@@ -28,10 +28,11 @@ import * as caseBoxes from "@/components/tools/CaseBoxes.stories";
 import * as monthCharts from "@/components/data/MonthCharts.stories";
 import * as boardPickers from "@/components/board/BoardPickers.stories";
 import * as lists from "@/components/ui/lists.stories";
+import * as choices from "@/components/ui/choices.stories";
 
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
