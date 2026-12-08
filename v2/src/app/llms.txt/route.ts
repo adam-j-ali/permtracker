@@ -582,7 +582,7 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
     path: "/uscis-processing-times/i-485",
     label: "One page per USCIS form",
     blurb:
-      `A page for each of the ${FORM_PAGES.map((f) => f.form).join(", ")} at /uscis-processing-times/<form>: USCIS's median months quarter by quarter for each kind of case, how many it received, decided and had waiting, and its FY2016 to FY2024 medians where it published them.`,
+      `A page for each of the ${FORM_PAGES.map((f) => f.form).join(", ")} at /uscis-processing-times/<form>: USCIS's median months quarter by quarter for each kind of case, how many it received, decided and had waiting (its backlog), and its FY2016 to FY2024 medians where it published them.`,
   },
   {
     path: "/i485-by-field-office",

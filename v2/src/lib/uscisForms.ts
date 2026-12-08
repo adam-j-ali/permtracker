@@ -79,7 +79,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       REACHED,
       TIMELINE,
     ],
-    terms: "i-140 i140 immigrant petition employer green card petition processing time",
+    terms: "i-140 i140 immigrant petition employer green card petition processing time backlog pending waiting how many",
   },
   {
     slug: "i-485",
@@ -127,7 +127,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       REACHED,
       TIMELINE,
     ],
-    terms: "i-485 i485 adjustment of status green card application aos processing time",
+    terms: "i-485 i485 adjustment of status green card application aos processing time backlog pending waiting how many",
   },
   {
     slug: "i-765",
@@ -159,7 +159,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       },
     ],
     links: [{ href: "/tools/ead-extension", label: "Whether a renewal extends your work permit" }, YOUR_DATE, LOOKUP, REACHED, TIMELINE],
-    terms: "i-765 i765 ead work permit employment authorization h-4 ead processing time",
+    terms: "i-765 i765 ead work permit employment authorization h-4 ead processing time backlog pending waiting how many",
   },
   {
     slug: "i-131",
@@ -199,7 +199,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { key: "humanitarian-old", label: "Humanitarian parole (until FY2025)", inSentence: "I-131s for humanitarian parole (until FY2025)", titles: ["Application for Travel Document (Humanitarian Parole)"] },
     ],
     links: [{ href: "/guides/ead-and-advance-parole-timelines", label: "The work permit and advance parole, step by step" }, LOOKUP, REACHED, TIMELINE],
-    terms: "i-131 i131 advance parole travel document reentry permit ap processing time",
+    terms: "i-131 i131 advance parole travel document reentry permit ap processing time backlog pending waiting how many",
   },
   {
     slug: "i-129",
@@ -220,7 +220,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { href: "/uscis-rfe-rates", label: "How often USCIS asks for more evidence on an I-129" },
       { href: "/h1b-employers", label: "The busiest H-1B employers" },
     ],
-    terms: "i-129 i129 h-1b petition nonimmigrant worker l-1 o-1 processing time",
+    terms: "i-129 i129 h-1b petition nonimmigrant worker l-1 o-1 processing time backlog pending waiting how many",
   },
   {
     slug: "i-539",
@@ -230,7 +230,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     who: "Filed to extend a stay or change to another status, often by an H-4 or L-2 spouse beside the worker's I-129.",
     lines: [{ key: "all", label: "Every I-539", inSentence: "I-539s", titles: ["Application To Extend/Change Nonimmigrant Status"] }],
     links: [{ href: "/uscis-processing-times", label: "Every form's median, side by side" }],
-    terms: "i-539 i539 extend change status h-4 extension processing time",
+    terms: "i-539 i539 extend change status h-4 extension processing time backlog pending waiting how many",
   },
   {
     slug: "i-130",
@@ -250,7 +250,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { key: "all-old", label: "Every relative (one row until FY2024)", inSentence: "I-130s", titles: ["Petition for Alien Relative"] },
     ],
     links: [{ href: "/visa-bulletin/family", label: "The family visa bulletin" }, HUB],
-    terms: "i-130 i130 family petition relative spouse parent processing time",
+    terms: "i-130 i130 family petition relative spouse parent processing time backlog pending waiting how many",
   },
   {
     slug: "i-360",
@@ -260,7 +260,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     who: "Filed for special immigrants: religious workers, VAWA self-petitioners, special immigrant juveniles and others.",
     lines: [{ key: "all", label: "Every I-360", inSentence: "I-360s", titles: ["Petition for Amerasian, Widow(er), or Special Immigrant"] }],
     links: [{ href: "/i140-awaiting-visa", label: "Approved petitions waiting for a visa number" }, HUB],
-    terms: "i-360 i360 special immigrant religious worker sij vawa processing time",
+    terms: "i-360 i360 special immigrant religious worker sij vawa processing time backlog pending waiting how many",
   },
   {
     slug: "i-526",
@@ -272,7 +272,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { key: "legacy", label: "Filed before the 2022 EB-5 law", inSentence: "I-526s filed before the 2022 EB-5 law", titles: ["Immigrant Petition by Alien Investor (Legacy)"] },
     ],
     links: [HUB],
-    terms: "i-526 i526 eb-5 investor petition processing time",
+    terms: "i-526 i526 eb-5 investor petition processing time backlog pending waiting how many",
   },
   {
     slug: "i-824",
@@ -281,7 +281,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     who: "Filed to ask USCIS to send an approval to a consulate, or to notify the consulate for a family member following to join.",
     lines: [{ key: "all", label: "Every I-824", inSentence: "I-824s", titles: ["Application for Action on an Approved Application or Petition"] }],
     links: [HUB],
-    terms: "i-824 i824 action on approved petition follow to join processing time",
+    terms: "i-824 i824 action on approved petition follow to join processing time backlog pending waiting how many",
   },
   {
     slug: "i-290b",
@@ -291,7 +291,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     who: "Filed to appeal a USCIS denial or to ask USCIS to reopen or reconsider its decision.",
     lines: [{ key: "all", label: "Every I-290B", inSentence: "I-290Bs", titles: ["Notice of Appeal or Motion"] }],
     links: [HUB],
-    terms: "i-290b i290b appeal motion reopen reconsider processing time",
+    terms: "i-290b i290b appeal motion reopen reconsider processing time backlog pending waiting how many",
   },
   {
     slug: "i-751",
@@ -300,7 +300,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     who: "Filed by a conditional resident through marriage, in the 90 days before the two-year card expires.",
     lines: [{ key: "all", label: "Every I-751", inSentence: "I-751s", titles: ["Petition to Remove Conditions on Residence"] }],
     links: [HUB],
-    terms: "i-751 i751 remove conditions conditional green card processing time",
+    terms: "i-751 i751 remove conditions conditional green card processing time backlog pending waiting how many",
   },
   {
     slug: "i-90",
@@ -317,7 +317,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       },
     ],
     links: [HUB],
-    terms: "i-90 i90 renew replace green card processing time",
+    terms: "i-90 i90 renew replace green card processing time backlog pending waiting how many",
   },
   {
     slug: "i-129f",
@@ -326,7 +326,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     who: "A U.S. citizen files it for a fiancé(e) to come to marry (the K-1 visa).",
     lines: [{ key: "all", label: "Every I-129F", inSentence: "I-129Fs", titles: ["Petition for Alien Fiancé(e)"] }],
     links: [HUB],
-    terms: "i-129f i129f fiance k-1 visa processing time",
+    terms: "i-129f i129f fiance k-1 visa processing time backlog pending waiting how many",
   },
   {
     slug: "n-400",
@@ -338,7 +338,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       { key: "military", label: "Military", inSentence: "military N-400s", titles: ["Application for Naturalization (Military)"] },
     ],
     links: [HUB],
-    terms: "n-400 n400 naturalization citizenship processing time",
+    terms: "n-400 n400 naturalization citizenship processing time backlog pending waiting how many",
   },
 ];
 

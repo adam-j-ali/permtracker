@@ -93,13 +93,14 @@ export async function generateStaticParams() {
   return FORM_PAGES.map((p) => ({ form: p.slug }));
 }
 
-// A form people report their own dates for says so in its title: the page holds both USCIS's median and theirs.
+// Every form page answers how long and how many are waiting (the backlog people search for), and a form people report
+// their own dates for says so in its title: the page holds both USCIS's median and theirs.
 const titleOf = (p: FormPage) =>
-  FORM_STEPS[p.form] ? `${p.form} Processing Time: USCIS and Real Cases` : `${p.form} Processing Time: USCIS's Median`;
+  FORM_STEPS[p.form] ? `${p.form} Processing Time, Backlog and Real Cases` : `${p.form} Processing Time and Backlog`;
 const descriptionOf = (p: FormPage) =>
   FORM_STEPS[p.form]
-    ? `How long the ${p.form} takes now: USCIS's quarterly median, and each step's days from thousands of cases people reported, updated hourly.`
-    : `How long USCIS took to decide the ${p.form} each quarter (its median), with forms received, decided and waiting, from USCIS's own quarterly data.`;
+    ? `How long the ${p.form} takes now and how many are waiting: USCIS's quarterly median and backlog, and each step's days from thousands of cases people reported, updated hourly.`
+    : `How long USCIS took to decide the ${p.form} each quarter (its median), with forms received, decided and waiting (the backlog), from USCIS's own quarterly data.`;
 
 export async function generateMetadata({ params }: { params: Promise<{ form: string }> }): Promise<Metadata> {
   const page = formPage((await params).form);

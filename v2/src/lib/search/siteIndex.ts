@@ -185,7 +185,18 @@ export function staticIndex(): SiteIndexEntry[] {
       `${s.status.toLowerCase()} perm status how long wait waiting time processing time cases answered appeal rfi audit`,
     );
   }
-  // One row per page: a page in two lists keeps its first, most specific group.
-  const seen = new Set<string>();
-  return out.filter((e) => (seen.has(e.href) ? false : (seen.add(e.href), true)));
+  // One row per page: a page in two lists keeps its first, most specific group, and the words of every list it's in
+  // (the I-485 page is a data section and a form page; dropping the second row lost "adjustment of status").
+  const byHref = new Map<string, SiteIndexEntry>();
+  for (const e of out) {
+    const kept = byHref.get(e.href);
+    if (!kept) {
+      byHref.set(e.href, { ...e });
+      continue;
+    }
+    const words = new Set(kept.keywords.split(/\s+/).filter(Boolean));
+    const more = e.keywords.split(/\s+/).filter((w) => w && !words.has(w));
+    if (more.length) kept.keywords = `${kept.keywords} ${more.join(" ")}`.trim();
+  }
+  return [...byHref.values()];
 }
