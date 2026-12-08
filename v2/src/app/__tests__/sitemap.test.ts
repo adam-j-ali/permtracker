@@ -127,6 +127,14 @@ vi.mock("@/lib/db/eoirCourts", () => ({
     courts: [{ code: "MIA", name: "MIAMI, FLORIDA", city: "MIAMI", state: "FL", pending: 10, received_by_fy: {}, completed_by_fy: {}, median_days: null, outcomes: {}, in_absentia: null, represented_share: null, asylum: null }],
   })),
 }));
+vi.mock("@/lib/db/eoirJudges", () => ({
+  getEoirJudges: vi.fn(async () => ({
+    as_of: "2026-11-01",
+    source: { page: "", url: "", bytes: 0, last_modified: "", folder: "" },
+    fy: 2026,
+    judges: [{ code: "AAD", name: "Diao, Anna", active: true, court: "MIA", decisions: 40, outcomes: { removal: 30, protection: 2, relief: 4, voluntary_departure: 2, terminated: 1, other: 1 }, in_absentia: 0.2, decisions_by_fy: { "2026": 40 } }],
+  })),
+}));
 vi.mock("@/lib/db/consularPosts", () => ({
   getConsularIndex: vi.fn(async () => ({
     asOf: "2026-10-07",

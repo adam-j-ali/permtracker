@@ -1,0 +1,214 @@
+/**
+ * /immigration-judges/[judge]: one immigration judge's decisions in the newest fiscal year, from EOIR's monthly case
+ * file (perm_docs['eoir_judges']): how many, how they ended beside every court's, removal orders in absentia, the court
+ * the judge decided most in, and each year's count. By EOIR's code and name only; no person or case is named.
+ */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeftIcon, GavelIcon, HandHeartIcon, ScalesIcon, UserMinusIcon } from "@phosphor-icons/react/ssr";
+
+import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
+import { DataProvenance } from "@/components/data/DataProvenance";
+import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { FigurePlate } from "@/components/tools/FigurePlate";
+import { getEoirCourts } from "@/lib/db/eoirCourts";
+import { getEoirJudges } from "@/lib/db/eoirJudges";
+import { courtHref, OUTCOMES, outcomeRows, shownCourts } from "@/lib/eoirCourts";
+import { judgeHref, judgesAt, judgeShares, JUDGES_PATH, MIN_SHARE_DECISIONS, shownJudges, type ShownJudge } from "@/lib/eoirJudges";
+import { firstThatFits } from "@/lib/describe";
+import { formatInt, formatShare } from "@/lib/format";
+import { openGraphBase } from "@/lib/openGraphBase";
+import { fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { withSocialCard } from "@/lib/socialCard";
+import { softFail } from "@/lib/softRead";
+import { longDate } from "@convex/lib/months";
+
+export const revalidate = 86400;
+
+export async function generateStaticParams() {
+  const doc = await getEoirJudges().catch(softFail("immigrationJudges.params", null));
+  return doc ? shownJudges(doc).map((j) => ({ judge: j.slug })) : [];
+}
+
+async function findJudge(slug: string): Promise<{ judge: ShownJudge; judges: ShownJudge[] } | null> {
+  const doc = await getEoirJudges();
+  if (!doc) return null;
+  const judges = shownJudges(doc);
+  const judge = judges.find((j) => j.slug === slug);
+  return judge ? { judge, judges } : null;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ judge: string }> }): Promise<Metadata> {
+  const { judge: slug } = await params;
+  const found = await findJudge(slug);
+  if (!found) return { title: "Immigration judge", robots: { index: false, follow: true } };
+  const j = found.judge;
+  const t = fitTitle(j.display, [
+    (n) => `Immigration Judge ${n}: Decisions and Outcomes`,
+    (n) => `Immigration Judge ${n}`,
+    (n) => `Judge ${n}`,
+  ]);
+  const description = firstThatFits([
+    `Immigration Judge ${j.display} decided ${formatInt(j.decisions)} removal cases this fiscal year. How they ended, beside every court's, from EOIR's case file.`,
+    `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases this fiscal year: how they ended, from EOIR's case file.`,
+    `Judge ${j.display}'s removal case decisions this fiscal year and how they ended, from EOIR.`,
+  ]);
+  const path = judgeHref(j);
+  return withSocialCard(
+    {
+      title: metadataTitle(t),
+      description,
+      alternates: { canonical: path },
+      openGraph: { ...openGraphBase, title: `${t.title}${t.absolute ? "" : " | PERM Tracker"}`, description, url: path },
+    },
+    "immigration-judges",
+  );
+}
+
+export default async function ImmigrationJudgePage({ params }: { params: Promise<{ judge: string }> }) {
+  const { judge: slug } = await params;
+  const [found, doc, courtsDoc] = await Promise.all([findJudge(slug), getEoirJudges(), getEoirCourts()]);
+  if (!found || !doc || !courtsDoc) notFound();
+  const { judge: j, judges } = found;
+  const fy = String(doc.fy);
+  const asOf = longDate(doc.as_of) ?? doc.as_of;
+  const court = shownCourts(courtsDoc).find((c) => c.code === j.court) ?? null;
+  const courtName = court ? court.title : "an immigration court";
+  const shares = judgeShares(j);
+  const outcomes = outcomeRows(j.outcomes);
+  const decisions = outcomes.reduce((a, o) => a + o.n, 0);
+  const national = outcomeRows(courtsDoc.national.outcomes);
+  const nationalRemoved = national[0]?.share ?? null;
+  const nationalReliefOrProtection = (national[1]?.share ?? 0) + (national[2]?.share ?? 0);
+  const years = Object.keys(j.decisions_by_fy).sort();
+  const most = Math.max(1, ...years.map((y) => j.decisions_by_fy[y] ?? 0));
+  const yearRows: BarRow[] = years.map((y) => ({
+    key: y,
+    label: `FY${y}`,
+    value: j.decisions_by_fy[y] ?? 0,
+    text: formatInt(j.decisions_by_fy[y] ?? 0),
+    tone: "green",
+  }));
+  const colleagues = judgesAt(judges, j.court).filter((x) => x.slug !== j.slug).slice(0, 8);
+  const name = `Immigration Judge ${j.display}`;
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
+      <div className="pt-10 sm:pt-12" />
+      <header className="max-w-3xl">
+        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{name}</h1>{" "}
+        <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
+          {shares
+            ? `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases in FY${fy}, most at the ${courtName} court. ${formatShare(shares.removed)} ended in a removal order and ${formatShare(shares.reliefOrProtection)} in relief or protection.`
+            : `Judge ${j.display} decided ${formatInt(j.decisions)} removal cases in FY${fy}, most at the ${courtName} court: too few to give shares from.`}
+        </p>
+      </header>{" "}
+      <FigureRow className="mt-8">
+        <Figure
+          kind="measured"
+          tone="ink"
+          label={`Decided in FY${fy}`}
+          icon={<GavelIcon weight="bold" />}
+          value={formatInt(j.decisions)}
+          note={j.rank === 1 ? `the most of the ${formatInt(judges.length)} judges` : `the ${ordinal(j.rank)} most of ${formatInt(judges.length)} judges`}
+        />{" "}
+        {shares ? (
+          <Figure
+            kind="measured"
+            label="Ordered removed"
+            icon={<UserMinusIcon weight="bold" className="text-primary-text" />}
+            value={formatShare(shares.removed)}
+            note={nationalRemoved !== null ? `against ${formatShare(nationalRemoved)} at every court` : undefined}
+          />
+        ) : null}{" "}
+        {shares ? (
+          <Figure
+            kind="measured"
+            label="Relief or protection"
+            icon={<HandHeartIcon weight="bold" className="text-primary-text" />}
+            value={formatShare(shares.reliefOrProtection)}
+            note={`against ${formatShare(nationalReliefOrProtection)} at every court`}
+          />
+        ) : null}{" "}
+        {j.in_absentia !== null ? (
+          <Figure
+            kind="measured"
+            label="Removed in absentia"
+            icon={<ScalesIcon weight="bold" className="text-primary-text" />}
+            value={formatShare(j.in_absentia)}
+            note="of the decisions, the person not at the hearing"
+          />
+        ) : null}
+      </FigureRow>{" "}
+      {decisions >= MIN_SHARE_DECISIONS ? (
+        <FigurePlate
+          title={`How Judge ${j.display}'s FY${fy} decisions ended`}
+          subject={`${formatInt(decisions)} decisions in removal cases`}
+          caption="Protection granted is a removal order with withholding of removal or protection under the torture convention, which EOIR counts apart from removal."
+          source="Justice Department, EOIR case data"
+          className="mt-10"
+        >
+          <StackedBar
+            label={`How Judge ${j.display}'s FY${fy} decisions ended`}
+            segments={outcomes.map((o) => ({ key: o.key, label: o.label, value: o.n }))}
+            tones={OUTCOMES.map((o) => o.tone)}
+          />
+        </FigurePlate>
+      ) : null}{" "}
+      {years.length > 1 ? (
+        <FigurePlate
+          title="Decisions each fiscal year"
+          subject={`Judge ${j.display}, October to September`}
+          caption="Every decision in a removal case, wherever the judge sat that year."
+          source="Justice Department, EOIR case data"
+          className="mt-10"
+        >
+          <BarRows rows={yearRows} max={most} label={`Judge ${j.display}'s decisions each fiscal year`} />
+        </FigurePlate>
+      ) : null}{" "}
+      <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
+        <h2 id="read-title" className="font-heading text-xl font-bold">
+          What these figures can tell you
+        </h2>{" "}
+        <p className="mt-2 text-base leading-relaxed">
+          {`A judge's outcomes follow the cases the court assigns: a detained docket, children's cases or cases from one country end differently from a general calendar, and a case with a lawyer ends differently from one without. These say what happened in Judge ${j.display}'s courtroom in FY${fy}, not how a new case will go. Worked out from EOIR's case file dated ${asOf}, by EOIR's own judge list.`}
+        </p>
+      </section>{" "}
+      <nav aria-label="More judges and courts" className="mt-10">
+        <ul className="space-y-1 text-base">
+          {court ? (
+            <li>
+              {" "}
+              <Link href={courtHref(court)} className="link inline-flex min-h-11 items-center font-semibold">
+                {`The ${courtName} court's backlog`}
+              </Link>
+            </li>
+          ) : null}{" "}
+          {colleagues.map((x) => (
+            <li key={x.slug}>
+              {" "}
+              <Link href={judgeHref(x)} className="link inline-flex min-h-11 items-center">
+                {`Judge ${x.display}: ${formatInt(x.decisions)} decisions`}
+              </Link>
+            </li>
+          ))}{" "}
+          <li>
+            {" "}
+            <Link href={JUDGES_PATH} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+              <ArrowLeftIcon aria-hidden="true" weight="bold" className="size-4" />
+              Every immigration judge
+            </Link>
+          </li>
+        </ul>
+      </nav>{" "}
+      <DataProvenance datasets={["eoir-courts"]} className="mt-10" />
+    </div>
+  );
+}
+
+function ordinal(n: number): string {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
+}

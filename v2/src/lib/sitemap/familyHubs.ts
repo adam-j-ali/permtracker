@@ -78,6 +78,10 @@ export const FAMILY_HUBS: Readonly<Record<string, FamilyHub>> = {
     hub: "/immigration-courts",
     owed: `The index lists every court, every link kept in the HTML (ListPages). ${UNTESTED}`,
   },
+  "/immigration-judges/[judge]": {
+    hub: "/immigration-judges",
+    owed: `The index lists every judge, every link kept in the HTML (ListPages). ${UNTESTED}`,
+  },
   "/h1b-employers/[state]": { hub: "/h1b-employers", owed: UNTESTED },
   "/law-firm-rankings/[state]": { hub: "/law-firm-rankings", owed: UNTESTED },
   "/perm-queue/[month]": { hub: "/perm-queue", owed: UNTESTED },

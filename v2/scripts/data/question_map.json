@@ -51,6 +51,7 @@
     { "question": "Where is my wage request?", "page": "/pwd-cases", "top": true },
     { "question": "What does my USCIS update mean?", "page": "/after-perm", "top": true },
     { "question": "Which USCIS cases were approved today?", "page": "/uscis-decisions" },
-    { "question": "How backed up is my immigration court?", "page": "/immigration-courts" }
+    { "question": "How backed up is my immigration court?", "page": "/immigration-courts" },
+    { "question": "How does my immigration judge decide cases?", "page": "/immigration-judges" }
   ]
 }

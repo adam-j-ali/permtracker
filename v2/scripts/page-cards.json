@@ -443,6 +443,20 @@
   "mask": "figures"
  },
  {
+  "slug": "immigration-judges",
+  "path": "/immigration-judges",
+  "title": "Immigration judges",
+  "label": "Each US immigration judge's decisions this fiscal year and how they ended.",
+  "shot": "immigration-judges.png",
+  "crop": [
+   0,
+   0,
+   1504,
+   884
+  ],
+  "mask": "figures"
+ },
+ {
   "slug": "self-petition",
   "path": "/self-petition",
   "title": "Green card without an employer",

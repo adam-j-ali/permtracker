@@ -1,7 +1,8 @@
 /**
  * /immigration-courts/[court]: one immigration court's backlog from EOIR's monthly case file (perm_docs['eoir_courts']):
  * its cases waiting and rank, its decisions a fiscal year, its median wait beside the national one, how its decisions
- * ended and how often people had a representative. Court totals only: no judge, person or case is named.
+ * ended and how often people had a representative, and the judges who decided most of their cases there, each linking
+ * the judge's page (perm_docs['eoir_judges']). No person or case is named.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -12,6 +13,9 @@ import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FigurePlate } from "@/components/tools/FigurePlate";
+import { ListPages } from "@/components/ui/list-pages";
+import { getEoirJudges } from "@/lib/db/eoirJudges";
+import { judgeHref, judgesAt, shownJudges } from "@/lib/eoirJudges";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts, type ShownCourt } from "@/lib/eoirCourts";
 import { firstThatFits } from "@/lib/describe";
@@ -79,7 +83,12 @@ const months = (days: number) => Math.round(days / 30.44);
 
 export default async function ImmigrationCourtPage({ params }: { params: Promise<{ court: string }> }) {
   const { court: slug } = await params;
-  const [found, doc] = await Promise.all([findCourt(slug), getEoirCourts()]);
+  // The judges are a section the page can live without: a failed read leaves it out and keeps the court's figures.
+  const [found, doc, judgesDoc] = await Promise.all([
+    findCourt(slug),
+    getEoirCourts(),
+    getEoirJudges().catch(softFail("immigrationCourt.judges", null)),
+  ]);
   if (!found || !doc) notFound();
   const { court: c, courts } = found;
   const n = doc.national;
@@ -96,6 +105,7 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
     years.map((y) => ({ key: y, label: `FY${y}`, value: series[y] ?? 0, text: formatInt(series[y] ?? 0), tone }));
   const sameState = courts.filter((x) => x.state && x.state === c.state && x.slug !== c.slug).slice(0, 6);
   const name = heading(c);
+  const atCourt = judgesDoc ? judgesAt(shownJudges(judgesDoc), c.code) : [];
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -191,6 +201,27 @@ export default async function ImmigrationCourtPage({ params }: { params: Promise
         <p className="mt-10 max-w-3xl text-base leading-relaxed">
           {`Asylum: judges here decided ${formatInt(c.asylum.decided)} applications in cases that ended in FY${fy} and granted ${formatInt(c.asylum.granted)} (${formatShare(c.asylum.granted / c.asylum.decided)}), against ${n.asylum && n.asylum.decided > 0 ? formatShare(n.asylum.granted / n.asylum.decided) : "the national share"} at every court.`}
         </p>
+      ) : null}{" "}
+      {atCourt.length > 0 ? (
+        <section aria-labelledby="judges-title" className="mt-12">
+          <h2 id="judges-title" className="font-heading text-2xl font-bold">
+            Judges at this court
+          </h2>{" "}
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
+            {`The ${formatInt(atCourt.length)} ${atCourt.length === 1 ? "judge" : "judges"} who decided most of their FY${fy} cases here, most decisions first. Each judge's page has how those decisions ended.`}
+          </p>{" "}
+          <ul id="court-judges" className="mt-4 grid grid-cols-1 gap-x-6 sm:grid-cols-2 [&>*]:min-w-0">
+            {atCourt.map((j) => (
+              <li key={j.slug}>
+                {" "}
+                <Link href={judgeHref(j)} className="link inline-flex min-h-11 items-center">
+                  {`Judge ${j.display}: ${formatInt(j.decisions)} decisions`}
+                </Link>
+              </li>
+            ))}
+          </ul>{" "}
+          <ListPages listId="court-judges" total={atCourt.length} perPage={20} phonePerPage={10} noun="judges" />
+        </section>
       ) : null}{" "}
       <nav aria-label="More courts" className="mt-12">
         <ul className="space-y-1 text-base">
