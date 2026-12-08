@@ -1,0 +1,41 @@
+---
+title: "Every list a page at a time, refugee and asylum rulings, and an evening message on Telegram"
+seoTitle: "Lists a page at a time, and refugee rulings"
+description: "Long lists show a short page with a pager, refugee and asylum rulings get their own section, and the Telegram bot can send the day's figures each evening."
+date: "2026-12-08"
+author: "PERM Tracker team"
+image: "/images/content/heroes/changelog/every-list-a-page-at-a-time.webp"
+imageAlt: "The Still in progress group on the USCIS case statuses page, opened: what the group means, what to do, the first 20 of USCIS's 42 wordings in two columns, and under them a pager reading 1 to 20 of 42 wordings, pages 1 to 3, and a rows-per-page choice with 20 picked."
+imageCredit: "Screenshot of permtracker.app, December 8, 2026"
+category: "Release"
+tags: ["changelog", "release", "lists", "policy", "telegram", "alerts"]
+---
+
+These shipped overnight on December 8. The biggest change runs through the whole site: a long list now shows a short page sized for your screen, with a pager under it.
+
+## On the site
+
+- Every long list shows one page at a time with a pager under it. Phones get fewer rows. You can pick how many a page holds, and since every row stays in the page, a link to any one of them still lands on it. These have it now:
+  - [Bright Outlook jobs](/bright-outlook-jobs)
+  - each group of codes on [SOC codes](/soc-codes)
+  - each group of USCIS's wordings on [USCIS case statuses](/uscis-case-statuses)
+  - the quarters on [PERM decision activity](/perm-decision-activity)
+  - the state wage tables on [PERM wages](/perm-wages) and [LCA wages](/lca-wages)
+  - [debarments](/debarments)
+  - the receipt blocks walked whole on [USCIS receipt blocks](/uscis-receipt-blocks)
+  - the [guides](/guides) and the [blog](/blog)
+- [Policy changes](/policy-changes) has its own section for [refugee and asylum rulings](/policy-changes#refugee-asylum-rulings): federal court decisions on refugee admissions and asylum policy, read from the courts' own records, newest first.
+
+## In your account
+
+- Your lists in the app show a short page each: your receipts, your follows, your API keys, your calendar addresses, your email subscriptions and the cases shared with you.
+
+## In alerts and on Telegram
+
+- Send /daily to the PERM Tracker bot on Telegram and it sends the day's figures each evening: PERM, wage requests, USCIS, the visa bulletin when a new one comes out, and people's shared timelines. Add LCAs or seasonal visas with /daily +lca or /daily +seasonal, drop a part with /daily -pwd, and stop it with /daily off.
+- A visa bulletin browser notification now goes only when your line moves, not with every new bulletin.
+- The [Privacy Policy](/privacy) now covers the evening message, and says how long a law firm's invitation to see a case is kept.
+
+## Fixed
+
+- A shared timeline that says the interview was waived no longer counts as an interview date, so the interview figures leave those cases out.
