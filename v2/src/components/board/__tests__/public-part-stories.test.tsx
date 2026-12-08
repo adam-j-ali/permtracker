@@ -61,6 +61,9 @@ import * as estimators from "@/components/tools/Estimators.stories";
 import * as employerLinks from "@/components/tools/EmployerLinks.stories";
 import * as entityContext from "@/components/tools/EntityContext.stories";
 import * as dataFrame from "@/components/tools/DataFrame.stories";
+import * as caseStatus from "@/components/tools/CaseStatus.stories";
+import * as caseEstimate from "@/components/tools/CaseEstimate.stories";
+import * as caseLists from "@/components/tools/CaseLists.stories";
 
 beforeAll(() => {
   vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example-123.convex.cloud");
@@ -75,7 +78,7 @@ afterAll(() => {
 });
 afterEach(cleanup);
 
-const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms, otherChannels , calculators , caseResults , nextSteps , answers , lookups , overlays , stageParts , caseRecords , estimates , tables , guides , diagrams , charts , dataCharts , queue , wageQueue, uscisTimeline , greenCardLines , i485Queue , priorityDate , estimators , employerLinks , entityContext , dataFrame };
+const FILES = { board, consular, figures, faq, share, search, bars, plate, scroll, pages, pageParts, smallParts, toolParts, controls, chartParts, notes, indexHeader, caseBoxes, monthCharts, boardPickers, lists, choices, linksAndPictures, alertForms, otherChannels , calculators , caseResults , nextSteps , answers , lookups , overlays , stageParts , caseRecords , estimates , tables , guides , diagrams , charts , dataCharts , queue , wageQueue, uscisTimeline , greenCardLines , i485Queue , priorityDate , estimators , employerLinks , entityContext , dataFrame , caseStatus, caseEstimate, caseLists };
 
 describe("the shared public parts' stories", () => {
   for (const [name, file] of Object.entries(FILES)) {
@@ -87,6 +90,18 @@ describe("the shared public parts' stories", () => {
       });
     }
   }
+
+  it("fills each case list from its sample answers, not an empty or failed list", async () => {
+    const lists = composeStories(caseLists);
+    for (const Story of [lists.DecidedPermCases, lists.PermCasesDolStillHolds, lists.WageRequests, lists.H1bLcas,
+                         lists.SeasonalFilings]) {
+      render(<Story />);
+      expect((await screen.findAllByText(/Northwind Analytics Inc/, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
+      cleanup();
+    }
+    render(<lists.FindAFilingByEmployer />);
+    expect((await screen.findAllByText(/Northwind Analytics Inc/, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
+  });
 
   it("draws the wait as a labelled figure", () => {
     const { ShortWait } = composeStories(board);
