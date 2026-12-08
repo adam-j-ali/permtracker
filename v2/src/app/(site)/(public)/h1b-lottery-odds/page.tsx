@@ -103,7 +103,7 @@ export default function H1bLotteryOddsPage() {
         </p>
       </header>
 
-      <section className="mt-10 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border" aria-labelledby="latest">
+      <section className="mt-10 bg-sage p-6 sm:p-8 border-2 shadow-hard border-border" aria-labelledby="latest" data-answer="">
         <p className="text-sm font-semibold text-muted-foreground">FY{newest.fy} cap</p>{" "}
         <h2 id="latest" className="mt-2 font-heading text-4xl font-bold leading-tight tabular-nums sm:text-5xl">
           {formatPercent(newestRate, 1)}

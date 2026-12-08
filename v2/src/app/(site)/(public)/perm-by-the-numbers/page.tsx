@@ -266,7 +266,7 @@ export default async function PermByTheNumbersPage() {
         ) : null}
       </header>{" "}
 
-      <div className="mt-10 grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-12 [&>*]:min-w-0">
+      <div className="mt-10 grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-12 [&>*]:min-w-0" data-answer="">
         <Tile
           id="line"
           object

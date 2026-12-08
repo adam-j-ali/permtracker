@@ -66,7 +66,7 @@ export default async function LcaWageSourcesPage() {
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{"H-1B wage sources: where prevailing wages come from"}</KeepWhole></h1>{" "}
-        <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer={latest ? "" : undefined}>
           {keepWhole(latest
             ? `In FY${latest.fy}, ${formatShare(latest.OES / latest.total)} of LCAs set their prevailing wage from DOL's OES data and ${formatShare(latest.Survey / latest.total)} from a private salary survey.`
             : "Each H-1B labor condition application names where its prevailing wage came from: DOL's OES data, a private survey or a union contract.")}

@@ -48,7 +48,7 @@ export function RecordStrip({
   return (
     // An object with its own ink band (round 3, Oct 15 2026: the sentence that
     // introduced it read as a stray line, so the ledger names itself).
-    <section aria-labelledby="record-ledger" className={cn("object", className)}>
+    <section aria-labelledby="record-ledger" className={cn("object", className)} data-answer="">
       {/* A label, not a heading: the ledger sits under an h1 on some pages and
           an h2 on others, and a fixed level would skip one. */}
       <p

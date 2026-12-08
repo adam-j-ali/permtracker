@@ -190,7 +190,7 @@ export default async function PermRecruitmentPage() {
         <p className="mt-8 border-2 border-border bg-sage p-5 text-base">These figures are being built. Try again tomorrow.</p>
       ) : (
         <>
-          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-y-2 border-border py-5 lg:grid-cols-4">
+          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-y-2 border-border py-5 lg:grid-cols-4" data-answer="">
             {[
               { value: doc.lead.firstStep ? `${doc.lead.firstStep.p50} days` : "None", label: "median from the first step to filing" },
               { value: formatShareOf(sunday, sundayKnown), label: "said the newspaper was a Sunday edition" },

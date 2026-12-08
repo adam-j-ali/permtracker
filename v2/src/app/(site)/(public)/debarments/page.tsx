@@ -91,7 +91,7 @@ export default async function DebarmentsPage() {
         </p>
       ) : (
         <>
-          <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
+          <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft" data-answer="">
             {formatInt(active)} debarments in force today of {formatInt(all.length)} on the lists
             {upcoming > 0
               ? `, and ${formatInt(upcoming)} ${upcoming === 1 ? "that has" : "that have"} been ordered but ${upcoming === 1 ? "has" : "have"} not begun`

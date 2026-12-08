@@ -78,7 +78,8 @@ export function StepPage({ title, lead, notice, head, chapters = [], yourCase, a
       {head}
       <header>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{title}</h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">{lead}</p>
+        {/* The lead is the page's answer in a sentence (where DOL is, what it decided): the first-screen check counts it. */}
+        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">{lead}</p>
       </header>{" "}
       {notice ? <div className="mt-6">{notice}</div> : null}{" "}
       <ChapterNav items={[...STEP_SECTIONS, ...chapters, { id: "how", label: "How this works" }]} className="mt-8" />{" "}

@@ -136,7 +136,7 @@ export default async function WageViolationsPage() {
       </header>{" "}
       {board && board.firstFy !== null && board.lastFy !== null ? (
         <>
-          <nav aria-label="Programs" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-base">
+          <nav aria-label="Programs" className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-base" data-answer="">
             {board.programs.map((p) => (
               <Fragment key={p.program}>
                 {" "}

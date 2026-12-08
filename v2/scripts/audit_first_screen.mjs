@@ -25,7 +25,7 @@ import { chromium } from "playwright";
 const WIDTH = 390;
 const HEIGHT = 844;
 /** Pages that are writing, not answers: an article's answer is its text. */
-const WRITING = /^\/(blog|guides|changelog|legal|privacy|terms|api-terms|accessibility|about|press|editorial-standards)(\/|$)/;
+const WRITING = /^\/(blog|guides|changelog|legal|privacy|terms|api-terms|accessibility|about|press|editorial-standards|glossary|methodology)(\/|$)/;
 
 function pagesFrom(args) {
   if (args.length) return args;

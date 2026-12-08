@@ -221,7 +221,7 @@ export default async function EstimateScorecardPage() {
       </header>
 
       {shortAnswer.length > 0 ? (
-        <section aria-labelledby="short-h" className="mt-8 max-w-3xl border-l-4 border-primary pl-5">
+        <section aria-labelledby="short-h" className="mt-8 max-w-3xl border-l-4 border-primary pl-5" data-answer="">
           <h2 id="short-h" className="font-heading text-2xl font-bold">The short answer</h2>{" "}
           <ul className="mt-3 list-disc space-y-2 pl-5 text-lg leading-relaxed">
             {shortAnswer.slice(0, LEAD_READINGS).map((line) => (
