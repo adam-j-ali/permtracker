@@ -141,7 +141,7 @@ export function commentsLine(c: CommentCount | null | undefined, open: boolean):
  * Our own article's address on a row: a path on this site, letters, digits, hyphens and slashes only, so a value read
  * from the content files can never be a scheme ("javascript:") or another host ("//"). docExplainers builds it.
  */
-const SITE_PATH = /^\/[a-z0-9]+(?:[/-][a-z0-9]+)*$/;
+const SITE_PATH = /^\/[a-z0-9][a-z0-9/-]*$/;
 
 export function DocRow({
   doc,
