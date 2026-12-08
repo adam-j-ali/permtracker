@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { useState } from "react";
+
 import { Checkbox } from "./checkbox";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./command";
+import { FilterCombobox } from "./filter-combobox";
 import { Label } from "./label";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { PrintButton } from "./print-button";
@@ -62,5 +66,43 @@ export const PrintAndWait: Story = {
         <SubmitSpinner /> Saving
       </span>
     </div>
+  ),
+};
+
+function StateFilter() {
+  const [state, setState] = useState("");
+  return (
+    <div className="grid max-w-md gap-2">
+      <Label htmlFor="story-state">State</Label>{" "}
+      <FilterCombobox
+        id="story-state"
+        value={state}
+        onChange={setState}
+        noun="state"
+        emptyLabel="Every state"
+        options={[
+          { value: "CA", label: "California" },
+          { value: "NY", label: "New York" },
+          { value: "TX", label: "Texas" },
+        ]}
+      />
+    </div>
+  );
+}
+
+export const PickAState: Story = { render: () => <StateFilter /> };
+
+export const QuickFind: Story = {
+  render: () => (
+    <Command className="max-w-md border-2 border-border">
+      <CommandInput placeholder="Find a page or a case" />
+      <CommandList>
+        <CommandEmpty>Nothing matches those words.</CommandEmpty>
+        <CommandGroup heading="Pages">
+          <CommandItem>PERM case status</CommandItem>
+          <CommandItem>Visa bulletin</CommandItem>
+        </CommandGroup>
+      </CommandList>
+    </Command>
   ),
 };
