@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+import { composeStories } from "@storybook/react";
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import * as stories from "../YourGreenCard.stories";
+
+const { WaitingAtDol, RegularI140, I485AtFieldOffice, ConsulatePaused } = composeStories(stories);
+
+/** Text whose program names sit in KeepWhole spans: matched on the whole element's text. */
+const whole = (text: string, root: HTMLElement = document.body) =>
+  within(root).getAllByText((_, el) => el?.textContent === text && !Array.from(el.children).some((c) => c.textContent === text))[0]!;
+
+/**
+ * "Your green card" for four sample people: each opens with where the person is and for how long, lights their step on
+ * the road with the next step's window under it, lists their numbers with the one line that places each, and says what's
+ * next and what they follow. A part with nothing to say (no step to do now) isn't drawn.
+ */
+describe("Your green card", () => {
+  it("opens with the step and how long, and lights it on the road with what's next", () => {
+    render(<I485AtFieldOffice />);
+    expect(screen.getByRole("heading", { level: 1, name: "Your green card" })).toBeInTheDocument();
+    expect(whole("You're at the I-485, 210 days in.")).toBeInTheDocument();
+    expect(whole("Next: your interview or approval, likely February to May 2027.")).toBeInTheDocument();
+  });
+
+  it("lists each number with its status, since when, and the line that places it", () => {
+    render(<I485AtFieldOffice />);
+    const numbers = screen.getByRole("region", { name: "Your numbers" });
+    expect(within(numbers).getByRole("link", { name: "IOE0000000002" })).toHaveAttribute("href", "/uscis-case-status");
+    expect(within(numbers).getAllByText(/Case Was Transferred And A New Office Has Jurisdiction/).length).toBeGreaterThan(0);
+    expect(whole("USCIS has decided most I-485s filed through March (52%). Yours was filed in May.", numbers)).toBeInTheDocument();
+    // The receipt's road folds away, closed, with how many statuses it holds.
+    const road = within(numbers).getByText("Its road so far: 3 statuses");
+    expect(road.closest("details")).not.toHaveAttribute("open");
+  });
+
+  it("says what's next in order, people like you with every source named, and what the person follows", () => {
+    render(<RegularI140 />);
+    const next = screen.getByRole("region", { name: "What's next" });
+    expect(within(next).getAllByRole("listitem")).toHaveLength(2);
+    const peers = screen.getByRole("region", { name: "People like you" });
+    // Every kind of source in its own row, named as the site names it, open on the page.
+    for (const name of ["The agency", "Our count", "People's reports"]) expect(within(peers).getByText(name)).toBeInTheDocument();
+    const agency = within(peers).getByText((_, el) => el?.tagName === "DD" && /8 in 10 EB-2/.test(el.textContent ?? ""));
+    expect(agency.closest("details")).toBeNull();
+    expect(within(screen.getByRole("region", { name: "Your alerts" })).getByText("By email and Telegram")).toBeInTheDocument();
+  });
+
+  it("leaves out a part with nothing to say", () => {
+    render(<WaitingAtDol />);
+    expect(screen.queryByRole("region", { name: "To do now" })).not.toBeInTheDocument();
+    render(<ConsulatePaused />);
+    expect(screen.getAllByText(/Your interview letter/).length).toBeGreaterThan(0);
+  });
+});
