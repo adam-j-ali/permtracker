@@ -50,3 +50,17 @@ describe("StateWageSpread", () => {
     expect(container.querySelector("#by-state")).toBeTruthy();
   });
 });
+
+describe("the table of every state, a page at a time", () => {
+  it("keeps all 55 states in the table, shows 25, and offers the pager", () => {
+    // Arrange
+    const many = Array.from({ length: 55 }, (_, i) => row(`T${String(i).padStart(2, "0")}`, 2000 - i * 10, 70_000 + i * 500));
+    // Act
+    const { container } = render(<StateWageSpread rows={many} nounPlural="cases" minCases={30} />);
+    // Assert
+    const body = container.querySelector("details tbody") as HTMLElement;
+    expect(body.querySelectorAll("tr")).toHaveLength(55);
+    expect(container.querySelector("details style")?.textContent).toContain(`#${body.id} > :nth-child(n+26)`);
+    expect(screen.getByRole("navigation", { name: "Pages of states" })).toHaveTextContent("1 to 25 of 55 states");
+  });
+});
