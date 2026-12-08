@@ -11,7 +11,6 @@
 import type { FunctionReturnType } from "convex/server";
 
 import type { api } from "@convex/_generated/api";
-import { ScrollBox } from "@/components/ui/scroll-box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatInt } from "@/lib/format";
 import { PagedList } from "@/components/ui/paged-list";
