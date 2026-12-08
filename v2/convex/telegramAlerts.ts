@@ -9,6 +9,7 @@ import {
   TELEGRAM_BUDGETS,
   TELEGRAM_CHAT_FOLLOW_LIMIT,
   TELEGRAM_CHAT_REPLY_LIMIT,
+  TELEGRAM_DAILY_NOW_CHAT_LIMIT,
   TELEGRAM_LINK_IP_LIMIT,
   telegramWindowFor,
 } from "./lib/alertBudgets";
@@ -17,11 +18,12 @@ import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { isBlock } from "./lib/receiptBlocks";
 import { chatIdOk } from "./lib/telegramDelivery";
 import { sameTarget, targetFields, telegramKind, telegramTarget, type TelegramTarget } from "./lib/telegramKinds";
-import { chargeSend, closeFollow } from "./lib/telegramStore";
+import { chargeDailyNow, chargeSend, closeFollow } from "./lib/telegramStore";
 import {
   ALREADY_REPLY,
   CHAT_FULL_REPLY,
   EXPIRED_REPLY,
+  FOLLOW_HOW,
   HELP_REPLY,
   linkedReply,
   listReply,
@@ -41,7 +43,15 @@ import { frontierFor, isPlausibleFilingMonth } from "./queueAlerts";
 import { isQueue, queueValidator } from "./queuePushAlerts";
 import { internal } from "./_generated/api";
 import { easternDay } from "./lib/time";
-import { dailyReply, parseDailyArgs, TELEGRAM_DAILY_ON, type DailyPart } from "./lib/telegramDailyParts";
+import { MONTH_ABBR, MONTH_NAMES } from "./lib/months";
+import {
+  DAILY_NOW_PAUSED_REPLY,
+  dailyNowLimitReply,
+  dailyReply,
+  parseDailyArgs,
+  TELEGRAM_DAILY_ON,
+  type DailyPart,
+} from "./lib/telegramDailyParts";
 import { closeDailyForChat } from "./telegramDaily";
 
 /**
@@ -56,11 +66,14 @@ import { closeDailyForChat } from "./telegramDaily";
  * person taps Start, and `linkChat` turns it into a follow and deletes it. Telegram sees the code, never what it
  * stands for. A code works once, for an hour.
  *
- * WHAT A CHAT CAN DO. Start with a code; send a DOL case number, a USCIS receipt, a receipt block or a visa bulletin
- * line to follow it (`followText`, under the same checks as a form's link, the chat's hourly share standing in for the
- * address's); /list what it follows; /stop, which closes every follow of the chat. A bare /start, /help or any other
- * command gets the help; anything else gets the help with "I didn't recognize that". Nothing a chat sends is kept
- * beyond the follow it asks for, and the name and username Telegram sends with each message are never stored.
+ * WHAT A CHAT CAN DO (the commands are one list, convex/lib/telegramCommands.ts). Start with a code; send a DOL case
+ * number, a USCIS receipt, a receipt block or a visa bulletin line to follow it, on its own or after /case, /uscis,
+ * /block or /bulletin, or a queue and a filing month after /queue (`followText`, under the same checks as a form's
+ * link, the chat's hourly share standing in for the address's); /employer says to follow from the employer's page;
+ * /today (or /daily now) for the day's figures at once and /daily for them each evening (`dailyChat`); /list what it
+ * follows; /stop, which closes every follow of the chat. A bare /start, /help or any other command gets the help;
+ * anything else gets the help with "I didn't recognize that". Nothing a chat sends is kept beyond the follow it asks
+ * for, and the name and username Telegram sends with each message are never stored.
  *
  * WAYS OUT. /stop in the chat (it works whatever the switch says), blocking the bot (the next send is refused and
  * closes the chat's follows), five failed sends in a row, a DOL case's decision (convex/lib/caseWatchRules.ts; a PERM
@@ -157,6 +170,64 @@ export function parseChatText(text: string): TelegramTarget | null {
   const category = CATEGORY_WORDS.find(([re]) => re.test(lower))?.[1];
   const country = COUNTRY_WORDS.find(([re]) => re.test(lower))?.[1];
   return category && country ? { kind: "bulletin", category, country } : null;
+}
+
+/** The words a chat names DOL's queues by, after /queue. */
+const QUEUE_WORDS = new Map<string, string>([
+  ["perm", "perm"],
+  ["oews", "pwd-oews"],
+  ["pwd-oews", "pwd-oews"],
+  ["non-oews", "pwd-nonoews"],
+  ["nonoews", "pwd-nonoews"],
+  ["pwd-nonoews", "pwd-nonoews"],
+  ["pwd-non-oews", "pwd-nonoews"],
+]);
+const MONTH_WORDS = new Map<string, number>(
+  [...MONTH_NAMES.map((m, i) => [m.toLowerCase(), i] as const), ...MONTH_ABBR.map((m, i) => [m.toLowerCase(), i] as const), ["sept", 8] as const],
+);
+
+/**
+ * The words after /queue as the queue form's fields: one of DOL's queues and the month the person filed, as
+ * "PERM 2025-11", "OEWS November 2025" or "pwd non-oews Nov 2025". Null when either is missing or a word is neither.
+ * Read only for its shape: `checkTarget` then runs the form's own checks on what this returns.
+ */
+export function parseQueueText(text: string): { queue: string; filingMonth: string } | null {
+  const words = text.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+  let queue: string | undefined;
+  let filingMonth: string | undefined;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!;
+    if (w === "pwd" || w === "queue") continue;
+    if (w === "non" && words[i + 1] === "oews") {
+      queue = "pwd-nonoews";
+      i++;
+      continue;
+    }
+    const named = QUEUE_WORDS.get(w);
+    if (named) {
+      queue = named;
+      continue;
+    }
+    const iso = /^(\d{4})-(\d{1,2})$/.exec(w);
+    if (iso) {
+      filingMonth = `${iso[1]}-${iso[2]!.padStart(2, "0")}`;
+      continue;
+    }
+    const month = MONTH_WORDS.get(w.replace(/\.$/, ""));
+    const year = words[i + 1];
+    if (month !== undefined && year && /^\d{4}$/.test(year)) {
+      filingMonth = `${year}-${String(month + 1).padStart(2, "0")}`;
+      i++;
+      continue;
+    }
+    return null;
+  }
+  return queue && filingMonth ? { queue, filingMonth } : null;
+}
+
+function queueTarget(text: string): TelegramTarget | null {
+  const asked = parseQueueText(text);
+  return asked ? { kind: "queue", ...asked } : null;
 }
 
 const linkResult = v.object({ ok: v.boolean(), message: v.string(), throttled: v.optional(v.boolean()), full: v.optional(v.boolean()) });
@@ -327,9 +398,13 @@ const chatArgs = {
   chatHash: v.string(),
 };
 
-/** A message that names something to follow: checked like a form's link, the chat's hourly share in the address's place. */
+/**
+ * A message that names something to follow, or a follow command's words (`kind`, as /case or /queue): checked like a
+ * form's link, the chat's hourly share in the address's place. A command's words that aren't its kind get how to use
+ * it; /employer always does, since the chat can't look an employer up.
+ */
 export const followText = internalMutation({
-  args: { ...chatArgs, text: v.string() },
+  args: { ...chatArgs, text: v.string(), kind: v.optional(telegramKind) },
   returns: replyResult,
   handler: async (ctx, a) => {
     if (!TELEGRAM_ON) return { reply: null };
@@ -337,11 +412,13 @@ export const followText = internalMutation({
     const say = async (text: string) => ({ reply: (await mayReply(ctx, a.chatHash)) ? text : null });
 
     // Shape first, before any limit is charged.
-    const asked = parseChatText(a.text);
+    const asked = a.kind === "queue" ? queueTarget(a.text) : a.kind === "employer" ? null : parseChatText(a.text);
+    if (a.kind && asked?.kind !== a.kind) return await say(FOLLOW_HOW[a.kind]);
     if (!asked) return await say(UNKNOWN_REPLY);
     const checked = checkTarget(asked);
-    if (!checked.ok) return await say(checked.message);
+    if (!checked.ok) return await say(a.kind ? FOLLOW_HOW[a.kind] : checked.message);
     const target = checked.target;
+    if (!kindOn(target.kind)) return await say(OFF_REPLY);
 
     const perChat = await checkAndRecordRateLimit(ctx, a.chatHash, "telegram-chat-follow", TELEGRAM_CHAT_FOLLOW_LIMIT);
     if (!perChat.allowed) return await say("That's enough for one hour. Try again later.");
@@ -380,7 +457,7 @@ export const helpChat = internalMutation({
 });
 
 /** /daily: turn the evening message on or off, or change its parts (convex/lib/telegramDailyParts.ts). A closed row
- * keeps its parts, so turning it back on keeps the chat's choice. */
+ * keeps its parts, so turning it back on keeps the chat's choice. /daily now (and /today) sends the figures at once. */
 export const dailyChat = internalMutation({
   args: { ...chatArgs, text: v.string() },
   returns: replyResult,
@@ -389,8 +466,17 @@ export const dailyChat = internalMutation({
     if (a.chatHash.length !== 64 || !chatIdOk(a.chatId) || a.text.length > 200) return { reply: null };
     const say = async (text: string) => ({ reply: (await mayReply(ctx, a.chatHash)) ? text : null });
     const row = await ctx.db.query("telegramDaily").withIndex("by_chat", (q) => q.eq("chatId", a.chatId)).first();
-    const asked = parseDailyArgs(a.text, row ? (row.parts as DailyPart[]) : null);
+    const asked = parseDailyArgs(a.text, row ? (row.parts as DailyPart[]) : null, row !== null && row.closedAt === undefined);
     if ("error" in asked) return await say(asked.error);
+    if ("now" in asked) {
+      // The figures at once, whatever the evening message says, and nothing saved changes. The chat's hourly share,
+      // then the day's own pool, are charged here before the send is scheduled; a refusal is told in a sentence.
+      const perChat = await checkAndRecordRateLimit(ctx, a.chatHash, "telegram-daily-now", TELEGRAM_DAILY_NOW_CHAT_LIMIT);
+      if (!perChat.allowed) return await say(dailyNowLimitReply(TELEGRAM_DAILY_NOW_CHAT_LIMIT.limit, perChat.resetInMs));
+      if (!(await chargeDailyNow(ctx))) return await say(DAILY_NOW_PAUSED_REPLY);
+      await ctx.scheduler.runAfter(0, internal.telegramSend.sendDailyNow, { chatId: a.chatId, parts: asked.parts });
+      return { reply: null };
+    }
     if (!asked.on) {
       if (row && row.closedAt === undefined) await ctx.db.patch(row._id, { closedAt: Date.now() });
       return await say(dailyReply(false, asked.parts));

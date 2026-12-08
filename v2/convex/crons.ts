@@ -337,7 +337,7 @@ crons.cron(
   {}
 );
 
-// Points the Telegram bot's webhook at this deployment and names /stop in its
+// Points the Telegram bot's webhook at this deployment and sets its command
 // menu, once a day (convex/telegramSetup.ts). Does nothing while TELEGRAM_ON
 // is off; with it on and no token set, tells the owner once a day.
 crons.cron(
