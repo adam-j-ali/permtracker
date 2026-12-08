@@ -364,14 +364,16 @@ class FigureWait:
 
 # The day the sample began re-reading the cases it drew at random, so a decision could be seen happening (Nov 22 2026).
 DECISIONS_WATCHED_FROM = "Nov 22 2026"
+# The first month the sample watched from its first day to its last: decisions are watched from Nov 22 2026, so December.
+FIRST_WHOLE_MONTH = "2026-12"
 COMPLETIONS_WAIT = ("a month's completions are scored only once the sample's decisions are dated: a decision is dated "
                     "when the sample watches a case it drew at random go from pending to decided, by the day on "
-                    "USCIS's page. No dated decisions reach this database yet, and the sample has watched decisions "
-                    f"happen only since {DECISIONS_WATCHED_FROM}, so no month USCIS has reported (its newest is "
-                    "{newest}) was watched whole")
+                    f"USCIS's notice. The sample has watched decisions happen only since {DECISIONS_WATCHED_FROM}, "
+                    f"so the first month watched whole is {FIRST_WHOLE_MONTH}, scored when USCIS reports it (its "
+                    "newest report is for {newest})")
 PROCESSING_WAIT = ("USCIS's average processing time is the months from receipt to completion over a month's "
-                   "completions, so it waits for the same dated completions, which no month USCIS has reported (its "
-                   "newest is {newest}) has yet")
+                   f"completions, so it waits for the same dated completions, from {FIRST_WHOLE_MONTH}, the first month "
+                   "watched whole (USCIS's newest report is for {newest})")
 
 
 def uscis_waits(official: list[dict], readings: dict[str, dict], scored: set[str]) -> list[FigureWait]:

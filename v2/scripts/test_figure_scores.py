@@ -447,6 +447,11 @@ def test_uscis_waits_say_why():
           "pending with no month-end reading kept says so")
     check(all("dated" in w.reason and "Nov 22 2026" in w.reason for w in by["uscis.completions"]),
           "completions wait for dated decisions, and say since when the sample watches decisions happen")
+    check(all("2026-12" in w.reason and "No dated decisions" not in w.reason for w in by["uscis.completions"]),
+          "completions name the first month watched whole, December 2026, and never say no decision is dated "
+          "(USCIS's own notice day dates every one since Dec 8 2026)")
+    check(all("2026-12" in w.reason for w in by["uscis.processing_months"]),
+          "processing time names the same first whole month")
     check(all("completions" in w.reason for w in by["uscis.processing_months"]),
           "processing time waits on the same dated completions")
     check(all(w.scope for w in waits) and len({(w.figure, w.scope) for w in waits}) == len(waits),
