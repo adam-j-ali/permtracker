@@ -80,6 +80,55 @@ describe("PagedTable", () => {
     expect(screen.getByText("1 to 50 of 75 law firms")).toBeDefined();
   });
 
+  it("draws no sort choice for a table without sorts", () => {
+    screenIs(false);
+    render(table(30));
+    expect(screen.queryByRole("group", { name: "Sort by" })).toBeNull();
+  });
+
+  it("sorts the rows it was given by the reader's pick, nulls last, and starts from the first page", () => {
+    screenIs(false);
+    // Six firms with a count each, one unknown; as listed: 26..31.
+    const counts = [5, 40, null, 12, 40, 7];
+    const { container } = render(
+      <PagedTable
+        label="Law firms"
+        head={<thead><tr><th scope="col">Law firm</th></tr></thead>}
+        rows={rows(6)}
+        noun="law firms"
+        sorts={[
+          { label: "Most cases", keys: counts, descending: true },
+          { label: "Name", keys: rows(6).map((_, i) => `firm ${i + 26}`) },
+        ]}
+      />,
+    );
+    const order = () => [...container.querySelectorAll("tbody td")].map((td) => td.textContent);
+    expect(screen.getByRole("group", { name: "Sort by" })).toBeDefined();
+    expect(order()).toEqual(["firm 26", "firm 27", "firm 28", "firm 29", "firm 30", "firm 31"]);
+    fireEvent.click(screen.getByRole("button", { name: "Most cases" }));
+    // Highest first, ties kept in the listed order, the unknown last.
+    expect(order()).toEqual(["firm 27", "firm 30", "firm 29", "firm 31", "firm 26", "firm 28"]);
+    fireEvent.click(screen.getByRole("button", { name: "As listed" }));
+    expect(order()[0]).toBe("firm 26");
+  });
+
+  it("goes back to the first page when the order changes", () => {
+    screenIs(false);
+    render(
+      <PagedTable
+        label="Law firms"
+        head={<thead><tr><th scope="col">Law firm</th></tr></thead>}
+        rows={rows(75)}
+        noun="law firms"
+        sorts={[{ label: "Name", keys: rows(75).map((_, i) => `firm ${i + 26}`), descending: true }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(screen.getByText("26 to 50 of 75 law firms")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    expect(screen.getByText("1 to 25 of 75 law firms")).toBeDefined();
+  });
+
   it("draws no pager for a table that fits one phone page", () => {
     screenIs(true);
     render(table(8));

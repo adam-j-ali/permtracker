@@ -74,6 +74,39 @@ export const TableAPageAtATime: Story = {
   ),
 };
 
+/** The same table with orders to pick above it: the rows reorder, the pager starts again from the first page. */
+export const TableWithSorts: Story = {
+  render: () => (
+    <PagedTable
+      label="Sample law firms by cases filed"
+      noun="law firms"
+      tableClassName="w-full text-left text-base"
+      sorts={[
+        { label: "Fewest cases", keys: FIRMS.map((f) => f.cases) },
+        { label: "Name", keys: FIRMS.map((f) => f.name) },
+      ]}
+      head={
+        <thead>
+          <tr>
+            <th scope="col" className="px-3 py-2">
+              Law firm{" "}
+            </th>
+            <th scope="col" className="px-3 py-2 text-right">
+              Cases{" "}
+            </th>
+          </tr>
+        </thead>
+      }
+      rows={FIRMS.map((f) => (
+        <tr key={f.rank} className="border-t border-border">
+          <td className="px-3 py-2">{f.name}</td>
+          <td className="px-3 py-2 text-right tabular-nums">{f.cases}</td>
+        </tr>
+      ))}
+    />
+  ),
+};
+
 export const ListAPageAtATime: Story = {
   render: () => (
     <PagedList

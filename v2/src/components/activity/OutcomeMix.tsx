@@ -104,6 +104,14 @@ export function OutcomeMix({
         <PagedTable
           label="Every quarter's figures"
           noun="quarters"
+          sorts={(() => {
+            const listed = [...quarters].reverse();
+            return [
+              { label: "Denied share", keys: listed.map((q) => q.deniedPct), descending: true },
+              { label: "Decided", keys: listed.map((q) => q.total), descending: true },
+              { label: "Oldest first", keys: listed.map((q) => q.quarter) },
+            ];
+          })()}
           boxClassName="border-t border-border"
           tableClassName="w-full min-w-[30rem] text-left text-sm tabular-nums"
           caption={<caption className="sr-only">Decided PERM cases by quarter: certified, denied and withdrawn shares</caption>}

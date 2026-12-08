@@ -147,6 +147,12 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
         <PagedTable
           label="Every state, as a table"
           noun="states"
+          sorts={[
+            { label: "Cases", keys: rows.map((r) => r.n), descending: true },
+            { label: "Median", keys: rows.map((r) => r.p50), descending: true },
+            { label: "State", keys: rows.map((r) => r.state) },
+          ]}
+          bodyClassName="[&>tr:nth-child(even)]:bg-sage"
           boxClassName="border-t border-border"
           tableClassName="w-full min-w-[44rem] text-left text-sm"
           head={
@@ -160,7 +166,7 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
               </tr>
             </thead>
           }
-          rows={rows.map((r, i) => {
+          rows={rows.map((r) => {
             const ends = r.n >= SPREAD_MIN;
             const cells = [
               formatInt(r.n),
@@ -174,7 +180,7 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
               usd(r.avg),
             ];
             return (
-              <tr key={r.state} className={cn("border-t-2 border-border", i % 2 === 1 && "bg-sage")}>
+              <tr key={r.state} className="border-t-2 border-border">
                 <th scope="row" className="px-3 py-2 font-bold">
                   {r.state}{" "}
                 </th>

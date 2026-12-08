@@ -239,6 +239,10 @@ export function StageCohortsTable({
     <PagedTable
       label="Cases at each review stage, by filing month"
       noun="filing months"
+      sorts={[
+        { label: "Newest first", keys: cohorts.map((c) => c.month), descending: true },
+        { label: "Cases filed", keys: cohorts.map((c) => c.filed), descending: true },
+      ]}
       tableClassName="w-full border-collapse text-sm"
       head={
         <thead className="bg-background">

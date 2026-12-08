@@ -276,6 +276,11 @@ export default async function Page() {
                     boxClassName="border-2 border-border"
                     tableClassName="w-full min-w-[34rem] border-collapse text-left text-sm"
                     noun="employers"
+                    sorts={[
+                      { label: "Name", keys: rest.map((r) => r.name) },
+                      { label: "State", keys: rest.map((r) => r.state) },
+                      { label: "Kind", keys: rest.map((r) => (r.kind ? KIND_WORDS[r.kind].one : null)) },
+                    ]}
                     caption={
                       <caption className="sr-only">
                         Cap-exempt employers ranked {SHOWN + 1} to {list.length}<KeepWhole>{" by certified H-1B LCAs"}</KeepWhole>{" "}

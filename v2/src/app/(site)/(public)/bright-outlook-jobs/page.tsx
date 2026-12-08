@@ -240,6 +240,11 @@ export default async function Page() {
               <PagedTable
                 label="Every Bright Outlook job"
                 noun="jobs"
+                sorts={[
+                  { label: "Growth", keys: jobs.map((j) => j.growthPct), descending: true },
+                  { label: "Median pay", keys: jobs.map((j) => j.blsMedian), descending: true },
+                  { label: "PERM cases", keys: jobs.map((j) => j.permDecided), descending: true },
+                ]}
                 boxClassName="border-2 border-border"
                 tableClassName="w-full min-w-[56rem] border-collapse text-left text-sm"
                 caption={
