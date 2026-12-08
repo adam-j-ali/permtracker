@@ -209,6 +209,14 @@
       "day": "2026-12-07",
       "reason": "One immigration court's backlog: its cases waiting and its rank, decisions a year, its median wait against the national one, how its decisions ended and how often people had a representative, from EOIR's case file."
     },
+    "/immigration-judges": {
+      "day": "2026-12-08",
+      "reason": "How does my immigration judge decide cases? Every immigration judge who decided removal cases this fiscal year, how many each decided and how the decisions ended, from EOIR's case file, with a finder by name or court."
+    },
+    "/immigration-judges/[judge]": {
+      "day": "2026-12-08",
+      "reason": "One immigration judge's decisions: how many this fiscal year and their rank, how they ended beside every court's, removal orders in absentia, the court where the judge decided most, and each year's count."
+    },
     "/uscis-decisions": {
       "day": "2026-12-07",
       "reason": "Which USCIS cases were approved today? Every case the sample saw USCIS approve, deny or send an evidence request on each of the last days, by form, service center and the month its receipt was issued, each linked to its block."

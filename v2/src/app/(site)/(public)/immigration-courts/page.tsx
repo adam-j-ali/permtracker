@@ -2,7 +2,7 @@
  * /immigration-courts: the immigration courts' backlog, court by court, from EOIR's monthly case file
  * (perm_docs['eoir_courts'], scripts/ingest_eoir_courts.py). What's waiting, what was decided each fiscal year, how
  * long a decision took and how the decisions ended, nationally and at each of the courts, each linking its own page.
- * Court totals only: no judge, person or case is named.
+ * Court totals; each judge's own figures are on /immigration-judges. No person or case is named.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -19,6 +19,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { COURTS_PATH, courtHref, fiscalYears, OUTCOMES, outcomeRows, shownCourts } from "@/lib/eoirCourts";
+import { JUDGES_PATH } from "@/lib/eoirJudges";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -211,8 +212,12 @@ export default async function ImmigrationCourtsPage() {
           </a>
           . Waiting counts removal, deportation, exclusion, asylum-only and withholding-only cases with no decision yet, the
           cases EOIR&apos;s own pending count covers; a closed case isn&apos;t waiting until it&apos;s put back on the
-          calendar. Our totals are checked against EOIR&apos;s published ones before they&apos;re stored. The figures are
-          court totals: no judge, person or case is named.
+          calendar. Our totals are checked against EOIR&apos;s published ones before they&apos;re stored. The figures here
+          are court totals; each judge&apos;s own decisions are on{" "}
+          <Link href={JUDGES_PATH} className="link">
+            the immigration judges page
+          </Link>
+          . No person or case is named.
         </p>
       </section>{" "}
       <DataProvenance datasets={["eoir-courts"]} className="mt-10" />

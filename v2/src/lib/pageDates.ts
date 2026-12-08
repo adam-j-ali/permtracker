@@ -98,6 +98,7 @@ export const TEMPLATE_DAY: Readonly<Record<string, string>> = {
   // Dec 1 2026: a form's receipt month has its own page to share, with its own link card and dated picture.
   "/uscis-processing-times/[form]/[month]": "2026-12-01",
   "/immigration-courts/[court]": "2026-12-07",
+  "/immigration-judges/[judge]": "2026-12-08",
   "/visa-bulletin/[month]": "2026-10-17",
   // Nov 3 2026: the consulate pages are new. Nov 5 2026: each gained the work visas it issued and every nonimmigrant class.
   "/consular-posts/[post]": "2026-11-05",

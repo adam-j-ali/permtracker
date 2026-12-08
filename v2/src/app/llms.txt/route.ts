@@ -501,6 +501,12 @@ const DATA_PAGES: { path: string; label: string; blurb: string }[] = [
       "Cases waiting in the US immigration courts and at each court, what each decided a fiscal year, the median wait from the court receiving a case to a decision, how the decisions ended (ordered removed, protection granted, relief granted, voluntary departure, terminated or dismissed), the share decided in absentia and the share with a representative, and asylum applications decided and granted, worked out from the Justice Department's monthly EOIR case file. A page for each court at /immigration-courts/<court>. Court totals only: no judge, person or case is named.",
   },
   {
+    path: "/immigration-judges",
+    label: "Immigration judges and how their cases ended",
+    blurb:
+      "Every US immigration judge who decided removal cases in the newest fiscal year, from the Justice Department's monthly EOIR case file: how many each decided, how the decisions ended (ordered removed, protection granted, relief granted, voluntary departure, terminated), removal orders in absentia, the court where each decided most, and each year's count. A judge's outcomes follow the cases the court assigns, so they describe that courtroom, not how a new case will go.",
+  },
+  {
     path: "/uscis-decisions",
     label: "USCIS decisions by day",
     blurb:
