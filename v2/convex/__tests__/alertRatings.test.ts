@@ -255,7 +255,7 @@ describe("the page", () => {
       const res = await post(t, { r: String(score) });
       expect(res.status).toBe(303);
       const to = res.headers.get("Location") ?? "";
-      expect(to).toMatch(new RegExp(`^https://permtracker\\.app/reviews\\?rating=${score}&t=[A-Za-z0-9_%-]+#write$`));
+      expect(to).toMatch(new RegExp(`^https://permtracker\\.app/reviews\\?rating=${score}&from=alert-email&t=[A-Za-z0-9_%-]+#write$`));
       // The address is sealed: neither plain nor base64 is readable in the link.
       expect(to).not.toContain("waiting");
       expect(to).not.toContain(btoa(EMAIL).replace(/=+$/, "").slice(0, 12));

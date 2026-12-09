@@ -26,7 +26,7 @@ const { api, internal } = await import("../_generated/api");
 const { webhookSecret } = await import("../lib/telegramDelivery");
 const { TELEGRAM_CHAT_RATING_LIMIT, TELEGRAM_RATINGS_DAY } = await import("../lib/alertBudgets");
 const { easternDay } = await import("../lib/time");
-const { REVIEW_URL, reviewUrlWithRating } = await import("../../src/lib/constants/externalLinks");
+const { reviewUrlWithRating } = await import("../../src/lib/constants/externalLinks");
 
 type T = ReturnType<typeof createTestContext>;
 const TOKEN = "123456:test-token-not-real";
@@ -57,7 +57,7 @@ const ratings = (t: T) => t.run(async (ctx) => ctx.db.query("alertRatings").coll
 const KEYBOARD = {
   inline_keyboard: [
     [1, 2, 3, 4, 5].map((n) => ({ text: String(n), callback_data: `rate:${n}:case` })),
-    [{ text: "Leave a review", url: REVIEW_URL }],
+    [{ text: "Leave a review", url: reviewUrlWithRating(undefined, "telegram") }],
     [{ text: "Open the case", url: CASE_URL }],
   ],
 };
@@ -152,7 +152,7 @@ describe("a decided case's message", () => {
     query.mockResolvedValue([[{ case_number: CASE, current_status: "CERTIFIED", is_final: 1 }]]);
     await t.action(internal.telegramSend.sweepCases, {});
     const [msg] = called("sendMessage");
-    expect(msg!.reply_markup).toEqual({ inline_keyboard: [[{ text: "Leave a review", url: REVIEW_URL }], [{ text: "Open the case", url: CASE_URL }]] });
+    expect(msg!.reply_markup).toEqual({ inline_keyboard: [[{ text: "Leave a review", url: reviewUrlWithRating(undefined, "telegram") }], [{ text: "Open the case", url: CASE_URL }]] });
     calls = [];
     await tap(t, { score: 5 });
     expect(await ratings(t)).toEqual([]);
@@ -180,7 +180,7 @@ describe("a tap on a rating button", () => {
       {
         chat_id: CHAT,
         message_id: 77,
-        reply_markup: { inline_keyboard: [[{ text: "Leave a review", url: reviewUrlWithRating(4) }], [{ text: "Open the case", url: CASE_URL }]] },
+        reply_markup: { inline_keyboard: [[{ text: "Leave a review", url: reviewUrlWithRating(4, "telegram") }], [{ text: "Open the case", url: CASE_URL }]] },
       },
     ]);
     // Counted in the week's ratings, as the email's are.
