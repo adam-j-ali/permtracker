@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   makeMasker,
@@ -492,5 +492,38 @@ describe("an older spelling of a withheld firm (Nov 21 2026)", () => {
     const doc = { firms: [{ slug: "example-law-group-pllc", name: "Oldname Partners Immigration", n: 4 }, { name: "The Example Law Group & Co", n: 2 }] };
     const [out] = read("SELECT json FROM perm_docs WHERE key = ?", ["firms"], [{ json: JSON.stringify(doc) }]).rows as { json: string }[];
     expect(JSON.parse(out!.json)).toEqual({ firms: [{ slug: "law-firm-3", name: "Law firm 3", n: 4 }, { name: "Law firm 3", n: 2 }] });
+  });
+});
+
+describe("the work per cell", () => {
+  it("works out each text's match once, so a name read again on the next row or request costs a lookup", () => {
+    const rows = () =>
+      Array.from({ length: 50 }, (_, i) => ({
+        employer_name: `Ordinary Employer ${i % 5} Inc`,
+        attorney_name: `Plain Firm ${i % 3} LLP`,
+        job_title: "Software Engineer",
+      }));
+    const p = m.prepare("SELECT employer_name, attorney_name, job_title FROM perm_cases WHERE employer_slug = ?", ["x"]);
+    const normalize = vi.spyOn(String.prototype, "normalize");
+    try {
+      const first = m.mask(rows(), p.ctx);
+      const firstCalls = normalize.mock.calls.length;
+      normalize.mockClear();
+      const again = m.mask(rows(), p.ctx);
+      expect(again).toEqual(first);
+      expect(firstCalls).toBeGreaterThan(0);
+      expect(normalize.mock.calls.length).toBe(0);
+    } finally {
+      normalize.mockRestore();
+    }
+  });
+
+  it("still masks a withheld name met again after an ordinary one, and never mixes kinds", () => {
+    const p = m.prepare("SELECT employer_name, attorney_name FROM perm_cases WHERE employer_slug = ?", ["x"]);
+    const once = m.mask([{ employer_name: "Jane Q Example", attorney_name: "Example Law Group, PLLC" }], p.ctx);
+    const twice = m.mask([{ employer_name: "Jane Q Example", attorney_name: "Example Law Group, PLLC" }], p.ctx);
+    expect(twice).toEqual(once);
+    expect(JSON.stringify(twice)).not.toContain("Jane Q Example");
+    expect(JSON.stringify(twice)).not.toContain("Example Law Group");
   });
 });

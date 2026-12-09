@@ -231,6 +231,9 @@ export function nameKey(s: string): string {
 
 /** A key shorter than this matches only exactly: "abc" would be any company's initials. */
 const MIN_KEY = 5;
+/** How many cell texts one masker remembers the match of, and the longest it remembers (prose is matched each time). */
+const MEMO_MAX = 20_000;
+const MEMO_TEXT_MAX = 300;
 
 /** A text this long in a column that isn't an entity's own is scrubbed for whole names (a title, a note, a summary). */
 const PROSE_MIN = 12;
@@ -667,7 +670,7 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
    * entity's: a job title, a note) matches a whole name exactly and nothing
    * looser, so a common word can never be taken for a firm.
    */
-  const match = (value: string, kinds: KindMask, exactOnly = false): Hit | null => {
+  const matchNow = (value: string, kinds: KindMask, exactOnly: boolean): Hit | null => {
     if (!kinds || !value) return null;
     const lower = squash(value);
     if (!lower || lower.length > 300) return null;
@@ -690,6 +693,22 @@ export function makeMasker(entries: readonly WithheldEntry[]): Masker {
     }
     const e = entityHit(value, lower, kinds);
     return e ? { entry: e, how } : null;
+  };
+
+  // Every cell's text is matched once while this list holds: the list never changes inside one masker (a new list
+  // builds a new masker), and the same employer, firm and job titles recur across rows and requests, so a text met
+  // again costs one lookup. Bounded: past MEMO_MAX texts it starts over.
+  const memo = new Map<string, Hit | null>();
+  const match = (value: string, kinds: KindMask, exactOnly = false): Hit | null => {
+    if (!kinds || !value) return null;
+    if (value.length > MEMO_TEXT_MAX) return matchNow(value, kinds, exactOnly);
+    const key = `${kinds}${exactOnly ? "x" : "-"}${value}`;
+    const known = memo.get(key);
+    if (known !== undefined) return known;
+    const hit = matchNow(value, kinds, exactOnly);
+    if (memo.size >= MEMO_MAX) memo.clear();
+    memo.set(key, hit);
+    return hit;
   };
 
   /** A whole slug or a whole name, nothing looser: for a summary's object keys. */
