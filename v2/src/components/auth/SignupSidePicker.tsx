@@ -7,7 +7,7 @@ import type { Side } from "@/lib/audience";
 import { cn } from "@/lib/utils";
 import { MiniBoard, MiniRoad } from "./SidePictures";
 
-/** The two sides, in the words a person would use about themselves, each with a drawing of what it holds. */
+/** The two sides, in the words a person would use about themselves, each with a picture of what it holds. */
 export const SIDE_CHOICES: ReadonlyArray<{ side: Side; title: string; line: string; Picture: typeof MiniRoad }> = [
   {
     side: "waiting",
@@ -25,7 +25,7 @@ export const SIDE_CHOICES: ReadonlyArray<{ side: Side; title: string; line: stri
 
 /**
  * The sign-up page's first question: which side of the app the account is for, so setup and the home open on the
- * right one and never ask again. Two tiles side by side, each with a drawing of what it leads to; the chosen one is
+ * right one and never ask again. Two tiles side by side, each with a real picture of what it leads to; the chosen one is
  * solid lime with an ink edge and a small hard shadow, as every chosen option on the site is (choiceVariants).
  */
 export function SignupSidePicker({
@@ -69,7 +69,7 @@ export function SignupSidePicker({
                   <CheckIcon className="size-4" weight="bold" />
                 </span>
               ) : null}{" "}
-              <span className="flex h-14 items-end pt-3">
+              <span className="block h-16 sm:h-20">
                 <Picture />
               </span>{" "}
               <span className="mt-3 block font-heading text-base font-bold leading-tight sm:text-lg">{title}</span>{" "}
