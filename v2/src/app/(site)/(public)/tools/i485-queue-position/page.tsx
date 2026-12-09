@@ -193,6 +193,10 @@ export default async function I485QueuePositionPage() {
             href: "/tools/green-card-timeline",
             label: "The whole timeline",
             note: "Where the wait for a visa number sits against every stage before it.",
+          },          {
+            href: "/tools/green-card-line",
+            label: "Your place in the whole line",
+            note: "These I-485s plus the approved and pending I-140s still waiting their turn.",
           },
         ]}
       />
