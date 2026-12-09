@@ -1,5 +1,5 @@
 /**
- * Reading a person's own USCIS account: the switches. Reading on, keep-alive off.
+ * Reading a person's own USCIS account: the switches.
  *
  * `USCIS_READING_ENABLED` turns the whole feature on in this extension: the popup's card, the manifest's optional
  * access to the account's site, and the scripts that read it. On while the Privacy Policy carries its line (since
@@ -7,12 +7,15 @@
  * person still turns it on themselves in the popup. The site's /extension page reads this same switch for its privacy
  * text.
  *
- * `USCIS_KEEP_ALIVE` is where a keep-alive would be switched, if the owner ever decides on one. Nothing reads it:
- * there is no keep-alive code anywhere in the extension, and a refresh never runs more than once every few hours, far
- * longer than a USCIS session lasts idle, so it can't hold one open.
+ * `USCIS_BACKGROUND_READING` builds in reading while the account's tab is closed (keepReading.ts): a check every ten
+ * minutes that also keeps the person's USCIS session signed in, its own consent line and switch in the popup, a
+ * notification when USCIS signs them out, and `notifications` as an optional permission. Off, none of it is in the
+ * manifest or the popup and the service worker never starts the check. It goes on only with its Privacy Policy line
+ * (extension/PRIVACY-CHANGE-DRAFT.md), in the same release; extension/__tests__/keepReading.test.ts fails a build
+ * that has it on while the policy line doesn't describe it.
  */
 export const USCIS_READING_ENABLED = true;
-export const USCIS_KEEP_ALIVE = false;
+export const USCIS_BACKGROUND_READING = false;
 
 /** The person's USCIS online account. The extension asks for access here only when they turn reading on. */
 export const USCIS_ACCOUNT_ORIGIN = "https://my.uscis.gov";

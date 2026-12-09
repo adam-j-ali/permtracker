@@ -1,6 +1,7 @@
 /**
  * The service worker: answers the content script's employer lookups, and, once the person turns it on, reads their
- * own USCIS account (uscis/reading.ts).
+ * own USCIS account (uscis/reading.ts), and, once they also tick its consent line, keeps reading it while its tab is
+ * closed (uscis/keepReading.ts).
  *
  * The lookup is made here rather than in the page, so the request goes from
  * the extension to permtracker.app with no cookies and nothing from the page
@@ -13,8 +14,9 @@
 import { savedToken } from "./account";
 import { createLookup } from "./lookup";
 import { EXTENSION_VERSION } from "./manifest";
-import { ALARM, clearBadge, updateBadge } from "./uscis/control";
-import { USCIS_ACCOUNT_ORIGIN, USCIS_READING_ENABLED } from "./uscis/flags";
+import { ALARM, KEEP_MESSAGE, keepOps, openAccountFromNotice, updateBadge } from "./uscis/control";
+import { USCIS_ACCOUNT_ORIGIN, USCIS_BACKGROUND_READING, USCIS_READING_ENABLED } from "./uscis/flags";
+import { KEEP_ALARM, keepActive, needsSignIn, probe, setConsent, setSwitch, signedIn, syncSchedule, tick } from "./uscis/keepReading";
 import { VISIT_SETTLE, loadState, markVisit, onCapture, refresh, saveState, type Deps } from "./uscis/reading";
 
 const lookup = createLookup({
@@ -31,12 +33,37 @@ const reading: Deps = {
   now: () => Date.now(),
 };
 
+const keep = keepOps();
+
+/** The reading's state changes here one after another, so a check and a capture never overwrite each other. */
+let queue: Promise<unknown> = Promise.resolve();
+function serial<T>(job: () => Promise<T>): Promise<T> {
+  const run = queue.then(job, job);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
 /** A message from the person's USCIS account page, and only from there. */
 const fromAccount = (sender: chrome.runtime.MessageSender) => (sender.origin ?? new URL(sender.url ?? "about:blank").origin) === USCIS_ACCOUNT_ORIGIN;
+/** A message from the extension's own popup: never a tab, so never a content script on a site. */
+const fromPopup = (sender: chrome.runtime.MessageSender) => !sender.tab && (sender.url ?? "").startsWith(`chrome-extension://${chrome.runtime.id}/`);
 
 async function wake(): Promise<void> {
-  const s = await refresh(reading, "wake");
+  const before = await loadState(reading.store);
+  // While the tab is closed the ten-minute checks do the reading; this six-hourly wake keeps the badge and the schedule.
+  const s = keepActive(before) ? before : await refresh(reading, "wake");
+  if (USCIS_BACKGROUND_READING) await syncSchedule(s, keep);
   await updateBadge(s, reading.now());
+}
+
+/** After the person's own visit has settled: a refresh, or, while the checks wait for a sign-in, one ask to resume. */
+async function afterVisit(): Promise<void> {
+  const s = await loadState(reading.store);
+  if (needsSignIn(s)) {
+    await updateBadge(await probe(reading, keep), reading.now());
+    return;
+  }
+  if (!keepActive(s)) await refresh(reading, "visit");
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -47,24 +74,51 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (!USCIS_READING_ENABLED) return;
   if (m?.type === "pt-uscis-capture" && typeof m.url === "string" && fromAccount(sender)) {
-    void onCapture(reading, m.url, m.body).then((s) => updateBadge(s, reading.now()));
+    const url = m.url;
+    void serial(async () => {
+      const s = await onCapture(reading, url, m.body);
+      // Cases arrived from the person's own page, so their session is signed in: the checks resume if they waited.
+      await updateBadge(s.on ? await signedIn(reading, keep) : s, reading.now());
+    });
     return;
   }
   if (m?.type === "pt-uscis-visit" && fromAccount(sender)) {
     // Their page asks for its own data first; a refresh follows only if that didn't bring the cases.
-    void markVisit(reading).then(() => setTimeout(() => void refresh(reading, "visit"), VISIT_SETTLE));
+    void serial(() => markVisit(reading)).then(() => setTimeout(() => void serial(afterVisit), VISIT_SETTLE));
     return;
   }
+  if (USCIS_BACKGROUND_READING && m?.type === KEEP_MESSAGE && fromPopup(sender)) {
+    // The popup's consent line or switch, finished here so a popup that closes mid-change can't leave it half done.
+    const k = message as { consent?: unknown; on?: unknown };
+    void serial(() =>
+      typeof k.consent === "boolean" ? setConsent(reading, keep, k.consent) : typeof k.on === "boolean" ? setSwitch(reading, keep, k.on) : loadState(reading.store),
+    ).then((s) => sendResponse({ background: s.background }));
+    return true;
+  }
   if (m?.type === "pt-uscis-nudge-seen") {
-    void loadState(reading.store)
-      .then((s) => saveState(reading.store, { ...s, nudgeShownAt: reading.now() }))
-      .then(clearBadge);
+    void serial(async () => {
+      const s = { ...(await loadState(reading.store)), nudgeShownAt: reading.now() };
+      await saveState(reading.store, s);
+      await updateBadge(s, reading.now());
+    });
   }
 });
 
 if (USCIS_READING_ENABLED) {
-  chrome.runtime.onStartup.addListener(() => void wake());
+  chrome.runtime.onStartup.addListener(() => void serial(wake));
   chrome.alarms.onAlarm.addListener((a) => {
-    if (a.name === ALARM) void wake();
+    if (a.name === ALARM) void serial(wake);
+    if (USCIS_BACKGROUND_READING && a.name === KEEP_ALARM) void serial(() => tick(reading, keep));
   });
+}
+
+if (USCIS_READING_ENABLED && USCIS_BACKGROUND_READING) {
+  // Each time the worker starts: Chrome can drop an alarm on a restart or an update, so the schedule is put right.
+  void serial(async () => {
+    const s = await loadState(reading.store);
+    await syncSchedule(s, keep);
+    await updateBadge(s, reading.now());
+  });
+  chrome.notifications?.onClicked.addListener((id) => void openAccountFromNotice(id));
+  chrome.notifications?.onButtonClicked.addListener((id) => void openAccountFromNotice(id));
 }

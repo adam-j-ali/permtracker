@@ -22,7 +22,7 @@ import {
   refresh,
   type ReadingState,
 } from "../src/uscis/reading";
-import { USCIS_KEEP_ALIVE, USCIS_READING_ENABLED } from "../src/uscis/flags";
+import { USCIS_READING_ENABLED } from "../src/uscis/flags";
 import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../src/uscis/policy";
 
 // Made-up account data: every person, number and place is invented, and the receipts are the site's own examples.
@@ -59,9 +59,9 @@ function deps(store: ReturnType<typeof memory>, fetch: (url: string, init?: Requ
 }
 
 describe("the switches", () => {
-  it("reading is on with its Privacy Policy line, and there is no keep-alive", () => {
+  // Reading while the tab is closed goes on only with its own policy line: keepReading.test.ts holds the two together.
+  it("reading is on with its Privacy Policy line", () => {
     expect(USCIS_READING_ENABLED).toBe(true);
-    expect(USCIS_KEEP_ALIVE).toBe(false);
   });
 });
 

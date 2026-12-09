@@ -9,6 +9,8 @@
  *   within LIVE_WINDOW of their last visit when the browser wakes the extension, it repeats the same GET requests
  *   their page made, no more than once every REFRESH_EVERY. It never signs in, never sends a password or a code, and
  *   never makes a request to hold a session open: a session left idle for hours is long gone by the next try.
+ * - While the tab is closed, only when the person ticks that consent line and its switch is on: keepReading.ts asks
+ *   every ten minutes, which keeps their session signed in. The rules above are the reading when it's off.
  * - Any answer that isn't the page's JSON (a sign-in redirect, a 401 or 403, a challenge page, an error) means stop:
  *   it waits longer each time (BACKOFF_MIN doubling to BACKOFF_MAX) and never retries past it. The person's own next
  *   visit starts it fresh.
@@ -30,6 +32,8 @@ export const LIVE_WINDOW = 2 * HOUR;
 export const BACKOFF_MIN = 4 * HOUR;
 export const BACKOFF_MAX = 3 * DAY;
 export const STALE_AFTER = 7 * DAY;
+/** While the tab is closed (keepReading.ts): the least time between two reads of every address the page asked. */
+export const FULL_READ_EVERY = HOUR;
 
 /** The reading's timing. The site sends its own (`policy` in a save's answer), held to the limits above. */
 export interface Policy {
@@ -38,8 +42,20 @@ export interface Policy {
   backoffMin: number;
   backoffMax: number;
   staleAfter: number;
+  /** While the tab is closed: how often every address is read, not just the one that keeps the session signed in. */
+  fullReadEvery: number;
+  /** False turns reading while the tab is closed off from the site, for everyone, with no new extension. */
+  background: boolean;
 }
-export const DEFAULT_POLICY: Policy = { refreshEvery: REFRESH_EVERY, liveWindow: LIVE_WINDOW, backoffMin: BACKOFF_MIN, backoffMax: BACKOFF_MAX, staleAfter: STALE_AFTER };
+export const DEFAULT_POLICY: Policy = {
+  refreshEvery: REFRESH_EVERY,
+  liveWindow: LIVE_WINDOW,
+  backoffMin: BACKOFF_MIN,
+  backoffMax: BACKOFF_MAX,
+  staleAfter: STALE_AFTER,
+  fullReadEvery: FULL_READ_EVERY,
+  background: true,
+};
 
 /** The site's timing, held to the extension's own limits: it can make reading gentler, never harder on the account. */
 export function policyFrom(v: unknown): Policy {
@@ -50,7 +66,8 @@ export function policyFrom(v: unknown): Policy {
   const backoffMin = Math.min(7 * DAY, Math.max(BACKOFF_MIN, hours(o.backoffMinHours) ?? BACKOFF_MIN));
   const backoffMax = Math.min(14 * DAY, Math.max(BACKOFF_MAX, backoffMin, hours(o.backoffMaxHours) ?? BACKOFF_MAX));
   const staleAfter = Math.min(30 * DAY, Math.max(DAY, hours(o.staleAfterHours) ?? STALE_AFTER));
-  return { refreshEvery, liveWindow, backoffMin, backoffMax, staleAfter };
+  const fullReadEvery = Math.min(DAY, Math.max(FULL_READ_EVERY, hours(o.fullReadEveryHours) ?? FULL_READ_EVERY));
+  return { refreshEvery, liveWindow, backoffMin, backoffMax, staleAfter, fullReadEvery, background: o.background !== false };
 }
 export const NUDGE_EVERY = 7 * DAY;
 /** The most request addresses kept for a refresh. */
@@ -72,6 +89,19 @@ export interface ReadingState {
   nudgeShownAt: number | null;
   /** The site's timing from its last answer, already held to the limits; null until it sends one. */
   policy: Policy | null;
+  /** Reading while the tab is closed (keepReading.ts): its switch, and the consent line ticked for it. */
+  background: boolean;
+  backgroundConsentAt: number | null;
+  backgroundConsentVersion: string | null;
+  /** What the person's USCIS session last answered while the tab was closed; null until a check has run. */
+  session: "signed-in" | "signed-out" | null;
+  sessionAt: number | null;
+  /** When the one notice for the present sign-out went up; cleared when the person signs in again. */
+  signedOutNoticeAt: number | null;
+  lastFullReadAt: number | null;
+  /** A fingerprint of what each address last saved, so an unchanged answer isn't sent again. */
+  sent: Record<string, string>;
+  lastSentAt: number | null;
 }
 
 export const OFF: ReadingState = {
@@ -85,6 +115,15 @@ export const OFF: ReadingState = {
   nudgeOn: true,
   nudgeShownAt: null,
   policy: null,
+  background: false,
+  backgroundConsentAt: null,
+  backgroundConsentVersion: null,
+  session: null,
+  sessionAt: null,
+  signedOutNoticeAt: null,
+  lastFullReadAt: null,
+  sent: {},
+  lastSentAt: null,
 };
 
 export interface Store {

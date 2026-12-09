@@ -11,7 +11,7 @@
  * as content-script matches.
  */
 import { SITES } from "./extract";
-import { USCIS_MATCH, USCIS_READING_ENABLED } from "./uscis/flags";
+import { USCIS_BACKGROUND_READING, USCIS_MATCH, USCIS_READING_ENABLED } from "./uscis/flags";
 
 export const EXTENSION_VERSION = "2.1.0";
 export const EXTENSION_NAME = "PERM Tracker: Case Status and Visa Sponsor Check";
@@ -25,11 +25,18 @@ export const PERMISSIONS = ["storage", "activeTab", "scripting", "identity"] as 
 
 /**
  * Reading the person's USCIS account, only when its switch is on (uscis/flags.ts): `alarms` for the six-hourly
- * check, and the account's site as an OPTIONAL host permission, asked for when the person turns reading on and
- * never at install.
+ * check (and, with reading while the tab is closed, the ten-minute one), and the account's site as an OPTIONAL host
+ * permission, asked for when the person turns reading on and never at install.
  */
 export const USCIS_PERMISSIONS = USCIS_READING_ENABLED ? (["alarms"] as const) : ([] as const);
 export const OPTIONAL_HOSTS = USCIS_READING_ENABLED ? [USCIS_MATCH] : [];
+/**
+ * Reading while the tab is closed, only in a build that carries it: `notifications`, for the one notice that USCIS
+ * signed the person out. OPTIONAL, asked for in the click that ticks its consent line: as a required permission it
+ * would show Chrome's "Display notifications" warning at install and switch the extension off for everyone who has
+ * it until they accept.
+ */
+export const OPTIONAL_PERMISSIONS = USCIS_READING_ENABLED && USCIS_BACKGROUND_READING ? ["notifications"] : [];
 
 /** The scripts the build bundles, by entry name; the account-page pair only when reading is switched on. */
 export const BUNDLES = ["background", "content", "popup", ...(USCIS_READING_ENABLED ? ["uscis-main", "uscis-relay"] : [])];
@@ -56,6 +63,7 @@ export function buildManifest(): Record<string, unknown> {
     ],
     permissions: [...PERMISSIONS, ...USCIS_PERMISSIONS],
     host_permissions: ["https://permtracker.app/*"],
+    ...(OPTIONAL_PERMISSIONS.length > 0 ? { optional_permissions: OPTIONAL_PERMISSIONS } : {}),
     ...(OPTIONAL_HOSTS.length > 0 ? { optional_host_permissions: OPTIONAL_HOSTS } : {}),
   };
 }

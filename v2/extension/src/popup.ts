@@ -23,7 +23,7 @@ import { routeQuery } from "./route";
 import { blocksEl } from "./blocks";
 import type { Answer } from "./lookups";
 import { accountEl, el, errorEl, signedOutEl, viewEl, watchInto, watchLabel, type WatchHandler } from "./view";
-import { turnOff, turnOn } from "./uscis/control";
+import { keepConsent, keepSwitch, turnOff, turnOn } from "./uscis/control";
 import { USCIS_ACCOUNT_HOME, USCIS_READING_ENABLED } from "./uscis/flags";
 import { loadState, nudgeDue, saveState } from "./uscis/reading";
 import { uscisCardEl, type UscisReading } from "./uscis/view";
@@ -233,6 +233,9 @@ async function showUscis(out: HTMLElement, reading: UscisReading): Promise<void>
     },
     onOpenAccount: () => void chrome.tabs.create({ url: USCIS_ACCOUNT_HOME }),
     onNudge: (on) => void loadState(store).then((s) => saveState(store, { ...s, nudgeOn: on })),
+    // Called inside the click itself: keepConsent asks Chrome for notifications before anything else.
+    onKeepConsent: (given, status) => void keepConsent(given).then((line) => void (status.textContent = line)),
+    onKeepSwitch: (on, status) => void keepSwitch(on).then((line) => void (status.textContent = line)),
   });
   // Under the cases, before the alerts: what the account showed belongs with the cases it fills.
   const wrap = out.firstElementChild;

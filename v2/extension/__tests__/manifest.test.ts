@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { SITES } from "../src/extract";
 import { ICONS } from "../src/icons";
 import { EXTENSION_SUMMARY, buildManifest } from "../src/manifest";
-import { USCIS_READING_ENABLED } from "../src/uscis/flags";
+import { USCIS_BACKGROUND_READING, USCIS_READING_ENABLED } from "../src/uscis/flags";
 
 // Store review weighs every permission, and a broad one is the usual reason
 // an extension is held. These hold the manifest to the fewest that work.
@@ -15,6 +15,7 @@ const manifest = buildManifest() as {
   permissions: string[];
   host_permissions: string[];
   optional_host_permissions?: string[];
+  optional_permissions?: string[];
   content_scripts: { matches: string[] }[];
   description: string;
 };
@@ -29,6 +30,12 @@ describe("the manifest", () => {
     expect(manifest.host_permissions.join(" ")).not.toContain("uscis.gov");
     expect(manifest.optional_host_permissions).toEqual(USCIS_READING_ENABLED ? ["https://my.uscis.gov/*"] : undefined);
     expect(manifest.content_scripts.flatMap((c) => c.matches).join(" ")).not.toContain("uscis.gov");
+  });
+
+  it("asks for notifications only as an optional permission, and only in a build that reads while the tab is closed", () => {
+    // Required, it would show Chrome's "Display notifications" warning and switch the extension off for everyone who has it.
+    expect(manifest.permissions).not.toContain("notifications");
+    expect(manifest.optional_permissions).toEqual(USCIS_READING_ENABLED && USCIS_BACKGROUND_READING ? ["notifications"] : undefined);
   });
 
   it("opens the popup from the toolbar", () => {

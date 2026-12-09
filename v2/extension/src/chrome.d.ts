@@ -18,6 +18,7 @@ declare namespace chrome {
       ): void;
     };
     const onStartup: { addListener(cb: () => void): void };
+    const onInstalled: { addListener(cb: (details: { reason: string }) => void): void };
   }
   namespace storage {
     interface Area {
@@ -60,10 +61,38 @@ declare namespace chrome {
     function contains(p: { origins?: string[]; permissions?: string[] }): Promise<boolean>;
   }
   namespace alarms {
+    interface Alarm {
+      name: string;
+      scheduledTime: number;
+      periodInMinutes?: number;
+    }
     function create(name: string, info: { periodInMinutes?: number; delayInMinutes?: number }): Promise<void>;
+    function get(name: string): Promise<Alarm | undefined>;
     function clear(name: string): Promise<boolean>;
     const onAlarm: { addListener(cb: (alarm: { name: string }) => void): void };
   }
+  /**
+   * Present only once the person has granted the optional `notifications` permission, so every call checks for it
+   * (`chrome.notifications?.`).
+   */
+  const notifications:
+    | {
+        create(
+          id: string,
+          options: {
+            type: "basic";
+            iconUrl: string;
+            title: string;
+            message: string;
+            buttons?: { title: string }[];
+            requireInteraction?: boolean;
+          },
+        ): Promise<string>;
+        clear(id: string): Promise<boolean>;
+        onClicked: { addListener(cb: (id: string) => void): void };
+        onButtonClicked: { addListener(cb: (id: string, buttonIndex: number) => void): void };
+      }
+    | undefined;
   namespace action {
     function setBadgeText(details: { text: string }): Promise<void>;
     function setBadgeBackgroundColor(details: { color: string }): Promise<void>;

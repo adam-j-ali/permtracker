@@ -1,15 +1,28 @@
 /**
- * Turning USCIS account reading on and off in this browser, and the toolbar badge's weekly nudge. The Chrome calls
- * live here; the rules they follow are reading.ts's, tested there.
+ * Turning USCIS account reading on and off in this browser, reading while the tab is closed, and the toolbar badge.
+ * The Chrome calls live here; the rules they follow are reading.ts's and keepReading.ts's, tested there.
  *
  * On: the person ticks the consent line and chooses Turn on. Chrome asks them to let the extension read
  * my.uscis.gov (an optional permission, never asked at install); the consent is recorded with its version; the two
  * account-page scripts are registered; a check every six hours wakes the worker for the nudge and a refresh.
  * Off: everything undone, in the other order, and what it saved deleted when they ask.
+ *
+ * While the tab is closed (only in a build with USCIS_BACKGROUND_READING): its own consent line and switch, a check
+ * every ten minutes (`KEEP_ALARM`), and Chrome's `notifications`, an optional permission asked for in the click that
+ * ticks the consent and given back when it's unticked or reading is turned off.
  */
 import { sendJson, type Fetch } from "../client";
 import { USCIS_READING_CONSENT_VERSION } from "../../../convex/lib/uscisAccountReads";
-import { USCIS_MATCH } from "./flags";
+import { USCIS_ACCOUNT_HOME, USCIS_MATCH } from "./flags";
+import {
+  KEEP_ALARM,
+  KEEP_EVERY_MINUTES,
+  NOTICE_ID,
+  SIGNED_OUT_NOTICE,
+  SIGNED_OUT_TITLE,
+  needsSignIn,
+  type KeepOps,
+} from "./keepReading";
 import { OFF, loadState, nudgeDue, saveState, type ReadingState, type Store } from "./reading";
 
 export const SCRIPT_IDS = ["pt-uscis-main", "pt-uscis-relay"];
@@ -47,15 +60,97 @@ export async function turnOff(deps: ControlDeps, token: string | null, deleteSav
   const r = token ? await sendJson(deps.fetch, "/api/extension/uscis", "POST", { do: "off", deleteSaved }, { version: deps.version, token }) : null;
   await chrome.scripting.unregisterContentScripts({ ids: SCRIPT_IDS }).catch(() => undefined);
   await chrome.alarms.clear(ALARM).catch(() => false);
+  await chrome.alarms.clear(KEEP_ALARM).catch(() => false);
+  await chrome.notifications?.clear(NOTICE_ID).catch(() => false);
   await chrome.permissions.remove({ origins: [USCIS_MATCH] }).catch(() => false);
+  await chrome.permissions.remove({ permissions: ["notifications"] }).catch(() => false);
   const s = await loadState(deps.store);
   await saveState(deps.store, { ...OFF, nudgeOn: s.nudgeOn });
   await clearBadge();
   return r ?? { ok: true, message: "Turned off in this browser." };
 }
 
-/** The badge, when the weekly nudge is due; never a system notification. */
+/** The alarm, the notification and the badge for reading while the tab is closed. */
+export function keepOps(): KeepOps {
+  return {
+    async schedule() {
+      // Asked first, so a worker that wakes doesn't push a running check back by a whole period.
+      const have = await chrome.alarms.get(KEEP_ALARM).catch(() => undefined);
+      if (!have) await chrome.alarms.create(KEEP_ALARM, { periodInMinutes: KEEP_EVERY_MINUTES });
+    },
+    async unschedule() {
+      await chrome.alarms.clear(KEEP_ALARM).catch(() => false);
+    },
+    async notifySignedOut() {
+      // Only with the person's yes to notifications; the badge says it either way.
+      await chrome.notifications
+        ?.create(NOTICE_ID, {
+          type: "basic",
+          iconUrl: "icons/icon-128.png",
+          title: SIGNED_OUT_TITLE,
+          message: SIGNED_OUT_NOTICE,
+          buttons: [{ title: "Open my USCIS account" }],
+          requireInteraction: true,
+        })
+        .catch(() => undefined);
+    },
+    async clearNotice() {
+      await chrome.notifications?.clear(NOTICE_ID).catch(() => false);
+    },
+    badge: (s) => updateBadge(s, Date.now()),
+  };
+}
+
+/** The notification's button, or the notification itself: the account's own front door, which signs the person in. */
+export async function openAccountFromNotice(id: string): Promise<void> {
+  if (id !== NOTICE_ID) return;
+  await chrome.tabs.create({ url: USCIS_ACCOUNT_HOME }).catch(() => undefined);
+  await chrome.notifications?.clear(NOTICE_ID).catch(() => false);
+}
+
+export const KEEP_ON_LINE = `On. It reads your USCIS account every ${KEEP_EVERY_MINUTES} minutes while Chrome is open, and tells you if USCIS signs you out.`;
+export const KEEP_ON_NO_NOTICE_LINE =
+  "On. Chrome won't show a notice if USCIS signs you out, so watch for the mark on the PERM Tracker button instead.";
+export const KEEP_OFF_LINE = "Off. Your account is read only when you open it.";
+
+/** What the popup asks the service worker to change (background.ts runs it with setConsent or setSwitch). */
+export const KEEP_MESSAGE = "pt-uscis-keep";
+
+/**
+ * The consent line ticked or unticked, from the popup. Must be called inside that click, and both calls start before
+ * anything is awaited: Chrome asks for notifications only from a person's own gesture, and the change goes to the
+ * service worker, which finishes it even when the permission prompt closes the popup.
+ */
+export async function keepConsent(given: boolean): Promise<string> {
+  const asked = given
+    ? chrome.permissions.request({ permissions: ["notifications"] }).catch(() => false)
+    : chrome.permissions.remove({ permissions: ["notifications"] }).catch(() => false);
+  const done = chrome.runtime.sendMessage({ type: KEEP_MESSAGE, consent: given }).catch(() => null);
+  const [granted] = await Promise.all([asked, done]);
+  if (!given) return KEEP_OFF_LINE;
+  return granted ? KEEP_ON_LINE : KEEP_ON_NO_NOTICE_LINE;
+}
+
+/** The switch turned on or off, from the popup. */
+export async function keepSwitch(on: boolean): Promise<string> {
+  await chrome.runtime.sendMessage({ type: KEEP_MESSAGE, on }).catch(() => null);
+  if (!on) return KEEP_OFF_LINE;
+  const notices = await chrome.permissions.contains({ permissions: ["notifications"] }).catch(() => false);
+  return notices ? KEEP_ON_LINE : KEEP_ON_NO_NOTICE_LINE;
+}
+
+/**
+ * The badge: a mark when USCIS signed the person out and reading while the tab is closed waits for them, else the
+ * weekly nudge when it's due, else nothing. Never a notification of its own.
+ */
 export async function updateBadge(s: ReadingState, now: number): Promise<void> {
+  if (needsSignIn(s)) {
+    await chrome.action.setBadgeBackgroundColor({ color: "#F5C400" }).catch(() => undefined);
+    await chrome.action.setBadgeTextColor({ color: "#000000" }).catch(() => undefined);
+    await chrome.action.setBadgeText({ text: "!" }).catch(() => undefined);
+    await chrome.action.setTitle({ title: "PERM Tracker: sign in to your USCIS account again to keep reading your updates" }).catch(() => undefined);
+    return;
+  }
   if (!nudgeDue(s, now)) return clearBadge();
   await chrome.action.setBadgeBackgroundColor({ color: "#2ECC40" }).catch(() => undefined);
   await chrome.action.setBadgeTextColor({ color: "#000000" }).catch(() => undefined);
