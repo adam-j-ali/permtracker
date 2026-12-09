@@ -58,3 +58,74 @@ describe("what may leave the browser", () => {
     expect(JSON.stringify(paths)).not.toMatch(/IOE0000000000|2026|Case Was/);
   });
 });
+
+describe("USCIS's own layout, as people have published it (Dec 2026)", () => {
+  // The field names of my.uscis.gov's case-service answers; every value is made up.
+  const cases = {
+    data: {
+      receiptNumber: "IOE0000000000",
+      formType: "I-765",
+      formName: "Application for Employment Authorization",
+      applicantName: "EXAMPLE, JANE",
+      representativeName: "LAWYER, SAM",
+      submissionDate: "2026-03-01",
+      submissionTimestamp: "2026-03-01T14:05:33.120Z",
+      updatedAt: "2026-12-08",
+      updatedAtTimestamp: "2026-12-08T20:12:00.000Z",
+      closed: false,
+      actionRequired: false,
+      isPremiumProcessed: false,
+      elisBeneficiaryAddendum: { firstName: "Jane", dateOfBirth: "1990-01-01", aNumber: "A123456789" },
+      notices: [{ receiptNumber: "IOE0000000000", letterId: "123456789", generationDate: "2026-04-02T10:00:00.000Z", appointmentDateTime: "2026-04-20T13:00:00.000Z", actionType: "Appointment Scheduled" }],
+      events: [{ receiptNumber: "IOE0000000000", eventId: "3f2a6c1e-0000-4000-8000-000000000000", eventCode: "FTA0", createdAt: "2026-11-17", createdAtTimestamp: "2026-11-17T15:00:00.000Z", eventDateTime: "2026-04-16", eventTimestamp: "2026-04-16T12:00:00.000Z" }],
+    },
+  };
+  const status = {
+    data: {
+      receiptNumber: "IOE0000000000",
+      formType: "I-765",
+      currentActionCode: "H008",
+      currentActionCodeDate: "2026-12-08T00:00:00.000Z",
+      statusTitle: "Case Was Approved",
+      statusText: "On December 8, 2026, we approved your Form I-765 and mailed it to 123 Main St. Tracking number 9205590000000000000000.",
+      jurisdiction: "NBC",
+      jurisdictionDescription: "NATIONAL BENEFITS CENTER",
+      historicalCaseStatuses: [{ date: "12-08-2026 15:12:00", actionCode: "H008", statusTitle: "Case Was Approved" }],
+    },
+  };
+  const receiptInfo = { receipt_details: { receipt_number: "IOE0000000000", form: "I-765", location: "FOD", premproc: 0, receipt_date: "Fri, 15 Aug 2025 00:00:00 GMT" } };
+
+  it("keeps the case's timestamps (a silent update moves updatedAt), its events, notices and flags", () => {
+    const d = (caseBody(cases) as { data: Record<string, unknown> }).data;
+    expect(d).toMatchObject({ updatedAt: "2026-12-08", updatedAtTimestamp: "2026-12-08T20:12:00.000Z", closed: false, actionRequired: false });
+    expect(d.events).toEqual([{ receiptNumber: "IOE0000000000", eventCode: "FTA0", createdAt: "2026-11-17", createdAtTimestamp: "2026-11-17T15:00:00.000Z", eventDateTime: "2026-04-16", eventTimestamp: "2026-04-16T12:00:00.000Z" }]);
+    expect(d.notices).toEqual([{ receiptNumber: "IOE0000000000", generationDate: "2026-04-02T10:00:00.000Z", appointmentDateTime: "2026-04-20T13:00:00.000Z", actionType: "Appointment Scheduled" }]);
+  });
+
+  it("keeps the status history's dates and the office, in USCIS's own formats", () => {
+    const d = (caseBody(status) as { data: Record<string, unknown> }).data;
+    expect(d).toMatchObject({ currentActionCode: "H008", statusTitle: "Case Was Approved", jurisdiction: "NBC", jurisdictionDescription: "NATIONAL BENEFITS CENTER" });
+    expect(d.historicalCaseStatuses).toEqual([{ date: "12-08-2026 15:12:00", actionCode: "H008", statusTitle: "Case Was Approved" }]);
+    expect((caseBody(receiptInfo) as { receipt_details: Record<string, unknown> }).receipt_details).toEqual({ receipt_number: "IOE0000000000", form: "I-765", location: "FOD", premproc: 0, receipt_date: "Fri, 15 Aug 2025 00:00:00 GMT" });
+  });
+
+  it("drops the names, the beneficiary's details, letter numbers and the status text's address and tracking number", () => {
+    const text = JSON.stringify([caseBody(cases), caseBody(status)]);
+    expect(text).not.toMatch(/JANE|Jane|EXAMPLE|LAWYER|1990-01-01|A123456789|123456789|Main St|9205590|3f2a6c1e/);
+  });
+});
+
+describe("what the review asked for", () => {
+  it("keeps free text only under USCIS's status and office labels, never a narrative field", () => {
+    expect(scrubAccount({ receiptNumber: "IOE0000000000", message: "Dear Jane Example", reason: "Jane asked", title: "Jane Example", statusTitle: "Case Was Approved" })).toEqual({
+      receiptNumber: "IOE0000000000",
+      statusTitle: "Case Was Approved",
+    });
+    expect(scrubAccount({ status: "EXAMPLE, JANE" })).toBeUndefined();
+  });
+
+  it("drops a label that's really a value, so the layout log can't print one", () => {
+    const body = caseBody({ "Jane Example": { status: "Case Was Approved" }, IOE0000000000: { formType: "I-485" }, cases: [{ receiptNumber: "IOE0000000000" }] });
+    expect(keyPaths(body)).toEqual(["cases", "cases[].receiptNumber"]);
+  });
+});

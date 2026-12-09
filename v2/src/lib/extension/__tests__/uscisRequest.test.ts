@@ -53,3 +53,24 @@ describe("a capture from the extension", () => {
     expect(JSON.stringify(reads)).not.toMatch(/Jane|A123456789/);
   });
 });
+
+describe("USCIS's published layout, read on the site", () => {
+  it("reads a case-service answer's receipt, form, received day and events", () => {
+    const body = {
+      data: {
+        receiptNumber: "IOE0000000000",
+        formType: "I-765",
+        applicantName: "EXAMPLE, JANE",
+        submissionDate: "2026-03-01",
+        updatedAt: "2026-12-08",
+        updatedAtTimestamp: "2026-12-08T20:12:00.000Z",
+        events: [{ receiptNumber: "IOE0000000000", eventCode: "FTA0", createdAt: "2026-11-17", eventDateTime: "2026-04-16", eventTimestamp: "2026-04-16T12:00:00.000Z" }],
+      },
+    };
+    const reads = readsFromCapture([{ url: "/account/case-service/api/cases/IOE0000000000", body }]);
+    expect(reads).toHaveLength(1);
+    expect(reads[0]).toMatchObject({ receipt: "IOE0000000000", form: "I-765", receivedOn: "2026-03-01" });
+    expect(reads[0]!.updates.map((u) => u.code)).toContain("FTA0");
+    expect(JSON.stringify(reads)).not.toMatch(/JANE|EXAMPLE/);
+  });
+});

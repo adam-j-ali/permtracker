@@ -6,8 +6,8 @@
  * Kept:
  * - a receipt number (three letters and ten digits), a form number ("I-485"), a date or a timestamp;
  * - a short code ("IAF", "FTA0", "CASE_RECEIVED") under a label that names one (a code, a type, a status, an event);
- * - plain words (a status, an event's description) only under a label that names one, and only with no "@" and no run
- *   of four or more digits;
+ * - plain words only under USCIS's own status and office labels (`WORDS_LABELS`), with no "@", no comma (a name prints
+ *   "LAST, FIRST") and no run of four or more digits;
  * - true and false; a number only under a label that names a time (an epoch timestamp), or when it's small (a count).
  * Never kept: anything under a label naming a person or their details (`isPersonKey`), whatever its value.
  *
@@ -26,20 +26,34 @@ export const SCRUB_MAX_BYTES = 120_000;
 const RECEIPT = /^[A-Z]{3}\d{10}$/;
 const RECEIPT_ANYWHERE = /[A-Z]{3}\d{10}/;
 const FORM = /^(I|G|N|AR|EOIR)-\d{1,4}[A-Z]{0,2}$/i;
-const DAY_OR_TIME = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** A timestamp: the day and minute, then only seconds, fractions and a zone (checked apart, so no pattern nests). */
+const ISO_HEAD = /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/;
+const ISO_TAIL = /^[0-9:.+Z-]{0,20}$/;
+const isoTime = (s: string): boolean => ISO_HEAD.test(s) && ISO_TAIL.test(s.slice(16));
 const US_DAY = /^\d{1,2}\/\d{1,2}\/\d{4}$/;
+/** USCIS's status history writes "12-08-2026 15:12:00"; its receipt details "Fri, 15 Aug 2025 00:00:00 GMT". */
+const US_DASH_DAY = /^\d{2}-\d{2}-\d{4}$/;
+const US_DASH_TIME = /^\d\d-\d\d-\d{4} \d\d:\d\d(?::\d\d)?$/;
+const HTTP_DATE = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
 const CODE = /^[A-Z][A-Z0-9_]{1,23}$/;
-const CODE_LABEL = /code|type|status|event|kind|form|category|action|state|stage|center|office|class/i;
-const WORDS_LABEL = /status|state|stage|event|description|action|type|category|title|message|text|reason|outcome|result|step/i;
+const CODE_LABEL = /code|type|status|event|kind|form|category|action|state|stage|center|office|class|jurisdiction|location/i;
+/**
+ * The only labels whose plain words are kept: USCIS's own status and office wording. Narrative fields (a title, a
+ * message, a reason) never pass, since one could hold a name.
+ */
+const WORDS_LABELS = new Set(["status", "statustitle", "currentstatus", "casestatus", "actiontype", "eventdescription", "jurisdictiondescription"]);
+/** A label that reads as a label: never a value used as a key (a name, a receipt, a number). */
+const SAFE_LABEL = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/;
 const TIME_LABEL = /time|date|stamp|updated|created|modified|(^|[a-z])at$|_at$|when/i;
-const UNSAFE_WORDS = /@|\d{4,}/;
+const UNSAFE_WORDS = /[@,]|\d{4,}/;
 
 function keepString(key: string, v: string): string | undefined {
   const s = v.trim();
   if (s.length === 0 || s.length > 300) return undefined;
-  if (RECEIPT.test(s) || FORM.test(s) || DAY_OR_TIME.test(s) || US_DAY.test(s)) return s;
+  if (RECEIPT.test(s) || FORM.test(s) || DAY.test(s) || isoTime(s) || US_DAY.test(s) || US_DASH_DAY.test(s) || US_DASH_TIME.test(s) || HTTP_DATE.test(s)) return s;
   if (CODE.test(s) && CODE_LABEL.test(key)) return s;
-  if (WORDS_LABEL.test(key) && !UNSAFE_WORDS.test(s) && s.length <= 200) return s;
+  if (WORDS_LABELS.has(key.toLowerCase()) && !UNSAFE_WORDS.test(s) && s.length <= 120) return s;
   return undefined;
 }
 
@@ -62,7 +76,7 @@ function walk(key: string, v: unknown, depth: number): unknown {
     const out: Record<string, unknown> = {};
     let any = false;
     for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, SCRUB_MAX_KEYS)) {
-      if (k.length > 80 || isPersonKey(k)) continue;
+      if (!SAFE_LABEL.test(k) || /\d{4,}/.test(k) || isPersonKey(k)) continue;
       const kept = walk(k, x, depth + 1);
       if (kept !== undefined) {
         out[k] = kept;
