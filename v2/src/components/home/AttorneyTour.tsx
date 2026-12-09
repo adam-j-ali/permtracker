@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
+import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
+import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { reminderDaysInWords } from "@convex/lib/userDefaults";
 import { DeadlineDocket } from "@/components/home/DeadlineDocket";
 import { JobCodeSection } from "@/components/home/JobCodeSection";
@@ -61,7 +63,9 @@ const SECTIONS: TourSection[] = [
     title: "Each case on a card",
     lead: "Each case's stage, next deadline and days left, with filters, sorting, search and bulk actions.",
     facts: [
-      "Sorted by the next deadline unless you choose otherwise",
+      WORK_VISA_CASES_OPEN
+        ? "Green card, H-1B, H-2A and H-2B cases, sorted by the next deadline unless you choose otherwise"
+        : "Sorted by the next deadline unless you choose otherwise",
       "Import cases from a JSON file, export to CSV or JSON",
       "Calendar sync switched on or off per case",
     ],
@@ -75,7 +79,8 @@ const SECTIONS: TourSection[] = [
     title: "One page for the whole case",
     lead: "What to do next, every step done and still ahead, the wage determination and the recruitment report.",
     facts: [
-      "The next action and its due date at the top",
+      // The lead already says what to do next; the line goes to sharing the case while the client link is open.
+      CLIENT_LINK_OPEN ? "Shared read-only with your client's own account, once you invite them" : "The next action and its due date at the top",
       "Every milestone from the wage request to the I-140",
       "The recruitment summary written out for the ETA 9089, ready to copy",
     ],
