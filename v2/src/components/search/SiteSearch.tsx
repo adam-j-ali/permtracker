@@ -4,8 +4,8 @@
  * The header's one box: it takes whatever a person has (a DOL case number, a USCIS receipt, an employer or law firm, a
  * month or a day, or any words), and the Cmd+K / Ctrl+K shortcut.
  *
- * A REAL FORM. Without scripts it submits to `/case-search?q=`, the search of every case, which opens a case number's
- * record and lists everything else. With scripts, focusing or typing in it opens the search palette with what's been
+ * A REAL FORM. Without scripts it submits to `/find?q=`, the same answer as the homepage's box (src/app/find/route.ts):
+ * a case number's or a receipt's record, an employer's or a law firm's page, or the search of every case. With scripts, focusing or typing in it opens the search palette with what's been
  * typed, and the palette reads it (src/lib/universalQuery.ts): a number or a receipt straight to its record, a month
  * or a day to its filings, a name to its matches, other words to the search of every case.
  *
@@ -20,6 +20,7 @@ import { CircleNotchIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import { trackPaletteOpened } from "@/lib/funnelEvents";
+import { FIND_PATH } from "@/lib/search/address";
 
 const SearchPalette = dynamic(() => import("./SearchPalette"), { ssr: false });
 
@@ -80,7 +81,7 @@ export function SiteSearch({ className }: { className?: string }) {
         {icon}
       </button>{" "}
       <form
-        action="/case-search"
+        action={FIND_PATH}
         method="get"
         role="search"
         className={cn("relative hidden items-center xl:flex", className)}

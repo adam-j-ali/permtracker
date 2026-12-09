@@ -171,6 +171,12 @@ export default async function PermAttorneysPage() {
               </div>
               </ChartTips>
             </div>
+            {/* The ranking by year, PERM and H-1B together, lives on its own page; the list links it. */}
+            <p className="mt-4 text-base">
+              <Link href="/law-firm-rankings" className="link">
+                The 100 busiest firms each year, by PERM decisions and H-1B LCAs
+              </Link>
+            </p>
           </section>
           </Chapter>
 
