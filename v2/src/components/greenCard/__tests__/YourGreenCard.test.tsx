@@ -153,7 +153,7 @@ describe("Your green card, for a new account holding only the sample case", () =
     const numbers = screen.getByRole("region", { name: "Your numbers" });
     expect(within(numbers).queryAllByRole("listitem")).toHaveLength(0);
     expect(within(numbers).getByRole("link", { name: "Add a USCIS receipt" })).toHaveAttribute("href", "/dashboard#add-receipt");
-    expect(within(numbers).getByRole("link", { name: "Add your PERM case" })).toHaveAttribute("href", "/cases/new");
+    expect(within(numbers).getByRole("link", { name: "Add your PERM case" })).toHaveAttribute("href", "/dashboard#add-receipt");
   });
 
   it("shows where alerts and people like them will be, and how to get there", () => {

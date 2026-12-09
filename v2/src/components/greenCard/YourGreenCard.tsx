@@ -1,29 +1,42 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { CaretRightIcon, PlusIcon, SignpostIcon } from "@phosphor-icons/react";
+import {
+  ArrowRightIcon,
+  BellIcon,
+  CaretRightIcon,
+  CheckIcon,
+  DeviceMobileIcon,
+  EnvelopeSimpleIcon,
+  PlusIcon,
+  SignpostIcon,
+  TelegramLogoIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 
 import { QueueBar } from "@/components/cases/detail/QueueBar";
-import { CaseRoadView } from "@/components/cases/detail/CaseRoadView";
 import { Badge } from "@/components/ui/badge";
 import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { longDate } from "@convex/lib/months";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
-import { channelWords, nextLine, openingLine, type GreenCardHomeData, type HomeNumber, type HomePlace } from "@/lib/greenCard/home";
+import { channelWords, nextLine, openingLine, type GreenCardHomeData, type HomeAlert, type HomeNumber, type HomePlace } from "@/lib/greenCard/home";
 import { KIND_LABELS } from "@/lib/caseStepEstimates";
+import type { RoadViewStep } from "@/lib/caseRoadView";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
+import { cn } from "@/lib/utils";
 
 /**
- * "Your green card": the home for a person waiting on their own case. The road leads, large, with the person's step lit
- * and the next one's window under it; then their numbers, each answering in one line with the rest folded; then, beside
- * it on a wide screen, what's next, the cases like theirs and what they follow. It draws only what it's given
- * (src/lib/greenCard/home.ts), so sample people and real accounts look the same. A new account holding only the
- * sample case gets the sample's road, marked Sample, and each part still empty says how to fill it; the parts the
- * waiting side's tour points at carry `data-tour` (src/lib/onboarding/constants.ts).
+ * "Your green card": the home for a person waiting on their own case. One answer first, in a card of its own: which
+ * step they're at, when it's likely decided and what comes next, with the two figures that place them (days in, cases
+ * ahead). Then the road as a row of steps to tap through, each opening its dates; their place in each line, as large
+ * figures; their numbers, each a tile with its status; and beside them what's next, people like them and their alerts.
+ * It draws only what it's given (src/lib/greenCard/home.ts), so sample people and real accounts look the same; the
+ * parts the waiting side's tour points at carry `data-tour` (src/lib/onboarding/constants.ts).
  */
 export function YourGreenCard({
   data,
@@ -40,29 +53,13 @@ export function YourGreenCard({
 }) {
   const Top = headingAs;
   const Sub = headingAs === "h1" ? "h2" : "h3";
+  const Inner = Sub === "h2" ? "h3" : "h4";
   const sample = data.sample === true;
   const next = nextLine(data.next[0]);
-  const nowStep = data.road.find((s) => s.state === "now");
-  const nowLine = data.nowLine ?? null;
-  // Under the person's step: when it should end (the case page's own line where it has one), then what comes next.
-  const nowExtra =
-    nowStep && (nowLine || next)
-      ? {
-          [nowStep.id]: (
-            <span className="block space-y-1">
-              {nowLine ? <span className="block">{keepNext(nowLine)}</span> : null}{" "}
-              {next ? <span className="block font-semibold">{keepNext(next)}</span> : null}
-            </span>
-          ),
-        }
-      : {};
   const places = data.places ?? [];
-  const done = data.road.filter((s) => s.state === "done");
-  const ahead = data.road.filter((s) => s.state !== "done");
-  // People like you is placed by a receipt's month: without one, the part says how to get it; with one it waits, as before.
   const hasReceipt = data.numbers.some((n) => n.kind === "receipt");
   return (
-    <div className="space-y-10">
+    <div className="space-y-12">
       <header>
         <div className="flex flex-wrap items-center gap-3">
           <Top className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</Top>{" "}
@@ -72,9 +69,6 @@ export function YourGreenCard({
             </Badge>
           ) : null}
         </div>{" "}
-        <p className="mt-3 max-w-2xl text-lg leading-relaxed">
-          <KeepWhole>{openingLine(data.now, { sample })}</KeepWhole>
-        </p>{" "}
         {sample ? (
           <p className="mt-2 flex max-w-2xl flex-wrap items-center gap-x-4 text-base text-muted-foreground">
             <span>Add a USCIS receipt or your PERM case below, and this becomes your own road.</span>{" "}
@@ -87,23 +81,13 @@ export function YourGreenCard({
         ) : null}
       </header>{" "}
 
+      <Hero data={data} next={next} sample={sample} />{" "}
+
       <section aria-labelledby="where-you-are" data-answer="" data-tour="gc-road">
-        <Sub id="where-you-are" className="sr-only">
-          Where you are
+        <Sub id="where-you-are" className="font-heading text-2xl font-bold">
+          {sample ? "The sample case, step by step" : "Your road"}
         </Sub>{" "}
-        {/* Across on a wide screen, every step. On a phone the finished steps fold into one line, so the person's own
-            step and their numbers come first. */}
-        <div className="hidden md:block">
-          <CaseRoadView steps={data.road} extra={nowExtra} sample={sample} />
-        </div>{" "}
-        <div className="space-y-3 md:hidden">
-          {done.length > 0 ? (
-            <Fold name="steps-done" summary={`${done.length} ${done.length === 1 ? "step" : "steps"} done: ${done.map((d) => d.name).join(", ")}`}>
-              <CaseRoadView steps={done} className="mt-3" sample={sample} />
-            </Fold>
-          ) : null}{" "}
-          <CaseRoadView steps={ahead} extra={nowExtra} sample={sample} />
-        </div>
+        <RoadStepper road={data.road} sample={sample} next={data.next} />
       </section>{" "}
 
       {places.length > 0 ? (
@@ -111,27 +95,28 @@ export function YourGreenCard({
           <Sub id="your-place" className="font-heading text-2xl font-bold">
             Your place in line
           </Sub>{" "}
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
+          <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2 [&>*]:min-w-0">
             {places.map((p) => (
-              <PlaceCard key={p.key} p={p} headingAs={Sub === "h2" ? "h3" : "h4"} />
+              <PlaceCard key={p.key} p={p} headingAs={Inner} said={data.nowLine ?? null} />
             ))}
           </div>
         </section>
       ) : null}{" "}
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] [&>*]:min-w-0">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_22rem] [&>*]:min-w-0">
+        <div className="space-y-12">
         <section aria-labelledby="your-numbers" data-tour="gc-numbers">
           <Sub id="your-numbers" className="font-heading text-2xl font-bold">
             Your numbers
           </Sub>{" "}
           {data.numbers.length > 0 ? (
-            <ul className="mt-4 divide-y-2 divide-border border-y-2 border-border">
+            <ul className="mt-5 space-y-4">
               {data.numbers.map((n) => (
-                <NumberRow key={n.key} n={n} steps={steps} roadHeading={Sub === "h2" ? "h3" : "h4"} />
+                <NumberTile key={n.key} n={n} steps={steps} roadHeading={Inner} />
               ))}
             </ul>
           ) : (
-            <p className="mt-4 border-y-2 border-border py-4 text-base">
+            <p className="mt-5 bg-tint p-5 text-base leading-relaxed">
               <KeepWhole>
                 {"Nothing of yours here yet. Add the receipt number on a USCIS notice, or your PERM case, and each one " +
                   "shows here with its status and the day it began."}
@@ -143,16 +128,44 @@ export function YourGreenCard({
               <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a USCIS receipt
             </Link>{" "}
             {data.numbers.length === 0 ? (
-              <Link href="/cases/new" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
+              <Link href="/dashboard#add-receipt" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
                 <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add your PERM case
               </Link>
             ) : null}
           </div>
         </section>{" "}
+          <section aria-labelledby="your-alerts" data-tour="gc-alerts">
+            <Sub id="your-alerts" className="font-heading text-xl font-bold">
+              Your alerts
+            </Sub>{" "}
+            {data.alerts.length > 0 ? (
+              <ul className="mt-4 space-y-2">
+                {data.alerts.map((a) => (
+                  <AlertChip key={a.label} a={a} />
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-4 bg-tint p-5">
+                <p className="flex gap-3 text-base leading-relaxed">
+                  <BellIcon aria-hidden="true" weight="bold" className="mt-1 size-5 shrink-0" />{" "}
+                  <KeepWhole>
+                    {"Nothing yet. A USCIS receipt you add can email you each time its status changes, and a PERM " +
+                      "case you save with its number is watched at DOL."}
+                  </KeepWhole>
+                </p>{" "}
+                <p className="mt-1 pl-8 text-sm">
+                  <Link href="/settings#notifications" className="link inline-flex min-h-11 items-center">
+                    Your alert settings
+                  </Link>
+                </p>
+              </div>
+            )}
+          </section>
+        </div>{" "}
 
-        <div className="space-y-10">
+        <div className="space-y-12">
           {data.doNow ? (
-            <section aria-labelledby="do-now" className="object border-l-4 border-l-[var(--chart-yellow)] p-5">
+            <section aria-labelledby="do-now" className="object border-l-[6px] border-l-[var(--chart-yellow)] p-5">
               <Sub id="do-now" className="font-heading text-lg font-bold">
                 To do now
               </Sub>{" "}
@@ -169,13 +182,19 @@ export function YourGreenCard({
               <Sub id="whats-next" className="font-heading text-xl font-bold">
                 What&apos;s next
               </Sub>{" "}
-              <ol className="mt-3 space-y-3">
+              <ol className="mt-4">
                 {data.next.map((s, i) => (
-                  <li key={s.label} className="grid grid-cols-[1.75rem_1fr] gap-2 [&>*]:min-w-0">
-                    <span aria-hidden="true" className="font-mono text-base font-bold text-muted-foreground">
+                  <li key={s.label} className="relative grid grid-cols-[2rem_1fr] gap-3 pb-6 last:pb-0 [&>*]:min-w-0">
+                    {i < data.next.length - 1 ? (
+                      <span aria-hidden="true" className="absolute bottom-0 left-[15px] top-8 w-0.5 bg-border" />
+                    ) : null}{" "}
+                    <span
+                      aria-hidden="true"
+                      className="relative flex size-8 items-center justify-center border-2 border-foreground bg-card font-mono text-sm font-bold"
+                    >
                       {i + 1}
                     </span>{" "}
-                    <span>
+                    <span className="pt-0.5">
                       <span className="block font-semibold">
                         {s.href ? (
                           <Link href={s.href} className="link">
@@ -185,9 +204,9 @@ export function YourGreenCard({
                           <KeepWhole>{s.label}</KeepWhole>
                         )}
                       </span>{" "}
-                      {s.window ? <span className="block text-sm">{`Likely ${s.window}`}</span> : null}{" "}
+                      {s.window ? <span className="mt-0.5 block font-heading text-lg font-bold leading-snug">{`Likely ${s.window}`}</span> : null}{" "}
                       {s.note ? (
-                        <span className="block text-sm text-muted-foreground">
+                        <span className="mt-0.5 block text-sm text-muted-foreground">
                           <KeepWhole>{s.note}</KeepWhole>
                         </span>
                       ) : null}
@@ -199,11 +218,11 @@ export function YourGreenCard({
           ) : null}{" "}
 
           {!data.peers && !hasReceipt ? (
-            <section aria-labelledby="people-like-you" data-tour="gc-peers">
+            <section aria-labelledby="people-like-you" data-tour="gc-peers" className="bg-tint p-5">
               <Sub id="people-like-you" className="font-heading text-xl font-bold">
                 People like you
               </Sub>{" "}
-              <p className="mt-3 text-base leading-relaxed">
+              <p className="mt-2 text-base leading-relaxed">
                 <KeepWhole>
                   {"Add a USCIS receipt and this shows how many of the cases filed online the same month USCIS has " +
                     "decided, and where yours stands among them."}
@@ -224,105 +243,204 @@ export function YourGreenCard({
             </section>
           ) : null}{" "}
 
-          {data.peers ? (
-            <section aria-labelledby="people-like-you" data-tour="gc-peers">
-              <Sub id="people-like-you" className="font-heading text-xl font-bold">
-                People like you
-              </Sub>{" "}
-              <p className="mt-3 text-base leading-relaxed">
-                <KeepWhole>{data.peers.line}</KeepWhole>
-              </p>{" "}
-              {data.peers.rows.length > 0 ? (
-                <dl className="mt-3 space-y-3">
-                  {data.peers.rows.map((r) => (
-                    <div key={r.kind} data-source-kind={r.kind}>
-                      <dt className="text-sm font-bold">{KIND_LABELS[r.kind]}</dt>{" "}
-                      <dd className="text-sm leading-relaxed text-muted-foreground">
-                        <KeepWhole>{r.text}</KeepWhole>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}{" "}
-              <p className="mt-3 text-sm">
-                <Link href={data.peers.href} className="link inline-flex min-h-11 items-center">
-                  All the figures
-                </Link>
-              </p>
-            </section>
-          ) : null}{" "}
-
-          <section aria-labelledby="your-alerts" data-tour="gc-alerts">
-            <Sub id="your-alerts" className="font-heading text-xl font-bold">
-              Your alerts
-            </Sub>{" "}
-            {data.alerts.length > 0 ? (
-              <ul className="mt-3 space-y-2">
-                {data.alerts.map((a) => (
-                  <li key={a.label} className="flex flex-wrap items-baseline justify-between gap-x-3 [&>*]:min-w-0">
-                    <Link href={a.href} className="link">
-                      <KeepWhole>{a.label}</KeepWhole>
-                    </Link>{" "}
-                    <span className="text-sm text-muted-foreground">{channelWords(a)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <>
-                <p className="mt-3 text-base leading-relaxed">
-                  <KeepWhole>
-                    {"Nothing yet. A USCIS receipt you add can email you each time its status changes, and a PERM " +
-                      "case you save with its number is watched at DOL."}
-                  </KeepWhole>
-                </p>{" "}
-                <p className="mt-1 text-sm">
-                  <Link href="/settings#notifications" className="link inline-flex min-h-11 items-center">
-                    Your alert settings
-                  </Link>
-                </p>
-              </>
-            )}
-          </section>
+          {data.peers ? <Peers peers={data.peers} headingAs={Sub} /> : null}
         </div>
       </div>
     </div>
   );
 }
 
-/** The road's "now" line keeps program names whole: the sentence names forms ("your I-140 decision"). */
-function keepNext(line: string): ReactNode {
-  return <KeepWhole>{line}</KeepWhole>;
+/**
+ * The answer, first and largest: the person's step, when it's likely to end and what comes after, with the figures
+ * that place them beside it. A lime edge marks it as theirs.
+ */
+function Hero({ data, next, sample }: { data: GreenCardHomeData; next: string | null; sample: boolean }) {
+  const at = data.road.findIndex((s) => s.state === "now");
+  const perm = (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
+  const decided = data.peers ? /^(\d{1,3})%/.exec(data.peers.line)?.[1] ?? null : null;
+  const figures = [
+    data.now.days !== null ? { figure: data.now.days.toLocaleString("en-US"), words: data.now.days === 1 ? "day in" : "days in" } : null,
+    perm?.ahead ? { figure: perm.ahead.figure, words: perm.ahead.words } : null,
+    decided ? { figure: `${decided}%`, words: "of your filing month decided" } : null,
+  ].filter((f): f is { figure: string; words: string } => f !== null);
+  return (
+    <section aria-label={sample ? "Where the sample case is" : "Where you are"} className="object border-l-[6px] border-l-primary p-5 sm:p-7">
+      {at >= 0 ? (
+        <p className="text-sm font-semibold text-muted-foreground">{`Step ${at + 1} of ${data.road.length}`}</p>
+      ) : null}{" "}
+      <p className="mt-1 text-lg font-semibold leading-snug">
+        <KeepWhole>{openingLine(data.now, { sample })}</KeepWhole>
+      </p>{" "}
+      {data.nowLine ? (
+        <p className="mt-3 max-w-3xl font-heading text-2xl font-bold leading-tight sm:text-3xl">
+          <KeepWhole>{data.nowLine}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      {next ? (
+        <p className="mt-4 flex items-start gap-2 text-base font-semibold">
+          <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-primary-text" />{" "}
+          <span>
+            <KeepWhole>{next}</KeepWhole>
+          </span>
+        </p>
+      ) : null}{" "}
+      {figures.length > 0 ? (
+        <dl className={cn("mt-6 grid gap-2 sm:gap-3", figures.length === 1 ? "grid-cols-1 sm:max-w-xs" : figures.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
+          {figures.map((f) => (
+            <div key={f.words} className="bg-tint p-3 sm:p-4">
+              <dt className="sr-only">{f.words}</dt>{" "}
+              <dd>
+                <span className="block font-heading text-2xl font-bold leading-none tabular-nums sm:text-4xl">{f.figure}</span>{" "}
+                <span className="mt-2 block text-sm leading-snug text-muted-foreground">{f.words}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </section>
+  );
 }
 
-/** One number: its form and number, its status and since when, the one line that places it, and the rest folded. */
-function NumberRow({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimesDoc | null; roadHeading: "h3" | "h4" }) {
+const STATE_WORD: Record<RoadViewStep["state"], string> = {
+  done: "Done",
+  now: "Where your case is",
+  stopped: "Stopped here",
+  ahead: "Ahead",
+};
+
+/**
+ * The road as a row of steps (a column on a phone): done steps in green with a tick, the person's own in lime, the
+ * rest open. Each step is a button that opens its dates and window in the panel under the road; the person's own step
+ * is open to start.
+ */
+function RoadStepper({ road, sample, next }: { road: RoadViewStep[]; sample: boolean; next: GreenCardHomeData["next"] }) {
+  const nowId = road.find((s) => s.state === "now")?.id ?? road[0]?.id ?? null;
+  const [open, setOpen] = useState<string | null>(nowId);
+  const picked = road.find((s) => s.id === open) ?? null;
+  const word = (state: RoadViewStep["state"]) => (sample && state === "now" ? "Where the sample case is" : STATE_WORD[state]);
+  const windowOf = (s: RoadViewStep) => next.find((n) => n.label.toLowerCase() === s.name.toLowerCase())?.window ?? null;
+  return (
+    <div className="mt-5">
+      <ol
+        aria-label={sample ? "The sample case, step by step" : "Your case, step by step"}
+        className="flex flex-col md:grid md:gap-0"
+        style={{ gridTemplateColumns: `repeat(${road.length}, minmax(0, 1fr))` }}
+      >
+        {road.map((s, i) => {
+          const isOpen = s.id === open;
+          return (
+            <li key={s.id} aria-current={s.state === "now" ? "step" : undefined} className="relative flex md:block">
+              {i > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute",
+                    "left-[21px] -top-1/2 h-full w-[3px] md:left-[-50%] md:top-[21px] md:h-[3px] md:w-full",
+                    s.state === "ahead" ? "bg-border" : "bg-foreground",
+                  )}
+                />
+              ) : null}{" "}
+              <button
+                type="button"
+                aria-pressed={isOpen}
+                onClick={() => setOpen(isOpen ? null : s.id)}
+                className={cn(
+                  "relative flex w-full min-h-11 items-start gap-3 p-0 py-2 text-left md:flex-col md:items-center md:gap-2 md:py-0 md:text-center",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "relative z-[1] flex size-11 shrink-0 items-center justify-center border-2 border-foreground transition-shadow",
+                    s.state === "done" && "bg-foreground text-background",
+                    s.state === "now" && "bg-primary text-primary-foreground shadow-hard-sm",
+                    s.state === "stopped" && "bg-data-bad text-black",
+                    s.state === "ahead" && "bg-card",
+                    isOpen && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
+                  )}
+                >
+                  {s.state === "done" ? <CheckIcon className="size-5" weight="bold" /> : null}
+                  {s.state === "stopped" ? <XIcon className="size-5" weight="bold" /> : null}
+                  {s.state === "now" ? <span className="size-3 bg-foreground" /> : null}
+                </span>{" "}
+                <span className="min-w-0 md:px-1">
+                  <span className={cn("block leading-snug", s.state === "now" ? "font-bold" : "font-semibold")}>
+                    <KeepWhole>{s.name}</KeepWhole>
+                  </span>{" "}
+                  <span className={cn("block text-sm", s.state === "now" ? "font-semibold" : "text-muted-foreground")}>
+                    {s.state === "ahead" && windowOf(s) ? windowOf(s) : word(s.state)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>{" "}
+      {picked ? <StepPanel step={picked} word={word(picked.state)} window={windowOf(picked)} /> : null}
+    </div>
+  );
+}
+
+/** One step, opened: what state it's in, each of its dates, and its window when it's ahead. */
+function StepPanel({ step, word, window }: { step: RoadViewStep; word: string; window: string | null }) {
+  return (
+    <div className="mt-4 bg-tint p-5" aria-live="polite">
+      <p className="flex flex-wrap items-baseline gap-x-3">
+        <span className="font-heading text-lg font-bold">
+          <KeepWhole>{step.name}</KeepWhole>
+        </span>{" "}
+        <span className="text-sm text-muted-foreground">{word}</span>
+      </p>{" "}
+      {step.events.length > 0 ? (
+        <dl className="mt-3 grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
+          {step.events.map((e) => (
+            <div key={`${e.label}-${e.date}`} className="flex items-baseline justify-between gap-3 border-b-2 border-border pb-2">
+              <dt className="text-base">
+                <KeepWhole>{e.label}</KeepWhole>
+              </dt>{" "}
+              <dd className="shrink-0 font-mono text-sm">{longDate(e.date) ?? e.date}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="mt-2 text-base text-muted-foreground">
+          {window ? `Likely ${window}.` : step.state === "ahead" ? "Not started yet." : "No dates saved for this step yet."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One number as a tile: its form and number, its status and since when, the line that places it, the rest folded. */
+function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimesDoc | null; roadHeading: "h3" | "h4" }) {
   const since = n.since ? formatAsOf(n.since) ?? n.since : null;
   const visits = n.road?.visits ?? [];
   const approved = n.block?.mix.groups.find((g) => g.key === "approved")?.n ?? 0;
   return (
-    <li className="py-4">
-      <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-semibold">
+    <li className="bg-tint p-5">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="border-2 border-foreground bg-card px-2 py-0.5 font-mono text-sm font-bold">
           <KeepWhole>{n.form}</KeepWhole>
         </span>{" "}
         <Link href={n.href} className="link font-mono text-base">
           {n.number}
         </Link>
       </p>{" "}
-      <p className="mt-2 flex flex-wrap items-center gap-2 text-base">
+      <p className="mt-3 flex flex-wrap items-center gap-2 text-lg font-semibold leading-snug">
         {n.grp ? <ReceiptStatusBadge grp={n.grp} /> : null}{" "}
         <span>
           {n.status ?? "Not read yet"}
-          {since ? <span className="text-muted-foreground">{`, since ${since}`}</span> : null}
+          {since ? <span className="text-base font-normal text-muted-foreground">{`, since ${since}`}</span> : null}
         </span>
       </p>{" "}
       {n.compare ? (
-        <p className="mt-2 text-base">
+        <p className="mt-2 text-base leading-relaxed">
           <KeepWhole>{n.compare}</KeepWhole>
         </p>
       ) : null}{" "}
       {n.insight ? (
-        <p className="mt-2 text-base text-muted-foreground">
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">
           <KeepWhole>{n.insight}</KeepWhole>
         </p>
       ) : null}{" "}
@@ -343,7 +461,8 @@ function NumberRow({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimesD
           </Fold>
         ) : null}
       </div>{" "}
-      <p className="text-sm text-muted-foreground">
+      <p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+        <BellIcon aria-hidden="true" weight={n.alert === "on" ? "fill" : "regular"} className={cn("size-4 shrink-0", n.alert === "on" && "text-primary-text")} />{" "}
         {n.alert === "on" ? "You get an email when it changes." : n.alert === "pending" ? "Confirm the email we sent to start its alerts." : "No alert on it yet."}
       </p>
     </li>
@@ -351,26 +470,26 @@ function NumberRow({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimesD
 }
 
 /**
- * One line the person stands in: how many are ahead (DOL's analyst queue drawn as the case page's queue bar, month by
- * month), then the estimate and what it rests on, dated; or, with nothing to place them by, what to add.
+ * One line the person stands in, as a large figure: how many are ahead, DOL's queue month by month where it has one,
+ * then the estimate and what it rests on, dated; or, with nothing to place them by, what to add.
  */
-function PlaceCard({ p, headingAs: H }: { p: HomePlace; headingAs: "h3" | "h4" }) {
-  const [lead, ...rest] = p.lines;
+function PlaceCard({ p, headingAs: H, said }: { p: HomePlace; headingAs: "h3" | "h4"; said: string | null }) {
+  const [lead, ...rest] = p.lines.filter((l) => l !== said);
+  const queue = !!p.months && p.months.length > 0;
   return (
-    <article className="object p-5" data-place={p.key}>
+    <article className="object flex flex-col p-5 sm:p-6" data-place={p.key}>
       <H className="font-heading text-lg font-bold">
         <KeepWhole>{p.title}</KeepWhole>
       </H>{" "}
-      {p.months && p.months.length > 0 ? (
-        <QueueBar rows={p.months} perDay={p.perDay ?? null} className="mt-3" />
-      ) : p.ahead ? (
+      {p.ahead && !queue ? (
         <p className="mt-3">
-          <span className="block font-heading text-3xl font-bold tabular-nums">{p.ahead.figure}</span>{" "}
-          <span className="block text-base">{p.ahead.words}</span>
+          <span className="block font-heading text-4xl font-bold leading-none tabular-nums">{p.ahead.figure}</span>{" "}
+          <span className="mt-2 block text-base">{p.ahead.words}</span>
         </p>
       ) : null}{" "}
+      {queue ? <QueueBar rows={p.months!} perDay={p.perDay ?? null} className="mt-4" /> : null}{" "}
       {lead ? (
-        <p className={p.ahead || p.months ? "mt-3 text-base font-semibold" : "mt-3 text-base"}>
+        <p className={p.ahead || p.months ? "mt-4 text-base font-semibold leading-relaxed" : "mt-3 text-base leading-relaxed"}>
           <KeepWhole>{lead}</KeepWhole>
         </p>
       ) : null}{" "}
@@ -382,12 +501,82 @@ function PlaceCard({ p, headingAs: H }: { p: HomePlace; headingAs: "h3" | "h4" }
           </p>
         </Fragment>
       ))}{" "}
-      <p className="mt-2 text-sm">
-        <Link href={p.href} className="link inline-flex min-h-11 items-center">
+      <p className="mt-auto pt-3 text-sm">
+        <Link href={p.href} className="link inline-flex min-h-11 items-center font-semibold">
           {p.href.startsWith("/cases/") ? "Your case's estimate, in full" : p.href === "/visa-bulletin" ? "The visa bulletin" : "The green card line, in full"}
         </Link>
       </p>
     </article>
+  );
+}
+
+/** People like you: the share of their month decided, drawn as a bar with them in it, then every source named. */
+function Peers({ peers, headingAs: Sub }: { peers: NonNullable<GreenCardHomeData["peers"]>; headingAs: "h2" | "h3" }) {
+  const decided = Number(/^(\d{1,3})%/.exec(peers.line)?.[1] ?? NaN);
+  return (
+    <section aria-labelledby="people-like-you" data-tour="gc-peers">
+      <Sub id="people-like-you" className="font-heading text-xl font-bold">
+        People like you
+      </Sub>{" "}
+      {Number.isFinite(decided) && decided >= 0 && decided <= 100 ? (
+        <div aria-hidden="true" className="mt-4">
+          <div className="flex h-5 border-2 border-foreground">
+            <span className="bg-data-good" style={{ width: `${decided}%` }} />{" "}
+            <span className="relative flex-1 bg-data-warn">
+              <span className="absolute inset-y-0 left-0 w-1 bg-foreground" />
+            </span>
+          </div>{" "}
+          <div className="mt-1 flex justify-between text-sm font-semibold">
+            <span>{`${decided}% decided`}</span>{" "}
+            <span>You, still waiting</span>
+          </div>
+        </div>
+      ) : null}{" "}
+      <p className="mt-3 text-base leading-relaxed">
+        <KeepWhole>{peers.line}</KeepWhole>
+      </p>{" "}
+      {peers.rows.length > 0 ? (
+        <dl className="mt-4 space-y-3">
+          {peers.rows.map((r) => (
+            <div key={r.kind} data-source-kind={r.kind} className="border-l-2 border-border pl-3">
+              <dt className="text-sm font-bold">{KIND_LABELS[r.kind]}</dt>{" "}
+              <dd className="text-sm leading-relaxed text-muted-foreground">
+                <KeepWhole>{r.text}</KeepWhole>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}{" "}
+      <p className="mt-3 text-sm">
+        <Link href={peers.href} className="link inline-flex min-h-11 items-center font-semibold">
+          All the figures
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+/** One alert as a chip: what it follows, and each channel that reaches the person, lit when on. */
+function AlertChip({ a }: { a: HomeAlert }) {
+  const channels = [
+    { on: a.email, Icon: EnvelopeSimpleIcon, name: "Email" },
+    { on: a.phone, Icon: DeviceMobileIcon, name: "Phone" },
+    { on: a.telegram, Icon: TelegramLogoIcon, name: "Telegram" },
+  ];
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-tint px-4 py-3 [&>*]:min-w-0">
+      <Link href={a.href} className="link font-semibold">
+        <KeepWhole>{a.label}</KeepWhole>
+      </Link>{" "}
+      <span className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span aria-hidden="true" className="flex items-center gap-1">
+          {channels.map(({ on, Icon, name }) => (
+            <Icon key={name} weight={on ? "fill" : "regular"} className={cn("size-4", on ? "text-foreground" : "opacity-40")} />
+          ))}
+        </span>{" "}
+        <span>{channelWords(a)}</span>
+      </span>
+    </li>
   );
 }
 
