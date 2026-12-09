@@ -118,7 +118,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today }: WorkVisaOver
                 <li key={d.type} className="flex items-center gap-3">
                   {/* The day as a block, so the list reads as a calendar at a glance. */}
                   <span className="flex w-14 shrink-0 flex-col items-center border-2 border-foreground bg-card">
-                    <span className="w-full bg-foreground text-center text-xs font-bold uppercase text-background">{mon}</span>{" "}
+                    <span className="w-full bg-foreground text-center text-xs font-bold text-background">{mon}</span>{" "}
                     <span className="font-mono text-xl font-bold leading-tight">{day}</span>{" "}
                     <span className="font-mono text-[0.7rem] leading-none text-soft">{year}</span>
                   </span>{" "}
