@@ -456,7 +456,7 @@ export default async function TodayPage() {
         <div className="mt-6">
           <StagePicker stages={stages} />
         </div>{" "}
-        <Link href="/tools/green-card-timeline" className={cn(buttonVariants({ size: "lg" }), "mt-6")}>
+        <Link href="/tools/green-card-timeline" className={cn(buttonVariants({ size: "lg" }), "mt-6 h-auto min-h-11 max-w-full whitespace-normal py-2 text-left")}>
           Date every step for your case <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
         </Link>
       </section>{" "}

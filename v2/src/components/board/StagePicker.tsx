@@ -83,7 +83,7 @@ export function StagePicker({ stages, initial = 0 }: { stages: StageCard[]; init
               >
                 {i + 1}
               </span>{" "}
-              <span className="min-w-0">{s.name}</span>
+              <span className="min-w-0">{keepWhole(s.name)}</span>
             </button>{" "}
           </Fragment>
         ))}
