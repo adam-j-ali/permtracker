@@ -9,11 +9,12 @@ import type { BrowseBucket } from "@/lib/entityBrowse";
 /**
  * What search engines and AI assistants read of the site's page lists, held word for word.
  *
- * Three outputs list the site's fixed pages: the sitemap's pages.xml (every address in order, its date source and its
- * social card), llms.txt (every list, label and description) and scripts/known-routes.json (the list the gates and the
- * Search Console queue read). Each is compared with the file beside this test, byte for byte, from fixed inputs: the
- * data reads are mocked, and each page's date is printed as the route it's read from ("at /about"), so the files
- * don't move with git or the database.
+ * Three outputs list the site's fixed pages, all from one record (src/lib/pageRecord.ts): the sitemap's pages.xml
+ * (every address in order, its date source and its social card), llms.txt (every list, label and description) and
+ * scripts/known-routes.json (the list the gates and the Search Console queue read). Each is compared byte for byte
+ * with its file (the first two beside this test, the third the JSON itself) from fixed inputs: the data reads are
+ * mocked, and each page's date is printed as the route it's read from ("at /about"), so the files don't move with git
+ * or the database.
  *
  * A change that moves any of them (a page added, renamed, reordered or dropped, a description edited) fails here until
  * the files are rewritten: `pnpm vitest run src/app/__tests__/page-lists-unchanged.test.ts -u`, and the diff is what
@@ -216,7 +217,7 @@ describe("the page lists search engines and assistants read", () => {
   it("writes scripts/known-routes.json from the record", async () => {
     const previous = JSON.parse(readFileSync(join(V2, "scripts", "known-routes.json"), "utf8")) as string[];
     const known = `${JSON.stringify(knownRoutes(previous), null, 2)}\n`;
-    await expect(known).toMatchFileSnapshot("./__snapshots__/page-lists/known-routes.json");
+    // The file itself is the snapshot: it was this list's copy before the record wrote it.
     await expect(known).toMatchFileSnapshot("../../../scripts/known-routes.json");
   });
 });
