@@ -1912,9 +1912,11 @@ describe("a pasted list of cases", () => {
     expect(held.every((r) => r.confirmationOwed === true && r.lastConfirmationSentAt === undefined)).toBe(true);
     // And when the ten minutes end, one email names both.
     await t.finishAllScheduledFunctions(vi.runAllTimers);
+    // Each email found by what it says: both are sent asynchronously, so under load the follow-up can be recorded
+    // before the first case's own confirmation (Dec 8 2026: mails[1] was the first case's, one run in many).
     const mails = confirmations(sends);
     expect(mails).toHaveLength(2);
-    expect(mails[1]!.subject).toBe("Confirm alerts for 2 cases");
+    expect(mails.filter((m) => m.subject === "Confirm alerts for 2 cases")).toHaveLength(1);
     expect(await globalCharges(t)).toBe(2);
   });
 
@@ -1932,8 +1934,11 @@ describe("a pasted list of cases", () => {
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     const mails = confirmations(sends);
     expect(mails).toHaveLength(2);
-    expect(String(mails[1]!.subject)).toContain(B);
-    expect(String(mails[1]!.html)).not.toContain(A);
+    // The follow-up by what it says, never by its place: the two sends can be recorded in either order.
+    const followUp = mails.filter((m) => !String(m.subject).includes(A));
+    expect(followUp).toHaveLength(1);
+    expect(String(followUp[0]!.subject)).toContain(B);
+    expect(String(followUp[0]!.html)).not.toContain(A);
   });
 
   it("sends no second email for a list the first email already named in full", async () => {
