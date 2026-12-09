@@ -102,8 +102,9 @@ const COPY: Record<GroupKind, KindCopy> = {
     indexH1: "PERM sponsorship by citizenship",
     indexLede:
       "Every country with 20 or more PERM decisions on DOL's old form, FY2016 to FY2024, with each country's yearly record back to FY2008.",
+    // The same years as the lede: the countries over FY2016 to FY2024, each one's yearly record back to FY2008.
     indexDescription:
-      "PERM decisions by the worker's country of citizenship, FY2008 to FY2023, with approval rates, wages, sponsors and jobs, from DOL's old-form files.",
+      "PERM decisions by the worker's citizenship on DOL's old form, FY2016 to FY2024, with each country's yearly record back to FY2008, approval rates and wages.",
     noun: "countries",
     facetLabel: null,
     detailTitle: (l) => `PERM Cases for Citizens of ${l}`,

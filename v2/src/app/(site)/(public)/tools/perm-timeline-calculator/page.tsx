@@ -32,8 +32,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 /**
  * PERM decision-date calculator.
  *
- * Deliberately a separate URL from /perm-processing-times rather than a section
- * of it. That page answers "what are the times", this one answers "what about
+ * Deliberately a separate URL from the processing times (/perm-queue#wait)
+ * rather than a section of it. That page answers "what are the times", this one answers "what about
  * mine", and those are different searches: one wants a reference figure, the
  * other wants a tool. One URL cannot rank for both, and merging them would put
  * a calculator on a page people arrive at to read a table.

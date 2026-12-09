@@ -102,7 +102,7 @@ export async function browseLetterMetadata(
 /** Metadata for a kind's browse index. No query: the copy is fixed. */
 export function browseIndexMetadata(kind: EntityKind): Metadata {
   const cfg = BROWSE_KINDS[kind];
-  const title = `Browse ${cfg.titleNoun} A-Z`;
+  const title = `Browse ${cfg.titleNoun} A to Z`;
   const description = `Every ${cfg.singular} with a PERM record here, grouped by the first letter of its name, with how many sit behind each letter.`;
   return {
     title,
@@ -275,7 +275,7 @@ export async function BrowseTeaser({
           href={browseHref(cfg.base)}
           className="link"
         >
-          full A-Z index
+          full A to Z index
         </Link>{" "}
         gives the count behind each letter.
       </p>
