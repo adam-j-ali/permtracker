@@ -2,7 +2,7 @@
 
 import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
-import { CaretRightIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { isArticlePath } from "@/lib/breadcrumbNames";
@@ -12,7 +12,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { SCHEMA_IDS } from "@/lib/structuredData";
 import { OWN_DATE, OWN_PAGE_NODE, pageDate, routeOf, type DateSources } from "@/lib/pageDates";
 import { cn } from "@/lib/utils";
-import { longDate } from "@convex/lib/months";
+import { longDate, monthDay } from "@convex/lib/months";
 
 /**
  * The breadcrumb bar under the header on every public page but the home page.
@@ -67,6 +67,8 @@ export function SiteBreadcrumbs({
   const endsAtPage = Boolean(pageName) || trailEndsAtPage(pathname);
   const emitsList = !pageName && trailNamesPage(pathname);
   const day = updated ? longDate(updated) : null;
+  // The page one step up the trail: the phone's whole trail.
+  const up = trail.length > 1 ? trail[endsAtPage ? trail.length - 2 : trail.length - 1]! : null;
   // A page's own copy sits where the layout's would: in the content column
   // beside the rail on a data page.
   const column = inColumn || (date !== undefined && isDataPath(pathname));
@@ -76,25 +78,37 @@ export function SiteBreadcrumbs({
     // doesn't stick and carries the trail and the day the page last changed.
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-x-6",
+        // On a phone one row: the link up (it truncates) and the day, short; from sm the trail and the day wrap freely.
+        "flex flex-nowrap items-center justify-between gap-x-4 sm:flex-wrap sm:gap-x-6",
         // Beside the rail, below lg, the trail starts past the rail's 44px
         // handle, which is fixed on the screen's left edge at this height.
         column ? "w-full pl-10 pr-4 pt-3 sm:pr-6 lg:pl-6" : "mx-auto w-full max-w-[1440px] px-4 pt-3 sm:px-6",
       )}
     >
       {page}
-      <nav aria-label="Breadcrumb" className="min-w-0">
+      <nav aria-label="Breadcrumb" className="min-w-0 flex-1 sm:flex-none">
         {emitsList ? <JsonLdScript schema={breadcrumbSchema(pathname)} /> : null}
-        <ol className="flex flex-wrap items-center gap-x-1 text-sm">
+        {/* On a phone the trail is one link up, to the page above this one: the page's own name is its H1, and a
+            whole trail wrapped onto several 44px lines. From sm the whole trail sits on one line. */}
+        {up ? (
+          <IntentLink
+            href={up.href}
+            className="inline-flex min-h-11 max-w-full items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:hidden"
+          >
+            <CaretLeftIcon aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className="truncate">{up.name}</span>
+          </IntentLink>
+        ) : null}
+        <ol className={cn("items-center gap-x-1 text-sm sm:flex sm:flex-nowrap", up ? "hidden" : "flex flex-nowrap")}>
           {trail.map((crumb, i) => {
             const current = endsAtPage && i === trail.length - 1;
             return (
-              <li key={crumb.href} className="flex items-center gap-1.5">
+              <li key={crumb.href} className={cn("flex items-center gap-1.5", current ? "min-w-0" : "shrink-0")}>
                 {i > 0 ? <CaretRightIcon aria-hidden="true" className="size-3 text-muted-foreground" /> : null}{" "}
                 {current ? (
                   <span
                     aria-current="page"
-                    className="inline-flex min-h-11 max-w-[min(60ch,70vw)] items-center text-soft"
+                    className="inline-flex min-h-11 min-w-0 max-w-[min(60ch,70vw)] items-center text-soft"
                   >
                     <span className="truncate">{crumb.name}</span>
                   </span>
@@ -112,8 +126,12 @@ export function SiteBreadcrumbs({
         </ol>
       </nav>{" "}
       {day ? (
-        <p className="pb-1 text-sm text-muted-foreground sm:pb-0">
-          Updated <time dateTime={updated!}>{day}</time>{" "}
+        <p className="shrink-0 pb-1 text-sm text-muted-foreground sm:pb-0">
+          Updated{" "}
+          <time dateTime={updated!}>
+            <span className="sm:hidden">{monthDay(updated!) ?? day}</span>{" "}
+            <span className="hidden sm:inline">{day}</span>
+          </time>{" "}
         </p>
       ) : null}
     </div>

@@ -40,7 +40,8 @@ describe("SiteBreadcrumbs", () => {
 
   it("says when the page last changed, and tells search the same day", () => {
     const html = render("/perm-by-state", { sources: { dol: "2099-02-03" } });
-    expect(html).toContain('Updated <time dateTime="2099-02-03">February 3, 2099</time>');
+    // The day in full from sm, short on a phone, both inside the one <time> search reads.
+    expect(html).toMatch(/Updated <time dateTime="2099-02-03"><span class="sm:hidden">Feb 3<\/span> <span class="hidden sm:inline">February 3, 2099<\/span><\/time>/);
     expect(html).toContain('"@type":"WebPage"');
     expect(html).toContain('"dateModified":"2099-02-03"');
     expect(html).toContain('"url":"https://permtracker.app/perm-by-state"');
