@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { STOP, bandCards, stopAnswer, trendWords } from "../EverythingBand";
+import { STOP, bandCards, stopAnswer } from "../EverythingBand";
+import { readTrend } from "@/lib/figureTrend";
 import type { OfficialHeadline } from "@/lib/db/officialHeadlines";
 
 const h = (label: string): OfficialHeadline => ({ value: "1", label, note: "n", when: "w", href: "/x", kind: "official" });
@@ -24,7 +25,8 @@ describe("the homepage's every-program band", () => {
   });
 
   it("answers the wage request's question with DOL's wait when it has one, every other stop with its figure", () => {
-    const withWait = { ...h("waiting"), span: { days: 99, steps: ["pwd"], name: "DOL's wait now", value: "99 days" } };
+    // A trend always describes the figure it sits under: the wage request's history is of the wait, never the count.
+    const withWait = { ...h("waiting"), wait: { value: "99 days", label: "DOL's wait now" } };
     const [pwd, perm] = bandCards({ pwd: withWait, perm: h("pending") }, null, null);
     expect(stopAnswer(pwd!)).toEqual({ value: "99 days", label: "DOL's wait now" });
     expect(stopAnswer(perm!)).toEqual({ value: perm!.h.value, label: perm!.h.label, trend: undefined });
@@ -34,11 +36,12 @@ describe("the homepage's every-program band", () => {
   it("says a trend in words over the exact span it covers, good or bad for a person waiting", () => {
     const month = (points: number[]) => ({ points, goodWhen: "down" as const, per: "month" as const });
     const thirteen = [100, ...Array(11).fill(100), 50];
-    expect(trendWords(month(thirteen))).toEqual({ words: "Down 50% from a year ago", tone: "good" });
-    expect(trendWords(month([100, 150, 200]))).toEqual({ words: "Up 100% from 2 months ago", tone: "bad" });
-    expect(trendWords({ points: Array(9).fill(4).map((v, i) => v + i * 0.001), goodWhen: "down", per: "quarter" })).toEqual({
-      words: "About the same as two years ago",
-      tone: "flat",
+    expect(readTrend(month(thirteen))).toEqual({ text: "Down 50% from a year ago", dir: "down", tone: "good" });
+    expect(readTrend(month([100, 150, 200]))).toEqual({ text: "Up 100% from 2 months ago", dir: "up", tone: "bad" });
+    expect(readTrend({ points: Array(9).fill(4).map((v, i) => v + i * 0.001), goodWhen: "down", per: "quarter" })).toEqual({
+      text: "About the same as two years ago",
+      dir: "level",
+      tone: "neutral",
     });
   });
 

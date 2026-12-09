@@ -1,0 +1,38 @@
+/**
+ * A figure's recent history read for a person waiting: how it moved from its first point to its last, over the exact
+ * span the points cover, and whether that's good, bad or about the same. One rule for every card that shows a trend:
+ * the homepage's road, each step's agency figure (StepBothSources' AgencyFigure) and any page that passes one.
+ */
+
+export interface TrendSeries {
+  /** Oldest first. */
+  points: number[];
+  /** Which way is good for a person waiting: fewer days or cases is "down". */
+  goodWhen: "down" | "up";
+  per: "quarter" | "month";
+}
+
+export interface TrendReading {
+  /** "Down 52% from a year ago". */
+  text: string;
+  dir: "up" | "down" | "level";
+  tone: "good" | "bad" | "neutral";
+}
+
+/** Under this change, first point to last, the figure reads as about the same. */
+const LEVEL = 0.02;
+
+export function readTrend(t: TrendSeries): TrendReading | null {
+  if (t.points.length < 2) return null;
+  const first = t.points[0]!;
+  const last = t.points.at(-1)!;
+  // The span the line covers, said exactly: thirteen monthly points are a year, nine quarters two years.
+  const steps = t.points.length - 1;
+  const months = t.per === "quarter" ? steps * 3 : steps;
+  const span = months === 12 ? "a year" : months === 24 ? "two years" : `${months} months`;
+  const change = first > 0 ? (last - first) / first : 0;
+  if (Math.abs(change) < LEVEL) return { text: `About the same as ${span} ago`, dir: "level", tone: "neutral" };
+  const up = change > 0;
+  const good = t.goodWhen === "down" ? !up : up;
+  return { text: `${up ? "Up" : "Down"} ${Math.round(Math.abs(change) * 100)}% from ${span} ago`, dir: up ? "up" : "down", tone: good ? "good" : "bad" };
+}

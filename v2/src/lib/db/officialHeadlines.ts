@@ -11,6 +11,7 @@ import { getLcaSummary } from "./lcaCases";
 import { getPermLine } from "./permLine";
 import { getPermWaitTrend, getPwdLine, getPwdNowDocs } from "./pwdDayQueue";
 import type { WaitTrend } from "@/lib/pwdNow";
+import type { TrendSeries } from "@/lib/figureTrend";
 import { getPwdSummary, permPending } from "./pwdCases";
 import { getRecordCounts } from "./recordCounts";
 import { getUscisFormMedian, getUscisFormMedianSeries } from "./uscisQuarterly";
@@ -42,11 +43,11 @@ export interface OfficialHeadline {
   span?: { days: number; steps: readonly string[]; name: string; value: string };
   /**
    * The figure's recent history, oldest first, and which way is good for a person waiting: fewer days or cases is
-   * good. Drawn as a small line beside the figure, coloured by meaning.
+   * good. Drawn as a small line beside the figure, coloured by meaning. It's always the history of `value` itself.
    */
-  trend?: { points: number[]; goodWhen: "down" | "up"; per: "quarter" | "month" };
-  /** Where the step's question is "how long", the wait itself when the figure is a count: PERM's median wait. */
-  wait?: { value: string; label: string; trend?: { points: number[]; goodWhen: "down" | "up"; per: "quarter" | "month" } };
+  trend?: TrendSeries;
+  /** Where the step's question is "how long" and the figure is a count, the wait itself with its own history. */
+  wait?: { value: string; label: string; trend?: TrendSeries };
 }
 
 /** A wait trend's medians, in days, oldest first: the newest thirteen months, so the first is a year before the last. */
@@ -81,7 +82,16 @@ async function pwd(): Promise<OfficialHeadline | null> {
     href: "/pwd-cases",
     kind: "measured",
     ...(line ? { span: { days: line.waitDays, steps: ["pwd"], name: "DOL's wait now", value: `${fmt(line.waitDays)} days` } } : {}),
-    ...(points.length >= 3 ? { trend: { points, goodWhen: "down" as const, per: "month" as const } } : {}),
+    // The history is of the wait, so it rides with the wait, never under the count of requests waiting.
+    ...(line
+      ? {
+          wait: {
+            value: `${fmt(line.waitDays)} days`,
+            label: "DOL's wait now",
+            ...(points.length >= 3 ? { trend: { points, goodWhen: "down" as const, per: "month" as const } } : {}),
+          },
+        }
+      : {}),
   };
 }
 

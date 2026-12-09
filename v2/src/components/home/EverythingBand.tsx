@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { Sparkline } from "@/components/data/Sparkline";
+import { readTrend, type TrendSeries } from "@/lib/figureTrend";
 import { cn } from "@/lib/utils";
 import { HOME_WIDTH } from "@/components/home/homeWidth";
 import { getOfficialHeadlines, type OfficialHeadline } from "@/lib/db/officialHeadlines";
@@ -58,47 +60,16 @@ export const STOP: Record<string, { name: string; question: string }> = {
   "uscis-day": { name: "USCIS today", question: "How many USCIS cases moved on the newest day?" },
 };
 
-type Trend = NonNullable<OfficialHeadline["trend"]>;
+type Trend = TrendSeries;
 
-/** A stop's figure as the answer to its question: PERM answers with its median wait, the wage request with DOL's. */
+/** A stop's figure as the answer to its question: PERM and the wage request answer "how long" with their waits. */
 export function stopAnswer(card: BandCard): { value: string; label: string; trend?: Trend } {
-  if (card.key === "perm" && card.h.wait) return card.h.wait;
-  if (card.key === "pwd" && card.h.span) return { value: card.h.span.value, label: card.h.span.name, trend: card.h.trend };
+  if ((card.key === "perm" || card.key === "pwd") && card.h.wait) return card.h.wait;
   return { value: card.h.value, label: card.h.label, trend: card.h.trend };
 }
 
-/** How the trend moved, first point to last, in words and as good, bad or about the same for a person waiting. */
-export function trendWords(t: Trend): { words: string; tone: "good" | "bad" | "flat" } {
-  const first = t.points[0]!;
-  const last = t.points.at(-1)!;
-  // The span the line covers, said exactly: thirteen months is a year, nine quarters two years.
-  const steps = t.points.length - 1;
-  const months = t.per === "quarter" ? steps * 3 : steps;
-  const span = months === 12 ? "a year" : months === 24 ? "two years" : `${months} months`;
-  const change = first > 0 ? (last - first) / first : 0;
-  if (Math.abs(change) < 0.02) return { words: `About the same as ${span} ago`, tone: "flat" };
-  const pct = `${Math.round(Math.abs(change) * 100)}%`;
-  const up = change > 0;
-  const good = t.goodWhen === "down" ? !up : up;
-  return { words: `${up ? "Up" : "Down"} ${pct} from ${span} ago`, tone: good ? "good" : "bad" };
-}
-
-// Colours measured against the ink panel in both themes (globals.css: --primary-on-ink, --data-bad-on-ink).
-const TONE = { good: "text-primary-on-ink", bad: "text-data-bad-on-ink", flat: "opacity-80" } as const;
-
-/** The trend as a small line, scaled to its own range; its meaning is said in words beside it. */
-function Sparkline({ t, tone }: { t: Trend; tone: keyof typeof TONE }) {
-  const lo = Math.min(...t.points);
-  const hi = Math.max(...t.points);
-  const span = hi - lo || 1;
-  const step = 100 / Math.max(1, t.points.length - 1);
-  const d = t.points.map((v, i) => `${(i * step).toFixed(1)},${(30 - ((v - lo) / span) * 26).toFixed(1)}`).join(" ");
-  return (
-    <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" className={cn("h-8 w-full", TONE[tone])}>
-      <polyline points={d} fill="none" stroke="currentColor" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-    </svg>
-  );
-}
+// The trend's words in the ink panel's own colours (globals.css: --primary-on-ink, --data-bad-on-ink).
+const TONE = { good: "text-primary-on-ink", bad: "text-data-bad-on-ink", neutral: "opacity-80" } as const;
 
 /** The roads beside the main one, named once in a sentence under it; every other page is in the menu and search. */
 const BESIDE = [
@@ -116,7 +87,7 @@ const BESIDE = [
 function RoadStop({ card, flip }: { card: BandCard; flip: boolean }) {
   const stop = STOP[card.key] ?? { name: card.h.label, question: "" };
   const answer = stopAnswer(card);
-  const moved = answer.trend ? trendWords(answer.trend) : null;
+  const moved = answer.trend ? readTrend(answer.trend) : null;
   const whose = card.h.kind === "official" ? "the agency's figure" : "our daily count";
   return (
     <li>
@@ -151,8 +122,8 @@ function RoadStop({ card, flip }: { card: BandCard; flip: boolean }) {
             </span>{" "}
             {answer.trend && moved ? (
               <span className="mt-2 grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-3">
-                <Sparkline t={answer.trend} tone={moved.tone} />{" "}
-                <span className={cn("text-sm font-semibold leading-snug", TONE[moved.tone])}>{moved.words}</span>
+                <Sparkline points={answer.trend.points} tone={moved.tone} surface="ink" />{" "}
+                <span className={cn("text-sm font-semibold leading-snug", TONE[moved.tone])}>{moved.text}</span>
               </span>
             ) : null}{" "}
             <span className="mt-2 block text-xs leading-snug opacity-75">

@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { Sparkline } from "@/components/data/Sparkline";
+import { readTrend } from "@/lib/figureTrend";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageSection } from "@/components/data/PageSection";
@@ -32,11 +34,15 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 /** The agency's figure as a card: the figure and its date, the sentence behind it in a fold, and its page. */
 export function AgencyFigure({ g, h, here, linkText }: { g?: StepGroup; h: OfficialHeadline; here?: string; linkText?: string }) {
   const link = linkText ?? (g ? figuresLinkText(g, h.kind) : null);
+  // The figure's recent history, where the step's reader keeps one: the move in words, the line under the number.
+  const moved = h.trend ? readTrend(h.trend) : null;
   return (
     <Figure
       label={h.label}
       value={h.value}
       kind={h.kind}
+      trend={moved ? { text: moved.text, dir: moved.dir, tone: moved.tone } : undefined}
+      visual={moved && h.trend ? <Sparkline points={h.trend.points} tone={moved.tone} className="mt-2" /> : undefined}
       note={
         <>
           {keepWhole(h.when)}{" "}
