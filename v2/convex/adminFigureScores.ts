@@ -26,12 +26,18 @@ export const get = action({
     if (!user || user.email !== getAdminEmail()) {
       throw new Error("Unauthorized: Admin access required");
     }
+    const columns = `figure, scope, as_of, unit, ours, theirs, tolerance, gap, gap_pct, within, ours_source, theirs_source,
+                theirs_read_on, note`;
+    const order = "ORDER BY as_of DESC, figure, scope LIMIT 200";
     let got: unknown[];
     try {
-      got = await mirrorRows(
-        `SELECT figure, scope, as_of, unit, ours, theirs, tolerance, gap, gap_pct, within, ours_source, theirs_source,
-                theirs_read_on, note FROM figure_scores ORDER BY as_of DESC, figure, scope LIMIT 200`,
-      );
+      try {
+        got = await mirrorRows(`SELECT ${columns}, kind FROM figure_scores ${order}`);
+      } catch (error) {
+        // A table from before Dec 9 2026 has no kind column until the scorer's next run adds it: every row is a score.
+        if (!/no such column/i.test(String(error))) throw error;
+        got = await mirrorRows(`SELECT ${columns} FROM figure_scores ${order}`);
+      }
     } catch (error) {
       // Before the scorer's first run there's no table: say so in the panel, never as an error.
       if (noTable(error)) return null;

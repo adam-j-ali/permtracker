@@ -1277,6 +1277,23 @@ def mac_section_reads_the_macs_own_check() -> None:
     check(got[-1] == f"Against USCIS: I-765 receipts ({scope}), October 2026: ours 61,181, USCIS's 138,705, 77,524 "
           "under (55.89%), outside tolerance" and len(got) == 2 and got[0].startswith("Against DOL: "),
           "a USCIS score says USCIS and its month, a DOL score still says DOL", str(got))
+    # Each score's kind (Dec 9 2026): a wider count shown beside a score says so, a part of the agency's count reads
+    # as the share it covers, never "outside tolerance", and a part above the whole says it needs a check.
+    got = dm.official_score_lines([
+        ("perm.pending", "every open case", "2026-09-30", "cases", 92931, 90121, 2810, 3.12, 0, "context"),
+        ("uscis.receipts.I-130", scope, "2026-10-31", "receipts", 26438, 47268, -20830.0, -44.07, 0, "coverage"),
+        ("uscis.receipts.I-751", scope, "2026-10-31", "receipts", 12230, 11657, 573.0, 4.92, 0, "coverage"),
+        ("pwd.pending_perm", "received 2026-08", "2026-11-30", "requests", 5231, 5090, 141.0, 2.77, 0, "score")])
+    check(got == [
+        "Against DOL: PERM pending (every open case), Sep 30 2026: ours 92,931, DOL's 90,121, 2,810 over (3.12%), "
+        "wider than DOL's count by design",
+        "Against DOL: PERM wage requests waiting (received 2026-08), Nov 30 2026: ours 5,231, DOL's 5,090, 141 over "
+        "(2.77%), outside tolerance",
+        "Against USCIS: I-130 receipts (the sample's online IOE09 numbers, by received month), October 2026: ours "
+        "26,438 of USCIS's 47,268, covering 56% (paper filings and other number series aren't in ours)",
+        "Against USCIS: I-751 receipts (the sample's online IOE09 numbers, by received month), October 2026: ours "
+        "12,230 of USCIS's 11,657, above USCIS's whole count, which a part can't be: needs a check",
+    ], "each kind of line reads as what it is", str(got))
     # USCIS's pending at a month's end (R4-USCIS step 2, Dec 2 2026): named for the form and the day it's counted.
     since = "the sample's online IOE09 numbers received since 2018-07"
     got = dm.official_score_lines([("uscis.pending.I-751", since, "2026-12-31", "cases", 368468, 379117, -10649.0,

@@ -3,6 +3,8 @@
  * figure_scores; the admin's Scorecard tab shows these lines). One line per figure, scope and day, newest first, in
  * words. libSQL returns numbers as strings, so every number goes through Number().
  */
+import { MONTH_NAMES } from "@convex/lib/months";
+
 export interface FigureScoreRow {
   figure: string;
   scope: string;
@@ -18,7 +20,16 @@ export interface FigureScoreRow {
   theirs_source: string;
   theirs_read_on: string | null;
   note: string | null;
+  /** "score", "context" or "coverage" (scripts/lib_figure_scores.py); absent on rows from before Dec 9 2026. */
+  kind?: string | null;
 }
+
+/**
+ * How a line reads: inside or outside its tolerance (a score); a wider count shown beside a score, by design (context);
+ * the share of the agency's count ours covers, when ours is a known part of it (coverage); or a part above the whole,
+ * which needs a check.
+ */
+export type ScoreStatus = "inside" | "outside" | "context" | "coverage" | "check";
 
 export interface ScoreLine {
   key: string;
@@ -36,10 +47,58 @@ export interface ScoreLine {
   oursSource: string;
   theirsSource: string;
   note: string;
+  status: ScoreStatus;
+  /** The scope in plain words: the month, or which cases. */
+  scopeLabel: string;
+  /** For coverage: the share of the agency's count ours covers (0.56 is 56%). */
+  covers: number | null;
+  /** What the line's note adds to its card's: all of it, unless the card says the part every line shares. */
+  noteRest: string;
+  /** The card the line sits in: a USCIS figure's forms share one ("USCIS receipts in the month, by form"). */
+  family: string;
+  /** The line's name inside its card: the scope, or for a USCIS form card the form and the month. */
+  rowLabel: string;
+}
+
+const capitalised = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+
+const USCIS_FAMILIES: Record<string, string> = {
+  receipts: "USCIS receipts in the month, by form",
+  pending: "USCIS pending at the month's end, by form",
+  denied_share: "USCIS denials among the month's decisions, by form",
+  pending_6mo_share: "USCIS pending over six months, by form",
+  processing_months: "USCIS months from receipt to decision, by form",
+};
+
+/** The card a figure sits in and its name there. */
+function placeOf(figure: string, scopeLabel: string, title: string): { family: string; rowLabel: string } {
+  const m = /^uscis\.([a-z_0-9]+)\.(.+)$/.exec(figure);
+  const family = m ? USCIS_FAMILIES[m[1]!] : undefined;
+  if (m && family) return { family, rowLabel: `${m[2]}, ${scopeLabel}` };
+  return { family: title, rowLabel: scopeLabel };
+}
+
+/** "2026-08" in words: "August 2026". */
+const monthWords = (ym: string) => {
+  const m = /^(\d{4})-(\d{2})/.exec(ym);
+  return m ? `${MONTH_NAMES[Number(m[2]) - 1]} ${m[1]}` : ym;
+};
+
+/** A line's scope in plain words: the month it counts, or which cases. */
+export function scopeLabelOf(figure: string, scope: string, asOf: string): string {
+  const received = /^received (\d{4}-\d{2})$/.exec(scope);
+  if (received) return `Received ${monthWords(received[1]!)}`;
+  if (scope === "every receipt month DOL lists") return "All months together";
+  if (scope === "every open case") return "Every open case";
+  if (scope === "DOL's apparent scope") return "The cases DOL counts";
+  if (/^uscis\.(receipts|denied_share|pending_6mo_share|processing_months)\./.test(figure)) return monthWords(asOf);
+  if (/^uscis\.pending\./.test(figure)) return `End of ${monthWords(asOf)}`;
+  return scope.charAt(0).toUpperCase() + scope.slice(1);
 }
 
 function titleOf(figure: string): string {
   if (figure === "perm.pending") return "PERM cases pending";
+  if (figure === "pwd.pending_perm") return "PERM wage requests waiting";
   const m = /^perm\.analyst_review_mean_(\d+)d$/.exec(figure);
   if (m) return `Days to a decision out of analyst review, last ${m[1]} days`;
   const receipts = /^uscis\.receipts\.(.+)$/.exec(figure);
@@ -103,6 +162,62 @@ export function waitLines(rows: FigureWaitRow[]): WaitLine[] {
   return [...groups.values()].map((l) => ({ ...l, forms: [...l.forms].sort() }));
 }
 
+function statusOf(r: FigureScoreRow): { status: ScoreStatus; covers: number | null } {
+  const ours = Number(r.ours);
+  const theirs = Number(r.theirs);
+  if (r.kind === "coverage") {
+    if (theirs > 0 && ours > theirs) return { status: "check", covers: ours / theirs };
+    return { status: "coverage", covers: theirs > 0 ? ours / theirs : null };
+  }
+  if (r.kind === "context") return { status: "context", covers: null };
+  return { status: Number(r.within) === 1 ? "inside" : "outside", covers: null };
+}
+
+export interface ScoreGroup {
+  key: string;
+  title: string;
+  agency: "DOL" | "USCIS";
+  /** The explanation every line shares, said once for the card; empty when the lines' notes differ. */
+  note: string;
+  lines: ScoreLine[];
+}
+
+/**
+ * The lines gathered into one card per figure (its title), the cards with something outside or needing a check
+ * first, then the scored ones, then context and coverage; each card's lines in the order scoreLines gives them.
+ */
+export function scoreGroups(lines: ScoreLine[]): ScoreGroup[] {
+  const groups = new Map<string, ScoreGroup>();
+  for (const l of lines) {
+    const g = groups.get(l.family) || { key: l.family, title: l.family, agency: l.agency, note: l.note, lines: [] };
+    g.lines.push(l);
+    groups.set(l.family, g);
+  }
+  // The clauses every line's note starts with are said once on the card; each line keeps only what its own adds.
+  for (const g of groups.values()) {
+    const clauses = g.lines.map((l) => (l.note ? l.note.split("; ") : []));
+    let n = 0;
+    while (clauses.every((c) => c.length > n && c[n] === clauses[0]![n])) n++;
+    g.note = capitalised((clauses[0] ?? []).slice(0, n).join("; "));
+    g.lines = g.lines.map((l, i) => ({ ...l, noteRest: capitalised(clauses[i]!.slice(n).join("; ")) }));
+  }
+  const rank = (g: ScoreGroup) =>
+    g.lines.some((l) => l.status === "outside" || l.status === "check") ? 0
+    : g.lines.some((l) => l.status === "inside") ? 1
+    : 2;
+  return [...groups.values()].sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title));
+}
+
+/** The panel's one-line summary: how many scored lines are inside, outside, and how many read as coverage or context. */
+export function scoreSummary(lines: ScoreLine[]): { inside: number; outside: number; check: number; other: number } {
+  return {
+    inside: lines.filter((l) => l.status === "inside").length,
+    outside: lines.filter((l) => l.status === "outside").length,
+    check: lines.filter((l) => l.status === "check").length,
+    other: lines.filter((l) => l.status === "context" || l.status === "coverage").length,
+  };
+}
+
 export function scoreLines(rows: FigureScoreRow[]): ScoreLine[] {
   return rows
     .map((r) => {
@@ -123,10 +238,14 @@ export function scoreLines(rows: FigureScoreRow[]): ScoreLine[] {
         gapText:
           r.unit === "percent"
             ? `${signed(gap, 1)} points`
-            : `${signed(gap, 1)} ${r.unit}${pct === null ? "" : ` (${pct > 0 ? "+" : ""}${pct.toFixed(2)}%)`}`,
+            : `${signed(gap, 1)} ${Math.abs(gap) === 1 ? r.unit.replace(/s$/, "") : r.unit}${pct === null ? "" : ` (${pct > 0 ? "+" : ""}${pct.toFixed(2)}%)`}`,
         oursSource: r.ours_source,
         theirsSource: r.theirs_source,
-        note: r.note ?? "",
+        note: capitalised(r.note ?? ""),
+        noteRest: capitalised(r.note ?? ""),
+        ...statusOf(r),
+        scopeLabel: scopeLabelOf(r.figure, r.scope, r.as_of),
+        ...placeOf(r.figure, scopeLabelOf(r.figure, r.scope, r.as_of), titleOf(r.figure)),
       };
     })
     .sort((a, b) => b.asOf.localeCompare(a.asOf) || a.title.localeCompare(b.title) || a.scope.localeCompare(b.scope));

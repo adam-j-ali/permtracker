@@ -69,6 +69,10 @@ class FigureScore:
     theirs_source: str
     theirs_read_on: str | None
     note: str
+    # How the line reads: "score" (inside its tolerance or not), "context" (a wider count shown beside a score, by
+    # design outside it) or "coverage" (ours is a known part of the agency's count, so the share it covers is the
+    # reading, never a pass or fail).
+    kind: str = "score"
 
     @property
     def gap(self) -> float:
@@ -96,7 +100,7 @@ def pending_scores(sheet: dict, census: list[tuple[str, int]], *, source: str, r
     ours_source = f"perm_census_days, {as_of}, every case not final"
     return [
         FigureScore("perm.pending", "every open case", as_of, "cases", every, theirs, tolerance, ours_source, source,
-                    read_on, "every status not final, holds and BALCA appeals included"),
+                    read_on, "every status not final, holds and BALCA appeals included", kind="context"),
         FigureScore("perm.pending", "DOL's apparent scope", as_of, "cases", scoped, theirs, tolerance, ours_source,
                     source, read_on, "leaving out cases on hold and at BALCA, which DOL's sheet appears not to count "
                     "(an inference: the sheet defines nothing)"),
@@ -156,7 +160,10 @@ def pwd_pending_scores(reading: dict, ours_by_month: dict[str, int], *, source: 
         return [], [f"pwd.pending_perm: DOL's table of {as_of} is from before our check asked older requests "
                     f"(scores from {PWD_SCORABLE_FROM})"]
     ours_source = f"pwd_case_status and pwd_case_events, P-100 requests not decided by the end of {as_of}"
-    note = "by the month DOL received each request; DOL's table holds PERM wage requests only"
+    # Traced Dec 7 2026 (v2/docs/notes/data.md): every request we count as waiting is one DOL's own case-status
+    # service answers as in process, each asked daily; DOL's processing-times table counts a little fewer.
+    note = ("by the month DOL received each request; DOL's table holds PERM wage requests only, and counts a little "
+            "fewer than DOL's own case-status service holds open, which ours follows request by request")
     scores: list[FigureScore] = []
     for row in table:
         month, theirs = str(row["receiptMonth"]), int(row["remainingRequests"])
@@ -279,7 +286,7 @@ def receipt_month_scores(official: list[dict], sample: dict | None, *, read_on: 
             note = RECEIPT_NOTE + ("; USCIS's I-485 lines by basis are summed" if form == "I-485" else "")
             scores.append(FigureScore(f"uscis.receipts.{form}", RECEIPT_SCOPE, month_end(month), "receipts",
                                       round(ours), sum(int(n) for n in got), tolerance, ours_source, theirs_source,
-                                      read_on, note))
+                                      read_on, note, kind="coverage"))
     newest = max(m for m, _ in lines)
     for month in sorted(by_month):
         if newest < month < filling:
@@ -603,5 +610,5 @@ def pending_month_end_scores(official: list[dict], readings: dict[str, dict], *,
             scores.append(FigureScore(f"uscis.pending.{form}", PENDING_SCOPE.format(since=since), month_end(month),
                                       "cases", round(float(ours["open"])), sum(int(n) for n in got),
                                       round(float(ours["sampling"]) + float(ours["set_aside"])), ours_source,
-                                      theirs_source, read_on, note))
+                                      theirs_source, read_on, note, kind="coverage"))
     return scores, skipped

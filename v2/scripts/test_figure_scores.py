@@ -56,6 +56,8 @@ def test_pending_two_ways():
     check(scoped.gap_pct == -0.17 and scoped.within, "DOL's apparent scope: 0.17% under, inside the tolerance")
     check(every.tolerance == 901, "the tolerance is 1% of DOL's count, 901 cases")
     check("inference" in scoped.note, "the scoped score says its mapping is an inference")
+    check((every.kind, scoped.kind) == ("context", "score"),
+          "every open case is shown beside the score as context; only DOL's apparent scope is scored")
 
 
 def test_no_census_scores_nothing():
@@ -172,6 +174,8 @@ def test_receipts_month_read_in_full():
           "the I-485: the sample's cases received in September, every group, against USCIS's six bases summed")
     check(i485.as_of == "2026-09-30" and i485.unit == "receipts" and i485.scope == RECEIPT_SCOPE,
           "dated the month's last day, counted in receipts, on the sample's online numbers")
+    check(all(x.kind == "coverage" for x in scores),
+          "receipts are a coverage share (online numbers against every way a form is filed), never a pass or fail")
     check(i485.tolerance == round(1839 * 50561 / SEP_TOTAL),
           "a month read in full has no sampling margin: the tolerance is its share of the cases whose form wasn't read")
     check(not i485.within and i485.gap == -23125, "23,125 under USCIS's count, outside")

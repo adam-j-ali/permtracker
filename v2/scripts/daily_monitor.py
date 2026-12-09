@@ -910,10 +910,12 @@ def official_score_lines(rows: list | None) -> list[str]:
     newest: dict[tuple[str, str], tuple] = {}
     for row in rows or []:
         figure, scope, as_of = str(row[0]), str(row[1]), str(row[2])
+        # A row read before the kind column existed (or without it) is a score.
+        kind = str(row[9]) if len(row) > 9 and row[9] not in (None, "") else "score"
         if (figure, scope) not in newest or as_of > newest[(figure, scope)][2]:
-            newest[(figure, scope)] = (figure, scope, as_of, *row[3:])
+            newest[(figure, scope)] = (figure, scope, as_of, *row[3:9], kind)
     lines = []
-    for figure, scope, as_of, unit, ours, theirs, gap, gap_pct, within in sorted(newest.values()):
+    for figure, scope, as_of, unit, ours, theirs, gap, gap_pct, within, kind in sorted(newest.values()):
         mean = re.fullmatch(r"perm\.analyst_review_mean_(\d+)d", figure)
         receipts = re.fullmatch(r"uscis\.receipts\.(.+)", figure)
         pending = re.fullmatch(r"uscis\.pending\.(.+)", figure)
@@ -923,6 +925,8 @@ def official_score_lines(rows: list | None) -> list[str]:
         when = dt.date.fromisoformat(as_of).strftime("%b %-d %Y")
         if figure == "perm.pending":
             name = f"PERM pending ({scope})"
+        elif figure == "pwd.pending_perm":
+            name = f"PERM wage requests waiting ({scope})"
         elif mean:
             name = f"PERM analyst review, mean of the last {mean.group(1)} days"
         elif receipts:
@@ -949,9 +953,21 @@ def official_score_lines(rows: list | None) -> list[str]:
         side = "over" if g > 0 else "under" if g < 0 else "level"
         # A share's gap is in points: a percent of a percent would read as nonsense.
         pct = f" ({abs(float(gap_pct)):.2f}%)" if gap_pct not in (None, "") and not percent else ""
+        if kind == "coverage":
+            # Ours is a known part of the agency's count: the share it covers is the reading, never a pass or fail.
+            whole = float(theirs)
+            if whole > 0 and float(ours) > whole:
+                lines.append(f"Against {agency}: {name}, {when}: ours {show(ours)} of {agency}'s {show(theirs)}, above "
+                             f"{agency}'s whole count, which a part can't be: needs a check")
+            elif whole > 0:
+                lines.append(f"Against {agency}: {name}, {when}: ours {show(ours)} of {agency}'s {show(theirs)}, covering "
+                             f"{float(ours) / whole:.0%} (paper filings and other number series aren't in ours)")
+            continue
+        verdict = ("wider than DOL's count by design" if kind == "context"
+                   else f"{'inside' if str(within) in ('1', 'True') else 'outside'} tolerance")
         lines.append(f"Against {agency}: {name}, {when}: ours {show(ours)}{mark}{' ' + unit if unit in ('days', 'months') else ''}, "
                      f"{agency}'s {show(theirs)}{mark}, {show(abs(g))}{' points' if percent else ''} {side}{pct}, "
-                     f"{'inside' if str(within) in ('1', 'True') else 'outside'} tolerance")
+                     f"{verdict}")
     return lines
 
 
@@ -1045,8 +1061,12 @@ def data_section(now_ms: int) -> dict:
             status = "warn"
     # Our figures against DOL's and USCIS's own, one plain line each (figure_scores, made by its first run).
     try:
-        lines.extend(official_score_lines(query_rows(
-            db, "SELECT figure, scope, as_of, unit, ours, theirs, gap, gap_pct, within FROM figure_scores")))
+        cols = "figure, scope, as_of, unit, ours, theirs, gap, gap_pct, within"
+        try:
+            score_rows = query_rows(db, f"SELECT {cols}, kind FROM figure_scores")
+        except Exception:  # noqa: BLE001 - a table from before the kind column (Dec 9 2026): every row is a score
+            score_rows = query_rows(db, f"SELECT {cols} FROM figure_scores")
+        lines.extend(official_score_lines(score_rows))
     except Exception:  # noqa: BLE001 - no table yet is no line, never a crash
         pass
     # And the figures that can't score yet, each with why (figure_score_waits, a few dozen rows at most).

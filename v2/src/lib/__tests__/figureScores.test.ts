@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { scoreLines, waitLines } from "../figureScores";
+import { scoreGroups, scoreLines, scoreSummary, waitLines } from "../figureScores";
 
 const row = (o: Record<string, string | number | null>) => ({
   figure: "perm.pending", scope: "every open case", as_of: "2026-09-30", unit: "cases", ours: 92931, theirs: 90121,
@@ -81,5 +81,71 @@ describe("scoreLines", () => {
   it("reads libSQL's string numbers the same as numbers", () => {
     const [l] = scoreLines([row({ ours: "92931", theirs: "90121", gap: "2810", gap_pct: "3.12", within: "0" })]);
     expect(l).toMatchObject({ ours: 92931, theirs: 90121, within: false });
+  });
+});
+
+describe("each line reads as what it is (Dec 9 2026)", () => {
+  const receipts = (form: string, ours: number, theirs: number) =>
+    row({ figure: `uscis.receipts.${form}`, scope: "the sample's online IOE09 numbers, by received month",
+          as_of: "2026-10-31", unit: "receipts", ours, theirs, gap: ours - theirs, gap_pct: null, within: 0, kind: "coverage" });
+
+  it("names every figure in words, the wage requests included, and its scope by the month", () => {
+    const [line] = scoreLines([row({ figure: "pwd.pending_perm", scope: "received 2026-08", as_of: "2026-11-30",
+                                     unit: "requests", kind: "score" })]);
+    expect(line).toMatchObject({ title: "PERM wage requests waiting", scopeLabel: "Received August 2026" });
+    expect(scoreLines([receipts("I-130", 26438, 47268)])[0]!.scopeLabel).toBe("October 2026");
+  });
+
+  it("reads a part of USCIS's count as the share it covers, never as outside, and a part above the whole as a check", () => {
+    const [a, b] = scoreLines([receipts("I-130", 26438, 47268), receipts("I-751", 12230, 11657)]);
+    expect(a!.status).toBe("coverage");
+    expect(a!.covers).toBeCloseTo(0.559, 3);
+    expect(b!.status).toBe("check");
+  });
+
+  it("says a note once for a card whose lines share it, and on each line when they differ", () => {
+    const same = scoreGroups(scoreLines([row({ scope: "received 2026-08", note: "n" }), row({ scope: "received 2026-09", note: "n" })]));
+    expect(same[0]!.note).toBe("N");
+    const differ = scoreGroups(scoreLines([row({ note: "a" }), row({ scope: "DOL's apparent scope", note: "b" })]));
+    expect(differ[0]!.note).toBe("");
+    expect(differ[0]!.lines.map((l) => l.noteRest).sort()).toEqual(["A", "B"]);
+    const head = scoreGroups(scoreLines([row({ note: "online only" }), row({ scope: "DOL's apparent scope", note: "online only; summed" })]));
+    expect(head[0]!.note).toBe("Online only");
+    expect(head[0]!.lines.map((l) => l.noteRest).sort()).toEqual(["", "Summed"]);
+  });
+
+  it("says a note of several clauses once when every line shares all of it", () => {
+    const g = scoreGroups(scoreLines([row({ scope: "received 2026-08", note: "by month; DOL's table counts fewer" }),
+                                      row({ scope: "received 2026-09", note: "by month; DOL's table counts fewer" })]));
+    expect(g[0]!.note).toBe("By month; DOL's table counts fewer");
+    expect(g[0]!.lines.every((l) => l.noteRest === "")).toBe(true);
+  });
+
+  it("says one request, not one requests", () => {
+    const [line] = scoreLines([row({ figure: "pwd.pending_perm", scope: "received 2026-06", unit: "requests", ours: 8, theirs: 7, gap: 1, gap_pct: 14.29 })]);
+    expect(line!.gapText).toBe("+1 request (+14.29%)");
+  });
+
+  it("reads a wider count beside a score as context, and a row from before the kind column as a score", () => {
+    const lines = scoreLines([row({ kind: "context" }), row({ scope: "DOL's apparent scope", within: 1, kind: null })]);
+    const ctx = lines.find((l) => l.scope === "every open case");
+    const old = lines.find((l) => l.scope === "DOL's apparent scope");
+    expect(old!.status).toBe("inside");
+    expect(ctx!.status).toBe("context");
+  });
+
+  it("gathers one card per figure, the ones with something outside first, and counts the summary", () => {
+    const lines = scoreLines([
+      receipts("I-130", 26438, 47268),
+      row({ figure: "pwd.pending_perm", scope: "received 2026-08", as_of: "2026-11-30", unit: "requests", within: 0, kind: "score" }),
+      row({ figure: "pwd.pending_perm", scope: "received 2026-09", as_of: "2026-11-30", unit: "requests", within: 1, kind: "score" }),
+      row({ scope: "DOL's apparent scope", within: 1, kind: "score" }),
+    ]);
+    const groups = scoreGroups(lines);
+    expect(groups.map((g) => g.title)).toEqual(["PERM wage requests waiting", "PERM cases pending",
+                                                "USCIS receipts in the month, by form"]);
+    expect(groups[2]!.lines[0]!.rowLabel).toBe("I-130, October 2026");
+    expect(groups[0]!.lines).toHaveLength(2);
+    expect(scoreSummary(lines)).toEqual({ inside: 2, outside: 1, check: 0, other: 1 });
   });
 });

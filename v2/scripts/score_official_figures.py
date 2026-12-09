@@ -60,7 +60,7 @@ DDL = [
         figure TEXT NOT NULL, scope TEXT NOT NULL, as_of TEXT NOT NULL, unit TEXT NOT NULL,
         ours REAL NOT NULL, theirs REAL NOT NULL, tolerance REAL NOT NULL, gap REAL NOT NULL, gap_pct REAL,
         within INTEGER NOT NULL, ours_source TEXT NOT NULL, theirs_source TEXT NOT NULL, theirs_read_on TEXT,
-        note TEXT, computed_at INTEGER NOT NULL,
+        note TEXT, computed_at INTEGER NOT NULL, kind TEXT,
         PRIMARY KEY (figure, scope, as_of))""",
     # The figures the method names that can't score yet, each with why; rewritten whole on every run.
     """CREATE TABLE IF NOT EXISTS figure_score_waits (
@@ -69,17 +69,18 @@ DDL = [
 ]
 WAIT_INSERT = "INSERT INTO figure_score_waits (figure, scope, reason, computed_at) VALUES (?, ?, ?, ?)"
 UPSERT = """INSERT INTO figure_scores (figure, scope, as_of, unit, ours, theirs, tolerance, gap, gap_pct, within,
-    ours_source, theirs_source, theirs_read_on, note, computed_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ours_source, theirs_source, theirs_read_on, note, computed_at, kind)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (figure, scope, as_of) DO UPDATE SET unit = excluded.unit, ours = excluded.ours,
     theirs = excluded.theirs, tolerance = excluded.tolerance, gap = excluded.gap, gap_pct = excluded.gap_pct,
     within = excluded.within, ours_source = excluded.ours_source, theirs_source = excluded.theirs_source,
-    theirs_read_on = excluded.theirs_read_on, note = excluded.note, computed_at = excluded.computed_at"""
+    theirs_read_on = excluded.theirs_read_on, note = excluded.note, computed_at = excluded.computed_at,
+    kind = excluded.kind"""
 
 
 def row_of(s: FigureScore, now_ms: int) -> list:
     return [s.figure, s.scope, s.as_of, s.unit, s.ours, s.theirs, s.tolerance, s.gap, s.gap_pct, int(s.within),
-            s.ours_source, s.theirs_source, s.theirs_read_on, s.note, now_ms]
+            s.ours_source, s.theirs_source, s.theirs_read_on, s.note, now_ms, s.kind]
 
 
 # What DOL's "remaining requests" table counts: requests awaiting a first determination. A redetermination or a
@@ -223,9 +224,12 @@ def main() -> int:
     if args.dry_run:
         return 0
 
-    from lib_db import record_run, stmt, write_doc  # noqa: E402
+    from lib_db import query_rows, record_run, stmt, write_doc  # noqa: E402
 
     db.script(DDL)
+    # A table made before Dec 9 2026 has no kind column: add it once (a row without one reads as a score).
+    if "kind" not in {str(r[0]) for r in query_rows(db, "SELECT name FROM pragma_table_info('figure_scores')")}:
+        db.execute("ALTER TABLE figure_scores ADD COLUMN kind TEXT")
     if new_end:
         write_doc(db, MONTH_ENDS_DOC, {"months": held})
     now_ms = int(time.time() * 1000)
