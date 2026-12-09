@@ -105,6 +105,31 @@ BETWEEN = re.compile(r"^[\s:;=\-\u2013\u2014\uff1a,.()#*]*(?:(?:date|dt|on|is|wa
                      r"[\s:;=\-\u2013\u2014\uff1a,.()#*]*){0,2}$",
                      re.I)
 PREMIUM = re.compile(r"\b(pp|premium)\b", re.I)
+# Regular said in words, read before the word premium (Dec 8 2026: "non-premium" holds "premium" and read as premium,
+# and regular was never recorded, so no PERM-based report counted as regular).
+NOT_PREMIUM = re.compile(r"\bnon[- ]?(?:premium|pp)\b|\b(?:without|no|not)\s+(?:premium|pp)\b|"
+                         r"\b(?:regular|normal|standard)\s+(?:processing|(?:i[- ]?)?140)\b", re.I)
+# Premium asked for after a regular filing: its own clock, counted from its day when the post gives one.
+UPGRADED = re.compile(r"\b(?:upgrad\w*|convert\w*|switch\w*)\b[^.;\n]{0,25}\b(?:premium|pp)\b|"
+                      r"\b(?:premium|pp)\s+upgrade\b", re.I)
+# Another form named just before "premium": the premium is that form's (an H-1 extension's), not the I-140's.
+OTHER_FORM = re.compile(r"\b(?:h[- ]?1b?|h[- ]?4|l[- ]?1|i[- ]?129|i[- ]?765|i[- ]?539|opt|ead|extension|transfer)\b", re.I)
+I140_NAMED = re.compile(r"\b(?:i[- ]?)?140\b", re.I)
+
+
+def _premium(t: str) -> str | None:
+    """The I-140's premium as the post says it: 'after filing' (upgraded), 'none' (regular said in words), 'yes', or
+    None when it doesn't say, or the premium named is another form's."""
+    if UPGRADED.search(t):
+        return "after filing"
+    if NOT_PREMIUM.search(t):
+        return "none"
+    for m in PREMIUM.finditer(t):
+        before = t[max(0, m.start() - 35):m.start()]
+        if OTHER_FORM.search(before) and not I140_NAMED.search(before):
+            continue
+        return "yes"
+    return None
 EB = re.compile(r"\beb[- ]?([123])(?:[- ]?([abc]))?\b|\b(niw)\b", re.I)
 
 NEEDS_YEAR = {"perm_filed", "priority_date", "pwd_filed", "pwd_issued", "i140_receipt", "i485_receipt", "perm_audit"}
@@ -535,6 +560,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
     category = _category(t)
     if category:
         out["category"] = category
-    if PREMIUM.search(t) and any(f.startswith("i140") for f in out):
-        out["premium"] = "yes"
+    premium = _premium(t) if any(f.startswith("i140") for f in out) else None
+    if premium:
+        out["premium"] = premium
     return out

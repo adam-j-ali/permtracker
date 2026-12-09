@@ -71,8 +71,9 @@ def main() -> int:
     check(read("It's a DOL holiday today so wondering whether it was approved today") is None, "wondering")
     check(read("Today no approval with Oct 13th yet. Is it normal?") is None, "no approval yet")
     r = read("My i140 approved in July 2023. My h1 extension filed in premium and if h1 is denied what next", kind="perm")
-    check(r == {"i140_decided": "2023-07", "i140_decision": "approved", "premium": "yes"},
-          f"an H-1B denial isn't PERM's: {r}")
+    # Premium on the H-1 extension isn't the I-140's (Dec 8 2026: this read as an I-140 under premium).
+    check(r == {"i140_decided": "2023-07", "i140_decision": "approved"},
+          f"an H-1B denial isn't PERM's, and the H-1's premium isn't the I-140's: {r}")
     r = read("PERM certified! Filing: 09/29/2022 Approval date: 01/05")
     check(r == {"perm_filed": "2022-09-29", "perm_decision": "approved"},
           f"an approval day without a year from long before the post isn't placed in any year: {r}")
@@ -131,6 +132,16 @@ def main() -> int:
     r = read("I-140 filed 02/03/2024 with PP, I140 approved 02/20/2024", kind="mixed", posted=dt.date(2024, 2, 21))
     check(r == {"i140_receipt": "2024-02-03", "i140_decided": "2024-02-20", "i140_decision": "approved", "premium": "yes"},
           f"the I-140: {r}")
+    # Regular said in words (Dec 8 2026: "non-premium" holds the word premium, and read as premium; regular was never
+    # recorded, so not one PERM-based report counted as regular).
+    for text in ("I-140 regular processing (non-premium) filed 05/14/2026, approved 07/29/2026",
+                 "I140 filed 05/14/2026 without premium, I140 approved 07/29/2026",
+                 "I-140 filed 05/14/2026 no PP, I-140 approved 07/29/2026"):
+        r = read(text, kind="mixed", posted=dt.date(2026, 7, 30))
+        check(r is not None and r.get("premium") == "none" and r.get("i140_decided") == "2026-07-29", f"regular: {text!r} -> {r}")
+    r = read("I-140 filed 03/03/2026 regular, upgraded to premium 05/01/2026, I-140 approved 05/12/2026", kind="mixed",
+             posted=dt.date(2026, 5, 13))
+    check(r is not None and r.get("premium") == "after filing", f"upgraded later is premium after filing: {r}")
     r = read("PD: 03/2023 EB2 I485 RD: 08/14/2025 Bio: 09/10/2025 EAD/AP approved: 01/05/2026 Transferred to SFV: 09/24/2026 "
              "GC approved 11/03/2026", kind="i485", posted=dt.date(2026, 11, 4))
     check(r == {"priority_date": "2023-03", "category": "EB-2", "i485_receipt": "2025-08-14", "biometrics": "2025-09-10",
