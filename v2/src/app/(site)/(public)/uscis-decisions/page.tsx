@@ -32,6 +32,8 @@ import {
   decisionsHref,
   monthsNewestFirst,
   pickDecisions,
+  quietDays,
+  quietDaysSentence,
   readDecisionsAsk,
   type DecisionsAsk,
 } from "@/lib/uscisDecisions";
@@ -104,6 +106,7 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
   const href = (change: Partial<DecisionsAsk>) => decisionsHref(ask, change, days);
   const today = easternDay();
   const dayName = (d: string) => (d === today ? "Today so far" : dayWords(d));
+  const quiet = quietDaysSentence(quietDays(days, today));
   const groupWord = ask.group === "all" ? "decided" : (SAMPLE_GROUP_WORD[ask.group] ?? ask.group).toLowerCase();
   const forms = Object.entries(got.counts.form).slice(0, 10);
   const centers = Object.entries(got.counts.center);
@@ -178,7 +181,10 @@ async function DecisionsBody({ searchParams }: { searchParams: Promise<Search> }
               <Choice href={href({ group: "all" })} picked={ask.group === "all"}>
                 {`Every decision (${int(got.counts.all)})`}
               </Choice>
-            </p>
+            </p>{" "}
+            {/* The day picker lists only days with a decision: a weekend or a holiday between them is said, never
+                skipped. Under the day's totals, so the answer keeps its place on a phone's first screen. */}
+            {quiet ? <p className="mt-3 text-base text-soft">{quiet}</p> : null}
           </section>{" "}
           <section aria-labelledby="filters-title" className="mt-8 space-y-5">
             <h2 id="filters-title" className="font-heading text-xl font-bold">

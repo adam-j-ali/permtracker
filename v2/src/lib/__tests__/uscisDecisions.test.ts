@@ -8,6 +8,8 @@ import {
   isDecisionMove,
   maskReceipt,
   pickDecisions,
+  quietDays,
+  quietDaysSentence,
   readDecisionsAsk,
   type DecisionRow,
 } from "../uscisDecisions";
@@ -112,5 +114,58 @@ describe("the month form (any receipt month, not only the six busiest)", () => {
 
   it("lists every month with a decision, newest first", () => {
     expect(monthsNewestFirst({ "2026-10": 40, "2025-03": 2, "2026-11": 900 })).toEqual(["2026-11", "2026-10", "2025-03"]);
+  });
+});
+
+// The day picker lists only days with a decision, so a weekend or a holiday between them would vanish without a word.
+describe("the days between the listed ones that had no decision", () => {
+  const TODAY = "2026-12-09"; // a Wednesday
+
+  it("names a weekend between two listed days as one weekend", () => {
+    const quiet = quietDays(["2026-12-08", "2026-12-07", "2026-12-04", "2026-12-03"], TODAY);
+    expect(quiet).toEqual([{ days: ["2026-12-05", "2026-12-06"], words: "the weekend of December 5 and 6" }]);
+  });
+
+  it("names a federal holiday by its name, and a weekday by its date alone", () => {
+    expect(quietDays(["2026-11-27", "2026-11-25"], TODAY)).toEqual([{ days: ["2026-11-26"], words: "November 26 (Thanksgiving Day)" }]);
+    expect(quietDays(["2026-12-04", "2026-12-02"], TODAY)).toEqual([{ days: ["2026-12-03"], words: "December 3" }]);
+  });
+
+  it("names a weekend day alone by its weekday, and a weekend across two months by both", () => {
+    // Saturday Dec 5 had decisions; Sunday Dec 6 had none.
+    expect(quietDays(["2026-12-07", "2026-12-05"], TODAY)).toEqual([{ days: ["2026-12-06"], words: "December 6 (a Sunday)" }]);
+    // Saturday Oct 31 and Sunday Nov 1, 2026.
+    expect(quietDays(["2026-11-02", "2026-10-30"], TODAY)).toEqual([{ days: ["2026-10-31", "2026-11-01"], words: "the weekend of October 31 and November 1" }]);
+  });
+
+  it("lists them newest first, as the picker lists its days", () => {
+    const quiet = quietDays(["2026-12-07", "2026-12-04", "2026-12-02"], TODAY);
+    expect(quiet.map((q) => q.words)).toEqual(["the weekend of December 5 and 6", "December 3"]);
+  });
+
+  // A day's count grows for about two days after it, as the sample comes round to its cases: a day that recent may
+  // still fill, so it isn't called empty.
+  it("leaves out a day too recent to have filled", () => {
+    expect(quietDays(["2026-12-08", "2026-12-06"], TODAY)).toEqual([]);
+    expect(quietDays(["2026-12-08", "2026-12-05"], TODAY).map((q) => q.days)).toEqual([["2026-12-06"]]);
+  });
+
+  it("says nothing with fewer than two days, or with no gap", () => {
+    expect(quietDays([], TODAY)).toEqual([]);
+    expect(quietDays(["2026-12-04"], TODAY)).toEqual([]);
+    expect(quietDays(["2026-12-04", "2026-12-03"], TODAY)).toEqual([]);
+  });
+
+  it("puts them in one sentence, or none", () => {
+    expect(quietDaysSentence([])).toBeNull();
+    expect(quietDaysSentence(quietDays(["2026-12-07", "2026-12-04"], TODAY))).toBe(
+      "No decision in the sample was dated the weekend of December 5 and 6.",
+    );
+    expect(quietDaysSentence(quietDays(["2026-12-07", "2026-12-04", "2026-12-02"], TODAY))).toBe(
+      "No decision in the sample was dated the weekend of December 5 and 6 or December 3.",
+    );
+    expect(quietDaysSentence(quietDays(["2026-12-07", "2026-12-04", "2026-12-02", "2026-11-30", "2026-11-27", "2026-11-25"], TODAY))).toBe(
+      "No decision in the sample was dated the weekend of December 5 and 6, December 3, December 1, the weekend of November 28 and 29 or November 26 (Thanksgiving Day).",
+    );
   });
 });

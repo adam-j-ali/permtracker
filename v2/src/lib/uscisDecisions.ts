@@ -8,7 +8,10 @@
  * A receipt number is shown as its block and four stars ("IOE091234****"): its block page has the rest. The full
  * numbers are listed only on the block pages, which are kept out of search engines.
  */
+import { MONTH_NAMES, weekdayName } from "@convex/lib/months";
+import { federalHolidayName } from "@convex/lib/perm/dates/holidays";
 import { receiptBlock } from "@convex/lib/receiptBlocks";
+import { dayFromNumber, dayNumber, daysBetween } from "@convex/lib/time";
 
 /** The moves that are a decision, or a step toward one the reader acts on: an evidence request. */
 export const DECISION_GROUPS = ["approved", "denied", "rfe", "withdrawn", "closed", "revoked", "rejected"] as const;
@@ -169,4 +172,67 @@ export function decisionsFormFields(ask: DecisionsAsk, days: readonly string[]):
 /** Every receipt month with a decision, newest first. */
 export function monthsNewestFirst(counts: Record<string, number>): string[] {
   return Object.keys(counts).sort((a, b) => b.localeCompare(a));
+}
+
+/** A run of days between two listed days with no decision dated on them, and how it reads. */
+export interface QuietRun {
+  days: string[];
+  words: string;
+}
+
+/**
+ * A day's count grows for about two days after it, as the sample comes round to its cases (src/lib/db/uscisDecisions.ts),
+ * so a day closer to today than this may still fill and is never called empty.
+ */
+const SETTLED_DAYS = 3;
+
+/** "December 5", from an ISO day. */
+const monthAndDay = (iso: string) => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+
+/**
+ * The days between the newest and oldest listed days that had no decision, newest first. The day picker lists only
+ * days with a decision, so without this a weekend or a federal holiday between two days would vanish without a word.
+ * A Saturday and the Sunday after it read as one weekend; a federal holiday reads by its name; any other day by its
+ * date alone, with no reason given, since the sample can't say why a weekday had none.
+ */
+export function quietDays(days: readonly string[], today: string): QuietRun[] {
+  if (days.length < 2) return [];
+  const listed = new Set(days);
+  const sorted = [...listed].sort();
+  const first = dayNumber(sorted[0]!);
+  const last = dayNumber(sorted[sorted.length - 1]!);
+  const quiet: string[] = [];
+  for (let n = last - 1; n > first; n--) {
+    const day = dayFromNumber(n);
+    if (!listed.has(day) && daysBetween(day, today) >= SETTLED_DAYS) quiet.push(day);
+  }
+  const runs: QuietRun[] = [];
+  for (let i = 0; i < quiet.length; i++) {
+    const day = quiet[i]!;
+    const weekday = weekdayName(day);
+    const saturday = quiet[i + 1];
+    if (weekday === "Sunday" && saturday && daysBetween(saturday, day) === 1) {
+      runs.push({ days: [saturday, day], words: weekendWords(saturday, day) });
+      i += 1;
+      continue;
+    }
+    const holiday = federalHolidayName(day);
+    const why = holiday ?? (weekday === "Saturday" || weekday === "Sunday" ? `a ${weekday}` : null);
+    runs.push({ days: [day], words: why ? `${monthAndDay(day)} (${why})` : monthAndDay(day) });
+  }
+  return runs;
+}
+
+/** "the weekend of December 5 and 6", or across two months "the weekend of October 31 and November 1". */
+function weekendWords(saturday: string, sunday: string): string {
+  const sameMonth = saturday.slice(0, 7) === sunday.slice(0, 7);
+  return `the weekend of ${monthAndDay(saturday)} and ${sameMonth ? Number(sunday.slice(8, 10)) : monthAndDay(sunday)}`;
+}
+
+/** The quiet days as one sentence under the day picker, or null when there are none. */
+export function quietDaysSentence(runs: readonly QuietRun[]): string | null {
+  if (!runs.length) return null;
+  const words = runs.map((r) => r.words);
+  const list = words.length === 1 ? words[0]! : `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
+  return `No decision in the sample was dated ${list}.`;
 }
