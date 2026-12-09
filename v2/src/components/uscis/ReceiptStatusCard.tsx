@@ -85,16 +85,17 @@ export function ReceiptStatusCard({
       </h2>{" "}
       <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2 [&>*]:min-w-0">
         <div>
-          <dt className="text-sm font-semibold text-muted-foreground">Last checked by our sample</dt>{" "}
+          <dt className="text-sm font-semibold text-muted-foreground">We last checked it</dt>{" "}
           <dd className="mt-1 font-mono text-base font-bold">{checked}</dd>
         </div>{" "}
         <div>
-          <dt className="text-sm font-semibold text-muted-foreground">Status first seen by our sample</dt>{" "}
+          <dt className="text-sm font-semibold text-muted-foreground">We first saw this status</dt>{" "}
           <dd className="mt-1 font-mono text-base font-bold">{since}</dd>
         </div>
       </dl>{" "}
       <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        USCIS may have shown this status before our sample first saw it, and its own page has today&apos;s.
+        Our sample checks each receipt every few days, so USCIS may have shown this status a little before we first saw
+        it. USCIS&apos;s own page always shows today&apos;s status.
       </p>{" "}
       <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
         <Link

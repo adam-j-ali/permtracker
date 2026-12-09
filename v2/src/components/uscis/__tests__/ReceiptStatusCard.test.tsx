@@ -23,9 +23,10 @@ describe("ReceiptStatusCard", () => {
     expect(getByRole("heading", { level: 2 }).textContent).toBe("Case Was Approved");
     expect(text).toContain("Approved");
     expect(text).toContain("I-485");
-    expect(text).toContain("Last checked by our sample");
-    expect(text).toMatch(/November 24, 2026/);
-    expect(text).toMatch(/November 20, 2026/);
+    // Each date says who did what, in plain words: when we last looked, and when we first saw this status.
+    expect(text).toMatch(/We last checked it\s*November 24, 2026/);
+    expect(text).toMatch(/We first saw this status\s*November 20, 2026/);
+    expect(text).toContain("USCIS's own page always shows today's status");
     expect(container.querySelector(".bg-soft-good")).not.toBeNull();
     const out = getByRole("link", { name: /Today's status on USCIS's site/ });
     expect(out.getAttribute("href")).toBe(URL);

@@ -43,7 +43,7 @@ export function SampleCaseTable({
               </p>{" "}
               <p className={`text-sm ${own ? "" : "text-muted-foreground"}`}>{r.status}</p>{" "}
               <p className={`mt-1 text-sm ${own ? "" : "text-muted-foreground"}`}>
-                First seen {formatAsOf(r.since_on) ?? r.since_on}, last checked {formatAsOf(r.checked_on) ?? r.checked_on}
+                We first saw it {formatAsOf(r.since_on) ?? r.since_on}, last checked it {formatAsOf(r.checked_on) ?? r.checked_on}
               </p>{" "}
             </li>
           );
@@ -64,10 +64,10 @@ export function SampleCaseTable({
               Last status we saw{" "}
             </th>
             <th scope="col" className="px-4 py-2 font-semibold">
-              First seen{" "}
+              We first saw it{" "}
             </th>
             <th scope="col" className="px-4 py-2 font-semibold">
-              Last checked{" "}
+              We last checked it{" "}
             </th>
           </tr>
         </thead>
