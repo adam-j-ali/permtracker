@@ -46,6 +46,8 @@ const sharedConfig = {
 // module registry (the cause of historical CI-only flakiness under shuffle).
 // They run in the "unit-isolated" project; the "unit" project excludes them.
 const ISOLATED_UNIT_FILES = [
+  // The extension's service worker run against a stand-in Chrome, with its reading switch mocked (Dec 9 2026).
+  "extension/__tests__/serviceWorker.test.ts",
   // The case index's last update, read through a mocked database client (Dec 2 2026).
   "src/lib/search/__tests__/freshness.test.ts",
   // Added 2026-12-02: the rule explainer links mock @/lib/content.
