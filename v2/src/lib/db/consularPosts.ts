@@ -3,7 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { embassyForPost, noticeRange, type Embassy } from "@/lib/consular/embassies";
-import { IV_CATEGORIES, postName, postSlug, type IvCategory, type IvCell } from "@/lib/consular/scheduling";
+import { caughtUpByReading, IV_CATEGORIES, postName, postSlug, type IvCategory, type IvCell, type SchedulingRow } from "@/lib/consular/scheduling";
 import { shiftMonth } from "@convex/lib/months";
 
 import { rows } from "./client";
@@ -62,6 +62,18 @@ function cellsOf(list: { category: string; printed: string; month: string | null
     out[c] = { printed: r?.printed ?? "", month: r?.month ?? null };
   }
   return out;
+}
+
+/** At each State update, the posts listed and those caught up on employment cases (caughtUpByReading), oldest first. */
+export async function getCaughtUpHistory(): Promise<{ asOf: string; caughtUp: number; listed: number }[]> {
+  try {
+    return caughtUpByReading(
+      await rows<SchedulingRow>("SELECT as_of, post_key, category, month FROM iv_scheduling ORDER BY as_of"),
+    );
+  } catch (e) {
+    if (missing(e)) return [];
+    throw e;
+  }
 }
 
 export const getConsularIndex = cache(async (): Promise<ConsularIndex> => {

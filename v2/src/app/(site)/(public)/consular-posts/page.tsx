@@ -34,7 +34,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { ListPages } from "@/components/ui/list-pages";
 import { PanelTabs } from "@/components/ui/panel-tabs";
 import { behindLabel, IV_CATEGORIES, IV_CATEGORY_LABEL, IV_TOOL_URL, monthsBehind, type IvCategory } from "@/lib/consular/scheduling";
-import { getConsularIndex } from "@/lib/db/consularPosts";
+import { getCaughtUpHistory, getConsularIndex } from "@/lib/db/consularPosts";
 import { monthName } from "@/lib/db/visaIssuances";
 import { formatInt } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -42,6 +42,7 @@ import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
 import { longDate } from "@convex/lib/months";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { Sparkline } from "@/components/data/Sparkline";
 
 export const revalidate = 86400;
 
@@ -75,12 +76,16 @@ export const metadata: Metadata = withSocialCard(
 export default async function ConsularPostsPage() {
   // Visitors' own reports, as the hourly build counts them (scripts/lib_reported_summary.py): the page renders State's
   // figures without them.
-  const [index, reports, summary] = await Promise.all([
+  const [index, reports, summary, caughtHistory] = await Promise.all([
     getConsularIndex(),
     getEveryPostReports().catch(softFail("consular-posts.reports", null)),
     // The consulate steps from every case people reported (community sheets and reports, merged hourly).
     getReportedSummary().catch(softFail<ReportedSummary | null>("consular-posts.summary", null)),
+    getCaughtUpHistory().catch(softFail("consular-posts.caughtUpHistory", [])),
   ]);
+  // The caught-up count at each State update, the newest twelve: the figure's own history, by the same rule.
+  const caughtLine = caughtHistory.slice(-12);
+  const caughtFirst = caughtLine[0] ?? null;
   const consularSteps = summary ? stepsIn(summary.steps, "consular") : [];
   const { asOf, posts } = index;
   const listed = posts.filter((p) => p.now);
@@ -139,6 +144,7 @@ export default async function ConsularPostsPage() {
           value={asOf ? `${caughtUp} of ${listed.length}` : "Not loaded"}
           visual={
             asOf && listed.length ? (
+              <>
               <SplitBar
                 parts={[
                   { value: caughtUp, tone: "good" },
@@ -147,9 +153,26 @@ export default async function ConsularPostsPage() {
                 ]}
                 label={`${caughtUp} of ${listed.length} posts are caught up on employment cases and ${behind.length} are behind`}
               />
+              {caughtLine.length > 1 ? (
+                <Sparkline
+                  points={caughtLine.map((r) => r.caughtUp)}
+                  tone={caughtFirst && caughtUp < caughtFirst.caughtUp ? "bad" : caughtFirst && caughtUp > caughtFirst.caughtUp ? "good" : "neutral"}
+                  className="mt-2 h-10"
+                />
+              ) : null}
+              </>
             ) : undefined
           }
           note={asOf ? `posts scheduling employment cases completed this month, State's update of ${longDate(asOf)}` : undefined}
+          trend={
+            caughtFirst && caughtLine.length > 1 && caughtFirst.asOf !== asOf
+              ? {
+                  text: `${caughtFirst.caughtUp} of ${caughtFirst.listed} on ${longDate(caughtFirst.asOf)}`,
+                  dir: caughtUp > caughtFirst.caughtUp ? "up" : caughtUp < caughtFirst.caughtUp ? "down" : "level",
+                  tone: caughtUp > caughtFirst.caughtUp ? "good" : caughtUp < caughtFirst.caughtUp ? "bad" : "neutral",
+                }
+              : undefined
+          }
         />{" "}
         <Figure kind="official"
           label="Behind on employment cases"

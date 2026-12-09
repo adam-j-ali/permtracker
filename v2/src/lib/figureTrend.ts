@@ -9,7 +9,7 @@ export interface TrendSeries {
   points: number[];
   /** Which way is good for a person waiting: fewer days or cases is "down". */
   goodWhen: "down" | "up";
-  per: "quarter" | "month";
+  per: "quarter" | "month" | "year";
 }
 
 export interface TrendReading {
@@ -22,14 +22,23 @@ export interface TrendReading {
 /** Under this change, first point to last, the figure reads as about the same. */
 const LEVEL = 0.02;
 
+/** A span said the way a person says it: a month, a year, two years, 4 years, 9 months. */
+function spanWords(months: number): string {
+  if (months === 1) return "a month";
+  if (months === 12) return "a year";
+  if (months === 24) return "two years";
+  if (months % 12 === 0) return `${months / 12} years`;
+  return `${months} months`;
+}
+
 export function readTrend(t: TrendSeries): TrendReading | null {
   if (t.points.length < 2) return null;
   const first = t.points[0]!;
   const last = t.points.at(-1)!;
   // The span the line covers, said exactly: thirteen monthly points are a year, nine quarters two years.
   const steps = t.points.length - 1;
-  const months = t.per === "quarter" ? steps * 3 : steps;
-  const span = months === 12 ? "a year" : months === 24 ? "two years" : `${months} months`;
+  const months = t.per === "quarter" ? steps * 3 : t.per === "year" ? steps * 12 : steps;
+  const span = spanWords(months);
   const change = first > 0 ? (last - first) / first : 0;
   if (Math.abs(change) < LEVEL) return { text: `About the same as ${span} ago`, dir: "level", tone: "neutral" };
   const up = change > 0;

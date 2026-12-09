@@ -11,6 +11,7 @@ import { ArrowLeftIcon, GavelIcon, HandHeartIcon, ScalesIcon, UserMinusIcon } fr
 import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
+import { Sparkline } from "@/components/data/Sparkline";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
@@ -82,6 +83,8 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
   const nationalRemoved = national[0]?.share ?? null;
   const nationalReliefOrProtection = (national[1]?.share ?? 0) + (national[2]?.share ?? 0);
   const years = Object.keys(j.decisions_by_fy).sort();
+  // The judge's decisions by fiscal year up to the one shown, as a line under the figure (a running year would fall).
+  const decidedLine = years.filter((y) => Number(y) <= Number(fy)).slice(-6).map((y) => j.decisions_by_fy[y] ?? 0);
   const most = Math.max(1, ...years.map((y) => j.decisions_by_fy[y] ?? 0));
   const yearRows: BarRow[] = years.map((y) => ({
     key: y,
@@ -112,6 +115,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
           label={`Decided in FY${fy}`}
           icon={<GavelIcon weight="bold" />}
           value={formatInt(j.decisions)}
+          visual={decidedLine.length > 1 ? <Sparkline points={decidedLine} tone="neutral" surface="ink" className="mt-2 h-10" /> : undefined}
           note={`${j.rank === 1 ? `the most of the ${formatInt(judges.length)} judges` : `the ${ordinal(j.rank)} most of ${formatInt(judges.length)} judges`}, most at the ${courtName} court`}
         />{" "}
         {shares ? (

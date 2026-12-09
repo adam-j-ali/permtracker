@@ -13,6 +13,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { buttonVariants } from "@/components/ui/button";
+import { Sparkline } from "@/components/data/Sparkline";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
@@ -67,6 +68,8 @@ export default async function ImmigrationCourtsPage() {
   const decidedBefore = n.completed_by_fy[prev] ?? 0;
   const outcomes = outcomeRows(n.outcomes);
   const years = fiscalYears(n);
+  // The decided figure's history: the fiscal years up to the one shown (a year still running would draw a false fall).
+  const decidedLine = years.filter((y) => Number(y) <= doc.fy).slice(-6).map((y) => n.completed_by_fy[y] ?? 0);
   const most = Math.max(...years.map((y) => Math.max(n.received_by_fy[y] ?? 0, n.completed_by_fy[y] ?? 0)));
   const yearRows = (series: Record<string, number>, tone: BarRow["tone"]): BarRow[] =>
     years.map((y) => ({ key: y, label: `FY${y}`, value: series[y] ?? 0, text: formatInt(series[y] ?? 0), tone }));
@@ -119,6 +122,11 @@ export default async function ImmigrationCourtsPage() {
           label={`Decided in FY${fy}`}
           icon={<GavelIcon weight="bold" className="text-primary-text" />}
           value={formatInt(decided)}
+          visual={
+            decidedLine.length > 1 ? (
+              <Sparkline points={decidedLine} tone={decided >= decidedBefore ? "good" : "bad"} className="mt-2 h-10" />
+            ) : undefined
+          }
           trend={
             decidedBefore > 0
               ? {

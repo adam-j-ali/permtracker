@@ -43,3 +43,31 @@ export function behindLabel(cell: IvCell | null | undefined, asOf: string): stri
 
 /** A post's page address and name: one rule, shared with Convex (convex/lib/consularReport.ts). */
 export { postName, postSlug } from "@convex/lib/consularReport";
+
+/** One post's scheduled month in one category at one State update, as iv_scheduling stores it. */
+export interface SchedulingRow {
+  as_of: string;
+  post_key: string;
+  category: string;
+  month: string | null;
+}
+
+/**
+ * At each State update, how many posts the tool listed and how many were scheduling employment cases in that
+ * update's own month (monthsBehind 0, the rule behind today's "caught up" figure), oldest update first.
+ */
+export function caughtUpByReading(rows: readonly SchedulingRow[]): { asOf: string; caughtUp: number; listed: number }[] {
+  const by = new Map<string, { posts: Set<string>; caught: Set<string> }>();
+  for (const r of rows) {
+    let e = by.get(r.as_of);
+    if (!e) {
+      e = { posts: new Set(), caught: new Set() };
+      by.set(r.as_of, e);
+    }
+    e.posts.add(r.post_key);
+    if (r.category === "employment" && monthsBehind({ printed: "", month: r.month }, r.as_of) === 0) e.caught.add(r.post_key);
+  }
+  return [...by.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([asOf, e]) => ({ asOf, caughtUp: e.caught.size, listed: e.posts.size }));
+}
