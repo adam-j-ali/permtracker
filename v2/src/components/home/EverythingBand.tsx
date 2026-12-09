@@ -1,18 +1,5 @@
+import { Fragment } from "react";
 import Link from "next/link";
-import {
-  AirplaneTiltIcon,
-  ArrowRightIcon,
-  BriefcaseIcon,
-  CalendarDotsIcon,
-  ChartLineUpIcon,
-  CurrencyDollarIcon,
-  FilesIcon,
-  IdentificationCardIcon,
-  SealCheckIcon,
-
-} from "@phosphor-icons/react/ssr";
-
-import type { Icon } from "@phosphor-icons/react";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { HOME_WIDTH } from "@/components/home/homeWidth";
@@ -23,8 +10,6 @@ import { bulletinHeadline, dayMovesHeadline } from "@/lib/homeHeadlines";
 import type { BulletinMonth } from "@/lib/perm";
 import type { StepGroup } from "@/lib/reportedSummary";
 import { softFail } from "@/lib/softRead";
-import { OVERVIEW } from "@/lib/siteMap";
-import { cn } from "@/lib/utils";
 
 /**
  * The road, right after the homepage's first screen: one stop per step in the order a case meets them (the H-1B, the
@@ -59,71 +44,58 @@ export function bandCards(
   ].filter((c): c is BandCard => c !== null);
 }
 
-/** Each stop's name on the road and its picture. */
-export const STOP: Record<string, { name: string; Icon: Icon }> = {
-  h1b: { name: "H-1B", Icon: BriefcaseIcon },
-  pwd: { name: "Wage request", Icon: CurrencyDollarIcon },
-  perm: { name: "PERM", Icon: SealCheckIcon },
-  i140: { name: "I-140", Icon: FilesIcon },
-  bulletin: { name: "Visa bulletin", Icon: CalendarDotsIcon },
-  i485: { name: "I-485", Icon: IdentificationCardIcon },
-  consular: { name: "Consulate", Icon: AirplaneTiltIcon },
-  "uscis-day": { name: "USCIS today", Icon: ChartLineUpIcon },
+/** Each stop's name on the road. */
+export const STOP: Record<string, { name: string }> = {
+  h1b: { name: "H-1B" },
+  pwd: { name: "Wage request" },
+  perm: { name: "PERM" },
+  i140: { name: "I-140" },
+  bulletin: { name: "Visa bulletin" },
+  i485: { name: "I-485" },
+  consular: { name: "Consulate" },
+  "uscis-day": { name: "USCIS today" },
 };
 
-/** The roads beside the main one, and the pages every step shares. */
+/** The roads beside the main one, named once in a sentence under it; every other page is in the menu and search. */
 const BESIDE = [
-  { href: "/sponsor-finder", label: "Find a sponsor" },
-  { href: "/self-petition", label: "Self-petition (EB-1A, NIW)" },
-  { href: "/visa-bulletin/family", label: "Family-based" },
-  { href: "/immigration-courts", label: "Immigration court" },
-  { href: "/for-attorneys", label: "For professionals" },
-] as const;
-const SHARED = [
-  { href: "/uscis-case-status", label: "Check a USCIS receipt" },
-  { href: "/uscis-receipt-blocks", label: "Every receipt block" },
-  { href: "/after-perm", label: "The steps after PERM" },
-  { href: "/green-card-timelines", label: "People's own timelines" },
-  { href: OVERVIEW.href, label: "Every figure and calculator" },
+  { href: "/self-petition", label: "self-petition" },
+  { href: "/visa-bulletin/family", label: "family-based" },
+  { href: "/immigration-courts", label: "immigration court" },
+  { href: "/sponsor-finder", label: "finding a sponsor" },
 ] as const;
 
-function RoadStop({ card, n }: { card: BandCard; n: number }) {
-  const stop = STOP[card.key] ?? { name: card.h.label, Icon: ChartLineUpIcon };
-  const { Icon } = stop;
+/**
+ * One stop on the road: its name and what the figure counts on the left, the figure itself large on the right, its
+ * date and whose figure it is under that. The whole row opens the step's page; the line runs through its marker.
+ */
+function RoadStop({ card }: { card: BandCard }) {
+  const name = STOP[card.key]?.name ?? card.h.label;
+  const whose = card.h.kind === "official" ? "the agency's figure" : "our daily count";
   return (
-    <li className="relative flex min-w-0 flex-col gap-2 border-2 border-foreground bg-card p-3 sm:p-4 transition-shadow hover:shadow-hard-sm focus-within:shadow-hard-sm">
-      <span className="flex items-center gap-2">
-        <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center bg-foreground font-mono text-sm font-bold text-background">
-          {n}
-        </span>{" "}
-        <Icon aria-hidden="true" weight="bold" className="size-5 text-data-info-ink" />{" "}
-        <span className="font-heading text-lg font-bold leading-tight">
-          <KeepWhole>{stop.name}</KeepWhole>
-        </span>
-      </span>{" "}
-      <span className="font-mono text-xl font-bold tabular-nums leading-tight sm:text-2xl">{card.h.value}</span>{" "}
-      <span className="text-sm leading-snug">
-        <KeepWhole>{card.h.label}</KeepWhole>
-      </span>{" "}
-      <span className="text-sm text-soft">
-        <KeepWhole>{card.h.when}</KeepWhole>
-      </span>{" "}
-      {/* Whose figure it is, in words: the agency's own, or our daily count of its records (the information blue). */}
-      <span
-        className={cn(
-          "self-start px-1.5 py-0.5 text-xs font-semibold",
-          card.h.kind === "official" ? "border-2 border-border text-soft" : "bg-soft-info text-data-info-ink",
-        )}
-      >
-        {card.h.kind === "official" ? "The agency's figure" : "Our daily count"}
-      </span>{" "}
-      {/* The whole stop opens its page: the link's box covers the card, its words name where it goes. */}
+    <li className="relative">
       <Link
         href={card.h.href}
-        className="link mt-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold after:absolute after:inset-0 after:content-['']"
+        className="group relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 py-4 outline-offset-4 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-6 sm:py-5"
       >
-        <KeepWhole>{`${stop.name} page`}</KeepWhole>
-        <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
+        {/* The stop's marker on the line: an ink square, filled with the information blue while pointed at. */}
+        <span
+          aria-hidden="true"
+          className="relative z-10 mt-1.5 size-4 justify-self-center border-2 border-foreground bg-background transition-colors group-hover:bg-data-info group-focus-visible:bg-data-info sm:mt-2"
+        />
+        <span className="min-w-0">
+          <span className="block font-heading text-xl font-bold leading-tight underline-offset-4 group-hover:underline sm:text-2xl">
+            <KeepWhole>{name}</KeepWhole>
+          </span>{" "}
+          <span className="mt-1 block text-base leading-snug">
+            <KeepWhole>{card.h.label}</KeepWhole>
+          </span>
+        </span>{" "}
+        <span className="col-start-2 mt-2 sm:col-start-3 sm:row-start-1 sm:mt-0 sm:text-right">
+          <span className="block font-mono text-3xl font-bold tabular-nums leading-none sm:text-4xl">{card.h.value}</span>{" "}
+          <span className="mt-1.5 block text-sm text-soft">
+            <KeepWhole>{`${card.h.when}, ${whose}`}</KeepWhole>
+          </span>
+        </span>
       </Link>
     </li>
   );
@@ -151,44 +123,26 @@ export async function EverythingBand() {
           Where are you on the road?
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">
-          Tap your step. Each one shows its newest figure, dated, and opens its own page.
+          Each step&apos;s newest figure, in the order a case meets them. Tap yours to open it.
         </p>{" "}
-        {/* The road's order is the information: numbered stops, in rows of four on a wide screen and two on a phone. */}
-        <ol className="mt-8 grid grid-cols-2 gap-2 [&>*]:min-w-0 sm:gap-3 lg:grid-cols-4">
-          {cards.map((c, i) => (
-            <RoadStop key={c.key} card={c} n={i + 1} />
+        {/* The road's order is the information: one line runs down through every stop's marker. */}
+        <ol className="relative mt-8 max-w-4xl before:absolute before:bottom-6 before:left-[0.8125rem] before:top-6 before:w-[3px] before:bg-foreground sm:before:left-[1.0625rem]">
+          {cards.map((c) => (
+            <RoadStop key={c.key} card={c} />
           ))}
         </ol>{" "}
-        <div className="mt-8 grid grid-cols-1 gap-6 [&>*]:min-w-0 lg:grid-cols-2">
-          <nav aria-labelledby="home-beside-h">
-            <h3 id="home-beside-h" className="font-heading text-lg font-bold">
-              Beside the road
-            </h3>{" "}
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {BESIDE.map((b) => (
-                <li key={b.href}>
-                  <Link href={b.href} className="inline-flex min-h-11 items-center border-2 border-foreground bg-card px-3 text-sm font-semibold hover:bg-tint">
-                    <KeepWhole>{b.label}</KeepWhole>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>{" "}
-          <nav aria-labelledby="home-shared-h">
-            <h3 id="home-shared-h" className="font-heading text-lg font-bold">
-              Along the way
-            </h3>{" "}
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {SHARED.map((b) => (
-                <li key={b.href}>
-                  <Link href={b.href} className="inline-flex min-h-11 items-center border-2 border-border bg-card px-3 text-sm font-semibold hover:bg-tint">
-                    <KeepWhole>{b.label}</KeepWhole>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
+        <p className="mt-8 max-w-3xl text-base leading-relaxed">
+          Off the main road:{" "}
+          {BESIDE.map((b, i) => (
+            <Fragment key={b.href}>
+              <Link href={b.href} className="link">
+                {b.label}
+              </Link>
+              {i < BESIDE.length - 2 ? ", " : i === BESIDE.length - 2 ? " and " : "."}
+            </Fragment>
+          ))}{" "}
+          Anything else is a search away, from the box at the top of every page.
+        </p>
       </div>
     </section>
   );
