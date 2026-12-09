@@ -119,7 +119,7 @@ describe("the page", () => {
     await watching(t);
     const res = await open(t, 4);
     expect(res.status).toBe(303);
-    expect(res.headers.get("Location") ?? "").toMatch(/^https:\/\/permtracker\.app\/reviews\?rating=4&t=[A-Za-z0-9_%-]+#write$/);
+    expect(res.headers.get("Location") ?? "").toMatch(/^https:\/\/permtracker\.app\/reviews\?rating=4&from=alert-email&t=[A-Za-z0-9_%-]+#write$/);
     const [row] = await ratings(t);
     expect(row).toMatchObject({ email: EMAIL, caseNumber: CASE, score: 4 });
     expect(row!.clicks).toHaveLength(1);
