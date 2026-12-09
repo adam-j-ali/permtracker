@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BellRingingIcon, CalendarCheckIcon, PathIcon } from "@phosphor-icons/react/ssr";
+import { BellRingingIcon, CalendarCheckIcon, PathIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { buttonVariants } from "@/components/ui/button";
 import { SiteImage } from "@/components/ui/site-image";
@@ -8,9 +8,10 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 
 const GIVES = [
-  { icon: PathIcon, text: "Your whole road in one place, from the wage request to the card, and the step you're on.", tile: "bg-foreground text-background" },
+  { icon: PathIcon, text: "Your whole road in one place, from the wage request to the card, with what moved since you last looked.", tile: "bg-foreground text-background" },
   { icon: CalendarCheckIcon, text: "When each next step is likely, from the agencies' own times and people's reports.", tile: "bg-data-info text-white" },
   { icon: BellRingingIcon, text: "An email the day DOL or USCIS moves your case, your USCIS account's quiet updates too.", tile: "bg-foreground text-background" },
+  { icon: UsersThreeIcon, text: "Your spouse and children too, each on their own road, together in one household.", tile: "bg-foreground text-background" },
 ] as const;
 
 /**

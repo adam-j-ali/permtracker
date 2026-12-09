@@ -12,6 +12,7 @@ import { BarRows, StackedBar, type BarRow } from "@/components/data/BarRows";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
+import { buttonVariants } from "@/components/ui/button";
 import { FigurePlate } from "@/components/tools/FigurePlate";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
@@ -23,6 +24,8 @@ import { JUDGES_PATH } from "@/lib/eoirJudges";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { cn } from "@/lib/utils";
+import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { longDate } from "@convex/lib/months";
 
 // EOIR posts its case file once a month; the page is built from the stored figures and read again daily.
@@ -199,6 +202,21 @@ export default async function ImmigrationCourtsPage() {
           <p className="mt-2 text-base leading-relaxed">
             {`Judges decided ${formatInt(n.asylum.decided)} asylum applications in cases that ended in FY${fy}, and granted ${formatInt(n.asylum.granted)} of them (${formatShare(n.asylum.granted / n.asylum.decided)}). Withdrawn and abandoned applications aren't decisions, so they aren't counted.`}
           </p>
+        </section>
+      ) : null}{" "}
+      {HEARING_DATES_OPEN ? (
+        // A person's own hearing: the free account keeps its date and reminds them before it.
+        <section aria-labelledby="your-hearing-title" className="object mt-12 max-w-3xl p-5 sm:p-6">
+          <h2 id="your-hearing-title" className="font-heading text-xl font-bold">
+            Your own hearing
+          </h2>{" "}
+          <p className="mt-2 text-base leading-relaxed">
+            Add your hearing date to a free account, and we&apos;ll email you before it and put it on your calendar. We
+            never ask for your A-Number.
+          </p>{" "}
+          <Link href="/signup?side=waiting" className={cn(buttonVariants({ size: "lg" }), "mt-4 min-h-11")}>
+            Make a free account
+          </Link>
         </section>
       ) : null}{" "}
       <section aria-labelledby="how-title" className="mt-12 max-w-3xl">

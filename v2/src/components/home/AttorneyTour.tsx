@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
+import { CALENDAR_FEED_OPEN } from "@convex/lib/calendarTypes";
 import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
 import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { reminderDaysInWords } from "@convex/lib/userDefaults";
@@ -120,7 +121,9 @@ const SECTIONS: TourSection[] = [
     id: "calendar",
     short: "Calendar",
     title: "On your calendar, too",
-    lead: "Month, week, day and list views of every deadline, and each one sent to Google Calendar once you connect it.",
+    lead: CALENDAR_FEED_OPEN
+      ? "Month, week, day and list views of every deadline. Each one goes to Google Calendar once you connect it, or to any calendar app through your own private address."
+      : "Month, week, day and list views of every deadline, and each one sent to Google Calendar once you connect it.",
     facts: [
       "Each kind of deadline switched on or off",
       "Events move when a date changes",
