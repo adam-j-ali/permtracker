@@ -65,6 +65,7 @@ import {
 } from "./lib/deadlineEnforcementHelpers";
 import { MS_PER_DAY, daysBetween, emailStamp } from "./lib/time";
 import { countLiveCases } from "./lib/liveCases";
+import { ASYLUM_INTERVIEW_REMINDER_TYPE, asylumInterviewReminderDue } from "./lib/asylumInterview";
 
 /** Read notifications deleted per cleanup run; the hourly run takes the rest next time. */
 const NOTIFICATION_CLEANUP_BATCH = 1000;
@@ -198,6 +199,9 @@ export const getCasesNeedingReminders = internalQuery({
           if (notif.deadlineType === HEARING_REMINDER_TYPE && notif.deadlineDate) {
             existingKeys.add(`${caseDoc._id}:${HEARING_REMINDER_TYPE}:${notif.deadlineDate}:${notif.daysUntilDeadline}`);
           }
+          if (notif.deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE && notif.deadlineDate) {
+            existingKeys.add(`${caseDoc._id}:${ASYLUM_INTERVIEW_REMINDER_TYPE}:${notif.deadlineDate}:${notif.daysUntilDeadline}`);
+          }
         }
       }
 
@@ -269,6 +273,29 @@ export const getCasesNeedingReminders = internalQuery({
             userEmail,
             userPrefs,
           });
+        }
+      }
+
+      // An asylum case's interview (lib/asylumInterview.ts), like a hearing: keyed by its day, so a moved one is reminded again.
+      {
+        const today = getTodayInTimezone(userTz);
+        const daysUntil = asylumInterviewReminderDue(caseDoc, today, reminderDays.map(Number));
+        if (daysUntil !== null && caseDoc.asylumInterviewDate) {
+          const key = `${caseDoc._id}:${ASYLUM_INTERVIEW_REMINDER_TYPE}:${caseDoc.asylumInterviewDate}:${daysUntil}`;
+          if (!existingKeys.has(key)) {
+            existingKeys.add(key);
+            reminders.push({
+              userId: caseDoc.userId,
+              caseId: caseDoc._id,
+              deadlineType: ASYLUM_INTERVIEW_REMINDER_TYPE,
+              deadlineDate: caseDoc.asylumInterviewDate,
+              daysUntilDeadline: daysUntil,
+              employerName: caseDoc.employerName,
+              beneficiaryIdentifier: caseDoc.beneficiaryIdentifier ?? "",
+              userEmail,
+              userPrefs,
+            });
+          }
         }
       }
     }

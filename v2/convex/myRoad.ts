@@ -14,6 +14,10 @@ import { insertCaseByCreateRules, planCaseCreate } from "./cases";
 import { getCurrentUserId } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { FORM_WORDS, classifyRoadNumber } from "./lib/roadNumbers";
+import { CASE_BASES, caseBasisOf, type CaseBasis } from "./lib/perm/greenCard";
+import { firstStageOf } from "./lib/perm/statusCalculation";
+
+const caseBasisArg = v.union(...CASE_BASES.map((b) => v.literal(b)));
 
 /**
  * The person's own road, among their live cases that aren't the sample, a family member's or a duplicate: the one
@@ -34,14 +38,15 @@ export async function ownRoad(ctx: MutationCtx, userId: Id<"users">): Promise<Do
 }
 
 /** The person's own road, made empty when they have none, and marked as theirs when found unmarked. */
-async function ensureRoad(ctx: MutationCtx, userId: Id<"users">, by: string): Promise<Doc<"cases">> {
+async function ensureRoad(ctx: MutationCtx, userId: Id<"users">, by: string, basis?: CaseBasis): Promise<Doc<"cases">> {
   const found = await ownRoad(ctx, userId);
   if (found) {
     // The one case of their own, found: marked, so cases added later for anyone else never take its place.
     if (found.ownRoad !== true) await ctx.db.patch(found._id, { ownRoad: true });
     return found;
   }
-  const id = await insertCaseByCreateRules(ctx, userId, {}, planCaseCreate({}), by, { ownRoad: true });
+  const fields = basis && basis !== "employment" ? { caseBasis: basis } : {};
+  const id = await insertCaseByCreateRules(ctx, userId, fields, planCaseCreate(fields), by, { ownRoad: true });
   const made = await ctx.db.get(id);
   if (!made) throw new ConvexError("Your road couldn't be made just now. Try again in a minute.");
   return made;
@@ -52,13 +57,39 @@ async function ensureRoad(ctx: MutationCtx, userId: Id<"users">, by: string): Pr
  * filing dates, the employer, the category) on their own case page, and adds the number whenever they find it.
  */
 export const start = mutation({
-  args: {},
+  args: { basis: v.optional(caseBasisArg) },
   returns: v.object({ caseId: v.id("cases") }),
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
-    const road = await ensureRoad(ctx, userId, "myRoad.start");
+    const road = await ensureRoad(ctx, userId, "myRoad.start", args.basis);
     return { caseId: road._id };
+  },
+});
+
+/** The facts that put a road under way: any of them saved and its kind can no longer change. */
+const UNDER_WAY = [
+  "caseNumber", "pwdCaseNumber", "i130ReceiptNumber", "i140ReceiptNumber", "i485ReceiptNumber", "i589ReceiptNumber",
+  "pwdFilingDate", "eta9089FilingDate", "i130FilingDate", "i140FilingDate", "i485FilingDate", "i589FilingDate", "nvcReceivedDate",
+] as const;
+
+/**
+ * The kind of case the road is (a job, family, asylum), picked on the person's own case page. A case's kind is fixed
+ * once it's under way (basisChangeRefused); an empty road isn't yet, so its kind may still be picked.
+ */
+export const setBasis = mutation({
+  args: { basis: caseBasisArg },
+  returns: v.object({ ok: v.boolean(), message: v.string() }),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    const road = await ensureRoad(ctx, userId, "myRoad.setBasis", args.basis);
+    if (caseBasisOf(road) === args.basis) return { ok: true, message: "Saved." };
+    if (UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0)) {
+      return { ok: false, message: "Your road already has a step filled in, so its kind can't change. Remove those numbers and dates first." };
+    }
+    await ctx.db.patch(road._id, { caseBasis: args.basis, caseStatus: firstStageOf({ caseBasis: args.basis }), updatedAt: Date.now() });
+    return { ok: true, message: "Saved." };
   },
 });
 

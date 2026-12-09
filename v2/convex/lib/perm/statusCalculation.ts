@@ -39,6 +39,9 @@ export interface StatusCalculationInput extends GreenCardFields {
   rfiEntries?: Array<{ receivedDate?: string; responseSubmittedDate?: string }>;
   rfeEntries?: Array<{ receivedDate?: string; responseSubmittedDate?: string }>;
 
+  // An asylum case's I-589 (greenCard.ts ASYLUM_TEXT_FIELDS).
+  i589FilingDate?: string;
+
   // I-140 dates
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
@@ -268,10 +271,22 @@ function calculatePetitionStatus(input: StatusCalculationInput): AutoStatusResul
   return { caseStatus: 'i140', progressStatus: 'working' };
 }
 
+/**
+ * An asylum case's stage is the I-485 it walks to: working until the I-589 is filed, filed after, and the I-485's own
+ * stages once that's filed (greenCardStage). Its I-589 steps show on the person's case page, never as a stage.
+ */
+function calculateAsylumStatus(input: StatusCalculationInput): AutoStatusResult {
+  if (input.cardReceivedDate) return { caseStatus: 'complete', progressStatus: 'approved' };
+  const greenCard = greenCardStage(input);
+  if (greenCard) return greenCard;
+  return { caseStatus: 'i485', progressStatus: input.i589FilingDate ? 'filed' : 'working' };
+}
+
 /** The stage a new case starts in, by its road (greenCard.ts, caseRoadOf): the PWD, the I-140, or the I-130. */
 export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'>): CaseStatus {
   const road = caseRoadOf(c);
-  return road === 'family' ? 'i130' : road === 'petition' ? 'i140' : 'pwd';
+  // An asylum case walks to the I-485 (an asylee adjusts a year after the grant); its own steps are the I-589's.
+  return road === 'family' ? 'i130' : road === 'petition' ? 'i140' : road === 'asylum' ? 'i485' : 'pwd';
 }
 
 // ============================================================================
@@ -311,6 +326,7 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   const road = caseRoadOf(input);
   if (road === 'family') return calculateFamilyStatus(input);
   if (road === 'petition') return calculatePetitionStatus(input);
+  if (road === 'asylum') return calculateAsylumStatus(input);
 
   // -------------------------------------------------------------------------
   // 0. The green card arrived: the case is complete, whatever was left open

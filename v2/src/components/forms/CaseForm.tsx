@@ -171,10 +171,12 @@ const FORM_STAGES_BY_ROAD: Record<CaseRoad, readonly SectionName[]> = {
   perm: PERM_FORM_STAGES,
   petition: ["i140"],
   family: FAMILY_FORM_STAGES,
+  // Asylum is the person's own road (the case page), never a form a case manager makes; its green card steps follow.
+  asylum: ["greenCard"],
 };
 
 /** The section each road opens at. */
-const FIRST_SECTION: Record<CaseRoad, SectionName> = { perm: "pwd", petition: "i140", family: "i130" };
+const FIRST_SECTION: Record<CaseRoad, SectionName> = { perm: "pwd", petition: "i140", family: "i130", asylum: "greenCard" };
 
 /** The I-130 section's fields, so an error on one opens it. */
 const I130_FORM_FIELDS: ReadonlySet<string> = new Set([...I130_DATE_FIELDS, "i130ReceiptNumber", "familyCategory"]);

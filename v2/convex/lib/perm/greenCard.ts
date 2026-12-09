@@ -23,7 +23,7 @@ import type { CountryKey } from "./calculators/priorityDate";
  * What the green card rests on: an employer's PERM and I-140, or a relative's I-130 (8 CFR 204.1). Chosen once, when
  * the case is made. Family cases never count in an employment-based figure.
  */
-export const CASE_BASES = ["employment", "family"] as const;
+export const CASE_BASES = ["employment", "family", "asylum"] as const;
 export type CaseBasis = (typeof CASE_BASES)[number];
 
 /**
@@ -38,6 +38,7 @@ export const FAMILY_CASES_OPEN = true;
 export const CASE_BASIS_LABELS: Record<CaseBasis, string> = {
   employment: "Employment-based: PERM and the I-140",
   family: "Family-based: a relative's I-130",
+  asylum: "Asylum: the I-589, then the green card a year after it's granted",
 };
 
 export function isCaseBasis(value: unknown): value is CaseBasis {
@@ -46,7 +47,16 @@ export function isCaseBasis(value: unknown): value is CaseBasis {
 
 /** The case's basis. A case saved before the choice existed is employment-based: every case then was a PERM. */
 export function caseBasisOf(c: { caseBasis?: CaseBasis | null }): CaseBasis {
-  return c.caseBasis === "family" ? "family" : "employment";
+  return c.caseBasis === "family" || c.caseBasis === "asylum" ? c.caseBasis : "employment";
+}
+
+/**
+ * An asylum case (the I-589 at an asylum office): its dates, receipt and office are kept only as the Privacy Policy
+ * says (Dec 9 2026): shown on the person's own case, the work permit clock worked out from them, a reminder before the
+ * interview. Never in a public figure, never on the calendar, never an A-number.
+ */
+export function isAsylum(c: { caseBasis?: CaseBasis | null }): boolean {
+  return caseBasisOf(c) === "asylum";
 }
 
 export function isFamilyBased(c: { caseBasis?: CaseBasis | null }): boolean {
@@ -60,7 +70,7 @@ export function isFamilyBased(c: { caseBasis?: CaseBasis | null }): boolean {
  */
 export function basisChangeRefused(stored: { caseBasis?: CaseBasis | null }, sent: CaseBasis | null | undefined): string | null {
   if (sent === undefined || sent === null || caseBasisOf({ caseBasis: sent }) === caseBasisOf(stored)) return null;
-  return "A case's basis (employment or family) is chosen when the case is made and can't be changed. Add a new case instead.";
+  return "A case's basis (employment, family or asylum) is chosen when the case is made and can't be changed. Add a new case instead.";
 }
 
 // ============================================================================
@@ -70,6 +80,30 @@ export function basisChangeRefused(stored: { caseBasis?: CaseBasis | null }, sen
 /** The relative's petition, Form I-130: filed, its receipt notice, and USCIS's decision. */
 export const I130_DATE_FIELDS = ["i130FilingDate", "i130ReceiptDate", "i130ApprovalDate", "i130DenialDate"] as const;
 export type I130DateField = (typeof I130_DATE_FIELDS)[number];
+
+// ============================================================================
+// ASYLUM, AND TWO DETAILS OF THE LATER STEPS
+// ============================================================================
+
+/** An asylum case's days: the I-589 filed, the interview, the decision. */
+export const ASYLUM_DATE_FIELDS = ["i589FilingDate", "asylumInterviewDate", "asylumDecisionDate"] as const;
+
+/** Everything an asylum case keeps, each clearable on update: its days, the I-589's receipt and the asylum office. */
+export const ASYLUM_TEXT_FIELDS = [...ASYLUM_DATE_FIELDS, "i589ReceiptNumber", "asylumOffice"] as const;
+export type AsylumTextField = (typeof ASYLUM_TEXT_FIELDS)[number];
+
+/**
+ * The USCIS field office handling the I-485 (its code in src/lib/uscisOffices.json), used only to show that office's
+ * times and page; and the National Visa Center's case number, shown on the case and never looked up. Neither counts
+ * in a public figure.
+ */
+export const CASE_DETAIL_TEXT_FIELDS = ["i485FieldOffice", "nvcCaseNumber"] as const;
+export type CaseDetailTextField = (typeof CASE_DETAIL_TEXT_FIELDS)[number];
+
+/** An NVC case number: three letters (the post) and ten digits, as State prints it. */
+export function isNvcCaseNumber(value: string): boolean {
+  return /^[A-Z]{3}\d{10}$/.test(value);
+}
 
 // ============================================================================
 // THE PATH
@@ -437,7 +471,7 @@ const NO_LABOR_CERTIFICATION: ReadonlySet<EbCategory> = new Set(NO_LABOR_CERTIFI
  * labor certification keeps its PERM dates: they're hidden, and nothing reads them while hidden.
  */
 export function needsLaborCertification(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): boolean {
-  if (isFamilyBased(c)) return false;
+  if (isFamilyBased(c) || isAsylum(c)) return false;
   return !c.ebCategory || !NO_LABOR_CERTIFICATION.has(c.ebCategory);
 }
 
@@ -458,10 +492,11 @@ export function isSelfPetition(c: Pick<GreenCardFields, "caseBasis" | "ebCategor
  * What comes before the case's petition: a PERM ("perm"), nothing, the I-140 being the first step ("petition"), or a
  * relative's I-130 ("family"). Every place that shows, counts or calculates a case's steps reads this one answer.
  */
-export type CaseRoad = "perm" | "petition" | "family";
+export type CaseRoad = "perm" | "petition" | "family" | "asylum";
 
 export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">): CaseRoad {
   if (isFamilyBased(c)) return "family";
+  if (isAsylum(c)) return "asylum";
   return needsLaborCertification(c) ? "perm" : "petition";
 }
 

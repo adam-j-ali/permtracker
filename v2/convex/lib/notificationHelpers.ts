@@ -23,6 +23,7 @@ import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import type { CaseStatus } from "./perm/statusTypes";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 import type { RenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
+import { ASYLUM_INTERVIEW_LABEL } from "./asylumInterview";
 
 /** The most unread notifications counted for one user; a badge past it shows the cap. */
 export const UNREAD_COUNT_CAP = 1000;
@@ -71,6 +72,8 @@ export type DeadlineNotificationType =
   | "balca_request_due"
   // An immigration court hearing (lib/courtHearings.ts): a date the court set, reminded like a deadline
   | "court_hearing"
+  // An asylum case's interview (lib/asylumInterview.ts): a day the asylum office set, reminded like a hearing
+  | "asylum_interview"
   // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
   | RenewalDeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
@@ -155,7 +158,7 @@ export type DeadlineReminderSwitch =
  * the notification types): the RFE switch Settings showed until then is no longer read. A court hearing has no switch
  * of its own: its reminder follows the email switch and "Deadline reminders".
  */
-export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, "court_hearing">, DeadlineReminderSwitch> = {
+export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, "court_hearing" | "asylum_interview">, DeadlineReminderSwitch> = {
   pwd_expiration: "emailDeadlineReminderPwd",
   recruitment_window: "emailDeadlineReminderRecruitment",
   recruitment_window_closes: "emailDeadlineReminderRecruitment",
@@ -589,6 +592,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   denial_review_due: { noun: "Reconsideration or BALCA request", verb: "due" },
   balca_request_due: { noun: "BALCA request", verb: "due" },
   court_hearing: { noun: "Immigration court hearing", verb: "is" },
+  asylum_interview: { noun: ASYLUM_INTERVIEW_LABEL, verb: "is" },
   // An H-1B or H-2 case's dates, named as the central list names them (WORK_VISA_DEADLINE_LABELS)
   lca_filing_opens: { noun: "LCA filing", verb: "opens" },
   h1b_petition_filing_opens: { noun: "H-1B petition filing", verb: "opens" },
@@ -656,6 +660,8 @@ export function formatDeadlineType(
       return "Recruitment window closes";
     case "court_hearing":
       return HEARING_REMINDER_LABEL;
+    case "asylum_interview":
+      return ASYLUM_INTERVIEW_LABEL;
     default:
       return DEADLINE_LABELS[deadlineType] ?? deadlineType;
   }

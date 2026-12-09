@@ -195,6 +195,24 @@ export default function PrivacyPage() {
                 ask for your A-number, and none of this shows on any public page
               </li>{" "}
               <li>
+                <KeepWhole>
+                  {"For an asylum case, if you enter them: the day your I-589 was filed and its receipt number, " +
+                    "the asylum office, and the dates of your interview and the decision. We use them only to show " +
+                    "your case's steps, to work out your work permit clock, and to remind you before your " +
+                    "interview. We never ask for your A-number, and none of this shows on any public page"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
+                  {"The USCIS field office handling your I-485, if you choose it. We use it only to show you the " +
+                    "times USCIS posts for that office and to link that office's page on our site"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                Your National Visa Center case number, if you enter it. We show it on your case so you have it to hand.
+                We never look it up anywhere
+              </li>{" "}
+              <li>
                 Notes, and any documents you upload to a case. An uploaded file is
                 deleted when you delete it, its case or your account
               </li>{" "}

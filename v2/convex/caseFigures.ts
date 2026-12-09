@@ -1,7 +1,7 @@
 import { internalQuery } from "./_generated/server";
 import { v } from "convex/values";
 import { countsLaterDates, laterDates } from "./lib/countedCaseDates";
-import { i140CategoryFor, isFamilyBased, needsLaborCertification } from "./lib/perm/greenCard";
+import { i140CategoryFor, isAsylum, isFamilyBased, needsLaborCertification } from "./lib/perm/greenCard";
 
 /**
  * The dates on the saved cases of accounts that chose to count them in the public figures (Settings, "Count my cases
@@ -68,8 +68,8 @@ export const exportForMerge = internalQuery({
         .take(CASES_CAP - out.length);
       for (const c of cases) {
         // The onboarding sample isn't anyone's case, and a duplicate would count one case twice. A family case
-        // never counts in an employment figure.
-        if (c.isSample || c.duplicateOf !== undefined || isFamilyBased(c)) continue;
+        // never counts in an employment figure, and an asylum case in no public figure at all (the Privacy Policy).
+        if (c.isSample || c.duplicateOf !== undefined || isFamilyBased(c) || isAsylum(c)) continue;
         const perm = needsLaborCertification(c);
         const i140 = !c.ebCategory || i140CategoryFor(c.ebCategory) !== undefined;
         out.push({

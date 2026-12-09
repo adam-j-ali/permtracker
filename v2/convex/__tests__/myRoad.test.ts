@@ -81,3 +81,24 @@ describe("starting your road with no number", () => {
     await finishScheduledFunctions(t);
   });
 });
+
+describe("picking what your road rests on", () => {
+  it("starts an asylum road, and changes the kind only while the road is empty", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "asylum@example.com");
+    const { caseId } = await as(t, u).mutation(api.myRoad.start, { basis: "asylum" });
+    let [road] = await roadOf(t, u);
+    expect(road).toMatchObject({ _id: caseId, caseBasis: "asylum", caseStatus: "i485" });
+
+    expect(await as(t, u).mutation(api.myRoad.setBasis, { basis: "family" })).toMatchObject({ ok: true });
+    [road] = await roadOf(t, u);
+    expect(road).toMatchObject({ caseBasis: "family", caseStatus: "i130" });
+
+    await t.run(async (ctx) => ctx.db.patch(caseId, { i130FilingDate: "2026-01-05" }));
+    const refused = await as(t, u).mutation(api.myRoad.setBasis, { basis: "asylum" });
+    expect(refused.ok).toBe(false);
+    [road] = await roadOf(t, u);
+    expect(road!.caseBasis).toBe("family");
+    await finishScheduledFunctions(t);
+  });
+});

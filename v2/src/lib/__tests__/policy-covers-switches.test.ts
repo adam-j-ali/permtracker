@@ -329,3 +329,14 @@ describe("the pages the policy keeps out of search engines", () => {
     expect(page).toMatch(/robots: \{ index: false, follow: true \}/);
   });
 });
+
+describe("the case details the Privacy Policy names (Dec 9 2026)", () => {
+  // The schema keeps these fields; the page must name each before anyone can save one.
+  it.each([
+    ["an asylum case", passage("For an asylum case, if you enter them: the day your I-589 was filed", "remind you before your interview")],
+    ["the I-485 field office", phrase("The USCIS field office handling your I-485")],
+    ["the NVC case number", passage("Your National Visa Center case number", "We never look it up anywhere")],
+  ])("names %s", (_name, says) => {
+    expect(POLICY).toMatch(says);
+  });
+});

@@ -592,6 +592,16 @@ export default defineSchema({
     // and read only by the reminders and the person's calendar. No field holds an A-number.
     immigrationCourt: v.optional(v.string()),
     courtHearings: v.optional(v.array(courtHearingValidator)),
+    // An asylum case (convex/lib/perm/greenCard.ts ASYLUM_TEXT_FIELDS): the I-589 filed, its receipt, the asylum office,
+    // the interview and the decision, as the Privacy Policy names them (Dec 9 2026). No field holds an A-number.
+    i589FilingDate: v.optional(v.string()),
+    i589ReceiptNumber: v.optional(v.string()),
+    asylumOffice: v.optional(v.string()),
+    asylumInterviewDate: v.optional(v.string()),
+    asylumDecisionDate: v.optional(v.string()),
+    // The USCIS field office handling the I-485 (its code), and NVC's case number (CASE_DETAIL_TEXT_FIELDS).
+    i485FieldOffice: v.optional(v.string()),
+    nvcCaseNumber: v.optional(v.string()),
 
     // Organization & Metadata
     priorityLevel: v.union(

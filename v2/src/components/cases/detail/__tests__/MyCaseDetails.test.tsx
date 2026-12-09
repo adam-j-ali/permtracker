@@ -9,6 +9,7 @@ vi.mock("convex/react", () => ({
     if (name === "cases:update") return calls.update;
     if (name === "caseReceipts:watch") return calls.watchReceipt;
     if (name === "caseAlerts:watchMyCase") return calls.watchPerm;
+    if (name === "myRoad:setBasis") return async () => ({ ok: true, message: "Saved." });
     throw new Error(`unexpected mutation ${name}`);
   },
 }));
@@ -69,5 +70,17 @@ describe("a person's own case, edited as their road", () => {
     render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, caseNumber: "G-100-26059-671463", eta9089FilingDate: "2026-04-14" }} />);
     expect(screen.getByText("You're all caught up")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
+  });
+});
+
+describe("cleanValue for the new details", () => {
+  it("takes an NVC case number in any spacing, and refuses one of the wrong shape", async () => {
+    const { cleanValue } = await import("../MyCaseDetails");
+    expect(cleanValue({ field: "nvcCaseNumber", kind: "text" }, "mba 2026 123456")).toEqual({ ok: true, value: "MBA2026123456" });
+    expect(cleanValue({ field: "nvcCaseNumber", kind: "text" }, "12345").ok).toBe(false);
+  });
+  it("reads an I-589 receipt as a USCIS receipt, never a DOL case number", async () => {
+    const { cleanValue } = await import("../MyCaseDetails");
+    expect(cleanValue({ field: "i589ReceiptNumber", kind: "number" }, "zla 0000000000")).toEqual({ ok: true, value: "ZLA0000000000" });
   });
 });

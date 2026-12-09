@@ -91,3 +91,19 @@ describe("the details beside a step's number", () => {
     expect(withIt.total).toBe(without.total);
   });
 });
+
+describe("an asylum road", () => {
+  it("walks the I-589, then the I-485 and the card, with no line and no category", () => {
+    const r = myCaseRoad({ caseBasis: "asylum", i589FilingDate: "2026-03-01", asylumOffice: "newark" });
+    expect(r.steps.map((s) => s.key)).toEqual(["asylum", "adjustment", "card"]);
+    expect(r.steps[0]).toMatchObject({ state: "now", title: "Asylum (I-589)" });
+    expect(r.about.map((f) => f.field)).toEqual(["caseBasis", "countryOfBirth"]);
+    expect(r.steps.find((s) => s.key === "adjustment")?.numbers.map((n) => n.field)).toContain("i485FieldOffice");
+  });
+
+  it("asks for the I-589's receipt without promising a USCIS alert it doesn't run", () => {
+    const r = myCaseRoad({ caseBasis: "asylum", countryOfBirth: "VE" });
+    expect(r.ask).toMatchObject({ field: "i589ReceiptNumber" });
+    expect(r.ask?.help).not.toMatch(/email/);
+  });
+});

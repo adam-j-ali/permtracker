@@ -32,6 +32,11 @@ import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_P
 import { cn } from "@/lib/utils";
 import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
 import { postNameFromSlug, useConsularPosts } from "@/lib/consular/useConsularPosts";
+import { isNvcCaseNumber } from "@convex/lib/perm/greenCard";
+import { easternDay } from "@convex/lib/time";
+import { asylumClock } from "@/lib/asylumClock";
+import { BASIS_CHOICES } from "@/lib/myCase/choices";
+import { isCenter, officeByCode, officeHref, officePlace, USCIS_OFFICES } from "@/lib/uscisOffices";
 
 const CONTROL =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -42,9 +47,13 @@ const RECEIPT_FIELDS = new Set<string>(CASE_RECEIPT_FIELDS.map((f) => f.field));
 export function cleanValue(f: Pick<MyCaseField, "field" | "kind">, raw: string): { ok: true; value: string } | { ok: false; message: string } {
   const typed = raw.trim();
   if (!typed) return { ok: false, message: "Type a value first." };
+  if (f.field === "nvcCaseNumber") {
+    const tight = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return isNvcCaseNumber(tight) ? { ok: true, value: tight } : { ok: false, message: "An NVC case number is three letters and ten digits, like MBA2026123456." };
+  }
   if (f.kind === "text") return typed.length <= 200 ? { ok: true, value: typed } : { ok: false, message: "That's longer than 200 characters." };
   if (f.kind !== "number") return { ok: true, value: typed };
-  if (RECEIPT_FIELDS.has(f.field)) {
+  if (RECEIPT_FIELDS.has(f.field) || f.field.endsWith("ReceiptNumber")) {
     const tight = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
     return /^[A-Z]{3}\d{10}$/.test(tight) ? { ok: true, value: tight } : { ok: false, message: "A USCIS receipt is three letters and ten digits, like IOE0000000000." };
   }
@@ -65,6 +74,11 @@ function shown(f: Pick<MyCaseField, "kind" | "value"> & { field?: string }): str
   if (f.kind === "category") return (EB_CATEGORY_LABELS as Record<string, string>)[f.value] ?? f.value;
   if (f.kind === "path") return f.value === "adjustment" ? "In the US (I-485)" : f.value === "consular" ? "At a consulate" : f.value;
   if (f.kind === "yesno") return f.value === "yes" ? "Yes" : "No";
+  if (f.kind === "basis") return BASIS_CHOICES.find((b) => b.value === f.value)?.label ?? "Through a job";
+  if (f.kind === "office") {
+    const office = officeByCode(f.value);
+    return office ? officePlace(office) : f.value;
+  }
   if (f.kind === "post") return postNameFromSlug(f.value);
   if (f.kind === "choice" && "field" in f) return choiceLabel(String(f.field), f.value);
   return f.value;
@@ -83,6 +97,7 @@ function forUpdate(f: Pick<MyCaseField, "kind">, saved: string | null): string |
 /** Saving one field: the case's own update, then a new number's alert, as adding it anywhere else starts one. */
 function useSaveField(caseId: Id<"cases">) {
   const update = useMutation(api.cases.update);
+  const setBasis = useMutation(api.myRoad.setBasis);
   const watchReceipt = useMutation(api.caseReceipts.watch);
   const watchPerm = useMutation(api.caseAlerts.watchMyCase);
   return async (f: Pick<MyCaseField, "field" | "kind" | "value">, next: string | null): Promise<{ error: string | null; alerted: boolean }> => {
@@ -93,6 +108,10 @@ function useSaveField(caseId: Id<"cases">) {
       saved = clean.value;
     }
     try {
+      if (f.kind === "basis") {
+        const r = await setBasis({ basis: (saved ?? "employment") as "employment" | "family" | "asylum" });
+        return { error: r.ok ? null : r.message, alerted: false };
+      }
       await update({ id: caseId, [f.field]: forUpdate(f, saved) } as Parameters<typeof update>[0]);
     } catch (e) {
       const msg = e instanceof Error ? e.message.replace(/^.*?ConvexError:\s*/s, "").split("\n")[0] : "";
@@ -115,6 +134,9 @@ function useSaveField(caseId: Id<"cases">) {
     return { error: null, alerted };
   };
 }
+
+/** The field offices an I-485 can sit at: every USCIS office but the centers that decide on paper. */
+const FIELD_OFFICES = USCIS_OFFICES.filter((o) => !isCenter(o)).slice().sort((a, b) => officePlace(a).localeCompare(officePlace(b)));
 
 const YES_NO = [
   { value: "yes", label: "Yes" },
@@ -173,9 +195,20 @@ function FieldInput({
         aria-describedby={describedBy}
       />
     );
+  if (f.kind === "office")
+    return (
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
+        <option value="">Choose one</option>
+        {FIELD_OFFICES.map((o) => (
+          <option key={o.code} value={o.code}>
+            {officePlace(o)}
+          </option>
+        ))}
+      </select>
+    );
   if (f.kind === "post") return <PostSelect id={id} value={value} onChange={onChange} className={cls} describedBy={describedBy} autoFocus={autoFocus} />;
-  if (f.kind === "choice" || f.kind === "yesno") {
-    const choices = f.kind === "yesno" ? YES_NO : MY_CASE_CHOICES[f.field ?? ""] ?? [];
+  if (f.kind === "choice" || f.kind === "yesno" || f.kind === "basis") {
+    const choices = f.kind === "yesno" ? YES_NO : f.kind === "basis" ? BASIS_CHOICES : MY_CASE_CHOICES[f.field ?? ""] ?? [];
     return (
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
         <option value="">Choose one</option>
@@ -281,7 +314,7 @@ function FieldEditor({ caseId, f, onDone: close }: { caseId: Id<"cases">; f: MyC
         <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={onDone} disabled={busy}>
           Cancel
         </Button>{" "}
-        {f.value && f.kind !== "yesno" ? (
+        {f.value && f.kind !== "yesno" && f.kind !== "basis" ? (
           <Button type="button" variant="ghost" size="sm" className="ml-auto min-h-11 text-data-bad-ink" onClick={() => void run(null)} disabled={busy}>
             Remove
           </Button>
@@ -609,10 +642,51 @@ function RoadStep({
             </Link>
           </p>
         ) : null}{" "}
-        {step.state === "now" || expanded ? <div id={panelId}>{tiles}</div> : null}
+        {step.state === "now" || expanded ? <div id={panelId}>{tiles}</div> : null}{" "}
+        <StepExtra step={step} />
       </div>
     </li>
   );
+}
+
+/**
+ * What a step's own facts add: the asylum work permit clock from the I-589's filing day (src/lib/asylumClock.ts, the
+ * same rule as /tools/asylum-clock) while it's undecided, and the field office's page once one is picked.
+ */
+function StepExtra({ step }: { step: MyRoadStep }) {
+  const valueOf = (field: string) => [...step.numbers, ...step.dates].find((f) => f.field === field)?.value ?? null;
+  if (step.key === "asylum") {
+    const filed = valueOf("i589FilingDate");
+    if (!filed || valueOf("asylumDecisionDate")) return null;
+    const clock = asylumClock({ filedOn: filed, today: easternDay() });
+    if (clock.error || !clock.applyOn) return null;
+    return (
+      <p className="mt-3 text-base leading-relaxed">
+        <KeepWhole>
+          {clock.canApplyNow
+            ? "You can apply for your work permit now, on Form I-765 under (c)(8)."
+            : `You can apply for your work permit from ${longDate(clock.applyOn) ?? clock.applyOn}, if nothing stops the clock.`}
+        </KeepWhole>{" "}
+        <Link href="/tools/asylum-clock" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+          How the clock counts <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+        </Link>
+      </p>
+    );
+  }
+  if (step.key === "adjustment") {
+    const code = valueOf("i485FieldOffice");
+    const href = code ? officeHref(code) : null;
+    const office = code ? officeByCode(code) : undefined;
+    if (!href || !office) return null;
+    return (
+      <p className="mt-3 text-base">
+        <Link href={href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+          <KeepWhole>{`I-485s at ${office.name}: USCIS's own figures`}</KeepWhole> <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+        </Link>
+      </p>
+    );
+  }
+  return null;
 }
 
 /** A saved fact as a tile (its label small, its value large), or, missing, a dashed tile that adds it. */

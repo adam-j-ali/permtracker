@@ -9,7 +9,7 @@
  */
 
 import * as React from "react";
-import { ArrowRightIcon, BriefcaseIcon, UsersThreeIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, BriefcaseIcon, ShieldIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
 import { keepWhole } from "@/components/ui/keep-whole";
 import { STAGE_VISUALS } from "@/components/status/stage-visuals";
@@ -19,17 +19,19 @@ import { CASE_BASIS_LABELS, caseBasisOf, type CaseBasis } from "@/lib/perm";
 const BASIS_STEPS: Record<CaseBasis, readonly string[]> = {
   employment: ["PWD", "Recruitment", "ETA 9089", "I-140", "Green card"],
   family: ["I-130", "Visa bulletin, if a preference", "Green card"],
+  asylum: ["I-589", "Interview", "Decision", "Green card"],
 };
 
 const BASIS_NOTE: Record<CaseBasis, string> = {
   employment: "An employer sponsors the green card through PERM, or files the I-140 directly.",
   family: "A US citizen or green card holder files for a relative: a spouse, child, parent, brother or sister.",
+  asylum: "The person asked for asylum on Form I-589, and adjusts to a green card a year after it's granted.",
 };
 
-const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = { employment: BriefcaseIcon, family: UsersThreeIcon };
+const BASIS_ICON: Record<CaseBasis, typeof BriefcaseIcon> = { employment: BriefcaseIcon, family: UsersThreeIcon, asylum: ShieldIcon };
 
 /** The stage colour each road is drawn in: its first stage's. */
-const BASIS_STAGE = { employment: "pwd", family: "i130" } as const;
+const BASIS_STAGE = { employment: "pwd", family: "i130", asylum: "i485" } as const;
 
 export interface CaseBasisChoiceProps {
   mode: "add" | "edit";
@@ -47,7 +49,7 @@ export function CaseBasisChoice({ mode, basis, onPick }: CaseBasisChoiceProps) {
       <p className="flex items-center gap-2 text-sm" data-testid="case-basis">
         <Icon aria-hidden="true" className={cn("size-5 shrink-0", STAGE_VISUALS[BASIS_STAGE[chosen]].ink)} weight="bold" />
         <span>
-          <span className="font-semibold">{chosen === "family" ? "Family-based case." : "Employment-based case."}</span>{" "}
+          <span className="font-semibold">{chosen === "family" ? "Family-based case." : chosen === "asylum" ? "Asylum case." : "Employment-based case."}</span>{" "}
           <span className="text-soft">Chosen when the case was made.</span>
         </span>
       </p>

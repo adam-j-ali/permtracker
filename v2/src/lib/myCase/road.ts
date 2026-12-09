@@ -10,7 +10,7 @@ import type { MyCaseField, MyCaseFieldKind } from "./fields";
 export type RoadState = "done" | "now" | "ahead";
 
 export interface MyRoadStep {
-  key: "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card";
+  key: "asylum" | "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card";
   title: string;
   state: RoadState;
   numbers: MyCaseField[];
@@ -39,6 +39,7 @@ type CaseLike = Record<string, unknown>;
 
 /** The fact that marks each step finished. */
 export const END: Record<MyRoadStep["key"], string> = {
+  asylum: "asylumDecisionDate",
   pwd: "pwdDeterminationDate",
   perm: "eta9089CertificationDate",
   petition: "i140ApprovalDate",
@@ -58,21 +59,32 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
     return typeof v === "string" && v.trim() !== "" ? v : null;
   };
   const one = (field: string, kind: MyCaseFieldKind, name: string = label(field)): MyCaseField => ({ field, label: name, kind, value: val(field) });
-  const basis = (c.caseBasis as "employment" | "family" | null | undefined) ?? null;
+  const basis = (c.caseBasis as "employment" | "family" | "asylum" | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
   const road = caseRoadOf(pick);
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
-  const path = val("greenCardPath");
+  // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
+  const asylum = road === "asylum";
+  const path = asylum ? "adjustment" : val("greenCardPath");
 
   const about: MyCaseField[] = [
-    ...(road === "family" ? [] : [one("ebCategory", "category", "Category")]),
+    // What the green card rests on: picked while the road is still empty (myRoad.setBasis), shown after.
+    one("caseBasis", "basis", "Kind of case"),
+    ...(road === "family" || asylum ? [] : [one("ebCategory", "category", "Category")]),
     one("countryOfBirth", "country", "Born in"),
     // The country the case is charged to, when it isn't the country of birth (a spouse's, for example).
-    one("chargeabilityCountry", "country", "Charged to"),
-    one("greenCardPath", "path", "Path"),
+    ...(asylum ? [] : [one("chargeabilityCountry", "country", "Charged to"), one("greenCardPath", "path", "Path")]),
   ];
 
   const steps: Omit<MyRoadStep, "state">[] = [];
+  if (asylum) {
+    steps.push({
+      key: "asylum",
+      title: "Asylum (I-589)",
+      numbers: [one("i589ReceiptNumber", "number", "I-589 receipt number"), one("asylumOffice", "choice", "Asylum office")],
+      dates: [one("i589FilingDate", "date", "Filed"), one("asylumInterviewDate", "date", "Interview"), one("asylumDecisionDate", "date", "Decided")],
+    });
+  }
   if (road === "perm") {
     steps.push({
       key: "pwd",
@@ -88,7 +100,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
       dates: [one("eta9089FilingDate", "date", "Filed"), one("eta9089CertificationDate", "date", "Certified")],
     });
   }
-  steps.push(
+  if (!asylum) steps.push(
     road === "family"
       ? {
           key: "petition",
@@ -107,7 +119,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
           dates: [one("i140FilingDate", "date", "Filed"), one("i140ApprovalDate", "date", "Approved")],
         },
   );
-  if (road !== "family") {
+  if (road !== "family" && !asylum) {
     // The wait for the person's date to be current in the visa bulletin: no number or date of its own.
     steps.push({ key: "line", title: "Your place in line", numbers: [], dates: [] });
   }
@@ -119,6 +131,8 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
         one("i485ReceiptNumber", "number", "I-485 receipt number"),
         one("eadReceiptNumber", "number", "Work permit receipt number"),
         one("apReceiptNumber", "number", "Travel document receipt number"),
+        // Which field office has the case: its posted times and its page on the site (Privacy Policy, Dec 9 2026).
+        one("i485FieldOffice", "office", "Field office"),
       ],
       dates: [
         one("i485FilingDate", "date", "Filed"),
@@ -134,7 +148,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
     steps.push({
       key: "consulate",
       title: "The consulate",
-      numbers: [one("consularPost", "post", "Consulate")],
+      numbers: [one("consularPost", "post", "Consulate"), one("nvcCaseNumber", "text", "NVC case number")],
       dates: [
         one("nvcReceivedDate", "date", "NVC case created"),
         one("nvcWelcomeLetterDate", "date", "Welcome letter"),
@@ -179,7 +193,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
   // on, its number and the day it was filed.
   const known = [
-    ...about.filter((f) => f.field !== "chargeabilityCountry" && (f.field !== "greenCardPath" || petitionDone || !!path)),
+    ...about.filter((f) => f.field !== "chargeabilityCountry" && f.field !== "caseBasis" && (f.field !== "greenCardPath" || petitionDone || !!path)),
     ...placed.flatMap((s) => {
       if (s.state === "done") return s.dates.filter((d) => d.field === END[s.key]);
       if (s.state === "now") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== END[s.key])];
@@ -221,9 +235,12 @@ function nextAsk({ about, now, needsPath, form, skip }: { about: MyCaseField[]; 
       field: number.field,
       kind: "number",
       question: `What's your ${number.label}?`,
-      help: receipt
-        ? "Three letters and ten digits, at the top of your I-797 notice. We'll email you when USCIS moves it."
-        : "It's on the filing receipt your attorney or employer has. We'll email you when DOL moves it.",
+      help:
+        number.field === "i589ReceiptNumber"
+          ? "Three letters and ten digits, at the top of your I-797C receipt notice."
+          : receipt
+            ? "Three letters and ten digits, at the top of your I-797 notice. We'll email you when USCIS moves it."
+            : "It's on the filing receipt your attorney or employer has. We'll email you when DOL moves it.",
       step: now.title,
     };
   }

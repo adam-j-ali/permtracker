@@ -84,7 +84,9 @@ const EMPLOYMENT_STAGES: readonly CaseStatus[] = ["pwd", "recruitment", "eta9089
 const FAMILY_STAGES: readonly CaseStatus[] = ["i130", "i485", "consular", "complete", "closed"];
 /** A case whose category needs no labor certification starts at its I-140. */
 const PETITION_STAGES: readonly CaseStatus[] = ["i140", "i485", "consular", "complete", "closed"];
-const STAGES_BY_ROAD: Record<CaseRoad, readonly CaseStatus[]> = { perm: EMPLOYMENT_STAGES, petition: PETITION_STAGES, family: FAMILY_STAGES };
+/** An asylum case's stage is the I-485 it walks to (its own steps are the I-589's, on the case page). */
+const ASYLUM_STAGES: readonly CaseStatus[] = ["i485", "complete", "closed"];
+const STAGES_BY_ROAD: Record<CaseRoad, readonly CaseStatus[]> = { perm: EMPLOYMENT_STAGES, petition: PETITION_STAGES, family: FAMILY_STAGES, asylum: ASYLUM_STAGES };
 
 function caseStatusOptions(road: CaseRoad) {
   return STAGES_BY_ROAD[road].map((value) => ({

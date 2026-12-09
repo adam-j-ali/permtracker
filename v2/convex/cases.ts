@@ -24,6 +24,10 @@ import { validateCase, mapToValidatorFormat, calculateAutoStatus, firstStageOf, 
 import {
   GREEN_CARD_TEXT_FIELDS,
   basisChangeRefused,
+  ASYLUM_TEXT_FIELDS,
+  CASE_DETAIL_TEXT_FIELDS,
+  type AsylumTextField,
+  type CaseDetailTextField,
   i140CategoryFor,
   type CaseBasis,
   type EbCategory,
@@ -337,6 +341,12 @@ const greenCardClearables = Object.fromEntries(GREEN_CARD_TEXT_FIELDS.map((f) =>
   typeof clearableText
 >;
 
+/** An asylum case's fields and the two later-step details (lib/perm/greenCard.ts), each clearable on update. */
+const caseDetailClearables = Object.fromEntries([...ASYLUM_TEXT_FIELDS, ...CASE_DETAIL_TEXT_FIELDS].map((f) => [f, clearableText])) as Record<
+  AsylumTextField | CaseDetailTextField,
+  typeof clearableText
+>;
+
 /** The H-1B and H-2 fields (lib/perm/workVisa.ts), each clearable on update; the kind clears back to the green card. */
 const workVisaClearables = {
   ...(Object.fromEntries(WORK_VISA_TEXT_FIELDS.map((f) => [f, clearableText])) as Record<WorkVisaTextField, typeof clearableText>),
@@ -394,6 +404,7 @@ const caseUpdateArgs = {
   jobDescription: clearableText,
   jobDescriptionPositionTitle: clearableText,
   ...greenCardClearables,
+  ...caseDetailClearables,
   ...workVisaClearables,
   greenCardPath: v.optional(v.union(...caseTable.fields.greenCardPath.members, v.null())),
   ebCategory: v.optional(v.union(...caseTable.fields.ebCategory.members, v.null())),

@@ -9,7 +9,7 @@ import { caseRoadOf, isEbCategory, petitionFormOf, type CaseRoad, type CaseStatu
 import { ROAD } from "@/lib/road";
 import { officialWindow, type EstimateCaseDates, type StepFiguresPayload } from "./caseStepEstimates";
 
-export type CaseRoadStepId = "pwd" | "recruitment" | "perm" | "i130" | "i140" | "visa" | "i485" | "consular" | "card";
+export type CaseRoadStepId = "pwd" | "recruitment" | "perm" | "i130" | "asylum" | "i140" | "visa" | "i485" | "consular" | "card";
 export type RoadStepState = "done" | "now" | "ahead" | "stopped";
 
 export interface RoadEvent {
@@ -29,7 +29,7 @@ export interface RoadViewStep {
 /** The case fields the road reads, as the case page holds them: every date "YYYY-MM-DD" or missing, the rest ignored. */
 export interface RoadCase {
   caseStatus: CaseStatus;
-  caseBasis?: "employment" | "family" | null;
+  caseBasis?: "employment" | "family" | "asylum" | null;
   ebCategory?: string | null;
   greenCardPath?: "adjustment" | "consular" | null;
   [field: string]: unknown;
@@ -44,6 +44,7 @@ const dateOf = (c: RoadCase, field: string): string | null => {
 const NAMES: Record<CaseRoadStepId, string> = {
   ...(Object.fromEntries(ROAD.map((s) => [s.id, s.menu])) as Record<(typeof ROAD)[number]["id"], string>),
   i130: "I-130",
+  asylum: "Asylum (I-589)",
   card: "Green card",
 };
 
@@ -58,6 +59,7 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   ],
   perm: [["eta9089FilingDate", "PERM filed"], ["eta9089CertificationDate", "PERM certified"]],
   i130: [["i130FilingDate", "I-130 filed"], ["i130ApprovalDate", "I-130 approved"], ["i130DenialDate", "I-130 denied"]],
+  asylum: [["i589FilingDate", "I-589 filed"], ["asylumInterviewDate", "Asylum interview"], ["asylumDecisionDate", "Asylum decided"]],
   i140: [["i140FilingDate", "I-140 filed"], ["i140ApprovalDate", "I-140 approved"]],
   visa: [],
   i485: [
@@ -99,6 +101,8 @@ const ROADS: Record<CaseRoad, readonly CaseRoadStepId[]> = {
   perm: [...ROAD_IDS, "card"],
   petition: [...from("i140"), "card"],
   family: ["i130", ...from("visa"), "card"],
+  // An asylee adjusts in the US a year after the grant, with no visa bulletin wait and no consulate.
+  asylum: ["asylum", "i485", "card"],
 };
 
 /** The step a case's computed stage is on. */
@@ -131,8 +135,10 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const form = petitionFormOf(category);
   const named = (id: CaseRoadStepId, words: string) => (id === "i140" ? words.replace("I-140", form) : words);
   const finalStep: CaseRoadStepId = c.greenCardPath === "consular" ? "consular" : "i485";
-  const steps = ROADS[road].map((id) => (id === "i485" ? finalStep : id));
-  const at = stepOfStatus(c, finalStep);
+  const steps = ROADS[road].map((id) => (id === "i485" && road !== "asylum" ? finalStep : id));
+  const status = stepOfStatus(c, finalStep);
+  // An asylum case is at its I-589 until the I-485 is filed (its stage reads the I-485 it walks to).
+  const at = road === "asylum" && status === "i485" && !dateOf(c, "i485FilingDate") ? "asylum" : status;
   const stoppedAt = steps.find((id) => DENIED[id] && dateOf(c, DENIED[id]!)) ?? null;
   const nowIndex = at === "done" ? steps.length : at === "closed" ? -1 : steps.indexOf(at);
   return steps.map((id, i) => {

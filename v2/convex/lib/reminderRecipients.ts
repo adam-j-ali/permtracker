@@ -14,6 +14,7 @@ import { emailsDeadlineReminder, type UserNotificationPrefs } from "./notificati
 import { HEARING_REMINDER_TYPE } from "./courtHearings";
 import { keyedHash, type TokenPurpose } from "./unsubscribeToken";
 import { MS_PER_DAY } from "./time";
+import { ASYLUM_INTERVIEW_REMINDER_TYPE } from "./asylumInterview";
 
 /** The longest address SMTP allows. */
 export const RECIPIENT_EMAIL_MAX = 254;
@@ -275,6 +276,8 @@ export function copiesByCase(reminders: readonly CopyInput[]): Map<string, CopyI
   for (const r of reminders) {
     // A court hearing is reminded to the account alone: the Privacy Policy names no other use (lib/courtHearings.ts).
     if (r.deadlineType === HEARING_REMINDER_TYPE) continue;
+    // So is an asylum interview (lib/asylumInterview.ts).
+    if (r.deadlineType === ASYLUM_INTERVIEW_REMINDER_TYPE) continue;
     if (!emailsDeadlineReminder(r.deadlineType, r.userPrefs)) continue;
     const items = out.get(r.caseId) ?? [];
     items.push({
