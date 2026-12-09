@@ -1545,8 +1545,8 @@ export default function PrivacyPage() {
               <PlusIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 transition-transform group-open:rotate-45 motion-reduce:transition-none" />
             </summary>{" "}
             <p className="text-soft leading-relaxed">
-              You may optionally connect your Google Calendar to sync PERM
-              deadlines, and the green card appointments you enter, as calendar events.
+              You may optionally connect your Google Calendar to sync your cases&apos; deadlines (a green card
+              case&apos;s, or an H-1B or H-2 case&apos;s), and the green card appointments you enter, as calendar events.
             </p>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
               <li>

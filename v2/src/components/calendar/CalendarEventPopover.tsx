@@ -249,7 +249,14 @@ export function CalendarEventPopover({
                 className="flex items-center gap-2"
               >
                 <span className="text-sm text-muted-foreground w-20">Status:</span>
-                <CaseStatusBadge status={caseData.caseStatus} />
+                {/* An H-1B or H-2 date's case has no PERM stage: its badge names the kind of case. */}
+                {event.stage === "workVisa" ? (
+                  <span className="border-2 border-foreground bg-foreground px-2 py-0.5 text-xs font-semibold text-background">
+                    {keepWhole("H-1B or H-2")}
+                  </span>
+                ) : (
+                  <CaseStatusBadge status={caseData.caseStatus} />
+                )}
               </div>
             )}
 

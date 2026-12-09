@@ -98,9 +98,8 @@ export function WorkVisaOverview({ caseId, kind, caseData, today }: WorkVisaOver
         <h2 id="work-visa-ahead" className="font-heading text-xl font-bold">
           {keepWhole(`What's ahead on this ${name} case`)}
         </h2>{" "}
-        {/* Until these dates join the reminder emails and the calendars, say so where they're read. */}
         <p className="mt-2 text-sm text-soft">
-          {keepWhole("These dates show here and on your case list. Reminder emails and calendars for them are coming soon.")}
+          {keepWhole("Each one is on your calendar, and a reminder email comes before it.")}
         </p>{" "}
         {ahead.length === 0 ? (
           <p className="mt-3 text-soft">

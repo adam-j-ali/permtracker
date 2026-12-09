@@ -1,6 +1,7 @@
 
 "use client";
 
+import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { useMemo, useState, useEffect } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
@@ -322,6 +323,7 @@ function CaseManagerCalendar() {
           onShowCompletedChange={setShowCompleted}
           showClosed={showClosed}
           onShowClosedChange={setShowClosed}
+          hasWorkVisa={(calendarCases ?? []).some((c) => caseTypeOf(c) !== "green-card")}
         />
       </div>
 

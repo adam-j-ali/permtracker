@@ -61,6 +61,8 @@ export interface CalendarFiltersProps {
   onShowCompletedChange: (value: boolean) => void;
   /** Whether to show closed/archived cases */
   showClosed: boolean;
+  /** Whether the account has an H-1B or H-2 case: their filters and legend entry show only then. */
+  hasWorkVisa?: boolean;
   /** Callback when showClosed changes */
   onShowClosedChange: (value: boolean) => void;
 }
@@ -174,7 +176,10 @@ export function CalendarFilters({
   onShowCompletedChange,
   showClosed,
   onShowClosedChange,
+  hasWorkVisa = false,
 }: CalendarFiltersProps) {
+  // An account with no H-1B or H-2 case never sees their twelve date kinds.
+  const groups = hasWorkVisa ? DEADLINE_TYPE_GROUPS : DEADLINE_TYPE_GROUPS.filter((g) => g.stage !== WORK_VISA_STAGE_NAME);
   // State for modal and filter expansion
   const [isCaseModalOpen, setIsCaseModalOpen] = React.useState(false);
   const [isFiltersExpanded, setIsFiltersExpanded] = React.useState(false);
@@ -393,7 +398,7 @@ export function CalendarFilters({
         {/* What the colours mean, in the same bar instead of a box of its own */}
         <TimelineLegendCompact
           className={cn("sm:ml-auto", !isFiltersExpanded && "max-sm:hidden")}
-          extraStages={[{ name: WORK_VISA_STAGE_NAME, primary: CALENDAR_STAGE_COLORS.workVisa }]}
+          extraStages={hasWorkVisa ? [{ name: WORK_VISA_STAGE_NAME, primary: CALENDAR_STAGE_COLORS.workVisa }] : []}
         />
       </div>
 
@@ -401,7 +406,7 @@ export function CalendarFilters({
       {isFiltersExpanded && (
         <div className="bg-tint p-4" data-testid="deadline-filters-panel">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-            {DEADLINE_TYPE_GROUPS.map((group) => (
+            {groups.map((group) => (
               <div
                 key={group.stage}
                 className="space-y-2"
