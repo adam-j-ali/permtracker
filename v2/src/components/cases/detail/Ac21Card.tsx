@@ -11,6 +11,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 
 import { api } from "@convex/_generated/api";
 import { caseInSentence } from "@convex/lib/caseLabel";
@@ -20,6 +21,7 @@ import { finalActionCurrent } from "@/lib/cases/finalActionCurrent";
 import { ac21Reading, bulletinLineOf, casePriorityDate, needsLaborCertification, type Ac21Reading } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import { fmtISODate } from "./case-detail-utils";
+import type { BulletinLine } from "@/lib/bulletinLineHistory";
 import { useBulletinLine } from "./useBulletinLine";
 
 /** Each chip says its state in words; the colour follows: open (green), not yet (yellow), the condition (blue). */
@@ -125,7 +127,21 @@ export function Ac21Card({ caseId, today }: { caseId: string; today: string }) {
   const at = source?.i140ApprovalDate ? bulletinLineOf(source) : null;
   const { line, failed } = useBulletinLine(at?.set, at?.category, at?.country);
   if (!source) return null;
+  return <Ac21View source={source} line={line} failed={failed} today={today} />;
+}
 
+/** The card's drawing, given the green card case and its bulletin line as read (pure, so it can be shown apart). */
+export function Ac21View({
+  source,
+  line,
+  failed,
+  today,
+}: {
+  source: NonNullable<FunctionReturnType<typeof api.cases.greenCardForPerson>>;
+  line: BulletinLine | null;
+  failed: boolean;
+  today: string;
+}) {
   const named = !!bulletinLineOf(source) && !!casePriorityDate(source);
   const lineCurrent = named ? finalActionCurrent(source, line) : null;
   const lineState: LineState = !named ? "unnamed" : failed ? "failed" : line ? "read" : "reading";

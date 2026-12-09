@@ -137,6 +137,11 @@ function Body({ employer, kind }: { employer: CaseEmployerRecord; kind: Exclude<
 export function EmployerRecordCard({ caseId, kind }: { caseId: string; kind: Exclude<CaseType, "green-card"> }) {
   const answer = useCaseEmployerRecord(caseId);
   if (!answer || (answer.ok && !answer.employer)) return null;
+  return <EmployerRecordView answer={answer} kind={kind} />;
+}
+
+/** The card's drawing, given the route's answer (pure, so it can be shown apart). */
+export function EmployerRecordView({ answer, kind }: { answer: CaseEmployerAnswer; kind: Exclude<CaseType, "green-card"> }) {
   return (
     <section aria-labelledby="work-visa-employer" className="object p-4 sm:p-6">
       <h2 id="work-visa-employer" className="font-heading text-xl font-bold">
