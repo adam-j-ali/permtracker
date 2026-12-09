@@ -202,7 +202,9 @@ import type * as lib_perm_calculators_eta9089 from "../lib/perm/calculators/eta9
 import type * as lib_perm_calculators_f1Dates from "../lib/perm/calculators/f1Dates.js";
 import type * as lib_perm_calculators_greenCardFees from "../lib/perm/calculators/greenCardFees.js";
 import type * as lib_perm_calculators_greenCardPlan from "../lib/perm/calculators/greenCardPlan.js";
+import type * as lib_perm_calculators_h1b from "../lib/perm/calculators/h1b.js";
 import type * as lib_perm_calculators_h1bMaxOut from "../lib/perm/calculators/h1bMaxOut.js";
+import type * as lib_perm_calculators_h2 from "../lib/perm/calculators/h2.js";
 import type * as lib_perm_calculators_i140 from "../lib/perm/calculators/i140.js";
 import type * as lib_perm_calculators_i140Queue from "../lib/perm/calculators/i140Queue.js";
 import type * as lib_perm_calculators_index from "../lib/perm/calculators/index.js";
@@ -257,6 +259,7 @@ import type * as lib_perm_validators_recruitment from "../lib/perm/validators/re
 import type * as lib_perm_validators_rfe from "../lib/perm/validators/rfe.js";
 import type * as lib_perm_validators_rfi from "../lib/perm/validators/rfi.js";
 import type * as lib_perm_validators_validateCase from "../lib/perm/validators/validateCase.js";
+import type * as lib_perm_workVisa from "../lib/perm/workVisa.js";
 import type * as lib_permLine from "../lib/permLine.js";
 import type * as lib_phonePush from "../lib/phonePush.js";
 import type * as lib_pipelineMatch from "../lib/pipelineMatch.js";
@@ -582,7 +585,9 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/calculators/f1Dates": typeof lib_perm_calculators_f1Dates;
   "lib/perm/calculators/greenCardFees": typeof lib_perm_calculators_greenCardFees;
   "lib/perm/calculators/greenCardPlan": typeof lib_perm_calculators_greenCardPlan;
+  "lib/perm/calculators/h1b": typeof lib_perm_calculators_h1b;
   "lib/perm/calculators/h1bMaxOut": typeof lib_perm_calculators_h1bMaxOut;
+  "lib/perm/calculators/h2": typeof lib_perm_calculators_h2;
   "lib/perm/calculators/i140": typeof lib_perm_calculators_i140;
   "lib/perm/calculators/i140Queue": typeof lib_perm_calculators_i140Queue;
   "lib/perm/calculators/index": typeof lib_perm_calculators_index;
@@ -637,6 +642,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/validators/rfe": typeof lib_perm_validators_rfe;
   "lib/perm/validators/rfi": typeof lib_perm_validators_rfi;
   "lib/perm/validators/validateCase": typeof lib_perm_validators_validateCase;
+  "lib/perm/workVisa": typeof lib_perm_workVisa;
   "lib/permLine": typeof lib_permLine;
   "lib/phonePush": typeof lib_phonePush;
   "lib/pipelineMatch": typeof lib_pipelineMatch;
