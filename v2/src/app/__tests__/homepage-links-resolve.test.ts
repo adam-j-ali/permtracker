@@ -38,6 +38,8 @@ const COMPONENTS = [
   // strip and the tools section on the page, and the two halves gained links.
   "src/components/home/RoadSection.tsx",
   "src/components/home/AudienceBlocks.tsx",
+  // Added 2026-12-09: the road band, its stops and the roads beside it.
+  "src/components/home/EverythingBand.tsx",
   // Added 2026-11-10: the steps after PERM, under the hero's case box.
   "src/components/home/HeroSteps.tsx",
 ];

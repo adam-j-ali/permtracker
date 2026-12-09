@@ -2,19 +2,15 @@
  * Home Page
  *
  * Public landing page for PERM Tracker.
- * Complete landing page matching mockup-home-v2.html design.
  *
- * Sections, in order:
- * 1. HeroSection - the measured wait, the case lookup, the doors, and the
- *    departures board (now deciding, decided, waiting, wage requests)
- * 2. LiveDataBand - the queue tape and the day-by-day charts (PermPulse)
- * 3. RoadSection - six stops to a green card, each with its real paperwork
- *    and its calculator
- * 4. DataShelf - an employer search and the five dataset doors
- * 5. AudienceBlocks - both audiences, equal headings, each with its film
- * 6. AboutSection - the portrait, the record ledger, the reviews
- * 7. FAQSection - Common questions (#faq)
- * 8. CTASection - two doors: check a case, start tracking cases
+ * Six sections, in order:
+ * 1. HeroSection - the answer (where DOL is), the case box, the steps after PERM
+ * 2. EverythingBand - the road: each step's newest figure, numbered, the stop opening its page; the roads beside it
+ * 3. YourRoadBand - what a free account gives someone waiting, with its picture
+ * 4. AudienceBlocks - the professionals' side
+ * 5. AboutSection - why trust it: the record ledger, the reviews
+ * 6. FAQSection - common questions (#faq)
+ * Each step's own figures, charts and links live on its page, reached from the road.
  * (Footer is rendered by PublicLayout)
  *
  * The practitioner sections (the product tour, Stakes, Security) live
@@ -24,23 +20,15 @@
 
 import type { Metadata } from "next";
 import { getPwdSummary, permPending } from "@/lib/db/pwdCases";
-import { SectionDivider } from "@/components/home/SectionDivider";
 import { withSocialCard } from "@/lib/socialCard";
 import {
   HeroSection,
   AudienceBlocks,
   AboutSection,
   FAQSection,
-  CTASection,
 } from "@/components/home";
-import { RoadSection } from "@/components/home/RoadSection";
 import { EverythingBand } from "@/components/home/EverythingBand";
 import { YourRoadBand } from "@/components/home/YourRoadBand";
-import { ShareYoursBand, StepsBand, UscisBand } from "@/components/home/AfterPermBands";
-import type { FormStrip } from "@/components/home/UscisMonthsPicture";
-import { getSampleMonths } from "@/lib/db/uscisSample";
-import { BOARD_FORMS, NOW_FORMS } from "@/lib/uscisBoard";
-import { formReached, monthProgress, type SampleMonthsDoc } from "@/lib/uscisSample";
 import {
   getFAQPageSchema,
   getSoftwareApplicationSchema,
@@ -50,10 +38,8 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { HOME_FAQS } from "@/components/home/faqData";
 import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
-import { DataShelf, LiveDataBand } from "@/components/home/LiveDataBand";
 import { pulseHeadline } from "@/lib/pulseStats";
-import { deriveFigures } from "@/components/home/dataPageFigures";
-import { getCasesMeta, getDisclosureStats } from "@/lib/db/publicData";
+import { getCasesMeta } from "@/lib/db/publicData";
 import { approvalRate, type CasesMeta } from "@/lib/approvalRate";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getRecordLedger } from "@/lib/db/recordCounts";
@@ -61,22 +47,14 @@ import { getSiteReviews } from "@/lib/reviews/read";
 import { getObservedDays } from "@/lib/db/pulse";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { getBacklogMatrix } from "@/lib/db/backlog";
-import { getNewestBulletin } from "@/lib/db/bulletin";
 import { getPermBoard } from "@/lib/db/board";
 import { getTodaySoFar } from "@/lib/db/todaySoFar";
 import { getPermLine } from "@/lib/db/permLine";
-import { getUscisFormMedian } from "@/lib/db/uscisQuarterly";
 import { rulerOf } from "@/lib/board";
 import type { HeroTrends, HeroWait } from "@/components/home/HeroSection";
 import { backlogTrend, dayTrend, waitTrend } from "@/lib/homeTrends";
 import { homeMonths } from "@/lib/homeMonths";
 import { easternDay } from "@convex/lib/time";
-import { PermPulse } from "@/components/pulse/PermPulse";
-import { getActivitySeries } from "@/lib/db/activity";
-import { decisionViews } from "@/lib/decisionPeriods";
-import { DolDaysBoard } from "@/components/pulse/DolDaysBoard";
-import { dolDays } from "@/lib/dolDays";
-import { getPwdNowDocs } from "@/lib/db/pwdDayQueue";
 import { SITE_URL } from "@/lib/constants/site";
 import { softFail } from "@/lib/softRead";
 
@@ -165,9 +143,8 @@ export default async function HomePage() {
   // The pulse reads our own sweep's record, a third clock: it moves when the
   // sweep finishes, and /api/revalidate-sweep expires this page then. Either
   // read failing drops the band, never the page.
-  const [snapshot, disclosure, record, observed, checks, siteReviews, backlog, permBoard, line, pwdSummary, casesMeta, i140Median, wageDocs, series, todaySoFar] = await Promise.all([
+  const [snapshot, record, observed, checks, siteReviews, backlog, permBoard, line, pwdSummary, casesMeta, todaySoFar] = await Promise.all([
     getProcessingTimes(),
-    getDisclosureStats(),
     getRecordLedger(),
     getObservedDays().catch(softFail("home/page.getObservedDays", [])),
     getCheckTimes().catch(softFail("home/page.getCheckTimes", null)),
@@ -184,49 +161,14 @@ export default async function HomePage() {
     getPwdSummary().catch(softFail("home/page.getPwdSummary", null)),
     // DOL's files' outcome totals, for the approval-rate sentence; a failed read drops only the sentence.
     getCasesMeta<CasesMeta>().catch(softFail("home/page.getCasesMeta", null)),
-    // USCIS's newest quarterly median for the I-140, for the road's third stop; a failed read leaves its plain line.
-    getUscisFormMedian("I-140").catch(softFail("home/page.getUscisFormMedian", null)),
-    // The wage check's day document, for the week's determinations beside the week's PERM decisions. It soft-fails
-    // to null inside, and the figure then says it isn't counted yet.
-    getPwdNowDocs(),
-    // Both whole records of decisions (DOL's file and our check), for the chart's weeks, months and years. A failed
-    // read leaves the chart with the days above and nothing it can't count.
-    getActivitySeries().catch(softFail("home/page.getActivitySeries", [])),
     // Today's decisions so far and the last whole day: the one reading the PERM board and the month pages print too.
     // A failed read leaves the last day's figure from the series above.
     getTodaySoFar().catch(softFail("home/page.getTodaySoFar", null)),
   ]);
-  // Past PERM (Dec 2 2026): where USCIS is with each common form, from the sample's months record, by the USCIS board's
-  // own rule (formReached), so the homepage, the board and each form's month pages name the same month.
-  const monthsDoc = await getSampleMonths().catch(softFail<SampleMonthsDoc | null>("home/page.getSampleMonths", null));
-  // The road's bulletin stop names the month its drawn chart shows; unreadable, it names "the newest" instead.
-  const newestBulletin = await getNewestBulletin().catch(softFail("home/page.getNewestBulletin", null));
-  // Each form's newest receipt months as the board counts them, at least eight and always back to one month before the
-  // month USCIS has reached (the board's rule), at most a year, so the lime month is always drawn.
-  const uscisStrips: FormStrip[] = monthsDoc
-    ? NOW_FORMS.flatMap((form) => {
-        const all = monthProgress(monthsDoc, form, 12);
-        const reached = formReached(monthsDoc, form)?.reached.month ?? null;
-        const at = reached ? all.findIndex((m) => m.month === reached) : -1;
-        const months = all
-          .slice(0, Math.min(all.length, Math.max(8, at + 2)))
-          .map((m) => ({ month: m.month, approved: m.approved, closed: m.closed, withdrawn: m.withdrawn, open: m.open, counted: m.counted }))
-          .reverse();
-        if (months.length === 0) return [];
-        const name = BOARD_FORMS.find((f) => f.form === form)?.name ?? form;
-        return [{ form, name, reached, months, href: `/uscis-processing-times/${form.toLowerCase()}` }];
-      })
-    : [];
   const analyst = snapshot
     ? analystReviewQueue(snapshot.permQueues)
     : undefined;
   const lastDay = pulseHeadline(observed);
-  const fileDays = series.find((s) => s.source === "dol-disclosure")?.days ?? [];
-  const checkDays = series.find((s) => s.source === "sweep-observed")?.days ?? [];
-  // Without the whole record, the chart draws the days the board already read and claims no start date for our check.
-  const views = checkDays.length
-    ? decisionViews(fileDays, checkDays, easternDay())
-    : { ...decisionViews(fileDays, observed, easternDay()), checksFrom: null };
   // The month DOL is deciding: our check first, DOL's own table when the check can't say (lib/permLine.ts).
   const workingMonth = line?.month ?? analyst?.priorityDate ?? null;
   const months = homeMonths(backlog, workingMonth, easternDay().slice(0, 7));
@@ -255,10 +197,9 @@ export default async function HomePage() {
       {/* FAQPage + the app with its rating. Server-built schemas only. */}
       <JsonLdScript schema={faqSchema} />
       {appSchema ? <JsonLdScript schema={appSchema} /> : null}
-      {/* In reading order: the board (where DOL is, what it decided, what
-          is still waiting), the line and its pace, the road with each
-          stage's real paperwork, the search shelf, then the two halves with
-          their films. */}
+      {/* Six parts, in reading order: the answer and the case box, the road (each step's newest figure, opening its
+          page), what a free account gives, the professionals' side, why trust it, and the questions. Each step's
+          own figures, charts and links live on its page, reached from the road. */}
       <HeroSection
         wait={liveWait(permBoard)}
         trends={heroTrends(permBoard, lastDay)}
@@ -273,39 +214,12 @@ export default async function HomePage() {
           pwdPending,
         }}
       />
-      {/* Every program at a glance, right after the first screen: each one's newest figure, dated and linked. */}
+      {/* The road, right after the first screen: each step's newest figure, dated, the stop opening its page. */}
       <EverythingBand />
       <YourRoadBand />
-      <LiveDataBand>
-        <PermPulse variant="charts" days={observed} checkedAt={checks?.newest ?? null} views={views} />
-        {/* Both ends of the step in one row: the week's PERM decisions beside the week's wage determinations. */}
-        <DolDaysBoard
-          days={dolDays(observed, wageDocs.queue?.days ?? [], easternDay(), 14)}
-          rows={false}
-          level={3}
-          headingId="home-dol-days"
-          more={{ href: "/perm-queue#dol-days", label: "Day by day, and each month against a year earlier" }}
-          className="mt-10"
-        />
-      </LiveDataBand>
-      {/* Past PERM, in the order people come for it (Dec 2 2026): a USCIS receipt and where USCIS is, how long each step
-          after PERM is taking with the field offices and consulates, then their own dates to compare and share. */}
-      <UscisBand strips={uscisStrips} />
-      <StepsBand />
-      <ShareYoursBand />
-      <RoadSection
-        pwdPending={pwdPending}
-        frontierMonth={workingMonth}
-        i140MedianMonths={i140Median?.medianMonths ?? null}
-        bulletinMonth={newestBulletin?.month ?? null}
-      />
-      <DataShelf figures={deriveFigures(disclosure)} />
       <AudienceBlocks />
       <AboutSection record={record} rating={siteReviews.rating} reviews={siteReviews.reviews} />
       <FAQSection />
-      {/* A stepped seam into the lime close, as the original had. */}
-      <SectionDivider kind="step" above="var(--tint)" fill="var(--primary)" />
-      <CTASection />
     </>
   );
 }

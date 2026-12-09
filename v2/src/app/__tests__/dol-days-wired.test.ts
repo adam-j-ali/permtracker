@@ -32,14 +32,10 @@ describe("the decisions page puts both counts side by side, and every period aga
   });
 });
 
-describe("the homepage shows the two weeks' figures and the way to the days", () => {
-  it("draws the figures only, one heading level down, inside the live band", () => {
-    const band = home.slice(home.indexOf("<LiveDataBand>"), home.indexOf("</LiveDataBand>"));
-    expect(band).toContain("<PermPulse");
-    expect(band).toContain("views={views}");
-    expect(band).toContain("days={dolDays(observed, wageDocs.queue?.days ?? [], easternDay(), 14)}");
-    expect(band).toContain("rows={false}");
-    expect(band).toContain("level={3}");
-    expect(band).toContain('more={{ href: "/perm-queue#dol-days"');
+describe("the homepage leaves the days to the PERM board", () => {
+  it("draws no day charts of its own: the road's PERM stop opens the board that holds them", () => {
+    expect(home).not.toContain("<PermPulse");
+    expect(home).not.toContain("<DolDaysBoard");
+    expect(home).toContain("<EverythingBand />");
   });
 });
