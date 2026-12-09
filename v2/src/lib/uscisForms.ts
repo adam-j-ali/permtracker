@@ -233,6 +233,7 @@ export const FORM_PAGES: readonly FormPage[] = [
       },
     ],
     links: [
+      { href: "/o1-visa-processing-time", label: "An O-1 petition's posted time at every posting, and premium processing" },
       { href: "/uscis-rfe-rates", label: "How often USCIS asks for more evidence on an I-129" },
       { href: "/h1b-employers", label: "The busiest H-1B employers" },
     ],

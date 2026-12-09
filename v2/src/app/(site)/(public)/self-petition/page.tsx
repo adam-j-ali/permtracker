@@ -254,6 +254,11 @@ export default async function SelfPetitionPage() {
           {keepWhole(
             "O-1 is a temporary work visa for extraordinary ability, filed by a US employer or an agent, not by you. Its evidence overlaps with EB-1A's, so it's a common bridge, but the green card is the separate I-140 above.",
           )}
+        </p>{" "}
+        <p className="mt-3 text-base">
+          <Link href="/o1-visa-processing-time" className="link inline-flex min-h-11 items-center">
+            <KeepWhole>{"How long an O-1 petition takes at USCIS, and with premium processing"}</KeepWhole>
+          </Link>
         </p>
       </section>{" "}
 
