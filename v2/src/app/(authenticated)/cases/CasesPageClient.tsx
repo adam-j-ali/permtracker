@@ -3,6 +3,8 @@
 import { useQuery, useMutation, useConvex } from "convex/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState, useEffect, useTransition } from "react";
+import { MyCasesList, type MyCaseCard } from "@/components/cases/MyCasesList";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { ArrowsDownUpIcon, BracketsCurlyIcon, CaretDownIcon, CheckSquareIcon, FileCsvIcon, PlusIcon, UploadSimpleIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react";
 import {
   DndContext,
@@ -95,7 +97,31 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 // COMPONENT
 // ============================================================================
 
+/**
+ * Someone waiting on their own green card sees their roads (MyCasesList), with every case in a list a link away; a case
+ * manager sees the list, as always.
+ */
 export function CasesPageClient() {
+  const onboarding = useOnboardingOptional();
+  const side = onboarding?.side ?? null;
+  const [everyCase, setEveryCase] = useState(false);
+  if (onboarding && side === null) return null;
+  if (side === "waiting" && !everyCase) return <WaitingCases onShowAll={() => setEveryCase(true)} />;
+  return <CaseManagerCases />;
+}
+
+/** The person's own roads: theirs first, then a spouse's or child's; the list when they keep none. */
+function WaitingCases({ onShowAll }: { onShowAll: () => void }) {
+  const cases = useQuery(api.cases.list, {});
+  if (cases === undefined) return null;
+  const roads = [...cases]
+    .filter((c) => c.isSample !== true && !("duplicateOf" in c && c.duplicateOf))
+    .sort((a, b) => Number(!!("householdRole" in a && a.householdRole)) - Number(!!("householdRole" in b && b.householdRole)) || a._creationTime - b._creationTime);
+  if (roads.length === 0) return <CaseManagerCases />;
+  return <MyCasesList cases={roads as unknown as MyCaseCard[]} onShowAll={onShowAll} />;
+}
+
+function CaseManagerCases() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
