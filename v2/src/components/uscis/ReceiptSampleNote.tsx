@@ -47,7 +47,7 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
         // block, are still open. Counted over the numbers the sample checked, and said so.
         <div className="mt-4">
           <p className="font-mono text-3xl font-bold tabular-nums">
-            {ahead.open.toLocaleString("en-US")}{" "}
+            <span className="font-sans text-lg font-semibold">At least</span> {ahead.open.toLocaleString("en-US")}{" "}
             <span className="font-sans text-lg font-semibold">still open ahead of yours</span>
           </p>{" "}
           <div aria-hidden="true" className="mt-2 flex h-3 w-full max-w-md overflow-hidden border-2 border-foreground bg-card">
@@ -55,7 +55,7 @@ export async function ReceiptSampleNote({ receipt, form }: { receipt: string; fo
             <span className={`h-full ${CASE_STATUS_FILL.flat}`} style={{ width: `${(100 * (ahead.checked - ahead.open)) / ahead.checked}%` }} />
           </div>{" "}
           <p className="mt-2 text-base leading-relaxed">
-            {`Of the ${ahead.checked.toLocaleString("en-US")} lower ${form} numbers in block ${block} our sample checked, ${ahead.open.toLocaleString("en-US")} are still waiting or answering an evidence request, and ${(ahead.checked - ahead.open).toLocaleString("en-US")} are decided.`}
+            {`Of the ${ahead.checked.toLocaleString("en-US")} lower ${form} numbers in block ${block} our sample checked, ${ahead.open.toLocaleString("en-US")} are still waiting or answering an evidence request, and ${(ahead.checked - ahead.open).toLocaleString("en-US")} are decided. Numbers we didn't check can be open too, and USCIS doesn't always decide in receipt order, so read it as a guide.`}
           </p>
         </div>
       ) : null}{" "}

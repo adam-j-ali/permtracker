@@ -72,8 +72,9 @@ describe("a typed receipt's note from the sample", () => {
     ahead.open = 6348;
     const { container } = render(await ReceiptSampleNote({ receipt: "IOE0000000030", form: "I-485" }));
     const text = container.textContent ?? "";
-    expect(text).toContain("6,348 still open ahead of yours");
-    expect(text).toContain("Of the 8,643 lower I-485 numbers in block IOE00000 our sample checked, 6,348 are still waiting or answering an evidence request, and 2,295 are decided.");
+    // A floor: only the numbers the sample checked are counted, so the line says "at least".
+    expect(text).toContain("At least 6,348 still open ahead of yours");
+    expect(text).toContain("Of the 8,643 lower I-485 numbers in block IOE00000 our sample checked, 6,348 are still waiting or answering an evidence request, and 2,295 are decided. Numbers we didn't check can be open too, and USCIS doesn't always decide in receipt order, so read it as a guide.");
   });
 
   it("leaves the count out with no form, or when the sample checked none below it", async () => {
