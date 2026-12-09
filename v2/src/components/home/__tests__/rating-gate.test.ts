@@ -42,7 +42,7 @@ describe("the review rating", () => {
     mockAdvertise.mockReturnValue(false);
     const html = render();
     expect(html).not.toContain("from ");
-    expect(html).toContain('href="/reviews#write"');
+    expect(html).toContain('href="/reviews?from=home#write"');
   });
 
   it("loads nothing from a third party", () => {

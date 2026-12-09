@@ -17,7 +17,9 @@ import {
 } from "./telegramWords";
 import { nextStepsFor, receiptNextSteps } from "./alertNextSteps";
 import { noteProgram, receiptGoodNews } from "./congratsNote";
-import { REVIEW_URL } from "../../src/lib/constants/externalLinks";
+import { reviewUrlWithRating } from "../../src/lib/constants/externalLinks";
+
+const TELEGRAM_REVIEW = reviewUrlWithRating(undefined, "telegram");
 
 /**
  * What a Telegram alert says (convex/lib/telegramWords.ts): the email's own opening lines, the one way out, and a
@@ -93,7 +95,7 @@ describe("a decision's message, level with the email", () => {
     expect(m.text).toContain(REVIEW_LINE);
     expect(m.text.endsWith(STOP_LINE)).toBe(true);
     expect(m.rating).toBe("case");
-    expect(m.review).toBe(REVIEW_URL);
+    expect(m.review).toBe(TELEGRAM_REVIEW);
   });
 
   it("gives a denial its steps, never congratulations or the review ask", () => {
@@ -124,7 +126,7 @@ describe("a decision's message, level with the email", () => {
     expect(off.text.split("\n")[0]).toMatch(/^Congratulations! /);
     expect(off.text).toContain("What comes next:");
     expect(off.text).toContain(REVIEW_LINE);
-    expect(off.review).toBe(REVIEW_URL);
+    expect(off.review).toBe(TELEGRAM_REVIEW);
   });
 
   it("congratulates a receipt's approval as approved, with the email's receipt steps", () => {
@@ -132,7 +134,7 @@ describe("a decision's message, level with the email", () => {
     expect(m.text.split("\n")[0]).toBe(`Congratulations! USCIS has approved your I-485, ${R}.`);
     expectSteps(m.text, receiptNextSteps([{ form: "I-485", tone: "good", isFinal: true }]));
     expect(m.rating).toBe("receipt");
-    expect(m.review).toBe(REVIEW_URL);
+    expect(m.review).toBe(TELEGRAM_REVIEW);
   });
 
   it("quotes another good final status in USCIS's words, and asks for no second rating for the card's later steps", () => {
