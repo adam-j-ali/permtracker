@@ -20,19 +20,25 @@ const INPUT =
 export function RoadNumberForm({
   onAdded,
   submitLabel = "Add to my road",
+  initialNumber = "",
+  initialForm = null,
   className,
 }: {
   /** Called once a number is on the road, with what was said about it. */
   onAdded?: (message: string) => void;
   submitLabel?: string;
+  /** A number brought from a lookup (src/lib/carriedCase.ts), in the box to add or change. */
+  initialNumber?: string;
+  /** That receipt's form, when the lookup knew it, so the box doesn't ask. Typing a new number drops it. */
+  initialForm?: RoadForm | null;
   className?: string;
 }): ReactNode {
   const add = useMutation(api.myRoad.add);
   const inputId = useId();
   const statusId = useId();
-  const [number, setNumber] = useState("");
+  const [number, setNumber] = useState(initialNumber);
   const [askForm, setAskForm] = useState(false);
-  const [form, setForm] = useState<RoadForm | null>(null);
+  const [form, setForm] = useState<RoadForm | null>(initialForm);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
 

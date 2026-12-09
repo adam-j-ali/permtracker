@@ -17,6 +17,7 @@ import AutoClosureAlertBanner from "@/components/dashboard/AutoClosureAlertBanne
 import { OnboardingChecklist } from "@/components/onboarding/OnboardingChecklist";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { CarriedCaseCard } from "@/components/dashboard/CarriedCaseCard";
+import { CarriedNumberCard } from "@/components/dashboard/CarriedNumberCard";
 import { CountCasesAsk } from "@/components/dashboard/CountCasesAsk";
 import { YourGreenCardHome } from "@/components/greenCard/YourGreenCardHome";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
@@ -132,6 +133,7 @@ export function DashboardPageClient() {
     <div className="space-y-8">
       <DashboardHeading firstName={firstName} isNewAccount={isNewAccount} />
       <CarriedCaseCard />
+      <CarriedNumberCard />
       <CaseCapNotice />
       <AutoClosureAlertBanner />
       {/* Someone waiting on their own case sees their green card first; someone managing cases, the deadlines. */}

@@ -16,7 +16,7 @@
  * Plain module: the proxy (server), the sign-in pages and the app's guards (browser) share it.
  */
 
-import { afterAuthPath, CARRIED_PARAM } from "@/lib/carriedCase";
+import { afterAuthPath, CARRIED_PARAM, ROAD_PARAM } from "@/lib/carriedCase";
 
 export const RETURN_PARAM = "next";
 /** The Google Calendar connect flow has sent `?redirect=` since before `next` existed. */
@@ -61,7 +61,7 @@ export function returnPathFrom(search: string, hash: string): string | null {
   return `${path}${hash}`;
 }
 
-/** Where a finished sign-in or sign-up goes: the page that asked, else the calculator's dates or the dashboard. */
+/** Where a finished sign-in or sign-up goes: the page that asked, else the calculator's dates, a lookup's number or the dashboard. */
 export function afterSignIn(
   kind: "signup" | "login",
   search: string = typeof window === "undefined" ? "" : window.location.search,
@@ -86,13 +86,16 @@ export function currentPage(): string {
   return `${pathname}${search}${hash}`;
 }
 
-/** A link between sign-in, sign-up and reset that keeps the return address and the calculator's dates. */
+/** A link between sign-in, sign-up and reset that keeps the return address, the calculator's dates and a lookup's number. */
 export function authPageHref(path: "/login" | "/signup" | "/reset-password", search: string, hash: string): string {
   const params = new URLSearchParams();
   const back = returnPathFrom(search, hash);
   if (back) params.set(RETURN_PARAM, back);
-  const calc = new URLSearchParams(search).get(CARRIED_PARAM);
+  const from = new URLSearchParams(search);
+  const calc = from.get(CARRIED_PARAM);
   if (calc) params.set(CARRIED_PARAM, calc);
+  const road = from.get(ROAD_PARAM);
+  if (road) params.set(ROAD_PARAM, road);
   const query = params.toString();
   return query ? `${path}?${query}` : path;
 }

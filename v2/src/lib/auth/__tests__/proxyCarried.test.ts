@@ -38,6 +38,13 @@ describe("a signed-in visitor on the sign-up or sign-in page", () => {
     expect(await go("/login?calc=2026-01-15")).toBe("https://permtracker.app/cases/new?calc=2026-01-15");
   });
 
+  it("goes to the dashboard with a lookup's number, where Add to my road waits", async () => {
+    expect(await go("/signup?side=waiting&road=G-100-26059-671463")).toBe("https://permtracker.app/dashboard?road=G-100-26059-671463");
+    expect(await go("/login?road=IOE0912345678_I-485")).toBe("https://permtracker.app/dashboard?road=IOE0912345678_I-485");
+    // A number the road can't hold carries nothing.
+    expect(await go("/signup?side=waiting&road=I-200-25340-123456")).toBe("https://permtracker.app/dashboard");
+  });
+
   it("goes to the dashboard otherwise, junk dates included", async () => {
     expect(await go("/signup")).toBe("https://permtracker.app/dashboard");
     expect(await go("/login?calc=%2F%2Fevil.example")).toBe("https://permtracker.app/dashboard");
