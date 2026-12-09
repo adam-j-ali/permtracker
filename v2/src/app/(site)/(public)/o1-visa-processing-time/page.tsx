@@ -122,7 +122,7 @@ export default async function O1VisaProcessingTimePage() {
 
       <FigureRow className="mt-6 max-w-5xl">
         {(times?.now ?? []).map((l) => {
-          const trend = times!.now.length === 1 ? moved : sinceFirst(l);
+          const trend = sinceFirst(l);
           return (
             <Fragment key={l.office}>
               <Figure
