@@ -64,8 +64,12 @@ describe("SiteHeader", () => {
       fireEvent.click(b);
       for (const a of wide.querySelectorAll<HTMLAnchorElement>("#menu-pages a[href]")) seen.add(a.getAttribute("href")!);
     }
-    for (const s of SECTIONS) expect(seen.has(s.href), s.href).toBe(true);
+    for (const s of SECTIONS.filter((x) => x.menu !== false)) expect(seen.has(s.href), s.href).toBe(true);
     for (const p of LEARN_PAGES) expect(seen.has(p.href), p.href).toBe(true);
+    // One case search in the menu (Dec 9 2026): "Search every case". The decided PERM cases, a preset of it, are in
+    // the PERM step's sidebar and rail.
+    expect(seen.has("/case-search")).toBe(true);
+    expect(seen.has("/perm-cases")).toBe(false);
     for (const p of [...DATA_MENU_FOOTER, ...MENU_EXTRA]) expect(wide.querySelector(`a[href="${p.href}"]`), p.href).not.toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(button).toHaveAttribute("aria-expanded", "false");

@@ -137,6 +137,12 @@ export interface DataNavSection extends SitePage {
   /** A calculator's job in a few words, wherever the calculators are listed with what they do. */
   does?: string;
   /**
+   * False for a page the sidebar, the rail and "In this section" list under its step, but the header's menu leaves to
+   * the one page that answers its question there: /perm-cases is a preset of the one case search, and the menu's case
+   * search is "Search every case" (Dec 9 2026).
+   */
+  menu?: false;
+  /**
    * Older addresses whose pages still belong here: a section of a page (href "/perm-queue#today") matches no address
    * of its own, so the pages left under its old one (/perm-updates/<day>) are named here.
    */
@@ -193,7 +199,9 @@ export const SECTIONS: DataNavSection[] = [
   t("deadlines", "Recruitment", "PERM deadlines", "/tools/perm-deadline-calculator", "The recruitment window, the quiet period and the filing window."),
   s("layoff-answers", "Recruitment", "Layoffs reported on PERM", "/perm-layoff-disclosures"),
 
-  s("cases", "PERM", "Browse decided PERM cases", "/perm-cases"),
+  // A preset of the one case search (Dec 9 2026): the PERM step's sidebar and rail keep it, and the header's menu
+  // names one case search, "Search every case".
+  { ...s("cases", "PERM", "Browse decided PERM cases", "/perm-cases"), menu: false },
   // Three sections of the PERM board (since Dec 1 2026; the old addresses answer 308 to them): each keeps its name in
   // the menu, so a reader who knew it finds it where it was.
   s("processing-times", "PERM", "PERM processing times", "/perm-queue#wait"),
@@ -505,6 +513,12 @@ export function hubFor(pathname: string): SitePage {
 export function groupPages(group: DataGroup): { data: DataNavSection[]; tools: DataNavSection[] } {
   const pages = SECTIONS.filter((s) => s.group === group);
   return { data: pages.filter((p) => !p.tool), tools: pages.filter((p) => p.tool) };
+}
+
+/** A group's pages as the header's menu shows them: the group's pages, less those the menu leaves out (`menu: false`). */
+export function menuGroupPages(group: DataGroup): { data: DataNavSection[]; tools: DataNavSection[] } {
+  const { data, tools } = groupPages(group);
+  return { data: data.filter((p) => p.menu !== false), tools: tools.filter((p) => p.menu !== false) };
 }
 
 /** The pages listed beside a page as "In this section": its group's pages. */

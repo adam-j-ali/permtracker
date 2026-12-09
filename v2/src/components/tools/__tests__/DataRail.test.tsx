@@ -129,6 +129,8 @@ describe("the data rail's rows", () => {
     // Pages stay pages, and the calculators close the step.
     expect(rows.filter((r) => !r.sub).map((r) => r.label).slice(-2)).toEqual(["Timeline calculator", "RFI and audit deadline"]);
     expect(rows[board]!.sub).toBe(false);
+    // The decided PERM cases stay in the PERM step here, though the header's menu names one case search (Dec 9 2026).
+    expect(list.querySelector('a[href="/perm-cases"]')).not.toBeNull();
   });
 });
 

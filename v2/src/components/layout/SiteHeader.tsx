@@ -39,7 +39,7 @@ import {
   MENU_ROAD,
   ROAD_STEP,
   SECTIONS,
-  groupPages,
+  menuGroupPages,
   isDataPath,
   type DataGroup,
   type SitePage,
@@ -126,7 +126,7 @@ function MenuLink({ page, pathname, onPick, big = false }: { page: SitePage; pat
 
 /** A group's pages as a list, the calculators under their own quiet label. */
 function GroupList({ group, pathname, onPick }: { group: DataGroup; pathname: string; onPick: () => void }) {
-  const { data, tools } = groupPages(group);
+  const { data, tools } = menuGroupPages(group);
   return (
     <>
       <ul>
