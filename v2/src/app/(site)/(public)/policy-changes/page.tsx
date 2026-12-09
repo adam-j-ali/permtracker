@@ -22,6 +22,7 @@ import { listPolicyNotices } from "@/lib/db/policyNotices";
 import { getRulePipeline } from "@/lib/db/rulePipeline";
 import { easternDay } from "@/lib/time";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Policy changes, from the record itself.
@@ -110,7 +111,7 @@ export default async function PolicyChangesPage() {
   const explainers = docExplainers();
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+      <h1 className={PAGE_TITLE}>
         Policy changes, on the record
       </h1>{" "}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">

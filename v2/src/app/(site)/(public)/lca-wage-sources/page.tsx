@@ -13,6 +13,7 @@ import { splitYears } from "@/lib/wageSourceYears";
 import { entityHref } from "@/lib/entityPayload";
 import { ROW_LINK } from "@/components/entities/caseRows";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Where an H-1B's prevailing wage comes from. Under 20 CFR 655.731(a)(2) a
@@ -65,7 +66,7 @@ export default async function LcaWageSourcesPage() {
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{"H-1B wage sources: where prevailing wages come from"}</KeepWhole></h1>{" "}
+        <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B wage sources: where prevailing wages come from"}</KeepWhole></h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer={latest ? "" : undefined}>
           {keepWhole(latest
             ? `In FY${latest.fy}, ${formatShare(latest.OES / latest.total)} of LCAs set their prevailing wage from DOL's OES data and ${formatShare(latest.Survey / latest.total)} from a private salary survey.`

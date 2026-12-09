@@ -30,6 +30,7 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -149,7 +150,7 @@ export default async function Page() {
         <JsonLdScript key={i} schema={s} />
       ))}
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Layoffs reported on PERM applications</h1>{" "}
+        <h1 className={PAGE_TITLE}>Layoffs reported on PERM applications</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Every PERM application asks whether the employer laid off workers in the job&apos;s occupation, in the area, in the
           six months before filing.

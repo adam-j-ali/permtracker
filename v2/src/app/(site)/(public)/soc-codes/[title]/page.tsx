@@ -29,7 +29,7 @@ import { PRERENDERED_ENTITY_HEAD } from "@/lib/db/entities";
 import { getSocCodes, getSocTitle, getSocTitlePages } from "@/lib/db/socTitles";
 import { formatDollars, formatInt, formatShareOf } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { codeHref, zoneLabelOf, type TitleAnswer, type TitleCode } from "@/lib/socFinder";
 import { keyOfSlug } from "@/lib/socTitleKey";
 import { finderHref, DEFAULT_FILTERS } from "@/lib/sponsorFinder";
@@ -206,7 +206,7 @@ export default async function SocTitlePage({ params }: { params: Promise<{ title
         }
       >
         <header>
-          <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">SOC code for {keepWhole(a.title)}</h1>{" "}
+          <h1 className={PAGE_TITLE}>SOC code for {keepWhole(a.title)}</h1>{" "}
           <p className="mt-4 text-lg leading-relaxed text-soft">
             <SocCodeText text={describe(a)} />
           </p>

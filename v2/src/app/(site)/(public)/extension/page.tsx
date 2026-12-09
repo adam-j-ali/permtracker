@@ -29,6 +29,7 @@ import type { LookupAnswer } from "../../../../../extension/src/api";
 import { buttonVariants } from "@/components/ui/button";
 import { ExtensionTour } from "@/components/marketing/ExtensionTour";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /** The listing's address, once the Chrome Web Store publishes it. */
 const CHROME_STORE_URL: string | null = null;
@@ -161,7 +162,7 @@ export default async function ExtensionPage() {
     <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
       <header className="grid grid-cols-1 items-center gap-10 pt-10 [&>*]:min-w-0 sm:pt-12 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM Tracker for Chrome</h1>{" "}
+          <h1 className={PAGE_TITLE}>PERM Tracker for Chrome</h1>{" "}
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-soft">
             <KeepWhole>
               {"Look up a PERM case, a wage request, an H-1B filing, a USCIS receipt or the visa bulletin from your " +

@@ -39,6 +39,7 @@ import { daysBetween } from "@/lib/time";
 import { caseSearchHref } from "@/lib/caseSearchPlan";
 import { entityHref } from "@/lib/entityPayload";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Employers by their PERM cases outside DOL's normal queue.
@@ -196,7 +197,7 @@ export default async function EmployersUnderReviewPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+      <h1 className={PAGE_TITLE}>
         Employers under review: PERM cases on hold, at RFI or under appeal
       </h1>{" "}
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-soft">

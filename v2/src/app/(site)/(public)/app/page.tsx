@@ -19,6 +19,7 @@ import { DEVICES, GUIDES } from "@/lib/pwa/installSteps";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "PERM Tracker app: add it to your home screen";
 const DESCRIPTION =
@@ -46,7 +47,7 @@ export default function AppPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
       <header className="grid grid-cols-1 items-center gap-10 pt-10 [&>*]:min-w-0 sm:pt-12 lg:grid-cols-[1.1fr_1fr]">
         <div>
-          <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM Tracker app</h1>{" "}
+          <h1 className={PAGE_TITLE}>PERM Tracker app</h1>{" "}
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-soft">
             Put PERM Tracker on your phone&rsquo;s home screen, or with your computer&rsquo;s apps. It opens full screen,
             like an app, with no app store.

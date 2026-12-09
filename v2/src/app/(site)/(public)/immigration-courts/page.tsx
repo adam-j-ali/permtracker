@@ -26,6 +26,7 @@ import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { longDate } from "@convex/lib/months";
 
@@ -54,7 +55,7 @@ export default async function ImmigrationCourtsPage() {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="pt-10 sm:pt-12" />
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Immigration court backlog, court by court</h1>{" "}
+        <h1 className={PAGE_TITLE}>Immigration court backlog, court by court</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">The court figures load from EOIR&apos;s case file overnight.</p>
       </div>
     );
@@ -103,7 +104,7 @@ export default async function ImmigrationCourtsPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={dataset} />
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Immigration court backlog, court by court</h1>{" "}
+        <h1 className={PAGE_TITLE}>Immigration court backlog, court by court</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {`${formatInt(n.pending)} cases were waiting in the immigration courts on ${asOf}. The courts decided ${formatInt(decided)} in FY${fy}.`}
         </p>

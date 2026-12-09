@@ -36,6 +36,7 @@ import { formatInt } from "@/lib/format";
 import { softFail } from "@/lib/softRead";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The estimate scorecard, in three layers, strongest evidence first.
@@ -214,7 +215,7 @@ export default async function EstimateScorecardPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Estimate scorecard</h1>{" "}
+        <h1 className={PAGE_TITLE}>Estimate scorecard</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           How close our dates land, PERM decisions first, graded against what DOL and the State Department actually did.
         </p>

@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+const capture = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics", () => ({ analytics: { capture } }));
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { VisaChooser } from "../VisaChooser";
@@ -37,5 +40,23 @@ describe("VisaChooser", () => {
     fireEvent.click(screen.getByLabelText(/sustained national or international acclaim/));
     expect(screen.getByText("EB-1A, extraordinary ability")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /People ahead in it/ })).not.toBeInTheDocument();
+  });
+
+  it("counts once, after an answer changes, whether a fit skips PERM and which page sent the visitor", async () => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, "", "/tools/which-green-card?from=perm");
+    capture.mockClear();
+    render(<VisaChooser />);
+    // Nothing is counted for a visitor who hasn't answered.
+    vi.advanceTimersByTime(3000);
+    expect(capture).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText("Nobody, I'd file for myself"));
+    vi.advanceTimersByTime(3000);
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledWith("skip_check_result", expect.objectContaining({ from: "perm", skip: expect.any(Boolean) }));
+    fireEvent.click(screen.getByLabelText("Nobody, I'd file for myself"));
+    vi.advanceTimersByTime(3000);
+    expect(capture).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });

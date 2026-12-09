@@ -29,6 +29,7 @@ import { AlertMark } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 export const revalidate = 86400;
 
@@ -117,7 +118,7 @@ export default async function NvcWaitingListPage() {
       <div className="pt-10 sm:pt-12" />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">The NVC waiting list for immigrant visas</h1>{" "}
+        <h1 className={PAGE_TITLE}>The NVC waiting list for immigrant visas</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The State Department&apos;s yearly count of people with approved petitions waiting for an immigrant visa at the
           National Visa Center, by category.

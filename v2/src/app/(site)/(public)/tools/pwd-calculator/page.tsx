@@ -23,6 +23,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { withSocialCard } from "@/lib/socialCard";
 import { buttonVariants } from "@/components/ui/button";
 import { StepBothSources } from "@/components/community/StepBothSources";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 /**
  * Prevailing wage determination queue calculator.
  *
@@ -96,7 +97,7 @@ export default async function PwdCalculatorPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           Wage request wait
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

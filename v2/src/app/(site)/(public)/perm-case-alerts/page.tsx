@@ -27,6 +27,7 @@ import { withSocialCard } from "@/lib/socialCard";
 
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Every free email alert on one page: a case (or a pasted list of them), a USCIS receipt (the tracking beta,
@@ -117,7 +118,7 @@ export default function Page() {
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-10 sm:px-6 sm:pt-12">
       <JsonLdScript schema={faqSchema} />
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Email alerts when your PERM case changes</h1>{" "}
+        <h1 className={PAGE_TITLE}>Email alerts when your PERM case changes</h1>{" "}
         {/* The kinds as links: with the case box right under them, a phone's first screen reaches every alert. */}
         <p className="mt-4 text-lg leading-relaxed text-soft">
           Free alerts for your <a href="#case" className="link">case</a>,{" "}

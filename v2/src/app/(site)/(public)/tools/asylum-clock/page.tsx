@@ -8,6 +8,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The asylum work permit clock, as a calculator: when an asylum applicant may file Form I-765 and when a card can be
@@ -74,7 +75,7 @@ export default function AsylumClockPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Asylum work permit clock</h1>{" "}
+        <h1 className={PAGE_TITLE}>Asylum work permit clock</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
           <KeepWhole>
             {"You can file Form I-765 once your asylum application has 150 days on the clock, and USCIS can issue the card at 180."}

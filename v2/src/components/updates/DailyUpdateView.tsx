@@ -25,6 +25,7 @@ import { federalHolidayName } from "@/lib/perm";
 import { daytimeChecksRunning, nextCheckLabel } from "@/lib/sweepSchedule";
 import { checkedLabel, easternDay } from "@/lib/time";
 import { soFarLabel, type TodaySoFar } from "@/lib/todaySoFar";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate, shortDate, weekdayName } from "@convex/lib/months";
 
 /**
@@ -193,7 +194,7 @@ export function DailyUpdateView({
               {weekday}
               {holiday ? `. ${holiday}: DOL ${final ? "was" : "is"} closed` : final ? "" : ". DOL is still working this day"}
             </p>{" "}
-            <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM decisions, {dayLabel}</h1>
+            <h1 className={PAGE_TITLE}>PERM decisions, {dayLabel}</h1>
           </header>{" "}
           {/* The search comes first: most people land here asking about one case. */}
           <CaseLookupForm className="mt-5 max-w-2xl" compact label="Case number or employer" names help={null} source="perm-updates" flatFinder />

@@ -67,6 +67,7 @@ import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/Ste
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { FormPicture } from "@/components/board/step/FormPicture";
+import { SkipTheWait } from "@/components/tools/SkipTheWait";
 
 /** The queue's own datasets, for its Dataset node; the source line names every section's. */
 const DATASETS = ["perm-case-status", "processing-times", "perm-cases"] as const;
@@ -257,7 +258,12 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
     <StepPage
       head={<JsonLdScript schema={datasetSchema} />}
       title="Where the PERM backlog stands"
-      answer={<StepAnswer step="perm" h={heads.perm} />}
+      answer={
+        <>
+          <StepAnswer step="perm" h={heads.perm} />{" "}
+          <SkipTheWait from="perm" wait={heads.perm?.wait ? `about ${heads.perm.wait.value}` : undefined} />
+        </>
+      }
       lead={queueLead(census.pending, dolMonth, dolAsOf, line)}
       // The provisional notice sits ABOVE every figure it qualifies, for the same reason a withheld statistic states
       // its reason first: a number the reader has already absorbed cannot be un-absorbed by a footnote.

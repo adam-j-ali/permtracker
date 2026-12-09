@@ -14,6 +14,7 @@ import { h4EadTimes } from "@/lib/uscisPosted";
 import { longDate } from "@convex/lib/months";
 import { withSocialCard } from "@/lib/socialCard";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Was a work permit automatically extended by its renewal? Since October 30,
@@ -71,7 +72,7 @@ export default async function EadExtensionPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Was my work permit extended?</h1>{" "}
+        <h1 className={PAGE_TITLE}>Was my work permit extended?</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           A renewal received on or after October 30, 2025 no longer extends an expiring EAD.
         </p>{" "}

@@ -39,6 +39,7 @@ import { easternDay } from "@/lib/time";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { FormPicture } from "@/components/board/step/FormPicture";
+import { SkipTheWait } from "@/components/tools/SkipTheWait";
 import { longDate } from "@convex/lib/months";
 
 /**
@@ -163,7 +164,12 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
     <StepPage
       head={<JsonLdScript schema={datasetSchema} />}
       title="Where wage requests stand at DOL"
-      answer={<StepAnswer step="pwd" h={heads.pwd} />}
+      answer={
+        <>
+          <StepAnswer step="pwd" h={heads.pwd} />{" "}
+          <SkipTheWait from="pwd" wait={heads.pwd?.wait ? `about ${heads.pwd.wait.value}` : undefined} />
+        </>
+      }
       lead={`${lede} Search by the employer's name to find one: you rarely see its number.`}
       chapters={sections}
       // The request list's own search is the case box: a search opens its answer in place, and its pages of requests

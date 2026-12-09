@@ -18,6 +18,7 @@ import type { BulletinMonth } from "@/lib/perm";
 import { summariseBulletins } from "@/lib/db/bulletin";
 import { getVisaBulletins } from "@/lib/db/publicData";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 export const revalidate = 86400;
 
@@ -66,7 +67,7 @@ export default async function BulletinCategoriesPage() {
       <div className="pt-10 sm:pt-12" />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">The visa bulletin by category</h1>{" "}
+        <h1 className={PAGE_TITLE}>The visa bulletin by category</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {board
             ? `The ${bulletinMonthLabel(board.lastMonth)} bulletin's cutoffs for every employment-based category and country. Pick a line for its history back to ${bulletinMonthLabel(board.firstMonth)}.`

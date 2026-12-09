@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { ChapterFold } from "@/components/entities/ChapterFold";
 import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The one layout every step page uses (U1, Dec 2 2026): the wage request, PERM, the I-140,
@@ -79,7 +80,7 @@ export function StepPage({ title, lead, answer, notice, head, chapters = [], you
       <div className="pt-10 sm:pt-12" />
       {head}
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{title}</h1>{" "}
+        <h1 className={PAGE_TITLE}>{title}</h1>{" "}
         {/* The lead is the page's answer in a sentence (where DOL is, what it decided): the first-screen check counts it. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">{lead}</p>
         {answer}

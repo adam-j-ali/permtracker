@@ -16,6 +16,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "PERM Decisions Over Time";
 const DESCRIPTION =
@@ -39,7 +40,7 @@ export default function DecisionActivityPage() {
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-2xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM decisions over time</h1>{" "}
+        <h1 className={PAGE_TITLE}>PERM decisions over time</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           Every case DOL moved on any day, and every PERM decision since 2007, counted by week.
         </p>{" "}

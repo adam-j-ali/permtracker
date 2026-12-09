@@ -14,6 +14,7 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { ContactForm } from "./ContactForm";
 import { RoutingFigure } from "@/components/marketing/PageFigures";
 import { PATH as SPONSOR_FINDER_PATH } from "@/lib/sponsorFinder";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import {
   BUG_REPORT_URL,
   FEATURE_REQUEST_URL,
@@ -44,7 +45,7 @@ export default function ContactPage() {
     // the form on the right, staying in view. Below `lg` it stacks in source
     // order, routes first and the catch-all form last.
     <div className="mx-auto w-full max-w-[1400px] px-4 py-12 sm:px-8 sm:py-16">
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Contact us</h1>{" "}
+      <h1 className={PAGE_TITLE}>Contact us</h1>{" "}
       <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
         Questions, feature requests and bug reports all land in the same inbox.
       </p>{" "}

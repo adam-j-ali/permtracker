@@ -14,6 +14,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { SITE_URL } from "@/lib/constants/site";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Family-sponsored cutoff history from the bulletin archive.
@@ -154,7 +155,7 @@ export default async function FamilyBulletinPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={dataset} />
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Family-sponsored cutoffs, month by month</h1>{" "}
+        <h1 className={PAGE_TITLE}>Family-sponsored cutoffs, month by month</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {board
             ? `Every family cutoff State printed in ${board.bulletinCount} bulletins from ${formatMonth(board.firstMonth)} to ${formatMonth(board.lastMonth)}, by category and country: how far each moved, and every month it went backwards.`

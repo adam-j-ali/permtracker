@@ -15,6 +15,7 @@ import { LEGAL_DBA, LEGAL_FORM, POSTAL_ADDRESS } from "@/lib/constants/about";
 import { openGraphBase } from "@/lib/openGraphBase";
 import Link from "next/link";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
@@ -60,7 +61,7 @@ export default function TermsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
       <div>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Terms of service</h1>{" "}
+        <h1 className={PAGE_TITLE}>Terms of service</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
           Effective Date: February 17, 2026 | Last Updated: November 30, 2026
         </p>{" "}

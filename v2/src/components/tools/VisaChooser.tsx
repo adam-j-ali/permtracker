@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useId, useMemo, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, CompassIcon, InfoIcon } from "@phosphor-icons/react";
 
@@ -16,6 +16,7 @@ import {
   type Sponsor,
 } from "@/lib/visaChooser";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { analytics } from "@/lib/analytics";
 
 const SELECT_CLASS =
   "mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2";
@@ -107,8 +108,25 @@ export function VisaChooser({ className, sponsor = "employer" }: { className?: s
     nationalInterest: false,
   });
   const [country, setCountry] = useState<CountryKey>("worldwide");
-  const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((prev) => ({ ...prev, [k]: v }));
+  const [touched, setTouched] = useState(false);
+  const counted = useRef(false);
+  const set = <K extends keyof Answers>(k: K, v: Answers[K]) => {
+    setTouched(true);
+    setA((prev) => ({ ...prev, [k]: v }));
+  };
   const result = useMemo(() => chooseCategories(a), [a]);
+  // Once a visit, after the visitor has answered and settled: whether any fit skips PERM, and the page that sent
+  // them (SkipTheWait's ?from=), so how many the skip-the-wait doors would serve is counted before anything more.
+  useEffect(() => {
+    if (!touched || counted.current) return;
+    const t = window.setTimeout(() => {
+      counted.current = true;
+      const from = new URLSearchParams(window.location.search).get("from") || "direct";
+      const skips = result.fits.filter((f) => !f.needsPerm).map((f) => f.code);
+      analytics.capture("skip_check_result", { from, skip: skips.length > 0, fits: skips });
+    }, 2000);
+    return () => window.clearTimeout(t);
+  }, [touched, result]);
 
   return (
     <div className={cn("object", className)}>

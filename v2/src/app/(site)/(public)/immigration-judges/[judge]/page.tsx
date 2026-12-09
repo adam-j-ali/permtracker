@@ -20,7 +20,7 @@ import { judgeHref, judgesAt, judgeShares, JUDGES_PATH, MIN_SHARE_DECISIONS, sho
 import { firstThatFits } from "@/lib/describe";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { withSocialCard } from "@/lib/socialCard";
 import { softFail } from "@/lib/softRead";
 import { longDate } from "@convex/lib/months";
@@ -100,7 +100,7 @@ export default async function ImmigrationJudgePage({ params }: { params: Promise
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{name}</h1>{" "}
+        <h1 className={PAGE_TITLE}>{name}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground" data-answer="">
           {/* The answer in 25 words at most (the page shape's rule): the court sits in the figure below. */}
           {shares

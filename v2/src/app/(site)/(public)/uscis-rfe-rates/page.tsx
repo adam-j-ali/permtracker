@@ -45,6 +45,7 @@ import {
   type RfeYear,
 } from "@/lib/uscisRfe";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "USCIS RFE Rates: H-1B, L-1, O-1 and More";
 const DESCRIPTION =
@@ -192,7 +193,7 @@ export default async function UscisRfeRatesPage() {
     return (
       <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
         <div className="pt-10 sm:pt-12" />
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">USCIS RFE rates for work visa petitions</h1>{" "}
+        <h1 className={PAGE_TITLE}>USCIS RFE rates for work visa petitions</h1>{" "}
         <QuarterlyEmpty file="i129_quarterly_request_for_evidence" />
       </div>
     );
@@ -224,7 +225,7 @@ export default async function UscisRfeRatesPage() {
       <JsonLdScript schema={datasetSchema} />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           <KeepWhole>{"USCIS RFE rates for H-1B, L-1, O-1 and other work visas"}</KeepWhole>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

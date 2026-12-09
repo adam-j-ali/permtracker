@@ -9,6 +9,7 @@ import { categoriesIn } from "@/lib/db/bulletin";
 import { getFamilyBulletinSeries, getVisaBulletinSeries } from "@/lib/db/publicData";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The Child Status Protection Act age, as a calculator.
@@ -70,7 +71,7 @@ export default async function CspaAgeCalculatorPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Will my child age out?</h1>{" "}
+        <h1 className={PAGE_TITLE}>Will my child age out?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           The Child Status Protection Act age for a child on a parent&apos;s green card, from the dates on your notices and
           every visa bulletin since 2005.

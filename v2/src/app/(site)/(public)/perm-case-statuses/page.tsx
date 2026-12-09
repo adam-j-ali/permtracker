@@ -37,6 +37,7 @@ import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { PermStatusMore, STAGE_AGES, STATUS_LIMITS, type QueueShare } from "@/components/statuses/PermStatusMore";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Every status word FLAG can show, with what it means, what the regulation
@@ -322,7 +323,7 @@ export default async function PermCaseStatusesPage() {
       <JsonLdScript schema={termSet} />
       <JsonLdScript schema={getFAQPageSchema(faqs)} />
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           What each DOL case status means
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

@@ -8,6 +8,7 @@ import { DailyUpdateView } from "@/components/updates/DailyUpdateView";
 import { loadDailyUpdate } from "@/components/updates/loadDailyUpdate";
 import { getDateSources } from "@/lib/db/dateSources";
 import { changed, updatesDayDate } from "@/lib/pageDates";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { longDate } from "@convex/lib/months";
 
 /**
@@ -48,7 +49,7 @@ export default async function PermUpdatesDayPage({ params }: { params: Promise<P
       <>
       <SiteBreadcrumbs date={changed("/perm-updates/[day]")} />
       <div className="mx-auto max-w-[1200px] px-4 pt-6 pb-12 sm:px-6 sm:pb-16">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM decisions, {longDate(day)}</h1>{" "}
+        <h1 className={PAGE_TITLE}>PERM decisions, {longDate(day)}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Our own day-by-day record of DOL&apos;s case status {load.since ? `starts on ${longDate(load.since)}` : "doesn't reach this day"}, so this page has
           nothing for that date. DOL&apos;s published files cover earlier decisions.

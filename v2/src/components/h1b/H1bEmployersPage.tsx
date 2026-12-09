@@ -35,6 +35,7 @@ import { choiceVariants } from "@/components/ui/choice";
 import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["lca-disclosure", "uscis-h1b-hub"] as const;
@@ -162,7 +163,7 @@ export async function H1bEmployersPage({ state }: { state: string }) {
         <JsonLdScript key={i} schema={s} />
       ))}
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{keepWhole(heading)}</h1>{" "}
+        <h1 className={PAGE_TITLE}>{keepWhole(heading)}</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>{"Who files the most H-1B work each fiscal year"}</KeepWhole>
           {state === NATION ? ", nationally and by state" : ""}, from DOL&apos;s certified LCAs and USCIS&apos;s

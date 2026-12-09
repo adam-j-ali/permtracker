@@ -52,6 +52,7 @@ import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { pdHref } from "@/lib/priorityDateCohorts";
 import { cn } from "@/lib/utils";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 // A bulletin changes once a month and USCIS's counts monthly or quarterly.
 export const revalidate = 86400;
@@ -166,7 +167,7 @@ export default async function BulletinLinePage({ params }: { params: Promise<{ l
       <JsonLdScript schema={breadcrumb} />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           <span translate="no">{cat}</span>, {where}
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

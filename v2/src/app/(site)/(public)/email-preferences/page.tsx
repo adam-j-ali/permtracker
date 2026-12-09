@@ -33,6 +33,7 @@ import {
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Everything PERM Tracker emails, and the one link that turns it off.
@@ -119,7 +120,7 @@ function KindGroup({ title, ids }: { title: string; ids: readonly MailKindId[] }
 export default function EmailPreferencesPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16">
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+      <h1 className={PAGE_TITLE}>
         Your email preferences
       </h1>{" "}
       <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">

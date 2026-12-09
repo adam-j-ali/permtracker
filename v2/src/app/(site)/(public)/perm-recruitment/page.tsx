@@ -19,6 +19,7 @@ import { stateName } from "@/lib/usStateNames";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { ListPages } from "@/components/ui/list-pages";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Where and when PERM employers recruit, nationally: DOL's Form 9089 Section H
@@ -173,7 +174,7 @@ export default async function PermRecruitmentPage() {
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
       <div className="pt-10 sm:pt-12" />
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM recruitment: where employers recruit, and when</h1>{" "}
+        <h1 className={PAGE_TITLE}>PERM recruitment: where employers recruit, and when</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           {doc
             ? `From the ${formatInt(doc.cases)} decided PERM cases filed on DOL's current form${doc.asOf ? `, through ${longDate(doc.asOf)}` : ""}: the newspapers, the additional steps and the notice of filing.`

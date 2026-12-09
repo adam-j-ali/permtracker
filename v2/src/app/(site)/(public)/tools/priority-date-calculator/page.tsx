@@ -15,6 +15,7 @@ import { boardSummary, getBulletinBoard, categoriesIn } from "@/lib/db/bulletin"
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { withSocialCard } from "@/lib/socialCard";
 import { getUscisCharts } from "@/lib/uscisChartsFetch";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 /**
  * Priority dates against the visa bulletin.
  *
@@ -126,7 +127,7 @@ export default async function PriorityDateCalculatorPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           Priority date calculator
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

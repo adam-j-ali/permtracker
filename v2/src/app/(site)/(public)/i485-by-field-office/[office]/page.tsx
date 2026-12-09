@@ -60,6 +60,7 @@ import { WhoIsWaiting } from "@/components/community/TimelineBoard";
 import { getOfficeFamilySummary, getOfficeSummary } from "@/lib/db/reportedSummary";
 import type { PlaceSummary } from "@/lib/reportedSummary";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const INDEX = "/i485-by-field-office";
 /** The page's datasets, for its source line and its Dataset node alike. */
@@ -347,7 +348,7 @@ export default async function UscisOfficePage({ params }: { params: Promise<{ of
       <JsonLdScript schema={datasetSchema} />
       <JsonLdScript schema={faqSchema} />
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           <KeepWhole>{"I-485s at "}</KeepWhole>{theOffice(office)}
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

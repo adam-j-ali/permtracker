@@ -37,6 +37,7 @@ import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { MONTH_ABBR, MONTH_NAMES } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["pw-disclosure", "lca-disclosure", "uscis-h1b-hub"] as const;
@@ -205,7 +206,7 @@ export default async function Page() {
           <JsonLdScript key={i} schema={s} />
         ))}
         <header className="max-w-3xl">
-          <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{"H-1B cap-exempt employers"}</KeepWhole></h1>{" "}
+          <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B cap-exempt employers"}</KeepWhole></h1>{" "}
           <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
             <KeepWhole>
               {"Colleges and universities, the nonprofits tied to them, and research organizations hire H-1B " +

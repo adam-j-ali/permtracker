@@ -65,3 +65,9 @@ export function metadataTitle(t: FittedTitle): string | { absolute: string } {
 export function renderedTitle(t: FittedTitle): string {
   return t.absolute ? t.title : `${t.title}${TITLE_SUFFIX}`;
 }
+
+/**
+ * The page heading's one look: every fixed page's H1 takes this class, so the title type is set once (Dec 9 2026,
+ * the 112 pages that typed it by hand). A page whose head is drawn its own way (a hero, an entity card) keeps its own.
+ */
+export const PAGE_TITLE = "font-heading text-4xl font-bold leading-tight sm:text-5xl";

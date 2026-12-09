@@ -28,6 +28,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { FEATURED, WAIT_COLUMNS, cellKey, monthSlots, waitBarDays, waitWords, type WaitCell } from "@/lib/visaWaits";
 import { isQuickWork, postWaitMoved, quickMoved } from "@/lib/visaWaitTrends";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "Visa Appointment Wait Times by Consulate";
 const DESCRIPTION =
@@ -69,7 +70,7 @@ export default async function VisaWaitTimesPage() {
   if (!data) {
     return (
       <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Visa interview wait times by consulate</h1>{" "}
+        <h1 className={PAGE_TITLE}>Visa interview wait times by consulate</h1>{" "}
         <p className="mt-4 max-w-2xl text-base text-soft">
           State&apos;s table isn&apos;t loaded yet. It&apos;s on{" "}
           <a href={STATE_PAGE} target="_blank" rel="noopener noreferrer" className="link">
@@ -109,7 +110,7 @@ export default async function VisaWaitTimesPage() {
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Visa interview wait times by consulate</h1>{" "}
+        <h1 className={PAGE_TITLE}>Visa interview wait times by consulate</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed">
           How long until the next visa interview at every U.S. embassy and consulate, from the State Department&apos;s
           own table, as it updated it on {readingDate}.

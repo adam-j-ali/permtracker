@@ -46,6 +46,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SampleStepTimes } from "@/components/uscis/SampleStepTimes";
 import { getSampleSteps } from "@/lib/db/uscisSample";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Green card timelines, as the people waiting report them.
@@ -198,7 +199,7 @@ export default async function GreenCardTimelinesPage() {
       <JsonLdScript schema={faqSchema} />
       <div className="pt-10 sm:pt-12" />
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Reported green card timelines</h1>{" "}
+        <h1 className={PAGE_TITLE}>Reported green card timelines</h1>{" "}
         {/* Two lines on a wide screen. The places the cases come from are "Where they were reported", further down. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {summary

@@ -19,6 +19,7 @@ import { CalculatorTour } from "@/components/tools/CalculatorTour";
 import { SITE_URL } from "@/lib/constants/site";
 import { CALCULATOR_PAGES, pageName } from "@/lib/siteMap";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 // Its calculators run from the wage request to citizenship, the H-1B and OPT, so the title and H1 name more than PERM.
 const TITLE = "Free PERM, Green Card and Visa Calculators";
@@ -121,7 +122,7 @@ export default function CalculatorsPage() {
     <>
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
       <JsonLdScript schema={itemList} />      <header className="pt-10 sm:pt-12">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           PERM, green card and visa calculators
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

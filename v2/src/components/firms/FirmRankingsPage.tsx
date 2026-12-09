@@ -49,6 +49,7 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "lca-disclosure"] as const;
@@ -382,7 +383,7 @@ export async function FirmRankingsPage({ state }: { state: string }) {
           <JsonLdScript key={i} schema={s} />
         ))}
         <header className="max-w-3xl">
-          <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{keepWhole(heading)}</h1>{" "}
+          <h1 className={PAGE_TITLE}>{keepWhole(heading)}</h1>{" "}
           {answer ? <p className="mt-4 text-lg font-semibold leading-relaxed text-foreground" data-answer="">{answer}</p> : null}{" "}
           {/* 25 words with a three-word place, so it holds the page shape even when the answer above can't be read and
               this is the opening line. The firm-named rule is in the method note and the FAQ. */}

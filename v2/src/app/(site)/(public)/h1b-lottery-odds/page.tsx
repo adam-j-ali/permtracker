@@ -34,6 +34,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { AlertMark } from "@/components/ui/note";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "H-1B Lottery Odds by Year";
 const DESCRIPTION =
@@ -94,7 +95,7 @@ export default function H1bLotteryOddsPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{"H-1B lottery odds, year by year"}</KeepWhole></h1>{" "}
+        <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B lottery odds, year by year"}</KeepWhole></h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
             {"How many H-1B cap registrations USCIS received and selected each year, and how the odds change now " +

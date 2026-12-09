@@ -13,6 +13,7 @@ import { JOB_CHANGE_RULES } from "@/lib/perm";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Changing jobs or laid off: what happens to the priority date, the I-140, the PERM and wage request, the I-485 and
@@ -77,7 +78,7 @@ export default function JobChangeCheckPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header className="max-w-3xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Changing jobs or laid off?</h1>{" "}
+        <h1 className={PAGE_TITLE}>Changing jobs or laid off?</h1>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>{"What happens to your priority date, I-140, PERM and I-485, and how long you can stay, from the rules' own text."}</KeepWhole>
         </p>

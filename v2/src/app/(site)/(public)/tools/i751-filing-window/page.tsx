@@ -8,6 +8,7 @@ import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * The 90 days to file the I-751 that removes the conditions on a two-year green card, as a calculator. The rule is
@@ -65,7 +66,7 @@ export default function I751FilingWindowPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           <KeepWhole>{"I-751 filing window: when to file to remove conditions"}</KeepWhole>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

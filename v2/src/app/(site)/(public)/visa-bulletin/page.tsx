@@ -62,6 +62,8 @@ import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { pdHref } from "@/lib/priorityDateCohorts";
+import { PAGE_TITLE } from "@/lib/pageTitle";
+import { SkipTheWait } from "@/components/tools/SkipTheWait";
 
 const TITLE = "The Next Visa Bulletin, From Every Past One";
 const DESCRIPTION =
@@ -213,7 +215,7 @@ export default async function VisaBulletinPage() {
   if (series.length === 0 || !board) {
     return (
       <div className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">The next visa bulletin</h1>{" "}
+        <h1 className={PAGE_TITLE}>The next visa bulletin</h1>{" "}
         <p className="mt-4 text-base text-soft">
           The bulletin archive isn&apos;t available right now. The State Department publishes the current bulletin at{" "}
           <a href="https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html" className="link" rel="noopener" target="_blank">travel.state.gov</a>.
@@ -264,7 +266,7 @@ export default async function VisaBulletinPage() {
     <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-8 sm:px-6 sm:pb-24">
       <JsonLdScript schema={faqSchema} />
 
-      <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+      <h1 className={PAGE_TITLE}>
         The {monthLabel(last.bulletinMonth)} visa bulletin, and what every {monthName(targetMonth)} has moved
       </h1>{" "}
       {/* The answer to a search for "visa bulletin" first: the bulletin that's out, with its cutoffs a
@@ -280,22 +282,6 @@ export default async function VisaBulletinPage() {
           {monthLabel(series[0]!.bulletinMonth)}.
         </span>
       </p>{" "}
-      {/* Where the reader's own date stands, the bulletin's most asked question ("is anyone in my spot?"), as two
-          ways in right under the answer. */}
-      <nav aria-label="Your priority date" className="mt-5 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-        {[
-          { href: "/tools/priority-date-calculator", name: "Is your date current?", note: "Your priority date against this bulletin and every one before it." },
-          { href: "/tools/green-card-line", name: "Who's ahead of your date", note: "Everyone in your line with an earlier priority date, from USCIS's counts." },
-        ].map((l) => (
-          <Link key={l.href} href={l.href} className="object group flex min-h-11 items-start justify-between gap-3 p-4 hover:bg-tint">
-            <span className="min-w-0">
-              <span className="block font-heading text-base font-bold group-hover:underline">{l.name}</span>{" "}
-              <span className="mt-1 block text-sm text-soft">{l.note}</span>
-            </span>{" "}
-            <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-primary-text motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
-          </Link>
-        ))}
-      </nav>{" "}
 
       {latestMoves.some((s) => s.rows.some((r) => r.move)) ? (
         <>
@@ -347,6 +333,22 @@ export default async function VisaBulletinPage() {
           </ScrollBox>
         </>
       ) : null}
+      {/* Where the reader's own date stands, as two ways in right after the answer. */}
+      <nav aria-label="Your priority date" className="mt-5 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+        {[
+          { href: "/tools/priority-date-calculator", name: "Is your date current?", note: "Your priority date against this bulletin and every one before it." },
+          { href: "/tools/green-card-line", name: "Who's ahead of your date", note: "Everyone in your line with an earlier priority date, from USCIS's counts." },
+        ].map((l) => (
+          <Link key={l.href} href={l.href} className="object group flex min-h-11 items-start justify-between gap-3 p-4 hover:bg-tint">
+            <span className="min-w-0">
+              <span className="block font-heading text-base font-bold group-hover:underline">{l.name}</span>{" "}
+              <span className="mt-1 block text-sm text-soft">{l.note}</span>
+            </span>{" "}
+            <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-primary-text motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+          </Link>
+        ))}
+      </nav>{" "}
+      <SkipTheWait from="bulletin" />{" "}
       {/* What the bulletin did comes first on a phone; when the next one comes out, the chart USCIS takes and the
           consulate pause follow it, each qualifying the dates just shown. */}
       <p className="mt-8 max-w-3xl text-lg leading-relaxed">

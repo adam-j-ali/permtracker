@@ -84,6 +84,7 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { getTodaySoFar } from "@/lib/db/todaySoFar";
 import { monthOutcomes, soFarLabel, startedOn, startedSentence, type TodaySoFar } from "@/lib/todaySoFar";
 import { MonthToday } from "@/components/queue/MonthToday";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * One filing month, split across the queues DOL actually runs.
@@ -287,7 +288,7 @@ export default async function CohortPage({
     <div className="mx-auto w-full max-w-4xl px-4 pb-12 sm:px-6 sm:pb-16">      <div className="pt-10 sm:pt-12" />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           Filed {label}
         </h1>{" "}
         <MonthHeadline

@@ -15,6 +15,7 @@ import { formatInt } from "@/lib/format";
 import { easternDay, MS_PER_DAY } from "@convex/lib/time";
 import { longDate, monthYear, weekdayName } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * One filing day: every PERM case, wage request, H-1B LCA and H-2A, H-2B and CW-1 filing DOL's
@@ -69,7 +70,7 @@ export default async function FiledOnDayPage({ params }: { params: Promise<Param
       <div className="pt-10 sm:pt-12" />
       <header>
         <p className="text-base text-soft">{weekdayName(day)}</p>{" "}
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Filed {dayLabel}</h1>{" "}
+        <h1 className={PAGE_TITLE}>Filed {dayLabel}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Every case DOL&apos;s record holds for this filing day, from its live case-status service and its published files, with each one&apos;s status today.
         </p>

@@ -29,6 +29,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { softFail } from "@/lib/softRead";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
+import { SkipTheWait } from "@/components/tools/SkipTheWait";
 /**
  * PERM decision-date calculator.
  *
@@ -124,7 +126,7 @@ export default async function PermTimelineCalculatorPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           PERM timeline calculator
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
@@ -193,6 +195,7 @@ export default async function PermTimelineCalculatorPage() {
       <DataProvenance datasets={["perm-cases", "processing-times", "perm-month-stats"]} />
 
 
+      <SkipTheWait from="timeline" className="mt-12" />{" "}
       <ToolPageFooter
         currentHref={"/tools/perm-timeline-calculator"}
         reading={[

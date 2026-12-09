@@ -25,6 +25,7 @@ import Link from "next/link";
 import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
 import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 // Force static generation for instant loading
 export const dynamic = "force-static";
@@ -72,7 +73,7 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
       <div>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Privacy policy</h1>{" "}
+        <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
           Effective Date: February 17, 2026 | Last Updated: December 9, 2026
         </p>{" "}

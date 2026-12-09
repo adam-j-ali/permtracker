@@ -44,6 +44,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { longDate, MONTH_ABBR, shortDate } from "@convex/lib/months";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 const TITLE = "Open Data: Visa Bulletin and DOL History";
 const DESCRIPTION =
@@ -170,7 +171,7 @@ export default async function OpenDataPage() {
         <JsonLdScript key={s.name} schema={s} />
       ))}
       <header className="pt-10 sm:pt-12">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Open data</h1>{" "}
+        <h1 className={PAGE_TITLE}>Open data</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
           Two histories the agencies don&rsquo;t keep in one place, as files to reuse with credit, plus figures from USCIS
           and people&rsquo;s reports to quote.

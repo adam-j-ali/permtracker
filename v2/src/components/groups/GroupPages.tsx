@@ -34,7 +34,7 @@ import { industryLabel, NAICS_EDITIONS, naicsTitle } from "@/lib/naicsTitles";
 import { scrubWithheldText } from "@/lib/privacy/withheld";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { industryFrames, industryTitle, industryTitleName } from "@/lib/industryTitle";
-import { fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
 import { softFail } from "@/lib/softRead";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
@@ -306,7 +306,7 @@ export async function GroupDetailPage({ kind, slug }: { kind: GroupKind; slug: s
         <div className="pt-10 sm:pt-12" />
         <JsonLdScript schema={breadcrumbSchema(`${GROUP_PATH.city}/${slug}`, city.label)} />
         <header>
-          <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl"><KeepWhole>{"H-1B jobs in "}</KeepWhole>{keepWhole(city.label)}</h1>{" "}
+          <h1 className={PAGE_TITLE}><KeepWhole>{"H-1B jobs in "}</KeepWhole>{keepWhole(city.label)}</h1>{" "}
           <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
             Fewer than 20 PERM green card cases name {keepWhole(city.label)}<KeepWhole>{" as the worksite, so this city has no PERM page. Its H-1B record is below."}</KeepWhole>
           </p>

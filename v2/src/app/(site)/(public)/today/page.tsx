@@ -60,6 +60,7 @@ import { monthDay, monthYear, shiftMonth, shortDate } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * Where every step stands today: the one hub, one place with everything. It
@@ -335,7 +336,7 @@ export default async function TodayPage() {
     <>
     <div className="mx-auto w-full max-w-[1200px] px-4 pt-10 sm:px-6 sm:pt-14">
       <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Where every step stands today</h1>{" "}
+        <h1 className={PAGE_TITLE}>Where every step stands today</h1>{" "}
         <p className="text-sm text-soft">
           From DOL, USCIS and the State Department{checks ? <>, PERM cases {checkedPhrase(checks)}</> : null}
         </p>

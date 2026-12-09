@@ -8,6 +8,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * What each USCIS case status means (Batch 8, Nov 25 2026): the statuses USCIS's case status page shows, in ten
@@ -56,7 +57,7 @@ export default function UscisCaseStatusesPage() {
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
       <JsonLdScript schema={termSet} />
       <header className="pt-10 sm:pt-12">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{TITLE}</h1>{" "}
+        <h1 className={PAGE_TITLE}>{TITLE}</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg text-soft">
           <KeepWhole>
             {`USCIS's case status page shows one of about ${Math.round(total / 10) * 10} statuses. They come down to ten kinds. Find yours for what it means and what to do.`}

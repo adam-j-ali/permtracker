@@ -45,6 +45,7 @@ import { SITE_URL } from "@/lib/constants/site";
 import { describeDisclosureFiles } from "@/lib/disclosureFiles";
 import { CaveatBox } from "@/components/ui/note";
 import { softFail } from "@/lib/softRead";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -290,7 +291,7 @@ export default async function PermDenialRiskPage() {
       <JsonLdScript schema={faqSchema} />
 
       <header className="max-w-2xl">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           PERM denial rates, and what gets denied
         </h1>{" "}
         {/* The answer first: the sentence a search result or an AI answer quotes. */}

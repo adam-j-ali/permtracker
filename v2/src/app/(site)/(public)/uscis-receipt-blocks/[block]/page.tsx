@@ -44,6 +44,7 @@ import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { softFail } from "@/lib/softRead";
 import { withSocialCard } from "@/lib/socialCard";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import {
   PAPER_BLOCK_INDEX_MIN,
   blockCoverage,
@@ -191,7 +192,7 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </Link>
       </p>{" "}
       <header className="mt-3">
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           USCIS receipt block <span className="font-mono">{block}</span>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">

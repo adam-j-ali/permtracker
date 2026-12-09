@@ -15,6 +15,7 @@ import { medianCoversWholeForm, medianLineFor, pickMedian } from "@/lib/uscisInq
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { longDate } from "@convex/lib/months";
 import { StepBothSources } from "@/components/community/StepBothSources";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 /**
  * A USCIS case on its own calendar: from the form, the office and the receipt date, the day half of such cases
@@ -99,7 +100,7 @@ export default async function UscisCaseInquiryPage() {
       <div className="pt-10 sm:pt-12" />
       <JsonLdScript schema={faqSchema} />
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">When will USCIS decide my case, and when can I ask?</h1>{" "}
+        <h1 className={PAGE_TITLE}>When will USCIS decide my case, and when can I ask?</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Pick your form and office and enter your receipt date. This puts USCIS&apos;s own figures on your case&apos;s calendar
           {posted ? `, from its posting of ${longDate(posted.published) ?? posted.published}` : ""}.

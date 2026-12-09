@@ -28,6 +28,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { ToneBadge } from "@/components/ui/badge";
 import { CodeWindow } from "@/components/marketing/CodeWindow";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 
 export const dynamic = "force-static";
 
@@ -89,7 +90,7 @@ export default function SecurityPage() {
       <header className="max-w-2xl">
         <div className="flex items-center gap-3">
           <ShieldIcon className="h-9 w-9 text-primary-text" weight="bold" aria-hidden="true" />
-          <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Security</h1>
+          <h1 className={PAGE_TITLE}>Security</h1>
         </div>{" "}
         <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
           How permtracker.app is run, how to report a problem, and every security incident on the record.
