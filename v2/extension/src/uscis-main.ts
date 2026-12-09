@@ -1,19 +1,19 @@
 /**
  * Runs in the person's own USCIS account page (the page's own world, registered only once they turn reading on), and
  * reads the case data their page already asked for. It makes no request of its own and changes none: it watches the
- * answers to the page's GET requests on the account's site that come back as JSON, reads them with the paste reader's
- * one parser (`readsFrom`), which never reads under a key that holds a person or their details, and hands only those
- * reads (receipts, forms, statuses, update codes and days) to the extension's relay (uscis-relay.ts). The person's
- * name, A-Number, date of birth and address never leave the page. Nothing else on the page is read.
+ * answers to the page's GET requests on the account's site that come back as JSON, keeps only what the allowlist lets
+ * leave the browser (`caseBody`: receipt numbers, form numbers, statuses, codes, dates and timestamps), and hands that
+ * to the extension's relay (uscis-relay.ts). The person's name, A-Number, date of birth and address never leave the
+ * page. Nothing else on the page is read.
  */
-import { capturable, readsFrom } from "./uscis/capture";
+import { capturable, caseBody } from "./uscis/capture";
 
 const ORIGIN = location.origin;
 export const CAPTURE_TAG = "pt-uscis-capture";
 
 function hand(path: string, json: unknown): void {
-  const reads = readsFrom(json);
-  if (reads.length > 0) window.postMessage({ [CAPTURE_TAG]: true, url: path, reads }, ORIGIN);
+  const body = caseBody(json);
+  if (body !== null) window.postMessage({ [CAPTURE_TAG]: true, url: path, body }, ORIGIN);
 }
 
 const pageFetch = window.fetch;

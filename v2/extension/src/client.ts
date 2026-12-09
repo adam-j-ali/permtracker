@@ -8,10 +8,12 @@
  * Written against an injected `fetch`, so it's tested without Chrome.
  */
 import { API_ORIGIN } from "./api";
+import { parseBlocks, type Block } from "./blocks";
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
-export type Reply<T> = { ok: true; data: T; meta: Meta } | { ok: false; message: string; status: number };
+/** `view`: what the site asks the popup to show for this answer (blocks.ts), drawn in place of the built-in card. */
+export type Reply<T> = { ok: true; data: T; meta: Meta; view?: Block[] | null } | { ok: false; message: string; status: number };
 
 export interface Meta {
   source: string;
@@ -94,7 +96,7 @@ async function askJson<T>(fetchImpl: Fetch, path: string, parse: (data: unknown)
   const meta = isObj(json) ? parseMeta(json.meta) : null;
   const data = isObj(json) ? parse(json.data) : null;
   if (!meta || data === null) return { ok: false, message: UNREADABLE, status: res.status };
-  return { ok: true, data, meta };
+  return { ok: true, data, meta, view: isObj(json) ? parseBlocks(json.view) : null };
 }
 
 /** POST or DELETE for a signed-in browser; the answer is `{ data: { ok, message } }` or a problem document. */
@@ -105,6 +107,18 @@ export async function sendJson(
   body: unknown,
   opts: { version: string; token: string },
 ): Promise<{ ok: boolean; message: string; status: number }> {
+  const { ok, message, status } = await sendJsonData(fetchImpl, path, method, body, opts);
+  return { ok, message, status };
+}
+
+/** The same, with the answer's whole `data` too (a save's timing). */
+export async function sendJsonData(
+  fetchImpl: Fetch,
+  path: string,
+  method: "POST" | "DELETE",
+  body: unknown,
+  opts: { version: string; token: string },
+): Promise<{ ok: boolean; message: string; status: number; data?: Record<string, unknown> }> {
   let res: Response;
   try {
     res = await fetchImpl(`${API_ORIGIN}${path}`, {
@@ -129,7 +143,7 @@ export async function sendJson(
   }
   const data = isObj(json) && isObj(json.data) ? json.data : null;
   if (data && typeof data.ok === "boolean" && isStr(data.message)) {
-    return { ok: data.ok, message: data.message.slice(0, MAX_MESSAGE), status: res.status };
+    return { ok: data.ok, message: data.message.slice(0, MAX_MESSAGE), status: res.status, data };
   }
   return { ok: false, message: refusal(json, res.status), status: res.status };
 }

@@ -17,19 +17,41 @@
  * offers one click to open their account; the read then happens on its own. It can be turned off, and it's never a
  * system notification.
  */
-import { sendJson, type Fetch } from "../client";
-import { cleanReads, readsFrom, type ReadBody } from "./capture";
+import { sendJsonData, type Fetch } from "../client";
+import { caseBody, cleanItems, type CaptureItem } from "./capture";
 import { USCIS_ACCOUNT_ORIGIN } from "./flags";
 
 export const HOUR = 60 * 60 * 1000;
 export const DAY = 24 * HOUR;
-/** The least time between two refreshes the extension makes itself. */
+/** The least time between two refreshes the extension makes itself: a floor the site can raise, never lower. */
 export const REFRESH_EVERY = 4 * HOUR;
-/** How long after the person's own visit a session counts as plainly live. */
+/** How long after the person's own visit a session counts as plainly live: a ceiling the site can lower, never raise. */
 export const LIVE_WINDOW = 2 * HOUR;
 export const BACKOFF_MIN = 4 * HOUR;
 export const BACKOFF_MAX = 3 * DAY;
 export const STALE_AFTER = 7 * DAY;
+
+/** The reading's timing. The site sends its own (`policy` in a save's answer), held to the limits above. */
+export interface Policy {
+  refreshEvery: number;
+  liveWindow: number;
+  backoffMin: number;
+  backoffMax: number;
+  staleAfter: number;
+}
+export const DEFAULT_POLICY: Policy = { refreshEvery: REFRESH_EVERY, liveWindow: LIVE_WINDOW, backoffMin: BACKOFF_MIN, backoffMax: BACKOFF_MAX, staleAfter: STALE_AFTER };
+
+/** The site's timing, held to the extension's own limits: it can make reading gentler, never harder on the account. */
+export function policyFrom(v: unknown): Policy {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  const hours = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x * HOUR : null);
+  const refreshEvery = Math.min(7 * DAY, Math.max(REFRESH_EVERY, hours(o.refreshEveryHours) ?? REFRESH_EVERY));
+  const liveWindow = Math.min(LIVE_WINDOW, hours(o.liveWindowHours) ?? LIVE_WINDOW);
+  const backoffMin = Math.min(7 * DAY, Math.max(BACKOFF_MIN, hours(o.backoffMinHours) ?? BACKOFF_MIN));
+  const backoffMax = Math.min(14 * DAY, Math.max(BACKOFF_MAX, backoffMin, hours(o.backoffMaxHours) ?? BACKOFF_MAX));
+  const staleAfter = Math.min(30 * DAY, Math.max(DAY, hours(o.staleAfterHours) ?? STALE_AFTER));
+  return { refreshEvery, liveWindow, backoffMin, backoffMax, staleAfter };
+}
 export const NUDGE_EVERY = 7 * DAY;
 /** The most request addresses kept for a refresh. */
 export const MAX_URLS = 8;
@@ -48,6 +70,8 @@ export interface ReadingState {
   backoff: number;
   nudgeOn: boolean;
   nudgeShownAt: number | null;
+  /** The site's timing from its last answer, already held to the limits; null until it sends one. */
+  policy: Policy | null;
 }
 
 export const OFF: ReadingState = {
@@ -60,6 +84,7 @@ export const OFF: ReadingState = {
   backoff: 0,
   nudgeOn: true,
   nudgeShownAt: null,
+  policy: null,
 };
 
 export interface Store {
@@ -89,25 +114,30 @@ export function rememberUrl(urls: readonly string[], url: string): string[] {
   return [url, ...urls.filter((u) => u !== url)].slice(0, MAX_URLS);
 }
 
-/** Send what was read to the person's PERM Tracker account, through the one save path. */
-export async function save(deps: Deps, reads: readonly ReadBody[]): Promise<{ ok: boolean; message: string; status: number }> {
+/**
+ * Hand what the page received to the person's PERM Tracker account, through the one save path: the site reads it
+ * (which case, which update, a timestamp that moved with no new update) and answers with its timing.
+ */
+export async function save(deps: Deps, items: readonly CaptureItem[]): Promise<{ ok: boolean; message: string; status: number; policy: Policy | null }> {
   const token = await deps.token();
-  if (!token) return { ok: false, message: "Sign in to PERM Tracker in the extension to save what it reads.", status: 401 };
-  return sendJson(deps.fetch, "/api/extension/uscis", "POST", { do: "save", reads }, { version: deps.version, token });
+  if (!token) return { ok: false, message: "Sign in to PERM Tracker in the extension to save what it reads.", status: 401, policy: null };
+  const r = await sendJsonData(deps.fetch, "/api/extension/uscis", "POST", { do: "capture", items }, { version: deps.version, token });
+  return { ok: r.ok, message: r.message, status: r.status, policy: r.data && "policy" in r.data ? policyFrom(r.data.policy) : null };
 }
 
-/** The person's page received case data, read there (uscis-main.ts): check it, save it, remember where it came from. */
+/** The person's page received case data, kept there (uscis-main.ts): check it, save it, remember where it came from. */
 export async function onCapture(deps: Deps, url: string, handed: unknown): Promise<ReadingState> {
   const s = await loadState(deps.store);
   if (!s.on) return s;
-  const reads = cleanReads(handed);
-  if (reads.length === 0) return s;
-  const r = await save(deps, reads);
+  const items = cleanItems([{ url, body: handed }]);
+  if (items.length === 0) return s;
+  const r = await save(deps, items);
   const now = deps.now();
   const next: ReadingState = {
     ...s,
     urls: rememberUrl(s.urls, url),
     lastVisitAt: now,
+    ...(r.policy ? { policy: r.policy } : {}),
     ...(r.ok ? { lastReadAt: now, backoff: 0, nextTryAt: null } : {}),
     // Refused for good (turned off in Settings, or reading closed): it stops here too.
     ...(r.status === 422 ? { on: false } : {}),
@@ -121,18 +151,19 @@ export type Trigger = "visit" | "wake";
 
 /** Whether a refresh may run now, and why not when it may not. */
 export function mayRefresh(s: ReadingState, now: number, trigger: Trigger): { ok: boolean; why: string } {
+  const p = s.policy ?? DEFAULT_POLICY;
   if (!s.on) return { ok: false, why: "off" };
   if (s.urls.length === 0) return { ok: false, why: "no request seen yet" };
   if (s.nextTryAt !== null && now < s.nextTryAt) return { ok: false, why: "waiting after a refusal" };
-  if (s.lastReadAt !== null && now - s.lastReadAt < REFRESH_EVERY) return { ok: false, why: "read recently" };
+  if (s.lastReadAt !== null && now - s.lastReadAt < p.refreshEvery) return { ok: false, why: "read recently" };
   // A wake counts only while the person's own visit is recent enough that its session is plainly still live.
-  if (trigger === "wake" && (s.lastVisitAt === null || now - s.lastVisitAt > LIVE_WINDOW)) return { ok: false, why: "no live session" };
+  if (trigger === "wake" && (s.lastVisitAt === null || now - s.lastVisitAt > p.liveWindow)) return { ok: false, why: "no live session" };
   return { ok: true, why: "" };
 }
 
-/** The wait after a refusal: twice the last, between BACKOFF_MIN and BACKOFF_MAX. */
-export function nextBackoff(last: number): number {
-  return Math.min(BACKOFF_MAX, Math.max(BACKOFF_MIN, last * 2));
+/** The wait after a refusal: twice the last, between the policy's least and most. */
+export function nextBackoff(last: number, p: Policy = DEFAULT_POLICY): number {
+  return Math.min(p.backoffMax, Math.max(p.backoffMin, last * 2));
 }
 
 /** Whether an answer is the page's own JSON, or the sign of a session that's gone or a check in the way. */
@@ -149,7 +180,7 @@ export async function refresh(deps: Deps, trigger: Trigger): Promise<ReadingStat
   const s = await loadState(deps.store);
   const now = deps.now();
   if (!mayRefresh(s, now, trigger).ok) return s;
-  const reads: ReadBody[] = [];
+  const items: CaptureItem[] = [];
   let stopped = false;
   for (const path of s.urls) {
     let res: Response;
@@ -165,20 +196,27 @@ export async function refresh(deps: Deps, trigger: Trigger): Promise<ReadingStat
       break;
     }
     try {
-      reads.push(...readsFrom(await res.json()));
+      const body = caseBody(await res.json());
+      if (body !== null) items.push({ url: path, body });
     } catch {
       stopped = true;
       break;
     }
   }
-  if (stopped || reads.length === 0) {
-    const backoff = nextBackoff(s.backoff);
+  if (stopped || items.length === 0) {
+    const backoff = nextBackoff(s.backoff, s.policy ?? DEFAULT_POLICY);
     const next = { ...s, backoff, nextTryAt: now + backoff, lastMessage: "Your USCIS account wasn't open. It reads again the next time you open it." };
     await saveState(deps.store, next);
     return next;
   }
-  const r = await save(deps, reads);
-  const next = { ...s, ...(r.ok ? { lastReadAt: now, backoff: 0, nextTryAt: null } : {}), ...(r.status === 422 ? { on: false } : {}), lastMessage: r.message };
+  const r = await save(deps, items);
+  const next = {
+    ...s,
+    ...(r.policy ? { policy: r.policy } : {}),
+    ...(r.ok ? { lastReadAt: now, backoff: 0, nextTryAt: null } : {}),
+    ...(r.status === 422 ? { on: false } : {}),
+    lastMessage: r.message,
+  };
   await saveState(deps.store, next);
   return next;
 }
@@ -201,6 +239,6 @@ export async function markVisit(deps: Deps): Promise<ReadingState> {
 /** Whether the weekly nudge is due: the details are over a week old, and it hasn't shown in a week. */
 export function nudgeDue(s: ReadingState, now: number): boolean {
   if (!s.on || !s.nudgeOn || s.lastReadAt === null) return false;
-  if (now - s.lastReadAt <= STALE_AFTER) return false;
+  if (now - s.lastReadAt <= (s.policy ?? DEFAULT_POLICY).staleAfter) return false;
   return s.nudgeShownAt === null || now - s.nudgeShownAt > NUDGE_EVERY;
 }

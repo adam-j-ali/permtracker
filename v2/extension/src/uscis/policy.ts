@@ -1,11 +1,11 @@
 /**
- * The Privacy Policy's lines for the extension, word for word as approved (Nov 29 2026). The privacy page and the
+ * The Privacy Policy's lines for the extension, word for word as approved (Nov 29 2026; the reading line's middle Dec 9 2026). The privacy page and the
  * /extension page print these constants, so the two can't drift. The reading line's refresh is the build's
  * (reading.ts): when the person opens their account, or within LIVE_WINDOW (two hours) of their own visit, never more
  * often than REFRESH_EVERY (four hours); extension/__tests__/uscisReading.test.ts holds the numbers to the words.
  */
 export const USCIS_READING_PRIVACY_LINE =
-  "If you turn on USCIS account reading in our Chrome extension, it reads the case information your browser receives while you're signed in to your own USCIS account, and reads it again when you open your account, or within two hours of your own visit, no more than once every four hours. It never sees or stores your password, and it never signs in for you. Before anything leaves your browser, it removes your name, A-Number, date of birth and address. What's left (your receipt numbers, forms, statuses and their dates) is saved to your account, so we can show your timeline and email you when something changes. You can turn it off, or delete what it saved, in Settings at any time.";
+  "If you turn on USCIS account reading in our Chrome extension, it reads the case information your browser receives while you're signed in to your own USCIS account, and reads it again when you open your account, or within two hours of your own visit, no more than once every four hours. It never sees or stores your password, and it never signs in for you. With USCIS account reading on, the extension passes our server what your own USCIS account page receives, after removing your name, A-Number, date of birth, address and other identifying details in your browser. We keep only receipt numbers, forms, statuses, update codes and the dates and times USCIS updated each case, use them to show your cases and alert you to changes, including updates USCIS makes without a new notice, and discard the rest. You can turn it off, or delete what it saved, in Settings at any time.";
 
 /** What a signed-in extension leaves on our side (convex/lib/extensionLink.ts SESSION_DAYS). */
 export const EXTENSION_TOKEN_PRIVACY_LINE =

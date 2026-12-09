@@ -8,10 +8,11 @@
  *
  * Written against injected `fetch` and storage so it's tested without Chrome.
  */
+import { parseBlocks, type Block } from "./blocks";
 import { lookupUrl, parseLookup, type LookupAnswer } from "./api";
 import type { Fetch } from "./client";
 
-export type LookupReply = { ok: true; answer: LookupAnswer } | { ok: false; message: string };
+export type LookupReply = { ok: true; answer: LookupAnswer; view?: Block[] | null } | { ok: false; message: string };
 
 export interface SessionStore {
   get(key: string): Promise<Record<string, unknown>>;
@@ -37,7 +38,7 @@ export function createLookup(deps: {
     const saved = (await deps.store.get(key).catch((): Record<string, unknown> => ({})))[key] as { at?: number; answer?: unknown } | undefined;
     if (saved && typeof saved.at === "number" && now() - saved.at < CACHE_MS) {
       const answer = parseLookup(saved.answer);
-      if (answer) return { ok: true, answer };
+      if (answer) return { ok: true, answer, view: parseBlocks((saved as { view?: unknown }).view) };
     }
 
     let res: Response;
@@ -70,7 +71,9 @@ export function createLookup(deps: {
     if (!answer) {
       return { ok: false, message: "PERM Tracker sent an answer this version can't read. Updating the extension should fix it." };
     }
-    await deps.store.set({ [key]: { at: now(), answer } }).catch(() => undefined);
-    return { ok: true, answer };
+    const rawView = json && typeof json === "object" ? (json as { view?: unknown }).view : undefined;
+    const view = parseBlocks(rawView);
+    await deps.store.set({ [key]: { at: now(), answer, ...(view ? { view: rawView } : {}) } }).catch(() => undefined);
+    return { ok: true, answer, view };
   };
 }

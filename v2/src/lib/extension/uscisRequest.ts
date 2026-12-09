@@ -4,8 +4,13 @@
  * body from reaching it. The extension builds the same three shapes (extension/src/uscis/reading.ts).
  */
 
-/** A USCIS account's cases, stripped and parsed, run to a few kilobytes; this is room and to spare. */
-export const USCIS_BODY_MAX = 64_000;
+import { readAccountValue } from "@/lib/uscis/accountReader";
+import { caseBody } from "@/lib/uscis/scrub";
+
+/** A USCIS account's answers, scrubbed in the browser, run to tens of kilobytes; this is room and to spare. */
+export const USCIS_BODY_MAX = 400_000;
+/** The most answers one capture carries (the extension's MAX_ITEMS). */
+const MAX_ITEMS = 8;
 const MAX_READS = 20;
 const MAX_UPDATES = 400;
 
@@ -17,9 +22,16 @@ export interface ReadBody {
   updates: { on: string; code: string | null }[];
 }
 
+/** One answer the person's USCIS page received, as the extension handed it on (already scrubbed there). */
+export interface CaptureItem {
+  url: string;
+  body: unknown;
+}
+
 export type UscisRequest =
   | { do: "consent"; version: string }
   | { do: "save"; reads: ReadBody[] }
+  | { do: "capture"; items: CaptureItem[] }
   | { do: "off"; deleteSaved: boolean };
 
 export type Parsed = { ok: true; value: UscisRequest } | { ok: false; message: string };
@@ -69,5 +81,40 @@ export function parseUscisRequest(text: string): Parsed {
     if (reads.some((r) => r === null)) return { ok: false, message: "A receipt in that isn't in the shape the extension sends." };
     return { ok: true, value: { do: "save", reads: reads as ReadBody[] } };
   }
-  return { ok: false, message: 'Say what to do: "consent", "save" or "off".' };
+  if (b.do === "capture") {
+    if (!Array.isArray(b.items) || b.items.length === 0 || b.items.length > MAX_ITEMS) return { ok: false, message: `Send 1 to ${MAX_ITEMS} answers.` };
+    const items: CaptureItem[] = [];
+    for (const x of b.items) {
+      if (!x || typeof x !== "object" || Array.isArray(x)) return bad;
+      const o = x as Record<string, unknown>;
+      if (typeof o.url !== "string" || o.url.length > 2_000 || !o.url.startsWith("/") || o.url.startsWith("//")) return bad;
+      items.push({ url: o.url, body: o.body });
+    }
+    return { ok: true, value: { do: "capture", items } };
+  }
+  return { ok: false, message: 'Say what to do: "consent", "save", "capture" or "off".' };
+}
+
+/**
+ * The cases in a capture, read here on the site: each answer is scrubbed again (src/lib/uscis/scrub.ts), so one that
+ * slipped a detail past the browser still never reaches a save, then read with the paste reader's one parser. Reading
+ * lives here, not in the extension, so a change in USCIS's layout is fixed on the site the same day.
+ */
+export function readsFromCapture(items: readonly CaptureItem[]): ReadBody[] {
+  const byReceipt = new Map<string, ReadBody>();
+  for (const item of items) {
+    const body = caseBody(item.body);
+    if (body === null) continue;
+    for (const c of readAccountValue(body, { fullReceipts: true }).cases) {
+      if (!c.receiptNumber || byReceipt.has(c.receiptNumber)) continue;
+      byReceipt.set(c.receiptNumber, {
+        receipt: c.receiptNumber,
+        form: c.formLabel,
+        status: c.status ?? null,
+        receivedOn: c.receivedOn,
+        updates: c.updates.slice(0, MAX_UPDATES).map((u) => ({ on: u.on, code: u.code })),
+      });
+    }
+  }
+  return [...byReceipt.values()].slice(0, MAX_READS);
 }

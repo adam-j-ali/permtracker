@@ -2,6 +2,7 @@
  * The popup's "Your USCIS account" card: the consent line before anything is read, and once it's on, what was read
  * and when, the weekly nudge, and the ways to turn it off and delete what it saved. Every value is set as text.
  */
+import { blocksInto, type Block } from "../blocks";
 import { checkedLabel } from "../../../convex/lib/time";
 import { shortDate } from "../../../convex/lib/months";
 import { USCIS_READING_CONSENT_TEXT } from "../../../convex/lib/uscisAccountReads";
@@ -21,6 +22,8 @@ export interface UscisReading {
     readAt: number;
     onCase: boolean;
   }[];
+  /** What the site asks the card to show of the account's cases (blocks.ts): its timeline, silent updates, a decision. */
+  view?: Block[] | null;
 }
 
 /** The one plain line about where status changes come from once a receipt is read. */
@@ -86,9 +89,13 @@ export function uscisCardEl(doc: Document, server: UscisReading, local: ReadingS
     el(doc, "p", "sub", local.lastReadAt ? `Last read ${checkedLabel(local.lastReadAt)}.` : "Not read yet. Open your USCIS account in this browser."),
   );
   if (local.lastMessage) card.append(el(doc, "p", "sub", local.lastMessage));
-  card.append(el(doc, "p", "notice", ALERTS_LINE));
   if (nudgeDue(local, now)) card.append(el(doc, "p", "notice caution", NUDGE_LINE));
-  if (server.reads.length > 0) {
+  if (server.view && server.view.length > 0) {
+    blocksInto(doc, card, server.view);
+  } else {
+    card.append(el(doc, "p", "notice", ALERTS_LINE));
+  }
+  if (!server.view && server.reads.length > 0) {
     const ul = el(doc, "ul", "alerts");
     ul.setAttribute("aria-label", "What was read");
     for (const r of server.reads) ul.append(el(doc, "li", undefined, readLine(r)));

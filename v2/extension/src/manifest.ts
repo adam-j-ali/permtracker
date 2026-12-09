@@ -13,7 +13,7 @@
 import { SITES } from "./extract";
 import { USCIS_MATCH, USCIS_READING_ENABLED } from "./uscis/flags";
 
-export const EXTENSION_VERSION = "2.0.0";
+export const EXTENSION_VERSION = "2.1.0";
 export const EXTENSION_NAME = "PERM Tracker: Case Status and Visa Sponsor Check";
 /** The store's short description: at most 132 characters. */
 export const EXTENSION_SUMMARY =

@@ -20,7 +20,9 @@ import { BULLETIN_CATEGORIES, BULLETIN_COUNTRIES, categoryName, countryName } fr
 import { createLookups } from "./lookups";
 import { EXTENSION_VERSION } from "./manifest";
 import { routeQuery } from "./route";
-import { accountEl, el, errorEl, signedOutEl, viewEl, watchLabel, type WatchHandler } from "./view";
+import { blocksEl } from "./blocks";
+import type { Answer } from "./lookups";
+import { accountEl, el, errorEl, signedOutEl, viewEl, watchInto, watchLabel, type WatchHandler } from "./view";
 import { turnOff, turnOn } from "./uscis/control";
 import { USCIS_ACCOUNT_HOME, USCIS_READING_ENABLED } from "./uscis/flags";
 import { loadState, nudgeDue, saveState } from "./uscis/reading";
@@ -76,6 +78,17 @@ const watcher = (): WatchHandler => ({
   },
 });
 
+/** An answer as a card: the site's own display when it sent one (blocks.ts), else the built-in card; a watch button either way. */
+function answerEl(a: Extract<Answer, { ok: true }>): HTMLElement {
+  if (!a.blocks || a.blocks.length === 0) return viewEl(doc, a.view, watcher());
+  const card = blocksEl(doc, a.blocks);
+  if (a.view.watch) {
+    const links = card.querySelector<HTMLElement>(".links") ?? card.appendChild(el(doc, "div", "links"));
+    watchInto(doc, links, a.view.watch, watcher());
+  }
+  return card;
+}
+
 function show(out: HTMLElement, node: HTMLElement): void {
   out.replaceChildren(node);
 }
@@ -90,7 +103,7 @@ $("lookup-form").addEventListener("submit", (e) => {
   void lookups.ask(routed).then(async (a) => {
     // The site called this browser's token signed out: forget it before drawing, so the card offers to sign in.
     if (a.ok && a.signedOut) await signedOut("This browser was signed out. Sign in again.");
-    show(out, a.ok ? viewEl(doc, a.view, watcher()) : errorEl(doc, a.message));
+    show(out, a.ok ? answerEl(a) : errorEl(doc, a.message));
   });
 });
 
@@ -122,7 +135,7 @@ $("bulletin-form").addEventListener("submit", (e) => {
   e.preventDefault();
   const out = $("bulletin-out");
   show(out, el(doc, "p", "hint", "Reading the bulletin…"));
-  void lookups.bulletin(cat.value, country.value).then((a) => show(out, a.ok ? viewEl(doc, a.view) : errorEl(doc, a.message)));
+  void lookups.bulletin(cat.value, country.value).then((a) => show(out, a.ok ? answerEl(a) : errorEl(doc, a.message)));
 });
 
 /* ---------------- signing in, and the account ---------------- */

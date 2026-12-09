@@ -297,7 +297,9 @@ describe("the Chrome extension's lines, printed from one place", () => {
     if (!USCIS_READING_ENABLED) return;
     expect(USCIS_READING_PRIVACY_LINE).toMatch(/^If you turn on USCIS account reading in our Chrome extension, it reads the case information/);
     expect(USCIS_READING_PRIVACY_LINE).toContain("It never sees or stores your password, and it never signs in for you.");
-    expect(USCIS_READING_PRIVACY_LINE).toContain("removes your name, A-Number, date of birth and address");
+    expect(USCIS_READING_PRIVACY_LINE).toContain("after removing your name, A-Number, date of birth, address and other identifying details in your browser");
+    expect(USCIS_READING_PRIVACY_LINE).toContain("the dates and times USCIS updated each case");
+    expect(USCIS_READING_PRIVACY_LINE).toContain("including updates USCIS makes without a new notice, and discard the rest");
     expect(EXTENSION_PAGE).toContain('["Your USCIS account", USCIS_READING_PRIVACY_LINE]');
   });
 

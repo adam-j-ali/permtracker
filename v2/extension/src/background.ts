@@ -40,14 +40,14 @@ async function wake(): Promise<void> {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  const m = message as { type?: unknown; name?: unknown; url?: unknown; reads?: unknown } | null;
+  const m = message as { type?: unknown; name?: unknown; url?: unknown; body?: unknown } | null;
   if (m?.type === "pt-lookup" && typeof m.name === "string" && m.name.length <= 200) {
     void lookup(m.name).then(sendResponse);
     return true;
   }
   if (!USCIS_READING_ENABLED) return;
   if (m?.type === "pt-uscis-capture" && typeof m.url === "string" && fromAccount(sender)) {
-    void onCapture(reading, m.url, m.reads).then((s) => updateBadge(s, reading.now()));
+    void onCapture(reading, m.url, m.body).then((s) => updateBadge(s, reading.now()));
     return;
   }
   if (m?.type === "pt-uscis-visit" && fromAccount(sender)) {

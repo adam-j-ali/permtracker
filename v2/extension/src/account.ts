@@ -22,6 +22,7 @@ import { caseStatusTint, prettyStatus } from "../../src/lib/statusTone";
 import { API_ORIGIN } from "./api";
 import { asTint, cutoffLabel, monthWords, parseBulletin, type BulletinData, type Link, type Tint } from "./answers";
 import { getJson, isNum, isObj, isStr, ours, sendJson, strOrNull, type Fetch, type Reply } from "./client";
+import { parseBlocks } from "./blocks";
 import type { UscisReading } from "./uscis/view";
 
 export const TOKEN_KEY = "pt-session";
@@ -116,7 +117,7 @@ export function parseUscisReading(d: unknown): UscisReading | null {
     const last = isObj(r.lastUpdate) && isStr(r.lastUpdate.on) ? { on: r.lastUpdate.on, code: strOrNull(r.lastUpdate.code) } : null;
     reads.push({ receipt: r.receipt, form: strOrNull(r.form), status: strOrNull(r.status), lastUpdate: last, readAt: r.readAt, onCase: r.onCase });
   }
-  return { open: d.open, on: d.on, consentVersion: d.consentVersion, consentedAt: isNum(d.consentedAt) ? d.consentedAt : null, reads };
+  return { open: d.open, on: d.on, consentVersion: d.consentVersion, consentedAt: isNum(d.consentedAt) ? d.consentedAt : null, reads, view: parseBlocks(d.view) };
 }
 
 function parseCase(c: unknown): SavedCase | null {

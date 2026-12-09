@@ -23,13 +23,15 @@ import {
   type View,
 } from "./answers";
 import { getJson, postJson, type Fetch } from "./client";
+import type { Block } from "./blocks";
 import { createLookup, type SessionStore } from "./lookup";
 import { panelFor, type PanelModel } from "./model";
 import type { Routed } from "./route";
 import { TYPED_RECEIPT_STATUS_ENABLED } from "./typedReceipt";
 
 /** `signedOut`: the site called this browser's token signed out, so the popup forgets it. */
-export type Answer = { ok: true; view: View; signedOut?: true } | { ok: false; message: string };
+/** `blocks`: the site's own display for this answer (blocks.ts), drawn in place of `view` when it sent one. */
+export type Answer = { ok: true; view: View; blocks?: Block[] | null; signedOut?: true } | { ok: false; message: string };
 
 /** The job-posting panel's model as a popup card. */
 export function fromPanel(m: PanelModel): View {
@@ -71,7 +73,7 @@ export function createLookups(deps: {
     // The block's figures are extra: a block the sample hasn't reached still gets the receipt's own reading.
     const blk = b && b.ok ? { data: b.data, meta: b.meta } : null;
     if (!typed) return { ok: true, view: receiptView(routed.decoded, blk, { signIn: typedOn }) };
-    if (typed.ok) return { ok: true, view: typedReceiptView(routed.decoded, typed.data, blk) };
+    if (typed.ok) return { ok: true, view: typedReceiptView(routed.decoded, typed.data, blk), blocks: typed.view ?? null };
     if (typed.status === 401) {
       return {
         ok: true,
@@ -91,24 +93,24 @@ export function createLookups(deps: {
         return { ok: false, message: routed.message };
       case "case": {
         const r = await getJson(deps.fetch, `/api/extension/case?${new URLSearchParams({ number: routed.number })}`, parseCase, opts);
-        return r.ok ? { ok: true, view: caseView(r.data, r.meta) } : { ok: false, message: r.message };
+        return r.ok ? { ok: true, view: caseView(r.data, r.meta), blocks: r.view ?? null } : { ok: false, message: r.message };
       }
       case "block": {
         const r = await block(routed.block);
-        return r.ok ? { ok: true, view: blockView(r.data, r.meta) } : { ok: false, message: r.message };
+        return r.ok ? { ok: true, view: blockView(r.data, r.meta), blocks: r.view ?? null } : { ok: false, message: r.message };
       }
       case "receipt":
         return receipt(routed);
       case "employer": {
         const r = await employer(routed.name);
-        return r.ok ? { ok: true, view: fromPanel(panelFor({ kind: "answer", answer: r.answer })) } : { ok: false, message: r.message };
+        return r.ok ? { ok: true, view: fromPanel(panelFor({ kind: "answer", answer: r.answer })), blocks: r.view ?? null } : { ok: false, message: r.message };
       }
     }
   }
 
   async function bulletin(category: string, country: string): Promise<Answer> {
     const r = await getJson(deps.fetch, `/api/extension/bulletin?${new URLSearchParams({ category, country })}`, parseBulletin, opts);
-    return r.ok ? { ok: true, view: bulletinView(r.data, r.meta) } : { ok: false, message: r.message };
+    return r.ok ? { ok: true, view: bulletinView(r.data, r.meta), blocks: r.view ?? null } : { ok: false, message: r.message };
   }
 
   return { ask, bulletin };

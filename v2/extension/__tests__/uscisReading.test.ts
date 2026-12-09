@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { capturable, cleanReads, readsFrom } from "../src/uscis/capture";
+import { capturable, caseBody, cleanItems } from "../src/uscis/capture";
 import {
   BACKOFF_MAX,
   BACKOFF_MIN,
+  DEFAULT_POLICY,
+  DAY,
   HOUR,
   LIVE_WINDOW,
   OFF,
@@ -16,6 +18,7 @@ import {
   nextBackoff,
   nudgeDue,
   onCapture,
+  policyFrom,
   refresh,
   type ReadingState,
 } from "../src/uscis/reading";
@@ -31,6 +34,7 @@ const ACCOUNT = {
       formType: "I-485",
       status: "Case Was Received",
       submissionDate: "2026-03-01",
+      updatedAt: "2026-12-08T15:12:00.000Z",
       events: [{ eventCode: "IAF", eventDateTime: "2026-03-04T15:00:00Z" }],
     },
   ],
@@ -79,22 +83,28 @@ describe("the policy's words and the build agree", () => {
 });
 
 describe("capture", () => {
-  it("keeps receipts, forms, statuses and dates, and no identifier", () => {
-    const reads = readsFrom(ACCOUNT);
-    expect(reads).toEqual([
-      { receipt: "IOE0000000000", form: "I-485", status: "Case Was Received", receivedOn: "2026-03-01", updates: [{ on: "2026-03-04", code: "IAF" }] },
-    ]);
-    expect(JSON.stringify(reads)).not.toMatch(/Jane|Example|A123456789|1990-01-01|jane@/);
-    expect(readsFrom({ hello: "world" })).toEqual([]);
+  it("keeps receipts, forms, statuses, codes, dates and timestamps, and no identifier", () => {
+    const body = caseBody(ACCOUNT);
+    expect(body).toEqual({
+      cases: [
+        {
+          receiptNumber: "IOE0000000000",
+          formType: "I-485",
+          status: "Case Was Received",
+          submissionDate: "2026-03-01",
+          updatedAt: "2026-12-08T15:12:00.000Z",
+          events: [{ eventCode: "IAF", eventDateTime: "2026-03-04T15:00:00Z" }],
+        },
+      ],
+    });
+    expect(JSON.stringify(body)).not.toMatch(/Jane|Example|A123456789|1990-01-01|jane@/);
+    expect(caseBody({ hello: "world" })).toBeNull();
   });
 
-  it("holds what the page hands on to its shape again, in the service worker", () => {
-    const reads = readsFrom(ACCOUNT);
-    expect(cleanReads(reads)).toEqual(reads);
-    expect(cleanReads([{ receipt: "Jane Example", updates: [] }, { receipt: "IOE0000000000", form: "Jane", updates: [{ on: "1990-01-01x" }] }, "x"])).toEqual([
-      { receipt: "IOE0000000000", form: null, status: null, receivedOn: null, updates: [] },
-    ]);
-    expect(cleanReads({ not: "a list" })).toEqual([]);
+  it("scrubs again in the service worker, whatever the page handed on", () => {
+    expect(cleanItems([{ url: "/account/api/cases", body: ACCOUNT }])).toEqual([{ url: "/account/api/cases", body: caseBody(ACCOUNT) }]);
+    expect(cleanItems([{ url: "https://evil.example/", body: ACCOUNT }, { url: "/a", body: { name: "Jane" } }, "x"])).toEqual([]);
+    expect(cleanItems({ not: "a list" })).toEqual([]);
   });
 
   it("reads only the page's own GET answers in JSON, on the account's own site", () => {
@@ -106,22 +116,48 @@ describe("capture", () => {
   });
 });
 
+describe("the site's timing", () => {
+  it("can make reading gentler, never harder on the person's account", () => {
+    expect(policyFrom({ refreshEveryHours: 1, liveWindowHours: 10, backoffMinHours: 0, backoffMaxHours: 0, staleAfterHours: 1 })).toEqual({
+      ...DEFAULT_POLICY,
+      staleAfter: DAY,
+    });
+    expect(policyFrom({ refreshEveryHours: 8, liveWindowHours: 1, backoffMinHours: 12, backoffMaxHours: 999 })).toEqual({
+      ...DEFAULT_POLICY,
+      refreshEvery: 8 * HOUR,
+      liveWindow: HOUR,
+      backoffMin: 12 * HOUR,
+      backoffMax: 14 * DAY,
+    });
+    expect(policyFrom("nonsense")).toEqual(DEFAULT_POLICY);
+    const gentle = { ...OFF, on: true, urls: ["/a"], lastReadAt: T0 - 5 * HOUR, lastVisitAt: T0 - HOUR, policy: policyFrom({ refreshEveryHours: 8 }) };
+    expect(mayRefresh(gentle, T0, "visit").why).toBe("read recently");
+  });
+});
+
 describe("saving what the person's page received", () => {
   it("saves the stripped reads through the one path and remembers the request", async () => {
     const store = memory({ on: true });
     const d = deps(store, async () => saved());
-    await onCapture(d, "/account/api/cases", readsFrom(ACCOUNT));
+    await onCapture(d, "/account/api/cases", caseBody(ACCOUNT));
     const [url, init] = d.fetch.mock.calls[0]!;
     expect(url).toBe("https://permtracker.app/api/extension/uscis");
-    expect(String(init?.body)).not.toMatch(/Jane|A123456789/);
-    expect(JSON.parse(String(init?.body))).toMatchObject({ do: "save", reads: [{ receipt: "IOE0000000000" }] });
+    expect(String(init?.body)).not.toMatch(/Jane|A123456789|1990-01-01/);
+    expect(JSON.parse(String(init?.body))).toEqual({ do: "capture", items: [{ url: "/account/api/cases", body: caseBody(ACCOUNT) }] });
     expect(store.state()).toMatchObject({ urls: ["/account/api/cases"], lastReadAt: T0, lastVisitAt: T0 });
+  });
+
+  it("keeps the site's timing from its answer, held to the limits", async () => {
+    const store = memory({ on: true });
+    const answer = new Response(JSON.stringify({ data: { ok: true, message: "Saved.", policy: { refreshEveryHours: 6, liveWindowHours: 5 } } }));
+    await onCapture(deps(store, async () => answer), "/account/api/cases", caseBody(ACCOUNT));
+    expect(store.state().policy).toMatchObject({ refreshEvery: 6 * HOUR, liveWindow: LIVE_WINDOW });
   });
 
   it("does nothing while reading is off", async () => {
     const store = memory();
     const d = deps(store, async () => saved());
-    await onCapture(d, "/account/api/cases", readsFrom(ACCOUNT));
+    await onCapture(d, "/account/api/cases", caseBody(ACCOUNT));
     expect(d.fetch).not.toHaveBeenCalled();
   });
 });

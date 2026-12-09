@@ -33,6 +33,17 @@ export interface WatchHandler {
   onSignIn(): void;
 }
 
+/** The "Watch it by email" button and its status line, added to a card's links row. */
+export function watchInto(doc: Document, links: HTMLElement, w: { kind: "case" | "receipt"; number: string }, watch: WatchHandler): void {
+  const status = el(doc, "p", "status-line");
+  status.setAttribute("role", "status");
+  const b = el(doc, "button", "small", watch.signedIn ? "Watch it by email" : "Sign in to watch it");
+  b.type = "button";
+  b.addEventListener("click", () => (watch.signedIn ? watch.onWatch(w.kind, w.number, b, status) : watch.onSignIn()));
+  links.append(b);
+  links.after(status);
+}
+
 /** One answer as a card. */
 export function viewEl(doc: Document, v: View, watch?: WatchHandler): HTMLElement {
   const card = el(doc, "article", "card");
@@ -58,18 +69,8 @@ export function viewEl(doc: Document, v: View, watch?: WatchHandler): HTMLElemen
   }
   const links = el(doc, "div", "links");
   for (const l of v.links) links.append(linkEl(doc, l));
-  if (v.watch && watch) {
-    const status = el(doc, "p", "status-line");
-    status.setAttribute("role", "status");
-    const b = el(doc, "button", "small", watch.signedIn ? "Watch it by email" : "Sign in to watch it");
-    b.type = "button";
-    const w = v.watch;
-    b.addEventListener("click", () => (watch.signedIn ? watch.onWatch(w.kind, w.number, b, status) : watch.onSignIn()));
-    links.append(b);
-    card.append(links, status);
-  } else {
-    card.append(links);
-  }
+  card.append(links);
+  if (v.watch && watch) watchInto(doc, links, v.watch, watch);
   if (v.asOf) card.append(el(doc, "p", "asof", v.asOf));
   return card;
 }
