@@ -26,16 +26,20 @@
  * sends its clicks and what came into view too. Every sampled event carries `sampled_one_in`, so a count multiplies
  * back: sum(coalesce(toInt(properties.sampled_one_in), 1)) reads the whole across the change. The vitals and clicks
  * rates are the next lever if heavy days hold.
+ *
+ * ONE IN FIVE (Dec 9 2026, for good). The week's lookups grew 45% and the period was on course for about 1.1 million
+ * by its Dec 21 reset. Vitals, clicks and the two "came into view" events now come from one page load in five, still
+ * the same draw for all three, so they nest as before; `sampled_one_in` carries 5 from here on.
  */
 
 /** The share of page loads (or signed-in sessions) whose web vitals are sent: one in this many. */
-export const VITALS_ONE_IN = 4;
+export const VITALS_ONE_IN = 5;
 
 /** The share of page loads whose automatic click events are sent: one in this many. */
-export const CLICKS_ONE_IN = 4;
+export const CLICKS_ONE_IN = 5;
 
 /** The share of page loads that send the site's own "came into view" events: one in this many. */
-export const SEEN_ONE_IN = 4;
+export const SEEN_ONE_IN = 5;
 
 /** The site's own events that only say something came into view; the funnel's later steps are sent whole. */
 const SEEN_EVENTS = new Set(["alert_form_viewed", "estimate_shown"]);

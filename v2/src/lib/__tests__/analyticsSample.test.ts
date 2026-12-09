@@ -16,15 +16,15 @@ const kept = (event: { event: string; properties?: Record<string, unknown> }) =>
   DRAWS.filter((d) => !droppedForAllowance({ ...event, properties: { ...(event.properties ?? {}) } }, d)).length;
 
 describe("what PostHog's free allowance carries", () => {
-  // Nov 5 2026, the owner's rates: one page load in four for both.
-  it("sends web vitals and clicks from one page load in four", () => {
-    expect(VITALS_ONE_IN).toBe(4);
-    expect(CLICKS_ONE_IN).toBe(4);
-    expect(kept({ event: "$web_vitals", properties: {} })).toBe(DRAWS.length / 4);
-    expect(kept({ event: "$autocapture", properties: { $event_type: "click" } })).toBe(DRAWS.length / 4);
+  // The owner's rates: one page load in four from Nov 5 2026, one in five from Dec 9 2026.
+  it("sends web vitals and clicks from one page load in five", () => {
+    expect(VITALS_ONE_IN).toBe(5);
+    expect(CLICKS_ONE_IN).toBe(5);
+    expect(kept({ event: "$web_vitals", properties: {} })).toBe(DRAWS.length / 5);
+    expect(kept({ event: "$autocapture", properties: { $event_type: "click" } })).toBe(DRAWS.length / 5);
   });
 
-  it("keeps about one signed-in session in four for web vitals, the same answer every time for a session", () => {
+  it("keeps about one signed-in session in five for web vitals, the same answer every time for a session", () => {
     const ids = Array.from({ length: 4000 }, (_, i) => `0192f3a4-${i.toString(16).padStart(4, "0")}-7c3e-9b1a-${(i * 7919).toString(16).padStart(12, "0")}`);
     const share = ids.filter((id) => keepsVitals(id)).length / ids.length;
     expect(share).toBeGreaterThan(1 / VITALS_ONE_IN - 0.04);
@@ -65,13 +65,13 @@ describe("what PostHog's free allowance carries", () => {
   });
 
   // Dec 1 2026: an alert form coming into view and an estimate being shown were 19% of all events, one for most
-  // page views of the case page. A quarter of page loads still counts them by the thousand each week.
-  it("sends the two 'came into view' events from one page load in four", () => {
-    expect(SEEN_ONE_IN).toBe(4);
+  // page views of the case page. A fifth of page loads still counts them by the thousand each week.
+  it("sends the two 'came into view' events from one page load in five", () => {
+    expect(SEEN_ONE_IN).toBe(5);
     for (const event of ["alert_form_viewed", "estimate_shown"]) {
-      expect(kept({ event, properties: { kind: "case" } })).toBe(DRAWS.length / 4);
-      expect(droppedForAllowance({ event, properties: {} }, 0.2)).toBe(false);
-      expect(droppedForAllowance({ event, properties: {} }, 0.3)).toBe(true);
+      expect(kept({ event, properties: { kind: "case" } })).toBe(DRAWS.length / 5);
+      expect(droppedForAllowance({ event, properties: {} }, 0.19)).toBe(false);
+      expect(droppedForAllowance({ event, properties: {} }, 0.21)).toBe(true);
     }
   });
 
@@ -94,10 +94,10 @@ describe("a sampled event says how far it was sampled", () => {
   };
 
   it("carries sampled_one_in, so a count multiplies back to the whole", () => {
-    expect(tagged("$web_vitals")).toBe(4);
-    expect(tagged("$autocapture", { $event_type: "click" })).toBe(4);
-    expect(tagged("alert_form_viewed", { kind: "case" })).toBe(4);
-    expect(tagged("estimate_shown")).toBe(4);
+    expect(tagged("$web_vitals")).toBe(5);
+    expect(tagged("$autocapture", { $event_type: "click" })).toBe(5);
+    expect(tagged("alert_form_viewed", { kind: "case" })).toBe(5);
+    expect(tagged("estimate_shown")).toBe(5);
   });
 
   it("leaves every event that's sent whole without the property", () => {
@@ -109,9 +109,9 @@ describe("a sampled event says how far it was sampled", () => {
   it("keeps the event's other properties, and gives a sampled event with none a place to say it", () => {
     const e: { event: string; properties?: Record<string, unknown> } = { event: "estimate_shown", properties: { model: "queue", dated: true } };
     tagSampleRate(e);
-    expect(e.properties).toEqual({ model: "queue", dated: true, sampled_one_in: 4 });
+    expect(e.properties).toEqual({ model: "queue", dated: true, sampled_one_in: 5 });
     const bare: { event: string; properties?: Record<string, unknown> } = { event: "alert_form_viewed" };
     tagSampleRate(bare);
-    expect(bare.properties).toEqual({ sampled_one_in: 4 });
+    expect(bare.properties).toEqual({ sampled_one_in: 5 });
   });
 });
