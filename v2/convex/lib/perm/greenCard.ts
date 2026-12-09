@@ -100,6 +100,17 @@ export type AsylumTextField = (typeof ASYLUM_TEXT_FIELDS)[number];
 export const CASE_DETAIL_TEXT_FIELDS = ["i485FieldOffice", "nvcCaseNumber"] as const;
 export type CaseDetailTextField = (typeof CASE_DETAIL_TEXT_FIELDS)[number];
 
+/**
+ * A case without what its Privacy Policy lines keep for the person's own case page and reminders alone: an asylum
+ * case's details (and that it's an asylum case), the field office, the NVC case number. What the assistant reads.
+ */
+export function withoutPersonalOnlyDetails<T extends object>(c: T): T {
+  const out = { ...c } as Record<string, unknown>;
+  for (const f of [...ASYLUM_TEXT_FIELDS, ...CASE_DETAIL_TEXT_FIELDS]) delete out[f];
+  if (out.caseBasis === "asylum") delete out.caseBasis;
+  return out as T;
+}
+
 /** An NVC case number: three letters (the post) and ten digits, as State prints it. */
 export function isNvcCaseNumber(value: string): boolean {
   return /^[A-Z]{3}\d{10}$/.test(value);

@@ -617,6 +617,31 @@ describe("queryCases", () => {
       expect(asked).not.toHaveProperty("courtHearings");
     });
 
+    it("never hands an asylum case's details, the field office or the NVC case number to the assistant", async () => {
+      const t = createTestContext();
+      const asUser = await createAuthenticatedContext(t, "Test User");
+      const PRIVATE = ["i589FilingDate", "i589ReceiptNumber", "asylumOffice", "asylumInterviewDate", "asylumDecisionDate", "i485FieldOffice", "nvcCaseNumber"];
+      await asUser.run(async (ctx) => {
+        await ctx.db.insert("cases", {
+          ...createCaseData({ employerName: "Road" }),
+          caseBasis: "asylum",
+          i589FilingDate: "2026-03-01",
+          i589ReceiptNumber: "ZLA0000000000",
+          asylumOffice: "newark",
+          asylumInterviewDate: "2026-12-16",
+          asylumDecisionDate: "2026-12-20",
+          i485FieldOffice: "NYC",
+          nvcCaseNumber: "MBA2026123456",
+          userId: asUser.userId,
+        });
+      });
+      const all = getCases(await asUser.query(api.chatCaseData.queryCases, { returnAllFields: true }))[0];
+      expect(all).toHaveProperty("employerName", "Road");
+      for (const f of [...PRIVATE, "caseBasis"]) expect(all).not.toHaveProperty(f);
+      const asked = getCases(await asUser.query(api.chatCaseData.queryCases, { fields: [...PRIVATE, "caseBasis", "employerName"] }))[0];
+      for (const f of [...PRIVATE, "caseBasis"]) expect(asked).not.toHaveProperty(f);
+    });
+
     it("multiple filters combine correctly", async () => {
       const t = createTestContext();
       const asUser = await createAuthenticatedContext(t, "Test User");

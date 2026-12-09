@@ -44,6 +44,23 @@ describe("getPageContext", () => {
     expect(out.currentCaseData).toEqual({ _id: CASE_ID, employerName: "Acme Corp" });
   });
 
+  it("never hands over an asylum case's details, the field office or the NVC case number", async () => {
+    fetchQuery.mockResolvedValue({
+      _id: CASE_ID,
+      employerName: "Acme Corp",
+      caseBasis: "asylum",
+      i589FilingDate: "2026-03-01",
+      i589ReceiptNumber: "ZLA0000000000",
+      asylumOffice: "newark",
+      asylumInterviewDate: "2026-12-16",
+      asylumDecisionDate: "2026-12-20",
+      i485FieldOffice: "NYC",
+      nvcCaseNumber: "MBA2026123456",
+    });
+    const out = await run({ includeVisibleCaseData: true });
+    expect(out.currentCaseData).toEqual({ _id: CASE_ID, employerName: "Acme Corp" });
+  });
+
   it("says the case couldn't be read when the read fails", async () => {
     fetchQuery.mockRejectedValue(new Error("fetch failed"));
     const out = await run({ includeVisibleCaseData: true });

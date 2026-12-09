@@ -19,6 +19,7 @@ import { readUserCases } from "./lib/userCases";
 import { withoutCourtDetails } from "./lib/courtHearings";
 import { dayInZone } from "./lib/time";
 import { buildDeadlineInput, extractActiveDeadlines, type LooseDeadlineCaseData } from "./lib/perm/deadlines";
+import { ASYLUM_TEXT_FIELDS, CASE_DETAIL_TEXT_FIELDS, withoutPersonalOnlyDetails } from "./lib/perm/greenCard";
 
 /**
  * Type for case document from database
@@ -131,7 +132,16 @@ export function caseMatchesSearch(c: CaseDoc, query: string): boolean {
  */
 // An immigration court and its hearings are kept only for the reminders and the calendar (lib/courtHearings.ts), so
 // the assistant never reads them.
-const HIDDEN_FIELDS = new Set(["userId", "employerFein", "calendarEventIds", "immigrationCourt", "courtHearings"]);
+// So are an asylum case's details, the field office and the NVC case number (their lines name the case page alone).
+const HIDDEN_FIELDS = new Set([
+  "userId",
+  "employerFein",
+  "calendarEventIds",
+  "immigrationCourt",
+  "courtHearings",
+  ...ASYLUM_TEXT_FIELDS,
+  ...CASE_DETAIL_TEXT_FIELDS,
+]);
 
 function projectFields(
   caseData: CaseDoc,
@@ -148,7 +158,7 @@ function projectFields(
     // (it's stored encrypted, and the assistant has no use for a tax id), and
     // the immigration court and its hearings.
     const { userId: _userId, employerFein: _fein, calendarEventIds: _events, ...rest } = caseData;
-    return { ...result, ...withoutCourtDetails(rest) };
+    return { ...result, ...withoutPersonalOnlyDetails(withoutCourtDetails(rest)) };
   }
 
   // Return only requested fields
@@ -156,6 +166,7 @@ function projectFields(
     if (field in caseData && !HIDDEN_FIELDS.has(field)) {
       result[field] = (caseData as Record<string, unknown>)[field];
     }
+    if (field === "caseBasis" && result.caseBasis === "asylum") delete result.caseBasis;
   }
 
   return result;
