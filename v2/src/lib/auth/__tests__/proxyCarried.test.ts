@@ -40,7 +40,7 @@ describe("a signed-in visitor on the sign-up or sign-in page", () => {
 
   it("goes to the dashboard with a lookup's number, where Add to my road waits", async () => {
     expect(await go("/signup?side=waiting&road=G-100-26059-671463")).toBe("https://permtracker.app/dashboard?road=G-100-26059-671463");
-    expect(await go("/login?road=IOE0912345678_I-485")).toBe("https://permtracker.app/dashboard?road=IOE0912345678_I-485");
+    expect(await go("/login?road=IOE0000000011_I-485")).toBe("https://permtracker.app/dashboard?road=IOE0000000011_I-485");
     // A number the road can't hold carries nothing.
     expect(await go("/signup?side=waiting&road=I-200-25340-123456")).toBe("https://permtracker.app/dashboard");
   });

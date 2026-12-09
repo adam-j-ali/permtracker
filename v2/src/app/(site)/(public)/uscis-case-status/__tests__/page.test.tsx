@@ -47,16 +47,16 @@ beforeEach(() => {
 
 describe("a typed receipt's result", () => {
   it("ends with one box, at #watch: the receipt's alert beside Save it to my road, its form carried", async () => {
-    const { container } = await visit("ioe0912345678");
+    const { container } = await visit("ioe0000000011");
     const boxes = container.querySelectorAll<HTMLElement>("[data-lookup-follow]");
     expect(boxes).toHaveLength(1);
     const box = boxes[0]!;
     expect(box.id).toBe("watch");
     expect(within(box).getByRole("heading", { name: "Keep up with this receipt" })).toBeInTheDocument();
-    expect(box.querySelector("[data-choice=email]")?.textContent).toBe("the receipt alert for IOE0912345678 from uscis-case-status");
+    expect(box.querySelector("[data-choice=email]")?.textContent).toBe("the receipt alert for IOE0000000011 from uscis-case-status");
     expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
       "href",
-      "/signup?side=waiting&road=IOE0912345678_I-485",
+      "/signup?side=waiting&road=IOE0000000011_I-485",
     );
     // The receipt card's own link to the alert still lands on it.
     expect(container.querySelectorAll("#watch")).toHaveLength(1);
@@ -64,17 +64,17 @@ describe("a typed receipt's result", () => {
 
   it("carries the receipt alone when the sample hasn't read its form, so the road's box asks", async () => {
     seen.sampled = false;
-    const { container } = await visit("IOE0912345678");
+    const { container } = await visit("IOE0000000011");
     const box = container.querySelector<HTMLElement>("[data-lookup-follow]")!;
     expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
       "href",
-      "/signup?side=waiting&road=IOE0912345678",
+      "/signup?side=waiting&road=IOE0000000011",
     );
   });
 
   it("offers an H-1B petition's receipt the alert alone: it isn't a step of a green card road", async () => {
     seen.form = "I-129";
-    const { container } = await visit("WAC2612345678");
+    const { container } = await visit("WAC3512345678");
     const box = container.querySelector<HTMLElement>("[data-lookup-follow]")!;
     expect(box.querySelector("[data-choice=email]")).not.toBeNull();
     expect(box.querySelector("[data-choice=road]")).toBeNull();

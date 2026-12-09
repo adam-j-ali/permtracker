@@ -122,9 +122,9 @@ describe("the number a lookup carries to the person's road", () => {
   it("carries only what the road takes: a PERM case, a wage request, a receipt with or without its form", () => {
     expect(cleanCarriedNumber(" g-100-26059-671463 ")).toEqual({ number: "G-100-26059-671463" });
     expect(cleanCarriedNumber("P-100-26125-868956")).toEqual({ number: "P-100-26125-868956" });
-    expect(cleanCarriedNumber("ioe 0912345678", "I-485")).toEqual({ number: "IOE0912345678", form: "I-485" });
+    expect(cleanCarriedNumber("ioe 0000000011", "I-485")).toEqual({ number: "IOE0000000011", form: "I-485" });
     // No form read: the number travels, and the road's box asks which form.
-    expect(cleanCarriedNumber("IOE0912345678")).toEqual({ number: "IOE0912345678" });
+    expect(cleanCarriedNumber("IOE0000000011")).toEqual({ number: "IOE0000000011" });
     // An employer's filing is looked up, never added to a person's road.
     expect(cleanCarriedNumber("I-200-25340-123456")).toBeNull();
     expect(cleanCarriedNumber("H-400-25340-123456")).toBeNull();
@@ -134,30 +134,30 @@ describe("the number a lookup carries to the person's road", () => {
   });
 
   it("round-trips through the address without anything to escape", () => {
-    const receipt = { number: "IOE0912345678", form: "I-140" as const };
-    expect(encodeCarriedNumber(receipt)).toBe("IOE0912345678_I-140");
+    const receipt = { number: "IOE0000000011", form: "I-140" as const };
+    expect(encodeCarriedNumber(receipt)).toBe("IOE0000000011_I-140");
     expect(encodeURIComponent(encodeCarriedNumber(receipt))).toBe(encodeCarriedNumber(receipt));
-    expect(decodeCarriedNumber("IOE0912345678_I-140")).toEqual(receipt);
+    expect(decodeCarriedNumber("IOE0000000011_I-140")).toEqual(receipt);
     expect(decodeCarriedNumber("G-100-26059-671463")).toEqual({ number: "G-100-26059-671463" });
     // A form the road doesn't have is dropped, never carried: the number still is.
-    expect(decodeCarriedNumber("IOE0912345678_I-129")).toEqual({ number: "IOE0912345678" });
-    expect(decodeCarriedNumber("IOE0912345678_I-140_x")).toBeNull();
+    expect(decodeCarriedNumber("IOE0000000011_I-129")).toEqual({ number: "IOE0000000011" });
+    expect(decodeCarriedNumber("IOE0000000011_I-140_x")).toBeNull();
     expect(decodeCarriedNumber("//evil.example")).toBeNull();
     expect(decodeCarriedNumber(null)).toBeNull();
   });
 
   it("takes a receipt's form from the lookup only when it's one of the road's", () => {
-    expect(carriedReceipt("IOE0912345678", "I-485")).toEqual({ number: "IOE0912345678", form: "I-485" });
-    expect(carriedReceipt("IOE0912345678", " i-140 ")).toEqual({ number: "IOE0912345678", form: "I-140" });
-    expect(carriedReceipt("IOE0912345678", null)).toEqual({ number: "IOE0912345678" });
+    expect(carriedReceipt("IOE0000000011", "I-485")).toEqual({ number: "IOE0000000011", form: "I-485" });
+    expect(carriedReceipt("IOE0000000011", " i-140 ")).toEqual({ number: "IOE0000000011", form: "I-140" });
+    expect(carriedReceipt("IOE0000000011", null)).toEqual({ number: "IOE0000000011" });
     // An H-1B petition or a citizenship application isn't a step of a green card road.
-    expect(carriedReceipt("IOE0912345678", "I-129")).toBeNull();
-    expect(carriedReceipt("IOE0912345678", "N-400")).toBeNull();
+    expect(carriedReceipt("IOE0000000011", "I-129")).toBeNull();
+    expect(carriedReceipt("IOE0000000011", "N-400")).toBeNull();
   });
 
   it("starts sign-up on the waiting side, and sign-in, with the number on the address", () => {
     expect(roadAuthHref("/signup", { number: "G-100-26059-671463" })).toBe("/signup?side=waiting&road=G-100-26059-671463");
-    expect(roadAuthHref("/login", { number: "IOE0912345678", form: "I-485" })).toBe("/login?road=IOE0912345678_I-485");
+    expect(roadAuthHref("/login", { number: "IOE0000000011", form: "I-485" })).toBe("/login?road=IOE0000000011_I-485");
     // A block page carries no number: the person adds their own receipt.
     expect(roadAuthHref("/signup", null)).toBe("/signup?side=waiting");
     expect(roadAuthHref("/login", null)).toBe("/login");
@@ -165,7 +165,7 @@ describe("the number a lookup carries to the person's road", () => {
 
   it("reaches the dashboard after sign-up or sign-in, from the address only", () => {
     expect(afterAuthPath("signup", "?side=waiting&road=G-100-26059-671463")).toBe("/dashboard?road=G-100-26059-671463");
-    expect(afterAuthPath("login", "?road=IOE0912345678_I-485")).toBe("/dashboard?road=IOE0912345678_I-485");
+    expect(afterAuthPath("login", "?road=IOE0000000011_I-485")).toBe("/dashboard?road=IOE0000000011_I-485");
     expect(afterAuthPath("signup", "?side=waiting&road=I-200-25340-123456")).toBe("/dashboard");
   });
 
@@ -182,8 +182,8 @@ describe("the number a lookup carries to the person's road", () => {
 
   it("forgets the number in storage and in the address, and leaves the dates alone", () => {
     rememberCarried({ pwd: "2026-01-15" });
-    rememberCarriedNumber({ number: "IOE0912345678", form: "I-140" });
-    window.history.replaceState(null, "", "/dashboard?road=IOE0912345678_I-140&tab=1#x");
+    rememberCarriedNumber({ number: "IOE0000000011", form: "I-140" });
+    window.history.replaceState(null, "", "/dashboard?road=IOE0000000011_I-140&tab=1#x");
     forgetCarriedNumber();
     expect(window.localStorage.getItem("pt:lookup-number")).toBeNull();
     expect(window.location.pathname + window.location.search + window.location.hash).toBe("/dashboard?tab=1#x");
@@ -194,7 +194,7 @@ describe("the number a lookup carries to the person's road", () => {
   it("names the number in a reader's words", () => {
     expect(carriedNumberNoun({ number: "G-100-26059-671463" })).toBe("PERM case");
     expect(carriedNumberNoun({ number: "P-100-26125-868956" })).toBe("wage request");
-    expect(carriedNumberNoun({ number: "IOE0912345678", form: "I-485" })).toBe("I-485 receipt");
-    expect(carriedNumberNoun({ number: "IOE0912345678" })).toBe("USCIS receipt");
+    expect(carriedNumberNoun({ number: "IOE0000000011", form: "I-485" })).toBe("I-485 receipt");
+    expect(carriedNumberNoun({ number: "IOE0000000011" })).toBe("USCIS receipt");
   });
 });

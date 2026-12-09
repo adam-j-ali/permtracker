@@ -124,16 +124,16 @@ describe("OwnCaseStep", () => {
 
   it("starts with the number a lookup carried through sign-up, and drops it once it's on the road", async () => {
     // Sign-up sent the new account to /dashboard?road=... (afterSignIn), where setup opens.
-    window.history.replaceState(null, "", "/dashboard?road=IOE0912345678_I-485");
+    window.history.replaceState(null, "", "/dashboard?road=IOE0000000011_I-485");
     calls.add.mockResolvedValue({ ok: true, message: "Added your I-485 receipt to your road." });
     try {
       const { container } = render(<OwnCaseStep />);
       expect(container.textContent).toContain("The I-485 receipt you looked up is in the box.");
-      expect(screen.getByLabelText("Case or receipt number")).toHaveValue("IOE0912345678");
+      expect(screen.getByLabelText("Case or receipt number")).toHaveValue("IOE0000000011");
       fireEvent.click(screen.getByRole("button", { name: "Add my case" }));
       await waitFor(() => expect(calls.finish).toHaveBeenCalledWith({ step: "completion" }));
       // The form the lookup read goes with it, so setup asks nothing.
-      expect(calls.add).toHaveBeenCalledWith({ number: "IOE0912345678", form: "I-485" });
+      expect(calls.add).toHaveBeenCalledWith({ number: "IOE0000000011", form: "I-485" });
       expect(window.location.search).toBe("");
     } finally {
       window.history.replaceState(null, "", "/");

@@ -84,7 +84,7 @@ describe("afterSignIn", () => {
 
   it("brings a lookup's number to the dashboard after sign-up and sign-in", () => {
     expect(afterSignIn("signup", "?side=waiting&road=G-100-26059-671463", "")).toBe("/dashboard?road=G-100-26059-671463");
-    expect(afterSignIn("login", "?road=IOE0912345678_I-485", "")).toBe("/dashboard?road=IOE0912345678_I-485");
+    expect(afterSignIn("login", "?road=IOE0000000011_I-485", "")).toBe("/dashboard?road=IOE0000000011_I-485");
     // A page that asked still wins.
     expect(afterSignIn("login", "?next=%2Fsettings&road=G-100-26059-671463", "")).toBe("/settings");
   });
@@ -113,7 +113,7 @@ describe("authPageHref", () => {
 
   it("keeps a lookup's number from sign-up to sign-in and back", () => {
     expect(authPageHref("/login", "?side=waiting&road=G-100-26059-671463", "")).toBe("/login?road=G-100-26059-671463");
-    expect(authPageHref("/signup", "?road=IOE0912345678_I-485", "")).toBe("/signup?road=IOE0912345678_I-485");
+    expect(authPageHref("/signup", "?road=IOE0000000011_I-485", "")).toBe("/signup?road=IOE0000000011_I-485");
   });
 });
 

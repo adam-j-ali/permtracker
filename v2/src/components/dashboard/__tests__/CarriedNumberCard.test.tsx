@@ -46,12 +46,12 @@ describe("the dashboard's card for a number brought from a lookup", () => {
   });
 
   it("sends a receipt with the form the lookup read, so nothing is asked", async () => {
-    rememberCarriedNumber({ number: "IOE0912345678", form: "I-485" });
+    rememberCarriedNumber({ number: "IOE0000000011", form: "I-485" });
     add.mockResolvedValueOnce({ ok: true, message: "Added your I-485 receipt to your road." });
     render(<CarriedNumberCard />);
     expect(screen.getByRole("heading", { name: "The I-485 receipt you looked up" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add to my road" }));
-    await waitFor(() => expect(add).toHaveBeenCalledWith({ number: "IOE0912345678", form: "I-485" }));
+    await waitFor(() => expect(add).toHaveBeenCalledWith({ number: "IOE0000000011", form: "I-485" }));
   });
 
   it("keeps the number when the road refuses it, and goes when dismissed", async () => {

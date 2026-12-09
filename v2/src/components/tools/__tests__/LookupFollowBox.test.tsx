@@ -43,9 +43,9 @@ describe("the box a lookup result ends with", () => {
   });
 
   it("keeps the number in this browser too, so it survives the emailed code", () => {
-    render(<LookupFollowBox kind="receipt" email={<p>form</p>} carried={{ number: "IOE0912345678", form: "I-485" }} />);
+    render(<LookupFollowBox kind="receipt" email={<p>form</p>} carried={{ number: "IOE0000000011", form: "I-485" }} />);
     fireEvent.click(screen.getByRole("link", { name: "Save it to my road" }));
-    expect(JSON.parse(window.localStorage.getItem("pt:lookup-number")!).road).toBe("IOE0912345678_I-485");
+    expect(JSON.parse(window.localStorage.getItem("pt:lookup-number")!).road).toBe("IOE0000000011_I-485");
     expect(capture).toHaveBeenCalledWith("lookup_box_road", { door: "signup", kind: "receipt", carried: true });
   });
 
