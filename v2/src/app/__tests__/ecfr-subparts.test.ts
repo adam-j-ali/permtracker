@@ -11,7 +11,8 @@ import { describe, expect, it } from "vitest";
  * read from eCFR's own ancestry API
  * (`/api/versioner/v1/ancestry/<date>/title-<n>.json?part=<p>&section=<s>`) on
  * Nov 9 2026. A section cited for the first time fails here until its subpart is
- * read the same way and added.
+ * read the same way and added. 656.21, 656.24 and 656.26 were read from its structure API
+ * (`/api/versioner/v1/structure/current/title-20.json?part=656`) on Dec 9 2026.
  */
 
 const SUBPART: Record<string, string> = {
@@ -22,6 +23,9 @@ const SUBPART: Record<string, string> = {
   "656.15": "C",
   "656.17": "C",
   "656.20": "C",
+  "656.21": "C",
+  "656.24": "C",
+  "656.26": "C",
   "656.30": "C",
   "656.31": "C",
   "656.40": "D",
