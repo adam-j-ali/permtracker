@@ -54,7 +54,8 @@ export function StagePicker({ stages, initial = 0 }: { stages: StageCard[]; init
         role="tablist"
         aria-label="The steps to a green card"
         onKeyDown={onKey}
-        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 [&>*]:min-w-0"
+        // A wrapping row whose tiles grow to fill each line: seven steps never leave one alone half a row wide.
+        className="flex flex-wrap gap-2 [&>*]:min-w-0"
       >
         {stages.map((s, i) => (
           <Fragment key={s.key}>
@@ -70,7 +71,8 @@ export function StagePicker({ stages, initial = 0 }: { stages: StageCard[]; init
               tabIndex={i === at ? 0 : -1}
               onClick={() => setAt(i)}
               className={cn(
-                "flex min-h-14 items-center gap-2.5 border-2 border-foreground px-3 py-2 text-left font-heading text-base font-bold transition-colors",
+                // The number above the name, so the longest step name ("Recruitment") fits a seventh of the row whole.
+                "flex min-h-14 flex-[1_1_8.5rem] flex-col items-start gap-1.5 border-2 border-foreground px-3 py-2.5 text-left font-heading text-base font-bold leading-tight [overflow-wrap:normal] transition-colors",
                 i === at ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card hover:bg-tint",
               )}
             >

@@ -14,7 +14,7 @@
  * - Dark mode support via CSS classes
  */
 
-import { Text, Section, Link, Hr } from "react-email";
+import { Text, Section, Link } from "react-email";
 import { EmailLayout } from "./components";
 import { RatingRow } from "./components/RatingRow";
 import { ctaSectionStyle } from "./components/emailStyles";
