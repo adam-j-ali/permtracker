@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { DATASET_COVERAGE } from "@/lib/datasetCoverage";
 import { CITABLE_FIGURES } from "@/lib/openData";
-import { DATA_MENU_FOOTER, SECTIONS } from "@/lib/siteMap";
+import { DATA_MENU_FOOTER, PAGE_NAMES, SECTIONS } from "@/lib/siteMap";
 import { FORM_PAGES } from "@/lib/uscisForms";
 
 /**
@@ -126,6 +126,36 @@ describe("llms.txt lists every data page the site map files", () => {
 
   it("names the page behind each figure /open-data offers to quote", () => {
     expect(CITABLE_FIGURES.map((f) => f.href).filter((href) => !listed(href, paths))).toEqual([]);
+  });
+});
+
+/** llms.txt's data pages as the source lists them: each entry's path, and the family it names if it stands for one. */
+function llmsEntries(): { path: string; family: string | null }[] {
+  const block = LLMS.slice(LLMS.indexOf("const DATA_PAGES"), LLMS.indexOf("\n];\n", LLMS.indexOf("const DATA_PAGES")));
+  return [...block.matchAll(/ {4}path: "(\/[^"]*)",\n(?: {4}family: "([^"]+)",\n)?/g)].map((m) => ({ path: m[1]!, family: m[2] ?? null }));
+}
+
+describe("llms.txt calls each page by its one name", () => {
+  const entries = llmsEntries();
+
+  it("reads llms.txt's data pages", () => {
+    expect(entries.length).toBeGreaterThan(80);
+  });
+
+  it("types no label of its own: each comes from the site map, or names a family of pages", () => {
+    const block = LLMS.slice(LLMS.indexOf("const DATA_PAGES"), LLMS.indexOf("\n];\n", LLMS.indexOf("const DATA_PAGES")));
+    expect(block).not.toMatch(/^ {4}label:/m);
+    expect(entries.filter((e) => e.family === null && !PAGE_NAMES.has(e.path)).map((e) => e.path)).toEqual([]);
+  });
+
+  it("names a family only where the site map names no page", () => {
+    expect(entries.filter((e) => e.family !== null && PAGE_NAMES.has(e.path) && !/^One page per /.test(e.family)).map((e) => e.path)).toEqual([]);
+  });
+
+  it("lists the trust pages, the API terms and every A to Z index", () => {
+    const paths = llmsPaths();
+    const wanted = ["/editorial-standards", "/changelog/corrections", "/api-terms", "/perm-employers/browse", "/perm-attorneys/browse", "/perm-wages/browse", "/soc-codes/browse"];
+    expect(wanted.filter((p) => !paths.has(p))).toEqual([]);
   });
 });
 
