@@ -57,9 +57,16 @@ export const CRUNCHBASE_URL = "https://www.crunchbase.com/organization/perm-trac
  */
 export const REVIEW_URL = "https://permtracker.app/reviews#write";
 
-/** The review form with the stars already picked, for someone who just rated their alerts that high. */
-export function reviewUrlWithRating(stars: number): string {
-  return Number.isInteger(stars) && stars >= 1 && stars <= 5 ? `https://permtracker.app/reviews?rating=${stars}#write` : REVIEW_URL;
+/**
+ * The review form, with the stars already picked when a score is given, and where the review was asked for
+ * (`from`, one of convex/lib/reviewSources.ts's REVIEW_VIAS), which the review keeps.
+ */
+export function reviewUrlWithRating(stars?: number, from?: string): string {
+  const params = new URLSearchParams();
+  if (stars !== undefined && Number.isInteger(stars) && stars >= 1 && stars <= 5) params.set("rating", String(stars));
+  if (from) params.set("from", from);
+  const query = params.toString();
+  return query ? `https://permtracker.app/reviews?${query}#write` : REVIEW_URL;
 }
 
 /** The one support address, also rendered on the contact page. */

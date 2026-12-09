@@ -17,7 +17,7 @@ import { groupTone, isFinalGroup, receiptPageUrl } from "./uscisWatch";
 import type { TelegramTarget } from "./telegramKinds";
 import { FOLLOWS_PER_CHAT } from "./alertBudgets";
 import { isProgramApproval, programNoun, programOf } from "../../src/lib/flagCaseNumber";
-import { REVIEW_URL } from "../../src/lib/constants/externalLinks";
+import { reviewUrlWithRating } from "../../src/lib/constants/externalLinks";
 import { CASE_LIFETIME, decisionEnds } from "./caseWatchRules";
 import { isPermWageRequest, nextStepsFor, receiptNextSteps, type NextSteps } from "./alertNextSteps";
 import { congratsLine, isReceiptApproval, noteProgram, receiptGoodNews } from "./congratsNote";
@@ -217,7 +217,7 @@ export function caseMessage(a: { caseNumber: string; from: string; to: string; i
     url: `${SITE_URL}/perm-case-status?case=${encodeURIComponent(a.caseNumber)}`,
     button: "Open the case",
     ...(rate ? { rating: "case" as const } : {}),
-    ...(good ? { review: REVIEW_URL } : {}),
+    ...(good ? { review: reviewUrlWithRating(undefined, "telegram") } : {}),
   };
 }
 
@@ -294,7 +294,7 @@ export function receiptMessage(a: {
     url: receiptPageUrl(a.receipt),
     button: "Open the receipt",
     ...(rate ? { rating: "receipt" as const } : {}),
-    ...(review ? { review: REVIEW_URL } : {}),
+    ...(review ? { review: reviewUrlWithRating(undefined, "telegram") } : {}),
   };
 }
 

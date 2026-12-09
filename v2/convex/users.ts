@@ -16,6 +16,9 @@ import { MS_PER_DAY } from "./lib/time";
 import { isPushServiceUrl } from "./lib/pushHosts";
 import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
 
+/** The welcome email waits this long after the first sign-in, so setup has saved the account's side. */
+const WELCOME_DELAY_MS = 2 * 60 * 1000;
+
 const log = loggers.auth;
 
 /**
@@ -360,9 +363,11 @@ export const recordMyLogin = mutation({
       if (user?.email) {
         try {
           const displayName = user.name || user.email.split("@")[0] || "there";
-          await ctx.scheduler.runAfter(0, internal.welcomeEmail.sendWelcomeEmail, {
+          // Two minutes on, so the side picked at sign-up has been saved as the role by the time it's read.
+          await ctx.scheduler.runAfter(WELCOME_DELAY_MS, internal.welcomeEmail.sendWelcomeEmail, {
             to: user.email,
             userName: displayName,
+            userId,
           });
         } catch (welcomeError) {
           log.error("Failed to schedule welcome email on first login", {

@@ -54,7 +54,10 @@ type Set = <K extends keyof TimelineInput>(k: K, v: TimelineInput[K]) => void;
 
 const selectCls =
   "mt-1.5 block h-11 w-full min-w-0 border-2 border-input bg-card px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const gridCls = "grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0";
+// Two columns, and a last field left alone in its row spans both, so no row ends half way across. A fieldset's
+// legend is its first child, so there the lone last field sits at an even place.
+const gridCls = "grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>:last-child:nth-child(odd)]:col-span-2";
+const fieldGridCls = "grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0 sm:[&>:last-child:nth-child(even)]:col-span-2";
 const legendCls = "mb-2 text-base font-semibold";
 const foldCls =
   "flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden";
@@ -519,7 +522,7 @@ function Details({ uid, form, set, route }: { uid: string; form: TimelineInput; 
 /** A spouse's H-4 papers: the extension of stay (I-539) and the H-4 work permit, each filed and approved. */
 function H4({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
   return (
-    <fieldset className={gridCls} aria-describedby={`${uid}-h4-hint`}>
+    <fieldset className={fieldGridCls} aria-describedby={`${uid}-h4-hint`}>
       <legend className={legendCls}><KeepWhole>{"A spouse's H-4 (optional)"}</KeepWhole></legend>
       <p id={`${uid}-h4-hint`} className="text-sm text-muted-foreground sm:col-span-2">
         <KeepWhole>
@@ -680,7 +683,7 @@ export function TimelineFormFields({
   if (variant === "case") {
     return (
       <>
-        <fieldset className={gridCls}>
+        <fieldset className={fieldGridCls}>
           <legend className={legendCls}>About the case</legend>
           <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={CATEGORIES.filter((c) => c.perm)} onChange={(v) => set("category", v || null)} />{" "}
           <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}
@@ -691,7 +694,7 @@ export function TimelineFormFields({
           {route === "adjustment" ? <CenterPick uid={uid} form={form} set={set} /> : null}{" "}
           <Premium uid={uid} form={form} set={set} />
         </fieldset>{" "}
-        <fieldset className={gridCls}>
+        <fieldset className={fieldGridCls}>
           <legend className={legendCls}>Dates, only the ones that have happened</legend>
           {nvc ? (
             <>
@@ -718,7 +721,7 @@ export function TimelineFormFields({
   const rest = forRoute.filter((id) => !first.includes(id));
   return (
     <>
-      <fieldset className={gridCls}>
+      <fieldset className={fieldGridCls}>
         <legend className={legendCls}>
           {keepWhole(
             route === "adjustment"
@@ -736,7 +739,7 @@ export function TimelineFormFields({
       </fieldset>{" "}
       <AccountUpdates uid={uid} form={form} set={set} />{" "}
       <Contacts uid={uid} form={form} set={set} />{" "}
-      <fieldset className={gridCls}>
+      <fieldset className={fieldGridCls}>
         <legend className={legendCls}>About the case</legend>
         <Pick id={`${uid}-cat`} label="Category" value={form.category ?? ""} empty="Not saying" options={CATEGORIES} onChange={(v) => set("category", v || null)} />{" "}
         <Pick id={`${uid}-country`} label="Country of chargeability" value={form.country ?? ""} empty="Not saying" options={COUNTRIES} onChange={(v) => set("country", v || null)} />{" "}

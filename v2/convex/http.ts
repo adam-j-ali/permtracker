@@ -57,6 +57,7 @@ import { OFF_REPLY as QUEUE_PUSH_OFF_REPLY } from "./queuePushAlerts";
 import { OFF_REPLY as EMPLOYER_PUSH_OFF_REPLY } from "./employerPushAlerts";
 import { serveFeed } from "./calendarFeeds";
 import { addTelegramRoutes } from "./lib/telegramRoutes";
+import { reviewViaOf, type ReviewVia } from "./lib/reviewSources";
 
 const http = httpRouter();
 
@@ -1042,9 +1043,10 @@ http.route({
       caseNumber: target.caseNumber,
       score,
       browser: (req.headers.get("user-agent") ?? "").slice(0, 600),
+      ...(reviewViaOf(url.searchParams.get("from")) ? { from: reviewViaOf(url.searchParams.get("from")) } : {}),
     });
     if (!saved) return badLinkPage("This rating link doesn't match a case this address was watching.", "Nothing was recorded. The rating boxes are in the last email about the case.");
-    return afterRating(target, saved, false);
+    return afterRating(target, saved, false, reviewViaOf(url.searchParams.get("from")));
   }),
 });
 
@@ -1053,8 +1055,9 @@ async function afterRating(
   target: { token: string; caseNumber: string },
   saved: { email: string; score: number; caseNumber: string; noted: boolean; anonymous: boolean; status: string | null },
   withNote: boolean,
+  from?: ReviewVia,
 ): Promise<Response> {
-  const reviewUrl = await reviewLinkFor(saved.email, saved.score);
+  const reviewUrl = await reviewLinkFor(saved.email, saved.score, from ?? "alert-email");
   if (saved.score >= REVIEW_PAGE_FROM && !withNote) {
     return new Response(null, { status: 303, headers: { Location: reviewUrl, "Cache-Control": "no-store" } });
   }
@@ -1295,6 +1298,7 @@ http.route({
       ip,
       quick: isQuick(fields),
       ...(linkEmail ? { linkEmail } : {}),
+      ...(reviewViaOf(fields.via) ? { via: reviewViaOf(fields.via) } : {}),
       noteKey: await noteKeyOf(noteToken),
     });
     const reply: Record<string, unknown> = { ...result };

@@ -38,6 +38,7 @@ import { NOTE_KEYS_KEPT } from "./lib/reviewNoteKey";
 import { REVIEW_LINK_TTL_MS, sealEmail } from "./lib/sealedEmail";
 import { MS_PER_DAY, MS_PER_HOUR, MS_PER_MINUTE } from "./lib/time";
 import { INSIDER_REVIEW_IDS, parseSenjaWidget, senjaTime } from "../src/lib/reviews/senjaParse";
+import { reviewViaValidator, type ReviewVia } from "./lib/reviewSources";
 
 const log = createLogger("SiteReviews");
 
@@ -102,6 +103,8 @@ export const submit = internalMutation({
     linkEmail: v.optional(v.string()),
     /** The key of the note token the route made for this browser (convex/lib/reviewNoteKey.ts); never the token. */
     noteKey: v.optional(v.string()),
+    /** Where the review was asked for (the form link's `from=`), checked by the route. */
+    via: v.optional(reviewViaValidator),
   },
   returns: v.object({
     ok: v.boolean(),
@@ -166,6 +169,7 @@ export const submit = internalMutation({
       ...(raterKey ? { raterKey } : {}),
       status: "pending",
       source: "site",
+      ...(args.via ? { via: args.via } : {}),
       createdAt: now,
       ...(args.quick ? { quick: true } : {}),
       ...(viaLink ? { viaLink: true } : {}),
@@ -331,7 +335,7 @@ export async function raterKeyFor(email: string): Promise<string> {
  */
 export async function queueAlertRating(
   ctx: MutationCtx,
-  args: { email: string; score: number; at: number; ratingId?: Id<"alertRatings"> },
+  args: { email: string; score: number; at: number; ratingId?: Id<"alertRatings">; from?: ReviewVia },
 ): Promise<void> {
   if (!Number.isInteger(args.score) || args.score < 1 || args.score > 5) return;
   const raterKey = await raterKeyFor(args.email);
@@ -347,6 +351,7 @@ export async function queueAlertRating(
       source: "alert",
       raterKey,
       ...(args.ratingId ? { ratingId: args.ratingId } : {}),
+      via: args.from ?? "alert-email",
       createdAt: args.at,
     });
     log.info("alert rating queued as a review", { rating: args.score });
@@ -430,8 +435,10 @@ export const nameForEmail = internalQuery({
  * The review form's address for someone we're writing to: their address sealed into the link (never readable in
  * it), and the stars they gave already picked when there are some. Plain form link when the secret is missing.
  */
-export async function reviewLinkFor(email: string, rating?: number): Promise<string> {
-  const stars = rating !== undefined && Number.isInteger(rating) && rating >= 1 && rating <= 5 ? `rating=${rating}&` : "";
+export async function reviewLinkFor(email: string, rating?: number, from?: ReviewVia): Promise<string> {
+  const stars =
+    (rating !== undefined && Number.isInteger(rating) && rating >= 1 && rating <= 5 ? `rating=${rating}&` : "") +
+    (from ? `from=${from}&` : "");
   const secret = process.env.UNSUBSCRIBE_SECRET;
   if (!secret) {
     log.warn("UNSUBSCRIBE_SECRET isn't set; review links go out without the address prefill", {});
@@ -543,6 +550,7 @@ const adminReview = v.object({
   email: v.optional(v.string()),
   status,
   source: v.union(v.literal("site"), v.literal("senja"), v.literal("alert")),
+  via: v.optional(reviewViaValidator),
   insider: v.boolean(),
   /** The address watches a case on the site: a sign the reviewer is a real user, never shown publicly. */
   watchesCase: v.boolean(),
@@ -588,6 +596,7 @@ export const listForAdmin = query({
         ...(r.email ? { email: r.email } : {}),
         status: r.status,
         source: r.source,
+        ...(r.via ? { via: r.via } : {}),
         insider: r.insider === true,
         // A rating from an alert email can only come from an address that watched a case.
         watchesCase: r.source === "alert" || (watcher !== null && watcher.confirmedAt !== undefined),

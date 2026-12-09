@@ -52,6 +52,7 @@ import { CASE_STATUSES, PROGRESS_STATUSES } from "./lib/perm/statusTypes";
 import { CASE_BASES, EB_CATEGORIES, FAMILY_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_TEXT_FIELDS } from "./lib/perm/workVisa";
 import { courtHearingValidator } from "./lib/courtHearings";
+import { reviewViaValidator } from "./lib/reviewSources";
 
 // Reusable literal-union validators built from the single-source status arrays
 // in `lib/perm/statusTypes.ts`, so schema + app code never drift. `caseStatus`
@@ -2681,6 +2682,8 @@ export default defineSchema({
     status: v.union(v.literal("pending"), v.literal("approved"), v.literal("declined")),
     /** "alert": a rating tapped in a case's last alert email, queued as a review with no words (Oct 31 2026). */
     source: v.union(v.literal("site"), v.literal("senja"), v.literal("alert")),
+    /** Where the review was asked for, from the form link's `from=` (convex/lib/reviewSources.ts); absent before Dec 9 2026. */
+    via: v.optional(reviewViaValidator),
     /**
      * sha256 of the reviewer's address (lowercased), on a rating from an alert email and on a written review that
      * gave an address: where the two meet, so one person counts once. No address is kept for it.

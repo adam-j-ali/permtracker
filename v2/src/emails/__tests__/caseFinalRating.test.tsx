@@ -56,6 +56,7 @@ describe("final case-status email", () => {
 
   it("builds each score onto the page link", () => {
     expect(ratingHref("https://x.app/f?t=a", 3)).toBe("https://x.app/f?t=a&r=3");
+    expect(ratingHref("https://x.app/reviews?from=app#write", 4)).toBe("https://x.app/reviews?from=app&r=4#write");
     expect(ratingHref("https://x.app/f", 5)).toBe("https://x.app/f?r=5");
   });
 });

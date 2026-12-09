@@ -151,8 +151,37 @@ function sourceFiles(): string[] {
 /** True when some page or component under src/ writes `id` as a string: the anchor a link's `#id` scrolls to. */
 export function anchorExists(id: string): boolean {
   const needles = [`"${id}"`, `'${id}'`, `\`${id}\``];
-  return sourceFiles().some((f) => {
-    const text = readFileSync(f, "utf8");
-    return needles.some((n) => text.includes(n));
-  });
+  return (
+    sourceFiles().some((f) => {
+      const text = readFileSync(f, "utf8");
+      return needles.some((n) => text.includes(n));
+    }) || articleHeadingIds().has(id)
+  );
+}
+
+let headingIds: Set<string> | null = null;
+
+/** github-slugger's rule, as rehype-slug applies it: lower case, punctuation dropped, each space a hyphen. */
+export function headingSlug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "")
+    .replace(/ /g, "-");
+}
+
+/** The ids rehype-slug gives the guides' and posts' headings (src/lib/content/mdxOptions.ts), by github-slugger's rule. */
+function articleHeadingIds(): Set<string> {
+  if (headingIds) return headingIds;
+  const ids = new Set<string>();
+  for (const folder of ["guides", "blog"]) {
+    const dir = join(ROOT, "content", folder);
+    for (const name of readdirSync(dir).filter((n) => n.endsWith(".mdx"))) {
+      for (const line of readFileSync(join(dir, name), "utf8").split("\n")) {
+        const m = /^#{2,4}\s+(.+?)\s*$/.exec(line);
+        if (m?.[1]) ids.add(headingSlug(m[1]));
+      }
+    }
+  }
+  headingIds = ids;
+  return ids;
 }

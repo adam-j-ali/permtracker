@@ -65,6 +65,14 @@ describe("the review form's route", () => {
     expect(await t.query(api.siteReviews.listPublished, {})).toEqual([]);
   });
 
+  it("keeps where the review was asked for, and drops a source that isn't one of ours", async () => {
+    const t = createTestContext();
+    expect((await post(t, { ...REVIEW, via: "welcome-email" })).status).toBe(200);
+    expect((await post(t, { ...REVIEW, name: "Sam", via: "somewhere-else" }, "203.0.113.8")).status).toBe(200);
+    const byName = Object.fromEntries((await rows(t)).map((r) => [r.name, r.via]));
+    expect(byName).toEqual({ Pat: "welcome-email", Sam: undefined });
+  });
+
   it("stores a rating with no words", async () => {
     const t = createTestContext();
     expect((await post(t, { rating: 5, name: "Pat", elapsed: 30_000 })).status).toBe(200);

@@ -39,6 +39,7 @@ import { makeUnsubscribeToken, verifyUnsubscribeToken } from "./lib/unsubscribeT
 import { normaliseFlagCaseNumber } from "../src/lib/flagCaseNumber";
 import { MS_PER_DAY, easternDay } from "./lib/time";
 import { queueAlertRating, raterKeyFor, withdrawAlertRating } from "./siteReviews";
+import { reviewViaValidator, type ReviewVia } from "./lib/reviewSources";
 
 /** Whether the last alert carries the rating row: the owner's switch. */
 export function ratingsOn(): boolean {
@@ -141,6 +142,8 @@ async function saveRating(
     caseNumber: string;
     score: number;
     via: "email" | "page";
+    /** Where the boxes were sent (the link's `from=`); a case alert email when absent. */
+    from?: ReviewVia;
     browser?: string;
     note?: string;
     anonymous?: boolean;
@@ -219,7 +222,7 @@ async function saveRating(
   }
   // A person's pick (never a scanner's) waits for the owner as a review with no words. A burst that shows the
   // earlier open was a scanner's takes back the review that open queued.
-  if (score !== undefined) await queueAlertRating(ctx, { email, score, at: now, ratingId });
+  if (score !== undefined) await queueAlertRating(ctx, { email, score, at: now, ratingId, from: args.from });
   else if (existing?.score !== undefined && ratingId) await withdrawAlertRating(ctx, { email, ratingId });
   return answer(counted, note !== undefined || existing?.note !== undefined);
 }
@@ -298,6 +301,7 @@ export const recordClick = internalMutation({
     caseNumber: v.string(),
     score: v.number(),
     browser: v.optional(v.string()),
+    from: v.optional(reviewViaValidator),
   },
   returns: savedShape,
   handler: async (ctx, args) => saveRating(ctx, { ...args, via: "email" }),

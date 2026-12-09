@@ -501,7 +501,8 @@ export function FilterableStatTable<T>({
           beside State, and right only after a tap). One column on a phone, two from 640px with
           Search across the top, three from 1280px. */}
       <div className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+        {/* A wrapping row: each box grows to fill its line, so a filter left alone on a line spans it, never half. */}
+        <div className="flex flex-wrap items-center gap-3 [&>*]:min-w-0">
           {/* Around the label, so the list under the box is never read as part of the box's name. A table that
               opens from `?q=` does so itself (`queryFromUrl`); a search made on this page fills it in place. */}
           <RecentSearchesField
@@ -512,7 +513,7 @@ export function FilterableStatTable<T>({
               setQuery(v);
               setPage(0);
             }}
-            className="sm:col-span-2 xl:col-span-1"
+            className="flex-[2_1_18rem]"
           >
             <label className="flex min-h-[44px] w-full items-center gap-2 border-2 border-input bg-card px-3 focus-within:ring-2 focus-within:ring-primary shadow-hard-sm">
               <span className="text-sm font-bold text-muted-foreground">
@@ -536,7 +537,7 @@ export function FilterableStatTable<T>({
 
           {facets.map((f) => (
             <Fragment key={f.key}>{" "}
-            <label className="flex min-h-[44px] w-full min-w-0 items-center gap-2 border-2 border-input bg-card px-3 focus-within:ring-2 focus-within:ring-primary shadow-hard-sm">
+            <label className="flex min-h-[44px] w-full min-w-0 flex-[1_1_14rem] items-center gap-2 border-2 border-input bg-card px-3 focus-within:ring-2 focus-within:ring-primary shadow-hard-sm">
               <span className="text-sm font-bold text-muted-foreground">
                 {keepWhole(f.label)}
               </span>{" "}

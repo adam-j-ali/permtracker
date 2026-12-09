@@ -19,12 +19,18 @@ export interface RatingRowProps {
   baseUrl: string;
   lowLabel?: string;
   highLabel?: string;
+  /** The line under the question; the alert rating's says a tap saves it. */
+  hint?: string;
 }
 
 export const RATING_SCALE = [1, 2, 3, 4, 5] as const;
 
+/** The box's link: the score added to the query, before any `#` part (the review form's `#write`). */
 export function ratingHref(baseUrl: string, score: number): string {
-  return `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}r=${score}`;
+  const hashAt = baseUrl.indexOf("#");
+  const path = hashAt === -1 ? baseUrl : baseUrl.slice(0, hashAt);
+  const hash = hashAt === -1 ? "" : baseUrl.slice(hashAt);
+  return `${path}${path.includes("?") ? "&" : "?"}r=${score}${hash}`;
 }
 
 export function RatingRow({
@@ -32,6 +38,7 @@ export function RatingRow({
   baseUrl,
   lowLabel = "Not useful",
   highLabel = "Very useful",
+  hint = "Pick a number. One tap saves it, and the page it opens lets you add a few words.",
 }: RatingRowProps) {
   return (
     <Section className="em-divider" style={styles.section}>
@@ -39,7 +46,7 @@ export function RatingRow({
         {question}
       </Text>
       <Text className="em-text-secondary" style={styles.hint}>
-        Pick a number. One tap saves it, and the page it opens lets you add a few words.
+        {hint}
       </Text>
       <table role="presentation" cellPadding={0} cellSpacing={0} border={0} style={styles.table}>
         <tbody>

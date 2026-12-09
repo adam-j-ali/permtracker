@@ -112,7 +112,7 @@ export function PostedTimePage({ path, name, subject, times, lead, faqs, figures
         </p>
       </header>
 
-      <FigureRow className="mt-6 max-w-5xl">
+      <FigureRow className="mt-6">
         {(times?.now ?? []).map((l) => {
           const trend = sinceFirst(l);
           return (

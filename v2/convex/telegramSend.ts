@@ -137,7 +137,7 @@ export const answerTap = internalAction({
     if (!token) return null;
     await callTelegram(token, "answerCallbackQuery", { callback_query_id: a.callbackId, text: a.text });
     if (!a.strip) return null;
-    const rows = a.links.map((l) => [l.text === REVIEW_BUTTON && a.score >= 3 ? { text: l.text, url: reviewUrlWithRating(a.score) } : l]);
+    const rows = a.links.map((l) => [l.text === REVIEW_BUTTON && a.score >= 3 ? { text: l.text, url: reviewUrlWithRating(a.score, "telegram") } : l]);
     const edit = await callTelegram(token, "editMessageReplyMarkup", { chat_id: Number(a.chatId), message_id: a.messageId, reply_markup: { inline_keyboard: rows } });
     if (!edit.ok) log.warn("a rated message kept its rating buttons", { status: edit.status });
     return null;

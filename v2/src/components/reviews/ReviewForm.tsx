@@ -109,7 +109,11 @@ export function ReviewForm() {
   /** Bumped to replay the stars' wiggle when someone sends without picking one. */
   const [nudge, setNudge] = useState(0);
   const [fromLink] = useQueryParam("rating");
-  const linked = /^[1-5]$/.test(fromLink) ? Number(fromLink) : null;
+  // An email's rating row links the form with r=1 to r=5 (RatingRow), the site's own links with rating=.
+  const [fromBox] = useQueryParam("r");
+  const linked = /^[1-5]$/.test(fromLink) ? Number(fromLink) : /^[1-5]$/.test(fromBox) ? Number(fromBox) : null;
+  // Where the review was asked for (convex/lib/reviewSources.ts); the route keeps only a known one.
+  const [askedFrom] = useQueryParam("from");
   const rating = picked ?? linked;
   const shownAt = useRef(0);
   const linkToken = useRef<string | null>(null);
@@ -228,6 +232,7 @@ export function ReviewForm() {
           email: theEmail,
           website: data.get("website"),
           elapsed: shownAt.current ? Date.now() - shownAt.current : 0,
+          ...(askedFrom ? { via: askedFrom } : {}),
           ...(linkToken.current ? { t: linkToken.current } : {}),
         }),
       });

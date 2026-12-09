@@ -20,6 +20,7 @@ import { DECLINE_NOTE_MAX } from "@convex/lib/siteReview";
 import { choiceVariants } from "@/components/ui/choice";
 import { PagedList } from "@/components/ui/paged-list";
 import { Skeleton } from "@/components/ui/skeleton";
+import { REVIEW_VIA_LABEL } from "@convex/lib/reviewSources";
 
 export type ReviewsData = FunctionReturnType<typeof api.siteReviews.listForAdmin>;
 type Row = ReviewsData["waiting"][number];
@@ -62,6 +63,17 @@ const SOURCE_NOTE: Record<Row["source"], string> = {
 };
 
 type Filter = "all" | "waiting" | "posted" | "declined";
+
+/** "Welcome email 3, The app 1, not recorded 40": each review's ask, busiest first; reviews before Dec 9 2026 have none. */
+function viaCounts(rows: Row[]): string | null {
+  const counts = new Map<string, number>();
+  for (const r of rows) {
+    const label = r.via ? REVIEW_VIA_LABEL[r.via] : "not recorded";
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  }
+  if (!rows.some((r) => r.via)) return null;
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([label, n]) => `${label} ${n}`).join(", ");
+}
 const isPosted = (r: Row) => r.status === "approved" && !r.insider;
 
 function ReviewCard({ r }: { r: Row }) {
@@ -118,6 +130,11 @@ function ReviewCard({ r }: { r: Row }) {
       ) : null}{" "}
       <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr] [&>*]:min-w-0">
         <dt className="font-bold">Left</dt> <dd>{`${when(r.createdAt)}${SOURCE_NOTE[r.source]}`}</dd>{" "}
+        {r.via ? (
+          <>
+            <dt className="font-bold">Asked in</dt> <dd>{REVIEW_VIA_LABEL[r.via]}</dd>{" "}
+          </>
+        ) : null}
         {r.rater ? (
           <>
             <dt className="font-bold">Rated by</dt>{" "}
@@ -289,8 +306,10 @@ export function ReviewsPanel({ data }: { data: ReviewsData | undefined }) {
     { id: "declined", label: `Declined or kept off (${declined.length})` },
   ];
   const decidedShown = filter === "posted" ? posted : filter === "declined" ? declined : data.decided;
+  const byVia = viaCounts([...data.waiting, ...data.decided]);
   return (
     <div className="space-y-8">
+      {byVia ? <p className="text-base">{`Where they were asked: ${byVia}.`}</p> : null}
       <div role="group" aria-label="Show reviews" className="flex flex-wrap gap-2">
         {choices.map((c) => (
           <button

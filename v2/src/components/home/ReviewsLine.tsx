@@ -73,7 +73,7 @@ export function ReviewsLine({
           ) : null}
         </div>{" "}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <Link href="/reviews#write" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <Link href="/reviews?from=home#write" className={buttonVariants({ variant: "outline", size: "lg" })}>
             <ChatDotsIcon className="size-4" aria-hidden="true" />
             Leave a review
           </Link>{" "}

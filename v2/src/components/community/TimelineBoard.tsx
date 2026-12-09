@@ -147,14 +147,14 @@ export function RecentApprovals({
 }) {
   const counted = recent.steps.filter((s) => s.count !== null);
   return (
-    <section className="mt-8 max-w-3xl" aria-labelledby="recent-h">
+    <section className="mt-8" aria-labelledby="recent-h">
       <h2 id="recent-h" className="font-heading text-2xl font-bold sm:text-3xl">
         Approvals reported this week
       </h2>{" "}
-      <p className="mt-2 text-base text-muted-foreground">
+      <p className="mt-2 max-w-3xl text-base text-muted-foreground">
         {`${dayName(recent.from)} to ${dayName(recent.through)}, by the dates people added. Each count shows once ${RECENT_MIN} people report one.`}
       </p>{" "}
-      <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+      <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
         {recent.steps.map((s) => (
           <li key={s.id} className="flex items-baseline justify-between gap-3 border-2 border-border px-4 py-3">
             <span>{keepWhole(s.label)}</span>{" "}

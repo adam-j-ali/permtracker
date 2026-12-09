@@ -9,7 +9,10 @@
  * @module
  */
 
-import { internalAction, type ActionCtx } from "./_generated/server";
+import { internalAction, internalQuery, type ActionCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { sideOf, type Side } from "./lib/audience";
+import { reviewLinkFor } from "./siteReviews";
 import { v } from "convex/values";
 import { render } from "react-email";
 import { getResend, FROM_EMAIL, sendOrQueue } from "./lib/email";
@@ -26,9 +29,11 @@ async function renderAndSend(
   ctx: ActionCtx,
   to: string,
   userName: string,
-  label: string
+  label: string,
+  side: Side = "managing",
 ): Promise<void> {
-  const html = await render(WelcomeEmail({ userName }));
+  const reviewUrl = await reviewLinkFor(to, undefined, "welcome-email");
+  const html = await render(WelcomeEmail({ userName, side, reviewUrl }));
   const resend = getResend();
 
   const { error } = await sendOrQueue(ctx, "welcome", resend, {
@@ -55,9 +60,25 @@ export const sendWelcomeEmail = internalAction({
   args: {
     to: v.string(),
     userName: v.string(),
+    /** The new account, so the email speaks to the side it picked (read when it sends, after setup saved it). */
+    userId: v.optional(v.id("users")),
   },
   handler: async (ctx, args) => {
-    await renderAndSend(ctx, args.to, args.userName, "welcome email");
+    const side = args.userId ? await ctx.runQuery(internal.welcomeEmail.sideOfUser, { userId: args.userId }) : "managing";
+    await renderAndSend(ctx, args.to, args.userName, "welcome email", side);
   },
 });
 
+
+/** Which side an account is on, from the role its setup saved (convex/lib/audience.ts). */
+export const sideOfUser = internalQuery({
+  args: { userId: v.id("users") },
+  returns: v.union(v.literal("waiting"), v.literal("managing")),
+  handler: async (ctx, { userId }) => {
+    const profile = await ctx.db
+      .query("userProfiles")
+      .withIndex("by_user_id", (q) => q.eq("userId", userId))
+      .first();
+    return sideOf(profile);
+  },
+});

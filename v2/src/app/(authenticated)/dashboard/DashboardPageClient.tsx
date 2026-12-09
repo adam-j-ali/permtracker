@@ -20,6 +20,7 @@ import { CarriedCaseCard } from "@/components/dashboard/CarriedCaseCard";
 import { CarriedNumberCard } from "@/components/dashboard/CarriedNumberCard";
 import { CountCasesAsk } from "@/components/dashboard/CountCasesAsk";
 import { YourGreenCardHome } from "@/components/greenCard/YourGreenCardHome";
+import { AppReviewAsk } from "@/components/reviews/AppReviewAsk";
 import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -146,6 +147,8 @@ export function DashboardPageClient() {
               <Fragment key={part}>{part === "deadlines" && side === "waiting" ? <DeadlineHeroWidget hideWhenEmpty /> : PARTS[part]}</Fragment>
             ));
           })()}
+      {/* The review ask waits a day: a brand-new account hasn't used it yet. */}
+      {currentUser !== undefined && !isNewAccount ? <AppReviewAsk /> : null}
     </div>
   );
 }
