@@ -64,7 +64,7 @@ export function movedWords(key: string, now: number, before: number, day: string
 
 /** A shown figure as a number: "1,234", the low end of "1,200 to 1,500", "61%"; null when it isn't one. */
 export function readFigure(shown: string): number | null {
-  const m = /^\s*([\d,]+(?:\.\d+)?)/.exec(shown);
+  const m = /^\s*([\d,.]+)/.exec(shown);
   if (!m) return null;
   const n = Number(m[1]!.replace(/,/g, ""));
   return Number.isFinite(n) ? n : null;
