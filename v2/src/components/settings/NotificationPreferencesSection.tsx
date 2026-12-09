@@ -1,7 +1,7 @@
 "use client";
 
 import { DEFAULT_REMINDER_DAYS, DEFAULT_URGENT_DAYS, REMINDER_DAY_OPTIONS } from "@convex/lib/userDefaults";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { analytics } from "@/lib/analytics";
 import { useMutation, useAction } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -363,13 +363,17 @@ export default function NotificationPreferencesSection({
   }, [pushStatus, savePushSubscription, removePushSubscription]);
 
   // Test email handler
+  // The "sent" marks clear after two seconds; a section that unmounts first clears its timers, so none fires after.
+  const flashTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => flashTimers.current.forEach(clearTimeout), []);
+
   const handleSendTestEmail = useCallback(async (): Promise<void> => {
     setIsSendingTestEmail(true);
     try {
       await sendTestEmail({ email: userEmail });
       toast.success("Test email sent. Check your inbox.");
       setJustSentTestEmail(true);
-      setTimeout(() => setJustSentTestEmail(false), 2000);
+      flashTimers.current.push(setTimeout(() => setJustSentTestEmail(false), 2000));
     } catch (error) {
       console.error("Failed to send test email:", error);
       captureError(error, { operation: "sendTestEmail" });
@@ -386,7 +390,7 @@ export default function NotificationPreferencesSection({
       await sendTestPush();
       toast.success("Test push notification sent");
       setJustSentTestPush(true);
-      setTimeout(() => setJustSentTestPush(false), 2000);
+      flashTimers.current.push(setTimeout(() => setJustSentTestPush(false), 2000));
     } catch (error) {
       console.error("Failed to send test push:", error);
       captureError(error, { operation: "sendTestPush" });
