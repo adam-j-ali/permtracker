@@ -603,7 +603,7 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   h2_recruitment_report_due: { noun: "Recruitment report", verb: "due" },
   h2_three_years_end: { noun: "Three years in H-2", verb: "end" },
   // A pending I-485's work permit and travel document (RENEWAL_DEADLINE_LABELS)
-  ead_renewal_opens: { noun: "Work permit renewal filing", verb: "opens" },
+  ead_renewal_opens: { noun: "Work permit renewal", verb: "opens" },
   ead_expiration: { noun: "Work permit card", verb: "expires" },
   ap_expiration: { noun: "Travel document", verb: "expires" },
 };

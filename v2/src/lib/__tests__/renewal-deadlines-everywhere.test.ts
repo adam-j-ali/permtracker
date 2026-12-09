@@ -186,9 +186,9 @@ describe("a pending I-485's dates on every surface", () => {
     ]);
     expect(slotsForEvents(events)).toEqual(["ead_renewal_opens", "ap_expiration", "ead_expiration"]);
     const renewal = formatCalendarEvent(events[0]!);
-    expect(renewal.summary).toBe("Work permit: you can file to renew: Priya");
+    expect(renewal.summary).toBe("Work permit renewal opens: Priya");
     expect(renewal.description.split("\n").slice(0, 2)).toEqual([
-      "Work permit: you can file to renew",
+      "Work permit renewal opens",
       RENEWAL_DEADLINE_NOTES.ead_renewal_opens,
     ]);
     // The expiries carry no note: USCIS gives no window for them.
@@ -202,11 +202,15 @@ describe("a pending I-485's dates on every surface", () => {
     expect(extractCalendarEvents(approved, getDefaultCalendarPreferences(), TODAY).events).toEqual([]);
   });
 
-  it("a reminder names the two expiries, never the renewal's first day, in its own words", () => {
+  it("a reminder names the renewal's first day and the two expiries, in their own words", () => {
+    // The person files the renewal themselves, so the day they may first file is reminded, unlike a filing window
+    // an attorney opens.
     expect(extractReminderDeadlines(PENDING as unknown as LooseDeadlineCaseData).map((d) => [d.type, d.date])).toEqual([
+      ["ead_renewal_opens", OPENS],
       ["ap_expiration", "2027-03-15"],
       ["ead_expiration", "2027-07-31"],
     ]);
+    expect(deadlineTitle("ead_renewal_opens", 7)).toBe("Work permit renewal opens in 7 days");
     expect(deadlineTitle("ead_expiration", 30)).toBe("Work permit card expires in 30 days");
     expect(deadlineTitle("ead_expiration", -1)).toBe("Work permit card expired");
     expect(deadlineTitle("ap_expiration", 1)).toBe("Travel document expires tomorrow");

@@ -100,7 +100,7 @@
  "central": [
   {
    "type": "ead_renewal_opens",
-   "label": "Work permit: you can file to renew",
+   "label": "Work permit renewal opens",
    "date": "2025-02-02",
    "daysUntil": 18,
    "timezoneRule": "local",
@@ -124,6 +124,18 @@
   }
  ],
  "reminders": [
+  {
+   "type": "ead_renewal_opens",
+   "label": "Work permit renewal opens",
+   "date": "2025-02-02",
+   "daysUntil": 18,
+   "timezoneRule": "local",
+   "entryId": "<undefined>",
+   "title": "Work permit renewal opens in 18 days",
+   "name": "Work permit renewal opens",
+   "digestName": "Work permit renewal opens",
+   "message": "Work permit renewal for J. Doe at Acme opens on February 2, 2025."
+  },
   {
    "type": "ap_expiration",
    "label": "Travel document expires",
@@ -152,7 +164,7 @@
  "dashboard": [
   {
    "type": "ead_renewal_opens",
-   "label": "Work permit: you can file to renew",
+   "label": "Work permit renewal opens",
    "date": "2025-02-02",
    "daysUntil": 18
   },
@@ -455,8 +467,8 @@
    "internalCaseNumber": "<undefined>",
    "entryId": "<undefined>",
    "formatted": {
-    "summary": "Work permit: you can file to renew: Acme",
-    "description": "Work permit: you can file to renew\nUSCIS generally recommends filing Form I-765 to renew a work permit up to 180 days before the card expires, and says to file at least 90 days before.\n\nEmployer: Acme\nBeneficiary: J. Doe\n\nOpen the case in PERM Tracker: https://permtracker.app/cases/case-1",
+    "summary": "Work permit renewal opens: Acme",
+    "description": "Work permit renewal opens\nUSCIS generally recommends filing Form I-765 to renew a work permit up to 180 days before the card expires, and says to file at least 90 days before.\n\nEmployer: Acme\nBeneficiary: J. Doe\n\nOpen the case in PERM Tracker: https://permtracker.app/cases/case-1",
     "start": {
      "date": "2025-02-02"
     },

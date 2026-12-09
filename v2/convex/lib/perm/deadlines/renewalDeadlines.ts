@@ -25,7 +25,7 @@ export type RenewalDeadlineType = (typeof RENEWAL_DEADLINE_TYPES)[number];
 
 /** What each date is called wherever it's listed: the dashboard, the calendars and the reminders. */
 export const RENEWAL_DEADLINE_LABELS: Record<RenewalDeadlineType, string> = {
-  ead_renewal_opens: "Work permit: you can file to renew",
+  ead_renewal_opens: "Work permit renewal opens",
   ead_expiration: "Work permit card expires",
   ap_expiration: "Travel document expires",
 };
@@ -35,8 +35,14 @@ export const RENEWAL_DEADLINE_NOTES: Partial<Record<RenewalDeadlineType, string>
   ead_renewal_opens: EAD_RENEWAL_NOTE,
 };
 
-/** The day a filing may first go in: a day to act from, never one a person can miss. */
+/**
+ * The day a filing may first go in: a day to act from, never one a person can miss. Unlike a filing window an attorney
+ * opens, the person files this renewal themselves, so the reminders name it (REMINDED_OPENINGS).
+ */
 export const RENEWAL_OPENINGS: ReadonlySet<RenewalDeadlineType> = new Set<RenewalDeadlineType>(["ead_renewal_opens"]);
+
+/** Openings the reminder emails name, before the day: a filing the person makes themselves. */
+export const REMINDED_OPENINGS: ReadonlySet<RenewalDeadlineType> = new Set<RenewalDeadlineType>(["ead_renewal_opens"]);
 
 /** Whether a deadline type is one of the work permit's or the travel document's. */
 export function isRenewalDeadlineType(type: string): type is RenewalDeadlineType {

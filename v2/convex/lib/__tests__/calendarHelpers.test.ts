@@ -413,7 +413,7 @@ describe("getEventTypeLabel", () => {
     h2a_application_due: "H-2A application due",
     h2_recruitment_report_due: "Recruitment report due",
     h2_three_years_end: "Three years in H-2 end",
-    ead_renewal_opens: "Work permit: you can file to renew",
+    ead_renewal_opens: "Work permit renewal opens",
     ead_expiration: "Work permit card expires",
     ap_expiration: "Travel document expires",
   };

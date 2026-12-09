@@ -194,8 +194,8 @@ const OPENINGS = [
   "h1b_extension_filing_opens",
   "h2_job_order_opens",
   "h2_application_opens",
-  "ead_renewal_opens",
 ];
+// The work permit renewal's first day is an opening too, but the person files it themselves, so reminders name it.
 
 const CALENDAR_TO_CENTRAL: Partial<Record<CalendarType, string>> = {
   eadRenewalOpens: "ead_renewal_opens",
@@ -302,7 +302,7 @@ describe.each(Object.entries(CASES))("%s", (_name, doc) => {
     expect(sent.sort()).toEqual(ahead.sort());
   });
 
-  it("reminders list the central deadlines, all but a filing's opening", () => {
+  it("reminders list the central deadlines, all but a filing's opening an attorney acts on", () => {
     const reminders = extractReminderDeadlines(doc as LooseDeadlineCaseData);
     const expected = central().filter((d) => !OPENINGS.includes(d.type));
     expect(reminders.map(key).sort()).toEqual(expected.map(key).sort());

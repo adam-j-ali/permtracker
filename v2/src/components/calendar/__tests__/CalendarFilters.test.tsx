@@ -35,7 +35,7 @@ describe("the calendar's filters and legend", () => {
     for (const kind of ["eadRenewalOpens", "eadExpires", "apExpires"]) {
       expect(group.querySelector(`[data-testid="filter-checkbox-${kind}"]`)).not.toBeNull();
     }
-    expect(group.textContent).toContain("Work permit: you can file to renew");
+    expect(group.textContent).toContain("Work permit renewal opens");
     expect(group.textContent).toContain("Work permit card expires");
     expect(group.textContent).toContain("Travel document expires");
   });

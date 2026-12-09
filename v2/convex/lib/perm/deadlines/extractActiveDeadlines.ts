@@ -31,7 +31,13 @@ import {
   DEFAULT_USER_TIMEZONE,
 } from "./timezones";
 import { isWorkVisaDeadlineType, WORK_VISA_OPENINGS, workVisaDeadlines } from "./workVisaDeadlines";
-import { isRenewalDeadlineType, RENEWAL_DEADLINE_TYPES, RENEWAL_OPENINGS, renewalDeadlineDate } from "./renewalDeadlines";
+import {
+  isRenewalDeadlineType,
+  REMINDED_OPENINGS,
+  RENEWAL_DEADLINE_TYPES,
+  RENEWAL_OPENINGS,
+  renewalDeadlineDate,
+} from "./renewalDeadlines";
 import { caseTypeOf } from "../workVisa";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
 import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
@@ -303,7 +309,8 @@ export function isFilingOpening(type: DeadlineType): boolean {
 
 /**
  * The deadlines a reminder or digest may name: the central list, without a
- * filing's opening (a date to act from, not one a user can miss).
+ * filing's opening (a date to act from, not one a user can miss), except the
+ * openings the person files on themselves (REMINDED_OPENINGS: the work permit renewal).
  * Both email paths read this, so an email never lists a deadline the
  * dashboard and calendar do not, or misses one they show.
  */
@@ -312,7 +319,7 @@ export function extractReminderDeadlines(
   userTimezone: string = DEFAULT_USER_TIMEZONE
 ): ExtractedDeadline[] {
   return extractActiveDeadlines(buildDeadlineInput(caseData), undefined, userTimezone).filter(
-    (d) => !isFilingOpening(d.type)
+    (d) => !isFilingOpening(d.type) || (isRenewalDeadlineType(d.type) && REMINDED_OPENINGS.has(d.type))
   );
 }
 
@@ -322,8 +329,8 @@ export function extractReminderDeadlines(
  * Combines supersession check with date existence check. A green card case's
  * types only: an H-1B or H-2 case's dates are reminded through
  * extractReminderDeadlines, so each of them answers false here. A work permit
- * renewal's first day answers by its date here, though no reminder names it
- * (extractReminderDeadlines leaves out every filing's opening).
+ * renewal's first day answers by its date here, and the reminders name it
+ * (extractReminderDeadlines keeps REMINDED_OPENINGS).
  *
  * @param deadlineType - Type of deadline
  * @param caseData - Case data

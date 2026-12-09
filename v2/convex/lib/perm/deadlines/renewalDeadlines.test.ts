@@ -52,7 +52,7 @@ describe("the three kinds", () => {
   it("are named once, each by the words the lists print, and sit outside the PERM list", () => {
     expect([...RENEWAL_DEADLINE_TYPES]).toEqual(["ead_renewal_opens", "ead_expiration", "ap_expiration"]);
     expect(RENEWAL_DEADLINE_LABELS).toEqual({
-      ead_renewal_opens: "Work permit: you can file to renew",
+      ead_renewal_opens: "Work permit renewal opens",
       ead_expiration: "Work permit card expires",
       ap_expiration: "Travel document expires",
     });
@@ -79,7 +79,7 @@ describe("a pending I-485's dates", () => {
   it("lists the renewal's first day, the card's expiry and the travel document's, each counted from today", () => {
     const opens = eadRenewalOpens(PENDING.eadExpirationDate);
     expect(central(PENDING).map((d) => [d.type, d.label, d.date, d.daysUntil, d.timezoneRule])).toEqual([
-      ["ead_renewal_opens", "Work permit: you can file to renew", opens, daysBetween(TODAY, opens), "local"],
+      ["ead_renewal_opens", "Work permit renewal opens", opens, daysBetween(TODAY, opens), "local"],
       ["ap_expiration", "Travel document expires", "2027-03-15", daysBetween(TODAY, "2027-03-15"), "local"],
       ["ead_expiration", "Work permit card expires", "2027-07-31", daysBetween(TODAY, "2027-07-31"), "local"],
     ]);
@@ -169,8 +169,9 @@ describe("what reads the list", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("a reminder names the two expiries, never the renewal's first day", () => {
+  it("a reminder names the renewal's first day, which the person files on, and the two expiries", () => {
     expect(extractReminderDeadlines(PENDING as unknown as LooseDeadlineCaseData).map((d) => d.type)).toEqual([
+      "ead_renewal_opens",
       "ap_expiration",
       "ead_expiration",
     ]);
