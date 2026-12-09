@@ -1,7 +1,11 @@
 import type { RoadViewStep } from "@/lib/caseRoadView";
 import type { SourceKind } from "@/lib/sourceKind";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
+import type { LineAheadRow } from "@/lib/queueAhead";
 import type { BlockMix } from "@/lib/uscisSample";
+import { formatInt } from "@/lib/format";
+import { MONTH_NAMES } from "@convex/lib/months";
+import { DAYS_PER_MONTH_2DP } from "@convex/lib/time";
 
 /**
  * What "Your green card" shows a person waiting on their own case: the home that answers where they are, how long it
@@ -30,13 +34,34 @@ export interface HomeNumber {
   alert: "on" | "off" | "pending";
   /** Its own page: the case's or the receipt's. */
   href: string;
+  /** Where its own days sit against the usual for its form and step, in one sentence, the usual dated (`compareLine`). */
+  compare?: string | null;
 }
 
 /** A step ahead, with the window it should come in, when one can be given. */
 export interface HomeNextStep {
   label: string;
   window: string | null;
+  /** What the window rests on, in a few words; or, with no window, why there's none or what to add for one. */
+  note?: string | null;
   href?: string;
+}
+
+/**
+ * Where the person stands in a line ahead of them: DOL's line for their PERM or wage request, or the green card line
+ * for their priority date. With nothing to place them by, `ahead` is null and the one line says what to add.
+ */
+export interface HomePlace {
+  key: "perm" | "pwd" | "line";
+  title: string;
+  /** How many are ahead ("18,240", "41,000 to 58,000") and what they are. */
+  ahead: { figure: string; words: string } | null;
+  /** The estimate and what it rests on, dated, a sentence or two each. */
+  lines: string[];
+  /** The filing months ahead of a PERM in DOL's analyst queue, the case page's queue bar, with DOL's pace a day. */
+  months?: LineAheadRow[] | null;
+  perDay?: number | null;
+  href: string;
 }
 
 /** The cases like this person's at the step they're at. */
@@ -73,6 +98,59 @@ export interface GreenCardHomeData {
   alerts: HomeAlert[];
   /** The road is the sample case's: the account holds nothing of its own yet (src/lib/greenCard/build.ts). */
   sample?: boolean;
+  /** When the step the person is at should end, in one sentence under it on the road; null with no honest estimate. */
+  nowLine?: string | null;
+  /** Their place in the lines ahead of them (src/lib/greenCard/forecast.ts). */
+  places?: HomePlace[];
+}
+
+/** "2027-01-13" or "2027-01" to "January 2027"'s parts. */
+const monthParts = (iso: string) => ({ name: MONTH_NAMES[Number(iso.slice(5, 7)) - 1] ?? iso, year: iso.slice(0, 4) });
+
+/**
+ * A window by its months: "January to March 2027", "December 2026 to April 2027", one month alone when both ends fall
+ * in it. Takes days ("YYYY-MM-DD") or months ("YYYY-MM").
+ */
+export function monthWindow(from: string, to: string): string {
+  const a = monthParts(from);
+  const b = monthParts(to);
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${a.name} ${a.year}`;
+  return a.year === b.year ? `${a.name} to ${b.name} ${b.year}` : `${a.name} ${a.year} to ${b.name} ${b.year}`;
+}
+
+/**
+ * The usual time for a number's form and step: a span most cases fell in ("range", in days: DOL's newest decisions, the
+ * middle half people reported), or a time most are decided within ("within": USCIS's posted time, `limitDays` its
+ * longest end in days and `text` how it's said). `of` finishes the sentence, dated.
+ */
+export type UsualTime =
+  | { kind: "range"; low: number; high: number; of: string }
+  | { kind: "within"; limitDays: number; text: string; of: string };
+
+/** Months as USCIS posts them, in days: the plan's own month length. */
+export const monthsInDays = (months: number) => Math.round(months * DAYS_PER_MONTH_2DP);
+
+/**
+ * Where one number's own days sit against the usual, in one sentence: "328 days in, short of the 430 to 520 days that
+ * 8 in 10 of the PERM cases DOL decided on Dec 8, 2026 had waited." `days` is a range when the day it began is only
+ * known within a few (a receipt block's received days); its middle places it.
+ */
+export function compareLine(own: { days: [number, number]; decided: boolean }, usual: UsualTime): string {
+  const [a, b] = own.days;
+  const count = a === b ? formatInt(a) : `${formatInt(a)} to ${formatInt(b)}`;
+  const unit = a === b && a === 1 ? "day" : "days";
+  const lead = own.decided ? `Decided in ${count} ${unit}` : `${count} ${unit} in`;
+  const mid = (a + b) / 2;
+  if (usual.kind === "within") {
+    return `${lead}, ${mid <= usual.limitDays ? "inside" : "past"} the ${usual.text} ${usual.of}.`;
+  }
+  const where =
+    mid < usual.low
+      ? own.decided ? "quicker than" : "short of"
+      : mid <= usual.high
+        ? "within"
+        : own.decided ? "longer than" : "past";
+  return `${lead}, ${where} the ${formatInt(usual.low)} to ${formatInt(usual.high)} days ${usual.of}.`;
 }
 
 /** The page's first sentence: where the person is, and for how long. A sample's road is the sample case's, never theirs. */

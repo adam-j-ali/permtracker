@@ -72,6 +72,60 @@ describe("Your green card", () => {
 });
 
 /**
+ * Dec 9 2026: the home gave a window only to a pending I-485's next step. Now the person's own step says when it should
+ * end, each step ahead says when and what that rests on (or what to add for a date), the person's place in DOL's line
+ * and in the green card line has its own part, and each number says where its days sit against the usual.
+ */
+describe("Your green card, dated", () => {
+  it("says under the person's step when it should end, then what comes next", () => {
+    render(<WaitingAtDol />);
+    expect(whole("Likely decided around Jan 12, 2027, between Dec 18, 2026 and Feb 9, 2027.")).toBeInTheDocument();
+    expect(whole("Next: I-140, likely April to August 2027.")).toBeInTheDocument();
+  });
+
+  it("places the person in DOL's line and in the green card line, each figure with what it rests on, dated", () => {
+    render(<WaitingAtDol />);
+    const place = screen.getByRole("region", { name: "Your place in line" });
+    const dol = within(place).getByRole("heading", { name: "DOL's PERM line" }).closest("article")!;
+    // DOL's analyst queue, drawn month by month as the case page draws it.
+    expect(within(dol).getByText("cases ahead of yours in line", { exact: false })).toBeInTheDocument();
+    expect(whole("Counted from our check of DOL's case records on Dec 8, 2026. DOL decides about 620 cases a day.", dol)).toBeInTheDocument();
+    expect(within(dol).getByRole("link", { name: "Your case's estimate, in full" })).toHaveAttribute("href", "/cases/sample-perm");
+    const line = within(place).getByRole("heading", { name: "The green card line, EB-2 India" }).closest("article")!;
+    expect(within(line).getByText("41,000 to 58,000")).toBeInTheDocument();
+    expect(within(line).getByRole("link", { name: "The green card line, in full" })).toHaveAttribute("href", "/tools/green-card-line");
+  });
+
+  it("says what to add when a line can't place the person, with no figure", () => {
+    render(<RegularI140 />);
+    const line = within(screen.getByRole("region", { name: "Your place in line" })).getByRole("heading", { name: "The green card line" }).closest("article")!;
+    expect(whole("Add your country of birth to the case, and this shows your place in the green card line.", line)).toBeInTheDocument();
+  });
+
+  it("says what each step ahead's window rests on, or why there's none", () => {
+    render(<WaitingAtDol />);
+    const next = screen.getByRole("region", { name: "What's next" });
+    expect(whole("USCIS's medians and its 80% figure", next)).toBeInTheDocument();
+    cleanup();
+    render(<RegularI140 />);
+    expect(whole("Add your country of birth to the case to date this step.", screen.getByRole("region", { name: "What's next" }))).toBeInTheDocument();
+  });
+
+  it("sets each number's own days against the usual for its form, the usual dated", () => {
+    render(<WaitingAtDol />);
+    const numbers = screen.getByRole("region", { name: "Your numbers" });
+    expect(
+      whole("238 days in, short of the 250 to 300 days that 8 in 10 of the PERM cases DOL decided on Dec 8, 2026 had waited.", numbers),
+    ).toBeInTheDocument();
+  });
+
+  it("gives the sample no place in line: its dates aren't the person's", () => {
+    render(<SampleOnly />);
+    expect(screen.queryByRole("region", { name: "Your place in line" })).not.toBeInTheDocument();
+  });
+});
+
+/**
  * Dec 8 2026: a new account waiting on its own case holds only the sample case, and its dashboard opened on the case
  * manager's parts. Its home now draws the sample's road, says plainly it's a sample, and shows where each thing of the
  * person's own will go and how to add it.

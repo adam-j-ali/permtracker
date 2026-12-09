@@ -97,6 +97,11 @@ export interface PlanReading {
   sources: Partial<Record<PlanStage | SideStage, string>>;
   /** Through a consulate: every post in State's scheduling table, its employment month, and State's update day. */
   consulates: { asOf: string; posts: { slug: string; name: string; employment: IvCell | null }[] } | null;
+  /**
+   * When the lengths a page sets a person's own days against were read: the day DOL decided the filing days its wage
+   * request and PERM spans come from, and the newest quarter of USCIS's advance-parole medians.
+   */
+  asOf?: { pwd: string | null; perm: string | null; ap: string | null };
 }
 
 /**
@@ -238,5 +243,10 @@ export const getPlanReading = cache(async (): Promise<PlanReading> => {
           posts: consular.posts.filter((p) => p.now).map((p) => ({ slug: p.slug, name: p.name, employment: p.now?.employment ?? null })),
         }
       : null;
-  return { figures, standing, sources, consulates };
+  const asOf = {
+    pwd: figures.spans.pwd && pwd ? pwd.day : null,
+    perm: figures.spans.perm && perm ? perm.day : null,
+    ap: figures.spans.ap ? quarterOf(i131, USCIS_ROWS.ap.title) : null,
+  };
+  return { figures, standing, sources, consulates, asOf };
 });

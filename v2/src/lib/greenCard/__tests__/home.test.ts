@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { channelWords, nextLine, openingLine } from "@/lib/greenCard/home";
+import { channelWords, compareLine, monthWindow, nextLine, openingLine } from "@/lib/greenCard/home";
 
 describe("the green card home's sentences", () => {
   it("opens with the step and how long the person has been at it", () => {
@@ -36,5 +36,40 @@ describe("the green card home's sentences", () => {
     expect(channelWords({ email: true, phone: true, telegram: false })).toBe("By email and phone");
     expect(channelWords({ email: true, phone: true, telegram: true })).toBe("By email, phone and Telegram");
     expect(channelWords({ email: false, phone: false, telegram: false })).toBe("Off");
+  });
+});
+
+describe("a window and a number's own days, in words", () => {
+  it("names a window by its months, once when they're the same and the year once when it's shared", () => {
+    expect(monthWindow("2027-01-13", "2027-03-14")).toBe("January to March 2027");
+    expect(monthWindow("2026-12-01", "2027-04-03")).toBe("December 2026 to April 2027");
+    expect(monthWindow("2028-12-10", "2028-12-10")).toBe("December 2028");
+    expect(monthWindow("2027-03", "2027-06")).toBe("March to June 2027");
+  });
+
+  it("sets a number's days against a span most cases fall in: short of it, within it or past it", () => {
+    const usual = { kind: "range" as const, low: 430, high: 520, of: "that 8 in 10 of the PERM cases DOL decided on Dec 8, 2026 had waited" };
+    expect(compareLine({ days: [328, 328], decided: false }, usual)).toBe(
+      "328 days in, short of the 430 to 520 days that 8 in 10 of the PERM cases DOL decided on Dec 8, 2026 had waited.",
+    );
+    expect(compareLine({ days: [450, 450], decided: false }, usual)).toMatch(/^450 days in, within the 430 to 520 days/);
+    expect(compareLine({ days: [1210, 1210], decided: false }, usual)).toMatch(/^1,210 days in, past the 430 to 520 days/);
+    expect(compareLine({ days: [353, 353], decided: true }, usual)).toMatch(/^Decided in 353 days, quicker than the 430 to 520 days/);
+    expect(compareLine({ days: [600, 600], decided: true }, usual)).toMatch(/^Decided in 600 days, longer than the 430 to 520 days/);
+  });
+
+  it("sets a number's days against a time most cases are decided within: inside it or past it", () => {
+    const usual = {
+      kind: "within" as const,
+      limitDays: 304,
+      text: "6 to 10 months",
+      of: "within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026)",
+    };
+    expect(compareLine({ days: [191, 191], decided: false }, usual)).toBe(
+      "191 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026).",
+    );
+    expect(compareLine({ days: [280, 282], decided: false }, usual)).toMatch(/^280 to 282 days in, inside the 6 to 10 months/);
+    expect(compareLine({ days: [400, 400], decided: false }, usual)).toMatch(/^400 days in, past the 6 to 10 months/);
+    expect(compareLine({ days: [1, 1], decided: false }, usual)).toMatch(/^1 day in, inside/);
   });
 });

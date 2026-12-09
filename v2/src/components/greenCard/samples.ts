@@ -43,6 +43,38 @@ export const PERM_WAITING: GreenCardHomeData = {
       insight: "DOL's analyst review is working on your filing month now.",
       alert: "on",
       href: "/perm-case-status",
+      compare: "238 days in, short of the 250 to 300 days that 8 in 10 of the PERM cases DOL decided on Dec 8, 2026 had waited.",
+    },
+  ],
+  nowLine: "Likely decided around Jan 12, 2027, between Dec 18, 2026 and Feb 9, 2027.",
+  places: [
+    {
+      key: "perm",
+      title: "DOL's PERM line",
+      ahead: { figure: "21,380", words: "cases ahead of yours" },
+      lines: [
+        "Likely decided around Jan 12, 2027, between Dec 18, 2026 and Feb 9, 2027.",
+        "Counted from our check of DOL's case records on Dec 8, 2026. DOL decides about 620 cases a day.",
+      ],
+      months: [
+        { key: "before:2026-01", label: "Before Jan 2026", n: 3120, own: false },
+        { key: "2026-01", label: "Jan 2026", n: 4210, own: false },
+        { key: "2026-02", label: "Feb 2026", n: 5880, own: false },
+        { key: "2026-03", label: "Mar 2026", n: 6030, own: false },
+        { key: "2026-04", label: "Apr 2026", n: 2140, own: true },
+      ],
+      perDay: 620,
+      href: "/cases/sample-perm",
+    },
+    {
+      key: "line",
+      title: "The green card line, EB-2 India",
+      ahead: { figure: "41,000 to 58,000", words: "people ahead of your priority date, families counted" },
+      lines: [
+        "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date from March 2038 to June 2041.",
+        "Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.",
+      ],
+      href: "/tools/green-card-line",
     },
   ],
   peers: {
@@ -56,9 +88,9 @@ export const PERM_WAITING: GreenCardHomeData = {
     href: "/perm-queue",
   },
   next: [
-    { label: "DOL's decision on your PERM", window: "mid-December to late January", href: "/perm-queue" },
-    { label: "Your employer files the I-140", window: "within 180 days of the decision" },
-    { label: "The visa bulletin reaching your date", window: null, href: "/visa-bulletin" },
+    { label: "I-140", window: "April to August 2027", note: "USCIS's medians and its 80% figure" },
+    { label: "Green card line", window: "March 2038 to June 2041", note: "The cutoff's measured pace", href: "/tools/green-card-line" },
+    { label: "I-485 or consulate", window: "September 2038 to February 2042", note: "USCIS's employment-based medians, the last four quarters" },
   ],
   doNow: null,
   alerts: [
@@ -123,9 +155,19 @@ export const I140_REGULAR: GreenCardHomeData = {
     source: "USCIS's posted times, our daily check of its case status page, and people's shared timelines",
     href: "/uscis-processing-times/i-140",
   },
+  nowLine: "Likely decided December 2026 to February 2027.",
+  places: [
+    {
+      key: "line",
+      title: "The green card line",
+      ahead: null,
+      lines: ["Add your country of birth to the case, and this shows your place in the green card line."],
+      href: "/tools/green-card-line",
+    },
+  ],
   next: [
-    { label: "USCIS's I-140 decision", window: "mid-December to February", href: "/uscis-processing-times/i-140" },
-    { label: "The visa bulletin reaching your date", window: "not within the next year, for EB-2 India", href: "/tools/green-card-line" },
+    { label: "Green card line", window: null, note: "Add your country of birth to the case to date this step.", href: "/tools/green-card-line" },
+    { label: "I-485 or consulate", window: null, note: "Add your country of birth to the case to date this step." },
   ],
   doNow: null,
   alerts: [
@@ -173,6 +215,7 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
       block: { id: "IOE00000", mix: WAITING_MIX },
       alert: "on",
       href: "/uscis-case-status",
+      compare: "210 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026).",
     },
     {
       key: "i765",
@@ -197,6 +240,7 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
     source: "USCIS's quarterly figures, our daily check of its case status page, and people's shared timelines",
     href: "/i485-by-field-office",
   },
+  nowLine: "USCIS's posted time puts the decision between Nov 10, 2026 and Mar 12, 2027.",
   next: [
     { label: "Your interview or approval", window: "February to May 2027", href: "/uscis-processing-times/i-485" },
     { label: "Your green card in the mail", window: "about two weeks after approval" },

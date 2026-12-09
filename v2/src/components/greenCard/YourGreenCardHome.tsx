@@ -5,21 +5,29 @@ import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
+import { useHomeFigures } from "@/components/greenCard/HomeFiguresProvider";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
+import { missFrom } from "@/components/tools/planner/assumptions";
+import { useConsularScheduling } from "@/hooks/useConsularScheduling";
+import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useStepFigures } from "@/hooks/useStepFigures";
-import { buildGreenCardHome, homeAlertsFrom, type HomeReceiptInput } from "@/lib/greenCard/build";
+import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeInput, type HomeReceiptInput } from "@/lib/greenCard/build";
+import { consulateAsk, lineAsk } from "@/lib/greenCard/forecast";
 import { analytics } from "@/lib/analytics";
 import type { GreenCardHomeData } from "@/lib/greenCard/home";
+import { planQueryHref, type PlanAnswer } from "@/lib/planQuery";
 import { easternDay } from "@/lib/time";
 import type { StepTimesDoc } from "@/lib/uscisSteps";
 
 /**
  * "Your green card" on the dashboard of someone waiting on their own case (src/lib/dashboardOrder.ts): their saved
  * cases, their receipts with the figures /api/my-receipts gives, and what they follow, through the one builder the
- * stories use (src/lib/greenCard/build.ts). An account holding only the sample case gets the sample's road, marked as
- * one, with its tour a press away. Nothing while it loads or when the account holds nothing at all: the add box beside
- * it asks for the first number.
+ * stories use (src/lib/greenCard/build.ts). Its windows and its place in line come from the figures the dashboard's
+ * server reads (HomeFiguresProvider), USCIS's posted times, the people ahead in the case's green card line (/api/plan)
+ * and a consular case's consulate (/api/consular-scheduling); each route takes no account data but the dates it's
+ * asked about. An account holding only the sample case gets the sample's road, marked as one, with its tour a press
+ * away. Nothing while it loads or when the account holds nothing at all: the add box beside it asks for the first number.
  */
 /** What the home showed, for the view event: the step and how many of each kind, never a number itself. */
 function viewProps(h: GreenCardHomeData) {
@@ -62,17 +70,31 @@ export function YourGreenCardHome() {
   const followed = list?.followed ?? [];
   const key = [...held.map((r) => r.receipt), ...followed.map((f) => f.receipt)].join(",");
   const { data } = useReceiptFigures(null, key);
-  // USCIS's posted times, fetched only when a saved case has an I-485 to time (the case page's own figures).
-  const timed = !!cases?.some((c) => !c.isSample && (c.i485FilingDate || c.i485ReceiptDate));
+  // USCIS's posted times, fetched only when there's an I-485 or a work permit to time (the case page's own figures).
+  const forms = [...held.map((r) => r.form), ...followed.map((f) => data?.figures[f.receipt]?.form)];
+  const timed = !!cases?.some((c) => !c.isSample && (c.i485FilingDate || c.i485ReceiptDate)) || forms.some((f) => f === "I-485" || f === "I-765");
   const { figures: stepFigures } = useStepFigures(timed);
+  // The dashboard server's figures; the case furthest along asks for its line's people ahead and its consulate.
+  const server = useHomeFigures();
+  const main = cases ? mainCaseOf(cases) : null;
+  const ask = main && server?.plan ? lineAsk(main) : null;
+  const line = usePublicQuery<PlanAnswer>(ask ? (planQueryHref({ line: ask }) ?? "skip") : "skip");
+  const post = main ? consulateAsk(main) : null;
+  const { scheduling } = useConsularScheduling(post?.post, !!post);
   // The tour of this home, offered on a sample home (the waiting side's phases, by the provider's side).
   const onboarding = useOnboardingOptional();
   // What the account follows is waited for too: drawn before it, "Your alerts" would say "Nothing yet" for a moment.
   if (cases === undefined || list === undefined || prefs === undefined) return null;
   const receipts: HomeReceiptInput[] = [
-    ...held.map((r) => ({ receipt: r.receipt, form: r.form, watch: r.watch })),
+    ...held.map((r) => ({ receipt: r.receipt, form: r.form, watch: r.watch, caseId: r.caseId, field: r.field })),
     ...followed.map((f) => ({ receipt: f.receipt, form: data?.figures[f.receipt]?.form ?? "USCIS", watch: f.watch })),
   ];
+  const plan: HomeInput["plan"] =
+    server === undefined
+      ? undefined
+      : server.plan
+        ? { figures: { ...server.plan.figures, missMonthsAt: missFrom(server.plan.check) }, asOf: server.plan.asOf ?? {} }
+        : null;
   const home = buildGreenCardHome({
     cases,
     receipts,
@@ -80,6 +102,10 @@ export function YourGreenCardHome() {
     roads: data?.roads,
     stepFigures,
     alerts: homeAlertsFrom(prefs ?? null),
+    corpus: server === undefined ? undefined : server.corpus,
+    plan,
+    line: line.data?.line ?? null,
+    consulate: post && scheduling ? { name: scheduling.name, readings: scheduling.readings[post.kind] ?? [], pausedSince: scheduling.pausedSince } : null,
     today,
   });
   const onTour = onboarding ? () => void onboarding.restartTour() : undefined;

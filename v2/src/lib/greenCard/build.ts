@@ -8,7 +8,10 @@ import { monthYear } from "@convex/lib/months";
 import type { CountryKey } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
 import { progressShare } from "@/lib/uscisSample";
-import { officialWindow, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
+import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
+import type { PlanAnswer } from "@/lib/planQuery";
+import { caseCompare, homeForecast, receiptCompare, type CompareContext, type HomeConsulate, type HomePlanFigures } from "./forecast";
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers } from "./home";
 
 /**
@@ -33,6 +36,9 @@ export interface HomeReceiptInput {
   receipt: string;
   form: string;
   watch: (ReceiptWatchReading & { state: string }) | null;
+  /** The saved case that holds it and the field it's in, so its days count from the case's own dates. */
+  caseId?: string;
+  field?: string;
 }
 
 export interface HomeInput {
@@ -40,8 +46,19 @@ export interface HomeInput {
   receipts: readonly HomeReceiptInput[];
   figures: Readonly<Record<string, ReceiptFigures>>;
   alerts: readonly HomeAlert[];
-  /** USCIS's posted times for the I-485 and the work permit (useStepFigures), for the next step's window. */
+  /** USCIS's posted times for the I-485 and the work permit (useStepFigures), for the windows and each number's usual. */
   stepFigures?: StepFiguresPayload | null;
+  /**
+   * The case page's estimate corpus (getAppCaseCorpus), for the PERM or wage request's own estimate and its place in
+   * DOL's line. Left out, the home says nothing of DOL's line; null, it says the line couldn't be read.
+   */
+  corpus?: AppCaseCorpus | null;
+  /** The green card planner's figures (getPlanReading), for every step ahead and each DOL number's usual. */
+  plan?: HomePlanFigures | null;
+  /** The people ahead of the case's priority date in its line (/api/plan, the green card line's model). */
+  line?: PlanAnswer["line"] | null;
+  /** The case's consulate's scheduling, when a consular case keeps its post and its documentarily complete day. */
+  consulate?: HomeConsulate | null;
   /** Each receipt's road, every status the sample saw it hold (/api/my-receipts' `roads`). */
   roads?: Readonly<Record<string, ReceiptVisits>>;
   firstName?: string | null;
@@ -90,23 +107,30 @@ const TINT_OF_DOL: [RegExp, string][] = [
   [/withdrawn/i, "withdrawn"],
 ];
 
-function caseNumbers(c: HomeCaseInput): HomeNumber[] {
+function caseNumbers(c: HomeCaseInput, ctx: CompareContext): HomeNumber[] {
   const out: HomeNumber[] = [];
   const alert = c.watchEnabled === false ? "off" : "on";
   const grp = c.liveStatus ? (TINT_OF_DOL.find(([re]) => re.test(c.liveStatus!))?.[1] ?? "waiting") : null;
   const since = typeof c.liveStatusSeenAt === "number" ? easternDay(c.liveStatusSeenAt) : null;
   if (c.pwdCaseNumber) {
-    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: c.pwdCaseNumber, status: null, grp: null, since: null, insight: null, alert, href: `/cases/${c._id}` });
+    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: c.pwdCaseNumber, status: null, grp: null, since: null, insight: null, alert, href: `/cases/${c._id}`, compare: caseCompare(c, "pwd", ctx) });
   }
   if (c.caseNumber) {
-    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert, href: `/cases/${c._id}` });
+    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert, href: `/cases/${c._id}`, compare: caseCompare(c, "perm", ctx) });
   }
   return out;
 }
 
-function receiptNumber(r: HomeReceiptInput, f: ReceiptFigures | undefined, road: ReceiptVisits | null): HomeNumber {
+function receiptNumber(
+  r: HomeReceiptInput,
+  f: ReceiptFigures | undefined,
+  road: ReceiptVisits | null,
+  ctx: CompareContext,
+  caseOf: (id: string | undefined) => HomeCaseInput | null,
+): HomeNumber {
   const shown = shownStatus(r.watch, f?.seen ?? null);
   const state = r.watch?.state;
+  const decided = !!shown && DECIDED_GROUPS.has(shown.grp);
   return {
     key: r.receipt,
     kind: "receipt",
@@ -120,6 +144,7 @@ function receiptNumber(r: HomeReceiptInput, f: ReceiptFigures | undefined, road:
     road,
     alert: state === "on" ? "on" : state === "pending" ? "pending" : "off",
     href: "/uscis-case-status",
+    compare: receiptCompare({ form: f?.form && f.form !== "USCIS" ? f.form : r.form, field: r.field, caseCase: caseOf(r.caseId) }, f?.block?.received ?? null, decided, ctx),
   };
 }
 
@@ -161,42 +186,54 @@ function peersFrom(receipts: readonly HomeReceiptInput[], figures: Readonly<Reco
 }
 
 /**
- * The next three steps. A pending I-485's next step carries USCIS's posted time counted from its filing (officialWindow,
- * the rule the case page's road uses), so the home and the case page never give two windows for one decision.
+ * The account's own saved case furthest along the road: the one the home's road, its windows and its place in line
+ * are read from. Null for an account with no case of its own (receipts alone, or only the sample).
  */
-function nextSteps(road: readonly RoadViewStep[], now: RoadViewStep | null, main: HomeCaseInput | null, figures: StepFiguresPayload | null): HomeNextStep[] {
-  const ahead = road.filter((s) => s.state === "ahead").slice(0, 3).map((s): HomeNextStep => ({ label: s.name, window: null }));
-  if (!ahead[0] || !main || !figures || now?.id !== "i485") return ahead;
-  const w = officialWindow("i485", figures, main as EstimateCaseDates);
-  if (w) ahead[0] = { ...ahead[0], window: `${monthYear(w.from.slice(0, 7)) ?? w.from} to ${monthYear(w.to.slice(0, 7)) ?? w.to}` };
-  return ahead;
+export function mainCaseOf(cases: readonly HomeCaseInput[]): HomeCaseInput | null {
+  return furthest(cases.filter((c) => !c.isSample))?.c ?? null;
+}
+
+function furthest(cases: readonly HomeCaseInput[]): { c: HomeCaseInput; road: RoadViewStep[] } | null {
+  const roads = cases.map((c) => ({ c, road: caseRoadView(c) }));
+  return roads.reduce<(typeof roads)[number] | null>((a, b) => (a === null || progress(b.road) > progress(a.road) ? b : a), null);
 }
 
 /**
  * The home. An account that holds nothing of its own but the sample case setup gives it gets the sample's road, marked
  * as a sample, so a new account opens on its green card home rather than on nothing: the sample's made-up numbers are
- * never listed as the person's, and what the account follows is its own either way.
+ * never listed as the person's, its steps carry no estimate (its dates aren't the person's), and what the account
+ * follows is its own either way. A real case's steps are dated by `homeForecast` (src/lib/greenCard/forecast.ts).
  */
 export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const own = input.cases.filter((c) => !c.isSample);
   const sample = own.length === 0 && input.receipts.length === 0 ? input.cases.find((c) => c.isSample) ?? null : null;
   if (own.length === 0 && input.receipts.length === 0 && !sample) return null;
-  const cases = sample ? [sample] : own;
-  const roads = cases.map((c) => ({ c, road: caseRoadView(c) }));
-  const main = roads.reduce<(typeof roads)[number] | null>((a, b) => (a === null || progress(b.road) > progress(a.road) ? b : a), null);
+  const main = furthest(sample ? [sample] : own);
   const road = main?.road ?? receiptsRoad(input.receipts);
   const nowStep = road.find((s) => s.state === "now") ?? null;
   const days = nowStep?.started ? daysBetween(nowStep.started, input.today) : null;
+  const stepFigures = input.stepFigures ?? null;
+  const ctx: CompareContext = { plan: input.plan, stepFigures, today: input.today };
+  const caseOf = (id: string | undefined) => (id ? own.find((c) => c._id === id) ?? null : null);
+  const forecast =
+    main && !sample
+      ? homeForecast({ main: main.c, road, corpus: input.corpus, plan: input.plan, stepFigures, line: input.line, consulate: input.consulate, today: input.today })
+      : null;
+  const labelsOnly = road.filter((s) => s.state === "ahead").slice(0, 3).map((s): HomeNextStep => ({ label: s.name, window: null }));
   return {
     firstName: input.firstName ?? null,
     now: { stepName: nowStep ? inSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
     road,
-    numbers: sample ? [] : [...own.flatMap(caseNumbers), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null))],
+    numbers: sample
+      ? []
+      : [...own.flatMap((c) => caseNumbers(c, ctx)), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null, ctx, caseOf))],
     peers: peersFrom(input.receipts, input.figures),
-    next: nextSteps(road, nowStep, sample ? null : main?.c ?? null, input.stepFigures ?? null),
+    next: forecast?.next ?? labelsOnly,
     doNow: null,
     alerts: [...input.alerts],
     sample: sample !== null,
+    nowLine: forecast?.nowLine ?? null,
+    places: forecast?.places ?? [],
   };
 }
 
