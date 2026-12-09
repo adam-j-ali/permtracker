@@ -40,7 +40,7 @@ describe("what may leave the browser", () => {
   it("drops a person's details whatever their label, by keeping only what can't be one", () => {
     const text = JSON.stringify(caseBody(ACCOUNT));
     expect(text).not.toMatch(/Jane|JANE|Example|A123456789|1990-01-01|jane@|727|5551234/);
-    expect(scrubAccount({ nickname: "Jane Example", title: "Ms. Jane Example 12345", code: "JANE" })).toEqual({ code: "JANE" });
+    expect(scrubAccount({ nickname: "Jane Example", title: "Ms. Jane Example 12345", eventCode: "IAF" })).toEqual({ eventCode: "IAF" });
     expect(scrubAccount({ nickname: "Jane Example", oddLabel: "JANE" })).toBeUndefined();
   });
 
@@ -127,5 +127,19 @@ describe("what the review asked for", () => {
   it("drops a label that's really a value, so the layout log can't print one", () => {
     const body = caseBody({ "Jane Example": { status: "Case Was Approved" }, IOE0000000000: { formType: "I-485" }, cases: [{ receiptNumber: "IOE0000000000" }] });
     expect(keyPaths(body)).toEqual(["cases", "cases[].receiptNumber"]);
+  });
+});
+
+describe("the second review", () => {
+  it("takes a timestamp's tail only as seconds, a fraction and a zone", () => {
+    expect(scrubAccount({ t: "2026-12-08T20:12:00.000Z" })).toEqual({ t: "2026-12-08T20:12:00.000Z" });
+    expect(scrubAccount({ t: "2026-12-08T20:12:00-05:00" })).toEqual({ t: "2026-12-08T20:12:00-05:00" });
+    expect(scrubAccount({ t: "2026-12-08 20:12" })).toEqual({ t: "2026-12-08 20:12" });
+    expect(scrubAccount({ t: "2026-12-08T20:125551234567" })).toBeUndefined();
+    expect(scrubAccount({ t: "2026-12-08T20:12:00.0005551234Z" })).toBeUndefined();
+  });
+
+  it("keeps a code only under USCIS's own code labels, never an address's state or country", () => {
+    expect(scrubAccount({ stateCode: "TX", countryCode: "US", zipCode: "ABCDE", eventCode: "FTA0", jurisdiction: "NBC" })).toEqual({ eventCode: "FTA0", jurisdiction: "NBC" });
   });
 });

@@ -29,15 +29,30 @@ const FORM = /^(I|G|N|AR|EOIR)-\d{1,4}[A-Z]{0,2}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** A timestamp: the day and minute, then only seconds, fractions and a zone (checked apart, so no pattern nests). */
 const ISO_HEAD = /^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/;
-const ISO_TAIL = /^[0-9:.+Z-]{0,20}$/;
-const isoTime = (s: string): boolean => ISO_HEAD.test(s) && ISO_TAIL.test(s.slice(16));
+/** After the minute: an optional ":ss", an optional fraction of 1 to 9 digits, then an optional zone, in that order. */
+function isoTail(t: string): boolean {
+  let i = 0;
+  if (t[i] === ":") {
+    if (!/^\d\d$/.test(t.slice(i + 1, i + 3))) return false;
+    i += 3;
+    if (t[i] === ".") {
+      const m = /^\d{1,9}/.exec(t.slice(i + 1));
+      if (!m) return false;
+      i += 1 + m[0].length;
+    }
+  }
+  const zone = t.slice(i);
+  return zone === "" || zone === "Z" || /^[+-]\d\d:?\d\d$/.test(zone);
+}
+const isoTime = (s: string): boolean => ISO_HEAD.test(s) && isoTail(s.slice(16)) && Number.isFinite(Date.parse(s.replace(" ", "T")));
 const US_DAY = /^\d{1,2}\/\d{1,2}\/\d{4}$/;
 /** USCIS's status history writes "12-08-2026 15:12:00"; its receipt details "Fri, 15 Aug 2025 00:00:00 GMT". */
 const US_DASH_DAY = /^\d{2}-\d{2}-\d{4}$/;
 const US_DASH_TIME = /^\d\d-\d\d-\d{4} \d\d:\d\d(?::\d\d)?$/;
 const HTTP_DATE = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
 const CODE = /^[A-Z][A-Z0-9_]{1,23}$/;
-const CODE_LABEL = /code|type|status|event|kind|form|category|action|state|stage|center|office|class|jurisdiction|location/i;
+/** The exact labels whose short codes are kept: USCIS's event, action and form codes and its office codes. */
+const CODE_LABELS = new Set(["eventcode", "actioncode", "currentactioncode", "statuscode", "formtype", "form", "jurisdiction", "location", "elischanneltype", "actiontype", "status"]);
 /**
  * The only labels whose plain words are kept: USCIS's own status and office wording. Narrative fields (a title, a
  * message, a reason) never pass, since one could hold a name.
@@ -52,7 +67,7 @@ function keepString(key: string, v: string): string | undefined {
   const s = v.trim();
   if (s.length === 0 || s.length > 300) return undefined;
   if (RECEIPT.test(s) || FORM.test(s) || DAY.test(s) || isoTime(s) || US_DAY.test(s) || US_DASH_DAY.test(s) || US_DASH_TIME.test(s) || HTTP_DATE.test(s)) return s;
-  if (CODE.test(s) && CODE_LABEL.test(key)) return s;
+  if (CODE.test(s) && CODE_LABELS.has(key.toLowerCase())) return s;
   if (WORDS_LABELS.has(key.toLowerCase()) && !UNSAFE_WORDS.test(s) && s.length <= 120) return s;
   return undefined;
 }
