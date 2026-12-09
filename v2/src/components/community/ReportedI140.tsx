@@ -104,7 +104,7 @@ export function ReportedI140({
       {share ? (
         <p className="mt-4 text-base">
           <Link href="/green-card-timelines#share" className="link inline-flex min-h-11 items-center font-bold">
-            Add your own I-140 dates
+            <KeepWhole>{"Add your own I-140 dates"}</KeepWhole>
           </Link>
         </p>
       ) : null}
