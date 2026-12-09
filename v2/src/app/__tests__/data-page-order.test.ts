@@ -26,7 +26,8 @@ describe.each([
     const page = pageOf(rel);
     // The default export's own JSX ends where its first top-level helper starts.
     const body = page.slice(0, page.search(/\n}\n/));
-    const box = body.lastIndexOf("<CaseNextStep");
+    // The board ends on the next-step box: the page passes the one box, and the framed board keeps the plain one.
+    const box = Math.max(body.lastIndexOf("<CaseNextStep"), body.lastIndexOf("<PlainCaseNextStep"));
     expect(box).toBeGreaterThan(body.lastIndexOf("<DataProvenance"));
     expect(body.slice(box)).toContain(`source="${source}"`);
   });
