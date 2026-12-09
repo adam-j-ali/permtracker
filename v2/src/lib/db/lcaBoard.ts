@@ -3,8 +3,8 @@ import "server-only";
 import { cache } from "react";
 
 import { getFreshness } from "@/lib/db/publicData";
-import type { LcaMoveRow, LcaWaitRow } from "@/lib/lcaBoard";
-import { MS_PER_DAY } from "@/lib/time";
+import { lcaDayOf, lcaDays, type LcaMoveRow, type LcaWaitRow } from "@/lib/lcaBoard";
+import { MS_PER_DAY, MS_PER_HOUR } from "@/lib/time";
 
 import { rows } from "./client";
 
@@ -126,3 +126,43 @@ export function parseLcaDecidedMonths(json: string | null): LcaDecidedMonths | n
   const through = typeof raw.through === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.through) ? raw.through : null;
   return months.length ? { through, months } : null;
 }
+
+/** One day's LCA decisions as the board dates them, and whether our check's morning pass has read that day yet. */
+export interface LcaDayReading {
+  day: string;
+  certified: number;
+  denied: number;
+  withdrawn: number;
+  /** The morning pass has run on this day (data_freshness 'lca-status'), so a zero is a day with none. */
+  read: boolean;
+}
+
+/**
+ * One Eastern day's LCA decisions by the board's own rule (`lcaDayOf`: the day our check saw the move; DOL issues the
+ * day's certifications in one batch before the morning pass), for the bot's day message. Read over a window around the
+ * day and dated by that rule in code, so the bot and the board can never date one batch two ways.
+ */
+export const getLcaDayReading = cache(async (day: string): Promise<LcaDayReading> => {
+  const noon = Date.parse(`${day}T12:00:00Z`);
+  const [moves, freshness] = await Promise.all([
+    rows<{ t: number; s: string; n: number }>(
+      `SELECT e.changed_at AS t, e.to_status AS s, COUNT(*) AS n FROM lca_case_events e
+        WHERE e.to_status IN ('CERTIFIED', 'DENIED', 'WITHDRAWN') AND e.changed_at >= ? AND e.changed_at < ? AND e.from_status = 'IN PROCESS'
+        GROUP BY e.changed_at, e.to_status`,
+      [noon - 20 * MS_PER_HOUR, noon + 20 * MS_PER_HOUR],
+    ),
+    getFreshness(),
+  ]);
+  const got = lcaDays(
+    moves.map((r) => ({ t: Number(r.t), to: String(r.s ?? ""), n: Number(r.n) || 0 })),
+    day,
+  ).find((d) => d.date === day);
+  const fetched = Number(freshness["lca-status"]?.fetchedAt);
+  return {
+    day,
+    certified: got?.certified ?? 0,
+    denied: got?.denied ?? 0,
+    withdrawn: got?.withdrawn ?? 0,
+    read: Number.isFinite(fetched) && fetched > 0 && lcaDayOf(fetched) >= day,
+  };
+});

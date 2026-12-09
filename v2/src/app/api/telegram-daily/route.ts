@@ -14,6 +14,8 @@ import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getNewestBulletin } from "@/lib/db/bulletin";
 import { listPolicyNotices } from "@/lib/db/policyNotices";
 import { getDayDecisions, getDecisionDays } from "@/lib/db/uscisDecisions";
+import { getLcaDayReading } from "@/lib/db/lcaBoard";
+import { lastWorkdayBefore } from "@/lib/todaySoFar";
 import { getBlockReceivedSpans } from "@/lib/db/uscisSample";
 import { summariseDay } from "@/lib/dailyUpdate";
 import { dolNow, dolPwdNow, pwdLine } from "@/lib/dolNow";
@@ -50,13 +52,25 @@ export async function POST(request: Request): Promise<NextResponse> {
   const whole = (p: ChangeProgram) => !!feed && (feed.byProgram[p] ?? 0) <= feed.changes.filter((c) => c.program === p).length;
   const counts = (p: ChangeProgram): DayCounts | null => (feed && whole(p) ? summariseDay(day, feed.changes, p) : null);
   const programs = { perm: counts("perm"), pwd: counts("pwd"), lca: counts("lca"), seasonal: counts("seasonal") };
-  // DOL's LCA and H-2 decisions are checked once, before 7 AM, so they count to the DOL day before: with nothing on
-  // today yet, the part gives that whole day, named, instead of "none today" for a day that can't be read yet.
+  // Each once-a-day program dated by its own board's rule. LCAs (src/lib/lcaBoard.ts): DOL issues the day's batch
+  // before our morning pass, so the batch is the day it's seen; before the pass has read today, the last working day,
+  // named. H-2 (src/lib/seasonalBoard.ts): a morning's moves are the working day before's decisions, which is the DOL
+  // day before (7 AM to 7 AM): with nothing on today, that whole day, named. Never "none today" for a day not read yet.
+  const shownDay: Partial<Record<"lca" | "seasonal", string>> = {};
+  const lcaRead = await getLcaDayReading(day).catch(softFail("telegram-daily.lcaDay", null));
+  if (lcaRead) {
+    const total = lcaRead.certified + lcaRead.denied + lcaRead.withdrawn;
+    const prior = lcaRead.read || total > 0 ? null : lastWorkdayBefore(day);
+    const shown = prior ? await getLcaDayReading(prior).catch(softFail("telegram-daily.lcaDayBefore", null)) : lcaRead;
+    if (shown) {
+      programs.lca = { certified: shown.certified, denied: shown.denied, withdrawn: shown.withdrawn };
+      shownDay.lca = shown.day;
+    }
+  }
   const nothing = (c: DayCounts | null) => c !== null && c.certified + c.denied + c.withdrawn === 0;
-  const onceADay = (["lca", "seasonal"] as const).filter((p) => nothing(programs[p]));
+  const onceADay = (["seasonal"] as const).filter((p) => nothing(programs[p]));
   const before = previousDay(day);
   const earlier = onceADay.length > 0 ? await getChangeDay(before).catch(softFail("telegram-daily.changesBefore", null)) : null;
-  const shownDay: Partial<Record<"lca" | "seasonal", string>> = {};
   for (const p of onceADay) {
     if (!earlier || (earlier.byProgram[p] ?? 0) > earlier.changes.filter((c) => c.program === p).length) continue;
     const c = summariseDay(before, earlier.changes, p);

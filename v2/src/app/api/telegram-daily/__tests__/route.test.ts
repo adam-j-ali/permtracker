@@ -6,6 +6,7 @@ const reads = vi.hoisted(() => ({
   getPermLine: vi.fn(),
   getDayDecisions: vi.fn(),
   getDecisionDays: vi.fn(),
+  getLcaDayReading: vi.fn(),
   getNewestBulletin: vi.fn(),
   listPolicyNotices: vi.fn(),
   getBlockReceivedSpans: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("@/lib/db/uscisDecisions", () => ({ getDayDecisions: reads.getDayDecisio
 vi.mock("@/lib/db/bulletin", () => ({ getNewestBulletin: reads.getNewestBulletin }));
 vi.mock("@/lib/db/policyNotices", () => ({ listPolicyNotices: reads.listPolicyNotices }));
 vi.mock("@/lib/db/uscisSample", () => ({ getBlockReceivedSpans: reads.getBlockReceivedSpans }));
+vi.mock("@/lib/db/lcaBoard", () => ({ getLcaDayReading: reads.getLcaDayReading }));
 
 const { POST } = await import("../route");
 
@@ -33,6 +35,7 @@ beforeEach(() => {
     { receipt: "IOE0000000001", grp: "approved", status: "Case Was Approved", form: "I-485" },
   ]);
   reads.getDecisionDays.mockResolvedValue([]);
+  reads.getLcaDayReading.mockImplementation(async (d: string) => ({ day: d, certified: 0, denied: 0, withdrawn: 0, read: true }));
   reads.getNewestBulletin.mockResolvedValue({ month: "2026-12", finalAction: {} });
   reads.listPolicyNotices.mockResolvedValue([]);
   reads.getBlockReceivedSpans.mockResolvedValue({});
@@ -58,28 +61,46 @@ describe("POST /api/telegram-daily", () => {
     expect(JSON.stringify(body)).not.toMatch(/IOE\d{10}/);
   });
 
-  it("gives a once-a-day part its newest whole day when today's can't be read yet (Dec 8 2026)", async () => {
-    // Arrange: today's feed has no LCA moves (DOL's LCAs are checked once, before 7 AM, so they count to the day
-    // before); the day before has them. Today's USCIS decisions haven't loaded; an earlier day has some.
-    const lcaMove = { program: "lca", caseNumber: "I-200-00000-000000", fromStatus: "IN PROCESS", toStatus: "CERTIFIED", filingDate: null };
+  it("counts LCAs by the LCA board's rule: this morning's batch is today's (Dec 8 2026)", async () => {
+    reads.getLcaDayReading.mockImplementation(async (d: string) => ({ day: d, certified: 1801, denied: 7, withdrawn: 17, read: true }));
+    const body = (await (await call()).json()) as { parts: { part: string; text: string }[] };
+    const lca = body.parts.find((p) => p.part === "lca")!;
+    expect(lca.text).toMatch(/1,825 applications decided today: 1,801 certified, 7 denied, 17 withdrawn/);
+    expect(lca.text).not.toMatch(/once a day/);
+  });
+
+  it("names the last working day for LCAs before the morning pass has read today", async () => {
+    // Today: nothing yet, and the morning pass hasn't run. The working day before: 9.
+    let asked = 0;
+    reads.getLcaDayReading.mockImplementation(async (d: string) => {
+      asked += 1;
+      return asked === 1 ? { day: d, certified: 0, denied: 0, withdrawn: 0, read: false } : { day: d, certified: 9, denied: 0, withdrawn: 0, read: true };
+    });
+    const body = (await (await call()).json()) as { parts: { part: string; text: string }[] };
+    const lca = body.parts.find((p) => p.part === "lca")!;
+    expect(lca.text).toMatch(/[A-Z][a-z]+day, [A-Z][a-z]+ \d+: 9 applications decided: all certified/);
+    expect(lca.text).toMatch(/Checked once a day, early in the morning, so today's come tomorrow/);
+  });
+
+  it("gives H-2 its newest whole day, and USCIS its newest day with decisions, when today's aren't read yet", async () => {
+    // A morning's H-2 moves are the working day before's decisions: the DOL day before. The sample's USCIS decisions
+    // load overnight.
+    const h2Move = { program: "seasonal", caseNumber: "H-300-00000-000000", fromStatus: "IN PROCESS", toStatus: "DENIED", filingDate: null };
     let calls = 0;
     reads.getChangeDay.mockImplementation(async () => {
       calls += 1;
       return calls === 1
         ? { changes: [], byProgram: { perm: 0, pwd: 0, lca: 0, seasonal: 0 } }
-        : { changes: [lcaMove], byProgram: { perm: 0, pwd: 0, lca: 1, seasonal: 0 } };
+        : { changes: [h2Move], byProgram: { perm: 0, pwd: 0, lca: 0, seasonal: 1 } };
     });
     reads.getDecisionDays.mockResolvedValue(["2020-01-02"]);
     reads.getDayDecisions.mockImplementation(async (d: string) =>
       d === "2020-01-02" ? [{ receipt: "IOE0000000001", grp: "approved", status: "Case Was Approved", form: "I-485" }] : [],
     );
-    // Act
     const body = (await (await call()).json()) as { parts: { part: string; text: string; empty?: boolean }[] };
     const byPart = Object.fromEntries(body.parts.map((p) => [p.part, p]));
-    // Assert
-    expect(byPart.lca!.text).toMatch(/[A-Z][a-z]+day, [A-Z][a-z]+ \d+: 1 application decided: all certified/);
-    expect(byPart.lca!.text).toMatch(/Checked once a day, early in the morning, so today's come tomorrow/);
-    expect(byPart.lca!.empty).toBe(false);
+    expect(byPart.seasonal!.text).toMatch(/[A-Z][a-z]+day, [A-Z][a-z]+ \d+: 1 application decided: 1 denied/);
+    expect(byPart.seasonal!.text).toMatch(/Checked once a day/);
     expect(byPart.uscis!.text).toMatch(/1 decision dated Thursday, January 2: 1 approved/);
     expect(byPart.uscis!.text).toMatch(/Our sample loads overnight/);
   });
@@ -102,8 +123,13 @@ describe("POST /api/telegram-daily", () => {
     reads.getChangeDay.mockRejectedValue(new Error("db down"));
     reads.getNewestBulletin.mockRejectedValue(new Error("db down"));
     const failed = (await (await call()).json()) as { unread: string[] };
-    // The sponsors part is read from the same feed, so it's unread with it.
-    expect(failed.unread).toEqual(["perm", "pwd", "lca", "seasonal", "bulletin", "employers"]);
+    // The sponsors part is read from the same feed, so it's unread with it. LCAs read from their own board's reader.
+    expect(failed.unread).toEqual(["perm", "pwd", "seasonal", "bulletin", "employers"]);
+    // And when that reader fails too, LCAs are named unread.
+    reads.getLcaDayReading.mockRejectedValue(new Error("db down"));
+    const both = (await (await call()).json()) as { unread: string[] };
+    expect(both.unread).toContain("lca");
+    reads.getLcaDayReading.mockImplementation(async (d: string) => ({ day: d, certified: 0, denied: 0, withdrawn: 0, read: true }));
     // A program whose day holds more rows than the feed returned would undercount, so it's unread too.
     reads.getChangeDay.mockResolvedValue({ changes: [], byProgram: { perm: 5, pwd: 0, lca: 0, seasonal: 0 } });
     reads.getNewestBulletin.mockResolvedValue({ month: "2026-12", finalAction: {} });
