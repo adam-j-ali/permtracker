@@ -22,6 +22,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { POSTED_PROJECT } from "@/lib/uscisPosted";
 import { monthsLabel } from "@/lib/uscisQuarterlyShape";
+import { PAGE_TITLE } from "@/lib/pageTitle";
 import { shortDate } from "@convex/lib/months";
 
 /**
@@ -112,7 +113,7 @@ export default async function O1VisaProcessingTimePage() {
       <JsonLdScript schema={getFAQPageSchema(faqs)} />
 
       <header>
-        <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
+        <h1 className={PAGE_TITLE}>
           <KeepWhole>{NAME}</KeepWhole>
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">
