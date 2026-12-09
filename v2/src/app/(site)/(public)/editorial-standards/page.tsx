@@ -32,7 +32,7 @@ export const dynamic = "force-static";
 
 const TITLE = "Editorial Standards";
 const DESCRIPTION =
-  "Where every figure on PERM Tracker comes from, who writes the guides, what's checked before a page goes live, and how mistakes are corrected in the open.";
+  "Who writes PERM Tracker's guides, what's checked before a page goes live, how figures in guides stay current, and how mistakes are corrected in the open.";
 
 export const metadata: Metadata = withSocialCard(
   {
