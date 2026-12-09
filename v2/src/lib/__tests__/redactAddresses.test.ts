@@ -77,6 +77,25 @@ describe("redactAddresses", () => {
     );
   });
 
+  it("redacts a number carried to the road, a receipt's form joined to it by an underscore", () => {
+    expect(run({ $current_url: "https://permtracker.app/signup?side=waiting&road=IOE0000000000_I-140" }).$current_url).toBe(
+      "https://permtracker.app/signup?side=waiting&road=redacted",
+    );
+    expect(run({ $current_url: "/dashboard?road=G-100-26125-868956" }).$current_url).toBe("/dashboard?road=redacted");
+    expect(redactIdentifiers("saved IOE0000000000_I-140 to the road")).toBe("saved [redacted]_I-140 to the road");
+  });
+
+  it("redacts a private parameter inside an encoded return address, and an identifier right after an escape", () => {
+    expect(run({ $current_url: "/login?next=%2Fdashboard%3Froad%3DIOE0000000000_I-140" }).$current_url).toBe(
+      "/login?next=%2Fdashboard%3Froad%3Dredacted",
+    );
+    expect(run({ $current_url: "/login?next=%2Fperm-case-status%3Fcase%3DG-100-26125-868956%26tab%3D1" }).$current_url).toBe(
+      "/login?next=%2Fperm-case-status%3Fcase%3Dredacted%26tab%3D1",
+    );
+    expect(redactIdentifiers("/login?next=%2Fsearch%3Fq%3DIOE0000000000")).toBe("/login?next=%2Fsearch%3Fq%3D[redacted]");
+    expect(redactIdentifiers("showcase=G-100-26125-868956")).toBe("showcase=[redacted]");
+  });
+
   it("redacts the review-link token and keeps the rest of the address", () => {
     const p = run({
       $current_url: "https://permtracker.app/reviews?rating=5&t=abc123-_XYZ#write",

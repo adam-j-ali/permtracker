@@ -29,12 +29,14 @@ export const APP_SEGMENTS: ReadonlySet<string> = new Set([
 
 /** Shapes that identify one filing or one person. */
 const IDENTIFIERS: readonly RegExp[] = [
+  // Each shape starts at a word's edge or right after a %-escape (a number inside an encoded return address), and
+  // ends where no letter or digit follows, so a carried receipt's "_I-140" doesn't shelter it.
   // FLAG case numbers for every program: G-100-, P-100-, I-200-, H-300-, C-500-, JO-A-300- ...
-  /\b(?:JO-)?[A-Z]-\d{3}-\d{5}-\d{6}\b/gi,
+  /(?:(?<=%[0-9A-F]{2})|\b)(?:JO-)?[A-Z]-\d{3}-\d{5}-\d{6}(?![A-Z0-9])/gi,
   // Old-form PERM numbers.
-  /\bA-\d{5}-\d{5}\b/gi,
+  /(?:(?<=%[0-9A-F]{2})|\b)A-\d{5}-\d{5}(?![A-Z0-9])/gi,
   // USCIS receipt numbers (the USCIS lookup keeps saved ones on screen).
-  /\b[A-Z]{3}\d{10}\b/gi,
+  /(?:(?<=%[0-9A-F]{2})|\b)[A-Z]{3}\d{10}(?![A-Z0-9])/gi,
   // Email addresses. Every run is bounded (64 before the @, 63 a label, as the mail
   // standards have it), so the work stays in step with the text's length: unbounded,
   // one 200,000-character run of letters took a minute to rule out.
@@ -114,11 +116,12 @@ const ADDRESS_FIELDS = [
 
 /**
  * Parameters whose whole value is private whatever its shape: a looked-up case (`case`),
- * a USCIS receipt (`receipt`) and the sealed review-link token (`t`, which opens to the
- * reader's address on our server). The name must start at a `?` or `&`, so `showcase=`
- * and `format=` are left alone.
+ * a USCIS receipt (`receipt`), a number carried to the person's road (`road`, src/lib/carriedCase.ts) and the
+ * sealed review-link token (`t`, which opens to the reader's address on our server). The name must start at a `?`
+ * or `&`, so `showcase=` and `format=` are left alone; inside an encoded return address (sign-in's `next`) the
+ * same names start at `%3F` or `%26`, and the value ends at the next `%26`.
  */
-const PRIVATE_PARAMS = /([?&](?:case|receipt|t)=)[^&#]*/gi;
+const PRIVATE_PARAMS = /((?:[?&]|%3F|%26)(?:case|receipt|road|t)(?:=|%3D))(?:(?!%26)[^&#])*/gi;
 
 /** An email address as an address bar prints it, bounded like the plain one above. */
 // eslint-disable-next-line security/detect-unsafe-regex -- every run is bounded and each label starts at a required '.' its class leaves out, so the match is linear
