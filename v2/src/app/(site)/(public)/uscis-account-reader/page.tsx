@@ -8,6 +8,7 @@ import { PageBasics, type BasicsEntry } from "@/components/data/PageBasics";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { UscisAccountReader } from "@/components/tools/UscisAccountReader";
+import { AccountReaderInvite } from "@/components/tools/AccountReaderInvite";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -75,7 +76,7 @@ export default function UscisAccountReaderPage() {
       <JsonLdScript schema={getFAQPageSchema(FAQS.map((f) => ({ question: f.q, answer: f.a })))} />
       <IndexHeader
         title="Read your USCIS account updates"
-        lede="Paste what your online account shows to see each update by date and what its code is known to mean."
+        lede="See each update in your USCIS account by date and what its code is known to mean: have your account read it for you, or paste it here."
         aside={
           <p className="text-base leading-relaxed text-soft">
             The reading stays in your browser, and your updates join your timeline only if you choose to save them.
@@ -83,6 +84,7 @@ export default function UscisAccountReaderPage() {
         }
       />{" "}
 
+      <AccountReaderInvite />{" "}
       <section className="mt-8 max-w-4xl" aria-label="The reader">
         <UscisAccountReader />
       </section>{" "}

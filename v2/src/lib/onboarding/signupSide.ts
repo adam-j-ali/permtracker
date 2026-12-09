@@ -22,7 +22,19 @@ export function saveSignupSide(side: Side): void {
   window.dispatchEvent(new CustomEvent(EVENT, { detail: side }));
 }
 
-export function readSignupSide(): Side | null {
+/** A side named in the address (`/signup?side=waiting`), from a page written for one side; null for anything else. */
+export function sideFromAddress(search: string): Side | null {
+  const v = new URLSearchParams(search).get("side");
+  return v === "waiting" || v === "managing" ? v : null;
+}
+
+/** The side to start sign-up on: one the address names (kept, so setup reads it too), else the one this browser kept. */
+export function readSignupSide(search: string = typeof window === "undefined" ? "" : window.location.search): Side | null {
+  const named = sideFromAddress(search);
+  if (named) {
+    saveSignupSide(named);
+    return named;
+  }
   try {
     const v = window.localStorage.getItem(KEY);
     return v === "waiting" || v === "managing" ? v : null;

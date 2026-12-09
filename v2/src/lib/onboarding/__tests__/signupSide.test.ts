@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearSignupSide, readSignupSide, saveSignupSide } from "../signupSide";
+import { clearSignupSide, readSignupSide, saveSignupSide, sideFromAddress } from "../signupSide";
 
 // Its own storage, so a spy another test file leaves on the shared one can't change what this reads.
 function memoryStorage(): Storage {
@@ -52,3 +52,18 @@ describe("the side picked at sign-up", () => {
     expect(readSignupSide()).toBeNull();
   });
 });
+
+describe("a side named in the address", () => {
+  it("is read from ?side= and only for the two sides", () => {
+    expect(sideFromAddress("?side=waiting")).toBe("waiting");
+    expect(sideFromAddress("?next=/dashboard&side=managing")).toBe("managing");
+    expect(sideFromAddress("?side=admin")).toBeNull();
+    expect(sideFromAddress("")).toBeNull();
+  });
+
+  it("starts sign-up on it, and keeps it so setup reads it too", () => {
+    expect(readSignupSide("?side=waiting")).toBe("waiting");
+    expect(readSignupSide("")).toBe("waiting");
+  });
+});
+
