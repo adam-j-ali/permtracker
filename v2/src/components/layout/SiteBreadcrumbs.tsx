@@ -2,7 +2,7 @@
 
 import { IntentLink } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon, ClockIcon } from "@phosphor-icons/react";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { isArticlePath } from "@/lib/breadcrumbNames";
@@ -79,7 +79,7 @@ export function SiteBreadcrumbs({
     <div
       className={cn(
         // On a phone one row: the link up (it truncates) and the day, short; from sm the trail and the day wrap freely.
-        "flex flex-nowrap items-center justify-between gap-x-4 sm:flex-wrap sm:gap-x-6",
+        "flex flex-nowrap items-center justify-between gap-x-3 sm:flex-wrap sm:gap-x-6",
         // Beside the rail, below lg, the trail starts past the rail's 44px
         // handle, which is fixed on the screen's left edge at this height.
         column ? "w-full pl-10 pr-4 pt-3 sm:pr-6 lg:pl-6" : "mx-auto w-full max-w-[1440px] px-4 pt-3 sm:px-6",
@@ -126,8 +126,10 @@ export function SiteBreadcrumbs({
         </ol>
       </nav>{" "}
       {day ? (
-        <p className="shrink-0 pb-1 text-sm text-muted-foreground sm:pb-0">
-          Updated{" "}
+        // On a phone a clock stands for the word, so the link up shows whole beside it; screen readers still hear it.
+        <p className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground sm:block">
+          <ClockIcon aria-hidden="true" className="size-3.5 sm:hidden" />
+          <span className="max-sm:sr-only">Updated</span>{" "}
           <time dateTime={updated!}>
             <span className="sm:hidden">{monthDay(updated!) ?? day}</span>{" "}
             <span className="hidden sm:inline">{day}</span>

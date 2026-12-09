@@ -1,10 +1,9 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 
 import { ChartTips } from "@/components/data/ChartTips";
-import { choiceVariants } from "@/components/ui/choice";
-import { Pager } from "@/components/ui/pager";
+import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { PagedTable } from "@/components/ui/paged-table";
 import { SplitLadderNote } from "@/components/wages/SplitLadderNote";
 import { formatDollars, formatInt } from "@/lib/format";
@@ -25,7 +24,8 @@ export interface StateSpreadRow {
   p95: number | null;
 }
 
-const PER_PAGE = 15;
+// Fifteen states keep one page's shared scale readable; a phone shows ten.
+const SIZES = { wide: 15, narrow: 10, options: [10, 15, 30, 60] } as const;
 /** Tails and bands only from this many cases: under it the ends move with a handful of filings. */
 const SPREAD_MIN = 100;
 const usd = (n: number | null | undefined) => (n === null || n === undefined ? "n/a" : formatDollars(n));
@@ -39,13 +39,11 @@ const short = (n: number) => `$${Math.round(n / 1000).toLocaleString("en-US")}k`
  * axis" chapter were merged keeping everything either showed. It follows the explorer's filters.
  */
 export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpreadRow[]; nounPlural: string; minCases: number }) {
-  const [page, setPage] = useState(1);
   const drawable = rows.filter((r) => r.p50 !== null);
+  const paged = usePagedRows(drawable, SIZES);
   if (drawable.length === 0) return null;
   const tens = rows.some((r) => r.p10 != null || r.p90 != null);
-  const pages = Math.max(1, Math.ceil(drawable.length / PER_PAGE));
-  const at = Math.min(page, pages);
-  const shown = drawable.slice((at - 1) * PER_PAGE, at * PER_PAGE);
+  const shown = paged.shown;
   const spread = (r: StateSpreadRow) => r.n >= SPREAD_MIN && r.p5 !== null && r.p95 !== null;
   // One scale for the page's states: across every page, one state's 95th near $500,000 squeezed the rest into a
   // third of the width (Nov 25 2026). The table holds every figure on any page.
@@ -70,7 +68,7 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
         {tens ? " Small ticks mark the 10th and 90th." : ""}
       </p>{" "}
       <SplitLadderNote ladders={ladders} className="mt-3" />
-      <ChartTips label={`Offered wages by worksite state, page ${at} of ${pages}`} className="mt-5">
+      <ChartTips label={`Offered wages by worksite state, page ${paged.page} of ${paged.pageCount}`} className="mt-5">
         <ol className="space-y-1.5">
           {shown.map((r) => {
             const ends = spread(r);
@@ -126,20 +124,17 @@ export function StateWageSpread({ rows, nounPlural, minCases }: { rows: StateSpr
           </p>
         ) : null}
       </ChartTips>{" "}
-      {pages > 1 ? (
-        <Pager
-          page={at}
-          hasPrevious={at > 1}
-          hasNext={at < pages}
-          onPrevious={() => setPage(at - 1)}
-          onNext={() => setPage(at + 1)}
-          noun="page"
-          id="state-spread-pages"
-          buttonClassName={choiceVariants()}
-        >
-          <p className="text-sm text-muted-foreground">{`${formatInt(drawable.length)} states, ${PER_PAGE} to a page`}</p>
-        </Pager>
-      ) : null}{" "}
+      <Pagination
+        className="mt-3"
+        page={paged.page}
+        pageCount={paged.pageCount}
+        onPage={paged.setPage}
+        total={drawable.length}
+        perPage={paged.per.per}
+        per={paged.per}
+        noun="states"
+        label="State wage pages"
+      />{" "}
       <details className="mt-5 border-t-2 border-[var(--object-border)]">
         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold">
           {`All ${formatInt(rows.length)} states, as a table`}

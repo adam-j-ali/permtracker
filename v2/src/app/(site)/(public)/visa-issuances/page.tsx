@@ -306,7 +306,12 @@ export default async function VisaIssuancesPage() {
             Where they were issued
           </h2>{" "}
           <p className="mt-2 max-w-3xl text-base text-muted-foreground">
-            The consulates that issued the most employment visas, the last 12 months.
+            The consulates that issued the most employment visas, the last 12 months. Where each one is scheduling
+            interviews now, and its pause, is on{" "}
+            <Link href="/consular-posts" className="link">
+              US consulates and immigrant visas
+            </Link>
+            .
           </p>
           <BarRows className="mt-5" label="Employment visas by consulate" rows={postRows} />
         </section>

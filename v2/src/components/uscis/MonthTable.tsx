@@ -3,13 +3,13 @@
 import { useState } from "react";
 
 import { ChoiceRow } from "@/components/ui/choice-row";
-import { choiceVariants } from "@/components/ui/choice";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { Pager } from "@/components/ui/pager";
+import { Pagination, usePagedRows } from "@/components/ui/pagination";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { unpackLine, type PackedLine } from "@/lib/uscisMonthBars";
 
-const PER_PAGE = 12;
+// A year to a page by default, on any screen; two or four years on a pick.
+const SIZES = { wide: 12, narrow: 12, options: [12, 24, 48] } as const;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const int = (n: number) => n.toLocaleString("en-US");
 const label = (m: string) =>
@@ -25,14 +25,13 @@ const label = (m: string) =>
  */
 export function MonthTable({ series, form: picked }: { series: { form: string; rows: readonly PackedLine[] }[]; form?: string }) {
   const [own, setOwn] = useState(series[0]?.form ?? "");
-  const [page, setPage] = useState(1);
   const form = picked ?? own;
   const packed = series.find((x) => x.form === form) ?? series[0];
+  const rows = packed ? packed.rows.map(unpackLine) : [];
+  const paged = usePagedRows(rows, SIZES);
   if (!packed) return null;
-  const s = { form: packed.form, rows: packed.rows.map(unpackLine) };
-  const pages = Math.max(1, Math.ceil(s.rows.length / PER_PAGE));
-  const at = Math.min(page, pages);
-  const shown = s.rows.slice((at - 1) * PER_PAGE, at * PER_PAGE);
+  const s = { form: packed.form, rows };
+  const shown = paged.shown;
   return (
     <div>
       {picked === undefined ? (
@@ -42,7 +41,7 @@ export function MonthTable({ series, form: picked }: { series: { form: string; r
           value={s.form}
           onChange={(v) => {
             setOwn(v);
-            setPage(1);
+            paged.setPage(1);
           }}
         />
       ) : null}{" "}
@@ -88,21 +87,17 @@ export function MonthTable({ series, form: picked }: { series: { form: string; r
           </tbody>
         </table>
       </ScrollBox>{" "}
-      {pages > 1 ? (
-        <Pager
-          className="mt-3"
-          page={at}
-          hasPrevious={at > 1}
-          hasNext={at < pages}
-          onPrevious={() => setPage(at - 1)}
-          onNext={() => setPage(at + 1)}
-          noun="page"
-          id="month-pages"
-          buttonClassName={choiceVariants()}
-        >
-          <p className="text-sm text-muted-foreground">{`${pages} pages, a year to a page`}</p>
-        </Pager>
-      ) : null}{" "}
+      <Pagination
+        className="mt-3"
+        page={paged.page}
+        pageCount={paged.pageCount}
+        onPage={paged.setPage}
+        total={rows.length}
+        perPage={paged.per.per}
+        per={paged.per}
+        noun="months"
+        label="Filing month pages"
+      />{" "}
       <p className="mt-3 text-sm text-muted-foreground">
         {keepWhole(`${s.form}: `)}
         {int(s.rows.reduce((n, r) => n + r.counted, 0))} cases across {s.rows.length} months, each counted at its newest status.

@@ -41,7 +41,7 @@ describe("SiteBreadcrumbs", () => {
   it("says when the page last changed, and tells search the same day", () => {
     const html = render("/perm-by-state", { sources: { dol: "2099-02-03" } });
     // The day in full from sm, short on a phone, both inside the one <time> search reads.
-    expect(html).toMatch(/Updated <time dateTime="2099-02-03"><span class="sm:hidden">Feb 3<\/span> <span class="hidden sm:inline">February 3, 2099<\/span><\/time>/);
+    expect(html).toMatch(/<span class="max-sm:sr-only">Updated<\/span> <time dateTime="2099-02-03"><span class="sm:hidden">Feb 3<\/span> <span class="hidden sm:inline">February 3, 2099<\/span><\/time>/);
     expect(html).toContain('"@type":"WebPage"');
     expect(html).toContain('"dateModified":"2099-02-03"');
     expect(html).toContain('"url":"https://permtracker.app/perm-by-state"');
@@ -51,7 +51,7 @@ describe("SiteBreadcrumbs", () => {
     // /about writes an AboutPage with the same #webpage @id; two full nodes with one @id read as two pages to a
     // validator that doesn't merge them (structured-data-gate.test.ts).
     const html = render("/about", { sources: {} });
-    expect(html).toMatch(/Updated <time dateTime="\d{4}-\d{2}-\d{2}">/);
+    expect(html).toMatch(/Updated<\/span> <time dateTime="\d{4}-\d{2}-\d{2}">/);
     expect(html).not.toContain('"@type":"WebPage"');
     expect(html).toContain('"@type":"BreadcrumbList"');
   });

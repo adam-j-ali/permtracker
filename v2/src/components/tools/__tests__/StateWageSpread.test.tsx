@@ -22,7 +22,7 @@ describe("StateWageSpread", () => {
     const chart = () => within(container.querySelector("ol") as HTMLElement);
     expect(chart().getByText("S00")).toBeTruthy();
     expect(chart().queryByText("S15")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(chart().getByText("S15")).toBeTruthy();
   });
 
@@ -62,5 +62,15 @@ describe("the table of every state, a page at a time", () => {
     expect(body.querySelectorAll("tr")).toHaveLength(55);
     expect(container.querySelector("details style")?.textContent).toContain(`#${body.id} > :nth-child(n+26)`);
     expect(screen.getByRole("navigation", { name: "Pages of states" })).toHaveTextContent("1 to 25 of 55 states");
+  });
+});
+
+describe("StateWageSpread's pager", () => {
+  it("offers a rows-per-page choice, and a larger page shows more states", () => {
+    const { container } = render(<StateWageSpread rows={ROWS} nounPlural="cases" minCases={30} />);
+    const chart = () => within(container.querySelector("ol") as HTMLElement);
+    expect(chart().queryByText("S15")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "30 rows per page" }));
+    expect(chart().getByText("S15")).toBeTruthy();
   });
 });
