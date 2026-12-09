@@ -171,7 +171,11 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "APPOINTMENT_SYNC_OPEN (appointments on Google Calendar)",
     on: APPOINTMENT_SYNC_OPEN,
     heading: "11. Google Calendar Integration",
-    says: /deadlines\s+\(a\s+green\s+card\s+case&apos;s,\s+or\s+an\s+H-1B\s+or\s+H-2\s+case&apos;s\),\s+and\s+the\s+green\s+card\s+appointments\s+you\s+enter,\s+as\s+calendar\s+events[\s\S]{0,900}the\s+dates\s+of\s+appointments\s+you\s+enter\s+\(the\s+I-485\s+fingerprints\s+and\s+interview,/,
+    says: passage(
+      "case's, or an H-1B or H-2 case's), and the green card appointments you enter, as calendar",
+      "the dates of appointments you enter (the I-485 fingerprints and interview,",
+      900,
+    ),
   },
   {
     name: "APPOINTMENT_SYNC_OPEN (how we use it)",
