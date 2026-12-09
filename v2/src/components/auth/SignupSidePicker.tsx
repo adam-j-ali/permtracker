@@ -1,30 +1,32 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { BriefcaseIcon, IdentificationBadgeIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 
 import type { Side } from "@/lib/audience";
 import { cn } from "@/lib/utils";
+import { MiniBoard, MiniRoad } from "./SidePictures";
 
-/** The two sides, in the words a person would use about themselves. */
-export const SIDE_CHOICES: ReadonlyArray<{ side: Side; title: string; line: string; Icon: typeof BriefcaseIcon }> = [
+/** The two sides, in the words a person would use about themselves, each with a drawing of what it holds. */
+export const SIDE_CHOICES: ReadonlyArray<{ side: Side; title: string; line: string; Picture: typeof MiniRoad }> = [
   {
     side: "waiting",
     title: "Waiting on my green card",
-    line: "Your own case or a family member's. Follow it by its numbers, with an email when it moves.",
-    Icon: IdentificationBadgeIcon,
+    line: "Your own case, step by step",
+    Picture: MiniRoad,
   },
   {
     side: "managing",
     title: "Managing cases",
-    line: "For attorneys, paralegals, HR and employers. Every case's deadlines, recruitment and filings.",
-    Icon: BriefcaseIcon,
+    line: "Every client's deadlines",
+    Picture: MiniBoard,
   },
 ];
 
 /**
  * The sign-up page's first question: which side of the app the account is for, so setup and the home open on the
- * right one and never ask again. Two radio cards, drawn like setup's role cards.
+ * right one and never ask again. Two tiles side by side, each with a drawing of what it leads to; the chosen one is
+ * solid lime with an ink edge and a small hard shadow, as every chosen option on the site is (choiceVariants).
  */
 export function SignupSidePicker({
   value,
@@ -38,16 +40,16 @@ export function SignupSidePicker({
 }): ReactNode {
   return (
     <fieldset aria-describedby={missing ? "signup-side-missing" : undefined}>
-      <legend className="font-heading text-lg font-bold leading-tight">Which one are you?</legend>{" "}
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-        {SIDE_CHOICES.map(({ side, title, line, Icon }, i) => {
+      <legend className="font-heading text-xl font-bold leading-tight">Which one are you?</legend>{" "}
+      <div className="mt-3 grid grid-cols-2 gap-3 [&>*]:min-w-0">
+        {SIDE_CHOICES.map(({ side, title, line, Picture }, i) => {
           const picked = value === side;
           return (
             <label
               key={side}
               className={cn(
-                "flex min-h-11 cursor-pointer items-start gap-3 border-2 p-3 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
-                picked ? "border-primary-text bg-tint" : "border-input bg-card hover:border-foreground",
+                "relative flex cursor-pointer flex-col border-2 border-foreground p-3 transition-[background-color,box-shadow] focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 sm:p-4",
+                picked ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card text-foreground hover:bg-accent",
               )}
             >
               <input
@@ -59,12 +61,20 @@ export function SignupSidePicker({
                 onChange={() => onChange(side)}
                 className="sr-only"
               />{" "}
-              <Icon className={cn("mt-0.5 size-6 shrink-0", picked ? "text-primary-text" : "text-muted-foreground")} weight={picked ? "fill" : "bold"} aria-hidden="true" />{" "}
-              <span>
-                <span className="block font-semibold leading-snug">{title}</span>{" "}
-                <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">
-                  {line}
+              {picked ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-2 -top-2 flex size-7 items-center justify-center border-2 border-foreground bg-foreground text-primary"
+                >
+                  <CheckIcon className="size-4" weight="bold" />
                 </span>
+              ) : null}{" "}
+              <span className="flex h-14 items-end pt-3">
+                <Picture />
+              </span>{" "}
+              <span className="mt-3 block font-heading text-base font-bold leading-tight sm:text-lg">{title}</span>{" "}
+              <span className={cn("mt-1 block text-sm leading-snug", picked ? "text-primary-foreground" : "text-muted-foreground")}>
+                {line}
               </span>
             </label>
           );

@@ -48,7 +48,7 @@ describe("OnboardingChecklist", () => {
     render(<OnboardingChecklist />);
     const list = screen.getByRole("region", { name: "Getting started" });
     expect(within(list).getByRole("link", { name: /Add your USCIS receipt/ })).toHaveAttribute("href", "/dashboard#add-receipt");
-    expect(within(list).getByRole("link", { name: /Add your PERM case/ })).toHaveAttribute("href", "/cases/new");
+    expect(within(list).getByRole("link", { name: /Add your PERM case/ })).toHaveAttribute("href", "/dashboard#add-receipt");
     expect(within(list).getByRole("link", { name: /Turn on alerts/ })).toHaveAttribute("href", "/settings#notifications");
     expect(within(list).getByText("0/3 complete")).toBeInTheDocument();
     expect(within(list).queryByText(/deadline calendar|Create your first case/i)).not.toBeInTheDocument();
@@ -56,7 +56,7 @@ describe("OnboardingChecklist", () => {
 
   it("ticks each step from what the account holds: a receipt followed, a case of its own (never the sample), an alert on", () => {
     state.answers.set("caseReceipts:mine", { ...NOTHING, followed: [{ receipt: "IOE0000000001", watch: null }] });
-    state.answers.set("cases:list", [SAMPLE, { _id: "c", caseStatus: "perm" }]);
+    state.answers.set("cases:list", [SAMPLE, { _id: "c", caseStatus: "perm", caseNumber: "G-100-26059-671463" }]);
     state.answers.set("emailPrefs:mine", { ...NO_ALERTS, uscisAlerts: [{ receipt: "IOE0000000001", confirmed: true, active: true }] });
     render(<OnboardingChecklist />);
     expect(screen.getByText("3/3 complete")).toBeInTheDocument();
