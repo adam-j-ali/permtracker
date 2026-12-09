@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { BellRingingIcon, CalendarCheckIcon, PathIcon } from "@phosphor-icons/react/ssr";
 
 import { buttonVariants } from "@/components/ui/button";
+import { SiteImage } from "@/components/ui/site-image";
 import { HOME_WIDTH } from "@/components/home/homeWidth";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,7 @@ export function YourRoadBand() {
           </div>
         </div>{" "}
         <figure>
-          <Image
+          <SiteImage
             src="/images/home/your-green-card.webp"
             width={1140}
             height={1320}
