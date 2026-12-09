@@ -16,6 +16,7 @@ vi.mock("@/components/search/DidYouMean", () => ({ useNameSuggestions, DidYouMea
 const { MasterSearch } = await import("../MasterSearch");
 const { FilterSheet } = await import("../FilterSheet");
 const { EMPTY_QUERY } = await import("@/lib/search/query");
+const { PERM_CASES } = await import("@/lib/search/presets");
 
 const ROW = {
   program: "perm",
@@ -128,7 +129,7 @@ describe("MasterSearch", () => {
   });
 
   it("opens a page's preset when its address holds no search, and offers no examples there", () => {
-    render(<MasterSearch defaults={{ programs: ["perm"], groups: ["approved", "denied", "withdrawn"], sort: "decided-desc" }} />);
+    render(<MasterSearch preset={PERM_CASES} />);
     expect(asked().at(-1)).toBe("/api/search?programs=perm&groups=approved%2Cdenied%2Cwithdrawn&sort=decided-desc");
     expect(screen.queryByText("Or start from one of these")).toBeNull();
   });

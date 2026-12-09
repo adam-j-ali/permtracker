@@ -1,11 +1,12 @@
 "use client";
 
 import { keepWhole } from "@/components/ui/keep-whole";
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CircleNotchIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 
 import { CaseSearchBox } from "./CaseSearchBox";
+import { cn } from "@/lib/utils";
 import { batchParam } from "@/lib/search/numbers";
 import { ComparePanel } from "./ComparePanel";
 import { FilterChips } from "./FilterChips";
@@ -31,10 +32,12 @@ import {
   DEFAULT_VIEW,
   EXAMPLES,
   readAddress,
+  SEARCH_PATH,
   SORT_LABEL,
   targetFor,
   type SearchView,
 } from "@/lib/search/address";
+import { presetQuery, scopeMissing, withScope, type SearchPreset } from "@/lib/search/presets";
 import { MERGED_PAGE_MAX } from "@/lib/search/engine";
 import { tablesFor } from "@/lib/search/plan";
 import { PAGE_MAX, SORTS, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
@@ -49,6 +52,13 @@ import { dayFromNumber, dayNumber, easternDay } from "@/lib/time";
  * chips, then the list or the bars. On a wide screen the filters stand beside the answer and apply at once; on a
  * phone they open in a sheet that applies them together. A case number or receipt typed, or carried in a link, opens
  * that case's own page. Each part reads one view of /api/search (src/app/api/search/route.ts).
+ *
+ * ONE ENGINE FOR EVERY LIST (Dec 9 2026). A page whose list is a preset of this search (/perm-cases, the wage request,
+ * LCA and seasonal boards, a filing month's page) passes its preset (src/lib/search/presets.ts): an old link to it keeps
+ * the page's program, written into the address on arrival so its chips can come off. A board puts its own figures
+ * `between` the box and the list, so the page reads box, overview, list; the list then carries the board's anchor
+ * (`listId`). `seed` is the first page the server read, drawn before the browser's own answer; `paused` is the page with
+ * the route switched off: the box still opens a case number, and the list's place says so.
  */
 
 /** The bars a day or week view draws when the search names no range for its date: a screen's worth, never 1,000. */
@@ -78,34 +88,75 @@ export function withTyped(q: SearchQuery, line: string): SearchQuery {
 
 export function MasterSearch({
   socNames = {},
-  defaults,
+  preset,
   afterBox,
+  between,
+  listId,
+  listTitle,
+  label,
+  note,
+  path = SEARCH_PATH,
+  emptyNote,
+  paused = false,
+  seed,
 }: {
   /** Shown right under the box and its filters: how fresh the search is. */
   afterBox?: ReactNode;
   /** Occupation names by job code, for the occupation filter and its chip. */
   socNames?: Record<string, string>;
-  /** The search an address with none opens: a page that is a preset of this search (/perm-cases). */
-  defaults?: Partial<SearchQuery>;
+  /** A page whose list is a preset of this search: what it's about, and what a bare address opens. */
+  preset?: SearchPreset;
+  /** The page's own figures and pictures, drawn after the box and before the filters and the list. */
+  between?: ReactNode;
+  /** The list's anchor, which the page's chapter bar and its old links name ("browse"). */
+  listId?: string;
+  /** The list's heading, where the page names it. */
+  listTitle?: string;
+  /** The box's label and the line under it, in the page's own words. */
+  label?: string;
+  note?: string;
+  /** The page the search is on: its box sends there before the page's code loads. */
+  path?: string;
+  /** Said under "No case matches this search", in the page's words: where its cases come from. */
+  emptyNote?: ReactNode;
+  /** The route is switched off: nothing is asked, and the list's place says so. */
+  paused?: boolean;
+  /** The page's first page of cases, read by the server, drawn until the browser's own answer arrives. */
+  seed?: ListAnswer | null;
 }) {
   const address = useSearchAddress();
   const { view, refused: addressRefused, carried, ready, go, perChosen } = address;
   const bare = addressOf(address.query, DEFAULT_VIEW) === "";
-  const query = useMemo(() => (defaults && bare ? { ...address.query, ...defaults } : address.query), [address.query, defaults, bare]);
+  // Once the reader changes the search here, the address is theirs: the page's scope fills only an arrival's.
+  const [touched, setTouched] = useState(false);
+  const query = useMemo(
+    () => (bare ? presetQuery(address.query, preset, true) : touched ? address.query : presetQuery(address.query, preset, false)),
+    [address.query, preset, bare, touched],
+  );
+  // An arrival whose address leaves the page's scope out (an old link to the page) gets it written in, in place.
+  useEffect(() => {
+    if (!ready || touched || bare || !scopeMissing(address.query, preset?.scope)) return;
+    go(withScope(address.query, preset?.scope), view, { replace: true });
+  }, [ready, touched, bare, preset, address.query, go, view]);
   const narrow = useNarrowScreen();
   const today = ready ? easternDay() : "";
   const top = useRef<HTMLDivElement>(null);
+  const listTop = useRef<HTMLDivElement>(null);
   const per = perChosen ? query.per : narrow ? 10 : 25;
   const asked: SearchQuery = { ...query, per };
   const target = ready ? targetFor(query.text ?? "") : null;
-  const live = ready && !target;
+  const live = ready && !target && !paused;
 
   // A case number or receipt in a link opens its own page, as one typed does.
   useEffect(() => {
     if (target) window.location.replace(target);
   }, [target]);
 
-  const list = usePublicQuery<ListAnswer>(live && view.mode === "list" ? apiUrl("list", asked, {}, carried) : "skip");
+  // The server's first page stands for the page's own search until the browser's answer arrives, and is that answer
+  // when it was read at the same page size.
+  const seeded = seed && bare && query.page === 1 ? seed : undefined;
+  const listAsked = live && view.mode === "list" && !(seeded && seeded.per === per);
+  const list = usePublicQuery<ListAnswer>(listAsked ? apiUrl("list", asked, {}, carried) : "skip");
   const counts = useFacets(query, carried, live);
   const series = useMemo(() => (today ? seriesQuery(query, view, today) : null), [query, view, today]);
   const bars = usePublicQuery<SeriesAnswer>(
@@ -117,14 +168,17 @@ export function MasterSearch({
       : "skip",
   );
 
-  const answer = list.data ?? (list.failed ? undefined : list.previous);
+  const answer = list.data || (list.failed ? undefined : list.previous || seeded);
   // An occupation an old link named by its page comes back as its job code: the address takes the code.
   useEffect(() => {
     if (!list.data || !carried.has("occupation")) return;
     go({ ...readAddress(new URLSearchParams(list.data.query)).query, per: address.query.per }, view, { replace: true });
   }, [list.data, carried, go, view, address.query.per]);
 
-  const show = (next: SearchQuery, nextView: SearchView = view) => go(next, nextView);
+  const show = (next: SearchQuery, nextView: SearchView = view) => {
+    setTouched(true);
+    go(next, nextView);
+  };
   const names = useMemo(() => {
     const rows = answer?.rows ?? [];
     type Row = (typeof rows)[number];
@@ -165,6 +219,15 @@ export function MasterSearch({
     ? { base: compare.data.base.period.start, against: compare.data.against.period.start }
     : null;
   const shareUrl = ready ? `${window.location.origin}${window.location.pathname}${addressOf(query, view)}` : "";
+  // A page scoped to one program offers the same search across every program (the scope's visa class goes with it).
+  const scope = preset?.scope;
+  const everyProgram = scope?.programs
+    ? `${SEARCH_PATH}${addressOf(
+        { ...query, programs: [], visas: scope.visas && query.visas.join() === scope.visas.join() ? [] : query.visas, page: 1 },
+        view,
+      )}`
+    : null;
+  const listScroll = between ? listTop : top;
 
   if (target) {
     return (
@@ -174,13 +237,61 @@ export function MasterSearch({
     );
   }
 
+  const box = (
+    <CaseSearchBox
+      value={query.text ?? ""}
+      onSearch={(w) => {
+        show(withTyped(query, w));
+        // With the page's own figures between, the answer is further down: the list comes into view.
+        if (between) listTop.current?.scrollIntoView?.({ block: "start" });
+      }}
+      className="mt-6 sm:mt-8"
+      label={label}
+      note={note}
+      action={path}
+    />
+  );
+  // Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. On a page with
+  // its own figures between, it heads the list instead.
+  const sheet = (
+    <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick className="mt-4 lg:hidden" />
+  );
+  const heading = listTitle ? <h2 className="font-heading text-2xl font-bold sm:text-3xl">{keepWhole(listTitle)}</h2> : null;
+
+  if (paused) {
+    return (
+      <div ref={top} className="scroll-mt-24">
+        {box}{" "}
+        {afterBox}{" "}
+        {between}{" "}
+        <div ref={listTop} id={listId} className="mt-10 scroll-mt-24">
+          {heading}{" "}
+          <div role="status" className={cn("bg-tint p-4 sm:p-6", heading && "mt-4")}>
+            <p className="text-lg font-semibold">The list of cases is paused just now.</p>{" "}
+            <p className="mt-1 text-base">
+              A case number typed in the box above still opens its case.
+              {path !== SEARCH_PATH ? (
+                <>
+                  {" "}
+                  <Link href={SEARCH_PATH} className="link">
+                    Search every case
+                  </Link>{" "}
+                  lists every program&apos;s cases once the list is back.
+                </>
+              ) : null}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div ref={top} className="scroll-mt-24">
-      <CaseSearchBox value={query.text ?? ""} onSearch={(w) => show(withTyped(query, w))} className="mt-6 sm:mt-8" />{" "}
-      {/* Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. */}
-      <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick className="mt-4 lg:hidden" />{" "}
+      {box}{" "}
+      {between ? null : sheet}{" "}
       {afterBox}{" "}
-      {!searched && !defaults ? (
+      {!searched && !preset ? (
         <div className="mt-4">
           <p className="text-sm font-semibold">Or start from one of these</p>{" "}
           <ul className="mt-2 flex flex-wrap gap-2">
@@ -202,7 +313,11 @@ export function MasterSearch({
           </ul>
         </div>
       ) : null}{" "}
-      <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[14rem_minmax(0,1fr)] [&>*]:min-w-0">
+      {between}{" "}
+      <div ref={listTop} id={listId} className={cn(between && "mt-10", "scroll-mt-24")}>
+      {heading}{" "}
+      {between ? sheet : null}{" "}
+      <div className={cn(heading || between ? "mt-6" : "mt-10", "grid grid-cols-1 gap-8 lg:grid-cols-[14rem_minmax(0,1fr)] [&>*]:min-w-0")}>
         <aside aria-labelledby="filters-heading" className="hidden lg:block">
           <a href="#matching-cases" className="sr-only focus:not-sr-only focus:mb-3 focus:inline-flex focus:min-h-11 focus:items-center focus:bg-card focus:px-3 focus:underline">
             Skip the filters to the cases
@@ -286,7 +401,7 @@ export function MasterSearch({
             </div>
           </div>{" "}
           <p role="status" className="mt-2 flex min-h-6 items-center gap-2 text-sm text-soft">
-            {live && ((view.mode === "list" && !list.data && !list.failed) || (view.mode === "period" && !bars.data && !bars.failed)) ? (
+            {(listAsked && !list.data && !list.failed) || (live && view.mode === "period" && !bars.data && !bars.failed) ? (
               <>
                 <CircleNotchIcon size={14} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />{" "}
                 <span>Updating…</span>
@@ -306,6 +421,7 @@ export function MasterSearch({
                 <div className="bg-tint p-4 sm:p-6">
                   <p className="text-lg font-semibold">No case matches this search.</p>{" "}
                   <p className="mt-1 text-base">Take a filter off above, or widen a date range.</p>{" "}
+                  {emptyNote ? <div className="mt-2 max-w-2xl text-base leading-relaxed text-soft">{emptyNote}</div> : null}{" "}
                   <DidYouMean
                     className="mt-3"
                     loading={suggest.loading}
@@ -328,7 +444,15 @@ export function MasterSearch({
                 </div>
               ) : (
                 <>
-                  <ResultsList rows={answer?.rows ?? []} sort={query.sort} onSort={(sort) => show({ ...query, sort, page: 1 })} busy={!list.data} />{" "}
+                  <ResultsList
+                    rows={answer?.rows ?? []}
+                    sort={query.sort}
+                    onSort={(sort) => show({ ...query, sort, page: 1 })}
+                    busy={!list.data && answer !== seeded}
+                    socNames={socNames}
+                    // The server's page is the wide screen's: a phone shows its own ten until its page arrives.
+                    phoneMax={answer === seeded && !perChosen ? 10 : undefined}
+                  />{" "}
                   {answer ? (
                     <Pagination
                       className="mt-6"
@@ -339,7 +463,7 @@ export function MasterSearch({
                       perPage={per}
                       noun="cases"
                       label="Pages of cases"
-                      scrollTo={top}
+                      scrollTo={listScroll}
                       per={{ per, options: PER_PAGE_OPTIONS, setPer: (n) => show({ ...query, per: n, page: 1 }) }}
                     />
                   ) : null}
@@ -376,6 +500,15 @@ export function MasterSearch({
             <p className="text-base font-semibold">Keep this search</p>{" "}
             {shareUrl ? <CopyButton text={shareUrl} label="Copy its link" /> : null}
           </div>{" "}
+          {everyProgram ? (
+            <p className="mt-4 text-base leading-relaxed text-soft">
+              Looking for everything one employer has filed?{" "}
+              <Link href={everyProgram} className="link">
+                Search every DOL program at once
+              </Link>{" "}
+              {keepWhole("for the PERM, the wage request, the LCA and any H-2A, H-2B or CW-1 filing side by side.")}
+            </p>
+          ) : null}{" "}
           {oneEmployer ? (
             <details className="mt-6 border-l-4 border-primary bg-tint p-4 sm:p-6">
               <summary className="flex min-h-11 cursor-pointer items-center font-heading text-lg font-bold">
@@ -387,6 +520,7 @@ export function MasterSearch({
             </details>
           ) : null}
         </div>
+      </div>
       </div>
     </div>
   );

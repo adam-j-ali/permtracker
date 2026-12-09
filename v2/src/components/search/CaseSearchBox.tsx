@@ -13,6 +13,7 @@ import { TEXT_MAX } from "@/lib/search/query";
 import { formText } from "@/lib/forms/formText";
 import { trackSiteSearch } from "@/lib/funnelEvents";
 import { cn } from "@/lib/utils";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { SubmitSpinner } from "@/components/ui/submit-spinner";
 
 /**
@@ -27,15 +28,28 @@ import { SubmitSpinner } from "@/components/ui/submit-spinner";
  * lands on can be shared. The box is read from the form at submit as well as from state, since a phone's autofill can
  * fill it without the event React listens for (formText).
  */
+/** What the box says it searches, and the line under it, where a page doesn't name its own. */
+export const BOX_LABEL = "Search by case number, employer, law firm or job title";
+export const BOX_NOTE =
+  "A case number opens its case, and a receipt number the USCIS lookup. Paste a list of case numbers to see them all at once.";
+
 export function CaseSearchBox({
   value,
   onSearch,
   className,
+  label = BOX_LABEL,
+  note = BOX_NOTE,
+  action = SEARCH_PATH,
 }: {
   /** The words the search holds now. */
   value: string;
   onSearch: (words: string) => void;
   className?: string;
+  /** What the box searches, in the page's own words ("Search wage requests by ..."). */
+  label?: string;
+  note?: string;
+  /** The page the form sends to before its code has loaded, and its recent searches open: the page the box is on. */
+  action?: string;
 }) {
   const id = useId();
   const [text, setText] = useState(value);
@@ -63,20 +77,19 @@ export function CaseSearchBox({
   };
 
   return (
-    <form role="search" method="get" action={SEARCH_PATH} onSubmit={submit} className={cn("group/form object p-4 sm:p-6", className)}>
+    <form role="search" method="get" action={action} onSubmit={submit} className={cn("group/form object p-4 sm:p-6", className)}>
       <label htmlFor={id} className="font-heading text-xl font-bold leading-tight">
-        Search by case number, employer, law firm or job title
+        {keepWhole(label)}
       </label>{" "}
       <p id={`${id}-note`} className="mt-1 text-sm leading-relaxed text-soft">
-        A case number opens its case, and a receipt number the USCIS lookup. Paste a list of case numbers to see them
-        all at once.
+        {keepWhole(note)}
       </p>{" "}
       {/* On a phone the button sits under the box, so the box (and its example) has the whole width. */}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <RecentSearchesField
           record="submit"
           value={text}
-          hrefFor={(q) => `${SEARCH_PATH}?q=${encodeURIComponent(q)}`}
+          hrefFor={(q) => `${action}?q=${encodeURIComponent(q)}`}
           onRestore={(q) => {
             setText(q);
             onSearch(q);

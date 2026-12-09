@@ -233,6 +233,47 @@ describe("ResultsList", () => {
     expect(screen.getByText(/marked seen is dated by the day our check/)).toBeInTheDocument();
   });
 
+  // Dec 9 2026: the boards' and the decided list's own lists became this one; what each of them showed stays.
+  it("keeps what each program's old list showed: the form, the status's age, occupation, worksite, firm, visa, a wage as filed", () => {
+    const job: SearchCase = {
+      ...CASE,
+      program: "h2a",
+      caseNumber: "JO-A-300-26070-000005",
+      soc: "45-2092",
+      state: "GA",
+      visa: "H-2A",
+      firm: "Farm Law LLP",
+      firmSlug: "farm-law-llp",
+      wage: 16.5,
+      wageUnit: "Hour",
+      wageYearly: 34320,
+      since: "2026-11-16",
+      sinceOrEarlier: true,
+    };
+    render(<ResultsList rows={[job]} sort="filed-desc" onSort={vi.fn()} socNames={{ "45-2092": "Farmworkers and Laborers" }} />);
+    const table = screen.getByRole("table");
+    // A program name sits whole in a span of its own (KeepWhole): the line is read as one text.
+    const line = (text: string) => (_: string, el: Element | null) => el?.textContent === text && [...(el?.children ?? [])].every((c) => c.textContent !== text);
+    expect(within(table).getByText(line("H-2A job order"))).toBeInTheDocument();
+    expect(within(table).getByText("In this status since Nov 16, 2026 or earlier")).toBeInTheDocument();
+    expect(within(table).getByText("Occupation: Farmworkers and Laborers")).toBeInTheDocument();
+    expect(within(table).getByText("Worksite: Georgia")).toBeInTheDocument();
+    expect(within(table).getByText(line("Visa: H-2A"))).toBeInTheDocument();
+    expect(within(table).getByRole("link", { name: "Farm Law LLP" })).toHaveAttribute("href", "/perm-attorneys/farm-law-llp");
+    expect(within(table).getByText(/\$16\.50 per hour as filed/)).toBeInTheDocument();
+    // A yearly wage says it once.
+    cleanup();
+    render(<ResultsList rows={[{ ...CASE, wage: 150000, wageUnit: "Year" }]} sort="filed-desc" onSort={vi.fn()} />);
+    expect(screen.queryByText(/as filed/)).toBeNull();
+  });
+
+  it("shows a phone the first ten of a page the server drew, until its own page arrives", () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({ ...CASE, caseNumber: `G-100-26045-0000${String(i).padStart(2, "0")}` }));
+    const { container } = render(<ResultsList rows={rows} sort="filed-desc" onSort={vi.fn()} phoneMax={10} />);
+    const cards = container.querySelectorAll("ul > li");
+    expect([...cards].filter((li) => li.classList.contains("hidden"))).toHaveLength(2);
+  });
+
   it("sorts by a column both ways, and says which way it's sorted", () => {
     const onSort = vi.fn();
     render(<ResultsList rows={[CASE]} sort="filed-desc" onSort={onSort} />);
