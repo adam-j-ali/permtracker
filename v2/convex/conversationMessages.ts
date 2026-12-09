@@ -21,6 +21,7 @@ import {
   CONVERSATION_FULL_MESSAGE,
   MESSAGE_READ_CAP,
   clipText,
+  clipToolResult,
 } from "./lib/chatLimits";
 import { rateLimiter } from "./rateLimitConfig";
 
@@ -207,7 +208,7 @@ export const createAssistantMessage = mutation({
       toolCalls: args.toolCalls?.map((tc) => ({
         ...tc,
         arguments: clipText(tc.arguments, CHAT_LIMITS.toolArgumentsChars),
-        ...(tc.result !== undefined ? { result: clipText(tc.result, CHAT_LIMITS.toolResultChars) } : {}),
+        ...(tc.result !== undefined ? { result: clipToolResult(tc.result, CHAT_LIMITS.toolResultChars) } : {}),
       })),
       metadata: args.metadata,
       createdAt: now,
@@ -435,7 +436,7 @@ export const updateToolCallResult = mutation({
             updatedToolCalls[i] = {
               tool: toolCall.tool,
               arguments: toolCall.arguments,
-              result: clipText(args.result, CHAT_LIMITS.toolResultChars),
+              result: clipToolResult(args.result, CHAT_LIMITS.toolResultChars),
               status: args.status,
               executedAt: Date.now(),
             };

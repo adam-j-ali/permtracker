@@ -33,6 +33,26 @@ export const CONVERSATION_FULL_MESSAGE =
   `This conversation has reached ${CHAT_LIMITS.messagesPerConversation} messages. ` +
   "Start a new one from the history button to keep going.";
 
+/**
+ * A tool result kept to `max` characters. The app parses every stored result as JSON (to find a navigation or a
+ * form it should act on), so a JSON answer cut mid-string can't be read back: a long one is kept as JSON that says
+ * it was cut, with as much of its start as fits. Any other text is cut as `clipText` cuts it.
+ */
+export function clipToolResult(text: string, max: number): string {
+  if (text.length <= max) return text;
+  try {
+    JSON.parse(text);
+  } catch {
+    return clipText(text, max);
+  }
+  let keep = max - 200;
+  for (;;) {
+    const out = JSON.stringify({ cut: true, chars: text.length, note: `cut at ${max.toLocaleString("en-US")} characters`, start: text.slice(0, keep) });
+    if (out.length <= max || keep <= 0) return out;
+    keep = Math.max(0, Math.floor((keep * max) / out.length) - 50);
+  }
+}
+
 /** Keep at most `max` characters, saying where the text was cut. */
 export function clipText(text: string, max: number): string {
   if (text.length <= max) return text;

@@ -74,6 +74,28 @@ describe("chat storage limits", () => {
     expect(saved!.toolCalls![0]!.result).toMatch(/\[cut at 40,000 characters\]$/);
   });
 
+  it("keeps a long JSON tool result as JSON the chat can still read, saying it was cut", async () => {
+    // The app parses every stored tool result (useToolOrchestrator); a JSON answer cut mid-string failed there.
+    const t = createTestContext();
+    const asUser = await createAuthenticatedContext(t);
+    const conversationId = await asUser.mutation(api.conversations.create, {});
+    const rows = Array.from({ length: 3000 }, (_, i) => ({ case: `case ${i}`, note: "line one\nline two" }));
+    const result = JSON.stringify({ rows });
+    expect(result.length).toBeGreaterThan(CHAT_LIMITS.toolResultChars);
+    await asUser.mutation(api.conversationMessages.createAssistantMessage, {
+      conversationId,
+      content: "ok",
+      toolCalls: [{ tool: "queryCases", arguments: "{}", result, status: "success" }],
+    });
+    const [saved] = await asUser.query(api.conversationMessages.list, { conversationId });
+    const stored = saved!.toolCalls![0]!.result!;
+    const parsed = JSON.parse(stored) as { cut?: boolean; chars?: number; start?: string };
+    expect(parsed.cut).toBe(true);
+    expect(parsed.chars).toBe(result.length);
+    expect(result.startsWith(parsed.start!)).toBe(true);
+    expect(stored.length).toBeLessThanOrEqual(CHAT_LIMITS.toolResultChars + 500);
+  });
+
   it("deletes a conversation's cached tool answers, and logs no words from it", async () => {
     const t = createTestContext();
     const asUser = await createAuthenticatedContext(t);
