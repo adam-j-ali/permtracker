@@ -41,6 +41,7 @@ import { afterSignIn, authPageHref } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { AuthAudienceLine } from "@/components/auth/AuthAudienceLine";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, markGoogleStarted } from "@/lib/auth/googleAttempt";
 
 type LoginStep = "login" | "verification";
 
@@ -76,6 +77,11 @@ export function LoginPageClient() {
   }, [isLoading, emailValidation.state, password]);
 
   // Reset signing-out state when arriving at login (after sign-out completes)
+  // A Google attempt from this tab that came back without signing in says so once (src/lib/auth/googleAttempt.ts).
+  useEffect(() => {
+    if (googleDidNotFinish()) toast.error(GOOGLE_UNFINISHED_TEXT);
+  }, []);
+
   useEffect(() => {
     completeSignOut();
   }, [completeSignOut]);
@@ -233,6 +239,7 @@ export function LoginPageClient() {
     setIsGoogleLoading(true);
     authBreadcrumb("login_google_initiated");
     try {
+      markGoogleStarted();
       await signIn("google", { redirectTo: afterSignIn("login") });
     } catch (error) {
       if (handleStaleDeployment(error)) return;

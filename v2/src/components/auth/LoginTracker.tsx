@@ -28,6 +28,7 @@
 
 "use client";
 
+import { clearGoogleStarted } from "@/lib/auth/googleAttempt";
 import { useEffect, useRef } from "react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -39,6 +40,10 @@ const DEBOUNCE_MS = 30 * 1000; // 30 seconds — avoid double-counting
 
 export function LoginTracker() {
   const { isAuthenticated } = useConvexAuth();
+  // Signed in: a Google attempt that started in this tab finished, so the sign-in page has nothing to say about it.
+  useEffect(() => {
+    if (isAuthenticated) clearGoogleStarted();
+  }, [isAuthenticated]);
   const recordMyLogin = useMutation(api.users.recordMyLogin);
   const hasFired = useRef(false);
 

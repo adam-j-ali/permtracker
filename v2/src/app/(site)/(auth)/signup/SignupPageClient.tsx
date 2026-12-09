@@ -58,6 +58,7 @@ import { afterSignIn } from "@/lib/auth/returnTo";
 import { useAuthPageHref } from "@/hooks/useAuthPageHref";
 import { AuthAudienceLine } from "@/components/auth/AuthAudienceLine";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { GOOGLE_UNFINISHED_TEXT, googleDidNotFinish, markGoogleStarted } from "@/lib/auth/googleAttempt";
 
 type SignupStep = "credentials" | "verification";
 
@@ -98,6 +99,11 @@ export function SignupPageClient() {
 
   // The address an alert form just used (AccountOffer), handed over in this tab's session storage and read once after
   // the first render, so the server's HTML and the first paint agree.
+  // A Google attempt from this tab that came back without signing in says so once (src/lib/auth/googleAttempt.ts).
+  useEffect(() => {
+    if (googleDidNotFinish()) toast.error(GOOGLE_UNFINISHED_TEXT);
+  }, []);
+
   useEffect(() => {
     let handed: string | null = null;
     try {
@@ -377,6 +383,7 @@ export function SignupPageClient() {
     setIsGoogleLoading(true);
     authBreadcrumb("signup_google_initiated");
     try {
+      markGoogleStarted();
       await signIn("google", { redirectTo: afterSignIn("signup") });
     } catch (error) {
       if (handleStaleDeployment(error)) return;
