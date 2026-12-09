@@ -293,6 +293,7 @@ import type * as lib_replyName from "../lib/replyName.js";
 import type * as lib_resendEvents from "../lib/resendEvents.js";
 import type * as lib_resetOutcomes from "../lib/resetOutcomes.js";
 import type * as lib_reviewNoteKey from "../lib/reviewNoteKey.js";
+import type * as lib_reviewSources from "../lib/reviewSources.js";
 import type * as lib_roadNumbers from "../lib/roadNumbers.js";
 import type * as lib_ruleSteps from "../lib/ruleSteps.js";
 import type * as lib_sampleCase from "../lib/sampleCase.js";
@@ -681,6 +682,7 @@ declare const fullApi: ApiFromModules<{
   "lib/resendEvents": typeof lib_resendEvents;
   "lib/resetOutcomes": typeof lib_resetOutcomes;
   "lib/reviewNoteKey": typeof lib_reviewNoteKey;
+  "lib/reviewSources": typeof lib_reviewSources;
   "lib/roadNumbers": typeof lib_roadNumbers;
   "lib/ruleSteps": typeof lib_ruleSteps;
   "lib/sampleCase": typeof lib_sampleCase;
