@@ -80,7 +80,8 @@ function ExampleRoad() {
  */
 export function AccountReaderInvite() {
   return (
-    <section aria-labelledby="reader-invite-h" className="object mt-8 p-5 sm:p-7">
+    // The page's answer now: how to have the account read for you (the first-screen check reads data-answer).
+    <section aria-labelledby="reader-invite-h" data-answer className="object mt-8 p-5 sm:p-7">
       <div className="grid grid-cols-1 gap-8 [&>*]:min-w-0 lg:grid-cols-[1.2fr_1fr] lg:items-start">
         <div>
           <h2 id="reader-invite-h" className="font-heading text-2xl font-bold sm:text-3xl">
