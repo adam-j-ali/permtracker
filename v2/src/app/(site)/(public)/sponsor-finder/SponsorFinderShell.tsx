@@ -3,8 +3,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 /**
  * The parts of /sponsor-finder that draw before its answer: the frame, the heading, and the outline of the filter form
  * and the employer list at their own sizes. The page renders the heading from here and the route's loading.tsx renders
- * all of it, so a tap on a link here, or a submitted search, shows this page's outline at once (the owner, Dec 7 2026:
- * feedback, "a request").
+ * all of it, so a tap on a link here, or a submitted search, shows this page's outline at once: a
+ * reader sees the page taking shape, never a blank wait.
  */
 export const SPONSOR_FINDER_FRAME = "mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16";
 

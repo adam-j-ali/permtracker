@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * number is in the address, as the page does), the lookup form filled with the number being looked up, and a
  * placeholder the size of the answer card when there is one. The page renders the heading and intro from here, and the
  * route's loading.tsx renders all of it, so a tap from the menu or a submitted number shows this page's outline at once,
- * and the only change a reader sees is the answer arriving (the owner, Dec 7 2026: feedback, "a request").
+ * and the only change a reader sees is the answer arriving, never a blank wait.
  */
 export const USCIS_STATUS_FRAME = "mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16";
 const LINK = "font-bold underline underline-offset-2 hover:text-primary";

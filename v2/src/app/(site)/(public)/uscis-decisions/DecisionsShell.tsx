@@ -4,8 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * The parts of /uscis-decisions that draw before its data: the frame, the heading, and the skeleton the page shows
  * while a day's decisions are read. The page renders the heading and, inside its Suspense boundary, this skeleton; the
  * route's loading.tsx renders the same two, so a tap on any link to the page, its loading state and the page's first
- * paint are one picture, and the only change a reader sees is the numbers arriving (the owner, Dec 7 2026: feedback,
- * "a request").
+ * paint are one picture, and the only change a reader sees is the numbers arriving, never a blank wait.
  *
  * The skeleton holds the page's own sizes: a row of day chips, the three tiles, the "Every decision" button, the
  * filters' heading and chips, and the list's first rows, so nothing below moves when the data comes.

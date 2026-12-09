@@ -1,5 +1,5 @@
 /**
- * /uscis-receipt-blocks/<block> for a paper receipt's block (Nov 29 2026: "a request"): the card from the
+ * /uscis-receipt-blocks/<block> for a paper receipt's block (every receipt block has a page): the card from the
  * cases checked there, how its digits are read, the follow, and no estimate or check request it can't back yet.
  */
 import { render } from "@testing-library/react";

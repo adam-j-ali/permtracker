@@ -158,7 +158,7 @@ export function ResultsList({
   const seen = rows.some((r) => r.decidedSeen);
 
   // A first search, with nothing to show yet: the list's own outline (a card each on a phone, the table's rows on a
-  // wide screen) rather than an empty space (Dec 7 2026: feedback, "a request").
+  // wide screen) rather than an empty space: a first search never shows a blank wait.
   if (busy && rows.length === 0) return <ResultsSkeleton />;
 
   // A new search over an old answer: the old rows stay, dimmed, until the new ones replace them.
