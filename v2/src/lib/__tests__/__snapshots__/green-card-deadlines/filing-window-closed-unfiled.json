@@ -1,0 +1,474 @@
+{
+ "input": {
+  "_id": "case-1",
+  "caseNumber": "<undefined>",
+  "employerName": "Acme",
+  "beneficiaryIdentifier": "J. Doe",
+  "caseBasis": "<undefined>",
+  "ebCategory": "<undefined>",
+  "caseStatus": "eta9089",
+  "progressStatus": "working",
+  "deletedAt": "<undefined>",
+  "pwdExpirationDate": "2025-06-30",
+  "pwdDeterminationDate": "<undefined>",
+  "eta9089FilingDate": "<undefined>",
+  "eta9089CertificationDate": "<undefined>",
+  "eta9089ExpirationDate": "<undefined>",
+  "eta9089DenialDate": "<undefined>",
+  "eta9089ReconsiderationDate": "<undefined>",
+  "eta9089ReconsiderationDeniedDate": "<undefined>",
+  "eta9089BalcaRequestDate": "<undefined>",
+  "i140FilingDate": "<undefined>",
+  "rfiEntries": "<undefined>",
+  "rfeEntries": "<undefined>",
+  "sundayAdFirstDate": "2024-07-07",
+  "sundayAdSecondDate": "2024-07-14",
+  "jobOrderStartDate": "2024-07-07",
+  "jobOrderEndDate": "2024-08-08",
+  "noticeOfFilingStartDate": "2024-07-07",
+  "noticeOfFilingEndDate": "2024-08-08",
+  "additionalRecruitmentStartDate": "<undefined>",
+  "additionalRecruitmentEndDate": "<undefined>",
+  "isProfessionalOccupation": "<undefined>",
+  "additionalRecruitmentMethods": "<undefined>",
+  "filingWindowOpens": "2024-09-07",
+  "filingWindowCloses": "2025-01-03",
+  "recruitmentWindowCloses": "2024-12-04"
+ },
+ "active": {
+  "pwd_expiration": {
+   "isActive": true
+  },
+  "filing_window_opens": {
+   "isActive": true
+  },
+  "filing_window_closes": {
+   "isActive": true
+  },
+  "recruitment_window_closes": {
+   "isActive": false,
+   "supersededReason": "All recruitment activities completed"
+  },
+  "job_order_start_deadline": {
+   "isActive": false,
+   "supersededReason": "Job order has been started"
+  },
+  "notice_of_filing_start_deadline": {
+   "isActive": false,
+   "supersededReason": "Notice of filing has been started"
+  },
+  "first_sunday_ad_deadline": {
+   "isActive": false,
+   "supersededReason": "First Sunday ad has been placed"
+  },
+  "second_sunday_ad_deadline": {
+   "isActive": false,
+   "supersededReason": "Second Sunday ad has been placed"
+  },
+  "i140_filing_deadline": {
+   "isActive": false,
+   "supersededReason": "ETA 9089 not yet certified"
+  },
+  "rfi_due": {
+   "isActive": false,
+   "supersededReason": "RFI response has been submitted"
+  },
+  "rfe_due": {
+   "isActive": false,
+   "supersededReason": "RFE response has been submitted"
+  },
+  "denial_review_due": {
+   "isActive": false,
+   "supersededReason": "ETA 9089 has not been denied"
+  },
+  "balca_request_due": {
+   "isActive": false,
+   "supersededReason": "ETA 9089 has not been denied"
+  }
+ },
+ "activeTypes": [
+  "pwd_expiration",
+  "filing_window_opens",
+  "filing_window_closes"
+ ],
+ "central": [
+  {
+   "type": "filing_window_closes",
+   "label": "ETA 9089 filing window closes",
+   "date": "2025-01-03",
+   "daysUntil": -12,
+   "timezoneRule": "dol",
+   "entryId": "<undefined>"
+  },
+  {
+   "type": "pwd_expiration",
+   "label": "PWD expiration",
+   "date": "2025-06-30",
+   "daysUntil": 166,
+   "timezoneRule": "local",
+   "entryId": "<undefined>"
+  }
+ ],
+ "reminders": [
+  {
+   "type": "filing_window_closes",
+   "label": "ETA 9089 filing window closes",
+   "date": "2025-01-03",
+   "daysUntil": -12,
+   "timezoneRule": "dol",
+   "entryId": "<undefined>",
+   "title": "ETA 9089 filing window closed",
+   "name": "ETA 9089 filing window closes",
+   "digestName": "ETA 9089 filing window closes",
+   "message": "ETA 9089 filing window for J. Doe at Acme closed 12 days ago. Review the case now."
+  },
+  {
+   "type": "pwd_expiration",
+   "label": "PWD expiration",
+   "date": "2025-06-30",
+   "daysUntil": 166,
+   "timezoneRule": "local",
+   "entryId": "<undefined>",
+   "title": "PWD expires in 166 days",
+   "name": "PWD expiration",
+   "digestName": "PWD expiration",
+   "message": "PWD for J. Doe at Acme expires on June 30, 2025."
+  }
+ ],
+ "dashboard": [
+  {
+   "type": "recruitment_window",
+   "label": "ETA 9089 filing window closes",
+   "date": "2025-01-03",
+   "daysUntil": -12
+  },
+  {
+   "type": "pwd_expiration",
+   "label": "PWD expiration",
+   "date": "2025-06-30",
+   "daysUntil": 166
+  }
+ ],
+ "calendar": [
+  {
+   "id": "case-1-sundayAdFirst-2024-07-07",
+   "title": "1st Sunday ad: Acme",
+   "start": "2024-07-07T04:00:00.000Z",
+   "end": "2024-07-07T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "sundayAdFirst",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -192,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-jobOrderStart-2024-07-07",
+   "title": "Job order start: Acme",
+   "start": "2024-07-07T04:00:00.000Z",
+   "end": "2024-07-07T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "jobOrderStart",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -192,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-noticeOfFilingStart-2024-07-07",
+   "title": "Notice posted: Acme",
+   "start": "2024-07-07T04:00:00.000Z",
+   "end": "2024-07-07T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "noticeOfFilingStart",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -192,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-sundayAdSecond-2024-07-14",
+   "title": "2nd Sunday ad: Acme",
+   "start": "2024-07-14T04:00:00.000Z",
+   "end": "2024-07-14T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "sundayAdSecond",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -185,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-jobOrderEnd-2024-08-08",
+   "title": "Job order end: Acme",
+   "start": "2024-08-08T04:00:00.000Z",
+   "end": "2024-08-08T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "jobOrderEnd",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -160,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-noticeOfFilingEnd-2024-08-08",
+   "title": "Notice end: Acme",
+   "start": "2024-08-08T04:00:00.000Z",
+   "end": "2024-08-08T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "noticeOfFilingEnd",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -160,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-filingWindowCloses-2025-01-03",
+   "title": "ETA window closes: Acme",
+   "start": "2025-01-03T05:00:00.000Z",
+   "end": "2025-01-03T05:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "filingWindowCloses",
+   "stage": "eta9089",
+   "isFilingWindow": true,
+   "daysUntil": -12,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "overdue"
+  },
+  {
+   "id": "case-1-pwdExpires-2025-06-30",
+   "title": "PWD expires: Acme",
+   "start": "2025-06-30T04:00:00.000Z",
+   "end": "2025-06-30T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "pwdExpires",
+   "stage": "pwd",
+   "isFilingWindow": false,
+   "daysUntil": 166,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "normal"
+  }
+ ],
+ "calendarRow": {
+  "id": "case-1",
+  "employerName": "Acme",
+  "beneficiaryIdentifier": "J. Doe",
+  "positionTitle": "Engineer",
+  "caseStatus": "eta9089",
+  "progressStatus": "working",
+  "caseBasis": "<undefined>",
+  "ebCategory": "<undefined>",
+  "pwdFilingDate": "<undefined>",
+  "pwdDeterminationDate": "<undefined>",
+  "pwdExpirationDate": "2025-06-30",
+  "jobOrderStartDate": "2024-07-07",
+  "jobOrderEndDate": "2024-08-08",
+  "sundayAdFirstDate": "2024-07-07",
+  "sundayAdSecondDate": "2024-07-14",
+  "additionalRecruitmentStartDate": "<undefined>",
+  "additionalRecruitmentEndDate": "<undefined>",
+  "noticeOfFilingStartDate": "2024-07-07",
+  "noticeOfFilingEndDate": "2024-08-08",
+  "eta9089FilingDate": "<undefined>",
+  "eta9089AuditDate": "<undefined>",
+  "eta9089CertificationDate": "<undefined>",
+  "eta9089ExpirationDate": "<undefined>",
+  "eta9089DenialDate": "<undefined>",
+  "eta9089ReconsiderationDate": "<undefined>",
+  "eta9089ReconsiderationDeniedDate": "<undefined>",
+  "eta9089BalcaRequestDate": "<undefined>",
+  "i140FilingDate": "<undefined>",
+  "i140ReceiptDate": "<undefined>",
+  "i140ApprovalDate": "<undefined>",
+  "i140DenialDate": "<undefined>",
+  "isProfessionalOccupation": false,
+  "additionalRecruitmentMethods": "<undefined>",
+  "filingWindowOpens": "2024-09-07",
+  "filingWindowCloses": "2025-01-03",
+  "recruitmentWindowCloses": "2024-12-04",
+  "rfiEntries": [],
+  "rfeEntries": []
+ },
+ "calendarPage": [
+  {
+   "id": "case-1-sundayAdFirst-2024-07-07",
+   "title": "1st Sunday ad: Acme",
+   "start": "2024-07-07T04:00:00.000Z",
+   "end": "2024-07-07T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "sundayAdFirst",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -192,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-jobOrderStart-2024-07-07",
+   "title": "Job order start: Acme",
+   "start": "2024-07-07T04:00:00.000Z",
+   "end": "2024-07-07T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "jobOrderStart",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -192,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-noticeOfFilingStart-2024-07-07",
+   "title": "Notice posted: Acme",
+   "start": "2024-07-07T04:00:00.000Z",
+   "end": "2024-07-07T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "noticeOfFilingStart",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -192,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-sundayAdSecond-2024-07-14",
+   "title": "2nd Sunday ad: Acme",
+   "start": "2024-07-14T04:00:00.000Z",
+   "end": "2024-07-14T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "sundayAdSecond",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -185,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-jobOrderEnd-2024-08-08",
+   "title": "Job order end: Acme",
+   "start": "2024-08-08T04:00:00.000Z",
+   "end": "2024-08-08T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "jobOrderEnd",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -160,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-noticeOfFilingEnd-2024-08-08",
+   "title": "Notice end: Acme",
+   "start": "2024-08-08T04:00:00.000Z",
+   "end": "2024-08-08T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "noticeOfFilingEnd",
+   "stage": "recruitment",
+   "isFilingWindow": false,
+   "daysUntil": -160,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-filingWindowCloses-2025-01-03",
+   "title": "ETA window closes: Acme",
+   "start": "2025-01-03T05:00:00.000Z",
+   "end": "2025-01-03T05:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "filingWindowCloses",
+   "stage": "eta9089",
+   "isFilingWindow": true,
+   "daysUntil": -12,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "overdue"
+  },
+  {
+   "id": "case-1-pwdExpires-2025-06-30",
+   "title": "PWD expires: Acme",
+   "start": "2025-06-30T04:00:00.000Z",
+   "end": "2025-06-30T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "pwdExpires",
+   "stage": "pwd",
+   "isFilingWindow": false,
+   "daysUntil": 166,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "eta9089",
+   "urgency": "normal"
+  }
+ ],
+ "google": [
+  {
+   "eventType": "pwd_expiration",
+   "date": "2025-06-30",
+   "caseId": "case-1",
+   "employerName": "Acme",
+   "beneficiaryIdentifier": "J. Doe",
+   "caseNumber": "<undefined>",
+   "internalCaseNumber": "<undefined>",
+   "entryId": "<undefined>",
+   "formatted": {
+    "summary": "PWD expires: Acme",
+    "description": "PWD expires\n\nEmployer: Acme\nBeneficiary: J. Doe\n\nOpen the case in PERM Tracker: https://permtracker.app/cases/case-1",
+    "start": {
+     "date": "2025-06-30"
+    },
+    "end": {
+     "date": "2025-06-30"
+    }
+   }
+  }
+ ]
+}

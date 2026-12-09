@@ -1,0 +1,249 @@
+{
+ "input": {
+  "_id": "case-1",
+  "caseNumber": "<undefined>",
+  "employerName": "Acme",
+  "beneficiaryIdentifier": "J. Doe",
+  "caseBasis": "family",
+  "ebCategory": "<undefined>",
+  "caseStatus": "i130",
+  "progressStatus": "working",
+  "deletedAt": "<undefined>",
+  "pwdExpirationDate": "2025-06-30",
+  "pwdDeterminationDate": "<undefined>",
+  "eta9089FilingDate": "<undefined>",
+  "eta9089CertificationDate": "<undefined>",
+  "eta9089ExpirationDate": "<undefined>",
+  "eta9089DenialDate": "<undefined>",
+  "eta9089ReconsiderationDate": "<undefined>",
+  "eta9089ReconsiderationDeniedDate": "<undefined>",
+  "eta9089BalcaRequestDate": "<undefined>",
+  "i140FilingDate": "<undefined>",
+  "rfiEntries": "<undefined>",
+  "rfeEntries": [
+   {
+    "id": "rfe-2",
+    "receivedDate": "2025-01-05",
+    "responseDueDate": "2025-02-20",
+    "createdAt": 1
+   }
+  ],
+  "sundayAdFirstDate": "<undefined>",
+  "sundayAdSecondDate": "<undefined>",
+  "jobOrderStartDate": "<undefined>",
+  "jobOrderEndDate": "<undefined>",
+  "noticeOfFilingStartDate": "<undefined>",
+  "noticeOfFilingEndDate": "<undefined>",
+  "additionalRecruitmentStartDate": "<undefined>",
+  "additionalRecruitmentEndDate": "<undefined>",
+  "isProfessionalOccupation": "<undefined>",
+  "additionalRecruitmentMethods": "<undefined>",
+  "filingWindowOpens": "<undefined>",
+  "filingWindowCloses": "<undefined>",
+  "recruitmentWindowCloses": "<undefined>"
+ },
+ "active": {
+  "pwd_expiration": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "filing_window_opens": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "filing_window_closes": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "recruitment_window_closes": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "job_order_start_deadline": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "notice_of_filing_start_deadline": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "first_sunday_ad_deadline": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "second_sunday_ad_deadline": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "i140_filing_deadline": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "rfi_due": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "rfe_due": {
+   "isActive": true
+  },
+  "denial_review_due": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  },
+  "balca_request_due": {
+   "isActive": false,
+   "supersededReason": "A family-based case has no labor certification or I-140"
+  }
+ },
+ "activeTypes": [
+  "rfe_due"
+ ],
+ "central": [
+  {
+   "type": "rfe_due",
+   "label": "RFE response due",
+   "date": "2025-02-20",
+   "daysUntil": 36,
+   "timezoneRule": "local",
+   "entryId": "rfe-2"
+  }
+ ],
+ "reminders": [
+  {
+   "type": "rfe_due",
+   "label": "RFE response due",
+   "date": "2025-02-20",
+   "daysUntil": 36,
+   "timezoneRule": "local",
+   "entryId": "rfe-2",
+   "title": "RFE response due in 36 days",
+   "name": "RFE response due",
+   "digestName": "RFE response due",
+   "message": "RFE response for J. Doe at Acme is due on February 20, 2025."
+  }
+ ],
+ "dashboard": [
+  {
+   "type": "rfe_due",
+   "label": "RFE response due",
+   "date": "2025-02-20",
+   "daysUntil": 36
+  }
+ ],
+ "calendar": [
+  {
+   "id": "case-1-i130Filed-2024-08-01",
+   "title": "I-130 filed: Acme",
+   "start": "2024-08-01T04:00:00.000Z",
+   "end": "2024-08-01T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "i130Filed",
+   "stage": "i130",
+   "isFilingWindow": false,
+   "daysUntil": -167,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "i130",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-rfeDue-2025-02-20",
+   "title": "RFE due: Acme",
+   "start": "2025-02-20T05:00:00.000Z",
+   "end": "2025-02-20T05:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "rfeDue",
+   "stage": "rfe",
+   "isFilingWindow": false,
+   "daysUntil": 36,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "i130",
+   "urgency": "normal"
+  }
+ ],
+ "calendarRow": {
+  "id": "case-1",
+  "employerName": "Acme",
+  "beneficiaryIdentifier": "J. Doe",
+  "positionTitle": "Engineer",
+  "caseStatus": "i130",
+  "progressStatus": "working",
+  "caseBasis": "family",
+  "ebCategory": "<undefined>",
+  "i140FilingDate": "<undefined>",
+  "i140ReceiptDate": "<undefined>",
+  "i140ApprovalDate": "<undefined>",
+  "i140DenialDate": "<undefined>",
+  "isProfessionalOccupation": false,
+  "additionalRecruitmentMethods": [],
+  "i130FilingDate": "2024-08-01",
+  "rfiEntries": [],
+  "rfeEntries": [
+   {
+    "id": "rfe-2",
+    "receivedDate": "2025-01-05",
+    "responseDueDate": "2025-02-20",
+    "createdAt": 1
+   }
+  ]
+ },
+ "calendarPage": [
+  {
+   "id": "case-1-i130Filed-2024-08-01",
+   "title": "I-130 filed: Acme",
+   "start": "2024-08-01T04:00:00.000Z",
+   "end": "2024-08-01T04:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "i130Filed",
+   "stage": "i130",
+   "isFilingWindow": false,
+   "daysUntil": -167,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "i130",
+   "urgency": "done"
+  },
+  {
+   "id": "case-1-rfeDue-2025-02-20",
+   "title": "RFE due: Acme",
+   "start": "2025-02-20T05:00:00.000Z",
+   "end": "2025-02-20T05:00:00.000Z",
+   "allDay": true,
+   "caseId": "case-1",
+   "deadlineType": "rfeDue",
+   "stage": "rfe",
+   "isFilingWindow": false,
+   "daysUntil": 36,
+   "employerName": "Acme",
+   "positionTitle": "Engineer",
+   "caseStatus": "i130",
+   "urgency": "normal"
+  }
+ ],
+ "google": [
+  {
+   "eventType": "rfe_due",
+   "date": "2025-02-20",
+   "caseId": "case-1",
+   "employerName": "Acme",
+   "beneficiaryIdentifier": "J. Doe",
+   "caseNumber": "<undefined>",
+   "internalCaseNumber": "<undefined>",
+   "entryId": "rfe-2",
+   "formatted": {
+    "summary": "RFE response due: Acme",
+    "description": "RFE response due\n\nEmployer: Acme\nBeneficiary: J. Doe\nRFE entry ID: rfe-2\n\nOpen the case in PERM Tracker: https://permtracker.app/cases/case-1",
+    "start": {
+     "date": "2025-02-20"
+    },
+    "end": {
+     "date": "2025-02-20"
+    }
+   }
+  }
+ ]
+}
