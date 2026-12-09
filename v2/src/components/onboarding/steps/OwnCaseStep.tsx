@@ -5,6 +5,7 @@ import { api } from "@convex/_generated/api";
 import { RoadNumberForm } from "@/components/dashboard/RoadNumberForm";
 import { handleOperationError } from "@/lib/errors";
 import { toast } from "@/lib/toast";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 /**
  * Setup for the person a case is about: one box for any number from their own case (a PERM case, a wage request or a
@@ -35,8 +36,10 @@ export function OwnCaseStep() {
     <div className="flex flex-col items-center px-2">
       <h2 className="mb-1 text-center font-heading text-2xl font-bold sm:text-3xl">Add your case</h2>{" "}
       <p className="mb-6 max-w-md text-center text-base text-muted-foreground">
-        Any number from your case: your PERM case (G-100-…), your wage request (P-100-…) or a USCIS receipt from your
-        I-797 notice. Add one now, and the rest any time from your home.
+        <KeepWhole>
+          {"Any number from your case: your PERM case (G-100-…), your wage request (P-100-…) or a USCIS receipt " +
+            "from your I-797 notice. Add one now, and the rest any time from your home."}
+        </KeepWhole>
       </p>{" "}
       <RoadNumberForm
         submitLabel="Add my case"
