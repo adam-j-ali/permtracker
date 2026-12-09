@@ -32,6 +32,7 @@ import {
   type ListPlan,
 } from "./plan";
 import { EMPTY_QUERY, STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
+import { LocalDeadlineError } from "@/lib/db/localReads";
 
 type Arg = string | number;
 export type Reader = (sql: string, args: Arg[], table: IndexTable) => Promise<Record<string, unknown>[]>;
@@ -325,6 +326,23 @@ export async function chipCountsOf(q: SearchQuery, field: FacetField, read: Read
     }
   }
   return facetsOf(q, field, read);
+}
+
+/**
+ * How long a chip count may read before the chips show uncounted. A count is a read the page lives without: held to
+ * the full 20 s deadline, a slow one kept a local read slot busy while page reads queued behind it (Dec 9 2026: 415
+ * timed-out searches in a day, most of them chip counts).
+ */
+export const CHIP_COUNT_BUDGET_MS = 6000;
+
+/** chipCountsOf, with a count past its budget answered as uncounted (null); any other failure still throws. */
+export async function chipCountsWithin(q: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[] | null> {
+  try {
+    return await chipCountsOf(q, field, read);
+  } catch (e) {
+    if (e instanceof LocalDeadlineError) return null;
+    throw e;
+  }
 }
 
 /** How many cases each value of `field` holds, within every other filter, over every table the search reads. */

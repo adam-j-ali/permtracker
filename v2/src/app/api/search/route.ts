@@ -5,7 +5,7 @@ import { rows } from "@/lib/db/client";
 import { listPagingRefusal, takeListPage } from "@/lib/net/deepPaging";
 import { PRESETS, type Preset } from "@/lib/search/compare";
 import { caseOf } from "@/lib/search/caseOf";
-import { chipCountsOf, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
+import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import { GRAINS, type Grain } from "@/lib/search/periods";
 import { FACET_FIELDS, type FacetField, type Lens } from "@/lib/search/plan";
@@ -39,8 +39,11 @@ const bad = (error: string) => NextResponse.json({ error }, { status: 400, heade
 
 /** The site's database client: statements naming the case index go to its own database, names withheld are masked. */
 const read: Reader = (sql, args) => rows(sql, args);
+/** The chip counts' reader: a shorter deadline, so a slow count frees its read slot early (chipCountsWithin). */
+const countRead: Reader = (sql, args) => rows(sql, args, { deadlineMs: CHIP_COUNT_BUDGET_MS });
 
 const CACHE = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" };
+const SHORT_CACHE = { "Cache-Control": "public, s-maxage=60" };
 
 const OCCUPATION_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}[a-z0-9]$/;
 
@@ -110,8 +113,9 @@ export async function GET(request: Request): Promise<NextResponse> {
       if (!(FACET_FIELDS as readonly string[]).includes(field)) {
         return bad(`"${field ?? ""}" isn't a filter that has counts: ${FACET_FIELDS.join(", ")}`);
       }
-      const values = await chipCountsOf(query, field, read);
-      return NextResponse.json({ values, refused }, { headers: CACHE });
+      const values = await chipCountsWithin(query, field, countRead);
+      // Uncounted chips may be a busy minute: kept a minute, so the counts come back once the server is quiet.
+      return NextResponse.json({ values, refused }, { headers: values === null ? SHORT_CACHE : CACHE });
     }
     if (view === "compare") {
       const preset = (p.get("preset") ?? "previous") as Preset;

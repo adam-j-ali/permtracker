@@ -422,3 +422,18 @@ describe("chip counts for a common word (Dec 8 2026)", () => {
     expect(checks.every((s) => s.endsWith(`LIMIT ${BROAD_WORDS + 1})`))).toBe(true);
   });
 });
+
+describe("chipCountsWithin", () => {
+  it("shows the chips uncounted when a count runs past its budget, and lets any other failure through", async () => {
+    const { chipCountsWithin } = await import("../engine");
+    const { LocalDeadlineError } = await import("@/lib/db/localReads");
+    const slow: Reader = async () => {
+      throw new LocalDeadlineError("database query deadline (6000ms, local read ran 6.0 s after waiting 0.0 s): SELECT ...");
+    };
+    expect(await chipCountsWithin(q({ programs: ["lca"] }), "status_group", slow)).toBeNull();
+    const broken: Reader = async () => {
+      throw new Error("no such table: lca_search");
+    };
+    await expect(chipCountsWithin(q({ programs: ["lca"] }), "status_group", broken)).rejects.toThrow("no such table");
+  });
+});

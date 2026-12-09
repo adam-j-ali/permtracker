@@ -271,6 +271,8 @@ async function withDeadline<T>(
  */
 export interface RowsOptions {
   withheld?: "mask" | "drop";
+  /** A shorter deadline for a read the page can live without (a local read only; sqld's stays QUERY_DEADLINE_MS). */
+  deadlineMs?: number;
 }
 
 const warnedLocal = new Set<string>();
@@ -280,11 +282,11 @@ const warnedLocal = new Set<string>();
  * through sqld. A read past its deadline throws; any other local failure is logged once per kind and the read goes
  * through sqld, so a problem with the file costs speed, never a page.
  */
-async function localRows(home: DatabaseHome, sql: string, args: unknown[]): Promise<Record<string, unknown>[] | null> {
+async function localRows(home: DatabaseHome, sql: string, args: unknown[], deadlineMs = QUERY_DEADLINE_MS): Promise<Record<string, unknown>[] | null> {
   const path = localPathFor(home);
   if (!path) return null;
   try {
-    return objectsOf(await localRead(path, sql, args, QUERY_DEADLINE_MS));
+    return objectsOf(await localRead(path, sql, args, Math.min(deadlineMs, QUERY_DEADLINE_MS)));
   } catch (e) {
     if (e instanceof LocalDeadlineError) throw e;
     const why = String((e as Error)?.message ?? e).slice(0, 160);
@@ -340,7 +342,7 @@ async function readRows<T>(
   // asked by its neutral slug reads the real record.
   const prepared = prepareStatement(sql, args);
   const home = homeOf(prepared.sql);
-  const raw = (await localRows(home, prepared.sql, prepared.args)) ?? (await httpRows(home, prepared.sql, prepared.args, sql));
+  const raw = (await localRows(home, prepared.sql, prepared.args, opts.deadlineMs)) ?? (await httpRows(home, prepared.sql, prepared.args, sql));
   const out = raw.map((r) => {
     const o: Record<string, unknown> = {};
     for (const [c, v] of Object.entries(r)) {
