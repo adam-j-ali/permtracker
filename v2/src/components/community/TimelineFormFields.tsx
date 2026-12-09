@@ -444,22 +444,44 @@ function Rfe({ uid, form, set }: { uid: string; form: TimelineInput; set: Set })
   );
 }
 
+/**
+ * Premium or regular, asked as a question (Dec 8 2026): one tick box saved a regular I-140 as "didn't say", so not one
+ * of 98 PERM-based reports said regular. The answer is `premium` (true, false, null for not sure); the request's day
+ * shows only with premium.
+ */
+const PREMIUM_CHOICES: { label: string; value: boolean | null }[] = [
+  { label: "Premium", value: true },
+  { label: "Regular, no premium", value: false },
+  { label: "Not sure", value: null },
+];
+
 function Premium({ uid, form, set }: { uid: string; form: TimelineInput; set: Set }) {
+  const q = `${uid}-premium-q`;
   return (
     <>
-    <label className="flex min-h-11 items-center gap-3 text-base sm:col-span-2">
-      <input
-        type="checkbox"
-        className="size-5 shrink-0 accent-primary"
-        checked={form.premium === true}
-        onChange={(e) => {
-          set("premium", e.target.checked ? true : null);
-          // The request day means nothing without premium.
-          if (!e.target.checked) set("premiumOn", null);
-        }}
-      />
-      <span><KeepWhole>{"The I-140 had premium processing"}</KeepWhole></span>
-    </label>{" "}
+    <div role="radiogroup" aria-labelledby={q} className="sm:col-span-2">
+      <p id={q} className="text-base font-semibold">
+        <KeepWhole>{"Did the I-140 have premium processing?"}</KeepWhole>
+      </p>{" "}
+      <div className="mt-1 flex flex-wrap gap-x-5">
+        {PREMIUM_CHOICES.map((c) => (
+          <label key={c.label} className="flex min-h-11 items-center gap-2 text-base">
+            <input
+              type="radio"
+              name={`${uid}-premium`}
+              className="size-5 shrink-0 accent-primary"
+              checked={(form.premium ?? null) === c.value}
+              onChange={() => {
+                set("premium", c.value);
+                // The request day means nothing without premium.
+                if (c.value !== true) set("premiumOn", null);
+              }}
+            />{" "}
+            {c.label}
+          </label>
+        ))}
+      </div>
+    </div>{" "}
     {form.premium === true ? <DetailDate uid={uid} id="premiumOn" form={form} set={set} /> : null}
     </>
   );

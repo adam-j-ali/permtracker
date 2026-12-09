@@ -114,12 +114,25 @@ describe("the details and what you did", () => {
     expect(screen.getByLabelText("Green card arrived in the mail")).toBeTruthy();
   });
 
-  it("asks the premium request's day only once premium is ticked", () => {
+  it("asks the premium request's day only once premium is picked", () => {
     render(<Form variant="case" />);
     expect(screen.queryByLabelText("Premium processing requested, if it was after filing")).toBeNull();
-    fireEvent.click(screen.getByLabelText("The I-140 had premium processing"));
+    fireEvent.click(screen.getByLabelText("Premium"));
     fireEvent.change(screen.getByLabelText("Premium processing requested, if it was after filing"), { target: { value: "2025-12-01" } });
     expect(last.premiumOn).toBe("2025-12-01");
+  });
+
+  it("asks premium or regular as a question, so a regular I-140 is saved as one, never as unsaid", () => {
+    // Dec 8 2026: one tick box saved "regular" as "didn't say", and not one of 98 PERM-based reports said regular.
+    render(<Form variant="case" />);
+    const q = screen.getByRole("radiogroup", { name: "Did the I-140 have premium processing?" });
+    fireEvent.click(within(q).getByLabelText("Regular, no premium"));
+    expect(last.premium).toBe(false);
+    expect(last.premiumOn).toBeNull();
+    fireEvent.click(within(q).getByLabelText("Not sure"));
+    expect(last.premium).toBeNull();
+    fireEvent.click(within(q).getByLabelText("Premium"));
+    expect(last.premium).toBe(true);
   });
 });
 
