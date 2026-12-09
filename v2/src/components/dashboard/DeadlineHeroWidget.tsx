@@ -139,7 +139,8 @@ export function DeadlineHeroLoadingSkeleton(): ReactNode {
   );
 }
 
-export default function DeadlineHeroWidget(): ReactNode {
+/** `hideWhenEmpty`: the waiting side's dashboard shows the list only when the person's road has a deadline. */
+export default function DeadlineHeroWidget({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean } = {}): ReactNode {
   const { isSigningOut } = useAuthContext();
   const data = useQuery(api.dashboard.getDeadlines, isSigningOut ? "skip" : undefined);
   // The dashboard reads the summary with these arguments too, so this shares
@@ -149,6 +150,7 @@ export default function DeadlineHeroWidget(): ReactNode {
   if (data === undefined) return <DeadlineHeroLoadingSkeleton />;
 
   const total = data.overdue.length + data.thisWeek.length + data.thisMonth.length + data.later.length;
+  if (hideWhenEmpty && total === 0) return null;
   const openCases = openCaseCount(summary);
   const noCases = total === 0 && openCases === 0;
 

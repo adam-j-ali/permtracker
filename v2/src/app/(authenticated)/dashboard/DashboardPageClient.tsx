@@ -137,7 +137,13 @@ export function DashboardPageClient() {
       {/* Someone waiting on their own case sees their green card first; someone managing cases, the deadlines. */}
       {profile === undefined
         ? null
-        : dashboardOrder(setupSide ?? sideOf(profile)).map((part) => <Fragment key={part}>{PARTS[part]}</Fragment>)}
+        : (() => {
+            const side = setupSide ?? sideOf(profile);
+            // The waiting side's deadline list shows only when the road has a deadline.
+            return dashboardOrder(side).map((part) => (
+              <Fragment key={part}>{part === "deadlines" && side === "waiting" ? <DeadlineHeroWidget hideWhenEmpty /> : PARTS[part]}</Fragment>
+            ));
+          })()}
     </div>
   );
 }

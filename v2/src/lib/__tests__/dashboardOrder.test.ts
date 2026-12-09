@@ -18,12 +18,17 @@ describe("dashboardOrder", () => {
     expect(dashboardOrder("managing")[0]).toBe("deadlines");
   });
 
-  it("shows every part to both sides, each once, the home and the add-a-receipt box only to the waiting side", () => {
+  it("gives each side its own parts once: the home and the add-a-receipt box to the waiting side, the stage counts and recent activity to the managing side", () => {
     const waiting = dashboardOrder("waiting");
     const managing = dashboardOrder("managing");
-    expect([...waiting].filter((p) => p !== "addReceipt" && p !== "home").sort()).toEqual([...managing].sort());
+    expect(waiting).not.toContain("summary");
+    expect(waiting).not.toContain("activity");
+    expect(managing).toEqual(expect.arrayContaining(["summary", "activity"]));
     expect(managing).not.toContain("addReceipt");
     expect(managing).not.toContain("home");
+    expect([...waiting].filter((p) => p !== "addReceipt" && p !== "home").sort()).toEqual(
+      [...managing].filter((p) => p !== "summary" && p !== "activity").sort(),
+    );
     expect(new Set(waiting).size).toBe(waiting.length);
   });
 });
