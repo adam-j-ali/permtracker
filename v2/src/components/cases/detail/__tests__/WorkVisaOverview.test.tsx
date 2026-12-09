@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+
+import { tabsHiddenFor } from "../CaseDetailTabs";
+import { WorkVisaOverview, whenInWords } from "../WorkVisaOverview";
+
+// Dates worked by hand from calculators/h1b.ts and h2.ts (the same cases as workVisaDeadlines.test.ts).
+
+describe("an H-1B case's overview", () => {
+  it("puts what's ahead first, soonest first, with the day and how far off it is", () => {
+    render(
+      <WorkVisaOverview
+        caseId="c1"
+        kind="h1b"
+        today="2027-01-15"
+        caseData={{ lcaStartDate: "2027-10-01", h1bStartDate: "2027-10-01", h1bEndDate: "2030-09-30", lcaCaseNumber: "I-200-26001-123456" }}
+      />,
+    );
+    const ahead = screen.getByRole("region", { name: "What's ahead on this H-1B case" });
+    const rows = within(ahead).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows[0]).toBe("LCA filing opens Apr 1, 2027 in 76 days");
+    expect(rows).toHaveLength(4);
+    expect(rows[3]).toContain("H-1B stay ends Sep 30, 2030");
+  });
+
+  it("shows what the case holds, each line a link to its box in the form", () => {
+    render(<WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456" }} />);
+    expect(screen.getByRole("link", { name: "Change LCA case number" })).toHaveAttribute("href", "/cases/c1/edit?field=lcaCaseNumber");
+    expect(screen.getByRole("link", { name: "Add H-1B start" })).toHaveAttribute("href", "/cases/c1/edit?field=h1bStartDate");
+  });
+
+  it("says how to start when nothing is ahead yet", () => {
+    render(<WorkVisaOverview caseId="c1" kind="h2b" today="2027-01-15" caseData={{}} />);
+    expect(screen.getByText(/Nothing ahead yet/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add the dates" })).toHaveAttribute("href", "/cases/c1/edit?field=h2DateOfNeed");
+  });
+});
+
+describe("how far off a date is", () => {
+  it("reads a passed opening as open now, and other passed days as days ago", () => {
+    expect(whenInWords({ type: "h1b_petition_filing_opens", daysUntil: -30 })).toBe("open now");
+    expect(whenInWords({ type: "h1b_stay_ends", daysUntil: -2 })).toBe("2 days ago");
+    expect(whenInWords({ type: "h1b_stay_ends", daysUntil: 0 })).toBe("today");
+    expect(whenInWords({ type: "h1b_stay_ends", daysUntil: 1 })).toBe("tomorrow");
+  });
+});
+
+describe("the case page's tabs", () => {
+  it("leave out every green card tab for an H-1B or H-2 case, and keep a green card case's as they were", () => {
+    expect(tabsHiddenFor("perm", "h1b")).toEqual(["recruitment", "eta9089", "i140", "greenCard"]);
+    expect(tabsHiddenFor("perm", "h2a")).toEqual(["recruitment", "eta9089", "i140", "greenCard"]);
+    expect(tabsHiddenFor("perm")).toBeUndefined();
+    expect(tabsHiddenFor("perm", "green-card")).toBeUndefined();
+  });
+});

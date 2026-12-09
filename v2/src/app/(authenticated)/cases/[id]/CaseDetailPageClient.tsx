@@ -55,7 +55,8 @@ import { validateDocumentFile } from "@/lib/documents/validation";
 import { useDerivedDates } from "@/hooks/useDerivedDates";
 import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { caseRoadOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
+import { caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
+import { WorkVisaOverview } from "@/components/cases/detail/WorkVisaOverview";
 import { readerToday } from "@/lib/readerToday";
 import type { CaseDetailData } from "@/components/cases/detail/case-detail-types";
 import { formatCompactDate } from "@/components/cases/case-card.utils";
@@ -494,12 +495,14 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // A family case has no PERM tabs, and a case whose category needs no labor certification only its I-140's, so an
   // address naming a tab the case doesn't have opens the overview.
   const road = caseRoadOf(caseData);
+  // An H-1B or H-2 case (convex/lib/perm/workVisa.ts) has its own overview and none of the green card's tabs.
+  const kind = caseTypeOf(caseData);
   // Someone waiting on their own green card reads and edits their own case here (MyCaseDetails), titled as theirs;
   // the recruitment and filing tabs are the employer's work and stay with the case manager's side.
   const mine = onboardingSide === "waiting" && caseData.isSample !== true;
   const hiddenTabs: readonly TabId[] | undefined = mine
     ? ["recruitment", "eta9089", "i140", "greenCard"]
-    : tabsHiddenFor(road);
+    : tabsHiddenFor(road, kind);
   const [activeTab, setActiveTabState] = useState<TabId>(
     isTabId(tabInAddress) && !hiddenTabs?.includes(tabInAddress) ? tabInAddress : "overview",
   );
@@ -654,8 +657,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
               </span>
             )
           ) : null}
-          <CaseStageBadge stage={caseData.caseStatus} />
-          <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} />
+          {kind !== "green-card" ? null : (
+            <>
+              <CaseStageBadge stage={caseData.caseStatus} />
+              <ProgressStatusBadge status={shownStatus.progressStatus} waitingDaysLeft={shownStatus.waitingDaysLeft} />
+            </>
+          )}
           {caseData.liveStatus ? <LiveStatusChip status={caseData.liveStatus} /> : null}
           {isProfessionalOccupation ? (
             <Badge className="font-normal" title="Professional occupation: the extra recruitment steps apply">
@@ -669,7 +676,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           ) : null}
         </div>
 
-        {!isClosed && !mine ? (
+        {!isClosed && !mine && kind === "green-card" ? (
           <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} road={road} />
         ) : null}
       </header>
@@ -685,7 +692,9 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
         className={mine ? "[--folder:var(--background)] [&_.section-tab-content]:border-x-0! [&_.section-tab-content]:border-b-0! [&_.section-tab-content]:bg-transparent! [&_.section-tab-content]:px-0! [&_.section-tab-content]:pb-0!" : undefined}
       >
         <TabPanel id="overview" activeTab={activeTab}>
-          {mine ? (
+          {kind !== "green-card" ? (
+            <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} />
+          ) : mine ? (
             <div className="space-y-10">
               <MyCaseDetails caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} />
               {road === "perm" ? <CaseEstimateSection caseData={caseData} /> : null}

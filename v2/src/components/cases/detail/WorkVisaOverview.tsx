@@ -1,0 +1,131 @@
+"use client";
+
+/**
+ * An H-1B or H-2 case's overview: what's ahead first (each filing window, the stay's end, the limit on time in
+ * status, from convex/lib/perm/deadlines/workVisaDeadlines.ts), then what the case holds, each line a link to its box
+ * in the case form. Shown in place of the green card overview for a case of those kinds (WORK_VISA_CASES_OPEN).
+ */
+
+import Link from "next/link";
+
+import { keepWhole } from "@/components/ui/keep-whole";
+import { buildEditUrl } from "@/lib/cases/editDeepLinks";
+import {
+  CASE_TYPE_LABELS,
+  WORK_VISA_FIELD_LABELS,
+  workVisaDeadlines,
+  type CaseType,
+  type WorkVisaDeadline,
+  type WorkVisaDeadlineCase,
+  type WorkVisaTextField,
+} from "@/lib/perm";
+import { fmtISODate } from "./case-detail-utils";
+
+type Field = WorkVisaTextField | "h1bRecapturedDays";
+
+const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: Field[] }[]> = {
+  h1b: [
+    { title: "The LCA", fields: ["lcaCaseNumber", "lcaFilingDate", "lcaCertificationDate", "lcaStartDate", "lcaEndDate"] },
+    { title: "The H-1B petition", fields: ["h1bReceiptNumber", "h1bFilingDate", "h1bApprovalDate", "h1bStartDate", "h1bEndDate"] },
+    { title: "The six years", fields: ["h1bFirstStatusDate", "h1bRecapturedDays"] },
+  ],
+  h2a: [
+    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2JobOrderDate", "h2ApplicationDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
+    { title: "The H-2A petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2FirstStatusDate"] },
+  ],
+  h2b: [
+    { title: "The labor certification", fields: ["h2CaseNumber", "h2DateOfNeed", "h2EndDate", "h2ApplicationDate", "h2RecruitmentReportDue", "h2CertificationDate"] },
+    { title: "The H-2B petition", fields: ["h2ReceiptNumber", "h2PetitionFilingDate", "h2PetitionApprovalDate", "h2FirstStatusDate"] },
+  ],
+};
+
+/** How far off a date is, in words; an opening that has passed is open now. */
+export function whenInWords(d: Pick<WorkVisaDeadline, "type" | "daysUntil">): string {
+  const n = d.daysUntil;
+  if (n === 0) return "today";
+  if (n === 1) return "tomorrow";
+  if (n > 1) return `in ${n} days`;
+  if (d.type.endsWith("_opens")) return "open now";
+  return n === -1 ? "yesterday" : `${-n} days ago`;
+}
+
+function shown(c: WorkVisaDeadlineCase, field: Field): string | null {
+  if (field === "h1bRecapturedDays") return typeof c.h1bRecapturedDays === "number" ? `${c.h1bRecapturedDays} days` : null;
+  const value = c[field];
+  if (!value) return null;
+  return field.endsWith("Date") || field === "h2DateOfNeed" || field === "h2RecruitmentReportDue" ? fmtISODate(value) : value;
+}
+
+export interface WorkVisaOverviewProps {
+  caseId: string;
+  kind: Exclude<CaseType, "green-card">;
+  caseData: WorkVisaDeadlineCase;
+  /** The reader's day, YYYY-MM-DD. */
+  today: string;
+}
+
+export function WorkVisaOverview({ caseId, kind, caseData, today }: WorkVisaOverviewProps) {
+  const ahead = workVisaDeadlines({ ...caseData, caseType: kind }, today);
+  const name = CASE_TYPE_LABELS[kind];
+
+  return (
+    <div className="space-y-6">
+      <section aria-labelledby="work-visa-ahead" className="object p-4 sm:p-6">
+        <h2 id="work-visa-ahead" className="font-heading text-xl font-bold">
+          {keepWhole(`What's ahead on this ${name} case`)}
+        </h2>{" "}
+        {ahead.length === 0 ? (
+          <p className="mt-3 text-soft">
+            {keepWhole("Nothing ahead yet. Add the case's dates and each filing window, end date and limit shows here.")}{" "}
+            <Link className="link" href={buildEditUrl(caseId, kind === "h1b" ? "lcaStartDate" : "h2DateOfNeed")}>
+              Add the dates
+            </Link>
+          </p>
+        ) : (
+          <ol className="mt-3 divide-y-2 divide-border">
+            {ahead.map((d) => (
+              <li key={d.type} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
+                <span className="font-semibold">{keepWhole(d.label)}</span>{" "}
+                <span className="text-right">
+                  <span className="font-mono">{fmtISODate(d.date)}</span>{" "}
+                  <span className="text-sm text-soft">{whenInWords(d)}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>{" "}
+      <section aria-labelledby="work-visa-holds" className="object p-4 sm:p-6">
+        <h2 id="work-visa-holds" className="font-heading text-xl font-bold">
+          What the case holds
+        </h2>{" "}
+        <div className="mt-4 grid grid-cols-1 gap-6 [&>*]:min-w-0 md:grid-cols-2">
+          {GROUPS[kind].map((group) => (
+            <div key={group.title}>
+              <h3 className="font-heading text-base font-semibold">{keepWhole(group.title)}</h3>{" "}
+              <dl className="mt-2 divide-y divide-border">
+                {group.fields.map((field) => {
+                  const value = shown(caseData, field);
+                  return (
+                    <div key={field} className="flex items-center justify-between gap-4">
+                      <dt className="text-sm">{keepWhole(WORK_VISA_FIELD_LABELS[field])}</dt>{" "}
+                      <dd className="text-right">
+                        <Link
+                          className="link inline-flex min-h-11 items-center font-mono text-sm"
+                          href={buildEditUrl(caseId, field)}
+                          aria-label={`${value ? "Change" : "Add"} ${WORK_VISA_FIELD_LABELS[field]}`}
+                        >
+                          {value ?? "Add"}
+                        </Link>
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

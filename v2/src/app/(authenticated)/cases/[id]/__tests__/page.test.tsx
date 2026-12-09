@@ -1100,3 +1100,20 @@ describe("CaseDetailPage - Error Handling", () => {
     consoleSpy.mockRestore();
   });
 });
+
+describe("CaseDetailPage - an H-1B or H-2 case", () => {
+  beforeEach(resetMocks);
+
+  it("opens on its own overview, with none of the green card's tabs or its PERM stage", async () => {
+    mockCaseData.mockReturnValue(createMockCaseData({ caseType: "h1b", lcaStartDate: "2099-10-01" }));
+
+    await renderPageAndWait("test-id");
+
+    expect(screen.getByRole("heading", { level: 2, name: "What's ahead on this H-1B case" })).toBeInTheDocument();
+    expect(screen.queryByTestId("overview-tab")).toBeNull();
+    for (const tab of ["Recruitment", "ETA 9089", "I-140", "Green card"]) {
+      expect(screen.queryByRole("tab", { name: new RegExp(`^${tab}`) })).toBeNull();
+    }
+    expect(screen.queryByTestId("case-stage-badge")).toBeNull();
+  });
+});
