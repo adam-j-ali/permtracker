@@ -1,7 +1,9 @@
 import { Fragment } from "react";
 import Link from "next/link";
+import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
 import { HOME_WIDTH } from "@/components/home/homeWidth";
 import { getOfficialHeadlines, type OfficialHeadline } from "@/lib/db/officialHeadlines";
 import { getVisaBulletins } from "@/lib/db/publicData";
@@ -44,17 +46,59 @@ export function bandCards(
   ].filter((c): c is BandCard => c !== null);
 }
 
-/** Each stop's name on the road. */
-export const STOP: Record<string, { name: string }> = {
-  h1b: { name: "H-1B" },
-  pwd: { name: "Wage request" },
-  perm: { name: "PERM" },
-  i140: { name: "I-140" },
-  bulletin: { name: "Visa bulletin" },
-  i485: { name: "I-485" },
-  consular: { name: "Consulate" },
-  "uscis-day": { name: "USCIS today" },
+/** Each stop's name on the road, and the question people ask most about it, which its figure answers. */
+export const STOP: Record<string, { name: string; question: string }> = {
+  h1b: { name: "H-1B", question: "How long does USCIS take to decide an H-1B petition?" },
+  pwd: { name: "Wage request", question: "How long is DOL taking to issue a wage determination?" },
+  perm: { name: "PERM", question: "How long is a PERM case taking now?" },
+  i140: { name: "I-140", question: "How long does USCIS take to decide an I-140?" },
+  bulletin: { name: "Visa bulletin", question: "Did the employment dates move this month?" },
+  i485: { name: "I-485", question: "How many employment I-485s is USCIS holding?" },
+  consular: { name: "Consulate", question: "Are consulates scheduling employment interviews on time?" },
+  "uscis-day": { name: "USCIS today", question: "How many USCIS cases moved on the newest day?" },
 };
+
+type Trend = NonNullable<OfficialHeadline["trend"]>;
+
+/** A stop's figure as the answer to its question: PERM answers with its median wait, the wage request with DOL's. */
+export function stopAnswer(card: BandCard): { value: string; label: string; trend?: Trend } {
+  if (card.key === "perm" && card.h.wait) return card.h.wait;
+  if (card.key === "pwd" && card.h.span) return { value: card.h.span.value, label: card.h.span.name, trend: card.h.trend };
+  return { value: card.h.value, label: card.h.label, trend: card.h.trend };
+}
+
+/** How the trend moved, first point to last, in words and as good, bad or about the same for a person waiting. */
+export function trendWords(t: Trend): { words: string; tone: "good" | "bad" | "flat" } {
+  const first = t.points[0]!;
+  const last = t.points.at(-1)!;
+  // The span the line covers, said exactly: thirteen months is a year, nine quarters two years.
+  const steps = t.points.length - 1;
+  const months = t.per === "quarter" ? steps * 3 : steps;
+  const span = months === 12 ? "a year" : months === 24 ? "two years" : `${months} months`;
+  const change = first > 0 ? (last - first) / first : 0;
+  if (Math.abs(change) < 0.02) return { words: `About the same as ${span} ago`, tone: "flat" };
+  const pct = `${Math.round(Math.abs(change) * 100)}%`;
+  const up = change > 0;
+  const good = t.goodWhen === "down" ? !up : up;
+  return { words: `${up ? "Up" : "Down"} ${pct} from ${span} ago`, tone: good ? "good" : "bad" };
+}
+
+// Colours measured against the ink panel in both themes (globals.css: --primary-on-ink, --data-bad-on-ink).
+const TONE = { good: "text-primary-on-ink", bad: "text-data-bad-on-ink", flat: "opacity-80" } as const;
+
+/** The trend as a small line, scaled to its own range; its meaning is said in words beside it. */
+function Sparkline({ t, tone }: { t: Trend; tone: keyof typeof TONE }) {
+  const lo = Math.min(...t.points);
+  const hi = Math.max(...t.points);
+  const span = hi - lo || 1;
+  const step = 100 / Math.max(1, t.points.length - 1);
+  const d = t.points.map((v, i) => `${(i * step).toFixed(1)},${(30 - ((v - lo) / span) * 26).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" className={cn("h-8 w-full", TONE[tone])}>
+      <polyline points={d} fill="none" stroke="currentColor" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 /** The roads beside the main one, named once in a sentence under it; every other page is in the menu and search. */
 const BESIDE = [
@@ -65,35 +109,58 @@ const BESIDE = [
 ] as const;
 
 /**
- * One stop on the road: its name and what the figure counts on the left, the figure itself large on the right, its
- * date and whose figure it is under that. The whole row opens the step's page; the line runs through its marker.
+ * One stop on the road: its name and its question on one side of the line, the answer on the other in an ink tile
+ * that reads as a button, with its trend and its date. On a wide screen the stops alternate sides of a centred line;
+ * on a phone the line runs down the left. The whole row opens the step's page.
  */
-function RoadStop({ card }: { card: BandCard }) {
-  const name = STOP[card.key]?.name ?? card.h.label;
+function RoadStop({ card, flip }: { card: BandCard; flip: boolean }) {
+  const stop = STOP[card.key] ?? { name: card.h.label, question: "" };
+  const answer = stopAnswer(card);
+  const moved = answer.trend ? trendWords(answer.trend) : null;
   const whose = card.h.kind === "official" ? "the agency's figure" : "our daily count";
   return (
-    <li className="relative">
+    <li>
       <Link
         href={card.h.href}
-        className="group relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 py-4 outline-offset-4 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-6 sm:py-5"
+        className="group grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 gap-y-3 py-5 outline-offset-4 md:grid-cols-[minmax(0,1fr)_2.25rem_minmax(0,1fr)] md:items-center md:gap-x-8"
       >
-        {/* The stop's marker on the line: an ink square, filled with the information blue while pointed at. */}
+        {/* The stop's marker on the line: an ink square, filled with the action's lime while pointed at. */}
         <span
           aria-hidden="true"
-          className="relative z-10 mt-1.5 size-4 justify-self-center border-2 border-foreground bg-background transition-colors group-hover:bg-data-info group-focus-visible:bg-data-info sm:mt-2"
+          className="relative z-10 mt-2 size-4 self-start justify-self-center border-2 border-foreground bg-background transition-colors group-hover:bg-primary group-focus-visible:bg-primary md:col-start-2 md:row-start-1 md:mt-0 md:self-center"
         />
-        <span className="min-w-0">
-          <span className="block font-heading text-xl font-bold leading-tight underline-offset-4 group-hover:underline sm:text-2xl">
-            <KeepWhole>{name}</KeepWhole>
+        <span className={cn("min-w-0 md:row-start-1", flip ? "md:col-start-3" : "md:col-start-1 md:text-right")}>
+          <span className="block font-heading text-2xl font-bold leading-tight">
+            <KeepWhole>{stop.name}</KeepWhole>
           </span>{" "}
-          <span className="mt-1 block text-base leading-snug">
-            <KeepWhole>{card.h.label}</KeepWhole>
+          <span className="mt-1 block text-base leading-snug text-soft">
+            <KeepWhole>{stop.question}</KeepWhole>
           </span>
         </span>{" "}
-        <span className="col-start-2 mt-2 sm:col-start-3 sm:row-start-1 sm:mt-0 sm:text-right">
-          <span className="block font-mono text-3xl font-bold tabular-nums leading-none sm:text-4xl">{card.h.value}</span>{" "}
-          <span className="mt-1.5 block text-sm text-soft">
-            <KeepWhole>{`${card.h.when}, ${whose}`}</KeepWhole>
+        {/* The answer, set as a button: ink, the hard shadow of an object, the arrow at its corner. */}
+        <span
+          className={cn(
+            "col-start-2 flex w-full items-stretch border-2 border-foreground bg-foreground text-background shadow-hard-sm motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5 md:row-start-1 md:max-w-sm",
+            flip ? "md:col-start-1 md:justify-self-end" : "md:col-start-3",
+          )}
+        >
+          <span className="min-w-0 flex-1 px-4 py-3">
+            <span className="block font-mono text-3xl font-bold tabular-nums leading-none">{answer.value}</span>{" "}
+            <span className="mt-2 block text-sm leading-snug opacity-90">
+              <KeepWhole>{answer.label}</KeepWhole>
+            </span>{" "}
+            {answer.trend && moved ? (
+              <span className="mt-2 grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-3">
+                <Sparkline t={answer.trend} tone={moved.tone} />{" "}
+                <span className={cn("text-sm font-semibold leading-snug", TONE[moved.tone])}>{moved.words}</span>
+              </span>
+            ) : null}{" "}
+            <span className="mt-2 block text-xs leading-snug opacity-75">
+              <KeepWhole>{`${card.h.when}, ${whose}`}</KeepWhole>
+            </span>
+          </span>{" "}
+          <span className="flex w-11 shrink-0 items-center justify-center border-l-2 border-background/30 transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+            <ArrowRightIcon aria-hidden="true" weight="bold" className="size-5" />
           </span>
         </span>
       </Link>
@@ -123,12 +190,12 @@ export async function EverythingBand() {
           Where are you on the road?
         </h2>{" "}
         <p className="mt-2 max-w-2xl text-base text-soft">
-          Each step&apos;s newest figure, in the order a case meets them. Tap yours to open it.
+          Each step in the order a case meets it, with the answer to its biggest question. Tap yours for the rest.
         </p>{" "}
         {/* The road's order is the information: one line runs down through every stop's marker. */}
-        <ol className="relative mt-8 max-w-4xl before:absolute before:bottom-6 before:left-[0.8125rem] before:top-6 before:w-[3px] before:bg-foreground sm:before:left-[1.0625rem]">
-          {cards.map((c) => (
-            <RoadStop key={c.key} card={c} />
+        <ol className="relative mt-8 before:absolute before:bottom-8 before:left-[0.8125rem] before:top-8 before:w-[3px] before:bg-foreground md:before:left-1/2 md:before:-translate-x-1/2">
+          {cards.map((c, i) => (
+            <RoadStop key={c.key} card={c} flip={i % 2 === 1} />
           ))}
         </ol>{" "}
         <p className="mt-8 max-w-3xl text-base leading-relaxed">

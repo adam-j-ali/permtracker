@@ -195,6 +195,17 @@ export const getUscisFormMedian = cache(
   },
 );
 
+/** One form's median months for its newest quarters, oldest first: the trend under the newest median. */
+export const getUscisFormMedianSeries = cache(async (form: string, quarters = 8): Promise<number[]> => {
+  const got = await rows<Record<string, unknown>>(
+    `SELECT median_months FROM uscis_form_quarters
+      WHERE form = ? AND median_months IS NOT NULL
+      ORDER BY fy DESC, quarter DESC LIMIT ?`,
+    [form, quarters],
+  ).catch(beforeFirstLoad([] as Record<string, unknown>[]));
+  return got.map((r) => Number(r.median_months)).filter(Number.isFinite).reverse();
+});
+
 // ---------------------------------------------------------------------------
 // The I-485 by office
 // ---------------------------------------------------------------------------

@@ -9,10 +9,11 @@ import type { SourceKind } from "@/lib/sourceKind";
 import { getConsularIndex } from "./consularPosts";
 import { getLcaSummary } from "./lcaCases";
 import { getPermLine } from "./permLine";
-import { getPwdLine } from "./pwdDayQueue";
+import { getPermWaitTrend, getPwdLine, getPwdNowDocs } from "./pwdDayQueue";
+import type { WaitTrend } from "@/lib/pwdNow";
 import { getPwdSummary, permPending } from "./pwdCases";
 import { getRecordCounts } from "./recordCounts";
-import { getUscisFormMedian } from "./uscisQuarterly";
+import { getUscisFormMedian, getUscisFormMedianSeries } from "./uscisQuarterly";
 import { getUscisMonthly } from "./uscisMonthly";
 
 /**
@@ -39,6 +40,18 @@ export interface OfficialHeadline {
    * same thing: a count of cases waiting has no place on a scale of days.
    */
   span?: { days: number; steps: readonly string[]; name: string; value: string };
+  /**
+   * The figure's recent history, oldest first, and which way is good for a person waiting: fewer days or cases is
+   * good. Drawn as a small line beside the figure, coloured by meaning.
+   */
+  trend?: { points: number[]; goodWhen: "down" | "up"; per: "quarter" | "month" };
+  /** Where the step's question is "how long", the wait itself when the figure is a count: PERM's median wait. */
+  wait?: { value: string; label: string; trend?: { points: number[]; goodWhen: "down" | "up"; per: "quarter" | "month" } };
+}
+
+/** A wait trend's medians, in days, oldest first: the newest thirteen months, so the first is a year before the last. */
+function waitPoints(trend: WaitTrend | null): number[] {
+  return (trend?.months ?? []).map((m) => m.p50).filter((n) => Number.isFinite(n) && n > 0).slice(-13);
 }
 
 /** A month is 30.4375 days on average: how a median in months goes on a scale of days. */
@@ -47,10 +60,12 @@ const DAYS_A_MONTH = 30.4375;
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 async function pwd(): Promise<OfficialHeadline | null> {
-  const [summary, line] = await Promise.all([
+  const [summary, line, docs] = await Promise.all([
     getPwdSummary().catch(softFail("officialHeadlines.pwdSummary", null)),
     getPwdLine().catch(softFail("officialHeadlines.pwdLine", null)),
+    getPwdNowDocs().catch(softFail("officialHeadlines.pwdNowDocs", null)),
   ]);
+  const points = waitPoints(docs?.trend ?? null);
   // PERM's own wage requests: the same count /pwd-cases and the homepage show (the H-1B, H-1B1 and E-3 ones wait apart).
   const waiting = permPending(summary);
   if (!line && !waiting) return null;
@@ -66,14 +81,18 @@ async function pwd(): Promise<OfficialHeadline | null> {
     href: "/pwd-cases",
     kind: "measured",
     ...(line ? { span: { days: line.waitDays, steps: ["pwd"], name: "DOL's wait now", value: `${fmt(line.waitDays)} days` } } : {}),
+    ...(points.length >= 3 ? { trend: { points, goodWhen: "down" as const, per: "month" as const } } : {}),
   };
 }
 
 async function perm(): Promise<OfficialHeadline | null> {
-  const [counts, line] = await Promise.all([
+  const [counts, line, waits] = await Promise.all([
     getRecordCounts().catch(softFail("officialHeadlines.recordCounts", null)),
     getPermLine().catch(softFail("officialHeadlines.permLine", null)),
+    getPermWaitTrend().catch(softFail("officialHeadlines.permWaitTrend", null)),
   ]);
+  const points = waitPoints(waits);
+  const newest = waits?.months.at(-1);
   const pending = counts?.find((f) => f.label === "PERM cases pending at DOL");
   if (!pending) return null;
   const checked = formatDay(pending.asOf);
@@ -87,6 +106,15 @@ async function perm(): Promise<OfficialHeadline | null> {
     when: `Checked ${checked}`,
     href: "/perm-queue",
     kind: "measured",
+    ...(newest && newest.p50 > 0 && formatMonth(newest.m)
+      ? {
+          wait: {
+            value: `${(newest.p50 / DAYS_A_MONTH).toFixed(1)} months`,
+            label: `The median wait of the cases DOL decided in ${formatMonth(newest.m)}`,
+            ...(points.length >= 3 ? { trend: { points, goodWhen: "down" as const, per: "month" as const } } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -97,7 +125,10 @@ const MEDIAN_STEPS: Record<"I-140" | "I-129", readonly string[]> = {
 };
 
 async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<OfficialHeadline | null> {
-  const m = await getUscisFormMedian(form).catch(softFail(`officialHeadlines.median.${form}`, null));
+  const [m, series] = await Promise.all([
+    getUscisFormMedian(form).catch(softFail(`officialHeadlines.median.${form}`, null)),
+    getUscisFormMedianSeries(form, 9).catch(softFail(`officialHeadlines.medianSeries.${form}`, [] as number[])),
+  ]);
   if (!m || m.medianMonths === null) return null;
   const through = formatDay(m.quarterEnd);
   if (!through) return null;
@@ -109,13 +140,16 @@ async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<Offic
     href,
     kind: "official",
     span: { days: Math.round(m.medianMonths * DAYS_A_MONTH), steps: MEDIAN_STEPS[form], name: "USCIS's median", value: `${m.medianMonths} months` },
+    ...(series.length >= 3 ? { trend: { points: series, goodWhen: "down" as const, per: "quarter" as const } } : {}),
   };
 }
 
 async function i485(): Promise<OfficialHeadline | null> {
   const doc = await getUscisMonthly().catch(softFail("officialHeadlines.uscisMonthly", null));
   const line = leadLine(doc, "I-485");
-  const newest = line?.points.filter((p) => p.pending !== null).at(-1);
+  const counted = line?.points.filter((p) => p.pending !== null) ?? [];
+  const newest = counted.at(-1);
+  const pendingSeries = counted.slice(-13).map((p) => Number(p.pending));
   if (!newest || newest.pending === null) return null;
   const month = formatMonth(newest.month);
   if (!month) return null;
@@ -126,6 +160,7 @@ async function i485(): Promise<OfficialHeadline | null> {
     when: `End of ${month}`,
     href: "/uscis-processing-times/i-485",
     kind: "official",
+    ...(pendingSeries.length >= 3 ? { trend: { points: pendingSeries, goodWhen: "down" as const, per: "month" as const } } : {}),
   };
 }
 

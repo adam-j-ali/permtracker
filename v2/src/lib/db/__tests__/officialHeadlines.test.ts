@@ -13,10 +13,11 @@ vi.mock("../pwdCases", async () => ({
   getPwdSummary: () => pwdSummary(),
   permPending: (await vi.importActual<typeof import("../pwdCases")>("../pwdCases")).permPending,
 }));
-vi.mock("../pwdDayQueue", () => ({ getPwdLine: () => pwdLine() }));
+// The wait trends are empty here: a step's figure stands without its trend line.
+vi.mock("../pwdDayQueue", () => ({ getPwdLine: () => pwdLine(), getPwdNowDocs: async () => null, getPermWaitTrend: async () => null }));
 vi.mock("../recordCounts", () => ({ getRecordCounts: () => recordCounts() }));
 vi.mock("../permLine", () => ({ getPermLine: () => permLine() }));
-vi.mock("../uscisQuarterly", () => ({ getUscisFormMedian: (form: string) => formMedian(form) }));
+vi.mock("../uscisQuarterly", () => ({ getUscisFormMedian: (form: string) => formMedian(form), getUscisFormMedianSeries: async () => [] }));
 vi.mock("../uscisMonthly", () => ({ getUscisMonthly: () => monthly() }));
 vi.mock("../consularPosts", () => ({ getConsularIndex: () => consular() }));
 vi.mock("../lcaCases", () => ({ getLcaSummary: () => lca() }));
