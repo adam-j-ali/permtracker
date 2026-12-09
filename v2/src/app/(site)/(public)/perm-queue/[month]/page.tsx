@@ -46,6 +46,7 @@ import { MasterSearch } from "@/components/search/MasterSearch";
 import type { SeedAnswer } from "@/components/search/searchParts";
 import { caseOf } from "@/lib/search/caseOf";
 import { facetsOf, searchCases, type Reader } from "@/lib/search/engine";
+import { indexUpdatedAt } from "@/lib/search/freshness";
 import { monthCases, presetQuery } from "@/lib/search/presets";
 import { EMPTY_QUERY, PER_DEFAULT, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { searchOn } from "@/lib/search/switch";
@@ -163,10 +164,11 @@ async function monthSeed(month: string): Promise<SeedAnswer | null> {
   const read: Reader = (sql, args) => rows(sql, args);
   try {
     // The list's program and status counts too, so the page's list asks nothing on arrival, as the month's live list did.
-    const [answer, program, status] = await Promise.all([
+    const [answer, program, status, updatedAt] = await Promise.all([
       searchCases(query, read),
       facetsOf(query, "program", read),
       facetsOf(query, "status_group", read),
+      indexUpdatedAt(),
     ]);
     return {
       rows: answer.rows.map(caseOf),
@@ -174,6 +176,7 @@ async function monthSeed(month: string): Promise<SeedAnswer | null> {
       page: answer.page,
       per: query.per,
       refused: answer.refused,
+      updatedAt,
       query: searchToParams(query).toString(),
       facets: { program, status_group: status },
     };
