@@ -29,10 +29,10 @@ import knownRoutes from "../../../scripts/known-routes.json";
 export const AUDIT_BUDGET = 900;
 
 /**
- * Every public page with its own route (scripts/known-routes.json, the list a new page must join). A page here is
- * listed whole even when its address shares a family's shape: /soc-codes/browse beside 3,888 job title pages,
- * /visa-bulletin/family beside the bulletin months. Read by shape alone, three such pages fell out of the list
- * (Nov 21 2026).
+ * Every public page with its own route (scripts/known-routes.json, written from the page record in
+ * src/lib/pageRecord.ts). A page here is listed whole even when its address shares a family's shape: /soc-codes/browse
+ * beside 3,888 job title pages, /visa-bulletin/family beside the bulletin months. Read by shape alone, three such pages
+ * fell out of the list (Nov 21 2026).
  */
 export const FIXED_ROUTES: ReadonlySet<string> = new Set(knownRoutes as string[]);
 

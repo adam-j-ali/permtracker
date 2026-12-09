@@ -104,7 +104,7 @@ for (const { file, route, inputs } of pages) {
   if (!touched) continue;
   if (alwaysNoindex(readFileSync(file, "utf8"))) noindex.add(route);
   if (route.includes("[")) families.push(route);
-  else if (route !== "/" && !KNOWN.has(route)) console.error(`note: ${route} changed but isn't in scripts/known-routes.json (not public, or not registered)`);
+  else if (route !== "/" && !KNOWN.has(route)) console.error(`note: ${route} changed but isn't in scripts/known-routes.json (not public, or not in the page record, src/lib/pageRecord.ts)`);
   else (isNew ? fresh : edited).push(route);
 }
 // An article is public when its file is (a changed file here was added,
