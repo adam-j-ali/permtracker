@@ -101,7 +101,7 @@ async function programLine(program: "perm" | "pwd" | "lca", match: EmployerMatch
  * file one. The published figures come from each spelling's stored profile
  * when it's current (`getSeasonalTotals`, seasonalProfile.ts), else live.
  */
-async function seasonalLine(match: EmployerMatch): Promise<ProgramLine | null> {
+export async function seasonalLine(match: EmployerMatch): Promise<ProgramLine | null> {
   const [totals, live] = await Promise.all([
     getSeasonalTotals(match),
     one<{ n: number | string }>(
