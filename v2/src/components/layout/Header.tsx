@@ -10,7 +10,8 @@ import { handleOperationError } from "@/lib/errors";
 import { CaretDownIcon, CircleNotchIcon, GearIcon as Settings, ListIcon as Menu, SignOutIcon, XIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { cn } from "@/lib/utils";
-import { AUTHENTICATED_NAV_LINKS, ADMIN_NAV_LINK } from "@/lib/constants/navigation";
+import { AUTHENTICATED_NAV_LINKS, ADMIN_NAV_LINK, WAITING_NAV_LINKS } from "@/lib/constants/navigation";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import { useAdminAuth } from "@/lib/admin/adminAuth";
 import { NavLink } from "@/components/ui/nav-link";
@@ -183,9 +184,10 @@ export default function Header(): React.ReactElement {
   const { isAdmin } = useAdminAuth();
 
   // Build nav links with conditional admin link
-  const navLinks = isAdmin
-    ? [...AUTHENTICATED_NAV_LINKS, ADMIN_NAV_LINK]
-    : AUTHENTICATED_NAV_LINKS;
+  // Someone waiting on their own green card reads the same pages under their own names.
+  const side = useOnboardingOptional()?.side ?? null;
+  const baseLinks = side === "waiting" ? WAITING_NAV_LINKS : AUTHENTICATED_NAV_LINKS;
+  const navLinks = isAdmin ? [...baseLinks, ADMIN_NAV_LINK] : baseLinks;
 
   return (
     // Black, like the public header (owner, Oct 15 2026). `dark` on the inner

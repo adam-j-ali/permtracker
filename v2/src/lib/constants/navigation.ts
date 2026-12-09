@@ -31,6 +31,14 @@ export const AUTHENTICATED_NAV_LINKS = [
   { href: "/timeline", label: "Timeline" },
 ] as const satisfies readonly NavLink[];
 
+/** The same pages, named for someone waiting on their own green card: their home and their own cases. */
+export const WAITING_NAV_LINKS = [
+  { href: "/dashboard", label: "Your green card" },
+  { href: "/cases", label: "Your cases" },
+  { href: "/calendar", label: "Calendar" },
+  { href: "/timeline", label: "Timeline" },
+] as const satisfies readonly NavLink[];
+
 /**
  * Admin navigation link (conditionally shown based on user email)
  */
