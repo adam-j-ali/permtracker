@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { audienceLine, audienceOf, countAudiences, OWN_CASE_ROLE, ROLE_ASKED_FROM, sideOf } from "./audience";
+import {
+  audienceLine,
+  audienceOf,
+  countAudiences,
+  MANAGING_ROLE,
+  OWN_CASE_ROLE,
+  ROLE_ASKED_FROM,
+  sideOf,
+  sideWithPick,
+} from "./audience";
 
 describe("audienceOf", () => {
   it("reads the onboarding buttons exactly", () => {
@@ -77,5 +86,25 @@ describe("sideOf", () => {
 
   it("is the managing side with no profile at all", () => {
     expect(sideOf(null)).toBe("managing");
+  });
+});
+
+describe("the side picked at sign-up", () => {
+  const fresh = { _creationTime: ROLE_ASKED_FROM + 1 };
+  it("saves managing cases as a practice role, on the managing side", () => {
+    expect(audienceOf(MANAGING_ROLE)).toBe("practice");
+    expect(sideOf({ ...fresh, jobTitle: MANAGING_ROLE })).toBe("managing");
+  });
+
+  it("opens a new account on the side it picked until setup saves the role", () => {
+    expect(sideWithPick(fresh, "managing")).toBe("managing");
+    expect(sideWithPick(fresh, "waiting")).toBe("waiting");
+    expect(sideWithPick(fresh, null)).toBe("waiting");
+  });
+
+  it("never lets the pick override a saved role, or stand in for a missing profile", () => {
+    expect(sideWithPick({ ...fresh, jobTitle: OWN_CASE_ROLE }, "managing")).toBe("waiting");
+    expect(sideWithPick({ ...fresh, jobTitle: "Paralegal" }, "waiting")).toBe("managing");
+    expect(sideWithPick(null, "waiting")).toBe("managing");
   });
 });

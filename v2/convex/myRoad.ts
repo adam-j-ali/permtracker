@@ -69,12 +69,12 @@ export const add = mutation({
     let alert = "";
     if (placed.kind === "perm") {
       const w = await watchCaseForUser(ctx, userId, placed.value, "road");
-      alert = w.ok ? " We'll email you when DOL decides it." : "";
+      alert = !w.ok ? "" : w.confirmationSent ? " Confirm the email we just sent, and we'll email you when DOL decides it." : " We'll email you when DOL decides it.";
     } else if (placed.kind === "receipt") {
       const email = await accountEmail(ctx, userId);
       if (email) {
         const r = await startReceiptAlert(ctx, userId, email, placed.value, "road");
-        alert = r.state === "on" || r.state === "pending" ? " We'll email you when USCIS moves it." : "";
+        alert = r.state === "on" ? " We'll email you when USCIS moves it." : r.state === "pending" ? " Confirm the email we just sent, and we'll email you when USCIS moves it." : "";
       }
     }
     return { ok: true, message: `Added your ${label} to your road.${alert}`, caseId: road._id };

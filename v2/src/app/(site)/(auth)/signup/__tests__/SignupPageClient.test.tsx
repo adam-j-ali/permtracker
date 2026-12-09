@@ -58,6 +58,7 @@ const MASKED = "[CONVEX A(auth:signIn)] [Request ID: 51c34f59011c0f6b] Server Er
 async function submitWith(error: Error) {
   signIn.mockRejectedValueOnce(error);
   render(<SignupPageClient />);
+  fireEvent.click(screen.getByRole("radio", { name: /Managing cases/ }));
   fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
   fireEvent.change(screen.getByLabelText(/^Password/, { selector: "input" }), {
     target: { value: "a-long-password" },
@@ -124,6 +125,7 @@ describe("asking for a second code", () => {
   it("waits for a fresh security token, and never sends the one the first request spent", async () => {
     signIn.mockResolvedValue({ signingIn: false });
     render(<SignupPageClient />);
+    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my green card/ }));
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
     fireEvent.change(screen.getByLabelText(/^Password/, { selector: "input" }), {
       target: { value: "a-long-password" },
@@ -161,5 +163,20 @@ describe("an address handed over by an alert form", () => {
   it("starts empty with nothing handed over", () => {
     render(<SignupPageClient />);
     expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe("");
+  });
+});
+
+describe("which one are you, asked first", () => {
+  it("holds both ways in until it's answered, then remembers the answer for setup", async () => {
+    window.localStorage.removeItem("pt-signup-side");
+    render(<SignupPageClient />);
+    fireEvent.click(screen.getByRole("button", { name: /Sign up with Google/ }));
+    expect(await screen.findByText("Pick which one you are first.")).toBeInTheDocument();
+    expect(signIn).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my green card/ }));
+    expect(screen.queryByText("Pick which one you are first.")).toBeNull();
+    expect(window.localStorage.getItem("pt-signup-side")).toBe("waiting");
+    fireEvent.click(screen.getByRole("button", { name: /Sign up with Google/ }));
+    await waitFor(() => expect(signIn).toHaveBeenCalledWith("google", expect.anything()));
   });
 });

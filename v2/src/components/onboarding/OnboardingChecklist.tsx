@@ -162,7 +162,7 @@ function WaitingChecklist() {
   const held = (receipts?.receipts ?? []).length + (receipts?.followed ?? []).length;
   const done: Record<WaitingChecklistId, boolean> = {
     add_receipt: held > 0,
-    add_perm_case: cases.some((c) => !c.isSample),
+    add_perm_case: cases.some((c) => !c.isSample && Boolean(c.caseNumber)),
     turn_on_alerts: homeAlertsFrom(prefs).length > 0,
   };
   const completedCount = WAITING_CHECKLIST_ITEMS.filter((item) => done[item.id]).length;

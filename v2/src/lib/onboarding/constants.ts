@@ -93,8 +93,8 @@ export const WAITING_CHECKLIST_ITEMS = [
   {
     id: "add_perm_case",
     label: "Add your PERM case",
-    description: "Its case number, and any dates you know",
-    href: "/cases/new",
+    description: "Its case number, in the box on your home",
+    href: "/dashboard#add-receipt",
   },
   {
     id: "turn_on_alerts",
@@ -217,9 +217,9 @@ export const WAITING_TOUR_PHASES: TourPhaseConfig[] = [
       },
       {
         element: "[data-tour='add-receipt']",
-        title: "Add your receipt or PERM case",
+        title: "Add a number to your road",
         description:
-          "Type the receipt number from the top of your I-797 notice to follow it here. Your PERM case number goes in the fold under the box.",
+          "Any number from your case goes here: your PERM case, your wage request or a USCIS receipt. It lands on its step, its dates fill in, and you get an email when it moves.",
       },
       {
         element: "[data-tour='gc-alerts']",

@@ -3,25 +3,26 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 
 /**
- * Onboarding for the person the case is about: picking that role leads to one
- * case-number box, the alert is set on the account's own address, and the
- * wizard ends where it is, in the app (Oct 26 2026: it had sent them to the
- * public case page, out of the app, whether they watched or skipped).
+ * Setup's second step asks only what isn't known. The side comes from sign-up as the saved role: someone waiting on
+ * their own green card goes straight to one box for any number from their case; someone managing cases is asked which
+ * job, and may skip it; an account whose answer was lost is asked the two-way question here. Nothing leaves the app.
  */
 
 const calls = vi.hoisted(() => ({
   push: vi.fn(),
-  watch: vi.fn(),
+  add: vi.fn(),
   finish: vi.fn(),
   saveRole: vi.fn(),
+  profile: { current: undefined as undefined | null | { jobTitle?: string; _creationTime: number } },
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: calls.push }) }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() }, updateToastAuthState: vi.fn() }));
 vi.mock("convex/react", () => ({
+  useQuery: () => calls.profile.current,
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
     const name = getFunctionName(ref);
-    if (name === "caseAlerts:watchMyCase") return calls.watch;
+    if (name === "myRoad:add") return calls.add;
     if (name === "onboarding:updateOnboardingStep") return calls.finish;
     if (name === "onboarding:saveOnboardingRole") return calls.saveRole;
     throw new Error(`unexpected mutation ${name}`);
@@ -31,92 +32,93 @@ vi.mock("convex/react", () => ({
 const { RoleStep } = await import("../RoleStep");
 const { OwnCaseStep } = await import("../OwnCaseStep");
 
+const NOW = Date.parse("2026-12-09T06:00:00Z");
+
 beforeEach(() => {
-  for (const f of Object.values(calls)) f.mockReset();
+  for (const f of [calls.push, calls.add, calls.finish, calls.saveRole]) f.mockReset();
   calls.finish.mockResolvedValue(null);
   calls.saveRole.mockResolvedValue(null);
+  calls.profile.current = { _creationTime: NOW };
 });
 
 describe("RoleStep", () => {
-  it("lists the own-case role first and leads it to the case-number step", async () => {
+  it("takes someone waiting on their own case straight to adding it, asking nothing", () => {
+    calls.profile.current = { jobTitle: "Waiting on my own case", _creationTime: NOW };
     const onNext = vi.fn();
     render(<RoleStep onNext={onNext} />);
-    const options = screen.getAllByRole("button").filter((b) => b.textContent !== "Continue");
-    expect(options[0]!.textContent).toMatch(/Waiting on my own case/);
-    fireEvent.click(options[0]!);
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(await screen.findByRole("heading", { name: "Watch your case" })).toBeInTheDocument();
-    expect(calls.saveRole).toHaveBeenCalledWith({ role: "Waiting on my own case" });
+    expect(screen.getByRole("heading", { name: "Add your case" })).toBeInTheDocument();
+    expect(calls.saveRole).not.toHaveBeenCalled();
     expect(onNext).not.toHaveBeenCalled();
-    expect(calls.push).not.toHaveBeenCalled();
   });
 
-  it("leads Other to the case-number step too: only the roles that file cases continue into the case manager's setup", async () => {
+  it("leads Other to the case box too", () => {
+    calls.profile.current = { jobTitle: "Other", _creationTime: NOW };
+    render(<RoleStep onNext={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "Add your case" })).toBeInTheDocument();
+  });
+
+  it("asks the two-way question when sign-up's answer was lost, and saves it", async () => {
     const onNext = vi.fn();
     render(<RoleStep onNext={onNext} />);
-    fireEvent.click(screen.getByRole("button", { name: /Other/ }));
+    expect(screen.getByRole("heading", { name: "Which one are you?" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(await screen.findByRole("heading", { name: "Watch your case" })).toBeInTheDocument();
-    expect(calls.saveRole).toHaveBeenCalledWith({ role: "Other" });
+    expect(await screen.findByText("Pick which one you are first.")).toBeInTheDocument();
+    expect(calls.saveRole).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my green card/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(calls.saveRole).toHaveBeenCalledWith({ role: "Waiting on my own case" }));
     expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("asks a case manager only which job, never the waiting side's choices, and lets them go on without", async () => {
+    calls.profile.current = { jobTitle: "Managing cases", _creationTime: NOW };
+    const onNext = vi.fn();
+    render(<RoleStep onNext={onNext} />);
+    expect(screen.queryByRole("button", { name: /Waiting on my own case/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Other/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(onNext).toHaveBeenCalled();
+    expect(calls.saveRole).not.toHaveBeenCalled();
   });
 
   it.each(["Immigration Attorney", "Paralegal", "HR Professional", "Employer/Petitioner"])(
-    "keeps %s on the case manager's setup",
+    "saves %s and goes on to the case manager's setup",
     async (role) => {
+      calls.profile.current = { jobTitle: "Managing cases", _creationTime: NOW };
       const onNext = vi.fn();
       render(<RoleStep onNext={onNext} />);
-      const option = screen.getAllByRole("button").find((b) => b.textContent?.includes(role));
-      expect(option).toBeDefined();
-      fireEvent.click(option!);
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(role.replace("/", "\\/")) }));
       fireEvent.click(screen.getByRole("button", { name: "Continue" }));
       await waitFor(() => expect(onNext).toHaveBeenCalled());
+      expect(calls.saveRole).toHaveBeenCalledWith({ role });
     },
   );
 });
 
 describe("OwnCaseStep", () => {
-  // Dec 8 2026: it ended setup at once, so the person waiting on their own case was never offered a tour. It now goes
-  // on to setup's last step, which offers the tour of their green card home (the waiting side's, by sideOf).
-  it("watches the number typed, then goes on to the step that offers the tour, in the app", async () => {
-    calls.watch.mockResolvedValue({ ok: true, message: "Watching it.", caseNumber: "G-100-26010-550166" });
+  it("puts the number on the road, then goes on to the step that offers the tour, in the app", async () => {
+    calls.add.mockResolvedValue({ ok: true, message: "Added your PERM case to your road." });
     render(<OwnCaseStep />);
-    fireEvent.change(screen.getByLabelText("Your case number"), { target: { value: " g-100-26010-550166 " } });
-    fireEvent.click(screen.getByRole("button", { name: /Watch my case/ }));
+    fireEvent.change(screen.getByLabelText("Case or receipt number"), { target: { value: " g-100-26010-550166 " } });
+    fireEvent.click(screen.getByRole("button", { name: "Add my case" }));
     await waitFor(() => expect(calls.finish).toHaveBeenCalledWith({ step: "completion" }));
-    expect(calls.watch).toHaveBeenCalledWith({ caseNumber: "g-100-26010-550166" });
+    expect(calls.add).toHaveBeenCalledWith({ number: "g-100-26010-550166" });
     expect(calls.push).not.toHaveBeenCalled();
+  });
+
+  it("stays on the step and says why when the number can't go on the road", async () => {
+    calls.add.mockResolvedValue({ ok: false, message: "That isn't a DOL case number." });
+    render(<OwnCaseStep />);
+    fireEvent.change(screen.getByLabelText("Case or receipt number"), { target: { value: "hello" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add my case" }));
+    expect(await screen.findByText("That isn't a DOL case number.")).toBeInTheDocument();
+    expect(calls.finish).not.toHaveBeenCalled();
   });
 
   it("skips to the step that offers the tour without leaving the app", async () => {
     render(<OwnCaseStep />);
     fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
     await waitFor(() => expect(calls.finish).toHaveBeenCalledWith({ step: "completion" }));
-    expect(calls.watch).not.toHaveBeenCalled();
-    expect(calls.push).not.toHaveBeenCalled();
-  });
-
-  it("says why when the number is refused, and stays put", async () => {
-    calls.watch.mockResolvedValue({ ok: false, message: "That doesn't look like a DOL case number." });
-    render(<OwnCaseStep />);
-    fireEvent.change(screen.getByLabelText("Your case number"), { target: { value: "hello" } });
-    fireEvent.click(screen.getByRole("button", { name: /Watch my case/ }));
-    expect(await screen.findByText(/doesn't look like a DOL case number/)).toBeInTheDocument();
-    expect(calls.push).not.toHaveBeenCalled();
-  });
-
-  it("answers an empty press instead of doing nothing", async () => {
-    render(<OwnCaseStep />);
-    fireEvent.click(screen.getByRole("button", { name: /Watch my case/ }));
-    expect(await screen.findByText(/Enter your case number, or find the case/)).toBeInTheDocument();
-    expect(calls.watch).not.toHaveBeenCalled();
-  });
-
-  it("offers the employer search to someone without the number", () => {
-    render(<OwnCaseStep />);
-    const link = screen.getByRole("link", { name: /Find the case by employer name/ });
-    expect(link).toHaveAttribute("href", "/case-search");
-    // A new tab, so the wizard is still there when they come back.
-    expect(link).toHaveAttribute("target", "_blank");
+    expect(calls.add).not.toHaveBeenCalled();
   });
 });

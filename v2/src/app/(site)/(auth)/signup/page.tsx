@@ -7,6 +7,7 @@ import { getDolPosition } from "@/lib/db/dolPosition";
 import { longDate } from "@convex/lib/months";
 import { ProductShot } from "@/components/marketing/ProductShot";
 import { TOUR_SHOTS } from "@/components/marketing/tourShots";
+import { SignupPicture } from "@/components/auth/SignupPicture";
 import { SignupPageClient } from "./SignupPageClient";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -145,13 +146,15 @@ export default async function SignupPage() {
             </dl>
           ) : null}
           <div className="mt-8 border-t-2 border-border pt-6">
-            <ProductShot
-              src={TOUR_SHOTS.dashboard.light.src}
-              width={TOUR_SHOTS.dashboard.light.width}
-              height={TOUR_SHOTS.dashboard.light.height}
-              alt="The dashboard's Deadlines panel. Sample cases are grouped into overdue, this week, this month and later. Each entry names the case, the deadline and the date."
-              caption="Your dates, sorted into deadlines. Sample cases"
-            />
+            <SignupPicture>
+              <ProductShot
+                src={TOUR_SHOTS.dashboard.light.src}
+                width={TOUR_SHOTS.dashboard.light.width}
+                height={TOUR_SHOTS.dashboard.light.height}
+                alt="The dashboard's Deadlines panel. Sample cases are grouped into overdue, this week, this month and later. Each entry names the case, the deadline and the date."
+                caption="Your dates, sorted into deadlines. Sample cases"
+              />
+            </SignupPicture>
           </div>
           <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
             Looking up a case number needs no account.{" "}

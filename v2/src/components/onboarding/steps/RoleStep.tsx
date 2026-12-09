@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
+import { SignupSidePicker } from "@/components/auth/SignupSidePicker";
 import { ONBOARDING_ROLES } from "@/lib/onboarding/constants";
 import type { UserRole } from "@/lib/onboarding/types";
 import { BriefcaseIcon, BuildingIcon as Building2, QuestionIcon as HelpCircle, ScalesIcon as Scale, UserCheckIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { handleOperationError } from "@/lib/errors";
 import { retryBriefly } from "@/lib/onboarding/retryBriefly";
-import { OWN_CASE_ROLE } from "@/lib/audience";
+import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, type Side } from "@/lib/audience";
 import { OwnCaseStep } from "./OwnCaseStep";
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -21,62 +22,92 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   HelpCircle,
 };
 
+/** The jobs on the managing side, asked once the side is known. */
+const PRACTICE_CHOICES = ONBOARDING_ROLES.filter(({ role }) => role !== OWN_CASE_ROLE && role !== "Other");
+
 interface RoleStepProps {
   onNext: () => void;
 }
 
+/**
+ * Setup's second step asks only what isn't known yet. The side is asked on the sign-up page and saved as the role
+ * (OnboardingProvider), so: someone waiting on their own green card goes straight to adding their case; someone
+ * managing cases is asked which job, which they may skip; and an account whose answer was lost (another browser, a
+ * blocked store) is asked the same two-way question here.
+ *
+ * The role is saved FIRST, then routed: how many people pick each side is the measure of beneficiary demand.
+ */
 export function RoleStep({ onNext }: RoleStepProps) {
+  const profile = useQuery(api.users.currentUserProfile);
+  const saveRole = useMutation(api.onboarding.saveOnboardingRole);
+  const [side, setSide] = useState<Side | null>(null);
+  const [sideMissing, setSideMissing] = useState(false);
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [ownCase, setOwnCase] = useState(false);
-  const saveRole = useMutation(api.onboarding.saveOnboardingRole);
 
-  const handleContinue = async () => {
-    if (!selectedRole) return;
+  if (profile === undefined) return null;
+  const audience = audienceOf(profile?.jobTitle);
+
+  // The person the case is about is offered their case, never the caseload steps: they have one case, didn't file it
+  // and can't edit it. "Other" takes the same path, as the waiting side.
+  if (audience === "own-case" || audience === "other") return <OwnCaseStep />;
+
+  const save = async (role: UserRole, after: () => void) => {
     setIsSaving(true);
     try {
-      // Saved FIRST, then routed. The role is recorded either way, because
-      // how many people pick this is the only measure of how much beneficiary
-      // demand is landing in a tool built for someone else - and that number
-      // is the input to whether a beneficiary product ever gets built.
-      await retryBriefly(() => saveRole({ role: selectedRole }));
-
-      // The person the case is about is offered a watch on that case, not
-      // the rest of this wizard. The next steps are "create a case" and a
-      // caseload preview, which are the wrong questions for someone who has
-      // one case, did not file it and cannot edit it. What they came for is
-      // the status and an email when it moves. "Other" takes the same path: the roles that file cases are the
-      // case manager's side, and everyone else is waiting on a case of their own or someone close to them.
-      if (selectedRole === OWN_CASE_ROLE || selectedRole === "Other") {
-        setOwnCase(true);
-        return;
-      }
-      onNext();
+      await retryBriefly(() => saveRole({ role }));
+      after();
     } catch (error) {
-      handleOperationError(error, {
-        userMessage: "Couldn’t save your role. Try again.",
-      });
+      handleOperationError(error, { userMessage: "Couldn’t save your answer. Try again." });
     } finally {
       setIsSaving(false);
     }
   };
 
-  if (ownCase) return <OwnCaseStep />;
+  if (audience === "unstated") {
+    return (
+      <div className="flex flex-col items-center px-2">
+        <h2 className="mb-1 text-center font-heading text-2xl font-bold sm:text-3xl">Which one are you?</h2>{" "}
+        <p className="mb-6 text-center text-sm text-muted-foreground">Your home opens on what you need first.</p>{" "}
+        <div className="mb-8 w-full max-w-lg">
+          <SignupSidePicker
+            value={side}
+            onChange={(s) => {
+              setSide(s);
+              setSideMissing(false);
+            }}
+            missing={sideMissing}
+          />
+        </div>{" "}
+        <Button
+          onClick={() => {
+            if (!side) {
+              setSideMissing(true);
+              return;
+            }
+            // Saving the waiting answer re-renders this step as the case box; the managing answer asks which job.
+            void save(side === "waiting" ? OWN_CASE_ROLE : MANAGING_ROLE, () => {});
+          }}
+          loading={isSaving}
+          loadingText="Saving..."
+          size="lg"
+          className="w-full max-w-sm"
+        >
+          Continue
+        </Button>
+      </div>
+    );
+  }
 
+  // The managing side: which job, to word the app for it. Skippable: "Managing cases" is already saved.
   return (
     <div className="flex flex-col items-center px-2">
-      <h2 className="font-heading text-2xl sm:text-3xl font-bold mb-1 text-center">
-        What&apos;s your role?
-      </h2>{" "}
-      <p className="text-muted-foreground text-sm mb-6 text-center">
-        This helps us personalize your experience
-      </p>
-
-      <div className="w-full max-w-lg grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
-        {ONBOARDING_ROLES.map(({ role, description, icon }) => {
+      <h2 className="mb-1 text-center font-heading text-2xl font-bold sm:text-3xl">What&apos;s your role?</h2>{" "}
+      <p className="mb-6 text-center text-sm text-muted-foreground">Pick the one closest to your work, or go on without.</p>{" "}
+      <div className="mb-8 grid w-full max-w-lg grid-cols-1 gap-3 sm:grid-cols-2">
+        {PRACTICE_CHOICES.map(({ role, description, icon }) => {
           const Icon = ICON_MAP[icon] ?? HelpCircle;
-          const isSelected = selectedRole === role;
-
+          const isSelected = (selectedRole ?? profile?.jobTitle) === role;
           return (
             <button
               key={role}
@@ -84,8 +115,8 @@ export function RoleStep({ onNext }: RoleStepProps) {
               aria-pressed={isSelected}
               onClick={() => setSelectedRole(role)}
               className={cn(
-                "flex min-h-14 cursor-pointer items-start gap-3 border-2 p-4 text-left transition-colors border-border",
-                isSelected ? "border-primary-text bg-tint" : "border-input bg-card hover:border-foreground"
+                "flex min-h-14 cursor-pointer items-start gap-3 border-2 p-4 text-left transition-colors",
+                isSelected ? "border-primary-text bg-tint" : "border-input bg-card hover:border-foreground",
               )}
             >
               <Icon className={cn("mt-0.5 size-5 shrink-0", isSelected ? "text-primary-text" : "text-muted-foreground")} aria-hidden="true" />
@@ -96,11 +127,9 @@ export function RoleStep({ onNext }: RoleStepProps) {
             </button>
           );
         })}
-      </div>
-
+      </div>{" "}
       <Button
-        onClick={handleContinue}
-        disabled={!selectedRole}
+        onClick={() => (selectedRole ? void save(selectedRole, onNext) : onNext())}
         loading={isSaving}
         loadingText="Saving..."
         size="lg"

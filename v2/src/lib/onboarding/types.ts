@@ -22,6 +22,8 @@ export type UserRole =
   | "Paralegal"
   | "HR Professional"
   | "Employer/Petitioner"
+  /** Picked at sign-up ("Managing cases"), before setup asks which job. */
+  | "Managing cases"
   /**
    * The person the case is ABOUT, rather than anyone filing it.
    *

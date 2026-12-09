@@ -18,8 +18,12 @@ export type Audience = "practice" | "own-case" | "other" | "unstated";
 /** The onboarding role for the person a case is about. */
 export const OWN_CASE_ROLE = "Waiting on my own case";
 
+/** The role sign-up saves for someone who manages cases, until setup asks which job (attorney, paralegal, HR, employer). */
+export const MANAGING_ROLE = "Managing cases";
+
 /** The onboarding roles for people who file or manage cases. */
 const PRACTICE_ROLES = new Set([
+  MANAGING_ROLE,
   "Immigration Attorney",
   "Paralegal",
   "HR Professional",
@@ -68,6 +72,15 @@ export function sideOf(profile: SideProfile | null | undefined): Side {
   if (audience === "practice") return "managing";
   if (audience !== "unstated") return "waiting";
   return (profile.createdAt ?? profile._creationTime) >= ROLE_ASKED_FROM ? "waiting" : "managing";
+}
+
+/**
+ * The side an account opens on, counting the answer given on the sign-up page before setup saved it as the role: a
+ * saved role always wins, and the answer only fills a role not saved yet (the moments between sign-up and setup).
+ */
+export function sideWithPick(profile: SideProfile | null | undefined, picked: Side | null): Side {
+  if (profile && picked && audienceOf(profile.jobTitle) === "unstated") return picked;
+  return sideOf(profile);
 }
 
 export const AUDIENCE_LABEL: Record<Audience, string> = {

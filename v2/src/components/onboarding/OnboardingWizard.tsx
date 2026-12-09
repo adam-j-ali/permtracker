@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { useOnboarding } from "./OnboardingProvider";
 import { WelcomeStep } from "./steps/WelcomeStep";
+import { WaitingWelcomeStep } from "./steps/WaitingWelcomeStep";
 import { RoleStep } from "./steps/RoleStep";
 import { CreateCaseStep } from "./steps/CreateCaseStep";
 import { ValuePreviewStep } from "./steps/ValuePreviewStep";
@@ -25,6 +26,12 @@ const WIZARD_STEPS: OnboardingWizardStep[] = [
   "completion",
 ];
 
+/**
+ * Someone waiting on their own green card has three steps: the road, their case's numbers, and the tour's offer. The
+ * caseload steps (a first case, what the deadlines do) are the case manager's.
+ */
+const WAITING_STEPS: OnboardingWizardStep[] = ["welcome", "role", "completion"];
+
 /** What each step is, in the words its own heading uses. */
 const STEP_NAMES: Record<OnboardingWizardStep, string> = {
   welcome: "Welcome",
@@ -33,10 +40,14 @@ const STEP_NAMES: Record<OnboardingWizardStep, string> = {
   value_preview: "What you get",
   completion: "Done",
 };
+const WAITING_STEP_NAMES: Record<OnboardingWizardStep, string> = { ...STEP_NAMES, role: "Your case" };
 
 export function OnboardingWizard() {
-  const { step, showWizard, advanceWizardStep, skipWizard, startTour, skipTour } =
+  const { step, side, showWizard, advanceWizardStep, skipWizard, startTour, skipTour } =
     useOnboarding();
+  const waiting = side === "waiting";
+  const steps = waiting ? WAITING_STEPS : WIZARD_STEPS;
+  const names = waiting ? WAITING_STEP_NAMES : STEP_NAMES;
 
   const [isSkipping, setIsSkipping] = useState(false);
 
@@ -47,7 +58,8 @@ export function OnboardingWizard() {
     return step as OnboardingWizardStep;
   }, [step]);
 
-  const currentIndex = WIZARD_STEPS.indexOf(currentStep);
+  // A step the waiting side doesn't have counts as the one before the tour's offer.
+  const currentIndex = Math.max(0, steps.indexOf(currentStep) === -1 ? steps.length - 2 : steps.indexOf(currentStep));
   const isCompletionStep = currentStep === "completion";
 
   const handleSkipWizard = async () => {
@@ -105,10 +117,10 @@ export function OnboardingWizard() {
             loose dots had said neither which step this was nor that the steps run in one line. */}
         <div className="flex flex-shrink-0 flex-col items-center gap-2 px-4 pt-4 pb-2 sm:px-6 sm:pt-6">
           <p className="text-sm font-semibold text-muted-foreground">
-            Step {currentIndex + 1} of {WIZARD_STEPS.length}: {STEP_NAMES[currentStep]}
+            Step {currentIndex + 1} of {steps.length}: {names[currentStep]}
           </p>{" "}
           <ol aria-label="Setup steps" className="flex w-full max-w-xs border-2 border-input">
-            {WIZARD_STEPS.map((s, i) => (
+            {steps.map((s, i) => (
               <li
                 key={s}
                 aria-current={i === currentIndex ? "step" : undefined}
@@ -119,7 +131,7 @@ export function OnboardingWizard() {
                 )}
               >
                 <span className="sr-only">
-                  {`${STEP_NAMES[s]}${i < currentIndex ? ", done" : i === currentIndex ? ", this step" : ""} `}
+                  {`${names[s]}${i < currentIndex ? ", done" : i === currentIndex ? ", this step" : ""} `}
                 </span>
               </li>
             ))}
@@ -132,9 +144,12 @@ export function OnboardingWizard() {
             <div
               key={currentStep}
             >
-              {currentStep === "welcome" && (
-                <WelcomeStep onNext={() => advanceWizardStep("role")} />
-              )}
+              {currentStep === "welcome" &&
+                (waiting ? (
+                  <WaitingWelcomeStep onNext={() => advanceWizardStep("role")} />
+                ) : (
+                  <WelcomeStep onNext={() => advanceWizardStep("role")} />
+                ))}
               {currentStep === "role" && (
                 <RoleStep onNext={() => advanceWizardStep("create_case")} />
               )}

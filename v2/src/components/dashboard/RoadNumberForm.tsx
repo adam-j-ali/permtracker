@@ -1,0 +1,131 @@
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
+import { useMutation } from "convex/react";
+
+import { api } from "@convex/_generated/api";
+import { FORM_WORDS, ROAD_FORMS, type RoadForm } from "@convex/lib/roadNumbers";
+import { Button } from "@/components/ui/button";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
+
+const INPUT =
+  "h-12 w-full min-w-0 border-2 border-input bg-card px-3 font-mono text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+/**
+ * The box that puts any number from a person's own case on their road (convex/myRoad.ts): a PERM case, a wage request
+ * or a USCIS receipt. A receipt doesn't say its form, so it asks once, with the five forms of the road. Used on the
+ * green card home and in setup, so the same number lands the same way wherever it's typed.
+ */
+export function RoadNumberForm({
+  onAdded,
+  submitLabel = "Add to my road",
+  className,
+}: {
+  /** Called once a number is on the road, with what was said about it. */
+  onAdded?: (message: string) => void;
+  submitLabel?: string;
+  className?: string;
+}): ReactNode {
+  const add = useMutation(api.myRoad.add);
+  const inputId = useId();
+  const statusId = useId();
+  const [number, setNumber] = useState("");
+  const [askForm, setAskForm] = useState(false);
+  const [form, setForm] = useState<RoadForm | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const typed = new FormData(e.currentTarget).get("number");
+    const value = (typeof typed === "string" ? typed : number).trim();
+    if (!value) {
+      setSaid({ ok: false, text: "Type a case or receipt number first." });
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await add({ number: value, ...(form ? { form } : {}) });
+      if (r.needs === "form") {
+        setAskForm(true);
+        setSaid({ ok: false, text: "Which form is this receipt for? It's printed on the notice, next to the receipt number." });
+        return;
+      }
+      setSaid({ ok: r.ok, text: r.message });
+      if (r.ok) {
+        setNumber("");
+        setAskForm(false);
+        setForm(null);
+        onAdded?.(r.message);
+      }
+    } catch {
+      setSaid({ ok: false, text: "That couldn't be added just now. Try again in a minute." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className={className} aria-label="Add a number to your road">
+      <label htmlFor={inputId} className="block text-sm font-semibold text-foreground">
+        Case or receipt number
+      </label>{" "}
+      <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+        <input
+          id={inputId}
+          name="number"
+          value={number}
+          onChange={(e) => {
+            setNumber(e.target.value);
+            setAskForm(false);
+            setForm(null);
+          }}
+          placeholder="G-100-… or IOE…"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={64}
+          aria-describedby={statusId}
+          className={cn(INPUT, "sm:flex-1")}
+        />{" "}
+        <Button type="submit" size="lg" loading={busy} className="sm:w-auto">
+          {submitLabel}
+        </Button>
+      </div>{" "}
+      {askForm ? (
+        <fieldset className="mt-3">
+          <legend className="text-sm font-semibold text-foreground">Which form is it for?</legend>{" "}
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+            {ROAD_FORMS.map((f) => (
+              <label
+                key={f}
+                className={cn(
+                  "flex min-h-11 cursor-pointer items-center gap-2 border-2 px-3 text-sm font-semibold focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+                  form === f ? "border-primary-text bg-tint" : "border-input bg-card hover:border-foreground",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="road-form"
+                  value={f}
+                  checked={form === f}
+                  onChange={() => setForm(f)}
+                  className="size-4 shrink-0 accent-[var(--primary)]"
+                />{" "}
+                <KeepWhole>{FORM_WORDS[f]}</KeepWhole>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}{" "}
+      <p
+        id={statusId}
+        role="status"
+        className={cn("mt-2 text-sm", said ? (said.ok ? "font-semibold text-foreground" : "font-semibold text-data-warn-ink") : "sr-only")}
+      >
+        {said?.text ?? ""}
+      </p>
+    </form>
+  );
+}

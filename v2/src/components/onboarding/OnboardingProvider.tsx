@@ -17,7 +17,8 @@ import { captureError } from "@/lib/sentry";
 import { handleOperationError } from "@/lib/errors";
 import type { ChecklistItemId, OnboardingContextValue, OnboardingStep, TourPhase } from "@/lib/onboarding/types";
 import { tourPhasesFor } from "@/lib/onboarding/constants";
-import { sideOf } from "@/lib/audience";
+import { audienceOf, MANAGING_ROLE, OWN_CASE_ROLE, sideWithPick, type Side } from "@/lib/audience";
+import { clearSignupSide, readSignupSide } from "@/lib/onboarding/signupSide";
 import { retryBriefly } from "@/lib/onboarding/retryBriefly";
 import { useAuthContextOptional } from "@/lib/contexts/AuthContext";
 
@@ -48,7 +49,27 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   // Which side the account is on decides which tour runs (tourPhasesFor): the case manager's, or the green card home's.
   // Unknown until the profile is read, and no tour starts before then.
   const profile = useQuery(api.users.currentUserProfile, isSigningOut ? "skip" : {});
-  const side = profile === undefined ? null : sideOf(profile);
+  // The answer given on the sign-up page, read once in the browser: it decides the side until setup saves it as the role.
+  const [picked, setPicked] = useState<Side | null>(null);
+  useEffect(() => setPicked(readSignupSide()), []);
+  const side = profile === undefined ? null : sideWithPick(profile, picked);
+
+  // Saved as the role at once, so every device and every page opens on that side; a saved role is never replaced.
+  const saveRole = useMutation(api.onboarding.saveOnboardingRole);
+  const roleSaving = useRef(false);
+  useEffect(() => {
+    if (!profile || !picked || roleSaving.current) return;
+    if (audienceOf(profile.jobTitle) !== "unstated") {
+      clearSignupSide();
+      return;
+    }
+    roleSaving.current = true;
+    retryBriefly(() => saveRole({ role: picked === "waiting" ? OWN_CASE_ROLE : MANAGING_ROLE }))
+      .then(() => clearSignupSide())
+      .catch(() => {
+        roleSaving.current = false;
+      });
+  }, [profile, picked, saveRole]);
   const tourPhases = useMemo(() => (side === null ? null : tourPhasesFor(side)), [side]);
 
   const updateStepOnce = useMutation(api.onboarding.updateOnboardingStep);

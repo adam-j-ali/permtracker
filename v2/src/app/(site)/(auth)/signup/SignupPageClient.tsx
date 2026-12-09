@@ -17,6 +17,9 @@ import { captureError } from "@/lib/sentry";
 import { handleStaleDeployment } from "@/components/error/auth-error";
 import { api } from "@convex/_generated/api";
 import { AuthField } from "@/components/auth/AuthField";
+import { SignupSidePicker } from "@/components/auth/SignupSidePicker";
+import type { Side } from "@/lib/audience";
+import { readSignupSide, saveSignupSide } from "@/lib/onboarding/signupSide";
 import { AuthTurnstile } from "@/components/auth/AuthTurnstile";
 import {
   validateEmailValue,
@@ -65,6 +68,22 @@ export function SignupPageClient() {
   const verifyTurnstile = useAction(api.turnstile.verifyTurnstileToken);
 
   const [step, setStep] = useState<SignupStep>("credentials");
+  // Which side the account is for, asked first so setup and the home open on the right one (sideWithPick).
+  const [side, setSideState] = useState<Side | null>(null);
+  const [sideMissing, setSideMissing] = useState(false);
+  useEffect(() => setSideState(readSignupSide()), []);
+  const setSide = useCallback((next: Side) => {
+    setSideState(next);
+    setSideMissing(false);
+    saveSignupSide(next);
+  }, []);
+  /** True when the question is answered; otherwise says so under it and moves there. */
+  const sideAnswered = useCallback((): boolean => {
+    if (side) return true;
+    setSideMissing(true);
+    document.getElementById("signup-side")?.focus();
+    return false;
+  }, [side]);
   const loginHref = useAuthPageHref("/login");
   const resetHref = useAuthPageHref("/reset-password");
   // The server refused the sign-up in a way that may mean the address already has an account (signupRefusal).
@@ -175,6 +194,10 @@ export function SignupPageClient() {
   const handleCredentialsSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     authBreadcrumb("signup_submit_attempt");
+    if (!sideAnswered()) {
+      trackSubmitBlocked("signup", "side");
+      return;
+    }
 
     // If somehow submitted while blocked (keyboard Enter past disabled button),
     // promote everything to touched and report which gate failed.
@@ -347,6 +370,10 @@ export function SignupPageClient() {
   };
 
   const handleGoogleSignIn = async () => {
+    if (!sideAnswered()) {
+      trackSubmitBlocked("signup", "side");
+      return;
+    }
     setIsGoogleLoading(true);
     authBreadcrumb("signup_google_initiated");
     try {
@@ -445,6 +472,7 @@ export function SignupPageClient() {
       </CardHeader>
       <CardContent className="space-y-6">
         <StorageBlockedNotice />
+        <SignupSidePicker value={side} onChange={setSide} missing={sideMissing} />{" "}
         {/* Google first (Oct 26 2026): on a phone it had sat a screen and a half down, under the whole
             form, and the one sign-up from a Facebook post went to /login to find it. */}
         <Button

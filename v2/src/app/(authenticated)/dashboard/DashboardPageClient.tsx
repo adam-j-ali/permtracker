@@ -23,6 +23,7 @@ import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { sideOf } from "@/lib/audience";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { dashboardOrder, type DashboardPart } from "@/lib/dashboardOrder";
 
 /** An account younger than this is greeted "Welcome", not "Welcome back". */
@@ -75,6 +76,8 @@ export function DashboardPageClient() {
   // The account's side decides which parts come first (sideOf, src/lib/dashboardOrder.ts). Nothing is placed until the
   // profile is read: a guess drew the case manager's deadlines first, then moved them for someone waiting on their own case.
   const profile = useQuery(api.users.currentUserProfile);
+  // Setup's reading of the side counts the answer given at sign-up until it's saved as the role (sideWithPick).
+  const setupSide = useOnboardingOptional()?.side ?? null;
   const hasRunEnforcement = useRef(false);
   // Read once per mount: the greeting only needs to know whether the account
   // is under a day old.
@@ -134,7 +137,7 @@ export function DashboardPageClient() {
       {/* Someone waiting on their own case sees their green card first; someone managing cases, the deadlines. */}
       {profile === undefined
         ? null
-        : dashboardOrder(sideOf(profile)).map((part) => <Fragment key={part}>{PARTS[part]}</Fragment>)}
+        : dashboardOrder(setupSide ?? sideOf(profile)).map((part) => <Fragment key={part}>{PARTS[part]}</Fragment>)}
     </div>
   );
 }
