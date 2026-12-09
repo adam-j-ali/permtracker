@@ -96,11 +96,26 @@ describe("each line reads as what it is (Dec 9 2026)", () => {
     expect(scoreLines([receipts("I-130", 26438, 47268)])[0]!.scopeLabel).toBe("October 2026");
   });
 
-  it("reads a part of USCIS's count as the share it covers, never as outside, and a part above the whole as a check", () => {
-    const [a, b] = scoreLines([receipts("I-130", 26438, 47268), receipts("I-751", 12230, 11657)]);
+  const month = (form: string, as_of: string, ours: number, theirs: number) => ({ ...receipts(form, ours, theirs), as_of });
+
+  it("reads a part of USCIS's count as the share it covers, never as outside", () => {
+    const [a] = scoreLines([receipts("I-130", 26438, 47268)]);
     expect(a!.status).toBe("coverage");
     expect(a!.covers).toBeCloseTo(0.559, 3);
-    expect(b!.status).toBe("check");
+    expect(a!.nearlyAll).toBe(false);
+  });
+
+  it("reads a form the sample counts nearly whole as nearly all, a month above included: a month's edge moves cases", () => {
+    // 12,230 + 12,035 of 11,657 + 13,073: 98.1% together, one month 4.9% above.
+    const lines = scoreLines([month("I-751", "2026-10-31", 12230, 11657), month("I-751", "2026-09-30", 12035, 13073)]);
+    expect(lines.map((l) => [l.status, l.nearlyAll])).toEqual([["coverage", true], ["coverage", true]]);
+  });
+
+  it("calls a month above the whole a check when the form's months together cover clearly less, or clearly more", () => {
+    const part = scoreLines([month("I-130", "2026-10-31", 30000, 29000), month("I-130", "2026-09-30", 20000, 47000)]);
+    expect(part.find((l) => l.asOf === "2026-10-31")!.status).toBe("check");
+    const over = scoreLines([month("I-751", "2026-10-31", 14000, 11000), month("I-751", "2026-09-30", 13500, 11000)]);
+    expect(over.every((l) => l.status === "check")).toBe(true);
   });
 
   it("says a note once for a card whose lines share it, and on each line when they differ", () => {

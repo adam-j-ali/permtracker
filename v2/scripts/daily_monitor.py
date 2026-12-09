@@ -902,18 +902,30 @@ def bulletin_wait_line(waiting: tuple | list | None, read_at_ms, now_ms: int) ->
             f"({predicted.strftime('%a %b %-d')}); {seen}")
 
 
+# How near the whole a coverage figure's months together come to read as nearly all (NEARLY_ALL in figureScores.ts).
+NEARLY_ALL = 0.05
+
+
 def official_score_lines(rows: list | None) -> list[str]:
     """Our figures against the agency's own, DOL's and USCIS's (figure_scores, D11, score_official_figures.py): the
     newest row per figure and scope, one plain line each. Never amber: counting every open case sits outside DOL's
     scope by design, the USCIS sample dates only online numbers by month, and a gap is a reading for a person, not a
     fault anyone can fix this morning."""
     newest: dict[tuple[str, str], tuple] = {}
+    # Each coverage figure's months together, ours over the agency's: within NEARLY_ALL of 1, the sample reads nearly
+    # every one, and a month above the whole is cases near its edge counted in the next (src/lib/figureScores.ts).
+    sums: dict[str, list[float]] = {}
     for row in rows or []:
         figure, scope, as_of = str(row[0]), str(row[1]), str(row[2])
         # A row read before the kind column existed (or without it) is a score.
         kind = str(row[9]) if len(row) > 9 and row[9] not in (None, "") else "score"
+        if kind == "coverage":
+            s = sums.setdefault(figure, [0.0, 0.0])
+            s[0] += float(row[4])
+            s[1] += float(row[5])
         if (figure, scope) not in newest or as_of > newest[(figure, scope)][2]:
             newest[(figure, scope)] = (figure, scope, as_of, *row[3:9], kind)
+    together = {f: o / w for f, (o, w) in sums.items() if w > 0}
     lines = []
     for figure, scope, as_of, unit, ours, theirs, gap, gap_pct, within, kind in sorted(newest.values()):
         mean = re.fullmatch(r"perm\.analyst_review_mean_(\d+)d", figure)
@@ -956,7 +968,12 @@ def official_score_lines(rows: list | None) -> list[str]:
         if kind == "coverage":
             # Ours is a known part of the agency's count: the share it covers is the reading, never a pass or fail.
             whole = float(theirs)
-            if whole > 0 and float(ours) > whole:
+            share = together.get(figure)
+            if share is not None and abs(share - 1) <= NEARLY_ALL:
+                lines.append(f"Against {agency}: {name}, {when}: ours {show(ours)} of {agency}'s {show(theirs)}, covering "
+                             f"nearly all ({share:.0%} over its months together; a month reads above or below when "
+                             "cases near its edge are counted in the next)")
+            elif whole > 0 and float(ours) > whole:
                 lines.append(f"Against {agency}: {name}, {when}: ours {show(ours)} of {agency}'s {show(theirs)}, above "
                              f"{agency}'s whole count, which a part can't be: needs a check")
             elif whole > 0:

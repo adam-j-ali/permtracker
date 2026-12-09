@@ -52,6 +52,9 @@ export interface ScoreLine {
   scopeLabel: string;
   /** For coverage: the share of the agency's count ours covers (0.56 is 56%). */
   covers: number | null;
+  /** For coverage: the form's scored months together are within 5% of the agency's count, so the sample reads
+   * nearly every one, and a single month above or below is cases near a month's edge counted in the next one. */
+  nearlyAll: boolean;
   /** What the line's note adds to its card's: all of it, unless the card says the part every line shares. */
   noteRest: string;
   /** The card the line sits in: a USCIS figure's forms share one ("USCIS receipts in the month, by form"). */
@@ -162,15 +165,33 @@ export function waitLines(rows: FigureWaitRow[]): WaitLine[] {
   return [...groups.values()].map((l) => ({ ...l, forms: [...l.forms].sort() }));
 }
 
-function statusOf(r: FigureScoreRow): { status: ScoreStatus; covers: number | null } {
+/** How near the whole a coverage figure's months together come: within this of 1 reads as nearly all. */
+export const NEARLY_ALL = 0.05;
+
+/** Each coverage figure's months together, ours over the agency's: the reading a single month is judged against. */
+function coverageTotals(rows: FigureScoreRow[]): Map<string, number> {
+  const sums = new Map<string, [number, number]>();
+  for (const r of rows) {
+    if (r.kind !== "coverage") continue;
+    const s = sums.get(r.figure) ?? [0, 0];
+    sums.set(r.figure, [s[0] + Number(r.ours), s[1] + Number(r.theirs)]);
+  }
+  return new Map([...sums].filter(([, [, w]]) => w > 0).map(([f, [o, w]]) => [f, o / w]));
+}
+
+function statusOf(r: FigureScoreRow, totals: Map<string, number>): { status: ScoreStatus; covers: number | null; nearlyAll: boolean } {
   const ours = Number(r.ours);
   const theirs = Number(r.theirs);
   if (r.kind === "coverage") {
-    if (theirs > 0 && ours > theirs) return { status: "check", covers: ours / theirs };
-    return { status: "coverage", covers: theirs > 0 ? ours / theirs : null };
+    const whole = totals.get(r.figure);
+    const nearlyAll = whole !== undefined && Math.abs(whole - 1) <= NEARLY_ALL;
+    const covers = theirs > 0 ? ours / theirs : null;
+    // A part can't be above the whole, unless the sample reads nearly every one and a month's edge moved cases.
+    if (theirs > 0 && ours > theirs && !nearlyAll) return { status: "check", covers, nearlyAll };
+    return { status: "coverage", covers, nearlyAll };
   }
-  if (r.kind === "context") return { status: "context", covers: null };
-  return { status: Number(r.within) === 1 ? "inside" : "outside", covers: null };
+  if (r.kind === "context") return { status: "context", covers: null, nearlyAll: false };
+  return { status: Number(r.within) === 1 ? "inside" : "outside", covers: null, nearlyAll: false };
 }
 
 export interface ScoreGroup {
@@ -219,6 +240,7 @@ export function scoreSummary(lines: ScoreLine[]): { inside: number; outside: num
 }
 
 export function scoreLines(rows: FigureScoreRow[]): ScoreLine[] {
+  const totals = coverageTotals(rows);
   return rows
     .map((r) => {
       const gap = Number(r.gap);
@@ -243,7 +265,7 @@ export function scoreLines(rows: FigureScoreRow[]): ScoreLine[] {
         theirsSource: r.theirs_source,
         note: capitalised(r.note ?? ""),
         noteRest: capitalised(r.note ?? ""),
-        ...statusOf(r),
+        ...statusOf(r, totals),
         scopeLabel: scopeLabelOf(r.figure, r.scope, r.as_of),
         ...placeOf(r.figure, scopeLabelOf(r.figure, r.scope, r.as_of), titleOf(r.figure)),
       };

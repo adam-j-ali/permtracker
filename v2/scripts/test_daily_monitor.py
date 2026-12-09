@@ -1283,6 +1283,9 @@ def mac_section_reads_the_macs_own_check() -> None:
         ("perm.pending", "every open case", "2026-09-30", "cases", 92931, 90121, 2810, 3.12, 0, "context"),
         ("uscis.receipts.I-130", scope, "2026-10-31", "receipts", 26438, 47268, -20830.0, -44.07, 0, "coverage"),
         ("uscis.receipts.I-751", scope, "2026-10-31", "receipts", 12230, 11657, 573.0, 4.92, 0, "coverage"),
+        ("uscis.receipts.I-751", scope, "2026-09-30", "receipts", 12035, 13073, -1038.0, -7.94, 0, "coverage"),
+        ("uscis.receipts.N-400", scope, "2026-10-31", "receipts", 30000, 29000, 1000.0, 3.45, 0, "coverage"),
+        ("uscis.receipts.N-400", scope, "2026-09-30", "receipts", 20000, 47000, -27000.0, -57.4, 0, "coverage"),
         ("pwd.pending_perm", "received 2026-08", "2026-11-30", "requests", 5231, 5090, 141.0, 2.77, 0, "score")])
     check(got == [
         "Against DOL: PERM pending (every open case), Sep 30 2026: ours 92,931, DOL's 90,121, 2,810 over (3.12%), "
@@ -1292,8 +1295,11 @@ def mac_section_reads_the_macs_own_check() -> None:
         "Against USCIS: I-130 receipts (the sample's online IOE09 numbers, by received month), October 2026: ours "
         "26,438 of USCIS's 47,268, covering 56% (paper filings and other number series aren't in ours)",
         "Against USCIS: I-751 receipts (the sample's online IOE09 numbers, by received month), October 2026: ours "
-        "12,230 of USCIS's 11,657, above USCIS's whole count, which a part can't be: needs a check",
-    ], "each kind of line reads as what it is", str(got))
+        "12,230 of USCIS's 11,657, covering nearly all (98% over its months together; a month reads above or below "
+        "when cases near its edge are counted in the next)",
+        "Against USCIS: N-400 receipts (the sample's online IOE09 numbers, by received month), October 2026: ours "
+        "30,000 of USCIS's 29,000, above USCIS's whole count, which a part can't be: needs a check",
+    ], "each kind of line reads as what it is; a form read nearly whole isn't a check in a month above", str(got))
     # USCIS's pending at a month's end (R4-USCIS step 2, Dec 2 2026): named for the form and the day it's counted.
     since = "the sample's online IOE09 numbers received since 2018-07"
     got = dm.official_score_lines([("uscis.pending.I-751", since, "2026-12-31", "cases", 368468, 379117, -10649.0,

@@ -31,9 +31,10 @@ const STATUS: Record<ScoreStatus, { label: string; chip: string; dot: string }> 
   coverage: { label: "Coverage", chip: "border-border text-soft", dot: "bg-muted-foreground" },
 };
 
-function StatusChip({ status, covers }: { status: ScoreStatus; covers: number | null }) {
+function StatusChip({ status, covers, nearlyAll }: { status: ScoreStatus; covers: number | null; nearlyAll: boolean }) {
   const s = STATUS[status];
-  const label = status === "coverage" && covers !== null ? `Covers ${Math.round(covers * 100)}%` : s.label;
+  const label =
+    status !== "coverage" ? s.label : nearlyAll ? "Covers nearly all" : covers !== null ? `Covers ${Math.round(covers * 100)}%` : s.label;
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-1.5 border-2 px-2 py-0.5 text-sm font-semibold", s.chip)}>
       <span aria-hidden="true" className={cn("size-2.5", s.dot)} />
@@ -77,14 +78,16 @@ function Row({ line }: { line: ScoreLine }) {
     <li className="py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold">{keepWhole(line.rowLabel)}</span>{" "}
-        <StatusChip status={line.status} covers={line.covers} />
+        <StatusChip status={line.status} covers={line.covers} nearlyAll={line.nearlyAll} />
       </div>{" "}
       <Bars line={line} />
       <p className="sr-only">{said}</p>{" "}
       <p className="mt-1 text-sm text-soft">
         {line.status === "check"
           ? "Ours counts only part of the agency's figure, so it can't be above it: the sample's count for this form needs a look."
-          : line.status === "coverage"
+          : line.status === "coverage" && line.nearlyAll
+            ? `The sample reads nearly every one, so its months together match the ${line.agency} count; a month can read above or below it when cases near the month's edge are counted in the next.`
+            : line.status === "coverage"
             ? `Ours is ${Math.round((line.covers ?? 0) * 100)}% of the ${line.agency} count.`
             : line.status === "context"
               ? "Counts more cases than the agency does, on purpose: shown beside the score."
