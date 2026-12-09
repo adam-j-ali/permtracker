@@ -213,16 +213,16 @@ describe("a password first, then Google on the same address", () => {
     expect((await signIn(t, "lee@example.com", PW))?.userId).toBe(owner);
   });
 
-  it("when the password's code was never entered, Google takes the account and the unproven password goes", async () => {
+  it("when the password that made the account was never proven, Google joins the same account and the password stays", async () => {
     const t = createTestContext();
     expect(await signUp(t, "kim@example.com", PW)).toBeNull();
     const [made] = await users(t);
 
     expect(await google(t, "g-4", { email: "kim@example.com", emailVerified: true })).toBe(made!._id);
-    expect(await passwordAccount(t, "kim@example.com")).toBeNull();
     expect(await users(t)).toHaveLength(1);
-    // A password made afterwards, and proven, joins the same account.
-    expect(await signUp(t, "kim@example.com", PW2)).toBeNull();
+    // The password the account began with stays, and still opens nothing until its emailed code is entered.
+    expect(await passwordAccount(t, "kim@example.com")).not.toBeNull();
+    expect(await signIn(t, "kim@example.com", PW)).toBeNull();
     expect((await verify(t, "kim@example.com"))?.userId).toBe(made!._id);
   });
 

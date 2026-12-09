@@ -22,18 +22,24 @@ export function accountAddress(raw: unknown): string {
 const PASSWORDS_READ = 10;
 
 /**
- * Delete the user's password accounts that no emailed code ever proved, with their waiting codes. Such a password signs
- * in to nothing (every sign-in with it sends a code to the address first), and it may be a stranger's, typed for an
- * address they don't hold; a sign-in that proved the address removes it. Returns how many went.
+ * Delete the password accounts added to an existing account that no emailed code ever proved, with their waiting codes.
+ * Such a password signs in to nothing (every sign-in with it sends a code to the address first), and it may be a
+ * stranger's, typed for an address they don't hold; a sign-in that proved the address removes it. A password that made
+ * the account (its first way in) stays: it's how the account began (on Dec 9 2026 three people had made theirs that way
+ * and added Google later), and it still opens nothing without the code. Returns how many went.
  */
 export async function dropUnprovenPasswords(ctx: MutationCtx, userId: Id<"users">): Promise<number> {
-  const rows = await ctx.db
+  // Every way into the account, oldest first: the first one is how the account began.
+  const all = await ctx.db
     .query("authAccounts")
-    .withIndex("userIdAndProvider", (q) => q.eq("userId", userId).eq("provider", "password"))
-    .take(PASSWORDS_READ);
+    .withIndex("userIdAndProvider", (q) => q.eq("userId", userId))
+    .take(PASSWORDS_READ * 2);
+  const first = all.reduce<(typeof all)[number] | undefined>((a, b) => (!a || b._creationTime < a._creationTime ? b : a), undefined);
+  const rows = all.filter((r) => r.provider === "password");
   let n = 0;
   for (const row of rows) {
     if (row.emailVerified) continue;
+    if (first && row._id === first._id) continue;
     const codes = await ctx.db
       .query("authVerificationCodes")
       .withIndex("accountId", (q) => q.eq("accountId", row._id))
