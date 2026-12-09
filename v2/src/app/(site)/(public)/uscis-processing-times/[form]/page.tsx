@@ -87,6 +87,7 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import type { StepGroup } from "@/lib/reportedSummary";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
+import { FormPicture } from "@/components/board/step/FormPicture";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -768,6 +769,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       }
       how={
         <>
+      {page.form === "I-140" || page.form === "I-485" ? (
+        <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0">
+          <FormPicture form={page.form} />{" "}
+          {page.form === "I-485" ? <FormPicture form="card" title="What it ends with" /> : null}
+        </div>
+      ) : null}{" "}
       <FinePrint summary="Why USCIS's own case page shows a different time" className="mt-2">
         <p className="max-w-2xl text-base leading-relaxed">
           The median is the time half of the cases USCIS finished in a quarter took, over every category together. Its

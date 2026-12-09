@@ -1,4 +1,25 @@
-import type { DataPageFigures } from "./LiveDataBand";
+/**
+ * One derived figure per data page, so a card carries evidence rather than a
+ * label. Every field is nullable: a frontend deployed ahead of its backend
+ * renders the card without its figure rather than throwing.
+ */
+export interface DataPageFigures {
+  /** Jurisdictions covered, and the largest and smallest by case count. */
+  states: {
+    count: number;
+    top: string;
+    topCases: number;
+    low: string;
+    lowCases: number;
+  } | null;
+  /** Offered-wage ladder, 10th / 50th / 90th percentile. */
+  wages: { p10: number; p50: number; p90: number } | null;
+  /** Share of all cases sitting in the 250 largest sponsor rows. */
+  /** Share of all cases sitting in the 250 largest law-firm rows. */
+  /** Denial rate and the fraction behind it. */
+  denial: { rate: number; denied: number; decided: number } | null;
+}
+
 
 /**
  * Derives one evidential figure per data page from the PERM disclosure stats.

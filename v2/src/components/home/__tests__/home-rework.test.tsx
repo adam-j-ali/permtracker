@@ -16,7 +16,6 @@ vi.mock("next/image", () => ({
 
 const { HeroSection } = await import("../HeroSection");
 const { heroFigures, monthColumns } = await import("../HeroSection");
-const { RoadSection } = await import("../RoadSection");
 const { ExplainerFilm } = await import("../ExplainerFilm");
 const { FILM_ATTORNEYS, FILM_WAITING } = await import("@/lib/constants/films");
 
@@ -116,46 +115,6 @@ describe("the answer and the figures at the top of the homepage", () => {
   });
 });
 
-
-describe("RoadSection", () => {
-  const html = renderToStaticMarkup(<RoadSection pwdPending={47941} frontierMonth="2025-12-01" />);
-
-  it("shows six stops, each with a real document at the size it declares", () => {
-    const imgs = [...html.matchAll(/<img src="([^"]+)" alt="([^"]*)" width="(\d+)" height="(\d+)"/g)];
-    expect(imgs).toHaveLength(6);
-    for (const [, src, , w, h] of imgs) {
-      // The bulletin's chart is drawn by its route from the newest bulletin, at the layout size (its own test reads
-      // the picture the route answers); every other document is a file on disk.
-      const size = src!.startsWith("/visa-bulletin/employment-chart.webp")
-        ? { w: ROAD_BULLETIN_LAYOUT.width, h: ROAD_BULLETIN_LAYOUT.height }
-        : webpSize(join(PUBLIC, src!));
-      expect(size, src).toEqual({ w: Number(w), h: Number(h) });
-    }
-  });
-
-  it("names every document in its alt text", () => {
-    const alts = [...html.matchAll(/<img src="[^"]+" alt="([^"]*)"/g)].map((m) => m[1]);
-    expect(alts.filter((a) => a === "")).toHaveLength(0);
-    expect(alts.filter(Boolean).every((a) => /Form|bulletin|card/i.test(a!))).toBe(true);
-  });
-
-  it("prints the live figures it was given, and drops them when absent", () => {
-    expect(textOf(html)).toContain("47,941 requests waiting");
-    expect(textOf(html)).toContain("Deciding December 2025 filings");
-    const bare = textOf(renderToStaticMarkup(<RoadSection pwdPending={null} frontierMonth={null} />));
-    expect(bare).not.toMatch(/requests waiting|Deciding/);
-  });
-
-  it("gives the I-140 stop USCIS's own median when it has one, and its plain line when it doesn't", () => {
-    const withMedian = textOf(renderToStaticMarkup(<RoadSection pwdPending={47941} frontierMonth="2025-12-01" i140MedianMonths={3.9} />));
-    expect(withMedian).toContain("Half decided within 3.9 months");
-    expect(withMedian).not.toContain("How deep USCIS's queue is");
-    expect(textOf(renderToStaticMarkup(<RoadSection pwdPending={null} frontierMonth={null} i140MedianMonths={1} />))).toContain("Half decided within 1 month");
-    expect(textOf(html)).toContain("How deep USCIS's queue is");
-    expect(textOf(renderToStaticMarkup(<RoadSection pwdPending={null} frontierMonth={null} i140MedianMonths={null} />))).toContain("How deep USCIS's queue is");
-    expect(textOf(renderToStaticMarkup(<RoadSection pwdPending={null} frontierMonth={null} i140MedianMonths={Number.NaN} />))).toContain("How deep USCIS's queue is");
-  });
-});
 
 describe("ExplainerFilm", () => {
   it.each([FILM_WAITING, FILM_ATTORNEYS])("never downloads the film until asked: $title", (film) => {

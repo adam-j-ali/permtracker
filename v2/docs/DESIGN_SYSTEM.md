@@ -218,7 +218,7 @@ loop, Pause on the same button: WCAG 2.2.2). Longer only when the flow needs it.
 video (Medium, Product Hunt's gallery), the same clip goes as an animated GIF with alt text. A still stays a still when
 nothing in it moves.
 
-**One moving piece per page, and few pages have one** (Oct 21 2026). Pinned pieces: the homepage road (`RoadStage`), the attorney page's
+**One moving piece per page, and few pages have one** (Oct 21 2026). Pinned pieces: the attorney page's
 sideways ribbon (`TourStage`), the guides and blog topic cards (`TopicStack`). Every other page that wants pictures uses
 plain bands (`StageBand`): paper and ink alternating, words on one side, a real capture on the other, stacked, in the
 page's own column (`measure`). For a developer the picture is a real request and its reply as text (`CodeWindow`).

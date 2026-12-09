@@ -27,7 +27,6 @@ import { FORM_PAGES } from "@/lib/uscisForms";
 
 const APP = join(process.cwd(), "src/app");
 const COMPONENTS = [
-  "src/components/home/LiveDataBand.tsx",
   // Added 2026-08-30. The hero is the homepage's most-clicked link surface and
   // it was not covered, because it writes its destinations as JSX attributes
   // (`href="/perm-cases"`, `action="/perm-case-status"`) rather than in the
@@ -36,7 +35,6 @@ const COMPONENTS = [
   "src/components/home/HeroSection.tsx",
   // Added 2026-10-01 with the homepage rework: the road replaced the stage
   // strip and the tools section on the page, and the two halves gained links.
-  "src/components/home/RoadSection.tsx",
   "src/components/home/AudienceBlocks.tsx",
   // Added 2026-12-09: the road band, its stops and the roads beside it.
   "src/components/home/EverythingBand.tsx",

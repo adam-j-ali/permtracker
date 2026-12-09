@@ -141,7 +141,6 @@ describe("the middle ground", () => {
       "components/status/stage-visuals.ts",
       "components/cases/detail/InlineCaseTimeline.tsx",
       "components/home/DeadlineDocket.tsx",
-      "components/home/RoadSection.tsx",
       "app/(site)/(public)/case-search/page.tsx",
       "components/tools/GreenCardFeesCalculator.tsx",
     ];

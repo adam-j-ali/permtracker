@@ -66,6 +66,7 @@ import { StepPage } from "@/components/board/step/StepPage";
 import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/StepPick";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
+import { FormPicture } from "@/components/board/step/FormPicture";
 
 /** The queue's own datasets, for its Dataset node; the source line names every section's. */
 const DATASETS = ["perm-case-status", "processing-times", "perm-cases"] as const;
@@ -482,6 +483,7 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
       }
       how={
         <div className="space-y-6">
+          <FormPicture form="perm" />{" "}
           {/* How the count is read: the page opens on its figures (the owner's call, Oct 27 2026), so this waits here. */}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-6 [&>*]:min-w-0">
             <NoteBanner>

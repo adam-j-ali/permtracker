@@ -38,6 +38,7 @@ import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
+import { FormPicture } from "@/components/board/step/FormPicture";
 import { longDate } from "@convex/lib/months";
 
 /**
@@ -305,6 +306,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       }
       how={
         <div className="space-y-6">
+          <FormPicture form="pwd" />{" "}
           <div>
             <h3 className="font-heading text-lg font-bold">How the figures are measured</h3>{" "}
             <div className="mt-2 max-w-3xl space-y-3 text-base leading-relaxed text-soft">

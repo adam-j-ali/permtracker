@@ -28,6 +28,7 @@ import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { formatInt } from "@/lib/format";
 import { SITE_URL } from "@/lib/constants/site";
 import { entityHref } from "@/lib/entityPayload";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases", "entities"] as const;
@@ -174,7 +175,7 @@ export default async function PermAttorneysPage() {
             {/* The ranking by year, PERM and H-1B together, lives on its own page; the list links it. */}
             <p className="mt-4 text-base">
               <Link href="/law-firm-rankings" className="link">
-                The 100 busiest firms each year, by PERM decisions and H-1B LCAs
+                <KeepWhole>{"The 100 busiest firms each year, by PERM decisions and H-1B LCAs"}</KeepWhole>
               </Link>
             </p>
           </section>
