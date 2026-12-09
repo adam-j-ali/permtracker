@@ -164,6 +164,24 @@ export function FilterPanel({
           />
         ))}
       </Group>{" "}
+      {/* The agency's own status words, exactly ("CERTIFIED-EXPIRED", "ANALYST REVIEW"), counted within every other
+          filter: the finer pick the grouped ticks above can't make. Counted only once opened. */}
+      <Fold
+        id={`${idPrefix}-status-words`}
+        title="Status in the agency's own words"
+        active={query.statuses.length > 0}
+        onOpen={() => onNeed("status")}
+      >
+        <PickMany
+          id={`${idPrefix}-status-words-pick`}
+          legend="Status in the agency's own words"
+          noun="status"
+          values={query.statuses}
+          options={facets.status}
+          name={prettyStatus}
+          onChange={(statuses) => set({ statuses })}
+        />
+      </Fold>{" "}
       <div id={sec("filed")} className="scroll-mt-4">
       <DateRange
         legend="Filed"

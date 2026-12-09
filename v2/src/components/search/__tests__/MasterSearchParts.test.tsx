@@ -113,6 +113,26 @@ describe("FilterChips", () => {
 });
 
 describe("FilterPanel", () => {
+  it("offers the agency's own status words, counted once opened, and a pick filters by them", () => {
+    const onNeed = vi.fn();
+    const onChange = vi.fn();
+    render(
+      <FilterPanel
+        query={EMPTY_QUERY}
+        onChange={onChange}
+        facets={{ status: [{ value: "CERTIFIED-EXPIRED", n: 1200 }] }}
+        onNeed={onNeed}
+        idPrefix="t"
+      />,
+    );
+    const fold = screen.getByText("Status in the agency's own words", { selector: "summary span" }).closest("details")!;
+    fold.open = true;
+    fireEvent(fold, new Event("toggle"));
+    expect(onNeed).toHaveBeenCalledWith("status");
+    fireEvent.click(screen.getByLabelText(/expired/i, { selector: "input" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ statuses: ["CERTIFIED-EXPIRED"] }));
+  });
+
   it("counts each program and status, and a tick starts a new search from page one", () => {
     const onChange = vi.fn();
     render(
