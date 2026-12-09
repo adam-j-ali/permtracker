@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
  * catches those; this keeps new ones from being written. The address goes last in its sentence with nothing after
  * it, or has a space after it.
  */
-const ROOTS = ["src/lib/api", "src/app/llms.txt", "src/app/mcp", "claude-plugin"];
+// llms.txt's page lists and descriptions are written in src/lib/pageRecord.ts.
+const ROOTS = ["src/lib/api", "src/app/llms.txt", "src/lib/pageRecord.ts", "src/app/mcp", "claude-plugin"];
 const READ = /\.(ts|tsx|md|json)$/;
 const ADDRESS_THEN_MARK = /permtracker\.app\/[A-Za-z0-9/_#?=&%.-]*[A-Za-z0-9/_#-][).,;:]+(?=\s|$|["'`\\<])/g;
 const COMMENT = /^\s*(\*|\/\/|\/\*)/;
@@ -20,6 +21,7 @@ const COMMENT = /^\s*(\*|\/\/|\/\*)/;
 const ALLOWED = [/\]\(https:\/\/permtracker\.app\/[^)\s]*\)[.,;:]?$/, /\(\+https:\/\/permtracker\.app\/[^)\s]*\)$/];
 
 function files(dir: string): string[] {
+  if (!statSync(dir).isDirectory()) return READ.test(dir) ? [dir] : [];
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) return name === "__tests__" || name === "node_modules" ? [] : files(p);

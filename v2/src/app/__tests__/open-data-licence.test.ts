@@ -30,6 +30,7 @@ describe("the open data licence", () => {
       "src/app/(site)/(public)/terms/page.tsx",
       "src/app/(site)/(public)/open-data/page.tsx",
       "src/app/llms.txt/route.ts",
+      "src/lib/pageRecord.ts",
       "src/lib/pageCards.ts",
     ]) {
       expect(read(f), f).not.toMatch(/commercially too/);

@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { DATASET_COVERAGE } from "@/lib/datasetCoverage";
 import { CITABLE_FIGURES } from "@/lib/openData";
+import { PAGE_RECORD } from "@/lib/pageRecord";
 import { DATA_MENU_FOOTER, PAGE_NAMES, SECTIONS } from "@/lib/siteMap";
 import { FORM_PAGES } from "@/lib/uscisForms";
 
@@ -17,22 +17,21 @@ import { FORM_PAGES } from "@/lib/uscisForms";
  *     named below with the reason it isn't. A new dataset fails here until someone decides which.
  */
 
-const LLMS = readFileSync("src/app/llms.txt/route.ts", "utf8");
-
-/** The addresses llms.txt lists: its data pages' `path` fields and the links written with the site's address. */
+/** The addresses llms.txt lists: every page the record (src/lib/pageRecord.ts) files under one of its lists. */
 function llmsPaths(): Set<string> {
-  const paths = new Set<string>();
-  for (const m of LLMS.matchAll(/path:\s*"(\/[^"]*)"/g)) paths.add(m[1]!);
-  for (const m of LLMS.matchAll(/\$\{BASE_URL\}(\/[a-z0-9/-]*)/g)) paths.add(m[1]!);
-  return paths;
+  return new Set(PAGE_RECORD.filter((p) => p.llms !== undefined).map((p) => p.path));
 }
 
-/** A form's own page counts as listed when llms.txt lists the form pages as a family from FORM_PAGES. */
+/** llms.txt's entry for the form pages as a family, which names every form FORM_PAGES holds. */
+const FORM_FAMILY = PAGE_RECORD.find((p) => p.family !== undefined && p.path.startsWith("/uscis-processing-times/"));
+
+/** A form's own page counts as listed when llms.txt lists the form pages as a family naming it. */
 function listed(href: string, paths: Set<string>): boolean {
   const bare = href.split("#")[0]!.split("?")[0]!;
   if (paths.has(bare)) return true;
   const form = /^\/uscis-processing-times\/([a-z0-9-]+)$/.exec(bare);
-  return form !== null && FORM_PAGES.some((f) => f.slug === form[1]) && LLMS.includes("FORM_PAGES.map(");
+  const page = form === null ? undefined : FORM_PAGES.find((f) => f.slug === form[1]);
+  return page !== undefined && (FORM_FAMILY?.about ?? "").includes(page.form);
 }
 
 /**
@@ -129,10 +128,9 @@ describe("llms.txt lists every data page the site map files", () => {
   });
 });
 
-/** llms.txt's data pages as the source lists them: each entry's path, and the family it names if it stands for one. */
+/** llms.txt's data pages as the record lists them: each entry's path, and the family it names if it stands for one. */
 function llmsEntries(): { path: string; family: string | null }[] {
-  const block = LLMS.slice(LLMS.indexOf("const DATA_PAGES"), LLMS.indexOf("\n];\n", LLMS.indexOf("const DATA_PAGES")));
-  return [...block.matchAll(/ {4}path: "(\/[^"]*)",\n(?: {4}family: "([^"]+)",\n)?/g)].map((m) => ({ path: m[1]!, family: m[2] ?? null }));
+  return PAGE_RECORD.filter((p) => p.llms === "data").map((p) => ({ path: p.path, family: p.family === undefined ? null : p.family }));
 }
 
 describe("llms.txt calls each page by its one name", () => {
@@ -143,9 +141,14 @@ describe("llms.txt calls each page by its one name", () => {
   });
 
   it("types no label of its own: each comes from the site map, or names a family of pages", () => {
-    const block = LLMS.slice(LLMS.indexOf("const DATA_PAGES"), LLMS.indexOf("\n];\n", LLMS.indexOf("const DATA_PAGES")));
-    expect(block).not.toMatch(/^ {4}label:/m);
-    expect(entries.filter((e) => e.family === null && !PAGE_NAMES.has(e.path)).map((e) => e.path)).toEqual([]);
+    expect(PAGE_RECORD.filter((p) => "label" in p || "name" in p).map((p) => p.path)).toEqual([]);
+    const named = PAGE_RECORD.filter((p) => p.llms !== undefined && p.family === undefined);
+    expect(named.filter((p) => !PAGE_NAMES.has(p.path)).map((p) => p.path)).toEqual([]);
+  });
+
+  it("lists every form page as a family that names each form", () => {
+    expect(FORM_FAMILY?.family).toBe("One page per USCIS form");
+    expect(FORM_PAGES.filter((f) => !(FORM_FAMILY?.about ?? "").includes(f.form)).map((f) => f.form)).toEqual([]);
   });
 
   it("names a family only where the site map names no page", () => {

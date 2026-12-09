@@ -24,7 +24,8 @@ const PUBLIC = ["src", "app", "(site)", "(public)"];
 const terms = read(...PUBLIC, "terms", "page.tsx");
 const privacy = read(...PUBLIC, "privacy", "page.tsx");
 const apiTerms = read(...PUBLIC, "api-terms", "page.tsx");
-const llms = read("src", "app", "llms.txt", "route.ts");
+// llms.txt's text: the route, and the page record its lists and descriptions come from.
+const llms = `${read("src", "app", "llms.txt", "route.ts")}\n${read("src", "lib", "pageRecord.ts")}`;
 const emailLayout = read("src", "emails", "components", "EmailLayout.tsx");
 const footer = read("src", "components", "layout", "Footer.tsx");
 const settings = read("src", "components", "settings", "SupportSection.tsx");

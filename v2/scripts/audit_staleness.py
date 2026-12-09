@@ -23,6 +23,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCAN = [ROOT / "src" / "app", ROOT / "src" / "components", ROOT / "content"]
+# Copy that lives outside those folders: llms.txt's page descriptions, in the page record since Dec 9 2026.
+SCAN_FILES = [ROOT / "src" / "lib" / "pageRecord.ts"]
 SKIP_PARTS = {"__tests__", "node_modules", ".next", "emails"}
 # A file whose whole job is fixtures or generated data is not "stale copy".
 SKIP_FILES = {"usStatesGeometry.ts", "socGroups.ts", "usStateNames.ts"}
@@ -81,13 +83,14 @@ def files() -> list[pathlib.Path]:
             if p.name in SKIP_FILES or p.name.endswith(SKIP_SUFFIXES):
                 continue
             out.append(p)
+    out.extend(p for p in SCAN_FILES if p.exists())
     return out
 
 
 def main() -> int:
     figures = live_figures()
     paths = files()
-    print(f"scanned        : {len(paths)} files under src/app, src/components, content")
+    print(f"scanned        : {len(paths)} files under src/app, src/components, content, and the page record")
     if not figures:
         print("FAIL: no published figures to compare against, so the FIGURE class can't run "
               "(needs DATABASE_URL and DATABASE_AUTH_TOKEN for the public database)")
@@ -130,7 +133,7 @@ def main() -> int:
                 continue
             date_hits.append(f"{rel}:{line}: date literal {m.group(1)}")
 
-        if p.suffix == ".mdx" or "/app/" in str(rel):
+        if p.suffix == ".mdx" or "/app/" in str(rel) or p in SCAN_FILES:
             for m in re.finditer(r"\b(in|for|of|through)\s+(20\d\d)\b", body):
                 line = body[:m.start()].count("\n") + 1
                 year_hits.append(f"{rel}:{line}: {m.group(0)!r} in copy")
