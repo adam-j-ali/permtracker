@@ -9,6 +9,7 @@ import { EMPLOYER_CHANNELS_ON, MATCH_CHANNELS_ON, QUEUE_CHANNELS_ON, TELEGRAM_ON
 import { RECEIPT_ALERT_ONE_CLICK } from "@convex/lib/caseReceipts";
 import { ALERT_NEWS_IN_APP } from "@convex/lib/receiptNotifications";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN } from "@convex/lib/perm/greenCard";
+import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { NVC_TIMELINE_OPEN } from "@convex/lib/communityTimeline";
 import { HOUSEHOLD_OPEN } from "@convex/households";
 import { TELEGRAM_DAILY_ON } from "@convex/lib/telegramDailyParts";
@@ -106,6 +107,14 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     on: FAMILY_CASES_OPEN,
     heading: "Case Data",
     says: /USCIS\s+receipt\s+numbers\s+you\s+enter\s+for\s+the\s+I-130,\s+the\s+I-485/,
+  },
+  {
+    name: "WORK_VISA_CASES_OPEN (the H-1B and H-2 kinds and their fields)",
+    on: WORK_VISA_CASES_OPEN,
+    heading: "Case Data",
+    says: phrase(
+      "For an H-1B or H-2 case, if you enter them: the labor condition application's or the temporary labor certification's case number and dates",
+    ),
   },
   {
     // Off until the owner approves this line: the Case Data list names the dates of the National Visa Center, the

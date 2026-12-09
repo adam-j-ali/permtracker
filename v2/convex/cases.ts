@@ -50,6 +50,7 @@ import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./li
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseInSentence, duplicateKey } from "./lib/caseLabel";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
+import { WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, workVisaFieldsForCreate, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 
 const log = loggers.cases;
@@ -291,6 +292,13 @@ const greenCardClearables = Object.fromEntries(GREEN_CARD_TEXT_FIELDS.map((f) =>
   typeof clearableText
 >;
 
+/** The H-1B and H-2 fields (lib/perm/workVisa.ts), each clearable on update; the kind clears back to the green card. */
+const workVisaClearables = {
+  ...(Object.fromEntries(WORK_VISA_TEXT_FIELDS.map((f) => [f, clearableText])) as Record<WorkVisaTextField, typeof clearableText>),
+  h1bRecapturedDays: v.optional(v.union(v.number(), v.null())),
+  caseType: v.optional(v.union(...caseTable.fields.caseType.members, v.null())),
+};
+
 /**
  * `update` takes every field as optional, and an absent field keeps its stored
  * value. The fields listed here also take `null`, which clears them. Whether a
@@ -341,6 +349,7 @@ const caseUpdateArgs = {
   jobDescription: clearableText,
   jobDescriptionPositionTitle: clearableText,
   ...greenCardClearables,
+  ...workVisaClearables,
   greenCardPath: v.optional(v.union(...caseTable.fields.greenCardPath.members, v.null())),
   ebCategory: v.optional(v.union(...caseTable.fields.ebCategory.members, v.null())),
   familyCategory: v.optional(v.union(...caseTable.fields.familyCategory.members, v.null())),
@@ -466,6 +475,9 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // The consulate, the visa and the entry wait for the Privacy Policy (CONSULAR_DETAILS_OPEN).
   const consularRefusal = consularDetailsRefused(args, CONSULAR_DETAILS_OPEN);
   if (consularRefusal) validationErrors.push(`[V-GC-19] consular_details: ${consularRefusal}`);
+  // The H-1B and H-2 kinds and fields wait for the Privacy Policy too (WORK_VISA_CASES_OPEN).
+  const workVisaRefusal = workVisaRefused(args, WORK_VISA_CASES_OPEN);
+  if (workVisaRefusal) validationErrors.push(`[V-WV-01] work_visa: ${workVisaRefusal}`);
   // So do an immigration court and its hearings (HEARING_DATES_OPEN), which keep only a listed court and real days.
   const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
@@ -646,6 +658,7 @@ export async function insertCaseByCreateRules(
     i140ServiceCenter: args.i140ServiceCenter,
     // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
     ...greenCardFieldsForCreate(args),
+    ...workVisaFieldsForCreate(args),
     // An immigration court case (lib/courtHearings.ts): the court and its hearings, read only by the reminders and
     // the person's calendar.
     ...(args.immigrationCourt ? { immigrationCourt: args.immigrationCourt } : {}),
@@ -896,6 +909,9 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // The consulate, the visa and the entry wait for the Privacy Policy (CONSULAR_DETAILS_OPEN); a clear is taken.
   const consularRefusal = consularDetailsRefused(args, CONSULAR_DETAILS_OPEN);
   if (consularRefusal) validationErrors.push(`[V-GC-19] consular_details: ${consularRefusal}`);
+  // The H-1B and H-2 kinds and fields wait for the Privacy Policy too (WORK_VISA_CASES_OPEN); a clear is taken.
+  const workVisaRefusal = workVisaRefused(args, WORK_VISA_CASES_OPEN);
+  if (workVisaRefusal) validationErrors.push(`[V-WV-01] work_visa: ${workVisaRefusal}`);
   // So do an immigration court and its hearings (HEARING_DATES_OPEN); a clear is taken.
   const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
@@ -2366,6 +2382,9 @@ export const importCases = mutation({
             "i130DenialDate",
             // Past the I-140 (export v3)
             "greenCardPath",
+            "caseType",
+            "h1bRecapturedDays",
+            ...WORK_VISA_TEXT_FIELDS,
             "ebCategory",
             "countryOfBirth",
             "chargeabilityCountry",
@@ -2462,6 +2481,11 @@ export const importCases = mutation({
       if (held.length > 0) {
         throw new ConvexError(`This file holds ${held.join(", ")}, which a case can't keep yet. Remove it and import the rest.`);
       }
+    }
+    // And the H-1B and H-2 kinds and fields (WORK_VISA_CASES_OPEN).
+    for (const c of args.cases) {
+      const refused = workVisaRefused(c, WORK_VISA_CASES_OPEN);
+      if (refused) throw new ConvexError(`${refused} Remove it from the file and import the rest.`);
     }
 
     // Fetch all existing cases for this user to check for duplicates
@@ -2737,6 +2761,7 @@ export const importCases = mutation({
         i140ServiceCenter: caseData.i140ServiceCenter,
         // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
         ...greenCardFieldsForCreate(caseData),
+        ...workVisaFieldsForCreate(caseData),
 
         // Optional text fields (the DOL number as in create: convex/lib/dolCaseNumber.ts)
         caseNumber: dolCaseNumberOnCreate(caseData),

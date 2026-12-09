@@ -2,6 +2,7 @@
  * The rules for sharing a case with a client that need no database: the invitation's key and what's stored for it,
  * the link the email carries, who the email says asked, and which of a case's fields the client's account reads.
  */
+import { WORK_VISA_TEXT_FIELDS } from "./perm/workVisa";
 import { describe, expect, it } from "vitest";
 
 import type { Doc } from "../_generated/dataModel";
@@ -78,6 +79,11 @@ describe("who the invitation says asked", () => {
 
 /** Every field the client's account never reads, each kept with the account that keeps the case. */
 const KEPT_FROM_CLIENT = [
+  // The H-1B and H-2 kinds and fields (lib/perm/workVisa.ts): held from the client until WORK_VISA_CASES_OPEN goes on,
+  // when whether a firm's client reads them is decided with their Privacy Policy line.
+  ...WORK_VISA_TEXT_FIELDS,
+  "h1bRecapturedDays",
+  "caseType",
   "userId",
   "internalCaseNumber",
   "employerFein",

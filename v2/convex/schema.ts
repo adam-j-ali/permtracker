@@ -50,6 +50,7 @@ import { telegramKind, telegramTarget } from "./lib/telegramKinds";
 import { contactEventTypeValidator } from "./marketingWebhook";
 import { CASE_STATUSES, PROGRESS_STATUSES } from "./lib/perm/statusTypes";
 import { CASE_BASES, EB_CATEGORIES, FAMILY_CATEGORIES, GREEN_CARD_PATHS, I140_CATEGORIES } from "./lib/perm/greenCard";
+import { CASE_TYPES, WORK_VISA_TEXT_FIELDS } from "./lib/perm/workVisa";
 import { courtHearingValidator } from "./lib/courtHearings";
 
 // Reusable literal-union validators built from the single-source status arrays
@@ -65,6 +66,12 @@ const progressStatusValidator = v.union(
 // Past the I-140, single-sourced from lib/perm/greenCard.ts.
 const greenCardPathValidator = v.union(...GREEN_CARD_PATHS.map((s) => v.literal(s)));
 const ebCategoryValidator = v.union(...EB_CATEGORIES.map((s) => v.literal(s)));
+const caseTypeValidator = v.union(...CASE_TYPES.map((s) => v.literal(s)));
+/** The H-1B and H-2 fields (lib/perm/workVisa.ts), each an optional ISO date or case number. */
+const workVisaTextFields = Object.fromEntries(WORK_VISA_TEXT_FIELDS.map((f) => [f, v.optional(v.string())])) as Record<
+  (typeof WORK_VISA_TEXT_FIELDS)[number],
+  ReturnType<typeof v.optional<ReturnType<typeof v.string>>>
+>;
 const caseBasisValidator = v.union(...CASE_BASES.map((s) => v.literal(s)));
 const familyCategoryValidator = v.union(...FAMILY_CATEGORIES.map((s) => v.literal(s)));
 
@@ -517,6 +524,11 @@ export default defineSchema({
     greenCardPath: v.optional(greenCardPathValidator),
     /** The preference category with its subclass; `i140Category` follows it for what still reads that field. */
     ebCategory: v.optional(ebCategoryValidator),
+    /** The case's kind: a green card case unless it says otherwise (lib/perm/workVisa.ts, held by WORK_VISA_CASES_OPEN). */
+    caseType: v.optional(caseTypeValidator),
+    // The H-1B and H-2 dates and numbers, and the days abroad that count back toward the six-year limit.
+    ...workVisaTextFields,
+    h1bRecapturedDays: v.optional(v.number()),
     /** Two-letter country codes. Chargeability is set only when it differs from the country of birth. */
     countryOfBirth: v.optional(v.string()),
     chargeabilityCountry: v.optional(v.string()),
