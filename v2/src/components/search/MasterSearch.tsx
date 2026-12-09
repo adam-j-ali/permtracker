@@ -17,7 +17,7 @@ import { ResultsList } from "./ResultsList";
 import { StatusMix } from "./StatusMix";
 import { useFacets } from "./useFacets";
 import { useSearchAddress } from "./useSearchAddress";
-import type { CompareWire, ListAnswer, SeriesAnswer } from "./searchParts";
+import type { CompareWire, ListAnswer, SeedAnswer, SeriesAnswer } from "./searchParts";
 import { DidYouMean, useNameSuggestions } from "@/components/search/DidYouMean";
 import { EmployerFollowForm } from "@/components/employers/EmployerFollowForm";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -99,6 +99,7 @@ export function MasterSearch({
   emptyNote,
   paused = false,
   seed,
+  inColumn = false,
 }: {
   /** Shown right under the box and its filters: how fresh the search is. */
   afterBox?: ReactNode;
@@ -121,8 +122,10 @@ export function MasterSearch({
   emptyNote?: ReactNode;
   /** The route is switched off: nothing is asked, and the list's place says so. */
   paused?: boolean;
-  /** The page's first page of cases, read by the server, drawn until the browser's own answer arrives. */
-  seed?: ListAnswer | null;
+  /** The page's first page of cases and its counts, read by the server, drawn until the browser's own answer arrives. */
+  seed?: SeedAnswer | null;
+  /** A narrow page (a filing month's, in its fold): one column, the filters opened from their buttons at every width. */
+  inColumn?: boolean;
 }) {
   const address = useSearchAddress();
   const { view, refused: addressRefused, carried, ready, go, perChosen } = address;
@@ -157,7 +160,7 @@ export function MasterSearch({
   const seeded = seed && bare && query.page === 1 ? seed : undefined;
   const listAsked = live && view.mode === "list" && !(seeded && seeded.per === per);
   const list = usePublicQuery<ListAnswer>(listAsked ? apiUrl("list", asked, {}, carried) : "skip");
-  const counts = useFacets(query, carried, live);
+  const counts = useFacets(query, carried, live, seeded?.facets);
   const series = useMemo(() => (today ? seriesQuery(query, view, today) : null), [query, view, today]);
   const bars = usePublicQuery<SeriesAnswer>(
     live && view.mode === "period" && series ? apiUrl("series", series.query, { grain: view.grain, lens: view.lens }, carried) : "skip",
@@ -254,7 +257,7 @@ export function MasterSearch({
   // Every way to narrow and order the cases, on a phone's first screen; the wide screen has its panel. On a page with
   // its own figures between, it heads the list instead.
   const sheet = (
-    <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick className="mt-4 lg:hidden" />
+    <FilterSheet query={query} carried={carried} onApply={(q) => show(q)} socNames={socNames} names={names} quick className={cn("mt-4", !inColumn && "lg:hidden")} />
   );
   const heading = listTitle ? <h2 className="font-heading text-2xl font-bold sm:text-3xl">{keepWhole(listTitle)}</h2> : null;
 
@@ -317,7 +320,8 @@ export function MasterSearch({
       <div ref={listTop} id={listId} className={cn(between && "mt-10", "scroll-mt-24")}>
       {heading}{" "}
       {between ? sheet : null}{" "}
-      <div className={cn(heading || between ? "mt-6" : "mt-10", "grid grid-cols-1 gap-8 lg:grid-cols-[14rem_minmax(0,1fr)] [&>*]:min-w-0")}>
+      <div className={cn(heading || between ? "mt-6" : "mt-10", "grid grid-cols-1 gap-8 [&>*]:min-w-0", !inColumn && "lg:grid-cols-[14rem_minmax(0,1fr)]")}>
+        {inColumn ? null : (
         <aside aria-labelledby="filters-heading" className="hidden lg:block">
           <a href="#matching-cases" className="sr-only focus:not-sr-only focus:mb-3 focus:inline-flex focus:min-h-11 focus:items-center focus:bg-card focus:px-3 focus:underline">
             Skip the filters to the cases
@@ -328,7 +332,8 @@ export function MasterSearch({
           <div className="mt-4">
             <FilterPanel query={query} onChange={(q) => show(q)} facets={counts.facets} onNeed={counts.need} socNames={socNames} names={names} idPrefix="side" />
           </div>
-        </aside>{" "}
+        </aside>
+        )}{" "}
         <div>
           <h2 id="matching-cases" tabIndex={-1} className="sr-only">Matching cases</h2>{" "}
           <StatusMix

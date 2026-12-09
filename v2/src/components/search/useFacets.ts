@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 
 import type { FacetCounts } from "./FilterPanel";
-import type { FacetsAnswer } from "./searchParts";
+import type { FacetsAnswer, SeedFacets } from "./searchParts";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { apiUrl } from "@/lib/search/address";
 import type { FacetField } from "@/lib/search/plan";
@@ -23,13 +23,19 @@ export function chipValues(data: FacetsAnswer | undefined, previous: FacetsAnswe
   return (data ?? previous)?.values ?? undefined;
 }
 
-export function useFacets(query: SearchQuery, carried: URLSearchParams | undefined, on: boolean) {
+export function useFacets(
+  query: SearchQuery,
+  carried: URLSearchParams | undefined,
+  on: boolean,
+  /** The program and status counts the server read with a page's first page (MasterSearch `seed`), for that search. */
+  seeded?: SeedFacets,
+) {
   const [needed, setNeeded] = useState<FacetField[]>([]);
   const need = useCallback((field: FacetField) => setNeeded((cur) => (cur.includes(field) ? cur : [...cur, field])), []);
   const url = (field: FacetField, wanted: boolean) => (on && wanted ? apiUrl("facets", { ...query, page: 1 }, { field }, carried) : "skip");
 
-  const program = usePublicQuery<FacetsAnswer>(url("program", true));
-  const status = usePublicQuery<FacetsAnswer>(url("status_group", true));
+  const program = usePublicQuery<FacetsAnswer>(url("program", !seeded));
+  const status = usePublicQuery<FacetsAnswer>(url("status_group", !seeded));
   const state = usePublicQuery<FacetsAnswer>(url("state", needed.includes("state")));
   const soc = usePublicQuery<FacetsAnswer>(url("soc_group", needed.includes("soc_group")));
   const visa = usePublicQuery<FacetsAnswer>(url("visa_class", needed.includes("visa_class")));
@@ -37,15 +43,15 @@ export function useFacets(query: SearchQuery, carried: URLSearchParams | undefin
   const changedTo = usePublicQuery<FacetsAnswer>(url("changed_to", needed.includes("changed_to")));
 
   const facets: FacetCounts = {
-    program: chipValues(program.data, program.previous),
-    status_group: chipValues(status.data, status.previous),
+    program: seeded ? seeded.program : chipValues(program.data, program.previous),
+    status_group: seeded ? seeded.status_group : chipValues(status.data, status.previous),
     ...(needed.includes("state") ? { state: state.data?.values || undefined } : {}),
     ...(needed.includes("soc_group") ? { soc_group: soc.data?.values || undefined } : {}),
     ...(needed.includes("visa_class") ? { visa_class: visa.data?.values || undefined } : {}),
     ...(needed.includes("changed_from") ? { changed_from: changedFrom.data?.values || undefined } : {}),
     ...(needed.includes("changed_to") ? { changed_to: changedTo.data?.values || undefined } : {}),
   };
-  const programs = program.data?.values || undefined;
+  const programs = seeded ? seeded.program : program.data?.values || undefined;
   const total = programs
     ? programs.filter((v) => query.programs.length === 0 || (query.programs as string[]).includes(v.value)).reduce((s, v) => s + v.n, 0)
     : null;
@@ -54,7 +60,7 @@ export function useFacets(query: SearchQuery, carried: URLSearchParams | undefin
     need,
     total,
     /** The program and status counts for this search are in. */
-    settled: program.data !== undefined && status.data !== undefined,
-    failed: program.failed || status.failed,
+    settled: seeded ? true : program.data !== undefined && status.data !== undefined,
+    failed: seeded ? false : program.failed || status.failed,
   };
 }

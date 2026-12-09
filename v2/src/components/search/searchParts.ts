@@ -54,6 +54,15 @@ export interface ListAnswer {
   query: string;
 }
 
+/** The program and status counts a page's server read with its first page, so its list's answer arrives whole. */
+export interface SeedFacets {
+  program: { value: string; n: number }[];
+  status_group: { value: string; n: number }[];
+}
+
+/** A page's first page of cases, read by the server (MasterSearch `seed`), with the counts for the same search. */
+export type SeedAnswer = ListAnswer & { facets?: SeedFacets };
+
 export interface SeriesAnswer {
   points: SeriesPoint[];
   refused: string[];

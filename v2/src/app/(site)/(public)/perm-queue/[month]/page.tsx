@@ -43,9 +43,9 @@ import { getLiveRemainderSummary } from "@/lib/db/liveCases";
 import { rows } from "@/lib/db/client";
 import { getSocNames } from "@/lib/db/socNames";
 import { MasterSearch } from "@/components/search/MasterSearch";
-import type { ListAnswer } from "@/components/search/searchParts";
+import type { SeedAnswer } from "@/components/search/searchParts";
 import { caseOf } from "@/lib/search/caseOf";
-import { searchCases } from "@/lib/search/engine";
+import { facetsOf, searchCases, type Reader } from "@/lib/search/engine";
 import { monthCases, presetQuery } from "@/lib/search/presets";
 import { EMPTY_QUERY, PER_DEFAULT, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { searchOn } from "@/lib/search/switch";
@@ -157,19 +157,29 @@ export async function generateStaticParams(): Promise<{ month: string }[]> {
  * not in a prerendered page written whole to the page cache on every regeneration. Null with the search switched off,
  * or when the read fails: the list then asks for its own first page.
  */
-async function monthSeed(month: string): Promise<ListAnswer | null> {
+async function monthSeed(month: string): Promise<SeedAnswer | null> {
   if (!searchOn()) return null;
   const query: SearchQuery = { ...presetQuery(EMPTY_QUERY, monthCases(month), true), per: PER_DEFAULT };
-  const answer = await searchCases(query, (sql, args) => rows(sql, args)).catch(softFail("perm-queue/[month]/page.monthSeed", null));
-  if (!answer) return null;
-  return {
-    rows: answer.rows.map(caseOf),
-    total: answer.total,
-    page: answer.page,
-    per: query.per,
-    refused: answer.refused,
-    query: searchToParams(query).toString(),
-  };
+  const read: Reader = (sql, args) => rows(sql, args);
+  try {
+    // The list's program and status counts too, so the page's list asks nothing on arrival, as the month's live list did.
+    const [answer, program, status] = await Promise.all([
+      searchCases(query, read),
+      facetsOf(query, "program", read),
+      facetsOf(query, "status_group", read),
+    ]);
+    return {
+      rows: answer.rows.map(caseOf),
+      total: answer.total,
+      page: answer.page,
+      per: query.per,
+      refused: answer.refused,
+      query: searchToParams(query).toString(),
+      facets: { program, status_group: status },
+    };
+  } catch (err) {
+    return softFail<SeedAnswer | null>("perm-queue/[month]/page.monthSeed", null)(err);
+  }
 }
 
 export default async function CohortPage({
@@ -445,6 +455,7 @@ export default async function CohortPage({
           seed={seed}
           socNames={socNames}
           paused={!searchOn()}
+          inColumn
         />{" "}
         <p className="mt-4 text-base leading-relaxed">
           DOL doesn&apos;t decide a month in filing order, so decisions won&apos;t

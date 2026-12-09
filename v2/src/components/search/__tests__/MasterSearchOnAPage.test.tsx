@@ -162,6 +162,30 @@ describe("a page's first rows drawn by the server", () => {
     expect(screen.queryByText("Updating…")).toBeNull();
   });
 
+  it("carries the page's counts too, so a page whose list the server drew asks the route nothing on arrival", () => {
+    usePublicQuery.mockImplementation(() => ({ data: undefined, previous: undefined, failed: false, failure: null, retry: vi.fn() }));
+    const seed = {
+      rows: [ROW],
+      total: 1,
+      page: 1,
+      per: 25,
+      refused: [],
+      query: "programs=pwd",
+      facets: { program: [{ value: "pwd", n: 1 }], status_group: [{ value: "approved", n: 1 }] },
+    };
+    render(<MasterSearch preset={PWD_CASES} path="/pwd-cases" seed={seed} />);
+    const calls = usePublicQuery.mock.calls.map((c) => String(c[0])).filter((u) => u !== "skip");
+    expect(calls).toEqual([]);
+    expect(screen.getByRole("region", { name: "How many cases match, by status" })).toHaveTextContent(/^1 case matches/);
+  });
+
+  it("draws in one column on a narrow page: the filters open from their buttons, with no side panel", () => {
+    render(<MasterSearch preset={PWD_CASES} path="/pwd-cases" inColumn />);
+    expect(screen.queryByRole("heading", { name: "Filters" })).toBeNull();
+    // The filter buttons show at every width, never hidden for a side panel that isn't there.
+    expect(screen.getByRole("list", { name: "Filter or sort by" }).closest(".lg\\:hidden")).toBeNull();
+  });
+
   it("drops them once the reader's own search differs from the page's", () => {
     usePublicQuery.mockImplementation(() => ({ data: undefined, previous: undefined, failed: false, failure: null, retry: vi.fn() }));
     setAddress("/pwd-cases?q=Other");
