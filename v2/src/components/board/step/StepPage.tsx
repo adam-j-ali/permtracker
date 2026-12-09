@@ -24,6 +24,8 @@ export interface StepPageProps {
   title: ReactNode;
   /** The answer first: the sentence a search result or an AI answer quotes. */
   lead: ReactNode;
+  /** The answer as a picture under the lead (StepAnswer): the figure, its trend, whose it is. */
+  answer?: ReactNode;
   /** Said above every figure it qualifies, when the page's figures are provisional. */
   notice?: ReactNode;
   /** Structured data and anything else the page carries unseen. */
@@ -55,7 +57,7 @@ export const STEP_SECTIONS = [
 
 const h2 = "font-heading text-3xl font-bold leading-tight sm:text-4xl";
 
-export function StepPage({ title, lead, notice, head, chapters = [], yourCase, around, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
+export function StepPage({ title, lead, answer, notice, head, chapters = [], yourCase, around, now, pick, pictures, how, questions, sources, end }: StepPageProps) {
   const middle = (
     <>
       <section id="right-now" aria-labelledby="right-now-h" className="mt-10 scroll-mt-24" data-step-part="right-now">
@@ -80,6 +82,7 @@ export function StepPage({ title, lead, notice, head, chapters = [], yourCase, a
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">{title}</h1>{" "}
         {/* The lead is the page's answer in a sentence (where DOL is, what it decided): the first-screen check counts it. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">{lead}</p>
+        {answer}
       </header>{" "}
       {notice ? <div className="mt-6">{notice}</div> : null}{" "}
       <ChapterNav items={[...STEP_SECTIONS, ...chapters, { id: "how", label: "How this works" }]} className="mt-8" />{" "}

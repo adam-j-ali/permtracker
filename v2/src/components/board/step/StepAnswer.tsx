@@ -1,0 +1,37 @@
+import { TrendChip } from "@/components/data/FigureRow";
+import { Sparkline } from "@/components/data/Sparkline";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import type { OfficialHeadline } from "@/lib/db/officialHeadlines";
+import { readTrend } from "@/lib/figureTrend";
+import { answerOf } from "@/lib/stepAnswer";
+
+/**
+ * A step page's answer as a picture, under its lead: the figure large, what it counts, its recent history as a line
+ * with the move in words, and its date and whose figure it is. The same answer the homepage's road gives for this step
+ * (answerOf), from the same reader, so the two never differ. Nothing when the step's figure can't be read.
+ */
+export function StepAnswer({ step, h }: { step: string; h: OfficialHeadline | null | undefined }) {
+  if (!h) return null;
+  const answer = answerOf(step, h);
+  const moved = answer.trend ? readTrend(answer.trend) : null;
+  const whose = h.kind === "official" ? "the agency's figure" : "our daily count";
+  return (
+    <div className="object mt-6 grid max-w-xl grid-cols-1 gap-4 p-5 [&>*]:min-w-0 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-end sm:p-6">
+      <div>
+        <p className="font-mono text-4xl font-bold leading-none tabular-nums sm:text-5xl">{answer.value}</p>{" "}
+        <p className="mt-2 text-base leading-snug">
+          <KeepWhole>{answer.label}</KeepWhole>
+        </p>{" "}
+        <p className="mt-1 text-sm text-soft">
+          <KeepWhole>{`${h.when}, ${whose}`}</KeepWhole>
+        </p>
+      </div>{" "}
+      {answer.trend && moved ? (
+        <div>
+          <Sparkline points={answer.trend.points} tone={moved.tone} className="h-12" />{" "}
+          <TrendChip trend={{ text: moved.text, dir: moved.dir, tone: moved.tone }} className="mt-2" />
+        </div>
+      ) : null}
+    </div>
+  );
+}

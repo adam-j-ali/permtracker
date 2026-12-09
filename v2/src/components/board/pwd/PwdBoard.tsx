@@ -36,6 +36,8 @@ import { filingMonthDays, pwdDecidedBars, pwdFiledBars } from "@/lib/pwdBoardMon
 import { lineSentence, waitPhrase } from "@/lib/pwdLine";
 import { softFail } from "@/lib/softRead";
 import { easternDay } from "@/lib/time";
+import { StepAnswer } from "@/components/board/step/StepAnswer";
+import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { longDate } from "@convex/lib/months";
 
 /**
@@ -69,7 +71,7 @@ export interface PwdBoardData {
  * alone (scripts/test_data_routes.py follows the imports).
  */
 export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdBoardData) => ReactNode } = {}) {
-  const [allForms, disclosure, times, line, dayData, nowDocs, pwdBoard, reading] = await Promise.all([
+  const [allForms, disclosure, times, line, dayData, nowDocs, pwdBoard, reading, heads] = await Promise.all([
     getPwdSummary(),
     getPwdDisclosureSummary(),
     getProcessingTimes().catch(softFail("pwd-cases/board.getProcessingTimes", null)),
@@ -80,6 +82,8 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
     getPwdBoard().catch(softFail("pwd-cases/board.getPwdBoard", null)),
     // Today so far and the last whole day: one reading, the figure and the today section print it.
     getPwdTodaySoFar().catch(softFail("pwd-cases/board.getPwdTodaySoFar", null)),
+    // The answer under the lead, from the same reader as the homepage's road.
+    getOfficialHeadlines(["pwd"]).catch(softFail("PwdBoard.headline", {} as Awaited<ReturnType<typeof getOfficialHeadlines>>)),
   ]);
   // The page is about PERM wage requests: it counts those alone, and says how many other forms' requests wait apart.
   const summary = permScope(allForms);
@@ -158,6 +162,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
     <StepPage
       head={<JsonLdScript schema={datasetSchema} />}
       title="Where wage requests stand at DOL"
+      answer={<StepAnswer step="pwd" h={heads.pwd} />}
       lead={`${lede} Search by the employer's name to find one: you rarely see its number.`}
       chapters={sections}
       // The request list's own search is the case box: a search opens its answer in place, and its pages of requests

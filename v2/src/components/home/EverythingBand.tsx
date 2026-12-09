@@ -4,7 +4,8 @@ import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { Sparkline } from "@/components/data/Sparkline";
-import { readTrend, type TrendSeries } from "@/lib/figureTrend";
+import { readTrend } from "@/lib/figureTrend";
+import { answerOf, type StepAnswerValue } from "@/lib/stepAnswer";
 import { cn } from "@/lib/utils";
 import { HOME_WIDTH } from "@/components/home/homeWidth";
 import { getOfficialHeadlines, type OfficialHeadline } from "@/lib/db/officialHeadlines";
@@ -60,12 +61,10 @@ export const STOP: Record<string, { name: string; question: string }> = {
   "uscis-day": { name: "USCIS today", question: "How many USCIS cases moved on the newest day?" },
 };
 
-type Trend = TrendSeries;
 
-/** A stop's figure as the answer to its question: PERM and the wage request answer "how long" with their waits. */
-export function stopAnswer(card: BandCard): { value: string; label: string; trend?: Trend } {
-  if ((card.key === "perm" || card.key === "pwd") && card.h.wait) return card.h.wait;
-  return { value: card.h.value, label: card.h.label, trend: card.h.trend };
+/** A stop's figure as the answer to its question: the one rule each step's own page uses too (answerOf). */
+export function stopAnswer(card: BandCard): StepAnswerValue {
+  return answerOf(card.key, card.h);
 }
 
 // The trend's words in the ink panel's own colours (globals.css: --primary-on-ink, --data-bad-on-ink).

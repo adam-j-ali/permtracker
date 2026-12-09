@@ -64,6 +64,8 @@ import { PERM_STEP } from "@/lib/step/schemes";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { StepPage } from "@/components/board/step/StepPage";
 import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/StepPick";
+import { StepAnswer } from "@/components/board/step/StepAnswer";
+import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 
 /** The queue's own datasets, for its Dataset node; the source line names every section's. */
 const DATASETS = ["perm-case-status", "processing-times", "perm-cases"] as const;
@@ -112,7 +114,7 @@ const ALL_DATASETS = [...new Set([...DATASETS, ...DECISIONS_DATASETS, ...FILINGS
  * (src/app/embed/perm-queue) never imports them (scripts/test_data_routes.py follows the imports).
  */
 export async function PermBoard({ decisions, filings, caseBox, end }: { decisions?: ReactNode; filings?: ReactNode; caseBox?: ReactNode; end?: ReactNode } = {}) {
-  const [census, estimator, alphabet, pastDays, ebSplit, reviewByDay, permBoard, dolHistory, line, nextStart, reading, series, daily, snapshot] = await Promise.all([
+  const [census, estimator, alphabet, pastDays, ebSplit, reviewByDay, permBoard, dolHistory, line, nextStart, reading, series, daily, snapshot, heads] = await Promise.all([
     getBacklogCensus(),
     getEstimatorData(),
     // Its own document and its own writer, so a missing one is a missing
@@ -145,6 +147,8 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
     loadDailyUpdate(null).catch(softFail("perm-queue/page.loadDailyUpdate", null)),
     // DOL's posted figures, for the strip's wait beside our own.
     getProcessingTimes().catch(softFail("perm-queue/page.getProcessingTimes", null)),
+    // The answer under the lead, from the same reader as the homepage's road.
+    getOfficialHeadlines(["perm"]).catch(softFail("PermBoard.headline", {} as Awaited<ReturnType<typeof getOfficialHeadlines>>)),
   ]);
 
   // The whole line at the end of the newest replayed day before today, for "since".
@@ -252,6 +256,7 @@ export async function PermBoard({ decisions, filings, caseBox, end }: { decision
     <StepPage
       head={<JsonLdScript schema={datasetSchema} />}
       title="Where the PERM backlog stands"
+      answer={<StepAnswer step="perm" h={heads.perm} />}
       lead={queueLead(census.pending, dolMonth, dolAsOf, line)}
       // The provisional notice sits ABOVE every figure it qualifies, for the same reason a withheld statistic states
       // its reason first: a number the reader has already absorbed cannot be un-absorbed by a footnote.

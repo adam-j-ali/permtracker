@@ -84,6 +84,9 @@ import { SampleMonthProgress } from "@/components/uscis/SampleMonthProgress";
 import { sampleMix } from "@/lib/uscisMonthShare";
 import { TimelinePictureLink } from "@/components/tools/TimelinePictureLink";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import type { StepGroup } from "@/lib/reportedSummary";
+import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
+import { StepAnswer } from "@/components/board/step/StepAnswer";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -218,12 +221,15 @@ const monthCount = (n: number | null) => (n === null ? "Not given" : formatInt(n
  * The page, and the same page marked at one receipt month when a shared link names it (the [month] route,
  * /uscis-processing-times/i-765/2026-04): that month's row in our sample's section is marked and brought into view.
  */
+/** The forms whose step has a headline answer (src/lib/db/officialHeadlines.ts), drawn under the lead. */
+const ANSWER_STEP: Partial<Record<string, StepGroup>> = { "I-140": "i140", "I-485": "i485", "I-129": "h1b" };
+
 export default async function UscisFormPage({ params }: { params: Promise<{ form: string; month?: string }> }) {
   const { form, month: marked } = await params;
   const page = formPage(form);
   if (!page) notFound();
   const path = `/uscis-processing-times/${page.slug}`;
-  const [rows, history, posted, monthly, summary, sample] = await Promise.all([
+  const [rows, history, posted, monthly, summary, sample, heads] = await Promise.all([
     getUscisFormRows(page.form),
     getHistoricalMedians().catch(softFail("uscis-processing-times/[form]/page.getHistoricalMedians", null)),
     // Throws on a failed read, like the rows: the page keeps its last good render for the week.
@@ -236,7 +242,12 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
       : Promise.resolve(null),
     // Our USCIS sample's share approved by receipt month. A failed read loses only its section.
     getSampleMonths().catch(softFail<SampleMonthsDoc | null>("uscis-processing-times/[form]/page.sample", null)),
+    // The answer under the lead, for the forms a step headline exists for: the homepage's road reads the same.
+    ANSWER_STEP[page.form]
+      ? getOfficialHeadlines([ANSWER_STEP[page.form]!]).catch(softFail("uscis-processing-times/[form]/page.headline", {} as Awaited<ReturnType<typeof getOfficialHeadlines>>))
+      : Promise.resolve({} as Awaited<ReturnType<typeof getOfficialHeadlines>>),
   ]);
+  const answerStep = ANSWER_STEP[page.form];
   // The sample's section shows where it holds this form's cases in a month that has ended.
   const sampleShown = sample !== null && monthProgress(sample, page.form).length > 0;
   const sampleSection =
@@ -366,6 +377,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
 
   return (
     <StepPage
+      answer={answerStep ? <StepAnswer step={answerStep} h={heads[answerStep]} /> : undefined}
       head={
         <>
           <JsonLdScript schema={breadcrumbSchema(path, `${page.form} processing time`)} />
