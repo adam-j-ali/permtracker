@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { ROAD_BULLETIN_LAYOUT } from "@/lib/roadBulletin";
 import { webpSize } from "../../../../test-utils/image-size";
 
 vi.mock("next/image", () => ({
