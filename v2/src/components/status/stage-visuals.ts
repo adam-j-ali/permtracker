@@ -19,11 +19,13 @@ import {
   AirplaneTiltIcon,
   CheckCircleIcon,
   UsersThreeIcon,
+  BriefcaseIcon,
 } from "@phosphor-icons/react/ssr";
 // A type import is erased at compile, so the client-only main entry is safe here.
 import type { Icon } from "@phosphor-icons/react";
 
 import type { CaseStatus } from "@/lib/perm";
+import { CASE_TYPE_LABELS, caseTypeOf, type CaseType } from "@convex/lib/perm/workVisa";
 
 export interface StageVisual {
   /** Full name, as the rest of the app writes it. */
@@ -133,3 +135,22 @@ export const FAMILY_PATH: readonly CaseStatus[] = ["i130"];
 
 /** The stages past the petition: one of the two paths, then the card. */
 export const GREEN_CARD_STAGES: readonly CaseStatus[] = ["i485", "consular", "complete"];
+
+/**
+ * The visual a case's tab or chip shows: its PERM stage for a green card case, or for an H-1B or H-2 case its kind in
+ * ink (not a stage colour: it has no PERM stage), a closed one keeping the closed visual.
+ */
+export function caseStageVisual(c: { caseStatus: CaseStatus; caseType?: CaseType | null }): StageVisual {
+  const kind = caseTypeOf({ caseType: c.caseType ?? undefined });
+  if (kind === "green-card" || c.caseStatus === "closed") return STAGE_VISUALS[c.caseStatus];
+  const label = CASE_TYPE_LABELS[kind];
+  return {
+    label,
+    code: label,
+    fill: "bg-foreground",
+    onFill: "text-background",
+    ink: "text-foreground",
+    border: "border-foreground",
+    icon: BriefcaseIcon,
+  };
+}

@@ -5,6 +5,7 @@
 
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./dashboardTypes";
+import type { CaseType } from "./perm/workVisa";
 
 // ============================================================================
 // ENUMS
@@ -83,6 +84,9 @@ export interface CaseListFilters {
   readonly favoritesOnly?: boolean;
   readonly duplicatesOnly?: boolean; // Show only cases marked as duplicates
   readonly activeOnly?: boolean; // Exclude closed and complete (the green card received) cases
+  /** One kind of case (convex/lib/perm/workVisa.ts), or "work-visa" for any H-1B or H-2 kind; a stage filter reads
+   * green card cases only. */
+  readonly kind?: CaseType | "work-visa";
 }
 
 // ============================================================================
@@ -222,6 +226,8 @@ export interface CaseCardData {
   /** The job's SOC code (seven characters), shown beside the position title. */
   readonly socCode?: string;
   readonly caseStatus: CaseStatus;
+  /** An H-1B or H-2 case's kind; absent for a green card case. Its card shows the kind, never the PERM stage. */
+  readonly caseType?: CaseType;
   readonly progressStatus: ProgressStatus;
   /** Days until the ETA 9089 may be filed, while the 30-day waiting period after recruitment runs. */
   readonly waitingDaysLeft?: number;
@@ -262,6 +268,7 @@ export function createCaseCardData(params: {
   positionTitle: string;
   socCode?: string;
   caseStatus: CaseStatus;
+  caseType?: CaseType;
   progressStatus: ProgressStatus;
   waitingDaysLeft?: number;
   nextDeadline?: string;
@@ -311,6 +318,7 @@ export function createCaseCardData(params: {
     positionTitle: params.positionTitle,
     socCode: params.socCode,
     caseStatus: params.caseStatus,
+    ...(params.caseType && params.caseType !== "green-card" ? { caseType: params.caseType } : {}),
     progressStatus: params.progressStatus,
     waitingDaysLeft: params.waitingDaysLeft,
     nextDeadline: params.nextDeadline,

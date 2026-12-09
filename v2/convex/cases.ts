@@ -50,7 +50,7 @@ import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./li
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseInSentence, duplicateKey } from "./lib/caseLabel";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
-import { WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
+import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 
 const log = loggers.cases;
@@ -159,8 +159,9 @@ export const list = query({
     let filteredCases = (await readUserCases(ctx, userId)).cases;
 
     // Apply status filter if provided
+    // A stage is a green card case's; an H-1B or H-2 case has none (closed excepted).
     if (args.status !== undefined) {
-      filteredCases = filteredCases.filter((c) => c.caseStatus === args.status);
+      filteredCases = filteredCases.filter((c) => matchesStage(c, args.status!));
     }
 
     // Apply favorites filter if provided
@@ -2798,12 +2799,22 @@ export const importCases = mutation({
 /** The filters the case list and its "select all" both take. */
 const caseListFilterArgs = {
   status: v.optional(v.string()),
+  kind: v.optional(v.union(...[...CASE_TYPES, "work-visa" as const].map((k) => v.literal(k)))),
   progressStatus: v.optional(v.string()),
   searchQuery: v.optional(v.string()),
   favoritesOnly: v.optional(v.boolean()),
   duplicatesOnly: v.optional(v.boolean()),
   activeOnly: v.optional(v.boolean()),
 };
+
+/**
+ * Whether a case is at a stage: a green card case by its stage; an H-1B or H-2 case only when the stage is "closed",
+ * since it has no PERM stage of its own.
+ */
+function matchesStage(c: Doc<"cases">, status: string): boolean {
+  if (c.caseStatus !== status) return false;
+  return status === "closed" || caseTypeOf(c) === "green-card";
+}
 
 /**
  * The case list's filters other than search: stage, progress, favourites,
@@ -2815,8 +2826,10 @@ function applyCaseListFilters<T extends Doc<"cases">>(
   args: ObjectType<typeof caseListFilterArgs>,
 ): T[] {
   return cases.filter((c) => {
-    if (args.status !== undefined && c.caseStatus !== args.status) return false;
-    if (args.progressStatus !== undefined && c.progressStatus !== args.progressStatus) return false;
+    if (args.status !== undefined && !matchesStage(c, args.status)) return false;
+    // Progress is a green card case's too.
+    if (args.progressStatus !== undefined && (c.progressStatus !== args.progressStatus || caseTypeOf(c) !== "green-card")) return false;
+    if (args.kind === "work-visa" ? caseTypeOf(c) === "green-card" : args.kind !== undefined && caseTypeOf(c) !== args.kind) return false;
     if (args.favoritesOnly === true && c.isFavorite !== true) return false;
     if (args.duplicatesOnly === true && c.duplicateOf === undefined) return false;
     if (args.activeOnly === true && !isCaseOpen(c)) return false;

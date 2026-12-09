@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
-import { STAGE_VISUALS } from "@/components/status/stage-visuals";
+import { caseStageVisual } from "@/components/status/stage-visuals";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
 import { countShownDates, formatClosureReasonLabel, formatCompactDate } from "./case-card.utils";
 import { useCardMutations } from "./useCardMutations";
@@ -51,7 +51,8 @@ export const CaseCard = memo(function CaseCard({
   const role = c.employerName.trim() ? c.positionTitle || c.beneficiaryIdentifier : c.positionTitle;
   const caseName = role ? `${title} - ${role}` : title;
   const actions = useCardMutations(c._id);
-  const stage = STAGE_VISUALS[c.caseStatus];
+  // An H-1B or H-2 case's tab names its kind: it has no PERM stage.
+  const stage = caseStageVisual(c);
   const dateCount = countShownDates(c.dates);
   const closedReason = formatClosureReasonLabel(c.closedReason);
 

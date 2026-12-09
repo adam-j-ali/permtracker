@@ -3,6 +3,7 @@
  * Extracted from CasesPageClient.tsx for cleaner separation.
  */
 
+import { isCaseType } from "@convex/lib/perm/workVisa";
 import type { ViewMode } from "@/components/cases/ViewToggle";
 import type {
   CaseListFilters,
@@ -140,6 +141,9 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
   // activeOnly defaults to true (Active tab is default), false only when explicitly set
   const activeOnlyParam = searchParams.get("activeOnly");
   const activeOnly = activeOnlyParam === "false" ? false : true;
+  // A kind from the address only when it's one the list knows (convex/lib/perm/workVisa.ts), or "work-visa".
+  const kindParam = searchParams.get("kind");
+  const kind = kindParam === "work-visa" || isCaseType(kindParam) ? kindParam : undefined;
 
   return {
     status: status || undefined,
@@ -148,6 +152,7 @@ export function parseURLFilters(searchParams: URLSearchParams): CaseListFilters 
     favoritesOnly: favoritesOnly || undefined,
     duplicatesOnly: duplicatesOnly || undefined,
     activeOnly,
+    ...(kind ? { kind } : {}),
   };
 }
 
@@ -190,6 +195,7 @@ export function caseListQueryArgs(
     favoritesOnly: filters.favoritesOnly,
     duplicatesOnly: filters.duplicatesOnly,
     activeOnly: filters.activeOnly,
+    kind: filters.kind,
     sortBy: sort.sortBy,
     sortOrder: sort.sortOrder,
     page,

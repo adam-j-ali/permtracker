@@ -2,9 +2,9 @@
  * A tracked case's kind and the H-1B and H-2 fields (the case manager's side, Phase 3 of the two sides plan). A case
  * saved before the kinds is a green card case. The fields' dates follow the rules in calculators/h1b.ts and h2.ts.
  *
- * The fields wait for the Privacy Policy: its Case Data list names no H-1B or H-2 data yet. While WORK_VISA_CASES_OPEN is
- * off, every save that sends one (or a kind other than the green card) is refused, and policy-covers-switches.test.ts
- * holds the switch to the line once it's on.
+ * The Privacy Policy's Case Data list names the H-1B and H-2 data (Dec 9 2026). If WORK_VISA_CASES_OPEN is ever off,
+ * every save that sends one (or a kind other than the green card) is refused; policy-covers-switches.test.ts holds the
+ * switch to the line while it's on.
  */
 
 import { EMPLOYMENT_ONLY_FIELDS, FAMILY_ONLY_FIELDS, GREEN_CARD_TEXT_FIELDS } from "./greenCard";
@@ -29,8 +29,8 @@ export function caseTypeOf(c: { caseType?: CaseType | null }): CaseType {
   return c.caseType ?? "green-card";
 }
 
-/** Whether a case may keep the H-1B and H-2 fields and kinds. Off until the Privacy Policy's line is live. */
-export const WORK_VISA_CASES_OPEN = false;
+/** Whether a case may keep the H-1B and H-2 fields and kinds: on since Dec 9 2026, with the Privacy Policy's line. */
+export const WORK_VISA_CASES_OPEN = true;
 
 export const WORK_VISA_DATE_FIELDS = [
   "lcaFilingDate",

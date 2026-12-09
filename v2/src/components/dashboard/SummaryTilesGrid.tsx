@@ -91,7 +91,13 @@ function SummaryTilesGridContent() {
   if (summary === undefined) return <SummaryTilesSkeleton />;
   // A server a release behind sends no I-130, I-485 or consulate counts: they read as none.
   const none = { count: 0, subtext: "" };
-  const data = { ...summary, i130: summary.i130 || none, i485: summary.i485 || none, consular: summary.consular || none };
+  const data = {
+    ...summary,
+    i130: summary.i130 || none,
+    i485: summary.i485 || none,
+    consular: summary.consular || none,
+    workVisa: summary.workVisa || none,
+  };
 
   const total =
     data.pwd.count +
@@ -102,7 +108,8 @@ function SummaryTilesGridContent() {
     data.i485.count +
     data.consular.count +
     data.complete.count +
-    data.closed.count;
+    data.closed.count +
+    data.workVisa.count;
 
   const stage = (key: "pwd" | "recruitment" | "eta9089" | "i140" | "i130" | "i485" | "consular"): Cell => ({
     key,
@@ -122,6 +129,19 @@ function SummaryTilesGridContent() {
     ...(data.i130.count > 0 ? [stage("i130")] : []),
     ...(data.i485.count > 0 ? [stage("i485")] : []),
     ...(data.consular.count > 0 ? [stage("consular")] : []),
+    // H-1B and H-2 cases (convex/lib/perm/workVisa.ts): one tile, shown once a case of either is there.
+    ...(data.workVisa.count > 0
+      ? [
+          {
+            key: "workVisa",
+            label: "H-1B and H-2",
+            dot: "bg-foreground",
+            count: data.workVisa.count,
+            note: data.workVisa.subtext || undefined,
+            href: "/cases?kind=work-visa",
+          },
+        ]
+      : []),
     {
       key: "complete",
       label: "Complete",

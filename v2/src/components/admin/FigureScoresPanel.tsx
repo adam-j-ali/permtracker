@@ -53,10 +53,10 @@ function Bars({ line }: { line: ScoreLine }) {
         { who: line.agency, value: line.theirs, bar: "border-2 border-foreground bg-transparent" },
       ].map((b) => (
         <div key={b.who} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-2 text-sm">
-          <span className="text-soft">{b.who}</span>
+          <span className="text-soft">{b.who}</span>{" "}
           <span className="block h-3 bg-tint">
             <span className={cn("block h-3", b.bar)} style={{ width: `${Math.max(2, (b.value / max) * 100)}%` }} />
-          </span>
+          </span>{" "}
           <span className="font-mono tabular-nums">
             {num(b.value)}
             {unit}

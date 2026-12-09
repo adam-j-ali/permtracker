@@ -27,6 +27,7 @@ import type {
 } from "@convex/lib/caseListTypes";
 import type { CaseStatus, ProgressStatus } from "@convex/lib/dashboardTypes";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { CASE_TYPES, CASE_TYPE_LABELS, WORK_VISA_CASES_OPEN, type CaseType } from "@convex/lib/perm/workVisa";
 
 // ============================================================================
 // TYPES
@@ -98,7 +99,7 @@ function RadioRow({
         onChange={onPick}
         className="size-5 shrink-0 accent-primary"
       />{" "}
-      <span className={checked ? "font-semibold" : undefined}>{label}</span>
+      <span className={checked ? "font-semibold" : undefined}>{keepWhole(label)}</span>
     </label>
   );
 }
@@ -259,6 +260,10 @@ export function CaseFilterBar({
     });
   };
 
+  const handleKindChange = (kind: CaseType | "work-visa" | "all") => {
+    onFiltersChange({ ...filters, kind: kind === "all" ? undefined : kind });
+  };
+
   const handleProgressStatusChange = (status: ProgressStatus | "all") => {
     onFiltersChange({
       ...filters,
@@ -298,7 +303,8 @@ export function CaseFilterBar({
   const activeFilters =
     (filters.status && !tabSetsStatus ? 1 : 0) +
     (filters.progressStatus && activeTab !== "completed" ? 1 : 0) +
-    (filters.duplicatesOnly ? 1 : 0);
+    (filters.duplicatesOnly ? 1 : 0) +
+    (filters.kind ? 1 : 0);
 
   return (
     <div data-testid="case-filter-bar" className="space-y-3">
@@ -368,6 +374,40 @@ export function CaseFilterBar({
                 </div>
               </fieldset>
             )}{" "}
+            {/* The kind of case (convex/lib/perm/workVisa.ts): a stage above reads green card cases only. */}
+            {WORK_VISA_CASES_OPEN ? (
+              <fieldset>
+                <legend className={PANEL_LEGEND}>Kind of case</legend>{" "}
+                <div className="mt-1">
+                  <RadioRow
+                    name={`${uid}-kind`}
+                    value="all"
+                    checked={!filters.kind}
+                    onPick={() => handleKindChange("all")}
+                    label="Any kind"
+                  />{" "}
+                  <RadioRow
+                    name={`${uid}-kind`}
+                    value="work-visa"
+                    checked={filters.kind === "work-visa"}
+                    onPick={() => handleKindChange("work-visa")}
+                    label="Any H-1B or H-2"
+                  />
+                  {CASE_TYPES.map((k) => (
+                    <Fragment key={k}>
+                      {" "}
+                      <RadioRow
+                        name={`${uid}-kind`}
+                        value={k}
+                        checked={filters.kind === k}
+                        onPick={() => handleKindChange(k)}
+                        label={CASE_TYPE_LABELS[k]}
+                      />
+                    </Fragment>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}{" "}
             {/* Completed is the cases whose green card arrived: one progress, so none to pick. */}
             {activeTab === "completed" ? null : (
               <fieldset className="mt-4">

@@ -269,6 +269,7 @@ describe("dashboard.getSummary", () => {
       complete: { count: 0, subtext: "" },
       closed: { count: 0, subtext: "" },
       duplicates: { count: 0, subtext: "" },
+      workVisa: { count: 0, subtext: "" },
     });
   });
 
@@ -289,6 +290,7 @@ describe("dashboard.getSummary", () => {
       consular: { count: 0, subtext: "0 filed", progress: 0 },
       complete: { count: 0, subtext: "Green card received", progress: 100 },
       closed: { count: 0, subtext: "Archived", progress: 100 },
+      workVisa: { count: 0, subtext: "", progress: 0 },
       duplicates: { count: 0, subtext: "Marked as duplicate", progress: 0 },
     });
   });

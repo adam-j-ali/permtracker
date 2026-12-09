@@ -160,6 +160,14 @@ export default function PrivacyPage() {
               </li>{" "}
               <li>
                 <KeepWhole>
+                  {"For an H-1B or H-2 case, if you enter them: the labor condition application's or the temporary " +
+                    "labor certification's case number and dates, the I-129 petition's receipt number and dates, " +
+                    "the job's start and end dates, the first day in H-1B, L or H-2 status, and the days spent " +
+                    "outside the US that count back toward the six-year limit"}
+                </KeepWhole>
+              </li>{" "}
+              <li>
+                <KeepWhole>
                   {"USCIS receipt numbers you enter for the I-130, the I-485, the work permit and the travel " +
                     "document. We use a receipt number only to show it on your case and to link it to the public " +
                     "status page you ask for"}

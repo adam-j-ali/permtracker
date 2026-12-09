@@ -25,7 +25,7 @@ describe("an H-1B case's overview", () => {
 
   it("shows what the case holds, each line a link to its box in the form", () => {
     render(<WorkVisaOverview caseId="c1" kind="h1b" today="2027-01-15" caseData={{ lcaCaseNumber: "I-200-26001-123456" }} />);
-    expect(screen.getByRole("link", { name: "Change LCA case number" })).toHaveAttribute("href", "/cases/c1/edit?field=lcaCaseNumber");
+    expect(screen.getByRole("link", { name: /^I-200-26001-123456\b.*change LCA case number$/ })).toHaveAttribute("href", "/cases/c1/edit?field=lcaCaseNumber");
     expect(screen.getByRole("link", { name: "Add H-1B start" })).toHaveAttribute("href", "/cases/c1/edit?field=h1bStartDate");
   });
 

@@ -16,6 +16,8 @@ import {
   type ExtractedDeadline,
 } from "./dashboardHelpers";
 import { createCaseCardData } from "./caseListTypes";
+import { caseTypeOf } from "./perm/workVisa";
+import { workVisaDeadlines, type WorkVisaDeadlineCase } from "./perm/deadlines/workVisaDeadlines";
 import {
   CASE_STATUS_ORDER,
   isRecruitmentComplete,
@@ -159,7 +161,7 @@ interface NoteEntry {
  * Full case data shape needed for projection to CaseCardData.
  * Extends CaseDataForDeadlines with all additional fields needed for display.
  */
-interface CaseDataForProjection extends CaseDataForDeadlines {
+type CaseDataForProjection = CaseDataForDeadlines & WorkVisaDeadlineCase & {
   _id: Id<"cases">;
   positionTitle: string;
   socCode?: string;
@@ -186,7 +188,7 @@ interface CaseDataForProjection extends CaseDataForDeadlines {
   isSample?: boolean; // Whether this is a sample/demo case
   _creationTime: number;
   updatedAt: number;
-}
+};
 
 /** Every number a case carries, space-joined, for the case list's search: its case numbers and its SOC code. */
 export function caseSearchNumbers(caseData: {
@@ -212,7 +214,11 @@ export function caseSearchNumbers(caseData: {
 const compactNumber = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: string): CaseCardData {
-  const nextDeadline = calculateNextDeadline(caseData, todayISO);
+  const kind = caseTypeOf({ caseType: caseData.caseType ?? undefined });
+  // An H-1B or H-2 case's next date is its own (workVisaDeadlines): the soonest still ahead. An opening already passed
+  // is a window open now, never a date missed, so the card doesn't show it as late.
+  const workVisaNext = kind === "green-card" ? undefined : workVisaDeadlines(caseData, todayISO).find((d) => d.daysUntil >= 0);
+  const nextDeadline = kind === "green-card" ? calculateNextDeadline(caseData, todayISO) : undefined;
   const progress = shownProgress(caseData, todayISO);
 
   // Concatenate notes for preview (take first active note)
@@ -238,10 +244,11 @@ export function projectCaseForCard(caseData: CaseDataForProjection, todayISO: st
     positionTitle: caseData.positionTitle,
     socCode: caseData.socCode,
     caseStatus: caseData.caseStatus,
+    caseType: kind,
     progressStatus: progress.progressStatus,
     waitingDaysLeft: progress.waitingDaysLeft,
-    nextDeadline: nextDeadline?.date,
-    nextDeadlineLabel: nextDeadline ? getDeadlineCardLabel(nextDeadline.type) : undefined,
+    nextDeadline: workVisaNext ? workVisaNext.date : nextDeadline?.date,
+    nextDeadlineLabel: workVisaNext ? workVisaNext.label : nextDeadline ? getDeadlineCardLabel(nextDeadline.type) : undefined,
     isFavorite: caseData.isFavorite ?? false,
     isPinned: caseData.isPinned ?? false,
     isProfessionalOccupation: caseData.isProfessionalOccupation,

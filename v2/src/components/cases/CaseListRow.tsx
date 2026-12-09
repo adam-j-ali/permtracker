@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
-import { STAGE_VISUALS } from "@/components/status/stage-visuals";
+import { caseStageVisual } from "@/components/status/stage-visuals";
 import { formatClosureReasonLabel, formatCompactDate, formatDeadlineDate } from "./case-card.utils";
 import { CountdownChip } from "./DeadlineCountdown";
 import type { CaseCardData } from "@convex/lib/caseListTypes";
@@ -37,7 +37,8 @@ export const CaseListRow = memo(function CaseListRow({
   onSelect,
   selectionMode = false,
 }: CaseListRowProps) {
-  const stage = STAGE_VISUALS[c.caseStatus];
+  // An H-1B or H-2 case's row names its kind: it has no PERM stage.
+  const stage = caseStageVisual(c);
   const isClosed = c.caseStatus === "closed";
   const open = !isClosed && c.nextDeadline;
   // A person's own case may carry no employer or job title: the heading falls back (convex/lib/caseLabel.ts).

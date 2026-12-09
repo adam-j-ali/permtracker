@@ -10,6 +10,7 @@
 import { query } from "./_generated/server";
 import { getCurrentUserIdOrNull } from "./lib/auth";
 import { readUserCases } from "./lib/userCases";
+import { caseTypeOf } from "./lib/perm/workVisa";
 import {
   extractDeadlines,
   groupDeadlinesByUrgency,
@@ -137,6 +138,7 @@ export const getSummary = query({
         complete: { count: 0, subtext: "" },
         closed: { count: 0, subtext: "" },
         duplicates: { count: 0, subtext: "" },
+        workVisa: { count: 0, subtext: "" },
       };
     }
 
@@ -165,11 +167,24 @@ export const getSummary = query({
       closed: 0,
       // Duplicates (cases marked as duplicates)
       duplicates: 0,
+      // H-1B and H-2 cases (convex/lib/perm/workVisa.ts): counted apart, never in a PERM stage
+      workVisa: { total: 0, h1b: 0, h2: 0 },
     };
 
     for (const c of cases) {
       const status = c.caseStatus;
       const progress = c.progressStatus;
+      const kind = caseTypeOf(c);
+      // An open H-1B or H-2 case has no PERM stage: it counts in its own tile, never under the PWD its stage field holds.
+      if (kind !== "green-card" && status !== "closed") {
+        if (c.duplicateOf !== undefined) counts.duplicates++;
+        else {
+          counts.workVisa.total++;
+          if (kind === "h1b") counts.workVisa.h1b++;
+          else counts.workVisa.h2++;
+        }
+        continue;
+      }
 
       switch (status) {
         case "pwd":
@@ -353,6 +368,13 @@ export const getSummary = query({
         count: counts.closed,
         subtext: "Archived",
         progress: 100,
+      },
+      workVisa: {
+        count: counts.workVisa.total,
+        subtext: [counts.workVisa.h1b ? `${counts.workVisa.h1b} H-1B` : "", counts.workVisa.h2 ? `${counts.workVisa.h2} H-2` : ""]
+          .filter(Boolean)
+          .join(", "),
+        progress: 0,
       },
       duplicates: {
         count: counts.duplicates,

@@ -110,12 +110,10 @@ export function WorkVisaOverview({ caseId, kind, caseData, today }: WorkVisaOver
                     <div key={field} className="flex items-center justify-between gap-4">
                       <dt className="text-sm">{keepWhole(WORK_VISA_FIELD_LABELS[field])}</dt>{" "}
                       <dd className="text-right">
-                        <Link
-                          className="link inline-flex min-h-11 items-center font-mono text-sm"
-                          href={buildEditUrl(caseId, field)}
-                          aria-label={`${value ? "Change" : "Add"} ${WORK_VISA_FIELD_LABELS[field]}`}
-                        >
+                        <Link className="link inline-flex min-h-11 items-center font-mono text-sm" href={buildEditUrl(caseId, field)}>
                           {value ?? "Add"}
+                          {/* The visible words first, so a spoken name holds what the eye reads. */}
+                          <span className="sr-only">{value ? `, change ${WORK_VISA_FIELD_LABELS[field]}` : ` ${WORK_VISA_FIELD_LABELS[field]}`}</span>
                         </Link>
                       </dd>
                     </div>
