@@ -1,30 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CalendarCheckIcon } from "@phosphor-icons/react";
 
 import { InterviewEstimateAnswer } from "@/components/consular/InterviewEstimate";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { estimateScheduling, type SchedulingReading } from "@/lib/consular/interviewEstimate";
-import { IV_CATEGORY_LABEL, type IvCategory } from "@/lib/consular/scheduling";
-import { dataFetch } from "@/lib/net/dataFetch";
-import { CONSULAR_DETAILS_OPEN, isFamilyBased } from "@/lib/perm";
+import { useConsularScheduling } from "@/hooks/useConsularScheduling";
+import { estimateScheduling, ivKindOf } from "@/lib/consular/interviewEstimate";
+import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
+import { CONSULAR_DETAILS_OPEN } from "@/lib/perm";
 
 import type { CaseDetailData } from "./case-detail-types";
-
-/** What /api/consular-scheduling answers for one consulate. */
-interface PostScheduling {
-  name: string;
-  readings: Record<IvCategory, SchedulingReading[]>;
-  pausedSince: string | null;
-}
-
-/** The kind of case State's scheduling table reads the case under: an immediate relative is its own column. */
-function ivKindOf(caseData: CaseDetailData): IvCategory {
-  if (!isFamilyBased(caseData)) return "employment";
-  return caseData.familyCategory === "IR" ? "immediate" : "family";
-}
 
 /**
  * A consular case's own interview estimate: the month NVC is scheduling at the case's consulate (State's IV
@@ -36,27 +22,7 @@ function ivKindOf(caseData: CaseDetailData): IvCategory {
 export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDetailData }) {
   const post = CONSULAR_DETAILS_OPEN ? caseData.consularPost : undefined;
   const complete = caseData.nvcDocumentarilyCompleteDate;
-  const [scheduling, setScheduling] = useState<PostScheduling | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!post || !complete) return;
-    let live = true;
-    setFailed(false);
-    dataFetch(`/api/consular-scheduling?post=${encodeURIComponent(post)}`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`consular scheduling ${r.status}`);
-        const body = (await r.json()) as { ok: boolean } & Partial<PostScheduling>;
-        if (!body.ok || !body.readings || !body.name) throw new Error("consular scheduling: no readings");
-        if (live) setScheduling({ name: body.name, readings: body.readings, pausedSince: body.pausedSince ?? null });
-      })
-      .catch(() => {
-        if (live) setFailed(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [post, complete]);
+  const { scheduling, failed } = useConsularScheduling(post, !!complete);
 
   if (!post) return null;
   const kind = ivKindOf(caseData);

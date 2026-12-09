@@ -39,16 +39,15 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 
 import { Switch } from "@/components/ui/switch";
-import { ChartTips } from "@/components/data/ChartTips";
 import { FinePrint } from "@/components/data/FinePrint";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { daysBetween, easternDay } from "@/lib/time";
 import { useCaseCorpus } from "@/components/app/CaseCorpusProvider";
-import { caseStepEstimate } from "@/lib/caseStepEstimate";
+import { caseStepEstimate, caseStepInputOf } from "@/lib/caseStepEstimate";
 import { holidayLine, type CaseEstimate } from "@/lib/caseEstimate";
-import type { LineAheadRow } from "@/lib/queueAhead";
 import { CaseNumberSuggestion } from "./CaseNumberSuggestion";
+import { QueueBar } from "./QueueBar";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -278,65 +277,6 @@ function DateLead({ date, earliest, latest, caption }: { date: string; earliest:
   );
 }
 
-/**
- * The line ahead as one queue: the front of the line on the left (the oldest
- * months, decided first) and the reader's own month, lime, at the right end.
- * Each filing month is a segment as wide as its count; the per-month list is
- * in the fold for anyone who wants the figures.
- */
-function QueueBar({ rows, perDay }: { rows: readonly LineAheadRow[]; perDay: number | null }) {
-  const total = rows.reduce((a, r) => a + r.n, 0);
-  if (total <= 0) return null;
-  const own = rows.find((r) => r.own);
-  return (
-    <div className="border-t border-border px-5 py-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-sm text-muted-foreground">
-          <b className="font-heading text-xl font-bold text-foreground tabular-nums">{int(total)}</b>{" "}
-          cases ahead of yours in line
-        </p>{" "}
-        {perDay && perDay > 0 ? (
-          <p className="text-sm text-muted-foreground">
-            DOL decides about <b className="font-semibold text-foreground tabular-nums">{int(perDay)}</b> a day
-          </p>
-        ) : null}
-      </div>{" "}
-      <ChartTips label="Cases ahead of yours in DOL's line, by filing month" className="mt-3 @container">
-        <div className="flex h-9 border border-input bg-card">
-          {rows.map((r) => {
-            const share = r.n / total;
-            return (
-              <Fragment key={r.key}>
-                {" "}
-                <span
-                  data-tip={`${r.label}${r.own ? ", your month, filed before you" : ""}\n${int(r.n)} still in line`}
-                  className={cn(
-                    "flex h-full min-w-0 items-center overflow-hidden border-r border-foreground/50 px-2 text-sm text-black last:border-r-0",
-                    r.own ? "bg-primary" : "bg-chart-green",
-                  )}
-                  style={{ width: `${share * 100}%`, minWidth: r.n > 0 ? 3 : 0 }}
-                >
-                  {/* Named in place when there is room; the tip and the fold carry the rest. */}
-                  {share >= 0.16 ? (
-                    <span className="truncate whitespace-nowrap">
-                      <b className="font-semibold">{keepWhole(r.label)}</b>{" "}
-                      <span className="hidden tabular-nums @lg:inline">{int(r.n)}</span>
-                    </span>
-                  ) : null}
-                </span>
-              </Fragment>
-            );
-          })}
-        </div>
-      </ChartTips>{" "}
-      <div className="mt-1.5 flex justify-between gap-3 text-sm text-muted-foreground">
-        <span>Front of the line</span>{" "}
-        <span className="text-right">{own ? `Your month, ${own.label}` : "Behind these"}</span>
-      </div>
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ */
 /* The card                                                            */
 /* ------------------------------------------------------------------ */
@@ -347,24 +287,7 @@ function QueueBar({ rows, perDay }: { rows: readonly LineAheadRow[]; perDay: num
  */
 export function useCaseStepEstimate(caseData: CaseEstimateSectionCase) {
   const corpus = useCaseCorpus();
-  const today = easternDay();
-  const watched = caseData.caseNumber?.trim() || null;
-  return caseStepEstimate({
-    corpus,
-    caseStatus: caseData.caseStatus,
-    caseNumber: watched,
-    pwdCaseNumber: caseData.pwdCaseNumber,
-    eta9089CaseNumber: caseData.eta9089CaseNumber,
-    pwdFilingDate: caseData.pwdFilingDate,
-    pwdDeterminationDate: caseData.pwdDeterminationDate,
-    eta9089FilingDate: caseData.eta9089FilingDate,
-    eta9089CertificationDate: caseData.eta9089CertificationDate,
-    eta9089DenialDate: caseData.eta9089DenialDate,
-    liveStatus: caseData.liveStatus,
-    liveStatusIsFinal: caseData.liveStatusIsFinal,
-    rfiEnteredOn: null, // the client has no per-case server read; the stage reading covers it
-    today,
-  });
+  return caseStepEstimate(caseStepInputOf(caseData, corpus, easternDay()));
 }
 
 export function CaseEstimateSection({ caseData }: { caseData: CaseEstimateSectionCase }) {

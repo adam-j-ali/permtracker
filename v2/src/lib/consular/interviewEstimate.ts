@@ -1,4 +1,5 @@
 import { IV_CATEGORIES, type IvCategory } from "@/lib/consular/scheduling";
+import { isFamilyBased, type CaseBasis } from "@/lib/perm";
 import { monthFromIndex, monthIndex } from "@convex/lib/months";
 
 /**
@@ -10,6 +11,12 @@ import { monthFromIndex, monthIndex } from "@convex/lib/months";
  * It's NVC's paperwork queue: it says when the interview should be scheduled, not whether the post is holding
  * interviews, and a preference case also needs a current priority date. The page says both.
  */
+
+/** The kind of case State's scheduling table reads a saved case under: an immediate relative is its own column. */
+export function ivKindOf(c: { caseBasis?: CaseBasis | null; familyCategory?: string | null }): IvCategory {
+  if (!isFamilyBased(c)) return "employment";
+  return c.familyCategory === "IR" ? "immediate" : "family";
+}
 
 /** One of State's updates for one post and one kind of case: its day, and the month it showed, or null for none. */
 export interface SchedulingReading {
