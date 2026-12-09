@@ -515,6 +515,13 @@ describe("ProfileSection", () => {
       expect(role().value).toBe("Waiting on my own case");
     });
 
+    it("shows the side picked at sign-up when no job was named", () => {
+      renderWithProviders(
+        <ProfileSection profile={{ ...defaultProfile, jobTitle: "Managing cases" }} userEmail={defaultEmail} />
+      );
+      expect(role().value).toBe("Managing cases");
+    });
+
     it("saves a changed role through the setup step's own mutation, and nothing else", async () => {
       const user = userEvent.setup();
       renderWithProviders(
