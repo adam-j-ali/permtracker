@@ -143,6 +143,8 @@ const BY_ADDRESS: readonly [RegExp, Stage][] = [
   [/^\/uscis-processing-times\/(n-400|i-751|i-90)$/, "after"],
   [/^\/uscis-processing-times\/(i-130|i-129f)$/, "family"],
   [/^\/uscis-processing-times\/(i-129|i-539)$/, "nonimmigrant"],
+  // An O-1 is an I-129 petition at USCIS, though its menu group (Other visas) reads as DOL's filings.
+  [/^\/o1-visa-processing-time$/, "nonimmigrant"],
   [/^\/uscis-processing-times\/i-824$/, "consular"],
   [/^\/uscis-processing-times\/(i-360|i-526)$/, "i140"],
   [/^\/uscis-processing-times(\/i-290b)?$/, "uscis"],

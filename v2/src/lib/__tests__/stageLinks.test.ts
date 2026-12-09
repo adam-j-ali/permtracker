@@ -103,6 +103,7 @@ describe("every data page", () => {
       ["/uscis-processing-times/n-400", "after"],
       ["/uscis-processing-times/i-130", "family"],
       ["/uscis-processing-times/i-129", "nonimmigrant"],
+      ["/o1-visa-processing-time", "nonimmigrant"],
       ["/uscis-receipt-blocks/IOE09360", "uscis"],
       ["/uscis-case-status", "uscis"],
       ["/green-card-timelines", "uscis"],

@@ -120,6 +120,7 @@ export type DataSection =
   | "uscis-inquiry"
   | "lottery-calculator"
   | "six-year-limit"
+  | "o1-time"
   | "cspa-age"
   | "wage-violations"
   | "cap-gap"
@@ -289,6 +290,8 @@ export const SECTIONS: DataNavSection[] = [
   s("h1b-lottery", "Other visas", "H-1B lottery odds", "/h1b-lottery-odds"),
   t("lottery-calculator", "Other visas", "H-1B lottery odds for one job", "/tools/h1b-lottery-odds-calculator", "An offer's wage level and its chance in the draw."),
   t("six-year-limit", "Other visas", "H-1B six-year limit", "/tools/h1b-six-year-limit", "The end of six years and the 365-day rule."),
+  // Addressed as visa classes are on this site (h1b-employers, h1b-lottery-odds): the class without its hyphen.
+  s("o1-time", "Other visas", "O-1 visa processing time", "/o1-visa-processing-time"),
   s("seasonal-cases", "Other visas", "H-2A, H-2B or CW-1 filings", "/seasonal-cases"),
   s("visa-wait-times", "Other visas", "Visa interview waits", "/visa-wait-times"),
   s("immigration-courts", "Other visas", "Immigration court backlog", "/immigration-courts"),

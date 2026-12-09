@@ -49,6 +49,8 @@ export interface UscisPosted {
 export const I140_OFFICE = "SCD";
 /** USCIS posts about monthly; past this many days without a posting, the typed figures stand in. */
 const FLOOR_FRESH_DAYS = 75;
+/** The open-source project whose daily copies of USCIS's page the figures come from: every page showing them credits it. */
+export const POSTED_PROJECT = "https://github.com/jzebedee/uscis";
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -83,7 +85,7 @@ export function parseUscisPosted(json: string): UscisPosted | null {
   });
   const postings = (Array.isArray(raw.postings) ? raw.postings : []).filter((d): d is string => typeof d === "string" && ISO.test(d));
   return { published: raw.published, postings, newest, series, longestGapDays: num(raw.longestGapDays),
-    project: str(raw.project) ?? "https://github.com/jzebedee/uscis" };
+    project: str(raw.project) ?? POSTED_PROJECT };
 }
 
 /** Whether the newest posting is recent enough to stand for "now": USCIS's longest gap so far, with room. */

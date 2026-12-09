@@ -55,6 +55,7 @@ export const PAGE_KEYWORDS: Readonly<Record<string, string>> = {
   "/perm-queue": "queue backlog pending waiting in process how many cases ahead line processing time processing times how long perm takes",
   "/tools/asylum-clock": "asylum clock ead work permit employment authorization c8 (c)(8) i-765 i-589 150 days 180 days asylum seeker when can i work",
   "/self-petition": "self petition self-petition self petitioning niw national interest waiver eb-1a eb1a extraordinary ability without employer no employer sponsor myself",
+  "/o1-visa-processing-time": "o-1 o1 o-1a o-1b o-2 o1a o1b extraordinary ability visa petition i-129 how long processing time wait premium processing i-907 scops service center",
   "/tools/cspa-age-calculator": "cspa child status protection act age out aging out turning 21 dependent child",
   "/for-employers": "employer employers company hr human resources people team global mobility immigration manager in-house track our company's perm cases follow every case email when certified",
   "/perm-case-status": "check track lookup status case number dol flag g-100",

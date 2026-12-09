@@ -1769,6 +1769,14 @@
   "mask": "figures"
  },
  {
+  "slug": "o1-visa-processing-time",
+  "path": "/o1-visa-processing-time",
+  "title": "O-1 visa processing time",
+  "label": "USCIS's posted time for O petitions at each service center, every posting since 2022, and premium processing.",
+  "shot": "o1-visa-processing-time.png",
+  "mask": "figures"
+ },
+ {
   "slug": "perm-case-alerts",
   "path": "/perm-case-alerts",
   "title": "Free PERM case alerts",
