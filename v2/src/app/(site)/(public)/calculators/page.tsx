@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 import { FinePrint } from "@/components/data/FinePrint";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
-import { ArrowRightIcon, ChartBarIcon, CurrencyDollarIcon } from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, ChartBarIcon, CurrencyDollarIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -20,9 +20,10 @@ import { SITE_URL } from "@/lib/constants/site";
 import { CALCULATOR_PAGES, pageName } from "@/lib/siteMap";
 import { keepWhole } from "@/components/ui/keep-whole";
 
-const TITLE = "Free PERM Timeline and Deadline Calculators";
+// Its calculators run from the wage request to citizenship, the H-1B and OPT, so the title and H1 name more than PERM.
+const TITLE = "Free PERM, Green Card and Visa Calculators";
 const DESCRIPTION =
-  "Free PERM calculators built on DOL's own published data: decision-time estimates, the wage queue, the I-140 backlog, and every statutory deadline.";
+  "Free calculators on the agencies' own data, from the wage request to citizenship: decision estimates, the wage and I-140 queues, and every deadline.";
 
 export const metadata: Metadata = withSocialCard({
   title: TITLE,
@@ -79,6 +80,14 @@ const EXPLORERS = [
       "Where your offer sits among certified H-1B LCAs and PERM offers for the same job and state. The number stays in your browser.",
   },
   {
+    // A lookup, not a calculator: which codes employers filed a job title under.
+    href: "/soc-codes",
+    icon: MagnifyingGlassIcon,
+    kind: "Lookup",
+    blurb:
+      "The SOC codes employers filed a job title under in DOL's PERM, wage request and LCA files, with each code's share.",
+  },
+  {
     href: "/tools/i140-trends",
     icon: ChartBarIcon,
     kind: "Series",
@@ -96,7 +105,7 @@ export default function CalculatorsPage() {
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList" as const,
-    name: "PERM calculators and tools",
+    name: "PERM, green card and visa calculators",
     numberOfItems: CASE_TOOLS.length + EXPLORERS.length,
     // Google's summary-page shape (position, url, name), as every list page has it. Each entry was a WebApplication
     // with no rating, an item Google's Software App check marks invalid (it requires aggregateRating or review).
@@ -113,7 +122,7 @@ export default function CalculatorsPage() {
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
       <JsonLdScript schema={itemList} />      <header className="pt-10 sm:pt-12">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
-          PERM calculators
+          PERM, green card and visa calculators
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           {CALCULATOR_PAGES.length} calculators: {CASE_TOOLS.length} about your case and {EXPLORER_TOOL_COUNT}{" "}
@@ -146,7 +155,7 @@ export default function CalculatorsPage() {
                 // Their first question is where THEIR request is, and that is a lookup.
                 { s: "Wage request filed, nothing since", q: "Where is mine right now?", href: "/perm-case-status", tool: "Case status (takes P- numbers)" },
                 { s: "Wage request filed, no number for it", q: "What's the case number?", href: "/pwd-cases", tool: "Wage request search" },
-                { s: "Wage request filed, nothing since", q: "How many are ahead of mine?", href: "/tools/pwd-calculator", tool: "Prevailing wage queue" },
+                { s: "Wage request filed, nothing since", q: "How many are ahead of mine?", href: "/tools/pwd-calculator", tool: "Wage request wait" },
                 { s: "Determination in hand, planning recruitment", q: "By when must we file?", href: "/tools/perm-deadline-calculator", tool: "Deadline calculator" },
                 { s: "ETA-9089 filed, waiting", q: "When will DOL decide?", href: "/tools/perm-timeline-calculator", tool: "PERM timeline calculator" },
                 { s: "PERM certified, I-140 next or pending", q: "How deep is USCIS's queue?", href: "/tools/i140-calculator", tool: "I-140 queue" },

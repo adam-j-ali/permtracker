@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fragment } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import {
@@ -17,6 +16,9 @@ import {
 import { BulletinStation, type BulletinLine } from "@/components/board/BulletinStation";
 import { StagePicker, type StageCard } from "@/components/board/StagePicker";
 import { DecisionPeriods } from "@/components/pulse/DecisionPeriods";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
+import { DataTour } from "@/components/tools/DataTour";
+import { QueueTape } from "@/components/tools/QueueTape";
 import { buttonVariants } from "@/components/ui/button";
 import {
   aboutMonths,
@@ -41,6 +43,7 @@ import { getActivitySeries } from "@/lib/db/activity";
 import { easternDay } from "@convex/lib/time";
 import { getPermBoard, getPwdBoard } from "@/lib/db/board";
 import { getBulletinBoard } from "@/lib/db/bulletin";
+import { getDolPosition } from "@/lib/db/dolPosition";
 import { getLiveCensus } from "@/lib/db/liveCensus";
 import { doc, getVisaBulletins } from "@/lib/db/publicData";
 import type { NvcReading } from "@/lib/db/planFigures";
@@ -48,7 +51,7 @@ import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { getUscisFormHistory, getUscisFormMedian } from "@/lib/db/uscisQuarterly";
 import { parseCutoff, type BulletinMonth, type CountryKey } from "@/lib/perm";
-import { GROUPS, SECTIONS } from "@/lib/siteMap";
+import { CALCULATOR_PAGES } from "@/lib/siteMap";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { cn } from "@/lib/utils";
@@ -56,21 +59,27 @@ import { checkedPhrase } from "@/lib/checkTimes";
 import { monthDay, monthYear, shiftMonth, shortDate } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { keepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole } from "@/components/ui/keep-whole";
 
 /**
- * Where every step stands today: one page that gathers the answer each data
- * page gives, step by step, with a link to each (owner, Oct 27 2026: keep
- * every page, and add one place with everything). Every answer is a picture
- * first (the owner's call, Oct 27).
+ * Where every step stands today: the one hub, one place with everything. It
+ * gathers the answer each data page gives, step by step, with a link to each,
+ * and every page keeps its own address. Every answer is a picture first. The
+ * data overview that lived at /tools is folded in (its case box, its queue
+ * tape, its tour of every data page and its alerts), and /tools answers 308
+ * here.
+ *
+ * Its order: the case box, the four steps, each step picked, the queue, the
+ * day at DOL and the bulletin, then the calculators, every page and the alerts.
  *
  * Expired by the sweep (/api/revalidate-sweep), DOL's readings
  * (/api/revalidate-dol) and the bulletin (/api/revalidate-bulletin).
  */
 export const revalidate = 21600;
 
-// "PERM update" is a common search this page answers (Search Console, Oct 28 2026: position 30).
-const TITLE = "Where Every Green Card Step Stands Today";
+// Its title holds its one name (src/lib/siteMap.ts, OVERVIEW), as its H1 and its card do. "PERM update" is a common
+// search this page answers (Search Console, Oct 28 2026: position 30).
+const TITLE = "Where Every Step Stands Today";
 const DESCRIPTION =
   "The wage request, PERM, I-140 and visa bulletin on one page: where DOL and the State Department are, whether each line is growing, and what moved today.";
 
@@ -112,8 +121,12 @@ export default async function TodayPage() {
     getUscisFormHistory("I-485").catch(softFail("today/page.getUscisFormHistory.i485", [])),
     getBulletinBoard().catch(softFail("today/page.getBulletinBoard", null)),
   ]);
-  // The consulate route's newest NVC reading (State's NVC Timeframes page, read weekly), for its step card.
-  const nvcDoc = await doc<{ readings?: NvcReading[] }>("nvc_timeframes").catch(softFail("today/page.doc.nvc_timeframes", null));
+  // The consulate route's newest NVC reading (State's NVC Timeframes page, read weekly), for its step card, and the
+  // filing month DOL is deciding (lib/db/dolPosition.ts, each of its reads soft), for the queue tape.
+  const [nvcDoc, where] = await Promise.all([
+    doc<{ readings?: NvcReading[] }>("nvc_timeframes").catch(softFail("today/page.doc.nvc_timeframes", null)),
+    getDolPosition(),
+  ]);
   const nvcNewest = nvcDoc?.readings?.[0] ?? null;
 
   const views = decisionViews(
@@ -319,13 +332,42 @@ export default async function TodayPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
+    <>
+    <div className="mx-auto w-full max-w-[1200px] px-4 pt-10 sm:px-6 sm:pt-14">
       <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">Where every step stands today</h1>{" "}
         <p className="text-sm text-soft">
           From DOL, USCIS and the State Department{checks ? <>, PERM cases {checkedPhrase(checks)}</> : null}
         </p>
       </header>{" "}
+      {/* The way in first, and one lookup a page (docs/DESIGN_SYSTEM.md, "First things first"): the one box takes a DOL
+          case number, a USCIS receipt, an employer or a law firm, and a receipt opens its own USCIS status page. */}
+      <section aria-labelledby="your-case" className="object mt-8 bg-sage p-5 sm:p-8">
+        <h2 id="your-case" className="font-heading text-xl font-bold">
+          Where&apos;s your case? When could it be decided?
+        </h2>{" "}
+        <p className="mt-1 max-w-xl text-base leading-relaxed text-foreground">
+          A DOL case number or a USCIS receipt number: its status, where it stands and an estimate. Free, no account.
+        </p>{" "}
+        <UniversalCaseBox
+          className="mt-4 max-w-2xl"
+          source="data-hub"
+          searchHref="/tools/perm-timeline-calculator"
+          searchLabel="Estimate your wait from your filing month"
+          flatFinder
+        />{" "}
+        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-base">
+          <Link href="/uscis-receipt-blocks" className="link inline-flex min-h-11 items-center">
+            Every receipt block
+          </Link>{" "}
+          <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
+            USCIS processing times
+          </Link>{" "}
+          <Link href="/case-search" className="link inline-flex min-h-11 items-center">
+            Search every case
+          </Link>
+        </p>
+      </section>{" "}
       <div className="mt-10">
         <Track steps={["Wage request", "PERM", "I-140", "Visa bulletin"]}>
           <Station
@@ -418,6 +460,23 @@ export default async function TodayPage() {
           Date every step for your case <ArrowRightIcon aria-hidden="true" className="size-4" weight="bold" />
         </Link>
       </section>{" "}
+      {/* The PERM line as a tape, every filing month in order with the month DOL is deciding flagged: the one drawing
+          that carries how the queue works. */}
+      {where.month ? (
+        <section aria-labelledby="queue-tape" className="mt-16 border-2 border-border bg-tint p-5 sm:p-8">
+          <h2 id="queue-tape" className="font-heading text-2xl font-bold">
+            The queue, oldest first
+          </h2>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted-foreground">
+            Every PERM waits in filing-month order.{" "}
+            <Link href="/tools/perm-timeline-calculator" className="link">
+              Find your month
+            </Link>
+            .
+          </p>{" "}
+          <QueueTape frontierMonth={where.month} className="mt-6" />
+        </section>
+      ) : null}{" "}
       <section aria-labelledby="day" className="mt-16">
         <h2 id="day" className="font-heading text-2xl font-bold">
           PERM at DOL{perm ? <>, {dayLabel}</> : null}
@@ -450,36 +509,70 @@ export default async function TodayPage() {
           </div>
         </section>
       ) : null}{" "}
-      <section aria-labelledby="pages" className="mt-16 border-t-2 border-border pt-10">
-        <h2 id="pages" className="font-heading text-2xl font-bold">
-          Every page, step by step
-        </h2>{" "}
-        <ul className="mt-6 grid grid-cols-2 gap-x-8 gap-y-8 lg:grid-cols-4 [&>*]:min-w-0">
-          {GROUPS.map((g) => (
-            <Fragment key={g}>
-              {" "}
-              <li>
-              <h3 className="font-heading text-base font-bold">{g}</h3>{" "}
-              <ul className="mt-1">
-                {SECTIONS.filter((s) => s.group === g).map((s) => (
-                  <Fragment key={s.href}>
-                    {" "}
-                    <li>
-                      <Link href={s.href} className="link inline-flex min-h-11 items-center text-sm">
-                        {keepWhole(s.label)}
-                      </Link>
-                    </li>
-                  </Fragment>
-                ))}
-              </ul>
-              </li>
-            </Fragment>
-          ))}
-        </ul>
+      <section
+        aria-labelledby="all-calculators"
+        className="mt-16 flex flex-wrap items-center justify-between gap-4 border-2 border-black bg-primary p-6 text-black shadow-hard sm:p-8"
+      >
+        <div>
+          <h2 id="all-calculators" className="font-heading text-2xl font-bold">
+            All {CALCULATOR_PAGES.length} calculators
+          </h2>{" "}
+          <p className="mt-1 max-w-xl text-base">
+            <KeepWhole>
+              {"Decision times, the wage, I-140 and I-485 queues, priority dates, the whole green card dated from " +
+                "your own case, and every statutory deadline."}
+            </KeepWhole>
+          </p>
+        </div>{" "}
+        <Link href="/calculators" className={buttonVariants({ variant: "outline", size: "lg" })}>
+          Open the calculators
+        </Link>
+      </section>{" "}
+      <h2 id="pages" className="mt-16 scroll-mt-24 border-t-2 border-border pt-10 font-heading text-2xl font-bold">
+        Every page, step by step
+      </h2>
+    </div>{" "}
+    {/* Every data page, group by group from the site map, each band beside a capture of the group's main page. */}
+    <div className="mt-8">
+      <DataTour />
+    </div>{" "}
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-20 sm:px-6">
+      <section aria-label="Alerts and tracking" className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 [&>*]:min-w-0">
+        <div className="border-2 border-border bg-sage p-6 shadow-hard sm:p-8">
+          <p className="text-sm font-bold">For your own case</p>{" "}
+          <h2 className="mt-2 font-heading text-xl font-bold">Get notified when DOL reaches your month</h2>{" "}
+          <p className="mt-3 text-base leading-relaxed text-foreground">
+            Set it on the{" "}
+            <Link href="/perm-queue#wait" className="link">
+              processing times page
+            </Link>
+            , or on any case you check. Everything we send is listed on the{" "}
+            <Link href="/email-preferences" className="link">
+              email preferences page
+            </Link>
+            .
+          </p>
+        </div>{" "}
+        <div className="dark border-2 border-black bg-[#141414] p-6 text-foreground shadow-hard sm:p-8">
+          <p className="text-sm text-muted-foreground">For a caseload</p>{" "}
+          <h2 className="mt-2 font-heading text-xl font-bold">Track every deadline in every case</h2>{" "}
+          <p className="mt-3 text-base leading-relaxed text-soft">
+            The deadline calculator&apos;s date math, applied to every case you run, with alerts and calendar sync. Free.
+          </p>{" "}
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/signup" className={buttonVariants({ variant: "outline" })}>
+              Start tracking
+            </Link>{" "}
+            <Link href="/for-attorneys" className="link inline-flex min-h-11 items-center">
+              What firms get
+            </Link>
+          </div>
+        </div>
       </section>{" "}
       <DataProvenance
         datasets={["perm-case-status", "decisions-observed", "pwd-status", "processing-times", "visa-bulletin", "uscis-form-quarters"]}
       />
     </div>
+    </>
   );
 }

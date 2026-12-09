@@ -822,7 +822,7 @@
  {
   "slug": "pwd-calculator",
   "path": "/tools/pwd-calculator",
-  "title": "Wage request processing time",
+  "title": "Wage request wait",
   "label": "Where your wage request stands in DOL's queue, and when it's likely to be issued.",
   "shot": "pwd-calculator.png",
   "crop": [
@@ -1215,7 +1215,7 @@
  {
   "slug": "calculators",
   "path": "/calculators",
-  "title": "PERM calculators",
+  "title": "PERM, green card and visa calculators",
   "label": "A calculator for each question in the process, from the rules the agencies publish.",
   "shot": "calculators.png",
   "crop": [
@@ -1743,20 +1743,6 @@
    816
   ],
   "from": "What the "
- },
- {
-  "slug": "tools",
-  "path": "/tools",
-  "title": "PERM data and calculators",
-  "label": "DOL's own figures, each with its date, and the calculators built on them.",
-  "shot": "tools.png",
-  "crop": [
-   0,
-   0,
-   1504,
-   1008
-  ],
-  "from": "The queue, oldest first"
  },
  {
   "slug": "visa-wait-times",

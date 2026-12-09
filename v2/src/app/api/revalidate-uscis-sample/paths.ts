@@ -5,8 +5,6 @@ export const USCIS_SAMPLE_PAGES = [
   // The homepage's USCIS band reads where USCIS is with each form (Dec 2 2026).
   "/",
   "/green-card-timelines",
-  // The data hub's row of where USCIS is (Dec 2 2026).
-  "/tools",
   "/uscis-case-status",
   "/uscis-receipt-blocks",
   // The badge catalogue prints each badge's figure from one read, the sample's among them (lib/badgeData).

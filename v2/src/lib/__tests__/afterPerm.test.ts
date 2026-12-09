@@ -24,12 +24,12 @@ describe("the After PERM hub", () => {
     for (const p of UPDATE_PAGES) expect(PAGE_NAMES.has(p.href), p.href).toBe(true);
   });
 
-  it("is the trail's parent for the steps past PERM and the USCIS lookups; the Data hub for the rest", () => {
+  it("is the trail's parent for the steps past PERM and the USCIS lookups; the hub (/today) for the rest", () => {
     expect(hubFor("/i485-by-field-office/tampa")).toEqual(AFTER_PERM);
     expect(hubFor("/uscis-case-status")).toEqual(AFTER_PERM);
     expect(hubFor("/uscis-receipt-blocks/IOE0000")).toEqual(AFTER_PERM);
     expect(hubFor("/tools/priority-date-calculator")).toEqual(AFTER_PERM);
-    expect(hubFor("/pwd-cases").href).toBe("/tools");
-    expect(hubFor("/perm-queue/2026-04").href).toBe("/tools");
+    expect(hubFor("/pwd-cases").href).toBe("/today");
+    expect(hubFor("/perm-queue/2026-04").href).toBe("/today");
   });
 });

@@ -79,7 +79,7 @@ WORD = re.compile(r"[A-Za-z0-9]")
 # sitemap is the authority now; this list is only used when the sitemap
 # cannot be fetched.
 FALLBACK_PAGES = [
-    "/", "/tools", "/tools/perm-timeline-calculator", "/tools/pwd-calculator",
+    "/", "/today", "/tools/perm-timeline-calculator", "/tools/pwd-calculator",
     "/tools/perm-deadline-calculator", "/tools/i140-calculator",
     "/tools/priority-date-calculator", "/tools/green-card-timeline",
     "/blog", "/tutorials", "/guides", "/changelog",

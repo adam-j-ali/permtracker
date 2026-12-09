@@ -34,6 +34,12 @@ vi.mock("@/components/board/BoardParts", async (importOriginal) => {
 vi.mock("@/components/board/BulletinStation", () => ({ BulletinStation: () => null }));
 vi.mock("@/components/board/StagePicker", () => ({ StagePicker: () => null }));
 vi.mock("@/components/pulse/DecisionPeriods", () => ({ DecisionPeriods: () => null }));
+vi.mock("@/components/search/UniversalCaseBox", () => ({ UniversalCaseBox: () => null }));
+vi.mock("@/components/tools/QueueTape", () => ({ QueueTape: () => null }));
+vi.mock("@/components/tools/DataTour", () => ({ DataTour: () => null }));
+vi.mock("@/lib/db/dolPosition", () => ({
+  getDolPosition: async () => ({ month: null, averageDays: null, pwdPending: null, checkedOn: null, dolAsOf: null }),
+}));
 vi.mock("@/lib/db/activity", () => ({ getActivitySeries: async () => [] }));
 vi.mock("@/lib/db/board", () => ({ getPermBoard: async () => board.perm, getPwdBoard: async () => null }));
 vi.mock("@/lib/db/bulletin", () => ({ getBulletinBoard: async () => null }));

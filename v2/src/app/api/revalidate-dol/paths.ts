@@ -32,7 +32,8 @@ import { BADGE_KINDS } from "@/lib/badge";
 
 export const DOL_PAGES = [
   "/",
-  "/tools",
+  // The hub's queue tape flags the month DOL is deciding (lib/db/dolPosition.ts).
+  "/today",
   "/signup",
   "/faq",
   "/llms.txt",

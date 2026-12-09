@@ -351,8 +351,12 @@ const nextConfig: NextConfig = {
       // A short address to give out for DOL's PERM rule (RIN 1205-AC29): our explainer while it's a proposal.
       // Temporary on purpose, so it can point at the final rule's page once DOL publishes one.
       { source: "/perm-rule", destination: "/blog/proposed-perm-rule-rin-1205-ac29", permanent: false },
-      { source: "/demo", destination: "/tools", permanent: true },
-      { source: "/demo.html", destination: "/tools", permanent: true },
+      // One hub, one name (Dec 2026): the data overview at /tools folded into /today, where every step stands, with
+      // its case box, its queue tape, its tour of every data page and its alerts. The exact address only: every
+      // calculator keeps its own page under /tools/.
+      { source: "/tools", destination: "/today", permanent: true },
+      { source: "/demo", destination: "/today", permanent: true },
+      { source: "/demo.html", destination: "/today", permanent: true },
       { source: "/register.html", destination: "/signup", permanent: true },
       // The bare path too, or /register is a 404 that Googlebot files under
       // "Not found (404)".

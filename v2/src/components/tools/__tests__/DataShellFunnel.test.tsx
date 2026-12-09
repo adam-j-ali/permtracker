@@ -40,7 +40,7 @@ describe("the end of every data page", () => {
     expect(endsWithCaseBlock(href)).toBe(true);
   });
 
-  it.each([...OWN_BOX, "/perm-employers/adobe-inc", "/perm-queue/2025-11"])("%s leads with its own box instead", (href) => {
+  it.each([...OWN_BOX, "/today", "/perm-employers/adobe-inc", "/perm-queue/2025-11"])("%s leads with its own box instead", (href) => {
     expect(endsWithCaseBlock(href)).toBe(false);
   });
 });

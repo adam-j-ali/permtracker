@@ -67,7 +67,7 @@ describe("the data rail", () => {
   it("collapses to a strip of Overview and every group, the current one marked", () => {
     render(<DataRail />);
     fireEvent.click(screen.getByRole("button", { name: "Collapse data sections" }));
-    expect(screen.getByRole("link", { name: "Data" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Where every step stands" })).toBeTruthy();
     for (const g of GROUPS) {
       const step = ROAD_STEP[g];
       const name = `${step ? `Step ${step}: ` : ""}${g}${g === "Employers and firms" ? " (this page's group)" : ""}`;

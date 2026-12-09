@@ -348,7 +348,6 @@ export async function pagesEntries(): Promise<Entry[]> {
     { url: `${base}/for-attorneys`, lastModified: at("/for-attorneys"), images: [`${base}/og/for-attorneys.jpg`] },
     { url: `${base}/for-employers`, lastModified: at("/for-employers"), images: [`${base}/og/for-employers.jpg`] },
     { url: `${base}/email-preferences`, lastModified: at("/email-preferences"), images: [`${base}/og/email-preferences.jpg`] },
-    { url: `${base}/tools`, lastModified: at("/tools"), images: [`${base}/og/tools.jpg`] },
     { url: `${base}/tools/green-card-timeline`, lastModified: at("/tools/green-card-timeline"), images: [`${base}/og/green-card-timeline.jpg`] },
     { url: `${base}/tools/perm-timeline-calculator`, lastModified: at("/tools/perm-timeline-calculator"), images: [`${base}/og/perm-timeline-calculator.jpg`] },
     { url: `${base}/tools/pwd-calculator`, lastModified: at("/tools/pwd-calculator"), images: [`${base}/og/pwd-calculator.jpg`] },

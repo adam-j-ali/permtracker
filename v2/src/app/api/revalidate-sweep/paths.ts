@@ -61,7 +61,6 @@ export const SWEEP_PAGES = [
   "/h1b-lottery-odds",
   "/perm-cases",
   "/perm-recruitment",
-  "/tools",
   // The badge catalogue prints each badge's figure, the line's and the review stages' among them.
   "/badges",
   // Guides holding a drawing that reads the sweep (the line, the RFI record): figure-guides-refresh.test.ts

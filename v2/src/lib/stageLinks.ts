@@ -1,4 +1,4 @@
-import { pageName, sectionForPath, type DataGroup, type SitePage } from "@/lib/siteMap";
+import { OVERVIEW, pageName, sectionForPath, type DataGroup, type SitePage } from "@/lib/siteMap";
 
 /**
  * Where every page leads, by the step of the green card road it's about: written once (N27 section B, Nov 29 2026).
@@ -172,10 +172,10 @@ const BY_GROUP: Record<DataGroup | "Calculators", Stage> = {
   Calculators: "road",
 };
 
-/** The step a public page is about, or null off the data pages (the Data hub is the whole road). */
+/** The step a public page is about, or null off the data pages (the hub is the whole road). */
 export function stageForPath(pathname: string): Stage | null {
   const path = pathname.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
-  if (path === "/tools") return "road";
+  if (path === OVERVIEW.href) return "road";
   for (const [re, stage] of BY_ADDRESS) if (re.test(path)) return stage;
   const section = sectionForPath(path);
   return section ? BY_GROUP[section.group] : null;

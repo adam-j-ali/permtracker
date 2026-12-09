@@ -672,9 +672,11 @@ describe("sitemap.ts", () => {
     // A tool page that ships but never reaches the sitemap is invisible to
     // search, which is most of the reason these exist as separate URLs.
     const urls = (await sitemap()).map((e) => e.url);
+    // The hub's old address answers 308 to /today: a redirect is never listed.
+    expect(urls).not.toContain("https://permtracker.app/tools");
+    expect(urls).toContain("https://permtracker.app/today");
     expect(urls).toEqual(
       expect.arrayContaining([
-        "https://permtracker.app/tools",
         "https://permtracker.app/tools/perm-timeline-calculator",
         "https://permtracker.app/tools/pwd-calculator",
         "https://permtracker.app/tools/green-card-timeline",

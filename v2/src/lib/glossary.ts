@@ -345,7 +345,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     aka: ["National Prevailing Wage Center"],
     definition:
       "The DOL office that issues prevailing wage determinations for PERM and H-1B cases and hears the first request to redetermine one. Its queue is published by filing month and read on the wage queue page.",
-    see: [{ label: "Prevailing wage queue", href: "/tools/pwd-calculator" }],
+    see: [{ label: "Wage request wait", href: "/tools/pwd-calculator" }],
   },
   {
     term: "OEWS",

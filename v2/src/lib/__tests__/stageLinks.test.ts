@@ -110,7 +110,7 @@ describe("every data page", () => {
       ["/tools/ead-extension", "i485"],
       ["/tools/which-green-card", "road"],
       ["/perm-case-status", "perm"],
-      ["/tools", "road"],
+      ["/today", "road"],
       ["/i485-by-field-office/tampa-florida", "i485"],
       ["/about", null as unknown as Stage],
     ];

@@ -20,7 +20,7 @@ const last = () => seen[seen.length - 1];
 
 describe("IntentLink", () => {
   it("doesn't pre-load until the pointer is over it", () => {
-    render(<IntentLink href="/tools">Calculators</IntentLink>);
+    render(<IntentLink href="/calculators">Calculators</IntentLink>);
     expect(last()).toBe(false);
     fireEvent.mouseEnter(screen.getByText("Calculators"));
     expect(last()).toBeNull();

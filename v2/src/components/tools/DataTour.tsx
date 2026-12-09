@@ -11,7 +11,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
 import { longDate } from "@convex/lib/months";
 
 /**
- * The data overview's groups as bands, one after another: each lists the group's pages straight from the site
+ * The hub's (/today) groups as bands, one after another: each lists the group's pages straight from the site
  * map (the same list the Data menu and the data rail draw, so the three can't drift) beside a dated capture of the
  * group's main page.
  */

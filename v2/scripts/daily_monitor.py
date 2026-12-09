@@ -80,7 +80,7 @@ DATA_WORKFLOWS = {
 
 # Pages a visitor reads every day. Each must answer 200 to a plain request.
 PROBES = ["/", "/perm-queue", "/visa-bulletin",
-          "/perm-employers", "/perm-by-the-numbers", "/layoffs", "/tools",
+          "/perm-employers", "/perm-by-the-numbers", "/layoffs", "/today",
           "/sitemap.xml", "/llms.txt"]
 
 RANK = {"fail": 4, "warn": 3, "unknown": 2, "off": 1, "ok": 0}

@@ -74,7 +74,7 @@ export default function PwdValidityPage() {
       <ToolPageFooter
         currentHref="/tools/pwd-validity"
         reading={[
-          { href: "/tools/pwd-calculator", label: "Prevailing wage queue", note: "how long a request waits before the determination exists" },
+          { href: "/tools/pwd-calculator", label: "Wage request wait", note: "how long a request waits before the determination exists" },
           { href: "/tools/perm-deadline-calculator", label: "PERM deadline calculator", note: "the recruitment and filing windows the determination caps" },
           { href: "/pwd-cases", label: "Wage request search", note: "pending and decided requests by employer" },
         ]}

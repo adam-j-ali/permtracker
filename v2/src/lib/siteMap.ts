@@ -12,7 +12,7 @@ import { ROAD_MENU_GROUPS, type RoadMenuGroup } from "@/lib/road";
  * sponsor; my wage request; has DOL reached my month; the visa bulletin; what my USCIS update means; the I-485. The
  * header carries the first of them as its top tasks beside the one search box; the menu holds every page in the steps
  * of the process, in order (owner, Oct 27 2026: one list, by step), each step's calculators beside its data, so the
- * menu, the section menus, /today, /tools and the calculators index all read the same groups.
+ * menu, the section menus, the hub (/today) and the calculators index all read the same groups.
  */
 
 export interface SitePage {
@@ -157,8 +157,14 @@ const t = (key: DataSection, group: DataGroup, name: string, href: string, does:
   does,
 });
 
-/** The Data hub: the parent of every group. */
-export const OVERVIEW = { key: "overview" as const, name: "Data", label: "Data", href: "/tools" };
+/**
+ * The hub, the parent of every group: where each step stands today, then every data page. One page with one name,
+ * the same in the menu, the rail, the trail, its H1 and llms.txt; the old address /tools answers 308 to it.
+ */
+export const OVERVIEW = { key: "overview" as const, name: "Where every step stands", label: "Where every step stands", href: "/today" };
+
+/** Where the calculators live: one under this prefix with no entry of its own falls under Calculators. */
+const TOOLS_PREFIX = "/tools";
 
 /** The calculators index: the section a calculator page without its own entry falls under. */
 export const CALCULATORS = s("calculators", "Calculators", "Calculators", "/calculators");
@@ -170,7 +176,9 @@ export const SECTIONS: DataNavSection[] = [
   s("all-cases", "Your case", "Search every case", "/case-search"),
   t("green-card-timeline", "Your case", "Green card timeline and planner", "/tools/green-card-timeline", "Every step dated from your own dates, with the fees."),
   t("which-green-card", "Your case", "Which green card fits", "/tools/which-green-card", "The categories your job points to."),
-  t("self-petition", "Your case", "Green card without an employer", "/self-petition", "EB-2 NIW and EB-1A: you file it yourself, no PERM."),
+  // A data page (approval rates, tests, reported times), so it isn't counted as a calculator; the category chooser it
+  // carries is its own calculator, "Which green card fits".
+  s("self-petition", "Your case", "Green card without an employer", "/self-petition"),
   t("fees", "Your case", "Green card government fees", "/tools/green-card-fees", "USCIS's fees for the whole case."),
   s("uscis-case-status", "Your case", "USCIS case status", "/uscis-case-status"),
   s("uscis-blocks", "Your case", "USCIS receipt blocks", "/uscis-receipt-blocks"),
@@ -204,7 +212,8 @@ export const SECTIONS: DataNavSection[] = [
   s("uscis-times", "I-140", "USCIS processing times", "/uscis-processing-times"),
   t("uscis-inquiry", "I-140", "When will USCIS decide my case?", "/tools/uscis-case-inquiry", "When USCIS decides cases like yours, and when you can ask."),
   t("i140-wait", "I-140", "I-140 wait", "/tools/i140-calculator", "Petitions waiting against how fast USCIS clears them."),
-  t("i140-trends", "I-140", "I-140 trends", "/tools/i140-trends", "Petitions received, approved and denied, by quarter."),
+  // USCIS's quarterly series, asking nothing of the reader: a data page, listed on /calculators with the explorers.
+  s("i140-trends", "I-140", "I-140 trends", "/tools/i140-trends"),
   s("awaiting-visa", "I-140", "I-140s awaiting a visa", "/i140-awaiting-visa"),
   s("uscis-rfe", "I-140", "USCIS RFE rates", "/uscis-rfe-rates"),
   // Any USCIS form can draw a request for evidence; it sits beside the RFE rates, as the PERM's own RFI deadline sits
@@ -232,7 +241,8 @@ export const SECTIONS: DataNavSection[] = [
   s("nvc-waiting-list", "Consulate", "NVC waiting list", "/nvc-waiting-list"),
   s("visa-issuances", "Consulate", "Visas issued", "/visa-issuances"),
   s("consular-posts", "Consulate", "Consulates", "/consular-posts"),
-  t("consulate-interview", "Consulate", "When will my interview be scheduled?", "/consular-posts#interview", "When NVC should reach the month your documents were accepted, at your consulate."),
+  // A calculator in two parts: the reader picks a consulate here, and its page works out a date from their own month.
+  t("consulate-interview", "Consulate", "When will my interview be scheduled?", "/consular-posts#interview","When NVC should reach the month your documents were accepted, at your consulate."),
 
   // The steps past the green card: removing the conditions on a two-year card, then citizenship.
   t("i751-window", "After the green card", "I-751 filing window", "/tools/i751-filing-window", "The 90 days to file to remove conditions."),
@@ -258,7 +268,8 @@ export const SECTIONS: DataNavSection[] = [
   s("lca-wages", "Wages", "H-1B salaries", "/lca-wages"),
   t("compare-offer", "Wages", "Compare my offer", "/tools/compare-my-offer", "Where an offer sits among certified filings."),
   s("wage-sources", "Wages", "H-1B wage sources", "/lca-wage-sources"),
-  t("soc-codes", "Wages", "Find a SOC code", "/soc-codes", "The codes employers filed a job title under, and how often."),
+  // A lookup of what employers filed, so it isn't counted as a calculator; /calculators lists it with the explorers.
+  s("soc-codes", "Wages", "Find a SOC code", "/soc-codes"),
   s("bright-outlook", "Wages", "Fast-growing jobs", "/bright-outlook-jobs"),
   // Wage violations sit with the wages (Dec 7 2026): Other visas reached its ten pages with the asylum clock.
   s("wage-violations", "Wages", "Visa wage violations", "/wage-violations"),
@@ -366,8 +377,7 @@ export const AFTER_PERM_LOOKUPS: readonly string[] = ["/uscis-case-status", "/us
 
 /** The foot of the menu: the hubs and the open files. */
 export const DATA_MENU_FOOTER: readonly SitePage[] = [
-  { href: OVERVIEW.href, name: "All data" },
-  { href: "/today", name: "Where every step stands" },
+  { href: OVERVIEW.href, name: OVERVIEW.name },
   { href: "/perm-by-the-numbers", name: "PERM by the numbers" },
   { href: CALCULATORS.href, name: `All ${CALCULATOR_PAGES.length} calculators` },
   { href: "/open-data", name: "Open data" },
@@ -402,7 +412,6 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/compare", name: "PERM trackers compared" },
   { href: "/open-data", name: "Open data" },
   { href: "/perm-by-the-numbers", name: "PERM by the numbers" },
-  { href: "/today", name: "Where every step stands" },
   AFTER_PERM,
   { href: "/badges", name: "Badges" },
   { href: "/developers", name: "API and AI assistants" },
@@ -456,8 +465,8 @@ function normalisePath(pathname: string): string {
  * Which section a URL belongs to, or null off the data surface.
  *
  * LONGEST MATCH WINS: `/tools/priority-date-calculator` is in the Green card
- * line group even though `/tools` is the Data hub. A calculator with no entry
- * of its own falls under Calculators.
+ * line group by its own entry. A calculator with no entry of its own (an
+ * address under TOOLS_PREFIX) falls under Calculators.
  */
 export function sectionForPath(pathname: string): DataNavSection | null {
   const path = normalisePath(pathname);
@@ -467,11 +476,11 @@ export function sectionForPath(pathname: string): DataNavSection | null {
     .sort((a, b) => b.at.length - a.at.length);
   const hit = candidates.find(({ at }) => path === at || path.startsWith(`${at}/`))?.x;
   if (hit) return hit;
-  if (path.startsWith(`${OVERVIEW.href}/`)) return CALCULATORS;
+  if (path.startsWith(`${TOOLS_PREFIX}/`)) return CALCULATORS;
   return null;
 }
 
-/** Whether a path is anywhere on the data surface, the Data hub included. */
+/** Whether a path is anywhere on the data surface, the hub included. */
 export function isDataPath(pathname: string): boolean {
   const path = normalisePath(pathname);
   return path === OVERVIEW.href || sectionForPath(path) !== null;
@@ -479,7 +488,7 @@ export function isDataPath(pathname: string): boolean {
 
 /**
  * The page a data page sits under in the trail: After PERM for the steps past PERM and the USCIS lookups it leads
- * with, the Data hub for the rest.
+ * with, the hub (OVERVIEW) for the rest.
  */
 export function hubFor(pathname: string): SitePage {
   const path = normalisePath(pathname);
@@ -525,7 +534,7 @@ export const FOOTER_COLUMNS: readonly FooterColumn[] = [
     // The lookups, then the road's front doors in its order, then the hubs that list every page (crawlers find the
     // whole site from these: the menus render only when opened).
     title: "Cases and data",
-    pages: named("/perm-case-status", "/perm-case-alerts", "/case-search", "/pwd-cases", "/perm-queue", "/after-perm", "/visa-bulletin", "/perm-employers", "/perm-attorneys", "/today", "/tools", "/calculators"),
+    pages: named("/perm-case-status", "/perm-case-alerts", "/case-search", "/pwd-cases", "/perm-queue", "/after-perm", "/visa-bulletin", "/perm-employers", "/perm-attorneys", OVERVIEW.href, "/calculators"),
   },
   {
     // The Learn menu, less About (the next column has it), with the corrections log
@@ -546,7 +555,7 @@ export const FOOTER_LEGAL: readonly SitePage[] = named("/privacy", "/terms", "/a
 
 /** The signed-in app's one-line footer. */
 export const APP_FOOTER: readonly SitePage[] = [
-  { href: OVERVIEW.href, name: "Public data" },
+  { href: OVERVIEW.href, name: OVERVIEW.name },
   { href: "/guides/getting-started", name: "Help" },
   ...named("/privacy", "/terms", "/changelog"),
 ];

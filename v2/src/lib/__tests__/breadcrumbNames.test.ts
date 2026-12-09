@@ -42,7 +42,7 @@ describe("the names a detail page's trail ends on", () => {
   });
 
   it("ends the visible trail on a named detail page, while the page keeps emitting its own list", () => {
-    expect(breadcrumbTrail("/h1b-employers/texas").map((c) => c.name)).toEqual(["Home", "Data", "Top H-1B employers", "Texas"]);
+    expect(breadcrumbTrail("/h1b-employers/texas").map((c) => c.name)).toEqual(["Home", "Where every step stands", "Top H-1B employers", "Texas"]);
     expect(trailEndsAtPage("/h1b-employers/texas")).toBe(true);
     expect(trailNamesPage("/h1b-employers/texas")).toBe(false);
     expect(trailNamesPage("/perm-queue")).toBe(true);

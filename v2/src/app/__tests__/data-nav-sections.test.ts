@@ -28,6 +28,11 @@ import {
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { ROAD_MENU_GROUPS } from "@/lib/road";
 
+/** Pages under /tools that are data pages, not calculators, and why. */
+const DATA_PAGES_UNDER_TOOLS: Record<string, string> = {
+  "/tools/i140-trends": "USCIS's quarterly I-140 series: it asks nothing of the reader",
+};
+
 const PUBLIC = resolve(__dirname, "..", "(site)", "(public)");
 
 /** Whether a public path has a page file (static or under a [param] folder). */
@@ -59,7 +64,7 @@ describe("sectionForPath", () => {
     expect(sectionForPath("/tools/perm-timeline-calculator")?.group).toBe("PERM");
     expect(sectionForPath("/tools/rfi-deadline")?.group).toBe("PERM");
     expect(sectionPages("/tools/rfi-deadline")?.title).toBe("PERM");
-    // /tools itself is the Data hub, above every group.
+    // The hub (/today) sits above every group, in none of them.
     expect(sectionForPath(OVERVIEW.href)).toBeNull();
   });
 
@@ -141,12 +146,22 @@ describe("the map itself", () => {
   });
 
   it("lists every calculator page the site has", () => {
-    // A calculator page nobody lists is reachable only by search.
+    // A calculator page nobody lists is reachable only by search. A page under /tools that works nothing out from
+    // the reader's inputs is a data page by its entry, and says so here.
     const tools = resolve(PUBLIC, "tools");
     const onDisk = readdirSync(tools)
       .filter((d) => statSync(join(tools, d)).isDirectory() && existsSync(join(tools, d, "page.tsx")))
       .map((d) => `/tools/${d}`);
     const listed = new Set(CALCULATOR_PAGES.map((p) => p.href));
-    expect(onDisk.filter((h) => !listed.has(h))).toEqual([]);
+    expect(onDisk.filter((h) => !listed.has(h) && !DATA_PAGES_UNDER_TOOLS[h])).toEqual([]);
+    for (const href of Object.keys(DATA_PAGES_UNDER_TOOLS)) {
+      expect(SECTIONS.some((s) => s.href === href && !s.tool), href).toBe(true);
+    }
+  });
+
+  it("keeps no page at /tools itself: the hub is /today", () => {
+    expect(existsSync(join(resolve(PUBLIC, "tools"), "page.tsx"))).toBe(false);
+    expect(OVERVIEW.href).toBe("/today");
+    expect(isDataPath("/tools")).toBe(false);
   });
 });

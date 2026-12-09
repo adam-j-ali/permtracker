@@ -38,7 +38,7 @@ export function CTASection({ lead = "lookup" }: { lead?: "lookup" | "app" }) {
           </Link>
         </div>{" "}
         <p className="mt-5 text-sm">
-          <Link href="/tools" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+          <Link href="/today" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
             Or browse the case data, no account needed
           </Link>
         </p>

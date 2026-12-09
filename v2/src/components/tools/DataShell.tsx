@@ -25,6 +25,8 @@ import { StageClosingBox, StageRoad } from "./StageNextStep";
  */
 /** Pages that carry their own case box, so the closing one would repeat it. */
 const OWN_LOOKUP: readonly RegExp[] = [
+  // The hub leads with the one case box.
+  /^\/today$/,
   /^\/perm-case-status/,
   /^\/uscis-case-status/,
   // The bulletin's own pages and the priority date calculator carry the bulletin alert already.

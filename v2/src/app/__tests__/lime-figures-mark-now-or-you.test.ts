@@ -12,7 +12,6 @@ const ALLOWED: Record<string, string> = {
   "src/components/board/lca/BoardParts.tsx": "DOL is deciding LCAs filed: where the LCA line is now (the LCA board's strip)",
   "src/components/board/seasonal/BoardParts.tsx": "DOL is deciding H-2B and CW-1 wage requests filed: where that line is now (the seasonal board's strip)",
   "src/app/(site)/(public)/perm-queue/[month]/page.tsx": "DOL is working: where the line is now",
-  "src/app/(site)/(public)/tools/page.tsx": "DOL is deciding cases filed: where the line is now",
   "src/components/tools/CaseStatusResult.tsx": "the cases ahead of the reader's own case",
 };
 

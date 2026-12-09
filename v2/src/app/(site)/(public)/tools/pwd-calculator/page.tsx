@@ -32,7 +32,8 @@ import { StepBothSources } from "@/components/community/StepBothSources";
  * pending counts per receipt month here, which it does not for PERM itself.
  */
 
-const TITLE = "PWD Processing Time Calculator";
+// The title holds the page's one name (src/lib/siteMap.ts), then the phrase people search for it.
+const TITLE = "Wage Request Wait: PWD Processing Time";
 const DESCRIPTION =
   "When a wage request is likely to be decided, from our daily check of DOL's case status, and how many sit ahead of it in DOL's own published backlog.";
 
@@ -96,7 +97,7 @@ export default async function PwdCalculatorPage() {
 
       <header>
         <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">
-          Wage request wait calculator
+          Wage request wait
         </h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           When a prevailing wage request is likely to be decided, and how many sit ahead of it in the Department of

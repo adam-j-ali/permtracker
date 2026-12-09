@@ -111,7 +111,7 @@ export default async function CompareMyOfferPage() {
           },
           {
             href: "/tools/pwd-calculator",
-            label: "Prevailing wage queue",
+            label: "Wage request wait",
             note: "The determination that sets the floor an offer has to clear, and how long it's taking.",
           },
         ]}

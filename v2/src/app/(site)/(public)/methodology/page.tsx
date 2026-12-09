@@ -171,7 +171,7 @@ const TRACE: {
   },
   {
     figure: "Requests ahead of yours in the wage queue",
-    where: { href: "/tools/pwd-calculator", label: "Prevailing wage queue" },
+    where: { href: "/tools/pwd-calculator", label: "Wage request wait" },
     how: "A running total of DOL's published pending counts from the oldest receipt month to yours. Arithmetic on DOL's own figures, with no rate applied.",
     population: "Pending prevailing-wage requests as of DOL's stated date.",
   },
@@ -563,7 +563,7 @@ export default async function MethodologyPage() {
           </p>
         </div>
         <Link
-          href="/tools"
+          href="/calculators"
           className={buttonVariants({ variant: "outline", size: "lg" })}
         >
           Open the calculators

@@ -14,7 +14,7 @@
 
 import { detailName } from "@/lib/breadcrumbNames";
 import { SITE_URL } from "@/lib/constants/site";
-import { OVERVIEW, PAGE_NAMES, hubFor, isDataPath, sectionForPath } from "@/lib/siteMap";
+import { PAGE_NAMES, hubFor, isDataPath, sectionForPath } from "@/lib/siteMap";
 import { MONTH_NAMES } from "@convex/lib/months";
 
 export interface Crumb {
@@ -58,10 +58,9 @@ export function breadcrumbTrail(pathname: string): Crumb[] {
     if (name && !trail.some((c) => c.href === href)) trail.push({ name, href });
   };
 
-  // The hub a data page sits under: After PERM for the steps past PERM and the USCIS lookups, Data for the rest. A
-  // calculator past PERM lives under /tools but sits under After PERM, so the Data hub isn't its ancestor too.
+  // The hub a data page sits under: After PERM for the steps past PERM and the USCIS lookups, the hub (/today) for the
+  // rest. /tools is an address prefix with no page of its own, so it never shows in a trail.
   const hub = isDataPath(path) ? hubFor(path) : null;
-  const skip = hub && hub.href !== OVERVIEW.href ? OVERVIEW.href : null;
   if (hub) {
     push(hub.href, hub.name);
     // A calculator under /tools/ is filed under Calculators, whose page isn't
@@ -78,7 +77,6 @@ export function breadcrumbTrail(pathname: string): Crumb[] {
   for (let i = 1; i <= segments.length; i++) {
     const prefix = `/${segments.slice(0, i).join("/")}`;
     const last = i === segments.length;
-    if (prefix === skip) continue;
     const named = PAGE_NAMES.get(prefix) ?? segmentName(segments[i - 1]!, segments[i - 2], last);
     push(prefix, named ?? (last ? detailName(path) : null));
   }
