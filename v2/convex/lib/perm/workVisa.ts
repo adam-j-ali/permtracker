@@ -7,6 +7,8 @@
  * holds the switch to the line once it's on.
  */
 
+import { EMPLOYMENT_ONLY_FIELDS, FAMILY_ONLY_FIELDS, GREEN_CARD_TEXT_FIELDS } from "./greenCard";
+
 export const CASE_TYPES = ["green-card", "h1b", "h2a", "h2b"] as const;
 export type CaseType = (typeof CASE_TYPES)[number];
 
@@ -16,6 +18,11 @@ export const CASE_TYPE_LABELS: Record<CaseType, string> = {
   h2a: "H-2A",
   h2b: "H-2B",
 };
+
+/** Whether a value names one of the kinds. */
+export function isCaseType(value: unknown): value is CaseType {
+  return typeof value === "string" && (CASE_TYPES as readonly string[]).includes(value);
+}
 
 /** The kind a stored case is: the green card unless it says otherwise. */
 export function caseTypeOf(c: { caseType?: CaseType | null }): CaseType {
@@ -46,10 +53,31 @@ export const WORK_VISA_DATE_FIELDS = [
   "h2FirstStatusDate",
 ] as const;
 
+export type WorkVisaDateField = (typeof WORK_VISA_DATE_FIELDS)[number];
+
 export const WORK_VISA_NUMBER_FIELDS = ["lcaCaseNumber", "h1bReceiptNumber", "h2CaseNumber", "h2ReceiptNumber"] as const;
+export type WorkVisaNumberField = (typeof WORK_VISA_NUMBER_FIELDS)[number];
 
 export const WORK_VISA_TEXT_FIELDS = [...WORK_VISA_DATE_FIELDS, ...WORK_VISA_NUMBER_FIELDS] as const;
 export type WorkVisaTextField = (typeof WORK_VISA_TEXT_FIELDS)[number];
+
+/** An H-1B case's own fields: the LCA's and the petition's, and the six years. */
+export const H1B_FIELDS: readonly string[] = [
+  ...WORK_VISA_TEXT_FIELDS.filter((f) => f.startsWith("lca") || f.startsWith("h1b")),
+  "h1bRecapturedDays",
+];
+/** An H-2A or H-2B case's own fields. */
+export const H2_FIELDS: readonly string[] = WORK_VISA_TEXT_FIELDS.filter((f) => f.startsWith("h2"));
+
+/**
+ * The fields a case of this kind can't carry, cleared when a new case's kind is picked: a green card case holds none
+ * of the H-1B or H-2 fields, and an H-1B or H-2 case holds no green card field and none of the other kind's.
+ */
+export function fieldsOutsideKind(kind: CaseType): readonly string[] {
+  if (kind === "green-card") return [...H1B_FIELDS, ...H2_FIELDS];
+  const greenCard = [...EMPLOYMENT_ONLY_FIELDS, ...FAMILY_ONLY_FIELDS, ...GREEN_CARD_TEXT_FIELDS, "greenCardPath"];
+  return [...greenCard, ...(kind === "h1b" ? H2_FIELDS : H1B_FIELDS)];
+}
 
 /** What each field is called wherever a person reads it. */
 export const WORK_VISA_FIELD_LABELS: Record<WorkVisaTextField | "h1bRecapturedDays", string> = {
@@ -130,8 +158,11 @@ export function workVisaRefused(sent: WorkVisaSent, open: boolean = WORK_VISA_CA
 
 export type WorkVisaStored = Partial<Record<WorkVisaTextField, string>> & { h1bRecapturedDays?: number; caseType?: CaseType };
 
-/** The H-1B and H-2 fields as a new case stores them: empty text is no value, and the kind only when one was sent. */
-export function workVisaFieldsForCreate(args: WorkVisaSent): WorkVisaStored {
+/**
+ * The H-1B and H-2 fields a case holds, as a new case stores them and the case form starts from them: empty text is no
+ * value, and the kind only when one was given.
+ */
+export function pickWorkVisaFields(args: WorkVisaSent): WorkVisaStored {
   const out: WorkVisaStored = {};
   for (const f of WORK_VISA_TEXT_FIELDS) {
     const value = args[f];

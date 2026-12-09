@@ -21,6 +21,14 @@ import {
 import { POST_SLUG } from '@convex/lib/consularReport';
 import { COURT_SLUG, HEARINGS_MAX, HEARING_KINDS } from '@convex/lib/courtHearings';
 import {
+  CASE_TYPES,
+  WORK_VISA_DATE_FIELDS,
+  WORK_VISA_FIELD_LABELS,
+  WORK_VISA_NUMBER_FIELDS,
+  type WorkVisaDateField,
+  type WorkVisaNumberField,
+} from '@convex/lib/perm/workVisa';
+import {
   validateCase,
   validateProfessionalMethods,
   type ValidationIssue as PermValidationIssue,
@@ -196,6 +204,17 @@ export type RFEEntry = z.infer<typeof rfeEntrySchema>;
  * Main case form schema.
  * Matches the Convex cases table structure.
  */
+/** An H-1B or H-2 case's dates and numbers (convex/lib/perm/workVisa.ts), each optional like the green card's. */
+const workVisaDates = Object.fromEntries(WORK_VISA_DATE_FIELDS.map((f) => [f, optionalIsoDateSchema])) as Record<
+  WorkVisaDateField,
+  typeof optionalIsoDateSchema
+>;
+const workVisaNumberSchema = z.string().max(50, 'A case or receipt number must be 50 characters or less').optional();
+const workVisaNumbers = Object.fromEntries(WORK_VISA_NUMBER_FIELDS.map((f) => [f, workVisaNumberSchema])) as Record<
+  WorkVisaNumberField,
+  typeof workVisaNumberSchema
+>;
+
 /** A title-length field at the server's own cap (INPUT_LIMITS.SHORT in convex/lib/validation.ts). */
 function shortText(label: string) {
   return z.string().max(INPUT_LIMITS.SHORT, `${label} must be ${INPUT_LIMITS.SHORT} characters or less`);
@@ -317,6 +336,16 @@ export const caseFormSchema = z
     // An immigration court case (HEARING_DATES_OPEN): the form shows them only while it's on.
     immigrationCourt: z.string().refine((c) => !c || COURT_SLUG.test(c), 'Pick the court from the list').optional(),
     courtHearings: z.array(courtHearingSchema).max(HEARINGS_MAX, `A case keeps at most ${HEARINGS_MAX} hearings`).optional(),
+    // An H-1B or H-2 case (convex/lib/perm/workVisa.ts): the form offers them only while WORK_VISA_CASES_OPEN is on.
+    caseType: z.enum(CASE_TYPES).optional(),
+    ...workVisaDates,
+    ...workVisaNumbers,
+    h1bRecapturedDays: z
+      .number()
+      .int('Days abroad are whole days')
+      .min(0, 'Days abroad can\'t be negative')
+      .max(2190, 'Days abroad can\'t be more than the six years themselves')
+      .optional(),
     cardProducedDate: optionalIsoDateSchema,
     cardReceivedDate: optionalIsoDateSchema,
     i485ReceiptNumber: z.string().max(50, 'I-485 receipt number must be 50 characters or less').optional(),
@@ -664,6 +693,9 @@ export const FIELD_LABELS: Record<string, string> = {
   i140ReceiptDate: 'I-140 Receipt Date',
   i140ApprovalDate: 'I-140 Approval Date',
   i140DenialDate: 'I-140 Denial Date',
+
+  // An H-1B or H-2 case
+  ...WORK_VISA_FIELD_LABELS,
 };
 
 /**

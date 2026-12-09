@@ -1,4 +1,5 @@
 import { GREEN_CARD_TEXT_FIELDS } from '@convex/lib/perm/greenCard';
+import { WORK_VISA_TEXT_FIELDS } from '@convex/lib/perm/workVisa';
 
 /**
  * Convert undefined optional fields to null for clearable fields only.
@@ -48,6 +49,8 @@ export const NULLABLE_FIELDS = new Set([
   ...GREEN_CARD_TEXT_FIELDS, 'greenCardPath', 'ebCategory', 'familyCategory',
   // An immigration court case's court (convex/lib/courtHearings.ts); its hearings are a list, cleared by an empty one.
   'immigrationCourt',
+  // An H-1B or H-2 case's dates, numbers and days abroad (convex/lib/perm/workVisa.ts). Its kind is chosen once.
+  ...WORK_VISA_TEXT_FIELDS, 'h1bRecapturedDays',
 ]);
 
 export function prepareUpdatePayload(

@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * The date and USCIS receipt boxes the green card and I-130 sections share: one drawing for every field
- * convex/lib/perm/greenCard.ts names, labelled from its labels, with the date's limits and the receipt's reading.
+ * The date and number boxes the green card, I-130, H-1B and H-2 sections share: one drawing for every field
+ * convex/lib/perm/greenCard.ts and workVisa.ts name, labelled from their labels, with the date's limits and the
+ * receipt's reading.
  */
 
 import * as React from "react";
@@ -17,7 +18,20 @@ import type { DateConstraint } from "@/lib/forms/date-constraints";
 import { describeTypedReceipt } from "@/lib/uscis/receipt";
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { cn } from "@/lib/utils";
-import { GREEN_CARD_FIELD_LABELS, type GreenCardDateField, type GreenCardReceiptField } from "@/lib/perm";
+import {
+  GREEN_CARD_FIELD_LABELS,
+  WORK_VISA_FIELD_LABELS,
+  type GreenCardDateField,
+  type GreenCardReceiptField,
+  type WorkVisaDateField,
+} from "@/lib/perm";
+
+type DateField = GreenCardDateField | WorkVisaDateField;
+type ReceiptField = GreenCardReceiptField | "h1bReceiptNumber" | "h2ReceiptNumber";
+/** A Department of Labor case number: the LCA's or the H-2 labor certification's. */
+type DolNumberField = "lcaCaseNumber" | "h2CaseNumber";
+
+const LABELS: Record<DateField | ReceiptField | DolNumberField, string> = { ...GREEN_CARD_FIELD_LABELS, ...WORK_VISA_FIELD_LABELS };
 
 /** A native select drawn like the form's other boxes: 16px on a phone (iOS zooms below it) and 44px tall. */
 export const SELECT_CLASS = cn(
@@ -37,10 +51,10 @@ export interface CaseFieldSource {
 
 /** The two box makers, bound to a section's values and handlers. */
 export function caseFieldRenderers({ values, errors, dateConstraints, onChange, onDateChange, onBlur }: CaseFieldSource) {
-  const dateField = (field: GreenCardDateField, hint?: string) => {
+  const dateField = (field: DateField, hint?: React.ReactNode) => {
     const constraint = dateConstraints?.[field];
     return (
-      <FormField key={field} label={GREEN_CARD_FIELD_LABELS[field]} name={field} error={errors?.[field]} hint={constraint?.hint || hint}>
+      <FormField key={field} label={LABELS[field]} name={field} error={errors?.[field]} hint={constraint?.hint || hint}>
         <DateInput
           id={field}
           name={field}
@@ -59,7 +73,7 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
     );
   };
 
-  const receiptField = (field: GreenCardReceiptField) => {
+  const receiptField = (field: ReceiptField) => {
     const read = describeTypedReceipt(values[field] || "");
     const hint = !read
       ? "USCIS receipt number (optional)"
@@ -67,7 +81,7 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
         ? <span className="text-data-warn-ink">{keepWhole(read.text)}</span>
         : keepWhole(read.text);
     return (
-      <FormField key={field} label={GREEN_CARD_FIELD_LABELS[field]} name={field} error={errors?.[field]} hint={hint}>
+      <FormField key={field} label={LABELS[field]} name={field} error={errors?.[field]} hint={hint}>
         <CharLimit max={50}>
           <Input
             id={field}
@@ -83,5 +97,22 @@ export function caseFieldRenderers({ values, errors, dateConstraints, onChange, 
     );
   };
 
-  return { dateField, receiptField };
+  /** A DOL case number, typed as the agency prints it on the certification. */
+  const dolNumberField = (field: DolNumberField, example: string) => (
+    <FormField key={field} label={LABELS[field]} name={field} error={errors?.[field]} hint="As DOL prints it on the certification (optional)">
+      <CharLimit max={50}>
+        <Input
+          id={field}
+          name={field}
+          type="text"
+          value={values[field] || ""}
+          onChange={(e) => onChange(field, e.target.value.trim() || undefined)}
+          aria-invalid={!!errors?.[field]}
+          placeholder={`e.g., ${example}`}
+        />
+      </CharLimit>
+    </FormField>
+  );
+
+  return { dateField, receiptField, dolNumberField };
 }

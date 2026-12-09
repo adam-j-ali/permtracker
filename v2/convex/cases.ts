@@ -50,7 +50,7 @@ import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./li
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
 import { caseInSentence, duplicateKey } from "./lib/caseLabel";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
-import { WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, workVisaFieldsForCreate, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
+import { WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
 
 const log = loggers.cases;
@@ -658,7 +658,7 @@ export async function insertCaseByCreateRules(
     i140ServiceCenter: args.i140ServiceCenter,
     // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
     ...greenCardFieldsForCreate(args),
-    ...workVisaFieldsForCreate(args),
+    ...pickWorkVisaFields(args),
     // An immigration court case (lib/courtHearings.ts): the court and its hearings, read only by the reminders and
     // the person's calendar.
     ...(args.immigrationCourt ? { immigrationCourt: args.immigrationCourt } : {}),
@@ -2761,7 +2761,7 @@ export const importCases = mutation({
         i140ServiceCenter: caseData.i140ServiceCenter,
         // Past the I-140: the path, the category, the countries, the I-485 or consulate, the card
         ...greenCardFieldsForCreate(caseData),
-        ...workVisaFieldsForCreate(caseData),
+        ...pickWorkVisaFields(caseData),
 
         // Optional text fields (the DOL number as in create: convex/lib/dolCaseNumber.ts)
         caseNumber: dolCaseNumberOnCreate(caseData),

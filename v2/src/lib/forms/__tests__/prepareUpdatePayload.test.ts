@@ -192,3 +192,10 @@ describe('prepareUpdatePayload', () => {
     }
   });
 });
+
+describe('an H-1B or H-2 case', () => {
+  it('sends a cleared date, number or count of days abroad as a clear, and leaves the kind alone', () => {
+    const payload = prepareUpdatePayload({ h1bStartDate: undefined, lcaCaseNumber: undefined, h1bRecapturedDays: undefined, caseType: undefined });
+    expect(payload).toEqual({ h1bStartDate: null, lcaCaseNumber: null, h1bRecapturedDays: null });
+  });
+});

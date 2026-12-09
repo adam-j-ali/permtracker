@@ -37,6 +37,11 @@
 
 import * as React from "react";
 import {
+  CASE_TYPE_LABELS,
+  WORK_VISA_CASES_OPEN,
+  caseTypeOf,
+  fieldsOutsideKind,
+  type CaseType,
   FAMILY_CASES_OPEN,
   GREEN_CARD_TEXT_FIELDS,
   I130_DATE_FIELDS,
@@ -75,6 +80,9 @@ import { I140Section } from "./sections/I140Section";
 import { GreenCardSection } from "./sections/GreenCardSection";
 import { I130Section } from "./sections/I130Section";
 import { CaseBasisChoice } from "./sections/CaseBasisChoice";
+import { CaseKindChoice } from "./sections/CaseKindChoice";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { WorkVisaSection } from "./sections/WorkVisaSection";
 import { NotesJournal } from "./NotesJournal";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { FormSectionProvider } from "./useCaseFormSection";
@@ -327,6 +335,9 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
   // A case that changes road keeps what it holds; the sections of the old road are only hidden.
   const road = caseRoadOf(formData);
   const family = road === "family";
+  // An H-1B or H-2 case (convex/lib/perm/workVisa.ts) has none of the green card's sections, only its own.
+  const kind = caseTypeOf({ caseType: formData.caseType });
+  const workVisa = kind !== "green-card";
   const baseStages: readonly SectionName[] = FORM_STAGES_BY_ROAD[road];
   const formStages: readonly SectionName[] = sectionStates.greenCard.isEnabled ? [...baseStages, "greenCard"] : baseStages;
 
@@ -351,6 +362,22 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
       }
     },
     [setValue, rhfClearErrors, clearAllErrors, openSection, closeSection]
+  );
+
+  /**
+   * A new case's kind: picking one clears what only the other kinds hold (fieldsOutsideKind), so an H-1B case never
+   * carries a PERM date, nor a green card case an LCA. A green card case stores no kind, as every case did before.
+   */
+  const handleKindPick = useCallback(
+    (next: CaseType) => {
+      setValue("caseType", next === "green-card" ? undefined : next, { shouldDirty: true });
+      for (const field of fieldsOutsideKind(next)) {
+        setValue(field as keyof CaseFormData, undefined as never, { shouldDirty: true });
+      }
+      rhfClearErrors();
+      clearAllErrors();
+    },
+    [setValue, rhfClearErrors, clearAllErrors]
   );
 
   // A category that changes the road (EB-2 to a national interest waiver, say) opens the new road's first section.
@@ -643,8 +670,8 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
           <WarningSummary warnings={warnings} warningCount={warningCount} />
         )}
 
-        {/* How far the case's four stages are filled in */}
-        <div className="space-y-2">
+        {/* How far the case's four stages are filled in (a green card case's stages; an H-1B or H-2 case has its own) */}
+        <div className={cn("space-y-2", workVisa && "hidden")}>
           <div className="flex items-center gap-3">
             <span className="text-sm font-semibold text-foreground">
               {formStages.filter((s) => sectionStates[s].isComplete).length} of {formStages.length} sections complete
@@ -666,15 +693,26 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         {/* Help panel (fixed position, right side) */}
         <FormHelpPanel />
 
+        {/* Green card, H-1B, H-2A or H-2B: chosen once, when the case is made, while WORK_VISA_CASES_OPEN is on. */}
+        {WORK_VISA_CASES_OPEN || workVisa ? <CaseKindChoice mode={mode} kind={kind} onPick={handleKindPick} /> : null}
+
         {/* Employment or family: chosen once, when the case is made. Offered once family cases open (FAMILY_CASES_OPEN). */}
-        {FAMILY_CASES_OPEN || family ? (
+        {workVisa ? null : FAMILY_CASES_OPEN || family ? (
           <CaseBasisChoice mode={mode} basis={formData.caseBasis} onPick={handleBasisPick} />
         ) : null}
 
         {/* Basic Info Section - uses context, no props needed */}
         <BasicInfoSection />
 
-        {family ? (
+        {workVisa ? (
+          /* An H-1B or H-2 case: its labor filing, its petition and its time in status */
+          <section aria-labelledby="work-visa-heading" className="space-y-4 border-2 border-border bg-card p-4 md:p-6">
+            <h2 id="work-visa-heading" className="font-heading text-lg font-semibold">
+              {keepWhole(`The ${CASE_TYPE_LABELS[kind]} case`)}
+            </h2>{" "}
+            <WorkVisaSection kind={kind} />
+          </section>
+        ) : family ? (
           /* A family case's petition: the relative's I-130 */
           <CollapsibleSection name="i130" title="I-130 (Petition for Alien Relative)" state={sectionStates.i130} onToggle={() => toggleSection("i130")} description="The family category, and the petition's filing, receipt, and decision">
             <I130Section />
@@ -709,12 +747,14 @@ export function CaseForm({ mode, caseId, initialData, onSuccess, onCancel, initi
         )}
 
         {/* Green card Section: the I-485 or the consulate, and the card */}
+        {workVisa ? null : (
         <CollapsibleSection name="greenCard" title="Green card (I-485 or consulate)" state={sectionStates.greenCard} onToggle={() => toggleSection("greenCard")} description={HEARING_DATES_OPEN ? "The path to the card, its dates and receipts, the visa bulletin line, and any immigration court hearings" : "The path to the card, its dates and receipts, and the visa bulletin line"}>
           <GreenCardSection />
         </CollapsibleSection>
+        )}
 
         {/* Job Description Section: a PERM posting's, so only a PERM case has one */}
-        {road !== "perm" ? null : (
+        {road !== "perm" || workVisa ? null : (
           <JobDescriptionField
             inheritedPositionTitle={formData.positionTitle || ""}
             positionTitle={formData.jobDescriptionPositionTitle || ""}

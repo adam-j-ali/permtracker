@@ -462,6 +462,11 @@ export {
   type I140PremiumClass,
 } from './calculators';
 
+// H-1B, LCA and H-2 cases: their date rules and the case kinds
+export * from './calculators/h1b';
+export * from './calculators/h2';
+export * from './workVisa';
+
 // ============================================================================
 // VALIDATORS
 // ============================================================================

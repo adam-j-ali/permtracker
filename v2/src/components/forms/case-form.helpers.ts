@@ -5,7 +5,7 @@
  */
 
 import { onTimeline } from "@convex/lib/timelineShow";
-import { pickGreenCardFields } from "@/lib/perm";
+import { pickGreenCardFields, pickWorkVisaFields } from "@/lib/perm";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 
 // ============================================================================
@@ -124,6 +124,8 @@ export function initializeFormData(
     i140PremiumProcessing: base.i140PremiumProcessing,
     // Past the I-140: the choice, the category, the countries, the dates and receipts
     ...pickGreenCardFields(base),
+    // An H-1B or H-2 case's kind, dates and numbers (convex/lib/perm/workVisa.ts)
+    ...pickWorkVisaFields(base),
     // Job description
     jobDescription: base.jobDescription,
     jobDescriptionPositionTitle: base.jobDescriptionPositionTitle,
