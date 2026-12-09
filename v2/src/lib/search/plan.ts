@@ -16,6 +16,7 @@ import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
 import type { Program, SearchQuery, Sort } from "./query";
+import { statusSpellings } from "./statusWords";
 
 export type IndexTable = "case_search" | "lca_search";
 export type Lens = "filed" | "decided";
@@ -273,7 +274,8 @@ function whereOf(q: SearchQuery, table: IndexTable, omit?: FacetField, shape?: L
   }
   if (q.programs.length && omit !== "program") list("program", q.programs);
   if (q.groups.length && omit !== "status_group") list("status_group", q.groups);
-  if (q.statuses.length && omit !== "status") anyOf("status", q.statuses);
+  // A word DOL spells two ways matches both (statusWords.ts).
+  if (q.statuses.length) anyOf("status", [...new Set(q.statuses.flatMap(statusSpellings))]);
   if (q.filedFrom) add(`${lead("filed_on")} >= ?`, q.filedFrom);
   if (q.filedTo) add(`${lead("filed_on")} < ?`, boundEnd(q.filedTo));
   if (q.decidedFrom) add(`${lead("decided_on")} >= ?`, q.decidedFrom);
@@ -514,7 +516,7 @@ export function planSeries(q: SearchQuery, grain: Grain, lens: Lens, table: Inde
   };
 }
 
-export const FACET_FIELDS = ["program", "status_group", "status", "state", "soc_group", "visa_class", "changed_from", "changed_to"] as const;
+export const FACET_FIELDS = ["program", "status_group", "state", "soc_group", "visa_class", "changed_from", "changed_to"] as const;
 export type FacetField = (typeof FACET_FIELDS)[number];
 
 /** How many cases each value of `field` holds within every other filter, the field's own choice left out. */

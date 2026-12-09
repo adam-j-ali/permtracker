@@ -24,6 +24,7 @@ import { changedAsked } from "@/lib/search/plan";
 import { prettyStatus } from "@/lib/statusTone";
 import { dayFromNumber, dayNumber, easternDay } from "@convex/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
+import { statusWordsFor } from "@/lib/search/statusWords";
 
 export type FacetCounts = Partial<Record<FacetField, { value: string; n: number }[]>>;
 
@@ -164,24 +165,26 @@ export function FilterPanel({
           />
         ))}
       </Group>{" "}
-      {/* The agency's own status words, exactly ("CERTIFIED-EXPIRED", "ANALYST REVIEW"), counted within every other
-          filter: the finer pick the grouped ticks above can't make. Counted only once opened. */}
+      {/* The agency's own status words, exactly ("CERTIFIED - EXPIRED", "ANALYST REVIEW"): the finer pick the grouped
+          ticks above can't make. A fixed list for the picked programs, never counted (statusWords.ts says why). */}
+      {statusWordsFor(query.programs).length > 0 ? (
       <Fold
         id={`${idPrefix}-status-words`}
         title="Status in the agency's own words"
         active={query.statuses.length > 0}
-        onOpen={() => onNeed("status")}
+        onOpen={() => {}}
       >
         <PickMany
           id={`${idPrefix}-status-words-pick`}
           legend="Status in the agency's own words"
           noun="status"
           values={query.statuses}
-          options={facets.status}
+          options={statusWordsFor(query.programs).map((value) => ({ value }))}
           name={prettyStatus}
           onChange={(statuses) => set({ statuses })}
         />
-      </Fold>{" "}
+      </Fold>
+      ) : null}{" "}
       <div id={sec("filed")} className="scroll-mt-4">
       <DateRange
         legend="Filed"
@@ -515,7 +518,8 @@ function PickMany({
   legend: string;
   noun: string;
   values: readonly string[];
-  options: { value: string; n: number }[] | undefined;
+  /** `n` is the count beside each, left out for a fixed list. */
+  options: { value: string; n?: number }[] | undefined;
   name: (value: string) => string;
   onChange: (values: string[]) => void;
 }) {

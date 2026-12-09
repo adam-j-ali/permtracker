@@ -640,20 +640,9 @@ describe("the program chip on the LCA table (Dec 8 2026)", () => {
   });
 });
 
-describe("statuses in the agency's own words, as a filter with counts (Dec 9 2026)", () => {
-  const facet = (query: SearchQuery) => {
-    const plan = planFacets(query, "status", "case_search");
-    return Object.fromEntries((db.prepare(plan.sql).all(...plan.args) as { value: string; n: number }[]).map((r) => [r.value, Number(r.n)]));
-  };
-
-  it("counts each status within every other filter, its own pick left out", () => {
-    const all = facet(q({}));
-    expect(Object.keys(all).length).toBeGreaterThan(1);
-    const picked = Object.keys(all)[0]!;
-    // Picking one status still shows the others, so a second can be added.
-    expect(facet(q({ statuses: [picked] }))).toEqual(all);
-    // Another filter narrows them.
-    const perm = facet(q({ programs: ["perm"] }));
-    expect(Object.values(perm).reduce((a, n) => a + n, 0)).toBeLessThanOrEqual(Object.values(all).reduce((a, n) => a + n, 0));
+describe("statuses in the agency's own words (Dec 9 2026)", () => {
+  it("matches a word DOL spells two ways in either spelling", () => {
+    const plan = planList(q({ statuses: ["CERTIFIED - EXPIRED"] }), "case_search");
+    expect(plan.args).toEqual(expect.arrayContaining(["CERTIFIED - EXPIRED", "CERTIFIED-EXPIRED"]));
   });
 });
