@@ -18,9 +18,15 @@ export function AddYourReceipt(): ReactNode {
   const list = useQuery(api.caseReceipts.mine);
   if (!list) return null;
   // With a receipt already in, the box stays (the green card home's "Add" link lands here), shorter.
-  const another = list.receipts.length > 0 || list.followed.length > 0;
+  // Read as the green card home reads it: a backend a release behind answers without `followed`.
+  const another = list.receipts.length > 0 || (list.followed ?? []).length > 0;
   return (
-    <section id="add-receipt" aria-labelledby="add-receipt-title" className={`${WIDGET_CONTAINER_CLASSES} scroll-mt-24`}>
+    <section
+      id="add-receipt"
+      data-tour="add-receipt"
+      aria-labelledby="add-receipt-title"
+      className={`${WIDGET_CONTAINER_CLASSES} scroll-mt-24`}
+    >
       <div className="flex items-start gap-3 px-5 pt-5">
         <IdentificationCardIcon className="mt-0.5 size-6 shrink-0 text-primary-text" weight="bold" aria-hidden="true" />{" "}
         <div>

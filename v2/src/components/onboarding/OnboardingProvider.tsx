@@ -16,7 +16,8 @@ import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
 import { handleOperationError } from "@/lib/errors";
 import type { ChecklistItemId, OnboardingContextValue, OnboardingStep, TourPhase } from "@/lib/onboarding/types";
-import { TOUR_PHASE_ORDER } from "@/lib/onboarding/constants";
+import { tourPhasesFor } from "@/lib/onboarding/constants";
+import { sideOf } from "@/lib/audience";
 import { retryBriefly } from "@/lib/onboarding/retryBriefly";
 import { useAuthContextOptional } from "@/lib/contexts/AuthContext";
 
@@ -44,6 +45,11 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   // gone, and the wizard used to open behind the sign-out overlay.
   const isSigningOut = useAuthContextOptional()?.isSigningOut ?? false;
   const onboardingState = useQuery(api.onboarding.getOnboardingState, isSigningOut ? "skip" : {});
+  // Which side the account is on decides which tour runs (tourPhasesFor): the case manager's, or the green card home's.
+  // Unknown until the profile is read, and no tour starts before then.
+  const profile = useQuery(api.users.currentUserProfile, isSigningOut ? "skip" : {});
+  const side = profile === undefined ? null : sideOf(profile);
+  const tourPhases = useMemo(() => (side === null ? null : tourPhasesFor(side)), [side]);
 
   const updateStepOnce = useMutation(api.onboarding.updateOnboardingStep);
   // Up to two delayed retries: see retryBriefly (Sentry 4B, 57).
@@ -194,10 +200,11 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   }, [updateStep, createSampleCaseMutation]);
 
   const advanceTourPhase = useCallback(() => {
-    if (tourPhase === null) return;
-    const currentIndex = TOUR_PHASE_ORDER.indexOf(tourPhase);
+    if (tourPhase === null || tourPhases === null) return;
+    const order = tourPhases.map((p) => p.phase);
+    const currentIndex = order.indexOf(tourPhase);
     const nextIndex = currentIndex + 1;
-    if (nextIndex >= TOUR_PHASE_ORDER.length) {
+    if (nextIndex >= order.length) {
       // Tour complete
       tourEndedRef.current = true; // Block auto-reactivation until mutation lands
       setTourActive(false);
@@ -208,9 +215,9 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
       });
       toast.success("Tour complete. You can replay it anytime from Support in Settings.");
     } else {
-      setTourPhase(TOUR_PHASE_ORDER[nextIndex] ?? null);
+      setTourPhase(order[nextIndex] ?? null);
     }
-  }, [tourPhase, updateStep]);
+  }, [tourPhase, tourPhases, updateStep]);
 
   const completeChecklistItem = useCallback(
     async (itemId: ChecklistItemId) => {
@@ -303,6 +310,8 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
 
   const value: OnboardingContextValue = useMemo(
     () => ({
+      side,
+      tourPhases,
       step,
       showWizard,
       showTour,
@@ -324,6 +333,8 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
       restartTour,
     }),
     [
+      side,
+      tourPhases,
       step,
       showWizard,
       showTour,

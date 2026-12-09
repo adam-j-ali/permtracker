@@ -2,9 +2,10 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, PlusIcon, SignpostIcon } from "@phosphor-icons/react";
 
 import { CaseRoadView } from "@/components/cases/detail/CaseRoadView";
+import { Badge } from "@/components/ui/badge";
 import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
 import { BlockMixBar } from "@/components/uscis/BlockMixBar";
 import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
@@ -19,66 +20,107 @@ import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
  * "Your green card": the home for a person waiting on their own case. The road leads, large, with the person's step lit
  * and the next one's window under it; then their numbers, each answering in one line with the rest folded; then, beside
  * it on a wide screen, what's next, the cases like theirs and what they follow. It draws only what it's given
- * (src/lib/greenCard/home.ts), so sample people and real accounts look the same.
+ * (src/lib/greenCard/home.ts), so sample people and real accounts look the same. A new account holding only the
+ * sample case gets the sample's road, marked Sample, and each part still empty says how to fill it; the parts the
+ * waiting side's tour points at carry `data-tour` (src/lib/onboarding/constants.ts).
  */
 export function YourGreenCard({
   data,
   steps = null,
   headingAs = "h1",
+  onTour,
 }: {
   data: GreenCardHomeData;
   steps?: StepTimesDoc | null;
   /** "h2" inside a page that has its own h1 (the dashboard): every heading below it steps down one. */
   headingAs?: "h1" | "h2";
+  /** Starts the waiting side's tour of this home: offered on a sample home, where the person is new. */
+  onTour?: () => void;
 }) {
   const Top = headingAs;
   const Sub = headingAs === "h1" ? "h2" : "h3";
+  const sample = data.sample === true;
   const next = nextLine(data.next[0]);
   const nowStep = data.road.find((s) => s.state === "now");
   const nowExtra = nowStep && next ? { [nowStep.id]: <span className="font-semibold">{keepNext(next)}</span> } : {};
   const done = data.road.filter((s) => s.state === "done");
   const ahead = data.road.filter((s) => s.state !== "done");
+  // People like you is placed by a receipt's month: without one, the part says how to get it; with one it waits, as before.
+  const hasReceipt = data.numbers.some((n) => n.kind === "receipt");
   return (
     <div className="space-y-10">
       <header>
-        <Top className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</Top>{" "}
+        <div className="flex flex-wrap items-center gap-3">
+          <Top className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</Top>{" "}
+          {sample ? (
+            <Badge variant="outline" className="border-dashed font-normal">
+              Sample
+            </Badge>
+          ) : null}
+        </div>{" "}
         <p className="mt-3 max-w-2xl text-lg leading-relaxed">
-          <KeepWhole>{openingLine(data.now)}</KeepWhole>
-        </p>
+          <KeepWhole>{openingLine(data.now, { sample })}</KeepWhole>
+        </p>{" "}
+        {sample ? (
+          <p className="mt-2 flex max-w-2xl flex-wrap items-center gap-x-4 text-base text-muted-foreground">
+            <span>Add a USCIS receipt or your PERM case below, and this becomes your own road.</span>{" "}
+            {onTour ? (
+              <button type="button" onClick={onTour} className="link inline-flex min-h-11 items-center gap-1.5 font-semibold">
+                <SignpostIcon aria-hidden="true" weight="bold" className="size-4" /> Take a short tour
+              </button>
+            ) : null}
+          </p>
+        ) : null}
       </header>{" "}
 
-      <section aria-labelledby="where-you-are" data-answer="">
+      <section aria-labelledby="where-you-are" data-answer="" data-tour="gc-road">
         <Sub id="where-you-are" className="sr-only">
           Where you are
         </Sub>{" "}
         {/* Across on a wide screen, every step. On a phone the finished steps fold into one line, so the person's own
             step and their numbers come first. */}
         <div className="hidden md:block">
-          <CaseRoadView steps={data.road} extra={nowExtra} />
+          <CaseRoadView steps={data.road} extra={nowExtra} sample={sample} />
         </div>{" "}
         <div className="space-y-3 md:hidden">
           {done.length > 0 ? (
             <Fold name="steps-done" summary={`${done.length} ${done.length === 1 ? "step" : "steps"} done: ${done.map((d) => d.name).join(", ")}`}>
-              <CaseRoadView steps={done} className="mt-3" />
+              <CaseRoadView steps={done} className="mt-3" sample={sample} />
             </Fold>
           ) : null}{" "}
-          <CaseRoadView steps={ahead} extra={nowExtra} />
+          <CaseRoadView steps={ahead} extra={nowExtra} sample={sample} />
         </div>
       </section>{" "}
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] [&>*]:min-w-0">
-        <section aria-labelledby="your-numbers">
+        <section aria-labelledby="your-numbers" data-tour="gc-numbers">
           <Sub id="your-numbers" className="font-heading text-2xl font-bold">
             Your numbers
           </Sub>{" "}
-          <ul className="mt-4 divide-y-2 divide-border border-y-2 border-border">
-            {data.numbers.map((n) => (
-              <NumberRow key={n.key} n={n} steps={steps} roadHeading={Sub === "h2" ? "h3" : "h4"} />
-            ))}
-          </ul>{" "}
-          <Link href="/dashboard#add-receipt" className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold link">
-            <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a USCIS receipt
-          </Link>
+          {data.numbers.length > 0 ? (
+            <ul className="mt-4 divide-y-2 divide-border border-y-2 border-border">
+              {data.numbers.map((n) => (
+                <NumberRow key={n.key} n={n} steps={steps} roadHeading={Sub === "h2" ? "h3" : "h4"} />
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 border-y-2 border-border py-4 text-base">
+              <KeepWhole>
+                {"Nothing of yours here yet. Add the receipt number on a USCIS notice, or your PERM case, and each one " +
+                  "shows here with its status and the day it began."}
+              </KeepWhole>
+            </p>
+          )}{" "}
+          <div className="mt-4 flex flex-wrap gap-x-6">
+            <Link href="/dashboard#add-receipt" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
+              <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a USCIS receipt
+            </Link>{" "}
+            {data.numbers.length === 0 ? (
+              <Link href="/cases/new" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
+                <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add your PERM case
+              </Link>
+            ) : null}
+          </div>
         </section>{" "}
 
         <div className="space-y-10">
@@ -124,8 +166,34 @@ export function YourGreenCard({
             </section>
           ) : null}{" "}
 
+          {!data.peers && !hasReceipt ? (
+            <section aria-labelledby="people-like-you" data-tour="gc-peers">
+              <Sub id="people-like-you" className="font-heading text-xl font-bold">
+                People like you
+              </Sub>{" "}
+              <p className="mt-3 text-base leading-relaxed">
+                <KeepWhole>
+                  {"Add a USCIS receipt and this shows how many of the cases filed online the same month USCIS has " +
+                    "decided, and where yours stands among them."}
+                </KeepWhole>
+              </p>{" "}
+              <ul className="mt-2 text-sm">
+                <li>
+                  <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
+                    USCIS processing times
+                  </Link>
+                </li>{" "}
+                <li>
+                  <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center">
+                    Reported green card timelines
+                  </Link>
+                </li>
+              </ul>
+            </section>
+          ) : null}{" "}
+
           {data.peers ? (
-            <section aria-labelledby="people-like-you">
+            <section aria-labelledby="people-like-you" data-tour="gc-peers">
               <Sub id="people-like-you" className="font-heading text-xl font-bold">
                 People like you
               </Sub>{" "}
@@ -152,11 +220,11 @@ export function YourGreenCard({
             </section>
           ) : null}{" "}
 
-          {data.alerts.length > 0 ? (
-            <section aria-labelledby="your-alerts">
-              <Sub id="your-alerts" className="font-heading text-xl font-bold">
-                Your alerts
-              </Sub>{" "}
+          <section aria-labelledby="your-alerts" data-tour="gc-alerts">
+            <Sub id="your-alerts" className="font-heading text-xl font-bold">
+              Your alerts
+            </Sub>{" "}
+            {data.alerts.length > 0 ? (
               <ul className="mt-3 space-y-2">
                 {data.alerts.map((a) => (
                   <li key={a.label} className="flex flex-wrap items-baseline justify-between gap-x-3 [&>*]:min-w-0">
@@ -167,8 +235,22 @@ export function YourGreenCard({
                   </li>
                 ))}
               </ul>
-            </section>
-          ) : null}
+            ) : (
+              <>
+                <p className="mt-3 text-base leading-relaxed">
+                  <KeepWhole>
+                    {"Nothing yet. A USCIS receipt you add can email you each time its status changes, and a PERM " +
+                      "case you save with its number is watched at DOL."}
+                  </KeepWhole>
+                </p>{" "}
+                <p className="mt-1 text-sm">
+                  <Link href="/settings#notifications" className="link inline-flex min-h-11 items-center">
+                    Your alert settings
+                  </Link>
+                </p>
+              </>
+            )}
+          </section>
         </div>
       </div>
     </div>

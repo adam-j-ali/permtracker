@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { composeStories } from "@storybook/react";
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
+import { tourPhasesFor } from "@/lib/onboarding/constants";
 import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 
+import { I140_REGULAR } from "../samples";
+import { YourGreenCard } from "../YourGreenCard";
 import * as stories from "../YourGreenCard.stories";
 
-const { WaitingAtDol, RegularI140, I485AtFieldOffice, ConsulatePaused } = composeStories(stories);
+const { WaitingAtDol, RegularI140, I485AtFieldOffice, ConsulatePaused, SampleOnly } = composeStories(stories);
 
 /** Text whose program names sit in KeepWhole spans: matched on the whole element's text. */
 const whole = (text: string, root: HTMLElement = document.body) =>
@@ -54,5 +57,76 @@ describe("Your green card", () => {
     expect(screen.queryByRole("region", { name: "To do now" })).not.toBeInTheDocument();
     render(<ConsulatePaused />);
     expect(screen.getAllByText(/Your interview letter/).length).toBeGreaterThan(0);
+  });
+
+  it("hides people like you for a home that holds a receipt but no month to place it in, as before", () => {
+    render(<YourGreenCard data={{ ...I140_REGULAR, peers: null }} />);
+    expect(screen.queryByRole("region", { name: "People like you" })).not.toBeInTheDocument();
+  });
+
+  it("says how to turn alerts on when the person follows nothing yet", () => {
+    render(<YourGreenCard data={{ ...I140_REGULAR, alerts: [] }} />);
+    const alerts = screen.getByRole("region", { name: "Your alerts" });
+    expect(within(alerts).getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings#notifications");
+  });
+});
+
+/**
+ * Dec 8 2026: a new account waiting on its own case holds only the sample case, and its dashboard opened on the case
+ * manager's parts. Its home now draws the sample's road, says plainly it's a sample, and shows where each thing of the
+ * person's own will go and how to add it.
+ */
+describe("Your green card, for a new account holding only the sample case", () => {
+  it("marks the home as a sample and says whose road it is", () => {
+    render(<SampleOnly />);
+    expect(screen.getByRole("heading", { level: 1, name: "Your green card" })).toBeInTheDocument();
+    expect(screen.getByText("Sample")).toBeInTheDocument();
+    expect(whole("The sample case is at recruitment, 40 days in.")).toBeInTheDocument();
+    expect(screen.queryByText(/You're at/)).not.toBeInTheDocument();
+    // The road's own words say it's the sample's too.
+    expect(screen.getAllByRole("list", { name: "The sample case, step by step" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Where the sample case is").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Where your case is")).not.toBeInTheDocument();
+  });
+
+  it("marks the sample in the site's ink, never lime: lime is the action and the picked option", () => {
+    render(<SampleOnly />);
+    expect(screen.getByText("Sample").className).not.toMatch(/\bbg-primary\b/);
+  });
+
+  it("offers the two ways to make it theirs: a USCIS receipt, or their PERM case", () => {
+    render(<SampleOnly />);
+    const numbers = screen.getByRole("region", { name: "Your numbers" });
+    expect(within(numbers).queryAllByRole("listitem")).toHaveLength(0);
+    expect(within(numbers).getByRole("link", { name: "Add a USCIS receipt" })).toHaveAttribute("href", "/dashboard#add-receipt");
+    expect(within(numbers).getByRole("link", { name: "Add your PERM case" })).toHaveAttribute("href", "/cases/new");
+  });
+
+  it("shows where alerts and people like them will be, and how to get there", () => {
+    render(<SampleOnly />);
+    const alerts = screen.getByRole("region", { name: "Your alerts" });
+    expect(within(alerts).getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings#notifications");
+    const peers = screen.getByRole("region", { name: "People like you" });
+    expect(within(peers).getByRole("link", { name: "USCIS processing times" })).toHaveAttribute("href", "/uscis-processing-times");
+    expect(within(peers).getByRole("link", { name: "Reported green card timelines" })).toHaveAttribute("href", "/green-card-timelines");
+  });
+
+  it("offers its own short tour on a sample home, and only there", () => {
+    const onTour = vi.fn();
+    render(<SampleOnly onTour={onTour} />);
+    fireEvent.click(screen.getByRole("button", { name: "Take a short tour" }));
+    expect(onTour).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(<I485AtFieldOffice onTour={onTour} />);
+    expect(screen.queryByRole("button", { name: "Take a short tour" })).not.toBeInTheDocument();
+  });
+
+  it("marks every part the waiting side's tour points at", () => {
+    const { container } = render(<SampleOnly />);
+    const onHome = tourPhasesFor("waiting")
+      .flatMap((p) => p.steps.map((s) => s.element))
+      .filter((sel) => sel !== "[data-tour='add-receipt']");
+    expect(onHome.length).toBeGreaterThanOrEqual(4);
+    for (const sel of onHome) expect(container.querySelector(sel), sel).not.toBeNull();
   });
 });

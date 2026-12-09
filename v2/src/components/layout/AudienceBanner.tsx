@@ -8,7 +8,7 @@ import { UserCheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { analytics } from "@/lib/analytics";
 import { handleOperationError } from "@/lib/errors";
-import { audienceOf, OWN_CASE_ROLE } from "@/lib/audience";
+import { audienceOf, OWN_CASE_ROLE, ROLE_ASKED_FROM } from "@/lib/audience";
 
 /**
  * Caution tape at the top of the signed-in app for an account that doesn't file cases: the app is theirs too, and
@@ -17,8 +17,8 @@ import { audienceOf, OWN_CASE_ROLE } from "@/lib/audience";
  * nobody is sent out of the app after it. Until Nov 25 2026 it said the app was for people who file cases and
  * pointed to the public case lookup; it now keeps them here.
  *
- * Shown to accounts that said they're waiting on their own case or chose Other, and to accounts made since setup
- * began asking the question (Oct 6 2026) that skipped it: the 11 that skipped it by Oct 26 were all individuals.
+ * Shown to accounts made since setup began asking the question (Oct 6 2026) that skipped it: the 11 that skipped it
+ * by Oct 26 were all individuals.
  * An attorney, paralegal, HR team or employer never sees it, and neither does an older account that gave no role
  * (most of those are firms). Closing it is remembered in this browser for this account; a practice role in
  * Settings removes it everywhere.
@@ -32,13 +32,10 @@ const TAPE: React.CSSProperties = {
 
 const KEY = "pt-audience-banner-closed:";
 
-/** Setup has asked who an account is for since Oct 6 2026; a newer account without a role skipped the question. */
-export const ROLE_ASKED_FROM = Date.parse("2026-10-06T00:00:00-04:00");
-
 /**
- * Who sees the banner: only a newer account that never gave a role, so it can say which side it's on. Someone waiting
- * on their own case, or who chose Other, already has the dashboard built for them (src/lib/dashboardOrder.ts), so the
- * banner would only send them to the case manager's form; and the roles that file cases never needed it.
+ * Who sees the banner: only a newer account that never gave a role, so it can say which side it's on. Such an account
+ * already opens on the waiting side (sideOf), so the banner records the answer and names the other side. Someone
+ * waiting on their own case, or who chose Other, already said so, and the roles that file cases never needed it.
  */
 export function showsAudienceBanner(profile: { jobTitle?: string; createdAt?: number; _creationTime: number }): boolean {
   const audience = audienceOf(profile.jobTitle);
@@ -60,7 +57,7 @@ export function AudienceBannerView({ onClose, onOwnCase }: { onClose: () => void
           <div className="min-w-0">
             <p className="font-heading text-base font-bold leading-snug">Waiting on your own case?</p>{" "}
             <p className="mt-0.5 text-sm leading-snug text-soft">
-              Say so, and your dashboard puts your case, your receipts and your alerts first.
+              Your dashboard opens on your green card. If you file cases for others, it can open on your cases instead.
             </p>
           </div>{" "}
           <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 sm:mt-0 sm:shrink-0">

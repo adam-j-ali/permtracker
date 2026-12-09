@@ -172,9 +172,16 @@ function nextSteps(road: readonly RoadViewStep[], now: RoadViewStep | null, main
   return ahead;
 }
 
+/**
+ * The home. An account that holds nothing of its own but the sample case setup gives it gets the sample's road, marked
+ * as a sample, so a new account opens on its green card home rather than on nothing: the sample's made-up numbers are
+ * never listed as the person's, and what the account follows is its own either way.
+ */
 export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
-  const cases = input.cases.filter((c) => !c.isSample);
-  if (cases.length === 0 && input.receipts.length === 0) return null;
+  const own = input.cases.filter((c) => !c.isSample);
+  const sample = own.length === 0 && input.receipts.length === 0 ? input.cases.find((c) => c.isSample) ?? null : null;
+  if (own.length === 0 && input.receipts.length === 0 && !sample) return null;
+  const cases = sample ? [sample] : own;
   const roads = cases.map((c) => ({ c, road: caseRoadView(c) }));
   const main = roads.reduce<(typeof roads)[number] | null>((a, b) => (a === null || progress(b.road) > progress(a.road) ? b : a), null);
   const road = main?.road ?? receiptsRoad(input.receipts);
@@ -184,11 +191,12 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     firstName: input.firstName ?? null,
     now: { stepName: nowStep ? inSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
     road,
-    numbers: [...cases.flatMap(caseNumbers), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null))],
+    numbers: sample ? [] : [...own.flatMap(caseNumbers), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null))],
     peers: peersFrom(input.receipts, input.figures),
-    next: nextSteps(road, nowStep, main?.c ?? null, input.stepFigures ?? null),
+    next: nextSteps(road, nowStep, sample ? null : main?.c ?? null, input.stepFigures ?? null),
     doNow: null,
     alerts: [...input.alerts],
+    sample: sample !== null,
   };
 }
 

@@ -5,12 +5,14 @@ import { useRouter, usePathname } from "next/navigation";
 import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
 import { TOUR_PHASES } from "@/lib/onboarding/constants";
-import type { TourPhase } from "@/lib/onboarding/types";
+import type { TourPhase, TourPhaseConfig } from "@/lib/onboarding/types";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
 interface OnboardingTourProps {
   active: boolean;
   tourPhase: TourPhase;
+  /** The side's tour (tourPhasesFor); the case manager's when none is given. */
+  phases?: readonly TourPhaseConfig[];
   onPhaseComplete: () => void;
   onTourSkip: () => void;
 }
@@ -18,6 +20,7 @@ interface OnboardingTourProps {
 export function OnboardingTour({
   active,
   tourPhase,
+  phases = TOUR_PHASES,
   onPhaseComplete,
   onTourSkip,
 }: OnboardingTourProps) {
@@ -46,7 +49,7 @@ export function OnboardingTour({
     if (!active || tourPhase === null) return;
     if (tourCompletedRef.current) return;
 
-    const phaseConfig = TOUR_PHASES.find((p) => p.phase === tourPhase);
+    const phaseConfig = phases.find((p) => p.phase === tourPhase);
     if (!phaseConfig) return;
 
     // Check if we’re on the right page for this phase
@@ -66,6 +69,8 @@ export function OnboardingTour({
     let attempts = 0;
     const maxAttempts = 20;
     const pollInterval = 500; // check every 500ms, for up to 10 seconds
+    // Whether this run's poll ended (the phase showed, or moved on): only then is the phase "started" for good.
+    let settled = false;
 
     const pollTimer = setInterval(() => {
       attempts++;
@@ -93,6 +98,7 @@ export function OnboardingTour({
         console.warn(`[OnboardingTour] Phase "${tourPhase}": no target on the page, showing its first step centred`);
         const first = phaseConfig.steps[0];
         if (!first) {
+          settled = true;
           clearInterval(pollTimer);
           onPhaseComplete();
           return;
@@ -100,11 +106,12 @@ export function OnboardingTour({
         availableSteps.push({ popover: { title: first.title, description: first.description } });
       }
 
+      settled = true;
       clearInterval(pollTimer);
       cleanup();
 
-      const phaseIndex = TOUR_PHASES.findIndex((p) => p.phase === tourPhase);
-      const totalPhases = TOUR_PHASES.length;
+      const phaseIndex = phases.findIndex((p) => p.phase === tourPhase);
+      const totalPhases = phases.length;
       const isLastPhase = phaseIndex === totalPhases - 1;
 
       const isMobile = window.innerWidth < 640;
@@ -152,9 +159,12 @@ export function OnboardingTour({
 
     return () => {
       clearInterval(pollTimer);
-      // Don’t reset hasStartedPhase — prevents double-run on strict mode re-renders
+      // A phase that already showed is never started twice. One whose poll this cleanup cut short (React's development
+      // double run, or a dependency that changed while the page loaded) is started again by the next run: holding it
+      // as started had left the tour waiting forever under `next dev`.
+      if (!settled && hasStartedPhase.current === tourPhase) hasStartedPhase.current = null;
     };
-  }, [active, tourPhase, pathname, router, cleanup, onPhaseComplete, onTourSkip]);
+  }, [active, tourPhase, phases, pathname, router, cleanup, onPhaseComplete, onTourSkip]);
 
   // Cleanup on unmount
   useEffect(() => {

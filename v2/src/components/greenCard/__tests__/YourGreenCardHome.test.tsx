@@ -8,6 +8,8 @@ const capture = vi.fn();
 vi.mock("@/lib/analytics", () => ({ analytics: { capture: (...a: unknown[]) => capture(...a) } }));
 vi.mock("@/components/receipts/useReceiptFigures", () => ({ useReceiptFigures: () => ({ data: null, failed: false }) }));
 vi.mock("@/hooks/useStepFigures", () => ({ useStepFigures: () => ({ figures: null, failed: false }) }));
+const restartTour = vi.fn();
+vi.mock("@/components/onboarding/OnboardingProvider", () => ({ useOnboardingOptional: () => ({ restartTour }) }));
 
 const answers = new Map<unknown, unknown>();
 vi.mock("convex/react", () => ({ useQuery: (ref: unknown) => answers.get(ref) }));
@@ -45,8 +47,36 @@ describe("the green card home on the dashboard", () => {
     answers.set("emailPrefs.mine", null);
     render(<YourGreenCardHome />);
     expect(screen.getByRole("heading", { level: 2, name: "Your green card" })).toBeInTheDocument();
-    expect(capture).toHaveBeenCalledWith("green_card_home_viewed", { step: "i140", cases: 1, receipts: 1, alerts: 0, next: 3 });
+    expect(capture).toHaveBeenCalledWith("green_card_home_viewed", { step: "i140", cases: 1, receipts: 1, alerts: 0, next: 3, sample: false });
     expect(JSON.stringify(capture.mock.calls)).not.toMatch(/G-100|IOE|EAC|WAC|LIN|SRC/);
+  });
+
+  it("waits for what the account follows too, so an empty alerts list never flashes before it", () => {
+    answers.set("cases.list", [CASE]);
+    answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [], followed: [] });
+    const { container } = render(<YourGreenCardHome />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("draws the sample's road, marked as a sample, for an account holding only the sample case, with its tour a press away", () => {
+    answers.set("cases.list", [{ _id: "s", isSample: true, caseStatus: "recruitment", pwdCaseNumber: "P-100-00000-000000", jobOrderStartDate: "2026-10-29" }]);
+    answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [], followed: [] });
+    answers.set("emailPrefs.mine", null);
+    render(<YourGreenCardHome />);
+    expect(screen.getByRole("heading", { level: 2, name: "Your green card" })).toBeInTheDocument();
+    expect(screen.getByText("Sample")).toBeInTheDocument();
+    expect(screen.queryByText("P-100-00000-000000")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Take a short tour" }));
+    expect(restartTour).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledWith("green_card_home_viewed", expect.objectContaining({ step: "recruitment", sample: true }));
+  });
+
+  it("shows nothing for an account that holds nothing at all: the add box beside it asks for the first number", () => {
+    answers.set("cases.list", []);
+    answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [], followed: [] });
+    answers.set("emailPrefs.mine", null);
+    const { container } = render(<YourGreenCardHome />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("names the section and the first part of the address of a link followed, never the case or receipt", () => {

@@ -71,13 +71,16 @@ export interface GreenCardHomeData {
   /** The one thing to do now, when there is one. */
   doNow: { label: string; href: string } | null;
   alerts: HomeAlert[];
+  /** The road is the sample case's: the account holds nothing of its own yet (src/lib/greenCard/build.ts). */
+  sample?: boolean;
 }
 
-/** The page's first sentence: where the person is, and for how long. */
-export function openingLine(now: GreenCardHomeData["now"]): string {
-  if (now.days === null) return `You're at ${now.stepName}.`;
-  if (now.days <= 1) return `You're at ${now.stepName}, since today.`;
-  return `You're at ${now.stepName}, ${now.days.toLocaleString("en-US")} days in.`;
+/** The page's first sentence: where the person is, and for how long. A sample's road is the sample case's, never theirs. */
+export function openingLine(now: GreenCardHomeData["now"], { sample = false }: { sample?: boolean } = {}): string {
+  const at = `${sample ? "The sample case is" : "You're"} at ${now.stepName}`;
+  if (now.days === null) return `${at}.`;
+  if (now.days <= 1) return `${at}, since today.`;
+  return `${at}, ${now.days.toLocaleString("en-US")} days in.`;
 }
 
 /** A step's name inside a sentence: "Your interview" reads "your interview"; "DOL's" and "I-140" keep their case. */

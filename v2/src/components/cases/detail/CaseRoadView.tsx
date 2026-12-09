@@ -30,13 +30,20 @@ export function CaseRoadView({
   steps,
   extra = {},
   className,
+  sample = false,
 }: {
   steps: readonly RoadViewStep[];
   extra?: Partial<Record<string, ReactNode>>;
   className?: string;
+  /** The road is the onboarding sample case's, never the reader's: its words say so. */
+  sample?: boolean;
 }) {
+  const word = (state: RoadStepState) => (sample && state === "now" ? "Where the sample case is" : WORD[state]);
   return (
-    <ol aria-label="Your case, step by step" className={cn("grid grid-cols-1 gap-3 md:grid-flow-col md:auto-cols-fr md:gap-0", className)}>
+    <ol
+      aria-label={sample ? "The sample case, step by step" : "Your case, step by step"}
+      className={cn("grid grid-cols-1 gap-3 md:grid-flow-col md:auto-cols-fr md:gap-0", className)}
+    >
       {steps.map((s, i) => (
         <li
           key={s.id}
@@ -56,7 +63,7 @@ export function CaseRoadView({
             <p className="font-heading text-base font-bold leading-tight">
               <KeepWhole>{s.name}</KeepWhole>{" "}
             </p>{" "}
-            <p className={cn("mt-0.5 text-sm font-semibold", s.state === "ahead" ? "text-muted-foreground" : "text-foreground")}>{WORD[s.state]}{" "}</p>{" "}
+            <p className={cn("mt-0.5 text-sm font-semibold", s.state === "ahead" ? "text-muted-foreground" : "text-foreground")}>{word(s.state)}{" "}</p>{" "}
             {s.events.length ? (
               <ul className="mt-1.5 space-y-0.5 text-sm text-muted-foreground">
                 {s.events.map((e) => (

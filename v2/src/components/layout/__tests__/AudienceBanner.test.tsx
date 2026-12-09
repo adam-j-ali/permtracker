@@ -60,6 +60,14 @@ describe("AudienceBanner", () => {
     expect(banner()).toBeInTheDocument();
   });
 
+  // Dec 8 2026: such an account opens on its green card already (sideOf), so the tape no longer promises to move it there.
+  it("says the dashboard already opens on their green card, and names the other side", () => {
+    mockUseQuery.mockReturnValue(profile(undefined, OCT_20));
+    render(<AudienceBanner />);
+    expect(screen.getByText(/Your dashboard opens on your green card\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Say so, and your dashboard/)).not.toBeInTheDocument();
+  });
+
   it("stays away from an older account that never gave a role (mostly firms)", () => {
     mockUseQuery.mockReturnValue(profile(undefined, SEP_20));
     render(<AudienceBanner />);

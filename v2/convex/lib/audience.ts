@@ -39,6 +39,37 @@ export function audienceOf(role: string | null | undefined): Audience {
   return "other";
 }
 
+/** Setup has asked who an account is for since Oct 6 2026; a newer account without a role skipped the question. */
+export const ROLE_ASKED_FROM = Date.parse("2026-10-06T00:00:00-04:00");
+
+/**
+ * The two sides of the signed-in app: the person waiting on their own green card ("Your green card" first, its own
+ * tour), and the person managing cases (the deadlines first, the case manager's tour).
+ */
+export type Side = "waiting" | "managing";
+
+/** The parts of a profile that say which side it's on. */
+export interface SideProfile {
+  jobTitle?: string | null;
+  createdAt?: number;
+  _creationTime: number;
+}
+
+/**
+ * Which side an account opens on. The profile's `userType` can't say: it is "individual" on every account, firms
+ * included. The role picked at setup says it: the roles that file cases are the managing side, and everyone else is
+ * waiting on a case of their own or someone close to them. An account with no role skipped the question: since setup
+ * began asking it, that has been someone waiting on their own case (it's also the account the Chrome Web Store reviewer
+ * opened), and before, mostly firms, whose dashboard stays as it always was.
+ */
+export function sideOf(profile: SideProfile | null | undefined): Side {
+  if (!profile) return "managing";
+  const audience = audienceOf(profile.jobTitle);
+  if (audience === "practice") return "managing";
+  if (audience !== "unstated") return "waiting";
+  return (profile.createdAt ?? profile._creationTime) >= ROLE_ASKED_FROM ? "waiting" : "managing";
+}
+
 export const AUDIENCE_LABEL: Record<Audience, string> = {
   practice: "In practice",
   "own-case": "Own case",

@@ -71,6 +71,43 @@ describe("the green card home, from what the account holds", () => {
     expect(h.road.find((s) => s.state === "now")?.id).toBe("i485");
     expect(h.now.days).toBeNull();
     expect(h.numbers.map((n) => n.alert)).toEqual(["off", "off"]);
+    expect(h.sample).toBe(false);
+  });
+
+  /**
+   * Dec 8 2026: a new account holds only the sample case setup gives it, and the home showed nothing at all, so the
+   * person waiting on their own case opened on the case manager's parts below it.
+   */
+  it("gives an account holding only the sample case that case's road, marked as a sample, with nothing listed as theirs", () => {
+    const sample = {
+      _id: "s",
+      isSample: true,
+      caseStatus: "recruitment" as const,
+      pwdCaseNumber: "P-100-00000-000000",
+      pwdFilingDate: "2026-08-10",
+      pwdDeterminationDate: "2026-10-24",
+      jobOrderStartDate: "2026-10-29",
+      sundayAdFirstDate: "2026-11-08",
+      noticeOfFilingStartDate: "2026-11-18",
+    };
+    const alerts = [{ label: "Receipt block IOE09", email: true, phone: false, telegram: false, href: "/settings#notifications" }];
+    const h = buildGreenCardHome({ cases: [sample], receipts: [], figures: {}, alerts, today: TODAY })!;
+    expect(h).not.toBeNull();
+    expect(h.sample).toBe(true);
+    expect(h.road.find((s) => s.state === "now")?.id).toBe("recruitment");
+    expect(h.now).toEqual({ stepName: "recruitment", days: 40 });
+    // The sample's made-up numbers are never listed as the person's own.
+    expect(h.numbers).toEqual([]);
+    expect(h.next.length).toBeGreaterThan(0);
+    expect(h.peers).toBeNull();
+    // What the account itself follows is real, sample or not.
+    expect(h.alerts).toEqual(alerts);
+  });
+
+  it("is never a sample once the account saves a case of its own", () => {
+    const h = buildGreenCardHome({ cases: [{ ...permCase, _id: "s", isSample: true }, permCase], receipts: [], figures: {}, alerts: [], today: TODAY })!;
+    expect(h.sample).toBe(false);
+    expect(h.numbers.map((n) => n.number)).toEqual(["G-100-00000-000000"]);
   });
 
   it("passes the account's alerts through, and gives nothing it can't read", () => {

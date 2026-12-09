@@ -22,7 +22,7 @@ import { YourGreenCardHome } from "@/components/greenCard/YourGreenCardHome";
 import { AddYourReceipt } from "@/components/dashboard/AddYourReceipt";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { pushWithProgress } from "@/lib/navigationProgress";
-import { audienceOf } from "@/lib/audience";
+import { sideOf } from "@/lib/audience";
 import { dashboardOrder, type DashboardPart } from "@/lib/dashboardOrder";
 
 /** An account younger than this is greeted "Welcome", not "Welcome back". */
@@ -59,7 +59,12 @@ const PARTS: Record<DashboardPart, ReactNode> = {
       <SharedWithYouList />
     </ErrorBoundary>
   ),
-  onboarding: <OnboardingChecklist />,
+  // The waiting side's list reads the receipts and the follows too.
+  onboarding: (
+    <ErrorBoundary fallback={<></>}>
+      <OnboardingChecklist />
+    </ErrorBoundary>
+  ),
   summary: <SummaryTilesGrid />,
   activity: <RecentActivityWidget />,
 };
@@ -67,7 +72,8 @@ const PARTS: Record<DashboardPart, ReactNode> = {
 export function DashboardPageClient() {
   const router = useRouter();
   const currentUser = useQuery(api.users.currentUser);
-  // The role picked at setup decides which parts come first (src/lib/dashboardOrder.ts); until it loads, the usual order.
+  // The account's side decides which parts come first (sideOf, src/lib/dashboardOrder.ts). Nothing is placed until the
+  // profile is read: a guess drew the case manager's deadlines first, then moved them for someone waiting on their own case.
   const profile = useQuery(api.users.currentUserProfile);
   const hasRunEnforcement = useRef(false);
   // Read once per mount: the greeting only needs to know whether the account
@@ -125,10 +131,10 @@ export function DashboardPageClient() {
       <CarriedCaseCard />
       <CaseCapNotice />
       <AutoClosureAlertBanner />
-      {/* Someone waiting on their own case sees their receipts first; someone managing cases, the deadlines. */}
-      {dashboardOrder(audienceOf(profile?.jobTitle)).map((part) => (
-        <Fragment key={part}>{PARTS[part]}</Fragment>
-      ))}
+      {/* Someone waiting on their own case sees their green card first; someone managing cases, the deadlines. */}
+      {profile === undefined
+        ? null
+        : dashboardOrder(sideOf(profile)).map((part) => <Fragment key={part}>{PARTS[part]}</Fragment>)}
     </div>
   );
 }

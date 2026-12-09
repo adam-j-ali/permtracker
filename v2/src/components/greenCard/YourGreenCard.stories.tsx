@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { CONSULATE_PAUSED, I140_REGULAR, I485_FIELD_OFFICE, PERM_WAITING } from "./samples";
+import { CONSULATE_PAUSED, I140_REGULAR, I485_FIELD_OFFICE, PERM_WAITING, SAMPLE_ONLY } from "./samples";
 import { YourGreenCard } from "./YourGreenCard";
 
 /**
@@ -24,3 +24,5 @@ export const WaitingAtDol: Story = { args: { data: PERM_WAITING } };
 export const RegularI140: Story = { args: { data: I140_REGULAR } };
 export const I485AtFieldOffice: Story = { args: { data: I485_FIELD_OFFICE } };
 export const ConsulatePaused: Story = { args: { data: CONSULATE_PAUSED } };
+/** A new account holding only the sample case: the sample's road, marked as one, and the ways to make it theirs. */
+export const SampleOnly: Story = { args: { data: SAMPLE_ONLY } };

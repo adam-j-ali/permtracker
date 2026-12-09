@@ -1,4 +1,5 @@
 import { caseRoadView } from "@/lib/caseRoadView";
+import { buildGreenCardHome } from "@/lib/greenCard/build";
 import type { GreenCardHomeData } from "@/lib/greenCard/home";
 import type { BlockMix } from "@/lib/uscisSample";
 import { EXAMPLE_ONLINE_RECEIPT, EXAMPLE_RECEIPT, EXAMPLE_RECEIPTS } from "@/lib/uscis/exampleReceipts";
@@ -258,3 +259,27 @@ export const CONSULATE_PAUSED: GreenCardHomeData = {
   doNow: null,
   alerts: [{ label: "Mumbai's interview schedule", email: true, phone: false, telegram: false, href: "/settings#notifications" }],
 };
+
+/**
+ * A new account that holds only the sample case setup gives it (convex/onboarding.ts, mid-recruitment), through the same
+ * builder a real account uses: the sample's road, marked as a sample, and nothing listed as the person's own.
+ */
+export const SAMPLE_ONLY: GreenCardHomeData = buildGreenCardHome({
+  cases: [
+    {
+      _id: "sample",
+      isSample: true,
+      caseStatus: "recruitment",
+      pwdCaseNumber: "P-100-00000-000000",
+      pwdFilingDate: "2026-08-10",
+      pwdDeterminationDate: "2026-10-24",
+      jobOrderStartDate: "2026-10-29",
+      sundayAdFirstDate: "2026-11-08",
+      noticeOfFilingStartDate: "2026-11-18",
+    },
+  ],
+  receipts: [],
+  figures: {},
+  alerts: [],
+  today: "2026-12-08",
+})!;

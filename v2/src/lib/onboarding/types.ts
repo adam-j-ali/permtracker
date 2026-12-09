@@ -1,3 +1,5 @@
+import type { Side } from "@/lib/audience";
+
 /** Wizard step identifiers */
 export type OnboardingWizardStep =
   | "welcome"
@@ -76,6 +78,10 @@ export interface TourPhaseConfig {
 
 /** Onboarding context value */
 export interface OnboardingContextValue {
+  /** Which side of the app the account is on (sideOf), null until its profile is read */
+  side: Side | null;
+  /** That side's tour (tourPhasesFor), null until the side is known */
+  tourPhases: TourPhaseConfig[] | null;
   /** Current onboarding step from DB */
   step: OnboardingStep;
   /** Whether the wizard should be shown (blocking modal) */
