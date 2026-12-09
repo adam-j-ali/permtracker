@@ -172,3 +172,11 @@ export function pickWorkVisaFields(args: WorkVisaSent): WorkVisaStored {
   if (args.caseType) out.caseType = args.caseType;
   return out;
 }
+
+/**
+ * What an H-1B or H-2 case's dates are drawn from, as the deadline rules and the calendars read it: its kind and the
+ * fields that hold a value. A green card case gives nothing, so what its own rules read stays as it was.
+ */
+export function workVisaFieldsOf(c: WorkVisaSent): WorkVisaStored {
+  return caseTypeOf({ caseType: c.caseType }) === "green-card" ? {} : pickWorkVisaFields(c);
+}

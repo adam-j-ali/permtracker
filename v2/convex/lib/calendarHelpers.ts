@@ -16,6 +16,7 @@ import type {
   GoogleCalendarDate,
 } from "./calendarTypes";
 import { CALENDAR_EVENT_LABELS } from "./calendarTypes";
+import { WORK_VISA_DEADLINE_TYPES } from "./perm/deadlines/workVisaDeadlines";
 import { isValidISODate } from "./dateTypes";
 import { loggers } from "./logging";
 import { SITE_URL } from "./links";
@@ -275,6 +276,7 @@ export const ALL_CALENDAR_EVENT_TYPES: CalendarEventType[] = [
   "i485_interview",
   "consular_interview",
   "court_hearing",
+  ...WORK_VISA_DEADLINE_TYPES,
 ];
 
 /**

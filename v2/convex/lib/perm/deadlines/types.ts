@@ -11,17 +11,23 @@ import type { Id } from "../../../_generated/dataModel";
 import type { TimezoneRule } from "./timezones";
 import type { CaseStatus, ProgressStatus } from "../statusTypes";
 import type { CaseBasis, EbCategory } from "../greenCard";
+import type { CaseType, WorkVisaTextField } from "../workVisa";
+import { WORK_VISA_DEADLINE_LABELS, type WorkVisaDeadlineType } from "./workVisaDeadlines";
 
 // ============================================================================
 // DEADLINE TYPE ENUM
 // ============================================================================
 
 /**
- * All possible deadline types in the PERM process.
+ * Every deadline the central list carries: a green card case's (the PERM process, the I-140, an RFI or RFE) and an
+ * H-1B or H-2 case's (workVisaDeadlines.ts).
  *
  * Uses snake_case naming convention per Convex/database conventions.
  */
-export type DeadlineType =
+export type DeadlineType = PermDeadlineType | WorkVisaDeadlineType;
+
+/** A green card case's deadlines: the PERM process, the I-140, and an open RFI or RFE. */
+export type PermDeadlineType =
   | "pwd_expiration"
   | "filing_window_opens"
   | "filing_window_closes"
@@ -37,10 +43,11 @@ export type DeadlineType =
   | "balca_request_due";
 
 /**
- * All deadline types as a constant array.
- * Used by hasAnyActiveDeadline, getActiveDeadlineTypes, etc.
+ * A green card case's deadline types, as a constant array: the ones isDeadlineActive decides one by one.
+ * Used by hasAnyActiveDeadline, getActiveDeadlineTypes, etc. An H-1B or H-2 case's are WORK_VISA_DEADLINE_TYPES,
+ * decided by workVisaDeadlines.
  */
-export const ALL_DEADLINE_TYPES: readonly DeadlineType[] = [
+export const ALL_DEADLINE_TYPES: readonly PermDeadlineType[] = [
   "pwd_expiration",
   "filing_window_opens",
   "filing_window_closes",
@@ -73,6 +80,7 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   rfe_due: "RFE response due",
   denial_review_due: "Reconsideration or BALCA request due",
   balca_request_due: "BALCA request due",
+  ...WORK_VISA_DEADLINE_LABELS,
 };
 
 // ============================================================================
@@ -99,12 +107,19 @@ export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod };
  *
  * This is the minimal interface required to determine which deadlines are active.
  */
-export interface CaseDataForDeadlines {
+export interface CaseDataForDeadlines extends Partial<Record<WorkVisaTextField, string>> {
   // Identification
   _id?: Id<"cases">;
   caseNumber?: string;
   employerName?: string;
   beneficiaryIdentifier?: string;
+
+  /**
+   * The case's kind (workVisa.ts): absent on a green card case. An H-1B or H-2 case's deadlines come from its own
+   * fields above (the LCA's, the petition's, the H-2 labor certification's) and the days recaptured abroad.
+   */
+  caseType?: CaseType;
+  h1bRecapturedDays?: number;
 
   /** Employment or family (greenCard.ts). A family-based case has no PERM or I-140 deadlines. */
   caseBasis?: CaseBasis;
@@ -217,6 +232,8 @@ export const SUPERSESSION_REASONS = {
   CASE_CLOSED: "Case is closed",
   CASE_DELETED: "Case is deleted",
   FAMILY_BASED: "A family-based case has no labor certification or I-140",
+  WORK_VISA_CASE: "An H-1B or H-2 case has no PERM or I-140 deadline",
+  NOT_WORK_VISA_CASE: "Only an H-1B or H-2 case has this date",
   NO_LABOR_CERTIFICATION: "This case's category needs no labor certification",
   ETA9089_FILED: "ETA 9089 has been filed",
   I140_FILED: "I-140 has been filed",

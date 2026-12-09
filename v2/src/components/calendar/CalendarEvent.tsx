@@ -12,8 +12,9 @@ import { forwardRef } from "react";
 import type { EventProps } from "react-big-calendar";
 import Link from "next/link";
 
-import { type CalendarEvent as CalendarEventType, STAGE_COLORS } from "@/lib/calendar/types";
+import { type CalendarEvent as CalendarEventType, CALENDAR_STAGE_COLORS, WORK_VISA_STAGE_NAME } from "@/lib/calendar/types";
 import { formatCaseStatus } from "@convex/lib/notificationHelpers";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { countdownWords } from "@/components/cases/case-card.utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -42,7 +43,9 @@ function CaseSummary({ event }: { event: CalendarEventType }) {
       <dl className="space-y-1 px-3 py-2 text-sm">
         <div className="flex items-center justify-between gap-3">
           <dt className="text-muted-foreground">Stage</dt>{" "}
-          <dd className="font-semibold">{formatCaseStatus(event.stage)}</dd>
+          <dd className="font-semibold">
+            {keepWhole(event.stage === "workVisa" ? WORK_VISA_STAGE_NAME : formatCaseStatus(event.stage))}
+          </dd>
         </div>
       </dl>
       <div className="flex items-center justify-between gap-3 border-t border-border bg-muted px-3 py-2">
@@ -90,7 +93,7 @@ export function CalendarEvent({ event }: CalendarEventProps) {
         <TooltipTrigger asChild>
           <EventPill
             href={`/cases/${event.caseId}`}
-            color={STAGE_COLORS[event.stage] ?? "var(--muted-foreground)"}
+            color={CALENDAR_STAGE_COLORS[event.stage] ?? "var(--muted-foreground)"}
             urgent={isUrgent(event)}
             title={event.title}
             aria-label={`${event.title}, ${countdownWords(event.daysUntil)}`}

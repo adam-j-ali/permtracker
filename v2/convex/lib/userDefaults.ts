@@ -108,6 +108,7 @@ export function buildDefaultProfile(
     calendarSyncBiometrics: true,
     calendarSyncInterviews: true,
     calendarSyncHearings: true,
+    calendarSyncWorkVisa: true,
     googleCalendarConnected: false,
     gmailConnected: false,
     casesSortBy: "updatedAt",

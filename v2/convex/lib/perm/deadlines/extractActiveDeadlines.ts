@@ -27,8 +27,11 @@ import { daysBetween, daysBetweenOrNull } from "../../time";
 import {
   DEADLINE_TIMEZONE_RULES,
   getTodayForDeadline,
+  getTodayInTimezone,
   DEFAULT_USER_TIMEZONE,
 } from "./timezones";
+import { isWorkVisaDeadlineType, WORK_VISA_OPENINGS, workVisaDeadlines } from "./workVisaDeadlines";
+import { caseTypeOf } from "../workVisa";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
 import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
 import { NOTICE_MIN_BUSINESS_DAYS } from "../constants";
@@ -75,6 +78,11 @@ export function extractActiveDeadlines(
   // Otherwise, resolve per-type using timezone rules.
   const resolveToday = (type: DeadlineType): string =>
     todayISO ?? getTodayForDeadline(type, userTimezone);
+
+  // An H-1B or H-2 case has its own dates and none of a green card case's, so it never reaches the rules below.
+  if (caseTypeOf(caseData) !== "green-card") {
+    return extractWorkVisaDeadlines(caseData, resolveToday, todayISO ?? getTodayInTimezone(userTimezone));
+  }
 
   // Field-based deadlines (type → date field)
   const fieldDeadlines: Array<{ type: DeadlineType; date: string | undefined }> = [
@@ -125,6 +133,32 @@ export function extractActiveDeadlines(
 // ============================================================================
 // INDIVIDUAL DEADLINE EXTRACTORS
 // ============================================================================
+
+/**
+ * An H-1B or H-2 case's deadlines: the dates workVisaDeadlines gives the case, each counted from today in its own
+ * time zone (a filing DOL's FLAG takes on DOL's Eastern day, the rest on the person's). A filing's opening that has
+ * passed is left out: the window is open, which is nothing to meet (as with the ETA 9089 window's opening above).
+ */
+function extractWorkVisaDeadlines(
+  caseData: CaseDataForDeadlines,
+  resolveToday: (type: DeadlineType) => string,
+  localToday: string
+): ExtractedDeadline[] {
+  const deadlines: ExtractedDeadline[] = [];
+  for (const d of workVisaDeadlines(caseData, localToday)) {
+    if (!isDeadlineActive(d.type, caseData).isActive) continue;
+    const daysUntil = daysBetween(resolveToday(d.type), d.date);
+    if (WORK_VISA_OPENINGS.has(d.type) && daysUntil < 0) continue;
+    deadlines.push({
+      type: d.type,
+      label: DEADLINE_LABELS[d.type],
+      date: d.date,
+      daysUntil,
+      timezoneRule: DEADLINE_TIMEZONE_RULES[d.type],
+    });
+  }
+  return deadlines.sort((a, b) => a.daysUntil - b.daysUntil);
+}
 
 /**
  * Generic extractor for a single deadline type.
@@ -247,8 +281,16 @@ export function getActiveDeadlineTypes(
 }
 
 /**
- * The deadlines a reminder or digest may name: the central list, without the
- * filing window's opening (a date to act from, not one a user can miss).
+ * A day a filing may first go in (the ETA 9089 window's opening, an LCA's, a petition's, an H-2 window's): a date to
+ * act from, never one a person can miss.
+ */
+export function isFilingOpening(type: DeadlineType): boolean {
+  return type === "filing_window_opens" || (isWorkVisaDeadlineType(type) && WORK_VISA_OPENINGS.has(type));
+}
+
+/**
+ * The deadlines a reminder or digest may name: the central list, without a
+ * filing's opening (a date to act from, not one a user can miss).
  * Both email paths read this, so an email never lists a deadline the
  * dashboard and calendar do not, or misses one they show.
  */
@@ -257,14 +299,16 @@ export function extractReminderDeadlines(
   userTimezone: string = DEFAULT_USER_TIMEZONE
 ): ExtractedDeadline[] {
   return extractActiveDeadlines(buildDeadlineInput(caseData), undefined, userTimezone).filter(
-    (d) => d.type !== "filing_window_opens"
+    (d) => !isFilingOpening(d.type)
   );
 }
 
 /**
  * Check if a specific deadline type should trigger a reminder.
  *
- * Combines supersession check with date existence check.
+ * Combines supersession check with date existence check. A green card case's
+ * types only: an H-1B or H-2 case's dates are reminded through
+ * extractReminderDeadlines, so each of them answers false here.
  *
  * @param deadlineType - Type of deadline
  * @param caseData - Case data

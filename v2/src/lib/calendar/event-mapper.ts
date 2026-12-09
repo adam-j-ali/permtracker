@@ -175,8 +175,11 @@ function isRecordedMilestone(milestone: Milestone): boolean {
   return type !== undefined && RECORDED_EVENT_TYPES.has(type);
 }
 
-/** Central deadline type -> the calendar's event type and stage colour. */
-const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: DeadlineType; stage: CalendarEvent["stage"] }> = {
+/**
+ * Central deadline type -> the calendar's event type and stage colour. An H-1B or H-2 case's dates take the one
+ * neutral work visa stage, never a PERM stage's colour.
+ */
+export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: DeadlineType; stage: CalendarEvent["stage"] }> = {
   pwd_expiration: { type: "pwdExpires", stage: "pwd" },
   filing_window_opens: { type: "filingWindowOpens", stage: "eta9089" },
   filing_window_closes: { type: "filingWindowCloses", stage: "eta9089" },
@@ -190,6 +193,18 @@ const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: DeadlineTyp
   rfe_due: { type: "rfeDue", stage: "rfe" },
   denial_review_due: { type: "denialReviewDue", stage: "eta9089" },
   balca_request_due: { type: "balcaRequestDue", stage: "eta9089" },
+  lca_filing_opens: { type: "lcaFilingOpens", stage: "workVisa" },
+  h1b_petition_filing_opens: { type: "h1bPetitionFilingOpens", stage: "workVisa" },
+  h1b_extension_filing_opens: { type: "h1bExtensionFilingOpens", stage: "workVisa" },
+  h1b_stay_ends: { type: "h1bStayEnds", stage: "workVisa" },
+  h1b_six_years_end: { type: "h1bSixYearsEnd", stage: "workVisa" },
+  h2_job_order_opens: { type: "h2JobOrderOpens", stage: "workVisa" },
+  h2_job_order_closes: { type: "h2JobOrderCloses", stage: "workVisa" },
+  h2_application_opens: { type: "h2ApplicationOpens", stage: "workVisa" },
+  h2_application_closes: { type: "h2ApplicationCloses", stage: "workVisa" },
+  h2a_application_due: { type: "h2aApplicationDue", stage: "workVisa" },
+  h2_recruitment_report_due: { type: "h2RecruitmentReportDue", stage: "workVisa" },
+  h2_three_years_end: { type: "h2ThreeYearsEnd", stage: "workVisa" },
 };
 
 function deadlineToCalendarEvent(

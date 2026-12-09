@@ -27,7 +27,7 @@ import {
 import { CalendarIcon } from "@phosphor-icons/react/ssr";
 
 import type { CalendarEvent } from "@/lib/calendar/types";
-import { STAGE_COLORS } from "@/lib/calendar/types";
+import { CALENDAR_STAGE_COLORS } from "@/lib/calendar/types";
 import { DaysChip } from "@/components/cases/DeadlineCountdown";
 import type { CaseDataMap } from "./CalendarView";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -179,7 +179,7 @@ export function CalendarMobileList({
               const caseData = caseDataMap?.get(event.caseId as string);
               // Extracted to local variable (React Compiler disabled; kept for SWC safety)
               const name = caseData ? caseTitle(caseData) : "Unknown case";
-              const stageColor = STAGE_COLORS[event.stage] ?? "#6B7280";
+              const stageColor = CALENDAR_STAGE_COLORS[event.stage] ?? "#6B7280";
               return (
                 <li key={event.id} className="relative border-b border-border">
                   {/* The stage's colour down the row's edge, as in the case list. */}

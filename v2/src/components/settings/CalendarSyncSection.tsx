@@ -50,8 +50,9 @@ import { ArrowsClockwiseIcon as RefreshCw, TrashIcon as Trash2, XIcon } from "@p
 import { toast } from "@/lib/toast";
 import { APPOINTMENT_SYNC_OPEN, calendarPreferencesOf } from "@convex/lib/calendarTypes";
 import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
+import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
 import { captureError } from "@/lib/sentry";
-import { KeepWhole } from "@/components/ui/keep-whole";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
 // TYPES
@@ -70,6 +71,7 @@ export interface CalendarSyncSectionProps {
     calendarSyncBiometrics?: boolean;
     calendarSyncInterviews?: boolean;
     calendarSyncHearings?: boolean;
+    calendarSyncWorkVisa?: boolean;
     googleCalendarConnected?: boolean;
     googleEmail?: string;
   };
@@ -94,9 +96,9 @@ function ToggleRow({ id, label, description, checked, onCheckedChange, disabled 
     <div className="flex items-center justify-between gap-4">
       <div className="flex-1 space-y-0.5">
         <Label htmlFor={id} className={cn("text-sm font-medium", disabled && "text-muted-foreground")}>
-          {label}
+          {keepWhole(label)}
         </Label>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="text-sm text-muted-foreground">{keepWhole(description)}</p>
       </div>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </div>
@@ -205,6 +207,16 @@ const DEADLINE_TYPES = [
   },
 ] as const;
 
+/** An H-1B or H-2 case's dates, one switch for all of them (lib/calendarTypes.ts), on unless switched off. */
+const WORK_VISA_TYPES = [
+  {
+    id: "calendarSyncWorkVisa",
+    label: "H-1B and H-2 dates",
+    description:
+      "When the LCA, the petition and the H-2 filings can go in or are due, the H-2 recruitment report, the end of the stay and the limit on years in status",
+  },
+] as const;
+
 /** The green card's appointments, each type with its own switch (lib/calendarTypes.ts). */
 const APPOINTMENT_TYPES = [
   {
@@ -230,6 +242,7 @@ const HEARING_TYPES = [
 
 type DeadlineTypeField =
   | (typeof DEADLINE_TYPES)[number]["id"]
+  | (typeof WORK_VISA_TYPES)[number]["id"]
   | (typeof APPOINTMENT_TYPES)[number]["id"]
   | (typeof HEARING_TYPES)[number]["id"];
 
@@ -258,6 +271,7 @@ export default function CalendarSyncSection({
     calendarSyncBiometrics: calendarPreferencesOf(profile).calendarSyncBiometrics,
     calendarSyncInterviews: calendarPreferencesOf(profile).calendarSyncInterviews,
     calendarSyncHearings: calendarPreferencesOf(profile).calendarSyncHearings,
+    calendarSyncWorkVisa: calendarPreferencesOf(profile).calendarSyncWorkVisa,
   });
 
   // Loading states for toggles
@@ -352,6 +366,7 @@ export default function CalendarSyncSection({
       calendarSyncBiometrics: calendarPreferencesOf({ calendarSyncBiometrics: profile.calendarSyncBiometrics }).calendarSyncBiometrics,
       calendarSyncInterviews: calendarPreferencesOf({ calendarSyncInterviews: profile.calendarSyncInterviews }).calendarSyncInterviews,
       calendarSyncHearings: calendarPreferencesOf({ calendarSyncHearings: profile.calendarSyncHearings }).calendarSyncHearings,
+      calendarSyncWorkVisa: calendarPreferencesOf({ calendarSyncWorkVisa: profile.calendarSyncWorkVisa }).calendarSyncWorkVisa,
     });
   }, [
     profile.calendarSyncEnabled,
@@ -365,6 +380,7 @@ export default function CalendarSyncSection({
     profile.calendarSyncBiometrics,
     profile.calendarSyncInterviews,
     profile.calendarSyncHearings,
+    profile.calendarSyncWorkVisa,
   ]);
 
   // Mutation for saving profile
@@ -725,6 +741,28 @@ export default function CalendarSyncSection({
             ))}
           </div>
         </div>
+
+        {/* An H-1B or H-2 case's dates: shown while those kinds of case can be kept (WORK_VISA_CASES_OPEN). */}
+        {WORK_VISA_CASES_OPEN ? (
+          <div className="space-y-4">
+            <p className="text-sm font-medium text-foreground">
+              <KeepWhole>{"H-1B and H-2 dates to sync"}</KeepWhole>
+            </p>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-4 [&>*]:min-w-0 md:grid-cols-2">
+              {WORK_VISA_TYPES.map((type) => (
+                <ToggleRow
+                  key={type.id}
+                  id={type.id}
+                  label={type.label}
+                  description={type.description}
+                  checked={deadlineToggles[type.id]}
+                  onCheckedChange={(checked) => handleDeadlineToggle(type.id, checked)}
+                  disabled={subTogglesDisabled || updatingDeadlineId === type.id}
+                />
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         {/* The green card's appointments, beside the deadlines: shown once they sync (APPOINTMENT_SYNC_OPEN). */}
         {APPOINTMENT_SYNC_OPEN ? (

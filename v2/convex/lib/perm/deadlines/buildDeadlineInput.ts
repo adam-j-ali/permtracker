@@ -19,6 +19,7 @@ import {
   getFirstRecruitmentDate,
 } from "../dates/filingWindow";
 import { pwdFilingLimitFromCase } from "../dates/pwdValidity";
+import { workVisaFieldsOf } from "../workVisa";
 
 /** Every field optional and nullable, the way case data arrives from a page. */
 export type LooseDeadlineCaseData = {
@@ -96,5 +97,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     filingWindowOpens: date(c.filingWindowOpens) || filingWindow?.opens,
     filingWindowCloses: date(c.filingWindowCloses) || filingWindow?.closes,
     recruitmentWindowCloses: date(c.recruitmentWindowCloses) || recruitWindow?.closes,
+    // An H-1B or H-2 case's kind and its own fields, each only when it has a value; nothing for a green card case.
+    ...workVisaFieldsOf(c),
   };
 }

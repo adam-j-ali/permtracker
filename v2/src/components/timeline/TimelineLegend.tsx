@@ -16,6 +16,7 @@
 
 "use client";
 
+import { keepWhole } from "@/components/ui/keep-whole";
 import { STAGE_COLORS as SHARED_STAGE_COLORS } from "@/lib/timeline/types";
 
 interface StageColor {
@@ -101,12 +102,13 @@ function GroupSwatch() {
 }
 
 /**
- * TimelineLegendCompact - A more compact version for inline use
+ * TimelineLegendCompact - A more compact version for inline use. A page that draws more stages than the four (the
+ * calendar's H-1B and H-2 dates) names them in `extraStages`, after the four.
  */
-export function TimelineLegendCompact({ className = "" }: { className?: string }) {
+export function TimelineLegendCompact({ className = "", extraStages = [] }: { className?: string; extraStages?: StageColor[] }) {
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${className}`}>
-      {STAGE_COLORS.map((stage) => (
+      {[...STAGE_COLORS, ...extraStages].map((stage) => (
         <div
           key={stage.name}
           className="flex items-center gap-1.5"
@@ -117,7 +119,7 @@ export function TimelineLegendCompact({ className = "" }: { className?: string }
             aria-hidden="true"
           />
           <span className="text-sm font-semibold text-foreground">
-            {stage.name}
+            {keepWhole(stage.name)}
           </span>
         </div>
       ))}

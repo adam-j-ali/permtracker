@@ -44,6 +44,19 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   rfe_due: "rfe_due",
   denial_review_due: "denial_review_due",
   balca_request_due: "balca_request_due",
+  // An H-1B or H-2 case's dates: each event type carries the central name
+  lca_filing_opens: "lca_filing_opens",
+  h1b_petition_filing_opens: "h1b_petition_filing_opens",
+  h1b_extension_filing_opens: "h1b_extension_filing_opens",
+  h1b_stay_ends: "h1b_stay_ends",
+  h1b_six_years_end: "h1b_six_years_end",
+  h2_job_order_opens: "h2_job_order_opens",
+  h2_job_order_closes: "h2_job_order_closes",
+  h2_application_opens: "h2_application_opens",
+  h2_application_closes: "h2_application_closes",
+  h2a_application_due: "h2a_application_due",
+  h2_recruitment_report_due: "h2_recruitment_report_due",
+  h2_three_years_end: "h2_three_years_end",
 };
 
 /**
@@ -104,9 +117,10 @@ function createEventInput(
  * The deadlines come from the central rules (extractActiveDeadlines), the
  * same list the dashboard, case cards, in-app calendar and reminder emails
  * use, so a deadline the case no longer has (a PWD expiry after the ETA 9089
- * is filed, an answered RFI) never reaches the user's calendar. Past dates
- * are skipped. The one date that is not a deadline is the ETA 9089 filing
- * date when it is still ahead (a planned filing).
+ * is filed, an answered RFI) never reaches the user's calendar. An H-1B or
+ * H-2 case's dates come the same way, by their own switch. Past dates are
+ * skipped. The one date that is not a deadline is the ETA 9089 filing date
+ * when it is still ahead (a planned filing).
  *
  * The green card's appointments come after the deadlines, each by its own
  * switch: the I-485 biometrics and interview until the I-485 is decided, and
@@ -254,5 +268,6 @@ export function getDefaultCalendarPreferences(): UserCalendarPreferences {
     calendarSyncBiometrics: true,
     calendarSyncInterviews: true,
     calendarSyncHearings: true,
+    calendarSyncWorkVisa: true,
   };
 }

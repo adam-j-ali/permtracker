@@ -147,7 +147,36 @@ const CASES: Record<string, Record<string, unknown>> = {
   "closed case whose dates have all passed": saved({
     caseStatus: "closed", pwdExpirationDate: "2024-12-31", ...recruitment("2024-05-05", "2024-05-12", "2024-06-10"),
   }),
+  // An H-1B or H-2 case's own dates (workVisaDeadlines.ts): an LCA and a petition six months before the start
+  // (20 CFR 655.730(b), 8 CFR 214.2(h)(2)(i)(J)), an H-2B application 90 to 75 days before the date of need
+  // (20 CFR 655.15(b)), an H-2A job order 75 to 60 days and its application 45 (20 CFR 655.121(b), 655.130(b)).
+  "H-1B: the LCA and petition not yet filed, the stay and the six years ahead": saved({
+    caseType: "h1b", caseStatus: "pwd", lcaStartDate: "2025-08-01", h1bStartDate: "2025-08-01",
+    h1bEndDate: "2025-12-31", h1bFirstStatusDate: "2020-03-01",
+  }),
+  "H-2B: the application window open, not filed": saved({
+    caseType: "h2b", caseStatus: "pwd", h2DateOfNeed: "2025-04-01", h2RecruitmentReportDue: "2025-02-20",
+  }),
+  "H-2A: the job order window ahead": saved({
+    caseType: "h2a", caseStatus: "pwd", h2DateOfNeed: "2025-05-01", h2FirstStatusDate: "2023-05-01",
+  }),
+  "H-2B: the application window missed": saved({
+    caseType: "h2b", caseStatus: "pwd", h2DateOfNeed: "2025-03-15",
+  }),
+  "H-1B case closed": saved({
+    caseType: "h1b", caseStatus: "closed", h1bStartDate: "2025-08-01", h1bEndDate: "2025-12-31",
+  }),
 };
+
+/** A filing's opening: a day to act from, never one a reminder names (as the ETA 9089 window's). */
+const OPENINGS = [
+  "filing_window_opens",
+  "lca_filing_opens",
+  "h1b_petition_filing_opens",
+  "h1b_extension_filing_opens",
+  "h2_job_order_opens",
+  "h2_application_opens",
+];
 
 const CALENDAR_TO_CENTRAL: Partial<Record<CalendarType, string>> = {
   pwdExpires: "pwd_expiration",
@@ -163,6 +192,18 @@ const CALENDAR_TO_CENTRAL: Partial<Record<CalendarType, string>> = {
   rfeDue: "rfe_due",
   denialReviewDue: "denial_review_due",
   balcaRequestDue: "balca_request_due",
+  lcaFilingOpens: "lca_filing_opens",
+  h1bPetitionFilingOpens: "h1b_petition_filing_opens",
+  h1bExtensionFilingOpens: "h1b_extension_filing_opens",
+  h1bStayEnds: "h1b_stay_ends",
+  h1bSixYearsEnd: "h1b_six_years_end",
+  h2JobOrderOpens: "h2_job_order_opens",
+  h2JobOrderCloses: "h2_job_order_closes",
+  h2ApplicationOpens: "h2_application_opens",
+  h2ApplicationCloses: "h2_application_closes",
+  h2aApplicationDue: "h2a_application_due",
+  h2RecruitmentReportDue: "h2_recruitment_report_due",
+  h2ThreeYearsEnd: "h2_three_years_end",
 };
 
 const key = (d: { type: string; date: string; daysUntil: number }) => `${d.type}@${d.date}:${d.daysUntil}`;
@@ -239,9 +280,9 @@ describe.each(Object.entries(CASES))("%s", (_name, doc) => {
     expect(sent.sort()).toEqual(ahead.sort());
   });
 
-  it("reminders list the central deadlines, all but a filing window's opening", () => {
+  it("reminders list the central deadlines, all but a filing's opening", () => {
     const reminders = extractReminderDeadlines(doc as LooseDeadlineCaseData);
-    const expected = central().filter((d) => d.type !== "filing_window_opens");
+    const expected = central().filter((d) => !OPENINGS.includes(d.type));
     expect(reminders.map(key).sort()).toEqual(expected.map(key).sort());
   });
 });
@@ -309,5 +350,38 @@ describe("what each state should say", () => {
   });
   it("a closed case has no deadlines at all", () => {
     expect(types("closed case whose dates have all passed")).toEqual([]);
+    expect(types("H-1B case closed")).toEqual([]);
+  });
+  it("an H-1B case: the LCA and the petition open six months before the start, then the extension, the stay, the six years", () => {
+    const all = extractActiveDeadlines(
+      buildDeadlineInput(CASES["H-1B: the LCA and petition not yet filed, the stay and the six years ahead"] as LooseDeadlineCaseData),
+      TODAY,
+    );
+    expect(all.map((d) => [d.type, d.date, d.daysUntil])).toEqual([
+      ["lca_filing_opens", "2025-02-01", 17],
+      ["h1b_petition_filing_opens", "2025-02-01", 17],
+      ["h1b_extension_filing_opens", "2025-07-01", 167],
+      ["h1b_stay_ends", "2025-12-31", 350],
+      ["h1b_six_years_end", "2026-02-28", 409],
+    ]);
+  });
+  it("an H-2B window that has opened leaves its closing, a day away; one missed is a miss auto-close leaves alone", () => {
+    expect(types("H-2B: the application window open, not filed")).toEqual([
+      ["h2_application_closes", false],
+      ["h2_recruitment_report_due", false],
+    ]);
+    const missed = CASES["H-2B: the application window missed"];
+    const all = extractActiveDeadlines(buildDeadlineInput(missed as LooseDeadlineCaseData), TODAY);
+    expect(all.map((d) => [d.type, d.date, d.daysUntil])).toEqual([["h2_application_closes", "2024-12-30", -16]]);
+    expect(checkDeadlineViolations(mapCaseToEnforcementData(missed as never), TODAY)).toBeNull();
+  });
+  it("an H-2A job order window 75 to 60 days before the date of need, its application 45, the three years", () => {
+    const all = extractActiveDeadlines(buildDeadlineInput(CASES["H-2A: the job order window ahead"] as LooseDeadlineCaseData), TODAY);
+    expect(all.map((d) => [d.type, d.date, d.daysUntil])).toEqual([
+      ["h2_job_order_opens", "2025-02-15", 31],
+      ["h2_job_order_closes", "2025-03-02", 46],
+      ["h2a_application_due", "2025-03-17", 61],
+      ["h2_three_years_end", "2026-04-30", 470],
+    ]);
   });
 });

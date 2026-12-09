@@ -47,6 +47,12 @@ const DEADLINE_TYPES = [
   // An RFE answers the I-140, so its response reminders ride on the I-140 switch (DEADLINE_REMINDER_SWITCH).
   { key: "emailDeadlineReminderI140", label: "I-140", description: "Immigration petition filing deadlines and RFE response due dates" },
   { key: "emailDeadlineReminderRfi", label: "RFI response", description: "Request for information due dates" },
+  // An H-1B or H-2 case's dates, one switch for all of them (DEADLINE_REMINDER_SWITCH).
+  {
+    key: "emailDeadlineReminderWorkVisa",
+    label: "H-1B and H-2",
+    description: "H-2 job order and application deadlines, the H-2 recruitment report, the end of an H-1B stay and the years allowed in status",
+  },
 ] as const;
 
 type DeadlineTypeKey = typeof DEADLINE_TYPES[number]["key"];
@@ -67,6 +73,7 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderEta9089: boolean | undefined;
     emailDeadlineReminderI140: boolean | undefined;
     emailDeadlineReminderRfi: boolean | undefined;
+    emailDeadlineReminderWorkVisa: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
     watchSavedCases: boolean | undefined;
@@ -100,9 +107,9 @@ function ToggleRow({
     <div className={cn("flex items-center justify-between gap-4", indented && "ml-2 border-l border-border pl-4")}>
       <div className="flex-1 space-y-0.5">
         <Label htmlFor={id} className={cn("text-sm font-medium", disabled && "text-muted-foreground")}>
-          {label}
+          {keepWhole(label)}
         </Label>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <p className="text-sm text-muted-foreground">{keepWhole(description)}</p>
       </div>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </div>
@@ -215,6 +222,7 @@ export default function NotificationPreferencesSection({
     emailDeadlineReminderEta9089: profile.emailDeadlineReminderEta9089 ?? true,
     emailDeadlineReminderI140: profile.emailDeadlineReminderI140 ?? true,
     emailDeadlineReminderRfi: profile.emailDeadlineReminderRfi ?? true,
+    emailDeadlineReminderWorkVisa: profile.emailDeadlineReminderWorkVisa ?? true,
   });
 
   // An iPhone or iPad delivers push only to a site opened from the home screen, so its Safari has no push at all.

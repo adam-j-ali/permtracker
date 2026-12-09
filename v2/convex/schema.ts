@@ -149,6 +149,8 @@ export default defineSchema({
     emailDeadlineReminderI140: v.optional(v.boolean()),
     emailDeadlineReminderRfi: v.optional(v.boolean()),
     emailDeadlineReminderRfe: v.optional(v.boolean()),
+    // An H-1B or H-2 case's dates (lib/notificationHelpers.ts DEADLINE_REMINDER_SWITCH): absent means on.
+    emailDeadlineReminderWorkVisa: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on
@@ -185,6 +187,8 @@ export default defineSchema({
     calendarSyncInterviews: v.optional(v.boolean()),
     // Immigration court hearings (lib/courtHearings.ts), opt-in like the appointments: unset is off.
     calendarSyncHearings: v.optional(v.boolean()),
+    // An H-1B or H-2 case's dates (lib/calendarTypes.ts), one switch for all of them: unset is on, as the deadlines.
+    calendarSyncWorkVisa: v.optional(v.boolean()),
 
     // Google OAuth
     googleEmail: v.optional(v.string()),
@@ -673,6 +677,19 @@ export default defineSchema({
         court_hearing_4: v.optional(v.string()),
         court_hearing_5: v.optional(v.string()),
         court_hearing_6: v.optional(v.string()),
+        // An H-1B or H-2 case's dates, one slot each (lib/calendarTypes.ts EVENT_TYPE_TO_SLOT)
+        lca_filing_opens: v.optional(v.string()),
+        h1b_petition_filing_opens: v.optional(v.string()),
+        h1b_extension_filing_opens: v.optional(v.string()),
+        h1b_stay_ends: v.optional(v.string()),
+        h1b_six_years_end: v.optional(v.string()),
+        h2_job_order_opens: v.optional(v.string()),
+        h2_job_order_closes: v.optional(v.string()),
+        h2_application_opens: v.optional(v.string()),
+        h2_application_closes: v.optional(v.string()),
+        h2a_application_due: v.optional(v.string()),
+        h2_recruitment_report_due: v.optional(v.string()),
+        h2_three_years_end: v.optional(v.string()),
       })
     ),
     calendarSyncEnabled: v.boolean(),

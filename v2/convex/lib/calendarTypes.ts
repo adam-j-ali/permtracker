@@ -14,6 +14,8 @@ import type { Id } from "../_generated/dataModel";
 import type { CaseDataForDeadlines } from "./perm/deadlines/types";
 import type { CaseBasis, EbCategory } from "./perm/greenCard";
 import type { CourtHearing, HearingKind } from "./courtHearings";
+import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
+import { WORK_VISA_DEADLINE_LABELS, WORK_VISA_DEADLINE_TYPES, type WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 
 /**
  * Whether the green card's appointments (the I-485 biometrics and interview, the consular interview) go to Google
@@ -59,7 +61,9 @@ export type CalendarEventType =
   | "i485_interview"
   | "consular_interview"
   // An immigration court hearing (lib/courtHearings.ts): a date the court sets, one event per hearing
-  | "court_hearing";
+  | "court_hearing"
+  // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts), each its own event type by the central name
+  | WorkVisaDeadlineType;
 
 /**
  * Human-readable labels for each calendar event type.
@@ -83,11 +87,17 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   i485_interview: "I-485 interview",
   consular_interview: "Consular interview",
   court_hearing: "Immigration court hearing",
+  ...WORK_VISA_DEADLINE_LABELS,
 };
 
 // ============================================================================
 // USER PREFERENCE MAPPING
 // ============================================================================
+
+/** One value for each of an H-1B or H-2 case's date types. */
+function workVisaRecord<V>(value: (type: WorkVisaDeadlineType) => V): Record<WorkVisaDeadlineType, V> {
+  return Object.fromEntries(WORK_VISA_DEADLINE_TYPES.map((type) => [type, value(type)])) as Record<WorkVisaDeadlineType, V>;
+}
 
 /** The per-type calendar sync switches on userProfiles. */
 export const CALENDAR_SYNC_PREFERENCES = [
@@ -103,6 +113,8 @@ export const CALENDAR_SYNC_PREFERENCES = [
   "calendarSyncInterviews",
   // Immigration court hearings (optional on the profile: unset is off, like the appointments)
   "calendarSyncHearings",
+  // An H-1B or H-2 case's dates, one switch for all of them (optional on the profile: unset is on, as the deadlines)
+  "calendarSyncWorkVisa",
 ] as const;
 export type CalendarSyncPreference = (typeof CALENDAR_SYNC_PREFERENCES)[number];
 
@@ -131,6 +143,7 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   i485_interview: "calendarSyncInterviews",
   consular_interview: "calendarSyncInterviews",
   court_hearing: "calendarSyncHearings",
+  ...workVisaRecord(() => "calendarSyncWorkVisa" as const),
 };
 
 /**
@@ -159,6 +172,8 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   // The first of HEARING_SLOTS: a case can have more than one hearing ahead, so the sync gives each its own
   // (slotsForEvents).
   court_hearing: "court_hearing_1",
+  // An H-1B or H-2 date: a slot of its own, named as its type. A case holds at most five of them at once.
+  ...workVisaRecord((type) => type),
 };
 
 /**
@@ -199,6 +214,8 @@ export const CALENDAR_EVENT_SLOTS = [
   "court_hearing_4",
   "court_hearing_5",
   "court_hearing_6",
+  // An H-1B or H-2 case's dates, one slot each (EVENT_TYPE_TO_SLOT)
+  ...WORK_VISA_DEADLINE_TYPES,
 ] as const;
 export type CalendarEventSlot = (typeof CALENDAR_EVENT_SLOTS)[number];
 
@@ -338,7 +355,11 @@ export interface CalendarRfeEntry {
  *
  * This is the minimal interface required to determine which events to create.
  */
-export interface CaseDataForCalendar {
+export interface CaseDataForCalendar extends Partial<Record<WorkVisaTextField, string>> {
+  /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's events are its own dates, from the fields above. */
+  caseType?: CaseType;
+  h1bRecapturedDays?: number;
+
   // Identification
   _id: Id<"cases">;
   caseNumber?: string;
@@ -430,12 +451,15 @@ export interface UserCalendarPreferences {
   calendarSyncBiometrics?: boolean;
   calendarSyncInterviews?: boolean;
   calendarSyncHearings?: boolean;
+  /** An H-1B or H-2 case's dates: a deadline switch, so unset is on (calendarPreferencesOf). */
+  calendarSyncWorkVisa?: boolean;
 }
 
 /**
  * A profile's switches as the sync reads them: each type's own. An unset deadline switch is on (the default a new
- * profile has). An unset appointment or hearing switch is off: they're opt-in, so a person already syncing deadlines
- * gets none until they turn a switch on in Settings. A new profile has them on (userDefaults.ts).
+ * profile has), the H-1B and H-2 dates' switch too. An unset appointment or hearing switch is off: they're opt-in, so
+ * a person already syncing deadlines gets none until they turn a switch on in Settings. A new profile has them on
+ * (userDefaults.ts).
  */
 export function calendarPreferencesOf(
   p: Partial<Record<"calendarSyncEnabled" | CalendarSyncPreference, boolean | undefined>>,
@@ -452,5 +476,6 @@ export function calendarPreferencesOf(
     calendarSyncBiometrics: p.calendarSyncBiometrics === true,
     calendarSyncInterviews: p.calendarSyncInterviews === true,
     calendarSyncHearings: p.calendarSyncHearings === true,
+    calendarSyncWorkVisa: p.calendarSyncWorkVisa !== false,
   };
 }

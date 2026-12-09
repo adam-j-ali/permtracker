@@ -65,6 +65,20 @@ export const DEADLINE_TIMEZONE_RULES = {
   rfe_due: "local", // Response submitted to USCIS
   denial_review_due: "dol", // Requested in DOL FLAG
   balca_request_due: "dol", // Requested in DOL FLAG ("Continue to BALCA")
+  // An H-1B or H-2 case (workVisaDeadlines.ts): the filings DOL's FLAG takes run on Eastern time, the rest on the
+  // person's own day.
+  lca_filing_opens: "dol", // The LCA (ETA-9035) is filed in DOL FLAG
+  h1b_petition_filing_opens: "local", // The I-129 goes to USCIS
+  h1b_extension_filing_opens: "local", // The I-129 goes to USCIS
+  h1b_stay_ends: "local",
+  h1b_six_years_end: "local",
+  h2_job_order_opens: "dol", // The H-2A job order (ETA-790/790A) is submitted in DOL FLAG
+  h2_job_order_closes: "dol",
+  h2_application_opens: "dol", // The H-2B application (ETA-9142B) is filed in DOL FLAG
+  h2_application_closes: "dol",
+  h2a_application_due: "dol", // The H-2A application (ETA-9142A) is filed in DOL FLAG
+  h2_recruitment_report_due: "local",
+  h2_three_years_end: "local",
 } as const satisfies Record<DeadlineType, TimezoneRule>;
 
 /**

@@ -39,7 +39,9 @@ import {
   type CaseForSelection,
 } from "@/components/timeline";
 import { TimelineLegendCompact } from "@/components/timeline";
-import { STAGE_COLORS, type DeadlineType } from "@/lib/calendar/types";
+import { CALENDAR_STAGE_COLORS, STAGE_COLORS, WORK_VISA_STAGE_NAME, type DeadlineType } from "@/lib/calendar/types";
+import { CENTRAL_TO_CALENDAR } from "@/lib/calendar/event-mapper";
+import { WORK_VISA_DEADLINE_LABELS, WORK_VISA_DEADLINE_TYPES } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
@@ -150,6 +152,13 @@ const DEADLINE_TYPE_GROUPS: {
       { value: "rfiDue", label: "RFI due dates" },
       { value: "rfeDue", label: "RFE due dates" },
     ],
+  },
+  // An H-1B or H-2 case's dates, in the ink: one neutral stage, never a PERM stage's colour. Each is named as the
+  // central list names it.
+  {
+    stage: WORK_VISA_STAGE_NAME,
+    color: CALENDAR_STAGE_COLORS.workVisa,
+    types: WORK_VISA_DEADLINE_TYPES.map((t) => ({ value: CENTRAL_TO_CALENDAR[t].type, label: WORK_VISA_DEADLINE_LABELS[t] })),
   },
 ];
 
@@ -382,7 +391,10 @@ export function CalendarFilters({
         </div>
 
         {/* What the colours mean, in the same bar instead of a box of its own */}
-        <TimelineLegendCompact className={cn("sm:ml-auto", !isFiltersExpanded && "max-sm:hidden")} />
+        <TimelineLegendCompact
+          className={cn("sm:ml-auto", !isFiltersExpanded && "max-sm:hidden")}
+          extraStages={[{ name: WORK_VISA_STAGE_NAME, primary: CALENDAR_STAGE_COLORS.workVisa }]}
+        />
       </div>
 
       {/* Deadline types, shown when the reader opens them */}
@@ -409,7 +421,7 @@ export function CalendarFilters({
                     className="min-h-11 text-sm font-semibold transition-colors hover:text-primary-text"
                     aria-label={`Toggle all ${group.stage} deadline types`}
                   >
-                    {group.stage}
+                    {keepWhole(group.stage)}
                   </button>
                 </div>
 

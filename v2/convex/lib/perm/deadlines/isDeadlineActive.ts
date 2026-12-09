@@ -23,6 +23,8 @@ import { isRecruitmentComplete } from "../recruitment/isRecruitmentComplete";
 import { pwdBearingFromCase } from "../dates/pwdValidity";
 import { denialReviewStep } from "../calculators/denialReview";
 import { needsLaborCertification } from "../greenCard";
+import { caseTypeOf } from "../workVisa";
+import { isWorkVisaDeadlineType } from "./workVisaDeadlines";
 
 // ============================================================================
 // MAIN SUPERSESSION CHECK
@@ -70,6 +72,17 @@ export function isDeadlineActive(
 
   if (caseData.deletedAt !== undefined) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.CASE_DELETED };
+  }
+
+  // An H-1B or H-2 case has only its own dates, and workVisaDeadlines decides which still apply (a filing made, a day
+  // passed). A green card case has none of them. Returned here, before the switch, so the switch stays exhaustive
+  // over a green card case's types.
+  const workVisaCase = caseTypeOf(caseData) !== "green-card";
+  if (isWorkVisaDeadlineType(deadlineType)) {
+    return workVisaCase ? { isActive: true } : { isActive: false, supersededReason: SUPERSESSION_REASONS.NOT_WORK_VISA_CASE };
+  }
+  if (workVisaCase) {
+    return { isActive: false, supersededReason: SUPERSESSION_REASONS.WORK_VISA_CASE };
   }
 
   // A family-based case's only deadline is an open RFE's: the rest belong to a labor certification or an I-140.

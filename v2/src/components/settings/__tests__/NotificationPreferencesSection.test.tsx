@@ -104,6 +104,7 @@ const defaultProfile = {
   emailDeadlineReminderEta9089: true,
   emailDeadlineReminderI140: true,
   emailDeadlineReminderRfi: true,
+  emailDeadlineReminderWorkVisa: undefined,
   emailStatusUpdates: true,
   emailRfeAlerts: true,
   pushNotificationsEnabled: false,
@@ -348,6 +349,18 @@ describe("NotificationPreferencesSection", () => {
         expect(screen.getByText("RFI response")).toBeInTheDocument();
       });
       expect(screen.queryByText("RFE response")).not.toBeInTheDocument();
+    });
+
+    it("has one switch for an H-1B or H-2 case's dates, on unless switched off, which saves its own field", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<NotificationPreferencesSection profile={defaultProfile} userEmail={TEST_EMAIL} />);
+      await user.click(screen.getByText("Deadline reminders").closest("button")!);
+
+      const workVisa = await screen.findByLabelText("H-1B and H-2");
+      expect(workVisa.id).toBe("emailDeadlineReminderWorkVisa");
+      expect(workVisa).toBeChecked();
+      await user.click(workVisa);
+      await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ emailDeadlineReminderWorkVisa: false }));
     });
 
     it("collapses deadline types when clicked again", async () => {

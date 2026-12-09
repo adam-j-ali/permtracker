@@ -6,12 +6,40 @@
  */
 
 import type { Id } from "@convex/_generated/dataModel";
-import type { Stage } from "../timeline/types";
+import { STAGE_COLORS, type Stage } from "../timeline/types";
 import type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
-import type { GreenCardDates } from "@/lib/perm";
+import type { GreenCardDates, WorkVisaDeadlineCase } from "@/lib/perm";
 
 // Re-export Stage and STAGE_COLORS for consistency
 export { STAGE_COLORS, STAGE_ON_FILL, type Stage } from "../timeline/types";
+
+// ============================================================================
+// Calendar stages
+// ============================================================================
+
+/**
+ * What colours an event on the calendar: a green card case's stage, or "workVisa" for an H-1B or H-2 case's dates.
+ * Those are never a PERM stage's colour: they're drawn in the ink, one neutral stage the legend and the filters
+ * name "H-1B and H-2".
+ */
+export type CalendarStage = Stage | "workVisa";
+
+/** The name the legend, the filters and an event's summary give the H-1B and H-2 stage. */
+export const WORK_VISA_STAGE_NAME = "H-1B and H-2";
+
+/**
+ * Each calendar stage's colour. The work visa stage is the ink itself (`--foreground`), so it reads on the light and
+ * the dark page alike; every other stage is the shared hex (the timeline's).
+ */
+export const CALENDAR_STAGE_COLORS: Record<CalendarStage, string> = {
+  ...STAGE_COLORS,
+  workVisa: "var(--foreground)",
+};
+
+/** A faint wash of a stage's colour: a hex colour takes an alpha pair, the ink is mixed with transparency. */
+export function calendarStageWash(color: string): string {
+  return color.startsWith("#") ? `${color}15` : `color-mix(in srgb, ${color} 8%, transparent)`;
+}
 
 // Re-export shared types for convenience
 export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod } from "../shared/types";
@@ -112,7 +140,20 @@ export type DeadlineType =
   | "rfeDue"
   // ETA 9089 denial: reconsideration or BALCA review
   | "denialReviewDue"
-  | "balcaRequestDue";
+  | "balcaRequestDue"
+  // An H-1B or H-2 case's dates (the central list's, convex/lib/perm/deadlines/workVisaDeadlines.ts)
+  | "lcaFilingOpens"
+  | "h1bPetitionFilingOpens"
+  | "h1bExtensionFilingOpens"
+  | "h1bStayEnds"
+  | "h1bSixYearsEnd"
+  | "h2JobOrderOpens"
+  | "h2JobOrderCloses"
+  | "h2ApplicationOpens"
+  | "h2ApplicationCloses"
+  | "h2aApplicationDue"
+  | "h2RecruitmentReportDue"
+  | "h2ThreeYearsEnd";
 
 /**
  * Mapping from milestone field names to DeadlineType.
@@ -181,6 +222,18 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   rfeDue: "RFE due",
   denialReviewDue: "Denial review due",
   balcaRequestDue: "BALCA request due",
+  lcaFilingOpens: "LCA filing opens",
+  h1bPetitionFilingOpens: "H-1B filing opens",
+  h1bExtensionFilingOpens: "H-1B extension opens",
+  h1bStayEnds: "H-1B stay ends",
+  h1bSixYearsEnd: "H-1B six years end",
+  h2JobOrderOpens: "H-2A job order opens",
+  h2JobOrderCloses: "H-2A job order closes",
+  h2ApplicationOpens: "H-2B filing opens",
+  h2ApplicationCloses: "H-2B filing closes",
+  h2aApplicationDue: "H-2A filing due",
+  h2RecruitmentReportDue: "H-2 report due",
+  h2ThreeYearsEnd: "H-2 three years end",
 } as const;
 
 /**
@@ -277,8 +330,8 @@ export interface CalendarEvent {
   caseId: Id<"cases">;
   /** Type of deadline */
   deadlineType: DeadlineType;
-  /** PERM process stage */
-  stage: Stage;
+  /** The stage whose colour it takes: a PERM process stage, or the H-1B and H-2 one */
+  stage: CalendarStage;
   /** Urgency level based on days until deadline */
   urgency: Urgency;
   /** True for filing window events (open/close) */
@@ -309,7 +362,7 @@ export interface CalendarEventInput {
   allDay: boolean;
   caseId: Id<"cases">;
   deadlineType: DeadlineType;
-  stage: Stage;
+  stage: CalendarStage;
   isFilingWindow: boolean;
   daysUntil: number;
   employerName?: string;
@@ -363,7 +416,7 @@ export function createCalendarEvent(input: CalendarEventInput): CalendarEvent {
  * Subset of case data required for calendar event extraction.
  * Extends CaseWithDates from timeline with additional identification fields.
  */
-export interface CalendarCaseData extends GreenCardDates {
+export interface CalendarCaseData extends GreenCardDates, WorkVisaDeadlineCase {
   _id: Id<"cases">;
 
   // Case identification

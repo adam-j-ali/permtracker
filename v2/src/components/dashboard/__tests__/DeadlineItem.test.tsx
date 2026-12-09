@@ -17,6 +17,14 @@ describe("DeadlineItem", () => {
     expect(screen.getByRole("link")).toHaveAttribute("href", `/cases/${d.caseId}`);
   });
 
+  it("keeps a program name in what's due whole, so an H-2B date never breaks at its hyphen", () => {
+    const d = createMockDeadlineItem({ type: "h2_application_closes", label: "H-2B application window closes", positionTitle: "Landscape laborer" });
+    renderWithProviders(<DeadlineItem deadline={d} />);
+    const name = screen.getByText("H-2B");
+    expect(name.className).toMatch(/whitespace-nowrap/);
+    expect(name.parentElement?.textContent).toBe("H-2B application window closes, Landscape laborer");
+  });
+
   it("says how late an overdue deadline is, in red", () => {
     renderWithProviders(<DeadlineItem deadline={createOverdueDeadline({ daysUntil: -5 })} />);
     const late = screen.getByText("5 days late");

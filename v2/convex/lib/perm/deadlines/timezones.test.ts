@@ -9,6 +9,7 @@ import {
   getTimezoneDisplayLabel,
 } from "./timezones";
 import type { DeadlineType } from "./types";
+import { isWorkVisaDeadlineType, WORK_VISA_DEADLINE_TYPES } from "./workVisaDeadlines";
 
 // CONSTANTS
 
@@ -200,9 +201,25 @@ describe("getTimezoneDisplayLabel", () => {
 // INTEGRATION: timezone rules + extractActiveDeadlines
 
 describe("timezone rule integration", () => {
-  it("the DOL deadlines are the filing window, the RFI and the denial requests, all made in FLAG", () => {
+  it("an H-1B or H-2 case's DOL days are the LCA's and the H-2 job order's and application's, all made in FLAG", () => {
+    const dol = Object.entries(DEADLINE_TIMEZONE_RULES)
+      .filter(([type, rule]) => rule === "dol" && isWorkVisaDeadlineType(type))
+      .map(([type]) => type)
+      .sort();
+    expect(dol).toEqual([
+      "h2_application_closes",
+      "h2_application_opens",
+      "h2_job_order_closes",
+      "h2_job_order_opens",
+      "h2a_application_due",
+      "lca_filing_opens",
+    ]);
+    for (const type of WORK_VISA_DEADLINE_TYPES) expect(["local", "dol"]).toContain(DEADLINE_TIMEZONE_RULES[type]);
+  });
+
+  it("a green card case's DOL deadlines are the filing window, the RFI and the denial requests, all made in FLAG", () => {
     const dolDeadlines = Object.entries(DEADLINE_TIMEZONE_RULES)
-      .filter(([, rule]) => rule === "dol")
+      .filter(([type, rule]) => rule === "dol" && !isWorkVisaDeadlineType(type))
       .map(([type]) => type);
 
     expect(dolDeadlines.sort()).toEqual(

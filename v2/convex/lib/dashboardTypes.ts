@@ -6,6 +6,8 @@
 import type { Id } from "../_generated/dataModel";
 import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
 import type { CaseBasis, EbCategory } from "./perm/greenCard";
+import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
+import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 
 // ============================================================================
 // STATUS TYPES (re-exported from canonical source)
@@ -50,7 +52,9 @@ export type DeadlineType =
   | "second_sunday_ad_deadline"
   | "recruitment_window_closes"
   | "denial_review_due"
-  | "balca_request_due";
+  | "balca_request_due"
+  // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
+  | WorkVisaDeadlineType;
 
 // ============================================================================
 // CASE DATA TYPE (for deadline extraction)
@@ -61,7 +65,11 @@ export type DeadlineType =
  * This interface matches the Convex schema but is defined separately
  * to keep helper functions pure and testable without Convex dependencies.
  */
-export interface CaseDataForDeadlines {
+export interface CaseDataForDeadlines extends Partial<Record<WorkVisaTextField, string>> {
+  /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's deadlines are its own, from the fields above. */
+  caseType?: CaseType;
+  h1bRecapturedDays?: number;
+
   // Identification (optional - only used when building full DeadlineItem)
   _id?: string;
   caseNumber?: string;

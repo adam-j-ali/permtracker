@@ -46,11 +46,13 @@ import {
   type CalendarEvent,
   type Urgency,
   DEADLINE_TYPE_LABELS,
-  STAGE_COLORS,
+  CALENDAR_STAGE_COLORS,
+  calendarStageWash,
   URGENCY_COLORS,
 } from "@/lib/calendar/types";
 import type { CaseStatus } from "@/lib/perm";
 import { handleOperationError } from "@/lib/errors";
+import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
@@ -167,7 +169,7 @@ export function CalendarEventPopover({
 
   // Get display values
   const deadlineLabel = DEADLINE_TYPE_LABELS[event.deadlineType] ?? event.deadlineType;
-  const stageColor = STAGE_COLORS[event.stage] ?? "#6B7280";
+  const stageColor = CALENDAR_STAGE_COLORS[event.stage] ?? "#6B7280";
   const eventDate = event.start.toLocaleDateString("en-US", {
     weekday: "long",
     year: "numeric",
@@ -212,7 +214,7 @@ export function CalendarEventPopover({
         {/* Header with stage color accent */}
         <div
           className="border-b-2 border-border p-4"
-          style={{ backgroundColor: `${stageColor}15` }}
+          style={{ backgroundColor: calendarStageWash(stageColor) }}
         >
           <DialogHeader className="gap-1">
             <div className="flex items-center gap-2">
@@ -222,7 +224,7 @@ export function CalendarEventPopover({
                 aria-hidden="true"
               />
               <DialogTitle>
-                {deadlineLabel}
+                {keepWhole(deadlineLabel)}
               </DialogTitle>
             </div>
             <DialogDescription className="text-sm text-muted-foreground">

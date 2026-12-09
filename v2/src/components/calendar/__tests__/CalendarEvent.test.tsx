@@ -70,3 +70,35 @@ describe("a deadline on the calendar grid", () => {
   });
 });
 
+describe("an H-1B or H-2 date on the calendar grid", () => {
+  const h2b = createCalendarEvent({
+    id: "e2",
+    title: "H-2B filing closes: Acme Farms",
+    start: new Date(2027, 0, 16),
+    end: new Date(2027, 0, 16),
+    allDay: true,
+    caseId: "case456" as Id<"cases">,
+    deadlineType: "h2ApplicationCloses",
+    stage: "workVisa",
+    isFilingWindow: false,
+    daysUntil: 32,
+    employerName: "Acme Farms",
+    positionTitle: "Landscape laborer",
+    caseStatus: "pwd",
+  });
+
+  it("is drawn in the ink, never a PERM stage's colour, and its summary names the stage H-1B and H-2", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    render(<CalendarEvent {...({ event: h2b, title: h2b.title } as unknown as EventProps<CalendarEventType>)} />);
+    // Act: focus opens the summary, as hover does
+    await user.tab();
+    // Assert
+    const link = screen.getByRole("link", { name: /H-2B filing closes: Acme Farms/ });
+    expect(link.style.getPropertyValue("--event-color")).toBe("var(--foreground)");
+    const names = await screen.findAllByText((_, el) => el?.tagName === "DD" && el.textContent === "H-1B and H-2");
+    expect(names.length).toBeGreaterThan(0);
+    expect(screen.queryByText("workVisa")).not.toBeInTheDocument();
+  });
+});
+

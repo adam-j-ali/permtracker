@@ -466,7 +466,16 @@ export {
 export * from './calculators/h1b';
 export * from './calculators/h2';
 export * from './workVisa';
-export { WORK_VISA_DEADLINE_TYPES, workVisaDeadlines, type WorkVisaDeadline, type WorkVisaDeadlineCase, type WorkVisaDeadlineType } from './deadlines/workVisaDeadlines';
+export {
+  WORK_VISA_DEADLINE_TYPES,
+  WORK_VISA_DEADLINE_LABELS,
+  WORK_VISA_OPENINGS,
+  isWorkVisaDeadlineType,
+  workVisaDeadlines,
+  type WorkVisaDeadline,
+  type WorkVisaDeadlineCase,
+  type WorkVisaDeadlineType,
+} from './deadlines/workVisaDeadlines';
 
 // ============================================================================
 // VALIDATORS
@@ -560,6 +569,7 @@ export {
 export {
   // Types
   type DeadlineType,
+  type PermDeadlineType,
   type RfiEntry,
   type RfeEntry,
   type CaseDataForDeadlines,
@@ -579,6 +589,7 @@ export {
   getActiveDeadlineTypes,
   shouldRemindForDeadline,
   extractReminderDeadlines,
+  isFilingOpening,
   daysBetween,
   getTodayISO,
   // One input builder for every surface

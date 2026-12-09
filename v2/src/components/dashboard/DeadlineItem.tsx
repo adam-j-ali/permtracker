@@ -4,6 +4,7 @@ import type { DeadlineItem as DeadlineItemType } from "@convex/lib/dashboardType
 import { countdownWords, formatDeadlineDate } from "@/components/cases/case-card.utils";
 import { WidgetRow } from "./widget-primitives";
 import { caseTitle } from "@convex/lib/caseLabel";
+import { keepWhole } from "@/components/ui/keep-whole";
 
 /**
  * One deadline: the employer, what's due and the role, then how long until
@@ -18,7 +19,7 @@ export default function DeadlineItem({ deadline }: { deadline: DeadlineItemType 
     <WidgetRow
       href={`/cases/${deadline.caseId}`}
       title={caseTitle({ employerName: deadline.employerName, beneficiaryIdentifier: deadline.beneficiaryName })}
-      detail={role ? `${deadline.label}, ${role}` : deadline.label}
+      detail={keepWhole(role ? `${deadline.label}, ${role}` : deadline.label)}
       aside={countdownWords(deadline.daysUntil)}
       asideClassName={overdue ? "text-destructive" : undefined}
       asideDetail={formatDeadlineDate(deadline.dueDate)}

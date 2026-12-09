@@ -375,7 +375,8 @@ describe("CalendarSyncSection", () => {
         expect(screen.getByText("Recruitment deadlines")).toBeInTheDocument();
         expect(screen.getByText("ETA 9089 filing window")).toBeInTheDocument();
         expect(screen.getByText("ETA 9089 filing date and denial")).toBeInTheDocument();
-        expect(screen.getByText("I-140 filing deadline")).toBeInTheDocument();
+        // A label with a form name in it is kept whole (a no-wrap span), so it's found by the switch it names.
+        expect(screen.getByLabelText("I-140 filing deadline")).toBeInTheDocument();
         expect(screen.getByText("RFE response deadline")).toBeInTheDocument();
         expect(screen.getByText("RFI response deadline")).toBeInTheDocument();
       });
@@ -400,6 +401,22 @@ describe("CalendarSyncSection", () => {
         ]);
       });
       expect(screen.getByLabelText("ETA 9089 filing window").id).toBe("calendarSyncFilingWindow");
+    });
+
+    it("has one switch for an H-1B or H-2 case's dates, on unless switched off, which saves its own field", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<CalendarSyncSection profile={enabledProfile} />);
+
+      const workVisa = await screen.findByLabelText("H-1B and H-2 dates");
+      expect(workVisa.id).toBe("calendarSyncWorkVisa");
+      expect(workVisa).toBeChecked();
+      await user.click(workVisa);
+      await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ calendarSyncWorkVisa: false }));
+    });
+
+    it("shows the H-1B and H-2 switch off when the profile switched it off", async () => {
+      renderWithProviders(<CalendarSyncSection profile={{ ...enabledProfile, calendarSyncWorkVisa: false }} />);
+      expect(await screen.findByLabelText("H-1B and H-2 dates")).not.toBeChecked();
     });
 
     it("disables sub-toggles when master toggle is off", async () => {

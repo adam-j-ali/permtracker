@@ -13,6 +13,10 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { CaseDataForCalendar } from "./calendarTypes";
 import { GREEN_CARD_DATE_FIELDS, needsLaborCertification, type GreenCardDateField } from "./perm/greenCard";
+import { workVisaFieldsOf, type WorkVisaStored } from "./perm/workVisa";
+
+/** An H-1B or H-2 case's kind and its own fields, as the calendar rows carry them; nothing for a green card case. */
+export type CaseWorkVisaFields = WorkVisaStored;
 
 /** The dates past the I-140 (the I-485 or consulate, the card), as the calendar and timeline rows carry them. */
 export type CaseGreenCardDates = Pick<Doc<"cases">, GreenCardDateField>;
@@ -126,6 +130,8 @@ export function calendarCaseRow(caseDoc: Doc<"cases">) {
     ebCategory: caseDoc.ebCategory,
     ...caseDeadlineDates(caseDoc),
     ...caseGreenCardDates(caseDoc),
+    // An H-1B or H-2 case's dates are its own fields (perm/workVisa.ts)
+    ...workVisaFieldsOf(caseDoc),
     // RFI/RFE entries - default to empty arrays
     rfiEntries: caseDoc.rfiEntries ?? [],
     rfeEntries: caseDoc.rfeEntries ?? [],
@@ -148,6 +154,8 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     ...dates,
     caseBasis: caseDoc.caseBasis,
     ebCategory: caseDoc.ebCategory,
+    // An H-1B or H-2 case's dates are its own fields (perm/workVisa.ts)
+    ...workVisaFieldsOf(caseDoc),
     // The green card's appointments, and the decisions that end them
     i485BiometricsDate: caseDoc.i485BiometricsDate,
     i485InterviewDate: caseDoc.i485InterviewDate,

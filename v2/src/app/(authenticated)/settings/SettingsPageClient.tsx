@@ -139,6 +139,7 @@ export function SettingsPageClient() {
               emailDeadlineReminderEta9089: profile?.emailDeadlineReminderEta9089,
               emailDeadlineReminderI140: profile?.emailDeadlineReminderI140,
               emailDeadlineReminderRfi: profile?.emailDeadlineReminderRfi,
+              emailDeadlineReminderWorkVisa: profile?.emailDeadlineReminderWorkVisa,
               emailStatusUpdates: profile?.emailStatusUpdates,
               emailWeeklyDigest: profile?.emailWeeklyDigest,
               watchSavedCases: profile?.watchSavedCases,
@@ -177,6 +178,7 @@ export function SettingsPageClient() {
               calendarSyncBiometrics: profile?.calendarSyncBiometrics,
               calendarSyncInterviews: profile?.calendarSyncInterviews,
               calendarSyncHearings: profile?.calendarSyncHearings,
+              calendarSyncWorkVisa: profile?.calendarSyncWorkVisa,
               googleCalendarConnected: profile?.googleCalendarConnected,
               googleEmail: profile?.googleEmail,
             }}

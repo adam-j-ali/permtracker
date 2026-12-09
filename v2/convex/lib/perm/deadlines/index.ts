@@ -16,6 +16,7 @@
 
 export type {
   DeadlineType,
+  PermDeadlineType,
   RfiEntry,
   RfeEntry,
   AdditionalRecruitmentMethod,
@@ -47,6 +48,7 @@ export {
   getActiveDeadlineTypes,
   shouldRemindForDeadline,
   extractReminderDeadlines,
+  isFilingOpening,
   daysBetween,
   getTodayISO,
 } from "./extractActiveDeadlines";
@@ -70,9 +72,12 @@ export {
   getTimezoneDisplayLabel,
 } from "./timezones";
 
-// An H-1B or H-2 case's dates ahead (Phase 3; the case kinds wait on WORK_VISA_CASES_OPEN)
+// An H-1B or H-2 case's dates ahead (Phase 3), which the central list carries for those kinds
 export {
   WORK_VISA_DEADLINE_TYPES,
+  WORK_VISA_DEADLINE_LABELS,
+  WORK_VISA_OPENINGS,
+  isWorkVisaDeadlineType,
   workVisaDeadlines,
   type WorkVisaDeadline,
   type WorkVisaDeadlineCase,

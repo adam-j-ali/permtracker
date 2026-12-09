@@ -401,6 +401,18 @@ describe("getEventTypeLabel", () => {
     i485_interview: "I-485 interview",
     consular_interview: "Consular interview",
     court_hearing: "Immigration court hearing",
+    lca_filing_opens: "LCA filing opens",
+    h1b_petition_filing_opens: "H-1B petition filing opens",
+    h1b_extension_filing_opens: "H-1B extension filing opens",
+    h1b_stay_ends: "H-1B stay ends",
+    h1b_six_years_end: "Six years in H-1B end",
+    h2_job_order_opens: "H-2A job order window opens",
+    h2_job_order_closes: "H-2A job order window closes",
+    h2_application_opens: "H-2B application window opens",
+    h2_application_closes: "H-2B application window closes",
+    h2a_application_due: "H-2A application due",
+    h2_recruitment_report_due: "Recruitment report due",
+    h2_three_years_end: "Three years in H-2 end",
   };
 
   for (const [type, label] of Object.entries(expectedLabels)) {

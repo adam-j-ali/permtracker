@@ -21,6 +21,7 @@ import { DEADLINE_LABELS } from "./perm/deadlines/types";
 import { caseInSentence } from "./caseLabel";
 import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import type { CaseStatus } from "./perm/statusTypes";
+import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
 
 /** The most unread notifications counted for one user; a badge past it shows the cap. */
 export const UNREAD_COUNT_CAP = 1000;
@@ -68,7 +69,9 @@ export type DeadlineNotificationType =
   | "denial_review_due"
   | "balca_request_due"
   // An immigration court hearing (lib/courtHearings.ts): a date the court set, reminded like a deadline
-  | "court_hearing";
+  | "court_hearing"
+  // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
+  | WorkVisaDeadlineType;
 
 /**
  * Context for generating notification titles and messages.
@@ -125,6 +128,8 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderRfi?: boolean;
   /** Retired Dec 1 2026: an RFE's reminder follows emailDeadlineReminderI140. Kept so stored profiles still read. */
   emailDeadlineReminderRfe?: boolean;
+  /** An H-1B or H-2 case's dates: the LCA, the petition, the stay, the H-2 labor certification and its report. */
+  emailDeadlineReminderWorkVisa?: boolean;
   /** Settings' "Urgent deadline threshold": days before a deadline it's urgent, 1 to 30, 7 when unset. */
   urgentDeadlineDays?: number;
 }
@@ -134,7 +139,8 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderRecruitment"
   | "emailDeadlineReminderEta9089"
   | "emailDeadlineReminderI140"
-  | "emailDeadlineReminderRfi";
+  | "emailDeadlineReminderRfi"
+  | "emailDeadlineReminderWorkVisa";
 
 /**
  * Which of Settings' deadline switches covers each reminder, by the name the reminder is shown under
@@ -159,6 +165,20 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   i140_filing_deadline: "emailDeadlineReminderI140",
   rfi_due: "emailDeadlineReminderRfi",
   rfe_due: "emailDeadlineReminderI140",
+  // An H-1B or H-2 case's dates, one switch for all of them. A filing's opening is never reminded
+  // (extractReminderDeadlines); its switch is named so the table stays whole.
+  lca_filing_opens: "emailDeadlineReminderWorkVisa",
+  h1b_petition_filing_opens: "emailDeadlineReminderWorkVisa",
+  h1b_extension_filing_opens: "emailDeadlineReminderWorkVisa",
+  h1b_stay_ends: "emailDeadlineReminderWorkVisa",
+  h1b_six_years_end: "emailDeadlineReminderWorkVisa",
+  h2_job_order_opens: "emailDeadlineReminderWorkVisa",
+  h2_job_order_closes: "emailDeadlineReminderWorkVisa",
+  h2_application_opens: "emailDeadlineReminderWorkVisa",
+  h2_application_closes: "emailDeadlineReminderWorkVisa",
+  h2a_application_due: "emailDeadlineReminderWorkVisa",
+  h2_recruitment_report_due: "emailDeadlineReminderWorkVisa",
+  h2_three_years_end: "emailDeadlineReminderWorkVisa",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -260,6 +280,7 @@ export function buildUserNotificationPrefs(
     emailDeadlineReminderI140: userProfile?.emailDeadlineReminderI140,
     emailDeadlineReminderRfi: userProfile?.emailDeadlineReminderRfi,
     emailDeadlineReminderRfe: userProfile?.emailDeadlineReminderRfe,
+    emailDeadlineReminderWorkVisa: userProfile?.emailDeadlineReminderWorkVisa,
     urgentDeadlineDays: userProfile?.urgentDeadlineDays,
   };
 }
@@ -556,6 +577,19 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   denial_review_due: { noun: "Reconsideration or BALCA request", verb: "due" },
   balca_request_due: { noun: "BALCA request", verb: "due" },
   court_hearing: { noun: "Immigration court hearing", verb: "is" },
+  // An H-1B or H-2 case's dates, named as the central list names them (WORK_VISA_DEADLINE_LABELS)
+  lca_filing_opens: { noun: "LCA filing", verb: "opens" },
+  h1b_petition_filing_opens: { noun: "H-1B petition filing", verb: "opens" },
+  h1b_extension_filing_opens: { noun: "H-1B extension filing", verb: "opens" },
+  h1b_stay_ends: { noun: "H-1B stay", verb: "ends" },
+  h1b_six_years_end: { noun: "Six years in H-1B", verb: "end" },
+  h2_job_order_opens: { noun: "H-2A job order window", verb: "opens" },
+  h2_job_order_closes: { noun: "H-2A job order window", verb: "closes" },
+  h2_application_opens: { noun: "H-2B application window", verb: "opens" },
+  h2_application_closes: { noun: "H-2B application window", verb: "closes" },
+  h2a_application_due: { noun: "H-2A application", verb: "due" },
+  h2_recruitment_report_due: { noun: "Recruitment report", verb: "due" },
+  h2_three_years_end: { noun: "Three years in H-2", verb: "end" },
 };
 
 /** Each verb in a title ("due", "expires"), a sentence ("is due") and the past. */
@@ -565,6 +599,8 @@ const VERBS = {
   opens: { title: "opens", now: "opens", past: "opened", missed: "is open" },
   closes: { title: "closes", now: "closes", past: "closed", missed: "closed" },
   is: { title: "is", now: "is", past: "was", missed: "has passed" },
+  ends: { title: "ends", now: "ends", past: "ended", missed: "ended" },
+  end: { title: "end", now: "end", past: "ended", missed: "ended" },
 } as const;
 
 /**
