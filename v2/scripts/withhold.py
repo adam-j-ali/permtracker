@@ -29,7 +29,7 @@ stays; the old URL answers 404 and never redirects; a search by the name finds n
      affected page (`purge`);
   6. check the live site and tell IndexNow which pages changed;
   7. print what is left by hand: Search Console's and Bing's removal tools, and the reply.
-Runbook, legal notes and the reply template: docs/notes/PRIVACY_REMOVALS.md (private).
+Runbook, legal notes and the reply template: docs/notes/drafts/PRIVACY_REMOVALS.md (private).
 
 Nothing this prints names anyone: the lists are private, and `purge` runs on a public repository's
 runner. Only `status --show` prints entries, on the owner's own machine.
@@ -340,7 +340,7 @@ def cmd_add(args: list[str], kind: str, label: str | None, yes: bool, wait: bool
     redeploy(wait)
     finish(listed, [new], wait)
     print(
-        "\nLeft by hand (docs/notes/PRIVACY_REMOVALS.md, private):\n"
+        "\nLeft by hand (docs/notes/drafts/PRIVACY_REMOVALS.md, private):\n"
         "  1. Search Console > Removals: the old page by prefix, and Clear snippet for any page the request named.\n"
         "  2. Bing Webmaster Tools > Block URLs: the old page, URL & Cache, from the account that owns the site.\n"
         "  3. Reply from support@ with the template, once the live checks above pass."
