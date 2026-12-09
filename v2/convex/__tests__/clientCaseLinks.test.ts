@@ -165,6 +165,22 @@ function keyIn(mail: Sent): string {
   return m[1]!;
 }
 
+/** A Google sign-in as Convex Auth's callback records it (its store mutation), Google having verified the address. */
+async function googleSignIn(t: T, sub: string, email: string): Promise<Id<"users">> {
+  const signature = `sig-${sub}`;
+  await t.run((ctx) => ctx.db.insert("authVerifiers", { signature }));
+  await t.mutation(internal.auth.store, {
+    args: { type: "userOAuth", provider: "google", providerAccountId: sub, profile: { email, emailVerified: true }, signature },
+  });
+  const account = await t.run((ctx) =>
+    ctx.db
+      .query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", "google").eq("providerAccountId", sub))
+      .unique(),
+  );
+  return account!.userId;
+}
+
 /** Invite and return the key the email carried. */
 async function inviteKey(
   owner: Awaited<ReturnType<typeof setup>>["owner"],
@@ -431,6 +447,34 @@ describe("accepting an invitation", () => {
     const key = await inviteKey(owner, caseId, "unconfirmed@clients.example");
     expect(await other.mutation(api.clientCaseLinks.accept, { key })).toEqual({ ok: false, message: OTHER_ADDRESS });
     expect((await links(t))[0]).toMatchObject({ status: "invited" });
+  });
+
+  it("a client signed in on another address is refused, and Google on the invited address opens a second account", async () => {
+    const { t, owner, other, caseId } = await setup();
+    await verify(t, other.userId);
+    const theirRoad = await t.run((ctx) => ctx.db.insert("cases", caseRow(other.userId, { caseNumber: "G-100-26001-654321" })));
+    const key = await inviteKey(owner, caseId, "Sam.Client@Clients.example");
+    expect(await other.mutation(api.clientCaseLinks.accept, { key })).toEqual({ ok: false, message: OTHER_ADDRESS });
+
+    // An account holds one address, and none had the invited one, so Google on it makes a new account; that one takes
+    // the case. The first account and its own case are as they were.
+    const second = await googleSignIn(t, "g-client", "sam.client@clients.example");
+    expect(second).not.toBe(other.userId);
+    expect((await t.withIdentity({ subject: second }).mutation(api.clientCaseLinks.accept, { key })).ok).toBe(true);
+    expect(await other.query(api.clientCaseLinks.sharedWithMe, {})).toEqual([]);
+    expect((await t.run((ctx) => ctx.db.get(theirRoad)))?.userId).toBe(other.userId);
+  });
+
+  it("an account on the invited address that never confirmed it takes the case once Google confirms it, as one account", async () => {
+    const { t, owner, other, caseId } = await setup();
+    await t.run((ctx) => ctx.db.patch("users", other.userId, { email: "later@clients.example" } as never));
+    const key = await inviteKey(owner, caseId, "later@clients.example");
+    expect(await other.mutation(api.clientCaseLinks.accept, { key })).toEqual({ ok: false, message: OTHER_ADDRESS });
+
+    expect(await googleSignIn(t, "g-later", "Later@Clients.example")).toBe(other.userId);
+    expect((await other.mutation(api.clientCaseLinks.accept, { key })).ok).toBe(true);
+    const users = await t.run((ctx) => ctx.db.query("users").withIndex("email", (q) => q.eq("email", "later@clients.example")).collect());
+    expect(users).toHaveLength(1);
   });
 
   it("opening the invitation changes nothing: only the Accept button accepts", async () => {

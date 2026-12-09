@@ -8,9 +8,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createTestContext } from "../../test-utils/convex";
-import { internal } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { passwordProvider } from "../auth";
+import { subscriptionRows } from "../lib/mailKinds";
 import { hashPass, issuePass, newPass } from "../lib/turnstilePass";
 
 const mail = vi.hoisted(() => ({ codes: [] as string[], to: [] as string[], n: 0 }));
@@ -295,10 +296,14 @@ describe("a password asked for on an account that has only Google", () => {
 });
 
 describe("an account deleted, then made again with the same address", () => {
-  it("starts empty: no case, no profile, no sign-in method of the old account", async () => {
+  it("starts empty: no case, no profile, no sign-in method and no alert of the old account", async () => {
     const t = createTestContext();
     const old = await google(t, "g-9", { email: "del@example.com", name: "Del", emailVerified: true });
     await aCase(t, old);
+    const now = Date.now();
+    await t.run((ctx) =>
+      ctx.db.insert("caseStatusAlerts", { email: "del@example.com", caseNumber: "G-100-26100-111111", createdAt: now, confirmedAt: now }),
+    );
     await t.run((ctx) => ctx.db.patch(old, { deletedAt: Date.now() - 1000 }));
     await t.action(internal.accountDeletion.cleanupAndPurge, { userId: old });
     expect(await t.run((ctx) => ctx.db.get(old))).toBeNull();
@@ -311,15 +316,25 @@ describe("an account deleted, then made again with the same address", () => {
     expect(await users(t)).toHaveLength(1);
     const cases = await t.run((ctx) => ctx.db.query("cases").collect());
     expect(cases.filter((c) => c.userId === fresh)).toHaveLength(0);
+    // The address's alerts were turned off with the old account, and the new one's list starts empty.
+    const prefs = await t.withIdentity({ subject: fresh }).query(api.emailPrefs.mine, {});
+    expect(subscriptionRows(prefs!).alerts).toEqual([]);
   });
 
   it("while the deletion still waits, signing in by either way reaches that account, which can still be kept", async () => {
     const t = createTestContext();
     expect(await signUp(t, "wait@example.com", PW)).toBeNull();
     const owner = (await verify(t, "wait@example.com"))!.userId as Id<"users">;
-    await t.run((ctx) => ctx.db.patch(owner, { deletedAt: Date.now() + 1000 * 60 * 60 * 24 * 30 }));
+    const when = Date.now() + 1000 * 60 * 60 * 24 * 30;
+    await t.run(async (ctx) => {
+      await ctx.db.patch(owner, { deletedAt: when });
+      const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", owner)).unique();
+      await ctx.db.patch(profile!._id, { deletedAt: when });
+    });
     expect(await google(t, "g-10", { email: "wait@example.com", emailVerified: true })).toBe(owner);
     expect((await signIn(t, "wait@example.com", PW))?.userId).toBe(owner);
     expect(await users(t)).toHaveLength(1);
+    expect(await t.withIdentity({ subject: owner }).mutation(api.users.cancelAccountDeletion, {})).toEqual({ success: true });
+    expect((await t.run((ctx) => ctx.db.get(owner)))?.deletedAt).toBeUndefined();
   });
 });
