@@ -204,7 +204,17 @@ export async function BrowseIndexBody({ kind }: { kind: EntityKind }) {
             main page
           </Link>{" "}
           sorts the same set by volume.
-        </p>
+        </p>{" "}
+        {/* The two A to Z indexes of jobs answer different starts: DOL's occupation (its SOC code) here, the title on
+            a job offer on /soc-codes/browse. Each says so and links the other. */}
+        {kind === "occupation" ? (
+          <p className="mt-3 text-base">
+            Have the title from a job offer instead?{" "}
+            <Link href="/soc-codes/browse" className="link">
+              Browse job titles A to Z
+            </Link>
+          </p>
+        ) : null}
       </header>
 
       <section className="mt-10">

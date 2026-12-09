@@ -93,6 +93,12 @@ export async function TitleIndexBody() {
           All {formatInt(total)} job titles with a page of their own, grouped by first letter.
           {biggest ? ` ${bucketLabel(biggest)} is the biggest group at ${formatInt(counts[biggest])}.` : ""} Each page shows the
           SOC codes employers filed the title under, and how often.
+        </p>{" "}
+        <p className="mt-3 text-base">
+          Want DOL&apos;s occupation groups and their wages instead?{" "}
+          <Link href="/perm-wages/browse" className="link">
+            Browse occupations A to Z
+          </Link>
         </p>
       </header>{" "}
       <section className="mt-10">
