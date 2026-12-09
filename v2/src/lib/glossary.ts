@@ -370,7 +370,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     definition:
       "The labor certification process for most employment-based green cards since 2005: a prevailing wage determination, employer recruitment, and an ETA-9089 that DOL decides in filing order. It produces the certification. It doesn't produce the green card.",
     cite: CFR656("656.17"),
-    see: [{ label: "The complete PERM guide", href: "/guides/complete-perm-filing-guide" }],
+    see: [{ label: "The complete PERM guide", href: "/guides/ultimate-perm-guide-2026" }],
   },
   {
     term: "Portability",

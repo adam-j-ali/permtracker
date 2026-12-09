@@ -10,7 +10,7 @@
  * explanation: the reader cannot tell the two apart, and they will act on it.
  *
  * Glossed statuses are backed by the process this site already documents
- * (`content/guides/complete-perm-filing-guide.mdx`,
+ * (`content/guides/ultimate-perm-guide-2026.mdx`,
  * `content/guides/getting-started.mdx`) or by DOL's own published queue names
  * on flag.dol.gov/processingtimes. The rest return `null` and every caller must
  * handle that by saying nothing rather than filling the space.

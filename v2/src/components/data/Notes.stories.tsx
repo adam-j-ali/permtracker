@@ -88,7 +88,7 @@ export const RelatedReading: Story = {
   render: () => (
     <ToolPageFooter
       reading={[
-        { href: "/guides/complete-perm-filing-guide", label: "The PERM filing guide", note: "Every step from the wage request to the decision." },
+        { href: "/guides/ultimate-perm-guide-2026", label: "The PERM filing guide", note: "Every step from the wage request to the decision." },
         { href: "/guides/compute-every-perm-deadline", label: "Every PERM deadline", note: "How each date follows from the one before it." },
         { href: "/guides/find-your-dol-case-number", label: "Find your DOL case number", note: "Where the number is printed, and what to do without it." },
       ]}

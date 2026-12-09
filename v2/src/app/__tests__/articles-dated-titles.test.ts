@@ -25,7 +25,6 @@ const PERIOD_BOUND = new Set([
 
 /** Evergreen articles that name the current year, refreshed each January. */
 const EVERGREEN = new Set([
-  "complete-perm-filing-guide",
   "ultimate-perm-guide-2026",
   "best-immigration-case-management-tools",
   "free-immigration-case-management-software",

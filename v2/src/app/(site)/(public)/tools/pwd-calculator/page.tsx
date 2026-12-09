@@ -193,7 +193,7 @@ export default async function PwdCalculatorPage() {
       <ToolPageFooter
         currentHref={"/tools/pwd-calculator"}
         reading={[
-          { href: "/guides/complete-perm-filing-guide", label: "The complete filing guide", note: "What the determination is for, and every date it sets once issued." },
+          { href: "/guides/ultimate-perm-guide-2026", label: "The complete filing guide", note: "What the determination is for, and every date it sets once issued." },
           { href: "/perm-queue#wait", label: "DOL processing times", note: "The prevailing wage queues alongside the PERM ones, from DOL's own page." },
         ]}
       />

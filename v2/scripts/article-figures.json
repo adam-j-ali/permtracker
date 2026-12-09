@@ -634,31 +634,6 @@
    "bottom": 92
   }
  },
- "guides/complete-perm-filing-guide/next-30-days": {
-  "capture": {
-   "url": "/iframe.html?viewMode=story&id=tour-app-pages--dashboard",
-   "clock": "2026-10-01T15:00:00Z",
-   "ready": "#storybook-root main, #tour-capture",
-   "wait": 2500,
-   "clip": "h:Deadlines",
-   "maxHeight": 640
-  },
-  "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "The dashboard's Deadlines panel: an RFI response due this week, then an I-140 filing deadline and a filing window opening this month, each with its days left"
- },
- "guides/complete-perm-filing-guide/eta9089-section": {
-  "capture": {
-   "url": "/iframe.html?viewMode=story&id=tour-app-pages--edit-case",
-   "clock": "2026-10-01T15:00:00Z",
-   "ready": "#storybook-root main, #tour-capture",
-   "wait": 8000,
-   "clip": "fromm:ETA 9089 (PERM Application)",
-   "maxHeight": 900,
-   "settle": 4000
-  },
-  "credit": "The PERM Tracker app, drawn from a sample firm's cases",
-  "alt": "The ETA 9089 part of a case form: the filing window open from September 24, 2026 to January 23, 2027, with 114 days left"
- },
  "guides/manual-vs-automated-tracking/reminder-settings": {
   "capture": {
    "url": "/iframe.html?viewMode=story&id=tour-app-pages--settings-notifications",
