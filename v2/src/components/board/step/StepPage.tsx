@@ -83,7 +83,13 @@ export function StepPage({ title, lead, answer, notice, head, chapters = [], you
         <h1 className={PAGE_TITLE}>{title}</h1>{" "}
         {/* The lead is the page's answer in a sentence (where DOL is, what it decided): the first-screen check counts it. */}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground" data-answer="">{lead}</p>
-        {answer}
+        {/* The answer's cards share the page's column: two side by side at equal height on a wide screen (the answer and
+            the skip-the-wait card), one in its left half, so no card ends at its own width beside empty space. */}
+        {answer ? (
+          <div className="mt-6 grid grid-cols-1 gap-4 [&>*]:mt-0 [&>*]:min-w-0 [&>*]:max-w-none lg:grid-cols-2" data-step-answer="">
+            {answer}
+          </div>
+        ) : null}
       </header>{" "}
       {notice ? <div className="mt-6">{notice}</div> : null}{" "}
       <ChapterNav items={[...STEP_SECTIONS, ...chapters, { id: "how", label: "How this works" }]} className="mt-8" />{" "}

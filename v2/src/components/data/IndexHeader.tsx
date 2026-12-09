@@ -105,8 +105,10 @@ export function IndexHeader({
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft" data-answer={ledeAnswers ? "" : undefined}>
           {keepWhole(lede)}
         </p>{" "}
-        {aside ? <div className="mt-6 max-w-3xl">{aside}</div> : null}{" "}
-        <IndexFigures figures={figures} className="mt-6" />
+        {/* The box and the figures share one width, so their right edges meet (Dec 9 2026: the box stopped at 768 px
+            over a figure row running the whole column). */}
+        {aside ? <div className="mt-6 max-w-5xl">{aside}</div> : null}{" "}
+        <IndexFigures figures={figures} className="mt-6 max-w-5xl" />
       </div>{" "}
       <FinderDockPanel className="mt-6" />
       </FinderDock>
