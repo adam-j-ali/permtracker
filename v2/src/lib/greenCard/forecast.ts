@@ -264,9 +264,9 @@ function consulateLine(consulate: HomeConsulate, month: string): string | null {
     case "current":
       return `${consulate.name} is scheduling cases as they're completed.${paused}`;
     case "stalled":
-      return `${consulate.name}'s scheduling hasn't moved in ${e.sinceMonths} months, so no date can be given.${paused}`;
+      return `At ${consulate.name}, scheduling hasn't moved in ${e.sinceMonths} months, so no date can be given.${paused}`;
     case "beyond":
-      return `At ${consulate.name}'s pace, NVC wouldn't reach your month for over ten years.${paused}`;
+      return `At the pace of ${consulate.name}, NVC wouldn't reach your month for over ten years.${paused}`;
     default:
       return null;
   }
