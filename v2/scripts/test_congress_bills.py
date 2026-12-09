@@ -109,6 +109,9 @@ def main() -> int:
     check("opt out isn't OPT", not c.keeps("To let States opt out of a grant", "HR"))
     check("per-country caps", c.keeps("To eliminate the per-country numerical limitation", "HR"))
     check("EB-5", c.keeps("EB-5 Reform and Integrity Act", "S"))
+    # Bill text writes the program names with an en dash ("H\u20131B"), and so can a title.
+    check("H-1B with an en dash", c.keeps("H\u20131B Enforcement and Accountability Act of 2026", "HR"))
+    check("L-1 and EB-2 with en dashes", c.keeps("L\u20131 Visa Act", "HR") and c.keeps("EB\u20132 Act", "S"))
     check("prevailing wage only beside a visa", c.keeps("To set the prevailing wage for H-1B nonimmigrants", "HR")
           and not c.keeps("To set prevailing wages on federal construction contracts", "HR"))
 

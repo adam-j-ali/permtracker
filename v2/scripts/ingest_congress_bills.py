@@ -86,6 +86,7 @@ KEEP = re.compile(
     r"|agricultural (?:workers?|labor)\b.{0,40}(?:visa|immigra|H-?2)",
     re.I,
 )
+DASHES = re.compile("[\u2010\u2011\u2012\u2013\u2014\u2212]")
 # Acts known to be about these subjects whose short titles don't say so.
 NAMED = re.compile(
     r"Healthcare Workforce Resilience|Conrad State 30|Farm Workforce Modernization|\bEAGLE Act\b"
@@ -118,7 +119,8 @@ def keeps(title: str, bill_type: str) -> bool:
     immigration subject. Pure."""
     if (bill_type or "").upper() not in LAW_TYPES:
         return False
-    t = title or ""
+    # Bill text writes "H\u20131B" with an en dash, and other dashes turn up too: one hyphen for matching.
+    t = DASHES.sub("-", title or "")
     return bool(KEEP.search(t) or NAMED.search(t))
 
 
