@@ -192,6 +192,7 @@ vi.mock("@/lib/db/entityBrowse", () => ({
 }));
 
 import { GET as llmsTxt } from "../llms.txt/route";
+import { knownRoutes } from "@/lib/pageRecord";
 import { pagesEntries, urlsetXml } from "@/lib/sitemap/build";
 
 const V2 = join(__dirname, "..", "..", "..");
@@ -212,8 +213,10 @@ describe("the page lists search engines and assistants read", () => {
     await expect(text).toMatchFileSnapshot("./__snapshots__/page-lists/llms.txt");
   });
 
-  it("keeps scripts/known-routes.json as it is", async () => {
-    const known = readFileSync(join(V2, "scripts", "known-routes.json"), "utf8");
+  it("writes scripts/known-routes.json from the record", async () => {
+    const previous = JSON.parse(readFileSync(join(V2, "scripts", "known-routes.json"), "utf8")) as string[];
+    const known = `${JSON.stringify(knownRoutes(previous), null, 2)}\n`;
     await expect(known).toMatchFileSnapshot("./__snapshots__/page-lists/known-routes.json");
+    await expect(known).toMatchFileSnapshot("../../../scripts/known-routes.json");
   });
 });
