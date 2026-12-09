@@ -11,13 +11,12 @@
  * kinds of figure, each named.
  */
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AirplaneTiltIcon, IdentificationCardIcon, CalendarCheckIcon, PencilSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react";
 
 import { buildEditSectionUrl } from "@/lib/cases/editDeepLinks";
 import { receiptPageHref } from "@/lib/cases/publicLinks";
-import { bulletinsOf, type BulletinLine } from "@/lib/bulletinLineHistory";
+import { bulletinsOf } from "@/lib/bulletinLineHistory";
 import { lineName } from "@/lib/bulletinLines";
 import { countryName } from "@/lib/countries";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
@@ -44,13 +43,13 @@ import type { CaseDetailData } from "./case-detail-types";
 import { fmtISODate } from "./case-detail-utils";
 import { PublicNumber } from "./PublicNumber";
 import { BulletinAlertSwitch } from "./BulletinAlertSwitch";
+import { useBulletinLine } from "./useBulletinLine";
 import { StepEstimatesCard } from "./StepEstimatesCard";
 import { ConsularInterviewEstimateCard } from "./ConsularInterviewEstimateCard";
 import { CaseReceiptsCard } from "./CaseReceiptsCard";
 import { CaseTimelineShare } from "./CaseTimelineShare";
 import { CourtHearingsCard } from "./CourtHearingsCard";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
-import { dataFetch } from "@/lib/net/dataFetch";
 
 interface GreenCardTabProps {
   caseData: CaseDetailData;
@@ -178,26 +177,7 @@ function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
   const category = bulletin?.category;
   const column = bulletin?.country;
   const priority = casePriorityDate(caseData);
-  const [line, setLine] = useState<BulletinLine | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!set || !category || !column) return;
-    let live = true;
-    setFailed(false);
-    dataFetch(`/api/bulletin-line?set=${set}&category=${category}&country=${column}`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`bulletin line ${r.status}`);
-        const body = (await r.json()) as { ok: boolean; line?: BulletinLine };
-        if (live) setLine(body.line ?? null);
-      })
-      .catch(() => {
-        if (live) setFailed(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [set, category, column]);
+  const { line, failed } = useBulletinLine(set, category, column);
 
   const reading = (chart: ChartKind) =>
     line && priority && category && column

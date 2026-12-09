@@ -57,6 +57,8 @@ import { usePageContextUpdater } from "@/lib/ai/page-context";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { caseRoadOf, caseTypeOf, greenCardPathOf, isRecruitmentComplete, petitionFormOf, shownProgress } from "@/lib/perm";
 import { WorkVisaOverview } from "@/components/cases/detail/WorkVisaOverview";
+import { Ac21Card } from "@/components/cases/detail/Ac21Card";
+import { EmployerRecordCard } from "@/components/cases/detail/EmployerRecordCard";
 import { readerToday } from "@/lib/readerToday";
 import type { CaseDetailData } from "@/components/cases/detail/case-detail-types";
 import { formatCompactDate } from "@/components/cases/case-card.utils";
@@ -693,7 +695,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
       >
         <TabPanel id="overview" activeTab={activeTab}>
           {kind !== "green-card" ? (
-            <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()} />
+            <div className="space-y-6">
+              <WorkVisaOverview caseId={caseId} kind={kind} caseData={caseData} today={readerToday()}>
+                {kind === "h1b" ? <Ac21Card caseId={caseId} today={readerToday()} /> : null}
+              </WorkVisaOverview>{" "}
+              <EmployerRecordCard caseId={caseId} kind={kind} />
+            </div>
           ) : mine ? (
             <div className="space-y-10">
               <MyCaseDetails caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} />

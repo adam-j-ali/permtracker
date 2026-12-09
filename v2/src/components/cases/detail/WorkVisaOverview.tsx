@@ -6,6 +6,7 @@
  * in the case form. Shown in place of the green card overview for a case of those kinds (WORK_VISA_CASES_OPEN).
  */
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -86,9 +87,11 @@ export interface WorkVisaOverviewProps {
   caseData: WorkVisaDeadlineCase;
   /** The reader's day, YYYY-MM-DD. */
   today: string;
+  /** Shown after what's ahead: what bears on those dates (an H-1B case's ways past six years). */
+  children?: ReactNode;
 }
 
-export function WorkVisaOverview({ caseId, kind, caseData, today }: WorkVisaOverviewProps) {
+export function WorkVisaOverview({ caseId, kind, caseData, today, children }: WorkVisaOverviewProps) {
   const ahead = workVisaDeadlines({ ...caseData, caseType: kind }, today);
   const name = CASE_TYPE_LABELS[kind];
 
@@ -134,6 +137,7 @@ export function WorkVisaOverview({ caseId, kind, caseData, today }: WorkVisaOver
           </ol>
         )}
       </section>{" "}
+      {children}{children ? " " : null}
       <section aria-labelledby="work-visa-holds" className="object p-4 sm:p-6">
         <h2 id="work-visa-holds" className="font-heading text-xl font-bold">
           What the case holds

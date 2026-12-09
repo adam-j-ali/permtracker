@@ -66,48 +66,55 @@ let queryCallIndex = 0;
 // Track mutation position in each render cycle
 let mutationPositionInRender = 0;
 
-vi.mock("convex/react", () => ({
-  useQuery: () => {
-    // Queries are called in this order per render:
-    // 1. case data (CaseDetailPageClient)
-    // 2. user profile (CaseDetail)
-    // (The timeline's settings were a third until Nov 20 2026: the menu reads the case's own switch now.)
-    const idx = queryCallIndex++;
-    const position = idx % 2;
-    if (position === 0) {
-      // Case data query - reset mutation position for new render
-      mutationPositionInRender = 0;
-      return mockCaseData();
-    }
-    // User profile query
-    return mockUserProfile();
-  },
-  useMutation: () => {
-    // Return mutations in order they are called in component:
-    // 1. removeMutation (api.cases.remove)
-    // 2. updateMutation (api.cases.update)
-    // 3. reopenCaseMutation (api.cases.reopenCase)
-    // 4. toggleFavoriteMutation (api.cases.toggleFavorite)
-    // 5. toggleCalendarSyncMutation (api.cases.toggleCalendarSync)
-    // 6. addToTimelineMutation
-    // 7. removeFromTimelineMutation
-    // 8. clearJobDescriptionMutation
-    const position = mutationPositionInRender++;
-    const cacheKey = position % 8;
+const mockGreenCardForPerson = vi.fn();
 
-    switch (cacheKey) {
-      case 0: return mockRemove;
-      case 1: return mockUpdate;
-      case 2: return mockReopenCase;
-      case 3: return mockToggleFavorite;
-      case 4: return mockToggleCalendarSync;
-      case 5: return mockAddToTimeline;
-      case 6: return mockRemoveFromTimeline;
-      case 7: return mockClearJobDescription;
-      default: return vi.fn();
-    }
-  },
-}));
+vi.mock("convex/react", async () => {
+  const { getFunctionName } = await import("convex/server");
+  return {
+    useQuery: (ref: Parameters<typeof getFunctionName>[0]) => {
+      // An H-1B case's AC21 card asks for the same person's green card case, outside the order below.
+      if (getFunctionName(ref) === "cases:greenCardForPerson") return mockGreenCardForPerson();
+      // Queries are called in this order per render:
+      // 1. case data (CaseDetailPageClient)
+      // 2. user profile (CaseDetail)
+      // (The timeline's settings were a third until Nov 20 2026: the menu reads the case's own switch now.)
+      const idx = queryCallIndex++;
+      const position = idx % 2;
+      if (position === 0) {
+        // Case data query - reset mutation position for new render
+        mutationPositionInRender = 0;
+        return mockCaseData();
+      }
+      // User profile query
+      return mockUserProfile();
+    },
+    useMutation: () => {
+      // Return mutations in order they are called in component:
+      // 1. removeMutation (api.cases.remove)
+      // 2. updateMutation (api.cases.update)
+      // 3. reopenCaseMutation (api.cases.reopenCase)
+      // 4. toggleFavoriteMutation (api.cases.toggleFavorite)
+      // 5. toggleCalendarSyncMutation (api.cases.toggleCalendarSync)
+      // 6. addToTimelineMutation
+      // 7. removeFromTimelineMutation
+      // 8. clearJobDescriptionMutation
+      const position = mutationPositionInRender++;
+      const cacheKey = position % 8;
+
+      switch (cacheKey) {
+        case 0: return mockRemove;
+        case 1: return mockUpdate;
+        case 2: return mockReopenCase;
+        case 3: return mockToggleFavorite;
+        case 4: return mockToggleCalendarSync;
+        case 5: return mockAddToTimeline;
+        case 6: return mockRemoveFromTimeline;
+        case 7: return mockClearJobDescription;
+        default: return vi.fn();
+      }
+    },
+  };
+});
 
 // Mock job description templates hook (has its own useQuery/useMutation calls)
 vi.mock("@/hooks/useJobDescriptionTemplates", () => ({
@@ -271,6 +278,7 @@ function resetMocks() {
   mockRemoveFromTimeline.mockReset();
   mockClearJobDescription.mockReset();
   mockUserProfile.mockReturnValue(null);
+  mockGreenCardForPerson.mockReturnValue(null);
 }
 
 // LOADING STATE TESTS
@@ -1115,5 +1123,26 @@ describe("CaseDetailPage - an H-1B or H-2 case", () => {
       expect(screen.queryByRole("tab", { name: new RegExp(`^${tab}`) })).toBeNull();
     }
     expect(screen.queryByTestId("case-stage-badge")).toBeNull();
+    // No green card case for the same person: no ways past six years.
+    expect(screen.queryByRole("heading", { name: "Ways past six years" })).toBeNull();
+  });
+
+  it("shows an H-1B case the ways past six years from the same person's green card case", async () => {
+    mockCaseData.mockReturnValue(createMockCaseData({ caseType: "h1b", beneficiaryIdentifier: "Jane D." }));
+    mockGreenCardForPerson.mockReturnValue({ _id: "gc1", employerName: "Acme", beneficiaryIdentifier: "Jane D.", caseStatus: "i140", eta9089FilingDate: "2019-05-01" });
+
+    await renderPageAndWait("test-id");
+
+    expect(screen.getByRole("heading", { level: 2, name: "Ways past six years" })).toBeInTheDocument();
+  });
+
+  it("leaves the ways past six years off an H-2 case", async () => {
+    mockCaseData.mockReturnValue(createMockCaseData({ caseType: "h2b", beneficiaryIdentifier: "Jane D." }));
+    mockGreenCardForPerson.mockReturnValue({ _id: "gc1", employerName: "Acme", beneficiaryIdentifier: "Jane D.", caseStatus: "i140", eta9089FilingDate: "2019-05-01" });
+
+    await renderPageAndWait("test-id");
+
+    expect(screen.getByRole("heading", { level: 2, name: "What's ahead on this H-2B case" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Ways past six years" })).toBeNull();
   });
 });
