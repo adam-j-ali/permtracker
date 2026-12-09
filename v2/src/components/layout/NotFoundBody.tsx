@@ -13,7 +13,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 
 import { NotFoundSuggestions } from "@/components/search/NotFoundSuggestions";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { SpotPicture } from "@/components/ui/spot-picture";
 import { keepWhole } from "@/components/ui/keep-whole";
 
@@ -43,7 +43,7 @@ export function NotFoundBody() {
         This page doesn&apos;t exist or has moved. If you were after a case, put its number here.
       </p>{" "}
       <div className="object mt-6 p-5 sm:p-6">
-        <CaseLookupForm label="Case number" compact source="not-found" help={null} flatFinder />{" "}
+        <UniversalCaseBox source="not-found" flatFinder />{" "}
         <NotFoundSuggestions />
       </div>{" "}
 

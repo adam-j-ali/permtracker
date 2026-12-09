@@ -47,7 +47,7 @@ import { NextMonthStart } from "@/components/queue/NextMonthStart";
 import { getNextStart } from "@/lib/db/monthStarts";
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { StepBothSources } from "@/components/community/StepBothSources";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { MonthBars } from "@/components/board/MonthBars";
 import { NowStrip, SectionNext } from "@/components/board/perm/BoardParts";
 import { WaitSection } from "@/components/board/perm/WaitSection";
@@ -266,7 +266,7 @@ export async function PermBoard({ decisions, filings }: { decisions?: ReactNode;
       yourCase={
         <>
           {/* Most people arrive asking about one case, or one employer. */}
-          <CaseLookupForm className="max-w-2xl" compact label="Case number or employer" names help={null} source="perm-queue" flatFinder />{" "}
+          <UniversalCaseBox className="max-w-2xl" source="perm-queue" flatFinder />{" "}
           <SectionNext
             label="Follow by email"
             steps={[

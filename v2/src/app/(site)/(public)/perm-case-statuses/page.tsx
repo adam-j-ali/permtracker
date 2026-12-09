@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { stageFromSlug } from "@/components/rfi/stageMeta";
 import { formatAsOf } from "@/lib/dolFormat";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -336,7 +336,7 @@ export default async function PermCaseStatusesPage() {
       {/* Searches like "perm case status" and "dol case status" land here, and
           most of those people want their own case, so the lookup comes first
           (Search Console, Oct 2026). The same plain GET form as the case page. */}
-      <CaseLookupForm className="mt-8 max-w-2xl" source="status-dictionary" />{" "}
+      <UniversalCaseBox className="mt-8 max-w-2xl" source="status-dictionary" />{" "}
 
       {/* The answer before the lists: the statuses most readers arrive holding, a line each, each opening its full
           entry below. */}

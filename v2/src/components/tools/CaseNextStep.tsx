@@ -1,4 +1,4 @@
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { CasePromises } from "@/components/tools/CasePromises";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,7 @@ export interface CaseNextStepProps {
   extra?: { href: string; label: string } | null;
   /** For the lookup event, so the funnel says which page sent the lookup. */
   source: string;
-  /** "PERM" on PERM pages; "DOL" where the number may be a wage request or an LCA. */
+  /** Kept for callers: the one box takes any number now, so the kind no longer changes the box. */
   numberKind?: "PERM" | "DOL";
   /** The box's name for a screen reader, where a page holds two of them. */
   label?: string;
@@ -39,7 +39,6 @@ export function CaseNextStep({
   employerName,
   extra = null,
   source,
-  numberKind = "PERM",
   label = "Check your case",
   className,
 }: CaseNextStepProps) {
@@ -47,15 +46,13 @@ export function CaseNextStep({
     <section aria-label={label} className={cn("object p-5 sm:p-6", className)}>
       <h2 className="text-balance font-heading text-xl font-bold leading-tight">{question}</h2>{" "}
       <CasePromises className="mt-4" />{" "}
-      <CaseLookupForm
+      <UniversalCaseBox
         className="mt-4"
-        compact
-        label={`Your ${numberKind} case number`}
+        source={source}
         searchHref={searchHref}
         searchLabel={searchLabel}
         employerName={employerName}
-        source={source}
-        more={extra ? [extra] : undefined}
+        more={extra ? [extra] : []}
         boxed
       />
     </section>

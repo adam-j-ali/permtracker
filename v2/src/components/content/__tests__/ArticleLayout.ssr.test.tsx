@@ -6,8 +6,11 @@
  * The box used to sit only after an article's last paragraph, where almost nobody reached it.
  * Server markup, because the box has to be there before any script runs.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+
+// The one box reads the router to go to its answer; a server render has none, as the live site renders it first.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined, prefetch: () => undefined }) }));
 
 import ArticleLayout from "../ArticleLayout";
 import type { ContentType, PostMeta } from "@/lib/content/types";
@@ -40,14 +43,14 @@ describe("the case box on an article", () => {
     expect(box).toBeGreaterThan(-1);
     expect(box).toBeLessThan(body);
     // It's the real case box: it posts a case number to the case page.
-    expect(html.slice(box, body)).toContain('action="/perm-case-status"');
+    expect(html.slice(box, body)).toContain('action="/find"');
   });
 
   it("keeps the box at the article's end too, for someone who read to the bottom", () => {
     const html = page("guides");
     const body = html.indexOf("The first paragraph of the article.");
 
-    expect(html.indexOf('action="/perm-case-status"', body)).toBeGreaterThan(body);
+    expect(html.indexOf('action="/find"', body)).toBeGreaterThan(body);
   });
 
   it("leaves a release note without the top box", () => {
@@ -59,7 +62,7 @@ describe("the case box on an article", () => {
     const box = html.indexOf('aria-label="Check a case"');
     const body = html.indexOf("The first paragraph of the article.");
     expect(box).toBeGreaterThan(-1);
-    expect(html.slice(box, body)).toContain('action="/uscis-case-status"');
+    expect(html.slice(box, body)).toContain('action="/find"');
     // Nowhere on the page, top or end, does it ask for a PERM case.
     expect(html).not.toContain('action="/perm-case-status"');
     expect(html).not.toContain("free deadline tracker");

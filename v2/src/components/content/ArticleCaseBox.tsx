@@ -1,7 +1,8 @@
 import Link from "next/link";
 
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
-import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
+import { FindBox } from "@/components/search/FindBox";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
+import { FIND_EXAMPLES } from "@/lib/search/findExamples";
 import { STAGE_LINKS, type Stage } from "@/lib/stageLinks";
 
 /**
@@ -26,7 +27,7 @@ export function ArticleCaseBox({ stage = "perm" }: { stage?: Stage }) {
         {box === "receipt" ? (
           <>
             <p className="text-base font-semibold lg:shrink-0">Waiting on USCIS?</p>{" "}
-            <UscisReceiptForm compact className="w-full lg:max-w-2xl" />
+            <FindBox className="w-full lg:max-w-2xl" examples={FIND_EXAMPLES} source="article-top" />
           </>
         ) : box === "bulletin" ? (
           <TopLinks
@@ -49,7 +50,7 @@ export function ArticleCaseBox({ stage = "perm" }: { stage?: Stage }) {
             <p className="text-base font-semibold lg:shrink-0">
               {box === "wage" ? "Waiting on a wage request?" : box === "dol" ? "Looking up a DOL case?" : "Waiting on a PERM case?"}
             </p>{" "}
-            <CaseLookupForm className="w-full lg:max-w-2xl" compact label="Case number or employer" names help={null} source="article-top" flatFinder />
+            <UniversalCaseBox className="w-full lg:max-w-2xl" source="article-top" flatFinder />
           </>
         )}
       </div>

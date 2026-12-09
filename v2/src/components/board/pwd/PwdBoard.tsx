@@ -12,7 +12,7 @@ import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import { StepPage } from "@/components/board/step/StepPage";
 import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/StepPick";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { pwdRecords } from "@/lib/step/pwdRecords";
 import { PWD_STEP } from "@/lib/step/schemes";
@@ -165,16 +165,7 @@ export async function PwdBoard({ cases }: { cases?: (body: ReactNode, data: PwdB
       around={cases ? (middle) => cases(middle, { summary, disclosure }) : undefined}
       yourCase={
         <>
-          <CaseLookupForm
-            className="max-w-2xl"
-            compact
-            label="Wage request number or employer"
-            names
-            help={null}
-            source="pwd-cases"
-            finderProgram="pwd"
-            flatFinder
-          />{" "}
+          <UniversalCaseBox className="max-w-2xl" source="pwd-cases" program="pwd" flatFinder />{" "}
           <SectionNext
             label="Follow by email"
             steps={[

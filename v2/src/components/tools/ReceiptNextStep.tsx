@@ -1,4 +1,5 @@
-import { UscisReceiptForm } from "./UscisReceiptForm";
+import { FindBox } from "@/components/search/FindBox";
+import { FIND_EXAMPLES } from "@/lib/search/findExamples";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,7 +14,7 @@ export function ReceiptNextStep({ className }: { className?: string }) {
         Type your receipt number to see what it says, how the cases filed near it are moving, and get an email when its
         status changes.
       </p>{" "}
-      <UscisReceiptForm className="mt-4" />
+      <FindBox className="mt-4" examples={FIND_EXAMPLES} source="receipt-next-step" />
     </section>
   );
 }

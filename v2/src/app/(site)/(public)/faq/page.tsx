@@ -10,7 +10,7 @@ import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import Link from "next/link";
 import { BriefcaseIcon, CalculatorIcon, ChartBarIcon, ClockIcon } from "@phosphor-icons/react/ssr";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { FaqList } from "@/components/tools/FaqList";
@@ -222,7 +222,7 @@ export default async function FAQPage() {
             {/* Most visits here come from a search for the site's name, and
                 the pages people open next are the lookup, processing times
                 and the data (PostHog, 30 days to Oct 6 2026). */}
-            <CaseLookupForm className="mt-8 max-w-2xl" source="faq" />
+            <UniversalCaseBox className="mt-8 max-w-2xl" source="faq" />
           </div>{" "}
           <nav aria-label="Main tools" className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
             {START_LINKS.map((l) => (

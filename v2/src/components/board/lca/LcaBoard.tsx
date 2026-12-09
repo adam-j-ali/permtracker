@@ -12,7 +12,7 @@ import { StepBothSources } from "@/components/community/StepBothSources";
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { BOARD_GRAINS, BOARD_SPANS, decidedBars, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
@@ -168,16 +168,7 @@ export async function LcaBoard({ cases }: { cases?: (body: ReactNode, data: LcaB
       around={cases ? (middle) => cases(middle, { summary, disclosure }) : undefined}
       yourCase={
         <>
-          <CaseLookupForm
-            className="max-w-2xl"
-            compact
-            label="LCA number or employer"
-            names
-            help={null}
-            source="lca-cases"
-            finderProgram="lca"
-            flatFinder
-          />{" "}
+          <UniversalCaseBox className="max-w-2xl" source="lca-cases" program="lca" flatFinder />{" "}
           <SectionNext label="Follow by email" steps={[{ href: "/perm-case-alerts", label: "Email me the day my LCA is decided" }]} />
         </>
       }

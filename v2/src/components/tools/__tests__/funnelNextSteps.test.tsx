@@ -52,10 +52,10 @@ describe("CaseNextStep", () => {
     );
     expect(screen.getByRole("heading", { name: "Waiting on a case with Adobe Inc.?" })).toBeInTheDocument();
     const form = container.querySelector("form")!;
-    expect(form.getAttribute("action")).toBe("/perm-case-status");
+    // The one box (Dec 9 2026): any number or name goes to /find, which sends a case number to its case page.
+    expect(form.getAttribute("action")).toBe("/find");
     expect(form.getAttribute("method")).toBe("get");
-    // The label is still there for screen readers, just not shown twice.
-    expect(screen.getByLabelText("Your PERM case number")).toHaveAttribute("name", "case");
+    expect(form.querySelector('input[name="q"]')).not.toBeNull();
     expect(screen.getByRole("link", { name: "Find it among their filings" })).toHaveAttribute(
       "href",
       "/case-search?q=Adobe%20Inc.",
@@ -96,7 +96,7 @@ describe("CaseNextStep", () => {
 describe("the end of every article", () => {
   it("leads with the case lookup and sends people who file cases to the attorney page, not straight to sign-up", () => {
     const { container } = render(<ContentCTA />);
-    expect(container.querySelector('form[action="/perm-case-status"]')).not.toBeNull();
+    expect(container.querySelector('form[action="/find"]')).not.toBeNull();
     expect(screen.getByRole("link", { name: /free deadline tracker/ })).toHaveAttribute("href", "/for-attorneys");
     expect(container.querySelector('a[href="/signup"]')).toBeNull();
   });

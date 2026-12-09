@@ -20,7 +20,7 @@ import { SiteImage } from "@/components/ui/site-image";
 import { RivalEvidence } from "@/components/compare/RivalEvidence";
 import { TrackerMatrix, MarkIcon, MarkSprite } from "@/components/compare/TrackerMatrix";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
 import { HOME_SHOTS } from "@/lib/compare/homeShots";
 import { packRival, ROW_LABELS } from "@/lib/compare/packEvidence";
@@ -145,7 +145,7 @@ export default async function ComparePage() {
         </div>{" "}
         <div className="object p-5 sm:p-6">
           <p className="font-heading text-lg font-bold">Check your case here</p>{" "}
-          <CaseLookupForm className="mt-2" compact label="Case number or employer" names help={null} source="compare-top" boxed />
+          <UniversalCaseBox className="mt-2" source="compare-top" boxed />
         </div>
       </header>{" "}
       <FinderDockPanel className="mt-6" />
@@ -315,7 +315,7 @@ export default async function ComparePage() {
             Straight from DOL&apos;s case-status service, with an email when it changes. Free, and no account needed.
           </p>
         </div>{" "}
-        <CaseLookupForm compact label="Case number or employer" names help={null} source="compare" flatFinder />
+        <UniversalCaseBox source="compare" flatFinder />
       </section>{" "}
       <details className="mt-14 border-t-2 border-border pt-6">
         <summary className="cursor-pointer py-2">

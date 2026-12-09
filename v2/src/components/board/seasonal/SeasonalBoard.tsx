@@ -12,7 +12,7 @@ import { StepPickPanel, StepPicturesBoundary } from "@/components/board/step/Ste
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { BOARD_GRAINS, type BoardBar, type BoardGrain } from "@/lib/boardMonths";
@@ -515,16 +515,7 @@ export async function SeasonalBoard({ cases }: { cases?: (body: ReactNode, data:
       around={cases ? (middle) => cases(middle, { summary }) : undefined}
       yourCase={
         <>
-          <CaseLookupForm
-            className="max-w-2xl"
-            compact
-            label="Case number or employer"
-            names
-            help={null}
-            source="seasonal-cases"
-            finderProgram="seasonal"
-            flatFinder
-          />{" "}
+          <UniversalCaseBox className="max-w-2xl" source="seasonal-cases" program="seasonal" flatFinder />{" "}
           <SectionNext label="Follow by email" steps={[{ href: "/perm-case-alerts", label: "Email me the day my filing is decided" }]} />
         </>
       }

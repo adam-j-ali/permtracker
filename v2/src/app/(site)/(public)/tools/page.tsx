@@ -20,7 +20,7 @@ import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { QueueTape } from "@/components/tools/QueueTape";
 import { getDolPosition } from "@/lib/db/dolPosition";
 import { longDate } from "@convex/lib/months";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { uscisPublic } from "@/lib/uscis/torchClient";
 import { DataTour } from "@/components/tools/DataTour";
@@ -160,16 +160,7 @@ export default async function ToolsPage() {
         <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
           <div>
             <h3 className="font-heading text-lg font-bold">PERM, wage request or LCA</h3>{" "}
-            <CaseLookupForm
-              className="mt-2"
-              label="Case number"
-              compact
-              source="data-hub"
-              help={null}
-              searchHref="/tools/perm-timeline-calculator"
-              searchLabel="Estimate your wait from your filing month"
-              flatFinder
-            />
+            <UniversalCaseBox className="mt-2" source="data-hub" searchHref="/tools/perm-timeline-calculator" searchLabel="Estimate your wait from your filing month" flatFinder />
           </div>{" "}
           <div>
             <h3 className="font-heading text-lg font-bold"><KeepWhole>{"USCIS: I-140, I-485, work permit and more"}</KeepWhole></h3>{" "}

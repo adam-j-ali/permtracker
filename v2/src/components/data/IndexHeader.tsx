@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
-import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
 import { RecentSearchesField } from "@/components/search/RecentSearches";
 import { FinderDock, FinderDockPanel } from "@/components/tools/FinderDock";
 import { Figure, FigureRow, type FigureTrend } from "@/components/data/FigureRow";
@@ -172,15 +172,15 @@ export function IndexSearch({
  */
 export function IndexLookup({
   title,
-  example,
   note,
   source,
   searchHref = "/case-search",
   searchLabel,
   program,
 }: {
+  /** The box's question, said above it ("Have the number?"). */
   title: string;
-  /** What this program's numbers look like, said when the typed one is the wrong shape. */
+  /** Kept for callers: the one box reads any number's shape itself. */
   example: string;
   note?: ReactNode;
   source: string;
@@ -191,16 +191,15 @@ export function IndexLookup({
 }) {
   return (
     <div className="object p-5 sm:p-6">
-      <CaseLookupForm
-        label={title}
-        example={example}
-        help={note ?? null}
+      <p className="text-base font-semibold">{title}</p>{" "}
+      <UniversalCaseBox
+        className="mt-1"
         source={source}
         searchHref={searchHref}
-        finderProgram={program}
+        program={program}
+        note={note}
         boxed
-        // Left out, the box says its own words for the full search. This is a server file, so it
-        // can't read a constant out of the box's browser-side module.
+        // Left out, the finder says its own words for the full search.
         {...(searchLabel ? { searchLabel } : {})}
       />
     </div>
