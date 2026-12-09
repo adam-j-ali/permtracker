@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { O_POSTED, O_PREMIUM, o1Faqs, o1Lead, officeMove } from "@/lib/o1Visa";
+import { O_POSTED, O_PREMIUM, o1Faqs, o1Lead } from "@/lib/o1Visa";
 import { officeTimes, type PostedReading } from "@/lib/postedOffices";
 
 const r = (office: string, published: string, months: number, extra: Partial<PostedReading> = {}): PostedReading => ({
@@ -105,23 +105,5 @@ describe("o1Faqs", () => {
     expect(o1Faqs(none)[0]!.a).toBe(
       "USCIS's December 15, 2026 posting prints no time for O petitions. Its last, in its November 20, 2026 posting, was 16 months at Service Center Operations (SCOPS).",
     );
-  });
-});
-
-describe("officeMove", () => {
-  it("dates the hand-over from the centers that stopped to the office that posts now", () => {
-    expect(officeMove(NOW)).toEqual({
-      since: "2025-09-05",
-      under: "Service Center Operations (SCOPS)",
-      until: "2025-07-28",
-      centers: "the California Service Center and the Vermont Service Center",
-    });
-  });
-
-  it("says nothing when the offices overlapped, none stopped, or several post now", () => {
-    expect(officeMove(officeTimes([r("CSC", "2025-07-28", 10), r("SCD", "2025-06-16", 7), r("SCD", "2026-11-20", 16)], "2026-11-20"))).toBeNull();
-    expect(officeMove(officeTimes([r("SCD", "2026-11-20", 16)], "2026-11-20"))).toBeNull();
-    expect(officeMove(officeTimes([...O_ROWS, r("XYZ", "2026-11-20", 9)], "2026-11-20"))).toBeNull();
-    expect(officeMove(null)).toBeNull();
   });
 });

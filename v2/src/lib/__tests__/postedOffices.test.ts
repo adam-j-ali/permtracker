@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { officeTimes, postedWords, sinceFirst, type PostedReading } from "@/lib/postedOffices";
+import { officeMove, officeTimes, postedRange, postedWords, sinceFirst, type PostedReading } from "@/lib/postedOffices";
 
 const r = (office: string, published: string, months: number | null, extra: Partial<PostedReading> = {}): PostedReading => ({
   office,
@@ -114,5 +114,31 @@ describe("postedWords", () => {
   it("falls back to the months when USCIS's words aren't a figure and a unit", () => {
     expect(postedWords("See notes", 4.5)).toBe("4.5 months");
     expect(postedWords(null, 1)).toBe("1 month");
+  });
+});
+
+describe("postedRange", () => {
+  it("gives one office's figure in USCIS's words, and several offices' as a range, or one figure when they agree", () => {
+    expect(postedRange(officeTimes(O_ROWS, "2026-11-20")!.now)).toBe("16 months");
+    expect(postedRange(officeTimes([...O_ROWS, r("XYZ", "2026-11-20", 9.5)], "2026-11-20")!.now)).toBe("9.5 to 16 months");
+    expect(postedRange(officeTimes([...O_ROWS, r("XYZ", "2026-11-20", 16)], "2026-11-20")!.now)).toBe("16 months");
+  });
+});
+
+describe("officeMove", () => {
+  it("dates the hand-over from the centers that stopped to the office that posts now", () => {
+    expect(officeMove(officeTimes(O_ROWS, "2026-11-20"))).toEqual({
+      since: "2025-09-05",
+      under: "Service Center Operations (SCOPS)",
+      until: "2025-07-28",
+      centers: "the California Service Center and the Vermont Service Center",
+    });
+  });
+
+  it("says nothing when the offices overlapped, none stopped, or several post now", () => {
+    expect(officeMove(officeTimes([r("CSC", "2025-07-28", 10), r("SCD", "2025-06-16", 7), r("SCD", "2026-11-20", 16)], "2026-11-20"))).toBeNull();
+    expect(officeMove(officeTimes([r("SCD", "2026-11-20", 16)], "2026-11-20"))).toBeNull();
+    expect(officeMove(officeTimes([...O_ROWS, r("XYZ", "2026-11-20", 9)], "2026-11-20"))).toBeNull();
+    expect(officeMove(null)).toBeNull();
   });
 });

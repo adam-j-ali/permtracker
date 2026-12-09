@@ -9,8 +9,9 @@
  */
 
 import { longDate } from "@convex/lib/months";
+import { andList } from "@/lib/describe";
 import type { TrendReading } from "@/lib/figureTrend";
-import { monthsPhrase } from "@/lib/uscisQuarterlyShape";
+import { monthsLabel, monthsPhrase } from "@/lib/uscisQuarterlyShape";
 
 /** One posting of the row at one office, as `uscis_posted_times` holds it. */
 export interface PostedReading {
@@ -115,5 +116,40 @@ export function sinceFirst(line: OfficeLine): TrendReading | null {
     text: `${first.text} on ${longDate(first.published) ?? first.published}`,
     dir,
     tone: dir === "up" ? "bad" : dir === "down" ? "good" : "neutral",
+  };
+}
+
+/** The offices posting now as one figure: "16 months", or "9.5 to 16 months" across several. */
+export function postedRange(now: readonly OfficeLine[]): string {
+  if (now.length === 1) return now[0]!.last.text;
+  const months = now.map((l) => l.last.months);
+  const lo = Math.min(...months);
+  const hi = Math.max(...months);
+  return lo === hi ? monthsPhrase(hi) : `${monthsLabel(lo)} to ${monthsPhrase(hi)}`;
+}
+
+export interface OfficeMove {
+  /** The first posting under the office that posts now. */
+  since: string;
+  under: string;
+  /** The last posting of the offices that stopped. */
+  until: string;
+  /** "the California Service Center and the Vermont Service Center". */
+  centers: string;
+}
+
+/**
+ * When the offices that stopped posting the row handed it to the one that posts now: only when one office posts now
+ * and its first posting came after the others' last, so the two never overlapped.
+ */
+export function officeMove(times: OfficeTimes | null): OfficeMove | null {
+  const only = times?.now.length === 1 ? times.now[0]! : null;
+  const until = times?.ended.map((l) => l.last.published).sort().at(-1);
+  if (!only || !times || !until || only.first.published <= until) return null;
+  return {
+    since: only.first.published,
+    under: only.name,
+    until,
+    centers: andList([...times.ended].sort((a, b) => a.name.localeCompare(b.name)).map((l) => `the ${l.name}`)),
   };
 }
