@@ -54,6 +54,7 @@ const label = (f: string): string => (GREEN_CARD_FIELD_LABELS as Record<string, 
 export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: ReadonlySet<string> } = {}): MyRoad {
   const val = (f: string): string | null => {
     const v = c[f];
+    if (typeof v === "boolean") return v ? "yes" : "no";
     return typeof v === "string" && v.trim() !== "" ? v : null;
   };
   const one = (field: string, kind: MyCaseFieldKind, name: string = label(field)): MyCaseField => ({ field, label: name, kind, value: val(field) });
@@ -66,6 +67,8 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   const about: MyCaseField[] = [
     ...(road === "family" ? [] : [one("ebCategory", "category", "Category")]),
     one("countryOfBirth", "country", "Born in"),
+    // The country the case is charged to, when it isn't the country of birth (a spouse's, for example).
+    one("chargeabilityCountry", "country", "Charged to"),
     one("greenCardPath", "path", "Path"),
   ];
 
@@ -74,13 +77,14 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
     steps.push({
       key: "pwd",
       title: "Wage request",
-      numbers: [one("pwdCaseNumber", "number", "Wage request number")],
+      numbers: [one("pwdCaseNumber", "number", "Wage request number"), one("pwdWageLevel", "choice", "Wage level")],
       dates: [one("pwdFilingDate", "date", "Filed"), one("pwdDeterminationDate", "date", "Determined")],
     });
     steps.push({
       key: "perm",
       title: "PERM",
-      numbers: [one("caseNumber", "number", "PERM case number")],
+      // With no case number, the employer and the filing date are how the case is found in DOL's files.
+      numbers: [one("caseNumber", "number", "PERM case number"), one("employerName", "text", "Employer"), one("positionTitle", "text", "Job title")],
       dates: [one("eta9089FilingDate", "date", "Filed"), one("eta9089CertificationDate", "date", "Certified")],
     });
   }
@@ -95,7 +99,11 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
       : {
           key: "petition",
           title: form,
-          numbers: [one("i140ReceiptNumber", "number", `${form} receipt number`)],
+          numbers: [
+            one("i140ReceiptNumber", "number", `${form} receipt number`),
+            one("i140ServiceCenter", "choice", "Service center"),
+            one("i140PremiumProcessing", "yesno", "Premium processing"),
+          ],
           dates: [one("i140FilingDate", "date", "Filed"), one("i140ApprovalDate", "date", "Approved")],
         },
   );
@@ -126,13 +134,16 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
     steps.push({
       key: "consulate",
       title: "The consulate",
-      numbers: [],
+      numbers: [one("consularPost", "post", "Consulate")],
       dates: [
         one("nvcReceivedDate", "date", "NVC case created"),
+        one("nvcWelcomeLetterDate", "date", "Welcome letter"),
         one("nvcFeesPaidDate", "date", "Fees paid"),
         one("ds260SubmittedDate", "date", "DS-260 sent"),
         one("nvcDocumentarilyCompleteDate", "date", "Documentarily complete"),
+        one("consularInterviewLetterDate", "date", "Interview letter"),
         one("consularInterviewDate", "date", "Interview"),
+        one("consularAdminProcessingDate", "date", "Administrative processing"),
         one("visaIssuedDate", "date", "Visa issued"),
         one("usEntryDate", "date", "Entered the US"),
       ],
@@ -145,7 +156,9 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   // once anything after them has started, since nothing after them can start without them); open when anything of it is saved, so an I-140 and
   // an I-485 filed together are both open; otherwise the first step not done is where the person is.
   const lineDone = !!(val("i485FilingDate") || val("nvcReceivedDate") || val("ds260SubmittedDate") || val("consularInterviewDate"));
-  const started = (s: Omit<MyRoadStep, "state">) => [...s.numbers, ...s.dates].some((f) => f.value);
+  // A step starts with its number or a date; the details beside the number (an employer, a service center, a
+  // premium yes or no) describe it and never start it.
+  const started = (s: Omit<MyRoadStep, "state">) => [...s.numbers.filter((f) => f.kind === "number"), ...s.dates].some((f) => f.value);
   const closed = (s: Omit<MyRoadStep, "state">) => (s.key === "line" ? lineDone : !!val(END[s.key]));
   const done = steps.map(
     (s, i) =>
@@ -166,7 +179,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
   // on, its number and the day it was filed.
   const known = [
-    ...about.filter((f) => f.field !== "greenCardPath" || petitionDone || !!path),
+    ...about.filter((f) => f.field !== "chargeabilityCountry" && (f.field !== "greenCardPath" || petitionDone || !!path)),
     ...placed.flatMap((s) => {
       if (s.state === "done") return s.dates.filter((d) => d.field === END[s.key]);
       if (s.state === "now") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== END[s.key])];

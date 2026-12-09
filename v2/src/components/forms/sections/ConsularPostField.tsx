@@ -4,15 +4,10 @@ import * as React from "react";
 
 import { FormField } from "@/components/forms/FormField";
 import { GREEN_CARD_FIELD_LABELS } from "@/lib/perm";
+import { useConsularPosts } from "@/lib/consular/useConsularPosts";
 import { cn } from "@/lib/utils";
 
 import { SELECT_CLASS } from "./caseFieldRenderers";
-
-/** One consulate as /consulates.json lists it: the post page's address segment and its name. */
-interface ListedPost {
-  slug: string;
-  name: string;
-}
 
 /**
  * The consulate a consular case is at, picked from the posts the site's /consular-posts pages list (/consulates.json,
@@ -28,25 +23,7 @@ export function ConsularPostField({
   error?: string;
   onChange: (value: string | undefined) => void;
 }) {
-  const [posts, setPosts] = React.useState<ListedPost[] | null>(null);
-  const [failed, setFailed] = React.useState(false);
-
-  React.useEffect(() => {
-    let live = true;
-    fetch("/consulates.json")
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`consulates ${r.status}`);
-        const list = (await r.json()) as Partial<ListedPost>[];
-        const named = list.filter((p): p is ListedPost => !!p.slug && !!p.name).sort((a, b) => a.name.localeCompare(b.name));
-        if (live) setPosts(named);
-      })
-      .catch(() => {
-        if (live) setFailed(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
+  const { posts, failed } = useConsularPosts();
 
   // The stored choice stays on show while the list loads, if it fails, or if the list no longer holds it.
   const kept = value && !posts?.some((p) => p.slug === value) ? value : null;

@@ -33,6 +33,35 @@ export async function ownRoad(ctx: MutationCtx, userId: Id<"users">): Promise<Do
   return mine.length === 1 ? mine[0]! : null;
 }
 
+/** The person's own road, made empty when they have none, and marked as theirs when found unmarked. */
+async function ensureRoad(ctx: MutationCtx, userId: Id<"users">, by: string): Promise<Doc<"cases">> {
+  const found = await ownRoad(ctx, userId);
+  if (found) {
+    // The one case of their own, found: marked, so cases added later for anyone else never take its place.
+    if (found.ownRoad !== true) await ctx.db.patch(found._id, { ownRoad: true });
+    return found;
+  }
+  const id = await insertCaseByCreateRules(ctx, userId, {}, planCaseCreate({}), by, { ownRoad: true });
+  const made = await ctx.db.get(id);
+  if (!made) throw new ConvexError("Your road couldn't be made just now. Try again in a minute.");
+  return made;
+}
+
+/**
+ * The road with no number yet: someone who hasn't got their case number to hand starts from what they know (the
+ * filing dates, the employer, the category) on their own case page, and adds the number whenever they find it.
+ */
+export const start = mutation({
+  args: {},
+  returns: v.object({ caseId: v.id("cases") }),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserId(ctx);
+    await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    const road = await ensureRoad(ctx, userId, "myRoad.start");
+    return { caseId: road._id };
+  },
+});
+
 const result = v.object({
   ok: v.boolean(),
   message: v.string(),
@@ -53,16 +82,7 @@ export const add = mutation({
     if (placed.kind === "other") return { ok: false, message: placed.message };
     if (placed.kind === "needsForm") return { ok: false, needs: "form", message: "Which form is this receipt for?" };
 
-    let road = await ownRoad(ctx, userId);
-    if (!road) {
-      const plan = planCaseCreate({});
-      const id = await insertCaseByCreateRules(ctx, userId, {}, plan, "myRoad.add", { ownRoad: true });
-      road = await ctx.db.get(id);
-      if (!road) throw new ConvexError("Your road couldn't be made just now. Try again in a minute.");
-    } else if (road.ownRoad !== true) {
-      // The one case of their own, found: marked, so cases added later for anyone else never take its place.
-      await ctx.db.patch(road._id, { ownRoad: true });
-    }
+    const road = await ensureRoad(ctx, userId, "myRoad.add");
 
     const held = road[placed.field];
     const label = placed.kind === "receipt" ? `${FORM_WORDS[placed.form].split(",")[0]} receipt` : placed.kind === "perm" ? "PERM case" : "wage request";

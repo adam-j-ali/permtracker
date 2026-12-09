@@ -10,6 +10,7 @@ import type { DateConstraint } from "@/lib/forms/date-constraints";
 import type { ValidationState } from "@/hooks/useDateFieldValidation";
 import { CharLimit } from "@/components/ui/char-limit";
 import { DolNumberFinder } from "@/components/forms/DolNumberFinder";
+import { WAGE_LEVEL_CHOICES } from "@/lib/caseChoices";
 
 // ============================================================================
 // TYPES
@@ -77,12 +78,7 @@ export interface PWDSectionProps {
 /**
  * Wage level options (DOL PERM regulation)
  */
-const WAGE_LEVEL_OPTIONS = [
-  { value: 'Level I', label: 'Level I' },
-  { value: 'Level II', label: 'Level II' },
-  { value: 'Level III', label: 'Level III' },
-  { value: 'Level IV', label: 'Level IV' },
-];
+const WAGE_LEVEL_OPTIONS = [...WAGE_LEVEL_CHOICES];
 
 // ============================================================================
 // COMPONENT

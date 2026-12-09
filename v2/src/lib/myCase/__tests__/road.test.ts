@@ -68,3 +68,26 @@ describe("a person's own case as their road", () => {
     expect(state).toMatchObject({ pwd: "done", perm: "done", petition: "now", line: "done", adjustment: "now", card: "ahead" });
   });
 });
+
+describe("the details beside a step's number", () => {
+  it("shows the employer, the service center, premium processing and the consulate on their steps", () => {
+    const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", greenCardPath: "consular", employerName: "Acme", i140PremiumProcessing: true, i140ServiceCenter: "Nebraska", consularPost: "mumbai" });
+    const field = (key: string, f: string) => r.steps.find((s) => s.key === key)?.numbers.find((n) => n.field === f);
+    expect(field("perm", "employerName")).toMatchObject({ kind: "text", value: "Acme" });
+    expect(field("petition", "i140PremiumProcessing")).toMatchObject({ kind: "yesno", value: "yes" });
+    expect(field("petition", "i140ServiceCenter")).toMatchObject({ kind: "choice", value: "Nebraska" });
+    expect(field("consulate", "consularPost")).toMatchObject({ kind: "post", value: "mumbai" });
+  });
+
+  it("never starts a step with a detail alone: a premium no or an employer isn't a filing", () => {
+    const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", employerName: "Acme", i140PremiumProcessing: false });
+    expect(r.steps.find((s) => s.key === "pwd")?.state).toBe("now");
+    expect(r.steps.find((s) => s.key === "petition")?.state).toBe("ahead");
+  });
+
+  it("leaves the country charged to out of the count of what's filled", () => {
+    const without = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2" });
+    const withIt = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", chargeabilityCountry: "IN" });
+    expect(withIt.total).toBe(without.total);
+  });
+});

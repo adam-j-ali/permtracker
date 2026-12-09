@@ -21,15 +21,10 @@ import { ChoiceRow } from "@/components/ui/choice-row";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 import { describeTypedReceipt } from "@/lib/uscis/receipt";
 import { needsLaborCertification, petitionFormOf } from "@/lib/perm";
+import { SERVICE_CENTER_CHOICES } from "@/lib/caseChoices";
 
 type ServiceCenter = "" | "Texas" | "Nebraska" | "California" | "Vermont";
-const SERVICE_CENTERS: readonly { value: ServiceCenter; label: string }[] = [
-  { value: "", label: "Not set" },
-  { value: "Texas", label: "Texas" },
-  { value: "Nebraska", label: "Nebraska" },
-  { value: "California", label: "California" },
-  { value: "Vermont", label: "Vermont" },
-];
+const SERVICE_CENTERS: readonly { value: ServiceCenter; label: string }[] = [{ value: "", label: "Not set" }, ...SERVICE_CENTER_CHOICES];
 
 // ============================================================================
 // TYPES

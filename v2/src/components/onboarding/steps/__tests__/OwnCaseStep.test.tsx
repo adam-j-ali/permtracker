@@ -13,6 +13,7 @@ const calls = vi.hoisted(() => ({
   add: vi.fn(),
   finish: vi.fn(),
   saveRole: vi.fn(),
+  start: vi.fn(async () => ({ caseId: "road1" })),
   profile: { current: undefined as undefined | null | { jobTitle?: string; _creationTime: number } },
 }));
 
@@ -23,6 +24,7 @@ vi.mock("convex/react", () => ({
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
     const name = getFunctionName(ref);
     if (name === "myRoad:add") return calls.add;
+    if (name === "myRoad:start") return calls.start;
     if (name === "onboarding:updateOnboardingStep") return calls.finish;
     if (name === "onboarding:saveOnboardingRole") return calls.saveRole;
     throw new Error(`unexpected mutation ${name}`);
@@ -139,5 +141,15 @@ describe("OwnCaseStep", () => {
       window.history.replaceState(null, "", "/");
       window.localStorage.clear();
     }
+  });
+});
+
+describe("OwnCaseStep with no number to hand", () => {
+  it("makes the road and finishes setup when the person starts from their dates", async () => {
+    const { OwnCaseStep } = await import("../OwnCaseStep");
+    render(<OwnCaseStep />);
+    fireEvent.click(screen.getByRole("button", { name: "Start from your dates" }));
+    await waitFor(() => expect(calls.start).toHaveBeenCalled());
+    await waitFor(() => expect(calls.finish).toHaveBeenCalledWith({ step: "completion" }));
   });
 });
