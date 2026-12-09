@@ -89,6 +89,7 @@ import type * as http from "../http.js";
 import type * as inboundFilter from "../inboundFilter.js";
 import type * as jobDescriptionTemplates from "../jobDescriptionTemplates.js";
 import type * as knowledge from "../knowledge.js";
+import type * as lib_accountLinks from "../lib/accountLinks.js";
 import type * as lib_admin from "../lib/admin.js";
 import type * as lib_alertBudgets from "../lib/alertBudgets.js";
 import type * as lib_alertChangeWords from "../lib/alertChangeWords.js";
@@ -473,6 +474,7 @@ declare const fullApi: ApiFromModules<{
   inboundFilter: typeof inboundFilter;
   jobDescriptionTemplates: typeof jobDescriptionTemplates;
   knowledge: typeof knowledge;
+  "lib/accountLinks": typeof lib_accountLinks;
   "lib/admin": typeof lib_admin;
   "lib/alertBudgets": typeof lib_alertBudgets;
   "lib/alertChangeWords": typeof lib_alertChangeWords;
