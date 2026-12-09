@@ -18,9 +18,9 @@ describe("an H-1B case's overview", () => {
     );
     const ahead = screen.getByRole("region", { name: "What's ahead on this H-1B case" });
     const rows = within(ahead).getAllByRole("listitem").map((li) => li.textContent);
-    expect(rows[0]).toBe("LCA filing opens Apr 1, 2027 in 76 days");
+    expect(rows[0]).toBe("Apr 1 2027 LCA filing opens in 76 days");
     expect(rows).toHaveLength(4);
-    expect(rows[3]).toContain("H-1B stay ends Sep 30, 2030");
+    expect(rows[3]).toContain("Sep 30 2030 H-1B stay ends");
   });
 
   it("shows what the case holds, each line a link to its box in the form", () => {
@@ -42,6 +42,9 @@ describe("how far off a date is", () => {
     expect(whenInWords({ type: "h1b_stay_ends", daysUntil: -2 })).toBe("2 days ago");
     expect(whenInWords({ type: "h1b_stay_ends", daysUntil: 0 })).toBe("today");
     expect(whenInWords({ type: "h1b_stay_ends", daysUntil: 1 })).toBe("tomorrow");
+    expect(whenInWords({ type: "h1b_stay_ends", daysUntil: 99 })).toBe("in 99 days");
+    expect(whenInWords({ type: "h1b_stay_ends", daysUntil: 200 })).toBe("in about 7 months");
+    expect(whenInWords({ type: "h1b_stay_ends", daysUntil: 1290 })).toBe("in about 3.5 years");
   });
 });
 

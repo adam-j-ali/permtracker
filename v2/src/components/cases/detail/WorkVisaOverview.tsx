@@ -20,6 +20,7 @@ import {
   type WorkVisaTextField,
 } from "@/lib/perm";
 import { fmtISODate } from "./case-detail-utils";
+import { cn } from "@/lib/utils";
 
 type Field = WorkVisaTextField | "h1bRecapturedDays";
 
@@ -39,11 +40,34 @@ const GROUPS: Record<Exclude<CaseType, "green-card">, { title: string; fields: F
   ],
 };
 
+/** A date's kind, for its dot: an opening (blue, information), a window's close or a due day (yellow), an end (ink). */
+function kindOf(d: Pick<WorkVisaDeadline, "type">): "opens" | "due" | "ends" {
+  if (d.type.endsWith("_opens")) return "opens";
+  if (d.type.endsWith("_closes") || d.type.endsWith("_due")) return "due";
+  return "ends";
+}
+const KIND_DOT = { opens: "bg-data-info", due: "bg-data-warn", ends: "bg-foreground" } as const;
+
+/** How near a date is, for its chip: open now (blue), within 30 days (yellow), passed (muted), later (the tint). */
+function toneOf(d: Pick<WorkVisaDeadline, "type" | "daysUntil">): "open" | "soon" | "past" | "later" {
+  if (d.daysUntil < 0) return d.type.endsWith("_opens") ? "open" : "past";
+  return d.daysUntil <= 30 ? "soon" : "later";
+}
+const TONE_CHIP = {
+  open: "bg-soft-info text-data-info-ink",
+  soon: "bg-data-warn/25 text-data-warn-ink",
+  past: "bg-muted text-muted-foreground",
+  later: "bg-tint text-foreground",
+} as const;
+
 /** How far off a date is, in words; an opening that has passed is open now. */
 export function whenInWords(d: Pick<WorkVisaDeadline, "type" | "daysUntil">): string {
   const n = d.daysUntil;
   if (n === 0) return "today";
   if (n === 1) return "tomorrow";
+  // Past about three months a count of days is hard to picture: months, then years to the half.
+  if (n >= 730) return `in about ${Math.round((n / 365) * 2) / 2} years`;
+  if (n >= 100) return `in about ${Math.round(n / 30.44)} months`;
   if (n > 1) return `in ${n} days`;
   if (d.type.endsWith("_opens")) return "open now";
   return n === -1 ? "yesterday" : `${-n} days ago`;
@@ -86,16 +110,28 @@ export function WorkVisaOverview({ caseId, kind, caseData, today }: WorkVisaOver
             </Link>
           </p>
         ) : (
-          <ol className="mt-3 divide-y-2 divide-border">
-            {ahead.map((d) => (
-              <li key={d.type} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-                <span className="font-semibold">{keepWhole(d.label)}</span>{" "}
-                <span className="text-right">
-                  <span className="font-mono">{fmtISODate(d.date)}</span>{" "}
-                  <span className="text-sm text-soft">{whenInWords(d)}</span>
-                </span>
-              </li>
-            ))}
+          <ol className="mt-4 space-y-3">
+            {ahead.map((d) => {
+              const [mon, day, year] = fmtISODate(d.date).replace(",", "").split(" ");
+              const tone = toneOf(d);
+              return (
+                <li key={d.type} className="flex items-center gap-3">
+                  {/* The day as a block, so the list reads as a calendar at a glance. */}
+                  <span className="flex w-14 shrink-0 flex-col items-center border-2 border-foreground bg-card">
+                    <span className="w-full bg-foreground text-center text-xs font-bold uppercase text-background">{mon}</span>{" "}
+                    <span className="font-mono text-xl font-bold leading-tight">{day}</span>{" "}
+                    <span className="font-mono text-[0.7rem] leading-none text-soft">{year}</span>
+                  </span>{" "}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 font-semibold">
+                      <span aria-hidden="true" className={cn("size-2.5 shrink-0", KIND_DOT[kindOf(d)])} />
+                      {keepWhole(d.label)}
+                    </span>{" "}
+                    <span className={cn("mt-1 inline-block px-1.5 py-0.5 text-sm font-semibold", TONE_CHIP[tone])}>{whenInWords(d)}</span>
+                  </span>
+                </li>
+              );
+            })}
           </ol>
         )}
       </section>{" "}
