@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caseInSentence, caseOneLine, caseSubtitle, caseTitle, duplicateKey } from "./caseLabel";
+import { caseInSentence, caseOneLine, caseSubtitle, caseTitle, duplicateKey, personKey } from "./caseLabel";
 
 const full = { employerName: "Acme Corp", positionTitle: "Engineer", beneficiaryIdentifier: "J.D." };
 
@@ -65,5 +65,19 @@ describe("duplicateKey", () => {
   it("has no key without an employer: two unnamed cases aren't the same case", () => {
     expect(duplicateKey({ employerName: "", beneficiaryIdentifier: "" })).toBeNull();
     expect(duplicateKey({ employerName: "  " })).toBeNull();
+  });
+});
+
+describe("personKey", () => {
+  it("keys a case by its person, without case or the spaces around the name", () => {
+    expect(personKey("  Jane D. ")).toBe("jane d.");
+    expect(personKey("JANE D.")).toBe(personKey("jane d."));
+  });
+
+  it("has no key without a person: two cases that name nobody aren't the same person", () => {
+    expect(personKey("")).toBeNull();
+    expect(personKey("   ")).toBeNull();
+    expect(personKey(undefined)).toBeNull();
+    expect(personKey(null)).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { query, mutation, internalQuery } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
-import { v, ConvexError, type ObjectType } from "convex/values";
+import { v, ConvexError, type Infer, type ObjectType } from "convex/values";
 import type { WithoutSystemFields } from "convex/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
@@ -48,7 +48,8 @@ import {
 import { deleteCaseDocumentBlobs } from "./lib/caseDocumentBlobs";
 import { dolCaseNumberOnCreate, dolCaseNumberOnUpdate, dolNumberKey } from "./lib/dolCaseNumber";
 import { timelineSwitchForEdit, timelineSwitchForNewCase } from "./lib/timelineShow";
-import { caseInSentence, duplicateKey } from "./lib/caseLabel";
+import { caseInSentence, duplicateKey, personKey } from "./lib/caseLabel";
+import { pickAc21Source } from "./lib/perm/ac21";
 import { CONSULAR_DETAILS_OPEN, FAMILY_CASES_OPEN, consularDetailsHeld, consularDetailsRefused } from "./lib/perm/greenCard";
 import { CASE_TYPES, WORK_VISA_CASES_OPEN, WORK_VISA_TEXT_FIELDS, caseTypeOf, pickWorkVisaFields, workVisaRefused, type WorkVisaTextField } from "./lib/perm/workVisa";
 import { HEARING_DATES_OPEN, courtDetailsRefused, courtHearingsProblem } from "./lib/courtHearings";
@@ -239,6 +240,48 @@ export const get = query({
 
     // Decrypt FEIN for display
     return { ...caseDoc, employerFein: await decryptFein(caseDoc.employerFein) };
+  },
+});
+
+/** What an H-1B case's AC21 reading needs from the green card case: its name, its dates and its bulletin line. */
+const AC21_SOURCE_FIELDS = [
+  "employerName",
+  "beneficiaryIdentifier",
+  "caseStatus",
+  "caseBasis",
+  "ebCategory",
+  "i140Category",
+  "familyCategory",
+  "countryOfBirth",
+  "chargeabilityCountry",
+  "eta9089FilingDate",
+  "i140FilingDate",
+  "i140ApprovalDate",
+] as const;
+const ac21SourceValidator = schema.tables.cases.validator.pick(...AC21_SOURCE_FIELDS).extend({ _id: v.id("cases") });
+
+/**
+ * The same person's green card case for an H-1B case of yours (convex/lib/perm/ac21.ts picks it): read only from the
+ * signed-in account's own cases, and only for an H-1B case that account owns. Null otherwise, and for a case that
+ * names no person.
+ */
+export const greenCardForPerson = query({
+  args: { id: v.string() },
+  returns: v.union(ac21SourceValidator, v.null()),
+  handler: async (ctx, args): Promise<Infer<typeof ac21SourceValidator> | null> => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (userId === null) return null;
+    const id = ctx.db.normalizeId("cases", args.id);
+    if (id === null) return null;
+    const h1b = await ctx.db.get("cases", id);
+    if (!h1b || h1b.userId !== userId || h1b.deletedAt !== undefined || caseTypeOf(h1b) !== "h1b") return null;
+    if (!personKey(h1b.beneficiaryIdentifier)) return null;
+    const source = pickAc21Source(h1b.beneficiaryIdentifier, (await readUserCases(ctx, userId)).cases);
+    if (!source) return null;
+    // Only the fields the reading needs, and only those the case holds.
+    const out: Record<string, unknown> = { _id: source._id };
+    for (const field of AC21_SOURCE_FIELDS) if (source[field] !== undefined) out[field] = source[field];
+    return out as Infer<typeof ac21SourceValidator>;
   },
 });
 

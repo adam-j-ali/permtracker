@@ -56,3 +56,11 @@ export function duplicateKey(c: { employerName?: string | null; beneficiaryIdent
   if (!employer) return null;
   return `${employer}|${part(c.beneficiaryIdentifier).toLowerCase()}`;
 }
+
+/**
+ * The key two cases share when they're for the same person: the person's identifier, compared without case or the
+ * spaces around it. None when the case names nobody, so two cases that name nobody are never the same person.
+ */
+export function personKey(identifier: string | null | undefined): string | null {
+  return part(identifier).toLowerCase() || null;
+}
