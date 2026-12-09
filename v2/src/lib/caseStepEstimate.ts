@@ -76,6 +76,44 @@ export type CaseStepResult =
     }
   | { step: null };
 
+/** The saved case's fields the estimate reads. */
+export interface CaseStepCase {
+  caseStatus?: string | null;
+  caseNumber?: string | null;
+  pwdCaseNumber?: string | null;
+  eta9089CaseNumber?: string | null;
+  pwdFilingDate?: string | null;
+  pwdDeterminationDate?: string | null;
+  eta9089FilingDate?: string | null;
+  eta9089CertificationDate?: string | null;
+  eta9089DenialDate?: string | null;
+  liveStatus?: string | null;
+  liveStatusIsFinal?: boolean | null;
+}
+
+/**
+ * A saved case as the estimate takes it: the case page's DOL card and the green card home read one case the same way,
+ * so they can't name different days. The client has no per-case server read of the RFI day; the stage reading covers it.
+ */
+export function caseStepInputOf(c: CaseStepCase, corpus: AppCaseCorpus | null, today: string): CaseStepInput {
+  return {
+    corpus,
+    caseStatus: c.caseStatus,
+    caseNumber: c.caseNumber?.trim() || null,
+    pwdCaseNumber: c.pwdCaseNumber,
+    eta9089CaseNumber: c.eta9089CaseNumber,
+    pwdFilingDate: c.pwdFilingDate,
+    pwdDeterminationDate: c.pwdDeterminationDate,
+    eta9089FilingDate: c.eta9089FilingDate,
+    eta9089CertificationDate: c.eta9089CertificationDate,
+    eta9089DenialDate: c.eta9089DenialDate,
+    liveStatus: c.liveStatus,
+    liveStatusIsFinal: c.liveStatusIsFinal,
+    rfiEnteredOn: null,
+    today,
+  };
+}
+
 /** Decode a FLAG number's filing day, or null for an empty or malformed one. */
 function decodeDay(num: string | null | undefined): string | null {
   if (!num) return null;

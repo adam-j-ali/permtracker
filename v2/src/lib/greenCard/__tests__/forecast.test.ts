@@ -1,0 +1,328 @@
+import { addDays, format, parseISO } from "date-fns";
+import { describe, expect, it } from "vitest";
+
+import { buildGreenCardHome, type HomeCaseInput, type HomeInput, type HomeReceiptInput } from "../build";
+import { consulateAsk, lineAsk, type HomePlanFigures } from "../forecast";
+import { monthWindow } from "../home";
+import { caseStepEstimate } from "@/lib/caseStepEstimate";
+import { roadEstimateLines } from "@/lib/caseRoadView";
+import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { estimateScheduling } from "@/lib/consular/interviewEstimate";
+import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
+import { formatInt } from "@/lib/format";
+import type { ReceiptFigures } from "@/lib/myReceipts";
+import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF } from "@/lib/processing-times/i140ProcessingTimes";
+import { EXAMPLE_ONLINE_RECEIPT, EXAMPLE_RECEIPTS } from "@/lib/uscis/exampleReceipts";
+import { longDate, shortDate } from "@convex/lib/months";
+
+/**
+ * "Your green card" for a person waiting on their own employment-based case: a window for the step they're at and every
+ * step ahead, from the site's own engines (the case page's DOL estimate, the green card planner, USCIS's posted times,
+ * the consulate's scheduling); their place in DOL's line and in the green card line; and each of their numbers against
+ * the usual for its form. Every figure comes from what the account holds; a missing one is said in words.
+ */
+
+const TODAY = "2026-12-09";
+
+/** The planner's figures, made up for the tests: every span in days, one bulletin line moving 10 days a month. */
+const PLAN: HomePlanFigures = {
+  figures: {
+    spans: {
+      pwd: { low: 150, mid: 180, high: 210 },
+      recruitment: { low: 60, mid: 90, high: 150 },
+      perm: { low: 430, mid: 480, high: 520 },
+      i140Prep: { low: 20, mid: 30, high: 60 },
+      i140: { EB2: { low: 120, mid: 150, high: 180 }, EB3: { low: 130, mid: 160, high: 200 } },
+      i485: { low: 180, mid: 240, high: 330 },
+      ead: { low: 90, mid: 120, high: 150 },
+      ap: { low: 120, mid: 150, high: 200 },
+      consular: { low: 60, mid: 120, high: 240 },
+    },
+    pace: {
+      "EB2|india": { latest: { kind: "date", iso: "2025-01-01" }, movedDays: 120, spanMonths: 12, retrogressions: [] },
+      "EB2|worldwide": { latest: { kind: "current" }, movedDays: null, spanMonths: null, retrogressions: [] },
+    },
+    bulletinMonth: "2026-12",
+  },
+  asOf: { perm: "2026-12-08", pwd: "2026-12-08" },
+};
+
+/** An EB-2 case born in India, its I-140 filed in September and waiting. */
+const I140_CASE: HomeCaseInput = {
+  _id: "c140",
+  caseStatus: "i140",
+  caseBasis: "employment",
+  ebCategory: "EB-2",
+  countryOfBirth: "IN",
+  pwdFilingDate: "2025-01-10",
+  pwdDeterminationDate: "2025-05-01",
+  eta9089FilingDate: "2025-09-01",
+  eta9089CertificationDate: "2026-08-20",
+  i140FilingDate: "2026-09-15",
+};
+
+const home = (over: Partial<HomeInput>) =>
+  buildGreenCardHome({ cases: [I140_CASE], receipts: [], figures: {}, alerts: [], today: TODAY, ...over })!;
+
+describe("a window for the step the person is at and every step ahead", () => {
+  it("dates each step from the case's own dates with the planner's figures, and says what each rests on", () => {
+    const h = home({ plan: PLAN });
+    // The I-140, filed Sep 15: 120 to 180 days on.
+    expect(h.nowLine).toBe("Likely decided January to March 2027.");
+    expect(h.next.map((s) => [s.label, s.window])).toEqual([
+      ["Green card line", "December 2028"],
+      ["I-485 or consulate", "June to November 2029"],
+      ["Green card", "June to November 2029"],
+    ]);
+    expect(h.next[0]!.note).toBe("The cutoff's measured pace");
+    expect(h.next[1]!.note).toBe("USCIS's employment-based medians, the last four quarters");
+  });
+
+  it("says a line that's current has no wait", () => {
+    const h = home({ cases: [{ ...I140_CASE, countryOfBirth: "DE" }], plan: PLAN });
+    expect(h.next[0]).toMatchObject({ label: "Green card line", note: "Current in the newest bulletin: no wait" });
+  });
+
+  it("says what to add when a step can't be dated from what the case holds, never a made-up range", () => {
+    const noCountry = home({ cases: [{ ...I140_CASE, countryOfBirth: undefined }], plan: PLAN });
+    expect(noCountry.nowLine).toBe("Likely decided January to March 2027.");
+    expect(noCountry.next[0]).toMatchObject({ window: null, note: "Add your country of birth to the case to date this step." });
+    expect(noCountry.next[1]!.window).toBeNull();
+
+    const noCategory = home({ cases: [{ ...I140_CASE, ebCategory: undefined }], plan: PLAN });
+    expect(noCategory.nowLine).toBeNull();
+    expect(noCategory.next.every((s) => s.window === null)).toBe(true);
+    expect(noCategory.next[0]!.note).toBe("Add your preference category to the case to date this step.");
+  });
+
+  it("says a step running past its usual end is taking longer than most, and dates the steps after it from today", () => {
+    // Recruitment from a wage determination of Jul 1: most file 60 to 150 days on, by late November.
+    const recruiting: HomeCaseInput = { _id: "r", caseStatus: "recruitment", caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdFilingDate: "2026-01-01", pwdDeterminationDate: "2026-07-01" };
+    const h = home({ cases: [recruiting], plan: PLAN });
+    expect(h.nowLine).toBe("Most cases are past this step by November 2026, so yours is taking longer than most.");
+    // The PERM counted from today, Dec 9: DOL's 430 to 520 days.
+    expect(h.next[0]).toMatchObject({ label: "PERM", window: "February to May 2028", note: "Counted from today, since the step you're at usually ends by now" });
+  });
+
+  it("says the card follows the decision it comes after", () => {
+    expect(home({ plan: PLAN }).next[2]).toMatchObject({ label: "Green card", note: "When the I-485 is approved; the card follows by mail" });
+  });
+
+  it("says so when the figures couldn't be read", () => {
+    const h = home({ plan: null });
+    expect(h.next[0]).toMatchObject({ window: null, note: "The figures for this step couldn't be read just now." });
+  });
+
+  it("dates a waiting PERM with the case page's own estimate, and the steps after it from there", () => {
+    const today = "2026-10-30";
+    const permCase: HomeCaseInput = {
+      _id: "cperm",
+      caseStatus: "eta9089",
+      caseBasis: "employment",
+      ebCategory: "EB-2",
+      countryOfBirth: "IN",
+      eta9089FilingDate: "2026-01-15",
+      caseNumber: "G-100-26015-123456",
+      liveStatus: "ANALYST REVIEW",
+    };
+    const own = caseStepEstimate({
+      corpus: CORPUS,
+      caseStatus: "eta9089",
+      caseNumber: "G-100-26015-123456",
+      eta9089FilingDate: "2026-01-15",
+      liveStatus: "ANALYST REVIEW",
+      today,
+    });
+    if (own.step !== "perm" || own.perm.estimate?.kind !== "date") throw new Error("the fixture should date the PERM");
+    const est = own.perm.estimate;
+    const h = home({ cases: [permCase], corpus: CORPUS, plan: PLAN, today });
+    // The road's line under the PERM is the case page's, word for word.
+    expect(h.nowLine).toBe(roadEstimateLines(own, (d) => shortDate(d) ?? d).perm);
+    // The I-140 comes after the PERM's own window, its preparation and USCIS's time.
+    const plus = (d: string, n: number) => format(addDays(parseISO(d), n), "yyyy-MM-dd");
+    expect(h.next[0]!.label).toBe("I-140");
+    expect(h.next[0]!.window).toBe(monthWindow(plus(est.earliestDate ?? est.estimatedDate, 20 + 120), plus(est.latestDate ?? est.estimatedDate, 60 + 180)));
+  });
+
+  it("keeps a pending I-485's window on USCIS's posted time, the case page's rule", () => {
+    const pending: HomeCaseInput = { ...I140_CASE, caseStatus: "i485", greenCardPath: "adjustment", i140FilingDate: "2026-01-10", i140ApprovalDate: "2026-02-01", i485FilingDate: "2026-06-01" };
+    const h = home({ cases: [pending], plan: PLAN, stepFigures: STEP_FIGURES });
+    expect(h.nowLine).toBe("USCIS's posted time puts the decision between Dec 1, 2026 and Apr 1, 2027.");
+    expect(h.next[0]).toMatchObject({ label: "Green card", window: "December 2026 to April 2027" });
+  });
+
+  it("dates a consular case's interview from its consulate's scheduling", () => {
+    const consular: HomeCaseInput = {
+      ...I140_CASE,
+      caseStatus: "consular",
+      greenCardPath: "consular",
+      i140ApprovalDate: "2025-06-12",
+      nvcDocumentarilyCompleteDate: "2026-07-10",
+      consularPost: "mumbai",
+    };
+    const readings = [
+      { asOf: "2026-06-01", month: "2025-10" },
+      { asOf: "2026-09-01", month: "2025-12" },
+      { asOf: "2026-12-01", month: "2026-02" },
+    ];
+    const est = estimateScheduling(readings, "2026-07");
+    if (est.kind !== "estimate") throw new Error("the fixture should date the interview");
+    const h = home({ cases: [consular], plan: PLAN, consulate: { name: "Mumbai", readings, pausedSince: null } });
+    expect(h.nowLine).toBe(`NVC should schedule your interview ${monthWindow(est.reach.early, est.reach.late ?? est.reach.early)}, at the pace Mumbai has moved.`);
+    expect(consulateAsk(consular)).toEqual({ post: "mumbai", month: "2026-07", kind: "employment" });
+  });
+
+  it("gives the sample case no estimate: its dates aren't the person's", () => {
+    const sample = { ...I140_CASE, _id: "s", isSample: true };
+    const h = buildGreenCardHome({ cases: [sample], receipts: [], figures: {}, alerts: [], plan: PLAN, corpus: CORPUS, today: TODAY })!;
+    expect(h.sample).toBe(true);
+    expect(h.nowLine ?? null).toBeNull();
+    expect(h.next.every((s) => s.window === null)).toBe(true);
+  });
+});
+
+describe("the person's place in line", () => {
+  it("places a waiting PERM in DOL's line: the cases ahead and DOL's likely decision, as the case page counts them, dated", () => {
+    const today = "2026-10-30";
+    const permCase: HomeCaseInput = {
+      _id: "cperm",
+      caseStatus: "eta9089",
+      caseBasis: "employment",
+      eta9089FilingDate: "2026-01-15",
+      caseNumber: "G-100-26015-123456",
+      liveStatus: "ANALYST REVIEW",
+    };
+    const own = caseStepEstimate({ corpus: CORPUS, caseStatus: "eta9089", caseNumber: "G-100-26015-123456", eta9089FilingDate: "2026-01-15", liveStatus: "ANALYST REVIEW", today });
+    if (own.step !== "perm" || own.perm.casesAhead === null) throw new Error("the fixture should count the cases ahead");
+    const h = home({ cases: [permCase], corpus: CORPUS, today });
+    const place = h.places!.find((p) => p.key === "perm")!;
+    expect(place.title).toBe("DOL's PERM line");
+    expect(place.ahead).toEqual({ figure: formatInt(Math.round(own.perm.casesAhead)), words: "cases ahead of yours" });
+    expect(place.lines).toEqual([
+      roadEstimateLines(own, (d) => shortDate(d) ?? d).perm,
+      "Counted from our check of DOL's case records on Oct 28, 2026. DOL decides about 620 cases a day.",
+    ]);
+  });
+
+  it("says what to add when a PERM can't be placed, and says so when DOL's line couldn't be read", () => {
+    const noDate = home({ cases: [{ _id: "p", caseStatus: "eta9089", caseBasis: "employment" }], corpus: CORPUS });
+    expect(noDate.places!.find((p) => p.key === "perm")).toMatchObject({
+      ahead: null,
+      lines: ["Add your PERM's filing date or its DOL case number to the case, and this shows how many cases are ahead of yours."],
+    });
+    const unread = home({ cases: [{ _id: "p", caseStatus: "eta9089", caseBasis: "employment", eta9089FilingDate: "2026-01-15" }], corpus: null });
+    expect(unread.places!.find((p) => p.key === "perm")!.lines).toEqual(["DOL's line couldn't be read just now."]);
+  });
+
+  it("places a filed PERM's priority date in the green card line: the people ahead and when the bulletin should reach it", () => {
+    const line = { peopleAhead: { low: 41000, mid: 48000, high: 58000 }, perYear: 2800, fy: 2024 };
+    const h = home({ plan: PLAN, line });
+    const place = h.places!.find((p) => p.key === "line")!;
+    expect(place.title).toBe("The green card line, EB-2 India");
+    expect(place.ahead).toEqual({ figure: "41,000 to 58,000", words: "people ahead of your priority date, families counted" });
+    expect(place.lines).toEqual([
+      "At the cutoff's pace in the bulletins to December 2026, the Final Action date should reach your priority date in December 2028.",
+      "Counted from what USCIS and the State Department publish; the line got 2,800 green cards in fiscal 2024.",
+    ]);
+    expect(lineAsk(I140_CASE)).toEqual({ pd: "2025-09-01", category: "EB2", country: "india" });
+  });
+
+  it("says what to add to place the person in the green card line", () => {
+    const noCountry = home({ cases: [{ ...I140_CASE, countryOfBirth: undefined }], plan: PLAN });
+    expect(noCountry.places!.find((p) => p.key === "line")).toMatchObject({
+      ahead: null,
+      lines: ["Add your country of birth to the case, and this shows your place in the green card line."],
+    });
+    const recruiting = home({ cases: [{ _id: "r", caseStatus: "recruitment", caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdFilingDate: "2026-05-01", pwdDeterminationDate: "2026-10-01" }], plan: PLAN });
+    expect(recruiting.places!.find((p) => p.key === "line")!.lines).toEqual([
+      "Your priority date is the day your PERM is filed. Once that date is on your case, this shows your place in the green card line.",
+    ]);
+    expect(lineAsk({ ...I140_CASE, countryOfBirth: undefined })).toBeNull();
+  });
+});
+
+describe("each number against the usual for its form and step", () => {
+  const receipt = (r: string, form: string, field?: string, caseId = "c140"): HomeReceiptInput => ({ receipt: r, form, watch: null, caseId, field });
+
+  it("puts a PERM's days beside what DOL's newest decisions had waited, dated", () => {
+    const waiting = home({ cases: [{ _id: "p", caseStatus: "eta9089", caseBasis: "employment", caseNumber: "G-100-26015-000000", eta9089FilingDate: "2026-01-15" }], plan: PLAN });
+    expect(waiting.numbers[0]!.compare).toBe(
+      "328 days in, short of the 430 to 520 days that 8 in 10 of the PERM cases DOL decided on Dec 8, 2026 had waited.",
+    );
+    const certified = home({ cases: [{ ...I140_CASE, caseNumber: "G-100-25244-000000" }], plan: PLAN });
+    expect(certified.numbers[0]!.compare).toBe(
+      "Decided in 353 days, quicker than the 430 to 520 days that 8 in 10 of the PERM cases DOL decided on Dec 8, 2026 had waited.",
+    );
+  });
+
+  it("puts an I-485's days beside USCIS's posted time, from the case's own filing day", () => {
+    const pending: HomeCaseInput = { ...I140_CASE, caseStatus: "i485", i140FilingDate: "2026-01-10", i140ApprovalDate: "2026-02-01", i485FilingDate: "2026-06-01" };
+    const h = home({ cases: [pending], receipts: [receipt(EXAMPLE_RECEIPTS[3], "I-485", "i485ReceiptNumber")], stepFigures: STEP_FIGURES });
+    expect(h.numbers.find((n) => n.kind === "receipt")!.compare).toBe(
+      "191 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026).",
+    );
+  });
+
+  it("puts an I-140's days beside USCIS's posted time for its kind", () => {
+    const e21 = getI140ProcessingTime("EB-2")!.subtypes.find((s) => s.code === "E21")!;
+    const h = home({ receipts: [receipt(EXAMPLE_ONLINE_RECEIPT, "I-140", "i140ReceiptNumber")] });
+    expect(h.numbers.find((n) => n.kind === "receipt")!.compare).toBe(
+      `85 days in, ${85 <= e21.months80 * 30.44 ? "inside" : "past"} the ${e21.months80} months within which USCIS decides 8 in 10 I-140s like yours (${e21.label.toLowerCase()}; its posted time, read ${longDate(PROCESSING_TIMES_AS_OF)}).`,
+    );
+  });
+
+  it("counts a followed receipt's days from its block's received days", () => {
+    const figures: Record<string, ReceiptFigures> = {
+      [EXAMPLE_RECEIPTS[3]]: {
+        receipt: EXAMPLE_RECEIPTS[3],
+        form: "I-485",
+        seen: null,
+        reached: null,
+        block: { block: "IOE00000", asOf: TODAY, every: true, received: { from: "2026-03-02", to: "2026-03-04" }, mix: { total: 0, groups: [], waiting: [] }, line: "" },
+      },
+    };
+    const h = buildGreenCardHome({ cases: [], receipts: [receipt(EXAMPLE_RECEIPTS[3], "I-485", undefined, "")], figures, alerts: [], stepFigures: STEP_FIGURES, today: TODAY })!;
+    expect(h.numbers[0]!.compare).toBe(
+      "280 to 282 days in, inside the 6 to 10 months within which USCIS decides 8 in 10 employment-based I-485s (its posted time, Nov 20, 2026).",
+    );
+  });
+
+  it("says nothing it can't place: a form with no usual time here, or a number with no day to count from", () => {
+    const h = buildGreenCardHome({ cases: [], receipts: [receipt(EXAMPLE_RECEIPTS[2], "I-130", undefined, ""), receipt(EXAMPLE_RECEIPTS[3], "I-485", undefined, "")], figures: {}, alerts: [], stepFigures: STEP_FIGURES, today: TODAY })!;
+    expect(h.numbers.map((n) => n.compare ?? null)).toEqual([null, null]);
+  });
+});
+
+/** USCIS's posted time for the I-485, 6 to 10 months, posted Nov 20. */
+const STEP_FIGURES: StepFiguresPayload = {
+  steps: {
+    i485: { official: { min: 6, max: 10, postedOn: "2026-11-20", where: "field offices" }, measured: null, community: null },
+    ead: { official: null, measured: null, community: null },
+  },
+  unreadable: [],
+};
+
+/** A corpus rich enough to date a PERM filed in January 2026 (the caseStepEstimate tests' own). */
+const CORPUS: AppCaseCorpus = {
+  backlog: [
+    { month: "2025-06", total: 14000, pending: 200, decided: 13800, decidedPct: 0.99, analystReview: 150 },
+    { month: "2025-12", total: 18000, pending: 9000, decided: 9000, decidedPct: 0.5, analystReview: 8000 },
+    { month: "2026-01", total: 17000, pending: 14000, decided: 3000, decidedPct: 0.18, analystReview: 13000 },
+    { month: "2026-02", total: 16000, pending: 15000, decided: 1000, decidedPct: 0.06, analystReview: 14000 },
+  ],
+  estimator: {
+    frontier: { analystQueueMonth: "2025-12", officialAvgDays: 336, asOf: "2026-10-28" },
+    cohorts: [],
+    frontierHistory: [],
+    frontierAdvance: { rate: 1, fromMonth: "2025-06", toMonth: "2025-12", pointsUsed: 6, slowest: 0.5, fastest: 1.5 },
+    disclosure: null,
+  },
+  decisionPace: { pace: 620, fast: 780, slow: 480, weekdayMean: 790, weekendMean: 210, weekdaysUsed: 20, daysUsed: 28 },
+  sweepFinishedOn: "2026-10-28",
+  stragglers: null,
+  rangeCoverage: null,
+  rfiClock: null,
+  byDay: null,
+  stageStats: null,
+  pwdDay: null,
+};

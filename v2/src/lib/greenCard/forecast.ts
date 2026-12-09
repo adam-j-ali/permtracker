@@ -1,0 +1,616 @@
+import { roadEstimateLines, roadStepLines, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
+import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
+import { officialWindow, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { canonicalStatus } from "@/lib/caseStatusVocabulary";
+import { estimateScheduling, ivKindOf, type SchedulingReading } from "@/lib/consular/interviewEstimate";
+import type { IvCategory } from "@/lib/consular/scheduling";
+import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
+import { lineName } from "@/lib/bulletinLines";
+import { formatInt } from "@/lib/format";
+import {
+  addBusinessDays,
+  buildPlan,
+  bulletinLineOf,
+  casePriorityDate,
+  caseRoadOf,
+  CONSULAR_DETAILS_OPEN,
+  greenCardPathOf,
+  isFamilyBased,
+  MILESTONE_ORDER,
+  type DayRange,
+  type GreenCardFields,
+  type Milestone,
+  type Plan,
+  type PlanFigures,
+  type QueueDating,
+} from "@/lib/perm";
+import { parseCaseNumber } from "@/lib/permCaseNumber";
+import type { PlanAnswer, PlanCategory, PlanCountry, PlanQuery } from "@/lib/planQuery";
+import { getI140ProcessingTime, getPremiumBusinessDays, PROCESSING_TIMES_AS_OF, type I140Category } from "@/lib/processing-times/i140ProcessingTimes";
+import { windowText } from "@/lib/reportedSummary";
+import { longDate, monthYear, shortDate } from "@convex/lib/months";
+import { daysBetween } from "@convex/lib/time";
+
+import type { HomeCaseInput } from "./build";
+import { compareLine, monthsInDays, monthWindow, type HomeNextStep, type HomePlace, type UsualTime } from "./home";
+
+/**
+ * "Your green card", dated: when the step the person is at should end, a window for each step ahead, their place in the
+ * lines ahead of them and where each of their numbers sits against the usual for its form. Every figure comes from an
+ * engine the site already prints, read against the account's own case:
+ *
+ * - the PERM decision and the wage determination: the case page's own estimate (`caseStepEstimate` on the corpus), so the
+ *   home and the case page name one day;
+ * - every other step: the green card planner (`buildPlan`, /tools/green-card-timeline) from the case's own dates, its
+ *   filed PERM or wage request dated by that same estimate, the bulletin by its cutoff's measured pace;
+ * - a pending I-485: USCIS's posted time from its filing (`officialWindow`, the case page's road line);
+ * - the consulate: the post's scheduling pace (`estimateScheduling`, the case page's interview card);
+ * - the people ahead of a priority date: the green card line's model (`estimateLine`, through /api/plan).
+ *
+ * A step that can't be dated from what the case holds says what to add, or why there's no date; never a made-up range.
+ * Pure, so the tests read it directly.
+ */
+
+/** The planner's figures (getPlanReading, with the bulletin backtest folded in) and the day each DOL span was read. */
+export interface HomePlanFigures {
+  figures: PlanFigures;
+  asOf: { pwd?: string | null; perm?: string | null; ap?: string | null };
+}
+
+/** A consulate's scheduling for the case's kind (useConsularScheduling), when the case keeps its post. */
+export interface HomeConsulate {
+  name: string;
+  readings: readonly SchedulingReading[];
+  pausedSince: string | null;
+}
+
+/** HomeCaseInput carries every field of the saved case; these are the ones read here. */
+type CaseFields = GreenCardFields & CaseStepCase & { _id: string; i140PremiumProcessing?: boolean | null; consularPost?: string | null };
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const dateIn = (c: HomeCaseInput, field: string): string | null => {
+  const v = c[field];
+  return typeof v === "string" && ISO.test(v) ? v : null;
+};
+const firstDate = (c: HomeCaseInput, fields: readonly string[]): string | null => {
+  for (const f of fields) {
+    const d = dateIn(c, f);
+    if (d) return d;
+  }
+  return null;
+};
+const dayWords = (iso: string) => shortDate(iso) ?? iso;
+const fieldsOf = (c: HomeCaseInput) => c as unknown as CaseFields;
+
+/** The planner plans the PERM categories it has figures for: EB-2 and EB-3's professionals and skilled workers. */
+function planCategoryOf(c: CaseFields): PlanCategory | null {
+  if (c.ebCategory) return c.ebCategory === "EB-2" ? "EB2" : c.ebCategory === "EB-3-professional" || c.ebCategory === "EB-3-skilled" ? "EB3" : null;
+  return c.i140Category === "EB-2" ? "EB2" : c.i140Category === "EB-3" ? "EB3" : null;
+}
+
+/** The milestones the planner reads, by the case field that dates each. */
+const MILESTONE_FIELDS: Record<Exclude<Milestone, "greenCard">, readonly string[]> = {
+  pwdFiled: ["pwdFilingDate"],
+  pwdIssued: ["pwdDeterminationDate"],
+  permFiled: ["eta9089FilingDate"],
+  permCertified: ["eta9089CertificationDate"],
+  i140Filed: ["i140FilingDate", "i140ReceiptDate"],
+  i140Approved: ["i140ApprovalDate"],
+  i485Filed: ["i485FilingDate", "i485ReceiptDate"],
+};
+
+/** The milestone each road step ends at. */
+const STEP_END: Partial<Record<CaseRoadStepId, Milestone>> = {
+  pwd: "pwdIssued",
+  recruitment: "permFiled",
+  perm: "permCertified",
+  i140: "i140Approved",
+  visa: "i485Filed",
+  i485: "greenCard",
+  consular: "greenCard",
+  card: "greenCard",
+};
+
+/** How the step the person is at ends, in the line under it on the road. */
+const END_WORD: Partial<Record<CaseRoadStepId, string>> = {
+  pwd: "determined",
+  recruitment: "filed with DOL",
+  perm: "decided",
+  i140: "decided",
+  i485: "decided",
+  consular: "issued",
+};
+
+const idx = (m: Milestone) => MILESTONE_ORDER.indexOf(m);
+
+/** The case's own estimate turned into the planner's queue dating: the same days, so both say one thing. */
+function datingOf(dol: CaseStepResult, perDay: number | null): { perm: QueueDating | null; pwd: QueueDating | null } {
+  if (dol.step === "perm") {
+    const e = dol.perm.estimate;
+    if (e?.kind !== "date" || dol.perm.casesAhead === null || perDay === null) return { perm: null, pwd: null };
+    return {
+      perm: { low: e.earliestDate ?? e.estimatedDate, mid: e.estimatedDate, high: e.latestDate ?? e.estimatedDate, casesAhead: Math.round(dol.perm.casesAhead), perDay: Math.round(perDay) },
+      pwd: null,
+    };
+  }
+  if (dol.step === "pwd") {
+    const p = dol.pwd;
+    return { perm: null, pwd: { low: p.earliest, mid: p.date, high: p.latest, casesAhead: Math.round(p.requestsAhead), perDay: Math.round(p.pace) } };
+  }
+  return { perm: null, pwd: null };
+}
+
+/** The milestone the road's step now has reached: every one before it has happened, dated or not. */
+function reachedOf(now: CaseRoadStepId | null, known: Partial<Record<Milestone, string>>): Milestone | undefined {
+  switch (now) {
+    case "pwd":
+      return known.pwdFiled ? "pwdFiled" : undefined;
+    case "recruitment":
+      return "pwdIssued";
+    case "perm":
+      return "permFiled";
+    case "i140":
+      return known.i140Filed ? "i140Filed" : "permCertified";
+    case "visa":
+      return "i140Approved";
+    case "i485":
+    case "consular":
+      return known.i485Filed ? "i485Filed" : "i140Approved";
+    case "card":
+      return "greenCard";
+    default:
+      return undefined;
+  }
+}
+
+/** The case's own plan, or why there isn't one. */
+type PlanRun =
+  | { kind: "plan"; plan: Plan; known: Partial<Record<Milestone, string>>; category: PlanCategory | null; country: PlanCountry | null; premium: boolean }
+  | { kind: "none"; note: string | null };
+
+function runPlan(
+  main: HomeCaseInput,
+  now: CaseRoadStepId | null,
+  plan: HomePlanFigures | null | undefined,
+  dol: CaseStepResult,
+  /** DOL's measured PERM decisions a day (the corpus's), the pace the case page's estimate runs at. */
+  perDay: number | null,
+  today: string,
+  /** A step running past its usual end is counted as ending today, so the steps after it start from now. */
+  reachedToday?: Milestone,
+): PlanRun {
+  if (plan === undefined) return { kind: "none", note: null };
+  const f = fieldsOf(main);
+  // The planner walks the PERM road; a self-petition or a family case is dated only where its own figures exist.
+  if (isFamilyBased(f) || caseRoadOf(f) !== "perm") return { kind: "none", note: "No estimate for this step here yet." };
+  if (plan === null) return { kind: "none", note: "The figures for this step couldn't be read just now." };
+  const known: Partial<Record<Milestone, string>> = {};
+  for (const [m, fields] of Object.entries(MILESTONE_FIELDS) as [Milestone, readonly string[]][]) {
+    const d = firstDate(main, fields);
+    if (d) known[m] = d;
+  }
+  if (Object.keys(known).length === 0) return { kind: "none", note: "Add the dates your case has, and each step is dated from them." };
+  const category = planCategoryOf(f);
+  const country = (bulletinLineOf(f)?.country ?? null) as PlanCountry | null;
+  const premium = f.i140PremiumProcessing === true;
+  const dating = datingOf(dol, perDay);
+  const built = buildPlan(
+    {
+      known,
+      startOn: today,
+      category: category ?? "EB2",
+      country: country ?? "worldwide",
+      premium,
+      route: greenCardPathOf(f) === "consular" ? "cp" : "aos",
+      fees: { petitioner: "regular", adults: 1 },
+      today,
+      reached: reachedToday ?? reachedOf(now, known),
+    },
+    { ...plan.figures, permByQueue: dating.perm, pwdByQueue: dating.pwd },
+  );
+  if (built.problems.length > 0) return { kind: "none", note: "Two of the case's dates can't go together. Fix them, and each step is dated." };
+  return { kind: "plan", plan: built, known, category, country, premium };
+}
+
+/** One step's window and what it rests on, or why there's none. */
+interface Dated {
+  window: DayRange | null;
+  note: string | null;
+}
+
+/** What the card's window is: the decision it follows. */
+const CARD_NOTE = {
+  aos: "When the I-485 is approved; the card follows by mail",
+  cp: "When the visa is issued; the card follows by mail once you enter the US",
+} as const;
+
+const NO_CATEGORY = "Add your preference category to the case to date this step.";
+const OTHER_CATEGORY = "No estimate for this category here yet.";
+const NO_COUNTRY = "Add your country of birth to the case to date this step.";
+const PERM_UNDATED = "Waits on DOL's decision on your PERM, which has no date yet.";
+
+/** When a road step should end, by the planner, with the case's own gaps named. */
+function planDated(id: CaseRoadStepId, run: PlanRun, main: HomeCaseInput, dol: CaseStepResult): Dated {
+  if (run.kind === "none") return { window: null, note: run.note };
+  const end = STEP_END[id];
+  if (!end) return { window: null, note: "No estimate for this step here yet." };
+  const { plan, known, category, country, premium } = run;
+  const at = idx(end);
+  const hasCategory = !!(fieldsOf(main).ebCategory || fieldsOf(main).i140Category);
+  const needsCategory = (at >= idx("i140Approved") && !known.i140Approved && !premium) || (at >= idx("i485Filed") && !known.i485Filed);
+  if (category === null && needsCategory) return { window: null, note: hasCategory ? OTHER_CATEGORY : NO_CATEGORY };
+  if (country === null && at >= idx("i485Filed") && !known.i485Filed) return { window: null, note: NO_COUNTRY };
+  // The case page's estimate couldn't date the PERM: nothing after it is dated either.
+  if (dol.step === "perm" && dol.perm.estimate?.kind !== "date" && !known.permCertified && at >= idx("permCertified")) {
+    return { window: null, note: PERM_UNDATED };
+  }
+  const stage = id === "card" ? (plan.route === "cp" ? "consular" : "i485") : id === "visa" ? "visa" : id;
+  const step = plan.steps.find((s) => s.key === stage);
+  if (!step) return { window: null, note: "No estimate for this step here yet." };
+  return { window: step.end, note: step.basis || null };
+}
+
+const asWindow = (d: Dated): string | null => (d.window ? monthWindow(d.window.low, d.window.high) : null);
+
+/** The consulate's scheduling, in the line under the step. */
+function consulateLine(consulate: HomeConsulate, month: string): string | null {
+  const e = estimateScheduling(consulate.readings, month);
+  const paused = consulate.pausedSince ? ` Interviews there have been paused since ${dayWords(consulate.pausedSince)}.` : "";
+  switch (e.kind) {
+    case "estimate":
+      return `NVC should schedule your interview ${monthWindow(e.reach.early, e.reach.late ?? e.reach.early)}, at the pace ${consulate.name} has moved.${paused}`;
+    case "now":
+      return `${consulate.name} is scheduling cases complete in ${monthYear(e.scheduling) ?? e.scheduling}, yours among them.${paused}`;
+    case "current":
+      return `${consulate.name} is scheduling cases as they're completed.${paused}`;
+    case "stalled":
+      return `${consulate.name}'s scheduling hasn't moved in ${e.sinceMonths} months, so no date can be given.${paused}`;
+    case "beyond":
+      return `At ${consulate.name}'s pace, NVC wouldn't reach your month for over ten years.${paused}`;
+    default:
+      return null;
+  }
+}
+
+/** The consulate and the month a consular case became documentarily complete, when the case keeps both. */
+export function consulateAsk(c: HomeCaseInput): { post: string; month: string; kind: IvCategory } | null {
+  const f = fieldsOf(c);
+  const post = CONSULAR_DETAILS_OPEN ? f.consularPost : null;
+  const complete = dateIn(c, "nvcDocumentarilyCompleteDate");
+  if (greenCardPathOf(f) !== "consular" || !post || !complete) return null;
+  return { post, month: complete.slice(0, 7), kind: ivKindOf(f) };
+}
+
+/** The line a case's priority date stands in, as /api/plan asks it: the planner's categories, a priority date and a country. */
+export function lineAsk(c: HomeCaseInput): NonNullable<PlanQuery["line"]> | null {
+  const f = fieldsOf(c);
+  if (isFamilyBased(f) || caseRoadOf(f) !== "perm") return null;
+  const pd = casePriorityDate(f)?.date;
+  const category = planCategoryOf(f);
+  const country = bulletinLineOf(f)?.country;
+  if (!pd || !category || !country) return null;
+  return { pd, category, country: country as PlanCountry };
+}
+
+export interface ForecastInput {
+  main: HomeCaseInput;
+  road: readonly RoadViewStep[];
+  /** The case page's estimate corpus: undefined when not given (nothing said), null when it couldn't be read. */
+  corpus?: AppCaseCorpus | null;
+  plan?: HomePlanFigures | null;
+  stepFigures: StepFiguresPayload | null;
+  line?: PlanAnswer["line"] | null;
+  consulate?: HomeConsulate | null;
+  today: string;
+}
+
+export interface Forecast {
+  nowLine: string | null;
+  next: HomeNextStep[];
+  places: HomePlace[];
+}
+
+export function homeForecast(input: ForecastInput): Forecast {
+  const { main, road, stepFigures, today } = input;
+  const now = road.find((s) => s.state === "now") ?? null;
+  const nowId = now?.id ?? null;
+  const dol: CaseStepResult = input.corpus === undefined ? { step: null } : caseStepEstimate(caseStepInputOf(fieldsOf(main), input.corpus, today));
+  const perDay = input.corpus?.decisionPace?.pace ?? null;
+  let run = runPlan(main, nowId, input.plan, dol, perDay, today);
+  const pendingI485 = stepFigures ? officialWindow("i485", stepFigures, main as EstimateCaseDates) : null;
+  const consulate = input.consulate ?? null;
+  const ask = consulateAsk(main);
+
+  // The step the person is at: the case page's own line where it has one, else the planner's window for its end.
+  const caseLines = { ...roadEstimateLines(dol, dayWords), ...roadStepLines(stepFigures, main as EstimateCaseDates, dayWords) };
+  let nowLine: string | null = null;
+  let fromToday = false;
+  if (nowId && caseLines[nowId]) nowLine = caseLines[nowId]!;
+  else if (nowId === "consular" && consulate && ask) nowLine = consulateLine(consulate, ask.month);
+  // A step the case page's estimate couldn't date (an RFI, an appeal) gets no window of the planner's either.
+  if (!nowLine && nowId && dol.step !== nowId) {
+    const d = planDated(nowId, run, main, dol);
+    const w = asWindow(d);
+    const end = STEP_END[nowId];
+    if (nowId === "visa") {
+      if (run.kind === "plan" && run.plan.current && d.note !== NO_COUNTRY && d.note !== NO_CATEGORY) nowLine = "Your priority date is current in the newest bulletin.";
+      else if (w) nowLine = `Likely current ${w}.`;
+    } else if (d.window && d.window.high < today && end && run.kind === "plan") {
+      // Past the step's usual end: said as that, and the steps after it start from today, the planner's own rule for
+      // the step a case stands at.
+      nowLine = `Most cases are past this step by ${monthYear(d.window.high.slice(0, 7)) ?? d.window.high}, so yours is taking longer than most.`;
+      run = runPlan(main, nowId, input.plan, dol, perDay, today, end);
+      fromToday = true;
+    } else if (w && END_WORD[nowId]) nowLine = `Likely ${END_WORD[nowId]} ${w}.`;
+  }
+
+  // Every step ahead, the first three: a pending I-485's card comes on USCIS's posted time, the case page's rule.
+  const next = road
+    .filter((s) => s.state === "ahead")
+    .slice(0, 3)
+    .map((s, i): HomeNextStep => {
+      if (s.id === "card" && pendingI485 && nowId === "i485") {
+        return { label: s.name, window: monthWindow(pendingI485.from, pendingI485.to), note: "USCIS's posted time, counted from your filing" };
+      }
+      const d = planDated(s.id, run, main, dol);
+      const note = d.window && s.id === "card" ? CARD_NOTE[run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos"] : d.note;
+      return { label: s.name, window: asWindow(d), note: i === 0 && fromToday && d.window ? "Counted from today, since the step you're at usually ends by now" : note };
+    });
+
+  return { nowLine, next, places: placesFor(input, dol, run, nowId) };
+}
+
+const LINE_HREF = "/tools/green-card-line";
+
+/** The person's place in DOL's line for the step they're at, and in the green card line once a priority date can be. */
+function placesFor(input: ForecastInput, dol: CaseStepResult, run: PlanRun, nowId: CaseRoadStepId | null): HomePlace[] {
+  const { main, road, corpus } = input;
+  const out: HomePlace[] = [];
+  const caseHref = `/cases/${main._id}`;
+  const lines = roadEstimateLines(dol, dayWords);
+
+  if (nowId === "perm" && corpus !== undefined) {
+    const place: HomePlace = { key: "perm", title: "DOL's PERM line", ahead: null, lines: [], href: caseHref };
+    if (corpus === null) place.lines = ["DOL's line couldn't be read just now."];
+    else if (dol.step === "perm" && dol.perm.estimate?.kind === "date") {
+      const ahead = dol.perm.casesAhead;
+      const pace = corpus.decisionPace?.pace ?? null;
+      if (ahead !== null) place.ahead = { figure: formatInt(Math.round(ahead)), words: "cases ahead of yours" };
+      const checked = corpus.sweepFinishedOn ? ` on ${dayWords(corpus.sweepFinishedOn)}` : "";
+      place.lines = [lines.perm!, `Counted from our check of DOL's case records${checked}.${pace ? ` DOL decides about ${formatInt(Math.round(pace))} cases a day.` : ""}`];
+      const live = dol.liveStatus ? canonicalStatus(dol.liveStatus) : null;
+      if (live === "ANALYST REVIEW" && dol.perm.lineAhead && dol.perm.lineAhead.length > 0) {
+        place.months = dol.perm.lineAhead;
+        place.perDay = pace;
+      }
+    } else if (dol.step === "perm" && dol.perm.estimate?.kind === "no-date") place.lines = [dol.perm.estimate.note];
+    else place.lines = ["Add your PERM's filing date or its DOL case number to the case, and this shows how many cases are ahead of yours."];
+    out.push(place);
+  }
+
+  if (nowId === "pwd" && corpus !== undefined) {
+    const place: HomePlace = { key: "pwd", title: "DOL's wage request line", ahead: null, lines: [], href: caseHref };
+    if (corpus === null) place.lines = ["DOL's line couldn't be read just now."];
+    else if (dol.step === "pwd") {
+      const checked = corpus.pwdDay?.queue.asOf ? ` on ${dayWords(corpus.pwdDay.queue.asOf)}` : "";
+      place.ahead = { figure: formatInt(Math.round(dol.pwd.requestsAhead)), words: "wage requests filed before yours, still in line" };
+      place.lines = [lines.pwd!, `Counted from our check of DOL's records${checked}. DOL finishes about ${formatInt(Math.round(dol.pwd.pace))} a working day.`];
+    } else place.lines = ["Add your wage request's filing date or its DOL case number to the case, and this shows how many requests are ahead of yours."];
+    out.push(place);
+  }
+
+  const visa = road.find((s) => s.id === "visa");
+  const f = fieldsOf(main);
+  if (visa && visa.state !== "done" && input.plan !== undefined && !isFamilyBased(f) && caseRoadOf(f) === "perm") out.push(linePlace(input, run));
+  return out;
+}
+
+/** The green card line: the people ahead of the case's priority date and when the bulletin should reach it. */
+function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
+  const f = fieldsOf(input.main);
+  const place: HomePlace = { key: "line", title: "The green card line", ahead: null, lines: [], href: LINE_HREF };
+  const pd = casePriorityDate(f);
+  const bl = bulletinLineOf(f);
+  if (!pd) {
+    place.lines = ["Your priority date is the day your PERM is filed. Once that date is on your case, this shows your place in the green card line."];
+    return place;
+  }
+  if (!chargeable(f)) {
+    place.lines = ["Add your country of birth to the case, and this shows your place in the green card line."];
+    return place;
+  }
+  if (!bl) {
+    place.lines = ["Add your preference category to the case, and this shows your place in the green card line."];
+    return place;
+  }
+  place.title = `The green card line, ${lineName(bl.category, bl.country)}`;
+  if (input.plan === null) {
+    place.lines = ["The green card line couldn't be read just now."];
+    return place;
+  }
+  if (run.kind !== "plan") {
+    place.lines = [run.note ?? "No estimate for this line here yet."];
+    return place;
+  }
+  if (run.category === null) {
+    place.lines = ["This line isn't counted here yet. The visa bulletin page shows its cutoff."];
+    place.href = "/visa-bulletin";
+    return place;
+  }
+  const { plan } = run;
+  const month = monthYear(input.plan?.figures.bulletinMonth ?? null);
+  const reach = plan.bulletin.reach;
+  if (plan.current) place.lines.push(`Your priority date is current${month ? ` in the ${month} visa bulletin` : ""}.`);
+  else if (reach) {
+    const w = monthWindow(reach.low, reach.high);
+    place.lines.push(`At the cutoff's pace in the bulletins to ${month}, the Final Action date should reach your priority date ${w.includes(" to ") ? "from" : "in"} ${w}.`);
+  } else {
+    const cell = input.plan?.figures.pace[`${run.category}|${run.country}`];
+    place.lines.push(
+      cell?.latest.kind === "unavailable"
+        ? `The ${month} bulletin has no visa numbers for this line, so no date can be given.`
+        : `The cutoff hasn't moved enough in the bulletins to ${month} to give a date.`,
+    );
+  }
+  const people = input.line;
+  if (people && !plan.current) {
+    const { low, high } = people.peopleAhead;
+    place.ahead = { figure: low === high ? formatInt(low) : `${formatInt(low)} to ${formatInt(high)}`, words: "people ahead of your priority date, families counted" };
+    place.lines.push(`Counted from what USCIS and the State Department publish; the line got ${formatInt(people.perYear)} green cards in fiscal ${people.fy}.`);
+  }
+  return place;
+}
+
+const chargeable = (f: CaseFields) => !!(f.chargeabilityCountry || f.countryOfBirth);
+
+// ============================================================================
+// EACH NUMBER AGAINST THE USUAL
+// ============================================================================
+
+/** A receipt field's dates on its case: the day it was filed and the day it was decided. */
+const RECEIPT_DATES: Record<string, { filed: readonly string[]; decided: readonly string[] }> = {
+  i130ReceiptNumber: { filed: ["i130FilingDate", "i130ReceiptDate"], decided: ["i130ApprovalDate", "i130DenialDate"] },
+  i140ReceiptNumber: { filed: ["i140FilingDate", "i140ReceiptDate"], decided: ["i140ApprovalDate", "i140DenialDate"] },
+  i485ReceiptNumber: { filed: ["i485FilingDate", "i485ReceiptDate"], decided: ["i485ApprovalDate", "i485DenialDate"] },
+  eadReceiptNumber: { filed: ["eadFilingDate"], decided: ["eadApprovalDate"] },
+  apReceiptNumber: { filed: ["apFilingDate"], decided: ["apApprovalDate"] },
+};
+
+/** The I-140's kind as USCIS posts its time, by the case's category: its subtype code and the category it sits in. */
+const I140_KIND: Record<string, { category: Exclude<I140Category, "">; code?: string }> = {
+  "EB-1A": { category: "EB-1", code: "E11" },
+  "EB-1B": { category: "EB-1", code: "E12" },
+  "EB-1C": { category: "EB-1", code: "E13" },
+  "EB-2": { category: "EB-2", code: "E21" },
+  "EB-2-NIW": { category: "EB-2-NIW", code: "NIW" },
+  "EB-3-professional": { category: "EB-3", code: "E31" },
+  "EB-3-skilled": { category: "EB-3", code: "E31" },
+  "EB-3-other": { category: "EB-3", code: "EW3" },
+};
+/** The older, coarser category: its kind is known only for EB-2 and the waiver; EB-1 and EB-3 keep their range. */
+const LEGACY_I140_KIND: Record<string, { category: Exclude<I140Category, "">; code?: string }> = {
+  "EB-1": { category: "EB-1" },
+  "EB-2": { category: "EB-2", code: "E21" },
+  "EB-2-NIW": { category: "EB-2-NIW", code: "NIW" },
+  "EB-3": { category: "EB-3" },
+};
+
+const monthsText = (low: number, high: number) => (low === high ? `${high} ${high === 1 ? "month" : "months"}` : `${low} to ${high} months`);
+
+/** USCIS's posted time for an I-140 like the case's: its kind's 80% figure, premium processing's days when paid. */
+function i140Usual(c: CaseFields | null, filed: string | null): UsualTime | null {
+  const kind = (c?.ebCategory && I140_KIND[c.ebCategory]) || (c?.i140Category && LEGACY_I140_KIND[c.i140Category]) || null;
+  if (!kind) return null;
+  const range = getI140ProcessingTime(kind.category);
+  if (!range) return null;
+  const read = longDate(PROCESSING_TIMES_AS_OF) ?? PROCESSING_TIMES_AS_OF;
+  if (c?.i140PremiumProcessing === true) {
+    const days = getPremiumBusinessDays(kind.category);
+    if (!days || !filed) return null;
+    return { kind: "within", limitDays: daysBetween(filed, addBusinessDays(filed, days)), text: `${days} business days`, of: "within which premium processing has USCIS act on an I-140" };
+  }
+  const sub = kind.code ? range.subtypes.find((s) => s.code === kind.code) : undefined;
+  if (sub) {
+    return { kind: "within", limitDays: monthsInDays(sub.months80), text: monthsText(sub.months80, sub.months80), of: `within which USCIS decides 8 in 10 I-140s like yours (${sub.label.toLowerCase()}; its posted time, read ${read})` };
+  }
+  return {
+    kind: "within",
+    limitDays: monthsInDays(range.highMonths),
+    text: monthsText(range.lowMonths, range.highMonths),
+    of: `within which USCIS decides 8 in 10 ${kind.category} I-140s, by kind (its posted time, read ${read})`,
+  };
+}
+
+/** USCIS's posted time for the I-485 or the work permit (the case page's figures), else the middle half people reported. */
+function postedUsual(step: "i485" | "ead", figures: StepFiguresPayload | null): UsualTime | null {
+  const set = figures?.steps[step];
+  if (!set) return null;
+  const words = step === "i485" ? "employment-based I-485s" : "work permits for a pending I-485";
+  const o = set.official;
+  if (o) {
+    return { kind: "within", limitDays: monthsInDays(o.max), text: monthsText(o.min, o.max), of: `within which USCIS decides 8 in 10 ${words} (its posted time, ${dayWords(o.postedOn)})` };
+  }
+  const r = set.community;
+  if (r && r.p25 !== null && r.p75 !== null) {
+    return { kind: "range", low: r.p25, high: r.p75, of: `that the middle half of the ${formatInt(r.n)} cases people reported in ${windowText(r.windowDays)} took` };
+  }
+  return null;
+}
+
+/** The usual for a DOL step: how long the cases DOL decided on its last working day had waited, 8 in 10 of them. */
+function dolUsual(step: "perm" | "pwd", plan: HomePlanFigures | null | undefined): UsualTime | null {
+  const span = plan?.figures.spans[step];
+  const asOf = plan?.asOf[step];
+  if (!span || !asOf) return null;
+  const what = step === "perm" ? "PERM cases DOL decided" : "wage requests DOL determined";
+  return { kind: "range", low: span.low, high: span.high, of: `that 8 in 10 of the ${what} on ${dayWords(asOf)} had waited` };
+}
+
+/** A number's own days: from its filing to its decision, or to today while it waits. */
+function ownDays(filed: [string, string] | null, decided: string | null, today: string): { days: [number, number]; decided: boolean } | null {
+  if (!filed) return null;
+  const [from, to] = filed;
+  const end = decided ?? today;
+  const days: [number, number] = [daysBetween(to, end), daysBetween(from, end)];
+  if (!days.every((d) => Number.isFinite(d) && d >= 0)) return null;
+  return { days, decided: decided !== null };
+}
+
+export interface CompareContext {
+  plan?: HomePlanFigures | null;
+  stepFigures: StepFiguresPayload | null;
+  today: string;
+}
+
+/** A DOL case number's line: a PERM or a wage request, from its case's dates (the number's own filing day otherwise). */
+export function caseCompare(c: HomeCaseInput, step: "perm" | "pwd", ctx: CompareContext): string | null {
+  const usual = dolUsual(step, ctx.plan);
+  if (!usual) return null;
+  const number = step === "perm" ? (c.caseNumber ?? null) : (c.pwdCaseNumber ?? null);
+  const filed = dateIn(c, step === "perm" ? "eta9089FilingDate" : "pwdFilingDate") ?? (number ? (parseCaseNumber(number)?.filingDate ?? null) : null);
+  const decided = step === "perm" ? firstDate(c, ["eta9089CertificationDate", "eta9089DenialDate"]) : dateIn(c, "pwdDeterminationDate");
+  // DOL's final word with no decision day on the case: its days can't be counted.
+  if (step === "perm" && !decided && c.liveStatus && /certified|denied|withdrawn/i.test(c.liveStatus)) return null;
+  const own = ownDays(filed ? [filed, filed] : null, decided, ctx.today);
+  return own ? compareLine(own, usual) : null;
+}
+
+/**
+ * A receipt's line: its days from its case's dates when a saved case holds it, else from its receipt block's received
+ * days while it waits; against USCIS's posted time for its form. Nothing for a form with no usual time here.
+ */
+export function receiptCompare(
+  r: { form: string; field?: string; caseCase?: HomeCaseInput | null },
+  received: { from: string; to: string } | null,
+  decidedNow: boolean,
+  ctx: CompareContext,
+): string | null {
+  const c = r.caseCase ?? null;
+  const dates = r.field ? RECEIPT_DATES[r.field] : undefined;
+  const filedOnCase = c && dates ? firstDate(c, dates.filed) : null;
+  const decidedOnCase = c && dates ? firstDate(c, dates.decided) : null;
+  const filed: [string, string] | null = filedOnCase ? [filedOnCase, filedOnCase] : received ? [received.from, received.to] : null;
+  // Decided, with no decision day on its case: its days can't be counted.
+  if (decidedNow && !decidedOnCase) return null;
+  const usual =
+    r.form === "I-485"
+      ? postedUsual("i485", ctx.stepFigures)
+      : r.form === "I-765"
+        ? postedUsual("ead", ctx.stepFigures)
+        : r.form === "I-140"
+          ? i140Usual(c ? fieldsOf(c) : null, filedOnCase)
+          : r.form === "I-131"
+            ? apUsual(ctx.plan)
+            : null;
+  if (!usual) return null;
+  const own = ownDays(filed, decidedOnCase, ctx.today);
+  return own ? compareLine(own, usual) : null;
+}
+
+/** The travel document: USCIS's quarterly medians over the last four quarters (the planner's own span), dated by quarter. */
+function apUsual(plan: HomePlanFigures | null | undefined): UsualTime | null {
+  const span = plan?.figures.spans.ap;
+  const quarter = plan?.asOf.ap;
+  if (!span || !quarter) return null;
+  return { kind: "range", low: span.low, high: span.high, of: `USCIS's median for a travel document ran over the four quarters to ${quarter}` };
+}

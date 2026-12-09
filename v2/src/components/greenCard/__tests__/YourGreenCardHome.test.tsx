@@ -17,6 +17,7 @@ vi.mock("@convex/_generated/api", () => ({
   api: { cases: { list: "cases.list" }, caseReceipts: { mine: "caseReceipts.mine" }, emailPrefs: { mine: "emailPrefs.mine" } },
 }));
 
+import { HomeFiguresProvider } from "../HomeFiguresProvider";
 import { YourGreenCardHome } from "../YourGreenCardHome";
 
 const CASE = {
@@ -77,6 +78,47 @@ describe("the green card home on the dashboard", () => {
     answers.set("emailPrefs.mine", null);
     const { container } = render(<YourGreenCardHome />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("dates the case from the figures the dashboard's server read, and says when DOL's line couldn't be read", () => {
+    const waiting = { _id: "p", caseStatus: "eta9089", caseBasis: "employment", eta9089FilingDate: "2026-01-15" };
+    answers.set("cases.list", [waiting]);
+    answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [], followed: [] });
+    answers.set("emailPrefs.mine", null);
+    const plan = {
+      figures: {
+        spans: {
+          pwd: null,
+          recruitment: { low: 60, mid: 90, high: 150 },
+          perm: { low: 250, mid: 280, high: 300 },
+          i140Prep: { low: 20, mid: 30, high: 60 },
+          i140: { EB2: null, EB3: null },
+          i485: null,
+          ead: null,
+          ap: null,
+          consular: null,
+        },
+        pace: {},
+        bulletinMonth: "2026-12",
+      },
+      asOf: { pwd: null, perm: "2026-12-08", ap: null },
+      check: null,
+    };
+    render(
+      <HomeFiguresProvider figures={{ corpus: null, plan }}>
+        <YourGreenCardHome />
+      </HomeFiguresProvider>,
+    );
+    expect(screen.getByRole("region", { name: "Your place in line" })).toHaveTextContent("DOL's line couldn't be read just now.");
+    expect(screen.getByRole("heading", { name: "DOL's PERM line" })).toBeInTheDocument();
+  });
+
+  it("says nothing of DOL's line without the server's figures (the stories, a page that doesn't read them)", () => {
+    answers.set("cases.list", [{ _id: "p", caseStatus: "eta9089", caseBasis: "employment", eta9089FilingDate: "2026-01-15" }]);
+    answers.set("caseReceipts.mine", { verified: true, canWatch: true, email: null, receipts: [], followed: [] });
+    answers.set("emailPrefs.mine", null);
+    render(<YourGreenCardHome />);
+    expect(screen.queryByRole("region", { name: "Your place in line" })).not.toBeInTheDocument();
   });
 
   it("names the section and the first part of the address of a link followed, never the case or receipt", () => {

@@ -344,7 +344,7 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
         stageDuration: input.stageDuration ?? null,
         note:
           `DOL's queue ${passedBy ? `passed this filing month ${passedBy} month${passedBy === 1 ? "" : "s"} ago` : "has passed this filing month"}. ` +
-          "A case still pending at that point has usually been taken out of filing order by an audit, a request for information, or a hold, and none of those can be dated from the filing month. The live status above is the accurate read.",
+          "A case still pending at that point has usually been taken out of filing order by an audit, a request for information, or a hold, and none of those can be dated from the filing month. DOL's live status for the case is the accurate read.",
         // THIS case's own wait, not a population statistic. The overdue
         // branch has no measured stage to average over - that is what makes
         // it the overdue branch.

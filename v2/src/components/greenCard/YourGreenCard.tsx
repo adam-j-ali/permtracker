@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { CaretRightIcon, PlusIcon, SignpostIcon } from "@phosphor-icons/react";
 
+import { QueueBar } from "@/components/cases/detail/QueueBar";
 import { CaseRoadView } from "@/components/cases/detail/CaseRoadView";
 import { Badge } from "@/components/ui/badge";
 import { ReceiptStatusBadge } from "@/components/receipts/ReceiptParts";
@@ -12,7 +13,7 @@ import { ReceiptRoad } from "@/components/uscis/ReceiptRoad";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
-import { channelWords, nextLine, openingLine, type GreenCardHomeData, type HomeNumber } from "@/lib/greenCard/home";
+import { channelWords, nextLine, openingLine, type GreenCardHomeData, type HomeNumber, type HomePlace } from "@/lib/greenCard/home";
 import { KIND_LABELS } from "@/lib/caseStepEstimates";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
 
@@ -42,7 +43,20 @@ export function YourGreenCard({
   const sample = data.sample === true;
   const next = nextLine(data.next[0]);
   const nowStep = data.road.find((s) => s.state === "now");
-  const nowExtra = nowStep && next ? { [nowStep.id]: <span className="font-semibold">{keepNext(next)}</span> } : {};
+  const nowLine = data.nowLine ?? null;
+  // Under the person's step: when it should end (the case page's own line where it has one), then what comes next.
+  const nowExtra =
+    nowStep && (nowLine || next)
+      ? {
+          [nowStep.id]: (
+            <span className="block space-y-1">
+              {nowLine ? <span className="block">{keepNext(nowLine)}</span> : null}{" "}
+              {next ? <span className="block font-semibold">{keepNext(next)}</span> : null}
+            </span>
+          ),
+        }
+      : {};
+  const places = data.places ?? [];
   const done = data.road.filter((s) => s.state === "done");
   const ahead = data.road.filter((s) => s.state !== "done");
   // People like you is placed by a receipt's month: without one, the part says how to get it; with one it waits, as before.
@@ -91,6 +105,19 @@ export function YourGreenCard({
           <CaseRoadView steps={ahead} extra={nowExtra} sample={sample} />
         </div>
       </section>{" "}
+
+      {places.length > 0 ? (
+        <section aria-labelledby="your-place">
+          <Sub id="your-place" className="font-heading text-2xl font-bold">
+            Your place in line
+          </Sub>{" "}
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
+            {places.map((p) => (
+              <PlaceCard key={p.key} p={p} headingAs={Sub === "h2" ? "h3" : "h4"} />
+            ))}
+          </div>
+        </section>
+      ) : null}{" "}
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] [&>*]:min-w-0">
         <section aria-labelledby="your-numbers" data-tour="gc-numbers">
@@ -158,7 +185,12 @@ export function YourGreenCard({
                           <KeepWhole>{s.label}</KeepWhole>
                         )}
                       </span>{" "}
-                      {s.window ? <span className="block text-sm text-muted-foreground">{`Likely ${s.window}`}</span> : null}
+                      {s.window ? <span className="block text-sm">{`Likely ${s.window}`}</span> : null}{" "}
+                      {s.note ? (
+                        <span className="block text-sm text-muted-foreground">
+                          <KeepWhole>{s.note}</KeepWhole>
+                        </span>
+                      ) : null}
                     </span>
                   </li>
                 ))}
@@ -284,6 +316,11 @@ function NumberRow({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimesD
           {since ? <span className="text-muted-foreground">{`, since ${since}`}</span> : null}
         </span>
       </p>{" "}
+      {n.compare ? (
+        <p className="mt-2 text-base">
+          <KeepWhole>{n.compare}</KeepWhole>
+        </p>
+      ) : null}{" "}
       {n.insight ? (
         <p className="mt-2 text-base text-muted-foreground">
           <KeepWhole>{n.insight}</KeepWhole>
@@ -310,6 +347,47 @@ function NumberRow({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimesD
         {n.alert === "on" ? "You get an email when it changes." : n.alert === "pending" ? "Confirm the email we sent to start its alerts." : "No alert on it yet."}
       </p>
     </li>
+  );
+}
+
+/**
+ * One line the person stands in: how many are ahead (DOL's analyst queue drawn as the case page's queue bar, month by
+ * month), then the estimate and what it rests on, dated; or, with nothing to place them by, what to add.
+ */
+function PlaceCard({ p, headingAs: H }: { p: HomePlace; headingAs: "h3" | "h4" }) {
+  const [lead, ...rest] = p.lines;
+  return (
+    <article className="object p-5" data-place={p.key}>
+      <H className="font-heading text-lg font-bold">
+        <KeepWhole>{p.title}</KeepWhole>
+      </H>{" "}
+      {p.months && p.months.length > 0 ? (
+        <QueueBar rows={p.months} perDay={p.perDay ?? null} className="mt-3" />
+      ) : p.ahead ? (
+        <p className="mt-3">
+          <span className="block font-heading text-3xl font-bold tabular-nums">{p.ahead.figure}</span>{" "}
+          <span className="block text-base">{p.ahead.words}</span>
+        </p>
+      ) : null}{" "}
+      {lead ? (
+        <p className={p.ahead || p.months ? "mt-3 text-base font-semibold" : "mt-3 text-base"}>
+          <KeepWhole>{lead}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      {rest.map((l) => (
+        <Fragment key={l}>
+          {" "}
+          <p className="mt-2 text-sm text-muted-foreground">
+            <KeepWhole>{l}</KeepWhole>
+          </p>
+        </Fragment>
+      ))}{" "}
+      <p className="mt-2 text-sm">
+        <Link href={p.href} className="link inline-flex min-h-11 items-center">
+          {p.href.startsWith("/cases/") ? "Your case's estimate, in full" : p.href === "/visa-bulletin" ? "The visa bulletin" : "The green card line, in full"}
+        </Link>
+      </p>
+    </article>
   );
 }
 

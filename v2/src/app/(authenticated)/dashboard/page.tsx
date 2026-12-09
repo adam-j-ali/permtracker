@@ -22,12 +22,30 @@
 
 import type { Metadata } from "next";
 import { DashboardPageClient } from "./DashboardPageClient";
+import { HomeFiguresProvider } from "@/components/greenCard/HomeFiguresProvider";
+import { getAppCaseCorpus } from "@/lib/db/appCaseCorpus";
+import { getBulletinCheck } from "@/lib/db/bulletinCheck";
+import { getPlanReading } from "@/lib/db/planFigures";
+import { softFail } from "@/lib/softRead";
 
 export const metadata: Metadata = {
   title: "Dashboard",
   robots: { index: false, follow: false },
 };
 
-export default function DashboardPage() {
-  return <DashboardPageClient />;
+export default async function DashboardPage() {
+  // What "Your green card" dates a person's road with, none of it about the account: the case page's estimate corpus,
+  // the planner's figures and the bulletin backtest. A read that fails is null, and the home says that part couldn't be
+  // read; the rest of the dashboard is unaffected.
+  const [corpus, reading, check] = await Promise.all([
+    getAppCaseCorpus().catch(softFail("dashboard/page.getAppCaseCorpus", null)),
+    getPlanReading().catch(softFail("dashboard/page.getPlanReading", null)),
+    getBulletinCheck().catch(softFail("dashboard/page.getBulletinCheck", null)),
+  ]);
+  const plan = reading ? { figures: reading.figures, asOf: reading.asOf ?? null, check } : null;
+  return (
+    <HomeFiguresProvider figures={{ corpus, plan }}>
+      <DashboardPageClient />
+    </HomeFiguresProvider>
+  );
 }
