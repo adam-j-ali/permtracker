@@ -82,6 +82,40 @@ describe("the green card home, from what the account holds", () => {
   });
 });
 
+describe("people like you, from the receipt's own month", () => {
+  const withCohort = (r: string, form: string, decided: number, full = true): ReceiptFigures => ({
+    ...figure(r, form),
+    reached: null,
+    cohort: { month: "2026-05", decided, counted: 45720, full },
+  });
+
+  it("places the furthest receipt among the cases filed online the same month, our own count, linked to its form", () => {
+    const h = buildGreenCardHome({
+      cases: [],
+      receipts: [receipt(I765, "I-765"), receipt(I485, "I-485", watched)],
+      figures: { [I765]: withCohort(I765, "I-765", 0.5), [I485]: withCohort(I485, "I-485", 0.38) },
+      alerts: [],
+      today: TODAY,
+    })!;
+    expect(h.peers).toMatchObject({
+      line: "38% of the I-485s filed online in May 2026 are decided. Yours is among the 62% still waiting.",
+      href: "/uscis-processing-times/i-485",
+    });
+    expect(h.peers!.rows).toEqual([{ kind: "measured", text: "Our daily check of USCIS's Case Status page, every one of the 45,720 cases filed that month." }]);
+  });
+
+  it("says a decided receipt is among the decided, and names a sampled month as a draw", () => {
+    const decided = { ...watched, status: "Case Was Approved", group: "approved" };
+    const h = buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485", decided)], figures: { [I485]: withCohort(I485, "I-485", 0.38, false) }, alerts: [], today: TODAY })!;
+    expect(h.peers!.line).toBe("38% of the I-485s filed online in May 2026 are decided. Yours is among them.");
+    expect(h.peers!.rows[0]!.text).toMatch(/a random daily draw/);
+  });
+
+  it("is nothing without a receipt month on record", () => {
+    expect(buildGreenCardHome({ cases: [], receipts: [receipt(I485, "I-485")], figures: {}, alerts: [], today: TODAY })!.peers).toBeNull();
+  });
+});
+
 describe("the account's alerts, as the home lists them", () => {
   it("lists every active follow by what it follows, by email, the one channel the account's follows record", () => {
     const state = {

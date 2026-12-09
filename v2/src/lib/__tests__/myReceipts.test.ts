@@ -192,6 +192,22 @@ describe("receiptFigures", () => {
     expect(got.block?.form).toBe("I-485");
   });
 
+  it("places the receipt among the cases filed the same month: the share of that month USCIS has decided (Dec 8 2026)", () => {
+    // Arrange: the receipt's block was received in April 2026, when 74 of 180 online I-485s are decided.
+    const april = { ...src, blockFigures: { IOE00000: { _walked_share: 1, _received_from: "2026-04-02", _received_to: "2026-04-09" } } };
+    // Act
+    const got = receiptFigures("IOE0000000001", "I-485", april);
+    // Assert
+    expect(got.cohort).toEqual({ month: "2026-04", decided: 74 / 180, counted: 180, full: true });
+  });
+
+  it("gives no cohort when the block's days run across two months, or its month isn't in the record", () => {
+    const across = { ...src, blockFigures: { IOE00000: { _walked_share: 1, _received_from: "2026-03-30", _received_to: "2026-04-02" } } };
+    expect(receiptFigures("IOE0000000001", "I-485", across).cohort).toBeNull();
+    const unknown = { ...src, blockFigures: { IOE00000: { _walked_share: 1, _received_from: "2025-01-02", _received_to: "2025-01-09" } } };
+    expect(receiptFigures("IOE0000000001", "I-485", unknown).cohort).toBeNull();
+  });
+
   it("gives a paper receipt its month and no block, and an unread number no status", () => {
     const got = receiptFigures("EAC3512345678", "I-485", src);
     expect(got).toMatchObject({ receipt: "EAC3512345678", form: "I-485", seen: null, block: null });

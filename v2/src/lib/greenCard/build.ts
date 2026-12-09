@@ -6,7 +6,9 @@ import { daysBetween } from "@convex/lib/perm";
 import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
 import { monthYear } from "@convex/lib/months";
 import type { CountryKey } from "@/lib/perm";
-import type { GreenCardHomeData, HomeAlert, HomeNumber } from "./home";
+import { formatInt } from "@/lib/format";
+import { progressShare } from "@/lib/uscisSample";
+import type { GreenCardHomeData, HomeAlert, HomeNumber, HomePeers } from "./home";
 
 /**
  * "Your green card" from what an account holds: its saved cases (the road comes from the one furthest along), its
@@ -118,6 +120,43 @@ function receiptNumber(r: HomeReceiptInput, f: ReceiptFigures | undefined, road:
   };
 }
 
+/** Which receipt "People like you" speaks for: the I-485 first, then its work permit and travel document, then the I-140. */
+const PEER_RANK: Record<string, number> = { "I-485": 4, "I-765": 3, "I-131": 3, "I-140": 2, "I-130": 1 };
+const DECIDED_GROUPS: ReadonlySet<string> = new Set(["approved", "denied", "withdrawn", "closed", "revoked", "rejected"]);
+
+/**
+ * The cases like the person's: those filed online the same month as their furthest receipt, and the share USCIS has
+ * decided (our own daily count, src/lib/myReceipts.ts `cohort`), with where their own receipt stands among them.
+ */
+function peersFrom(receipts: readonly HomeReceiptInput[], figures: Readonly<Record<string, ReceiptFigures>>): HomePeers | null {
+  const placed = receipts
+    .map((r) => ({ r, f: figures[r.receipt] }))
+    .filter((x): x is { r: HomeReceiptInput; f: ReceiptFigures & { cohort: NonNullable<ReceiptFigures["cohort"]> } } => !!x.f?.cohort);
+  if (placed.length === 0) return null;
+  const pick = placed.reduce((a, b) => ((PEER_RANK[b.r.form] ?? 0) > (PEER_RANK[a.r.form] ?? 0) ? b : a));
+  const c = pick.f.cohort;
+  const month = monthYear(c.month) ?? c.month;
+  const shown = shownStatus(pick.r.watch, pick.f.seen);
+  const yours = !shown
+    ? ""
+    : DECIDED_GROUPS.has(shown.grp)
+      ? " Yours is among them."
+      : ` Yours is among the ${progressShare(1 - c.decided, c.counted)} still waiting.`;
+  return {
+    line: `${progressShare(c.decided, c.counted)} of the ${pick.r.form}s filed online in ${month} are decided.${yours}`,
+    rows: [
+      {
+        kind: "measured",
+        text: c.full
+          ? `Our daily check of USCIS's Case Status page, every one of the ${formatInt(c.counted)} cases filed that month.`
+          : `Our daily check of USCIS's Case Status page, a random daily draw of ${formatInt(c.counted)} of the cases filed that month.`,
+      },
+    ],
+    source: "Our daily check of USCIS's Case Status page",
+    href: `/uscis-processing-times/${pick.r.form.toLowerCase()}`,
+  };
+}
+
 export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const cases = input.cases.filter((c) => !c.isSample);
   if (cases.length === 0 && input.receipts.length === 0) return null;
@@ -131,7 +170,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     now: { stepName: nowStep ? inSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
     road,
     numbers: [...cases.flatMap(caseNumbers), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null))],
-    peers: null,
+    peers: peersFrom(input.receipts, input.figures),
     next: road.filter((s) => s.state === "ahead").slice(0, 3).map((s) => ({ label: s.name, window: null })),
     doNow: null,
     alerts: [...input.alerts],

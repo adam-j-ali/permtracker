@@ -19,6 +19,7 @@ import {
   blockShareLine,
   blocksInMonth,
   formReached,
+  monthProgress,
   type BlockFigures,
   type BlockMix,
   type DecidedMonth,
@@ -66,6 +67,11 @@ export interface ReceiptFigures {
   seen: ReceiptSeen | null;
   block: ReceiptBlockView | null;
   reached: ReceiptReachedView | null;
+  /**
+   * The cases filed online the same month as this receipt (its block's received days), and the share USCIS has decided:
+   * where the receipt stands among them. Null for a paper receipt, a block across two months, or a month not on record.
+   */
+  cohort?: { month: string; decided: number; counted: number; full: boolean } | null;
 }
 
 /** What /api/my-receipts answers. */
@@ -217,5 +223,16 @@ export function receiptFigures(receipt: string, fieldForm: string, src: ReceiptS
     seen,
     block: block ? receiptBlockView(block, form, src.mixAsOf, src.mixes[block], src.blockFigures[block]) : null,
     reached: receiptReachedView(form, src.reached, src.spans),
+    cohort: block ? receiptCohort(form, src.blockFigures[block], src.reached) : null,
   };
+}
+
+/** The month a block was received, when its days fall in one month, and that month's share decided for the form. */
+function receiptCohort(form: string, figures: BlockFigures | undefined, doc: SampleMonthsDoc | null): ReceiptFigures["cohort"] {
+  const from = figures?._received_from;
+  const to = figures?._received_to;
+  if (!doc || typeof from !== "string" || typeof to !== "string" || from.slice(0, 7) !== to.slice(0, 7)) return null;
+  const month = from.slice(0, 7);
+  const row = monthProgress(doc, form, Number.POSITIVE_INFINITY).find((r) => r.month === month);
+  return row && row.counted > 0 ? { month, decided: 1 - row.open, counted: row.counted, full: row.full } : null;
 }
