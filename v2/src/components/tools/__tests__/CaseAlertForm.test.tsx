@@ -75,6 +75,32 @@ describe("the email box on a case's page", () => {
     expect(window.localStorage.getItem(asked)).toBe(easternDay());
   });
 
+  it("tells the same form elsewhere on the page at once, and sends the place it was asked from", async () => {
+    const fetch = reply(true, "Check your inbox to confirm.");
+    vi.stubGlobal("fetch", fetch);
+    // The answer's form, and the one in the box a result ends with.
+    render(
+      <>
+        <div data-testid="answer">
+          <CaseAlertForm caseNumber={CASE} />
+        </div>
+        <div data-testid="box">
+          <CaseAlertForm caseNumber={CASE} source="perm-case-status-end" />
+        </div>
+      </>,
+    );
+    const box = screen.getByTestId("box");
+    fireEvent.change(box.querySelector("input[type=email], input")!, { target: { value: "reader@example.com" } });
+    await act(async () => {
+      fireEvent.click(box.querySelector('button[type="submit"]')!);
+    });
+
+    await waitFor(() => expect(box.textContent).toContain("Check your inbox to confirm."));
+    expect(JSON.parse(fetch.mock.calls[0]![1].body).source).toBe("perm-case-status-end");
+    // The other copy says the reader asked, in place of a second form.
+    expect(screen.getByTestId("answer").textContent).toMatch(/You asked for emails about this PERM case on/);
+  });
+
   it("remembers nothing when the server refuses", async () => {
     vi.stubGlobal("fetch", reply(false, "That email address doesn't look right."));
     render(<CaseAlertForm caseNumber={CASE} />);

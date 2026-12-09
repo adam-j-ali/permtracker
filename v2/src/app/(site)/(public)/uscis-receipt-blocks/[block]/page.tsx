@@ -19,6 +19,7 @@ import { FigurePlate } from "@/components/tools/FigurePlate";
 import { BlockApprovalChart } from "@/components/uscis/BlockApprovalChart";
 import { BlockCheckRequest } from "@/components/uscis/BlockCheckRequest";
 import { BlockFollowForm } from "@/components/uscis/BlockFollowForm";
+import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
 import { BlockNeighbours } from "@/components/uscis/BlockNeighbours";
 import { BlockSearch } from "@/components/uscis/BlockSearch";
 import { BlockStatusChooser } from "@/components/uscis/BlockStatusChooser";
@@ -376,6 +377,17 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
             </p>
           )}
         </section>
+      ) : null}
+
+      {/* The block's answer ends with the lookup's box: an email when the block moves, or the reader's own receipt from
+          it on their road. A block is many people's numbers, so the road half carries none. */}
+      {hasCases ? (
+        <LookupFollowBox
+          kind="block"
+          className="max-w-4xl sm:mt-12"
+          emailTitle={`Email me when ${block} moves`}
+          email={<BlockFollowForm block={block} source="uscis-block-page-end" />}
+        />
       ) : null}
 
       {lead && online ? (

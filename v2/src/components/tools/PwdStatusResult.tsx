@@ -25,6 +25,9 @@ import { formatWage } from "@/lib/wageFormat";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
+import { CaseAlertForm } from "@/components/tools/CaseAlertForm";
+import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
+import { cleanCarriedNumber } from "@/lib/carriedCase";
 import { AnswerNext } from "@/components/tools/AnswerNext";
 import { AnswerPanel } from "@/components/tools/Insight";
 import { PageSection } from "@/components/data/PageSection";
@@ -43,6 +46,7 @@ import { getEmployerPermsForWageRequest } from "@/lib/db/employerWageRequests";
 import { EmployerPermCasesForWage } from "@/components/tools/EmployerWageRequests";
 import { WAGE_ISSUED_RE } from "@/lib/employerWageRequests";
 import { softFail } from "@/lib/softRead";
+import type { ReactNode } from "react";
 
 /**
  * A prevailing wage request (ETA-9141) by number: DOL's own status for it,
@@ -230,6 +234,13 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
       jobTitle={row?.jobTitle ?? disclosed?.jobTitle ?? null}
     />
   );
+  // Every result ends with the lookup's box. The road holds a PERM job's wage request (P-100), never one for another
+  // visa's job; the email is the same alert the answer offers, while there's something left to email about.
+  const roadNumber = isPermWageRequest(caseNumber) ? cleanCarriedNumber(caseNumber) : null;
+  const followBox = (email: ReactNode, onRoad: boolean = true) => (
+    <LookupFollowBox kind="pwd" email={email} carried={onRoad ? roadNumber : null} road={onRoad && roadNumber !== null} />
+  );
+  const emailForm = <CaseAlertForm caseNumber={caseNumber} program="pwd" source="pwd-status-end" />;
 
   if (!row && disclosed) {
     // DOL's live endpoint has nothing (or did not answer) but the quarterly
@@ -272,41 +283,50 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             ]}
           />
         </PageSection>
+        {followBox(null)}
       </div>
     );
   }
 
   if (!row && isLookupGap(dolMiss)) {
-    return <DolUnanswered caseNumber={caseNumber} label="Prevailing wage request" miss={dolMiss} watch="pwd" />;
+    return (
+      <div>
+        <DolUnanswered caseNumber={caseNumber} label="Prevailing wage request" miss={dolMiss} watch="pwd" />
+        {followBox(emailForm)}
+      </div>
+    );
   }
 
   if (!row) {
     return (
-      <AnswerPanel
-        verdict="No record"
-        direction="flat"
-        label={
-          <>
-            Wage request <span translate="no">{caseNumber}</span>
-          </>
-        }
-        actions={
-          <div className="mt-6 border-t border-foreground/10 pt-6">
-            <WatchThisNumber caseNumber={caseNumber} program="pwd" variant="inline" />
-          </div>
-        }
-      >
-        DOL&apos;s case system holds nothing under this number. It may be a typo, a filing from the last day, or a
-        number from before DOL&apos;s current system. Check it on{" "}
-        <a target="_blank" href="https://flag.dol.gov/case-status-search" className="link" rel="noopener">
-          DOL&apos;s own case status page
-        </a>
-        , or find it by employer on the{" "}
-        <Link href="/pwd-cases" className="link">
-          wage request search
-        </Link>
-        .
-      </AnswerPanel>
+      <div>
+        <AnswerPanel
+          verdict="No record"
+          direction="flat"
+          label={
+            <>
+              Wage request <span translate="no">{caseNumber}</span>
+            </>
+          }
+          actions={
+            <div className="mt-6 border-t border-foreground/10 pt-6">
+              <WatchThisNumber caseNumber={caseNumber} program="pwd" variant="inline" />
+            </div>
+          }
+        >
+          DOL&apos;s case system holds nothing under this number. It may be a typo, a filing from the last day, or a
+          number from before DOL&apos;s current system. Check it on{" "}
+          <a target="_blank" href="https://flag.dol.gov/case-status-search" className="link" rel="noopener">
+            DOL&apos;s own case status page
+          </a>
+          , or find it by employer on the{" "}
+          <Link href="/pwd-cases" className="link">
+            wage request search
+          </Link>
+          .
+        </AnswerPanel>
+        {followBox(emailForm)}
+      </div>
     );
   }
 
@@ -547,6 +567,15 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           </p>
         </PageSection>
       ) : null}
+
+      {followBox(
+        pending ? (
+          emailForm
+        ) : matchWatch ? (
+          <CaseAlertForm caseNumber={row.caseNumber} program="pwd" afterIssue expires={expires} source="pwd-status-end" />
+        ) : null,
+        !notPerm,
+      )}
     </div>
   );
 }

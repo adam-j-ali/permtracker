@@ -2,7 +2,7 @@
  * /uscis-receipt-blocks/<block> for a paper receipt's block (every receipt block has a page): the card from the
  * cases checked there, how its digits are read, the follow, and no estimate or check request it can't back yet.
  */
-import { render } from "@testing-library/react";
+import { render, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -97,6 +97,27 @@ describe("a paper receipt's block page", () => {
     const hrefs = [...container.querySelectorAll('a[href^="/uscis-receipt-blocks/EAC"]')].map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/uscis-receipt-blocks/EAC359019");
     expect(hrefs).toContain("/uscis-receipt-blocks/EAC359024");
+  });
+
+  it("ends the block's answer with the lookup's box, before the blocks either side", async () => {
+    const { container } = render(await Page(params("EAC359021")));
+    const boxes = container.querySelectorAll<HTMLElement>("[data-lookup-follow]");
+    expect(boxes).toHaveLength(1);
+    const box = boxes[0]!;
+    expect(within(box).getByRole("heading", { name: "Keep up with this block" })).toBeInTheDocument();
+    expect(within(box).getByRole("heading", { name: "Email me when EAC359021 moves" })).toBeInTheDocument();
+    expect(box.querySelector("[data-choice=email]")?.textContent).toContain("follow form");
+    // A block is many people's numbers: the road takes the reader's own receipt, so none is carried.
+    expect(within(box).getByRole("heading", { name: "Keep your own receipt on your road" })).toBeInTheDocument();
+    expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute("href", "/signup?side=waiting");
+    const beside = container.querySelector("#near-title")!;
+    expect(box.compareDocumentPosition(beside) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("draws no box for a block with no cases yet", async () => {
+    getBlockMix.mockResolvedValue({ as_of: "2026-11-29", byForm: {} });
+    const { container } = render(await Page(params("EAC359022")));
+    expect(container.querySelector("[data-lookup-follow]")).toBeNull();
   });
 
   it("says a block with no cases yet has none, and still points to its neighbours", async () => {

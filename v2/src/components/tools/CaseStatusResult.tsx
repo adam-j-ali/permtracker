@@ -35,6 +35,9 @@ import { AnswerNext, WATCH_ANCHOR } from "@/components/tools/AnswerNext";
 import { CertifiedNextWatch } from "@/components/tools/CertifiedNextWatch";
 import { RecordList, type RecordRow } from "@/components/data/RecordList";
 import { AddToMyCases } from "@/components/tools/AddToMyCases";
+import { CaseAlertForm } from "@/components/tools/CaseAlertForm";
+import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
+import { cleanCarriedNumber } from "@/lib/carriedCase";
 import type { PermCaseDetail } from "@/lib/db/permCaseDetail";
 import { naicsTitle } from "@/lib/naicsTitles";
 import {
@@ -218,6 +221,8 @@ export function CaseStatusResult({
   const isFinal = live ? live.isFinal : decided !== null;
   const filingDate = live?.filingDate ?? decided?.receivedDate ?? null;
   const parsed = parseCaseNumber(result.caseNumber);
+  // What "Save it to my road" carries: the number as the road would hold it (src/lib/carriedCase.ts).
+  const carried = cleanCarriedNumber(result.caseNumber);
   const check = statusCheckAge(live?.lastCheckedAt, today);
   const elapsed = daysElapsed(filingDate, today);
   // Built once: the answer card names its date and the panel below explains
@@ -420,6 +425,15 @@ export function CaseStatusResult({
           <WontSay isFinal={isFinal} />
         </Fold>
       </FoldList>
+
+      {/* The result ends with one box: an email when it moves, or the case on the person's road. A decided case has
+          no email left to offer (its alert above is over), so its road stands alone. */}
+      <LookupFollowBox
+        kind="perm"
+        email={isFinal ? null : <CaseAlertForm caseNumber={result.caseNumber} program="perm" source="perm-case-status-end" />}
+        carried={carried}
+        road={carried !== null}
+      />
     </div>
   );
 }

@@ -20,6 +20,8 @@ import { RECEIPT_LAST_STATUS_SHOWN } from "@/lib/uscisSample";
 import { TypedReceiptBeacon } from "@/components/uscis/TypedReceiptBeacon";
 import { UscisStatusResult } from "@/components/tools/UscisStatusResult";
 import { UscisWatchForm } from "@/components/tools/UscisWatchForm";
+import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
+import { carriedReceipt } from "@/lib/carriedCase";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
@@ -186,6 +188,8 @@ export default async function UscisCaseStatusPage({
         ])
       : [null, null];
   const road = visits && visits.visits.length > 1 ? receiptRoad(visits.visits) : null;
+  // What "Save it to my road" carries: the receipt, with the form the sample read when it's one of the road's.
+  const roadReceipt = watchable ? carriedReceipt(watchable, seen?.form) : null;
 
   const faqs = faqsFor(enabled);
   const faqSchema = getFAQPageSchema(faqs);
@@ -243,10 +247,17 @@ export default async function UscisCaseStatusPage({
           <UscisStatusResult receipt={receipt} />
         </div>
       ) : null}
+      {/* The result ends with the lookup's box, where the receipt's email alert always sat (#watch): the alert, or the
+          receipt on the person's road, with its form when the sample read one. */}
       {watchable ? (
-        <section id="watch" aria-label="Email alerts for this receipt" className="object mt-8 scroll-mt-28 p-5 sm:p-6">
-          <UscisWatchForm receipt={watchable} source="uscis-case-status" />
-        </section>
+        <LookupFollowBox
+          id="watch"
+          kind="receipt"
+          className="mt-8 sm:mt-8"
+          email={<UscisWatchForm receipt={watchable} source="uscis-case-status" />}
+          carried={roadReceipt}
+          road={roadReceipt !== null}
+        />
       ) : null}
 
       {receipt ? <div className="mt-8">{intro}</div> : null}

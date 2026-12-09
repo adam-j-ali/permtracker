@@ -11,6 +11,9 @@ import { DecidedShare, SplitBar } from "@/components/data/FigureVisual";
 import { CalendarBlankIcon, CalendarCheckIcon, FileTextIcon, HourglassMediumIcon, QueueIcon, StackIcon } from "@phosphor-icons/react/ssr";
 import { CaseNotFoundSeen } from "@/components/analytics/CaseNotFoundSeen";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
+import { CaseAlertForm } from "@/components/tools/CaseAlertForm";
+import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
+import { cleanCarriedNumber } from "@/lib/carriedCase";
 import { CaseNumberPlate } from "@/components/tools/CaseNumberPlate";
 import { CaseWall, CohortNeighbours } from "@/components/tools/CaseWall";
 import { WontSay } from "@/components/tools/CaseStatusResult";
@@ -89,6 +92,18 @@ export function CaseNotFound({
   const checked = mirrorSize
     ? `Checked ${formatInt(mirrorSize)} per-case statuses and DOL's decided files since October 2015`
     : null;
+  // The result ends with the lookup's box: a number not found yet is usually a recent filing, worth an email and a
+  // place on the person's road. A legacy number is every one decided and published, so one we can't find is a typo,
+  // and gets neither.
+  const carried = isLegacy ? null : cleanCarriedNumber(caseNumber);
+  const followBox = isLegacy ? null : (
+    <LookupFollowBox
+      kind="perm"
+      email={<CaseAlertForm caseNumber={caseNumber} program="perm" source="perm-case-status-end" />}
+      carried={carried}
+      road={carried !== null}
+    />
+  );
   if (isLookupGap(dolMiss)) {
     const retry = `/perm-case-status?case=${encodeURIComponent(caseNumber)}`;
     return (
@@ -118,6 +133,7 @@ export function CaseNotFound({
           </a>
           .
         </AnswerPanel>
+        {followBox}
       </div>
     );
   }
@@ -274,6 +290,8 @@ export function CaseNotFound({
           <WontSay isFinal={false} />
         </Fold>
       </FoldList>
+
+      {followBox}
     </div>
   );
 }

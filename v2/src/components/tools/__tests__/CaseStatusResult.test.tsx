@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 import { CaseStatusResult } from "../CaseStatusResult";
 import { CaseNotFound } from "../CaseNotFound";
@@ -146,6 +146,23 @@ function renderPending(
 }
 
 describe("CaseStatusResult, pending case", () => {
+  it("ends with one box: the case's email alert beside Save it to my road, the number in the sign-up link", () => {
+    const { container } = renderPending({ caseNumber: "G-100-26125-868956" });
+    const boxes = container.querySelectorAll("[data-lookup-follow]");
+    expect(boxes).toHaveLength(1);
+    const box = boxes[0] as HTMLElement;
+    // The end of the result: nothing of it comes after the box.
+    expect(box.nextElementSibling).toBeNull();
+    expect(within(box).getByRole("heading", { name: "Keep up with this case" })).toBeInTheDocument();
+    expect(box.querySelector("[data-choice=email]")?.textContent).toMatch(/Email me when DOL changes this PERM case/);
+    expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
+      "href",
+      "/signup?side=waiting&road=G-100-26125-868956",
+    );
+    // The answer keeps its own alert, where returning readers find it.
+    expect(container.querySelector("#watch")?.textContent).toMatch(/Email me when DOL changes this PERM case/);
+  });
+
   it("leads with the status and the position, not a stat grid", () => {
     renderPending();
     expect(screen.getAllByText(/Analyst Review/).length).toBeGreaterThan(0);
@@ -526,6 +543,17 @@ describe("CaseStatusResult, decided case", () => {
     />,
     );
   }
+
+  it("ends with the road alone: a decided case has no email left to offer", () => {
+    const { container } = renderDecided(null);
+    const box = container.querySelector("[data-lookup-follow]") as HTMLElement;
+    expect(box.querySelector("[data-choice=email]")).toBeNull();
+    expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
+      "href",
+      "/signup?side=waiting&road=G-100-24011-633982",
+    );
+    expect(within(box).queryByRole("textbox")).toBeNull();
+  });
 
   it("places an older case's wage among its own year's peers, and says which year", () => {
     const ladder = { n: 4_000, avg: 101_000, p5: 70_000, p25: 88_000, p50: 100_000, p75: 115_000, p95: 140_000 };
@@ -1109,6 +1137,40 @@ describe("CaseNotFound", () => {
     expect(text).not.toMatch(/Cases filed in/);
     // And no alert form: every legacy case is already decided.
     expect(text).not.toMatch(/Email me when DOL changes this/);
+    // Nor the road: a legacy number we can't find is a typo, never a step of anyone's road.
+    expect(container.querySelector("[data-lookup-follow]")).toBeNull();
+  });
+
+  it("ends a number it can't find yet with the box: the alert and the road, the number carried", () => {
+    const { container } = renderMissing();
+    const box = container.querySelector("[data-lookup-follow]") as HTMLElement;
+    expect(box.querySelector("[data-choice=email]")?.textContent).toMatch(/Email me when DOL changes this/);
+    expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
+      "href",
+      "/signup?side=waiting&road=G-100-26125-999999",
+    );
+  });
+
+  it("ends a lookup DOL didn't answer with the box too", () => {
+    const { container } = render(
+      <CaseNotFound
+        caseNumber="G-100-26125-999999"
+        parsed={parseCaseNumber("G-100-26125-999999")}
+        cohort={null}
+        wall={null}
+        neighbours={[]}
+        publishedFront={null}
+        publishedAsOf={null}
+        mirrorSize={null}
+        dolMiss="unavailable"
+      />,
+    );
+    const box = container.querySelector("[data-lookup-follow]") as HTMLElement;
+    expect(box).not.toBeNull();
+    expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
+      "href",
+      "/signup?side=waiting&road=G-100-26125-999999",
+    );
   });
 
   it("offers the alert on a current-format number it cannot find", () => {

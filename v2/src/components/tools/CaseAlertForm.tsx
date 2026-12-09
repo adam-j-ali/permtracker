@@ -76,6 +76,7 @@ export function CaseAlertForm({
   program = "perm",
   afterIssue = false,
   expires = null,
+  source,
   className,
 }: {
   caseNumber: string;
@@ -83,6 +84,8 @@ export function CaseAlertForm({
   /** A PERM job's wage request DOL has issued: the email that's left to send is the PERM that may follow it. */
   afterIssue?: boolean;
   expires?: string | null;
+  /** Which place on the page asked, when it isn't the result's answer (the box a lookup ends with). Inert, like SOURCE. */
+  source?: string;
   className?: string;
 }) {
   const until = expires ? `until the wage expires on ${longDate(expires) ?? expires}` : "until the wage expires";
@@ -122,7 +125,7 @@ export function CaseAlertForm({
         body: JSON.stringify({
           email: address,
           caseNumber,
-          source: SOURCE[program],
+          source: source ?? SOURCE[program],
           news: news || undefined,
           newsletter: newsletter || undefined,
         }),
@@ -136,8 +139,12 @@ export function CaseAlertForm({
         body?.message ??
         "That didn't go through. Try again in a moment, or check the case on DOL's own status page.";
       setState(res.ok ? { kind: "done", message, queued: isQueued(body) } : { kind: "refused", message });
-      // The day is kept so the next visit says "you asked" in place of the form. This visit keeps the server's reply.
-      if (res.ok) rememberAsked(browserStore(), caseNumber, easternDay());
+      // The day is kept so the next visit says "you asked" in place of the form. This visit keeps the server's reply,
+      // and the same form elsewhere on the page (the answer's, and the box the result ends with) says "you asked" at once.
+      if (res.ok) {
+        rememberAsked(browserStore(), caseNumber, easternDay());
+        announceWatchChange();
+      }
       trackAlertSignup("case", res.ok ? "accepted" : "refused", { program, status: res.status });
     } catch {
       trackAlertSignup("case", "error", { program });

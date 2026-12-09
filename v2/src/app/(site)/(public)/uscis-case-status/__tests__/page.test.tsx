@@ -1,0 +1,87 @@
+/**
+ * /uscis-case-status?receipt=: the typed receipt's result ends with the lookup's box, where its email alert always sat
+ * (#watch): the receipt's alert beside "Save it to my road", the receipt carried with the form our sample read when
+ * it's one of the road's. A receipt for a form the road doesn't have gets the alert alone.
+ */
+import { render, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+
+const seen = vi.hoisted(() => ({ form: "I-485" as string | null, sampled: true }));
+vi.mock("@/lib/db/uscisSample", () => ({
+  getReceiptLastStatus: vi.fn(async () =>
+    seen.sampled
+      ? { form: seen.form, grp: "waiting", status: "Case Was Received", checked_on: "2026-12-08", since_on: "2026-11-02", month: "2026-11" }
+      : null,
+  ),
+  getReceiptVisits: vi.fn(async () => null),
+  getSampleSteps: vi.fn(async () => null),
+}));
+vi.mock("@/lib/uscis/torchClient", () => ({ uscisPublic: () => false }));
+vi.mock("@/components/tools/UscisWatchForm", () => ({
+  UscisWatchForm: ({ receipt, source }: { receipt?: string; source: string }) => (
+    <p>
+      the receipt alert for {receipt} from {source}
+    </p>
+  ),
+}));
+vi.mock("@/components/tools/UscisReceiptForm", () => ({ UscisReceiptForm: () => null }));
+vi.mock("@/components/tools/SavedReceipts", () => ({ SavedReceipts: () => null }));
+vi.mock("@/components/uscis/TypedReceiptBeacon", () => ({ TypedReceiptBeacon: () => null }));
+vi.mock("@/components/uscis/ReceiptSampleNote", () => ({ ReceiptSampleNote: () => null }));
+vi.mock("@/components/uscis/ReceiptQueuedRefresh", () => ({ ReceiptQueuedRefresh: () => null }));
+vi.mock("@/components/data/PageBasics", () => ({ PageBasics: () => null }));
+vi.mock("@/components/tools/ToolPageFooter", () => ({ ToolPageFooter: () => null }));
+vi.mock("@/components/tools/TimelinePictureLink", () => ({ TimelinePictureLink: () => null }));
+vi.mock("@/components/data/DataProvenance", () => ({ DataProvenance: () => null }));
+
+const { default: Page } = await import("../page");
+const visit = async (receipt: string) => render(await Page({ searchParams: Promise.resolve({ receipt }) }));
+
+beforeEach(() => {
+  seen.form = "I-485";
+  seen.sampled = true;
+});
+
+describe("a typed receipt's result", () => {
+  it("ends with one box, at #watch: the receipt's alert beside Save it to my road, its form carried", async () => {
+    const { container } = await visit("ioe0912345678");
+    const boxes = container.querySelectorAll<HTMLElement>("[data-lookup-follow]");
+    expect(boxes).toHaveLength(1);
+    const box = boxes[0]!;
+    expect(box.id).toBe("watch");
+    expect(within(box).getByRole("heading", { name: "Keep up with this receipt" })).toBeInTheDocument();
+    expect(box.querySelector("[data-choice=email]")?.textContent).toBe("the receipt alert for IOE0912345678 from uscis-case-status");
+    expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
+      "href",
+      "/signup?side=waiting&road=IOE0912345678_I-485",
+    );
+    // The receipt card's own link to the alert still lands on it.
+    expect(container.querySelectorAll("#watch")).toHaveLength(1);
+  });
+
+  it("carries the receipt alone when the sample hasn't read its form, so the road's box asks", async () => {
+    seen.sampled = false;
+    const { container } = await visit("IOE0912345678");
+    const box = container.querySelector<HTMLElement>("[data-lookup-follow]")!;
+    expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
+      "href",
+      "/signup?side=waiting&road=IOE0912345678",
+    );
+  });
+
+  it("offers an H-1B petition's receipt the alert alone: it isn't a step of a green card road", async () => {
+    seen.form = "I-129";
+    const { container } = await visit("WAC2612345678");
+    const box = container.querySelector<HTMLElement>("[data-lookup-follow]")!;
+    expect(box.querySelector("[data-choice=email]")).not.toBeNull();
+    expect(box.querySelector("[data-choice=road]")).toBeNull();
+  });
+
+  it("draws no box for a number that isn't a receipt", async () => {
+    const { container } = await visit("not a receipt");
+    expect(container.querySelector("[data-lookup-follow]")).toBeNull();
+  });
+});
