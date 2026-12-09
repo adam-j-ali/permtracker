@@ -195,6 +195,7 @@ import type * as lib_newsworthyEmail from "../lib/newsworthyEmail.js";
 import type * as lib_notificationHelpers from "../lib/notificationHelpers.js";
 import type * as lib_ownerMail from "../lib/ownerMail.js";
 import type * as lib_ownerWorker from "../lib/ownerWorker.js";
+import type * as lib_perm_ac21 from "../lib/perm/ac21.js";
 import type * as lib_perm_calculators_conditionalResidence from "../lib/perm/calculators/conditionalResidence.js";
 import type * as lib_perm_calculators_cspa from "../lib/perm/calculators/cspa.js";
 import type * as lib_perm_calculators_decisionPace from "../lib/perm/calculators/decisionPace.js";
@@ -580,6 +581,7 @@ declare const fullApi: ApiFromModules<{
   "lib/notificationHelpers": typeof lib_notificationHelpers;
   "lib/ownerMail": typeof lib_ownerMail;
   "lib/ownerWorker": typeof lib_ownerWorker;
+  "lib/perm/ac21": typeof lib_perm_ac21;
   "lib/perm/calculators/conditionalResidence": typeof lib_perm_calculators_conditionalResidence;
   "lib/perm/calculators/cspa": typeof lib_perm_calculators_cspa;
   "lib/perm/calculators/decisionPace": typeof lib_perm_calculators_decisionPace;
