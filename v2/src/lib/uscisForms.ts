@@ -79,6 +79,7 @@ export const FORM_PAGES: readonly FormPage[] = [
     who: "An employer files it to sponsor a worker for a green card, usually after DOL certifies the PERM.",
     lines: [{ key: "all", label: "Every I-140", inSentence: "I-140s", titles: ["Immigrant Petition for Alien Workers"] }],
     links: [
+      { href: "/niw-processing-time", label: "The NIW's posted time at every posting, premium processing and people's reports" },
       { href: "/tools/i140-calculator", label: "When to file the I-140, and its deadline" },
       { href: "/i140-awaiting-visa", label: "Approved I-140s waiting for a visa number" },
       LOOKUP,

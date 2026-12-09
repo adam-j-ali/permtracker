@@ -11,12 +11,16 @@ import { cn } from "@/lib/utils";
 import {
   chooseCategories,
   type Answers,
+  type CategoryCode,
   type JobRequirement,
   type Qualification,
   type Sponsor,
 } from "@/lib/visaChooser";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
+
+/** A category with its own page for how long USCIS takes with it. */
+const TIME_PAGE: Partial<Record<CategoryCode, string>> = { EB2NIW: "/niw-processing-time" };
 
 const SELECT_CLASS =
   "mt-2 block min-h-[44px] w-full min-w-0 border-2 border-input bg-background px-3 py-2 text-base font-bold focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2";
@@ -223,6 +227,12 @@ export function VisaChooser({ className, sponsor = "employer" }: { className?: s
                         className="link inline-flex min-h-[44px] items-center gap-2"
                       >
                         People ahead in it
+                        <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    ) : null}{" "}
+                    {TIME_PAGE[f.code] ? (
+                      <Link href={TIME_PAGE[f.code]!} className="link inline-flex min-h-[44px] items-center gap-2">
+                        How long it takes at USCIS
                         <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
                       </Link>
                     ) : null}

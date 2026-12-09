@@ -34,6 +34,19 @@ describe("VisaChooser", () => {
     expect(screen.getByRole("link", { name: /People ahead in it/ })).toHaveAttribute("href", "/tools/green-card-line?category=EB3&country=india");
   });
 
+  it("links the national interest waiver to how long it takes at USCIS, and only that category", () => {
+    render(<VisaChooser />);
+    expect(screen.queryByRole("link", { name: /How long it takes at USCIS/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Nobody, I'd file for myself"));
+    fireEvent.click(screen.getByLabelText("A master's degree or doctorate"));
+    fireEvent.click(screen.getByLabelText(/substantial merit and national importance/));
+    expect(screen.getByText("EB-2 national interest waiver")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /How long it takes at USCIS/ })).toHaveAttribute("href", "/niw-processing-time");
+    fireEvent.click(screen.getByLabelText(/sustained national or international acclaim/));
+    expect(screen.getByText("EB-1A, extraordinary ability")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /How long it takes at USCIS/ })).toHaveLength(1);
+  });
+
   it("offers no people-ahead link for EB-1, which the green card line doesn't cover", () => {
     render(<VisaChooser />);
     fireEvent.click(screen.getByLabelText("Nobody, I'd file for myself"));
