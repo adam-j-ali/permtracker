@@ -66,7 +66,14 @@ export interface SampleMix {
   pointer: string | null;
   /** The same, short enough for the dated picture. */
   short: string | null;
+  /** For a form people can pay to speed up: that premium cases count too, so the newest months run ahead of a regular
+   *  case. The page and the pasted text carry it whole; the picture carries `PREMIUM_SHORT`. */
+  premium: string | null;
 }
+
+/** The premium line, short enough for the dated picture. */
+/** True on every form that offers it: the work permit and the I-539 offer premium to some kinds only (students). */
+export const PREMIUM_SHORT = "Cases with premium processing count too, so the newest months can run ahead of the rest.";
 
 export interface SampleMixInput {
   page: Pick<FormPage, "lines" | "sampleMix">;
@@ -95,13 +102,14 @@ export function sampleMix({ page, rows, posted, today }: SampleMixInput): Sample
   const note = mixNote(page);
   if (!mix || !note) return null;
   const line = mix.line ? (page.lines.find((l) => l.key === mix.line) ?? null) : null;
-  if (!line) return { note, pointer: null, short: null };
+  const premium = mix.premium ?? null;
+  if (!line) return { note, pointer: null, short: null, premium };
 
   const now = [...lineSeries(rows, line, quarterSlots(rows))].reverse().find((p) => p.row?.medianMonths != null) ?? null;
   const median = now?.row?.medianMonths != null ? { months: monthsPhrase(now.row.medianMonths), slot: now.slot } : null;
   const papers = waitPapers(posted && isCurrent(posted, today) ? posted : null);
   const paper = mix.paper && papers ? papers[mix.paper] : null;
-  if (!median && !paper) return { note, pointer: null, short: null };
+  if (!median && !paper) return { note, pointer: null, short: null, premium };
 
   const half = median ? `USCIS decided half within ${median.months} in ${quarterLabel(median.slot.fy, median.slot.quarter)}` : null;
   const most = paper && mix.paper ? `${half ? "and " : "USCIS "}posts ${paper.months} months at ${paperOffice(mix.paper, paper)} for 8 cases in 10` : null;
@@ -113,6 +121,7 @@ export function sampleMix({ page, rows, posted, today }: SampleMixInput): Sample
     note,
     pointer: `For ${line.inSentence}, ${[half, most].filter(Boolean).join(", ")}.`,
     short: `${line.label}: ${shortParts.join(", ")}, by USCIS.`,
+    premium,
   };
 }
 
@@ -194,7 +203,7 @@ export function buildFormMonthShare({ form, slug, row, asOf, mix = null }: FormM
     : `From ${cases} checked on USCIS's Case Status page, a random daily draw, as of ${day}.`;
   const path = formMonthPath(slug, row.month);
   const url = `${SITE_URL}${path}`;
-  const mixLines = mix ? [mix.note, mix.pointer].filter((l): l is string => Boolean(l)) : [];
+  const mixLines = mix ? [mix.note, mix.premium, mix.pointer].filter((l): l is string => Boolean(l)) : [];
 
   return {
     form,
@@ -216,6 +225,7 @@ export function buildFormMonthShare({ form, slug, row, asOf, mix = null }: FormM
       `${title}: ${parts.map((p) => `${p.share} ${p.word.toLowerCase()}${p.count === null ? "" : ` (${formatInt(p.count)})`}`).join(", ")}${range ? `. Approved: ${range}` : ""}.`,
       basis,
       mix?.note,
+      mix?.premium,
       mix?.short,
       "permtracker.app",
     ]

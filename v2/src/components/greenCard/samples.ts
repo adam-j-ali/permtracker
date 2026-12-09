@@ -88,7 +88,7 @@ export const I140_REGULAR: GreenCardHomeData = {
       status: "Case Was Received",
       grp: "waiting",
       since: "2026-09-03",
-      insight: "USCIS has decided most I-140s filed through August (50%). Yours was filed in September.",
+      insight: "USCIS has decided at least half the I-140s filed through August (50%, premium cases included). Yours was filed in September.",
       road: {
         source: "history",
         visits: [
@@ -160,7 +160,7 @@ export const I485_FIELD_OFFICE: GreenCardHomeData = {
       status: "Case Was Transferred And A New Office Has Jurisdiction",
       grp: "waiting",
       since: "2026-11-02",
-      insight: "USCIS has decided most I-485s filed through March (52%). Yours was filed in May.",
+      insight: "USCIS has decided at least half the I-485s filed through March (52%). Yours was filed in May.",
       road: {
         source: "history",
         visits: [

@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { formPage } from "../uscisForms";
-import { buildFormMonthShare, formMonthCard, formMonthPath, formMonthRow, formMonthTitle, monthRowId, sampleMix } from "../uscisMonthShare";
+import { buildFormMonthShare, formMonthCard, formMonthPath, formMonthRow, formMonthTitle, mixNote, monthRowId, sampleMix } from "../uscisMonthShare";
 import { monthProgress, progressShare, type MonthProgress, type SampleMonthsDoc } from "../uscisSample";
 
 /** A month's form figure from counts by group; `drawn` false is a month checked number by number. */
@@ -173,7 +173,7 @@ describe("a form whose months mix kinds", () => {
 
   it("says so on every form whose months mix kinds, with no figure where the page has none for one kind, and nothing on a form of one kind", () => {
     const i140 = sampleMix({ page: formPage("i-140")!, rows: [], posted: null, today: "2026-12-01" })!;
-    expect(i140).toEqual({ note: "Every kind of I-140 counts here: EB-1, EB-2 (the NIW too) and EB-3. USCIS's status page doesn't show which.", pointer: null, short: null });
+    expect(i140).toMatchObject({ note: "Every kind of I-140 counts here: EB-1, EB-2 (the NIW too) and EB-3. USCIS's status page doesn't show which.", pointer: null, short: null });
     expect(sampleMix({ page: formPage("n-400")!, rows: [], posted: null, today: "2026-12-01" })).toBeNull();
     for (const slug of ["i-485", "i-131", "i-130", "i-129", "i-539", "i-360", "i-290b"]) {
       expect(sampleMix({ page: formPage(slug)!, rows: [], posted: null, today: "2026-12-01" }), slug).not.toBeNull();
@@ -184,9 +184,31 @@ describe("a form whose months mix kinds", () => {
     const mix = sampleMix({ page: i765, rows: ROWS, posted: posted("2026-11-16", 16), today: "2026-12-01" })!;
     const share = buildFormMonthShare({ form: "I-765", slug: "i-765", row: row("2026-04"), asOf: DOC.as_of, mix });
     const lines = share.text.split("\n");
-    expect(lines.slice(-3)).toEqual([mix.note, mix.pointer, share.url]);
+    expect(lines.slice(-4)).toEqual([mix.note, mix.premium, mix.pointer, share.url]);
     expect(share.alt).toContain(mix.note);
+    expect(share.alt).toContain(mix.premium!);
     expect(share.alt).toContain(mix.short!);
+  });
+});
+
+describe("a form people can pay to speed up", () => {
+  it("says premium cases count too, so the newest months aren't read as a regular case's pace", () => {
+    // USCIS's own list (How Do I Request Premium Processing?, read Dec 8 2026): the I-129 and I-140 whole, the work
+    // permit for students' OPT and STEM OPT, the I-539 for F, M and J.
+    for (const slug of ["i-140", "i-129"]) {
+      const mix = sampleMix({ page: formPage(slug)!, rows: [], posted: null, today: "2026-12-01" })!;
+      expect(mix.premium).toMatch(/Premium cases count too/);
+      expect(mix.premium).toMatch(/run ahead of a regular case/);
+    }
+    for (const slug of ["i-765", "i-539"]) {
+      const mix = sampleMix({ page: formPage(slug)!, rows: [], posted: null, today: "2026-12-01" })!;
+      expect(mix.premium).toMatch(/30 business days/);
+    }
+  });
+
+  it("says nothing about premium on a form without it", () => {
+    expect(mixNote(formPage("i-485")!)).not.toMatch(/[Pp]remium/);
+    expect(sampleMix({ page: formPage("i-485")!, rows: [], posted: null, today: "2026-12-01" })!.premium).toBeNull();
   });
 });
 

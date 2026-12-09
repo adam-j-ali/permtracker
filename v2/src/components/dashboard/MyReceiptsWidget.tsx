@@ -31,6 +31,7 @@ import { monthYear } from "@convex/lib/months";
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatShareOf } from "@/lib/format";
 import { formName, shownStatus, type ReceiptFigures } from "@/lib/myReceipts";
+import { offersPremium } from "@/lib/uscisPremium";
 import { WIDGET_CONTAINER_CLASSES, WidgetHeader, WidgetLink } from "./widget-primitives";
 import { PagedList } from "@/components/ui/paged-list";
 
@@ -97,7 +98,7 @@ export function MyReceiptRow({
           {figures?.reached ? (
             // How far USCIS has got for this form: the month most receipts are decided through, against this one.
             <p className="mt-1 text-sm text-muted-foreground">
-              {`USCIS has decided most ${figures.reached.form}s filed through ${monthYear(figures.reached.reached.month)} (${Math.round(figures.reached.reached.decided * 100)}%)`}
+              {`USCIS has decided at least half the ${figures.reached.form}s filed through ${monthYear(figures.reached.reached.month)} (${Math.round(figures.reached.reached.decided * 100)}%${offersPremium(figures.reached.form) ? ", premium cases included" : ""})`}
             </p>
           ) : null}
         </div>

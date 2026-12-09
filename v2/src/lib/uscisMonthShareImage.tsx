@@ -27,7 +27,7 @@ import {
 } from "@/lib/cardKit";
 import { formatInt } from "@/lib/format";
 import { FORM_PAGES } from "@/lib/uscisForms";
-import { formMonthTitle, type FormMonthCard, type FormMonthShare } from "@/lib/uscisMonthShare";
+import { formMonthTitle, PREMIUM_SHORT, type FormMonthCard, type FormMonthShare } from "@/lib/uscisMonthShare";
 import { PROGRESS_PART_WORD, PROGRESS_PARTS, type ProgressPart } from "@/lib/uscisSample";
 
 export const FORM_MONTH_SIZE = CARD;
@@ -190,6 +190,7 @@ export function formMonthPictureElement(share: FormMonthShare) {
           // What the month mixes, on an ink rule so it reads as part of the figure, never as fine print.
           <div style={{ display: "flex", flexDirection: "column", marginTop: 12, paddingLeft: 14, borderLeft: `4px solid ${CARD_COLOR.ink}` }}>
             <div style={{ display: "flex", fontSize: 19, fontWeight: 700, lineHeight: 1.3 }}>{mix.note}</div>
+            {mix.premium ? <div style={{ display: "flex", marginTop: 4, fontSize: 19, fontWeight: 500, lineHeight: 1.3 }}>{PREMIUM_SHORT}</div> : null}
             {mix.short ? <div style={{ display: "flex", marginTop: 4, fontSize: 19, fontWeight: 500, lineHeight: 1.3 }}>{mix.short}</div> : null}
           </div>
         ) : null}

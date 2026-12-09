@@ -160,7 +160,7 @@ export default async function UscisReceiptBlocksPage() {
   const faqs = receiptBlocksFaq(i485Reached ? { reached: i485Reached.reached, blocks: i485Reached.blocks } : null, meta?.as_of ?? "");
   // The answer first, under the title: 25 words at most (scripts/audit_headings.py), the live sentence included.
   const lede = i485Reached
-    ? `USCIS has decided most online I-485s filed through ${monthYear(i485Reached.reached.month)}. Type your receipt number or block to see how cases near yours are moving.`
+    ? `USCIS has decided at least half the online I-485s filed through ${monthYear(i485Reached.reached.month)}. Type your receipt or block to see how nearby cases are moving.`
     : "Type your receipt number or its block to see how cases filed near yours are moving.";
   // The step layout's own parts lead the chapter bar (your case, right now, the pick: the receipt months).
   const chapters = doc && meta

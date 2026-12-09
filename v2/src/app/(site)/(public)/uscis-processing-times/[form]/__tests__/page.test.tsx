@@ -278,7 +278,7 @@ describe("our USCIS sample's share approved, on the form pages", () => {
     const section = container.querySelector("#sample")!;
     const text = (section.textContent ?? "").replace(/\s+/g, " ");
     expect(section.querySelector("h2")?.textContent).toBe("How far USCIS has got with online I-129s");
-    expect(text).toContain("USCIS has decided most online I-129s filed through October 2026");
+    expect(text).toContain("USCIS has decided at least half the online I-129s filed through October 2026");
     expect(text).toContain("71% approved");
     expect(text).toContain("of 913 cases checked. Approved: likely 61% to 81%.");
     expect(text).toContain("September 2026");

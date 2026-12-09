@@ -114,8 +114,8 @@ const I485J_AND_I485: WaitAnswer = {
 
 /**
  * How long premium processing takes, asked of an AI more than any I-140 question (the Nov 30 2026 grounded check cited
- * other sites). USCIS's promise is "adjudicative action", which an evidence request counts as, so people's reported
- * premium times run well past the 15 days.
+ * other sites). USCIS's promise is "adjudicative action", which an evidence request counts as, so some of people's
+ * reported premium times run past it (counted from the day premium was asked for, each kind of I-140 on its own row).
  */
 const I140_PREMIUM: WaitAnswer = {
   id: "i140-premium",
@@ -125,8 +125,8 @@ const I140_PREMIUM: WaitAnswer = {
     "For multinational executives and managers and the national interest waiver it's 45 business days. Miss it, and " +
     "USCIS refunds the fee. The clock starts when USCIS receives the premium request (Form I-907). Acting can mean an approval, a " +
     "denial or a request for evidence, and an evidence request stops the clock: USCIS says " +
-    '"a new premium processing time period will begin" when it gets your answer. That, and premium asked for after ' +
-    "filing, is why the times people report on this page run longer.",
+    '"a new premium processing time period will begin" when it gets your answer. That\'s why some of the times people ' +
+    "report on this page run past the promise.",
   quote: "a new premium processing time period will begin",
   source: "premium",
 };

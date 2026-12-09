@@ -82,7 +82,7 @@ export function SampleMonthProgress({
       {reached ? (
         <p className="max-w-3xl text-lg leading-relaxed">
           {keepWhole(
-            `USCIS has decided most online ${form}s filed through ${monthWords(reached.reached.month)}: ${shareOf(reached.reached.decided, reached.reached.counted)} of that month's ${formatInt(reached.reached.counted)} cases.${reached.next ? ` For ${monthWords(reached.next.month)}, it's ${shareOf(reached.next.decided, reached.next.counted)}.` : ""}`,
+            `USCIS has decided at least half the online ${form}s filed through ${monthWords(reached.reached.month)}: ${shareOf(reached.reached.decided, reached.reached.counted)} of that month's ${formatInt(reached.reached.counted)} cases.${reached.next ? ` For ${monthWords(reached.next.month)}, it's ${shareOf(reached.next.decided, reached.next.counted)}.` : ""}`,
           )}
         </p>
       ) : (
@@ -93,6 +93,7 @@ export function SampleMonthProgress({
       {mix ? (
         <NoteBanner alert className="mt-4 max-w-3xl">
           <p>{keepWhole(mix.note)}</p>{" "}
+          {mix.premium ? <p className="mt-1">{keepWhole(mix.premium)}</p> : null}{" "}
           {mix.pointer ? <p className="mt-1">{keepWhole(mix.pointer)}</p> : null}
         </NoteBanner>
       ) : null}{" "}

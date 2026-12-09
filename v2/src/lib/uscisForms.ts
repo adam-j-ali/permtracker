@@ -51,7 +51,9 @@ export interface FormPage {
    * say so in words; `line` is this page's line whose median the month's share points to, and `paper` the posted
    * time beside it (lib/uscisMonthShare.ts sampleMix).
    */
-  sampleMix?: { noun: string; kinds: string; line?: string; paper?: "ead" | "ap" };
+  /** `premium`: that premium cases count in each month too, decided in weeks, so the newest months run ahead of a
+   *  regular case (a reader asking about regular processing reads the bars as theirs otherwise). */
+  sampleMix?: { noun: string; kinds: string; line?: string; paper?: "ead" | "ap"; premium?: string };
   /** Words people search with, for the site search. */
   terms: string;
 }
@@ -68,7 +70,11 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-140",
     form: "I-140",
-    sampleMix: { noun: "I-140", kinds: "EB-1, EB-2 (the NIW too) and EB-3" },
+    sampleMix: {
+      noun: "I-140",
+      kinds: "EB-1, EB-2 (the NIW too) and EB-3",
+      premium: "Premium cases count too: USCIS decides those within 15 business days (45 for the NIW and multinational executives and managers), so the newest months run ahead of a regular case.",
+    },
     name: "Immigrant Petition for Alien Workers",
     who: "An employer files it to sponsor a worker for a green card, usually after DOL certifies the PERM.",
     lines: [{ key: "all", label: "Every I-140", inSentence: "I-140s", titles: ["Immigrant Petition for Alien Workers"] }],
@@ -132,7 +138,13 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-765",
     form: "I-765",
-    sampleMix: { noun: "work permit", kinds: "asylum, DACA, OPT, H-4, parole and a pending I-485", line: "adjustment", paper: "ead" },
+    sampleMix: {
+      noun: "work permit",
+      kinds: "asylum, DACA, OPT, H-4, parole and a pending I-485",
+      line: "adjustment",
+      paper: "ead",
+      premium: "Students' OPT and STEM OPT work permits can pay for premium: USCIS decides those within 30 business days, so the newest months can run ahead of other work permits.",
+    },
     name: "Application for Employment Authorization",
     who: "The work permit (EAD): filed with or after a pending I-485, by asylum applicants, by H-4 and L-2 spouses and others.",
     lines: [
@@ -204,7 +216,11 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-129",
     form: "I-129",
-    sampleMix: { noun: "I-129", kinds: "H-1B, L-1, O-1 and other workers, new and extending" },
+    sampleMix: {
+      noun: "I-129",
+      kinds: "H-1B, L-1, O-1 and other workers, new and extending",
+      premium: "Premium cases count too: USCIS decides those within 15 business days, so the newest months run ahead of a regular case.",
+    },
     name: "Petition for a Nonimmigrant Worker",
     who: "An employer files it for an H-1B, L-1, O-1 and other temporary workers, new or extending.",
     lines: [
@@ -225,7 +241,11 @@ export const FORM_PAGES: readonly FormPage[] = [
   {
     slug: "i-539",
     form: "I-539",
-    sampleMix: { noun: "I-539", kinds: "H-4 and L-2 spouses, visitors, students and others" },
+    sampleMix: {
+      noun: "I-539",
+      kinds: "H-4 and L-2 spouses, visitors, students and others",
+      premium: "Students and exchange visitors (F, M and J) can pay for premium: USCIS decides those within 30 business days, so the newest months can run ahead of other I-539s.",
+    },
     name: "Application to Extend or Change Nonimmigrant Status",
     who: "Filed to extend a stay or change to another status, often by an H-4 or L-2 spouse beside the worker's I-129.",
     lines: [{ key: "all", label: "Every I-539", inSentence: "I-539s", titles: ["Application To Extend/Change Nonimmigrant Status"] }],

@@ -105,7 +105,7 @@ describe("/uscis-receipt-blocks: which receipt month USCIS has reached", () => {
   it("leads with the answer under the title, in 25 words or fewer", async () => {
     const { container } = render(await UscisReceiptBlocksPage());
     const lede = container.querySelector("h1 + p")?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-    expect(lede).toBe("USCIS has decided most online I-485s filed through March 2026. Type your receipt number or block to see how cases near yours are moving.");
+    expect(lede).toBe("USCIS has decided at least half the online I-485s filed through March 2026. Type your receipt or block to see how nearby cases are moving.");
     expect(lede.split(" ").length).toBeLessThanOrEqual(25);
   });
 

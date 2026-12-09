@@ -31,7 +31,7 @@ describe("Your green card", () => {
     const numbers = screen.getByRole("region", { name: "Your numbers" });
     expect(within(numbers).getByRole("link", { name: EXAMPLE_ONLINE_RECEIPT })).toHaveAttribute("href", "/uscis-case-status");
     expect(within(numbers).getAllByText(/Case Was Transferred And A New Office Has Jurisdiction/).length).toBeGreaterThan(0);
-    expect(whole("USCIS has decided most I-485s filed through March (52%). Yours was filed in May.", numbers)).toBeInTheDocument();
+    expect(whole("USCIS has decided at least half the I-485s filed through March (52%). Yours was filed in May.", numbers)).toBeInTheDocument();
     // The receipt's road folds away, closed, with how many statuses it holds.
     const road = within(numbers).getByText("Its road so far: 3 statuses");
     expect(road.closest("details")).not.toHaveAttribute("open");
