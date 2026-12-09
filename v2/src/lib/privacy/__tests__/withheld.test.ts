@@ -38,7 +38,7 @@ describe("the wiring", () => {
     const client = read("src/lib/db/client.ts");
     expect(client).toMatch(/const prepared = prepareStatement\(sql, args\);/);
     // Both ways a read can go (the file itself, or sqld) run the rewritten statement, never the caller's.
-    expect(client).toMatch(/await localRows\(home, prepared\.sql, prepared\.args\)/);
+    expect(client).toMatch(/await localRows\(home, prepared\.sql, prepared\.args(, opts\.deadlineMs)?\)/);
     expect(client).toMatch(/await httpRows\(home, prepared\.sql, prepared\.args, sql\)/);
     // forSqld only puts a development server's comment in front (clientDevTag.test.ts); the statement is the same one.
     expect(client).toMatch(/db\.execute\(\{ sql: forSqld\(sql\), args: args as never\[\] \}\)/);
