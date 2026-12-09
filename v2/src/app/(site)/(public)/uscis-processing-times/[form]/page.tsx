@@ -480,7 +480,10 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </FigureRow>{" "}
             </>
           ) : null}{" "}
-          {sampleSection}
+          {sampleSection}{" "}
+          {/* People who filed theirs, right under where USCIS has got: "is anyone in my spot?" is the most asked
+              question at the I-140 and the I-485 (Telegram, the 60 days to Dec 9 2026). */}
+          {reported}
         </>
       }
       pick={
@@ -567,7 +570,6 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </PageSection>
           ) : null}{" "}
               <WaitAnswers form={page.form} />{" "}
-              {reported}{" "}
           <PageSection
             id="median"
             title="Median months, quarter by quarter"
@@ -632,8 +634,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </>
           ) : (
             <>
-              <WaitAnswers form={page.form} />{" "}
-              {reported}
+              <WaitAnswers form={page.form} />
             </>
           )}{" "}
       {month && monthly && monthRows.length > 0 ? (
