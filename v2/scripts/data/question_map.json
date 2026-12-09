@@ -31,6 +31,7 @@
     { "question": "How many people are ahead of my priority date?", "page": "/tools/green-card-line" },
     { "question": "How long does USCIS take with the I-140?", "page": "/uscis-processing-times" },
     { "question": "How long does an O-1 visa take?", "page": "/o1-visa-processing-time" },
+    { "question": "How long does an NIW take?", "page": "/niw-processing-time" },
     { "question": "How long is the I-485 at my field office?", "page": "/i485-by-field-office" },
     { "question": "What's happening with my USCIS case?", "page": "/uscis-case-status" },
     { "question": "Which receipt block is USCIS processing?", "page": "/uscis-receipt-blocks" },

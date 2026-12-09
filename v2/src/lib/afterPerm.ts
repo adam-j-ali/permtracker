@@ -96,6 +96,7 @@ export const AFTER_PERM_STEPS: readonly AfterPermStep[] = [
 export const PAGE_LINES: Readonly<Record<string, string>> = {
   "/uscis-processing-times": "The median months USCIS took on each form last quarter.",
   "/i140-awaiting-visa": "Approved petitions waiting for a visa number, by category and country.",
+  "/niw-processing-time": "USCIS's posted time for an NIW petition, with premium processing's and people's own.",
   "/tools/i140-trends": "Petitions received, approved and denied, by quarter.",
   "/uscis-rfe-rates": "How often USCIS asked work visa petitions for more evidence.",
   "/visa-bulletin": "This month's cutoffs, and what each earlier bulletin did.",

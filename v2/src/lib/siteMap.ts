@@ -79,6 +79,7 @@ export type DataSection =
   | "priority-dates"
   | "green-card-line"
   | "awaiting-visa"
+  | "niw-time"
   | "i485-offices"
   | "uscis-account-reader"
   | "nvc-waiting-list"
@@ -221,9 +222,10 @@ export const SECTIONS: DataNavSection[] = [
   s("uscis-times", "I-140", "USCIS processing times", "/uscis-processing-times"),
   t("uscis-inquiry", "I-140", "When will USCIS decide my case?", "/tools/uscis-case-inquiry", "When USCIS decides cases like yours, and when you can ask."),
   t("i140-wait", "I-140", "I-140 wait", "/tools/i140-calculator", "Petitions waiting against how fast USCIS clears them."),
+  // The I-140 step's page for one category (Dec 9 2026): the NIW's own time, answered on its first screen.
+  s("niw-time", "I-140", "NIW processing time", "/niw-processing-time"),
   // USCIS's quarterly series, asking nothing of the reader: a data page, listed on /calculators with the explorers.
   s("i140-trends", "I-140", "I-140 trends", "/tools/i140-trends"),
-  s("awaiting-visa", "I-140", "I-140s awaiting a visa", "/i140-awaiting-visa"),
   s("uscis-rfe", "I-140", "USCIS RFE rates", "/uscis-rfe-rates"),
   // Any USCIS form can draw a request for evidence; it sits beside the RFE rates, as the PERM's own RFI deadline sits
   // beside DOL's RFI page.
@@ -238,6 +240,9 @@ export const SECTIONS: DataNavSection[] = [
   t("priority-dates", "Green card line", "Priority date calculator", "/tools/priority-date-calculator", "Your date against every bulletin."),
   t("green-card-line", "Green card line", "Your place in line", "/tools/green-card-line", "Everyone ahead of your priority date."),
   t("eb2-vs-eb3", "Green card line", "EB-2 or EB-3", "/tools/eb2-vs-eb3", "Which line has fewer people ahead of your date."),
+  // Approved I-140s waiting for a visa number are the line itself (moved Dec 9 2026, when the I-140 group took the NIW
+  // page at its ten).
+  s("awaiting-visa", "Green card line", "I-140s awaiting a visa", "/i140-awaiting-visa"),
   s("i485-offices", "I-485", "I-485 by field office", "/i485-by-field-office"),
   s("i485-time", "I-485", "I-485 processing time", "/uscis-processing-times/i-485"),
   s("ead-time", "I-485", "I-765 processing time", "/uscis-processing-times/i-765"),
@@ -418,9 +423,6 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/visa-bulletin/family", name: "Family-sponsored cutoffs" },
   // Two form pages the steps' links name (src/lib/stageLinks.ts): PERM leads to the I-140, the green card to citizenship.
   { href: "/uscis-processing-times/i-140", name: "I-140 processing time" },
-  // The I-140 step's page for one category (Dec 9 2026). The I-140 group holds its ten pages, so until one moves it's
-  // named here and reached from /self-petition (scripts/data/child_pages.json), the I-140 page and the chooser.
-  { href: "/niw-processing-time", name: "NIW processing time" },
   { href: "/uscis-processing-times/n-400", name: "N-400 processing time" },
   { href: "/visa-bulletin/categories", name: "By category" },
   { href: "/press", name: "Press" },
