@@ -3,7 +3,9 @@
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
+  ArrowDownIcon,
   ArrowRightIcon,
+  ArrowUpIcon,
   BellIcon,
   CaretRightIcon,
   CheckIcon,
@@ -29,6 +31,8 @@ import { KIND_LABELS } from "@/lib/caseStepEstimates";
 import type { RoadViewStep } from "@/lib/caseRoadView";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
 import { cn } from "@/lib/utils";
+import { readFigure } from "@/lib/greenCard/sinceLastLook";
+import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
 
 /**
  * "Your green card": the home for a person waiting on their own case. One answer first, in a card of its own: which
@@ -258,11 +262,16 @@ function Hero({ data, next, sample }: { data: GreenCardHomeData; next: string | 
   const at = data.road.findIndex((s) => s.state === "now");
   const perm = (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
   const decided = data.peers ? /^(\d{1,3})%/.exec(data.peers.line)?.[1] ?? null : null;
+  // What the line and the month did since the person last looked, kept in this browser (never on a sample road).
+  const moves = useSinceLastLook(sample ? null : data.numbers.map((n) => n.number), {
+    ahead: perm?.ahead ? readFigure(perm.ahead.figure) : null,
+    decided: decided ? Number(decided) : null,
+  });
   const figures = [
     data.now.days !== null ? { figure: data.now.days.toLocaleString("en-US"), words: data.now.days === 1 ? "day in" : "days in" } : null,
-    perm?.ahead ? { figure: perm.ahead.figure, words: perm.ahead.words } : null,
-    decided ? { figure: `${decided}%`, words: "of your filing month decided" } : null,
-  ].filter((f): f is { figure: string; words: string } => f !== null);
+    perm?.ahead ? { figure: perm.ahead.figure, words: perm.ahead.words, moved: moves.ahead } : null,
+    decided ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
+  ].filter((f): f is { figure: string; words: string; moved?: (typeof moves)[string] } => f !== null);
   return (
     <section aria-label={sample ? "Where the sample case is" : "Where you are"} className="object object-mine p-5 sm:p-7">
       {at >= 0 ? (
@@ -288,6 +297,18 @@ function Hero({ data, next, sample }: { data: GreenCardHomeData; next: string | 
         <dl className={cn("mt-6 grid gap-2 sm:gap-3", figures.length === 1 ? "grid-cols-1 sm:max-w-xs" : figures.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3")}>
           {figures.map((f, i) => (
             <div key={f.words} className={cn("flex flex-col-reverse bg-tint p-3 sm:p-4", figures.length === 3 && i === 2 && "col-span-2 sm:col-span-1")}>
+              {f.moved ? (
+                <dd
+                  className={cn(
+                    "mt-1 flex items-center gap-1 text-sm font-semibold",
+                    f.moved.good === true ? "text-data-good-ink" : f.moved.good === false ? "text-data-bad-ink" : "text-muted-foreground",
+                  )}
+                >
+                  {f.moved.up === true ? <ArrowUpIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0" /> : null}
+                  {f.moved.up === false ? <ArrowDownIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0" /> : null}
+                  {f.moved.words}
+                </dd>
+              ) : null}{" "}
               <dt className="mt-2 text-sm leading-snug text-muted-foreground">{f.words}</dt>{" "}
               <dd className="font-heading text-3xl font-bold leading-none tabular-nums sm:text-4xl">{f.figure}</dd>
             </div>
