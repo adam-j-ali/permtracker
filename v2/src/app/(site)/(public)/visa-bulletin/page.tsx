@@ -21,7 +21,7 @@ import { ConsularPauseNote } from "@/components/consular/ConsularPauseNote";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 
 import { BulletinMonthStrip } from "@/components/data/BulletinMonthStrip";
 
@@ -280,6 +280,22 @@ export default async function VisaBulletinPage() {
           {monthLabel(series[0]!.bulletinMonth)}.
         </span>
       </p>{" "}
+      {/* Where the reader's own date stands, the bulletin's most asked question ("is anyone in my spot?"), as two
+          ways in right under the answer. */}
+      <nav aria-label="Your priority date" className="mt-5 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+        {[
+          { href: "/tools/priority-date-calculator", name: "Is your date current?", note: "Your priority date against this bulletin and every one before it." },
+          { href: "/tools/green-card-line", name: "Who's ahead of your date", note: "Everyone in your line with an earlier priority date, from USCIS's counts." },
+        ].map((l) => (
+          <Link key={l.href} href={l.href} className="object group flex min-h-11 items-start justify-between gap-3 p-4 hover:bg-tint">
+            <span className="min-w-0">
+              <span className="block font-heading text-base font-bold group-hover:underline">{l.name}</span>{" "}
+              <span className="mt-1 block text-sm text-soft">{l.note}</span>
+            </span>{" "}
+            <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-primary-text motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+          </Link>
+        ))}
+      </nav>{" "}
 
       {latestMoves.some((s) => s.rows.some((r) => r.move)) ? (
         <>
