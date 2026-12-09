@@ -69,3 +69,12 @@ export {
   getTodayForDeadline,
   getTimezoneDisplayLabel,
 } from "./timezones";
+
+// An H-1B or H-2 case's dates ahead (Phase 3; the case kinds wait on WORK_VISA_CASES_OPEN)
+export {
+  WORK_VISA_DEADLINE_TYPES,
+  workVisaDeadlines,
+  type WorkVisaDeadline,
+  type WorkVisaDeadlineCase,
+  type WorkVisaDeadlineType,
+} from "./workVisaDeadlines";

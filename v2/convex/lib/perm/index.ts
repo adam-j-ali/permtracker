@@ -466,6 +466,7 @@ export {
 export * from './calculators/h1b';
 export * from './calculators/h2';
 export * from './workVisa';
+export { WORK_VISA_DEADLINE_TYPES, workVisaDeadlines, type WorkVisaDeadline, type WorkVisaDeadlineCase, type WorkVisaDeadlineType } from './deadlines/workVisaDeadlines';
 
 // ============================================================================
 // VALIDATORS
