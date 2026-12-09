@@ -89,7 +89,7 @@ export function LookupFollowBox({
       <h2 id="lookup-follow-heading" className="font-heading text-2xl font-bold leading-tight">
         Keep up with this {NOUN[kind]}
       </h2>{" "}
-      <div className={cn("mt-5 grid grid-cols-1 gap-8 [&>*]:min-w-0", email && road ? "md:grid-cols-2 md:gap-10" : "")}>
+      <div className={cn("mt-5 grid grid-cols-1 gap-8 [&>*]:min-w-0", email && road ? "lg:grid-cols-[1.3fr_1fr] lg:gap-10" : "")}>
         {email ? (
           <div data-choice="email">
             {emailTitle ? (
@@ -105,7 +105,7 @@ export function LookupFollowBox({
         {road ? (
           <div
             data-choice="road"
-            className={email ? "border-t-2 border-border pt-8 md:border-l-2 md:border-t-0 md:pl-10 md:pt-0" : "max-w-xl"}
+            className={email ? "border-t-2 border-border pt-8 lg:border-l-2 lg:border-t-0 lg:pl-10 lg:pt-0" : "max-w-xl"}
           >
             <h3 className="flex items-start gap-2 font-heading text-lg font-bold leading-snug">
               <PathIcon className="mt-0.5 size-5 shrink-0 text-primary-text" weight="bold" aria-hidden="true" />{" "}
