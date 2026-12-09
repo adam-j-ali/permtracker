@@ -515,7 +515,11 @@ function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; fill
         <p className="font-heading text-xl font-bold">You&apos;re all caught up</p>{" "}
         <p className="text-base text-muted-foreground">
           {nowStep && nowStep.key !== "card" ? (
-            <KeepWhole>{`Everything you can know today is in. We'll email you when your ${nowStep.title} moves.`}</KeepWhole>
+            <KeepWhole>
+              {nowStep.key === "asylum"
+                ? "Everything you can know today is in. We'll remind you before your interview."
+                : `Everything you can know today is in. We'll email you when your ${nowStep.title} moves.`}
+            </KeepWhole>
           ) : (
             "Everything you can know today is in."
           )}

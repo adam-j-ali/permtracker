@@ -20,7 +20,7 @@ export const ASYLUM_OFFICES = [
   { id: "tampa", name: "Tampa", place: "Tampa, FL" },
 ] as const;
 
-export function asylumOfficeName(id: string): string {
-  const o = ASYLUM_OFFICES.find((x) => x.id === id);
-  return o ? `${o.name} (${o.place})` : id;
+/** "Newark, NJ" where the office sits in its own city; "Los Angeles (Tustin, CA)" where it doesn't. */
+export function asylumOfficeLabel(o: { name: string; place: string }): string {
+  return o.place.startsWith(`${o.name},`) ? o.place : `${o.name} (${o.place})`;
 }
