@@ -24,6 +24,15 @@ main.exec(
     "('build_case_index.py --changed-since-hours', 'ok', 1796225520000), " +
     "('build_case_index.py --changed-since-hours', 'error', 1796225999000), ('other.py', 'ok', 1796299999000)",
 );
+// DOL's live record of wage requests, for how long a case has held its status: the wage request 04 changed on Aug 1.
+main.exec(
+  "CREATE TABLE pwd_case_status (case_number TEXT PRIMARY KEY, filing_date TEXT, current_status TEXT, is_final INTEGER, " +
+    "employer_name TEXT, employer_slug TEXT, job_title TEXT, visa_type TEXT, submitted_date TEXT, first_seen_at TEXT, last_checked_at TEXT)",
+);
+main.exec(
+  "INSERT INTO pwd_case_status VALUES ('P-100-26050-000004', '2026-02-19', 'DETERMINATION ISSUED', 1, 'Acme Corp', 'acme-corp', " +
+    "'Software Engineer', 'PERM', NULL, '2026-02-25T12:00:00.000Z', '2026-08-01T15:00:00.000Z')",
+);
 const failing = { current: false };
 
 vi.mock("@/lib/db/client", () => ({
@@ -154,6 +163,30 @@ describe("GET /api/search", () => {
     expect(r!.headers.get("Retry-After")).toBeTruthy();
     // Another address is untouched.
     expect((await GET(get("per=100", "198.51.100.4"))).status).toBe(200);
+  });
+
+  // Dec 9 2026: the boards' lists became this one, and each row keeps what they showed.
+  it("carries each case's occupation, visa and wage as filed, and how long a wage request has held its status", async () => {
+    const perm = (await json(await GET(get("programs=perm&employer=acme-corp&sort=filed-asc")))).rows[0] as Record<string, unknown>;
+    expect(perm).toMatchObject({ caseNumber: "G-100-26045-000001", soc: "15-1252", firm: "Fragomen", firmSlug: "fragomen" });
+    const pwd = (await json(await GET(get("programs=pwd")))).rows[0] as Record<string, unknown>;
+    expect(pwd).toMatchObject({ caseNumber: "P-100-26050-000004", since: "2026-08-01", sinceOrEarlier: false });
+    // A case DOL's live record doesn't hold has no such line.
+    const h2a = (await json(await GET(get("programs=h2a")))).rows[0] as Record<string, unknown>;
+    expect(h2a.since).toBeUndefined();
+  });
+
+  it("lists the cases all the same when the live record can't be read for their status days", async () => {
+    main.exec("ALTER TABLE pwd_case_status RENAME TO pwd_case_status_away");
+    try {
+      const r = await GET(get("programs=pwd"));
+      expect(r.status).toBe(200);
+      const body = await json(r);
+      expect(body.rows.map((x) => x.caseNumber)).toEqual(["P-100-26050-000004"]);
+      expect((body.rows[0] as Record<string, unknown>).since).toBeUndefined();
+    } finally {
+      main.exec("ALTER TABLE pwd_case_status_away RENAME TO pwd_case_status");
+    }
   });
 
   it("a failed read is a 503, never an empty answer that reads as no cases", async () => {

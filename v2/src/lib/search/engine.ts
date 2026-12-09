@@ -54,6 +54,11 @@ export interface SearchRow {
   firm_slug: string | null;
   form: string | null;
   sources: string | null;
+  /** The occupation's job code, the visa class, and the wage in DOL's own unit, where DOL's file or a posting has them. */
+  soc_group?: string | null;
+  visa_class?: string | null;
+  wage?: number | string | null;
+  wage_unit?: string | null;
   /** On a search about moves: the newest move that matched, as "from|to|day" (plan.ts planList). */
   moved?: string | null;
   [column: string]: unknown;

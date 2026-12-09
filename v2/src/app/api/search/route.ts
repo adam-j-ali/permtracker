@@ -4,7 +4,9 @@ import { easternDay } from "@/lib/time";
 import { rows } from "@/lib/db/client";
 import { listPagingRefusal, takeListPage } from "@/lib/net/deepPaging";
 import { PRESETS, type Preset } from "@/lib/search/compare";
-import { chipCountsOf, compareOf, searchCases, seriesOf, type Reader, type SearchRow } from "@/lib/search/engine";
+import { caseOf } from "@/lib/search/caseOf";
+import { chipCountsOf, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
+import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import { GRAINS, type Grain } from "@/lib/search/periods";
 import { FACET_FIELDS, type FacetField, type Lens } from "@/lib/search/plan";
 import { dayBound, parseSearch, searchToParams } from "@/lib/search/query";
@@ -37,35 +39,6 @@ const bad = (error: string) => NextResponse.json({ error }, { status: 400, heade
 
 /** The site's database client: statements naming the case index go to its own database, names withheld are masked. */
 const read: Reader = (sql, args) => rows(sql, args);
-
-/** A case as the answer carries it: the index's columns under the site's names, the sources as a list. */
-function caseOf(r: SearchRow) {
-  return {
-    program: r.program,
-    caseNumber: r.case_number,
-    status: r.status,
-    statusGroup: r.status_group,
-    filedOn: r.filed_on,
-    decidedOn: r.decided_on,
-    decidedSeen: r.decided_seen === 1,
-    employer: r.employer,
-    employerSlug: r.employer_slug,
-    jobTitle: r.job_title,
-    state: r.state,
-    wageYearly: r.wage_yearly === null ? null : Number(r.wage_yearly),
-    firm: r.firm,
-    firmSlug: r.firm_slug,
-    form: r.form,
-    sources: r.sources ? r.sources.split(",") : [],
-    ...(typeof r.moved === "string" ? { moved: movedOf(r.moved) } : {}),
-  };
-}
-
-/** A row's matching move ("from|to|day") as its parts; null for one that isn't three. */
-function movedOf(raw: string): { from: string; to: string; day: string } | null {
-  const [from, to, day] = raw.split("|");
-  return from && to && day ? { from, to, day } : null;
-}
 
 const CACHE = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" };
 
@@ -107,9 +80,12 @@ export async function GET(request: Request): Promise<NextResponse> {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
       const [answer, updatedAt] = await Promise.all([searchCases(query, read), indexUpdatedAt()]);
+      // How long each wage request, LCA or seasonal case has held its status, from DOL's live record.
+      const cases = answer.rows.map(caseOf);
+      const since = await statusSinceOf(cases);
       return NextResponse.json(
         {
-          rows: answer.rows.map(caseOf),
+          rows: cases.map((c) => ({ ...c, ...since.get(c.caseNumber) })),
           updatedAt,
           total: answer.total,
           page: answer.page,

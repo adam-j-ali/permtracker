@@ -28,6 +28,17 @@ export interface SearchCase {
   sources: string[];
   /** On a search about moves: the newest move that matched it, in DOL's words, and its Eastern day. */
   moved?: { from: string; to: string; day: string } | null;
+  /** The occupation's job code (its first seven characters), the visa class, and the wage as DOL's file printed it. */
+  soc?: string | null;
+  visa?: string | null;
+  wage?: number | null;
+  wageUnit?: string | null;
+  /**
+   * When DOL's live record last saw its status change (an Eastern day), for a wage request, LCA or seasonal case the
+   * record holds; `sinceOrEarlier` when it hasn't changed since the record first saw the case.
+   */
+  since?: string | null;
+  sinceOrEarlier?: boolean;
 }
 
 export interface ListAnswer {
