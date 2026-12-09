@@ -83,9 +83,14 @@ import type { Tracker } from "./trackers";
  * person's attorney or firm linked to their case. A rival's marks on them rest only on the pages saved on the day its
  * row is dated, read again from those copies (each folder above), so no row's day moves. Each quote was matched word
  * for word against its saved copy; a "no" names the pages it rests on.
+ *
+ * December 9: no rival was read again. The "Ours ..." half of each "what it does that we don't" line was brought up to
+ * date with what this site had built since (Telegram alerts, judge pages, hearing reminders, the client link, the
+ * extension's reading of a person's own USCIS account), and a line that no longer held was taken out. No row's day
+ * moves, since none of its marks was read again.
  */
 
-const PU = "https://permupdate.com";
+const PU ="https://permupdate.com";
 const PU_API = "https://perm-backend-production.up.railway.app";
 const PT = "https://perm-timeline.com";
 const PK = "https://permtrack.app";
@@ -437,7 +442,7 @@ export const RIVALS: readonly Tracker[] = [
     },
     bestFor: "Researching H-1B sponsors while job hunting",
     dataFrom: "DOL's case-status service for PERM, and DOL's and USCIS's H-1B files",
-    beatsUs: ["A free Chrome extension on LinkedIn, Indeed, Glassdoor, Dice and Google Jobs. Ours isn't in the store yet"],
+    beatsUs: ["A free Chrome extension on LinkedIn, Indeed, Glassdoor, Dice and Google Jobs. Ours is on the Chrome Web Store soon"],
     strengths: [
       "Free emails for a PERM case, weekly or on a status change, with no account",
       "A page for every H-1B sponsor since FY2011, with ten years of LCA and USCIS decisions",
@@ -485,7 +490,7 @@ export const RIVALS: readonly Tracker[] = [
     },
     bestFor: "A month for your PERM decision from a filing date, in English, Chinese or Spanish",
     dataFrom: "DOL's monthly processing-times page, DOL's quarterly files and State's bulletin",
-    beatsUs: ["Chinese and Spanish", "Alerts by Telegram, on its paid plan"],
+    beatsUs: ["Chinese and Spanish"],
     strengths: [
       "A decision month from a filing date, with a public backtest of its own errors",
       "English, Chinese and Spanish",
@@ -882,7 +887,7 @@ export const RIVALS: readonly Tracker[] = [
     dataFrom: "People's own USCIS account data, pasted or fetched, and the copies its users share",
     beatsUs: [
       "What usually came next for cases at the same step, from its users' account data. Ours says what each code is known to mean",
-      "A Chrome extension and an iPhone Shortcut that fetch your account data in one tap. Ours has you paste it",
+      "A Chrome extension and an iPhone Shortcut that fetch your account data in one tap. Ours has no Shortcut, and its extension is on the Chrome Web Store soon",
     ],
     strengths: [
       "Turns the data in your own USCIS account into dated steps, quiet updates and the office holding your case",
@@ -929,7 +934,7 @@ export const RIVALS: readonly Tracker[] = [
     dataFrom: "USCIS's official Case Status API",
     beatsUs: [
       "An instant USCIS status check for any receipt, free, through USCIS's official API. Ours emails a receipt's changes within hours and shows the last status our sample saw",
-      "Hourly checks on its paid plans, with WhatsApp and Telegram messages",
+      "Hourly checks on its paid plans, with WhatsApp messages",
       "The site and its alerts in Spanish as well as English. Ours is in English only",
     ],
     strengths: [
@@ -976,7 +981,7 @@ export const RIVALS: readonly Tracker[] = [
     bestFor: "Following a USCIS case in a phone app, beside the cases filed around it",
     dataFrom: "USCIS's case status, for its users' cases and the cases filed near them",
     beatsUs: [
-      "iPhone and Android apps that notify you when a USCIS case changes. Ours emails a receipt's changes",
+      "iPhone and Android apps that notify you when a USCIS case changes. Ours tells you by email, a browser notification or Telegram",
     ],
     strengths: [
       "Free status alerts by email or as a phone notification, from its apps or the web",
@@ -1026,8 +1031,8 @@ export const RIVALS: readonly Tracker[] = [
     dataFrom: "USCIS's case status, DOL's case-status service and files, and USCIS's own reports",
     beatsUs: [
       "An instant USCIS status lookup for any receipt. Ours emails a receipt's changes within hours and shows the last status our sample saw",
-      "A law firm workspace that also checks State's consular (CEAC) cases, with a client portal in English or Spanish",
-      "Case alerts by text message. Ours go by email or as a browser notification",
+      "A law firm workspace that also checks State's consular (CEAC) cases, with a client portal in English or Spanish. Ours shares a case read-only with the client's own account, in English, and doesn't read CEAC",
+      "Case alerts by text message. Ours go by email, as a browser notification or by Telegram",
     ],
     strengths: [
       "A DOL lookup for PERM, wage request and LCA numbers beside its USCIS tracker, with no sign-up",
@@ -1126,7 +1131,6 @@ export const RIVALS: readonly Tracker[] = [
     dataFrom: "USCIS's public case status page and State's CEAC",
     beatsUs: [
       "iPhone and Android apps with USCIS and NVC case status and notifications. Ours installs from the browser",
-      "Hearing reminders for immigration court (EOIR) cases",
       "The site in Spanish as well as English. Ours is in English only",
     ],
     strengths: [
@@ -1177,7 +1181,7 @@ export const RIVALS: readonly Tracker[] = [
     bestFor: "Following a USCIS or immigration court case on a phone, with your receipt block and your judge",
     dataFrom: "USCIS's case status and reports, and the immigration courts' own data",
     beatsUs: [
-      "Immigration judges' decisions, judge by judge, from the courts' own data, and a court case by A-number in its app. Ours has each court's totals only",
+      "A court case by A-number in its app. Ours reminds you of the hearing dates you enter",
       "iPhone and Android apps in the stores. Ours installs from the browser",
       "The site and app in Spanish, and the app in Portuguese, as well as English. Ours is in English only",
     ],
@@ -1230,7 +1234,7 @@ export const RIVALS: readonly Tracker[] = [
     bestFor: "Following an immigration court case and its asylum clock on a phone, beside USCIS and FOIA cases",
     dataFrom: "USCIS's case status and the immigration courts' public records",
     beatsUs: [
-      "An immigration court case by A-number: the next hearing, the judge and the asylum clock, with alerts. Ours has each court's totals only",
+      "An immigration court case by A-number: the next hearing, the judge and the asylum clock, with alerts. Ours reminds you of the hearing dates you enter, and its asylum clock is a calculator",
       "FOIA request tracking, with an alert at each step",
       "iPhone and Android apps in the stores. Ours installs from the browser",
       "The site and app in Spanish as well as English. Ours is in English only",

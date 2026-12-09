@@ -13,9 +13,14 @@
  * owner's tool, never listed as something the site offers.
  */
 
+import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
+import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
 import { longDate, MONTH_NAMES } from "@convex/lib/months";
+import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
+import { TELEGRAM_ON } from "@/lib/alertChannels";
 import { SABRINA } from "@/lib/constants/about";
 import { caseChecksPerDay, DAYTIME_CHECKS } from "@/lib/sweepSchedule";
+import { USCIS_READING_ENABLED } from "../../../extension/src/uscis/flags";
 
 export type Mark = "yes" | "partial" | "no" | "unknown";
 
@@ -124,27 +129,57 @@ export const PERM_TRACKER: Tracker = {
   operator: `immigration attorney ${SABRINA.name}, based in Florida`,
   price: "Free",
   group: "perm",
-  checkedOn: "2026-11-26",
+  checkedOn: "2026-12-09",
   newestData: { day: null, note: `Read from DOL ${caseChecksPerDay()}, and every ${DAYTIME_CHECKS.everyMinutes} minutes on weekdays for the cases DOL is deciding. Watched cases are read every 5 minutes, 7 AM to 9 PM Eastern on weekdays, and every half hour otherwise` },
   cells: {
     lookup: { mark: "yes", note: "Any PERM, wage request, LCA, H-2A, H-2B or CW-1 number", evidence: { url: `${OURS}/perm-case-status` } },
     pending: { mark: "yes", note: "Every pending case DOL's case-status service returns", evidence: { url: `${OURS}/perm-queue` } },
     source: { mark: "yes", note: "DOL's case-status service and its quarterly disclosure files", evidence: { url: `${OURS}/methodology` } },
-    uscis: { mark: "yes", note: "Free, no account: an email when USCIS changes a receipt's status (beta, read within hours, not instantly), the last status our sample saw for the number, and every receipt block's figures", evidence: { url: `${OURS}/uscis-case-status` } },
+    uscis: {
+      mark: "yes",
+      note: `Free, no account: an email when USCIS changes a receipt's status (beta, read within hours, not instantly), the last status our sample saw for the number, every receipt block's figures and the decisions our sample saw each day${
+        USCIS_READING_ENABLED ? ". Our Chrome extension, on the Chrome Web Store soon, reads your own USCIS account, updates USCIS makes without a notice included" : ""
+      }`,
+      evidence: { url: `${OURS}/uscis-case-status` },
+    },
     nvc: { mark: "yes", note: "Your consular case's NVC, DS-260 and interview dates in the free app, and each consulate's interview month from when NVC accepted your documents. It doesn't read State's case status", evidence: { url: `${OURS}/consular-posts` } },
-    court: { mark: "yes", note: "Every immigration court's backlog, decisions a year, median wait and outcomes, from the Justice Department's own case file. No hearing tracking", evidence: { url: `${OURS}/immigration-courts` } },
+    court: {
+      mark: "yes",
+      note: `Every immigration court's backlog, decisions a year, median wait and outcomes, and each judge's decisions, from the Justice Department's own case file. ${
+        HEARING_DATES_OPEN ? "Your own hearing dates in the free app, with reminders. It doesn't read a case by A-number" : "No hearing tracking, and no case read by A-number"
+      }`,
+      evidence: { url: `${OURS}/immigration-courts` },
+    },
     wage: { mark: "yes", evidence: { url: `${OURS}/pwd-cases` } },
     lca: { mark: "yes", note: "Every LCA in DOL's files since October 2015", evidence: { url: `${OURS}/lca-cases` } },
     seasonal: { mark: "yes", evidence: { url: `${OURS}/seasonal-cases` } },
     alerts: { mark: "yes", note: "Free. A DOL status change is emailed at once, a USCIS receipt's within hours, and a receipt block's moves as they're checked", evidence: { url: `${OURS}/perm-case-status` } },
-    push: { mark: "yes", note: "A browser notification when a DOL case or a USCIS receipt changes, when a receipt block moves, or when a new bulletin is out for your line. No account needed", evidence: { url: `${OURS}/perm-case-status` } },
-    bulletinAlerts: { mark: "yes", note: "An email or a browser notification when your category's cutoff moves", evidence: { url: `${OURS}/visa-bulletin/categories/eb2-india` } },
+    push: {
+      mark: "yes",
+      note: `A browser notification${TELEGRAM_ON ? " or a Telegram message" : ""} when a DOL case or a USCIS receipt changes, when a receipt block moves, or when a new bulletin is out for your line. No account needed`,
+      evidence: { url: `${OURS}/perm-case-alerts` },
+    },
+    bulletinAlerts: { mark: "yes", note: `An email, a browser notification${TELEGRAM_ON ? " or a Telegram message" : ""} when your category's cutoff moves`, evidence: { url: `${OURS}/visa-bulletin/categories/eb2-india` } },
     employers: { mark: "yes", note: "Every employer in DOL's files, PERM or not", evidence: { url: `${OURS}/perm-employers` } },
     bulletin: { mark: "yes", note: "Every bulletin since October 2014, most back to June 2005", evidence: { url: `${OURS}/visa-bulletin` } },
     community: { mark: "yes", note: "Applicants' green card timelines, their PERM dates checked against DOL, and consular interview reports with 221(g) requests. No forum", evidence: { url: `${OURS}/green-card-timelines` } },
-    attorney: { mark: "yes", note: "Free, with every PERM deadline worked out per case", evidence: { url: `${OURS}/for-attorneys` } },
-    firmLink: { mark: "no", note: "A person can't link their case to their attorney or firm. A firm can put our case lookup on its own site for its clients", evidence: { url: `${OURS}/for-attorneys` } },
-    app: { mark: "partial", note: "Installs from the browser on a phone or computer. No app-store app", evidence: { url: OURS } },
+    attorney: {
+      mark: "yes",
+      note: `Free, with every PERM deadline worked out per case${WORK_VISA_CASES_OPEN ? ", and H-1B, H-2A and H-2B cases' dates and reminders beside them" : ""}`,
+      evidence: { url: `${OURS}/for-attorneys` },
+    },
+    firmLink: CLIENT_LINK_OPEN
+      ? {
+          mark: "yes",
+          note: "Free: a firm shares a case it keeps with its client's own account, read-only, and the client can turn on the case's DOL email. A firm can put our case lookup on its own site too",
+          evidence: { url: `${OURS}/for-attorneys` },
+        }
+      : { mark: "no", note: "A person can't link their case to their attorney or firm. A firm can put our case lookup on its own site for its clients", evidence: { url: `${OURS}/for-attorneys` } },
+    app: {
+      mark: "partial",
+      note: "Installs from the browser on a phone or computer. No app-store app. Signed in, your green card's page says what moved since you last looked, and a family's cases read together",
+      evidence: { url: `${OURS}/app` },
+    },
     languages: { mark: "no", note: "English only" },
     noAccount: { mark: "yes", evidence: { url: `${OURS}/perm-case-status` } },
     free: { mark: "yes", evidence: { url: `${OURS}/about` } },

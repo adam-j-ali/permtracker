@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { CLIENT_LINK_OPEN } from "@convex/lib/clientCaseLinks";
+import { HEARING_DATES_OPEN } from "@convex/lib/courtHearings";
+import { WORK_VISA_CASES_OPEN } from "@convex/lib/perm/workVisa";
+import { TELEGRAM_ON } from "@/lib/alertChannels";
+import { USCIS_READING_ENABLED } from "../../../../extension/src/uscis/flags";
 import { RIVALS } from "../rivals";
 import { checkedPhrase, compareFaq, GROUPS, nameList, namesWhere, PERM_TRACKER, ROWS } from "../trackers";
 
@@ -153,6 +158,57 @@ describe("the PERM tracker comparison", () => {
     for (const t of later) {
       expect(free, t.slug).toContain("ads named in their policy or planned");
       expect(adsLine, t.slug).not.toContain(t.name);
+    }
+  });
+
+  // Our column claims a feature exactly while the code has it switched on, so the page can't run ahead of the app or
+  // lag behind it.
+  describe("our own column follows the code's switches", () => {
+    const ours = PERM_TRACKER.cells;
+
+    it("marks a case shared with its client only while the client link is open", () => {
+      expect(ours.firmLink.mark).toBe(CLIENT_LINK_OPEN ? "yes" : "no");
+      if (CLIENT_LINK_OPEN) expect(ours.firmLink.note).toMatch(/read-only/);
+    });
+
+    it("names the H-1B, H-2A and H-2B cases among the attorney app's while they're open", () => {
+      for (const kind of ["H-1B", "H-2A", "H-2B"]) {
+        expect(ours.attorney.note?.includes(kind), kind).toBe(WORK_VISA_CASES_OPEN);
+      }
+    });
+
+    it("says the app reminds you of court hearings only while their dates can be kept, and never reads an A-number", () => {
+      expect(/hearing/i.test(ours.court.note ?? "") && !/no hearing/i.test(ours.court.note ?? "")).toBe(HEARING_DATES_OPEN);
+      expect(ours.court.note).toMatch(/judge/i);
+      expect(ours.court.note).toMatch(/A-number/);
+    });
+
+    it("names the extension's reading of your own USCIS account only while it's switched on, as not in the store yet", () => {
+      expect(/your own USCIS account/i.test(ours.uscis.note ?? "")).toBe(USCIS_READING_ENABLED);
+      if (USCIS_READING_ENABLED) expect(ours.uscis.note).toMatch(/Chrome Web Store soon/);
+      expect(ours.uscis.note).toMatch(/decisions/);
+    });
+
+    it("names Telegram among the notifications while it's on", () => {
+      expect(/Telegram/.test(ours.push.note ?? "")).toBe(TELEGRAM_ON);
+    });
+  });
+
+  // A rival's "what it does that we don't" ends, often, with what ours does instead. Once ours does it, the line has
+  // to change with it.
+  it("never says we lack what the code has built", () => {
+    const stale: [RegExp, boolean][] = [
+      [/Ours has you paste it/, USCIS_READING_ENABLED],
+      [/Ours has each court's totals only/, true],
+      [/Alerts by Telegram/, TELEGRAM_ON],
+      [/Telegram messages/, TELEGRAM_ON],
+      [/Ours go by email or as a browser notification/, TELEGRAM_ON],
+      [/^Hearing reminders/, HEARING_DATES_OPEN],
+    ];
+    for (const t of RIVALS) {
+      for (const line of t.beatsUs) {
+        for (const [rx, built] of stale) if (built) expect(line, `${t.slug}: ${line}`).not.toMatch(rx);
+      }
     }
   });
 
