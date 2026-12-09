@@ -138,7 +138,10 @@ describe("findTarget", () => {
     await expect(go("nvc")).resolves.toEqual(page("/nvc-waiting-list"));
     await expect(go("receipt block")).resolves.toEqual(page("/uscis-receipt-blocks"));
     await expect(go("self petition")).resolves.toEqual(page("/self-petition"));
-    await expect(go("NIW")).resolves.toEqual(page("/self-petition"));
+    // Since Dec 9 2026 a page is named for the NIW, so the word alone opens it; its first link is /self-petition.
+    await expect(go("NIW")).resolves.toEqual(page("/niw-processing-time"));
+    await expect(go("niw processing time")).resolves.toEqual(page("/niw-processing-time"));
+    await expect(go("green card without an employer")).resolves.toEqual(page("/self-petition"));
   });
 
   it("reads a form's name as the page about it, never as a number cut short", async () => {
