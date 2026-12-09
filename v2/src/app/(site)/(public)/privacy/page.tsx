@@ -40,7 +40,7 @@ export const metadata: Metadata = withSocialCard({
     ...openGraphBase,
     title: "Privacy policy | PERM Tracker",
     description:
-      "How PERM Tracker collects, uses and protects immigration case data.",
+      "Privacy policy for PERM Tracker: what we collect, how we use it, who processes it and how we protect immigration case data.",
     url: "/privacy",
   },
 }, "privacy");

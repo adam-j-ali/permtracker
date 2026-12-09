@@ -30,7 +30,7 @@ export const metadata: Metadata = withSocialCard({
     ...openGraphBase,
     title: "Terms of service | PERM Tracker",
     description:
-      "The terms that govern use of PERM Tracker.",
+      "Terms of service for PERM Tracker: the public PERM, prevailing wage and LCA data, the case manager, and what you may do with the compiled dataset.",
     url: "/terms",
   },
 }, "terms");

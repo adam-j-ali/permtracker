@@ -55,7 +55,7 @@ export const metadata: Metadata = withSocialCard({
   openGraph: {
     ...openGraphBase,
     title: "Email Preferences",
-    description: "One link to see and stop everything PERM Tracker emails you.",
+    description: "See everything PERM Tracker emails you, from case and queue alerts to the weekly digest, and turn any of it off with one link.",
     url: "/email-preferences",
   },
 }, "email-preferences");

@@ -26,7 +26,7 @@ export const metadata: Metadata = withSocialCard({
   openGraph: {
     ...openGraphBase,
     title: "Changelog | PERM Tracker",
-    description: "PERM Tracker product updates and new features.",
+    description: "Every change to PERM Tracker, newest first: new datasets and tools, what each one measures, and the corrections we've published since launch.",
     url: "/changelog",
   },
 }, "changelog");

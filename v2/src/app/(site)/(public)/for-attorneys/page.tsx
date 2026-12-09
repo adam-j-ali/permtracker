@@ -31,7 +31,7 @@ export const metadata: Metadata = withSocialCard({
     ...openGraphBase,
     title: "Free PERM Case Management App for Attorneys | PERM Tracker",
     description:
-      "Every deadline computed per case, with reminders, calendar sync and a client-ready timeline. Free.",
+      "Enter a case's dates once and every PERM deadline, filing window and wage expiration is worked out, with reminders. Free for attorneys and paralegals.",
     url: "/for-attorneys",
   },
 }, "for-attorneys");

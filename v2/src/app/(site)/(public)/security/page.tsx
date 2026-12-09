@@ -42,7 +42,7 @@ export const metadata: Metadata = withSocialCard({
     ...openGraphBase,
     title: "Security | PERM Tracker",
     description:
-      "Security posture and public incident record for permtracker.app.",
+      "Security posture, incident history, and vulnerability disclosure for PERM Tracker: encryption, access control, and how to report an issue.",
     url: "/security",
   },
 }, "security");
