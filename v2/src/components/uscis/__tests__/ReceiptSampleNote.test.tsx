@@ -8,6 +8,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const around = vi.hoisted(() => ({ rows: [] as Array<Record<string, string | null>> }));
+const ahead = vi.hoisted(() => ({ checked: 0, open: 0 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db/uscisSample", () => ({
@@ -19,7 +20,7 @@ vi.mock("@/lib/db/uscisSample", () => ({
     since_on: "2026-11-20",
   }),
   getCasesAround: async () => around.rows,
-  blockPlace: async () => 60,
+  blockPlace: async (_r: string, form?: string | null) => ({ place: 60, checked: form ? ahead.checked : 0, open: form ? ahead.open : 0 }),
 }));
 vi.mock("@/lib/uscisSample", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/uscisSample")>()),
@@ -63,5 +64,27 @@ describe("a typed receipt's note from the sample", () => {
     expect(listed[19]).toBe("IOE0000000049");
     const link = container.querySelector('a[href^="/uscis-receipt-blocks/IOE00000/numbers"]');
     expect(link?.getAttribute("href")).toBe("/uscis-receipt-blocks/IOE00000/numbers?page=3&at=IOE0000000030");
+  });
+
+  it("says how many lower numbers of the same form in the block are still open, of those the sample checked", async () => {
+    around.rows = [];
+    ahead.checked = 8643;
+    ahead.open = 6348;
+    const { container } = render(await ReceiptSampleNote({ receipt: "IOE0000000030", form: "I-485" }));
+    const text = container.textContent ?? "";
+    expect(text).toContain("6,348 still open ahead of yours");
+    expect(text).toContain("Of the 8,643 lower I-485 numbers in block IOE00000 our sample checked, 6,348 are still waiting or answering an evidence request, and 2,295 are decided.");
+  });
+
+  it("leaves the count out with no form, or when the sample checked none below it", async () => {
+    around.rows = [];
+    ahead.checked = 0;
+    ahead.open = 0;
+    const none = render(await ReceiptSampleNote({ receipt: "IOE0000000030", form: "I-485" }));
+    expect(none.container.textContent).not.toContain("ahead of yours");
+    ahead.checked = 50;
+    ahead.open = 10;
+    const noForm = render(await ReceiptSampleNote({ receipt: "IOE0000000030" }));
+    expect(noForm.container.textContent).not.toContain("ahead of yours");
   });
 });

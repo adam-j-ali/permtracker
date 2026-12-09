@@ -6,6 +6,8 @@ import { CASE_STATUS_FILL } from "@/lib/statusTone";
 import { softFail } from "@/lib/softRead";
 import { BLOCK_NUMBERS_PER, RECEIPT_LAST_STATUS_SHOWN, SAMPLE_GROUP_TINT, SAMPLE_GROUP_WORD, blockFromInput, groupCounts } from "@/lib/uscisSample";
 
+const NO_PLACE = { place: 0, checked: 0, open: 0 };
+
 /** How far either side of a typed number the note reads: 500, so 1,000 numbers around it. */
 export const AROUND_SPAN = 500;
 /** The nearest checked numbers listed on each side; the rest are counted, and the block's list has every one. */
@@ -19,18 +21,19 @@ const PHONE_NEAREST = 3;
  * is moving and to every number checked in that block (the Privacy Policy, "Our sample of USCIS cases"). The number's
  * own last status is the card above it (ReceiptStatusCard).
  */
-export async function ReceiptSampleNote({ receipt }: { receipt: string }) {
+export async function ReceiptSampleNote({ receipt, form }: { receipt: string; form?: string | null }) {
   const block = blockFromInput(receipt);
   const shown = RECEIPT_LAST_STATUS_SHOWN;
   const [around, place] = await Promise.all([
     shown ? getCasesAround(receipt, AROUND_SPAN).catch(softFail("getCasesAround", [])) : [],
-    shown && block ? blockPlace(receipt).catch(softFail("blockPlace", 0)) : 0,
+    shown && block ? blockPlace(receipt, form).catch(softFail("blockPlace", NO_PLACE)) : NO_PLACE,
   ]);
   if (!block && around.length === 0) return null;
   const before = around.filter((r) => r.receipt < receipt).slice(-NEAREST);
   const after = around.filter((r) => r.receipt > receipt).slice(0, NEAREST);
   const counts = groupCounts(around);
-  const listPage = Math.floor(place / BLOCK_NUMBERS_PER[0]) + 1;
+  const listPage = Math.floor(place.place / BLOCK_NUMBERS_PER[0]) + 1;
+  const ahead = form && place.checked > 0 ? place : null;
   const listHref = block
     ? `/uscis-receipt-blocks/${block}/numbers?${new URLSearchParams({ ...(listPage > 1 ? { page: String(listPage) } : {}), at: receipt })}`
     : null;
@@ -39,6 +42,23 @@ export async function ReceiptSampleNote({ receipt }: { receipt: string }) {
       <h2 id="sample-note-title" className="font-heading text-xl font-bold">
         The numbers around yours
       </h2>{" "}
+      {ahead && block ? (
+        // The question a waiting person asks first: how many cases of their kind, filed before theirs in the same
+        // block, are still open. Counted over the numbers the sample checked, and said so.
+        <div className="mt-4">
+          <p className="font-mono text-3xl font-bold tabular-nums">
+            {ahead.open.toLocaleString("en-US")}{" "}
+            <span className="font-sans text-lg font-semibold">still open ahead of yours</span>
+          </p>{" "}
+          <div aria-hidden="true" className="mt-2 flex h-3 w-full max-w-md overflow-hidden border-2 border-foreground bg-card">
+            <span className={`h-full ${CASE_STATUS_FILL[SAMPLE_GROUP_TINT.waiting ?? "flat"]}`} style={{ width: `${(100 * ahead.open) / ahead.checked}%` }} />
+            <span className={`h-full ${CASE_STATUS_FILL.flat}`} style={{ width: `${(100 * (ahead.checked - ahead.open)) / ahead.checked}%` }} />
+          </div>{" "}
+          <p className="mt-2 text-base leading-relaxed">
+            {`Of the ${ahead.checked.toLocaleString("en-US")} lower ${form} numbers in block ${block} our sample checked, ${ahead.open.toLocaleString("en-US")} are still waiting or answering an evidence request, and ${(ahead.checked - ahead.open).toLocaleString("en-US")} are decided.`}
+          </p>
+        </div>
+      ) : null}{" "}
       {around.length > 0 ? (
         <div className="mt-4">
           {/* The same counts as the sentence below, drawn: one stripe a status, as wide as its share. */}

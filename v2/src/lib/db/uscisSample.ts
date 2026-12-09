@@ -273,15 +273,30 @@ export async function getBlockCases(block: string, page: number, per: number): P
   return { total: Number(count?.n) || 0, rows: got.map(caseRow) };
 }
 
-/** Where a number falls in its block's list: how many checked numbers come before it. */
-export async function blockPlace(receipt: string): Promise<number> {
+/** A number in its block: its place in the block's list, and of the lower numbers of its own form, how many were checked and how many are still open. */
+export interface BlockPlace {
+  /** How many checked numbers come before it, any form. */
+  place: number;
+  /** The lower numbers of `form` the sample checked. */
+  checked: number;
+  /** Of those, still waiting or answering an evidence request. */
+  open: number;
+}
+
+/** The statuses that leave a case still open, ahead of a later number. */
+const OPEN_GROUPS = ["waiting", "rfe"] as const;
+
+/** Where a number falls in its block, read in one pass over the numbers before it (the receipt index's range). */
+export async function blockPlace(receipt: string, form?: string | null): Promise<BlockPlace> {
   const block = receiptBlock(receipt);
-  if (!block) return 0;
-  const r = await one<{ n: number | string }>(
-    "SELECT COUNT(*) AS n FROM uscis_sample_cases WHERE receipt >= ? AND receipt < ?",
-    [block, receipt],
+  if (!block) return { place: 0, checked: 0, open: 0 };
+  const r = await one<{ n: number | string; same: number | string | null; open: number | string | null }>(
+    `SELECT COUNT(*) AS n, SUM(form = ?) AS same, SUM(form = ? AND grp IN (?, ?)) AS open
+       FROM uscis_sample_cases WHERE receipt >= ? AND receipt < ?`,
+    [form ?? "", form ?? "", ...OPEN_GROUPS, block, receipt],
   );
-  return Number(r?.n) || 0;
+  const same = form ? Number(r?.same) || 0 : 0;
+  return { place: Number(r?.n) || 0, checked: same, open: same ? Number(r?.open) || 0 : 0 };
 }
 
 /** The numbers the sample checked within `span` of a receipt, either side, in number order (the receipt itself left out). */

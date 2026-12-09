@@ -69,9 +69,9 @@ import { USCIS_STATUS_FRAME, UscisStatusHeading, UscisStatusIntro } from "./Usci
  * canonical on every variant.
  */
 
-const TITLE = "USCIS Case Status by Receipt Number";
+const TITLE = "USCIS Case Status Tracker by Receipt Number";
 const DESCRIPTION =
-  "Type a USCIS receipt number like EAC3512345678 for the last status our sample saw, an email when it changes, and what its office and digits mean.";
+  "Track an I-485, I-140 or any USCIS receipt: its last status in our sample, an email when it changes, and how many cases ahead of yours are still open.";
 
 const USCIS_STATUS_URL = "https://egov.uscis.gov/casestatus/landing.do";
 const USCIS_EMMA_URL = "https://www.uscis.gov/tools/meet-emma-our-virtual-assistant";
@@ -285,7 +285,7 @@ export default async function UscisCaseStatusPage({
         </section>
       ) : null}
 
-      {receipt ? <ReceiptSampleNote receipt={receipt} /> : null}
+      {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
       {receipt ? <TypedReceiptBeacon receipt={receipt} /> : null}
 
       <SavedReceipts current={receipt} />
