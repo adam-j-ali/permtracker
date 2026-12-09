@@ -481,8 +481,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
             </>
           ) : null}{" "}
           {sampleSection}{" "}
-          {/* People who filed theirs, right under where USCIS has got: "is anyone in my spot?" is the most asked
-              question at the I-140 and the I-485 (Telegram, the 60 days to Dec 9 2026). */}
+          {/* People who filed theirs, right under where USCIS has got: what's around a reader's own case comes
+              before the long record. */}
           {reported}
         </>
       }
