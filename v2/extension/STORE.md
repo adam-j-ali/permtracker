@@ -133,8 +133,37 @@ Certifications (all true):
 
 Reading a person's own USCIS account is in the package (`extension/src/uscis/flags.ts` `USCIS_READING_ENABLED`, on
 since the Privacy Policy carried its line on Nov 29 2026). Convex's `USCIS_ACCOUNT_READING` must be "on" too, or
-every save is refused, and each person turns it on themselves in the popup. The answers above include it. There's no
-keep-alive (`USCIS_KEEP_ALIVE` stays off).
+every save is refused, and each person turns it on themselves in the popup. The answers above include it.
+
+Reading while the tab is closed (`USCIS_BACKGROUND_READING`, `extension/src/uscis/keepReading.ts`) is built but
+switched off, and none of it is in a package built while it's off: not its permission, not its switch. The next
+section is what changes when it goes on.
+
+## When reading while the tab is closed is switched on
+
+It goes on in the same release as its Privacy Policy line (`extension/PRIVACY-CHANGE-DRAFT.md`). Then, before the
+next upload:
+
+**Permission justifications** (replace the `alarms` row, add the `notifications` row, and extend the my.uscis.gov row):
+
+| Permission | Justification |
+|---|---|
+| `alarms` | Wakes the extension every six hours to see whether the user's saved USCIS details are over a week old, for a reminder on the toolbar badge that the user can turn off. Only when the user ticks the line for "Keep reading while the tab is closed" and leaves its switch on, also wakes it every 10 minutes to read the user's own USCIS account, as described for the optional host permission below. |
+| Optional permission `notifications` | Asked for only in the click that ticks the line for "Keep reading while the tab is closed", never at install, and given back when the user unticks it or turns reading off. Shows one notification when USCIS has signed the user out, asking them to sign in again, with a button that opens my.uscis.gov. Never more than one for the same sign-out, and never for anything else. |
+| Optional host permission `https://my.uscis.gov/*` | (add at the end) With "Keep reading while the tab is closed" on, repeats one of the account page's own requests every 10 minutes and all of them once an hour, with the user's own browser session, which keeps that session signed in. It still never signs in, never sees a password or a sign-in code, and never reads or stores a cookie. When USCIS answers that the session has ended, it stops until the user next opens their account signed in. |
+
+**Detailed description** (add to the USCIS account bullet):
+
+> If you also tick "Keep reading while the tab is closed", it reads your account every 10 minutes while Chrome is
+> open, which keeps you signed in to USCIS, and tells you when USCIS signs you out. USCIS's terms may not allow that,
+> so it's a separate choice, off until you tick it.
+
+**Data usage:** no checkbox changes. What's read and sent is the same case information, scrubbed the same way. The
+site also learns whether the switch is on and whether the user's USCIS session answered signed in at the last check.
+
+**Reviewer notes** (add): "With USCIS account reading on, the My cases tab shows a switch, Keep reading while the
+tab is closed, under its own consent line. Ticking the line asks Chrome for notifications. Testing it needs a USCIS
+online account."
 
 ## When a typed receipt's status is switched on
 
