@@ -31,7 +31,7 @@ export function CTASection({ lead = "lookup" }: { lead?: "lookup" | "app" }) {
             Check my case
           </Link>{" "}
           <Link
-            href="/signup"
+            href={lead === "app" ? "/signup?side=managing" : "/signup"}
             className={cn(ink, lead === "app" ? "bg-primary-foreground text-[var(--primary)] hover:opacity-90" : "hover:bg-primary-foreground/10")}
           >
             Start tracking cases

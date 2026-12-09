@@ -35,6 +35,7 @@ import {
 } from "@/components/home";
 import { RoadSection } from "@/components/home/RoadSection";
 import { EverythingBand } from "@/components/home/EverythingBand";
+import { YourRoadBand } from "@/components/home/YourRoadBand";
 import { ShareYoursBand, StepsBand, UscisBand } from "@/components/home/AfterPermBands";
 import type { FormStrip } from "@/components/home/UscisMonthsPicture";
 import { getSampleMonths } from "@/lib/db/uscisSample";
@@ -274,6 +275,7 @@ export default async function HomePage() {
       />
       {/* Every program at a glance, right after the first screen: each one's newest figure, dated and linked. */}
       <EverythingBand />
+      <YourRoadBand />
       <LiveDataBand>
         <PermPulse variant="charts" days={observed} checkedAt={checks?.newest ?? null} views={views} />
         {/* Both ends of the step in one row: the week's PERM decisions beside the week's wage determinations. */}

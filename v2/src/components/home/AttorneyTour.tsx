@@ -204,7 +204,7 @@ function AssistantSection() {
             ]}
           />{" "}
           {/* The tour's last band: the next step where a reader finishes it convinced, the first screen's own button. */}
-          <Link href="/signup" className={buttonVariants({ size: "lg", className: "mt-8" })}>
+          <Link href="/signup?side=managing" className={buttonVariants({ size: "lg", className: "mt-8" })}>
             Start free
             <ArrowRightIcon className="h-5 w-5" aria-hidden="true" />
           </Link>

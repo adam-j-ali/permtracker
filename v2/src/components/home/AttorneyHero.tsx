@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KeepWhole } from "@/components/ui/keep-whole";
 import { ArrowRightIcon, BellSimpleRingingIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 
 import { AppWindow } from "@/components/marketing/AppWindow";
@@ -71,7 +72,7 @@ export function AttorneyHero() {
             </p>{" "}
             <div className="mt-6 flex flex-wrap gap-4">
               <Link
-                href="/signup"
+                href="/signup?side=managing"
                 className={buttonVariants({ size: "lg" })}
               >
                 Start free
@@ -85,6 +86,10 @@ export function AttorneyHero() {
                 Check a case first
               </Link>
             </div>{" "}
+            {/* What else a case manager tracks beside PERM. */}
+            <p className="mt-5 text-base text-white/80 dark:text-soft">
+              <KeepWhole>H-1B, H-2A and H-2B cases too, and a read-only link to share a case with your client.</KeepWhole>
+            </p>{" "}
             {/* The other professional reader: someone at an employer who keeps track of its cases and files none. */}
             <p className="mt-5 text-base text-white/80 dark:text-soft">
               In HR or global mobility?{" "}
