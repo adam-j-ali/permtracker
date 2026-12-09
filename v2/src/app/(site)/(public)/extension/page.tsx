@@ -17,7 +17,7 @@ import { lookupEmployer } from "@/lib/api/employerLookup";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
 import { SITES } from "../../../../../extension/src/extract";
-import { USCIS_READING_ENABLED } from "../../../../../extension/src/uscis/flags";
+import { USCIS_READING_ENABLED, USCIS_BACKGROUND_READING } from "../../../../../extension/src/uscis/flags";
 import { EXTENSION_TOKEN_PRIVACY_LINE, USCIS_READING_PRIVACY_LINE } from "../../../../../extension/src/uscis/policy";
 import {
   TYPED_RECEIPT_PRIVACY_LINE,
@@ -128,8 +128,11 @@ const PERMISSIONS: Array<[string, string]> = [
   ["Storage", "The six-hour session cache, and a signed-in browser's token."],
   ...(USCIS_READING_ENABLED
     ? ([
-        ["Your USCIS account's site", "Asked for only when you turn on USCIS account reading, never at install: to read the case information your own account page receives. Turning reading off gives it back."],
-        ["Alarms", "Wakes the extension every six hours to check whether your saved USCIS details are over a week old, for the reminder you can turn off."],
+        ["Your USCIS account's site", "Asked for only when you turn on USCIS account reading, never at install: to read the case information your own account page receives, and, with Keep reading while the tab is closed on, to ask your account for your cases every 10 minutes. Turning reading off gives it back."],
+        ["Alarms", "Wakes the extension every six hours to check whether your saved USCIS details are over a week old, for the reminder you can turn off, and, with Keep reading while the tab is closed on, every 10 minutes to read your USCIS account."],
+        ...(USCIS_BACKGROUND_READING
+          ? ([["Notifications", "Asked for only when you tick the line for Keep reading while the tab is closed, never at install: one notice when USCIS signs you out, with a button that opens your account. Unticking it gives it back."]] as Array<[string, string]>)
+          : []),
       ] as Array<[string, string]>)
     : []),
   ["permtracker.app", "The one server it asks."],

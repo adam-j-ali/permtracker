@@ -15,7 +15,7 @@
  * that has it on while the policy line doesn't describe it.
  */
 export const USCIS_READING_ENABLED = true;
-export const USCIS_BACKGROUND_READING = false;
+export const USCIS_BACKGROUND_READING = true;
 
 /** The person's USCIS online account. The extension asks for access here only when they turn reading on. */
 export const USCIS_ACCOUNT_ORIGIN = "https://my.uscis.gov";
