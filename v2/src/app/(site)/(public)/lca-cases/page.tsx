@@ -4,6 +4,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { BoardCaseList } from "@/components/board/BoardCaseList";
 import { LcaBoard } from "@/components/board/lca/LcaBoard";
 import { getSocNames } from "@/lib/db/socNames";
+import { searchOn } from "@/lib/search/switch";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { LCA_CASES } from "@/lib/search/presets";
 
@@ -51,6 +52,7 @@ export default async function LcaCasesPage() {
           between={body}
           fileThrough={disclosure?.latestDecision}
           socNames={socNames}
+          paused={!searchOn()}
         />
       )}
     />

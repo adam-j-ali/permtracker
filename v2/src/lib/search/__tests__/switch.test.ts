@@ -40,7 +40,9 @@ describe("searchOn", () => {
       "src/app/(site)/(public)/case-search/MasterSearchPage.tsx",
       "src/app/(site)/(public)/perm-cases/page.tsx",
       "src/app/(site)/(public)/perm-queue/[month]/page.tsx",
-      "src/components/board/BoardCaseList.tsx",
+      "src/app/(site)/(public)/pwd-cases/page.tsx",
+      "src/app/(site)/(public)/lca-cases/page.tsx",
+      "src/app/(site)/(public)/seasonal-cases/page.tsx",
     ]) {
       const src = read(page);
       expect(src, page).toMatch(/paused=\{!searchOn\(\)\}/);

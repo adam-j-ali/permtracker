@@ -4,6 +4,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { BoardCaseList } from "@/components/board/BoardCaseList";
 import { SeasonalBoard } from "@/components/board/seasonal/SeasonalBoard";
 import { getSocNames } from "@/lib/db/socNames";
+import { searchOn } from "@/lib/search/switch";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { SEASONAL_CASES } from "@/lib/search/presets";
 
@@ -52,6 +53,7 @@ export default async function SeasonalCasesPage() {
           nouns="H-2A, H-2B and CW-1 filings"
           between={body}
           socNames={socNames}
+          paused={!searchOn()}
         />
       )}
     />

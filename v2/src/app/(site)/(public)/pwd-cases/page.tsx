@@ -4,6 +4,7 @@ import { withSocialCard } from "@/lib/socialCard";
 import { BoardCaseList } from "@/components/board/BoardCaseList";
 import { PwdBoard } from "@/components/board/pwd/PwdBoard";
 import { getSocNames } from "@/lib/db/socNames";
+import { searchOn } from "@/lib/search/switch";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { PWD_CASES } from "@/lib/search/presets";
 
@@ -55,6 +56,7 @@ export default async function PwdCasesPage() {
           between={body}
           fileThrough={disclosure?.latestDecision}
           socNames={socNames}
+          paused={!searchOn()}
         />
       )}
     />

@@ -267,6 +267,15 @@ describe("ResultsList", () => {
     expect(screen.queryByText(/as filed/)).toBeNull();
   });
 
+  // People pick their case out of an employer's list by the job title, and its end is often the part that differs
+  // ("Software Engineer II, Payments" beside "Software Engineer II, Platform"): a phone's card never cuts it.
+  it("shows a phone the whole job title, never cut to one line", () => {
+    const { container } = render(<ResultsList rows={[{ ...CASE, jobTitle: "Software Engineer II, Payments" }]} sort="filed-desc" onSort={vi.fn()} />);
+    const title = [...container.querySelectorAll("ul > li span")].find((s) => s.textContent === "Software Engineer II, Payments")!;
+    expect(title).toBeTruthy();
+    expect(title.className).not.toMatch(/truncate|line-clamp-1|whitespace-nowrap/);
+  });
+
   it("shows a phone the first ten of a page the server drew, until its own page arrives", () => {
     const rows = Array.from({ length: 12 }, (_, i) => ({ ...CASE, caseNumber: `G-100-26045-0000${String(i).padStart(2, "0")}` }));
     const { container } = render(<ResultsList rows={rows} sort="filed-desc" onSort={vi.fn()} phoneMax={10} />);

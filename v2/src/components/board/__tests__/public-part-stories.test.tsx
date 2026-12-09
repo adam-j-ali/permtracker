@@ -93,12 +93,16 @@ describe("the shared public parts' stories", () => {
 
   it("fills each case list from its sample answers, not an empty or failed list", async () => {
     const lists = composeStories(caseLists);
-    for (const Story of [lists.DecidedPermCases, lists.PermCasesDolStillHolds, lists.WageRequests, lists.H1bLcas,
+    for (const Story of [lists.DecidedPermCases, lists.PermCasesFiledInAMonth, lists.WageRequests, lists.H1bLcas,
                          lists.SeasonalFilings]) {
       render(<Story />);
       expect((await screen.findAllByText(/Northwind Analytics Inc/, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
       cleanup();
     }
+    // With the search switched off, the list's place says so.
+    render(<lists.ListPaused />);
+    expect(screen.getByText("The list of cases is paused just now.")).toBeTruthy();
+    cleanup();
     render(<lists.FindAFilingByEmployer />);
     expect((await screen.findAllByText(/Northwind Analytics Inc/, {}, { timeout: 5000 })).length).toBeGreaterThan(0);
   });
