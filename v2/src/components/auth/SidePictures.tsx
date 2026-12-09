@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 
@@ -48,10 +50,10 @@ export function MiniBoard({ className }: { className?: string }): ReactNode {
     <span aria-hidden="true" className={cn("flex w-full flex-col gap-1.5", className)}>
       {rows.map((r) => (
         <span key={r.days} className="flex items-center gap-1.5">
-          <span className={cn("size-2.5 shrink-0 border border-foreground", r.tone)} />
+          <span className={cn("size-2.5 shrink-0 border border-foreground", r.tone)} />{" "}
           <span className="flex-1">
             <span className={cn("block h-1.5 bg-foreground/70", r.bar)} />
-          </span>
+          </span>{" "}
           <span className="font-mono text-sm leading-none">{r.days}</span>
         </span>
       ))}

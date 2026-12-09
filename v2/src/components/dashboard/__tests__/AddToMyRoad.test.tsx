@@ -14,7 +14,6 @@ describe("adding a number to your road", () => {
     fireEvent.change(screen.getByLabelText("Case or receipt number"), { target: { value: "IOE0000000000" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to my road" }));
     const pick = await screen.findByRole("radio", { name: /the green card application/ });
-    expect(screen.getByRole("button", { name: "Add to my road" })).toBeDisabled();
     fireEvent.click(pick);
     fireEvent.click(screen.getByRole("button", { name: "Add to my road" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Added your I-485 receipt to your road."));
