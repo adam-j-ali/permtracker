@@ -17,6 +17,7 @@ import type {
 } from "./calendarTypes";
 import { CALENDAR_EVENT_LABELS } from "./calendarTypes";
 import { WORK_VISA_DEADLINE_TYPES } from "./perm/deadlines/workVisaDeadlines";
+import { RENEWAL_DEADLINE_NOTES, RENEWAL_DEADLINE_TYPES, isRenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 import { isValidISODate } from "./dateTypes";
 import { loggers } from "./logging";
 import { SITE_URL } from "./links";
@@ -155,8 +156,10 @@ export function formatEventTitle(input: CalendarEventInput): string {
 export function formatEventDescription(input: CalendarEventInput): string {
   const lines: string[] = [];
 
-  // Event type label as header
+  // Event type label as header, and why the day falls where it does when the type says (a work permit renewal's)
   lines.push(eventLabel(input));
+  const note = isRenewalDeadlineType(input.eventType) ? RENEWAL_DEADLINE_NOTES[input.eventType] : undefined;
+  if (note) lines.push(note);
   lines.push("");
 
   // Case details
@@ -277,6 +280,7 @@ export const ALL_CALENDAR_EVENT_TYPES: CalendarEventType[] = [
   "consular_interview",
   "court_hearing",
   ...WORK_VISA_DEADLINE_TYPES,
+  ...RENEWAL_DEADLINE_TYPES,
 ];
 
 /**

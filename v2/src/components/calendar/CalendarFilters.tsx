@@ -39,9 +39,15 @@ import {
   type CaseForSelection,
 } from "@/components/timeline";
 import { TimelineLegendCompact } from "@/components/timeline";
-import { CALENDAR_STAGE_COLORS, STAGE_COLORS, WORK_VISA_STAGE_NAME, type DeadlineType } from "@/lib/calendar/types";
+import {
+  CALENDAR_STAGE_COLORS,
+  GREEN_CARD_STAGE_NAME,
+  STAGE_COLORS,
+  WORK_VISA_STAGE_NAME,
+  type DeadlineType,
+} from "@/lib/calendar/types";
 import { CENTRAL_TO_CALENDAR } from "@/lib/calendar/event-mapper";
-import { WORK_VISA_DEADLINE_LABELS, WORK_VISA_DEADLINE_TYPES } from "@/lib/perm";
+import { RENEWAL_DEADLINE_LABELS, RENEWAL_DEADLINE_TYPES, WORK_VISA_DEADLINE_LABELS, WORK_VISA_DEADLINE_TYPES } from "@/lib/perm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 // ============================================================================
@@ -63,6 +69,8 @@ export interface CalendarFiltersProps {
   showClosed: boolean;
   /** Whether the account has an H-1B or H-2 case: their filters and legend entry show only then. */
   hasWorkVisa?: boolean;
+  /** Whether a case has a date past the petition (the I-485 or the consulate): the green card's legend entry shows then. */
+  hasGreenCardStage?: boolean;
   /** Callback when showClosed changes */
   onShowClosedChange: (value: boolean) => void;
 }
@@ -139,12 +147,14 @@ const DEADLINE_TYPE_GROUPS: {
     ],
   },
   {
-    stage: "Green card",
+    stage: GREEN_CARD_STAGE_NAME,
     color: STAGE_COLORS.i485,
     types: [
       { value: "i485Biometrics", label: "Biometrics" },
       { value: "i485Interview", label: "I-485 interview" },
       { value: "consularInterview", label: "Consular interview" },
+      // A pending I-485's work permit and travel document, each named as the central list names it
+      ...RENEWAL_DEADLINE_TYPES.map((t) => ({ value: CENTRAL_TO_CALENDAR[t].type, label: RENEWAL_DEADLINE_LABELS[t] })),
     ],
   },
   {
@@ -177,6 +187,7 @@ export function CalendarFilters({
   showClosed,
   onShowClosedChange,
   hasWorkVisa = false,
+  hasGreenCardStage = false,
 }: CalendarFiltersProps) {
   // An account with no H-1B or H-2 case never sees their twelve date kinds.
   const groups = hasWorkVisa ? DEADLINE_TYPE_GROUPS : DEADLINE_TYPE_GROUPS.filter((g) => g.stage !== WORK_VISA_STAGE_NAME);
@@ -398,7 +409,10 @@ export function CalendarFilters({
         {/* What the colours mean, in the same bar instead of a box of its own */}
         <TimelineLegendCompact
           className={cn("sm:ml-auto", !isFiltersExpanded && "max-sm:hidden")}
-          extraStages={hasWorkVisa ? [{ name: WORK_VISA_STAGE_NAME, primary: CALENDAR_STAGE_COLORS.workVisa }] : []}
+          extraStages={[
+            ...(hasGreenCardStage ? [{ name: GREEN_CARD_STAGE_NAME, primary: STAGE_COLORS.i485 }] : []),
+            ...(hasWorkVisa ? [{ name: WORK_VISA_STAGE_NAME, primary: CALENDAR_STAGE_COLORS.workVisa }] : []),
+          ]}
         />
       </div>
 

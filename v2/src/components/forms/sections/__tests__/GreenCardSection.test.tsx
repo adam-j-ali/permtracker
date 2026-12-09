@@ -68,6 +68,20 @@ describe("GreenCardSection: the adjustment-or-consulate choice", () => {
     expect(onChange).toHaveBeenCalledWith("i485FilingDate", "2025-01-02");
     expect(onDateChange).toHaveBeenCalledWith("i485FilingDate", "2025-01-02");
   });
+
+  it("asks for the day each card expires, each right after its approval date, and records it", () => {
+    const { container } = renderSection({ greenCardPath: "adjustment", eadExpirationDate: "2027-07-31" });
+    const ead = screen.getByLabelText("Work permit card expires");
+    const ap = screen.getByLabelText("Travel document expires");
+    expect(ead).toHaveValue("2027-07-31");
+    // The boxes in the order the form draws them: each expiry follows its own approval.
+    const order = [...container.querySelectorAll("input[id]")].map((i) => i.id);
+    expect(order.indexOf("eadExpirationDate")).toBe(order.indexOf("eadApprovalDate") + 1);
+    expect(order.indexOf("apExpirationDate")).toBe(order.indexOf("apApprovalDate") + 1);
+    fireEvent.change(ap, { target: { value: "2027-03-15" } });
+    expect(onChange).toHaveBeenCalledWith("apExpirationDate", "2027-03-15");
+    expect(onDateChange).toHaveBeenCalledWith("apExpirationDate", "2027-03-15");
+  });
 });
 
 describe("GreenCardSection: country of birth and chargeability", () => {

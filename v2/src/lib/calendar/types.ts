@@ -28,6 +28,12 @@ export type CalendarStage = Stage | "workVisa";
 export const WORK_VISA_STAGE_NAME = "H-1B and H-2";
 
 /**
+ * The name the legend and the filters give the green card's own stage (the I-485's colour): its appointments, and a
+ * pending I-485's work permit renewal and the two cards' expiries.
+ */
+export const GREEN_CARD_STAGE_NAME = "Green card";
+
+/**
  * Each calendar stage's colour. The work visa stage is the ink itself (`--foreground`), so it reads on the light and
  * the dark page alike; every other stage is the shared hex (the timeline's).
  */
@@ -153,7 +159,11 @@ export type DeadlineType =
   | "h2ApplicationCloses"
   | "h2aApplicationDue"
   | "h2RecruitmentReportDue"
-  | "h2ThreeYearsEnd";
+  | "h2ThreeYearsEnd"
+  // A pending I-485's work permit and travel document (convex/lib/perm/deadlines/renewalDeadlines.ts)
+  | "eadRenewalOpens"
+  | "eadExpires"
+  | "apExpires";
 
 /**
  * Mapping from milestone field names to DeadlineType.
@@ -234,6 +244,9 @@ export const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
   h2aApplicationDue: "H-2A filing due",
   h2RecruitmentReportDue: "H-2 report due",
   h2ThreeYearsEnd: "H-2 three years end",
+  eadRenewalOpens: "Work permit renewal opens",
+  eadExpires: "Work permit expires",
+  apExpires: "Travel document expires",
 } as const;
 
 /**

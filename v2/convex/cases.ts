@@ -2460,6 +2460,9 @@ export const importCases = mutation({
             "consularPost",
             "visaIssuedDate",
             "usEntryDate",
+            // The two cards' ends (added after export v5)
+            "eadExpirationDate",
+            "apExpirationDate",
           )
           .partial().fields,
         // A second job title the case once carried beside the position title. No case held one on

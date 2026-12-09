@@ -156,7 +156,13 @@ export function calendarSyncCase(caseDoc: Doc<"cases">): CaseDataForCalendar {
     ebCategory: caseDoc.ebCategory,
     // An H-1B or H-2 case's dates are its own fields (perm/workVisa.ts)
     ...workVisaFieldsOf(caseDoc),
-    // The green card's appointments, and the decisions that end them
+    // The I-485's filing and the two cards' expiries, for the work permit and travel document dates
+    // (perm/deadlines/renewalDeadlines.ts)
+    i485FilingDate: caseDoc.i485FilingDate,
+    i485ReceiptDate: caseDoc.i485ReceiptDate,
+    eadExpirationDate: caseDoc.eadExpirationDate,
+    apExpirationDate: caseDoc.apExpirationDate,
+    // The green card's appointments, and the decisions that end them (and end the dates above)
     i485BiometricsDate: caseDoc.i485BiometricsDate,
     i485InterviewDate: caseDoc.i485InterviewDate,
     i485ApprovalDate: caseDoc.i485ApprovalDate,

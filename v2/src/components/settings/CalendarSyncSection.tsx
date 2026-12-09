@@ -72,6 +72,7 @@ export interface CalendarSyncSectionProps {
     calendarSyncInterviews?: boolean;
     calendarSyncHearings?: boolean;
     calendarSyncWorkVisa?: boolean;
+    calendarSyncEadAp?: boolean;
     googleCalendarConnected?: boolean;
     googleEmail?: string;
   };
@@ -205,6 +206,13 @@ const DEADLINE_TYPES = [
     label: "RFI response deadline",
     description: "When the answer to a request for information is due",
   },
+  // A pending I-485's work permit renewal and the two cards' expiries, one switch for all three (lib/calendarTypes.ts)
+  {
+    id: "calendarSyncEadAp",
+    label: "Work permit and travel document",
+    description:
+      "While the I-485 is pending: the first day a work permit renewal can be filed, and the day the work permit card and the travel document expire",
+  },
 ] as const;
 
 /** An H-1B or H-2 case's dates, one switch for all of them (lib/calendarTypes.ts), on unless switched off. */
@@ -272,6 +280,7 @@ export default function CalendarSyncSection({
     calendarSyncInterviews: calendarPreferencesOf(profile).calendarSyncInterviews,
     calendarSyncHearings: calendarPreferencesOf(profile).calendarSyncHearings,
     calendarSyncWorkVisa: calendarPreferencesOf(profile).calendarSyncWorkVisa,
+    calendarSyncEadAp: calendarPreferencesOf(profile).calendarSyncEadAp,
   });
 
   // Loading states for toggles
@@ -367,6 +376,7 @@ export default function CalendarSyncSection({
       calendarSyncInterviews: calendarPreferencesOf({ calendarSyncInterviews: profile.calendarSyncInterviews }).calendarSyncInterviews,
       calendarSyncHearings: calendarPreferencesOf({ calendarSyncHearings: profile.calendarSyncHearings }).calendarSyncHearings,
       calendarSyncWorkVisa: calendarPreferencesOf({ calendarSyncWorkVisa: profile.calendarSyncWorkVisa }).calendarSyncWorkVisa,
+      calendarSyncEadAp: calendarPreferencesOf({ calendarSyncEadAp: profile.calendarSyncEadAp }).calendarSyncEadAp,
     });
   }, [
     profile.calendarSyncEnabled,
@@ -381,6 +391,7 @@ export default function CalendarSyncSection({
     profile.calendarSyncInterviews,
     profile.calendarSyncHearings,
     profile.calendarSyncWorkVisa,
+    profile.calendarSyncEadAp,
   ]);
 
   // Mutation for saving profile

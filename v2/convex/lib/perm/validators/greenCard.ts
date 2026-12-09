@@ -17,8 +17,10 @@ export interface GreenCardValidationInput {
   i485_denial_date?: string | null;
   ead_filing_date?: string | null;
   ead_approval_date?: string | null;
+  ead_expiration_date?: string | null;
   ap_filing_date?: string | null;
   ap_approval_date?: string | null;
+  ap_expiration_date?: string | null;
   nvc_received_date?: string | null;
   nvc_welcome_letter_date?: string | null;
   nvc_fees_paid_date?: string | null;
@@ -83,6 +85,10 @@ function latest(a: string | null | undefined, b: string | null | undefined): str
  *   application "must remain refused" while it lasts)
  * - V-GC-17: The entry to the US can't be before the visa was issued
  * - V-GC-18: The consulate is one of the site's posts, by its page's address segment
+ *
+ * The two cards' ends, as printed on them (V-GC-19 is the save's own refusal of the consulate's details, cases.ts):
+ * - V-GC-20: The work permit card can't expire before the day it was approved
+ * - V-GC-21: The travel document can't expire before the day it was approved
  */
 export function validateGreenCard(input: GreenCardValidationInput): ValidationResult {
   const errors: ValidationIssue[] = [];
@@ -119,6 +125,9 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   notBefore('V-GC-15', 'consular_admin_processing_date', input.consular_admin_processing_date, input.consular_interview_date, '221(g) administrative processing cannot begin before the interview');
   notBefore('V-GC-16', 'visa_issued_date', input.visa_issued_date, latest(input.consular_interview_date, input.consular_admin_processing_date), 'The visa cannot be issued before the interview or before administrative processing began');
   notBefore('V-GC-17', 'us_entry_date', input.us_entry_date, input.visa_issued_date, 'The entry to the US cannot be before the visa was issued');
+  // The two cards' ends: neither can come before the approval that issued it.
+  notBefore('V-GC-20', 'ead_expiration_date', input.ead_expiration_date, input.ead_approval_date, "The work permit card can't expire before the day it was approved");
+  notBefore('V-GC-21', 'ap_expiration_date', input.ap_expiration_date, input.ap_approval_date, "The travel document can't expire before the day it was approved");
   if (input.consular_post && !POST_SLUG.test(input.consular_post)) {
     errors.push(error('V-GC-18', 'consular_post', `The consulate must be one of the site's posts. Got: ${input.consular_post}`));
   }

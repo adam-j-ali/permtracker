@@ -205,8 +205,10 @@ export interface CaseData {
   i485_denial_date?: string | null;
   ead_filing_date?: string | null;
   ead_approval_date?: string | null;
+  ead_expiration_date?: string | null;
   ap_filing_date?: string | null;
   ap_approval_date?: string | null;
+  ap_expiration_date?: string | null;
   nvc_received_date?: string | null;
   nvc_welcome_letter_date?: string | null;
   nvc_fees_paid_date?: string | null;

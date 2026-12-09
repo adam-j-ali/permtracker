@@ -687,7 +687,7 @@ describe("exportFullCasesCSV", () => {
     const columns = header!.split(",");
     const cells = row!.split(",");
     expect(EXPORT_VERSION).toBe("v5");
-    expect(columns.slice(columns.indexOf("i130DenialDate") + 1)).toEqual([
+    expect(columns.slice(columns.indexOf("i130DenialDate") + 1, columns.indexOf("usEntryDate") + 1)).toEqual([
       "nvcWelcomeLetterDate",
       "nvcFeesPaidDate",
       "nvcDocumentarilyCompleteDate",
@@ -700,6 +700,29 @@ describe("exportFullCasesCSV", () => {
     expect(cells[columns.indexOf("nvcDocumentarilyCompleteDate")]).toBe("2025-01-15");
     expect(cells[columns.indexOf("consularAdminProcessingDate")]).toBe("2025-05-06");
     expect(cells[columns.indexOf("consularPost")]).toBe("");
+    expect(cells).toHaveLength(columns.length);
+  });
+
+  it("adds the two cards' end dates after every v5 column, every older column where it was", async () => {
+    exportFullCasesCSV([
+      {
+        ...mockFullCaseData,
+        caseStatus: "i485",
+        greenCardPath: "adjustment",
+        i485FilingDate: "2025-07-01",
+        eadApprovalDate: "2025-10-01",
+        eadExpirationDate: "2027-09-30",
+        apApprovalDate: "2025-10-01",
+        apExpirationDate: "2026-09-30",
+      } as typeof mockFullCaseData,
+    ]);
+    const blob = (URL.createObjectURL as any).mock.calls[0][0] as Blob;
+    const [header, row] = (await blob.text()).split("\n");
+    const columns = header!.split(",");
+    const cells = row!.split(",");
+    expect(columns.slice(columns.indexOf("usEntryDate") + 1)).toEqual(["eadExpirationDate", "apExpirationDate"]);
+    expect(cells[columns.indexOf("eadExpirationDate")]).toBe("2027-09-30");
+    expect(cells[columns.indexOf("apExpirationDate")]).toBe("2026-09-30");
     expect(cells).toHaveLength(columns.length);
   });
 

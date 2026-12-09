@@ -13,18 +13,20 @@ import type { CaseStatus, ProgressStatus } from "../statusTypes";
 import type { CaseBasis, EbCategory } from "../greenCard";
 import type { CaseType, WorkVisaTextField } from "../workVisa";
 import { WORK_VISA_DEADLINE_LABELS, type WorkVisaDeadlineType } from "./workVisaDeadlines";
+import { RENEWAL_DEADLINE_LABELS, type RenewalDeadlineType, type RenewalInputField } from "./renewalDeadlines";
 
 // ============================================================================
 // DEADLINE TYPE ENUM
 // ============================================================================
 
 /**
- * Every deadline the central list carries: a green card case's (the PERM process, the I-140, an RFI or RFE) and an
- * H-1B or H-2 case's (workVisaDeadlines.ts).
+ * Every deadline the central list carries: a green card case's (the PERM process, the I-140, an RFI or RFE, and a
+ * pending I-485's work permit and travel document, renewalDeadlines.ts) and an H-1B or H-2 case's
+ * (workVisaDeadlines.ts).
  *
  * Uses snake_case naming convention per Convex/database conventions.
  */
-export type DeadlineType = PermDeadlineType | WorkVisaDeadlineType;
+export type DeadlineType = PermDeadlineType | RenewalDeadlineType | WorkVisaDeadlineType;
 
 /** A green card case's deadlines: the PERM process, the I-140, and an open RFI or RFE. */
 export type PermDeadlineType =
@@ -43,9 +45,10 @@ export type PermDeadlineType =
   | "balca_request_due";
 
 /**
- * A green card case's deadline types, as a constant array: the ones isDeadlineActive decides one by one.
- * Used by hasAnyActiveDeadline, getActiveDeadlineTypes, etc. An H-1B or H-2 case's are WORK_VISA_DEADLINE_TYPES,
- * decided by workVisaDeadlines.
+ * A green card case's PERM and petition deadline types, as a constant array: the ones isDeadlineActive decides one by
+ * one through a family case's and a no-labor-certification case's rules. A pending I-485's work permit and travel
+ * document dates are RENEWAL_DEADLINE_TYPES, which hold on any basis; an H-1B or H-2 case's are
+ * WORK_VISA_DEADLINE_TYPES, decided by workVisaDeadlines.
  */
 export const ALL_DEADLINE_TYPES: readonly PermDeadlineType[] = [
   "pwd_expiration",
@@ -80,6 +83,7 @@ export const DEADLINE_LABELS: Record<DeadlineType, string> = {
   rfe_due: "RFE response due",
   denial_review_due: "Reconsideration or BALCA request due",
   balca_request_due: "BALCA request due",
+  ...RENEWAL_DEADLINE_LABELS,
   ...WORK_VISA_DEADLINE_LABELS,
 };
 
@@ -105,9 +109,13 @@ export type { RfiEntry, RfeEntry, AdditionalRecruitmentMethod };
 /**
  * Subset of case fields needed for deadline extraction and supersession checks.
  *
- * This is the minimal interface required to determine which deadlines are active.
+ * This is the minimal interface required to determine which deadlines are active. Beside the fields below it holds an
+ * H-1B or H-2 case's own fields (workVisa.ts) and, for a green card case, the I-485's filing and decision and the days
+ * the work permit card and the travel document expire (renewalDeadlines.ts), each present only when the case has it.
  */
-export interface CaseDataForDeadlines extends Partial<Record<WorkVisaTextField, string>> {
+export interface CaseDataForDeadlines
+  extends Partial<Record<WorkVisaTextField, string>>,
+    Partial<Record<RenewalInputField, string>> {
   // Identification
   _id?: Id<"cases">;
   caseNumber?: string;
@@ -234,6 +242,10 @@ export const SUPERSESSION_REASONS = {
   FAMILY_BASED: "A family-based case has no labor certification or I-140",
   WORK_VISA_CASE: "An H-1B or H-2 case has no PERM or I-140 deadline",
   NOT_WORK_VISA_CASE: "Only an H-1B or H-2 case has this date",
+  I485_NOT_FILED: "The I-485 has not been filed",
+  I485_APPROVED: "The I-485 has been approved",
+  I485_DENIED: "The I-485 has been denied",
+  GREEN_CARD_RECEIVED: "The green card has arrived",
   NO_LABOR_CERTIFICATION: "This case's category needs no labor certification",
   ETA9089_FILED: "ETA 9089 has been filed",
   I140_FILED: "I-140 has been filed",

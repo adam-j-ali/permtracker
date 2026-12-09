@@ -174,4 +174,12 @@ describe("an export read back through the import", () => {
     const parsed = await parseCaseImportFile(new File([json], "perm-cases.json", { type: "application/json" }));
     expect(toImportCaseArgs(parsed.valid[0] as Record<string, unknown>)).toMatchObject(steps);
   });
+
+  it("keeps the day the work permit card and the travel document expire", async () => {
+    const ends = { eadApprovalDate: "2025-10-01", eadExpirationDate: "2027-09-30", apApprovalDate: "2025-10-01", apExpirationDate: "2026-09-30" };
+    const adjusting: FullCaseData = { ...FULL, greenCardPath: "adjustment", caseStatus: "i485", i485FilingDate: "2025-07-01", ...ends };
+    const json = buildFullCasesJSON([adjusting]);
+    const parsed = await parseCaseImportFile(new File([json], "perm-cases.json", { type: "application/json" }));
+    expect(toImportCaseArgs(parsed.valid[0] as Record<string, unknown>)).toMatchObject(ends);
+  });
 });

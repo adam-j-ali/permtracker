@@ -105,6 +105,7 @@ const defaultProfile = {
   emailDeadlineReminderI140: true,
   emailDeadlineReminderRfi: true,
   emailDeadlineReminderWorkVisa: undefined,
+  emailDeadlineReminderEadAp: undefined,
   emailStatusUpdates: true,
   emailRfeAlerts: true,
   pushNotificationsEnabled: false,
@@ -361,6 +362,27 @@ describe("NotificationPreferencesSection", () => {
       expect(workVisa).toBeChecked();
       await user.click(workVisa);
       await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ emailDeadlineReminderWorkVisa: false }));
+    });
+
+    it("has one switch for a pending I-485's work permit and travel document, on unless switched off, which saves its own field", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<NotificationPreferencesSection profile={defaultProfile} userEmail={TEST_EMAIL} />);
+      await user.click(screen.getByText("Deadline reminders").closest("button")!);
+
+      const permits = await screen.findByLabelText("Work permit and travel document");
+      expect(permits.id).toBe("emailDeadlineReminderEadAp");
+      expect(permits).toBeChecked();
+      await user.click(permits);
+      await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ emailDeadlineReminderEadAp: false }));
+    });
+
+    it("shows the work permit and travel document switch off when the profile switched it off", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <NotificationPreferencesSection profile={{ ...defaultProfile, emailDeadlineReminderEadAp: false }} userEmail={TEST_EMAIL} />,
+      );
+      await user.click(screen.getByText("Deadline reminders").closest("button")!);
+      expect(await screen.findByLabelText("Work permit and travel document")).not.toBeChecked();
     });
 
     it("collapses deadline types when clicked again", async () => {

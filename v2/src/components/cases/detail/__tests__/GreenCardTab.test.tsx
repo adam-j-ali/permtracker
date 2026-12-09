@@ -64,6 +64,27 @@ describe("GreenCardTab", () => {
     expect(whole("Card received")).toBeInTheDocument();
   });
 
+  it("shows the day each card expires right after its approval, a missing one as a dash", () => {
+    render(
+      <GreenCardTab
+        caseData={caseData({
+          greenCardPath: "adjustment",
+          i485FilingDate: "2025-01-02",
+          eadApprovalDate: "2025-05-01",
+          eadExpirationDate: "2027-04-30",
+          apApprovalDate: "2025-05-01",
+          cardReceivedDate: undefined,
+        })}
+      />,
+    );
+    const cell = (label: string) => whole(label).closest(".field-cell") as HTMLElement;
+    expect(within(cell("Work permit card expires")).getByText("Apr 30, 2027")).toBeInTheDocument();
+    expect(within(cell("Travel document expires")).getByText("-")).toBeInTheDocument();
+    const labels = [...document.querySelectorAll(".field-cell .fc-label")].map((l) => l.textContent);
+    expect(labels.indexOf("Work permit card expires")).toBe(labels.indexOf("Work permit approved") + 1);
+    expect(labels.indexOf("Travel document expires")).toBe(labels.indexOf("Travel document approved") + 1);
+  });
+
   it("shows a denied I-485's date", () => {
     render(
       <GreenCardTab

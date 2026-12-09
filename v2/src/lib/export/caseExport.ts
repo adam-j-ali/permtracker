@@ -33,7 +33,8 @@ import { captureError } from "@/lib/sentry";
  * i130. v5 (Dec 7 2026) adds the consular path's steps: NVC's welcome letter and fees, documentarily complete, the
  * interview letter, a 221(g), and the consulate, the visa and the entry (empty until the Privacy Policy names them,
  * CONSULAR_DETAILS_OPEN). Each version keeps every older field by the same name and meaning, and the CSV adds its new
- * columns after the old ones.
+ * columns after the old ones. The work permit card's and the travel document's end dates (Dec 9 2026) joined v5 at its
+ * end, as the I-485 denial joined v3: no older field moved, so the version stays.
  */
 export const EXPORT_VERSION = "v5";
 
@@ -206,9 +207,11 @@ export interface ExportedCase {
   eadFilingDate?: string;
   eadReceiptNumber?: string;
   eadApprovalDate?: string;
+  eadExpirationDate?: string;
   apFilingDate?: string;
   apReceiptNumber?: string;
   apApprovalDate?: string;
+  apExpirationDate?: string;
   nvcReceivedDate?: string;
   nvcWelcomeLetterDate?: string;
   nvcFeesPaidDate?: string;
@@ -368,9 +371,11 @@ export interface FullCaseData {
   eadFilingDate?: string;
   eadReceiptNumber?: string;
   eadApprovalDate?: string;
+  eadExpirationDate?: string;
   apFilingDate?: string;
   apReceiptNumber?: string;
   apApprovalDate?: string;
+  apExpirationDate?: string;
   nvcReceivedDate?: string;
   nvcWelcomeLetterDate?: string;
   nvcFeesPaidDate?: string;
@@ -536,9 +541,11 @@ function transformFullCaseForExport(caseData: FullCaseData): ExportedCase {
     eadFilingDate: caseData.eadFilingDate,
     eadReceiptNumber: caseData.eadReceiptNumber,
     eadApprovalDate: caseData.eadApprovalDate,
+    eadExpirationDate: caseData.eadExpirationDate,
     apFilingDate: caseData.apFilingDate,
     apReceiptNumber: caseData.apReceiptNumber,
     apApprovalDate: caseData.apApprovalDate,
+    apExpirationDate: caseData.apExpirationDate,
     nvcReceivedDate: caseData.nvcReceivedDate,
     nvcWelcomeLetterDate: caseData.nvcWelcomeLetterDate,
     nvcFeesPaidDate: caseData.nvcFeesPaidDate,
@@ -710,6 +717,9 @@ const FULL_CSV_COLUMNS = [
   "consularPost",
   "visaIssuedDate",
   "usEntryDate",
+  // Added after the rest of v5, so every column before it stays where it was: the two cards' ends
+  "eadExpirationDate",
+  "apExpirationDate",
 ] as const satisfies readonly (keyof ExportedCase)[];
 
 /** The CSV header row for the full export. */

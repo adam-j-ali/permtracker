@@ -84,6 +84,8 @@ export {
   I130_DATE_FIELDS,
   type I130DateField,
   GREEN_CARD_STEP_DATE_FIELDS,
+  PERMIT_EXPIRATION_DATE_FIELDS,
+  type PermitExpirationDateField,
   FAMILY_CATEGORIES,
   FAMILY_CATEGORY_LABELS,
   type FamilyCategory,
@@ -477,6 +479,24 @@ export {
   type WorkVisaDeadlineCase,
   type WorkVisaDeadlineType,
 } from './deadlines/workVisaDeadlines';
+
+// A pending I-485's work permit renewal and the two cards' expiries: the rule and the central list's kinds
+export * from './calculators/eadRenewal';
+export {
+  RENEWAL_DEADLINE_TYPES,
+  RENEWAL_DEADLINE_LABELS,
+  RENEWAL_DEADLINE_NOTES,
+  RENEWAL_OPENINGS,
+  RENEWAL_INPUT_FIELDS,
+  isRenewalDeadlineType,
+  renewalDeadlineDate,
+  renewalFieldsOf,
+  i485Standing,
+  type I485Standing,
+  type RenewalDeadlineCase,
+  type RenewalDeadlineType,
+  type RenewalInputField,
+} from './deadlines/renewalDeadlines';
 
 // ============================================================================
 // VALIDATORS

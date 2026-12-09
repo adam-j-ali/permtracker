@@ -783,3 +783,39 @@ describe('validateStatusSelection', () => {
     }
   });
 });
+
+describe('the work permit card and the travel document, as the form checks them', () => {
+  it('puts a plain refusal on the expiry box when a card expires before it was approved', () => {
+    const result = validateCaseForm(
+      createValidCaseFormData({
+        caseStatus: 'i485',
+        progressStatus: 'filed',
+        i485FilingDate: '2025-07-01',
+        eadApprovalDate: '2025-10-01',
+        eadExpirationDate: '2025-09-30',
+        apApprovalDate: '2025-10-01',
+        apExpirationDate: '2025-09-01',
+      }),
+    );
+    expect(result.valid).toBe(false);
+    const byField = Object.fromEntries(result.errors.map((e) => [e.field, e.message]));
+    expect(byField.eadExpirationDate).toBe("The work permit card can't expire before the day it was approved");
+    expect(byField.apExpirationDate).toBe("The travel document can't expire before the day it was approved");
+  });
+
+  it('takes the expiries when each falls after its approval', () => {
+    const result = validateCaseForm(
+      createValidCaseFormData({
+        caseStatus: 'i485',
+        progressStatus: 'filed',
+        i485FilingDate: '2025-07-01',
+        eadApprovalDate: '2025-10-01',
+        eadExpirationDate: '2030-09-30',
+        apApprovalDate: '2025-10-01',
+        apExpirationDate: '2026-09-30',
+      }),
+    );
+    expect(result.errors.map((e) => e.field)).not.toContain('eadExpirationDate');
+    expect(result.errors.map((e) => e.field)).not.toContain('apExpirationDate');
+  });
+});

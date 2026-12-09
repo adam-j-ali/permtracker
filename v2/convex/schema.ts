@@ -151,6 +151,9 @@ export default defineSchema({
     emailDeadlineReminderRfe: v.optional(v.boolean()),
     // An H-1B or H-2 case's dates (lib/notificationHelpers.ts DEADLINE_REMINDER_SWITCH): absent means on.
     emailDeadlineReminderWorkVisa: v.optional(v.boolean()),
+    // A green card case's work permit and travel document ends (lib/notificationHelpers.ts DEADLINE_REMINDER_SWITCH):
+    // absent means on.
+    emailDeadlineReminderEadAp: v.optional(v.boolean()),
     emailStatusUpdates: v.boolean(),
     emailRfeAlerts: v.boolean(),
     emailWeeklyDigest: v.optional(v.boolean()), // Weekly case summary email (Mondays at 15:00 UTC: 10 AM EST, 11 AM EDT): absent means on
@@ -189,6 +192,9 @@ export default defineSchema({
     calendarSyncHearings: v.optional(v.boolean()),
     // An H-1B or H-2 case's dates (lib/calendarTypes.ts), one switch for all of them: unset is on, as the deadlines.
     calendarSyncWorkVisa: v.optional(v.boolean()),
+    // A green card case's work permit renewal and the two permits' ends (lib/calendarTypes.ts), one switch for all of
+    // them: unset is on, as the deadlines.
+    calendarSyncEadAp: v.optional(v.boolean()),
 
     // Google OAuth
     googleEmail: v.optional(v.string()),
@@ -554,9 +560,13 @@ export default defineSchema({
     eadFilingDate: v.optional(v.string()),
     eadReceiptNumber: v.optional(v.string()),
     eadApprovalDate: v.optional(v.string()),
+    /** The day the work permit card ends, as printed on it: a date to renew by, never a step or a counted figure. */
+    eadExpirationDate: v.optional(v.string()),
     apFilingDate: v.optional(v.string()),
     apReceiptNumber: v.optional(v.string()),
     apApprovalDate: v.optional(v.string()),
+    /** The day the travel document ends, as printed on it: never a step or a counted figure. */
+    apExpirationDate: v.optional(v.string()),
     // Consular processing, in State's order: the National Visa Center's case, welcome letter and fees, the DS-260,
     // documentarily complete (DQ), the interview letter and the interview, any 221(g) administrative processing after it
     // (convex/lib/perm/greenCard.ts). The person types each one.
@@ -690,6 +700,10 @@ export default defineSchema({
         h2a_application_due: v.optional(v.string()),
         h2_recruitment_report_due: v.optional(v.string()),
         h2_three_years_end: v.optional(v.string()),
+        // A green card case's work permit renewal and the two permits' ends, one slot each (EVENT_TYPE_TO_SLOT)
+        ead_renewal_opens: v.optional(v.string()),
+        ead_expiration: v.optional(v.string()),
+        ap_expiration: v.optional(v.string()),
       })
     ),
     calendarSyncEnabled: v.boolean(),

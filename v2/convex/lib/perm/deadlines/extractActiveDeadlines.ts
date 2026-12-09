@@ -31,6 +31,7 @@ import {
   DEFAULT_USER_TIMEZONE,
 } from "./timezones";
 import { isWorkVisaDeadlineType, WORK_VISA_OPENINGS, workVisaDeadlines } from "./workVisaDeadlines";
+import { isRenewalDeadlineType, RENEWAL_DEADLINE_TYPES, RENEWAL_OPENINGS, renewalDeadlineDate } from "./renewalDeadlines";
 import { caseTypeOf } from "../workVisa";
 import { getFirstRecruitmentDate, pwdStepLimitFromCase, subtractBusinessDays } from "../dates";
 import { calculateStepDeadlineUnderPwd, STEP_DEADLINE_CONFIGS } from "../calculators/recruitment";
@@ -110,6 +111,14 @@ export function extractActiveDeadlines(
     // simply open (perm_flow.md: "ready to file ... only goes away when filed
     // or passes"). Kept, it read as an overdue deadline on every surface.
     if (deadline && type === "filing_window_opens" && deadline.daysUntil < 0) continue;
+    if (deadline) deadlines.push(deadline);
+  }
+
+  // A pending I-485's work permit and travel document (renewalDeadlines.ts). The renewal's first day, once passed, is
+  // simply open, as the ETA 9089 window's opening above; a passed expiry stays, a real miss.
+  for (const type of RENEWAL_DEADLINE_TYPES) {
+    const deadline = extractSingleDeadline(type, renewalDeadlineDate(type, caseData), caseData, resolveToday(type));
+    if (deadline && RENEWAL_OPENINGS.has(type) && deadline.daysUntil < 0) continue;
     if (deadline) deadlines.push(deadline);
   }
 
@@ -277,15 +286,19 @@ export { isDeadlineActive } from "./isDeadlineActive";
 export function getActiveDeadlineTypes(
   caseData: CaseDataForDeadlines
 ): DeadlineType[] {
-  return ALL_DEADLINE_TYPES.filter((type) => isDeadlineActive(type, caseData).isActive);
+  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES].filter((type) => isDeadlineActive(type, caseData).isActive);
 }
 
 /**
- * A day a filing may first go in (the ETA 9089 window's opening, an LCA's, a petition's, an H-2 window's): a date to
- * act from, never one a person can miss.
+ * A day a filing may first go in (the ETA 9089 window's opening, a work permit renewal's, an LCA's, a petition's, an
+ * H-2 window's): a date to act from, never one a person can miss.
  */
 export function isFilingOpening(type: DeadlineType): boolean {
-  return type === "filing_window_opens" || (isWorkVisaDeadlineType(type) && WORK_VISA_OPENINGS.has(type));
+  return (
+    type === "filing_window_opens" ||
+    (isRenewalDeadlineType(type) && RENEWAL_OPENINGS.has(type)) ||
+    (isWorkVisaDeadlineType(type) && WORK_VISA_OPENINGS.has(type))
+  );
 }
 
 /**
@@ -308,7 +321,9 @@ export function extractReminderDeadlines(
  *
  * Combines supersession check with date existence check. A green card case's
  * types only: an H-1B or H-2 case's dates are reminded through
- * extractReminderDeadlines, so each of them answers false here.
+ * extractReminderDeadlines, so each of them answers false here. A work permit
+ * renewal's first day answers by its date here, though no reminder names it
+ * (extractReminderDeadlines leaves out every filing's opening).
  *
  * @param deadlineType - Type of deadline
  * @param caseData - Case data
@@ -348,6 +363,10 @@ export function shouldRemindForDeadline(
       return !!caseData.eta9089DenialDate;
     case "balca_request_due":
       return !!caseData.eta9089ReconsiderationDeniedDate;
+    case "ead_renewal_opens":
+    case "ead_expiration":
+    case "ap_expiration":
+      return !!renewalDeadlineDate(deadlineType, caseData);
     default:
       return false;
   }

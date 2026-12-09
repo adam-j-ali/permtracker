@@ -72,6 +72,23 @@ export {
   getTimezoneDisplayLabel,
 } from "./timezones";
 
+// A pending I-485's work permit and travel document dates, which the central list carries for a green card case
+export {
+  RENEWAL_DEADLINE_TYPES,
+  RENEWAL_DEADLINE_LABELS,
+  RENEWAL_DEADLINE_NOTES,
+  RENEWAL_OPENINGS,
+  RENEWAL_INPUT_FIELDS,
+  isRenewalDeadlineType,
+  renewalDeadlineDate,
+  renewalFieldsOf,
+  i485Standing,
+  type I485Standing,
+  type RenewalDeadlineCase,
+  type RenewalDeadlineType,
+  type RenewalInputField,
+} from "./renewalDeadlines";
+
 // An H-1B or H-2 case's dates ahead (Phase 3), which the central list carries for those kinds
 export {
   WORK_VISA_DEADLINE_TYPES,

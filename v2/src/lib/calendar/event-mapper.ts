@@ -13,7 +13,14 @@
  */
 
 import { differenceInDays, parseISO } from "date-fns";
-import { buildDeadlineInput, extractActiveDeadlines, pickGreenCardDates, type ExtractedDeadline, type LooseDeadlineCaseData } from "@/lib/perm";
+import {
+  RENEWAL_DEADLINE_NOTES,
+  buildDeadlineInput,
+  extractActiveDeadlines,
+  pickGreenCardDates,
+  type ExtractedDeadline,
+  type LooseDeadlineCaseData,
+} from "@/lib/perm";
 import { extractMilestones } from "../timeline/milestones";
 import type { CaseWithDates, Milestone } from "../timeline/types";
 import {
@@ -177,7 +184,8 @@ function isRecordedMilestone(milestone: Milestone): boolean {
 
 /**
  * Central deadline type -> the calendar's event type and stage colour. An H-1B or H-2 case's dates take the one
- * neutral work visa stage, never a PERM stage's colour.
+ * neutral work visa stage, never a PERM stage's colour. A pending I-485's work permit and travel document take the
+ * I-485's, as its appointments do.
  */
 export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: DeadlineType; stage: CalendarEvent["stage"] }> = {
   pwd_expiration: { type: "pwdExpires", stage: "pwd" },
@@ -205,7 +213,21 @@ export const CENTRAL_TO_CALENDAR: Record<ExtractedDeadline["type"], { type: Dead
   h2a_application_due: { type: "h2aApplicationDue", stage: "workVisa" },
   h2_recruitment_report_due: { type: "h2RecruitmentReportDue", stage: "workVisa" },
   h2_three_years_end: { type: "h2ThreeYearsEnd", stage: "workVisa" },
+  ead_renewal_opens: { type: "eadRenewalOpens", stage: "i485" },
+  ead_expiration: { type: "eadExpires", stage: "i485" },
+  ap_expiration: { type: "apExpires", stage: "i485" },
 };
+
+/**
+ * Why a calendar event's day falls where it does, for the kinds whose central type carries a word of why (a work
+ * permit renewal's first day): the popover shows it under the event.
+ */
+export const DEADLINE_TYPE_NOTES: Partial<Record<DeadlineType, string>> = Object.fromEntries(
+  Object.entries(RENEWAL_DEADLINE_NOTES).map(([central, note]) => [
+    CENTRAL_TO_CALENDAR[central as ExtractedDeadline["type"]].type,
+    note,
+  ]),
+);
 
 function deadlineToCalendarEvent(
   deadline: ExtractedDeadline,

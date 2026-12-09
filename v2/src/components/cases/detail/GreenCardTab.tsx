@@ -71,9 +71,11 @@ const PERMIT_ROWS: readonly Row[] = [
   { field: "eadFilingDate" },
   { receipt: "eadReceiptNumber" },
   { field: "eadApprovalDate" },
+  { field: "eadExpirationDate" },
   { field: "apFilingDate" },
   { receipt: "apReceiptNumber" },
   { field: "apApprovalDate" },
+  { field: "apExpirationDate" },
 ];
 
 /** The consulate's steps in State's order; a 221(g) shows only when the case has one, the visa and the entry once the

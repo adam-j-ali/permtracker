@@ -146,6 +146,9 @@ function getDeadlineCardLabel(deadlineType: ExtractedDeadline["type"]): string {
     second_sunday_ad_deadline: "2nd Sunday ad by",
     denial_review_due: "Denial review by",
     balca_request_due: "BALCA request by",
+    ead_renewal_opens: "Work permit renewal opens",
+    ead_expiration: "Work permit expires",
+    ap_expiration: "Travel document expires",
   };
   return labelMap[deadlineType] || "Deadline";
 }

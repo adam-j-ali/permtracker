@@ -75,4 +75,37 @@ describe("validateGreenCard", () => {
     );
     expect(ruleIds(r)).toContain("V-GC-01");
   });
+
+  it("refuses a work permit card or travel document that expires before it was approved", () => {
+    const ead = validateGreenCard({ ead_approval_date: "2026-06-01", ead_expiration_date: "2026-05-31" });
+    expect(ruleIds(ead)).toEqual(["V-GC-20"]);
+    expect(ead.errors[0]).toMatchObject({
+      field: "ead_expiration_date",
+      message: "The work permit card can't expire before the day it was approved",
+    });
+    const ap = validateGreenCard({ ap_approval_date: "2026-06-01", ap_expiration_date: "2026-01-01" });
+    expect(ruleIds(ap)).toEqual(["V-GC-21"]);
+    expect(ap.errors[0]).toMatchObject({
+      field: "ap_expiration_date",
+      message: "The travel document can't expire before the day it was approved",
+    });
+  });
+
+  it("takes an expiry on or after its approval, or one with no approval date beside it", () => {
+    expect(validateGreenCard({ ead_approval_date: "2026-06-01", ead_expiration_date: "2026-06-01" }).valid).toBe(true);
+    expect(validateGreenCard({ ead_approval_date: "2026-06-01", ead_expiration_date: "2028-05-31" }).valid).toBe(true);
+    expect(validateGreenCard({ ead_expiration_date: "2028-05-31", ap_expiration_date: "2027-05-31" }).valid).toBe(true);
+  });
+
+  it("checks the two expiries on a saved case too, through the field mapper", () => {
+    const r = validateCase(
+      mapToValidatorFormat({
+        eadApprovalDate: "2026-06-01",
+        eadExpirationDate: "2026-05-01",
+        apApprovalDate: "2026-06-01",
+        apExpirationDate: "2026-05-01",
+      }),
+    );
+    expect(ruleIds(r)).toEqual(expect.arrayContaining(["V-GC-20", "V-GC-21"]));
+  });
 });

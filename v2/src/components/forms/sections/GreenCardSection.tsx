@@ -246,9 +246,11 @@ export function GreenCardSection(props: GreenCardSectionProps) {
             {dateField("eadFilingDate", "Usually filed with the I-485 (optional)")}
             {receiptField("eadReceiptNumber")}
             {dateField("eadApprovalDate", "The date on the approval notice (optional)")}
+            {dateField("eadExpirationDate", "The end date printed on the card, for the renewal reminders (optional)")}
             {dateField("apFilingDate", "Usually filed with the I-485 (optional)")}
             {receiptField("apReceiptNumber")}
             {dateField("apApprovalDate", "The date on the approval notice (optional)")}
+            {dateField("apExpirationDate", "The end date printed on the document (optional)")}
           </div>
         </div>
       ) : null}

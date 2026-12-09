@@ -53,6 +53,7 @@ import {
 import type { CaseStatus } from "@/lib/perm";
 import { handleOperationError } from "@/lib/errors";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { DEADLINE_TYPE_NOTES } from "@/lib/calendar/event-mapper";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
 // ============================================================================
@@ -169,6 +170,7 @@ export function CalendarEventPopover({
 
   // Get display values
   const deadlineLabel = DEADLINE_TYPE_LABELS[event.deadlineType] ?? event.deadlineType;
+  const deadlineNote = DEADLINE_TYPE_NOTES[event.deadlineType];
   const stageColor = CALENDAR_STAGE_COLORS[event.stage] ?? "#6B7280";
   const eventDate = event.start.toLocaleDateString("en-US", {
     weekday: "long",
@@ -313,6 +315,13 @@ export function CalendarEventPopover({
                 </span>
               </div>
             )}
+
+            {/* Why the day falls where it does, for a kind that says (a work permit renewal's first day) */}
+            {deadlineNote ? (
+              <p className="text-sm text-muted-foreground" data-testid="deadline-note">
+                {keepWhole(deadlineNote)}
+              </p>
+            ) : null}
           </div>
         </div>
 

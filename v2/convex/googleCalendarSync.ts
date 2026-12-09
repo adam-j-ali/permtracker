@@ -159,6 +159,9 @@ export const updateCaseCalendarEventIds = internalMutation({
       h2a_application_due: v.optional(v.string()),
       h2_recruitment_report_due: v.optional(v.string()),
       h2_three_years_end: v.optional(v.string()),
+      ead_renewal_opens: v.optional(v.string()),
+      ead_expiration: v.optional(v.string()),
+      ap_expiration: v.optional(v.string()),
     }),
   },
   handler: async (ctx, args): Promise<void> => {

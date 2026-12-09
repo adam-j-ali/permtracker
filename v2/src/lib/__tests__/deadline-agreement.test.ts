@@ -27,7 +27,8 @@
  * a missed PWD, filing window or I-140 deadline must reach it.
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
-import { buildDeadlineInput, extractActiveDeadlines, extractReminderDeadlines, type LooseDeadlineCaseData } from "@/lib/perm";
+import { buildDeadlineInput, eadRenewalOpens, extractActiveDeadlines, extractReminderDeadlines, type LooseDeadlineCaseData } from "@/lib/perm";
+import { daysBetween } from "@convex/lib/time";
 import { caseToCalendarEvents } from "@/lib/calendar/event-mapper";
 import { RECORDED_EVENT_TYPES } from "@/lib/calendar/types";
 import type { CalendarCaseData, DeadlineType as CalendarType } from "@/lib/calendar/types";
@@ -166,6 +167,23 @@ const CASES: Record<string, Record<string, unknown>> = {
   "H-1B case closed": saved({
     caseType: "h1b", caseStatus: "closed", h1bStartDate: "2025-08-01", h1bEndDate: "2025-12-31",
   }),
+  // A pending I-485's work permit and travel document (renewalDeadlines.ts): the renewal opens 180 days before the
+  // card's end (USCIS's I-765 page), and each card's end is its own date.
+  "I-485 pending: the work permit renewal ahead, both cards' ends ahead": saved({
+    caseStatus: "i485", progressStatus: "filed", eta9089FilingDate: "2023-08-01", eta9089CertificationDate: "2024-05-01",
+    i140FilingDate: "2024-06-01", i140ApprovalDate: "2024-09-01", i485FilingDate: "2024-10-01",
+    eadApprovalDate: "2024-12-02", eadExpirationDate: "2025-08-01", apApprovalDate: "2024-12-02", apExpirationDate: "2025-03-15",
+  }),
+  "I-485 pending: the renewal open, the travel document expired": saved({
+    caseStatus: "i485", progressStatus: "filed", caseBasis: "family", i130FilingDate: "2023-01-01",
+    i130ApprovalDate: "2024-01-01", i485FilingDate: "2024-02-01", eadExpirationDate: "2025-05-01",
+    apExpirationDate: "2025-01-10",
+  }),
+  "I-485 approved: no work permit or travel document date": saved({
+    caseStatus: "i485", progressStatus: "approved", eta9089FilingDate: "2023-08-01",
+    eta9089CertificationDate: "2024-05-01", i140FilingDate: "2024-06-01", i485FilingDate: "2024-10-01",
+    i485ApprovalDate: "2025-01-02", eadExpirationDate: "2025-08-01", apExpirationDate: "2025-03-15",
+  }),
 };
 
 /** A filing's opening: a day to act from, never one a reminder names (as the ETA 9089 window's). */
@@ -176,9 +194,13 @@ const OPENINGS = [
   "h1b_extension_filing_opens",
   "h2_job_order_opens",
   "h2_application_opens",
+  "ead_renewal_opens",
 ];
 
 const CALENDAR_TO_CENTRAL: Partial<Record<CalendarType, string>> = {
+  eadRenewalOpens: "ead_renewal_opens",
+  eadExpires: "ead_expiration",
+  apExpires: "ap_expiration",
   pwdExpires: "pwd_expiration",
   filingWindowOpens: "filing_window_opens",
   filingWindowCloses: "filing_window_closes",
@@ -383,5 +405,24 @@ describe("what each state should say", () => {
       ["h2a_application_due", "2025-03-17", 61],
       ["h2_three_years_end", "2026-04-30", 470],
     ]);
+  });
+  it("a pending I-485: the renewal's first day while it's ahead, each card's end, a passed one a miss auto-close leaves alone", () => {
+    const ahead = extractActiveDeadlines(
+      buildDeadlineInput(CASES["I-485 pending: the work permit renewal ahead, both cards' ends ahead"] as LooseDeadlineCaseData),
+      TODAY,
+    );
+    const opens = eadRenewalOpens("2025-08-01");
+    expect(ahead.map((d) => [d.type, d.date, d.daysUntil])).toEqual([
+      ["ead_renewal_opens", opens, daysBetween(TODAY, opens)],
+      ["ap_expiration", "2025-03-15", daysBetween(TODAY, "2025-03-15")],
+      ["ead_expiration", "2025-08-01", daysBetween(TODAY, "2025-08-01")],
+    ]);
+    const open = CASES["I-485 pending: the renewal open, the travel document expired"];
+    expect(types("I-485 pending: the renewal open, the travel document expired")).toEqual([
+      ["ap_expiration", true],
+      ["ead_expiration", false],
+    ]);
+    expect(checkDeadlineViolations(mapCaseToEnforcementData(open as never), TODAY)).toBeNull();
+    expect(types("I-485 approved: no work permit or travel document date")).toEqual([]);
   });
 });

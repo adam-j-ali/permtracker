@@ -107,6 +107,15 @@ const CASES: Record<string, Record<string, unknown>> = {
   "closed case": saved({
     caseStatus: "closed", pwdExpirationDate: "2025-06-30", ...recruitment("2024-12-01", "2024-12-08", "2025-01-01"),
   }),
+  // Pinned when a pending I-485's work permit and travel document dates joined the list (Dec 9 2026), by the code that
+  // added them: the renewal opens 180 days before the card's end, ahead here, and both cards' ends are ahead.
+  "I-485 pending, its work permit and travel document ending": saved({
+    caseStatus: "i485", progressStatus: "filed", greenCardPath: "adjustment",
+    eta9089FilingDate: "2023-08-01", eta9089CertificationDate: "2024-05-01", i140FilingDate: "2024-06-01",
+    i140ApprovalDate: "2024-09-01", i485FilingDate: "2024-10-01", eadFilingDate: "2024-10-01",
+    eadApprovalDate: "2024-12-02", eadExpirationDate: "2025-08-01", apFilingDate: "2024-10-01",
+    apApprovalDate: "2024-12-02", apExpirationDate: "2025-03-15",
+  }),
 };
 
 /** Every key printed, an undefined one as the word undefined, so a key added with no value shows. */

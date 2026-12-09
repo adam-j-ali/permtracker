@@ -419,6 +419,22 @@ describe("CalendarSyncSection", () => {
       expect(await screen.findByLabelText("H-1B and H-2 dates")).not.toBeChecked();
     });
 
+    it("has one switch for a pending I-485's work permit and travel document, on unless switched off, which saves its own field", async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<CalendarSyncSection profile={enabledProfile} />);
+
+      const permits = await screen.findByLabelText("Work permit and travel document");
+      expect(permits.id).toBe("calendarSyncEadAp");
+      expect(permits).toBeChecked();
+      await user.click(permits);
+      await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith({ calendarSyncEadAp: false }));
+    });
+
+    it("shows the work permit and travel document switch off when the profile switched it off", async () => {
+      renderWithProviders(<CalendarSyncSection profile={{ ...enabledProfile, calendarSyncEadAp: false }} />);
+      expect(await screen.findByLabelText("Work permit and travel document")).not.toBeChecked();
+    });
+
     it("disables sub-toggles when master toggle is off", async () => {
       renderWithProviders(
         <CalendarSyncSection profile={connectedProfile} />

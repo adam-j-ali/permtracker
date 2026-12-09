@@ -25,6 +25,7 @@ import { denialReviewStep } from "../calculators/denialReview";
 import { needsLaborCertification } from "../greenCard";
 import { caseTypeOf } from "../workVisa";
 import { isWorkVisaDeadlineType } from "./workVisaDeadlines";
+import { RENEWAL_DEADLINE_TYPES, i485Standing, isRenewalDeadlineType, renewalDeadlineDate, type RenewalDeadlineType } from "./renewalDeadlines";
 
 // ============================================================================
 // MAIN SUPERSESSION CHECK
@@ -43,6 +44,8 @@ import { isWorkVisaDeadlineType } from "./workVisaDeadlines";
  * - Denial review due: Active from an ETA 9089 denial until a request is filed
  * - BALCA request due: Active from a reconsideration that upheld the denial
  *   until BALCA review is requested
+ * - The work permit's renewal and the two cards' expiries: Active while the
+ *   I-485 is pending, on any basis or category (renewalDeadlines.ts)
  *
  * @param deadlineType - The type of deadline to check
  * @param caseData - Case data with relevant fields
@@ -83,6 +86,12 @@ export function isDeadlineActive(
   }
   if (workVisaCase) {
     return { isActive: false, supersededReason: SUPERSESSION_REASONS.WORK_VISA_CASE };
+  }
+
+  // The work permit's and the travel document's dates belong to a pending I-485, which a family case and one whose
+  // category needs no labor certification file too, so they're decided before the two checks below.
+  if (isRenewalDeadlineType(deadlineType)) {
+    return checkRenewalActive(deadlineType, caseData);
   }
 
   // A family-based case's only deadline is an open RFE's: the rest belong to a labor certification or an I-140.
@@ -333,6 +342,34 @@ function checkDenialStepActive(
   return { isActive: false, supersededReason: SUPERSESSION_REASONS.REVIEW_REQUESTED };
 }
 
+/**
+ * The work permit's renewal and the two cards' expiries hold while the I-485 is pending: filed (or its receipt notice
+ * in), neither approved nor denied, and the card not yet arrived. A closed case (a withdrawn one is) was turned away
+ * above. Each needs the day it's drawn from.
+ */
+function checkRenewalActive(
+  deadlineType: RenewalDeadlineType,
+  caseData: CaseDataForDeadlines
+): DeadlineActiveStatus {
+  if (caseData.caseStatus === "complete") {
+    return { isActive: false, supersededReason: SUPERSESSION_REASONS.GREEN_CARD_RECEIVED };
+  }
+  switch (i485Standing(caseData)) {
+    case "not-filed":
+      return { isActive: false, supersededReason: SUPERSESSION_REASONS.I485_NOT_FILED };
+    case "approved":
+      return { isActive: false, supersededReason: SUPERSESSION_REASONS.I485_APPROVED };
+    case "denied":
+      return { isActive: false, supersededReason: SUPERSESSION_REASONS.I485_DENIED };
+    case "pending":
+      break;
+  }
+  if (!renewalDeadlineDate(deadlineType, caseData)) {
+    return { isActive: false, supersededReason: SUPERSESSION_REASONS.NO_DATE };
+  }
+  return { isActive: true };
+}
+
 // ============================================================================
 // HELPER FUNCTIONS
 // ============================================================================
@@ -383,5 +420,5 @@ export function hasAnyActiveDeadline(caseData: CaseDataForDeadlines): boolean {
     return false;
   }
 
-  return ALL_DEADLINE_TYPES.some((type) => isDeadlineActive(type, caseData).isActive);
+  return [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES].some((type) => isDeadlineActive(type, caseData).isActive);
 }

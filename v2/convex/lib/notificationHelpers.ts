@@ -22,6 +22,7 @@ import { caseInSentence } from "./caseLabel";
 import { HEARING_REMINDER_LABEL } from "./courtHearings";
 import type { CaseStatus } from "./perm/statusTypes";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
+import type { RenewalDeadlineType } from "./perm/deadlines/renewalDeadlines";
 
 /** The most unread notifications counted for one user; a badge past it shows the cap. */
 export const UNREAD_COUNT_CAP = 1000;
@@ -70,6 +71,8 @@ export type DeadlineNotificationType =
   | "balca_request_due"
   // An immigration court hearing (lib/courtHearings.ts): a date the court set, reminded like a deadline
   | "court_hearing"
+  // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
+  | RenewalDeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
   | WorkVisaDeadlineType;
 
@@ -130,6 +133,8 @@ export interface UserNotificationPrefs {
   emailDeadlineReminderRfe?: boolean;
   /** An H-1B or H-2 case's dates: the LCA, the petition, the stay, the H-2 labor certification and its report. */
   emailDeadlineReminderWorkVisa?: boolean;
+  /** A green card case's work permit card and travel document expiries, while the I-485 is pending. */
+  emailDeadlineReminderEadAp?: boolean;
   /** Settings' "Urgent deadline threshold": days before a deadline it's urgent, 1 to 30, 7 when unset. */
   urgentDeadlineDays?: number;
 }
@@ -140,7 +145,8 @@ export type DeadlineReminderSwitch =
   | "emailDeadlineReminderEta9089"
   | "emailDeadlineReminderI140"
   | "emailDeadlineReminderRfi"
-  | "emailDeadlineReminderWorkVisa";
+  | "emailDeadlineReminderWorkVisa"
+  | "emailDeadlineReminderEadAp";
 
 /**
  * Which of Settings' deadline switches covers each reminder, by the name the reminder is shown under
@@ -179,6 +185,11 @@ export const DEADLINE_REMINDER_SWITCH: Record<Exclude<DeadlineNotificationType, 
   h2a_application_due: "emailDeadlineReminderWorkVisa",
   h2_recruitment_report_due: "emailDeadlineReminderWorkVisa",
   h2_three_years_end: "emailDeadlineReminderWorkVisa",
+  // A pending I-485's work permit and travel document, one switch for all three. The renewal's first day is never
+  // reminded (a filing's opening, extractReminderDeadlines); its switch is named so the table stays whole.
+  ead_renewal_opens: "emailDeadlineReminderEadAp",
+  ead_expiration: "emailDeadlineReminderEadAp",
+  ap_expiration: "emailDeadlineReminderEadAp",
 };
 
 /** False only when the person switched off the deadline switch that covers this reminder. */
@@ -281,6 +292,7 @@ export function buildUserNotificationPrefs(
     emailDeadlineReminderRfi: userProfile?.emailDeadlineReminderRfi,
     emailDeadlineReminderRfe: userProfile?.emailDeadlineReminderRfe,
     emailDeadlineReminderWorkVisa: userProfile?.emailDeadlineReminderWorkVisa,
+    emailDeadlineReminderEadAp: userProfile?.emailDeadlineReminderEadAp,
     urgentDeadlineDays: userProfile?.urgentDeadlineDays,
   };
 }
@@ -590,6 +602,10 @@ const DEADLINE_PHRASES: Record<DeadlineNotificationType, { noun: string; verb: k
   h2a_application_due: { noun: "H-2A application", verb: "due" },
   h2_recruitment_report_due: { noun: "Recruitment report", verb: "due" },
   h2_three_years_end: { noun: "Three years in H-2", verb: "end" },
+  // A pending I-485's work permit and travel document (RENEWAL_DEADLINE_LABELS)
+  ead_renewal_opens: { noun: "Work permit renewal filing", verb: "opens" },
+  ead_expiration: { noun: "Work permit card", verb: "expires" },
+  ap_expiration: { noun: "Travel document", verb: "expires" },
 };
 
 /** Each verb in a title ("due", "expires"), a sentence ("is due") and the past. */

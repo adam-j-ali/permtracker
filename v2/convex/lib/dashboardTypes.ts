@@ -8,6 +8,7 @@ import type { CaseStatus, ProgressStatus } from "./perm/statusTypes";
 import type { CaseBasis, EbCategory } from "./perm/greenCard";
 import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
 import type { WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
+import type { RenewalDeadlineType, RenewalInputField } from "./perm/deadlines/renewalDeadlines";
 
 // ============================================================================
 // STATUS TYPES (re-exported from canonical source)
@@ -53,6 +54,8 @@ export type DeadlineType =
   | "recruitment_window_closes"
   | "denial_review_due"
   | "balca_request_due"
+  // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
+  | RenewalDeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts)
   | WorkVisaDeadlineType;
 
@@ -65,7 +68,10 @@ export type DeadlineType =
  * This interface matches the Convex schema but is defined separately
  * to keep helper functions pure and testable without Convex dependencies.
  */
-export interface CaseDataForDeadlines extends Partial<Record<WorkVisaTextField, string>> {
+export interface CaseDataForDeadlines
+  extends Partial<Record<WorkVisaTextField, string>>,
+    // The I-485's filing and decision and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
+    Partial<Record<RenewalInputField, string>> {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's deadlines are its own, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;

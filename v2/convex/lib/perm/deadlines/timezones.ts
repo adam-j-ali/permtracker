@@ -79,6 +79,10 @@ export const DEADLINE_TIMEZONE_RULES = {
   h2a_application_due: "dol", // The H-2A application (ETA-9142A) is filed in DOL FLAG
   h2_recruitment_report_due: "local",
   h2_three_years_end: "local",
+  // A pending I-485's work permit and travel document (renewalDeadlines.ts): a USCIS filing and a card's own day
+  ead_renewal_opens: "local", // The I-765 goes to USCIS
+  ead_expiration: "local",
+  ap_expiration: "local",
 } as const satisfies Record<DeadlineType, TimezoneRule>;
 
 /**

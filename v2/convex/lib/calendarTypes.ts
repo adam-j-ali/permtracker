@@ -16,6 +16,12 @@ import type { CaseBasis, EbCategory } from "./perm/greenCard";
 import type { CourtHearing, HearingKind } from "./courtHearings";
 import type { CaseType, WorkVisaTextField } from "./perm/workVisa";
 import { WORK_VISA_DEADLINE_LABELS, WORK_VISA_DEADLINE_TYPES, type WorkVisaDeadlineType } from "./perm/deadlines/workVisaDeadlines";
+import {
+  RENEWAL_DEADLINE_LABELS,
+  RENEWAL_DEADLINE_TYPES,
+  type RenewalDeadlineType,
+  type RenewalInputField,
+} from "./perm/deadlines/renewalDeadlines";
 
 /**
  * Whether the green card's appointments (the I-485 biometrics and interview, the consular interview) go to Google
@@ -62,6 +68,9 @@ export type CalendarEventType =
   | "consular_interview"
   // An immigration court hearing (lib/courtHearings.ts): a date the court sets, one event per hearing
   | "court_hearing"
+  // A pending I-485's work permit renewal and the two cards' expiries (perm/deadlines/renewalDeadlines.ts), each its
+  // own event type by the central name
+  | RenewalDeadlineType
   // An H-1B or H-2 case's dates (perm/deadlines/workVisaDeadlines.ts), each its own event type by the central name
   | WorkVisaDeadlineType;
 
@@ -87,6 +96,7 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
   i485_interview: "I-485 interview",
   consular_interview: "Consular interview",
   court_hearing: "Immigration court hearing",
+  ...RENEWAL_DEADLINE_LABELS,
   ...WORK_VISA_DEADLINE_LABELS,
 };
 
@@ -97,6 +107,11 @@ export const CALENDAR_EVENT_LABELS: Record<CalendarEventType, string> = {
 /** One value for each of an H-1B or H-2 case's date types. */
 function workVisaRecord<V>(value: (type: WorkVisaDeadlineType) => V): Record<WorkVisaDeadlineType, V> {
   return Object.fromEntries(WORK_VISA_DEADLINE_TYPES.map((type) => [type, value(type)])) as Record<WorkVisaDeadlineType, V>;
+}
+
+/** One value for each of a pending I-485's work permit and travel document date types. */
+function renewalRecord<V>(value: (type: RenewalDeadlineType) => V): Record<RenewalDeadlineType, V> {
+  return Object.fromEntries(RENEWAL_DEADLINE_TYPES.map((type) => [type, value(type)])) as Record<RenewalDeadlineType, V>;
 }
 
 /** The per-type calendar sync switches on userProfiles. */
@@ -115,6 +130,9 @@ export const CALENDAR_SYNC_PREFERENCES = [
   "calendarSyncHearings",
   // An H-1B or H-2 case's dates, one switch for all of them (optional on the profile: unset is on, as the deadlines)
   "calendarSyncWorkVisa",
+  // A pending I-485's work permit renewal and the two cards' expiries, one switch for all of them (optional on the
+  // profile: unset is on, as the deadlines)
+  "calendarSyncEadAp",
 ] as const;
 export type CalendarSyncPreference = (typeof CALENDAR_SYNC_PREFERENCES)[number];
 
@@ -144,6 +162,7 @@ export const EVENT_TYPE_TO_PREF: Record<CalendarEventType, CalendarSyncPreferenc
   consular_interview: "calendarSyncInterviews",
   court_hearing: "calendarSyncHearings",
   ...workVisaRecord(() => "calendarSyncWorkVisa" as const),
+  ...renewalRecord(() => "calendarSyncEadAp" as const),
 };
 
 /**
@@ -174,6 +193,8 @@ export const EVENT_TYPE_TO_SLOT: Record<CalendarEventType, CalendarEventSlot> = 
   court_hearing: "court_hearing_1",
   // An H-1B or H-2 date: a slot of its own, named as its type. A case holds at most five of them at once.
   ...workVisaRecord((type) => type),
+  // A work permit or travel document date: a slot of its own, named as its type.
+  ...renewalRecord((type) => type),
 };
 
 /**
@@ -216,6 +237,8 @@ export const CALENDAR_EVENT_SLOTS = [
   "court_hearing_6",
   // An H-1B or H-2 case's dates, one slot each (EVENT_TYPE_TO_SLOT)
   ...WORK_VISA_DEADLINE_TYPES,
+  // A pending I-485's work permit renewal and the two cards' expiries, one slot each (EVENT_TYPE_TO_SLOT)
+  ...RENEWAL_DEADLINE_TYPES,
 ] as const;
 export type CalendarEventSlot = (typeof CALENDAR_EVENT_SLOTS)[number];
 
@@ -355,7 +378,10 @@ export interface CalendarRfeEntry {
  *
  * This is the minimal interface required to determine which events to create.
  */
-export interface CaseDataForCalendar extends Partial<Record<WorkVisaTextField, string>> {
+export interface CaseDataForCalendar
+  extends Partial<Record<WorkVisaTextField, string>>,
+    // The I-485's filing and decision and the two cards' expiries (perm/deadlines/renewalDeadlines.ts)
+    Partial<Record<RenewalInputField, string>> {
   /** The case's kind (perm/workVisa.ts): an H-1B or H-2 case's events are its own dates, from the fields above. */
   caseType?: CaseType;
   h1bRecapturedDays?: number;
@@ -453,11 +479,13 @@ export interface UserCalendarPreferences {
   calendarSyncHearings?: boolean;
   /** An H-1B or H-2 case's dates: a deadline switch, so unset is on (calendarPreferencesOf). */
   calendarSyncWorkVisa?: boolean;
+  /** A pending I-485's work permit renewal and the two cards' expiries: a deadline switch, so unset is on. */
+  calendarSyncEadAp?: boolean;
 }
 
 /**
  * A profile's switches as the sync reads them: each type's own. An unset deadline switch is on (the default a new
- * profile has), the H-1B and H-2 dates' switch too. An unset appointment or hearing switch is off: they're opt-in, so
+ * profile has), the H-1B and H-2 dates' switch and the work permit and travel document's too. An unset appointment or hearing switch is off: they're opt-in, so
  * a person already syncing deadlines gets none until they turn a switch on in Settings. A new profile has them on
  * (userDefaults.ts).
  */
@@ -477,5 +505,6 @@ export function calendarPreferencesOf(
     calendarSyncInterviews: p.calendarSyncInterviews === true,
     calendarSyncHearings: p.calendarSyncHearings === true,
     calendarSyncWorkVisa: p.calendarSyncWorkVisa !== false,
+    calendarSyncEadAp: p.calendarSyncEadAp !== false,
   };
 }

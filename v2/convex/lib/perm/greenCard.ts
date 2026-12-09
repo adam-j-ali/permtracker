@@ -135,8 +135,16 @@ export const CARD_DATE_FIELDS = ["cardProducedDate", "cardReceivedDate"] as cons
 /** The steps past the petition (the I-485 or the consulate, and the card): a date here starts the green card stage. */
 export const GREEN_CARD_STEP_DATE_FIELDS = [...ADJUSTMENT_DATE_FIELDS, ...CONSULAR_DATE_FIELDS, ...CARD_DATE_FIELDS] as const;
 
-/** Every date this module names: a family case's I-130, then the steps past the petition. */
-export const GREEN_CARD_DATE_FIELDS = [...I130_DATE_FIELDS, ...GREEN_CARD_STEP_DATE_FIELDS] as const;
+/**
+ * The day the work permit (EAD) card ends and the day the travel document (advance parole) ends, each as printed on
+ * it. Neither is a step: they move no stage, name no path and never count in a public figure (countedCaseDates.ts,
+ * caseFigures.ts leave them out). They set the days to renew by (deadlines/renewalDeadlines.ts).
+ */
+export const PERMIT_EXPIRATION_DATE_FIELDS = ["eadExpirationDate", "apExpirationDate"] as const;
+export type PermitExpirationDateField = (typeof PERMIT_EXPIRATION_DATE_FIELDS)[number];
+
+/** Every date this module names: a family case's I-130, the steps past the petition, and the two permits' ends. */
+export const GREEN_CARD_DATE_FIELDS = [...I130_DATE_FIELDS, ...GREEN_CARD_STEP_DATE_FIELDS, ...PERMIT_EXPIRATION_DATE_FIELDS] as const;
 export type GreenCardDateField = (typeof GREEN_CARD_DATE_FIELDS)[number];
 
 /** USCIS receipt numbers: a family case's I-130, and the three adjustment forms. */
@@ -219,9 +227,11 @@ export const GREEN_CARD_FIELD_LABELS: Record<
   eadFilingDate: "Work permit (I-765) filed",
   eadReceiptNumber: "Work permit receipt number",
   eadApprovalDate: "Work permit approved",
+  eadExpirationDate: "Work permit card expires",
   apFilingDate: "Travel document (I-131) filed",
   apReceiptNumber: "Travel document receipt number",
   apApprovalDate: "Travel document approved",
+  apExpirationDate: "Travel document expires",
   nvcReceivedDate: "National Visa Center case created",
   nvcWelcomeLetterDate: "NVC welcome letter",
   nvcFeesPaidDate: "NVC fees paid",

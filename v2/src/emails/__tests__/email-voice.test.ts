@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { possessivesIn } from "../../../test-utils/possessive-on-value";
-import { ALL_DEADLINE_TYPES, WORK_VISA_DEADLINE_TYPES } from "@convex/lib/perm/deadlines";
+import { ALL_DEADLINE_TYPES, RENEWAL_DEADLINE_TYPES, WORK_VISA_DEADLINE_TYPES } from "@convex/lib/perm/deadlines";
 import { deadlineTitle, formatDeadlineType, generateNotificationMessage } from "@convex/lib/notificationHelpers";
 import { formatDeadlineType as digestDeadlineName } from "@convex/lib/digestHelpers";
 
@@ -94,11 +94,11 @@ describe("email voice", () => {
 
   it("names every deadline a reminder or the weekly summary prints in sentence case, a form or program name as written", () => {
     // The words come from the backend (DEADLINE_LABELS, the reminder phrases), so the templates' own checks above
-    // never read them: a green card case's deadlines and an H-1B or H-2 case's, in the reminder's title, its message,
-    // its row and the weekly summary's row.
+    // never read them: a green card case's deadlines (its work permit and travel document's too) and an H-1B or H-2
+    // case's, in the reminder's title, its message, its row and the weekly summary's row.
     const KEPT_CAPITAL = /^(PWD|ETA|RFI|RFE|BALCA|LCA|Sunday|[A-Z]+-\d+[A-Z]?)$/;
     const hits: string[] = [];
-    for (const type of [...ALL_DEADLINE_TYPES, ...WORK_VISA_DEADLINE_TYPES]) {
+    for (const type of [...ALL_DEADLINE_TYPES, ...RENEWAL_DEADLINE_TYPES, ...WORK_VISA_DEADLINE_TYPES]) {
       const lines = [
         formatDeadlineType(type),
         digestDeadlineName(type),

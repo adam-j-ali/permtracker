@@ -57,6 +57,10 @@ export const CENTRAL_TO_EVENT: Record<DeadlineType, CalendarEventType> = {
   h2a_application_due: "h2a_application_due",
   h2_recruitment_report_due: "h2_recruitment_report_due",
   h2_three_years_end: "h2_three_years_end",
+  // A pending I-485's work permit renewal and the two cards' expiries: each event type carries the central name
+  ead_renewal_opens: "ead_renewal_opens",
+  ead_expiration: "ead_expiration",
+  ap_expiration: "ap_expiration",
 };
 
 /**
@@ -118,7 +122,8 @@ function createEventInput(
  * same list the dashboard, case cards, in-app calendar and reminder emails
  * use, so a deadline the case no longer has (a PWD expiry after the ETA 9089
  * is filed, an answered RFI) never reaches the user's calendar. An H-1B or
- * H-2 case's dates come the same way, by their own switch. Past dates are
+ * H-2 case's dates come the same way, by their own switch, and so do a
+ * pending I-485's work permit renewal and the two cards' expiries. Past dates are
  * skipped. The one date that is not a deadline is the ETA 9089 filing date
  * when it is still ahead (a planned filing).
  *
@@ -269,5 +274,6 @@ export function getDefaultCalendarPreferences(): UserCalendarPreferences {
     calendarSyncInterviews: true,
     calendarSyncHearings: true,
     calendarSyncWorkVisa: true,
+    calendarSyncEadAp: true,
   };
 }

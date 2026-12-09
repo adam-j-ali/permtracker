@@ -53,6 +53,12 @@ const DEADLINE_TYPES = [
     label: "H-1B and H-2",
     description: "H-2 job order and application deadlines, the H-2 recruitment report, the end of an H-1B stay and the years allowed in status",
   },
+  // A pending I-485's work permit card and travel document, one switch for both (DEADLINE_REMINDER_SWITCH).
+  {
+    key: "emailDeadlineReminderEadAp",
+    label: "Work permit and travel document",
+    description: "The day the work permit card or the travel document expires, while the I-485 is pending",
+  },
 ] as const;
 
 type DeadlineTypeKey = typeof DEADLINE_TYPES[number]["key"];
@@ -74,6 +80,7 @@ export interface NotificationPreferencesSectionProps {
     emailDeadlineReminderI140: boolean | undefined;
     emailDeadlineReminderRfi: boolean | undefined;
     emailDeadlineReminderWorkVisa: boolean | undefined;
+    emailDeadlineReminderEadAp: boolean | undefined;
     emailStatusUpdates: boolean | undefined;
     emailWeeklyDigest: boolean | undefined;
     watchSavedCases: boolean | undefined;
@@ -223,6 +230,7 @@ export default function NotificationPreferencesSection({
     emailDeadlineReminderI140: profile.emailDeadlineReminderI140 ?? true,
     emailDeadlineReminderRfi: profile.emailDeadlineReminderRfi ?? true,
     emailDeadlineReminderWorkVisa: profile.emailDeadlineReminderWorkVisa ?? true,
+    emailDeadlineReminderEadAp: profile.emailDeadlineReminderEadAp ?? true,
   });
 
   // An iPhone or iPad delivers push only to a site opened from the home screen, so its Safari has no push at all.

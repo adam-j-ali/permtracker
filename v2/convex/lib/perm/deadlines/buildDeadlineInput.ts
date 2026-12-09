@@ -20,6 +20,7 @@ import {
 } from "../dates/filingWindow";
 import { pwdFilingLimitFromCase } from "../dates/pwdValidity";
 import { workVisaFieldsOf } from "../workVisa";
+import { renewalFieldsOf } from "./renewalDeadlines";
 
 /** Every field optional and nullable, the way case data arrives from a page. */
 export type LooseDeadlineCaseData = {
@@ -99,5 +100,7 @@ export function buildDeadlineInput(c: LooseDeadlineCaseData): CaseDataForDeadlin
     recruitmentWindowCloses: date(c.recruitmentWindowCloses) || recruitWindow?.closes,
     // An H-1B or H-2 case's kind and its own fields, each only when it has a value; nothing for a green card case.
     ...workVisaFieldsOf(c),
+    // The I-485's filing and decision and the two cards' expiries (renewalDeadlines.ts), each only when it has a value.
+    ...renewalFieldsOf(c),
   };
 }
