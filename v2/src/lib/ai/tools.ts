@@ -105,6 +105,7 @@ export const NavigateInputSchema = z.object({
       '/settings',
       '/settings?tab=notifications',
       '/settings?tab=calendar-sync',
+      '/settings?tab=uscis-account',
       '/settings?tab=support',
     ])
     .describe('The page path to navigate to'),
@@ -467,6 +468,7 @@ export const navigateTool = tool({
 - /settings: Settings, opens on the profile tab
 - /settings?tab=notifications: Notification preferences
 - /settings?tab=calendar-sync: Calendar sync settings
+- /settings?tab=uscis-account: The browser extension and the reading of the person's own USCIS account
 - /settings?tab=support: Support, data export and account deletion
 
 ## EXAMPLES:

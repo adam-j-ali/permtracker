@@ -16,6 +16,7 @@ export type SettingsSectionType =
   | "quiet-hours"
   | "calendar-sync"
   | "auto-close"
+  | "uscis-account"
   | "api-keys"
   | "support";
 
@@ -25,6 +26,8 @@ interface NavItem {
 }
 
 interface SettingsLayoutProps {
+  /** The menu, in its order: NAV_ITEMS by default, WAITING_NAV_ITEMS for someone waiting on their own case. */
+  items?: NavItem[];
   activeSection: SettingsSectionType;
   onSectionChange: (section: SettingsSectionType) => void;
   children: React.ReactNode;
@@ -40,7 +43,23 @@ const NAV_ITEMS: NavItem[] = [
   { id: "quiet-hours", label: "Quiet hours" },
   { id: "calendar-sync", label: "Calendar sync" },
   { id: "auto-close", label: "Auto-close" },
+  { id: "uscis-account", label: "USCIS account" },
   { id: "api-keys", label: "API keys" },
+  { id: "support", label: "Support" },
+];
+
+/**
+ * Someone waiting on their own green card: the same sections, in the order they reach for them. Their USCIS account
+ * (the extension and reading it) comes right after alerts, and the developer tools sit near the end under that name.
+ */
+export const WAITING_NAV_ITEMS: NavItem[] = [
+  { id: "profile", label: "Profile" },
+  { id: "notifications", label: "Notifications" },
+  { id: "uscis-account", label: "USCIS account" },
+  { id: "calendar-sync", label: "Calendar sync" },
+  { id: "quiet-hours", label: "Quiet hours" },
+  { id: "auto-close", label: "Auto-close" },
+  { id: "api-keys", label: "For developers" },
   { id: "support", label: "Support" },
 ];
 
@@ -54,10 +73,12 @@ const NAV_ITEMS: NavItem[] = [
  * arrow keys move along it either way.
  */
 export default function SettingsLayout({
+  items,
   activeSection,
   onSectionChange,
   children,
 }: SettingsLayoutProps): React.ReactElement {
+  const menu = items ?? NAV_ITEMS;
   const { requestNavigation, hasUnsavedChanges } = useSettingsUnsavedChanges();
   const buttonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
@@ -81,7 +102,7 @@ export default function SettingsLayout({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
-      const last = NAV_ITEMS.length - 1;
+      const last = menu.length - 1;
       const step: Record<string, number> = {
         ArrowDown: currentIndex + 1,
         ArrowRight: currentIndex + 1,
@@ -93,12 +114,12 @@ export default function SettingsLayout({
       const target = step[e.key];
       if (target === undefined) return;
       e.preventDefault();
-      const next = NAV_ITEMS[(target + NAV_ITEMS.length) % NAV_ITEMS.length];
+      const next = menu[(target + menu.length) % menu.length];
       if (!next) return;
       handleSectionChange(next.id);
       requestAnimationFrame(() => buttonRefs.current.get(next.id)?.focus());
     },
-    [handleSectionChange]
+    [handleSectionChange, menu]
   );
 
   return (
@@ -108,7 +129,7 @@ export default function SettingsLayout({
         aria-label="Settings sections"
         className="-mx-4 flex shrink-0 gap-2 overflow-x-auto overscroll-x-none px-4 pb-1 md:mx-0 md:w-52 md:flex-col md:gap-1 md:overflow-visible md:px-0"
       >
-        {NAV_ITEMS.map((item, index) => {
+        {menu.map((item, index) => {
           const isActive = activeSection === item.id;
           return (
             <button

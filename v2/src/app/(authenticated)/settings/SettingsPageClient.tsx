@@ -8,8 +8,10 @@ import { api } from "@convex/_generated/api";
 import { useAuthContext } from "@/lib/contexts/AuthContext";
 import SettingsLayout, {
   NAV_ITEMS,
+  WAITING_NAV_ITEMS,
   type SettingsSectionType,
 } from "@/components/settings/SettingsLayout";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { SettingsUnsavedChangesProvider } from "@/components/settings/SettingsUnsavedChangesContext";
 import DeadlineEnforcementToggle from "@/components/settings/DeadlineEnforcementToggle";
 import ProfileSection from "@/components/settings/ProfileSection";
@@ -20,8 +22,7 @@ import { CalendarAddressesSection } from "@/components/settings/CalendarAddresse
 import SupportSection from "@/components/settings/SupportSection";
 import ApiKeysSection from "@/components/settings/ApiKeysSection";
 import WebhooksSection from "@/components/settings/WebhooksSection";
-import ExtensionSection from "@/components/settings/ExtensionSection";
-import UscisReadingSection from "@/components/settings/UscisReadingSection";
+import UscisAccountTab from "@/components/settings/UscisAccountTab";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeading } from "../components/PageHeading";
 
@@ -64,6 +65,7 @@ export function SettingsPageClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { isSigningOut } = useAuthContext();
+  const waiting = useOnboardingOptional()?.side === "waiting";
 
   // Read tab from URL, validate, default to "profile"
   const tabParam = searchParams.get("tab");
@@ -184,13 +186,13 @@ export function SettingsPageClient() {
         );
       case "auto-close":
         return <DeadlineEnforcementToggle />;
+      case "uscis-account":
+        return <UscisAccountTab />;
       case "api-keys":
         return (
           <>
             <ApiKeysSection />
             <WebhooksSection />
-            <ExtensionSection />
-            <UscisReadingSection />
           </>
         );
       case "support":
@@ -211,6 +213,7 @@ export function SettingsPageClient() {
 
         {/* Settings Layout with Navigation */}
         <SettingsLayout
+          items={waiting ? WAITING_NAV_ITEMS : NAV_ITEMS}
           activeSection={activeSection}
           onSectionChange={handleSectionChange}
         >
