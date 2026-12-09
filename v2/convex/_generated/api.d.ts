@@ -200,6 +200,7 @@ import type * as lib_perm_calculators_conditionalResidence from "../lib/perm/cal
 import type * as lib_perm_calculators_cspa from "../lib/perm/calculators/cspa.js";
 import type * as lib_perm_calculators_decisionPace from "../lib/perm/calculators/decisionPace.js";
 import type * as lib_perm_calculators_denialReview from "../lib/perm/calculators/denialReview.js";
+import type * as lib_perm_calculators_eadRenewal from "../lib/perm/calculators/eadRenewal.js";
 import type * as lib_perm_calculators_eta9089 from "../lib/perm/calculators/eta9089.js";
 import type * as lib_perm_calculators_f1Dates from "../lib/perm/calculators/f1Dates.js";
 import type * as lib_perm_calculators_greenCardFees from "../lib/perm/calculators/greenCardFees.js";
@@ -236,6 +237,7 @@ import type * as lib_perm_deadlines_buildDeadlineInput from "../lib/perm/deadlin
 import type * as lib_perm_deadlines_extractActiveDeadlines from "../lib/perm/deadlines/extractActiveDeadlines.js";
 import type * as lib_perm_deadlines_index from "../lib/perm/deadlines/index.js";
 import type * as lib_perm_deadlines_isDeadlineActive from "../lib/perm/deadlines/isDeadlineActive.js";
+import type * as lib_perm_deadlines_renewalDeadlines from "../lib/perm/deadlines/renewalDeadlines.js";
 import type * as lib_perm_deadlines_timezones from "../lib/perm/deadlines/timezones.js";
 import type * as lib_perm_deadlines_types from "../lib/perm/deadlines/types.js";
 import type * as lib_perm_deadlines_workVisaDeadlines from "../lib/perm/deadlines/workVisaDeadlines.js";
@@ -586,6 +588,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/calculators/cspa": typeof lib_perm_calculators_cspa;
   "lib/perm/calculators/decisionPace": typeof lib_perm_calculators_decisionPace;
   "lib/perm/calculators/denialReview": typeof lib_perm_calculators_denialReview;
+  "lib/perm/calculators/eadRenewal": typeof lib_perm_calculators_eadRenewal;
   "lib/perm/calculators/eta9089": typeof lib_perm_calculators_eta9089;
   "lib/perm/calculators/f1Dates": typeof lib_perm_calculators_f1Dates;
   "lib/perm/calculators/greenCardFees": typeof lib_perm_calculators_greenCardFees;
@@ -622,6 +625,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/deadlines/extractActiveDeadlines": typeof lib_perm_deadlines_extractActiveDeadlines;
   "lib/perm/deadlines/index": typeof lib_perm_deadlines_index;
   "lib/perm/deadlines/isDeadlineActive": typeof lib_perm_deadlines_isDeadlineActive;
+  "lib/perm/deadlines/renewalDeadlines": typeof lib_perm_deadlines_renewalDeadlines;
   "lib/perm/deadlines/timezones": typeof lib_perm_deadlines_timezones;
   "lib/perm/deadlines/types": typeof lib_perm_deadlines_types;
   "lib/perm/deadlines/workVisaDeadlines": typeof lib_perm_deadlines_workVisaDeadlines;
