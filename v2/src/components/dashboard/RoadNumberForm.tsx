@@ -1,9 +1,11 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
 
 import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
 import { FORM_WORDS, ROAD_FORMS, type RoadForm } from "@convex/lib/roadNumbers";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -23,6 +25,7 @@ export function RoadNumberForm({
   initialNumber = "",
   initialForm = null,
   className,
+  onStarted,
 }: {
   /** Called once a number is on the road, with what was said about it. */
   onAdded?: (message: string) => void;
@@ -32,6 +35,8 @@ export function RoadNumberForm({
   /** That receipt's form, when the lookup knew it, so the box doesn't ask. Typing a new number drops it. */
   initialForm?: RoadForm | null;
   className?: string;
+  /** After "Start from your dates" makes the road: setup finishes first; elsewhere the case page opens. */
+  onStarted?: (caseId: Id<"cases">) => void | Promise<void>;
 }): ReactNode {
   const add = useMutation(api.myRoad.add);
   const inputId = useId();
@@ -131,7 +136,45 @@ export function RoadNumberForm({
         className={cn("mt-2 text-sm", said ? (said.ok ? "font-semibold text-foreground" : "font-semibold text-data-warn-ink") : "sr-only")}
       >
         {said?.text ?? ""}
-      </p>
+      </p>{" "}
+      <StartFromDates onStarted={onStarted} />
     </form>
+  );
+}
+
+/**
+ * No number to hand: the road is made empty and its own page opens, where the filing dates, the employer and the
+ * category stand in for the number until it's found (convex/myRoad.ts `start`).
+ */
+function StartFromDates({ onStarted }: { onStarted?: (caseId: Id<"cases">) => void | Promise<void> }) {
+  const start = useMutation(api.myRoad.start);
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <p className="mt-3 text-base">
+      No number to hand?{" "}
+      <button
+        type="button"
+        disabled={busy}
+        aria-busy={busy}
+        onClick={async () => {
+          setBusy(true);
+          setFailed(false);
+          try {
+            const { caseId } = await start({});
+            if (onStarted) await onStarted(caseId);
+            else router.push(`/cases/${caseId}`);
+          } catch {
+            setFailed(true);
+            setBusy(false);
+          }
+        }}
+        className="link inline-flex min-h-11 items-center font-semibold"
+      >
+        {busy ? "Opening your case" : "Start from your dates"}
+      </button>
+      {failed ? <span className="block text-sm font-semibold text-data-warn-ink">That didn&apos;t open just now. Try again in a minute.</span> : null}
+    </p>
   );
 }

@@ -62,6 +62,11 @@ export function OwnCaseStep() {
           forgetCarriedNumber();
           void done();
         }}
+        onStarted={async () => {
+          // Setup ends here; the home then asks for the dates step by step, and the number whenever it's found.
+          toast.success("Your road is ready. Add the dates you know on My case, and the number whenever you find it.");
+          await done();
+        }}
       />{" "}
       <div className="mt-6 flex w-full max-w-md flex-col items-center gap-1 text-center text-sm">
         <a
@@ -70,7 +75,7 @@ export function OwnCaseStep() {
           rel="noopener noreferrer"
           className="link inline-flex min-h-[44px] items-center"
         >
-          Don&apos;t have the number? Find the case by employer name
+          Or find the case by your employer&apos;s name
           <span className="sr-only"> (opens in a new tab)</span>
         </a>{" "}
         <button

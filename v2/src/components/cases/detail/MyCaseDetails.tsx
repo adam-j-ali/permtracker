@@ -30,6 +30,8 @@ import type { MyCaseField } from "@/lib/myCase/fields";
 import { END, myCaseRoad, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
 import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS } from "@/lib/perm";
 import { cn } from "@/lib/utils";
+import { MY_CASE_CHOICES, choiceLabel } from "@/lib/myCase/choices";
+import { postNameFromSlug, useConsularPosts } from "@/lib/consular/useConsularPosts";
 
 const CONTROL =
   "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
@@ -40,6 +42,7 @@ const RECEIPT_FIELDS = new Set<string>(CASE_RECEIPT_FIELDS.map((f) => f.field));
 export function cleanValue(f: Pick<MyCaseField, "field" | "kind">, raw: string): { ok: true; value: string } | { ok: false; message: string } {
   const typed = raw.trim();
   if (!typed) return { ok: false, message: "Type a value first." };
+  if (f.kind === "text") return typed.length <= 200 ? { ok: true, value: typed } : { ok: false, message: "That's longer than 200 characters." };
   if (f.kind !== "number") return { ok: true, value: typed };
   if (RECEIPT_FIELDS.has(f.field)) {
     const tight = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -55,13 +58,26 @@ export function cleanValue(f: Pick<MyCaseField, "field" | "kind">, raw: string):
 }
 
 /** How a saved value reads. */
-function shown(f: Pick<MyCaseField, "kind" | "value">): string | null {
+function shown(f: Pick<MyCaseField, "kind" | "value"> & { field?: string }): string | null {
   if (!f.value) return null;
   if (f.kind === "date") return longDate(f.value) ?? f.value;
   if (f.kind === "country") return countryName(f.value);
   if (f.kind === "category") return (EB_CATEGORY_LABELS as Record<string, string>)[f.value] ?? f.value;
   if (f.kind === "path") return f.value === "adjustment" ? "In the US (I-485)" : f.value === "consular" ? "At a consulate" : f.value;
+  if (f.kind === "yesno") return f.value === "yes" ? "Yes" : "No";
+  if (f.kind === "post") return postNameFromSlug(f.value);
+  if (f.kind === "choice" && "field" in f) return choiceLabel(String(f.field), f.value);
   return f.value;
+}
+
+/**
+ * The value the case's own update takes: a yes or no is a boolean; a removed employer or job title is an empty
+ * string, since every case keeps those two fields; anything else removed is null.
+ */
+function forUpdate(f: Pick<MyCaseField, "kind">, saved: string | null): string | boolean | null {
+  if (f.kind === "yesno") return saved === "yes";
+  if (saved === null && f.kind === "text") return "";
+  return saved;
 }
 
 /** Saving one field: the case's own update, then a new number's alert, as adding it anywhere else starts one. */
@@ -77,7 +93,7 @@ function useSaveField(caseId: Id<"cases">) {
       saved = clean.value;
     }
     try {
-      await update({ id: caseId, [f.field]: saved } as Parameters<typeof update>[0]);
+      await update({ id: caseId, [f.field]: forUpdate(f, saved) } as Parameters<typeof update>[0]);
     } catch (e) {
       const msg = e instanceof Error ? e.message.replace(/^.*?ConvexError:\s*/s, "").split("\n")[0] : "";
       return { error: msg && msg.length < 200 ? msg : "That couldn't be saved just now. Try again in a minute.", alerted: false };
@@ -100,6 +116,28 @@ function useSaveField(caseId: Id<"cases">) {
   };
 }
 
+const YES_NO = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
+] as const;
+
+/** The consulates State lists, by name, stored as the post page's address segment (useConsularPosts). */
+function PostSelect({ id, value, onChange, className, describedBy, autoFocus }: { id: string; value: string; onChange: (v: string) => void; className: string; describedBy: string; autoFocus: boolean }) {
+  const { posts, failed } = useConsularPosts();
+  const kept = value && !posts?.some((p) => p.slug === value) ? value : null;
+  return (
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={className} aria-describedby={describedBy} autoFocus={autoFocus} aria-busy={posts === null && !failed}>
+      <option value="">{failed ? "The list couldn't be read just now" : posts === null ? "Loading the consulates" : "Choose one"}</option>
+      {kept ? <option value={kept}>{postNameFromSlug(kept)}</option> : null}
+      {(posts ?? []).map((p) => (
+        <option key={p.slug} value={p.slug}>
+          {p.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** The input a field takes: a date, a number, or one of its choices. */
 function FieldInput({
   f,
@@ -111,7 +149,7 @@ function FieldInput({
   placeholder,
   autoFocus = false,
 }: {
-  f: Pick<MyCaseField, "kind">;
+  f: Pick<MyCaseField, "kind"> & { field?: string };
   id: string;
   value: string;
   onChange: (v: string) => void;
@@ -122,6 +160,33 @@ function FieldInput({
 }) {
   const cls = cn(CONTROL, large && "h-14 text-lg");
   if (f.kind === "date") return <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className={cn(cls, "min-w-0")} aria-describedby={describedBy} autoFocus={autoFocus} />;
+  if (f.kind === "text")
+    return (
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cls}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+        maxLength={200}
+        aria-describedby={describedBy}
+      />
+    );
+  if (f.kind === "post") return <PostSelect id={id} value={value} onChange={onChange} className={cls} describedBy={describedBy} autoFocus={autoFocus} />;
+  if (f.kind === "choice" || f.kind === "yesno") {
+    const choices = f.kind === "yesno" ? YES_NO : MY_CASE_CHOICES[f.field ?? ""] ?? [];
+    return (
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
+        <option value="">Choose one</option>
+        {choices.map((c) => (
+          <option key={c.value} value={c.value}>
+            {c.label}
+          </option>
+        ))}
+      </select>
+    );
+  }
   if (f.kind === "number")
     return (
       <input
@@ -216,7 +281,7 @@ function FieldEditor({ caseId, f, onDone: close }: { caseId: Id<"cases">; f: MyC
         <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={onDone} disabled={busy}>
           Cancel
         </Button>{" "}
-        {f.value ? (
+        {f.value && f.kind !== "yesno" ? (
           <Button type="button" variant="ghost" size="sm" className="ml-auto min-h-11 text-data-bad-ink" onClick={() => void run(null)} disabled={busy}>
             Remove
           </Button>
@@ -568,7 +633,11 @@ function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: 
         <span className="sr-only">{value ? "Change " : "Add "}</span>
         <KeepWhole>{f.label}</KeepWhole>
       </span>{" "}
-      {value ? <span className={cn("block font-mono font-bold", mono ? "text-sm" : "text-base")}>{value}</span> : null}
+      {value ? (
+        <span className={cn("block font-bold", f.kind === "number" || f.kind === "date" ? "font-mono" : "font-heading", mono ? "text-sm" : "text-base")}>
+          {value}
+        </span>
+      ) : null}
       {!value && waiting ? (
         <span className="flex items-center gap-1.5 font-semibold text-data-warn-ink">
           <HourglassMediumIcon className="size-4" weight="bold" aria-hidden="true" /> Waiting

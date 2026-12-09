@@ -62,3 +62,22 @@ describe("adding a number to your road", () => {
     await finishScheduledFunctions(t);
   });
 });
+
+describe("starting your road with no number", () => {
+  it("makes the road once, empty, and later numbers land on the same one", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "nonumber@example.com");
+    const first = await as(t, u).mutation(api.myRoad.start, {});
+    const again = await as(t, u).mutation(api.myRoad.start, {});
+    expect(again.caseId).toBe(first.caseId);
+    const [road] = await roadOf(t, u);
+    expect(road).toMatchObject({ ownRoad: true });
+    expect(road!.caseNumber).toBeFalsy();
+
+    await as(t, u).mutation(api.myRoad.add, { number: "G-100-26059-671463" });
+    const after = await roadOf(t, u);
+    expect(after).toHaveLength(1);
+    expect(after[0]!._id).toBe(first.caseId);
+    await finishScheduledFunctions(t);
+  });
+});
