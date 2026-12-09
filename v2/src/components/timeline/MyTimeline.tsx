@@ -1,15 +1,16 @@
+"use client";
+
 import { useEffect, useRef, type ReactNode } from "react";
 import { ChartBarHorizontalIcon } from "@phosphor-icons/react";
 
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { MONTH_ABBR, longDate } from "@convex/lib/months";
+import { daysBetween } from "@convex/lib/time";
 import { myTimeline, type TimelineRow } from "@/lib/myCase/timeline";
 import { cn } from "@/lib/utils";
 
 const DAY = 86_400_000;
-
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 
 /**
  * The waiting side's timeline: the person's own road by date. One row per step, a bar from filed to decided (ink once
@@ -21,7 +22,7 @@ export function MyTimeline({ caseData, today, onShowAll }: { caseData: Record<st
   const from = Date.parse(t.from);
   const span = Date.parse(t.to) - from + DAY;
   const at = (iso: string) => `${Math.min(100, Math.max(0, ((Date.parse(iso) - from) / span) * 100))}%`;
-  const width = (a: string, b: string) => `${Math.max(0.8, ((Date.parse(b) - Date.parse(a) + DAY) / span) * 100)}%`;
+  const width = (a: string, b: string) => `${Math.max(0.8, ((daysBetween(a, b) + 1) / (span / DAY)) * 100)}%`;
   const minWidth = `${Math.max(36, t.months.length * 4.5)}rem`;
   return (
     <div className="space-y-10">
@@ -37,8 +38,10 @@ export function MyTimeline({ caseData, today, onShowAll }: { caseData: Record<st
 
       {t.events.length === 0 ? (
         <p className="bg-tint p-5 text-base">
-          No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one shows here on its
-          step.
+          <KeepWhole>
+            {"No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one " +
+              "shows here on its step."}
+          </KeepWhole>
         </p>
       ) : (
         <ScrollBox label="Your road by date" className="object">
