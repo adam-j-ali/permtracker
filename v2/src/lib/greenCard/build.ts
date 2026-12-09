@@ -8,7 +8,8 @@ import { monthYear } from "@convex/lib/months";
 import type { CountryKey } from "@/lib/perm";
 import { formatInt } from "@/lib/format";
 import { progressShare } from "@/lib/uscisSample";
-import type { GreenCardHomeData, HomeAlert, HomeNumber, HomePeers } from "./home";
+import { officialWindow, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers } from "./home";
 
 /**
  * "Your green card" from what an account holds: its saved cases (the road comes from the one furthest along), its
@@ -39,6 +40,8 @@ export interface HomeInput {
   receipts: readonly HomeReceiptInput[];
   figures: Readonly<Record<string, ReceiptFigures>>;
   alerts: readonly HomeAlert[];
+  /** USCIS's posted times for the I-485 and the work permit (useStepFigures), for the next step's window. */
+  stepFigures?: StepFiguresPayload | null;
   /** Each receipt's road, every status the sample saw it hold (/api/my-receipts' `roads`). */
   roads?: Readonly<Record<string, ReceiptVisits>>;
   firstName?: string | null;
@@ -157,6 +160,18 @@ function peersFrom(receipts: readonly HomeReceiptInput[], figures: Readonly<Reco
   };
 }
 
+/**
+ * The next three steps. A pending I-485's next step carries USCIS's posted time counted from its filing (officialWindow,
+ * the rule the case page's road uses), so the home and the case page never give two windows for one decision.
+ */
+function nextSteps(road: readonly RoadViewStep[], now: RoadViewStep | null, main: HomeCaseInput | null, figures: StepFiguresPayload | null): HomeNextStep[] {
+  const ahead = road.filter((s) => s.state === "ahead").slice(0, 3).map((s): HomeNextStep => ({ label: s.name, window: null }));
+  if (!ahead[0] || !main || !figures || now?.id !== "i485") return ahead;
+  const w = officialWindow("i485", figures, main as EstimateCaseDates);
+  if (w) ahead[0] = { ...ahead[0], window: `${monthYear(w.from.slice(0, 7)) ?? w.from} to ${monthYear(w.to.slice(0, 7)) ?? w.to}` };
+  return ahead;
+}
+
 export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const cases = input.cases.filter((c) => !c.isSample);
   if (cases.length === 0 && input.receipts.length === 0) return null;
@@ -171,7 +186,7 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
     road,
     numbers: [...cases.flatMap(caseNumbers), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null))],
     peers: peersFrom(input.receipts, input.figures),
-    next: road.filter((s) => s.state === "ahead").slice(0, 3).map((s) => ({ label: s.name, window: null })),
+    next: nextSteps(road, nowStep, main?.c ?? null, input.stepFigures ?? null),
     doNow: null,
     alerts: [...input.alerts],
   };

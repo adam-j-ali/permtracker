@@ -6,6 +6,7 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
+import { useStepFigures } from "@/hooks/useStepFigures";
 import { buildGreenCardHome, homeAlertsFrom, type HomeReceiptInput } from "@/lib/greenCard/build";
 import { analytics } from "@/lib/analytics";
 import type { GreenCardHomeData } from "@/lib/greenCard/home";
@@ -58,6 +59,9 @@ export function YourGreenCardHome() {
   const followed = list?.followed ?? [];
   const key = [...held.map((r) => r.receipt), ...followed.map((f) => f.receipt)].join(",");
   const { data } = useReceiptFigures(null, key);
+  // USCIS's posted times, fetched only when a saved case has an I-485 to time (the case page's own figures).
+  const timed = !!cases?.some((c) => !c.isSample && (c.i485FilingDate || c.i485ReceiptDate));
+  const { figures: stepFigures } = useStepFigures(timed);
   if (cases === undefined || list === undefined) return null;
   const receipts: HomeReceiptInput[] = [
     ...held.map((r) => ({ receipt: r.receipt, form: r.form, watch: r.watch })),
@@ -68,6 +72,7 @@ export function YourGreenCardHome() {
     receipts,
     figures: data?.figures ?? {},
     roads: data?.roads,
+    stepFigures,
     alerts: homeAlertsFrom(prefs ?? null),
     today,
   });

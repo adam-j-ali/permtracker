@@ -7,6 +7,7 @@ import { EXAMPLE_ONLINE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 const capture = vi.fn();
 vi.mock("@/lib/analytics", () => ({ analytics: { capture: (...a: unknown[]) => capture(...a) } }));
 vi.mock("@/components/receipts/useReceiptFigures", () => ({ useReceiptFigures: () => ({ data: null, failed: false }) }));
+vi.mock("@/hooks/useStepFigures", () => ({ useStepFigures: () => ({ figures: null, failed: false }) }));
 
 const answers = new Map<unknown, unknown>();
 vi.mock("convex/react", () => ({ useQuery: (ref: unknown) => answers.get(ref) }));

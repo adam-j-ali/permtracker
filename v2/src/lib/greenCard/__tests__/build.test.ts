@@ -116,6 +116,28 @@ describe("people like you, from the receipt's own month", () => {
   });
 });
 
+describe("when the next step should come", () => {
+  const FIGURES = {
+    steps: {
+      i485: { official: { min: 6, max: 10, postedOn: "2026-11-20", where: "field offices" }, measured: null, community: null },
+      ead: { official: null, measured: null, community: null },
+    },
+    unreadable: [],
+  } as never;
+  const pending = { ...permCase, _id: "c485", caseStatus: "i485" as const, i140ApprovalDate: "2026-02-01", i485FilingDate: "2026-06-01" };
+
+  it("gives a pending I-485's next step USCIS's posted time from its filing, the case page's rule", () => {
+    const h = buildGreenCardHome({ cases: [pending], receipts: [], figures: {}, alerts: [], stepFigures: FIGURES, today: TODAY })!;
+    expect(h.road.find((s) => s.state === "now")?.id).toBe("i485");
+    expect(h.next[0]!.window).toBe("December 2026 to April 2027");
+  });
+
+  it("gives no window without USCIS's figures, or before the I-485 is filed", () => {
+    expect(buildGreenCardHome({ cases: [pending], receipts: [], figures: {}, alerts: [], today: TODAY })!.next[0]!.window).toBeNull();
+    expect(buildGreenCardHome({ cases: [permCase], receipts: [], figures: {}, alerts: [], stepFigures: FIGURES, today: TODAY })!.next[0]!.window).toBeNull();
+  });
+});
+
 describe("the account's alerts, as the home lists them", () => {
   it("lists every active follow by what it follows, by email, the one channel the account's follows record", () => {
     const state = {
