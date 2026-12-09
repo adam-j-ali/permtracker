@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BellRingingIcon, CalendarCheckIcon, PathIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { buttonVariants } from "@/components/ui/button";
-import { SiteImage } from "@/components/ui/site-image";
+import { GreenCardCollage } from "@/components/greenCard/GreenCardCollage";
 import { HOME_WIDTH } from "@/components/home/homeWidth";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
@@ -16,8 +16,8 @@ const GIVES = [
 
 /**
  * What a free account gives someone waiting on their own green card, right after the homepage's first screen: three
- * plain lines, the button (sign-up opens on the waiting side), and a picture of "Your green card" from its sample
- * case, labelled as an example.
+ * plain lines, the button (sign-up opens on the waiting side), and a picture of "Your green card" drawn from its
+ * sample case (GreenCardCollage), labelled as an example.
  */
 export function YourRoadBand() {
   return (
@@ -52,17 +52,10 @@ export function YourRoadBand() {
             </Link>
           </div>
         </div>{" "}
-        <figure>
-          <SiteImage
-            src="/images/home/your-green-card.webp"
-            width={1140}
-            height={1320}
-            sizes="(min-width: 1024px) 560px, 100vw"
-            alt="An example of Your green card. The case is at step 6 of 7, the I-485, 210 days in. USCIS's posted time puts the decision between November 2026 and March 2027. 30% of its filing month is decided. Below that, the road runs from the wage request to the card, with the I-485 marked as where the case is."
-            className="h-auto w-full border-2 border-foreground"
-          />
-          <figcaption className="mt-2 text-sm text-soft">An example case. Yours shows your own steps and dates.</figcaption>
-        </figure>
+        <div>
+          <GreenCardCollage />
+          <p className="mt-4 text-sm text-soft">An example case. Yours shows your own steps and dates.</p>
+        </div>
       </div>
     </section>
   );

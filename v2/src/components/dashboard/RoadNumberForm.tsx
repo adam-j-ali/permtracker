@@ -9,6 +9,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { FORM_WORDS, ROAD_FORMS, type RoadForm } from "@convex/lib/roadNumbers";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { pushWithProgress } from "@/lib/navigationProgress";
 import { cn } from "@/lib/utils";
 
 const INPUT =
@@ -164,7 +165,7 @@ function StartFromDates({ onStarted }: { onStarted?: (caseId: Id<"cases">) => vo
           try {
             const { caseId } = await start({});
             if (onStarted) await onStarted(caseId);
-            else router.push(`/cases/${caseId}`);
+            else pushWithProgress(router, `/cases/${caseId}`);
           } catch {
             setFailed(true);
             setBusy(false);

@@ -1,39 +1,29 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { SiteImage } from "@/components/ui/site-image";
+
+import { DeadlinesCollage, GreenCardCollage } from "@/components/greenCard/GreenCardCollage";
 import { useSignupSide } from "@/lib/onboarding/signupSide";
 
 /**
- * The green card home, as the app draws it for a sample case: its answer card (the step, when it's likely decided,
- * what comes next and the figures that place the person).
- */
-function GreenCardPreview(): ReactNode {
-  return (
-    <figure>
-      <div className="relative pb-3 pr-3">
-        <SiteImage
-          src="/images/signup/green-card-answer.webp"
-          width={1372}
-          height={790}
-          sizes="(min-width: 1024px) 32rem, 100vw"
-          className="h-auto w-full"
-          alt="The green card home for a sample case. Step 3 of 7: at DOL's PERM review, 238 days in, likely decided around Jan 12, 2027, with the I-140 next. Beside it: 21,380 cases ahead and 61% of its filing month decided."
-        />{" "}
-      </div>{" "}
-      <figcaption className="mt-5 text-base font-semibold text-muted-foreground">
-        Your green card home: where you are, when the next step is likely, and an email when anything moves. Sample case.
-      </figcaption>
-    </figure>
-  );
-}
-
-/**
  * The sign-up page's picture follows the answer to "Which one are you?": the green card home for someone waiting on
- * theirs (the larger group, so it's also what shows before an answer), the case manager's dashboard for someone
- * managing cases.
+ * theirs (the larger group, so it's also what shows before an answer), the deadlines for someone managing cases. Each
+ * is drawn from the app's own sample data (GreenCardCollage).
  */
-export function SignupPicture({ children }: { children: ReactNode }): ReactNode {
+export function SignupPicture(): ReactNode {
   const side = useSignupSide();
-  return side === "managing" ? children : <GreenCardPreview />;
+  const managing = side === "managing";
+  return (
+    <div>
+      <h2 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+        {managing ? "Every client's deadlines, worked out" : "Your green card, worked out"}
+      </h2>{" "}
+      <p className="mt-3 max-w-md text-lg leading-relaxed text-muted-foreground">
+        {managing
+          ? "Enter a case's dates and every deadline is worked out and sorted, with a reminder before each one."
+          : "Add your case number and see where you are, when your step is likely done, and how people who filed when you did are getting on."}
+      </p>{" "}
+      {managing ? <DeadlinesCollage className="mt-8" /> : <GreenCardCollage className="mt-8" />}
+    </div>
+  );
 }

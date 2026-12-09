@@ -5,8 +5,6 @@ import { openGraphBase } from "@/lib/openGraphBase";
 import { formatAsOf, formatMonth } from "@/lib/dolFormat";
 import { getDolPosition } from "@/lib/db/dolPosition";
 import { longDate } from "@convex/lib/months";
-import { ProductShot } from "@/components/marketing/ProductShot";
-import { TOUR_SHOTS } from "@/components/marketing/tourShots";
 import { SignupPicture } from "@/components/auth/SignupPicture";
 import { SignupPageClient } from "./SignupPageClient";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -120,48 +118,39 @@ export default async function SignupPage() {
           height of the row so it cannot end short of the form beside it, which
           is exactly how the earlier two-card version left a void. */}
       <section
-        aria-label="Where the PERM queue stands"
+        aria-label="What an account shows"
         // The page's one tinted panel. Centred when it fits; above `lg` it
         // top-aligns and sticks, because the form beside it is taller than a
         // laptop screen and centring would push it below the fold.
-        className="dark flex flex-col items-center justify-center border-t-2 border-black bg-[#141414] px-6 py-12 text-foreground sm:px-10 lg:justify-start lg:border-r-2 lg:border-t-0 lg:py-16"
+        className="flex flex-col items-center justify-center border-t-2 border-foreground bg-tint px-6 py-12 text-foreground sm:px-10 lg:justify-start lg:border-r-2 lg:border-t-0 lg:py-16"
+        // A faint grid under the pictures, the squared paper the app's cards sit on.
+        style={{
+          backgroundImage:
+            "linear-gradient(rgb(20 20 20 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(20 20 20 / 0.06) 1px, transparent 1px)",
+          backgroundSize: "28px 28px",
+        }}
       >
-        <div className="w-full max-w-lg lg:sticky lg:top-24">
-          <p className="text-base font-semibold text-muted-foreground">
-            Where DOL is
-            {where.checkedOn ? `, by our check on ${longDate(where.checkedOn)}` : where.dolAsOf ? `, as of ${formatAsOf(where.dolAsOf)}` : null}
-          </p>{" "}
+        <div className="w-full max-w-xl lg:sticky lg:top-24">
+          <SignupPicture />{" "}
           {figures.length > 0 ? (
-            <dl className="mt-6 space-y-5">
-              {figures.map((f) => (
-                <div key={f.label}>
-                  <dt className="text-sm text-muted-foreground">
-                    {keepWhole(f.label)}
-                  </dt>{" "}
-                  <dd className="mt-1 font-heading text-4xl font-bold leading-none">
-                    {f.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-          <div className="mt-8 border-t-2 border-border pt-6">
-            <SignupPicture>
-              <ProductShot
-                src={TOUR_SHOTS.dashboard.light.src}
-                width={TOUR_SHOTS.dashboard.light.width}
-                height={TOUR_SHOTS.dashboard.light.height}
-                alt="The dashboard's Deadlines panel. Sample cases are grouped into overdue, this week, this month and later. Each entry names the case, the deadline and the date."
-                caption="Your dates, sorted into deadlines. Sample cases"
-              />
-            </SignupPicture>
-          </div>
+            <div className="mt-10 border-t-2 border-border pt-6">
+              <p className="text-base font-semibold text-muted-foreground">
+                Where DOL is
+                {where.checkedOn ? `, by our check on ${longDate(where.checkedOn)}` : where.dolAsOf ? `, as of ${formatAsOf(where.dolAsOf)}` : null}
+              </p>{" "}
+              <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 [&>*]:min-w-0">
+                {figures.map((f) => (
+                  <div key={f.label} className="flex flex-col-reverse justify-end">
+                    <dt className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(f.label)}</dt>{" "}
+                    <dd className="font-heading text-2xl font-bold leading-none">{f.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null}{" "}
           <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
             Looking up a case number needs no account.{" "}
-            <Link
-              href="/perm-case-status"
-              className="link"
-            >
+            <Link href="/perm-case-status" className="link">
               Check a case
             </Link>
             .

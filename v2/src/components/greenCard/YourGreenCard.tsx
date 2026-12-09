@@ -258,7 +258,8 @@ export function YourGreenCard({
  * The answer, first and largest: the person's step, when it's likely to end and what comes after, with the figures
  * that place them beside it. A lime edge marks it as theirs.
  */
-function Hero({ data, next, sample }: { data: GreenCardHomeData; next: string | null; sample: boolean }) {
+/** The home's top card: the step, when it's likely done, what comes next and the figures that place the person. */
+export function Hero({ data, next, sample }: { data: GreenCardHomeData; next: string | null; sample: boolean }) {
   const at = data.road.findIndex((s) => s.state === "now");
   const perm = (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
   const decided = data.peers ? /^(\d{1,3})%/.exec(data.peers.line)?.[1] ?? null : null;
@@ -273,7 +274,7 @@ function Hero({ data, next, sample }: { data: GreenCardHomeData; next: string | 
     decided ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
   ].filter((f): f is { figure: string; words: string; moved?: (typeof moves)[string] } => f !== null);
   return (
-    <section aria-label={sample ? "Where the sample case is" : "Where you are"} className="object object-mine p-5 sm:p-7">
+    <section aria-label={sample ? "Where the sample case is" : "Where you are"} className="object object-mine @container p-5 sm:p-7">
       {at >= 0 ? (
         <p className="text-sm font-semibold text-muted-foreground">{`Step ${at + 1} of ${data.road.length}`}</p>
       ) : null}{" "}
@@ -310,7 +311,8 @@ function Hero({ data, next, sample }: { data: GreenCardHomeData; next: string | 
                 </dd>
               ) : null}{" "}
               <dt className="mt-2 text-sm leading-snug text-muted-foreground">{f.words}</dt>{" "}
-              <dd className="font-heading text-3xl font-bold leading-none tabular-nums sm:text-4xl">{f.figure}</dd>
+              {/* Sized by the card's own width, so a figure never breaks inside a narrow card (the sign-up page's). */}
+              <dd className="whitespace-nowrap font-heading text-2xl font-bold leading-none tabular-nums @md:text-3xl @2xl:text-4xl">{f.figure}</dd>
             </div>
           ))}
         </dl>

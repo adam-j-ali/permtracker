@@ -1,53 +1,62 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CheckIcon } from "@phosphor-icons/react";
+import { CheckIcon, FlagIcon } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 
 /**
- * Small pieces of the app itself for the sign-up question's two choices, drawn at a size whose words can be read: the
- * green card road with the person's step lit, and two of a case manager's deadlines. Decorative: the choice's own words
+ * The sign-up question's two pictures, pieces of the app drawn at a size whose words can be read: the green card road
+ * with the person on it, and a case manager's deadlines by how close they are. Pictures, so their colours are the light
+ * theme's by value (GreenCardCollage's rule) and stay put when the tile is picked. Decorative: each choice's own words
  * say what it is.
  */
 
-/** The road's first steps: two done in ink, the person's own in lime, with its "You're here". */
+const NODE = "flex shrink-0 items-center justify-center border-2 border-[#141414]";
+
+/** Two steps done in green, the person's own in lime under its flag, one still ahead. */
 export function MiniRoad({ className }: { className?: string }): ReactNode {
   return (
-    <span aria-hidden="true" className={cn("flex h-full w-full flex-col justify-center gap-2 border-2 border-foreground bg-card px-2.5", className)}>
-      <span className="flex items-center">
-        <span className="flex size-5 items-center justify-center bg-foreground text-background">
-          <CheckIcon className="size-3" weight="bold" />
-        </span>{" "}
-        <span className="h-0.5 flex-1 bg-foreground" />{" "}
-        <span className="flex size-5 items-center justify-center bg-foreground text-background">
-          <CheckIcon className="size-3" weight="bold" />
-        </span>{" "}
-        <span className="h-0.5 flex-1 bg-foreground" />{" "}
-        <span className="flex size-6 items-center justify-center border-2 border-foreground bg-primary">
-          <span className="size-2 bg-foreground" />
-        </span>{" "}
-        <span className="h-0.5 flex-1 bg-foreground/25" />{" "}
-        <span className="size-5 border-2 border-foreground/40 bg-card" />
+    <span aria-hidden="true" className={cn("relative flex h-full w-full flex-col justify-end bg-[#EDF2E9] px-3 pb-4", className)}>
+      <span className="mb-2 self-center border-2 border-[#141414] bg-[#2ECC40] px-1.5 text-sm font-bold leading-snug text-[#141414]">
+        <FlagIcon weight="fill" className="mr-1 inline size-3 align-[-1px]" />
+        You&apos;re here
       </span>{" "}
-      <span className="self-center bg-primary px-1.5 text-sm font-semibold leading-snug text-primary-foreground">You&apos;re here</span>
+      <span className="flex items-center">
+        <span className={cn(NODE, "size-6 bg-[#8FD694] text-[#141414]")}>
+          <CheckIcon className="size-3.5" weight="bold" />
+        </span>{" "}
+        <span className="h-[3px] flex-1 bg-[#141414]" />{" "}
+        <span className={cn(NODE, "size-6 bg-[#8FD694] text-[#141414]")}>
+          <CheckIcon className="size-3.5" weight="bold" />
+        </span>{" "}
+        <span className="h-[3px] flex-1 bg-[#141414]" />{" "}
+        <span className={cn(NODE, "size-8 bg-[#2ECC40] shadow-[3px_3px_0_0_#141414]")}>
+          <span className="size-2.5 bg-[#141414]" />
+        </span>{" "}
+        <span className="h-[3px] flex-1 bg-[#141414]/25" />{" "}
+        <span className={cn(NODE, "size-6 bg-white")} />
+      </span>
     </span>
   );
 }
 
-/** Two deadlines as the board shows them: what's due, and in how many days, on the colour of how close it is. */
+/** Three deadlines as the board sorts them: past in red, this week in yellow, later in blue, each with its days. */
 export function MiniBoard({ className }: { className?: string }): ReactNode {
   const rows = [
-    { tone: "bg-data-bad", what: "RFI", days: "7 d" },
-    { tone: "bg-data-warn", what: "I-140", days: "14 d" },
+    { tone: "bg-[#E05A44]", what: "RFI", days: "late" },
+    { tone: "bg-[#E8A33D]", what: "PERM", days: "3 d" },
+    { tone: "bg-[#2563EB]", what: "I-140", days: "21 d" },
   ];
   return (
-    <span aria-hidden="true" className={cn("flex h-full w-full flex-col justify-center gap-1.5 border-2 border-foreground bg-card px-2.5", className)}>
+    <span aria-hidden="true" className={cn("flex h-full w-full flex-col justify-center gap-1.5 bg-[#F4F4F2] px-2 sm:px-3", className)}>
       {rows.map((r) => (
-        <span key={r.what} className="flex items-center gap-2 text-sm leading-none">
-          <span className={cn("size-2.5 shrink-0 border border-foreground", r.tone)} />{" "}
-          <span className="flex-1 truncate font-semibold">{r.what}</span>{" "}
-          <span className="font-mono">{r.days}</span>
+        <span key={r.what} className="flex items-stretch border-2 border-[#141414] bg-white text-sm leading-none text-[#141414]">
+          <span className={cn("w-2 shrink-0 border-r-2 border-[#141414]", r.tone)} />{" "}
+          <span className="flex min-w-0 flex-1 items-center justify-between gap-1.5 px-1.5 py-1 sm:px-2">
+            <span className="truncate font-semibold">{r.what}</span>{" "}
+            <span className="shrink-0 font-mono font-bold">{r.days}</span>
+          </span>
         </span>
       ))}
     </span>
