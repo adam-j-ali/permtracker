@@ -18,6 +18,9 @@ import { TimelineControls } from "@/components/timeline/TimelineControls";
 import { TimelineLegendCompact } from "@/components/timeline/TimelineLegend";
 import { CaseSelectionModal, type CaseForSelection } from "@/components/timeline/CaseSelectionModal";
 import { PageHeading } from "../components/PageHeading";
+import { MyTimeline } from "@/components/timeline/MyTimeline";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
+import { readerToday } from "@/lib/readerToday";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { handleOperationError } from "@/lib/errors";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -55,7 +58,31 @@ export function TimelineSkeleton() {
   );
 }
 
+/**
+ * Someone waiting on their own green card sees their own road by date (MyTimeline), with every case on one chart a
+ * link away; a case manager sees every case, as always. Until the account's side is read, the page's own loading shape.
+ */
 export function TimelinePageClient() {
+  const onboarding = useOnboardingOptional();
+  const side = onboarding?.side ?? null;
+  const [everyCase, setEveryCase] = useState(false);
+  if (onboarding && side === null) return <TimelineSkeleton />;
+  if (side === "waiting" && !everyCase) return <WaitingTimeline onShowAll={() => setEveryCase(true)} />;
+  return <CaseManagerTimeline />;
+}
+
+/** The person's own road (their oldest case that's theirs: not the sample, not a family member's), or every case. */
+function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
+  const cases = useQuery(api.cases.list, {});
+  if (cases === undefined) return <TimelineSkeleton />;
+  const own = [...cases]
+    .filter((c) => c.isSample !== true && !("householdRole" in c && c.householdRole) && !("duplicateOf" in c && c.duplicateOf))
+    .sort((a, b) => a._creationTime - b._creationTime)[0];
+  if (!own) return <CaseManagerTimeline />;
+  return <MyTimeline caseData={own as unknown as Record<string, unknown>} today={readerToday()} onShowAll={onShowAll} />;
+}
+
+function CaseManagerTimeline() {
   const router = useRouter();
 
   // State for case selector modal
