@@ -152,7 +152,10 @@ describe("the data rail, as a reader meets it", () => {
     // Nothing a reader uses is removed to fix a flaw in it: it stays, and there it moves to the page's case box.
     const elsewhere = render(<DataRail />);
     const rail = elsewhere.container.querySelector("#data-rail-desktop") as HTMLElement;
-    expect(within(rail).getByRole("link", { name: /Check my case/ }).getAttribute("href")).toBe("/perm-case-status");
+    // It goes to the homepage's one box, which takes any number (a PERM case, a wage request, an LCA, a USCIS receipt)
+    // or a name, so someone holding a receipt isn't sent to the PERM lookup.
+    expect(within(rail).getByRole("link", { name: /Check my case/ }).getAttribute("href")).toBe("/#wheres-my-case");
+    expect(rail).not.toHaveTextContent(/when DOL moves it/);
     elsewhere.unmount();
 
     // Arrange: the case page, with its case box in the page's main part.

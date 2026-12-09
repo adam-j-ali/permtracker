@@ -747,16 +747,16 @@ function RailFooter({ toBox }: { toBox?: () => void }) {
       {/* The sentence shows only in the touch drawer, which scrolls; on the
           desktop rail the label and button say enough in less height. */}
       <p className="mt-1 text-sm leading-snug text-soft lg:hidden">
-        When it&apos;ll likely be decided, and an email when DOL moves it.
+        Any case or receipt number: where it stands, when it&apos;ll likely move, and an email when it does.
       </p>{" "}
       {toBox ? (
         <button type="button" onClick={toBox} className={look}>
           Check my case
         </button>
       ) : (
-        <IntentLink href="/perm-case-status" className={look}>
-          {/* The case page can ask DOL live (seconds), so it shows a pending
-              signal. */}
+        <IntentLink href="/#wheres-my-case" className={look}>
+          {/* The homepage's one box takes any number (a PERM case, a wage request, an LCA, a USCIS receipt) or a
+              name, so the button never sends someone holding a receipt to the PERM lookup. */}
           <LinkPending />
           Check my case
         </IntentLink>
