@@ -21,7 +21,7 @@
  *    so the key, if it leaked, could mail no one else.
  *
  * Bindings: OWNER (send_email, restricted to the owner's verified inboxes),
- * OWNER_EMAIL (the main inbox), OWNER_ADDRESSES (optional, the others allowed),
+ * OWNER_EMAIL (the main inbox), FORWARD_TO (optional, where inbound mail goes), OWNER_ADDRESSES (optional, the others allowed),
  * FROM_EMAIL, CONVEX_SITE, KEYS (a KV namespace holding the two keys), AI
  * (Workers AI, for the spam check's second opinion; optional) and AI_MODEL
  * (optional, the model it runs; rules.mjs names the default).
@@ -123,11 +123,17 @@ async function verdictFor(env, inboundKey, mail) {
   return within(res.json(), 1_000);
 }
 
+/** Where inbound mail goes: FORWARD_TO when set (the business inbox), else the owner's main inbox. Alarms and other
+ * owner mail keep OWNER_EMAIL either way. */
+function forwardTarget(env) {
+  return env.FORWARD_TO || env.OWNER_EMAIL;
+}
+
 /** Forward to the owner, once more on a refusal. True once one went. */
 async function forwardToOwner(message, env) {
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     try {
-      await message.forward(env.OWNER_EMAIL);
+      await message.forward(forwardTarget(env));
       return true;
     } catch (e) {
       console.error(`forward failed (try ${attempt})`, e && e.message);
@@ -142,7 +148,7 @@ const worker = {
     const envelopeFrom = message.from || "";
     // Our own mail is known by its From header: the envelope sender of mail Resend sends is its bounce address on
     // send.permtracker.app, never notifications@.
-    const forwardable = shouldForward(to, env.OWNER_EMAIL, message.headers.get("from") || envelopeFrom);
+    const forwardable = shouldForward(to, forwardTarget(env), message.headers.get("from") || envelopeFrom);
     // The forward needs no key, so a key store that's down never stops one: a missing key means no verdict.
     const inbound = await env.KEYS.get("inbound_key").catch((e) => {
       console.error("key read failed", e && e.message);

@@ -15,11 +15,20 @@ describe('shouldForward matches the app rule it replaces', () => {
     ['support@permtracker.app', 'person@example.com'],
     ['support@permtracker.app', 'PERM Tracker <notifications@permtracker.app>'],
     ['demo@permtracker.app', 'notifications@permtracker.app'],
+    ['chrome-review@permtracker.app', 'notifications@permtracker.app'],
     ['dmarc@permtracker.app', 'reports@google.com'],
     [OWNER, 'someone@example.com'],
     ['hello@permtracker.app', 'Someone <someone@example.com>'],
   ])('to %s from %s', (to, from) => {
     expect(shouldForward(to, OWNER, from)).toBe(shouldForwardInbound(to, OWNER, from));
+  });
+});
+
+describe('the site\'s own mail to its own inboxes', () => {
+  it('forwards it only where that is on purpose: the contact form\'s support@ and the store reviewer\'s account', () => {
+    expect(shouldForward('chrome-review@permtracker.app', OWNER, 'notifications@permtracker.app')).toBe(true);
+    expect(shouldForward('support@permtracker.app', OWNER, 'notifications@permtracker.app')).toBe(true);
+    expect(shouldForward('demo@permtracker.app', OWNER, 'notifications@permtracker.app')).toBe(false);
   });
 });
 

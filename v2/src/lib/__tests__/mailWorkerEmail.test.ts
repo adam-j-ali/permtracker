@@ -47,7 +47,7 @@ const json = (body: unknown, status = 200) => () => new Response(JSON.stringify(
 
 async function deliver(
   verdictReply: () => Response | Promise<Response>,
-  opts: { ai?: unknown; size?: number; raw?: string } = { ai: aiSpam },
+  opts: { ai?: unknown; size?: number; raw?: string; env?: Record<string, unknown> } = { ai: aiSpam },
 ) {
   const ai = 'ai' in opts ? opts.ai : aiSpam;
   const size = opts.size;
@@ -66,7 +66,7 @@ async function deliver(
   });
   const m = message(size, opts.raw);
   const waits: Promise<unknown>[] = [];
-  await worker.email(m, env(ai), { waitUntil: (p: Promise<unknown>) => waits.push(p) });
+  await worker.email(m, { ...env(ai), ...opts.env }, { waitUntil: (p: Promise<unknown>) => waits.push(p) });
   await Promise.all(waits);
   return { forwards: m.forwards, asked, stored };
 }
@@ -92,6 +92,11 @@ describe('the mail Worker', () => {
     const r = await deliver(reply);
     expect(r.forwards).toEqual(['owner@example.com']);
     expect(r.stored[0]).toMatchObject({ held: false, forwarded: true });
+  });
+
+  it('forwards inbound mail to FORWARD_TO when it is set, apart from the owner\'s alarm address', async () => {
+    const r = await deliver(json({ ok: true, action: 'forward', score: 0, reasons: [] }), { ai: undefined, env: { FORWARD_TO: 'inbox@example.com' } });
+    expect(r.forwards).toEqual(['inbox@example.com']);
   });
 
   it('forwards when the AI fails or is absent, and still asks Convex', async () => {

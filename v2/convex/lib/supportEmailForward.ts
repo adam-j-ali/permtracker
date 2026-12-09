@@ -20,9 +20,11 @@ const OWN_SENDERS = ["notifications@permtracker.app"];
 /**
  * Where the site sends to itself on purpose: the contact form posts each
  * message to support@ (convex/contactForm.ts), which is how it reaches the
- * owner and is stored for a threaded reply. That one still forwards.
+ * owner and is stored for a threaded reply. That one still forwards, and so
+ * does the Chrome Web Store reviewer's account (chrome-review@), whose sign-in
+ * and reset codes must reach a person.
  */
-const SELF_ADDRESSED_ON_PURPOSE = ["support@permtracker.app"];
+const SELF_ADDRESSED_ON_PURPOSE = ["support@permtracker.app", "chrome-review@permtracker.app"];
 
 /** The bare address out of "Name <addr>" or "addr". */
 /** Cut before the match: a stranger writes the header, and "<" with no ">" backtracks. */

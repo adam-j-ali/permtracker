@@ -9,7 +9,7 @@
 /** The addresses this site sends from. */
 export const OWN_SENDERS = ["notifications@permtracker.app"];
 /** Where the site sends to itself on purpose: the contact form writes to support@. */
-export const SELF_ADDRESSED_ON_PURPOSE = ["support@permtracker.app"];
+export const SELF_ADDRESSED_ON_PURPOSE = ["support@permtracker.app", "chrome-review@permtracker.app"];
 
 /** The most of a From header any address check reads: a stranger writes it, and "<" with no ">" backtracks. */
 export const ADDRESS_HEADER_MAX = 2_000;
