@@ -1,0 +1,176 @@
+import { caseRoadView, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
+import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
+import type { ReceiptVisits } from "@/lib/db/uscisSample";
+import { easternDay } from "@/lib/time";
+import { daysBetween } from "@convex/lib/perm";
+import { LINE_CATEGORY_SHORT, LINE_COUNTRY_SHORT } from "@convex/lib/bulletinLineNames";
+import { monthYear } from "@convex/lib/months";
+import type { CountryKey } from "@/lib/perm";
+import type { GreenCardHomeData, HomeAlert, HomeNumber } from "./home";
+
+/**
+ * "Your green card" from what an account holds: its saved cases (the road comes from the one furthest along), its
+ * USCIS receipts with the figures /api/my-receipts gives, and what it follows. Pure, so the stories' sample people
+ * and a real account go through one rule. A part with nothing real to say is left empty and the page hides it.
+ */
+
+/** A saved case as the app's list returns it, with the fields the home reads. */
+export interface HomeCaseInput extends RoadCase {
+  _id: string;
+  isSample?: boolean;
+  caseNumber?: string | null;
+  pwdCaseNumber?: string | null;
+  liveStatus?: string | null;
+  liveStatusSeenAt?: number | null;
+  watchEnabled?: boolean | null;
+}
+
+/** A receipt the account holds or follows (caseReceipts.mine), with its alert's last reading when watched. */
+export interface HomeReceiptInput {
+  receipt: string;
+  form: string;
+  watch: (ReceiptWatchReading & { state: string }) | null;
+}
+
+export interface HomeInput {
+  cases: readonly HomeCaseInput[];
+  receipts: readonly HomeReceiptInput[];
+  figures: Readonly<Record<string, ReceiptFigures>>;
+  alerts: readonly HomeAlert[];
+  /** Each receipt's road, every status the sample saw it hold (/api/my-receipts' `roads`). */
+  roads?: Readonly<Record<string, ReceiptVisits>>;
+  firstName?: string | null;
+  /** Today, "YYYY-MM-DD" Eastern. */
+  today: string;
+}
+
+/** How far along a road a case is: the index of its step now, past the end when it's done, -1 when it's closed. */
+function progress(road: readonly RoadViewStep[]): number {
+  const now = road.findIndex((s) => s.state === "now");
+  if (now >= 0) return now;
+  return road.every((s) => s.state === "done") ? road.length : -1;
+}
+
+/** The step a receipt's form belongs to, furthest last: what a receipts-only account's road opens on. */
+const FORM_STAGE: Record<string, { rank: number; status: RoadCase["caseStatus"] }> = {
+  "I-130": { rank: 1, status: "i130" },
+  "I-140": { rank: 2, status: "i140" },
+  "I-485": { rank: 3, status: "i485" },
+  "I-765": { rank: 3, status: "i485" },
+  "I-131": { rank: 3, status: "i485" },
+};
+
+/** A road for an account with receipts but no saved case: the stage of its furthest form, no dates. */
+function receiptsRoad(receipts: readonly HomeReceiptInput[]): RoadViewStep[] {
+  const stages = receipts.map((r) => FORM_STAGE[r.form]).filter((x): x is (typeof FORM_STAGE)[string] => x !== undefined);
+  if (stages.length === 0) return [];
+  const furthest = stages.reduce((a, b) => (b.rank > a.rank ? b : a));
+  const family = receipts.some((r) => r.form === "I-130") && !receipts.some((r) => r.form === "I-140");
+  return caseRoadView({ caseStatus: furthest.status, caseBasis: family ? "family" : "employment" });
+}
+
+/** The step in the page's first sentence: "You're at the I-140". */
+function inSentence(step: RoadViewStep): string {
+  if (step.id === "visa") return "the green card line";
+  if (step.id === "recruitment") return "recruitment";
+  if (step.id === "card") return "your card";
+  if (step.id === "consular") return "the consulate";
+  if (step.id === "pwd") return "the wage request";
+  return step.id === "perm" ? "PERM" : `the ${step.name}`;
+}
+
+const TINT_OF_DOL: [RegExp, string][] = [
+  [/certified/i, "approved"],
+  [/denied/i, "denied"],
+  [/withdrawn/i, "withdrawn"],
+];
+
+function caseNumbers(c: HomeCaseInput): HomeNumber[] {
+  const out: HomeNumber[] = [];
+  const alert = c.watchEnabled === false ? "off" : "on";
+  const grp = c.liveStatus ? (TINT_OF_DOL.find(([re]) => re.test(c.liveStatus!))?.[1] ?? "waiting") : null;
+  const since = typeof c.liveStatusSeenAt === "number" ? easternDay(c.liveStatusSeenAt) : null;
+  if (c.pwdCaseNumber) {
+    out.push({ key: `${c._id}:pwd`, kind: "case", form: "Wage request", number: c.pwdCaseNumber, status: null, grp: null, since: null, insight: null, alert, href: `/cases/${c._id}` });
+  }
+  if (c.caseNumber) {
+    out.push({ key: `${c._id}:perm`, kind: "case", form: "PERM", number: c.caseNumber, status: c.liveStatus ?? null, grp, since, insight: null, alert, href: `/cases/${c._id}` });
+  }
+  return out;
+}
+
+function receiptNumber(r: HomeReceiptInput, f: ReceiptFigures | undefined, road: ReceiptVisits | null): HomeNumber {
+  const shown = shownStatus(r.watch, f?.seen ?? null);
+  const state = r.watch?.state;
+  return {
+    key: r.receipt,
+    kind: "receipt",
+    form: r.form,
+    number: r.receipt,
+    status: shown?.status ?? null,
+    grp: shown?.grp ?? null,
+    since: shown?.sinceDay ?? null,
+    insight: f?.reached ? reachedLine(f.reached) : null,
+    block: f?.block ? { id: f.block.block, mix: f.block.mix } : null,
+    road,
+    alert: state === "on" ? "on" : state === "pending" ? "pending" : "off",
+    href: "/uscis-case-status",
+  };
+}
+
+export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
+  const cases = input.cases.filter((c) => !c.isSample);
+  if (cases.length === 0 && input.receipts.length === 0) return null;
+  const roads = cases.map((c) => ({ c, road: caseRoadView(c) }));
+  const main = roads.reduce<(typeof roads)[number] | null>((a, b) => (a === null || progress(b.road) > progress(a.road) ? b : a), null);
+  const road = main?.road ?? receiptsRoad(input.receipts);
+  const nowStep = road.find((s) => s.state === "now") ?? null;
+  const days = nowStep?.started ? daysBetween(nowStep.started, input.today) : null;
+  return {
+    firstName: input.firstName ?? null,
+    now: { stepName: nowStep ? inSentence(nowStep) : "the end of the road", days: days !== null && days >= 0 ? days : null },
+    road,
+    numbers: [...cases.flatMap(caseNumbers), ...input.receipts.map((r) => receiptNumber(r, input.figures[r.receipt], input.roads?.[r.receipt] ?? null))],
+    peers: null,
+    next: road.filter((s) => s.state === "ahead").slice(0, 3).map((s) => ({ label: s.name, window: null })),
+    doNow: null,
+    alerts: [...input.alerts],
+  };
+}
+
+/** The account's follows (emailPrefs.mine), the fields the home reads. */
+export interface HomeFollowState {
+  caseAlerts: readonly { caseNumber: string; confirmed: boolean; active: boolean }[];
+  uscisAlerts: readonly { receipt: string; confirmed: boolean; active: boolean }[];
+  queueAlerts: readonly { filingMonth: string; confirmed: boolean; active: boolean }[];
+  bulletinAlerts: readonly { category: string; country: string; confirmed: boolean; active: boolean }[];
+  employerAlerts: readonly { employerName: string; confirmed: boolean; active: boolean }[];
+  blockAlerts: readonly { block: string; confirmed: boolean; active: boolean }[];
+}
+
+/**
+ * Everything the account follows, named by what it follows, in the road's order. The follows record email only, so
+ * that's the one channel each says; a follow waiting on its confirming click says no channel yet.
+ */
+export function homeAlertsFrom(state: HomeFollowState | null | undefined): HomeAlert[] {
+  if (!state) return [];
+  const href = "/settings#notifications";
+  const one = (label: string, confirmed: boolean): HomeAlert => ({ label, email: confirmed, phone: false, telegram: false, href });
+  return [
+    ...state.caseAlerts.filter((a) => a.active).map((a) => one(`PERM case ${a.caseNumber}`, a.confirmed)),
+    ...state.uscisAlerts.filter((a) => a.active).map((a) => one(`Receipt ${a.receipt}`, a.confirmed)),
+    ...state.queueAlerts
+      .filter((a) => a.active)
+      .map((a) => one(`DOL's line for cases filed in ${monthYear(a.filingMonth) ?? a.filingMonth}`, a.confirmed)),
+    ...state.bulletinAlerts
+      .filter((a) => a.active)
+      .map((a) =>
+        one(
+          `Visa bulletin, ${LINE_CATEGORY_SHORT[a.category] ?? a.category} for ${LINE_COUNTRY_SHORT[a.country as CountryKey] ?? a.country}`,
+          a.confirmed,
+        ),
+      ),
+    ...state.employerAlerts.filter((a) => a.active).map((a) => one(a.employerName, a.confirmed)),
+    ...state.blockAlerts.filter((a) => a.active).map((a) => one(`Receipt block ${a.block}`, a.confirmed)),
+  ];
+}

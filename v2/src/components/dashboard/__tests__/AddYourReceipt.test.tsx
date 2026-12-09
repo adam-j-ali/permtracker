@@ -24,10 +24,16 @@ describe("AddYourReceipt", () => {
     expect(form).toHaveAttribute("data-source", "dashboard-own-case");
   });
 
-  it("shows nothing once there's a receipt, followed or on a case, or while it loads", () => {
+  it("shows nothing while it loads", () => {
     useQuery.mockReturnValue(undefined);
     expect(render(<AddYourReceipt />).container).toBeEmptyDOMElement();
+  });
+
+  it("stays, shorter, once there's a receipt: the green card home's Add link lands on it (Dec 8 2026)", () => {
     useQuery.mockReturnValue({ verified: true, canWatch: true, email: "me@example.com", receipts: [], followed: [{ receipt: "IOE0000000001", watch: {} }] });
-    expect(render(<AddYourReceipt />).container).toBeEmptyDOMElement();
+    const { container } = render(<AddYourReceipt />);
+    expect(screen.getByRole("heading", { name: "Add another USCIS receipt" })).toBeInTheDocument();
+    expect(container.querySelector("#add-receipt")).not.toBeNull();
+    expect(screen.queryByText(/top of your I-797 notice/)).toBeNull();
   });
 });

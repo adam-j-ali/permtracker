@@ -10,6 +10,8 @@ import type { StepTimesDoc } from "@/lib/uscisSteps";
 
 import { receiptBlock } from "@convex/lib/receiptBlocks";
 import { easternDay } from "@/lib/time";
+import { offersPremium } from "@/lib/uscisPremium";
+import { monthYear } from "@convex/lib/months";
 import {
   BLOCK_FORM_WORDS,
   blockCoverage,
@@ -164,6 +166,16 @@ export function receiptBlockView(
     mix: chosen.mix,
     line: blockShareLine(block, asOf, chosen.mix, coverage, chosen),
   };
+}
+
+/**
+ * How far USCIS has got for a receipt's form, in one line: the dashboard's receipt row and the green card home both
+ * print it, so they never word it two ways. A form that sells premium says its share counts those cases.
+ */
+export function reachedLine(r: ReceiptReachedView): string {
+  const month = monthYear(r.reached.month) ?? r.reached.month;
+  const premium = offersPremium(r.form) ? ", premium cases included" : "";
+  return `USCIS has decided at least half the ${r.form}s filed through ${month} (${Math.round(r.reached.decided * 100)}%${premium})`;
 }
 
 /** The receipt month USCIS has reached for a form (the blocks page's rule), with the blocks its online cases fell in. */

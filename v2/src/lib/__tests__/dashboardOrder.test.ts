@@ -7,9 +7,9 @@ import { dashboardOrder } from "@/lib/dashboardOrder";
  * sees their receipts and what they follow first; the person managing sees deadlines first. Every part shows for both.
  */
 describe("dashboardOrder", () => {
-  it("leads with receipts and follows for an account waiting on its own case", () => {
+  it("leads with the green card home, then receipts and follows, for an account waiting on its own case", () => {
     const order = dashboardOrder("own-case");
-    expect(order.slice(0, 3)).toEqual(["addReceipt", "receipts", "watches"]);
+    expect(order.slice(0, 4)).toEqual(["home", "addReceipt", "receipts", "watches"]);
     expect(order.indexOf("deadlines")).toBeGreaterThan(order.indexOf("watches"));
   });
 
@@ -23,11 +23,12 @@ describe("dashboardOrder", () => {
     }
   });
 
-  it("shows every part to everyone, each once, the add-a-receipt box only to someone waiting on their own case", () => {
+  it("shows every part to everyone, each once, the home and the add-a-receipt box only to someone waiting on their own case", () => {
     const own = dashboardOrder("own-case");
     const practice = dashboardOrder("practice");
-    expect([...own].filter((p) => p !== "addReceipt").sort()).toEqual([...practice].sort());
+    expect([...own].filter((p) => p !== "addReceipt" && p !== "home").sort()).toEqual([...practice].sort());
     expect(practice).not.toContain("addReceipt");
+    expect(practice).not.toContain("home");
     expect(new Set(own).size).toBe(own.length);
   });
 });

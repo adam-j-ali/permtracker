@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+
+import { buildGreenCardHome, homeAlertsFrom, type HomeReceiptInput } from "../build";
+import type { ReceiptFigures } from "@/lib/myReceipts";
+import { EXAMPLE_ONLINE_RECEIPT, EXAMPLE_RECEIPTS } from "@/lib/uscis/exampleReceipts";
+
+const TODAY = "2026-12-08";
+const I140 = EXAMPLE_ONLINE_RECEIPT;
+const I485 = EXAMPLE_RECEIPTS[3];
+const I765 = EXAMPLE_RECEIPTS[2];
+
+const permCase = {
+  _id: "case1",
+  caseStatus: "i140" as const,
+  caseNumber: "G-100-00000-000000",
+  caseBasis: "employment" as const,
+  ebCategory: "EB-2",
+  pwdFilingDate: "2025-01-10",
+  pwdDeterminationDate: "2025-05-01",
+  eta9089FilingDate: "2025-09-01",
+  eta9089CertificationDate: "2026-08-20",
+  i140FilingDate: "2026-09-15",
+};
+
+const receipt = (r: string, form: string, watch: HomeReceiptInput["watch"] = null): HomeReceiptInput => ({ receipt: r, form, watch });
+const watched = { state: "on", status: "Case Was Received", group: "waiting", checkedAt: Date.parse("2026-12-08T12:00:00Z"), changedAt: Date.parse("2026-09-20T12:00:00Z"), notFound: false };
+
+const figure = (r: string, form: string): ReceiptFigures => ({
+  receipt: r,
+  form,
+  seen: null,
+  block: null,
+  reached: {
+    form,
+    name: form,
+    asOf: "2026-12-08",
+    reached: { month: "2026-08", counted: 22823, decided: 0.5, low: 0.5, high: 0.5 } as never,
+    next: null,
+    blocks: null,
+  },
+});
+
+describe("the green card home, from what the account holds", () => {
+  it("is nothing for an account with no case and no receipt (the add box alone shows)", () => {
+    expect(buildGreenCardHome({ cases: [], receipts: [], figures: {}, alerts: [], today: TODAY })).toBeNull();
+  });
+
+  it("draws the road from the saved case, opens on its step and how long it's been there, and lists its numbers", () => {
+    const h = buildGreenCardHome({ cases: [permCase], receipts: [receipt(I140, "I-140", watched)], figures: { [I140]: figure(I140, "I-140") }, alerts: [], today: TODAY })!;
+    expect(h.road.find((s) => s.state === "now")?.id).toBe("i140");
+    expect(h.now).toEqual({ stepName: "the I-140", days: 84 });
+    expect(h.numbers.map((n) => [n.kind, n.form, n.number])).toEqual([
+      ["case", "PERM", "G-100-00000-000000"],
+      ["receipt", "I-140", I140],
+    ]);
+    const r = h.numbers[1]!;
+    expect(r).toMatchObject({ status: "Case Was Received", grp: "waiting", since: "2026-09-20", alert: "on" });
+    expect(r.insight).toBe("USCIS has decided at least half the I-140s filed through August 2026 (50%, premium cases included)");
+    expect(h.next.map((s) => s.label).slice(0, 2)).toEqual(["Green card line", "I-485 or consulate"]);
+  });
+
+  it("leaves a sample case out, and gives an account with receipts alone the road at its furthest form", () => {
+    const h = buildGreenCardHome({
+      cases: [{ ...permCase, _id: "s", isSample: true }],
+      receipts: [receipt(I765, "I-765"), receipt(I485, "I-485")],
+      figures: {},
+      alerts: [],
+      today: TODAY,
+    })!;
+    expect(h.numbers.every((n) => n.kind === "receipt")).toBe(true);
+    expect(h.road.find((s) => s.state === "now")?.id).toBe("i485");
+    expect(h.now.days).toBeNull();
+    expect(h.numbers.map((n) => n.alert)).toEqual(["off", "off"]);
+  });
+
+  it("passes the account's alerts through, and gives nothing it can't read", () => {
+    const alerts = [{ label: "Its receipt block, IOE09", email: true, phone: false, telegram: true, href: "/settings#notifications" }];
+    const h = buildGreenCardHome({ cases: [permCase], receipts: [], figures: {}, alerts, today: TODAY })!;
+    expect(h.alerts).toEqual(alerts);
+    expect(h.peers).toBeNull();
+    expect(h.doNow).toBeNull();
+  });
+});
+
+describe("the account's alerts, as the home lists them", () => {
+  it("lists every active follow by what it follows, by email, the one channel the account's follows record", () => {
+    const state = {
+      caseAlerts: [{ caseNumber: "G-100-00000-000000", confirmed: true, active: true }, { caseNumber: "G-100-00000-000001", confirmed: true, active: false }],
+      uscisAlerts: [{ receipt: I140, confirmed: false, active: true }],
+      queueAlerts: [{ filingMonth: "2026-04", queue: "analyst", confirmed: true, active: true }],
+      bulletinAlerts: [{ category: "EB2", country: "india", confirmed: true, active: true }],
+      employerAlerts: [{ employerName: "Example Co", confirmed: true, active: true }],
+      blockAlerts: [{ block: "IOE09", confirmed: true, active: true }],
+    };
+    const got = homeAlertsFrom(state);
+    expect(got.map((a) => a.label)).toEqual([
+      "PERM case G-100-00000-000000",
+      `Receipt ${I140}`,
+      "DOL's line for cases filed in April 2026",
+      "Visa bulletin, EB-2 for India",
+      "Example Co",
+      "Receipt block IOE09",
+    ]);
+    expect(got[1]).toMatchObject({ email: false, phone: false, telegram: false });
+    expect(got[0]).toMatchObject({ email: true, href: "/settings#notifications" });
+  });
+
+  it("is empty with no state", () => {
+    expect(homeAlertsFrom(null)).toEqual([]);
+  });
+});

@@ -21,7 +21,18 @@ import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
  * it on a wide screen, what's next, the cases like theirs and what they follow. It draws only what it's given
  * (src/lib/greenCard/home.ts), so sample people and real accounts look the same.
  */
-export function YourGreenCard({ data, steps = null }: { data: GreenCardHomeData; steps?: StepTimesDoc | null }) {
+export function YourGreenCard({
+  data,
+  steps = null,
+  headingAs = "h1",
+}: {
+  data: GreenCardHomeData;
+  steps?: StepTimesDoc | null;
+  /** "h2" inside a page that has its own h1 (the dashboard): every heading below it steps down one. */
+  headingAs?: "h1" | "h2";
+}) {
+  const Top = headingAs;
+  const Sub = headingAs === "h1" ? "h2" : "h3";
   const next = nextLine(data.next[0]);
   const nowStep = data.road.find((s) => s.state === "now");
   const nowExtra = nowStep && next ? { [nowStep.id]: <span className="font-semibold">{keepNext(next)}</span> } : {};
@@ -30,16 +41,16 @@ export function YourGreenCard({ data, steps = null }: { data: GreenCardHomeData;
   return (
     <div className="space-y-10">
       <header>
-        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</h1>{" "}
+        <Top className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</Top>{" "}
         <p className="mt-3 max-w-2xl text-lg leading-relaxed">
           <KeepWhole>{openingLine(data.now)}</KeepWhole>
         </p>
       </header>{" "}
 
       <section aria-labelledby="where-you-are" data-answer="">
-        <h2 id="where-you-are" className="sr-only">
+        <Sub id="where-you-are" className="sr-only">
           Where you are
-        </h2>{" "}
+        </Sub>{" "}
         {/* Across on a wide screen, every step. On a phone the finished steps fold into one line, so the person's own
             step and their numbers come first. */}
         <div className="hidden md:block">
@@ -47,7 +58,7 @@ export function YourGreenCard({ data, steps = null }: { data: GreenCardHomeData;
         </div>{" "}
         <div className="space-y-3 md:hidden">
           {done.length > 0 ? (
-            <Fold summary={`${done.length} ${done.length === 1 ? "step" : "steps"} done: ${done.map((d) => d.name).join(", ")}`}>
+            <Fold name="steps-done" summary={`${done.length} ${done.length === 1 ? "step" : "steps"} done: ${done.map((d) => d.name).join(", ")}`}>
               <CaseRoadView steps={done} className="mt-3" />
             </Fold>
           ) : null}{" "}
@@ -57,25 +68,25 @@ export function YourGreenCard({ data, steps = null }: { data: GreenCardHomeData;
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] [&>*]:min-w-0">
         <section aria-labelledby="your-numbers">
-          <h2 id="your-numbers" className="font-heading text-2xl font-bold">
+          <Sub id="your-numbers" className="font-heading text-2xl font-bold">
             Your numbers
-          </h2>{" "}
+          </Sub>{" "}
           <ul className="mt-4 divide-y-2 divide-border border-y-2 border-border">
             {data.numbers.map((n) => (
-              <NumberRow key={n.key} n={n} steps={steps} />
+              <NumberRow key={n.key} n={n} steps={steps} roadHeading={Sub === "h2" ? "h3" : "h4"} />
             ))}
           </ul>{" "}
           <Link href="/dashboard#add-receipt" className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold link">
-            <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a case or receipt number
+            <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a USCIS receipt
           </Link>
         </section>{" "}
 
         <div className="space-y-10">
           {data.doNow ? (
             <section aria-labelledby="do-now" className="object border-l-4 border-l-[var(--chart-yellow)] p-5">
-              <h2 id="do-now" className="font-heading text-lg font-bold">
+              <Sub id="do-now" className="font-heading text-lg font-bold">
                 To do now
-              </h2>{" "}
+              </Sub>{" "}
               <p className="mt-2 text-base">
                 <Link href={data.doNow.href} className="link">
                   <KeepWhole>{data.doNow.label}</KeepWhole>
@@ -86,9 +97,9 @@ export function YourGreenCard({ data, steps = null }: { data: GreenCardHomeData;
 
           {data.next.length > 0 ? (
             <section aria-labelledby="whats-next">
-              <h2 id="whats-next" className="font-heading text-xl font-bold">
+              <Sub id="whats-next" className="font-heading text-xl font-bold">
                 What&apos;s next
-              </h2>{" "}
+              </Sub>{" "}
               <ol className="mt-3 space-y-3">
                 {data.next.map((s, i) => (
                   <li key={s.label} className="grid grid-cols-[1.75rem_1fr] gap-2 [&>*]:min-w-0">
@@ -115,9 +126,9 @@ export function YourGreenCard({ data, steps = null }: { data: GreenCardHomeData;
 
           {data.peers ? (
             <section aria-labelledby="people-like-you">
-              <h2 id="people-like-you" className="font-heading text-xl font-bold">
+              <Sub id="people-like-you" className="font-heading text-xl font-bold">
                 People like you
-              </h2>{" "}
+              </Sub>{" "}
               <p className="mt-3 text-base leading-relaxed">
                 <KeepWhole>{data.peers.line}</KeepWhole>
               </p>{" "}
@@ -143,9 +154,9 @@ export function YourGreenCard({ data, steps = null }: { data: GreenCardHomeData;
 
           {data.alerts.length > 0 ? (
             <section aria-labelledby="your-alerts">
-              <h2 id="your-alerts" className="font-heading text-xl font-bold">
+              <Sub id="your-alerts" className="font-heading text-xl font-bold">
                 Your alerts
-              </h2>{" "}
+              </Sub>{" "}
               <ul className="mt-3 space-y-2">
                 {data.alerts.map((a) => (
                   <li key={a.label} className="flex flex-wrap items-baseline justify-between gap-x-3 [&>*]:min-w-0">
@@ -170,7 +181,7 @@ function keepNext(line: string): ReactNode {
 }
 
 /** One number: its form and number, its status and since when, the one line that places it, and the rest folded. */
-function NumberRow({ n, steps }: { n: HomeNumber; steps: StepTimesDoc | null }) {
+function NumberRow({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimesDoc | null; roadHeading: "h3" | "h4" }) {
   const since = n.since ? formatAsOf(n.since) ?? n.since : null;
   const visits = n.road?.visits ?? [];
   const approved = n.block?.mix.groups.find((g) => g.key === "approved")?.n ?? 0;
@@ -198,12 +209,12 @@ function NumberRow({ n, steps }: { n: HomeNumber; steps: StepTimesDoc | null }) 
       ) : null}{" "}
       <div className="mt-1">
         {visits.length > 1 ? (
-          <Fold summary={`Its road so far: ${visits.length} statuses`}>
-            <ReceiptRoad road={receiptRoad(visits)} form={n.form} source={n.road!.source} steps={steps} title="Its road so far" headingAs="h3" />
+          <Fold name="road" summary={`Its road so far: ${visits.length} statuses`}>
+            <ReceiptRoad road={receiptRoad(visits)} form={n.form} source={n.road!.source} steps={steps} title="Its road so far" headingAs={roadHeading} />
           </Fold>
         ) : null}{" "}
         {n.block ? (
-          <Fold summary={`Its block, ${n.block.id}: ${formatShareOf(approved, n.block.mix.total)} approved`}>
+          <Fold name="block" summary={`Its block, ${n.block.id}: ${formatShareOf(approved, n.block.mix.total)} approved`}>
             <div className="mt-2 max-w-md">
               <BlockMixBar mix={n.block.mix} size="sm" label={`The cases in ${n.block.id} by status`} />{" "}
               <Link href={`/uscis-receipt-blocks/${n.block.id}`} className="mt-2 inline-flex min-h-11 items-center text-sm link">
@@ -221,9 +232,9 @@ function NumberRow({ n, steps }: { n: HomeNumber; steps: StepTimesDoc | null }) 
 }
 
 /** A fold that looks like one: a caret that turns when it opens, the whole line a 44px target. */
-function Fold({ summary, children }: { summary: string; children: ReactNode }) {
+function Fold({ summary, name, children }: { summary: string; name: string; children: ReactNode }) {
   return (
-    <details className="group">
+    <details className="group" data-fold={name}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         <CaretRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 group-open:rotate-90" />
         <KeepWhole>{summary}</KeepWhole>
