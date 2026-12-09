@@ -18,6 +18,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { CalendarView, type CaseDataMap, CalendarFilters } from "@/components/calendar";
 import type { CaseForSelection } from "@/components/timeline";
 import { PageHeading } from "../components/PageHeading";
+import { MyCalendar } from "@/components/calendar/MyCalendar";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
+import { readerToday } from "@/lib/readerToday";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { handleOperationError } from "@/lib/errors";
 
@@ -155,7 +158,31 @@ function NothingToShow({
 // Main Component
 // ============================================================================
 
+/**
+ * Someone waiting on their own green card sees their own appointments and milestones (MyCalendar), with every deadline
+ * on the calendar a link away; a case manager sees the calendar, as always.
+ */
 export function CalendarPageClient() {
+  const onboarding = useOnboardingOptional();
+  const side = onboarding?.side ?? null;
+  const [everyDeadline, setEveryDeadline] = useState(false);
+  if (onboarding && side === null) return <CalendarSkeleton />;
+  if (side === "waiting" && !everyDeadline) return <WaitingCalendar onShowAll={() => setEveryDeadline(true)} />;
+  return <CaseManagerCalendar />;
+}
+
+/** The person's own road's dates (their oldest case that's theirs), or every deadline when there's no such case. */
+function WaitingCalendar({ onShowAll }: { onShowAll: () => void }) {
+  const cases = useQuery(api.cases.list, {});
+  if (cases === undefined) return <CalendarSkeleton />;
+  const own = [...cases]
+    .filter((c) => c.isSample !== true && !("householdRole" in c && c.householdRole) && !("duplicateOf" in c && c.duplicateOf))
+    .sort((a, b) => a._creationTime - b._creationTime)[0];
+  if (!own) return <CaseManagerCalendar />;
+  return <MyCalendar caseData={own as unknown as Record<string, unknown>} today={readerToday()} onShowAll={onShowAll} />;
+}
+
+function CaseManagerCalendar() {
   const router = useRouter();
 
   // State for visibility toggles (control query params)

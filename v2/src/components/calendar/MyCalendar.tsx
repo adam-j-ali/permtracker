@@ -1,0 +1,98 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { CalendarBlankIcon, CalendarPlusIcon } from "@phosphor-icons/react";
+
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { MONTH_NAMES, longDate } from "@convex/lib/months";
+import { daysBetween } from "@convex/lib/time";
+import { myTimeline, type TimelineEvent } from "@/lib/myCase/timeline";
+
+/** A Google Calendar link that opens a new all-day event for one appointment; nothing is sent until the person saves. */
+export function googleCalendarHref(e: Pick<TimelineEvent, "label" | "step" | "date">): string {
+  const day = e.date.replaceAll("-", "");
+  const next = new Date(Date.parse(`${e.date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10).replaceAll("-", "");
+  const q = new URLSearchParams({ action: "TEMPLATE", text: `${e.step}: ${e.label}`, dates: `${day}/${next}`, details: "From your green card road on PERM Tracker." });
+  return `https://calendar.google.com/calendar/render?${q.toString()}`;
+}
+
+/**
+ * The waiting side's calendar: the person's own appointments and milestones. What's coming up first, large, each with a
+ * link to add it to their own calendar; then what already happened, month by month. The case manager's calendar of
+ * deadlines is one link away.
+ */
+export function MyCalendar({ caseData, today, onShowAll }: { caseData: Record<string, unknown>; today: string; onShowAll: () => void }): ReactNode {
+  const { events } = myTimeline(caseData, today);
+  const ahead = events.filter((e) => e.ahead);
+  const past = events.filter((e) => !e.ahead).reverse();
+  const byMonth = new Map<string, TimelineEvent[]>();
+  for (const e of past) byMonth.set(e.date.slice(0, 7), [...(byMonth.get(e.date.slice(0, 7)) ?? []), e]);
+  return (
+    <div className="space-y-10">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your calendar</h1>{" "}
+          <p className="mt-1 text-base text-muted-foreground">Your appointments and milestones, by date.</p>
+        </div>{" "}
+        <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+          <CalendarBlankIcon className="size-5" weight="bold" aria-hidden="true" /> Every deadline on the calendar
+        </button>
+      </div>{" "}
+
+      <section aria-labelledby="coming-up">
+        <h2 id="coming-up" className="font-heading text-2xl font-bold">
+          Coming up
+        </h2>{" "}
+        {ahead.length > 0 ? (
+          <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+            {ahead.map((e, i) => (
+              <li key={`${e.step}-${e.label}-${e.date}`} className={i === 0 ? "object object-mine p-5" : "bg-tint p-5"}>
+                <p className="font-mono text-sm font-bold text-muted-foreground">{`In ${daysBetween(today, e.date)} days`}</p>{" "}
+                <p className="mt-1 font-heading text-2xl font-bold leading-tight">{longDate(e.date)}</p>{" "}
+                <p className="mt-1 text-base font-semibold">
+                  <KeepWhole>{`${e.step}: ${e.label.toLowerCase()}`}</KeepWhole>
+                </p>{" "}
+                <a href={googleCalendarHref(e)} target="_blank" rel="noopener noreferrer" className="link mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold">
+                  <CalendarPlusIcon className="size-4" weight="bold" aria-hidden="true" /> Add to Google Calendar
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 bg-tint p-5 text-base">
+            <KeepWhole>
+              {"Nothing scheduled yet. When USCIS sets your fingerprints or interview, or the consulate sets your interview, add the " +
+                "day on your case page and it shows here."}
+            </KeepWhole>
+          </p>
+        )}
+      </section>{" "}
+
+      {past.length > 0 ? (
+        <section aria-labelledby="already-happened">
+          <h2 id="already-happened" className="font-heading text-2xl font-bold">
+            Already happened
+          </h2>{" "}
+          <div className="mt-4 space-y-6">
+            {[...byMonth.entries()].map(([ym, list]) => (
+              <div key={ym}>
+                <h3 className="text-sm font-semibold text-muted-foreground">{`${MONTH_NAMES[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`}</h3>{" "}
+                <ul className="mt-2 divide-y-2 divide-border border-y-2 border-border">
+                  {list.map((e) => (
+                    <li key={`${e.step}-${e.label}-${e.date}`} className="grid grid-cols-[7rem_1fr] items-baseline gap-4 py-3 [&>*]:min-w-0">
+                      <span className="font-mono text-sm font-bold">{longDate(e.date)?.replace(/, \d{4}$/, "")}</span>{" "}
+                      <span className="font-semibold">
+                        <KeepWhole>{`${e.step}: ${e.label.toLowerCase()}`}</KeepWhole>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </div>
+  );
+}
