@@ -107,6 +107,7 @@ export const PAGE_LINES: Readonly<Record<string, string>> = {
   "/nvc-waiting-list": "Immigrant visa applicants waiting at the National Visa Center.",
   "/visa-issuances": "Immigrant visas issued each month, by category, country and consulate.",
   "/consular-posts": "Where each consulate stands: the month it's scheduling, and what it issued.",
+  "/visa-refusals": "Why consular officers refuse visas, ground by ground, each year.",
 };
 
 /** A step's pages, less those the update section leads with: data pages first, then the calculators. */

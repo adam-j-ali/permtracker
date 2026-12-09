@@ -91,6 +91,7 @@ export const STEP_PAGES: Record<string, StepPage> = {
   "/nvc-waiting-list": { groups: ["consular"], reported: true },
   "/visa-issuances": { groups: ["consular"], reported: true },
   "/consular-posts": { exempt: "shows State's figures and the reported consulate steps itself" },
+  "/visa-refusals": { exempt: "refusals by ground of the law, each year: not how long a step takes" },
   // H-1B
   "/lca-cases": { groups: ["h1b"], reported: true },
   "/h1b-lottery-odds": { groups: ["h1b"], reported: true },

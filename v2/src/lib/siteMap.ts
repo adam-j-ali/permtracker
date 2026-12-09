@@ -249,6 +249,9 @@ export const SECTIONS: DataNavSection[] = [
   s("nvc-waiting-list", "Consulate", "NVC waiting list", "/nvc-waiting-list"),
   s("visa-issuances", "Consulate", "Visas issued", "/visa-issuances"),
   s("consular-posts", "Consulate", "Consulates", "/consular-posts"),
+  // At the consulate since Dec 9 2026, where a refusal's ground (public charge, 221(g)) is met, and the step its links
+  // already read it as (stageLinks.ts): Other visas reached ten pages again with the O-1 processing time.
+  s("visa-refusals", "Consulate", "Why visas are refused", "/visa-refusals"),
   // A calculator in two parts: the reader picks a consulate here, and its page works out a date from their own month.
   t("consulate-interview", "Consulate", "When will my interview be scheduled?", "/consular-posts#interview","When NVC should reach the month your documents were accepted, at your consulate."),
 
@@ -288,7 +291,6 @@ export const SECTIONS: DataNavSection[] = [
   t("six-year-limit", "Other visas", "H-1B six-year limit", "/tools/h1b-six-year-limit", "The end of six years and the 365-day rule."),
   s("seasonal-cases", "Other visas", "H-2A, H-2B or CW-1 filings", "/seasonal-cases"),
   s("visa-wait-times", "Other visas", "Visa interview waits", "/visa-wait-times"),
-  s("visa-refusals", "Other visas", "Why visas are refused", "/visa-refusals"),
   s("immigration-courts", "Other visas", "Immigration court backlog", "/immigration-courts"),
   s("immigration-judges", "Other visas", "Immigration judges", "/immigration-judges"),
   t("asylum-clock", "Other visas", "Asylum work permit clock", "/tools/asylum-clock", "When you can file for a work permit after applying for asylum."),
