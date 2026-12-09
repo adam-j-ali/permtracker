@@ -2,7 +2,7 @@
  * The questions people type about a law firm, answered from the figures its page already holds.
  *
  * Search Console's queries for the firm pages (three months to Nov 30 2026) add a few words to the firm's name:
- * "<firm> reviews" most (most queries), then "<firm> perm", its approval rate, and
+ * "<firm> reviews" most, then "<firm> perm", its approval rate, and
  * "alternatives to <firm>". So the page answers four questions in plain sentences that stand alone: the same text is
  * shown on the page and carried in its FAQPage node (the employer pages' pattern, src/lib/employerAnswers.ts).
  *

@@ -12,22 +12,20 @@
  * vitals ran at 1.1 for each page view, more than before. A signed-in browser does carry a session id and still
  * hashes it; everyone else is drawn once per page load.
  *
- * CLICKS TOO (Nov 5 2026, owner's call). With page leaves off and vitals sampled the period still ran past the free
- * million (above the free plan), so PostHog would have stopped recording around Nov 14.
+ * CLICKS TOO (Nov 5 2026). With page leaves off and vitals sampled the period still ran past the free million, so
+ * PostHog would have stopped recording before the month ended.
  * Clicks now come from the same one page load in four as its vitals, and the automatic field-change and form-submit
  * events stop: the site's own events (case_lookup_submitted, alert_signup and the rest) already count what those
- * did. Rage clicks, page views and every event of the site's own stay whole. About 27,000 a day, 800,000 a month.
+ * did. Rage clicks, page views and every event of the site's own stay whole.
  *
- * FEWER AGAIN (Dec 1 2026). Traffic grew into it: the period from Nov 21 was on course for about 1,052,000 at the last
- * day's pace (40,500 events that day: page views and clicks the most, alert forms coming into view 4,900, vitals
- * 4,500, estimates shown 2,800). The two events that only say something came into view, `alert_form_viewed` and
+ * FEWER AGAIN (Dec 1 2026). Traffic grew into it, and the period was on course to pass the free million again. The
+ * two events that only say something came into view, `alert_form_viewed` and
  * `estimate_shown`, now come from one page load in four, like the vitals and clicks: the case page sent one of each for
  * half or more of its views, and a quarter still counts them by the thousand a week. Starting an alert form, signing
  * up, lookups, page views, rage clicks and errors stay whole. The draws nest, so a page load that sends its vitals
  * sends its clicks and what came into view too. Every sampled event carries `sampled_one_in`, so a count multiplies
- * back: sum(coalesce(toInt(properties.sampled_one_in), 1)) reads the whole across the change. About 27,100 events on an
- * ordinary day (Nov 17 to 23 averaged 30,800) and 34,900 on a day like Nov 30; the vitals and clicks rates are the
- * owner's (Nov 5), the next lever if heavy days hold.
+ * back: sum(coalesce(toInt(properties.sampled_one_in), 1)) reads the whole across the change. The vitals and clicks
+ * rates are the next lever if heavy days hold.
  */
 
 /** The share of page loads (or signed-in sessions) whose web vitals are sent: one in this many. */

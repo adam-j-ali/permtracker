@@ -18,7 +18,7 @@ describe("the paper prefixes", () => {
 });
 
 /**
- * The one receipt-block rule (Nov 29 2026: "a request"), held to scripts/data/receipt_block_cases.json; the
+ * The one receipt-block rule (Nov 29 2026), held to scripts/data/receipt_block_cases.json; the
  * nightly load's block_of is held to the same file (scripts/test_ingest_uscis_sample.py).
  */
 describe("receiptBlock", () => {

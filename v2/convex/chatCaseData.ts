@@ -234,7 +234,7 @@ export const queryCases = query({
     countOnly: v.optional(v.boolean()),
     limit: v.optional(v.number()),
     // "updated": most recently changed first; "created": newest case first (the default order). Asked for on
-    // Oct 31 2026: "a question" got "my tools don't track that" while every case carries it.
+    // Oct 31 2026: asking which case changed most recently got "my tools don't track that" while every case carries it.
     sortBy: v.optional(v.union(v.literal("updated"), v.literal("created"))),
 
     // Bulk operation mode - returns minimal data for bulk operations

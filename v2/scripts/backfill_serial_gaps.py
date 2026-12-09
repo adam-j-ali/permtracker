@@ -4,7 +4,7 @@
 The nightly gap sweep covers the trailing window (sweep_serial_gaps.py); this
 covers everything older, once, so every number in the counter is accounted for:
 a case we hold (live, or in one of DOL's published files), or a number DOL has
-answered "no case" for. Owner's call, Oct 3 2026: "a request"
+answered "no case" for. All of them, paced (Oct 3 2026).
 
 How it behaves:
   * newest day first, so the months that still hold pending cases finish first;

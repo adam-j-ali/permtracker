@@ -4,7 +4,7 @@ import { firmAnswers, type FirmAnswerFacts } from "../firmAnswers";
 
 /**
  * The questions people type about a law firm, answered from its page's own figures (Nov 30 2026, Search Console's
- * queries for the firm pages over three months: "<firm> reviews" most queries, then
+ * queries for the firm pages over three months: "<firm> reviews" most, then
  * "<firm> perm", its approval rate, and "alternatives to <firm>"). A record, never a review: the answer says so.
  */
 const base: FirmAnswerFacts = {

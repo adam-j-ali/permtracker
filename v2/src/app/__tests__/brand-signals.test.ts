@@ -15,8 +15,8 @@ import { APP_RATING, getSoftwareApplicationSchema, getWebSiteSchema } from "@/li
  * that all say "PERM Tracker" - and each time Google stopped treating the
  * homepage as the page about the brand.
  *
- * Measured 2026-08-29, for the query "perm tracker" (many impressions in 90
- * days, our largest by an order of magnitude): Google ranked `/faq`, which
+ * Measured 2026-08-29, for the query "perm tracker" (our largest query by an
+ * order of magnitude): Google ranked `/faq`, which
  * carries an "About PERM Tracker" heading, and the homepage did not appear on
  * the first page at all. Clicks on that query fell 39% while impressions held
  * flat, which is Google's own documented signature of a presentation problem

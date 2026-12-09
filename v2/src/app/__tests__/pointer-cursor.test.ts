@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * The pointer means a click does something. A focusable scroll area (ScrollBox, the chat's
  * conversation) takes the keyboard and does nothing on a click, so the pointer can't come from
- * tabindex: Nov 1 2026, "a request".
+ * tabindex (Nov 1 2026: the whole chat showed a clickable pointer though nothing there was clickable).
  */
 const css = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8");
 const rule = css.slice(css.indexOf("/* Global cursor pointer styles"), css.indexOf("cursor: pointer;", css.indexOf("/* Global cursor pointer styles")));

@@ -12,8 +12,7 @@
  *
  * Each option has its icon and its words; the chosen one fills with its
  * colour. What each mode means is its button's tooltip, and a change is read
- * out to screen readers; the line under the strip that said it is gone (owner,
- * Oct 31 2026: "a request", the panel was cramped). The words
+ * out to screen readers; the line under the strip that said it is gone (Oct 31 2026, the panel was cramped). The words
  * carry the meaning, so nothing rests on colour alone.
  * A radiogroup: Left and Right (or Up and Down) move the choice.
  *

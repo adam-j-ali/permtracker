@@ -3,8 +3,7 @@
  * of DOL's case-status service (perm_docs['pwd_day_queue']: requests still in
  * process and requests filed, each filing day). DOL's own published month
  * trails it by weeks: on Oct 30 2026 DOL's figure of Sep 30 said June 2026
- * while our check showed July 27's requests being decided (owner, Oct 31:
- * "a question").
+ * while our check showed July 27's requests being decided (Oct 31 2026).
  *
  * The working day is the earliest busy filing day (BUSY_DAY requests or more)
  * that DOL hasn't decided half of. Quiet days (weekends, holidays) are skipped,

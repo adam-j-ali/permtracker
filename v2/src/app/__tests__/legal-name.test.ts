@@ -12,8 +12,8 @@ import { getOrganizationSchema } from "@/lib/structuredData";
  *
  * On 2026-09-22 the Terms bound "PERM Tracker LLC" under the laws of the District of Columbia while the LLC was
  * being formed in Florida. On 2026-10-08 it was renamed ASOLYS LLC (Sunbiz L26000495521, read Oct 30), and on
- * Oct 31 the legal name went onto every footer, licence and package, until the owner's call the same evening:
- * "a request". It stays in the three binding
+ * Oct 31 the legal name went onto every footer, licence and package, until the same evening's rule: the legal
+ * name only where the law needs a party, PERM Tracker everywhere else. It stays in the three binding
  * documents (the Terms, the Privacy Policy and the API terms: their opening and their operator line) and in the
  * Organization's `legalName`. A copyright notice may use the name the public knows (17 U.S.C. 401(b)(3)), and
  * CAN-SPAM asks commercial mail for a postal address, not the legal name.

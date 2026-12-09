@@ -25,7 +25,7 @@ const QUICK = 5;
 
 /**
  * A receipt block's card with a choice of forms: every form together, one form (people pass around one form's picture,
- * a block's work permits, Nov 26 2026), or several at once, one bar each in the same frame (Nov 27 2026: "a request"). Each form's button turns it on or off. The picks go in the address (#form=I-485,I-765), so a shared
+ * a block's work permits, Nov 26 2026), or several at once, one bar each in the same frame (Nov 27 2026). Each form's button turns it on or off. The picks go in the address (#form=I-485,I-765), so a shared
  * link opens on them, and the share line under the card names each form's own figures.
  */
 export function BlockStatusChooser({

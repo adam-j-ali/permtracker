@@ -138,3 +138,6 @@ incident-report-*/
 /.seo-audit-*/
 /v2/.planning/
 /v2/docs/notes/
+
+# Drafts for the owner never go public (Dec 8 2026)
+v2/docs/*DRAFT*.md

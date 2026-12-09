@@ -93,11 +93,9 @@ export const metadata: Metadata = withSocialCard({
   // to a literal that already starts with the brand → "...| PERM Tracker | PERM
   // Tracker" doubled. Using `absolute` is the documented escape hatch.
   // LEADS WITH THE NAME, THEN THE PHRASES PEOPLE SEARCH: "perm tracker" is
-  // the largest query in Search Console (the most appearances in the 3 months to
-  // Oct 5 2026), and "case status" and "processing times" are the two largest
-  // non-brand clusters. "Track" since Oct 28 2026: searches containing it held 105,000
-  // appearances in the 3 months before, the homepage ranked 7 to 10 for most and they
-  // clicked 1 to 3% of the time. "Free" moved to the description. 57 characters.
+  // the largest query in Search Console (the 3 months to Oct 5 2026), and "case status" and "processing times" are the two largest
+  // non-brand clusters. "Track" since Oct 28 2026: searches containing it were common,
+  // the homepage ranked low on the first page for most and few clicked. "Free" moved to the description. 57 characters.
   // The Nov 7 2026 freeze on this title was lifted by the owner on Oct 6 2026.
   title: { absolute: "PERM Tracker: Track PERM Case Status and Processing Times" },
   // LEADS WITH THE PHRASE THIS PAGE ACTUALLY RANKS FOR: "perm tracker" brings

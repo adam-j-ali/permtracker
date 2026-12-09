@@ -65,7 +65,7 @@ describe("BlockStatusChooser with many forms", () => {
 });
 
 describe("BlockStatusChooser with several forms at once", () => {
-  // Nov 27 2026: "a request"
+  // Nov 27 2026
 
   it("puts each picked form on one card, one bar each with its own count, never one sum", () => {
     render(<BlockStatusChooser block="IOE09358" asOf="2026-11-27" every choices={choices} lines={lines} />);

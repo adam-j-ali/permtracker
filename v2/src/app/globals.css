@@ -33,7 +33,7 @@
   /* Text level 2: secondary sentences and labels (10.41:1 on the page). */
   --soft-foreground: #3D3D3D;
   /* A quiet tone step for a panel that isn't an object. A very pale, muted
-     sage since round 3 (Oct 15 2026: "a request"); low chroma, so it
+     sage since round 3 (Oct 15 2026); low chroma, so it
      doesn't read as the highlighter the old pale mint did. */
   --tint: #EDF2E9;
 
@@ -201,7 +201,7 @@
   --soft-bad: #F6D2CD;         /* denied, rejected */
   --soft-info: #D9E6FA;        /* on hold, appeal: out of order */
   --soft-purple: #E7DEF7;      /* a case's progress: under review */
-  /* Chart colours (round 3, Oct 15 2026: "a request").
+  /* Chart colours (round 3, Oct 15 2026).
      Soft but visible fills for marks; text stays ink. Meaning, not order:
      green done or ahead, yellow waiting or behind you, purple withdrawn (the
      employer's own step; orange before Oct 27 2026), red denied, blue out of

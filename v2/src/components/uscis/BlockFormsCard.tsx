@@ -15,7 +15,7 @@ function joinAnd(items: readonly string[]): string {
 }
 
 /**
- * Several forms of one block on one card (Nov 27 2026: "a request"), so one screenshot carries the green cards and the work permits together. Each form keeps its own
+ * Several forms of one block on one card (Nov 27 2026), so one screenshot carries the green cards and the work permits together. Each form keeps its own
  * bar and its own count in the one frame. They're never added into one bar: an approved work permit says nothing about
  * the green card filed beside it.
  */

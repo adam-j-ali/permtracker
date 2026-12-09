@@ -11,8 +11,7 @@ import { NAV_START_EVENT } from "@/lib/navigationProgress";
  * back and forward.
  *
  * WHY ONE BAR AND NOT A MARKER ON EACH LINK. PendingLink and NavLink mark the links that use them, but a tap on any
- * other link left the old page standing with nothing to say the tap had landed until the next page drew (the owner,
- * Dec 7 2026: "a request", on the menu's links to USCIS decisions by day). The bar answers every navigation in
+ * other link left the old page standing with nothing to say the tap had landed until the next page drew (Dec 7 2026, on the menu's links to USCIS decisions by day). The bar answers every navigation in
  * one place, and the per-link markers stay where they are.
  *
  * IT NEVER FLASHES. It appears only after PROGRESS_DELAY_MS, the same wait as the link markers, so a prefetched or

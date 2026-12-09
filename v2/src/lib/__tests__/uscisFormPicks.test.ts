@@ -1,6 +1,5 @@
 /**
- * A block card's form picks (several forms at once, Nov 27 2026: "can the page look at both I-485 and EAD for
- * example? ... a request") and the I-485J card's own word for its waiting cases.
+ * A block card's form picks (several forms at once, Nov 27 2026) and the I-485J card's own word for its waiting cases.
  */
 import { describe, expect, it } from "vitest";
 

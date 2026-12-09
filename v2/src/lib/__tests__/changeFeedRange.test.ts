@@ -4,7 +4,7 @@ import type { CaseChange, ChangeDay, ChangeDayFeed } from "@/lib/db/changes";
 import { RANGE_DAYS_MAX, mergeChangeDays, observedDaysIn } from "../changeFeedRange";
 
 /**
- * A range of recent days on the change feed. It loaded nothing and printed zeros (Nov 11 2026: "a question"). The plan picks the days, the merge adds them up, and a range longer than the cap says what it left.
+ * A range of recent days on the change feed. It loaded nothing and printed zeros (Nov 11 2026). The plan picks the days, the merge adds them up, and a range longer than the cap says what it left.
  */
 
 const cal = (dates: [string, number][], truncated = false) => ({

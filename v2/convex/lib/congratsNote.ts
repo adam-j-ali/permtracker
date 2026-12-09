@@ -18,8 +18,8 @@ import { isProgramApproval, programOf } from "../../src/lib/flagCaseNumber";
 import { isPermWageRequest } from "./alertNextSteps";
 
 /**
- * The notes, one per kind of good news: DOL's three programs, and a USCIS receipt that reached a good status (owner's
- * call, Dec 1 2026: "a request").
+ * The notes, one per kind of good news: DOL's three programs, and a USCIS receipt that reached a good status (Dec 1 2026):
+ * any good outcome, each person only ever one.
  */
 export type NoteProgram = "perm" | "lca" | "pwd" | "receipt";
 
@@ -222,7 +222,7 @@ function listed(items: string[]): string {
 }
 
 /**
- * One note for every case a person is owed one for (owner's call, Oct 23 2026: "a request"). One case reads exactly as approved; several are named in one sentence, grouped by program, with
+ * One note for every case a person is owed one for (Oct 23 2026). One case reads exactly as approved; several are named in one sentence, grouped by program, with
  * each program's next step once and the first program's question.
  */
 export function composeNotes(all: NoteCase[]): { subject: string; body: string } {

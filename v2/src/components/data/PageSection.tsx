@@ -7,7 +7,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * A main section of a page: a heavy ink rule (the original's border-t-4), a
  * lime tab where the rule meets the heading, the heading, a short line under
  * it, then the content. The rule is what separates one part of a page from
- * the next (round 2, Oct 15 2026: "a request").
+ * the next (round 2, Oct 15 2026).
  */
 export function PageSection({
   title,

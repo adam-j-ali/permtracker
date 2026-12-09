@@ -3,7 +3,7 @@
  * moves the sample saw, the blocks either side), then where it sits on the chart. A block name that isn't one is a 404;
  * a real block the sample hasn't reached says so, points to its neighbours and stays out of search.
  *
- * Paper receipts have blocks too (Nov 29 2026: "a request"): /uscis-receipt-blocks/EAC359021 is 10,000 of
+ * Paper receipts have blocks too (Nov 29 2026): /uscis-receipt-blocks/EAC359021 is 10,000 of
  * a center's lockbox numbers, /uscis-receipt-blocks/SRC35304 one day's (convex/lib/receiptBlocks.ts). Until the
  * sample's estimate reaches paper numbers, a paper block's page draws the card from the cases checked there, with no
  * estimated share, and says how its digits are read.

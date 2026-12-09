@@ -4,8 +4,8 @@ import { fitTitle, renderedTitle } from "../pageTitle";
 import { socTitleFrame, titleCodes } from "../socTitleDescription";
 
 /**
- * A job title's SOC page names its code in the `<title>` (Nov 30 2026, Search Console: many "soc code" searches,
- * impressions at position 17, "software engineer soc code" and "15-1252 soc code" first, and the title never said the
+ * A job title's SOC page names its code in the `<title>` (Nov 30 2026, Search Console: many "soc code" searches, low on
+ * the first page, "software engineer soc code" and "15-1252 soc code" first, and the title never said the
  * code). One code when it's at least half the filings, two when employers split, the code kept when space runs short.
  */
 const code = (soc: string, filings: number) => ({ soc, codeTitle: "x", filings });

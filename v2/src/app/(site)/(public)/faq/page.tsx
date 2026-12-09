@@ -50,7 +50,7 @@ const APPROVAL = "{approval}";
 
 export const metadata: Metadata = withSocialCard({
   // Named for what the page answers (it is the main sitelink under a search
-  // for "perm tracker", many appearances in the 3 months to Oct 5 2026).
+  // for "perm tracker", in the 3 months to Oct 5 2026).
   title: "PERM FAQ: Timelines, Audits and Next Steps",
   description:
     "Plain answers to common PERM questions: how long it takes, what triggers an audit, the denial rate, the I-140 deadline and how to check your status.",

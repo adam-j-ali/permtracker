@@ -4,7 +4,7 @@ import { fitTitle } from "@/lib/pageTitle";
 
 describe("industryTitle", () => {
   it("leads with the code the way people search it, then the industry", () => {
-    // Search Console, three months to Nov 30 2026: "naics code 541710" at 12, "naics code 722110" at 10. The page
+    // Search Console, three months to Nov 30 2026: "naics code 541710" and "naics code 722110". The page
     // Google showed 226 times with no click read "PERM in Offices of Mental Health Practitioners (except Physi" (Oct).
     const t = industryTitle("Offices of Mental Health Practitioners (except Physicians)", "621330");
     expect(t).toBe("NAICS Code 621330: Offices of Mental Health Practitioners");
