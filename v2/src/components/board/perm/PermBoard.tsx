@@ -4,7 +4,7 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import Link from "next/link";
 import { DataProvenance } from "@/components/data/DataProvenance";
-import { CaseNextStep } from "@/components/tools/CaseNextStep";
+import { PlainCaseNextStep } from "@/components/tools/PlainCaseNextStep";
 import { FinePrint } from "@/components/data/FinePrint";
 import { PageBasics } from "@/components/data/PageBasics";
 import { QueueDayPicker } from "@/components/queue/QueueDayPicker";
@@ -47,7 +47,7 @@ import { NextMonthStart } from "@/components/queue/NextMonthStart";
 import { getNextStart } from "@/lib/db/monthStarts";
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { StepBothSources } from "@/components/community/StepBothSources";
-import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
+import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { MonthBars } from "@/components/board/MonthBars";
 import { NowStrip, SectionNext } from "@/components/board/perm/BoardParts";
 import { WaitSection } from "@/components/board/perm/WaitSection";
@@ -111,7 +111,7 @@ const ALL_DATASETS = [...new Set([...DATASETS, ...DECISIONS_DATASETS, ...FILINGS
  * lists read data routes behind the browser check, which a frame on another site can't pass, so the embed
  * (src/app/embed/perm-queue) never imports them (scripts/test_data_routes.py follows the imports).
  */
-export async function PermBoard({ decisions, filings }: { decisions?: ReactNode; filings?: ReactNode } = {}) {
+export async function PermBoard({ decisions, filings, caseBox, end }: { decisions?: ReactNode; filings?: ReactNode; caseBox?: ReactNode; end?: ReactNode } = {}) {
   const [census, estimator, alphabet, pastDays, ebSplit, reviewByDay, permBoard, dolHistory, line, nextStart, reading, series, daily, snapshot] = await Promise.all([
     getBacklogCensus(),
     getEstimatorData(),
@@ -266,7 +266,9 @@ export async function PermBoard({ decisions, filings }: { decisions?: ReactNode;
       yourCase={
         <>
           {/* Most people arrive asking about one case, or one employer. */}
-          <UniversalCaseBox className="max-w-2xl" source="perm-queue" flatFinder />{" "}
+          {/* The page passes the one box (its suggestions read a checked route); a frame on another site can't pass the
+              check, so the embed keeps the plain case form. */}
+          {caseBox ?? <CaseLookupForm className="max-w-2xl" compact label="Case number or employer" names help={null} source="perm-queue" flatFinder />}{" "}
           <SectionNext
             label="Follow by email"
             steps={[
@@ -608,7 +610,7 @@ export async function PermBoard({ decisions, filings }: { decisions?: ReactNode;
         </>
       }
       // The page ends on the reader's own next step: where their case sits in this queue.
-      end={<CaseNextStep question="Where's your own case in this queue?" source="perm-queue-end" className="mt-12 max-w-2xl" />}
+      end={end ?? <PlainCaseNextStep question="Where's your own case in this queue?" source="perm-queue-end" className="mt-12 max-w-2xl" />}
     />
   );
 }

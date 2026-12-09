@@ -4,7 +4,7 @@ import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, EnvelopeSimpleIcon, Han
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { PageSection } from "@/components/data/PageSection";
 import { FiledOnDay } from "@/components/queue/FiledOnDay";
-import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
+import { CaseLookupForm } from "@/components/tools/CaseLookupForm";
 import { ShareLine } from "@/components/updates/ShareLine";
 import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import type { ActivityDay } from "@/lib/activityStats";
@@ -196,7 +196,7 @@ export function DailyUpdateView({
             <h1 className="font-heading text-4xl font-bold leading-tight sm:text-5xl">PERM decisions, {dayLabel}</h1>
           </header>{" "}
           {/* The search comes first: most people land here asking about one case. */}
-          <UniversalCaseBox className="mt-5 max-w-2xl" source="perm-updates" flatFinder />
+          <CaseLookupForm className="mt-5 max-w-2xl" compact label="Case number or employer" names help={null} source="perm-updates" flatFinder />
         </>
       )}{" "}
       {closedAfter.length > 0 ? (

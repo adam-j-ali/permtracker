@@ -22,11 +22,11 @@ export function StageClosingBox({ stage, source, className }: { stage: Stage; so
     case "consulate":
       return <ConsulateNextStep className={className} />;
     case "wage":
-      return <CaseNextStep question="Waiting on a wage request?" numberKind="DOL" source={source} className={className} />;
+      return <CaseNextStep question="Waiting on a case?" source={source} className={className} />;
     case "dol":
-      return <CaseNextStep question="Looking up a DOL case?" numberKind="DOL" source={source} className={className} />;
+      return <CaseNextStep question="Waiting on a case?" source={source} className={className} />;
     default:
-      return <CaseNextStep question="Waiting on a PERM case?" source={source} className={className} />;
+      return <CaseNextStep question="Waiting on a case?" source={source} className={className} />;
   }
 }
 

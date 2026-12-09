@@ -26,7 +26,7 @@ export function ArticleCaseBox({ stage = "perm" }: { stage?: Stage }) {
       <div className="mx-auto flex max-w-[1400px] flex-col gap-2 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:gap-6">
         {box === "receipt" ? (
           <>
-            <p className="text-base font-semibold lg:shrink-0">Waiting on USCIS?</p>{" "}
+            <p className="text-base font-semibold lg:shrink-0">Waiting on a case?</p>{" "}
             <FindBox className="w-full lg:max-w-2xl" examples={FIND_EXAMPLES} source="article-top" />
           </>
         ) : box === "bulletin" ? (
@@ -48,7 +48,7 @@ export function ArticleCaseBox({ stage = "perm" }: { stage?: Stage }) {
         ) : (
           <>
             <p className="text-base font-semibold lg:shrink-0">
-              {box === "wage" ? "Waiting on a wage request?" : box === "dol" ? "Looking up a DOL case?" : "Waiting on a PERM case?"}
+              Waiting on a case?
             </p>{" "}
             <UniversalCaseBox className="w-full lg:max-w-2xl" source="article-top" flatFinder />
           </>

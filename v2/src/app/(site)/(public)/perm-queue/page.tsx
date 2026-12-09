@@ -1,3 +1,5 @@
+import { UniversalCaseBox } from "@/components/search/UniversalCaseBox";
+import { CaseNextStep } from "@/components/tools/CaseNextStep";
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -35,6 +37,8 @@ export const revalidate = 3600;
 export default async function PermQueuePage() {
   return (
     <PermBoard
+      caseBox={<UniversalCaseBox className="max-w-2xl" source="perm-queue" flatFinder />}
+      end={<CaseNextStep question="Where's your own case in this queue?" source="perm-queue-end" className="mt-12 max-w-2xl" />}
       decisions={
         <>
           {/* Every decision, day by day and over the years (once /perm-decision-activity). */}
