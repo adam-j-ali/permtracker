@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { withSocialCard } from "@/lib/socialCard";
 
+import { BoardCaseList } from "@/components/board/BoardCaseList";
 import { PwdBoard } from "@/components/board/pwd/PwdBoard";
-import { FlagCaseBrowser, PWD_PROGRAM } from "@/components/tools/FlagCaseBrowser";
+import { getSocNames } from "@/lib/db/socNames";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { PWD_CASES } from "@/lib/search/presets";
 
 /**
  * The wage request board (/pwd-cases): where DOL is in the PERM wage request line, today's determinations so far,
@@ -15,10 +16,10 @@ import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
  * for PERM (employer, title, filing month) works here, because DOL's case-status endpoint serves these and its serial
  * counter puts PWD filings in the windows the nightly prober already walks.
  *
- * TWO HALVES, ONE SEARCH. The live table (DOL's daily check) holds what the prober has confirmed: status, pending
- * included, wage never. DOL's quarterly disclosure file holds every decided request with the wage DOL set, through the
- * last published quarter. The list merges them, one row per case. It's the board's slot (src/components/board/pwd/
- * PwdBoard.tsx): its search comes first, the board's figures and pictures between it and its pages of requests.
+ * ONE SEARCH (Dec 9 2026). The list is the one case search, preset to PERM wage requests (src/lib/search/presets.ts):
+ * DOL's daily check (status, pending included, wage never) and DOL's quarterly file (every decided request, with the
+ * wage DOL set) as one row per case. It's the board's slot (src/components/board/pwd/PwdBoard.tsx): its box comes
+ * first, the board's figures and pictures between it and its pages of requests.
  */
 
 const TITLE = "PWD Case Search and Status Tracking";
@@ -38,16 +39,23 @@ export const metadata: Metadata = withSocialCard({
 }, "pwd-cases");
 
 // An hour: the board carries today's determinations, and every pass of our check (hourly in the daytime) expires it
-// through /api/revalidate-sweep, so the hour only bounds the night. The lists themselves are fetched by the browser.
+// through /api/revalidate-sweep, so the hour only bounds the night. The list itself is fetched by the browser.
 export const revalidate = 3600;
 
 export default async function PwdCasesPage() {
+  const socNames = await getSocNames("pwd-cases.socNames");
   return (
     <PwdBoard
-      cases={(body, { summary, disclosure }) => (
-        <SearchParamsBoundary>
-          <FlagCaseBrowser summary={summary} disclosure={disclosure} program={PWD_PROGRAM} between={body} />
-        </SearchParamsBoundary>
+      cases={(body, { disclosure }) => (
+        <BoardCaseList
+          preset={PWD_CASES}
+          path="/pwd-cases"
+          noun="wage request"
+          nouns="wage requests"
+          between={body}
+          fileThrough={disclosure?.latestDecision}
+          socNames={socNames}
+        />
       )}
     />
   );

@@ -5,14 +5,16 @@ import { PageBasics } from "@/components/data/PageBasics";
 import { MasterSearch } from "@/components/search/MasterSearch";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { getMeta } from "@/lib/db/cases";
-import { listByKind } from "@/lib/db/entities";
+import { getSocNames } from "@/lib/db/socNames";
 import { getCheckTimes } from "@/lib/db/sweepCoverage";
 import { softFail } from "@/lib/softRead";
+import { searchOn } from "@/lib/search/switch";
 import { checkedLabel } from "@/lib/time";
 import { longDate } from "@convex/lib/months";
 
 /**
- * /case-search as the master search (U1, Dec 2026): "Search every case". Drawn once SEARCH_API is on (page.tsx).
+ * /case-search as the master search (U1, Dec 2026): "Search every case". With SEARCH_API off, the box still opens a
+ * case number and the list's place says the list is paused (MasterSearch `paused`).
  *
  * The page is prerendered: the search itself runs in the browser against /api/search, and everything it shows is in
  * the address. The server reads three small things, each a point read or a cached list: when our checks of DOL's
@@ -21,17 +23,12 @@ import { longDate } from "@convex/lib/months";
  * each sweep (src/app/api/revalidate-sweep/paths.ts), so the first date stays current.
  */
 
-/** How many occupation names the filter carries: the busiest, which is where nearly every case is. */
-const OCCUPATION_NAMES = 300;
-
 export async function MasterSearchPage() {
-  const [checks, meta, occupations] = await Promise.all([
+  const [checks, meta, socNames] = await Promise.all([
     getCheckTimes().catch(softFail("case-search/master.getCheckTimes", null)),
     getMeta().catch(softFail("case-search/master.getMeta", null)),
-    listByKind("occupation", OCCUPATION_NAMES).catch(softFail("case-search/master.listByKind", [])),
+    getSocNames("case-search/master.listByKind"),
   ]);
-  const socNames: Record<string, string> = {};
-  for (const o of occupations) if (o.code) socNames[o.code.slice(0, 7)] ??= o.name;
   const fileThrough = meta?.lastDecisionDate ? longDate(meta.lastDecisionDate) : null;
 
   return (
@@ -45,6 +42,7 @@ export async function MasterSearchPage() {
       {/* The box first, then how fresh it is: on a phone the box, its filters and the sort fill the first screen. */}
       <MasterSearch
         socNames={socNames}
+        paused={!searchOn()}
         afterBox={
         <p className="mt-3 max-w-xl text-sm text-soft">
           {checks?.newest ? (

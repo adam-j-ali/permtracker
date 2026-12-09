@@ -23,7 +23,7 @@ describe("searchOn", () => {
     expect(searchOn()).toBe(true);
   });
 
-  it("is the one switch the route and the decided-case page read", () => {
+  it("is the one switch the route and every page with a list read", () => {
     const route = read("src/app/api/search/route.ts");
     expect(route).toMatch(/if \(!searchOn\(\)\) return NextResponse\.json\(\{ error: "not_found" \}, \{ status: 404 \}\)/);
     expect(route).not.toMatch(/process\.env\.SEARCH_API/);
@@ -34,10 +34,21 @@ describe("searchOn", () => {
     expect(search).not.toMatch(/UnifiedCaseSearch|EarlierCaseSearchPage/);
     expect(read("src/app/api/case-search/route.ts")).toMatch(/status: 410/);
 
-    const decided = read("src/app/(site)/(public)/perm-cases/page.tsx");
-    expect(decided).toMatch(/const master = searchOn\(\);/);
-    expect(decided).toMatch(/<CaseBrowser meta=\{meta\}/);
-    expect(decided).toMatch(/<LiveCaseBrowser/);
-    expect(decided).toMatch(/<MasterSearch defaults=\{DECIDED_PERM\} \/>/);
+    // Dec 9 2026: one engine for every list. Each page draws the one search, and with the switch off it says the list
+    // is paused (MasterSearch `paused`) rather than drawing another engine.
+    for (const page of [
+      "src/app/(site)/(public)/case-search/MasterSearchPage.tsx",
+      "src/app/(site)/(public)/perm-cases/page.tsx",
+      "src/app/(site)/(public)/perm-queue/[month]/page.tsx",
+      "src/components/board/BoardCaseList.tsx",
+    ]) {
+      const src = read(page);
+      expect(src, page).toMatch(/paused=\{!searchOn\(\)\}/);
+      expect(src, page).not.toMatch(/process\.env\.SEARCH_API|CaseBrowser/);
+    }
+    expect(read("src/app/(site)/(public)/perm-cases/page.tsx")).toMatch(/<MasterSearch preset=\{PERM_CASES\}/);
+    for (const board of ["pwd-cases", "lca-cases", "seasonal-cases"]) {
+      expect(read(`src/app/(site)/(public)/${board}/page.tsx`), board).toMatch(/<BoardCaseList\b/);
+    }
   });
 });

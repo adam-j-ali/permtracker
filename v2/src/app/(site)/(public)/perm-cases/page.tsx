@@ -17,14 +17,12 @@ import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { FinePrint } from "@/components/data/FinePrint";
 import { openGraphBase } from "@/lib/openGraphBase";
-import { CaseBrowser, type OccupationOption } from "@/components/tools/CaseBrowser";
-import { LiveCaseBrowser } from "@/components/tools/LiveCaseBrowser";
 import { getLiveRemainderSummary } from "@/lib/db/liveCases";
 import { getMeta, getOlderYears } from "@/lib/db/cases";
 import { mergeOlderYears } from "@/lib/permCasesMeta";
 import { getDailyDecisions } from "@/lib/db/publicData";
 import { DailyDecisionsChart } from "@/components/tools/DailyDecisionsChart";
-import { listByKind } from "@/lib/db/entities";
+import { getSocNames } from "@/lib/db/socNames";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { PageBasics } from "@/components/data/PageBasics";
@@ -32,22 +30,21 @@ import { IndexHeader, IndexLookup, type IndexFigure } from "@/components/data/In
 import { Chapter } from "@/components/entities/Chapter";
 import { ChapterNav, type ChapterItem } from "@/components/entities/Chapters";
 import { withSocialCard } from "@/lib/socialCard";
-import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
 import { formatInt } from "@/lib/format";
 import { filedLastMonth, waitingSplit } from "@/lib/figureVisuals";
 import { SITE_URL } from "@/lib/constants/site";
 import { StepBothSources } from "@/components/community/StepBothSources";
 import { MasterSearch } from "@/components/search/MasterSearch";
 import { searchOn } from "@/lib/search/switch";
-import type { SearchQuery } from "@/lib/search/query";
+import { PERM_CASES } from "@/lib/search/presets";
 
-/**
- * The page's list once the master search is on: decided PERM cases, newest decision first, as a preset of the one
- * search, so every filter, sort, view and comparison there works here, and a reader can take "decided" off to see the
- * cases still waiting. The page's old addresses (?status=certified, ?fy=, ?soc=, ?state=, ?employer=, ?filed=) read
- * as the same search (src/lib/search/address.ts).
+/*
+ * The page's list is the one case search, preset to decided PERM cases, newest decision first (PERM_CASES), so every
+ * filter, sort, view and comparison there works here, and a reader can take "decided" off to see the cases still
+ * waiting. The page's old addresses (?status=certified, ?fy=, ?soc=, ?state=, ?employer=, ?filed=) read as the same
+ * search and stay PERM (src/lib/search/address.ts, presets.ts). With SEARCH_API off the box stays and the list's place
+ * says it's paused.
  */
-const DECIDED_PERM: Partial<SearchQuery> = { programs: ["perm"], groups: ["approved", "denied", "withdrawn"], sort: "decided-desc" };
 
 /** The page's datasets, for its source line and its Dataset node alike. */
 const DATASETS = ["perm-cases"] as const;
@@ -92,9 +89,10 @@ export default async function PermCasesPage() {
   // the first ingest writes a coverage document, and the page says so; a read
   // that FAILS is a different thing and throws, because an outage rendered as
   // an empty state is what let a disabled backend pass every status check.
-  const [current, occupationRows, daily, liveSummary, older] = await Promise.all([
+  const [current, socNames, daily, liveSummary, older] = await Promise.all([
     getMeta(),
-    listByKind("occupation", 60),
+    // The busiest occupations' names, for the search's occupation filter and rows; the codes stand in without them.
+    getSocNames("perm-cases.socNames"),
     getDailyDecisions(),
     // The live half's counts, precomputed nightly. Null before the first
     // build writes the doc, or when it is more than eight days old; the
@@ -109,14 +107,6 @@ export default async function PermCasesPage() {
   const olderFiles = olderYears.length
     ? `DOL's yearly PERM disclosure files, FY${Math.min(...olderYears)} to FY${Math.max(...olderYears)}`
     : null;
-
-  // The dropdown wants the busiest occupations, and `listByKind` already
-  // returns them in rank order. `code` is optional on the entity row because
-  // employers and law firms have none, so an occupation without one cannot be
-  // sliced by and is dropped rather than rendered as a dead option.
-  const occupations: OccupationOption[] = occupationRows.flatMap((row) =>
-    row.code ? [{ code: row.code, name: row.name, total: row.total }] : [],
-  );
 
   const datasetSchema = datasetSchemaFor(SITE_URL, DATASETS, {
     name: "PERM labor certification case decisions",
@@ -159,17 +149,10 @@ export default async function PermCasesPage() {
     // How busy the last complete month was. (The way to every other program is in the box beside these, once.)
     ...(lastMonth ? [{ ...lastMonth, note: "PERM cases in DOL's live service, by the month filed" }] : []),
   ];
-  const master = searchOn();
-  const chapters: ChapterItem[] = master
-    ? [
-        { id: "decided", label: "Decided cases" },
-        { id: "by-day", label: "Decisions by month" },
-      ]
-    : [
-        { id: "decided", label: "Decided cases" },
-        { id: "live", label: "Newer cases, live" },
-        { id: "by-day", label: "Decisions by month" },
-      ];
+  const chapters: ChapterItem[] = [
+    { id: "decided", label: "Decided cases" },
+    { id: "by-day", label: "Decisions by month" },
+  ];
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -198,63 +181,37 @@ export default async function PermCasesPage() {
         <>
           <ChapterNav items={chapters} className="mt-10" />
 
-          {master ? (
-            <Chapter
-              id="decided"
-              title="Decided cases"
-              dek={
-                <>
-                  Newest decision first, from DOL&apos;s files and its live record. Take Decided off to see cases still
-                  waiting, or open{" "}
-                  <Link href="/case-search" className="link">
-                    the search of every case
-                  </Link>{" "}
-                  for every program.
-                </>
-              }
-            >
-              {/* The live list's anchor, which this page's figure and older links point at: the search holds those
-                  cases now, one filter away. */}
-              <span id="live" className="block scroll-mt-24" />
-              <MasterSearch defaults={DECIDED_PERM} />
-            </Chapter>
-          ) : (
-          <SearchParamsBoundary>
-            <Chapter
-              id="decided"
-              title="Decided cases, from DOL's files"
-              dek={
-                <>
-                  Each with its wage, law firm, worksite and the days it took. Cases still waiting aren&apos;t in
-                  these files, however recently they were filed. They&apos;re in the{" "}
-                  <Link href="#live" className="link">
-                    live list
-                  </Link>
-                  .
-                </>
-              }
-            >
-              <FinePrint summary="Source files" className="-mt-2 mb-6">
-                <p>
-                  {[meta.sourceFiles.join(", ") || "DOL PERM disclosure files", olderFiles].filter(Boolean).join(", and ")}
-                  . Counts cover every row in the files,
-                  including the ones off screen. A filtered count covers only that filter.{" "}
-                  <Link href="/methodology" className="link">
-                    How every figure is built
-                  </Link>
-                  .
-                </p>
-              </FinePrint>{" "}
-              <CaseBrowser meta={meta} occupations={occupations} showLookup={false} />
-            </Chapter>
-
-            {/* The live browser carries its own heading and the #live anchor; this
-                is the part's rule. */}
-            <div className="mt-16 border-t-4 border-border pt-8">
-              <LiveCaseBrowser summary={liveSummary} publishedThrough={meta.lastDecisionDate} />
-            </div>
-          </SearchParamsBoundary>
-          )}
+          <Chapter
+            id="decided"
+            title="Decided cases"
+            dek={
+              <>
+                Newest decision first, from DOL&apos;s files and its live record. Take Decided off to see cases still
+                waiting, or open{" "}
+                <Link href="/case-search" className="link">
+                  the search of every case
+                </Link>{" "}
+                for every program.
+              </>
+            }
+          >
+            <FinePrint summary="Source files" className="-mt-2 mb-6">
+              <p>
+                {[meta.sourceFiles.join(", ") || "DOL PERM disclosure files", olderFiles, "DOL's case-status service"]
+                  .filter(Boolean)
+                  .join(", and ")}
+                . Counts cover every case that matches, including the ones off screen.{" "}
+                <Link href="/methodology" className="link">
+                  How every figure is built
+                </Link>
+                .
+              </p>
+            </FinePrint>{" "}
+            {/* The live list's anchor, which this page's figure and older links point at: the search holds those
+                cases now, one filter away. */}
+            <span id="live" className="block scroll-mt-24" />
+            <MasterSearch preset={PERM_CASES} path="/perm-cases" socNames={socNames} paused={!searchOn()} />
+          </Chapter>
 
           {/* First things first: the lists come before this chart. THE CHART STILL SITS OUTSIDE THE SEARCH-PARAMS BOUNDARY, and that is the
               point: it takes server-computed props and reads no search params,

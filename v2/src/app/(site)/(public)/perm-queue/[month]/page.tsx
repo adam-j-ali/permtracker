@@ -39,10 +39,16 @@ import { getProcessingTimesHistory } from "@/lib/db/processingTimes";
 import { analystReviewQueue } from "@convex/lib/dolProcessingTimes";
 import { queueMoveTrend } from "@/lib/dolTrends";
 import { waitingTrend } from "@/lib/homeTrends";
-import { getLiveRemainderSummary, listLiveCases } from "@/lib/db/liveCases";
-import { LIST_PAGE_SIZE } from "@/components/tools/caseListRow";
-import { LiveCaseBrowser } from "@/components/tools/LiveCaseBrowser";
-import { SearchParamsBoundary } from "@/hooks/useUrlSearchParams";
+import { getLiveRemainderSummary } from "@/lib/db/liveCases";
+import { rows } from "@/lib/db/client";
+import { getSocNames } from "@/lib/db/socNames";
+import { MasterSearch } from "@/components/search/MasterSearch";
+import type { ListAnswer } from "@/components/search/searchParts";
+import { caseOf } from "@/lib/search/caseOf";
+import { searchCases } from "@/lib/search/engine";
+import { monthCases, presetQuery } from "@/lib/search/presets";
+import { EMPTY_QUERY, PER_DEFAULT, searchToParams, type SearchQuery } from "@/lib/search/query";
+import { searchOn } from "@/lib/search/switch";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { formatInt } from "@/lib/format";
 import { CaseNextStep } from "@/components/tools/CaseNextStep";
@@ -146,12 +152,25 @@ export async function generateStaticParams(): Promise<{ month: string }[]> {
 }
 
 /**
- * How many of the month's live rows the page draws: the list's own first page (a phone shows ten of them), before
- * pointing at the full list on /perm-cases. A busy month holds ~14,500 filings; the whole set
- * belongs in the paginated browser, not in a prerendered page written whole
- * to the page cache on every regeneration.
+ * The month's first page of cases, read from the case index as the page is built, so its rows are in the page before
+ * its code runs (a phone shows ten of them). A busy month holds ~14,500 filings; the rest belong in the search's pages,
+ * not in a prerendered page written whole to the page cache on every regeneration. Null with the search switched off,
+ * or when the read fails: the list then asks for its own first page.
  */
-const MONTH_LIST_MAX = LIST_PAGE_SIZE;
+async function monthSeed(month: string): Promise<ListAnswer | null> {
+  if (!searchOn()) return null;
+  const query: SearchQuery = { ...presetQuery(EMPTY_QUERY, monthCases(month), true), per: PER_DEFAULT };
+  const answer = await searchCases(query, (sql, args) => rows(sql, args)).catch(softFail("perm-queue/[month]/page.monthSeed", null));
+  if (!answer) return null;
+  return {
+    rows: answer.rows.map(caseOf),
+    total: answer.total,
+    page: answer.page,
+    per: query.per,
+    refused: answer.refused,
+    query: searchToParams(query).toString(),
+  };
+}
 
 export default async function CohortPage({
   params,
@@ -223,13 +242,9 @@ export default async function CohortPage({
   // totals differ on purpose and the copy says which is which.
   const remainder = await getLiveRemainderSummary();
   const liveMonth = remainder?.byMonth.find((m) => m.month === month) ?? null;
-  // The first page of the month's live cases, server-rendered as the
-  // browser's seed: the rows read before hydration and crawlers see them.
-  // Every month lists its cases, however few.
-  const seedPage = liveMonth && liveMonth.total > 0
-    ? await listLiveCases({ kind: "all", month, numItems: MONTH_LIST_MAX })
-    : null;
-  const liveRows = seedPage?.rows ?? [];
+  // The first page of the month's cases, server-rendered as the search's seed: the rows read before hydration and
+  // crawlers see them. Every month lists its cases, however few. The occupation names read the rows as words.
+  const [seed, socNames] = await Promise.all([monthSeed(month), getSocNames("perm-queue/[month]/page.socNames")]);
 
   // The month's busiest employers, linked only where the employer's page exists.
   const topEmployers = detail?.employers
@@ -412,48 +427,29 @@ export default async function CohortPage({
             {formatInt(liveMonth.total)} of the {formatInt(backlog.total)} {label} filings{" "}
             {liveMonth.total === 1 ? "isn't" : "aren't"} in DOL&apos;s published
             files yet: {formatInt(liveMonth.pending)} still waiting, {formatInt(liveMonth.decided)}{" "}
-            decided since the last file. DOL&apos;s case-status service gives the employer,
+            decided since the last file. DOL&apos;s case-status service gives their employer,
             job title and status. Everything else arrives when DOL publishes the
-            case.
+            case. The list holds every {label} filing from both, a published one
+            with its wage, law firm and decision date.
           </p>
         ) : (
           <p className="mt-2 text-base leading-relaxed text-soft">
-            Every {label} filing is in DOL&apos;s published files. The{" "}
-            <Link
-              href="/perm-cases"
-              className="link"
-            >
-              case search
-            </Link>{" "}
-            has them, with the wage, firm and decision date.
+            Every {label} filing is in DOL&apos;s published files, and the list
+            has them with the wage, law firm and decision date.
           </p>
-        )}
-        {liveMonth && liveMonth.total > 0 ? (
-          <div className="mt-5">
-            {/* The browser reads the URL, so it needs a boundary whose
-                fallback is the browser itself (see SearchParamsBoundary). */}
-            <SearchParamsBoundary>
-              <LiveCaseBrowser
-                summary={remainder}
-                publishedThrough={remainder?.publishedThrough ?? null}
-                fixedMonth={month}
-                seed={seedPage}
-              />
-            </SearchParamsBoundary>
-          </div>
-        ) : null}
-        {liveMonth && liveRows.length > 0 ? (
-          <p className="mt-4 text-base leading-relaxed">
-            <Link
-              href={`/perm-cases?filed=${month}#live`}
-              className="link"
-            >
-              All {formatInt(liveMonth.total)} live {label} filings, pending and decided
-            </Link>
-            , newest first. DOL doesn&apos;t decide a month in filing order,
-            so decisions won&apos;t follow this list.
-          </p>
-        ) : null}
+        )}{" "}
+        <MasterSearch
+          preset={monthCases(month)}
+          path={`/perm-queue/${month}`}
+          label={`Search the ${label} filings by case number, employer, law firm or job title`}
+          seed={seed}
+          socNames={socNames}
+          paused={!searchOn()}
+        />{" "}
+        <p className="mt-4 text-base leading-relaxed">
+          DOL doesn&apos;t decide a month in filing order, so decisions won&apos;t
+          follow this list.
+        </p>
       </section>{" "}
 
         </div>
