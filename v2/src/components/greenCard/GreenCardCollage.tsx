@@ -15,21 +15,19 @@ const INK = "#141414";
 const CARD = "border-2 border-[#141414] bg-white text-[#141414] shadow-[5px_5px_0_0_#141414]";
 const MUTED = "text-[#5E5E5E]";
 
-const ROAD_LABELS = ["Wage request", "Recruitment", "PERM", "I-140", "Green card line", "I-485", "Card"] as const;
-
-/** The road as seven squares: done in green with a tick, the sample's own in lime under a "You're here" flag. */
-function Road({ at }: { at: number }): ReactNode {
+/** The road (the sample's own, caseRoadView) as squares: done in green with a tick, the sample's own in lime under a "You're here" flag. */
+function Road({ names, at }: { names: readonly string[]; at: number }): ReactNode {
   return (
     <div className="relative pt-9">
       <span
         className="absolute top-0 -translate-x-1/2 whitespace-nowrap border-2 border-[#141414] bg-[#2ECC40] px-2 py-0.5 text-sm font-bold text-[#141414]"
-        style={{ left: `calc(${(at / (ROAD_LABELS.length - 1)) * 100}% - ${(at / (ROAD_LABELS.length - 1)) * 32 - 16}px)` }}
+        style={{ left: `calc(${(at / (names.length - 1)) * 100}% - ${(at / (names.length - 1)) * 32 - 16}px)` }}
       >
         <FlagIcon weight="fill" className="mr-1 inline size-3.5 align-[-2px]" />
-        {`You're here: ${ROAD_LABELS[at]}`}
+        {`You're here: ${names[at]}`}
       </span>{" "}
       <div className="flex items-center">
-        {ROAD_LABELS.map((name, i) => (
+        {names.map((name, i) => (
           <span key={name} className="flex flex-1 items-center last:flex-none">
             <span
               className={cn(
@@ -41,13 +39,13 @@ function Road({ at }: { at: number }): ReactNode {
             >
               {i < at ? <CheckIcon weight="bold" className="size-4" /> : i + 1}
             </span>
-            {i < ROAD_LABELS.length - 1 ? <span className={cn("h-[3px] flex-1", i < at ? "bg-[#141414]" : "bg-[#141414]/25")} /> : null}
+            {i < names.length - 1 ? <span className={cn("h-[3px] flex-1", i < at ? "bg-[#141414]" : "bg-[#141414]/25")} /> : null}
           </span>
         ))}
       </div>{" "}
       <div className={cn("mt-1.5 flex justify-between text-sm", MUTED)}>
-        <span>{ROAD_LABELS[0]}</span>{" "}
-        <span>{ROAD_LABELS[ROAD_LABELS.length - 1]}</span>
+        <span>{names[0]}</span>{" "}
+        <span>{names[names.length - 1]}</span>
       </div>
     </div>
   );
@@ -59,7 +57,8 @@ function Road({ at }: { at: number }): ReactNode {
  */
 export function GreenCardCollage({ className }: { className?: string }): ReactNode {
   const s = PERM_WAITING;
-  const at = 2;
+  const names = s.road.map((r) => r.name);
+  const at = Math.max(0, s.road.findIndex((r) => r.state === "now"));
   const decided = Number(/^(\d{1,3})%/.exec(s.peers?.line ?? "")?.[1] ?? 61);
   const ahead = s.places?.find((p) => p.key === "perm")?.ahead?.figure ?? "21,380";
   const next = s.next[0];
@@ -68,7 +67,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
     <figure className={cn("m-0", className)}>
       <div
         role="img"
-        aria-label={`A sample case on PERM Tracker. An email says DOL is now deciding April 2026, the case's filing month. Its road shows the wage request and recruitment done and the case at PERM, step 3 of 7. ${s.nowLine ?? ""} Next, the I-140, likely ${next?.window ?? ""}. ${decided}% of PERM cases filed in April 2026 are decided, and ${ahead} cases are ahead of this one.`}
+        aria-label={`A sample case on PERM Tracker. An email says DOL is now deciding April 2026, the case's filing month. Its road shows ${names.slice(0, at).join(" and ").toLowerCase() || "no step"} done and the case at ${names[at]}, step ${at + 1} of ${names.length}. ${s.nowLine ?? ""} Next, the I-140, likely ${next?.window ?? ""}. ${decided}% of PERM cases filed in April 2026 are decided, and ${ahead} cases are ahead of this one.`}
         className="flex flex-col"
       >
         <div aria-hidden="true" className="contents">
@@ -90,7 +89,7 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
               <span className={cn("border border-[#141414]/30 px-1.5 text-sm", MUTED)}>Sample case</span>
             </div>{" "}
             <div className="mt-2">
-              <Road at={at} />
+              <Road names={names} at={at} />
             </div>{" "}
             <p className="mt-5 font-heading text-2xl font-bold leading-tight sm:text-[1.75rem]">{likely}</p>
             {between ? <p className={cn("mt-1 text-base", MUTED)}>{`between ${between}`}</p> : null}
