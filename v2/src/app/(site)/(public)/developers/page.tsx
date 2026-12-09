@@ -26,6 +26,7 @@ import { SpotPicture } from "@/components/ui/spot-picture";
 import { CodeWindow } from "@/components/marketing/CodeWindow";
 import { StageBand } from "@/components/scroll/StageBand";
 import { keepWhole } from "@/components/ui/keep-whole";
+import { OPEN_DATA_CREDIT } from "@/lib/openData";
 
 const TITLE = "PERM Tracker API and MCP Server";
 const DESCRIPTION =
@@ -560,7 +561,7 @@ export default function DevelopersPage() {
           <Link href="/api-terms" className="font-bold link">
             API terms
           </Link>
-          . Credit &ldquo;PERM Tracker (permtracker.app)&rdquo; where you show what it returns, keep your key out of
+          . Credit &ldquo;{OPEN_DATA_CREDIT}&rdquo; where you show what it returns, keep your key out of
           public code, and don&rsquo;t use it to copy the whole compilation. The records come from DOL and the State
           Department. Estimates are ours and say so.
         </p>

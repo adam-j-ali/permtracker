@@ -16,6 +16,7 @@ import { SectionIndex, type LegalSection } from "@/components/legal/SectionIndex
 import { LEGAL_DBA, LEGAL_FORM, POSTAL_ADDRESS } from "@/lib/constants/about";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
+import { OPEN_DATA_CREDIT } from "@/lib/openData";
 
 const DESCRIPTION =
   "The terms for the PERM Tracker API and MCP server: keys, limits, attribution, what you may build and what you may not do with the data.";
@@ -137,7 +138,7 @@ export default function ApiTermsPage() {
             terms.
           </p>{" "}
           <p>
-            Where you show results from the API, you must credit &ldquo;PERM Tracker (permtracker.app)&rdquo; in a
+            Where you show results from the API, you must credit &ldquo;{OPEN_DATA_CREDIT}&rdquo; in a
             way your users can see, with a link to permtracker.app where the medium allows one. Where a result
             includes O*NET text, the credit in section 6 applies as well.
           </p>
