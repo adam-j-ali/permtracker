@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { SITEMAP_PAGES } from "@/lib/pageRecord";
+
 /**
  * The sitemap never advertises a page that tells Google not to index it.
  *
@@ -54,10 +56,14 @@ function staticPages(dir: string, route: string[] = []): Array<{ route: string; 
 const pages = staticPages(PUBLIC);
 const buildSrc = readFileSync(BUILD, "utf8");
 
-/** The routes the static half of `pagesEntries` hardcodes, as `${base}/x` literals. */
-const listed = new Set(
-  [...buildSrc.matchAll(/\$\{base\}(\/[A-Za-z0-9\-/]*)`/g)].map((m) => m[1]),
-);
+/**
+ * The routes the static half of `pagesEntries` lists: the record's sitemap pages (src/lib/pageRecord.ts), and any
+ * `${base}/x` literal the builder writes itself.
+ */
+const listed = new Set([
+  ...SITEMAP_PAGES.map((p) => p.path),
+  ...[...buildSrc.matchAll(/\$\{base\}(\/[A-Za-z0-9\-/]*)`/g)].map((m) => m[1]),
+]);
 
 const noindexed = pages.filter((p) => unconditionalNoindex(readFileSync(p.file, "utf8")));
 

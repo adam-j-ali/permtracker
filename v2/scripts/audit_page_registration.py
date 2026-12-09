@@ -7,7 +7,8 @@ a page and its registration live in different files, so adding the page is one
 edit and registering it is three more that nobody makes.
 
 Checks, per public route:
-  1. it appears in `src/lib/sitemap/build.ts`'s `statics` array (SITEMAP_EXEMPT says why one isn't)
+  1. the sitemap lists it: a `sitemap` number on its entry in `src/lib/pageRecord.ts`, the record the sitemap's
+     fixed pages come from (SITEMAP_EXEMPT says why one isn't)
   2. a page that reads data is reached by an entry of the data menu in `src/lib/siteMap.ts`
 Canonicals are checked on the rendered page by audit_all_pages.py.
 
@@ -40,8 +41,11 @@ def routes() -> list[tuple[str, Path]]:
     return out
 
 def main() -> int:
-    sm = (ROOT / "src/lib/sitemap/build.ts").read_text()
-    listed = set(re.findall(r'\$\{base\}(/[\w\-/]*)`', sm))
+    # Each record entry is written `path: "/x",` with `sitemap: N,` on the next line when the sitemap lists it
+    # (src/lib/__tests__/pageRecord.test.ts holds that shape); a `${base}/x` literal the builder writes itself counts too.
+    record = (ROOT / "src/lib/pageRecord.ts").read_text()
+    listed = set(re.findall(r'^ +path: "(/[\w\-/]*)",\n +sitemap: \d+,$', record, re.M))
+    listed |= set(re.findall(r'\$\{base\}(/[\w\-/]*)`', (ROOT / "src/lib/sitemap/build.ts").read_text()))
     listed.add("/")
 
     # The rail map replaced DataNav on 2026-08-30: pages no longer pass an

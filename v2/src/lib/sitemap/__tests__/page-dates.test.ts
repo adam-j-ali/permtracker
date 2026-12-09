@@ -2,6 +2,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { SITEMAP_PAGES } from "@/lib/pageRecord";
+
 import PAGE_DATES from "../page-dates.json";
 
 // The sitemap's lastmod for each page comes from page-dates.json, which
@@ -25,11 +27,13 @@ function routes(dir: string, out: Set<string> = new Set()): Set<string> {
 }
 
 describe("sitemap page dates", () => {
-  // Each static page is dated through `at("/route")` (pageDate), the same
-  // function its "Updated" line reads.
-  const asked = [...build.matchAll(/\bat\("([^"]+)"\)/g)].map((m) => m[1]!);
+  // Each page is dated through `at(route)` (pageDate), the same function its
+  // "Updated" line reads: every fixed page in the record by its own address,
+  // and each family by the template named in the builder.
+  const asked = [...SITEMAP_PAGES.map((p) => p.path), ...[...build.matchAll(/\bat\("([^"]+)"\)/g)].map((m) => m[1]!)];
 
   it("reads a date for a plausible number of pages", () => {
+    expect(build).toContain("lastModified: at(p.path),");
     expect(asked.length).toBeGreaterThan(70);
   });
 

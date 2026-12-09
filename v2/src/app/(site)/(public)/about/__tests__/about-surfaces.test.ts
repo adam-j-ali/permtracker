@@ -12,6 +12,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ABOUT_ONE_LINER, PEOPLE } from "@/lib/constants/about";
+import { PAGE_RECORD } from "@/lib/pageRecord";
 import { LEARN_PAGES } from "@/lib/siteMap";
 import { getOrganizationSchema } from "@/lib/structuredData";
 
@@ -92,7 +93,7 @@ describe("the About surfaces", () => {
     const page = read("src/app/(site)/(public)/about/page.tsx");
     expect(page).not.toMatch(/waited on (her|his|my) own/i);
     expect(page).toMatch(/is an immigration attorney\./);
-    for (const rel of ["src/app/(site)/(public)/about/page.tsx", "src/app/llms.txt/route.ts", "src/lib/pageCards.ts", "src/components/home/AboutSection.tsx"]) {
+    for (const rel of ["src/app/(site)/(public)/about/page.tsx", "src/app/llms.txt/route.ts", "src/lib/pageRecord.ts", "src/lib/pageCards.ts", "src/components/home/AboutSection.tsx"]) {
       expect(read(rel), rel).not.toMatch(/files these cases/i);
     }
     for (const rel of [
@@ -101,6 +102,7 @@ describe("the About surfaces", () => {
       "src/lib/constants/about.ts",
       "src/lib/constants/externalLinks.ts",
       "src/app/llms.txt/route.ts",
+      "src/lib/pageRecord.ts",
       "src/lib/pageCards.ts",
     ]) {
       // The X handle is allowed (kept linked on the owner's decision); the
@@ -112,8 +114,10 @@ describe("the About surfaces", () => {
   it("is reachable: Learn menu, homepage block, sitemap and llms.txt all name /about", () => {
     expect(LEARN_PAGES.some((l) => l.href === "/about")).toBe(true);
     expect(read("src/components/home/AboutSection.tsx")).toContain('href="/about"');
-    expect(read("src/lib/sitemap/build.ts")).toContain("${base}/about");
-    expect(read("src/app/llms.txt/route.ts")).toContain("/about)");
+    // The sitemap and llms.txt both list the pages in the record (src/lib/pageRecord.ts).
+    const about = PAGE_RECORD.find((p) => p.path === "/about");
+    expect(about?.sitemap).toBeTypeOf("number");
+    expect(about?.llms).toBe("product");
     expect(read("src/app/(site)/(public)/page.tsx")).toMatch(/<AboutSection\b/);
   });
 

@@ -41,6 +41,7 @@ import type { BulletinMonth } from "@/lib/perm";
 import { SITE_URL } from "@/lib/constants/site";
 import { bulletinMonthDate, employerOwnDate, pageDate, type DateSources } from "@/lib/pageDates";
 import { h1bAsOf as summaryAsOf } from "@/lib/h1bRanks";
+import { SITEMAP_PAGES } from "@/lib/pageRecord";
 import { pickAuditPaths, splitPages, type AuditFamily } from "@/lib/sitemap/audit";
 import { FORM_PAGES } from "@/lib/uscisForms";
 import { USCIS_OFFICES } from "@/lib/uscisOffices";
@@ -336,227 +337,99 @@ export async function pagesEntries(): Promise<Entry[]> {
     bulletin: await bulletinDay().catch(softFail("sitemap.bulletinDay", null)),
   };
   const at = (route: string) => pageDate(route, sources);
-  const statics: Entry[] = [
-    // `${base}/` with the slash: it is the form Google inspects and the
-    // form the canonical declares; without it the homepage inspection reads
-    // "no referring sitemaps".
-    { url: `${base}/`, lastModified: at("/"), images: [`${base}/og/home.jpg`] },
-    { url: `${base}/blog`, lastModified: at("/blog"), images: [`${base}/og/blog.jpg`] },
-    { url: `${base}/guides`, lastModified: at("/guides"), images: [`${base}/og/guides.jpg`] },
-    { url: `${base}/changelog`, lastModified: at("/changelog"), images: [`${base}/og/changelog.jpg`] },
-    { url: `${base}/faq`, lastModified: at("/faq"), images: [`${base}/og/faq.jpg`] },
-    { url: `${base}/for-attorneys`, lastModified: at("/for-attorneys"), images: [`${base}/og/for-attorneys.jpg`] },
-    { url: `${base}/for-employers`, lastModified: at("/for-employers"), images: [`${base}/og/for-employers.jpg`] },
-    { url: `${base}/email-preferences`, lastModified: at("/email-preferences"), images: [`${base}/og/email-preferences.jpg`] },
-    { url: `${base}/tools/green-card-timeline`, lastModified: at("/tools/green-card-timeline"), images: [`${base}/og/green-card-timeline.jpg`] },
-    { url: `${base}/tools/perm-timeline-calculator`, lastModified: at("/tools/perm-timeline-calculator"), images: [`${base}/og/perm-timeline-calculator.jpg`] },
-    { url: `${base}/tools/pwd-calculator`, lastModified: at("/tools/pwd-calculator"), images: [`${base}/og/pwd-calculator.jpg`] },
-    { url: `${base}/tools/i140-calculator`, lastModified: at("/tools/i140-calculator"), images: [`${base}/og/i140-calculator.jpg`] },
-    { url: `${base}/tools/i485-queue-position`, lastModified: at("/tools/i485-queue-position"), images: [`${base}/og/i485-queue-position.jpg`] },
-    { url: `${base}/tools/green-card-line`, lastModified: at("/tools/green-card-line"), images: [`${base}/og/green-card-line.jpg`] },
-    { url: `${base}/tools/eb2-vs-eb3`, lastModified: at("/tools/eb2-vs-eb3"), images: [`${base}/og/eb2-vs-eb3.jpg`] },
-    { url: `${base}/tools/which-green-card`, lastModified: at("/tools/which-green-card"), images: [`${base}/og/which-green-card.jpg`] },
-    { url: `${base}/self-petition`, lastModified: at("/self-petition"), images: [`${base}/og/self-petition.jpg`] },
-    // Their own social cards are still to be drawn (scripts/page-cards.json has their entries); each image joins with its card.
-    { url: `${base}/o1-visa-processing-time`, lastModified: at("/o1-visa-processing-time") },
-    { url: `${base}/niw-processing-time`, lastModified: at("/niw-processing-time") },
-    { url: `${base}/h1b-lottery-odds`, lastModified: at("/h1b-lottery-odds"), images: [`${base}/og/h1b-lottery-odds.jpg`] },
-    { url: `${base}/nvc-waiting-list`, lastModified: at("/nvc-waiting-list"), images: [`${base}/og/nvc-waiting-list.jpg`] },
-    { url: `${base}/visa-issuances`, lastModified: at("/visa-issuances"), images: [`${base}/og/visa-issuances.jpg`] },
-    { url: `${base}/consular-posts`, lastModified: at("/consular-posts"), images: [`${base}/og/consular-posts.jpg`] },
-    // A page per consulate State's tables name, from the same read the index makes.
-    ...consularPosts.map((p) => ({ url: `${base}/consular-posts/${p.slug}`, lastModified: at("/consular-posts/[post]") })),
-    ...courtSlugs.map((c) => ({ url: `${base}/immigration-courts/${c}`, lastModified: at("/immigration-courts/[court]") })),
-    ...judgeSlugs.map((j) => ({ url: `${base}/immigration-judges/${j}`, lastModified: at("/immigration-judges/[judge]") })),
-    ...sampleBlocks.map((b) => ({ url: `${base}/uscis-receipt-blocks/${b}`, lastModified: at("/uscis-receipt-blocks/[block]") })),
-    { url: `${base}/visa-wait-times`, lastModified: at("/visa-wait-times"), images: [`${base}/og/visa-wait-times.jpg`] },
-    // Its social card is still to be drawn; the image joins this entry with it.
-    { url: `${base}/visa-refusals`, lastModified: at("/visa-refusals") },
-    { url: `${base}/perm-cities`, lastModified: at("/perm-cities"), images: [`${base}/og/perm-cities.jpg`] },
-    { url: `${base}/perm-industries`, lastModified: at("/perm-industries"), images: [`${base}/og/perm-industries.jpg`] },
-    { url: `${base}/perm-countries`, lastModified: at("/perm-countries"), images: [`${base}/og/perm-countries.jpg`] },
-    { url: `${base}/green-card-timelines`, lastModified: at("/green-card-timelines"), images: [`${base}/og/green-card-timelines.jpg`] },
-    { url: `${base}/tools/i140-trends`, lastModified: at("/tools/i140-trends"), images: [`${base}/og/i140-trends.jpg`] },
-    { url: `${base}/uscis-processing-times`, lastModified: at("/uscis-processing-times"), images: [`${base}/og/uscis-processing-times.jpg`] },
+  // The families of pages read above, each listed right after the fixed page it follows. The fixed pages, their order
+  // and their cards are the record's (src/lib/pageRecord.ts).
+  const after: Record<string, Entry[]> = {
+    // A page per consulate State's tables name, from the same read the index makes; then each immigration court, each
+    // judge and each receipt block, from the reads their pages make.
+    "/consular-posts": [
+      ...consularPosts.map((p) => ({ url: `${base}/consular-posts/${p.slug}`, lastModified: at("/consular-posts/[post]") })),
+      ...courtSlugs.map((c) => ({ url: `${base}/immigration-courts/${c}`, lastModified: at("/immigration-courts/[court]") })),
+      ...judgeSlugs.map((j) => ({ url: `${base}/immigration-judges/${j}`, lastModified: at("/immigration-judges/[judge]") })),
+      ...sampleBlocks.map((b) => ({ url: `${base}/uscis-receipt-blocks/${b}`, lastModified: at("/uscis-receipt-blocks/[block]") })),
+    ],
     // One page per form, a fixed list (`FORM_PAGES`), each dated by the template.
-    ...FORM_PAGES.map((f) => ({
+    "/uscis-processing-times": FORM_PAGES.map((f) => ({
       url: `${base}/uscis-processing-times/${f.slug}`,
       lastModified: at("/uscis-processing-times/[form]"),
     })),
-    { url: `${base}/i485-by-field-office`, lastModified: at("/i485-by-field-office"), images: [`${base}/og/i485-by-field-office.jpg`] },
     // One page per USCIS office, a fixed list (`USCIS_OFFICES`), each dated by the template.
-    ...USCIS_OFFICES.map((o) => ({
+    "/i485-by-field-office": USCIS_OFFICES.map((o) => ({
       url: `${base}/i485-by-field-office/${o.slug}`,
       lastModified: at("/i485-by-field-office/[office]"),
     })),
-    { url: `${base}/i140-awaiting-visa`, lastModified: at("/i140-awaiting-visa"), images: [`${base}/og/i140-awaiting-visa.jpg`] },
-    // No card of its own yet, so no image entry: the sitemap names a card only once its file exists.
-    { url: `${base}/uscis-rfe-rates`, lastModified: at("/uscis-rfe-rates") },
-    // Gated on MIRROR_COMPLETE together with the page's own robots directive
-    // and its provisional notice: a page carrying provisional counts must not
-    // be listed for search, and one that is listed must not still be calling
-    // itself provisional.
-    ...(MIRROR_COMPLETE
-      ? [{ url: `${base}/perm-queue`, lastModified: at("/perm-queue"), images: [`${base}/og/perm-queue.jpg`] }]
-      : []),
-    // The month pages share the hub's gate: the route noindexes them on the
-    // same constant, and a sitemap must never advertise a page that asks not
-    // to be indexed.
-    ...(MIRROR_COMPLETE
-      ? queueMonths.map((m) => ({
-          url: `${base}/perm-queue/${m}`,
-          lastModified: at("/perm-queue/[month]"),
-        }))
-      : []),
-    { url: `${base}/tools/priority-date-calculator`, lastModified: at("/tools/priority-date-calculator"), images: [`${base}/og/priority-date-calculator.jpg`] },
-    { url: `${base}/tools/perm-deadline-calculator`, lastModified: at("/tools/perm-deadline-calculator"), images: [`${base}/og/perm-deadline-calculator.jpg`] },
-    { url: `${base}/calculators`, lastModified: at("/calculators"), images: [`${base}/og/calculators.jpg`] },
-    { url: `${base}/methodology`, lastModified: at("/methodology"), images: [`${base}/og/methodology.jpg`] },
-    { url: `${base}/editorial-standards`, lastModified: at("/editorial-standards"), images: [`${base}/og/editorial-standards.jpg`] },
-    { url: `${base}/about`, lastModified: at("/about"), images: [`${base}/og/about.jpg`] },
-    { url: `${base}/press`, lastModified: at("/press"), images: [`${base}/og/press.jpg`] },
-    { url: `${base}/reviews`, lastModified: at("/reviews"), images: [`${base}/og/reviews.jpg`] },
-    { url: `${base}/compare`, lastModified: at("/compare"), images: [`${base}/og/compare.jpg`] },
-    { url: `${base}/visa-bulletin`, lastModified: at("/visa-bulletin"), images: [`${base}/og/visa-bulletin.jpg`] },
+    // The month pages share the hub's gate (below): the route noindexes them on the same constant, and a sitemap must
+    // never advertise a page that asks not to be indexed.
+    "/perm-queue": queueMonths.map((m) => ({
+      url: `${base}/perm-queue/${m}`,
+      lastModified: at("/perm-queue/[month]"),
+    })),
     // One page per archived bulletin. An older month's table is that month's
     // bulletin and nothing else, so its lastmod is the bulletin's own month;
     // the newest one carries the day this site first held it, because its
     // "since" column moves with the next parse. Never the clock.
-    ...bulletinMonths.map((m, i) => ({
+    "/visa-bulletin": bulletinMonths.map((m, i) => ({
       url: `${base}/visa-bulletin/${m}`,
       lastModified: bulletinMonthDate(i === bulletinMonths.length - 1, sources),
     })),
     // The hub is a static page and always listed; its line pages only when
     // the archive holds the line (the route 404s otherwise).
-    { url: `${base}/visa-bulletin/categories`, lastModified: at("/visa-bulletin/categories"), images: [`${base}/og/visa-bulletin-categories.jpg`] },
-    ...bulletinLines.map((slug) => ({
+    "/visa-bulletin/categories": bulletinLines.map((slug) => ({
       url: `${base}/visa-bulletin/categories/${slug}`,
       lastModified: at("/visa-bulletin/categories/[line]"),
     })),
-    { url: `${base}/perm-by-state`, lastModified: at("/perm-by-state"), images: [`${base}/og/perm-by-state.jpg`] },
-    { url: `${base}/perm-wages`, lastModified: at("/perm-wages"), images: [`${base}/og/perm-wages.jpg`] },
-    { url: `${base}/lca-wages`, lastModified: at("/lca-wages"), images: [`${base}/og/lca-wages.jpg`] },
-    { url: `${base}/h1b-employers`, lastModified: at("/h1b-employers"), images: [`${base}/og/h1b-employers.jpg`] },
-    ...h1bStates.map((code) => ({
+    "/h1b-employers": h1bStates.map((code) => ({
       url: `${base}/h1b-employers/${stateSlug(code)}`,
       lastModified: at("/h1b-employers/[state]"),
     })),
-    { url: `${base}/law-firm-rankings`, lastModified: at("/law-firm-rankings"), images: [`${base}/og/law-firm-rankings.jpg`] },
-    { url: `${base}/perm-case-alerts`, lastModified: at("/perm-case-alerts"), images: [`${base}/og/perm-case-alerts.jpg`] },
-    { url: `${base}/h1b-cap-exempt-employers`, lastModified: at("/h1b-cap-exempt-employers"), images: [`${base}/og/h1b-cap-exempt-employers.jpg`] },
-    ...firmStates.map((code) => ({
+    // The law firm ranking state pages.
+    "/h1b-cap-exempt-employers": firmStates.map((code) => ({
       url: `${base}/law-firm-rankings/${stateSlug(code)}`,
       lastModified: at("/law-firm-rankings/[state]"),
     })),
-    { url: `${base}/tools/compare-my-offer`, lastModified: at("/tools/compare-my-offer"), images: [`${base}/og/compare-my-offer.jpg`] },
-    { url: `${base}/tools/rfi-deadline`, lastModified: at("/tools/rfi-deadline"), images: [`${base}/og/rfi-deadline.jpg`] },
-    { url: `${base}/tools/pwd-validity`, lastModified: at("/tools/pwd-validity"), images: [`${base}/og/pwd-validity.jpg`] },
-    { url: `${base}/tools/h1b-six-year-limit`, lastModified: at("/tools/h1b-six-year-limit"), images: [`${base}/og/h1b-six-year-limit.jpg`] },
-    { url: `${base}/wage-violations`, lastModified: at("/wage-violations"), images: [`${base}/og/wage-violations.jpg`] },
-    { url: `${base}/tools/cap-gap-calculator`, lastModified: at("/tools/cap-gap-calculator"), images: [`${base}/og/cap-gap-calculator.jpg`] },
-    { url: `${base}/tools/rfe-response-deadline`, lastModified: at("/tools/rfe-response-deadline"), images: [`${base}/og/rfe-response-deadline.jpg`] },
-    { url: `${base}/tools/asylum-clock`, lastModified: at("/tools/asylum-clock"), images: [`${base}/og/asylum-clock.jpg`] },
-    { url: `${base}/tools/i751-filing-window`, lastModified: at("/tools/i751-filing-window"), images: [`${base}/og/i751-filing-window.jpg`] },
-    { url: `${base}/tools/n400-early-filing`, lastModified: at("/tools/n400-early-filing"), images: [`${base}/og/n400-early-filing.jpg`] },
-    { url: `${base}/tools/cspa-age-calculator`, lastModified: at("/tools/cspa-age-calculator"), images: [`${base}/og/cspa-age-calculator.jpg`] },
-    { url: `${base}/tools/job-change-check`, lastModified: at("/tools/job-change-check"), images: [`${base}/og/job-change-check.jpg`] },
-    { url: `${base}/tools/priority-date-retention`, lastModified: at("/tools/priority-date-retention"), images: [`${base}/og/priority-date-retention.jpg`] },
-    { url: `${base}/tools/green-card-fees`, lastModified: at("/tools/green-card-fees"), images: [`${base}/og/green-card-fees.jpg`] },
-    { url: `${base}/tools/wage-levels`, lastModified: at("/tools/wage-levels"), images: [`${base}/og/wage-levels.jpg`] },
-    { url: `${base}/soc-codes`, lastModified: at("/soc-codes"), images: [`${base}/og/soc-codes.jpg`] },
-    { url: `${base}/bright-outlook-jobs`, lastModified: at("/bright-outlook-jobs"), images: [`${base}/og/bright-outlook-jobs.jpg`] },
     // A page for each job title with 50+ filings (scripts/build_soc_titles.py), dated by the template.
-    ...socTitleSlugs.map((slug) => ({
+    "/bright-outlook-jobs": socTitleSlugs.map((slug) => ({
       url: `${base}/soc-codes/${slug}`,
       lastModified: at("/soc-codes/[title]"),
     })),
-    // Their A to Z: the index, and each letter a title begins with (an empty letter is noindex).
-    { url: `${base}/soc-codes/browse`, lastModified: at("/soc-codes/browse") },
-    ...socTitleLetters.map((b) => ({
+    // Their A to Z: each letter a title begins with (an empty letter is noindex).
+    "/soc-codes/browse": socTitleLetters.map((b) => ({
       url: `${base}${browseHref(SOC_TITLES_BASE, b)}`,
       lastModified: at("/soc-codes/browse/[letter]"),
     })),
-    // No card of their own yet, so no image entry.
-    { url: `${base}/tools/h1b-lottery-odds-calculator`, lastModified: at("/tools/h1b-lottery-odds-calculator") },
-    { url: `${base}/opt-employers`, lastModified: at("/opt-employers") },
-    { url: `${base}/sponsor-finder`, lastModified: at("/sponsor-finder") },
-    { url: `${base}/tools/ead-extension`, lastModified: at("/tools/ead-extension") },
-    { url: `${base}/tools/uscis-case-inquiry`, lastModified: at("/tools/uscis-case-inquiry"), images: [`${base}/og/uscis-case-inquiry.jpg`] },
-    { url: `${base}/lca-wage-sources`, lastModified: at("/lca-wage-sources") },
-    { url: `${base}/perm-recruitment`, lastModified: at("/perm-recruitment") },
-    { url: `${base}/perm-layoff-disclosures`, lastModified: at("/perm-layoff-disclosures"), images: [`${base}/og/perm-layoff-disclosures.jpg`] },
-    { url: `${base}/perm-by-the-numbers`, lastModified: at("/perm-by-the-numbers"), images: [`${base}/og/perm-by-the-numbers.jpg`] },
-    { url: `${base}/today`, lastModified: at("/today"), images: [`${base}/og/today.jpg`] },
-    { url: `${base}/after-perm`, lastModified: at("/after-perm"), images: [`${base}/og/after-perm.jpg`] },
-    // `/perm-employers/compare` IS DELIBERATELY ABSENT. The page sets
-    // `robots: { index: false }` - it is a tool that renders whatever two
-    // slugs the query names, so there is nothing stable to index - and
-    // listing it here would be a sitemap telling Google to index a page that
-    // tells Google not to, which SEO audits report as an error. robots.txt
-    // disallows `/perm-employers/compare?`, and the bare path must not be
-    // advertised either. `sitemap-excludes-noindex.test.ts` keeps the class
-    // shut.
-    { url: `${base}/policy-changes`, lastModified: at("/policy-changes"), images: [`${base}/og/policy-changes.jpg`] },
-    { url: `${base}/debarments`, lastModified: at("/debarments"), images: [`${base}/og/debarments.jpg`] },
-    { url: `${base}/debarments/settlements`, lastModified: at("/debarments/settlements"), images: [`${base}/og/settlements.jpg`] },
-    { url: `${base}/perm-case-statuses`, lastModified: at("/perm-case-statuses"), images: [`${base}/og/perm-case-statuses.jpg`] },
-    { url: `${base}/uscis-case-statuses`, lastModified: at("/uscis-case-statuses"), images: [`${base}/og/uscis-case-statuses.jpg`] },
-    { url: `${base}/glossary`, lastModified: at("/glossary"), images: [`${base}/og/glossary.jpg`] },
-    { url: `${base}/estimate-scorecard`, lastModified: at("/estimate-scorecard"), images: [`${base}/og/estimate-scorecard.jpg`] },
-    { url: `${base}/badges`, lastModified: at("/badges"), images: [`${base}/og/badges.jpg`] },
-    { url: `${base}/open-data`, lastModified: at("/open-data"), images: [`${base}/og/open-data.jpg`] },
-    { url: `${base}/developers`, lastModified: at("/developers"), images: [`${base}/og/developers.jpg`] },
-    { url: `${base}/app`, lastModified: at("/app"), images: [`${base}/og/app.jpg`] },
-    { url: `${base}/extension`, lastModified: at("/extension") },
-    { url: `${base}/api-terms`, lastModified: at("/api-terms"), images: [`${base}/og/api-terms.jpg`] },
-    { url: `${base}/layoffs`, lastModified: at("/layoffs"), images: [`${base}/og/layoffs.jpg`] },
-    { url: `${base}/visa-bulletin/family`, lastModified: at("/visa-bulletin/family"), images: [`${base}/og/visa-bulletin-family.jpg`] },
-    { url: `${base}/perm-employers`, lastModified: at("/perm-employers"), images: [`${base}/og/perm-employers.jpg`] },
-    { url: `${base}/perm-attorneys`, lastModified: at("/perm-attorneys"), images: [`${base}/og/perm-attorneys.jpg`] },
-    // The A-Z index pages. Written literally rather than generated from
-    // BROWSE_KINDS because `scripts/audit_page_registration.py` matches a
-    // template literal here against every static route in the app tree, and a
-    // generated entry is invisible to it. Their letter children ARE generated,
-    // below, since those are dynamic segments the gate skips anyway.
-    { url: `${base}/perm-employers/browse`, lastModified: at("/perm-employers/browse"), images: [`${base}/og/perm-employers-browse.jpg`] },
-    { url: `${base}/perm-attorneys/browse`, lastModified: at("/perm-attorneys/browse"), images: [`${base}/og/perm-attorneys-browse.jpg`] },
-    { url: `${base}/perm-wages/browse`, lastModified: at("/perm-wages/browse"), images: [`${base}/og/perm-wages-browse.jpg`] },
-    { url: `${base}/perm-cases`, lastModified: at("/perm-cases"), images: [`${base}/og/perm-cases.jpg`] },
-    { url: `${base}/pwd-cases`, lastModified: at("/pwd-cases"), images: [`${base}/og/pwd-cases.jpg`] },
-    { url: `${base}/lca-cases`, lastModified: at("/lca-cases"), images: [`${base}/og/lca-cases.jpg`] },
-    // No card image yet: the page's own card is made from a capture after it ships.
-    { url: `${base}/seasonal-cases`, lastModified: at("/seasonal-cases"), images: [`${base}/og/seasonal-cases.jpg`] },
-    { url: `${base}/case-search`, lastModified: at("/case-search"), images: [`${base}/og/case-search.jpg`] },
-    // The bare path only. A `?case=` result sets robots:{index:false} and
-    // canonicalises back here, so advertising one would contradict the page's
-    // own directive and open ~412,000 URLs of crawl space.
-    { url: `${base}/perm-case-status`, lastModified: at("/perm-case-status"), images: [`${base}/og/perm-case-status.jpg`] },
-    { url: `${base}/uscis-receipt-blocks`, lastModified: at("/uscis-receipt-blocks") },
-    { url: `${base}/uscis-decisions`, lastModified: at("/uscis-decisions"), images: [`${base}/og/uscis-decisions.jpg`] },
-    { url: `${base}/immigration-courts`, lastModified: at("/immigration-courts"), images: [`${base}/og/immigration-courts.jpg`] },
-    { url: `${base}/immigration-judges`, lastModified: at("/immigration-judges"), images: [`${base}/og/immigration-judges.jpg`] },
-    { url: `${base}/uscis-case-status`, lastModified: at("/uscis-case-status"), images: [`${base}/og/uscis-case-status.jpg`] },
-    { url: `${base}/uscis-account-reader`, lastModified: at("/uscis-account-reader"), images: [`${base}/og/uscis-account-reader.jpg`] },
-    { url: `${base}/perm-denial-risk`, lastModified: at("/perm-denial-risk"), images: [`${base}/og/perm-denial-risk.jpg`] },
-    { url: `${base}/perm-rfi-audit`, lastModified: at("/perm-rfi-audit"), images: [`${base}/og/perm-rfi-audit.jpg`] },
-    { url: `${base}/perm-employers/under-review`, lastModified: at("/perm-employers/under-review"), images: [`${base}/og/perm-employers-under-review.jpg`] },
     // One page per review stage. Listed from `reviewStages()`, the same
     // function the route's `generateStaticParams` reads, so the sitemap and
     // the router cannot come to disagree about which of these exist - a
     // sitemap advertising a URL that 404s is a crawl error we published
     // ourselves. The queue group is absent from that list on purpose:
     // ANALYST REVIEW is /perm-queue's subject, not a page here.
-    ...reviewStages().map((s) => ({
+    "/perm-employers/under-review": reviewStages().map((s) => ({
       url: `${base}/perm-rfi-audit/${s.slug}`,
       lastModified: at("/perm-rfi-audit/[stage]"),
     })),
-    { url: `${base}/perm-decision-activity`, lastModified: at("/perm-decision-activity"), images: [`${base}/og/perm-decision-activity.jpg`] },
-    { url: `${base}/contact`, lastModified: at("/contact"), images: [`${base}/og/contact.jpg`] },
-    { url: `${base}/terms`, lastModified: at("/terms"), images: [`${base}/og/terms.jpg`] },
-    { url: `${base}/privacy`, lastModified: at("/privacy"), images: [`${base}/og/privacy.jpg`] },
-    { url: `${base}/security`, lastModified: at("/security"), images: [`${base}/og/security.jpg`] },
-    { url: `${base}/accessibility`, lastModified: at("/accessibility"), images: [`${base}/og/accessibility.jpg`] },
-  ];
+  };
+  const fixed = SITEMAP_PAGES.flatMap((p) => {
+    // Gated on MIRROR_COMPLETE together with the page's own robots directive
+    // and its provisional notice: a page carrying provisional counts must not
+    // be listed for search, and one that is listed must not still be calling
+    // itself provisional. Its month pages go with it.
+    if (p.path === "/perm-queue" && !MIRROR_COMPLETE) return [];
+    // The homepage is `${base}/`, with the slash: it is the form Google inspects
+    // and the form the canonical declares; without it the homepage inspection
+    // reads "no referring sitemaps".
+    const page: Entry = {
+      url: `${base}${p.path}`,
+      lastModified: at(p.path),
+      ...(p.card ? { images: [`${base}/og/${p.card}.jpg`] } : {}),
+    };
+    return [page, ...(after[p.path] ?? [])];
+  });
+  // A family whose page has left the record still goes out, at the end, and says so: a family dropped in silence is
+  // thousands of addresses search engines stop hearing about.
+  const placed = new Set(SITEMAP_PAGES.map((p) => p.path));
+  const orphans = Object.keys(after).filter((path) => !placed.has(path));
+  for (const path of orphans) captureError(new Error(`Sitemap: no page ${path} in the record for its family to follow`));
+  const statics: Entry[] = [...fixed, ...orphans.flatMap((path) => after[path] ?? [])];
 
   // Each article's own header picture rides with it, as each static page's
   // card does: every one is its own and credited (article-pictures.test.ts).
