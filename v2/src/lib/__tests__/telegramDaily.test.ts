@@ -87,6 +87,24 @@ describe("the day message's parts", () => {
     expect(byPart.lca).toBeUndefined();
   });
 
+  it("names the newest whole day for a part read once a day, and says when today's come (Dec 8 2026)", () => {
+    // DOL's LCA and H-2 decisions are checked once, before 7 AM, so they count to the DOL day before; the sample's
+    // USCIS decisions load overnight. At 8 PM each said "none today", which read as a day with nothing.
+    const parts = composeDailyParts({ ...inputs, lcaDay: "2026-12-06", seasonalDay: "2026-12-06", uscisDay: "2026-12-06" });
+    const byPart = Object.fromEntries(parts.map((p) => [p.part, p]));
+    expect(byPart.lca!.lines[0]).toBe("Sunday, December 6: 1,242 applications decided: 1,200 certified, 30 denied, 12 withdrawn.");
+    expect(byPart.lca!.lines.at(-1)).toBe("Checked once a day, early in the morning, so today's come tomorrow.");
+    expect(byPart.lca!.empty).toBe(false);
+    expect(byPart.seasonal!.lines[0]).toMatch(/^Sunday, December 6: /);
+    expect(byPart.uscis!.lines[0]).toBe("3 decisions dated Sunday, December 6: 2 approved, 1 denied.");
+    expect(byPart.uscis!.lines.at(-1)).toBe("Our sample loads overnight, so today's come tomorrow.");
+  });
+
+  it("keeps today's words when the counts are today's", () => {
+    const byPart = Object.fromEntries(composeDailyParts({ ...inputs, lcaDay: "2026-12-07" }).map((p) => [p.part, p]));
+    expect(byPart.lca!.lines).toEqual(["1,242 applications decided today: 1,200 certified, 30 denied, 12 withdrawn."]);
+  });
+
   it("offers every part, with defaults that need no setup", () => {
     expect([...DAILY_PARTS]).toEqual(["pwd", "perm", "lca", "seasonal", "uscis", "bulletin", "policy", "employers", "timelines"]);
     expect(DAILY_DEFAULTS.every((p) => DAILY_PARTS.includes(p))).toBe(true);

@@ -13,7 +13,7 @@ import { getPermLine } from "@/lib/db/permLine";
 import { getProcessingTimes } from "@/lib/db/processingTimes";
 import { getNewestBulletin } from "@/lib/db/bulletin";
 import { listPolicyNotices } from "@/lib/db/policyNotices";
-import { getDayDecisions } from "@/lib/db/uscisDecisions";
+import { getDayDecisions, getDecisionDays } from "@/lib/db/uscisDecisions";
 import { getBlockReceivedSpans } from "@/lib/db/uscisSample";
 import { summariseDay } from "@/lib/dailyUpdate";
 import { dolNow, dolPwdNow, pwdLine } from "@/lib/dolNow";
@@ -25,6 +25,11 @@ import { approvalsByReceived, permStepsOf, topCertifiers } from "@/lib/telegramD
 import { easternDay } from "@/lib/time";
 import { SITE_URL } from "@/lib/constants/site";
 import type { ChangeProgram } from "@/lib/changeProgram";
+
+/** The Eastern day before `day`, "YYYY-MM-DD". */
+function previousDay(day: string): string {
+  return new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+}
 
 export async function POST(request: Request): Promise<NextResponse> {
   if (!(await secretMatches(request.headers.get("x-revalidate-secret"), process.env.REVALIDATE_SECRET))) {
@@ -45,6 +50,33 @@ export async function POST(request: Request): Promise<NextResponse> {
   const whole = (p: ChangeProgram) => !!feed && (feed.byProgram[p] ?? 0) <= feed.changes.filter((c) => c.program === p).length;
   const counts = (p: ChangeProgram): DayCounts | null => (feed && whole(p) ? summariseDay(day, feed.changes, p) : null);
   const programs = { perm: counts("perm"), pwd: counts("pwd"), lca: counts("lca"), seasonal: counts("seasonal") };
+  // DOL's LCA and H-2 decisions are checked once, before 7 AM, so they count to the DOL day before: with nothing on
+  // today yet, the part gives that whole day, named, instead of "none today" for a day that can't be read yet.
+  const nothing = (c: DayCounts | null) => c !== null && c.certified + c.denied + c.withdrawn === 0;
+  const onceADay = (["lca", "seasonal"] as const).filter((p) => nothing(programs[p]));
+  const before = previousDay(day);
+  const earlier = onceADay.length > 0 ? await getChangeDay(before).catch(softFail("telegram-daily.changesBefore", null)) : null;
+  const shownDay: Partial<Record<"lca" | "seasonal", string>> = {};
+  for (const p of onceADay) {
+    if (!earlier || (earlier.byProgram[p] ?? 0) > earlier.changes.filter((c) => c.program === p).length) continue;
+    const c = summariseDay(before, earlier.changes, p);
+    if (c.certified + c.denied + c.withdrawn > 0) {
+      programs[p] = c;
+      shownDay[p] = before;
+    }
+  }
+  // The sample's USCIS decisions load overnight: with none dated today, the newest day that has some.
+  let uscisRows = decisions;
+  let uscisDay: string | null = null;
+  if (decisions && decisions.length === 0) {
+    const days = await getDecisionDays().catch(softFail<string[]>("telegram-daily.decisionDays", []));
+    const newest = days.find((d) => d < day) ?? null;
+    const rows = newest ? await getDayDecisions(newest).catch(softFail("telegram-daily.decisionsBefore", null)) : null;
+    if (newest && rows && rows.length > 0) {
+      uscisRows = rows;
+      uscisDay = newest;
+    }
+  }
   const now = times ? dolNow(times, permLine) : permLine ? dolNow(null, permLine) : null;
   const explainers = docExplainers();
   const parts = composeDailyParts({
@@ -53,8 +85,11 @@ export async function POST(request: Request): Promise<NextResponse> {
     permSteps: feed && whole("perm") ? permStepsOf(feed.changes) : null,
     permFront: now?.frontier ? { month: now.frontier, by: now.checkedOn ? `our check of ${now.checkedOn}` : "DOL's own table" } : null,
     pwdQueue: times ? pwdLine(dolPwdNow(times)) : null,
-    uscis: decisions,
-    uscisReceived: decisions && spans ? approvalsByReceived(decisions, spans) : null,
+    lcaDay: shownDay.lca ?? null,
+    seasonalDay: shownDay.seasonal ?? null,
+    uscis: uscisRows,
+    uscisDay,
+    uscisReceived: uscisRows && spans ? approvalsByReceived(uscisRows, spans) : null,
     bulletinMonth: bulletin === UNREAD ? null : (bulletin?.month ?? null),
     policy: notices
       ? notices

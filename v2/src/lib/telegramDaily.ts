@@ -54,8 +54,16 @@ export interface DailyInputs {
   pwdQueue: string | null;
   /** DOL's own PERM line; kept for a site older than permFront, unused when permFront is read. */
   permQueue?: string | null;
-  /** The USCIS sample's decisions dated today. */
+  /** The USCIS sample's decisions dated today, or dated `uscisDay` when today's haven't loaded. */
   uscis: DecisionRow[] | null;
+  /**
+   * The day each once-a-day part's counts are for, when it isn't `day` (Dec 8 2026): DOL's LCA and H-2 decisions are
+   * checked once, before 7 AM, so they count to the DOL day before, and the sample's USCIS decisions load overnight.
+   * The part names that day and says when today's come, never "none today" for a day that can't be read yet.
+   */
+  lcaDay?: string | null;
+  seasonalDay?: string | null;
+  uscisDay?: string | null;
   /** The day's USCIS approvals by the month their block was received (YYYY-MM). */
   uscisReceived?: Record<string, number> | null;
   /** The newest visa bulletin's month, YYYY-MM. */
@@ -158,15 +166,40 @@ function pwdPart(i: DailyInputs): DailyPartText | null {
   return part("pwd", lines, [{ label: "Wage requests", url: `${SITE_URL}/pwd-cases` }], { empty: c.certified === 0 });
 }
 
-function lcaLike(which: "lca" | "seasonal", c: DayCounts | null, day: string, url: string, label: string): DailyPartText | null {
+/** "Sunday, December 6": a day the message names instead of "today". */
+function dayWords(day: string): string {
+  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+}
+
+/** A part's counts are for another day than the message's. */
+const otherDay = (on: string | null | undefined, day: string): on is string => !!on && on !== day;
+
+const ONCE_A_DAY = "Checked once a day, early in the morning, so today's come tomorrow.";
+const OVERNIGHT = "Our sample loads overnight, so today's come tomorrow.";
+
+function lcaLike(
+  which: "lca" | "seasonal",
+  c: DayCounts | null,
+  day: string,
+  on: string | null | undefined,
+  url: string,
+  label: string,
+): DailyPartText | null {
   if (!c) return null;
   const total = decided(c);
   const lines: string[] = [];
+  const earlier = otherDay(on, day);
+  const counted = earlier ? on : day;
   if (total > 0) {
-    lines.push(`${plural(total, "application")} decided today: ${outcomes(c)}.`);
-    const wait = waitLine(c, day, "filing", c.certified === total ? "They" : "The certified ones");
+    lines.push(
+      earlier
+        ? `${dayWords(on)}: ${plural(total, "application")} decided: ${outcomes(c)}.`
+        : `${plural(total, "application")} decided today: ${outcomes(c)}.`,
+    );
+    const wait = waitLine(c, counted, "filing", c.certified === total ? "They" : "The certified ones");
     if (wait) lines.push(wait);
-  } else lines.push("None decided yet today.");
+  } else lines.push(earlier ? `None decided on ${dayWords(on)}.` : "None decided yet today.");
+  if (earlier) lines.push(ONCE_A_DAY);
   return part(which, lines, [{ label, url }], { empty: total === 0 });
 }
 
@@ -188,7 +221,7 @@ function uscisPart(i: DailyInputs): DailyPartText | null {
   if (rows.length > 0) {
     const by = (g: string) => rows.filter((r) => r.grp === g).length;
     const said = USCIS_OUTCOMES.filter(([g]) => by(g) > 0).map(([g, word]) => word(by(g)));
-    lines.push(`${plural(rows.length, "decision")} dated today: ${said.join(", ")}.`);
+    lines.push(`${plural(rows.length, "decision")} dated ${otherDay(i.uscisDay, i.day) ? dayWords(i.uscisDay) : "today"}: ${said.join(", ")}.`);
     const forms = new Map<string, number>();
     for (const r of rows) if (r.grp === "approved" && r.form) forms.set(r.form, (forms.get(r.form) ?? 0) + 1);
     const top = [...forms.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5);
@@ -199,6 +232,7 @@ function uscisPart(i: DailyInputs): DailyPartText | null {
       lines.push(`Most approvals were received in ${named.join(" and ")}.`);
     }
   } else lines.push("No decisions dated today yet in our sample.");
+  if (otherDay(i.uscisDay, i.day)) lines.push(OVERNIGHT);
   return part("uscis", lines, [
     { label: "Today's USCIS decisions", url: `${SITE_URL}/uscis-decisions` },
     { label: "Receipt blocks", url: `${SITE_URL}/uscis-receipt-blocks` },
@@ -240,8 +274,8 @@ export function composeDailyParts(i: DailyInputs): DailyPartText[] {
   return [
     pwdPart(i),
     permPart(i),
-    lcaLike("lca", i.lca, i.day, `${SITE_URL}/lca-cases`, "LCA cases"),
-    lcaLike("seasonal", i.seasonal, i.day, `${SITE_URL}/seasonal-cases`, "H-2A, H-2B and CW-1 cases"),
+    lcaLike("lca", i.lca, i.day, i.lcaDay, `${SITE_URL}/lca-cases`, "LCA cases"),
+    lcaLike("seasonal", i.seasonal, i.day, i.seasonalDay, `${SITE_URL}/seasonal-cases`, "H-2A, H-2B and CW-1 cases"),
     uscisPart(i),
     bulletinPart(i),
     policyPart(i),
