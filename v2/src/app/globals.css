@@ -634,6 +634,17 @@ html:has(.chapter-ground) {
     box-shadow: var(--object-shadow);
   }
 
+  /* An object that is the reader's own (their answer, their step): a 6px lime edge on its left. Named after .object
+     so its border shorthand can't undo it, as it undid a border-l-[6px] utility on the same element. */
+  .object-mine {
+    border-left: 6px solid var(--primary);
+  }
+
+  /* An object asking for something to be done now: the same edge in the waiting yellow. */
+  .object-todo {
+    border-left: 6px solid var(--data-warn);
+  }
+
   /* /today's four steps, stacked below 1024px: a line runs from each card's number square down
      to the next card, so the stack still reads as one track in order (from 1024px the rail
      above the cards carries it). The line sits under the square's middle: the card's 1.25rem

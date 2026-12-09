@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+
+import { myCaseRoad } from "../road";
+
+describe("a person's own case as their road", () => {
+  it("lights the first step not done, carries each step's number and dates, and asks the most useful missing thing", () => {
+    const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", caseNumber: "G-100-26059-671463", pwdDeterminationDate: "2026-01-21", eta9089FilingDate: "2026-04-14" });
+    expect(r.steps.map((s) => [s.key, s.state])).toEqual([
+      ["pwd", "done"],
+      ["perm", "now"],
+      ["petition", "ahead"],
+      ["line", "ahead"],
+      ["card", "ahead"],
+    ]);
+    const perm = r.steps[1]!;
+    expect(perm.numbers[0]).toMatchObject({ field: "caseNumber", value: "G-100-26059-671463" });
+    expect(perm.dates.map((d) => d.field)).toEqual(["eta9089FilingDate", "eta9089CertificationDate"]);
+    // Everything that can be known today is in: nothing to ask while DOL decides.
+    expect(r.ask).toBeNull();
+  });
+
+  it("asks the step the person is on for its number, then its filing day", () => {
+    const base = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdDeterminationDate: "2026-01-21" };
+    expect(myCaseRoad(base).ask).toMatchObject({ field: "caseNumber", question: "What's your PERM case number?" });
+    expect(myCaseRoad({ ...base, caseNumber: "G-100-26059-671463" }).ask).toMatchObject({
+      field: "eta9089FilingDate",
+      question: "When was your PERM filed?",
+    });
+  });
+
+  it("asks the category and the country first: they place the person in line", () => {
+    expect(myCaseRoad({ caseBasis: "employment" }).ask?.field).toBe("ebCategory");
+    expect(myCaseRoad({ caseBasis: "employment", ebCategory: "EB-3-professional" }).ask?.field).toBe("countryOfBirth");
+  });
+
+  it("asks the path once the petition is approved, and then shows that path's steps", () => {
+    const before = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", eta9089CertificationDate: "2026-02-01", i140ApprovalDate: "2026-06-01" });
+    expect(before.ask?.field).toBe("greenCardPath");
+    const after = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", eta9089CertificationDate: "2026-02-01", i140ApprovalDate: "2026-06-01", greenCardPath: "consular" });
+    expect(after.steps.map((s) => s.key)).toEqual(["pwd", "perm", "petition", "line", "consulate", "card"]);
+    // Approved and waiting on the bulletin: the person is in line, and the consulate comes after it.
+    expect(after.steps.find((s) => s.key === "line")?.state).toBe("now");
+    const started = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", i140ApprovalDate: "2026-06-01", greenCardPath: "consular", nvcReceivedDate: "2027-01-05" });
+    expect(started.steps.find((s) => s.key === "consulate")?.state).toBe("now");
+  });
+
+  it("gives a self-petition no PERM steps and names its own form", () => {
+    const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-5", countryOfBirth: "CN" });
+    expect(r.steps.map((s) => s.key)).toEqual(["petition", "line", "card"]);
+    expect(r.steps[0]!.title).toBe("I-526");
+  });
+
+  it("asks nothing once the card is in", () => {
+    const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "adjustment", cardReceivedDate: "2027-05-01" });
+    expect(r.steps.at(-1)!.state).toBe("done");
+    expect(r.ask).toBeNull();
+  });
+
+  it("moves past a question the person skipped, to the next one", () => {
+    const base = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdDeterminationDate: "2026-01-21" };
+    expect(myCaseRoad(base, { skip: new Set(["caseNumber"]) }).ask?.field).toBe("eta9089FilingDate");
+    expect(myCaseRoad(base, { skip: new Set(["caseNumber", "eta9089FilingDate"]) }).ask).toBeNull();
+  });
+
+  it("keeps a pending I-140 open beside an I-485 filed at the same time", () => {
+    const r = myCaseRoad({ caseBasis: "employment", ebCategory: "EB-3-professional", countryOfBirth: "MX", greenCardPath: "adjustment", eta9089CertificationDate: "2026-03-01", i140FilingDate: "2026-04-01", i485FilingDate: "2026-04-01" });
+    const state = Object.fromEntries(r.steps.map((s) => [s.key, s.state]));
+    expect(state).toMatchObject({ pwd: "done", perm: "done", petition: "now", line: "done", adjustment: "now", card: "ahead" });
+  });
+});

@@ -1,0 +1,223 @@
+/**
+ * A person's own case as their road: about them (category, country, path), then each step with its numbers and dates,
+ * lit where they are, and the one most useful thing to add next. Only what can be known today is asked: their category
+ * and country (they place the person in line), the path once the petition is approved, then the step they're on, its
+ * number and its filing day. A decision that hasn't happened is never asked; with nothing missing, `ask` is null.
+ */
+import { caseRoadOf, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
+import type { MyCaseField, MyCaseFieldKind } from "./fields";
+
+export type RoadState = "done" | "now" | "ahead";
+
+export interface MyRoadStep {
+  key: "pwd" | "perm" | "petition" | "line" | "adjustment" | "consulate" | "card";
+  title: string;
+  state: RoadState;
+  numbers: MyCaseField[];
+  dates: MyCaseField[];
+}
+
+export interface MyRoadAsk {
+  field: string;
+  kind: MyCaseFieldKind;
+  question: string;
+  help: string;
+  /** The step it belongs to, for the card's "Step 2 of 4" line; null for the facts about the person. */
+  step: string | null;
+}
+
+export interface MyRoad {
+  about: MyCaseField[];
+  steps: MyRoadStep[];
+  ask: MyRoadAsk | null;
+  /** How many of the facts the person can know today are in: about them, and every step they've reached. */
+  filled: number;
+  total: number;
+}
+
+type CaseLike = Record<string, unknown>;
+
+/** The fact that marks each step finished. */
+export const END: Record<MyRoadStep["key"], string> = {
+  pwd: "pwdDeterminationDate",
+  perm: "eta9089CertificationDate",
+  petition: "i140ApprovalDate",
+  // The line ends when the last step starts: the I-485 filed, or NVC holding the case.
+  line: "lineDone",
+  adjustment: "i485ApprovalDate",
+  consulate: "visaIssuedDate",
+  card: "cardReceivedDate",
+};
+
+const label = (f: string): string => (GREEN_CARD_FIELD_LABELS as Record<string, string>)[f] ?? f;
+
+export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: ReadonlySet<string> } = {}): MyRoad {
+  const val = (f: string): string | null => {
+    const v = c[f];
+    return typeof v === "string" && v.trim() !== "" ? v : null;
+  };
+  const one = (field: string, kind: MyCaseFieldKind, name: string = label(field)): MyCaseField => ({ field, label: name, kind, value: val(field) });
+  const basis = (c.caseBasis as "employment" | "family" | null | undefined) ?? null;
+  const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
+  const road = caseRoadOf(pick);
+  const form = road === "family" ? "I-130" : petitionFormOf(pick);
+  const path = val("greenCardPath");
+
+  const about: MyCaseField[] = [
+    ...(road === "family" ? [] : [one("ebCategory", "category", "Category")]),
+    one("countryOfBirth", "country", "Born in"),
+    one("greenCardPath", "path", "Path"),
+  ];
+
+  const steps: Omit<MyRoadStep, "state">[] = [];
+  if (road === "perm") {
+    steps.push({
+      key: "pwd",
+      title: "Wage request",
+      numbers: [one("pwdCaseNumber", "number", "Wage request number")],
+      dates: [one("pwdFilingDate", "date", "Filed"), one("pwdDeterminationDate", "date", "Determined")],
+    });
+    steps.push({
+      key: "perm",
+      title: "PERM",
+      numbers: [one("caseNumber", "number", "PERM case number")],
+      dates: [one("eta9089FilingDate", "date", "Filed"), one("eta9089CertificationDate", "date", "Certified")],
+    });
+  }
+  steps.push(
+    road === "family"
+      ? {
+          key: "petition",
+          title: "I-130",
+          numbers: [one("i130ReceiptNumber", "number", "I-130 receipt number")],
+          dates: [one("i130FilingDate", "date", "Filed"), one("i130ApprovalDate", "date", "Approved")],
+        }
+      : {
+          key: "petition",
+          title: form,
+          numbers: [one("i140ReceiptNumber", "number", `${form} receipt number`)],
+          dates: [one("i140FilingDate", "date", "Filed"), one("i140ApprovalDate", "date", "Approved")],
+        },
+  );
+  if (road !== "family") {
+    // The wait for the person's date to be current in the visa bulletin: no number or date of its own.
+    steps.push({ key: "line", title: "Your place in line", numbers: [], dates: [] });
+  }
+  if (path === "adjustment") {
+    steps.push({
+      key: "adjustment",
+      title: "I-485",
+      numbers: [
+        one("i485ReceiptNumber", "number", "I-485 receipt number"),
+        one("eadReceiptNumber", "number", "Work permit receipt number"),
+        one("apReceiptNumber", "number", "Travel document receipt number"),
+      ],
+      dates: [
+        one("i485FilingDate", "date", "Filed"),
+        one("i485BiometricsDate", "date", "Fingerprints"),
+        one("i485InterviewDate", "date", "Interview"),
+        one("eadApprovalDate", "date", "Work permit approved"),
+        one("apApprovalDate", "date", "Travel document approved"),
+        one("i485ApprovalDate", "date", "Approved"),
+      ],
+    });
+  }
+  if (path === "consular") {
+    steps.push({
+      key: "consulate",
+      title: "The consulate",
+      numbers: [],
+      dates: [
+        one("nvcReceivedDate", "date", "NVC case created"),
+        one("nvcFeesPaidDate", "date", "Fees paid"),
+        one("ds260SubmittedDate", "date", "DS-260 sent"),
+        one("nvcDocumentarilyCompleteDate", "date", "Documentarily complete"),
+        one("consularInterviewDate", "date", "Interview"),
+        one("visaIssuedDate", "date", "Visa issued"),
+        one("usEntryDate", "date", "Entered the US"),
+      ],
+    });
+  }
+  steps.push({ key: "card", title: "Green card", numbers: [], dates: [one("cardReceivedDate", "date", "Card received")] });
+
+  // Every step up to the last one finished is done; the next is where the person is.
+  // Each step's state from its own facts: done when it closed or a later step closed (the wage request and PERM also
+  // once anything after them has started, since nothing after them can start without them); open when anything of it is saved, so an I-140 and
+  // an I-485 filed together are both open; otherwise the first step not done is where the person is.
+  const lineDone = !!(val("i485FilingDate") || val("nvcReceivedDate") || val("ds260SubmittedDate") || val("consularInterviewDate"));
+  const started = (s: Omit<MyRoadStep, "state">) => [...s.numbers, ...s.dates].some((f) => f.value);
+  const closed = (s: Omit<MyRoadStep, "state">) => (s.key === "line" ? lineDone : !!val(END[s.key]));
+  const done = steps.map(
+    (s, i) =>
+      closed(s) ||
+      steps.slice(i + 1).some((later) => closed(later) && later.key !== "line") ||
+      ((s.key === "pwd" || s.key === "perm") && steps.slice(i + 1).some((later) => started(later) || closed(later))),
+  );
+  const open = steps.map((s, i) => !done[i] && (s.key === "line" ? done[i - 1] === true && !lineDone : started(s)));
+  const firstOpen = done.findIndex((d) => !d);
+  const placed: MyRoadStep[] = steps.map((s, i) => ({
+    ...s,
+    state: done[i] ? "done" : open[i] || (!open.some(Boolean) && i === firstOpen) ? "now" : "ahead",
+  }));
+  const now = placed.find((s) => s.state === "now") ?? null;
+  const petitionDone = placed.some((s) => s.key === "petition" && s.state === "done");
+
+  const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip });
+  // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
+  // on, its number and the day it was filed.
+  const known = [
+    ...about.filter((f) => f.field !== "greenCardPath" || petitionDone || !!path),
+    ...placed.flatMap((s) => {
+      if (s.state === "done") return s.dates.filter((d) => d.field === END[s.key]);
+      if (s.state === "now") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== END[s.key])];
+      return [];
+    }),
+  ];
+  return { about, steps: placed, ask, filled: known.filter((f) => f.value).length, total: known.length };
+}
+
+function nextAsk({ about, now, needsPath, form, skip }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string> }): MyRoadAsk | null {
+  const category = about.find((f) => f.field === "ebCategory");
+  if (category && !category.value && !skip.has("ebCategory")) {
+    return {
+      field: "ebCategory",
+      kind: "category",
+      question: "Which green card category are you in?",
+      help: "It's on your PERM or petition papers, and it decides which line you wait in.",
+      step: null,
+    };
+  }
+  const country = about.find((f) => f.field === "countryOfBirth");
+  if (country && !country.value && !skip.has("countryOfBirth")) {
+    return { field: "countryOfBirth", kind: "country", question: "Where were you born?", help: "Your country of birth sets your place in the visa bulletin's line.", step: null };
+  }
+  if (needsPath && !skip.has("greenCardPath")) {
+    return {
+      field: "greenCardPath",
+      kind: "path",
+      question: "Where will you finish your green card?",
+      help: `In the US with an I-485, or abroad at a consulate. Your ${form} is approved, so this is next.`,
+      step: null,
+    };
+  }
+  if (!now || now.key === "line") return null;
+  const number = now.numbers[0];
+  if (number && !number.value && !skip.has(number.field)) {
+    const receipt = number.field !== "caseNumber" && number.field !== "pwdCaseNumber";
+    return {
+      field: number.field,
+      kind: "number",
+      question: `What's your ${number.label}?`,
+      help: receipt
+        ? "Three letters and ten digits, at the top of your I-797 notice. We'll email you when USCIS moves it."
+        : "It's on the filing receipt your attorney or employer has. We'll email you when DOL moves it.",
+      step: now.title,
+    };
+  }
+  const filed = now.dates[0];
+  if (filed && !filed.value && now.key !== "card" && !skip.has(filed.field)) {
+    const question = now.key === "consulate" ? "When did NVC create your case?" : `When was your ${now.title} filed?`;
+    return { field: filed.field, kind: "date", question, help: "The day on your receipt notice. It dates every estimate after it.", step: now.title };
+  }
+  return null;
+}

@@ -48,7 +48,7 @@ export function SignupSidePicker({
             <label
               key={side}
               className={cn(
-                "relative flex cursor-pointer flex-col border-2 border-foreground p-3 transition-[background-color,box-shadow] focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 sm:p-4",
+                "relative flex cursor-pointer flex-col border-2 border-foreground p-3 transition-[background-color,box-shadow] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 sm:p-4",
                 picked ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card text-foreground hover:bg-accent",
               )}
             >
@@ -64,7 +64,7 @@ export function SignupSidePicker({
               {picked ? (
                 <span
                   aria-hidden="true"
-                  className="absolute -right-2 -top-2 flex size-7 items-center justify-center border-2 border-foreground bg-foreground text-primary"
+                  className="absolute right-2 top-2 z-[1] flex size-6 items-center justify-center bg-foreground text-background"
                 >
                   <CheckIcon className="size-4" weight="bold" />
                 </span>

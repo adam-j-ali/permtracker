@@ -1,0 +1,73 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { getFunctionName } from "convex/server";
+
+const calls = vi.hoisted(() => ({ update: vi.fn(), watchReceipt: vi.fn(), watchPerm: vi.fn() }));
+vi.mock("convex/react", () => ({
+  useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
+    const name = getFunctionName(ref);
+    if (name === "cases:update") return calls.update;
+    if (name === "caseReceipts:watch") return calls.watchReceipt;
+    if (name === "caseAlerts:watchMyCase") return calls.watchPerm;
+    throw new Error(`unexpected mutation ${name}`);
+  },
+}));
+
+import { cleanValue, MyCaseDetails } from "../MyCaseDetails";
+
+const ID = "case1" as never;
+
+beforeEach(() => {
+  for (const f of Object.values(calls)) f.mockReset();
+  calls.update.mockResolvedValue(null);
+  calls.watchReceipt.mockResolvedValue({ state: "on", message: "" });
+  calls.watchPerm.mockResolvedValue({ ok: true, message: "" });
+});
+
+describe("cleaning a typed value for its field", () => {
+  it("tidies a receipt and a DOL number, and says what each looks like when it's wrong", () => {
+    expect(cleanValue({ field: "i485ReceiptNumber", kind: "number" }, " ioe-000-000-0000 ")).toEqual({ ok: true, value: "IOE0000000000" });
+    expect(cleanValue({ field: "caseNumber", kind: "number" }, "g10026059671463")).toEqual({ ok: true, value: "G-100-26059-671463" });
+    expect(cleanValue({ field: "caseNumber", kind: "number" }, "P-100-26152-966538")).toMatchObject({ ok: false });
+    expect(cleanValue({ field: "eadReceiptNumber", kind: "number" }, "hello")).toMatchObject({ ok: false, message: expect.stringMatching(/three letters and ten digits/) });
+    expect(cleanValue({ field: "i485FilingDate", kind: "date" }, "  ")).toMatchObject({ ok: false });
+  });
+});
+
+describe("a person's own case, edited as their road", () => {
+  const PERM_NOW = { caseBasis: "employment", ebCategory: "EB-2", countryOfBirth: "IN", pwdDeterminationDate: "2026-01-21" };
+
+  it("asks the most useful missing thing in large type, saves it tidied and starts its alert", async () => {
+    render(<MyCaseDetails caseId={ID} caseData={PERM_NOW} />);
+    const ask = screen.getByLabelText("What's your PERM case number?");
+    fireEvent.change(ask, { target: { value: "g10026059671463" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, caseNumber: "G-100-26059-671463" }));
+    await waitFor(() => expect(calls.watchPerm).toHaveBeenCalledWith({ caseNumber: "G-100-26059-671463" }));
+  });
+
+  it("refuses a wrong number with what it should look like, saving nothing", async () => {
+    render(<MyCaseDetails caseId={ID} caseData={PERM_NOW} />);
+    fireEvent.change(screen.getByLabelText("What's your PERM case number?"), { target: { value: "12345" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(/looks like G-100-26059-671463/)).toBeInTheDocument();
+    expect(calls.update).not.toHaveBeenCalled();
+  });
+
+  it("lights the person's step and opens any saved date in place to change or remove it", async () => {
+    render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, caseNumber: "G-100-26059-671463", eta9089FilingDate: "2026-04-14" }} />);
+    const perm = screen.getByRole("heading", { name: "PERM" }).closest("li")!;
+    expect(perm).toHaveAttribute("aria-current", "step");
+    expect(within(perm).getByText("Apr 14, 2026")).toBeInTheDocument();
+    expect(within(perm).getByText("Waiting")).toBeInTheDocument();
+    fireEvent.click(within(perm).getByRole("button", { name: /^Change Filed/ }));
+    fireEvent.click(within(perm).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(calls.update).toHaveBeenCalledWith({ id: ID, eta9089FilingDate: null }));
+  });
+
+  it("says the person is caught up when everything knowable today is in", () => {
+    render(<MyCaseDetails caseId={ID} caseData={{ ...PERM_NOW, caseNumber: "G-100-26059-671463", eta9089FilingDate: "2026-04-14" }} />);
+    expect(screen.getByText("You're all caught up")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
+  });
+});

@@ -33,6 +33,10 @@ import { LiveStatusChip } from "@/components/cases/LiveStatusChip";
 import { ProgressStatusBadge } from "@/components/status/progress-status-badge";
 import { CaseDetailTabs, TabPanel, type TabId, isTabId, tabsHiddenFor } from "@/components/cases/detail/CaseDetailTabs";
 import { OverviewTab } from "@/components/cases/detail/OverviewTab";
+import { MyCaseDetails } from "@/components/cases/detail/MyCaseDetails";
+import { CaseEstimateSection } from "@/components/cases/detail/CaseEstimateSection";
+import { HouseholdCard } from "@/components/cases/detail/HouseholdCard";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { RecruitmentTab } from "@/components/cases/detail/RecruitmentTab";
 import { ETA9089Tab } from "@/components/cases/detail/ETA9089Tab";
 import { I140Tab } from "@/components/cases/detail/I140Tab";
@@ -205,6 +209,7 @@ interface CaseDetailProps {
 
 function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   const router = useRouter();
+  const onboardingSide = useOnboardingOptional()?.side ?? null;
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -489,7 +494,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
   // A family case has no PERM tabs, and a case whose category needs no labor certification only its I-140's, so an
   // address naming a tab the case doesn't have opens the overview.
   const road = caseRoadOf(caseData);
-  const hiddenTabs = tabsHiddenFor(road);
+  // Someone waiting on their own green card reads and edits their own case here (MyCaseDetails), titled as theirs;
+  // the recruitment and filing tabs are the employer's work and stay with the case manager's side.
+  const mine = onboardingSide === "waiting" && caseData.isSample !== true;
+  const hiddenTabs: readonly TabId[] | undefined = mine
+    ? ["recruitment", "eta9089", "i140", "greenCard"]
+    : tabsHiddenFor(road);
   const [activeTab, setActiveTabState] = useState<TabId>(
     isTabId(tabInAddress) && !hiddenTabs?.includes(tabInAddress) ? tabInAddress : "overview",
   );
@@ -503,7 +513,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
 
   const isClosed = caseData.caseStatus === "closed";
   // A person's own case may carry no employer or job title: its name falls back (convex/lib/caseLabel.ts).
-  const caseTitleText = caseTitle(caseData);
+  const caseTitleText = mine ? "Your case" : caseTitle(caseData);
   const caseName = caseData.positionTitle ? `${caseTitleText} - ${caseData.positionTitle}` : caseTitleText;
   const isProfessionalOccupation = caseData.isProfessionalOccupation;
   const isSample = caseData.isSample;
@@ -585,10 +595,12 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
                 <CalendarBlankIcon className="size-5 text-muted-foreground" />
               )}
             </Button>
-            <Link href={editPath} className={buttonVariants({ className: "ml-1" })}>
-              <PencilSimpleIcon aria-hidden="true" />
-              Edit case
-            </Link>
+            {mine ? null : (
+              <Link href={editPath} className={buttonVariants({ className: "ml-1" })}>
+                <PencilSimpleIcon aria-hidden="true" />
+                Edit case
+              </Link>
+            )}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" disabled={isUpdating} aria-label="More actions">
@@ -657,15 +669,29 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
           ) : null}
         </div>
 
-        {!isClosed ? (
+        {!isClosed && !mine ? (
           <StageProgress caseStatus={caseData.caseStatus} path={greenCardPathOf(caseData)} road={road} />
         ) : null}
       </header>
 
       {closableReason ? <ClosureHint caseId={caseId} reason={closableReason} /> : null}
 
-      <CaseDetailTabs activeTab={activeTab} onTabChange={setActiveTab} hidden={hiddenTabs} petitionForm={petitionFormOf(caseData)}>
+      <CaseDetailTabs
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        hidden={hiddenTabs}
+        petitionForm={petitionFormOf(caseData)}
+        // A person's own road sits on the page, not in the case manager's folder.
+        className={mine ? "[--folder:var(--background)] [&_.section-tab-content]:border-x-0! [&_.section-tab-content]:border-b-0! [&_.section-tab-content]:bg-transparent! [&_.section-tab-content]:px-0! [&_.section-tab-content]:pb-0!" : undefined}
+      >
         <TabPanel id="overview" activeTab={activeTab}>
+          {mine ? (
+            <div className="space-y-10">
+              <MyCaseDetails caseId={caseId} caseData={caseData as unknown as Record<string, unknown>} />
+              {road === "perm" ? <CaseEstimateSection caseData={caseData} /> : null}
+              <HouseholdCard caseId={caseId} />
+            </div>
+          ) : (
           <OverviewTab
             caseData={caseData}
             caseId={caseId}
@@ -673,6 +699,7 @@ function CaseDetail({ caseId, caseData }: CaseDetailProps) {
             onSaveRecruitmentText={handleSaveRecruitmentText}
             jobDescProps={{ onSave: handleJobDescSave, onClear: handleJobDescClear }}
           />
+          )}
         </TabPanel>
         {road !== "perm" ? null : (
           <>

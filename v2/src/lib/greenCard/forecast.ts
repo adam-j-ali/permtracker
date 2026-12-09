@@ -443,13 +443,13 @@ function linePlace(input: ForecastInput, run: PlanRun): HomePlace {
   if (plan.current) place.lines.push(`Your priority date is current${month ? ` in the ${month} visa bulletin` : ""}.`);
   else if (reach) {
     const w = monthWindow(reach.low, reach.high);
-    place.lines.push(`At the cutoff's pace in the bulletins to ${month}, the Final Action date should reach your priority date ${w.includes(" to ") ? "from" : "in"} ${w}.`);
+    place.lines.push(`At the cutoff's pace in the bulletins${month ? ` to ${month}` : ""}, the Final Action date should reach your priority date ${w.includes(" to ") ? "from" : "in"} ${w}.`);
   } else {
     const cell = input.plan?.figures.pace[`${run.category}|${run.country}`];
     place.lines.push(
       cell?.latest.kind === "unavailable"
-        ? `The ${month} bulletin has no visa numbers for this line, so no date can be given.`
-        : `The cutoff hasn't moved enough in the bulletins to ${month} to give a date.`,
+        ? `The ${month ? `${month} ` : "latest "}bulletin has no visa numbers for this line, so no date can be given.`
+        : `The cutoff hasn't moved enough in the bulletins${month ? ` to ${month}` : " so far"} to give a date.`,
     );
   }
   const people = input.line;

@@ -1,0 +1,578 @@
+"use client";
+
+import { useEffect, useId, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useMutation } from "convex/react";
+import {
+  ArrowRightIcon,
+  BriefcaseIcon,
+  CaretRightIcon,
+  HourglassMediumIcon,
+  CheckIcon,
+  CheckCircleIcon,
+  GlobeHemisphereWestIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  SignpostIcon,
+} from "@phosphor-icons/react";
+
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "@convex/lib/caseReceipts";
+import { longDate, shortDate } from "@convex/lib/months";
+import { Button } from "@/components/ui/button";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { toast } from "@/lib/toast";
+import { COUNTRY_OPTIONS, countryName } from "@/lib/countries";
+import { normaliseFlagCaseNumber } from "@/lib/flagCaseNumber";
+import type { MyCaseField } from "@/lib/myCase/fields";
+import { END, myCaseRoad, type MyRoadAsk, type MyRoadStep } from "@/lib/myCase/road";
+import { EB_CATEGORIES, EB_CATEGORY_LABELS, GREEN_CARD_PATH_LABELS, GREEN_CARD_PATHS } from "@/lib/perm";
+import { cn } from "@/lib/utils";
+
+const CONTROL =
+  "h-12 w-full min-w-0 border-2 border-input bg-card px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+const RECEIPT_FIELDS = new Set<string>(CASE_RECEIPT_FIELDS.map((f) => f.field));
+
+/** A value as typed, checked and tidied for its field; a sentence when it can't be saved. */
+export function cleanValue(f: Pick<MyCaseField, "field" | "kind">, raw: string): { ok: true; value: string } | { ok: false; message: string } {
+  const typed = raw.trim();
+  if (!typed) return { ok: false, message: "Type a value first." };
+  if (f.kind !== "number") return { ok: true, value: typed };
+  if (RECEIPT_FIELDS.has(f.field)) {
+    const tight = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return /^[A-Z]{3}\d{10}$/.test(tight) ? { ok: true, value: tight } : { ok: false, message: "A USCIS receipt is three letters and ten digits, like IOE0000000000." };
+  }
+  const ref = normaliseFlagCaseNumber(typed);
+  const want = f.field === "pwdCaseNumber" ? "pwd" : "perm";
+  if (ref && ref.program === want) return { ok: true, value: ref.caseNumber };
+  return {
+    ok: false,
+    message: want === "pwd" ? "A wage request number looks like P-100-26152-966538." : "A PERM case number looks like G-100-26059-671463.",
+  };
+}
+
+/** How a saved value reads. */
+function shown(f: Pick<MyCaseField, "kind" | "value">): string | null {
+  if (!f.value) return null;
+  if (f.kind === "date") return longDate(f.value) ?? f.value;
+  if (f.kind === "country") return countryName(f.value);
+  if (f.kind === "category") return (EB_CATEGORY_LABELS as Record<string, string>)[f.value] ?? f.value;
+  if (f.kind === "path") return f.value === "adjustment" ? "In the US (I-485)" : f.value === "consular" ? "At a consulate" : f.value;
+  return f.value;
+}
+
+/** Saving one field: the case's own update, then a new number's alert, as adding it anywhere else starts one. */
+function useSaveField(caseId: Id<"cases">) {
+  const update = useMutation(api.cases.update);
+  const watchReceipt = useMutation(api.caseReceipts.watch);
+  const watchPerm = useMutation(api.caseAlerts.watchMyCase);
+  return async (f: Pick<MyCaseField, "field" | "kind" | "value">, next: string | null): Promise<{ error: string | null; alerted: boolean }> => {
+    let saved: string | null = null;
+    if (next !== null) {
+      const clean = cleanValue(f, next);
+      if (!clean.ok) return { error: clean.message, alerted: false };
+      saved = clean.value;
+    }
+    try {
+      await update({ id: caseId, [f.field]: saved } as Parameters<typeof update>[0]);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message.replace(/^.*?ConvexError:\s*/s, "").split("\n")[0] : "";
+      return { error: msg && msg.length < 200 ? msg : "That couldn't be saved just now. Try again in a minute.", alerted: false };
+    }
+    let alerted = false;
+    if (saved && f.kind === "number" && saved !== f.value) {
+      try {
+        if (RECEIPT_FIELDS.has(f.field)) {
+          const r = await watchReceipt({ caseId, field: f.field as CaseReceiptField });
+          alerted = r.state === "on" || r.state === "pending";
+        } else if (f.field === "caseNumber") {
+          const r = await watchPerm({ caseNumber: saved });
+          alerted = r.ok;
+        }
+      } catch {
+        /* the number is saved; its alert can be turned on from the number's own page */
+      }
+    }
+    return { error: null, alerted };
+  };
+}
+
+/** The input a field takes: a date, a number, or one of its choices. */
+function FieldInput({
+  f,
+  id,
+  value,
+  onChange,
+  describedBy,
+  large = false,
+  placeholder,
+  autoFocus = false,
+}: {
+  f: Pick<MyCaseField, "kind">;
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  describedBy: string;
+  large?: boolean;
+  placeholder?: string;
+  autoFocus?: boolean;
+}) {
+  const cls = cn(CONTROL, large && "h-14 text-lg");
+  if (f.kind === "date") return <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus} />;
+  if (f.kind === "number")
+    return (
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(cls, "font-mono placeholder:text-muted-foreground")}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        maxLength={64}
+        aria-describedby={describedBy}
+      />
+    );
+  return (
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus}>
+      <option value="">Choose one</option>
+      {f.kind === "category"
+        ? EB_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {EB_CATEGORY_LABELS[c]}
+            </option>
+          ))
+        : f.kind === "path"
+          ? GREEN_CARD_PATHS.map((p) => (
+              <option key={p} value={p}>
+                {GREEN_CARD_PATH_LABELS[p]}
+              </option>
+            ))
+          : COUNTRY_OPTIONS.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.name}
+              </option>
+            ))}
+    </select>
+  );
+}
+
+/** A field opened in place: its input, Save, Cancel and, when set, Remove. */
+const tileId = (field: string) => `my-case-${field}`;
+
+/** Back to the tile a field was opened from, once its editor is gone. */
+function refocus(field: string) {
+  requestAnimationFrame(() => document.getElementById(tileId(field))?.focus());
+}
+
+function FieldEditor({ caseId, f, onDone: close }: { caseId: Id<"cases">; f: MyCaseField; onDone: () => void }) {
+  const onDone = () => {
+    close();
+    refocus(f.field);
+  };
+  const save = useSaveField(caseId);
+  const inputId = useId();
+  const noteId = useId();
+  const [draft, setDraft] = useState(f.value ?? "");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const run = async (next: string | null) => {
+    setBusy(true);
+    setNote(null);
+    const { error } = await save(f, next);
+    setBusy(false);
+    if (error) setNote(error);
+    else onDone();
+  };
+  return (
+    <form
+      className="col-span-full border-2 border-foreground bg-card p-4"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onDone();
+      }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(draft);
+      }}
+    >
+      <label htmlFor={inputId} className="block text-sm font-semibold">
+        <KeepWhole>{f.label}</KeepWhole>
+      </label>{" "}
+      <div className="mt-1">
+        <FieldInput f={f} id={inputId} value={draft} onChange={setDraft} describedBy={noteId} autoFocus />
+      </div>{" "}
+      <p id={noteId} role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-2" : "sr-only")}>
+        {note ?? ""}
+      </p>{" "}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button type="submit" size="sm" loading={busy} className="min-h-11">
+          Save
+        </Button>{" "}
+        <Button type="button" variant="ghost" size="sm" className="min-h-11" onClick={onDone} disabled={busy}>
+          Cancel
+        </Button>{" "}
+        {f.value ? (
+          <Button type="button" variant="ghost" size="sm" className="ml-auto min-h-11 text-data-bad-ink" onClick={() => void run(null)} disabled={busy}>
+            Remove
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+const SKIP_KEY = (caseId: string) => `pt-myroad-skip-${caseId}`;
+
+/** The questions this person skipped on this case, kept in this browser so they don't come back each visit. */
+function useSkips(caseId: string): [ReadonlySet<string>, (field: string) => void] {
+  const [skip, setSkip] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(SKIP_KEY(caseId));
+      const list: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(list)) setSkip(new Set(list.filter((x): x is string => typeof x === "string")));
+    } catch {
+      /* nothing kept: every question can be asked */
+    }
+  }, [caseId]);
+  const add = (field: string) =>
+    setSkip((prev) => {
+      const next = new Set(prev).add(field);
+      try {
+        window.localStorage.setItem(SKIP_KEY(caseId), JSON.stringify([...next]));
+      } catch {
+        /* kept for this visit only */
+      }
+      return next;
+    });
+  return [skip, add];
+}
+
+/**
+ * A person's own case, as their road, edited where it's read (cases.update, never the case manager's form): one
+ * question at the top for the most useful thing missing, the three facts that place them in line, then each step with
+ * its numbers and dates, theirs lit. A number added here starts its alert.
+ */
+export function MyCaseDetails({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<string, unknown> }): ReactNode {
+  const [skip, addSkip] = useSkips(String(caseId));
+  const road = myCaseRoad(caseData, { skip });
+  const [open, setOpen] = useState<string | null>(null);
+  const toggle = (field: string) => setOpen((o) => (o === field ? null : field));
+  const nowStep = road.steps.find((s) => s.state === "now") ?? null;
+  return (
+    <section aria-labelledby="your-details-title" id="your-details" className="scroll-mt-24 space-y-8">
+      <h2 id="your-details-title" className="sr-only">
+        Your case, step by step
+      </h2>{" "}
+      {road.ask ? (
+        <AskCard key={road.ask.field} caseId={caseId} ask={road.ask} filled={road.filled} total={road.total} steps={road.steps} onSkip={addSkip} />
+      ) : (
+        <CaughtUp nowStep={nowStep} filled={road.filled} total={road.total} />
+      )}{" "}
+      <div>
+        <h3 className="font-heading text-xl font-bold">About you</h3>{" "}
+        <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 [&>*]:min-w-0">
+          {road.about.map((f) => (
+            <li key={f.field} className={cn(open === f.field && "sm:col-span-3")}>
+              {open === f.field ? <FieldEditor caseId={caseId} f={f} onDone={() => setOpen(null)} /> : <AboutPill f={f} onOpen={() => toggle(f.field)} />}
+            </li>
+          ))}
+        </ul>
+      </div>{" "}
+      <div>
+        <h3 className="font-heading text-xl font-bold">Your road</h3>{" "}
+        <ol className="mt-4" aria-label="Your case, step by step">
+          {road.steps.map((s, i) => (
+            <RoadStep
+              key={s.key}
+              caseId={caseId}
+              step={s}
+              last={i === road.steps.length - 1}
+              open={open}
+              asked={road.ask?.field ?? null}
+              current={i === road.steps.findIndex((x) => x.state === "now")}
+              onToggle={toggle}
+              onClose={() => setOpen(null)}
+            />
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+const ABOUT_ICON = { category: BriefcaseIcon, country: GlobeHemisphereWestIcon, path: SignpostIcon } as const;
+
+function AboutPill({ f, onOpen }: { f: MyCaseField; onOpen: () => void }) {
+  const Icon = ABOUT_ICON[f.kind as keyof typeof ABOUT_ICON] ?? SignpostIcon;
+  const full = shown(f);
+  const value = f.kind === "category" && full ? (f.value === "EB-2-NIW" ? "EB-2 NIW" : full.split(",")[0]) : full;
+  return (
+    <button
+      type="button"
+      id={tileId(f.field)}
+      onClick={onOpen}
+      title={full ?? undefined}
+      className={cn(
+        "flex min-h-16 w-full items-center gap-3 border-2 px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        value ? "border-input bg-card hover:border-foreground" : "border-dashed border-input bg-card hover:border-foreground",
+      )}
+    >
+      <span className={cn("flex size-10 shrink-0 items-center justify-center bg-tint", value ? "text-foreground" : "text-muted-foreground")}>
+        <Icon className="size-5" weight="bold" aria-hidden="true" />
+      </span>{" "}
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm text-muted-foreground">
+          <span className="sr-only">{value ? "Change " : "Add "}</span>
+          {f.label}
+        </span>{" "}
+        <span className={cn("block truncate font-semibold", !value && "text-muted-foreground")}>{value ?? "Add"}</span>
+      </span>{" "}
+      {value ? (
+        <PencilSimpleIcon className="size-4 shrink-0 text-muted-foreground" weight="bold" aria-hidden="true" />
+      ) : (
+        <PlusIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
+/** The question card: the step it belongs to, how much is in, the question in large type and its one input. */
+function AskCard({
+  caseId,
+  ask,
+  filled,
+  total,
+  steps,
+  onSkip,
+}: {
+  caseId: Id<"cases">;
+  ask: MyRoadAsk;
+  filled: number;
+  total: number;
+  steps: MyRoadStep[];
+  onSkip: (field: string) => void;
+}) {
+  const save = useSaveField(caseId);
+  const inputId = useId();
+  const noteId = useId();
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const at = ask.step ? steps.findIndex((s) => s.title === ask.step) : -1;
+  const notYet = ask.kind === "number" && /receipt/i.test(ask.question) && ask.step !== "I-485";
+  return (
+    <form
+      className="object object-mine p-5 sm:p-7"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        setNote(null);
+        const { error, alerted } = await save({ field: ask.field, kind: ask.kind, value: null }, draft);
+        setBusy(false);
+        if (error) setNote(error);
+        else {
+          setDraft("");
+          toast.success(alerted ? "Saved. We'll email you when it moves." : "Saved.");
+        }
+      }}
+    >
+      <p className="text-sm font-semibold text-muted-foreground">
+        {at >= 0 ? `Step ${at + 1} of ${steps.length}: ${ask.step}` : `About you, ${filled} of ${total} added`}
+      </p>{" "}
+      <label htmlFor={inputId} className="mt-3 block font-heading text-2xl font-bold leading-tight sm:text-3xl">
+        <KeepWhole>{ask.question}</KeepWhole>
+      </label>{" "}
+      <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+        <KeepWhole>{ask.help}</KeepWhole>
+      </p>{" "}
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="sm:w-80">
+          <FieldInput f={ask} id={inputId} value={draft} onChange={setDraft} describedBy={noteId} large placeholder={ask.kind === "number" ? (/receipt/i.test(ask.question) ? "IOE0912345678" : ask.field === "pwdCaseNumber" ? "P-100-26152-966538" : "G-100-26059-671463") : undefined} />
+        </div>{" "}
+        <Button type="submit" size="lg" loading={busy} className="sm:w-auto">
+          Save
+        </Button>{" "}
+        <button type="button" onClick={() => onSkip(ask.field)} className="link inline-flex min-h-11 items-center text-base">
+          {notYet ? "Not filed yet" : "Skip for now"}
+        </button>
+      </div>{" "}
+      <p id={noteId} role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-3" : "sr-only")}>
+        {note ?? ""}
+      </p>
+    </form>
+  );
+}
+
+function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; filled: number; total: number }) {
+  return (
+    <div className="grid grid-cols-[2.25rem_1fr] items-start gap-x-4 gap-y-3 bg-tint p-5 sm:grid-cols-[2.25rem_1fr_auto] sm:items-center sm:p-6">
+      <CheckCircleIcon className="size-9 shrink-0 text-primary-text" weight="fill" aria-hidden="true" />{" "}
+      <div className="min-w-0">
+        <p className="font-heading text-xl font-bold">You&apos;re all caught up</p>{" "}
+        <p className="text-base text-muted-foreground">
+          {nowStep && nowStep.key !== "card" ? (
+            <KeepWhole>{`Everything you can know today is in. We'll email you when your ${nowStep.title} moves.`}</KeepWhole>
+          ) : (
+            "Everything you can know today is in."
+          )}
+        </p>
+      </div>{" "}
+      <div className="col-start-2 sm:col-start-3">
+        <Progress filled={filled} total={total} />
+      </div>
+    </div>
+  );
+}
+
+function Progress({ filled, total }: { filled: number; total: number }) {
+  const share = total > 0 ? Math.round((filled / total) * 100) : 0;
+  return (
+    <span className="flex items-center gap-2 text-sm font-semibold">
+      <span aria-hidden="true" className="block h-2.5 w-28 border-2 border-foreground bg-card">
+        <span className="block h-full bg-foreground" style={{ width: `${share}%` }} />
+      </span>{" "}
+      <span>{`${filled} of ${total} added`}</span>
+    </span>
+  );
+}
+
+const STATE_CHIP: Record<MyRoadStep["state"], { words: string; cls: string }> = {
+  done: { words: "Done", cls: "bg-tint text-foreground" },
+  now: { words: "You're here", cls: "bg-foreground text-background" },
+  ahead: { words: "Ahead", cls: "border-2 border-input text-muted-foreground" },
+};
+
+/** One step of the road: its node on the rail, then its numbers and its dates, each opened in place. */
+function RoadStep({
+  caseId,
+  step,
+  last,
+  open,
+  asked,
+  current,
+  onToggle,
+  onClose,
+}: {
+  caseId: Id<"cases">;
+  step: MyRoadStep;
+  last: boolean;
+  current: boolean;
+  open: string | null;
+  asked: string | null;
+  onToggle: (field: string) => void;
+  onClose: () => void;
+}) {
+  const chip = STATE_CHIP[step.state];
+  const [expanded, setExpanded] = useState(false);
+  const panelId = useId();
+  const numbers = step.numbers.filter((n) => n.field !== asked);
+  const dates = step.dates.filter((d) => d.field !== asked);
+  const closing = step.dates.find((d) => d.field === END[step.key]);
+  const tiles = (
+    <>
+      {numbers.length > 0 ? (
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+          {numbers.map((n) =>
+            open === n.field ? <FieldEditor key={n.field} caseId={caseId} f={n} onDone={onClose} /> : <Tile key={n.field} f={n} onOpen={() => onToggle(n.field)} mono />,
+          )}
+        </div>
+      ) : null}{" "}
+      {dates.length > 0 ? (
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*]:min-w-0">
+          {dates.map((d) =>
+            open === d.field ? (
+              <FieldEditor key={d.field} caseId={caseId} f={d} onDone={onClose} />
+            ) : (
+              <Tile key={d.field} f={d} onOpen={() => onToggle(d.field)} short waiting={step.state === "now" && d.field === END[step.key]} />
+            ),
+          )}
+        </div>
+      ) : null}
+    </>
+  );
+  return (
+    <li className="relative grid grid-cols-[2.75rem_1fr] gap-4 pb-6 last:pb-0" aria-current={current ? "step" : undefined}>
+      {!last ? <span aria-hidden="true" className={cn("absolute bottom-0 left-[20px] top-11 w-[3px]", step.state === "done" ? "bg-foreground" : "bg-foreground/20")} /> : null}{" "}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "relative z-[1] flex size-11 items-center justify-center border-2 border-foreground",
+          step.state === "done" && "bg-foreground text-background",
+          step.state === "now" && "bg-primary text-primary-foreground shadow-hard-sm",
+          step.state === "ahead" && "bg-card",
+        )}
+      >
+        {step.state === "done" ? <CheckIcon className="size-5" weight="bold" /> : null}
+        {step.state === "now" ? <span className="size-3 bg-foreground" /> : null}
+      </span>{" "}
+      <div className={cn("min-w-0", step.state === "now" ? "object object-mine p-4 sm:p-5" : "pt-2")}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h4 className={cn("font-heading text-xl font-bold", step.state === "ahead" && "text-muted-foreground")}>
+            <KeepWhole>{step.title}</KeepWhole>
+          </h4>{" "}
+          <span className={cn("px-2 py-0.5 text-sm font-semibold", chip.cls)}>{chip.words}</span>{" "}
+          {step.state === "done" && closing?.value ? (
+            <span className="text-sm text-muted-foreground">
+              <KeepWhole>{`${closing.label} `}</KeepWhole>
+              <span className="font-mono">{shortDate(closing.value) ?? closing.value}</span>
+            </span>
+          ) : null}{" "}
+          {step.state !== "now" && (numbers.length > 0 || dates.length > 0) ? (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={panelId}
+              onClick={() => setExpanded((x) => !x)}
+              className="ml-auto inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <CaretRightIcon className={cn("size-4", expanded && "rotate-90")} weight="bold" aria-hidden="true" />{" "}
+              {step.state === "done" ? "Details" : "Already started? Add it"}
+            </button>
+          ) : null}
+        </div>{" "}
+        {step.key === "line" && step.state === "now" ? (
+          <p className="mt-2 text-base leading-relaxed">
+            <KeepWhole>{"Your priority date has to be current in the visa bulletin before the last step can start."}</KeepWhole>{" "}
+            <Link href="/tools/green-card-line" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+              Where you are in line <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+            </Link>
+          </p>
+        ) : null}{" "}
+        {step.state === "now" || expanded ? <div id={panelId}>{tiles}</div> : null}
+      </div>
+    </li>
+  );
+}
+
+/** A saved fact as a tile (its label small, its value large), or, missing, a dashed tile that adds it. */
+function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: MyCaseField; onOpen: () => void; mono?: boolean; short?: boolean; waiting?: boolean }) {
+  const value = f.value ? (short && f.kind === "date" ? shortDate(f.value) ?? f.value : shown(f)) : null;
+  return (
+    <button
+      type="button"
+      id={tileId(f.field)}
+      onClick={onOpen}
+      className={cn(
+        "flex min-h-16 w-full flex-col justify-center px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        value ? "bg-tint hover:bg-accent" : waiting ? "bg-tint/60 hover:bg-accent" : "border-2 border-dashed border-input hover:border-foreground",
+      )}
+    >
+      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        {value || waiting ? null : <PlusIcon className="size-3.5" weight="bold" aria-hidden="true" />}
+        <span className="sr-only">{value ? "Change " : "Add "}</span>
+        <KeepWhole>{f.label}</KeepWhole>
+      </span>{" "}
+      {value ? <span className={cn("block font-mono font-bold", mono ? "text-sm" : "text-base")}>{value}</span> : null}
+      {!value && waiting ? (
+        <span className="flex items-center gap-1.5 font-semibold text-data-warn-ink">
+          <HourglassMediumIcon className="size-4" weight="bold" aria-hidden="true" /> Waiting
+        </span>
+      ) : null}
+    </button>
+  );
+}

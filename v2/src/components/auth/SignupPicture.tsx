@@ -6,7 +6,7 @@ import { useSignupSide } from "@/lib/onboarding/signupSide";
 
 /**
  * The green card home, as the app draws it for a sample case: its answer card (the step, when it's likely decided,
- * what comes next and the figures that place the person), with the road it sits above laid under it.
+ * what comes next and the figures that place the person).
  */
 function GreenCardPreview(): ReactNode {
   return (
@@ -20,19 +20,9 @@ function GreenCardPreview(): ReactNode {
           className="h-auto w-full"
           alt="The green card home for a sample case. Step 3 of 7: at DOL's PERM review, 238 days in, likely decided around Jan 12, 2027, with the I-140 next. Beside it: 21,380 cases ahead and 61% of its filing month decided."
         />{" "}
-        <div className="relative -mt-4 ml-6 border-2 border-foreground bg-[#fafafa] p-2 shadow-hard sm:ml-10">
-          <SiteImage
-            src="/images/signup/green-card-road.webp"
-            width={2208}
-            height={202}
-            sizes="(min-width: 1024px) 30rem, 90vw"
-            className="h-auto w-full"
-            alt="Its road: the wage request and recruitment done, PERM where the case is, then the I-140, the green card line, the I-485 or consulate, and the green card."
-          />
-        </div>
       </div>{" "}
       <figcaption className="mt-5 text-base font-semibold text-muted-foreground">
-        Your green card home: where you are, when the next step is likely, and an email when anything moves. Sample case
+        Your green card home: where you are, when the next step is likely, and an email when anything moves. Sample case.
       </figcaption>
     </figure>
   );

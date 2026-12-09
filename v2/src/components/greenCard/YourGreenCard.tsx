@@ -165,12 +165,12 @@ export function YourGreenCard({
 
         <div className="space-y-12">
           {data.doNow ? (
-            <section aria-labelledby="do-now" className="object border-l-[6px] border-l-[var(--chart-yellow)] p-5">
+            <section aria-labelledby="do-now" className="object object-todo p-5">
               <Sub id="do-now" className="font-heading text-lg font-bold">
                 To do now
               </Sub>{" "}
               <p className="mt-2 text-base">
-                <Link href={data.doNow.href} className="link">
+                <Link href={data.doNow.href} className="link inline-flex min-h-11 items-center">
                   <KeepWhole>{data.doNow.label}</KeepWhole>
                 </Link>
               </p>
@@ -197,7 +197,7 @@ export function YourGreenCard({
                     <span className="pt-0.5">
                       <span className="block font-semibold">
                         {s.href ? (
-                          <Link href={s.href} className="link">
+                          <Link href={s.href} className="link inline-flex min-h-11 items-center">
                             <KeepWhole>{s.label}</KeepWhole>
                           </Link>
                         ) : (
@@ -264,7 +264,7 @@ function Hero({ data, next, sample }: { data: GreenCardHomeData; next: string | 
     decided ? { figure: `${decided}%`, words: "of your filing month decided" } : null,
   ].filter((f): f is { figure: string; words: string } => f !== null);
   return (
-    <section aria-label={sample ? "Where the sample case is" : "Where you are"} className="object border-l-[6px] border-l-primary p-5 sm:p-7">
+    <section aria-label={sample ? "Where the sample case is" : "Where you are"} className="object object-mine p-5 sm:p-7">
       {at >= 0 ? (
         <p className="text-sm font-semibold text-muted-foreground">{`Step ${at + 1} of ${data.road.length}`}</p>
       ) : null}{" "}
@@ -285,14 +285,11 @@ function Hero({ data, next, sample }: { data: GreenCardHomeData; next: string | 
         </p>
       ) : null}{" "}
       {figures.length > 0 ? (
-        <dl className={cn("mt-6 grid gap-2 sm:gap-3", figures.length === 1 ? "grid-cols-1 sm:max-w-xs" : figures.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
-          {figures.map((f) => (
-            <div key={f.words} className="bg-tint p-3 sm:p-4">
-              <dt className="sr-only">{f.words}</dt>{" "}
-              <dd>
-                <span className="block font-heading text-2xl font-bold leading-none tabular-nums sm:text-4xl">{f.figure}</span>{" "}
-                <span className="mt-2 block text-sm leading-snug text-muted-foreground">{f.words}</span>
-              </dd>
+        <dl className={cn("mt-6 grid gap-2 sm:gap-3", figures.length === 1 ? "grid-cols-1 sm:max-w-xs" : figures.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3")}>
+          {figures.map((f, i) => (
+            <div key={f.words} className={cn("flex flex-col-reverse bg-tint p-3 sm:p-4", figures.length === 3 && i === 2 && "col-span-2 sm:col-span-1")}>
+              <dt className="mt-2 text-sm leading-snug text-muted-foreground">{f.words}</dt>{" "}
+              <dd className="font-heading text-3xl font-bold leading-none tabular-nums sm:text-4xl">{f.figure}</dd>
             </div>
           ))}
         </dl>
@@ -336,13 +333,14 @@ function RoadStepper({ road, sample, next }: { road: RoadViewStep[]; sample: boo
                   className={cn(
                     "absolute",
                     "left-[21px] -top-1/2 h-full w-[3px] md:left-[-50%] md:top-[21px] md:h-[3px] md:w-full",
-                    s.state === "ahead" ? "bg-border" : "bg-foreground",
+                    s.state === "ahead" ? "bg-foreground/20" : "bg-foreground",
                   )}
                 />
               ) : null}{" "}
               <button
                 type="button"
-                aria-pressed={isOpen}
+                aria-expanded={isOpen}
+                aria-controls="road-step-panel"
                 onClick={() => setOpen(isOpen ? null : s.id)}
                 className={cn(
                   "relative flex w-full min-h-11 items-start gap-3 p-0 py-2 text-left md:flex-col md:items-center md:gap-2 md:py-0 md:text-center",
@@ -385,7 +383,7 @@ function RoadStepper({ road, sample, next }: { road: RoadViewStep[]; sample: boo
 /** One step, opened: what state it's in, each of its dates, and its window when it's ahead. */
 function StepPanel({ step, word, window }: { step: RoadViewStep; word: string; window: string | null }) {
   return (
-    <div className="mt-4 bg-tint p-5" aria-live="polite">
+    <div id="road-step-panel" className="mt-4 bg-tint p-5">
       <p className="flex flex-wrap items-baseline gap-x-3">
         <span className="font-heading text-lg font-bold">
           <KeepWhole>{step.name}</KeepWhole>
@@ -423,7 +421,7 @@ function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimes
         <span className="border-2 border-foreground bg-card px-2 py-0.5 font-mono text-sm font-bold">
           <KeepWhole>{n.form}</KeepWhole>
         </span>{" "}
-        <Link href={n.href} className="link font-mono text-base">
+        <Link href={n.href} className="link inline-flex min-h-11 items-center font-mono text-base">
           {n.number}
         </Link>
       </p>{" "}
@@ -521,8 +519,8 @@ function Peers({ peers, headingAs: Sub }: { peers: NonNullable<GreenCardHomeData
       {Number.isFinite(decided) && decided >= 0 && decided <= 100 ? (
         <div aria-hidden="true" className="mt-4">
           <div className="flex h-5 border-2 border-foreground">
-            <span className="bg-data-good" style={{ width: `${decided}%` }} />{" "}
-            <span className="relative flex-1 bg-data-warn">
+            <span className="bg-[var(--chart-green)]" style={{ width: `${decided}%` }} />{" "}
+            <span className="relative flex-1 bg-[var(--chart-yellow)]">
               <span className="absolute inset-y-0 left-0 w-1 bg-foreground" />
             </span>
           </div>{" "}
@@ -565,7 +563,7 @@ function AlertChip({ a }: { a: HomeAlert }) {
   ];
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-tint px-4 py-3 [&>*]:min-w-0">
-      <Link href={a.href} className="link font-semibold">
+      <Link href={a.href} className="link inline-flex min-h-11 items-center font-semibold">
         <KeepWhole>{a.label}</KeepWhole>
       </Link>{" "}
       <span className="flex items-center gap-2 text-sm text-muted-foreground">

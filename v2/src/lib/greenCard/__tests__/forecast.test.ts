@@ -326,3 +326,12 @@ const CORPUS: AppCaseCorpus = {
   stageStats: null,
   pwdDay: null,
 };
+
+describe("a line's sentence with no bulletin month read", () => {
+  it("never prints an empty month", async () => {
+    const src = (await import("node:fs")).readFileSync(`${process.cwd()}/src/lib/greenCard/forecast.ts`, "utf8");
+    // Every sentence that names the bulletin's month guards it: no bare `${month}` inside a template.
+    const bare = src.split("\n").filter((l) => /\$\{month\}/.test(l) && !/month \?/.test(l));
+    expect(bare).toEqual([]);
+  });
+});
