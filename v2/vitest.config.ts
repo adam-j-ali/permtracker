@@ -50,6 +50,8 @@ const ISOLATED_UNIT_FILES = [
   "extension/__tests__/serviceWorker.test.ts",
   // The case index's last update, read through a mocked database client (Dec 2 2026).
   "src/lib/search/__tests__/freshness.test.ts",
+  // One posted row at every office, read through a mocked database client (Dec 9 2026).
+  "src/lib/db/__tests__/postedReadings.test.ts",
   // Added 2026-12-02: the rule explainer links mock @/lib/content.
   "src/lib/policy/__tests__/ruleExplainers.test.ts",
   // Added 2026-11-30: the sample's day and its block rows mock ../client.

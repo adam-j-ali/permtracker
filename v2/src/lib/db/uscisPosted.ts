@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import type { PostedReading } from "@/lib/postedOffices";
 import { parseUscisPosted, type UscisPosted } from "@/lib/uscisPosted";
 import { one, rows } from "./client";
 
@@ -38,3 +39,54 @@ export const getPostedHistory = cache(async (form: string, subtype: string, offi
     throw e;
   }
 });
+
+/** A text column as text, or null when it's empty. libSQL may hand back any type. */
+const textOf = (v: unknown): string | null => (v === null || v === undefined || String(v).trim() === "" ? null : String(v));
+
+/**
+ * One posted row's every posting at every office (a form's category), with USCIS's name for each office, and the date
+ * of USCIS's newest posting of any form: the O-1 page draws each office's line from them, and calls an office current
+ * only when it posted in that newest posting (src/lib/postedOffices.ts). One seek on the table's key, and the newest
+ * date from its posting index. A failed read throws.
+ */
+export const getPostedReadings = cache(
+  async (form: string, subtype: string): Promise<{ newest: string | null; readings: PostedReading[] }> => {
+    try {
+      const [got, latest] = await Promise.all([
+        rows<{
+          office: string;
+          published: string;
+          posted: number | string | null;
+          posted_text: string | null;
+          request_date: string | null;
+          office_label: string | null;
+        }>(
+          `SELECT t.office, t.published, t.posted, t.posted_text, t.request_date, l.label AS office_label
+             FROM uscis_posted_times t
+             LEFT JOIN uscis_posted_labels l ON l.kind = 'office' AND l.code = t.office AND l.form = ''
+            WHERE t.form = ? AND t.subtype = ?
+            ORDER BY t.office, t.published`,
+          [form, subtype],
+        ),
+        one<{ newest: string | null }>("SELECT MAX(published) AS newest FROM uscis_posted_times"),
+      ]);
+      return {
+        newest: textOf(latest?.newest),
+        readings: got.map((r) => {
+          const months = r.posted === null || r.posted === undefined ? Number.NaN : Number(r.posted);
+          return {
+            office: String(r.office),
+            officeLabel: textOf(r.office_label),
+            published: String(r.published),
+            months: Number.isFinite(months) ? months : null,
+            postedText: textOf(r.posted_text),
+            requestDate: textOf(r.request_date),
+          };
+        }),
+      };
+    } catch (e) {
+      if (/no such table/i.test(String(e))) return { newest: null, readings: [] };
+      throw e;
+    }
+  },
+);
