@@ -236,6 +236,26 @@ describe("a password first, then Google on the same address", () => {
   });
 });
 
+describe("the same way in, twice", () => {
+  it("a second sign-up with the same password signs in; with another password it's refused and nothing changes", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "twice@example.com", PW)).toBeNull();
+    const owner = (await verify(t, "twice@example.com"))!.userId as Id<"users">;
+    expect((await signUp(t, "Twice@example.com", PW))?.userId).toBe(owner);
+    // Convex Auth's "already exists", which the sign-up page answers with sign-in and reset links (signupRefusal).
+    await expect(signUp(t, "twice@example.com", PW2)).rejects.toThrow(/already exists/);
+    expect((await signIn(t, "twice@example.com", PW))?.userId).toBe(owner);
+    expect(await users(t)).toHaveLength(1);
+  });
+
+  it("a second Google sign-up with the same Google account opens the same account", async () => {
+    const t = createTestContext();
+    const owner = await google(t, "g-11", { email: "gg@example.com", emailVerified: true });
+    expect(await google(t, "g-11", { email: "gg@example.com", emailVerified: true })).toBe(owner);
+    expect(await users(t)).toHaveLength(1);
+  });
+});
+
 describe("the address typed another way", () => {
   it("is one account in any casing and spacing, at sign-up, sign-in and the code", async () => {
     const t = createTestContext();
