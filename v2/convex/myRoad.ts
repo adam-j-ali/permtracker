@@ -15,14 +15,22 @@ import { getCurrentUserId } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { FORM_WORDS, classifyRoadNumber } from "./lib/roadNumbers";
 
-/** The person's own road: their oldest live case that is theirs (not the sample, not a family member's). */
+/**
+ * The person's own road, among their live cases that aren't the sample, a family member's or a duplicate: the one
+ * marked as their road, or else their only such case. Several unmarked cases are what an account that also keeps cases
+ * for other people holds (a case manager who switched sides), and none of them is guessed at: the road is then made.
+ */
 export async function ownRoad(ctx: MutationCtx, userId: Id<"users">): Promise<Doc<"cases"> | null> {
   const rows = await ctx.db
     .query("cases")
     .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
     .take(200);
-  const mine = rows.filter((c) => c.isSample !== true && c.householdRole === undefined && c.duplicateOf === undefined);
-  return mine.sort((a, b) => a._creationTime - b._creationTime)[0] ?? null;
+  const mine = rows
+    .filter((c) => c.isSample !== true && c.householdRole === undefined && c.duplicateOf === undefined)
+    .sort((a, b) => a._creationTime - b._creationTime);
+  const marked = mine.find((c) => c.ownRoad === true);
+  if (marked) return marked;
+  return mine.length === 1 ? mine[0]! : null;
 }
 
 const result = v.object({
@@ -48,9 +56,12 @@ export const add = mutation({
     let road = await ownRoad(ctx, userId);
     if (!road) {
       const plan = planCaseCreate({});
-      const id = await insertCaseByCreateRules(ctx, userId, {}, plan, "myRoad.add");
+      const id = await insertCaseByCreateRules(ctx, userId, {}, plan, "myRoad.add", { ownRoad: true });
       road = await ctx.db.get(id);
       if (!road) throw new ConvexError("Your road couldn't be made just now. Try again in a minute.");
+    } else if (road.ownRoad !== true) {
+      // The one case of their own, found: marked, so cases added later for anyone else never take its place.
+      await ctx.db.patch(road._id, { ownRoad: true });
     }
 
     const held = road[placed.field];

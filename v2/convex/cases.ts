@@ -261,6 +261,7 @@ const caseInput = caseTable.omit(
   "createdAt",
   "updatedAt",
   "deletedAt",
+  "ownRoad",
 );
 
 /** The calendar event slots callers may set; calendar sync writes every slot. */

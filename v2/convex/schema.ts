@@ -510,6 +510,12 @@ export default defineSchema({
      */
     householdOf: v.optional(v.id("cases")),
     householdRole: v.optional(v.union(v.literal("spouse"), v.literal("child"))),
+    /**
+     * The account holder's own road (convex/myRoad.ts): set on the case the road box made, or the one case of their
+     * own it found, so a number added later lands here and never on a case the account keeps for somebody else.
+     * Only the server sets it.
+     */
+    ownRoad: v.optional(v.literal(true)),
     // A family-based case's petition, Form I-130. Its filing day is the priority date (8 CFR 204.1(b)).
     i130FilingDate: v.optional(v.string()),
     i130ReceiptDate: v.optional(v.string()),

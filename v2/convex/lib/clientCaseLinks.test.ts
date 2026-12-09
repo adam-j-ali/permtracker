@@ -101,6 +101,7 @@ const KEPT_FROM_CLIENT = [
   "recruitmentSummaryCustom",
   "householdOf",
   "householdRole",
+  "ownRoad",
   "countryOfBirth",
   "chargeabilityCountry",
   "i140ServiceCenter",
