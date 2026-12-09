@@ -32,6 +32,14 @@ def _s(sid, label, a, b, group, premium=None, employment=False, **more):
             "employment": employment, **more}
 
 
+# The I-140 categories filed on a certified PERM, whose premium clock is 15 business days (the NIW's and the EB-1C's is
+# 45), so a longer wait that doesn't say can only have run regular from filing.
+PERM_BASED_I140 = ("EB-2", "EB-3")
+# 15 business days is 21 calendar days at most; 70 leaves room for a holiday week and a slow notice without letting a
+# premium case through.
+INFERRED_REGULAR_DAYS = 70
+
+
 STEPS = (
     _s("lca-h1b", "LCA certified to H-1B filed", "lca_certified", "h1b_filed", "h1b"),
     _s("h1b", "H-1B filed to decided", "h1b_filed", "h1b_decided", "h1b"),
@@ -41,9 +49,20 @@ STEPS = (
     _s("perm", "PERM filed to decided", "perm_filed", "perm_decided", "perm"),
     _s("cert-to-i140", "PERM certified to I-140 filed", "perm_decided", "i140_receipt", "i140"),
     # Premium asked for after filing starts its own clock, on the day it was asked for when the report gives it.
-    _s("i140-premium", "I-140 filed to decided, premium", "i140_receipt", "i140_decided", "i140", "premium",
-       from_first="i140_premium_on"),
-    _s("i140-regular", "I-140 filed to decided, regular", "i140_receipt", "i140_decided", "i140", "regular"),
+    # One kind of case a row (Dec 8 2026): the NIW's premium clock is 45 business days and a PERM-based case's 15, and
+    # one premium row read 63 days for PERM-based cases that took 12 to 29. EB-1 cases are in the table by category.
+    _s("i140-premium", "I-140 filed to decided, premium, PERM-based EB-2 and EB-3", "i140_receipt", "i140_decided",
+       "i140", "premium", from_first="i140_premium_on", categories=PERM_BASED_I140),
+    _s("i140-premium-niw", "I-140 filed to decided, NIW with premium", "i140_receipt", "i140_decided", "i140",
+       "premium", from_first="i140_premium_on", categories=("EB-2 NIW",)),
+    # Regular is one kind of case (Dec 8 2026: the row held 8 NIW self-petitions at 440 days, and PERM-based readers took
+    # it for their own wait): PERM-based EB-2 and EB-3 here, the NIW apart, each label saying which.
+    _s("i140-regular", "I-140 filed to decided, regular, PERM-based EB-2 and EB-3", "i140_receipt", "i140_decided", "i140",
+       "regular", categories=PERM_BASED_I140, infer_regular=True,
+       note="Counted as regular when the report says so, or doesn't say and took longer than premium allows (15 "
+            "business days) with no evidence request."),
+    _s("i140-regular-niw", "I-140 filed to decided, NIW without premium", "i140_receipt", "i140_decided", "i140",
+       "regular", categories=("EB-2 NIW",)),
     _s("i140-rfe", "I-140 RFE issued to answered", "i140_rfe_issued", "i140_rfe_answered", "i140"),
     _s("i485-bio", "I-485 filed to biometrics", "i485_receipt", "biometrics", "i485"),
     _s("i485-ead", "I-485 filed to work permit", "i485_receipt", "ead", "i485"),
@@ -155,13 +174,25 @@ def _when(v) -> tuple[dt.date | None, bool]:
     return None, False
 
 
+def _inferred_regular(c: dict) -> bool:
+    """A PERM-based I-140 that doesn't say premium but took longer than premium allows, with no evidence request (which
+    restarts premium's clock): it can only have run regular from filing."""
+    if c.get("premium") not in (None, "", "not given") or c.get("i140_rfe") in ("rfe", "noid") or c.get("i140_rfe_issued"):
+        return False
+    start, end = _day(c.get("i140_receipt")), _day(c.get("i140_decided"))
+    return bool(start and end and (end - start).days > INFERRED_REGULAR_DAYS)
+
+
 def spans(cases: list[dict], step: dict) -> list[tuple[dt.date, int]]:
     """(the day the step finished, its days) for every case that holds both ends: one value a case, or one a pair for
     a step with `pairs` (each RFE)."""
     prem, first, route = step["premium"], step.get("from_first"), step.get("route")
+    cats = step.get("categories")
     out = []
     for c in cases:
-        if prem and _premium(c) != prem:
+        if cats and c.get("category") not in cats:
+            continue
+        if prem and _premium(c) != prem and not (prem == "regular" and step.get("infer_regular") and _inferred_regular(c)):
             continue
         if step.get("employment") and not str(c.get("category") or "").upper().startswith("EB"):
             continue
@@ -214,6 +245,7 @@ def step_figure(cases: list[dict], step: dict, today: dt.date) -> dict:
     else:
         window, vals = None, []
     fig = {"id": step["id"], "label": step["label"], "group": step["group"], "verified": step["verified"],
+           "note": step.get("note"),
            "n": len(vals) if window else len(wide),
            "windowDays": window, "median": None, "p25": None, "p75": None, "before": None, "allTime": len(done)}
     if window:

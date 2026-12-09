@@ -11,6 +11,11 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 /** A row draws a step or a figure beside the case (an RFE, a spouse's H-4) the same way. */
 type Figure = StepFigure | SideFigure;
 
+/** A step's note names forms ("the I-140"), so it keeps them whole. */
+function keepNote(note: string): ReactNode {
+  return <KeepWhole>{note}</KeepWhole>;
+}
+
 /**
  * How long each step took, from every case people reported (src/lib/reportedSummary.ts), drawn first and said
  * second (the owner's rule: pictures before words). One row per step on one scale of days, so the steps compare by
@@ -159,6 +164,7 @@ function StepRow({ s, pct, marks }: { s: Figure; pct: (d: number) => string; mar
         </summary>{" "}
         <div className={FOLD}>
           <p>{`${cases(s.n)} finished in ${windowText(s.windowDays)}, ${s.verified ? "DOL's record" : "self-reported"}.`}</p>{" "}
+          {"note" in s && s.note ? <p>{keepNote(s.note)}</p> : null}{" "}
           <p>{`Median ${days(s.median!)}, the middle half ${formatInt(s.p25!)} to ${days(s.p75!)}.`}</p>{" "}
           {trend ? <p>{`${trend.text} than the 6 months before (${days(s.before!.median)}, ${cases(s.before!.n)}).`}</p> : null}{" "}
           {own.map((m) => (

@@ -151,7 +151,7 @@ function Headline({ summary }: { summary: ReportedSummary }) {
       ) : null}
       {i140 ? (
         <Figure kind="community"
-          label="I-140 with premium processing"
+          label="PERM-based I-140 with premium"
           value={`${formatInt(i140.median!)} days`}
           trend={stepTrend(i140) ?? undefined}
           note={`median of ${formatInt(i140.n)} decided in ${windowText(i140.windowDays)}${i140.before ? ", against the 6 months before" : ""}`}

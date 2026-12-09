@@ -22,6 +22,8 @@ export interface StepFigure {
   label: string;
   group: StepGroup;
   verified: boolean;
+  /** How the step chose its cases, when the label alone can't say (the regular I-140's inferred cases). */
+  note?: string | null;
   /** The cases behind the figure (in its window), or, with no window, the cases of the last 12 months. */
   n: number;
   /** 183 or 365; null when even 12 months hold too few for a figure. */

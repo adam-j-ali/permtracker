@@ -91,7 +91,10 @@ async function perm(): Promise<OfficialHeadline | null> {
 }
 
 /** The reported steps each USCIS median measures: filing to decision, premium or not, since USCIS's median counts both. */
-const MEDIAN_STEPS: Record<"I-140" | "I-129", readonly string[]> = { "I-140": ["i140-premium", "i140-regular"], "I-129": ["h1b"] };
+const MEDIAN_STEPS: Record<"I-140" | "I-129", readonly string[]> = {
+  "I-140": ["i140-premium", "i140-regular", "i140-premium-niw", "i140-regular-niw"],
+  "I-129": ["h1b"],
+};
 
 async function uscisMedian(form: "I-140" | "I-129", href: string): Promise<OfficialHeadline | null> {
   const m = await getUscisFormMedian(form).catch(softFail(`officialHeadlines.median.${form}`, null));

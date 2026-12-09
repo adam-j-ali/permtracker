@@ -214,7 +214,7 @@ describe("/green-card-timelines", () => {
       expect(out).not.toContain("Cases people reported");
       // Read as words: a label's program name sits in its own span (KeepWhole).
       const text = htmlText(out);
-      for (const label of ["I-485 filed to green card", "PERM filed to decided", "I-140 with premium processing"]) {
+      for (const label of ["I-485 filed to green card", "PERM filed to decided", "PERM-based I-140 with premium"]) {
         expect(text).toContain(label);
       }
     });

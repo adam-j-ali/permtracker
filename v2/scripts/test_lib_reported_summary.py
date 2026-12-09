@@ -68,8 +68,8 @@ def main() -> int:
     check(f["n"] == 25 and f["median"] == 150, "denials leave the green card step")
 
     # Premium and regular apart; premium added later with no day given can't be timed and is left out.
-    i140 = lambda p, took: {"i140_receipt": ago(100 + took), "i140_decided": ago(100), "i140_decision": "approved",  # noqa: E731
-                            "premium": p}
+    i140 = lambda p, took, cat="EB-3": {"i140_receipt": ago(100 + took), "i140_decided": ago(100),  # noqa: E731
+                                        "i140_decision": "approved", "premium": p, "category": cat}
     cases = [i140("with filing", 12)] * 20 + [i140("none", 180)] * 20 + [i140("after filing", 60)] * 20
     check(rs.step_figure(cases, step("i140-premium"), TODAY)["median"] == 12
           and rs.step_figure(cases, step("i140-regular"), TODAY)["median"] == 180
@@ -82,6 +82,28 @@ def main() -> int:
     check(f["n"] == 41 and f["median"] == 14, f"premium added later counts from its own day: n={f['n']} median={f['median']}")
     check(rs.spans(early, step("i140-premium"))[0][1] == 30, "premium asked before the filing counts from the filing")
     check(rs.step_figure(later, step("i140-regular"), TODAY)["n"] == 0, "and never as regular")
+
+    # Regular means one kind of case (Dec 8 2026: the row held 8 NIW self-petitions at 440 days, and a PERM-based reader
+    # took it for their own wait). The regular row is PERM-based EB-2 and EB-3; the NIW without premium is its own row.
+    # Premium too: the NIW's clock is 45 business days and PERM-based cases' 15, so one premium row read 63 days for
+    # PERM-based cases that took 12 to 29 (Dec 8 2026).
+    niw_premium = [i140("with filing", 63, "EB-2 NIW")] * 20
+    check(rs.step_figure(niw_premium, step("i140-premium"), TODAY)["n"] == 0
+          and rs.step_figure(niw_premium, step("i140-premium-niw"), TODAY)["median"] == 63, "an NIW with premium is its own row")
+    niw = [i140("none", 440, "EB-2 NIW")] * 20
+    check(rs.step_figure(niw, step("i140-regular"), TODAY)["n"] == 0
+          and rs.step_figure(niw, step("i140-regular-niw"), TODAY)["median"] == 440, "an NIW without premium is its own row")
+    # Most reports don't say premium. A PERM-based case that took longer than premium allows (15 business days), with
+    # no evidence request, can't have run premium from filing: it counts as regular, and the row says it was inferred.
+    unsaid = [i140(None, 99, "EB-2")] * 10 + [i140(None, 84, "EB-3")] * 10
+    f = rs.step_figure(unsaid, step("i140-regular"), TODAY)
+    check(f["n"] == 20 and f["median"] == 92 and "doesn't say" in (f.get("note") or ""), f"inferred regular: {f}")
+    check(rs.step_figure([i140(None, 30, "EB-2")] * 20, step("i140-regular"), TODAY)["n"] == 0,
+          "a short wait that doesn't say could be premium: left out")
+    check(rs.step_figure([dict(i140(None, 99, "EB-2"), i140_rfe="rfe")] * 20, step("i140-regular"), TODAY)["n"] == 0,
+          "an evidence request restarts premium's clock: left out")
+    check(rs.step_figure([i140(None, 99, None)] * 20 + [i140(None, 99, "EB-2 NIW")] * 20, step("i140-regular"), TODAY)["n"] == 0,
+          "no category, or an NIW (45 business days of premium), is never inferred")
 
     # Beside the case (D7): each RFE on either form, issued to answered and answered to the form's approval, and a
     # spouse's H-4 papers, the work permit by the way it went in. One figure list, kept apart from the case's steps.
