@@ -314,23 +314,31 @@ jobs:
           # stays one at a time (page_checks.py refuses --jobs for any host but this one).
           python3 scripts/page_checks.py --base http://127.0.0.1:3000 --pages-file "$RUNNER_TEMP/changed.txt" \
             --only glued,hidden,headings,pages,trust,axe,phone,flows --jobs 3 || code=$?
-          # First screens, report only until a full run has been read (P4): on a phone, does each page show its
-          # heading and the start of its answer? Every static page, one browser, here on the built copy and never
-          # on the live site. It never stops a deploy; its findings go in the run's summary.
-          timeout 900 node scripts/audit_first_screen.mjs http://127.0.0.1:3000 > "$RUNNER_TEMP/first-screen.txt" 2>&1 || :
+          # First screens (P4): on a phone, does each page show its heading and the start of its answer? Every static
+          # page, one browser, here on the built copy and never on the live site. A gate since Dec 8 2026 (two full
+          # runs read clean, 223 of 223): a late page stops the deploy; the audit itself failing (2, or the timeout's
+          # 124) warns and says why, so a browser hiccup never holds an urgent fix.
+          fs=0
+          timeout 900 node scripts/audit_first_screen.mjs http://127.0.0.1:3000 > "$RUNNER_TEMP/first-screen.txt" 2>&1 || fs=$?
           # In the log too: a job's summary can't be read back through GitHub's API, the log can.
-          echo "::group::First screens on a phone (report only)"
+          echo "::group::First screens on a phone"
           grep -v '^ok ' "$RUNNER_TEMP/first-screen.txt" | sed 's/^/first-screen: /' || :
           echo "first-screen: $(grep -c '^ok ' "$RUNNER_TEMP/first-screen.txt" || true) pages ok"
           echo "::endgroup::"
           {
-            echo "### First screens on a phone (report only)"
+            echo "### First screens on a phone"
             echo '```'
             grep -v '^ok ' "$RUNNER_TEMP/first-screen.txt" | head -120
             echo "$(grep -c '^ok ' "$RUNNER_TEMP/first-screen.txt" || true) pages ok"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY" || :
           pkill -f "node server.js" || :
+          if [ "$fs" = 1 ]; then
+            echo "::error::a page's answer starts below a phone's first screen (first-screen lines above); it won't ship"
+            code=1
+          elif [ "$fs" != 0 ]; then
+            echo "::warning::the first-screen audit itself failed (exit $fs), so it checked nothing; read its lines above"
+          fi
           if [ "$code" != 0 ]; then
             echo "::error::a page check failed on this build, so it won't ship; the findings are above"
             tail -40 "$RUNNER_TEMP/site.log" || :

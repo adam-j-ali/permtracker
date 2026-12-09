@@ -9,15 +9,16 @@
  * chart or picture (`figure`, `svg[role="img"]`, `img` wider than half the screen), a box to type in or pick from
  * (`input`, `select`, `textarea`), a table, or anything marked `[data-answer]`. The heading is <main>'s first h1.
  *
- * Report only for now (Dec 2 2026): its first run is read by a person before it gates anything (a gate's first run is
- * mostly the gate). One headless Chrome, pages one after another, closed in `finally`; start it through
- * solo-headless.sh. Never against the live site in bulk: a dev or preview server, or a short list of pages.
+ * A gate since Dec 8 2026: reported only from Dec 2 until two full runs read clean (223 of 223 pages, Dec 8 7:34 and
+ * 7:59 PM), it now stops a deploy that would ship a late page. One headless Chrome, pages one after another, closed in
+ * `finally`; start it through solo-headless.sh. Never against the live site in bulk: a dev or preview server, or a
+ * short list of pages.
  *
  *   node scripts/audit_first_screen.mjs http://localhost:3000 /perm-queue /consular-posts
  *   node scripts/audit_first_screen.mjs http://localhost:3000            # every static page in known-routes.json
  *
  * Prints one line a page: `ok` or `late`, the heading's and the answer's top in pixels, and what the answer is.
- * Exits 0 unless the script itself failed (2).
+ * Exits 1 when a page is late (the deploy's gate), 2 when the script itself failed, 0 otherwise.
  */
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
@@ -102,7 +103,7 @@ async function main() {
     await browser.close();
   }
   console.log(`${late} page(s) start their answer below a phone's first screen (${WIDTH} by ${HEIGHT})`);
-  return 0;
+  return late > 0 ? 1 : 0;
 }
 
 main().then(
