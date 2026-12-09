@@ -39,7 +39,7 @@ describe("the box a lookup result ends with", () => {
     // Side by side from a tablet up, one above the other on a phone.
     const grid = b.querySelector("[data-choice=email]")!.parentElement!;
     expect(grid.className).toMatch(/\bgrid-cols-1\b/);
-    expect(grid.className).toMatch(/\bmd:grid-cols-2\b/);
+    expect(grid.className).toMatch(/\blg:grid-cols-\[1\.3fr_1fr\]/);
   });
 
   it("keeps the number in this browser too, so it survives the emailed code", () => {
