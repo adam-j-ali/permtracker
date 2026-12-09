@@ -23,6 +23,7 @@ import { longDate, shortDate } from "@convex/lib/months";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { toast } from "@/lib/toast";
+import { EXAMPLE_RECEIPT } from "@/lib/uscis/exampleReceipts";
 import { COUNTRY_OPTIONS, countryName } from "@/lib/countries";
 import { normaliseFlagCaseNumber } from "@/lib/flagCaseNumber";
 import type { MyCaseField } from "@/lib/myCase/fields";
@@ -120,7 +121,7 @@ function FieldInput({
   autoFocus?: boolean;
 }) {
   const cls = cn(CONTROL, large && "h-14 text-lg");
-  if (f.kind === "date") return <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className={cls} aria-describedby={describedBy} autoFocus={autoFocus} />;
+  if (f.kind === "date") return <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} className={cn(cls, "min-w-0")} aria-describedby={describedBy} autoFocus={autoFocus} />;
   if (f.kind === "number")
     return (
       <input
@@ -392,7 +393,7 @@ function AskCard({
       </p>{" "}
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="sm:w-80">
-          <FieldInput f={ask} id={inputId} value={draft} onChange={setDraft} describedBy={noteId} large placeholder={ask.kind === "number" ? (/receipt/i.test(ask.question) ? "IOE0912345678" : ask.field === "pwdCaseNumber" ? "P-100-26152-966538" : "G-100-26059-671463") : undefined} />
+          <FieldInput f={ask} id={inputId} value={draft} onChange={setDraft} describedBy={noteId} large placeholder={ask.kind === "number" ? (/receipt/i.test(ask.question) ? EXAMPLE_RECEIPT : ask.field === "pwdCaseNumber" ? "P-100-26152-966538" : "G-100-26059-671463") : undefined} />
         </div>{" "}
         <Button type="submit" size="lg" loading={busy} className="sm:w-auto">
           Save
@@ -410,7 +411,7 @@ function AskCard({
 
 function CaughtUp({ nowStep, filled, total }: { nowStep: MyRoadStep | null; filled: number; total: number }) {
   return (
-    <div className="grid grid-cols-[2.25rem_1fr] items-start gap-x-4 gap-y-3 bg-tint p-5 sm:grid-cols-[2.25rem_1fr_auto] sm:items-center sm:p-6">
+    <div className="grid grid-cols-[2.25rem_1fr] items-start gap-x-4 [&>*]:min-w-0 gap-y-3 bg-tint p-5 sm:grid-cols-[2.25rem_1fr_auto] sm:items-center sm:p-6">
       <CheckCircleIcon className="size-9 shrink-0 text-primary-text" weight="fill" aria-hidden="true" />{" "}
       <div className="min-w-0">
         <p className="font-heading text-xl font-bold">You&apos;re all caught up</p>{" "}
@@ -496,7 +497,7 @@ function RoadStep({
     </>
   );
   return (
-    <li className="relative grid grid-cols-[2.75rem_1fr] gap-4 pb-6 last:pb-0" aria-current={current ? "step" : undefined}>
+    <li className="relative grid grid-cols-[2.75rem_1fr] gap-4 pb-6 [&>*]:min-w-0 last:pb-0" aria-current={current ? "step" : undefined}>
       {!last ? <span aria-hidden="true" className={cn("absolute bottom-0 left-[20px] top-11 w-[3px]", step.state === "done" ? "bg-foreground" : "bg-foreground/20")} /> : null}{" "}
       <span
         aria-hidden="true"
