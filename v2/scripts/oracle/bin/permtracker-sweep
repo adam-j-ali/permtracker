@@ -84,10 +84,18 @@ case_status(){  # case_status <full|pending>
   rm -f changed-employer-slugs.json
   # The pass's DOL loop stops on its own budget (110 minutes full, 80 pending) and the walk on its own,
   # so the summaries after it finish inside these 140.
-  if ! timeout 140m nice -n 10 python3 scripts/ingest_case_status_direct.py --"$mode"; then
+  local code=0
+  timeout 140m nice -n 10 python3 scripts/ingest_case_status_direct.py --"$mode" || code=$?
+  if [ "$code" -ne 0 ]; then
     fail "ingest_case_status_direct.py --$mode" "the pass failed or ran past 140m"; failed+=("sweep")
   fi
-  builders
+  # Exit 3: DOL answered none of the pass's requests, so it wrote nothing and the tables are as the last pass left
+  # them. The builders' reads (the employer map alone groups every program's filings) would only load the live site.
+  if [ "$code" -eq 3 ]; then
+    echo "DOL answered none of this pass's requests; the builders wait for the next pass"
+  else
+    builders
+  fi
   if [ "$mode" = full ]; then
     timeout 25m nice -n 10 python3 scripts/sweep_serial_gaps.py --window 90 --cap 600 || fail sweep_serial_gaps.py "gap sweep"
     timeout 10m nice -n 10 python3 scripts/sync_published_live.py --cap 400 || fail sync_published_live.py "published sync"

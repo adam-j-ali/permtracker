@@ -2197,6 +2197,11 @@ def ensure_case_tables(db) -> None:
     db.script(CASE_TABLES_DDL)
 
 
+# The exit code of a pass DOL refused from its first request: it wrote nothing, so the server's runner skips the
+# rebuilds that read the tables (bin/permtracker-sweep). Any other failure exits 1.
+NOTHING_CHECKED = 3
+
+
 def main() -> int:
     t0 = time.monotonic()          # the discovery budget counts from here
     ap = argparse.ArgumentParser(description=__doc__)
@@ -2524,7 +2529,7 @@ def main() -> int:
                    status=sweep_run_status(todo=len(todo), checked=0, truncated=truncated, tail_failed=0),
                    rows_written=0, started_at=started,
                    note=f"{mode}: asked {asked:,} in {requests:,} requests and DOL answered none")
-        return 1
+        return NOTHING_CHECKED
     else:
         log("nothing to check")
     return 0

@@ -61,6 +61,8 @@ exit 0
 FAKE_PYTHON = r"""#!/bin/bash
 echo "python3 $*" >> "$SWEEP_LOG"
 case "$*" in *"$SWEEP_FAIL"*) [ -n "$SWEEP_FAIL" ] && exit 1 ;; esac
+# With $SWEEP_REFUSED naming the pass, it ends as DOL refusing every request does: exit 3, nothing written.
+case "$*" in *"$SWEEP_REFUSED"*) [ -n "$SWEEP_REFUSED" ] && exit 3 ;; esac
 case "$*" in *build_entity_detail.py*) [ -n "$SWEEP_SLUGS" ] && echo '{"slugs":["a"]}' > changed-employer-slugs.json ;; esac
 case "$*" in *resume-check*) echo "nothing to resume" ;; *"-c "*) echo "${SWEEP_SLUGS:-0}" ;; esac
 exit 0
@@ -98,7 +100,7 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 
 
 def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: int = 2,
-        slugs: int = 0, active: int = 0) -> tuple[int, list[str], str]:
+        slugs: int = 0, active: int = 0, refused: str = "") -> tuple[int, list[str], str]:
     """The script's exit code, the calls it made, and what it printed."""
     with tempfile.TemporaryDirectory() as tmp:
         t = pathlib.Path(tmp)
@@ -125,7 +127,7 @@ def run(job: str, *, next_sweep_min: int | None = 600, fail: str = "", weekday: 
             "PATH": f"{t / 'bin'}:/usr/bin:/bin",
             "PT_REPO": str(t / "repo"), "PT_ENV_DIR": str(t / "env"),
             "SWEEP_LOG": str(log), "SWEEP_FAIL": fail, "SWEEP_WEEKDAY": str(weekday),
-            "SWEEP_SLUGS": str(slugs) if slugs else "",
+            "SWEEP_SLUGS": str(slugs) if slugs else "", "SWEEP_REFUSED": refused,
             # The stand-in date reads "@<epoch>"; the real one reads systemd's own wording.
             "SWEEP_NEXT": "" if next_sweep_min is None else f"@{now + next_sweep_min * 60}",
             "REAL_PYTHON": sys.executable, "HOME": tmp, "SWEEP_ACTIVE_FILE": str(t / "active"),
@@ -202,6 +204,16 @@ def main() -> int:
           and any("record_ingest_failure.py" in c and "purge_edge.py" in c for c in calls), f"{code} {out[-300:]}")
     code, calls, out = run("case-status-pending", fail="api/revalidate-sweep")
     check("no purge when the pages weren't expired", not any("purge_edge.py" in c for c in calls), str(calls[-5:]))
+
+    # 9. A pass DOL refused from its first request wrote nothing, so the builders' heavy reads (the employer map's
+    #    group-by over every program's filings, beside the live site) wait for the next pass; the run is still red.
+    code, calls, out = run("case-status-pending", refused="ingest_case_status_direct.py")
+    check("a pass DOL refused outright skips the builders and ends red",
+          code != 0 and not any(b.split()[0] in " ".join(scripts_run(calls)) for b in BUILDERS)
+          and "ingest_case_status_direct.py --pending" in scripts_run(calls), str(scripts_run(calls)))
+    code, calls, out = run("case-status-pending", fail="ingest_case_status_direct.py")
+    check("a pass that failed after answers still runs the builders",
+          code != 0 and all(b in scripts_run(calls) for b in BUILDERS), str(scripts_run(calls)))
 
     # 1. The passes keep their order.
     code, calls, out = run("case-status-pending")
