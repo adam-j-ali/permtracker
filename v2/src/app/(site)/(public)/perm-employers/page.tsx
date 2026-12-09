@@ -144,7 +144,13 @@ export default async function PermEmployersPage() {
                 Have a case number?{" "}
                 <Link href="/perm-case-status" className="link">
                   Look the case up
-                </Link>
+                </Link>{" "}
+                <span className="mt-2 block">
+                  Looking for sponsors for a job?{" "}
+                  <Link href="/sponsor-finder" className="link">
+                    Find a green card sponsor
+                  </Link>
+                </span>
               </>
             }
           />

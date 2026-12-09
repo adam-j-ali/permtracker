@@ -385,7 +385,12 @@ export default async function SponsorFinderPage({
         <p className="mt-6 max-w-3xl border-l-4 border-primary pl-4 text-base text-soft">
           These employers filed PERM cases, and every name links to its full record. Whether one will sponsor you
           depends on the job and on them. DOL&apos;s
-          records can&apos;t say. Debarred employers are left out unless you ask for them.
+          records can&apos;t say. Debarred employers are left out unless you ask for them. To look one employer up by
+          its name, use the{" "}
+          <Link href="/perm-employers" className="link">
+            PERM employer search
+          </Link>
+          .
         </p>
 
         {pick.kind === "unknown" ? null : found === null ? (
