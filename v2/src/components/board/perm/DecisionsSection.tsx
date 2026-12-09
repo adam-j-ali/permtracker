@@ -423,7 +423,7 @@ export async function DecisionsSection({ part = "board" }: { part?: "board" | "r
 
       <section className="mt-12 grid [&>*]:min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="bg-sage p-6 border-2 shadow-hard-sm border-border">
-          <h2 className="font-heading text-lg font-bold">Waiting on a case?</h2>{" "}
+          <h2 className="font-heading text-lg font-bold">How many filed ahead of your month?</h2>{" "}
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             Pace alone doesn&apos;t place a case in the queue. The{" "}
             <Link
