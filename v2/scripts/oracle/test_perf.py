@@ -88,6 +88,12 @@ def test_tail() -> None:
                  f"{T0} 503 1 false \"/c\" \"ua\" 1", f"{T0} 200 1 false \"/d\" \"ua\" -"]
         check("a turned-away page counts; a crawler's or a pre-load's doesn't",
               perf.preload_share(mixed, T0 - 1)["refusedPages"] == 1, str(perf.preload_share(mixed, T0 - 1)))
+        # Since Dec 8 2026 the line ends with the audit field ($pt_audit), so the pre-load flag is no longer last.
+        audited = [f"{T0} 200 1 false \"/a\" \"ua\" 1 0", f"{T0} 200 1 false \"/b\" \"ua\" - 0",
+                   f"{T0} 503 1 false \"/c\" \"ua\" 1 0", f"{T0} 503 1 false \"/d\" \"ua\" - 1"]
+        got = perf.preload_share(audited, T0 - 1)
+        check("with the audit field last, pre-loads are still the lines flagged 1, and a refused pre-load isn't a page",
+              got["preloads"] == 2 and got["refusedPages"] == 1, str(got))
         perf.TAIL_CHUNK = 4 << 20
 
 

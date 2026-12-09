@@ -259,22 +259,24 @@ def page_costs(lines: list[str], since: float) -> dict:
     }
 
 
+# The defense log's line (nginx pt_defend), read the same way permtracker-defend reads it: time, status, ASN, verified
+# crawler, path, browser line, the pre-load flag (since Oct 20 2026) and the audit key (since Dec 8 2026). The flag
+# is a field by place, never "the last one": the audit key went after it and the pre-load count read 0 for hours.
+DEFEND_LINE = re.compile(r'^(\d+(?:\.\d+)?) (\d{3}) (\S+) (\S+) "([^"]*)" "(.*)"(?: (\S+))?(?: (\S+))?$')
+
+
 def preload_share(lines: list[str], since: float) -> dict:
     """Pre-loads' share of the hour, and the page requests (not pre-loads, not
     verified crawlers) the app turned away with its busy 503."""
     total = pre = refused = 0
     for line in lines:
-        parts = line.split(" ", 4)
-        try:
-            t = float(parts[0])
-        except (ValueError, IndexError):
-            continue
-        if t < since:
+        m = DEFEND_LINE.match(line.rstrip())
+        if not m or float(m[1]) < since:
             continue
         total += 1
-        if line.rstrip("\n").endswith(" 1"):
+        if m[7] == "1":
             pre += 1
-        elif len(parts) > 3 and parts[1] == "503" and parts[3] != "true":
+        elif m[2] == "503" and m[4] != "true":
             refused += 1
     return {"requests": total, "preloads": pre, "refusedPages": refused,
             "share": round(pre / total, 3) if total else None}
