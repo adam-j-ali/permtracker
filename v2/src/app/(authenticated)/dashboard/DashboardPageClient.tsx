@@ -19,7 +19,7 @@ import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
 import { CarriedCaseCard } from "@/components/dashboard/CarriedCaseCard";
 import { CountCasesAsk } from "@/components/dashboard/CountCasesAsk";
 import { YourGreenCardHome } from "@/components/greenCard/YourGreenCardHome";
-import { AddYourReceipt } from "@/components/dashboard/AddYourReceipt";
+import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 import { SharedWithYouList } from "@/components/cases/shared/SharedWithYouList";
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { sideOf } from "@/lib/audience";
@@ -39,7 +39,7 @@ const PARTS: Record<DashboardPart, ReactNode> = {
   ),
   addReceipt: (
     <ErrorBoundary fallback={<></>}>
-      <AddYourReceipt />
+      <AddToMyRoad />
     </ErrorBoundary>
   ),
   deadlines: <DeadlineHeroWidget />,

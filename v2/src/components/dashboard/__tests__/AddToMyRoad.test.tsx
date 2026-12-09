@@ -1,0 +1,31 @@
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+const add = vi.fn();
+vi.mock("convex/react", () => ({ useMutation: () => add }));
+
+import { AddToMyRoad } from "../AddToMyRoad";
+
+describe("adding a number to your road", () => {
+  it("asks a receipt's form once, then adds it and says so", async () => {
+    add.mockResolvedValueOnce({ ok: false, needs: "form", message: "Which form is this receipt for?" });
+    add.mockResolvedValueOnce({ ok: true, message: "Added your I-485 receipt to your road." });
+    render(<AddToMyRoad />);
+    fireEvent.change(screen.getByLabelText("Case or receipt number"), { target: { value: "IOE0000000000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to my road" }));
+    const pick = await screen.findByRole("radio", { name: /the green card application/ });
+    expect(screen.getByRole("button", { name: "Add to my road" })).toBeDisabled();
+    fireEvent.click(pick);
+    fireEvent.click(screen.getByRole("button", { name: "Add to my road" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Added your I-485 receipt to your road."));
+    expect(add).toHaveBeenLastCalledWith({ number: "IOE0000000000", form: "I-485" });
+  });
+
+  it("says plainly what it couldn't add", async () => {
+    add.mockResolvedValueOnce({ ok: false, message: "That's an employer's filing (an LCA or an H-2 case), not a step of your green card." });
+    render(<AddToMyRoad />);
+    fireEvent.change(screen.getByLabelText("Case or receipt number"), { target: { value: "I-200-26045-123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to my road" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("employer's filing"));
+  });
+});

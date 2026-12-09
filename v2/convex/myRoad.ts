@@ -1,0 +1,82 @@
+/**
+ * A person's own road: one saved case per person (their household's members each have their own), which every number
+ * they add lands on. Adding a number puts it on its step (convex/lib/roadNumbers.ts) and starts that step's alert: a
+ * PERM case's DOL watch, a receipt's USCIS alert. Dates are never asked for here: DOL, our receipt checks and the
+ * person's own USCIS account fill them.
+ */
+import { ConvexError, v } from "convex/values";
+
+import { mutation, type MutationCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
+import { watchCaseForUser } from "./caseAlerts";
+import { accountEmail, startReceiptAlert } from "./caseReceipts";
+import { insertCaseByCreateRules, planCaseCreate } from "./cases";
+import { getCurrentUserId } from "./lib/auth";
+import { rateLimiter } from "./rateLimitConfig";
+import { FORM_WORDS, classifyRoadNumber } from "./lib/roadNumbers";
+
+/** The person's own road: their oldest live case that is theirs (not the sample, not a family member's). */
+export async function ownRoad(ctx: MutationCtx, userId: Id<"users">): Promise<Doc<"cases"> | null> {
+  const rows = await ctx.db
+    .query("cases")
+    .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+    .take(200);
+  const mine = rows.filter((c) => c.isSample !== true && c.householdRole === undefined && c.duplicateOf === undefined);
+  return mine.sort((a, b) => a._creationTime - b._creationTime)[0] ?? null;
+}
+
+const result = v.object({
+  ok: v.boolean(),
+  message: v.string(),
+  /** "needsForm": a USCIS receipt whose form the person picks before it's added. */
+  needs: v.optional(v.literal("form")),
+  caseId: v.optional(v.id("cases")),
+});
+
+export const add = mutation({
+  args: { number: v.string(), form: v.optional(v.string()) },
+  returns: result,
+  handler: async (ctx, args): Promise<typeof result.type> => {
+    if (args.number.length > 64) return { ok: false, message: "That's longer than any case or receipt number." };
+    const userId = await getCurrentUserId(ctx);
+    await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+
+    const placed = classifyRoadNumber(args.number, args.form ?? null);
+    if (placed.kind === "other") return { ok: false, message: placed.message };
+    if (placed.kind === "needsForm") return { ok: false, needs: "form", message: "Which form is this receipt for?" };
+
+    let road = await ownRoad(ctx, userId);
+    if (!road) {
+      const plan = planCaseCreate({});
+      const id = await insertCaseByCreateRules(ctx, userId, {}, plan, "myRoad.add");
+      road = await ctx.db.get(id);
+      if (!road) throw new ConvexError("Your road couldn't be made just now. Try again in a minute.");
+    }
+
+    const held = road[placed.field];
+    const label = placed.kind === "receipt" ? `${FORM_WORDS[placed.form].split(",")[0]} receipt` : placed.kind === "perm" ? "PERM case" : "wage request";
+    if (held === placed.value) return { ok: true, message: `Your ${label} is already on your road.`, caseId: road._id };
+    if (typeof held === "string" && held.length > 0) {
+      return {
+        ok: false,
+        message: `Your road already holds a different ${label} (${held}). Change it on My case if this one replaces it.`,
+        caseId: road._id,
+      };
+    }
+    await ctx.db.patch(road._id, { [placed.field]: placed.value, updatedAt: Date.now() });
+
+    // Its step's alert, the way watching it anywhere else starts one.
+    let alert = "";
+    if (placed.kind === "perm") {
+      const w = await watchCaseForUser(ctx, userId, placed.value, "road");
+      alert = w.ok ? " We'll email you when DOL decides it." : "";
+    } else if (placed.kind === "receipt") {
+      const email = await accountEmail(ctx, userId);
+      if (email) {
+        const r = await startReceiptAlert(ctx, userId, email, placed.value, "road");
+        alert = r.state === "on" || r.state === "pending" ? " We'll email you when USCIS moves it." : "";
+      }
+    }
+    return { ok: true, message: `Added your ${label} to your road.${alert}`, caseId: road._id };
+  },
+});

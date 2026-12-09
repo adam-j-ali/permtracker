@@ -1,0 +1,64 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestContext, finishScheduledFunctions } from "../../test-utils/convex";
+import { api } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+
+// A person's one road: every number they add lands on its step, the road is made the first time, a different number
+// never replaces one silently, and the sample case is never the road. Numbers are the site's own examples.
+type T = ReturnType<typeof createTestContext>;
+const as = (t: T, userId: Id<"users">) => t.withIdentity({ subject: userId });
+async function makeUser(t: T, email: string): Promise<Id<"users">> {
+  return await t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", { email });
+    await ctx.db.insert("authAccounts", { userId, provider: "password", providerAccountId: email, emailVerified: email });
+    return userId;
+  });
+}
+const roadOf = (t: T, userId: Id<"users">) =>
+  t.run(async (ctx) => (await ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", userId)).collect()).filter((c) => !c.isSample));
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe("adding a number to your road", () => {
+  it("asks a receipt's form, then makes the road and puts it on its step", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "road@example.com");
+    const ask = await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000" });
+    expect(ask).toMatchObject({ ok: false, needs: "form" });
+    expect(await roadOf(t, u)).toHaveLength(0);
+
+    const r = await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-485" });
+    expect(r.ok).toBe(true);
+    const road = await roadOf(t, u);
+    expect(road).toHaveLength(1);
+    expect(road[0]!.i485ReceiptNumber).toBe("IOE0000000000");
+    await finishScheduledFunctions(t);
+  });
+
+  it("puts every later number on the same road, and never replaces one silently", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "road2@example.com");
+    await as(t, u).mutation(api.myRoad.add, { number: "G-100-26059-671463" });
+    await as(t, u).mutation(api.myRoad.add, { number: "P-100-26152-966538" });
+    await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-140" });
+    const road = await roadOf(t, u);
+    expect(road).toHaveLength(1);
+    expect(road[0]).toMatchObject({ caseNumber: "G-100-26059-671463", pwdCaseNumber: "P-100-26152-966538", i140ReceiptNumber: "IOE0000000000" });
+
+    const again = await as(t, u).mutation(api.myRoad.add, { number: "EAC3512345678", form: "I-140" });
+    expect(again.ok).toBe(false);
+    expect((await roadOf(t, u))[0]!.i140ReceiptNumber).toBe("IOE0000000000");
+    await finishScheduledFunctions(t);
+  });
+
+  it("never treats the sample case as the road, and turns away an employer's filing", async () => {
+    const t = createTestContext();
+    const u = await makeUser(t, "road3@example.com");
+    await as(t, u).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer", isSample: true });
+    await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-765" });
+    expect((await roadOf(t, u))[0]!.eadReceiptNumber).toBe("IOE0000000000");
+    expect((await as(t, u).mutation(api.myRoad.add, { number: "I-200-26045-123456" })).ok).toBe(false);
+    await finishScheduledFunctions(t);
+  });
+});
