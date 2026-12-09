@@ -1,45 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useQuery } from "convex/react";
 import { CaretRightIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
+import { api } from "@convex/_generated/api";
 import { useOnboarding } from "./OnboardingProvider";
-import { CHECKLIST_ITEMS } from "@/lib/onboarding/constants";
+import { CHECKLIST_ITEMS, WAITING_CHECKLIST_ITEMS, type WaitingChecklistId } from "@/lib/onboarding/constants";
+import { homeAlertsFrom } from "@/lib/greenCard/build";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
 
+/**
+ * "Getting started" on the dashboard, for the account's side. The case manager's list is stored step by step (create
+ * a case, add its dates, the calendar, Settings). Someone waiting on their own green card gets the three things that
+ * make their home theirs, each ticked by what the account holds. Hidden until the side is known, and once dismissed.
+ */
 export function OnboardingChecklist() {
-  const router = useRouter();
-  const { completedChecklistItems, isChecklistDismissed, dismissChecklist } =
-    useOnboarding();
+  const { side, isChecklistDismissed } = useOnboarding();
+  if (isChecklistDismissed || side === null) return null;
+  return side === "waiting" ? <WaitingChecklist /> : <ManagingChecklist />;
+}
+
+/** The frame both lists share: the heading, the dismiss, the progress bar, then the steps. */
+function ChecklistFrame({ done, total, children }: { done: number; total: number; children: ReactNode }) {
+  const { dismissChecklist } = useOnboarding();
   // The dismiss under way: the button says so and can't be pressed twice. A failure is reported by the
   // provider's dismissChecklist, which catches it.
   const [dismissing, setDismissing] = useState(false);
-
-  if (isChecklistDismissed) return null;
-
-  const completedCount = CHECKLIST_ITEMS.filter((item) =>
-    completedChecklistItems.includes(item.id)
-  ).length;
-  const totalCount = CHECKLIST_ITEMS.length;
-  const progressPercent = Math.round((completedCount / totalCount) * 100);
-
-  const handleItemClick = (itemId: string, href?: string) => {
-    if (itemId === "try_assistant") {
-      window.dispatchEvent(new CustomEvent("open-chat-widget"));
-      return;
-    }
-    if (href) {
-      pushWithProgress(router, href);
-    }
-  };
+  const progressPercent = Math.round((done / total) * 100);
 
   return (
-    <section data-tour="onboarding-checklist" className="bg-tint">
+    <section data-tour="onboarding-checklist" aria-labelledby="getting-started-title" className="bg-tint">
       <div className="flex items-start justify-between p-4 pb-3">
         <div>
-          <h2 className="font-heading text-xl font-bold">Getting started</h2>{" "}
+          <h2 id="getting-started-title" className="font-heading text-xl font-bold">
+            Getting started
+          </h2>{" "}
           <p className="text-sm text-muted-foreground">
             Complete these steps to get the most out of PERM Tracker
           </p>
@@ -68,7 +67,7 @@ export function OnboardingChecklist() {
       <div className="mx-4 mb-3">
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-sm font-semibold">
-            {completedCount}/{totalCount} complete
+            {done}/{total} complete
           </span>{" "}
           <span className="text-sm text-muted-foreground">
             {progressPercent}%
@@ -79,58 +78,108 @@ export function OnboardingChecklist() {
         </div>
       </div>
 
-      {/* Checklist items */}
-      <div className="px-4 pb-4 space-y-1">
-        {CHECKLIST_ITEMS.map((item) => {
-          const isComplete = completedChecklistItems.includes(item.id);
-          const isClickable = !isComplete && (!!item.href || item.id === "try_assistant");
-
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleItemClick(item.id, item.href)}
-              disabled={!isClickable}
-              className={cn(
-                "w-full flex items-center gap-3 p-2.5 min-h-[44px] text-left transition-colors duration-150",
-                isClickable ? "cursor-pointer hover:bg-muted" : "cursor-default"
-              )}
-            >
-              {/* Checkbox */}
-              <div
-                className={cn(
-                  "flex-shrink-0 w-5 h-5 flex items-center justify-center border",
-                  isComplete ? "border-primary-text bg-primary-text" : "border-input bg-card"
-                )}
-              >
-                {isComplete && <CheckIcon className="size-3 text-background" aria-hidden="true" />}
-              </div>
-
-              {/* Label */}
-              <div className="flex-1 min-w-0">
-                <p
-                  className={cn(
-                    "text-sm font-medium",
-                    isComplete && "line-through text-muted-foreground"
-                  )}
-                >
-                  {keepWhole(item.label)}
-                </p>
-                {!isComplete && (
-                  <p className="text-sm text-muted-foreground truncate">
-                    {keepWhole(item.description)}
-                  </p>
-                )}
-              </div>
-
-              {/* Arrow for clickable items */}
-              {isClickable && (
-                <CaretRightIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <div className="px-4 pb-4 space-y-1">{children}</div>
     </section>
+  );
+}
+
+/** One step's box and words; the caller makes it a button or a link. */
+function StepFace({ label, description, complete, clickable }: { label: string; description: string; complete: boolean; clickable: boolean }) {
+  return (
+    <>
+      <div
+        className={cn(
+          "flex-shrink-0 w-5 h-5 flex items-center justify-center border",
+          complete ? "border-primary-text bg-primary-text" : "border-input bg-card"
+        )}
+      >
+        {complete && <CheckIcon className="size-3 text-background" aria-hidden="true" />}
+      </div>{" "}
+      <div className="flex-1 min-w-0">
+        <p className={cn("text-sm font-medium", complete && "line-through text-muted-foreground")}>
+          {keepWhole(label)}
+        </p>
+        {!complete && (
+          <p className="text-sm text-muted-foreground truncate">
+            {keepWhole(description)}
+          </p>
+        )}
+      </div>
+      {clickable && <CaretRightIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />}
+    </>
+  );
+}
+
+const ROW = "w-full flex items-center gap-3 p-2.5 min-h-[44px] text-left transition-colors duration-150";
+
+function ManagingChecklist() {
+  const router = useRouter();
+  const { completedChecklistItems } = useOnboarding();
+  const completedCount = CHECKLIST_ITEMS.filter((item) => completedChecklistItems.includes(item.id)).length;
+
+  const handleItemClick = (itemId: string, href?: string) => {
+    if (itemId === "try_assistant") {
+      window.dispatchEvent(new CustomEvent("open-chat-widget"));
+      return;
+    }
+    if (href) {
+      pushWithProgress(router, href);
+    }
+  };
+
+  return (
+    <ChecklistFrame done={completedCount} total={CHECKLIST_ITEMS.length}>
+      {CHECKLIST_ITEMS.map((item) => {
+        const isComplete = completedChecklistItems.includes(item.id);
+        const isClickable = !isComplete && (!!item.href || item.id === "try_assistant");
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => handleItemClick(item.id, item.href)}
+            disabled={!isClickable}
+            className={cn(ROW, isClickable ? "cursor-pointer hover:bg-muted" : "cursor-default")}
+          >
+            <StepFace label={item.label} description={item.description} complete={isComplete} clickable={isClickable} />
+          </button>
+        );
+      })}
+    </ChecklistFrame>
+  );
+}
+
+/**
+ * The waiting side's three steps, each ticked by what the account holds: a receipt it holds or follows, a saved case
+ * of its own (the sample doesn't count), and an alert switched on. Nothing shows until all three are read.
+ */
+function WaitingChecklist() {
+  const cases = useQuery(api.cases.list, {});
+  const receipts = useQuery(api.caseReceipts.mine);
+  const prefs = useQuery(api.emailPrefs.mine);
+  if (cases === undefined || receipts === undefined || prefs === undefined) return null;
+
+  // Read as the green card home reads it: a backend a release behind answers without `followed`.
+  const held = (receipts?.receipts ?? []).length + (receipts?.followed ?? []).length;
+  const done: Record<WaitingChecklistId, boolean> = {
+    add_receipt: held > 0,
+    add_perm_case: cases.some((c) => !c.isSample),
+    turn_on_alerts: homeAlertsFrom(prefs).length > 0,
+  };
+  const completedCount = WAITING_CHECKLIST_ITEMS.filter((item) => done[item.id]).length;
+
+  return (
+    <ChecklistFrame done={completedCount} total={WAITING_CHECKLIST_ITEMS.length}>
+      {WAITING_CHECKLIST_ITEMS.map((item) =>
+        done[item.id] ? (
+          <div key={item.id} className={ROW}>
+            <StepFace label={item.label} description={item.description} complete clickable={false} />
+          </div>
+        ) : (
+          <Link key={item.id} href={item.href} className={cn(ROW, "hover:bg-muted")}>
+            <StepFace label={item.label} description={item.description} complete={false} clickable />
+          </Link>
+        ),
+      )}
+    </ChecklistFrame>
   );
 }

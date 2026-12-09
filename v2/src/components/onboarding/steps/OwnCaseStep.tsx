@@ -13,8 +13,9 @@ import { toast } from "@/lib/toast";
  * Onboarding for the person a case is about: one box for the case number,
  * and the alert goes to the account's own address. A verified address starts
  * watching at once; an unverified one gets the usual confirmation email
- * (convex/caseAlerts.ts `watchMyCase`). Either way the wizard ends here,
- * because the caseload steps after it are for people who file cases.
+ * (convex/caseAlerts.ts `watchMyCase`). Either way it skips the caseload steps
+ * after it, which are for people who file cases, and goes to setup's last step,
+ * which offers the tour of their green card home (the waiting side's tour).
  *
  * Nothing here sends the person out of the app (owner, Oct 26 2026): watching
  * and skipping both close the wizard where they are, the dashboard's banner
@@ -28,10 +29,10 @@ export function OwnCaseStep() {
   const watch = useMutation(api.caseAlerts.watchMyCase);
   const finish = useMutation(api.onboarding.updateOnboardingStep);
 
-  /** The wizard is over for this account, and closes where it is; a failure here mustn't trap the person. */
+  /** On to setup's last step, the tour's offer, in the app; a failure here mustn't trap the person. */
   const done = async () => {
     try {
-      await finish({ step: "done" });
+      await finish({ step: "completion" });
     } catch (error) {
       handleOperationError(error, {
         userMessage: "Couldn't save your onboarding step.",

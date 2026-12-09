@@ -24,6 +24,22 @@ describe("AddYourReceipt", () => {
     expect(form).toHaveAttribute("data-source", "dashboard-own-case");
   });
 
+  it("is the part the waiting side's tour shows for adding a receipt or a PERM case", () => {
+    useQuery.mockReturnValue({ verified: true, canWatch: true, email: "me@example.com", receipts: [], followed: [] });
+    const { container } = render(<AddYourReceipt />);
+    const target = container.querySelector("[data-tour='add-receipt']");
+    expect(target).not.toBeNull();
+    expect(target).toBe(container.querySelector("#add-receipt"));
+  });
+
+  // Found on the dev server (Dec 9 2026): a backend a release behind answers without `followed`, the read threw, and
+  // the box the waiting side's tour points at vanished. It reads the list as the green card home does.
+  it("still asks for the receipt when the answer comes from a backend a release behind, without its followed list", () => {
+    useQuery.mockReturnValue({ verified: true, canWatch: true, email: "me@example.com", receipts: [] });
+    render(<AddYourReceipt />);
+    expect(screen.getByRole("heading", { name: "Add your USCIS receipt" })).toBeInTheDocument();
+  });
+
   it("shows nothing while it loads", () => {
     useQuery.mockReturnValue(undefined);
     expect(render(<AddYourReceipt />).container).toBeEmptyDOMElement();

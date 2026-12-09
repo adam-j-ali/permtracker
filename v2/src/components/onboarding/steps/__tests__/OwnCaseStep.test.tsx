@@ -76,20 +76,22 @@ describe("RoleStep", () => {
 });
 
 describe("OwnCaseStep", () => {
-  it("watches the number typed and ends the wizard in the app", async () => {
+  // Dec 8 2026: it ended setup at once, so the person waiting on their own case was never offered a tour. It now goes
+  // on to setup's last step, which offers the tour of their green card home (the waiting side's, by sideOf).
+  it("watches the number typed, then goes on to the step that offers the tour, in the app", async () => {
     calls.watch.mockResolvedValue({ ok: true, message: "Watching it.", caseNumber: "G-100-26010-550166" });
     render(<OwnCaseStep />);
     fireEvent.change(screen.getByLabelText("Your case number"), { target: { value: " g-100-26010-550166 " } });
     fireEvent.click(screen.getByRole("button", { name: /Watch my case/ }));
-    await waitFor(() => expect(calls.finish).toHaveBeenCalledWith({ step: "done" }));
+    await waitFor(() => expect(calls.finish).toHaveBeenCalledWith({ step: "completion" }));
     expect(calls.watch).toHaveBeenCalledWith({ caseNumber: "g-100-26010-550166" });
     expect(calls.push).not.toHaveBeenCalled();
   });
 
-  it("skips without leaving the app", async () => {
+  it("skips to the step that offers the tour without leaving the app", async () => {
     render(<OwnCaseStep />);
     fireEvent.click(screen.getByRole("button", { name: "Skip for now" }));
-    await waitFor(() => expect(calls.finish).toHaveBeenCalledWith({ step: "done" }));
+    await waitFor(() => expect(calls.finish).toHaveBeenCalledWith({ step: "completion" }));
     expect(calls.watch).not.toHaveBeenCalled();
     expect(calls.push).not.toHaveBeenCalled();
   });

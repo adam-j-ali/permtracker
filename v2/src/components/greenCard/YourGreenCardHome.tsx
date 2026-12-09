@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import { YourGreenCard } from "@/components/greenCard/YourGreenCard";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { useReceiptFigures } from "@/components/receipts/useReceiptFigures";
 import { useStepFigures } from "@/hooks/useStepFigures";
 import { buildGreenCardHome, homeAlertsFrom, type HomeReceiptInput } from "@/lib/greenCard/build";
@@ -16,8 +17,9 @@ import type { StepTimesDoc } from "@/lib/uscisSteps";
 /**
  * "Your green card" on the dashboard of someone waiting on their own case (src/lib/dashboardOrder.ts): their saved
  * cases, their receipts with the figures /api/my-receipts gives, and what they follow, through the one builder the
- * stories use (src/lib/greenCard/build.ts). Nothing while it loads or when the account holds nothing yet: the add box
- * beside it asks for the first number.
+ * stories use (src/lib/greenCard/build.ts). An account holding only the sample case gets the sample's road, marked as
+ * one, with its tour a press away. Nothing while it loads or when the account holds nothing at all: the add box beside
+ * it asks for the first number.
  */
 /** What the home showed, for the view event: the step and how many of each kind, never a number itself. */
 function viewProps(h: GreenCardHomeData) {
@@ -27,6 +29,7 @@ function viewProps(h: GreenCardHomeData) {
     receipts: h.numbers.filter((n) => n.kind === "receipt").length,
     alerts: h.alerts.length,
     next: h.next.length,
+    sample: h.sample === true,
   };
 }
 
@@ -62,7 +65,10 @@ export function YourGreenCardHome() {
   // USCIS's posted times, fetched only when a saved case has an I-485 to time (the case page's own figures).
   const timed = !!cases?.some((c) => !c.isSample && (c.i485FilingDate || c.i485ReceiptDate));
   const { figures: stepFigures } = useStepFigures(timed);
-  if (cases === undefined || list === undefined) return null;
+  // The tour of this home, offered on a sample home (the waiting side's phases, by the provider's side).
+  const onboarding = useOnboardingOptional();
+  // What the account follows is waited for too: drawn before it, "Your alerts" would say "Nothing yet" for a moment.
+  if (cases === undefined || list === undefined || prefs === undefined) return null;
   const receipts: HomeReceiptInput[] = [
     ...held.map((r) => ({ receipt: r.receipt, form: r.form, watch: r.watch })),
     ...followed.map((f) => ({ receipt: f.receipt, form: data?.figures[f.receipt]?.form ?? "USCIS", watch: f.watch })),
@@ -76,11 +82,12 @@ export function YourGreenCardHome() {
     alerts: homeAlertsFrom(prefs ?? null),
     today,
   });
-  return <Tracked home={home} steps={data?.steps ?? null} />;
+  const onTour = onboarding ? () => void onboarding.restartTour() : undefined;
+  return <Tracked home={home} steps={data?.steps ?? null} onTour={onTour} />;
 }
 
 /** The home, with its view counted once a mount and its clicks named (`trackClick`). */
-function Tracked({ home, steps }: { home: GreenCardHomeData | null; steps: StepTimesDoc | null }) {
+function Tracked({ home, steps, onTour }: { home: GreenCardHomeData | null; steps: StepTimesDoc | null; onTour?: () => void }) {
   const viewedRef = useRef(false);
   useEffect(() => {
     if (!home || viewedRef.current) return;
@@ -90,7 +97,7 @@ function Tracked({ home, steps }: { home: GreenCardHomeData | null; steps: StepT
   if (!home) return null;
   return (
     <section aria-label="Your green card" className="border-b-2 border-border pb-10" onClickCapture={trackClick}>
-      <YourGreenCard data={home} steps={steps} headingAs="h2" />
+      <YourGreenCard data={home} steps={steps} headingAs="h2" onTour={onTour} />
     </section>
   );
 }
