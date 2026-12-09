@@ -35,7 +35,6 @@ import { AnswerNext, WATCH_ANCHOR } from "@/components/tools/AnswerNext";
 import { CertifiedNextWatch } from "@/components/tools/CertifiedNextWatch";
 import { RecordList, type RecordRow } from "@/components/data/RecordList";
 import { AddToMyCases } from "@/components/tools/AddToMyCases";
-import { CaseAlertForm } from "@/components/tools/CaseAlertForm";
 import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
 import { cleanCarriedNumber } from "@/lib/carriedCase";
 import type { PermCaseDetail } from "@/lib/db/permCaseDetail";
@@ -430,7 +429,6 @@ export function CaseStatusResult({
           no email left to offer (its alert above is over), so its road stands alone. */}
       <LookupFollowBox
         kind="perm"
-        email={isFinal ? null : <CaseAlertForm caseNumber={result.caseNumber} program="perm" source="perm-case-status-end" />}
         carried={carried}
         road={carried !== null}
       />

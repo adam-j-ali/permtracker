@@ -99,14 +99,15 @@ describe("a paper receipt's block page", () => {
     expect(hrefs).toContain("/uscis-receipt-blocks/EAC359024");
   });
 
-  it("ends the block's answer with the lookup's box, before the blocks either side", async () => {
+  it("ends the block's answer with the lookup's box, before the blocks either side, its email follow said once", async () => {
     const { container } = render(await Page(params("EAC359021")));
     const boxes = container.querySelectorAll<HTMLElement>("[data-lookup-follow]");
     expect(boxes).toHaveLength(1);
     const box = boxes[0]!;
     expect(within(box).getByRole("heading", { name: "Keep up with this block" })).toBeInTheDocument();
-    expect(within(box).getByRole("heading", { name: "Email me when EAC359021 moves" })).toBeInTheDocument();
-    expect(box.querySelector("[data-choice=email]")?.textContent).toContain("follow form");
+    // The block's email follow sits in its answer above, so the box offers the road alone: one form per page.
+    expect(box.querySelector("[data-choice=email]")).toBeNull();
+    expect(within(container).getAllByRole("heading", { name: "Email me when EAC359021 moves" })).toHaveLength(1);
     // A block is many people's numbers: the road takes the reader's own receipt, so none is carried.
     expect(within(box).getByRole("heading", { name: "Keep your own receipt on your road" })).toBeInTheDocument();
     expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute("href", "/signup?side=waiting");

@@ -25,7 +25,6 @@ import { formatWage } from "@/lib/wageFormat";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
 import { QueueAlertForm } from "@/components/queue/QueueAlertForm";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
-import { CaseAlertForm } from "@/components/tools/CaseAlertForm";
 import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
 import { cleanCarriedNumber } from "@/lib/carriedCase";
 import { AnswerNext } from "@/components/tools/AnswerNext";
@@ -46,7 +45,6 @@ import { getEmployerPermsForWageRequest } from "@/lib/db/employerWageRequests";
 import { EmployerPermCasesForWage } from "@/components/tools/EmployerWageRequests";
 import { WAGE_ISSUED_RE } from "@/lib/employerWageRequests";
 import { softFail } from "@/lib/softRead";
-import type { ReactNode } from "react";
 
 /**
  * A prevailing wage request (ETA-9141) by number: DOL's own status for it,
@@ -237,10 +235,11 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
   // Every result ends with the lookup's box. The road holds a PERM job's wage request (P-100), never one for another
   // visa's job; the email is the same alert the answer offers, while there's something left to email about.
   const roadNumber = isPermWageRequest(caseNumber) ? cleanCarriedNumber(caseNumber) : null;
-  const followBox = (email: ReactNode, onRoad: boolean = true) => (
-    <LookupFollowBox kind="pwd" email={email} carried={onRoad ? roadNumber : null} road={onRoad && roadNumber !== null} />
+  // The answer above shows the email alert in every case that has one, and an action is offered once a page, so the
+  // box offers the road.
+  const followBox = (onRoad: boolean = true) => (
+    <LookupFollowBox kind="pwd" carried={onRoad ? roadNumber : null} road={onRoad && roadNumber !== null} />
   );
-  const emailForm = <CaseAlertForm caseNumber={caseNumber} program="pwd" source="pwd-status-end" />;
 
   if (!row && disclosed) {
     // DOL's live endpoint has nothing (or did not answer) but the quarterly
@@ -283,7 +282,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
             ]}
           />
         </PageSection>
-        {followBox(null)}
+        {followBox()}
       </div>
     );
   }
@@ -292,7 +291,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
     return (
       <div>
         <DolUnanswered caseNumber={caseNumber} label="Prevailing wage request" miss={dolMiss} watch="pwd" />
-        {followBox(emailForm)}
+        {followBox()}
       </div>
     );
   }
@@ -325,7 +324,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           </Link>
           .
         </AnswerPanel>
-        {followBox(emailForm)}
+        {followBox()}
       </div>
     );
   }
@@ -568,14 +567,7 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
         </PageSection>
       ) : null}
 
-      {followBox(
-        pending ? (
-          emailForm
-        ) : matchWatch ? (
-          <CaseAlertForm caseNumber={row.caseNumber} program="pwd" afterIssue expires={expires} source="pwd-status-end" />
-        ) : null,
-        !notPerm,
-      )}
+      {followBox(!notPerm)}
     </div>
   );
 }

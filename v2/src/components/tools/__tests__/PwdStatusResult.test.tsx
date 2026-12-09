@@ -81,7 +81,8 @@ describe("the box a wage request result ends with", () => {
     const box = theBox(container);
     expect(box.nextElementSibling).toBeNull();
     expect(within(box).getByRole("heading", { name: "Keep up with this wage request" })).toBeInTheDocument();
-    expect(box.querySelector("[data-choice=email]")?.textContent).toMatch(/Email me when DOL changes this/);
+    // The email alert sits in the answer above, offered once a page: the box offers the road.
+    expect(box.querySelector("[data-choice=email]")).toBeNull();
     expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
       "href",
       "/signup?side=waiting&road=P-100-26125-868956",
@@ -92,7 +93,8 @@ describe("the box a wage request result ends with", () => {
     reads.row = row({ status: "DETERMINATION ISSUED", isFinal: true });
     const { container } = await renderLookup();
     const box = theBox(container);
-    expect(box.querySelector("[data-choice=email]")?.textContent).toMatch(/Email me when a PERM case may follow this wage request/);
+    // The email alert sits in the answer above, offered once a page: the box offers the road.
+    expect(box.querySelector("[data-choice=email]")).toBeNull();
   });
 
   it("gives an issued request whose PERM is already filed its road alone", async () => {
@@ -114,15 +116,15 @@ describe("the box a wage request result ends with", () => {
     reads.dolMiss = "unavailable";
     const gap = await renderLookup();
     const box = theBox(gap.container);
-    expect(box.querySelector("[data-choice=email]")?.textContent).toMatch(/Email me when DOL changes this/);
+    // The email alert sits in the answer above, offered once a page: the box offers the road.
+    expect(box.querySelector("[data-choice=email]")).toBeNull();
     expect(within(box).getByRole("link", { name: "Save it to my road" })).toBeInTheDocument();
   });
 
-  it("never offers an H-1B job's wage request a place on a green card road", async () => {
+  it("never offers an H-1B job's wage request a place on a green card road, so it ends on its answer's alert", async () => {
     reads.row = row({ caseNumber: "P-200-26125-868956", visaType: "H-1B" });
     const { container } = await renderLookup("P-200-26125-868956");
-    const box = theBox(container);
-    expect(box.querySelector("[data-choice=road]")).toBeNull();
-    expect(box.querySelector("[data-choice=email]")).not.toBeNull();
+    expect(container.querySelector("[data-lookup-follow]")).toBeNull();
+    expect(container.querySelector("#watch")).not.toBeNull();
   });
 });

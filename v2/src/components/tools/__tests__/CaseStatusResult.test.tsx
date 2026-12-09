@@ -154,7 +154,8 @@ describe("CaseStatusResult, pending case", () => {
     // The end of the result: nothing of it comes after the box.
     expect(box.nextElementSibling).toBeNull();
     expect(within(box).getByRole("heading", { name: "Keep up with this case" })).toBeInTheDocument();
-    expect(box.querySelector("[data-choice=email]")?.textContent).toMatch(/Email me when DOL changes this PERM case/);
+    // The email alert sits in the answer above, offered once a page: the box offers the road.
+    expect(box.querySelector("[data-choice=email]")).toBeNull();
     expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
       "href",
       "/signup?side=waiting&road=G-100-26125-868956",
@@ -1144,7 +1145,8 @@ describe("CaseNotFound", () => {
   it("ends a number it can't find yet with the box: the alert and the road, the number carried", () => {
     const { container } = renderMissing();
     const box = container.querySelector("[data-lookup-follow]") as HTMLElement;
-    expect(box.querySelector("[data-choice=email]")?.textContent).toMatch(/Email me when DOL changes this/);
+    // The email alert sits in the answer above, offered once a page: the box offers the road.
+    expect(box.querySelector("[data-choice=email]")).toBeNull();
     expect(within(box).getByRole("link", { name: "Save it to my road" })).toHaveAttribute(
       "href",
       "/signup?side=waiting&road=G-100-26125-999999",

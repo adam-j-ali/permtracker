@@ -379,16 +379,10 @@ export default async function UscisReceiptBlockPage({ params }: { params: Promis
         </section>
       ) : null}
 
-      {/* The block's answer ends with the lookup's box: an email when the block moves, or the reader's own receipt from
-          it on their road. A block is many people's numbers, so the road half carries none. */}
-      {hasCases ? (
-        <LookupFollowBox
-          kind="block"
-          className="max-w-4xl sm:mt-12"
-          emailTitle={`Email me when ${block} moves`}
-          email={<BlockFollowForm block={block} source="uscis-block-page-end" />}
-        />
-      ) : null}
+      {/* The block's answer ends with the lookup's box. Its email follow already sits in the answer above, so the box
+          offers the road alone, once: the reader's own receipt from the block. A block is many people's numbers, so the
+          road half carries none. */}
+      {hasCases ? <LookupFollowBox kind="block" className="max-w-4xl sm:mt-12" /> : null}
 
       {lead && online ? (
         <section className="mt-10" aria-label="Where this block sits">

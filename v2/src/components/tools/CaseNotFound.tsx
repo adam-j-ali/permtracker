@@ -11,7 +11,6 @@ import { DecidedShare, SplitBar } from "@/components/data/FigureVisual";
 import { CalendarBlankIcon, CalendarCheckIcon, FileTextIcon, HourglassMediumIcon, QueueIcon, StackIcon } from "@phosphor-icons/react/ssr";
 import { CaseNotFoundSeen } from "@/components/analytics/CaseNotFoundSeen";
 import { WatchThisNumber } from "@/components/tools/WatchThisNumber";
-import { CaseAlertForm } from "@/components/tools/CaseAlertForm";
 import { LookupFollowBox } from "@/components/tools/LookupFollowBox";
 import { cleanCarriedNumber } from "@/lib/carriedCase";
 import { CaseNumberPlate } from "@/components/tools/CaseNumberPlate";
@@ -99,7 +98,6 @@ export function CaseNotFound({
   const followBox = isLegacy ? null : (
     <LookupFollowBox
       kind="perm"
-      email={<CaseAlertForm caseNumber={caseNumber} program="perm" source="perm-case-status-end" />}
       carried={carried}
       road={carried !== null}
     />
