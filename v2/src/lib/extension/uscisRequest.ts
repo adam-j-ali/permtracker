@@ -34,7 +34,8 @@ export type UscisRequest =
   | { do: "consent"; version: string }
   | { do: "save"; reads: ReadBody[] }
   | { do: "capture"; items: CaptureItem[] }
-  | { do: "off"; deleteSaved: boolean };
+  | { do: "off"; deleteSaved: boolean }
+  | { do: "session"; background: boolean; signedIn: boolean | null };
 
 export type Parsed = { ok: true; value: UscisRequest } | { ok: false; message: string };
 
@@ -74,6 +75,12 @@ export function parseUscisRequest(text: string): Parsed {
   if (b.do === "consent") {
     return typeof b.version === "string" && b.version.length <= 20 ? { ok: true, value: { do: "consent", version: b.version } } : bad;
   }
+  if (b.do === "session") {
+    const signedIn = b.signedIn === null || typeof b.signedIn === "boolean" ? (b.signedIn as boolean | null) : undefined;
+    return typeof b.background === "boolean" && signedIn !== undefined
+      ? { ok: true, value: { do: "session", background: b.background, signedIn } }
+      : bad;
+  }
   if (b.do === "off") {
     return typeof b.deleteSaved === "boolean" ? { ok: true, value: { do: "off", deleteSaved: b.deleteSaved } } : bad;
   }
@@ -94,7 +101,7 @@ export function parseUscisRequest(text: string): Parsed {
     }
     return { ok: true, value: { do: "capture", items } };
   }
-  return { ok: false, message: 'Say what to do: "consent", "save", "capture" or "off".' };
+  return { ok: false, message: 'Say what to do: "consent", "save", "capture", "session" or "off".' };
 }
 
 /**

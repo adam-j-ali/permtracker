@@ -72,6 +72,23 @@ describe("reading a USCIS account", () => {
     expect(consents[0]).toMatchObject({ userId: a, version: USCIS_READING_CONSENT_VERSION });
   });
 
+  it("keeps whether reading goes on with the tab closed and whether USCIS said signed in, only while reading is on", async () => {
+    vi.stubEnv("USCIS_ACCOUNT_READING", "on");
+    const t = createTestContext();
+    const a = await makeUser(t, "a@example.com");
+    const hash = await signIn(t, a);
+    // Before the yes there's nothing to keep it on.
+    expect((await t.mutation(api.uscisAccountReads.sessionFromExtension, { tokenHash: hash, background: true, signedIn: true })).ok).toBe(true);
+    expect(await t.run((ctx) => ctx.db.query("uscisReadingConsents").collect())).toEqual([]);
+    await t.mutation(api.uscisAccountReads.consentFromExtension, { tokenHash: hash, version: USCIS_READING_CONSENT_VERSION });
+    await t.mutation(api.uscisAccountReads.sessionFromExtension, { tokenHash: hash, background: true, signedIn: false });
+    const shown = (await t.query(api.extensionLink.account, { tokenHash: hash }))?.uscisReading;
+    expect(shown).toMatchObject({ on: true, background: true, signedIn: false });
+    expect(typeof shown?.sessionCheckedAt).toBe("number");
+    // A signed-out browser's token reaches nothing.
+    expect((await t.mutation(api.uscisAccountReads.sessionFromExtension, { tokenHash: "nope", background: true, signedIn: true })).ok).toBe(false);
+  });
+
   it("fills the one open case's empty receipt and date, raises its alert on a change, and gives both back on delete", async () => {
     vi.stubEnv("USCIS_ACCOUNT_READING", "on");
     const t = createTestContext();

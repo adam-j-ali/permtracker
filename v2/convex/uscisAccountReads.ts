@@ -212,6 +212,10 @@ export const readsValidator = v.object({
   on: v.boolean(),
   consentVersion: v.string(),
   consentedAt: v.union(v.number(), v.null()),
+  /** Reading while the tab is closed: on or off, and whether USCIS said signed in at its last check, and when. */
+  background: v.boolean(),
+  signedIn: v.union(v.boolean(), v.null()),
+  sessionCheckedAt: v.union(v.number(), v.null()),
   reads: v.array(
     v.object({
       receipt: v.string(),
@@ -234,6 +238,9 @@ export async function readingFor(ctx: QueryCtx, userId: Id<"users">): Promise<ty
     on: open() && consent !== null,
     consentVersion: USCIS_READING_CONSENT_VERSION,
     consentedAt: consent?.consentedAt ?? null,
+    background: consent?.background === true,
+    signedIn: consent?.signedIn ?? null,
+    sessionCheckedAt: consent?.sessionCheckedAt ?? null,
     reads: rows
       .sort((a, b) => b.readAt - a.readAt)
       .map((r) => {
@@ -283,6 +290,31 @@ export const saveFromExtension = mutation({
     const session = await sessionNow(ctx, args.tokenHash);
     if (!session) return SIGNED_OUT;
     return await saveReads(ctx, session.userId, args.reads);
+  },
+});
+
+/** Same answer within this long is not written again: a check every 10 minutes would otherwise write each time. */
+const SESSION_REWRITE_MS = 60 * 60 * 1000;
+
+/**
+ * Reading while the tab is closed: the extension says whether it's on and whether USCIS said the person was signed in
+ * at its last check, so Settings can show it. Kept on the active consent only; nothing when reading isn't on.
+ */
+export const sessionFromExtension = mutation({
+  args: { tokenHash: v.string(), background: v.boolean(), signedIn: v.union(v.boolean(), v.null()) },
+  returns: result,
+  handler: async (ctx, args): Promise<Result> => {
+    if (!open()) return NOT_OPEN;
+    const session = await sessionNow(ctx, args.tokenHash);
+    if (!session) return SIGNED_OUT;
+    const consent = await activeConsent(ctx, session.userId);
+    if (!consent) return { ok: true, message: "Reading isn't on in this browser." };
+    const now = Date.now();
+    const same = consent.background === args.background && (consent.signedIn ?? null) === args.signedIn;
+    if (!same || now - (consent.sessionCheckedAt ?? 0) >= SESSION_REWRITE_MS) {
+      await ctx.db.patch(consent._id, { background: args.background, signedIn: args.signedIn, sessionCheckedAt: now });
+    }
+    return { ok: true, message: "Noted." };
   },
 });
 

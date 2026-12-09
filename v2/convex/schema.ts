@@ -3381,6 +3381,11 @@ export default defineSchema({
     version: v.string(),
     consentedAt: v.number(),
     offAt: v.optional(v.number()),
+    // Reading while the tab is closed (the extension's keepReading): whether it's on, and whether USCIS said the person
+    // was signed in at its last check (null: not checked yet), with that check's time.
+    background: v.optional(v.boolean()),
+    signedIn: v.optional(v.union(v.boolean(), v.null())),
+    sessionCheckedAt: v.optional(v.number()),
   }).index("by_user", ["userId"]),
 
   /**

@@ -30,4 +30,15 @@ describe("UscisReadingSection", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/deleted 1 receipt/));
     expect(turnOff).toHaveBeenCalledWith({ deleteSaved: true });
   });
+
+  it("says when USCIS signed the person out while reading with the tab closed, and when it's reading signed in", () => {
+    const base = { open: true, on: true, consentVersion: "2026-11-29", consentedAt: Date.UTC(2026, 10, 27, 15), reads: [read], background: true };
+    mine = { ...base, signedIn: false, sessionCheckedAt: Date.UTC(2026, 11, 9, 14, 10) };
+    render(<UscisReadingSection />);
+    expect(screen.getByText(/^USCIS signed you out \(checked 9:10 AM ET, Dec 9\)\. Open your USCIS account/)).toBeTruthy();
+    cleanup();
+    mine = { ...base, signedIn: true, sessionCheckedAt: Date.UTC(2026, 11, 9, 14, 10) };
+    render(<UscisReadingSection />);
+    expect(screen.getByText(/^Reading while the tab is closed: signed in to USCIS at the last check, 9:10 AM ET, Dec 9\.$/)).toBeTruthy();
+  });
 });

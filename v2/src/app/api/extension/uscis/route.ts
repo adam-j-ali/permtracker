@@ -42,6 +42,8 @@ export async function POST(request: Request): Promise<Response> {
     let result: { ok: boolean; message: string };
     if (req.do === "consent") {
       result = await fetchMutation(api.uscisAccountReads.consentFromExtension, { tokenHash, version: req.version });
+    } else if (req.do === "session") {
+      result = await fetchMutation(api.uscisAccountReads.sessionFromExtension, { tokenHash, background: req.background, signedIn: req.signedIn });
     } else if (req.do === "off") {
       result = await fetchMutation(api.uscisAccountReads.turnOffFromExtension, { tokenHash, deleteSaved: req.deleteSaved });
     } else {
@@ -55,7 +57,7 @@ export async function POST(request: Request): Promise<Response> {
       result = reads.length === 0 ? { ok: true, message: "No cases on that page." } : await fetchMutation(api.uscisAccountReads.saveFromExtension, { tokenHash, reads });
     }
     return NextResponse.json(
-      { data: req.do === "consent" || req.do === "off" ? result : { ...result, policy: READING_POLICY } },
+      { data: req.do === "consent" || req.do === "off" || req.do === "session" ? result : { ...result, policy: READING_POLICY } },
       { status: result.ok ? 200 : 422, headers: { ...cors, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } },
     );
   } catch (err) {

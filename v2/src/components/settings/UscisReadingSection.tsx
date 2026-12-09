@@ -40,6 +40,19 @@ export default function UscisReadingSection() {
           ? `On since ${checkedLabel(mine.consentedAt)}. It reads what your account shows when you open it in that browser.`
           : "Off. What it saved before stays until you delete it."}
       </p>{" "}
+      {mine.on && mine.background ? (
+        <p
+          className={
+            mine.signedIn === false
+              ? "mt-2 border-2 border-data-warn-ink bg-data-warn/15 px-3 py-2 text-base font-semibold text-data-warn-ink"
+              : "mt-2 border-2 border-data-good-ink bg-data-good/10 px-3 py-2 text-base font-semibold text-data-good-ink"
+          }
+        >
+          {mine.signedIn === false
+            ? `USCIS signed you out${mine.sessionCheckedAt ? ` (checked ${checkedLabel(mine.sessionCheckedAt)})` : ""}. Open your USCIS account in that browser and reading starts again.`
+            : `Reading while the tab is closed${mine.signedIn && mine.sessionCheckedAt ? `: signed in to USCIS at the last check, ${checkedLabel(mine.sessionCheckedAt)}` : ""}.`}
+        </p>
+      ) : null}{" "}
       {mine.reads.length > 0 ? (
         <ul className="mt-3 divide-y divide-border border-y-2 border-border">
           {mine.reads.map((r) => (

@@ -75,3 +75,16 @@ describe("USCIS's published layout, read on the site", () => {
     expect(JSON.stringify(reads)).not.toMatch(/JANE|EXAMPLE/);
   });
 });
+
+describe("the extension's report on reading while the tab is closed", () => {
+  it("takes whether it's on and whether USCIS said signed in, unknown included", () => {
+    expect(parseUscisRequest(JSON.stringify({ do: "session", background: true, signedIn: false, consentVersion: "x" }))).toEqual({
+      ok: true,
+      value: { do: "session", background: true, signedIn: false },
+    });
+    expect(parseUscisRequest(JSON.stringify({ do: "session", background: false, signedIn: null }))).toMatchObject({ ok: true });
+    expect(parseUscisRequest(JSON.stringify({ do: "session", background: "yes", signedIn: true })).ok).toBe(false);
+    expect(parseUscisRequest(JSON.stringify({ do: "session", background: true })).ok).toBe(false);
+  });
+});
+
