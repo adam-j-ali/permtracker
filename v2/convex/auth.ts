@@ -14,6 +14,7 @@ import { noteResetOutcome } from "./lib/authOutcomes";
 import { countResetOutcomes } from "./lib/resetOutcomes";
 import { POLICY_CONSENT_VERSION } from "./lib/policyConsent";
 import { isPlausibleEmail } from "./lib/emailShape";
+import { accountAddress, dropUnprovenPasswords } from "./lib/accountLinks";
 
 /**
  * Post-auth hook: ensure user profile exists and record login.
@@ -90,6 +91,10 @@ export const authCallbacks = {
       if (Object.keys(updates).length > 0) {
         await ctx.db.patch(args.existingUserId, updates);
       }
+      // A Google sign-in proves the address, so a password on the account that no code ever proved goes.
+      if (args.type === "oauth") {
+        await dropUnprovenPasswords(ctx as unknown as MutationCtx, args.existingUserId);
+      }
 
       await onAuthEvent(ctx, args.existingUserId);
       return args.existingUserId;
@@ -104,7 +109,7 @@ export const authCallbacks = {
     // Check if a user with this email already exists.
     // Normalize before BOTH the lookup and the insert so Google (any casing)
     // matches the normalized stored value and we never create a duplicate.
-    const email = args.profile.email?.trim().toLowerCase();
+    const email = accountAddress(args.profile.email) || undefined;
     // Google's own answer on whether this address is the Google account's. An unverified one never makes a user or
     // links to one: linking would hand an existing account over (the admin's included: requireAdmin is email
     // equality), and a new user would hold the address unproven, so a later password sign-up for it would link to a
@@ -122,18 +127,21 @@ export const authCallbacks = {
         .first();
 
       if (existingUser) {
-        // Link to the existing user account
-        // Update profile info if available (Google may have newer name/image)
-        const updates: Record<string, unknown> = {};
-
-        if (args.profile.name && !existingUser.name) {
-          updates.name = args.profile.name;
-        }
-        if (args.profile.image && !existingUser.image) {
-          updates.image = args.profile.image;
-        }
-        if (Object.keys(updates).length > 0) {
-          await ctx.db.patch(existingUser._id, updates);
+        // Link to the existing user account. A password sign-up links here before its code is entered, so only a
+        // Google sign-in, which proved the address, fills in a missing name or picture, and takes off any password
+        // nobody proved: a password links to someone else's account only by its code (Password's `verify`).
+        if (args.type === "oauth") {
+          const updates: Record<string, unknown> = {};
+          if (args.profile.name && !existingUser.name) {
+            updates.name = args.profile.name;
+          }
+          if (args.profile.image && !existingUser.image) {
+            updates.image = args.profile.image;
+          }
+          if (Object.keys(updates).length > 0) {
+            await ctx.db.patch(existingUser._id, updates);
+          }
+          await dropUnprovenPasswords(ctx as unknown as MutationCtx, existingUser._id);
         }
 
         await onAuthEvent(ctx, existingUser._id);
@@ -201,7 +209,7 @@ const password = Password<DataModel>({
     // The address first, and as a ConvexError for the same reason: this hook runs on every password flow, and a
     // blank or missing address had become an account id ("") or a masked TypeError. isPlausibleEmail caps the
     // length before its pattern runs.
-    const email = typeof params.email === "string" ? params.email.trim().toLowerCase() : "";
+    const email = accountAddress(params.email);
     if (!isPlausibleEmail(email)) throw new ConvexError("Enter a valid email address");
     let validatedName: string;
     try {
@@ -263,15 +271,33 @@ function guardPasswordProvider(provider: typeof password): GuardedPassword {
     ...provider,
     options: {
       ...options,
-      // Outermost, the count of how each reset ends (convex/lib/authOutcomes.ts); inside it, the pass check.
+      // Outermost, the count of how each reset ends (convex/lib/authOutcomes.ts); inside it, the pass check; inside
+      // that, the one address every flow reads.
       authorize: countResetOutcomes(
         guardCodeFlows(
-          options.authorize,
+          oneAddress(options.authorize),
           (ctx, pass): Promise<boolean> => ctx.runMutation(internal.turnstilePasses.consume, { pass }),
         ),
         (ctx, kind): Promise<void> => noteResetOutcome(ctx, kind),
       ),
     },
+  };
+}
+
+/**
+ * Every flow reads the address the way the account is filed (accountAddress). Convex Auth compares the address a code
+ * is checked with to the account's own, so without this "Pat@Example.com" could never pass the code its own sign-up,
+ * sign-in or reset sent. And a reset for an account that signs in only with Google first gives it a password account
+ * (passwordForGoogleOnlyReset), so the code goes out and finishing the reset sets the account's first password; the page
+ * says the same thing whether or not the address has an account.
+ */
+function oneAddress(authorize: GuardedPassword["options"]["authorize"]): GuardedPassword["options"]["authorize"] {
+  return async (params, ctx) => {
+    const p = typeof params.email === "string" ? { ...params, email: accountAddress(params.email) } : params;
+    if (p.flow === "reset" && typeof p.email === "string" && isPlausibleEmail(p.email)) {
+      await ctx.runMutation(internal.users.passwordForGoogleReset, { email: p.email });
+    }
+    return authorize(p, ctx);
   };
 }
 

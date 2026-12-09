@@ -1,0 +1,325 @@
+/**
+ * Every way one person can reach one account: Google and a password on the same address, in either order, the address
+ * typed in another casing, a code still waiting, a password asked for on an account that has only Google, and an
+ * account deleted and made again. These drive the live password provider (its guarded authorize) and Convex Auth's own
+ * store mutation, so the library's account linking runs as it does in production; only the outgoing code email is
+ * caught, and its code read here.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createTestContext } from "../../test-utils/convex";
+import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+import { passwordProvider } from "../auth";
+import { hashPass, issuePass, newPass } from "../lib/turnstilePass";
+
+const mail = vi.hoisted(() => ({ codes: [] as string[], to: [] as string[], n: 0 }));
+
+// Each code the providers make is recorded, so a test can type it back as the person would.
+vi.mock("../lib/crypto", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../lib/crypto")>();
+  return {
+    ...real,
+    generateSecureOTP: () => {
+      mail.n += 1;
+      const code = `CODE${String(mail.n).padStart(8, "0")}`;
+      mail.codes.push(code);
+      return code;
+    },
+  };
+});
+
+// The code email leaves through Resend's SDK; here it goes nowhere and its address is kept.
+vi.mock("resend", () => ({
+  Resend: class {
+    emails = {
+      send: async (m: { to: string[] }) => {
+        mail.to.push(...m.to);
+        return { data: { id: "sent" }, error: null, headers: null };
+      },
+    };
+  },
+}));
+
+type T = ReturnType<typeof createTestContext>;
+type Params = Record<string, string | undefined>;
+
+/** The authorize convexAuth() runs: `options` merged over the provider, as provider_utils.js does. */
+const live = { ...passwordProvider, ...passwordProvider.options };
+
+/**
+ * An action's ctx over the test backend. The library calls its store by name ("auth:store"); everything else is a
+ * function reference.
+ */
+function actionCtx(t: T) {
+  return {
+    runMutation: (ref: unknown, args: unknown) =>
+      t.mutation((typeof ref === "string" ? internal.auth.store : ref) as typeof internal.auth.store, args as never),
+    runQuery: (ref: unknown, args: unknown) => (t.query as (r: unknown, a: unknown) => Promise<unknown>)(ref, args),
+    runAction: (ref: unknown, args: unknown) => (t.action as (r: unknown, a: unknown) => Promise<unknown>)(ref, args),
+    scheduler: { runAfter: async () => null },
+    auth: { config: { theme: {} }, getUserIdentity: async () => null },
+  } as unknown as Parameters<typeof live.authorize>[1];
+}
+
+const flow = (t: T, params: Params) => live.authorize(params, actionCtx(t));
+
+/** A pass from a passed Turnstile check, as the sign-up and reset forms carry. */
+async function pass(t: T): Promise<string> {
+  const p = newPass();
+  await t.run(async (ctx) => issuePass(ctx, await hashPass(p), Date.now()));
+  return p;
+}
+
+const lastCode = () => mail.codes[mail.codes.length - 1]!;
+
+async function signUp(t: T, email: string, password: string, name?: string) {
+  return flow(t, { flow: "signUp", email, password, name, turnstilePass: await pass(t) });
+}
+const verify = (t: T, email: string, code = lastCode()) => flow(t, { flow: "email-verification", email, code });
+const signIn = (t: T, email: string, password: string) => flow(t, { flow: "signIn", email, password });
+async function askReset(t: T, email: string) {
+  return flow(t, { flow: "reset", email, turnstilePass: await pass(t) });
+}
+const finishReset = (t: T, email: string, newPassword: string, code = lastCode()) =>
+  flow(t, { flow: "reset-verification", email, code, newPassword });
+
+/** A Google sign-in as the library's callback records it, with the profile googleProfile() makes. */
+async function google(t: T, sub: string, profile: { email: string; name?: string; emailVerified?: boolean }) {
+  const signature = `sig-${sub}-${Math.random()}`;
+  await t.run((ctx) => ctx.db.insert("authVerifiers", { signature }));
+  await t.mutation(internal.auth.store, {
+    args: { type: "userOAuth", provider: "google", providerAccountId: sub, profile, signature },
+  });
+  const account = await t.run((ctx) =>
+    ctx.db
+      .query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", "google").eq("providerAccountId", sub))
+      .unique(),
+  );
+  return account!.userId;
+}
+
+const users = (t: T) => t.run((ctx) => ctx.db.query("users").collect());
+const accountsOf = (t: T, userId: Id<"users">) =>
+  t.run((ctx) =>
+    ctx.db
+      .query("authAccounts")
+      .withIndex("userIdAndProvider", (q) => q.eq("userId", userId))
+      .collect(),
+  );
+const passwordAccount = (t: T, email: string) =>
+  t.run((ctx) =>
+    ctx.db
+      .query("authAccounts")
+      .withIndex("providerAndAccountId", (q) => q.eq("provider", "password").eq("providerAccountId", email))
+      .unique(),
+  );
+async function aCase(t: T, userId: Id<"users">) {
+  return t.run((ctx) =>
+    ctx.db.insert("cases", {
+      userId,
+      employerName: "Acme",
+      positionTitle: "Engineer",
+      beneficiaryIdentifier: "",
+      caseStatus: "pwd",
+      progressStatus: "working",
+      priorityLevel: "normal",
+      isProfessionalOccupation: false,
+      isFavorite: false,
+      isPinned: false,
+      recruitmentApplicantsCount: 0,
+      additionalRecruitmentMethods: [],
+      tags: [],
+      documents: [],
+      calendarSyncEnabled: false,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    }),
+  );
+}
+
+const PW = "a-long-enough-pass-1";
+const PW2 = "another-long-pass-2";
+
+const ENV = { SITE_URL: "http://localhost:3000", AUTH_RESEND_KEY: "re_test", AUTH_LOG_LEVEL: "ERROR" } as const;
+const before = Object.fromEntries(Object.keys(ENV).map((k) => [k, process.env[k]]));
+beforeAll(() => {
+  Object.assign(process.env, ENV);
+});
+afterAll(() => {
+  for (const [k, v] of Object.entries(before)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+});
+beforeEach(() => {
+  mail.codes.length = 0;
+  mail.to.length = 0;
+});
+
+describe("Google first, then a password on the same address", () => {
+  it("reaches the same account once the emailed code is entered, in any casing, with its cases", async () => {
+    const t = createTestContext();
+    const owner = await google(t, "g-1", { email: "pat@example.com", name: "Pat", emailVerified: true });
+    const caseId = await aCase(t, owner);
+
+    // No session until the code is typed: the address has to be proven before a password reaches the account.
+    expect(await signUp(t, " Pat@Example.COM ", PW)).toBeNull();
+    expect(mail.to).toHaveLength(1);
+    const pending = await passwordAccount(t, "pat@example.com");
+    expect(pending?.userId).toBe(owner);
+    expect(pending?.emailVerified).toBeUndefined();
+
+    expect((await verify(t, "Pat@Example.com"))?.userId).toBe(owner);
+    expect(await users(t)).toHaveLength(1);
+    expect((await accountsOf(t, owner)).map((a) => a.provider).sort()).toEqual(["google", "password"]);
+    expect((await t.run((ctx) => ctx.db.get(caseId)))?.userId).toBe(owner);
+
+    // Both ways in now open the one account.
+    expect((await signIn(t, "PAT@example.com", PW))?.userId).toBe(owner);
+    expect(await google(t, "g-1", { email: "pat@example.com", emailVerified: true })).toBe(owner);
+    expect(await users(t)).toHaveLength(1);
+  });
+
+  it("a stranger's password for that address opens nothing, and the next Google sign-in takes it off", async () => {
+    const t = createTestContext();
+    const owner = await google(t, "g-2", { email: "sam@example.com", name: "Sam", emailVerified: true });
+    expect(await signUp(t, "sam@example.com", PW, "Not Sam")).toBeNull();
+    // Signing in with that password only sends the owner another code: no session.
+    expect(await signIn(t, "sam@example.com", PW)).toBeNull();
+    expect((await t.run((ctx) => ctx.db.get(owner)))?.name).toBe("Sam");
+
+    await google(t, "g-2", { email: "sam@example.com", emailVerified: true });
+    expect(await passwordAccount(t, "sam@example.com")).toBeNull();
+    // The owner can still add a password of their own.
+    expect(await signUp(t, "sam@example.com", PW2)).toBeNull();
+    expect((await verify(t, "sam@example.com"))?.userId).toBe(owner);
+    expect(await users(t)).toHaveLength(1);
+  });
+});
+
+describe("a password first, then Google on the same address", () => {
+  it("links Google to the account the password made, with its cases", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "Lee@Example.com", PW)).toBeNull();
+    const owner = (await verify(t, "lee@example.com"))!.userId as Id<"users">;
+    const caseId = await aCase(t, owner);
+
+    expect(await google(t, "g-3", { email: "LEE@example.com", emailVerified: true })).toBe(owner);
+    expect(await users(t)).toHaveLength(1);
+    expect((await t.run((ctx) => ctx.db.get(caseId)))?.userId).toBe(owner);
+    expect((await signIn(t, "lee@example.com", PW))?.userId).toBe(owner);
+  });
+
+  it("when the password's code was never entered, Google takes the account and the unproven password goes", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "kim@example.com", PW)).toBeNull();
+    const [made] = await users(t);
+
+    expect(await google(t, "g-4", { email: "kim@example.com", emailVerified: true })).toBe(made!._id);
+    expect(await passwordAccount(t, "kim@example.com")).toBeNull();
+    expect(await users(t)).toHaveLength(1);
+    // A password made afterwards, and proven, joins the same account.
+    expect(await signUp(t, "kim@example.com", PW2)).toBeNull();
+    expect((await verify(t, "kim@example.com"))?.userId).toBe(made!._id);
+  });
+
+  it("a Google address Google hasn't verified makes and links nothing", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "max@example.com", PW)).toBeNull();
+    const owner = (await verify(t, "max@example.com"))!.userId as Id<"users">;
+    await expect(google(t, "g-5", { email: "max@example.com", emailVerified: false })).rejects.toThrow();
+    expect((await accountsOf(t, owner)).map((a) => a.provider)).toEqual(["password"]);
+    expect(await users(t)).toHaveLength(1);
+  });
+});
+
+describe("the address typed another way", () => {
+  it("is one account in any casing and spacing, at sign-up, sign-in and the code", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "  Ana.Ruiz@Example.com", PW)).toBeNull();
+    const owner = (await verify(t, "ANA.RUIZ@example.com "))!.userId as Id<"users">;
+    expect((await t.run((ctx) => ctx.db.get(owner)))?.email).toBe("ana.ruiz@example.com");
+    expect((await signIn(t, "ana.ruiz@EXAMPLE.com", PW))?.userId).toBe(owner);
+    expect(await users(t)).toHaveLength(1);
+  });
+
+  it("resets a password typed in another casing than the account's", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "jo@example.com", PW)).toBeNull();
+    const owner = (await verify(t, "jo@example.com"))!.userId as Id<"users">;
+
+    await askReset(t, "Jo@Example.com");
+    expect((await finishReset(t, "Jo@Example.com", PW2))?.userId).toBe(owner);
+    expect((await signIn(t, "jo@example.com", PW2))?.userId).toBe(owner);
+  });
+
+  it("keeps Gmail's dots and a +tag as typed: another spelling is another account, as at every sign-in", async () => {
+    const t = createTestContext();
+    const google1 = await google(t, "g-6", { email: "jane.doe@gmail.com", emailVerified: true });
+    expect(await signUp(t, "janedoe@gmail.com", PW)).toBeNull();
+    const other = (await verify(t, "janedoe@gmail.com"))!.userId as Id<"users">;
+    expect(other).not.toBe(google1);
+    expect(await users(t)).toHaveLength(2);
+  });
+});
+
+describe("a password asked for on an account that has only Google", () => {
+  it("a password sign-in is refused, and no account or user is made", async () => {
+    const t = createTestContext();
+    await google(t, "g-7", { email: "ola@example.com", emailVerified: true });
+    await expect(signIn(t, "ola@example.com", PW)).rejects.toThrow(/InvalidAccountId/);
+    expect(await passwordAccount(t, "ola@example.com")).toBeNull();
+    expect(await users(t)).toHaveLength(1);
+  });
+
+  it("a reset sends a code to the address, and finishing it adds a password to the same account", async () => {
+    const t = createTestContext();
+    const owner = await google(t, "g-8", { email: "ola@example.com", emailVerified: true });
+    await askReset(t, "Ola@Example.com");
+    expect(mail.to).toHaveLength(1);
+    expect((await finishReset(t, "ola@example.com", PW))?.userId).toBe(owner);
+    expect((await signIn(t, "ola@example.com", PW))?.userId).toBe(owner);
+    expect(await google(t, "g-8", { email: "ola@example.com", emailVerified: true })).toBe(owner);
+    expect(await users(t)).toHaveLength(1);
+  });
+
+  it("a reset for an address with no account sends nothing and makes nothing", async () => {
+    const t = createTestContext();
+    await expect(askReset(t, "nobody@example.com")).rejects.toThrow();
+    expect(mail.to).toHaveLength(0);
+    expect(await users(t)).toHaveLength(0);
+    expect(await t.run((ctx) => ctx.db.query("authAccounts").collect())).toHaveLength(0);
+  });
+});
+
+describe("an account deleted, then made again with the same address", () => {
+  it("starts empty: no case, no profile, no sign-in method of the old account", async () => {
+    const t = createTestContext();
+    const old = await google(t, "g-9", { email: "del@example.com", name: "Del", emailVerified: true });
+    await aCase(t, old);
+    await t.run((ctx) => ctx.db.patch(old, { deletedAt: Date.now() - 1000 }));
+    await t.action(internal.accountDeletion.cleanupAndPurge, { userId: old });
+    expect(await t.run((ctx) => ctx.db.get(old))).toBeNull();
+
+    // Google again, then a password: one new account, holding nothing from the old one.
+    const fresh = await google(t, "g-9", { email: "del@example.com", emailVerified: true });
+    expect(fresh).not.toBe(old);
+    expect(await signUp(t, "del@example.com", PW)).toBeNull();
+    expect((await verify(t, "del@example.com"))?.userId).toBe(fresh);
+    expect(await users(t)).toHaveLength(1);
+    const cases = await t.run((ctx) => ctx.db.query("cases").collect());
+    expect(cases.filter((c) => c.userId === fresh)).toHaveLength(0);
+  });
+
+  it("while the deletion still waits, signing in by either way reaches that account, which can still be kept", async () => {
+    const t = createTestContext();
+    expect(await signUp(t, "wait@example.com", PW)).toBeNull();
+    const owner = (await verify(t, "wait@example.com"))!.userId as Id<"users">;
+    await t.run((ctx) => ctx.db.patch(owner, { deletedAt: Date.now() + 1000 * 60 * 60 * 24 * 30 }));
+    expect(await google(t, "g-10", { email: "wait@example.com", emailVerified: true })).toBe(owner);
+    expect((await signIn(t, "wait@example.com", PW))?.userId).toBe(owner);
+    expect(await users(t)).toHaveLength(1);
+  });
+});

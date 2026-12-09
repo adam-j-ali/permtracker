@@ -14,6 +14,7 @@ import { formatDateForNotification } from "./lib/formatDate";
 import { CALENDAR_SYNC_PREFERENCES, calendarPreferencesOf, slotsForPreference } from "./lib/calendarTypes";
 import { MS_PER_DAY } from "./lib/time";
 import { isPushServiceUrl } from "./lib/pushHosts";
+import { passwordForGoogleOnlyReset } from "./lib/accountLinks";
 
 const log = loggers.auth;
 
@@ -291,6 +292,17 @@ export const ensureUserProfileInternal = internalMutation({
 
     return profileId;
   },
+});
+
+/**
+ * A password reset asked for an address whose account signs in only with Google: the account gets a password account
+ * with no password yet, so the reset's code goes out (convex/lib/accountLinks.ts). Run by the password provider's
+ * reset flow, after its Turnstile pass is used up (convex/auth.ts).
+ */
+export const passwordForGoogleReset = internalMutation({
+  args: { email: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { email }) => passwordForGoogleOnlyReset(ctx, email),
 });
 
 /**
