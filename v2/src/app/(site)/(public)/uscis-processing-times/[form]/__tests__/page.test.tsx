@@ -235,6 +235,16 @@ describe("what people reported, on the pages of the forms they report", () => {
     expect(text).not.toContain("I-140 filed to decided, premium");
   });
 
+  it("lets a reader add their own dates right under people's reports, on every form people report (Dec 8 2026)", async () => {
+    // A reader asked a group for regular I-140 dates; the page showed the figures but no way to add one's own.
+    getReportedSummary.mockResolvedValue(SUMMARY);
+    for (const slug of ["i-140", "i-485"]) {
+      const text = await page(slug);
+      expect(text, slug).toContain("Add your dates");
+      expect(text, slug).toMatch(/Waiting on your I-\d+, or decided\? Add your dates/);
+    }
+  });
+
   it("reads nothing on the page of a form nobody reports", async () => {
     await page("i-130");
     expect(getReportedSummary).not.toHaveBeenCalled();

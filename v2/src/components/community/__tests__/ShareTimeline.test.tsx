@@ -62,6 +62,17 @@ describe("ShareTimeline", () => {
     expect(html).toContain("Add your dates");
   });
 
+  it("opens itself when the address names it, so a link to it lands on the form, not on a fold (Dec 8 2026)", async () => {
+    window.history.replaceState(null, "", "/green-card-timelines#share");
+    const { container } = render(el());
+    await waitFor(() => expect(container.querySelector("#share details")!.hasAttribute("open")).toBe(true));
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("takes its own id, so a page with two forms gives each one its own", () => {
+    expect(renderToStaticMarkup(<ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" id="share-again" />)).toContain('id="share-again"');
+  });
+
   it("opens with the office picked, the I-485's four dates, a category and a country, and the rest behind a fold", async () => {
     render(el());
     const office = (await screen.findByLabelText("USCIS office handling the I-485")) as HTMLSelectElement;

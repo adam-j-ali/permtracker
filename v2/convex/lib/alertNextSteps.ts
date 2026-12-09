@@ -117,7 +117,7 @@ export const NEXT_PATHS = {
   denialGuide: "/guides/perm-denied-what-happens-next",
   appealGuide: "/guides/perm-appeal-reconsideration-balca",
   rfiSteps: "/perm-rfi-audit#step-by-step",
-  shareTimeline: "/green-card-timelines#add-h",
+  shareTimeline: "/green-card-timelines#share",
   deadlineTool: "/tools/perm-deadline-calculator",
   pwdValidity: "/tools/pwd-validity",
   lcaGuide: "/guides/what-an-lca-is",

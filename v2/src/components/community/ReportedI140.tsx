@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BarRows, type BarRow } from "@/components/data/BarRows";
 import { PageSection } from "@/components/data/PageSection";
 import { ScrollBox } from "@/components/ui/scroll-box";
@@ -22,7 +23,16 @@ const VISASTATS = "https://trackers.visastats.org";
 const rowLabel = (category: string, premium: keyof typeof PREMIUM_LABELS) => `${category}, ${PREMIUM_LABELS[premium].toLowerCase()}`;
 const pct = (v: number | null) => (v === null ? "Too few" : formatShare(v));
 
-export function ReportedI140({ figures, steps }: { figures: readonly I140Summary[]; steps: readonly StepFigure[] }) {
+export function ReportedI140({
+  figures,
+  steps,
+  share = true,
+}: {
+  figures: readonly I140Summary[];
+  steps: readonly StepFigure[];
+  /** A link to add one's own dates; false where the page carries the form itself (the form pages, the timelines page). */
+  share?: boolean;
+}) {
   if (figures.length === 0 && steps.length === 0) return null;
   const reported = figures.reduce((n, f) => n + f.reported, 0);
   const decided = figures.reduce((n, f) => n + f.decided, 0);
@@ -90,7 +100,14 @@ export function ReportedI140({ figures, steps }: { figures: readonly I140Summary
             ))}
           </tbody>
         </table>
-      </ScrollBox>
+      </ScrollBox>{" "}
+      {share ? (
+        <p className="mt-4 text-base">
+          <Link href="/green-card-timelines#share" className="link inline-flex min-h-11 items-center font-bold">
+            Add your own I-140 dates
+          </Link>
+        </p>
+      ) : null}
     </PageSection>
   );
 }

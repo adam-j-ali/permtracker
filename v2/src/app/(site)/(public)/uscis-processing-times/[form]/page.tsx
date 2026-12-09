@@ -48,6 +48,7 @@ import { getHistoricalMedians, getUscisFormRows, type HistoricalMedians } from "
 import { formatAsOf } from "@/lib/dolFormat";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { REPORTED_PLACES } from "@/lib/reportedCases";
+import { ShareTimeline } from "@/components/community/ShareTimeline";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, PROCESSING_TIMES_SOURCE_URL } from "@/lib/processing-times/i140ProcessingTimes";
 import { withSocialCard } from "@/lib/socialCard";
@@ -297,10 +298,20 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
 
   // People's reported cases, beside USCIS's figures or on their own when USCIS's quarterly file isn't loaded:
   // the reported figures never wait on the official read.
+  // Where people read the reported figures, they can add their own (Dec 8 2026: a reader asked a group for regular
+  // I-140 dates, and the page offered none): the same form the timelines page carries, folded to one line.
+  const shareYours = (
+    <div className="mt-6 max-w-3xl">
+      <p className="text-base leading-relaxed text-soft">
+        <KeepWhole>{`Waiting on your ${page.form}, or decided? Add your dates. It takes a minute, with no account and no case number, and we check each timeline before it counts.`}</KeepWhole>
+      </p>{" "}
+      <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-2" />
+    </div>
+  );
   const reported = (
     <>
       {page.form === "I-140" && summary ? (
-        <ReportedI140 figures={summary.i140} steps={reportedSteps} />
+        <ReportedI140 figures={summary.i140} steps={reportedSteps} share={false} />
       ) : reportedSteps.some((st) => st.median !== null) ? (
         <PageSection
           id="reported"
@@ -334,6 +345,7 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           ) : null}
         </PageSection>
       ) : null}
+      {(page.form === "I-140" && summary) || reportedSteps.some((st) => st.median !== null) ? shareYours : null}
     </>
   );
 

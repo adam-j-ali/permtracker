@@ -178,7 +178,7 @@ export async function StepBothSources({
                     ) : null}{" "}
                     {measured.length ? null : (
                       <p className="mt-3 text-base">
-                        <Link href="/green-card-timelines#add-h" className="link inline-flex min-h-11 items-center font-bold">
+                        <Link href="/green-card-timelines#share" className="link inline-flex min-h-11 items-center font-bold">
                           Add your own dates
                         </Link>
                       </p>
@@ -188,9 +188,13 @@ export async function StepBothSources({
               </div>
             );
           })}{" "}
-          <p data-source-kind="community" className="text-base">
+          {/* Every section of people's figures offers a way in (Dec 8 2026: only a step with too few reports did). */}
+          <p data-source-kind="community" className="flex flex-wrap gap-x-6 text-base">
             <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center font-bold">
               Every step, from every source
+            </Link>{" "}
+            <Link href="/green-card-timelines#share" className="link inline-flex min-h-11 items-center font-bold">
+              Add your own dates
             </Link>
           </p>
         </div>

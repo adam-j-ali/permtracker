@@ -63,6 +63,7 @@ const copy = async (text: string): Promise<boolean> => {
 };
 
 export function ShareTimeline({
+  id = "share",
   office,
   sharePath,
   shareLabel,
@@ -72,6 +73,8 @@ export function ShareTimeline({
   consent = null,
   className,
 }: {
+  /** The form's anchor: "share" on most pages; a page with two forms gives the second its own (ids are global). */
+  id?: string;
   /** USCIS's code for the office whose page this is; prefilled in the form. */
   office?: string;
   /** The page whose list this timeline joins, for the copy-link button ("/i485-by-field-office/hartford-connecticut#timelines"). */
@@ -141,7 +144,7 @@ export function ShareTimeline({
   };
 
   useEffect(() => {
-    if (window.location.hash === "#share") setOpen(true);
+    if (window.location.hash === `#${id}`) setOpen(true);
     const k = ownKey();
     if (k) void adopt(k, false);
     // Runs once: the key is this browser's, whatever page the form sits on.
@@ -225,7 +228,7 @@ export function ShareTimeline({
   const note = saved ? statusNote(status) : null;
 
   return (
-    <div id="share" className={className}>
+    <div id={id} className={className}>
       {/* Above the fold, so a returning author reads where their timeline stands without opening it. */}
       {note ? (
         <p role="status" className="mb-3 border-2 border-border bg-soft-wait p-3 text-base">

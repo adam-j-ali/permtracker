@@ -53,6 +53,11 @@ export async function ReportedStepsNow({ steps, place }: { steps: string; place?
         <Link href="/green-card-timelines" className="link">
           Every step, from every source
         </Link>
+        {" or "}
+        <Link href="/green-card-timelines#share" className="link">
+          add your own dates
+        </Link>
+        .
       </figcaption>
     </figure>
   );

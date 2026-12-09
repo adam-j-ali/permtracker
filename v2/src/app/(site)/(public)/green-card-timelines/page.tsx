@@ -480,7 +480,7 @@ export default async function GreenCardTimelinesPage() {
           <h2 id="add-h" className="font-heading text-2xl font-bold sm:text-3xl">
             Add yours
           </h2>{" "}
-          <ShareTimeline sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-3" />
+          <ShareTimeline id="share-again" sharePath="/green-card-timelines" shareLabel="the green card timelines" className="mt-3" />
         </section>
       )}
 
