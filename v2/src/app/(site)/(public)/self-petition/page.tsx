@@ -211,7 +211,12 @@ export default async function SelfPetitionPage() {
               `Waiting at USCIS at the end of ${quarter ?? "the quarter"}: ${formatInt(niw.pending)} national interest waivers and ${formatInt(eb1a.pending)} EB-1A petitions.`,
             )}
           </p>
-        ) : null}
+        ) : null}{" "}
+        <p className="mt-3 text-base">
+          <Link href="/niw-processing-time" className="link inline-flex min-h-11 items-center">
+            <KeepWhole>{"How long an NIW takes at USCIS, with premium processing and people's reports"}</KeepWhole>
+          </Link>
+        </p>
       </section>{" "}
 
       <section aria-labelledby="fit-h" className="mt-12" id="fit">

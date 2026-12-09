@@ -1769,6 +1769,14 @@
   "mask": "figures"
  },
  {
+  "slug": "niw-processing-time",
+  "path": "/niw-processing-time",
+  "title": "NIW processing time",
+  "label": "USCIS's posted time for NIW petitions at each service center, every posting since 2022, premium processing and people's reports.",
+  "shot": "niw-processing-time.png",
+  "mask": "figures"
+ },
+ {
   "slug": "o1-visa-processing-time",
   "path": "/o1-visa-processing-time",
   "title": "O-1 visa processing time",

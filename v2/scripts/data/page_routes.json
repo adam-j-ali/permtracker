@@ -224,6 +224,10 @@
       "day": "2026-12-04",
       "reason": "Can I get a green card without an employer? The two employment categories a person files for themselves, with no job offer and no PERM (the EB-2 national interest waiver and EB-1A), how often USCIS approves each against EB-2 with a PERM, the tests, the chooser opened on no employer, people's reported self-petitions, and what a founder sponsoring themselves through their own company faces. No other page answers it: the chooser lists categories, the NIW guide compares one path with PERM."
     },
+    "/niw-processing-time": {
+      "day": "2026-12-09",
+      "reason": "How long does an NIW take? USCIS's posted time for I-140 petitions asking for a national interest waiver at each office posting it now, with its posting's date and history line, every posting since March 2022 office by office (the Nebraska and Texas Service Centers, then Service Center Operations), premium processing's 45 business days from USCIS's own page, the case inquiry date, and people's reported NIW approvals without premium and with it beside them. The I-140 page shows every category's newest figure only, with no NIW history and no NIW premium time, and /self-petition compares the NIW with EB-1A without its wait."
+    },
     "/o1-visa-processing-time": {
       "day": "2026-12-09",
       "reason": "How long does an O-1 visa take? USCIS's posted time for O petitions (Form I-129) at each office posting it now, with its posting's date and history line, every posting since March 2022 office by office (the California and Vermont Service Centers, then Service Center Operations), premium processing's 15 business days from USCIS's own page, and the case inquiry date. The I-129 page shows every category's newest figure only, with no O history and no premium time."

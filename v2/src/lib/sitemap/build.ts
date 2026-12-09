@@ -357,8 +357,9 @@ export async function pagesEntries(): Promise<Entry[]> {
     { url: `${base}/tools/eb2-vs-eb3`, lastModified: at("/tools/eb2-vs-eb3"), images: [`${base}/og/eb2-vs-eb3.jpg`] },
     { url: `${base}/tools/which-green-card`, lastModified: at("/tools/which-green-card"), images: [`${base}/og/which-green-card.jpg`] },
     { url: `${base}/self-petition`, lastModified: at("/self-petition"), images: [`${base}/og/self-petition.jpg`] },
-    // Its own social card is still to be drawn (scripts/page-cards.json has its entry); the image joins with it.
+    // Their own social cards are still to be drawn (scripts/page-cards.json has their entries); each image joins with its card.
     { url: `${base}/o1-visa-processing-time`, lastModified: at("/o1-visa-processing-time") },
+    { url: `${base}/niw-processing-time`, lastModified: at("/niw-processing-time") },
     { url: `${base}/h1b-lottery-odds`, lastModified: at("/h1b-lottery-odds"), images: [`${base}/og/h1b-lottery-odds.jpg`] },
     { url: `${base}/nvc-waiting-list`, lastModified: at("/nvc-waiting-list"), images: [`${base}/og/nvc-waiting-list.jpg`] },
     { url: `${base}/visa-issuances`, lastModified: at("/visa-issuances"), images: [`${base}/og/visa-issuances.jpg`] },

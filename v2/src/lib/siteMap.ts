@@ -418,6 +418,9 @@ const OTHER_PAGES: readonly SitePage[] = [
   { href: "/visa-bulletin/family", name: "Family-sponsored cutoffs" },
   // Two form pages the steps' links name (src/lib/stageLinks.ts): PERM leads to the I-140, the green card to citizenship.
   { href: "/uscis-processing-times/i-140", name: "I-140 processing time" },
+  // The I-140 step's page for one category (Dec 9 2026). The I-140 group holds its ten pages, so until one moves it's
+  // named here and reached from /self-petition (scripts/data/child_pages.json), the I-140 page and the chooser.
+  { href: "/niw-processing-time", name: "NIW processing time" },
   { href: "/uscis-processing-times/n-400", name: "N-400 processing time" },
   { href: "/visa-bulletin/categories", name: "By category" },
   { href: "/press", name: "Press" },

@@ -490,6 +490,11 @@ const DATA_PAGES: { path: string; blurb: string; family?: string }[] = [
       "State's yearly table of visa ineligibilities by ground of the law, from the Report of the Visa Office, with each year reconciled against State's own total line. It covers public charge (212(a)(4)), 221(g) and 214(b) across the years, and every ground, for immigrant and nonimmigrant visas apart, found ineligible and overcome. Worldwide and yearly only. State's dash (not applicable) is never shown as zero.",
   },
   {
+    path: "/niw-processing-time",
+    blurb:
+      "How long an EB-2 national interest waiver (an I-140 the person files for themselves) takes at USCIS: the time USCIS's processing-times page posts for NIW petitions at each office posting it now, the time within which it finished 80% of the NIW petitions it decided over the past six months, with the posting's date and the case inquiry date; every posting since March 2022, office by office (the Nebraska and Texas Service Centers until July 2025, Service Center Operations since); premium processing's 45 business days for USCIS to act, from USCIS's own premium processing page; and people's reported NIW approvals without premium processing and with it, self-reported and labelled as such beside USCIS's figure. An approved NIW isn't the green card: it waits in the EB-2 line of the visa bulletin.",
+  },
+  {
     path: "/o1-visa-processing-time",
     blurb:
       "How long an O-1 petition (Form I-129, the O category, O-1 and O-2 together) takes at USCIS: the time USCIS's processing-times page posts for O petitions at each office posting it now, the time within which it finished 80% of the O petitions it decided over the past six months, with the posting's date and the case inquiry date; every posting since March 2022, office by office (the California and Vermont Service Centers until July 2025, Service Center Operations since); and premium processing's 15 business days for USCIS to act, from USCIS's own premium processing page. An approved petition isn't the visa: from abroad, the visa is applied for at a consulate.",

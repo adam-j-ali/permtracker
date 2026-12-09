@@ -7,6 +7,7 @@
  */
 export const USCIS_TIMES_PAGES = [
   "/green-card-timelines",
+  "/niw-processing-time",
   "/o1-visa-processing-time",
   "/tools/ead-extension",
   "/tools/uscis-case-inquiry",

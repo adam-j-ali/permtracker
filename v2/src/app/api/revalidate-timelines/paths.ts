@@ -20,6 +20,8 @@ export const LIST_PAGES: readonly string[] = [
   "/uscis-processing-times/i-131",
   "/uscis-processing-times/i-129",
   "/consular-posts",
+  // The NIW page sets the reported NIW approvals beside USCIS's posted time.
+  "/niw-processing-time",
 ];
 
 /**
