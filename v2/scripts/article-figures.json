@@ -816,5 +816,13 @@
   "credit": "Form ETA-9089, Section G, page 4. U.S. Department of Labor, expires 02/28/2029",
   "source": "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/ETA-9089-Application-for-Perm-Employment-Certification-Expires02-28-29.pdf",
   "alt": "Question 12 of Section G on Form ETA-9089, highlighted: has the employer had a layoff in the occupation involved in this application, or a related one, within the 6 months before filing, in the area of intended employment? Yes or No"
+ },
+ "blog/h1b-enforcement-and-accountability-act/under-153k": {
+  "photo": {
+   "file": "h1b-dependent-under-153k-fy2026.png",
+   "fit": "contain"
+  },
+  "credit": "Chart: PERM Tracker, from DOL's LCA disclosure data, fiscal 2026",
+  "alt": "Bar chart of the share of each employer's fiscal 2026 H-1B wage filings offering under $153,000: Tata Consultancy Services 99%, Infosys 98%, LTIMindtree 97%, Cognizant 94%, Tech Mahindra 93%, Wipro 92%, Mphasis 91%, HCL America 89%, Capgemini America 82%, Qualcomm Technologies 49%, NVIDIA 11%, Meta Platforms 10%"
  }
 }

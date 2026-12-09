@@ -1933,5 +1933,17 @@
     "credit": "Photo: AgnosticPreachersKid / Wikimedia Commons, CC BY-SA 3.0",
     "source": "https://commons.wikimedia.org/wiki/File:Frances_Perkins_Building.JPG",
     "alt": "The long concrete front of the Frances Perkins Building, the Labor Department's headquarters, seen across Constitution Avenue"
+  },
+  "blog/h1b-enforcement-and-accountability-act": {
+    "photo": {
+      "file": "us-capitol-west-front.jpg",
+      "focus": [
+        0.5,
+        0.55
+      ]
+    },
+    "credit": "Photo: Architect of the Capitol / Wikimedia Commons, public domain",
+    "source": "https://commons.wikimedia.org/wiki/File:United_States_Capitol_west_front_edit2.jpg",
+    "alt": "The west front of the U.S. Capitol, its dome and long white wings above a lawn edged with red tulips"
   }
 }
