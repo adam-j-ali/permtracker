@@ -71,8 +71,8 @@ function Row({ line }: { line: ScoreLine }) {
   const unit = line.unit === "percent" ? "%" : "";
   const said =
     line.status === "coverage" || line.status === "check"
-      ? `Ours ${num(line.ours)} of ${line.agency}'s ${num(line.theirs)}.`
-      : `Ours ${num(line.ours)}${unit}, ${line.agency}'s ${num(line.theirs)}${unit}, ${line.gapText}.`;
+      ? `Ours ${num(line.ours)} of the ${line.agency} count, ${num(line.theirs)}.`
+      : `Ours ${num(line.ours)}${unit}, the ${line.agency} figure ${num(line.theirs)}${unit}, ${line.gapText}.`;
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -85,7 +85,7 @@ function Row({ line }: { line: ScoreLine }) {
         {line.status === "check"
           ? "Ours counts only part of the agency's figure, so it can't be above it: the sample's count for this form needs a look."
           : line.status === "coverage"
-            ? `Ours is ${Math.round((line.covers ?? 0) * 100)}% of ${line.agency}'s count.`
+            ? `Ours is ${Math.round((line.covers ?? 0) * 100)}% of the ${line.agency} count.`
             : line.status === "context"
               ? "Counts more cases than the agency does, on purpose: shown beside the score."
               : `Gap ${line.gapText}; tolerance ${num(line.tolerance)} ${line.unit}.`}
