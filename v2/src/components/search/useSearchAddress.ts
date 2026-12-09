@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-import { addressOf, readAddress, type SearchView } from "@/lib/search/address";
+import { addressWithPage, readAddress, type SearchView } from "@/lib/search/address";
 import type { SearchQuery } from "@/lib/search/query";
 
 /**
@@ -12,6 +12,9 @@ import type { SearchQuery } from "@/lib/search/query";
  * Read without useSearchParams, so the prerendered page stays whole: the server and the first paint read an empty
  * address (the default search), and the address's own search follows at once. `ready` says the browser's address has
  * been read, so nothing is asked of the route for a search the visitor never made.
+ *
+ * A page the search sits on can keep keys of its own in the address (a board's period pick, its program picker): a
+ * search writes its own keys and leaves those as they were (addressWithPage).
  */
 
 /** The event the site's other address readers listen for (pagination.tsx's useQueryParam): one change, every reader. */
@@ -45,7 +48,7 @@ export function useSearchAddress(): SearchAddress {
     return { ...readAddress(params), perChosen: params.has("per") };
   }, [search]);
   const go = useCallback((query: SearchQuery, view: SearchView, opts: { replace?: boolean } = {}) => {
-    const href = `${window.location.pathname}${addressOf(query, view)}${window.location.hash}`;
+    const href = `${window.location.pathname}${addressWithPage(new URLSearchParams(window.location.search), query, view)}${window.location.hash}`;
     const here = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (href === here) return;
     if (opts.replace) window.history.replaceState(window.history.state, "", href);

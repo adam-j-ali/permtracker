@@ -191,9 +191,25 @@ export function fromOldAddress(params: URLSearchParams): { params: URLSearchPara
     out.set("filed_from", filed);
     out.set("filed_to", filed);
   }
+  // A board's filing month table opens that month's filings (`?month=2026-08#browse`), as its list's month picker did.
+  const month = out.get("month")?.trim();
+  out.delete("month");
+  if (month) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) refused.push(`"${month.slice(0, 40)}" isn't a month (like 2026-08)`);
+    else if (!has("filed_from") && !has("filed_to")) {
+      out.set("filed_from", month);
+      out.set("filed_to", month);
+    }
+  }
   const typedCase = out.get("case");
   out.delete("case");
   if (typedCase?.trim() && !has("q") && !has("text")) out.set("q", typedCase.trim());
+  // The live list's own box kept its recent searches as `live=`; the decided list's name search said which names it
+  // read (`field=attorney`), and the words now read every name.
+  const live = out.get("live");
+  out.delete("live");
+  if (live?.trim() && !has("q") && !has("text")) out.set("q", live.trim());
+  out.delete("field");
 
   const programs = out.get("programs");
   if (programs) {
@@ -270,6 +286,31 @@ export function addressOf(query: SearchQuery, view: SearchView): string {
   if (view.lens !== DEFAULT_VIEW.lens) out.set("lens", view.lens);
   if (view.compare) out.set("compare", view.compare);
   if (view.focus) out.set("focus", view.focus);
+  const s = out.toString();
+  return s ? `?${s}` : "";
+}
+
+/**
+ * Every key the search reads from an address, the earlier searches' names included. The rest belong to the page the
+ * search sits on (a board's period pick, `pick`, `at`, `vs`, `other`; the seasonal board's `program`), and the search
+ * never writes over them.
+ */
+export const SEARCH_KEYS: ReadonlySet<string> = new Set([
+  // The search (query.ts parseSearch).
+  "q", "text", "numbers", "programs", "groups", "outcome", "status", "filed", "filed_from", "filed_to", "decided",
+  "decided_from", "decided_to", "fy", "state", "soc", "letter", "employer", "firm_slug", "wage_min", "wage_max", "visa",
+  "changed_from", "changed_to", "changed_start", "changed_end", "sources", "sort", "order", "page", "per",
+  // How it's shown (readView).
+  "view", "grain", "lens", "compare", "focus",
+  // The earlier searches' names (fromOldAddress), the retired filters among them.
+  "from", "to", "dfrom", "dto", "wmin", "wmax", "case", "firm", "title", "occupation", "stage", "month", "live", "field",
+  ...Object.keys(RETIRED),
+]);
+
+/** This search's address on a page that has keys of its own: the search's, then every key of the page's, as it was. */
+export function addressWithPage(current: URLSearchParams, query: SearchQuery, view: SearchView): string {
+  const out = new URLSearchParams(addressOf(query, view).slice(1));
+  for (const [k, v] of current) if (!SEARCH_KEYS.has(k)) out.append(k, v);
   const s = out.toString();
   return s ? `?${s}` : "";
 }
