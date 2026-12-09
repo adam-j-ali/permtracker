@@ -3327,6 +3327,10 @@ export default defineSchema({
     updates: v.array(v.object({ on: v.string(), code: v.optional(v.string()) })),
     caseId: v.optional(v.id("cases")),
     filled: v.optional(v.array(v.string())),
+    /** When USCIS last touched the case (its updatedAtTimestamp), as USCIS wrote it. */
+    stamp: v.optional(v.string()),
+    /** The silent updates seen (the timestamp moved with no new event or status), newest last, at most 20. */
+    silentAt: v.optional(v.array(v.string())),
     firstReadAt: v.number(),
     readAt: v.number(),
   })

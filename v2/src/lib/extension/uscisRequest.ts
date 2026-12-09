@@ -20,6 +20,8 @@ export interface ReadBody {
   status: string | null;
   receivedOn: string | null;
   updates: { on: string; code: string | null }[];
+  /** When USCIS last touched the case (its updatedAtTimestamp): a silent update is this moving with nothing else. */
+  stamp?: string | null;
 }
 
 /** One answer the person's USCIS page received, as the extension handed it on (already scrubbed there). */
@@ -96,6 +98,28 @@ export function parseUscisRequest(text: string): Parsed {
 }
 
 /**
+ * A case's own "last touched" timestamp in a scrubbed answer: the object that holds the receipt and the case itself
+ * (its form or its events), never one of its events, which carry the same field names. The newest when several.
+ */
+export function caseStamp(body: unknown, receipt: string): string | null {
+  let best: string | null = null;
+  const visit = (v: unknown, depth: number) => {
+    if (depth > 12 || !v || typeof v !== "object") return;
+    if (Array.isArray(v)) {
+      for (const x of v.slice(0, 200)) visit(x, depth + 1);
+      return;
+    }
+    const o = v as Record<string, unknown>;
+    const isCase = o.receiptNumber === receipt && ("formType" in o || Array.isArray(o.events));
+    const t = isCase ? (typeof o.updatedAtTimestamp === "string" ? o.updatedAtTimestamp : null) : null;
+    if (t && (!best || Date.parse(t) > Date.parse(best))) best = t;
+    for (const x of Object.values(o)) visit(x, depth + 1);
+  };
+  visit(body, 0);
+  return best;
+}
+
+/**
  * The cases in a capture, read here on the site: each answer is scrubbed again (src/lib/uscis/scrub.ts), so one that
  * slipped a detail past the browser still never reaches a save, then read with the paste reader's one parser. Reading
  * lives here, not in the extension, so a change in USCIS's layout is fixed on the site the same day.
@@ -113,6 +137,7 @@ export function readsFromCapture(items: readonly CaptureItem[]): ReadBody[] {
         status: c.status ?? null,
         receivedOn: c.receivedOn,
         updates: c.updates.slice(0, MAX_UPDATES).map((u) => ({ on: u.on, code: u.code })),
+        stamp: caseStamp(body, c.receiptNumber),
       });
     }
   }

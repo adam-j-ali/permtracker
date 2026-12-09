@@ -20,10 +20,12 @@ import {
   MAX_READS,
   USCIS_READING_CONSENT_VERSION,
   cleanRead,
+  easternStamp,
   maskedReceipt,
   mergeUpdates,
   placeRead,
   readingEnabled,
+  silentUpdate,
 } from "./lib/uscisAccountReads";
 import { readUserCases } from "./lib/userCases";
 
@@ -39,6 +41,7 @@ const readArg = v.object({
   status: v.optional(v.union(v.string(), v.null())),
   receivedOn: v.optional(v.union(v.string(), v.null())),
   updates: v.array(v.object({ on: v.string(), code: v.optional(v.union(v.string(), v.null())) })),
+  stamp: v.optional(v.union(v.string(), v.null())),
 });
 type ReadArg = typeof readArg.type;
 
@@ -90,6 +93,7 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
   const live = cases.map((c) => ({ ...c, _id: c._id as string })) as Array<Doc<"cases"> & Record<string, unknown>>;
   const now = Date.now();
   let changed = 0;
+  let silentCount = 0;
 
   for (const read of reads) {
     const existing = await ctx.db
@@ -108,6 +112,7 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
     }
 
     const statusChanged = !!existing?.status && !!read.status && existing.status !== read.status;
+    const silent = existing ? silentUpdate(existing, read) : null;
     const updates = mergeUpdates(
       (existing?.updates ?? []).map((u) => ({ on: u.on, code: u.code ?? null })),
       read.updates,
@@ -121,6 +126,8 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
       ...(filled.length > 0 ? { filled } : {}),
       readAt: now,
       ...(statusChanged ? { previousStatus: existing!.status, changedAt: now } : {}),
+      ...(read.stamp ? { stamp: read.stamp } : {}),
+      ...(silent ? { silentAt: [...(existing?.silentAt ?? []), silent].slice(-20) } : {}),
     };
     if (existing) await ctx.db.patch(existing._id, row);
     else await ctx.db.insert("uscisAccountReads", { userId, receipt: read.receipt, firstReadAt: now, ...row });
@@ -144,9 +151,26 @@ export async function saveReads(ctx: MutationCtx, userId: Id<"users">, raw: read
       }
       changed++;
     }
+    if (silent && caseId) {
+      const caseDoc = await ctx.db.get(caseId);
+      if (caseDoc && caseDoc.deletedAt === undefined && caseDoc.isSample !== true) {
+        await raiseCaseNotice(ctx, caseDoc, {
+          title: "USCIS updated your case without a new notice",
+          message: `Your USCIS account shows ${read.form ?? "the case"} ${maskedReceipt(read.receipt)} was updated on ${easternStamp(silent)} with no new notice or status. People call this a silent update; USCIS doesn't say what changed.`,
+          previousStatus: read.status ?? existing!.status ?? "",
+          newStatus: read.status ?? existing!.status ?? "",
+          isFinal: false,
+          changeType: "progress",
+          email: !(email && (await receiptAlertOn(ctx, email, read.receipt))),
+        });
+      }
+      silentCount++;
+    }
   }
   const saved = reads.length === 1 ? "Saved 1 receipt to your account." : `Saved ${reads.length} receipts to your account.`;
-  return { ok: true, message: changed === 0 ? saved : `${saved} ${changed === 1 ? "1 status" : `${changed} statuses`} changed.` };
+  const moved = changed === 0 ? "" : ` ${changed === 1 ? "1 status" : `${changed} statuses`} changed.`;
+  const quiet = silentCount === 0 ? "" : ` ${silentCount === 1 ? "1 silent update" : `${silentCount} silent updates`} found.`;
+  return { ok: true, message: `${saved}${moved}${quiet}` };
 }
 
 /** Take back what reading saved: its rows, and each saved-case field it filled that still holds what it put there. */

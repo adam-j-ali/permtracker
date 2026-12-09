@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { USCIS_READING_CONSENT_TEXT, cleanRead, mergeUpdates, placeRead, readingEnabled } from "./uscisAccountReads";
+import { USCIS_READING_CONSENT_TEXT, cleanRead, mergeUpdates, placeRead, readingEnabled, silentUpdate, easternStamp } from "./uscisAccountReads";
 
 describe("cleanRead", () => {
   it("checks every field's shape, and keeps a status only in plain words", () => {
@@ -11,6 +11,7 @@ describe("cleanRead", () => {
       status: null,
       receivedOn: "2026-03-01",
       updates: [{ on: "2026-03-04", code: "IAF" }, { on: "2026-03-05", code: null }],
+      stamp: null,
     });
     expect(cleanRead({ receipt: "IOE00", updates: [] })).toBeNull();
   });
@@ -50,5 +51,38 @@ describe("the switch and the consent", () => {
     expect(USCIS_READING_CONSENT_TEXT).toBe(
       "Read my USCIS account in this browser. USCIS's account terms say you won't use a third-party tool to reach your account, and USCIS can close an account that does. It's your choice.",
     );
+  });
+});
+
+describe("silent updates", () => {
+  const prev = { stamp: "2026-12-01T15:00:00.000Z", status: "Case Was Received", updates: [{ on: "2026-11-17", code: "FTA0" }] };
+  const read = (over: Partial<Parameters<typeof cleanRead>[0]> = {}) =>
+    cleanRead({ receipt: "IOE0000000000", status: "Case Was Received", updates: [{ on: "2026-11-17", code: "FTA0" }], stamp: "2026-12-08T20:12:00.000Z", ...over })!;
+
+  it("keeps USCIS's timestamp only in its own shape", () => {
+    expect(read().stamp).toBe("2026-12-08T20:12:00.000Z");
+    expect(read({ stamp: "Dec 8" }).stamp).toBeNull();
+    expect(read({ stamp: "2026-12-08T20:12:00.000Z5551234" }).stamp).toBeNull();
+  });
+
+  it("is a newer timestamp with no new event and the same status", () => {
+    expect(silentUpdate(prev, read())).toBe("2026-12-08T20:12:00.000Z");
+  });
+
+  it("is never a first read, an older or equal timestamp, a new event or a new status", () => {
+    expect(silentUpdate(null, read())).toBeNull();
+    expect(silentUpdate({ ...prev, stamp: undefined }, read())).toBeNull();
+    expect(silentUpdate(prev, read({ stamp: "2026-12-01T15:00:00.000Z" }))).toBeNull();
+    expect(silentUpdate(prev, read({ stamp: "2026-11-30T15:00:00.000Z" }))).toBeNull();
+    expect(silentUpdate(prev, read({ updates: [{ on: "2026-11-17", code: "FTA0" }, { on: "2026-12-08", code: "H008" }] }))).toBeNull();
+    expect(silentUpdate(prev, read({ status: "Case Was Approved" }))).toBeNull();
+    expect(silentUpdate(prev, read({ stamp: null }))).toBeNull();
+  });
+});
+
+describe("easternStamp", () => {
+  it("prints USCIS's UTC timestamp in Eastern time", () => {
+    expect(easternStamp("2026-12-08T20:12:00.000Z")).toBe("Dec 8, 2026 at 3:12 PM ET");
+    expect(easternStamp("2026-12-09T03:30:00.000Z")).toBe("Dec 8, 2026 at 10:30 PM ET");
   });
 });

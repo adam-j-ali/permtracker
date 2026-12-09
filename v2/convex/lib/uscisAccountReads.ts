@@ -45,6 +45,16 @@ export interface AccountRead {
   status: string | null;
   receivedOn: string | null;
   updates: { on: string; code: string | null }[];
+  /** When USCIS last touched the case (its updatedAtTimestamp), in USCIS's own shape; null when it didn't say. */
+  stamp: string | null;
+}
+
+/** A USCIS timestamp: the day, the time to the second, an optional fraction, Z. Checked apart, so no pattern nests. */
+const STAMP_HEAD = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/;
+const STAMP_TAIL = /^(?:Z|\.\dZ|\.\d\dZ|\.\d\d\dZ)$/;
+function cleanStamp(v: string | null | undefined): string | null {
+  if (typeof v !== "string" || v.length > 30) return null;
+  return STAMP_HEAD.test(v) && STAMP_TAIL.test(v.slice(19)) && Number.isFinite(Date.parse(v)) ? v : null;
 }
 
 /** One read as sent, checked field by field; null when it isn't one. */
@@ -54,6 +64,7 @@ export function cleanRead(raw: {
   status?: string | null;
   receivedOn?: string | null;
   updates: { on: string; code?: string | null }[];
+  stamp?: string | null;
 }): AccountRead | null {
   const receipt = raw.receipt.trim().toUpperCase();
   if (!RECEIPT.test(receipt)) return null;
@@ -64,7 +75,32 @@ export function cleanRead(raw: {
     .slice(0, MAX_UPDATES * 2)
     .filter((u) => DAY.test(u.on))
     .map((u) => ({ on: u.on, code: u.code && CODE.test(u.code) ? u.code : null }));
-  return { receipt, form, status, receivedOn, updates: mergeUpdates([], updates) };
+  return { receipt, form, status, receivedOn, updates: mergeUpdates([], updates), stamp: cleanStamp(raw.stamp) };
+}
+
+/**
+ * A silent update: USCIS touched the case (its timestamp moved forward) with no new event and no new status. People
+ * watch for these by hand; USCIS doesn't say what changed. Never on a first read, and never when anything else moved,
+ * since that's an ordinary change. The new timestamp when it is one, else null.
+ */
+export function silentUpdate(
+  prev: { stamp?: string; status?: string; updates: readonly { on: string; code?: string | null }[] } | null,
+  read: AccountRead,
+): string | null {
+  if (!prev?.stamp || !read.stamp) return null;
+  if (Date.parse(read.stamp) <= Date.parse(prev.stamp)) return null;
+  if (read.status && prev.status && read.status !== prev.status) return null;
+  const seen = new Set(prev.updates.map((u) => `${u.on}|${u.code ?? ""}`));
+  if (read.updates.some((u) => !seen.has(`${u.on}|${u.code ?? ""}`))) return null;
+  return read.stamp;
+}
+
+/** A USCIS timestamp as people read it, in Eastern time: "Dec 8, 2026 at 3:12 PM ET". */
+export function easternStamp(iso: string): string {
+  const d = new Date(iso);
+  const day = d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
+  const time = d.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+  return `${day} at ${time} ET`;
 }
 
 /** Two lists of updates as one: each day and code once, oldest first, the newest MAX_UPDATES kept. */
