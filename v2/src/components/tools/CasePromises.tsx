@@ -16,7 +16,8 @@ import { cn } from "@/lib/utils";
  * gives. Both squares are filled, so they read as badges: an outlined one beside
  * the lime read as an unticked checkbox.
  */
-export function CasePromises({ compact = false, className }: { compact?: boolean; className?: string }) {
+/** `anyNumber`: the box takes a USCIS receipt too (the homepage's), so the alert isn't DOL's alone. */
+export function CasePromises({ compact = false, anyNumber = false, className }: { compact?: boolean; anyNumber?: boolean; className?: string }) {
   const text = cn("text-balance font-semibold leading-snug", compact ? "text-sm" : "text-base");
   const tile = cn("grid shrink-0 place-items-center border-2 border-foreground", compact ? "size-9" : "size-11");
   const icon = compact ? "size-6" : "size-7";
@@ -36,7 +37,7 @@ export function CasePromises({ compact = false, className }: { compact?: boolean
           <span aria-hidden="true" className={cn(tile, "bg-primary text-black")}>
             <BellRingingIcon weight="bold" className={icon} />
           </span>{" "}
-          <span className={text}>An email when DOL moves it</span>
+          <span className={text}>{anyNumber ? "An email when it moves" : "An email when DOL moves it"}</span>
         </li>
       </ul>
     </div>

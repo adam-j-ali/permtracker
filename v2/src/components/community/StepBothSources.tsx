@@ -30,7 +30,8 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
  */
 
 /** The agency's figure as a card: the figure and its date, the sentence behind it in a fold, and its page. */
-function AgencyFigure({ g, h, here }: { g: StepGroup; h: OfficialHeadline; here?: string }) {
+export function AgencyFigure({ g, h, here, linkText }: { g?: StepGroup; h: OfficialHeadline; here?: string; linkText?: string }) {
+  const link = linkText ?? (g ? figuresLinkText(g, h.kind) : null);
   return (
     <Figure
       label={h.label}
@@ -43,7 +44,7 @@ function AgencyFigure({ g, h, here }: { g: StepGroup; h: OfficialHeadline; here?
             <>
               <br />
               <Link href={h.href} className="link">
-                <KeepWhole>{figuresLinkText(g, h.kind)}</KeepWhole>
+                <KeepWhole>{link ?? h.label}</KeepWhole>
               </Link>
             </>
           )}

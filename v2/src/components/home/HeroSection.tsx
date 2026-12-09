@@ -234,7 +234,7 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
         <div id="wheres-my-case" className="object scroll-mt-24 p-5 sm:p-6">
           <p className="font-heading text-lg font-bold">Where&apos;s my case?</p>{" "}
           {/* What the number gets: the two reasons people come (owner, Oct 15). */}
-          <CasePromises compact className="mt-3" />{" "}
+          <CasePromises compact anyNumber className="mt-3" />{" "}
           {/* The one box (U1, Dec 2026): a case number, a receipt, an employer, a law firm or a job, answered by /find.
               The placeholder is kept short: the field is 212px wide at 320 (hero-placeholder.test.ts). */}
           <FindBox className="mt-4" examples={FIND_EXAMPLES} source="home-hero" />{" "}
