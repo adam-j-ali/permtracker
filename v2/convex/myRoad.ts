@@ -226,3 +226,36 @@ export const noteDolStatus = mutation({
   },
 });
 
+/** What the person is working toward, asked once before any number: the road's kind, or their own H-1B. */
+export const GOALS = ["perm", "niw", "eb1a", "family", "asylum", "h1b"] as const;
+const GOAL_ROAD: Record<Exclude<(typeof GOALS)[number], "h1b">, { caseBasis: CaseBasis; ebCategory?: "EB-2-NIW" | "EB-1A" }> = {
+  perm: { caseBasis: "employment" },
+  niw: { caseBasis: "employment", ebCategory: "EB-2-NIW" },
+  eb1a: { caseBasis: "employment", ebCategory: "EB-1A" },
+  family: { caseBasis: "family" },
+  asylum: { caseBasis: "asylum" },
+};
+
+/**
+ * Sets the road's kind from what the person is working toward, so a self-petition, a family case or an asylum case
+ * never shows PERM's steps: only while the road isn't under way (setBasis's rule). An H-1B asks nothing of the road;
+ * its numbers make the person's own H-1B when they're added.
+ */
+export const setGoal = mutation({
+  args: { goal: v.union(...GOALS.map((g) => v.literal(g))) },
+  returns: v.object({ ok: v.boolean(), message: v.string() }),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    if (args.goal === "h1b") return { ok: true, message: "Add your LCA number or your I-129 receipt, and your H-1B fills in." };
+    const want = GOAL_ROAD[args.goal];
+    const road = await ensureRoad(ctx, userId, "myRoad.setGoal", want.caseBasis);
+    if (UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0)) {
+      return { ok: false, message: "Your road already has a step filled in, so its kind can't change. Remove those numbers and dates first." };
+    }
+    const fields = { caseBasis: want.caseBasis, ...(want.ebCategory ? { ebCategory: want.ebCategory } : {}) };
+    await ctx.db.patch(road._id, { ...fields, ebCategory: want.ebCategory, caseStatus: firstStageOf(fields), updatedAt: Date.now() });
+    return { ok: true, message: "Saved." };
+  },
+});
+

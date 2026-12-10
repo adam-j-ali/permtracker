@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { RoadNumberForm } from "@/components/dashboard/RoadNumberForm";
@@ -8,6 +9,18 @@ import { carriedNumberNoun, forgetCarriedNumber } from "@/lib/carriedCase";
 import { handleOperationError } from "@/lib/errors";
 import { toast } from "@/lib/toast";
 import { KeepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
+
+/** What the person is working toward, and the numbers that fit it (myRoad.setGoal). */
+const GOAL_CHOICES = [
+  { goal: "perm", label: "A green card through a job", hint: "Your PERM case (G-100-…), your wage request (P-100-…) or a USCIS receipt from your I-797 notice." },
+  { goal: "niw", label: "A green card on my own: NIW", hint: "Your I-140 receipt, from your I-797 notice." },
+  { goal: "eb1a", label: "A green card on my own: EB-1A", hint: "Your I-140 receipt, from your I-797 notice." },
+  { goal: "family", label: "A green card through family", hint: "Your I-130 receipt, from your I-797 notice." },
+  { goal: "asylum", label: "Asylum", hint: "Add your I-589's dates on your case after this; any USCIS receipt goes here." },
+  { goal: "h1b", label: "An H-1B", hint: "Your LCA number (I-200-…) or your I-129 receipt." },
+] as const;
+type Goal = (typeof GOAL_CHOICES)[number]["goal"];
 
 /**
  * Setup for the person a case is about: one box for any number from their own case (a PERM case, a wage request or a
@@ -23,6 +36,13 @@ import { KeepWhole } from "@/components/ui/keep-whole";
  */
 export function OwnCaseStep() {
   const finish = useMutation(api.onboarding.updateOnboardingStep);
+  const setGoal = useMutation(api.myRoad.setGoal);
+  const [goal, setPicked] = useState<Goal | null>(null);
+  const pick = async (g: Goal) => {
+    setPicked(g);
+    // The road's kind first, so a self-petition, a family or an asylum case never shows PERM's steps.
+    await setGoal({ goal: g }).catch(() => null);
+  };
   const { carried, key } = useCarriedNumber();
 
   /** On to setup's last step, the tour's offer, in the app; a failure here mustn't trap the person. */
@@ -45,12 +65,30 @@ export function OwnCaseStep() {
         {carried ? (
           <KeepWhole>{`The ${carriedNumberNoun(carried)} you looked up is in the box. Add it now, and the rest any time from your home.`}</KeepWhole>
         ) : (
-          <KeepWhole>
-            {"Any number from your case: your PERM case (G-100-…), your wage request (P-100-…) or a USCIS receipt " +
-              "from your I-797 notice. Add one now, and the rest any time from your home."}
-          </KeepWhole>
+          <KeepWhole>{goal ? GOAL_CHOICES.find((c) => c.goal === goal)!.hint : "What are you working toward?"}</KeepWhole>
         )}
       </p>{" "}
+      {!carried ? (
+        <fieldset className="mb-6 w-full max-w-md">
+          <legend className="sr-only">What are you working toward?</legend>{" "}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+            {GOAL_CHOICES.map((c) => (
+              <button
+                key={c.goal}
+                type="button"
+                aria-pressed={goal === c.goal}
+                onClick={() => void pick(c.goal)}
+                className={cn(
+                  "min-h-11 border-2 px-3 py-2 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  goal === c.goal ? "border-foreground bg-primary text-primary-foreground" : "border-input bg-card hover:border-foreground",
+                )}
+              >
+                <KeepWhole>{c.label}</KeepWhole>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}{" "}
       <RoadNumberForm
         key={key}
         initialNumber={carried?.number ?? ""}

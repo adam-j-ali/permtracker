@@ -34,7 +34,7 @@ vi.mock("convex/react", () => ({
     if (name === "onboarding:updateOnboardingStep") return calls.finish;
     if (name === "onboarding:saveOnboardingRole") return calls.saveRole;
     // The fill from DOL's record saves through the case's own update (src/lib/myCase/fillFromDol.ts).
-    if (name === "cases:update" || name === "myRoad:noteDolStatus") return async () => null;
+    if (name === "cases:update" || name === "myRoad:noteDolStatus" || name === "myRoad:setGoal") return async () => ({ ok: true, message: "Saved." });
     throw new Error(`unexpected mutation ${name}`);
   },
 }));

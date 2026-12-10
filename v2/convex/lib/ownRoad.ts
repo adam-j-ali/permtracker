@@ -9,6 +9,8 @@ export interface OwnRoadCandidate {
   _creationTime: number;
   isSample?: boolean;
   householdRole?: unknown;
+  ownVisa?: boolean;
+  caseType?: string | null;
   duplicateOf?: unknown;
   ownRoad?: true;
 }
@@ -21,7 +23,8 @@ export interface OwnRoadCandidate {
  */
 export function pickOwnRoad<T extends OwnRoadCandidate>(cases: readonly T[]): T | null {
   const mine = cases
-    .filter((c) => c.isSample !== true && c.householdRole === undefined && c.duplicateOf === undefined)
+    // The person's own H-1B, and any H-1B or H-2 case, is never the green card road.
+    .filter((c) => c.isSample !== true && c.householdRole === undefined && c.duplicateOf === undefined && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card")
     .sort((a, b) => a._creationTime - b._creationTime);
   const marked = mine.find((c) => c.ownRoad === true);
   if (marked) return marked;
