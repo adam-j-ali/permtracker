@@ -21,6 +21,11 @@ describe("the road a person's own case is drawn on", () => {
     expect(caseRoadShown({ ownRoad: true, caseNumber: "G-100-26089-740589" } as never)).toBe("perm");
   });
 
+  it("reads the zero and the empty list every new case is made with as nothing saved", () => {
+    expect(caseRoadShown({ ownRoad: true, recruitmentApplicantsCount: 0, additionalRecruitmentMethods: [] } as never)).toBe("petition");
+    expect(caseRoadShown({ ownRoad: true, recruitmentApplicantsCount: 3 } as never)).toBe("perm");
+  });
+
   it("keeps a firm's case on PERM when no category is picked", () => {
     expect(caseRoadShown({} as never)).toBe("perm");
   });

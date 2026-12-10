@@ -171,8 +171,11 @@ export const add = mutation({
         }
       } else {
         separate = has;
-        const fields = { caseBasis: want };
+        // A job-based one stays undecided (no kind, no category), so it starts at the petition, never the wage request,
+        // until its category or DOL's side says PERM (caseRoadShown); a family or asylum one takes its kind.
+        const fields = want === "employment" ? {} : { caseBasis: want };
         const id = await insertCaseByCreateRules(ctx, userId, fields, planCaseCreate(fields), "myRoad.add", {});
+        await ctx.db.patch(id, { ownCase: true });
         const made = await ctx.db.get(id);
         if (!made) throw new ConvexError("That case couldn't be made just now. Try again in a minute.");
         road = made;

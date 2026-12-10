@@ -530,6 +530,11 @@ export default defineSchema({
     /** The account holder's own H-1B (convex/myRoad.ts): an LCA or I-129 number they added lands here, beside the road. */
     ownVisa: v.optional(v.literal(true)),
     /**
+     * A green card case of the account holder's own beside their road (convex/myRoad.ts: an I-140 added while the road
+     * is a family case): drawn like the road, from the petition until a category or DOL's side says PERM.
+     */
+    ownCase: v.optional(v.literal(true)),
+    /**
      * What USCIS's record said about each receipt field's number, and what the person kept against it
      * (convex/lib/receiptReconcile.ts): the form USCIS files it under, the day USCIS received it, a move or a date
      * corrected with what it said before, a mismatch flagged. Keyed by the receipt field.

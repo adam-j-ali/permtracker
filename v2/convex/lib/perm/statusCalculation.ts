@@ -35,6 +35,7 @@ import { format, parseISO, addDays } from 'date-fns';
 export interface StatusCalculationInput extends GreenCardFields {
   /** The person's own road, or a family member's: its road follows caseRoadShown (greenCard.ts). */
   ownRoad?: boolean;
+  ownCase?: boolean;
   householdRole?: unknown;
   // Past the I-140 (lib/perm/greenCard.ts): the path, the I-485 or consulate dates, the card.
 

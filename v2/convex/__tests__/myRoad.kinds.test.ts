@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { createAuthenticatedContext, createTestContext, setupSchedulerTests } from "../../test-utils/convex";
 import { api } from "../_generated/api";
+import { caseRoadShown } from "../lib/perm/greenCard";
 
 setupSchedulerTests();
 
@@ -44,8 +45,11 @@ describe("where a number lands", () => {
     expect(family.caseBasis).toBe("family");
     expect(family.i140ReceiptNumber).toBeUndefined();
     expect(job.i140ReceiptNumber).toBe("IOE0000000089");
-    expect(job.caseBasis).toBe("employment");
+    // Undecided until a category says PERM: it starts at the I-140, the wage request and PERM never drawn as done.
+    expect(job.caseBasis).toBeUndefined();
+    expect(job.ownCase).toBe(true);
     expect(job.caseStatus).toBe("i140");
+    expect(caseRoadShown(job)).toBe("petition");
     expect(r.message).toContain("its own");
   });
 

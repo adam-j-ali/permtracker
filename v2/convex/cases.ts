@@ -999,6 +999,7 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   const autoStatus = calculateAutoStatus({
     // The person's own road draws from the petition until something says PERM (caseRoadShown).
     ownRoad: caseDoc.ownRoad,
+    ownCase: caseDoc.ownCase,
     householdRole: caseDoc.householdRole,
     // A step's own number starts the step (statusCalculation.ts)
     caseNumber: resolve(args.caseNumber, caseDoc.caseNumber),

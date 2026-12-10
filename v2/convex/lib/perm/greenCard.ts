@@ -515,16 +515,18 @@ export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">)
 const DOL_SIDE = /^(pwd|eta9089|jobOrder|sundayAd|noticeOfFiling|recruitment|additionalRecruitment)/;
 
 /**
- * The road a person's own case (or a family member's) is drawn on. With no kind and no category picked and nothing
+ * The road a person's own case (their road, a green card case of their own beside it, or a family member's) is drawn on. With no kind and no category picked and nothing
  * from DOL's side saved, it starts at the petition: not every green card has a wage request or PERM. A firm's case keeps
  * its category's road, PERM when none is picked.
  */
 export function caseRoadShown(
-  c: Pick<GreenCardFields, "caseBasis" | "ebCategory"> & { ownRoad?: boolean; householdRole?: unknown; caseNumber?: unknown },
+  c: Pick<GreenCardFields, "caseBasis" | "ebCategory"> & { ownRoad?: boolean; ownCase?: boolean; householdRole?: unknown; caseNumber?: unknown },
 ): CaseRoad {
   const road = caseRoadOf(c);
-  if (road !== "perm" || c.caseBasis || c.ebCategory || !(c.ownRoad === true || c.householdRole)) return road;
-  const held = (v: unknown) => (typeof v === "string" ? v.trim() !== "" : typeof v === "number" || v === true);
+  if (road !== "perm" || c.caseBasis || c.ebCategory || !(c.ownRoad === true || c.ownCase === true || c.householdRole)) return road;
+  // Held means something was saved: a create writes 0 applicants and an empty list of methods on every case, which say nothing.
+  const held = (v: unknown) =>
+    typeof v === "string" ? v.trim() !== "" : typeof v === "number" ? v > 0 : Array.isArray(v) ? v.length > 0 : v === true;
   const dolSide = held(c.caseNumber) || Object.entries(c as Record<string, unknown>).some(([k, v]) => DOL_SIDE.test(k) && held(v));
   return dolSide ? "perm" : "petition";
 }
