@@ -22,7 +22,8 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
   const noteStatus = useMutation(api.myRoad.noteDolStatus);
   return async (caseId, typed) => {
     const number = tidyCaseNumber(typed).toUpperCase();
-    if (!carriesToMyCases(number)) return null;
+    const isLca = /^I-20[0-3]-\d{5}-\d+$/.test(number);
+    if (!carriesToMyCases(number) && !isLca) return null;
     let got: { record: DolCarried; fromDol: boolean };
     try {
       const r = await fetch(`/api/my-road/record?case=${encodeURIComponent(number)}`);
@@ -34,13 +35,22 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
     const c = (await convex.query(api.cases.get, { id: caseId })) as Record<string, unknown> | null;
     if (!c) return null;
     const fill: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(dolCarriedFields(got.record))) {
+    // An LCA's own fields on the person's H-1B; a PERM case's or wage request's on the road.
+    const mapped: Record<string, unknown> = isLca
+      ? {
+          ...(got.record.employer ? { employerName: got.record.employer } : {}),
+          ...(got.record.title ? { positionTitle: got.record.title } : {}),
+          ...(got.record.filed ? { lcaFilingDate: got.record.filed } : {}),
+          ...(got.record.decided && /CERTIFIED/.test(got.record.outcome ?? "") ? { lcaCertificationDate: got.record.decided } : {}),
+        }
+      : ({ ...dolCarriedFields(got.record) } as Record<string, unknown>);
+    for (const [k, v] of Object.entries(mapped)) {
       if (k === "caseNumber" || k === "pwdCaseNumber" || k === "eta9089CaseNumber") continue;
       const held = c[k];
       if (held === undefined || held === null || held === "") fill[k] = v;
     }
     // DOL's status as its record prints it, on the road at once; the sweep's reading replaces it.
-    if (got.fromDol && got.record.outcome && number.startsWith("G-")) {
+    if (got.fromDol && got.record.outcome && (number.startsWith("G-") || isLca)) {
       await noteStatus({ caseNumber: number, status: got.record.outcome }).catch(() => false);
     }
     if (Object.keys(fill).length === 0) return null;

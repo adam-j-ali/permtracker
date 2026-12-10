@@ -1,4 +1,5 @@
 import { isAuthenticatedNextjs } from "@convex-dev/auth/nextjs/server";
+import { lookupLcaCaseOutcome, lookupLcaDisclosed } from "@/lib/db/lcaCases";
 import { NextResponse } from "next/server";
 
 import { lookupCase } from "@/lib/db/caseLookup";
@@ -21,12 +22,27 @@ const CACHED = { "Cache-Control": "private, max-age=300" };
 export async function GET(req: Request): Promise<Response> {
   const raw = (new URL(req.url).searchParams.get("case") ?? "").slice(0, 64);
   const caseNumber = tidyCaseNumber(raw).toUpperCase();
-  if (!carriesToMyCases(caseNumber)) return NextResponse.json({ error: "Not a PERM case or wage request number." }, { status: 400 });
+  const isLca = /^I-20[0-3]-\d{5}-\d+$/.test(caseNumber);
+  if (!carriesToMyCases(caseNumber) && !isLca) return NextResponse.json({ error: "Not a PERM case, wage request or LCA number." }, { status: 400 });
   if (!(await isAuthenticatedNextjs())) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const fromNumber = parseCaseNumber(caseNumber)?.filingDate ?? null;
   try {
     let record: DolCarried = { caseNumber };
-    if (caseNumber.startsWith("P-")) {
+    if (isLca) {
+      // An LCA on the person's own H-1B: DOL's live record, and its decision day from DOL's file once it's there.
+      const [{ row }, filed] = await Promise.all([lookupLcaCaseOutcome(caseNumber, { discover: false }), lookupLcaDisclosed(caseNumber)]);
+      if (row || filed) {
+        const decided = filed?.decisionDate ?? null;
+        record = {
+          caseNumber,
+          ...(row?.employerName ? { employer: row.employerName } : {}),
+          ...(row?.jobTitle ? { title: row.jobTitle } : {}),
+          ...(row?.filingDate || filed?.receivedDate ? { filed: (row?.filingDate ?? filed!.receivedDate)!.slice(0, 10) } : {}),
+          ...(decided ? { decided: decided.slice(0, 10) } : {}),
+          ...(row?.status ? { outcome: row.status } : {}),
+        };
+      }
+    } else if (caseNumber.startsWith("P-")) {
       const { row } = await lookupPwdCaseOutcome(caseNumber, { discover: false });
       if (row) {
         record = {

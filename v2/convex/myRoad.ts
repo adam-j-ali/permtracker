@@ -130,7 +130,7 @@ export const add = mutation({
     // An LCA number or an I-129 receipt: the person's own H-1B, beside the road, never on it.
     if (placed.kind === "lca" || placed.kind === "visaReceipt") {
       const visa = await ensureVisa(ctx, userId, "myRoad.add");
-      const what = placed.kind === "lca" ? "H-1B's LCA" : "H-1B petition receipt";
+      const what = placed.kind === "lca" ? "LCA" : "I-129 petition receipt";
       const had = visa[placed.field];
       if (had === placed.value) return { ok: true, message: `Your ${what} is already on your H-1B.`, caseId: visa._id };
       if (typeof had === "string" && had.length > 0) {
@@ -218,10 +218,17 @@ export const noteDolStatus = mutation({
     const userId = await getCurrentUserId(ctx);
     const status = args.status.trim().toUpperCase();
     if (!/^[A-Z][A-Z ,'-]{1,59}$/.test(status)) return false;
+    const number = args.caseNumber.trim().toUpperCase();
+    // The road's PERM case, or the LCA on the person's own H-1B.
+    const rows = await ctx.db
+      .query("cases")
+      .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+      .take(200);
     const road = await ownRoad(ctx, userId);
-    if (!road || road.caseNumber !== args.caseNumber.trim().toUpperCase() || road.liveStatus) return false;
+    const held = road && road.caseNumber === number ? road : rows.find((c) => c.ownVisa === true && c.lcaCaseNumber === number) ?? null;
+    if (!held || held.liveStatus) return false;
     // No day with it: the record says where the case is, not since when, and the day we read it is never that day.
-    await ctx.db.patch(road._id, { liveStatus: status });
+    await ctx.db.patch(held._id, { liveStatus: status });
     return true;
   },
 });
