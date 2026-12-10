@@ -57,10 +57,17 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
     ["noticeOfFilingStartDate", "Notice of filing posted"],
     ["recruitmentEndDate", "Recruitment done"],
   ],
-  perm: [["eta9089FilingDate", "PERM filed"], ["eta9089CertificationDate", "PERM certified"]],
+  perm: [
+    ["eta9089FilingDate", "PERM filed"],
+    ["eta9089CertificationDate", "PERM certified"],
+    ["eta9089DenialDate", "PERM denied"],
+    ["eta9089ReconsiderationDate", "Reconsideration asked"],
+    ["eta9089ReconsiderationDeniedDate", "Reconsideration denied"],
+    ["eta9089BalcaRequestDate", "BALCA appeal filed"],
+  ],
   i130: [["i130FilingDate", "I-130 filed"], ["i130ApprovalDate", "I-130 approved"], ["i130DenialDate", "I-130 denied"]],
   asylum: [["i589FilingDate", "I-589 filed"], ["asylumInterviewDate", "Asylum interview"], ["asylumDecisionDate", "Asylum decided"]],
-  i140: [["i140FilingDate", "I-140 filed"], ["i140ApprovalDate", "I-140 approved"]],
+  i140: [["i140FilingDate", "I-140 filed"], ["i140ApprovalDate", "I-140 approved"], ["i140DenialDate", "I-140 denied"]],
   visa: [],
   i485: [
     ["i485FilingDate", "I-485 filed"],
@@ -87,8 +94,42 @@ const EVENTS: Record<CaseRoadStepId, readonly (readonly [field: string, label: s
   card: [["cardProducedDate", "Card made"], ["cardReceivedDate", "Card received"]],
 };
 
-/** A denial on these fields stops the road at its step. */
-const DENIED: Partial<Record<CaseRoadStepId, string>> = { i130: "i130DenialDate", i485: "i485DenialDate" };
+/** A denial on these fields stops the road at its step (PERM's only with no reconsideration or appeal after it). */
+const DENIED: Partial<Record<CaseRoadStepId, string>> = { perm: "eta9089DenialDate", i130: "i130DenialDate", i140: "i140DenialDate", i485: "i485DenialDate" };
+
+/** What a step's denial is still waiting on: a reconsideration or a BALCA appeal keeps a PERM denial open. */
+function denialStands(c: RoadCase, id: CaseRoadStepId): boolean {
+  const denied = DENIED[id] ? dateOf(c, DENIED[id]!) : null;
+  if (!denied) return false;
+  if (id === "i140" && dateOf(c, "i140ApprovalDate")) return false;
+  if (id === "perm") {
+    const reconsidering = dateOf(c, "eta9089ReconsiderationDate");
+    const appealed = dateOf(c, "eta9089BalcaRequestDate");
+    if ((reconsidering && reconsidering >= denied && !dateOf(c, "eta9089ReconsiderationDeniedDate")) || appealed) return false;
+  }
+  return true;
+}
+
+type Entry = { receivedDate?: string; responseSubmittedDate?: string };
+const entries = (v: unknown): Entry[] => (Array.isArray(v) ? (v as Entry[]) : []);
+
+/** DOL's RFIs on PERM, and USCIS's RFEs on the USCIS step each falls in by its date. */
+function noticeEvents(c: RoadCase, id: CaseRoadStepId): { label: string; date: string }[] {
+  const out: { label: string; date: string }[] = [];
+  const push = (e: Entry, word: string) => {
+    if (e.receivedDate) out.push({ label: `${word} received`, date: e.receivedDate });
+    if (e.responseSubmittedDate) out.push({ label: `${word} answered`, date: e.responseSubmittedDate });
+  };
+  if (id === "perm") entries(c.rfiEntries).forEach((e) => push(e, "RFI"));
+  if (id === "i140" || id === "i130" || id === "i485") {
+    const i485 = dateOf(c, "i485FilingDate");
+    for (const e of entries(c.rfeEntries)) {
+      const onI485 = !!i485 && !!e.receivedDate && e.receivedDate >= i485;
+      if ((id === "i485") === onI485) push(e, "RFE");
+    }
+  }
+  return out;
+}
 
 /**
  * Each kind of case's steps, read from the one road: a PERM case walks it all, a self-petition from its I-140, a family
@@ -139,13 +180,16 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const status = stepOfStatus(c, finalStep);
   // An asylum case is at its I-589 until the I-485 is filed (its stage reads the I-485 it walks to).
   const at = road === "asylum" && status === "i485" && !dateOf(c, "i485FilingDate") ? "asylum" : status;
-  const stoppedAt = steps.find((id) => DENIED[id] && dateOf(c, DENIED[id]!)) ?? null;
+  const stoppedAt = steps.find((id) => denialStands(c, id)) ?? null;
   const nowIndex = at === "done" ? steps.length : at === "closed" ? -1 : steps.indexOf(at);
   return steps.map((id, i) => {
-    const events = EVENTS[id].flatMap(([field, label]) => {
-      const date = dateOf(c, field);
-      return date ? [{ label: named(id, label), date }] : [];
-    });
+    const events = [
+      ...EVENTS[id].flatMap(([field, label]) => {
+        const date = dateOf(c, field);
+        return date ? [{ label: named(id, label), date }] : [];
+      }),
+      ...noticeEvents(c, id),
+    ];
     events.sort((a, b) => a.date.localeCompare(b.date));
     let state: RoadStepState;
     if (stoppedAt === id) state = "stopped";
