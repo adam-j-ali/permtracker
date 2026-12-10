@@ -35,6 +35,7 @@
 
 "use client";
 
+import { plainError } from "@/lib/caseWriteErrors";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { analytics } from "@/lib/analytics";
@@ -435,7 +436,7 @@ export default function CalendarSyncSection({
     } catch (error) {
       console.error("Failed to sync all cases:", error);
       captureError(error, { operation: "syncAllCases" });
-      toast.error(error instanceof Error ? error.message : "Failed to sync cases");
+      toast.error(plainError(error, "Your cases couldn't be synced just now. Try again in a minute."));
     } finally {
       // Clear timer
       if (syncTimerRef.current) {
@@ -491,7 +492,7 @@ export default function CalendarSyncSection({
     } catch (error) {
       console.error("Failed to clear calendar events:", error);
       captureError(error, { operation: "clearAllCalendarEvents" });
-      toast.error(error instanceof Error ? error.message : "Failed to clear events");
+      toast.error(plainError(error, "The events couldn't be cleared just now. Try again in a minute."));
     } finally {
       // Clear timer
       if (clearTimerRef.current) {
@@ -548,7 +549,7 @@ export default function CalendarSyncSection({
     } catch (error) {
       console.error("Failed to disconnect Google Calendar:", error);
       captureError(error, { operation: "disconnectGoogleCalendar" });
-      toast.error(error instanceof Error ? error.message : "Failed to disconnect");
+      toast.error(plainError(error, "Google Calendar couldn't be disconnected just now. Try again in a minute."));
     } finally {
       setIsDisconnecting(false);
     }

@@ -9,6 +9,7 @@ import { noticeOwnChange } from "./caseActivityNotice";
 import { receiptsOfCase } from "./caseReceipts";
 import { reconcileCase, type ReceiptChecks, type ReceiptFact } from "./receiptReconcile";
 import { watchableReceipt } from "./uscisWatch";
+import { accountEmail } from "../caseReceipts";
 
 /** USCIS's "received" statuses, whose day is the day USCIS received the case. */
 export const RECEIVED_STATUS = /^Case Was Received\b/i;
@@ -28,6 +29,18 @@ export async function storedFact(ctx: MutationCtx, receipt: string): Promise<Rec
     }
   }
   return { receipt, form: row.form ?? null, status: row.status, receivedOn, checkedAt: row.checkedAt ?? Date.now() };
+}
+
+/**
+ * What the checker read for a receipt, for an account that watches it with a confirmed alert: saving a number never
+ * hands back what we hold for a receipt the account doesn't watch (the checker's own read reaches it once it does).
+ */
+export async function storedFactFor(ctx: MutationCtx, userId: Id<"users">, receipt: string): Promise<ReceiptFact | null> {
+  const email = await accountEmail(ctx, userId);
+  if (!email) return null;
+  const watch = await ctx.db.query("uscisWatches").withIndex("by_email_receipt", (q) => q.eq("email", email).eq("receipt", receipt)).first();
+  if (watch?.confirmedAt === undefined) return null;
+  return await storedFact(ctx, receipt);
 }
 
 /** Hold the fact against one case and write what changes; returns whether anything did. */
@@ -68,7 +81,7 @@ export async function checkNewReceipts(ctx: MutationCtx, before: Doc<"cases"> | 
   const fresh = receiptsOfCase(after).map((r) => r.receipt).filter((r) => !had.has(r));
   let current = after;
   for (const receipt of fresh) {
-    const fact = await storedFact(ctx, receipt);
+    const fact = await storedFactFor(ctx, after.userId, receipt);
     if (!fact) continue;
     if (await applyToCase(ctx, current, fact)) current = (await ctx.db.get(after._id)) ?? current;
   }

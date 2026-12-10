@@ -34,6 +34,14 @@ export interface GreenCardValidationInput {
   consular_post?: string | null;
   card_produced_date?: string | null;
   card_received_date?: string | null;
+  i140_filing_date?: string | null;
+  i140_receipt_date?: string | null;
+  i140_denial_date?: string | null;
+  i130_filing_date?: string | null;
+  case_basis?: string | null;
+  i589_filing_date?: string | null;
+  asylum_interview_date?: string | null;
+  asylum_decision_date?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 }
@@ -126,6 +134,17 @@ export function validateGreenCard(input: GreenCardValidationInput): ValidationRe
   notBefore('V-GC-16', 'visa_issued_date', input.visa_issued_date, latest(input.consular_interview_date, input.consular_admin_processing_date), 'The visa cannot be issued before the interview or before administrative processing began');
   notBefore('V-GC-17', 'us_entry_date', input.us_entry_date, input.visa_issued_date, 'The entry to the US cannot be before the visa was issued');
   // The two cards' ends: neither can come before the approval that issued it.
+  // Each petition's own dates after its filing, the asylum steps in their order, and the card after the approval.
+  notBefore('V-GC-22', 'i140_denial_date', input.i140_denial_date, input.i140_filing_date, 'I-140 denial date cannot be before its filing date');
+  notBefore('V-GC-23', 'i140_receipt_date', input.i140_receipt_date, input.i140_filing_date, 'I-140 receipt date cannot be before its filing date');
+  notBefore('V-GC-24', 'asylum_interview_date', input.asylum_interview_date, input.i589_filing_date, 'The asylum interview cannot be before the I-589 was filed');
+  notBefore('V-GC-25', 'asylum_decision_date', input.asylum_decision_date, latest(input.i589_filing_date, input.asylum_interview_date), 'The asylum decision cannot be before the I-589 was filed or before its interview');
+  notBefore('V-GC-26', 'card_received_date', input.card_received_date, input.i485_approval_date, 'The green card cannot arrive before the I-485 was approved');
+  // A family case's I-485 rests on its I-130: filed with it or after, never before. (An employment I-485 may come
+  // before a later I-140, a new employer's under AC21 portability, so that pair has no rule.)
+  if (input.case_basis === 'family') {
+    notBefore('V-GC-27', 'i485_filing_date', input.i485_filing_date, input.i130_filing_date, 'A family-based I-485 cannot be filed before its I-130');
+  }
   notBefore('V-GC-20', 'ead_expiration_date', input.ead_expiration_date, input.ead_approval_date, "The work permit card can't expire before the day it was approved");
   notBefore('V-GC-21', 'ap_expiration_date', input.ap_expiration_date, input.ap_approval_date, "The travel document can't expire before the day it was approved");
   if (input.consular_post && !POST_SLUG.test(input.consular_post)) {

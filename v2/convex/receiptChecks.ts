@@ -44,11 +44,12 @@ export const keepMine = mutation({
     // Only this receipt's own date boxes and the road's own receipt steps are ever written back.
     const ownDates = new Set(Object.values(RECEIPT_DATE_FIELDS[args.field]));
     if (args.what === "date") {
-      if (check.changed && ownDates.has(check.changed.field)) {
-        patch[check.changed.field] = check.changed.from;
-        checks[args.field] = { ...check, keepDate: check.changed.from, changed: undefined };
-      } else if (check.differs) {
-        checks[args.field] = { ...check, keepDate: check.differs.typed, differs: undefined };
+      const changed = (check.changed ?? []).filter((c) => ownDates.has(c.field));
+      if (changed.length > 0) {
+        for (const c of changed) patch[c.field] = c.from;
+        checks[args.field] = { ...check, keepDate: changed[0]!.from, changed: undefined };
+      } else if (check.differs && check.differs.length > 0) {
+        checks[args.field] = { ...check, keepDate: check.differs[0]!.typed, differs: undefined };
       } else {
         return { ok: false, message: "That date already matches what you typed." };
       }

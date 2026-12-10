@@ -222,6 +222,11 @@ export interface CaseData {
   consular_post?: string | null;
   card_produced_date?: string | null;
   card_received_date?: string | null;
+  i140_receipt_date?: string | null;
+  i140_denial_date?: string | null;
+  i589_filing_date?: string | null;
+  asylum_interview_date?: string | null;
+  asylum_decision_date?: string | null;
   country_of_birth?: string | null;
   chargeability_country?: string | null;
 

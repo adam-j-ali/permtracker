@@ -22,14 +22,14 @@ describe("a receipt held against USCIS's record", () => {
   it("corrects a different date on the person's own road and keeps the old one to put back", () => {
     const r = reconcileCase({ i130ReceiptNumber: I130, i130FilingDate: "2026-11-20", i130ReceiptDate: "2026-11-23" }, fact(), { correct: true });
     expect(r.patch.i130ReceiptDate).toBe("2026-11-20");
-    expect(r.patch.receiptChecks).toMatchObject({ i130ReceiptNumber: { changed: { field: "i130ReceiptDate", from: "2026-11-23", to: "2026-11-20" } } });
+    expect(r.patch.receiptChecks).toMatchObject({ i130ReceiptNumber: { changed: [{ field: "i130ReceiptDate", from: "2026-11-23", to: "2026-11-20" }] } });
     expect(r.notices.map((n) => n.title)).toContain("I-130 date corrected");
   });
 
   it("only flags a different date on a case kept for someone else", () => {
     const r = reconcileCase({ i130ReceiptNumber: I130, i130ReceiptDate: "2026-11-23" }, fact(), { correct: false });
     expect(r.patch.i130ReceiptDate).toBeUndefined();
-    expect(r.patch.receiptChecks).toMatchObject({ i130ReceiptNumber: { differs: { field: "i130ReceiptDate", typed: "2026-11-23" } } });
+    expect(r.patch.receiptChecks).toMatchObject({ i130ReceiptNumber: { differs: [{ field: "i130ReceiptDate", typed: "2026-11-23" }] } });
   });
 
   it("leaves a date the person chose to keep", () => {

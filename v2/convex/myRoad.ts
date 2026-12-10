@@ -4,7 +4,7 @@
  * PERM case's DOL watch, a receipt's USCIS alert. Dates are never asked for here: DOL, our receipt checks and the
  * person's own USCIS account fill them.
  */
-import { applyToCase, storedFact } from "./lib/receiptReconcileStore";
+import { applyToCase, storedFactFor } from "./lib/receiptReconcileStore";
 import { longDay, type ReceiptChecks } from "./lib/receiptReconcile";
 import { ConvexError, v } from "convex/values";
 
@@ -109,7 +109,18 @@ export const add = mutation({
     if (placed.kind === "other") return { ok: false, message: placed.message };
     if (placed.kind === "needsForm") return { ok: false, needs: "form", message: "Which form is this receipt for?" };
 
-    const road = await ensureRoad(ctx, userId, "myRoad.add");
+    // An I-130 receipt is a family-based case's petition: an empty road takes the family road with it, or the person
+    // would be left on the job road's steps, which an I-130 can't change once it's there (setBasis).
+    const familyFirst = placed.kind === "receipt" && placed.form === "I-130";
+    const found = await ensureRoad(ctx, userId, "myRoad.add", familyFirst ? "family" : undefined);
+    const empty = !UNDER_WAY.some((f) => typeof found[f] === "string" && (found[f] as string).length > 0);
+    const road =
+      familyFirst && caseBasisOf(found) !== "family" && empty
+        ? await (async () => {
+            await ctx.db.patch(found._id, { caseBasis: "family", caseStatus: firstStageOf({ caseBasis: "family" }), updatedAt: Date.now() });
+            return (await ctx.db.get(found._id)) ?? found;
+          })()
+        : found;
 
     const held = road[placed.field];
     const label = placed.kind === "receipt" ? `${FORM_WORDS[placed.form].split(",")[0]} receipt` : placed.kind === "perm" ? "PERM case" : "wage request";
@@ -138,7 +149,7 @@ export const add = mutation({
     // Held against what the checker already read for it: moved to its form's step or dated, and said here.
     const saved = await ctx.db.get(road._id);
     if (saved && placed.kind === "receipt") {
-      const fact = await storedFact(ctx, placed.value);
+      const fact = await storedFactFor(ctx, userId, placed.value);
       if (fact) {
         await applyToCase(ctx, saved, fact);
         const after = await ctx.db.get(road._id);

@@ -1,5 +1,6 @@
 "use client";
 
+import { plainError } from "@/lib/caseWriteErrors";
 import { useId, useState } from "react";
 import { useMutation } from "convex/react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon, UsersIcon } from "@phosphor-icons/react";
@@ -97,7 +98,7 @@ export function ApplicantLog({
       else if (editing) await update({ id: editing, ...fields });
       setEditing(null);
     } catch (e) {
-      toast.error(e instanceof Error && e.message ? e.message.replace(/^.*ConvexError: /, "") : "Couldn't save the applicant. Try again.");
+      toast.error(plainError(e, "Couldn't save the applicant. Try again."));
     } finally {
       setSaving(false);
     }

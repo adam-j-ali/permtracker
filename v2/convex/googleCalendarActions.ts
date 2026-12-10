@@ -17,7 +17,7 @@
 "use node";
 
 import { action, internalAction } from "./_generated/server";
-import { v } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
 import { OAuth2Client } from "google-auth-library";
 import {
@@ -369,7 +369,7 @@ export const createCalendarEvent = internalAction({
           // Handle specific non-retryable error codes
           if (response.status === 401) {
             // Token invalid - this shouldn't happen as we just refreshed
-            throw new Error("Authentication failed - please reconnect Google Calendar");
+            throw new ConvexError("Google Calendar needs you to sign in to Google again. Reconnect it here in Settings.");
           }
 
           throw error;
@@ -485,7 +485,7 @@ export const deleteCalendarEvent = internalAction({
 
           // Handle specific non-retryable error codes
           if (response.status === 401) {
-            throw new Error("Authentication failed - please reconnect Google Calendar");
+            throw new ConvexError("Google Calendar needs you to sign in to Google again. Reconnect it here in Settings.");
           }
 
           throw error;

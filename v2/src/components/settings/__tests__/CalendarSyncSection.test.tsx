@@ -14,6 +14,7 @@
  * - OAuth callback handling
  */
 
+import { ConvexError } from "convex/values";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -734,7 +735,8 @@ describe("CalendarSyncSection", () => {
 
   describe("Token Refresh Failures", () => {
     it("shows error when token refresh fails", async () => {
-      mockSyncAllCases.mockRejectedValueOnce(new Error("Token expired"));
+      // A refusal the server worded reaches the person as written; a bare failure gets plain words, never "Server Error".
+      mockSyncAllCases.mockRejectedValueOnce(new ConvexError("Google Calendar needs you to sign in to Google again. Reconnect it here in Settings."));
       const user = userEvent.setup();
       renderWithProviders(
         <CalendarSyncSection profile={enabledProfile} />
@@ -744,7 +746,7 @@ describe("CalendarSyncSection", () => {
       await user.click(syncButton);
 
       await waitFor(() => {
-        expect(mockToastError).toHaveBeenCalledWith("Token expired");
+        expect(mockToastError).toHaveBeenCalledWith("Google Calendar needs you to sign in to Google again. Reconnect it here in Settings.");
       }, { timeout: 3000 });
     });
 

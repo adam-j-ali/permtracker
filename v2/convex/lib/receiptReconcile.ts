@@ -45,9 +45,9 @@ export interface ReceiptCheck {
   /** It was moved here from another form's step; `keepForm` on its old field puts it back. */
   movedFrom?: string;
   /** A date that was corrected to USCIS's, with what it said before, to put back. */
-  changed?: { field: string; from: string; to: string };
+  changed?: { field: string; from: string; to: string }[];
   /** A date that differs from USCIS's, left as typed on a case kept for someone else. */
-  differs?: { field: string; typed: string };
+  differs?: { field: string; typed: string }[];
   /** The person kept the receipt on this step though USCIS files it under another form. */
   keepForm?: boolean;
   /** The person kept this date though USCIS's record gives another. */
@@ -141,13 +141,14 @@ export function reconcileCase(c: CaseLike, fact: ReceiptFact, opts: { correct: b
         } else if (typed !== receivedOn && prior?.keepDate !== typed) {
           if (opts.correct) {
             patch[key] = receivedOn;
-            check.changed = { field: key, from: typed, to: receivedOn };
-            notices.push({
+            const corrected = (check.changed ?? []).length > 0;
+            check.changed = [...(check.changed ?? []), { field: key, from: typed, to: receivedOn }];
+            if (!corrected) notices.push({
               title: `${atForm} date corrected`,
               message: `Your ${atForm} said ${longDay(typed)}, and USCIS's records say it received the case on ${longDay(receivedOn)}, so it now says ${longDay(receivedOn)}. If your notice says otherwise, open your case and keep yours.`,
             });
           } else {
-            check.differs = { field: key, typed };
+            check.differs = [...(check.differs ?? []), { field: key, typed }];
           }
         }
       }

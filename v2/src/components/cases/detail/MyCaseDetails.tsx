@@ -1,5 +1,6 @@
 "use client";
 
+import { plainError } from "@/lib/caseWriteErrors";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
@@ -19,6 +20,7 @@ import {
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "@convex/lib/caseReceipts";
+import type { ReceiptCheck, ReceiptChecks } from "@convex/lib/receiptReconcile";
 import { longDate, shortDate } from "@convex/lib/months";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
@@ -114,8 +116,7 @@ function useSaveField(caseId: Id<"cases">) {
       }
       await update({ id: caseId, [f.field]: forUpdate(f, saved) } as Parameters<typeof update>[0]);
     } catch (e) {
-      const msg = e instanceof Error ? e.message.replace(/^.*?ConvexError:\s*/s, "").split("\n")[0] : "";
-      return { error: msg && msg.length < 200 ? msg : "That couldn't be saved just now. Try again in a minute.", alerted: false };
+      return { error: plainError(e, "That couldn't be saved just now. Try again in a minute."), alerted: false };
     }
     let alerted = false;
     if (saved && f.kind === "number" && saved !== f.value) {
@@ -396,6 +397,7 @@ export function MyCaseDetails({ caseId, caseData }: { caseId: Id<"cases">; caseD
               current={i === road.steps.findIndex((x) => x.state === "now")}
               onToggle={toggle}
               onClose={() => setOpen(null)}
+              checks={(caseData.receiptChecks ?? {}) as ReceiptChecks}
             />
           ))}
         </ol>
@@ -560,8 +562,10 @@ function RoadStep({
   current,
   onToggle,
   onClose,
+  checks,
 }: {
   caseId: Id<"cases">;
+  checks: ReceiptChecks;
   step: MyRoadStep;
   last: boolean;
   current: boolean;
@@ -647,9 +651,82 @@ function RoadStep({
           </p>
         ) : null}{" "}
         {step.state === "now" || expanded ? <div id={panelId}>{tiles}</div> : null}{" "}
+        {step.numbers.map((n) =>
+          RECEIPT_FIELDS.has(n.field) && n.value && checks[n.field as CaseReceiptField]?.receipt === n.value ? (
+            <ReceiptRecord key={n.field} caseId={caseId} field={n.field as CaseReceiptField} check={checks[n.field as CaseReceiptField]!} />
+          ) : null,
+        )}{" "}
         <StepExtra step={step} />
       </div>
     </li>
+  );
+}
+
+/**
+ * What USCIS's own record says about a receipt on this step (convex/lib/receiptReconcile.ts): the form it's filed
+ * under, the day USCIS received it and its status, with what the check moved or corrected and a way to keep yours.
+ */
+function ReceiptRecord({ caseId, field, check }: { caseId: Id<"cases">; field: CaseReceiptField; check: ReceiptCheck }) {
+  const keep = useMutation(api.receiptChecks.keepMine);
+  const [busy, setBusy] = useState(false);
+  const run = async (what: "form" | "date") => {
+    setBusy(true);
+    try {
+      const r = await keep({ caseId, field, what });
+      if (r.ok) toast.success(r.message);
+      else toast.error(r.message);
+    } catch {
+      toast.error("That couldn't be saved just now. Try again in a minute.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const changed = check.changed?.[0];
+  const differs = check.differs?.[0];
+  const warn = !!check.wrongForm || !!differs;
+  const facts = [
+    check.form ? `Form ${check.form}` : null,
+    check.receivedOn ? `received ${longDate(check.receivedOn) ?? check.receivedOn}` : null,
+    check.status ?? null,
+  ].filter(Boolean);
+  return (
+    <div className={cn("mt-3 border-2 p-3 text-base", warn ? "border-data-warn-ink bg-data-warn/10" : "border-border bg-tint")}>
+      <p className="font-semibold">
+        <KeepWhole>{`USCIS's record: ${facts.join(", ")}`}</KeepWhole>
+      </p>{" "}
+      {check.movedFrom ? (
+        <p className="mt-1">
+          <KeepWhole>{`It was on your ${check.movedFrom} step. USCIS files it under Form ${check.form}, so it's here now.`}</KeepWhole>{" "}
+          <Button variant="outline" size="sm" className="mt-2 min-h-11" disabled={busy} onClick={() => void run("form")}>
+            <KeepWhole>{`Put it back on the ${check.movedFrom}`}</KeepWhole>
+          </Button>
+        </p>
+      ) : null}{" "}
+      {check.wrongForm ? (
+        <p className="mt-1">
+          <KeepWhole>{`USCIS files this receipt under Form ${check.wrongForm}, not this step's form. Check the number against your receipt notice.`}</KeepWhole>{" "}
+          <Button variant="outline" size="sm" className="mt-2 min-h-11" disabled={busy} onClick={() => void run("form")}>
+            {"The number's right, keep it"}
+          </Button>
+        </p>
+      ) : null}{" "}
+      {changed ? (
+        <p className="mt-1">
+          <KeepWhole>{`Your date said ${longDate(changed.from) ?? changed.from}. USCIS's record gives ${longDate(changed.to) ?? changed.to}, so that's what it says now.`}</KeepWhole>{" "}
+          <Button variant="outline" size="sm" className="mt-2 min-h-11" disabled={busy} onClick={() => void run("date")}>
+            Keep my date
+          </Button>
+        </p>
+      ) : null}{" "}
+      {differs ? (
+        <p className="mt-1">
+          <KeepWhole>{`This date says ${longDate(differs.typed) ?? differs.typed}, and USCIS's record gives ${check.receivedOn ? longDate(check.receivedOn) ?? check.receivedOn : "another day"}.`}</KeepWhole>{" "}
+          <Button variant="outline" size="sm" className="mt-2 min-h-11" disabled={busy} onClick={() => void run("date")}>
+            Keep this date
+          </Button>
+        </p>
+      ) : null}
+    </div>
   );
 }
 
