@@ -18,8 +18,9 @@ section X" or "Detailed in v2/CLAUDE.md under X" means the section headed X in t
 either CLAUDE.md passes its limit):
 - a lesson, with its evidence: the end of its area's notes file, under a dated heading;
 - a one-line summary of the day's work: the end of `v2/docs/notes/timeline.md`;
-- a standing decision of the owner's: one line under "Standing decisions" in the private `CLAUDE.local.md`, dated,
-  with the reasons in the notes (never in this public file);
+- a standing decision of the owner's: one short dated line under "Standing decisions" in the private `CLAUDE.local.md`
+  (held under 25 KB), its full text and reasons at the end of the private `.planning/standing-decisions-full-2026-12-09.md`
+  (never in this public file);
 - a rule every change must follow: one line in v2/CLAUDE.md's "Rules every change follows".
 
 > The codebase-map table below is a dated snapshot (2026-02-21). STACK.md's versions and TESTING.md's counts were
