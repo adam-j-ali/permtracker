@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { TrendChip, type FigureTrend } from "@/components/data/FigureRow";
 import { ABOUT_ONE_LINER } from "@/lib/constants/about";
 import Link from "next/link";
-import { FolderSimpleIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { FolderSimpleIcon, MagnifyingGlassIcon, PathIcon, SquaresFourIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 
 import { ColumnChart, type Column } from "@/components/numbers/ColumnChart";
 import { NoNumber } from "@/components/tools/CaseLookupForm";
@@ -45,6 +45,28 @@ import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
  * both audiences (src/app/__tests__/brand-signals.test.ts and
  * about-surfaces.test.ts hold both).
  */
+
+
+/** What the site does, each half and each road past PERM, one line each with its way in (Dec 9 2026: the list named two). */
+const WHAT_IT_DOES = [
+  { Icon: MagnifyingGlassIcon, text: "A lookup of any PERM, wage request, LCA, H-2A or H-2B case, and any USCIS receipt.", link: null },
+  {
+    Icon: SquaresFourIcon,
+    text: "The USCIS cases filed beside yours as they move, the visa bulletin, and each consulate's wait.",
+    link: { href: "/after-perm", label: "USCIS and visas" },
+  },
+  { Icon: UsersThreeIcon, text: "Green card timelines people share, with how long each step took.", link: { href: "/green-card-timelines", label: "See them" } },
+  {
+    Icon: PathIcon,
+    text: "A free account for your own green card: your road, when each step is likely, an email the day it changes.",
+    link: { href: "/signup?side=waiting", label: "Make one" },
+  },
+  {
+    Icon: FolderSimpleIcon,
+    text: "A case-management app for attorneys, paralegals and HR teams.",
+    link: { href: "/for-attorneys", label: "How it works" },
+  },
+] as const;
 
 export interface HeroBoard {
   /** The filing month DOL's analysts are deciding, "YYYY-MM" (a day part is ignored). */
@@ -313,19 +335,22 @@ export function HeroSection({ wait = null, board, months = [], trends = {}, appr
         <div className="mt-8 max-w-3xl border-t-2 border-border pt-6">
           <p className="text-base leading-normal text-soft sm:text-lg">{ABOUT_ONE_LINER}</p>{" "}
           <ul aria-label="Free on both sides" className="mt-3 flex flex-col gap-2 text-base">
-            <li className="flex items-start gap-2.5">
-              <MagnifyingGlassIcon size={20} weight="bold" aria-hidden="true" className="mt-0.5 shrink-0 text-primary-text" />{" "}
-              <span><KeepWhole>{"A lookup of any PERM, wage request, LCA, H-2A or H-2B case"}</KeepWhole>{" "}</span>
-            </li>{" "}
-            <li className="flex items-start gap-2.5">
-              <FolderSimpleIcon size={20} weight="bold" aria-hidden="true" className="mt-0.5 shrink-0 text-primary-text" />{" "}
-              <span>
-                A case-management app for attorneys, paralegals and HR teams.{" "}
-                <Link href="/for-attorneys" className="link">
-                  How it works
-                </Link>
-              </span>
-            </li>
+            {WHAT_IT_DOES.map(({ Icon, text, link }) => (
+              <li key={text} className="flex items-start gap-2.5">
+                <Icon size={20} weight="bold" aria-hidden="true" className="mt-0.5 shrink-0 text-primary-text" />{" "}
+                <span>
+                  <KeepWhole>{text}</KeepWhole>
+                  {link ? (
+                    <>
+                      {" "}
+                      <Link href={link.href} className="link">
+                        {link.label}
+                      </Link>
+                    </>
+                  ) : null}
+                </span>{" "}
+              </li>
+            ))}
           </ul>
         </div>
       </div>
