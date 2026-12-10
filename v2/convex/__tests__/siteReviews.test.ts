@@ -519,3 +519,48 @@ describe("copying reviews left on Senja", () => {
     expect(stars.reduce((a, n) => a + n, 0)).toBe(1);
   });
 });
+
+describe("a rating box tapped in the welcome email or the app", () => {
+  const tap = async (t: T, email: string, r: number, via = "welcome-email") =>
+    post(t, { t: await sealEmail(email, SECRET, Date.now() + 86_400_000), r, via }, "203.0.113.9", "/review/tap");
+
+  it("counts on its own as one stars-only rating, the newest pick kept, under the account's name", async () => {
+    const t = createTestContext();
+    expect((await tap(t, "kim@example.com", 4)).status).toBe(200);
+    expect((await tap(t, "kim@example.com", 5)).status).toBe(200);
+    const all = await rows(t);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ rating: 5, text: "", source: "alert", status: "pending", name: "PERM Tracker user", via: "welcome-email" });
+  });
+
+  it("is replaced by the same person's written review, so one person counts once", async () => {
+    const t = createTestContext();
+    const sealed = await sealEmail("lee@example.com", SECRET, Date.now() + 86_400_000);
+    await post(t, { t: sealed, r: 3, via: "welcome-email" }, "203.0.113.9", "/review/tap");
+    await post(t, { ...REVIEW, rating: 5, t: sealed, via: "welcome-email" });
+    const all = await rows(t);
+    const tapRow = all.find((r) => r.source === "alert");
+    const written = all.find((r) => r.source === "site");
+    expect(written).toMatchObject({ rating: 5, via: "welcome-email" });
+    expect(tapRow?.supersededBy).toBe(written?._id);
+  });
+
+  it("refuses a link that isn't ours, and stores nothing", async () => {
+    const t = createTestContext();
+    expect((await post(t, { t: "not-a-seal", r: 5 }, "203.0.113.9", "/review/tap")).status).toBe(400);
+    expect(await rows(t)).toHaveLength(0);
+  });
+});
+
+describe("the app's rating boxes", () => {
+  it("save the signed-in account's tap at once, asked in the app", async () => {
+    const t = createTestContext();
+    const id = await t.run(async (ctx) => ctx.db.insert("users", { email: "app@example.com" }));
+    const asUser = t.withIdentity({ subject: id, email: "app@example.com" });
+    await asUser.mutation(api.siteReviews.tapFromApp, { rating: 4 });
+    await asUser.mutation(api.siteReviews.tapFromApp, { rating: 2 });
+    const all = await rows(t);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ rating: 2, source: "alert", name: "PERM Tracker user", via: "app" });
+  });
+});

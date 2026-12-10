@@ -26,7 +26,8 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getSecurityAlertEmail, requireAdmin } from "./lib/admin";
-import { getCurrentUserIdOrNull } from "./lib/auth";
+import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
+import { rateLimiter } from "./rateLimitConfig";
 import { getResend } from "./lib/email";
 import { recordError } from "./lib/errorRecording";
 import { SITE_URL } from "./lib/links";
@@ -132,7 +133,7 @@ export const submit = internalMutation({
         // who share it.
         (args.name
           ? row.name === args.name && (row.email === undefined || sentFrom === null || row.email === sentFrom)
-          : (row.name === ALERT_READER_NAME || row.name === UNNAMED_REVIEWER) && (row.email ?? null) === sentFrom) &&
+          : (row.name === ALERT_READER_NAME || row.name === ACCOUNT_READER_NAME || row.name === UNNAMED_REVIEWER) && (row.email ?? null) === sentFrom) &&
         row.text === args.text
       ) {
         log.info("duplicate review ignored", { rating: args.rating });
@@ -156,7 +157,7 @@ export const submit = internalMutation({
     }
     const email = args.email ?? args.linkEmail;
     const viaLink = args.linkEmail !== undefined && email === args.linkEmail;
-    const name = args.name || (await unnamedLabel(ctx, args.linkEmail, email));
+    const name = args.name || (await unnamedLabel(ctx, args.linkEmail, email, args.via));
     // The sealed link names the person we wrote to, whatever is typed in the box, so it's the one that ties this
     // review to their rating (Nov 2 2026: a typed or cleared address had left the two unlinked).
     const keyFrom = args.linkEmail ?? email;
@@ -305,12 +306,18 @@ export const ALERT_READER_NAME = "Case alert reader";
 /** The name a review left without one shows under when we don't know where the reviewer came from. */
 export const UNNAMED_REVIEWER = "Anonymous";
 
+/** The name a tap from the welcome email or the app shows under: someone with an account, never named. */
+export const ACCOUNT_READER_NAME = "PERM Tracker user";
+
+/** The asks a person with an account answers (their name for a stars-only rating is ACCOUNT_READER_NAME). */
+const ACCOUNT_ASKS: ReadonlySet<string> = new Set(["welcome-email", "app", "weekly-email"]);
+
 /**
  * The label for a review sent without a name (the owner's call, Nov 2 2026): someone who came through an alert email's link,
  * or who watches a case at the address they gave, is a case alert reader; anyone else is anonymous.
  */
-async function unnamedLabel(ctx: MutationCtx, linkEmail: string | undefined, email: string | undefined): Promise<string> {
-  if (linkEmail) return ALERT_READER_NAME;
+async function unnamedLabel(ctx: MutationCtx, linkEmail: string | undefined, email: string | undefined, via?: string): Promise<string> {
+  if (linkEmail) return via && ACCOUNT_ASKS.has(via) ? ACCOUNT_READER_NAME : ALERT_READER_NAME;
   if (email) {
     const watch = await ctx.db
       .query("caseStatusAlerts")
@@ -346,7 +353,7 @@ export async function queueAlertRating(
     await ctx.db.insert("siteReviews", {
       rating: args.score,
       text: "",
-      name: ALERT_READER_NAME,
+      name: args.from && ACCOUNT_ASKS.has(args.from) ? ACCOUNT_READER_NAME : ALERT_READER_NAME,
       status: "pending",
       source: "alert",
       raterKey,
@@ -367,6 +374,39 @@ export async function queueAlertRating(
     await ctx.scheduler.runAfter(0, internal.siteReviews.refreshPages, {});
   }
 }
+
+/**
+ * A rating tapped in the welcome email (through the review link's page) or in the app: kept at once as a stars-only
+ * review, exactly as an alert email's tap is (queueAlertRating): one per person, the newest pick kept, and replaced by
+ * the same person's written review (supersedeRatings). A connection taps at most TAP_LIMIT times an hour.
+ */
+const TAP_LIMIT = { limit: 30, windowMs: MS_PER_HOUR };
+
+export const recordTap = internalMutation({
+  args: { email: v.string(), score: v.number(), via: reviewViaValidator, ip: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const allowed = await checkAndRecordRateLimit(ctx, args.ip, "review_tap_ip", TAP_LIMIT);
+    if (!allowed.allowed) return null;
+    await queueAlertRating(ctx, { email: args.email, score: args.score, at: Date.now(), from: args.via });
+    return null;
+  },
+});
+
+/** The app's own rating boxes: the signed-in account's address ties the tap to its later review. */
+export const tapFromApp = mutation({
+  args: { rating: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { rating }) => {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return null;
+    const userId = await getCurrentUserId(ctx);
+    await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
+    const user = await ctx.db.get(userId);
+    if (!user?.email) return null;
+    await queueAlertRating(ctx, { email: user.email, score: rating, at: Date.now(), from: "app" });
+    return null;
+  },
+});
 
 /**
  * A rating that a scanner's burst voided takes back the waiting review its first open queued. Only a review still

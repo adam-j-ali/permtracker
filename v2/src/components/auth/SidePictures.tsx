@@ -56,7 +56,7 @@ export function MiniBoard({ className }: { className?: string }): ReactNode {
           <span className="flex min-w-0 flex-1 items-center justify-between gap-1.5 px-1.5 py-1 sm:px-2">
             <span className="truncate font-semibold">{r.what}</span>{" "}
             <span className="shrink-0 font-mono font-bold">{r.days}</span>
-          </span>
+          </span>{" "}
         </span>
       ))}
     </span>

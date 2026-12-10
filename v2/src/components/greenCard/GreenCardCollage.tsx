@@ -39,7 +39,7 @@ function Road({ names, at }: { names: readonly string[]; at: number }): ReactNod
             >
               {i < at ? <CheckIcon weight="bold" className="size-4" /> : i + 1}
             </span>
-            {i < names.length - 1 ? <span className={cn("h-[3px] flex-1", i < at ? "bg-[#141414]" : "bg-[#141414]/25")} /> : null}
+            {i < names.length - 1 ? <span className={cn("h-[3px] flex-1", i < at ? "bg-[#141414]" : "bg-[#141414]/25")} /> : null}{" "}
           </span>
         ))}
       </div>{" "}
@@ -91,8 +91,8 @@ export function GreenCardCollage({ className }: { className?: string }): ReactNo
             <div className="mt-2">
               <Road names={names} at={at} />
             </div>{" "}
-            <p className="mt-5 font-heading text-2xl font-bold leading-tight sm:text-[1.75rem]">{likely}</p>
-            {between ? <p className={cn("mt-1 text-base", MUTED)}>{`between ${between}`}</p> : null}
+            <p className="mt-5 font-heading text-2xl font-bold leading-tight sm:text-[1.75rem]">{likely}</p>{" "}
+            {between ? <p className={cn("mt-1 text-base", MUTED)}>{`between ${between}`}</p> : null}{" "}
             {next ? (
               <p className="mt-4 flex items-center gap-2 text-base font-semibold">
                 <ArrowRightIcon weight="bold" className="size-4 shrink-0 text-[#1A7A25]" />
@@ -172,7 +172,7 @@ export function DeadlinesCollage({ className }: { className?: string }): ReactNo
                     <span className="shrink-0 font-mono text-base font-bold" style={{ color: INK }}>
                       {d.date}
                     </span>
-                  </span>
+                  </span>{" "}
                 </li>
               ))}
             </ul>

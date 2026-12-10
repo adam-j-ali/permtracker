@@ -114,6 +114,8 @@ export function ReviewForm() {
   const linked = /^[1-5]$/.test(fromLink) ? Number(fromLink) : /^[1-5]$/.test(fromBox) ? Number(fromBox) : null;
   // Where the review was asked for (convex/lib/reviewSources.ts); the route keeps only a known one.
   const [askedFrom] = useQueryParam("from");
+  /** The score a box in the email saved as the page opened (null until the server says so). */
+  const [tapSaved, setTapSaved] = useState<number | null>(null);
   const rating = picked ?? linked;
   const shownAt = useRef(0);
   const linkToken = useRef<string | null>(null);
@@ -150,6 +152,19 @@ export function ReviewForm() {
         // The token leaves the address bar at once: it opens to an address, so it's never left to be copied.
         url.searchParams.delete("t");
         window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      }
+      // A box tapped in the email counts on its own (siteReviews.recordTap): sent now, from the page, never by the link
+      // itself, so a mail scanner that only fetches the link records nothing. A review written below replaces it.
+      const tapped = Number(url.searchParams.get("r") ?? url.searchParams.get("rating"));
+      const tapRoute = convexSiteUrl("/review/tap");
+      if (fromUrl && tapRoute && Number.isInteger(tapped) && tapped >= 1 && tapped <= 5) {
+        fetch(tapRoute, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ t, r: tapped, via: url.searchParams.get("from") ?? undefined }),
+        })
+          .then((r) => (r.ok ? setTapSaved(tapped) : Promise.reject(new Error(`HTTP ${r.status}`))))
+          .catch((e: unknown) => failed("tap", String(e)));
       }
       const route = convexSiteUrl("/review/prefill");
       if (!route) return;
@@ -335,6 +350,11 @@ export function ReviewForm() {
         <p role="status" className="sr-only">
           {error ? error.message : ""}
         </p>
+        {tapSaved ? (
+          <p role="status" className="bg-tint px-4 py-3 text-center text-base font-semibold">
+            {`Your ${tapSaved} is saved. Thank you. Add a few words below if you like; they replace it.`}
+          </p>
+        ) : null}{" "}
         <fieldset ref={starsRef} aria-describedby={error?.field === "rating" ? "review-error-rating" : "review-hint-rating"} className="min-w-0 scroll-mt-24 text-center">
           <legend className="block w-full text-center text-xl font-bold">How would you rate PERM Tracker?</legend>{" "}
           <div className="mt-3 flex flex-col items-center">

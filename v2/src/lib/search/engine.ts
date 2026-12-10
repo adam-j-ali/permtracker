@@ -32,7 +32,6 @@ import {
   type ListPlan,
 } from "./plan";
 import { EMPTY_QUERY, STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
-import { LocalDeadlineError } from "@/lib/db/localReads";
 
 type Arg = string | number;
 export type Reader = (sql: string, args: Arg[], table: IndexTable) => Promise<Record<string, unknown>[]>;
@@ -340,7 +339,9 @@ export async function chipCountsWithin(q: SearchQuery, field: FacetField, read: 
   try {
     return await chipCountsOf(q, field, read);
   } catch (e) {
-    if (e instanceof LocalDeadlineError) return null;
+    // The read's deadline (lib/db/localReads.ts, server-only: this file is also in the browser's bundle, so it's matched
+    // by its words, never imported).
+    if (e instanceof Error && e.message.startsWith("database query deadline")) return null;
     throw e;
   }
 }

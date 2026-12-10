@@ -1363,6 +1363,41 @@ http.route({
  * account. A token that won't open answers empty; the form then simply starts
  * blank. Nothing is written.
  */
+/**
+ * A rating box tapped in a sealed review link (the welcome email's): the form page sends the tap the moment it opens,
+ * so a tap counts with nothing else pressed, and a mail scanner that only fetches the link records nothing. Stored the
+ * way an alert email's tap is (siteReviews.recordTap): stars only, one per person, the newest pick kept, replaced by
+ * the same person's written review.
+ */
+http.route({
+  path: "/review/tap",
+  method: "OPTIONS",
+  handler: httpAction(async (_ctx, req) => {
+    return new Response(null, { status: 204, headers: corsHeaders(req.headers.get("Origin")) });
+  }),
+});
+
+http.route({
+  path: "/review/tap",
+  method: "POST",
+  handler: httpAction(async (ctx, req) => {
+    const cors = corsHeaders(req.headers.get("Origin"));
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    const parsed = await smallJson(req);
+    if (!parsed.ok) return json({ ok: false }, parsed.status);
+    const score = parseScore(typeof parsed.body.r === "number" ? String(parsed.body.r) : (parsed.body.r as string | null));
+    if (score === null) return json({ ok: false }, 400);
+    const secret = process.env.UNSUBSCRIBE_SECRET;
+    if (!secret) return json({ ok: false }, 503);
+    const email = await openEmail(parsed.body.t, secret, Date.now());
+    if (!email) return json({ ok: false }, 400);
+    const via = reviewViaOf(parsed.body.via) ?? "welcome-email";
+    await ctx.runMutation(internal.siteReviews.recordTap, { email, score, via, ip: callerIp(req) });
+    return json({ ok: true });
+  }),
+});
+
 http.route({
   path: "/review/prefill",
   method: "OPTIONS",

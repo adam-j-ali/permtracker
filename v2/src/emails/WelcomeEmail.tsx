@@ -163,7 +163,7 @@ export function WelcomeEmail({
         baseUrl={reviewUrl ?? `${baseUrl}/reviews?from=welcome-email#write`}
         lowLabel="Not good"
         highLabel="Very good"
-        hint="Pick a number. The form it opens has it picked, with room for a few words, or reply to this email. We read every message."
+        hint="Pick a number. One tap saves it, and the page it opens has room for a few words, or reply to this email. We read every message."
       />
 
       {/* Sign-off: the team, like the articles' bylines (owner's call, Oct 2 2026). */}
