@@ -48,7 +48,7 @@ export function CountCasesAsk() {
         Count your cases in the public wait times?
       </h2>{" "}
       <span className="text-muted-foreground">
-        Counts across many cases only, never yours on its own; a relative's or a client's case only with their okay.{" "}
+        Counts across many cases only, never yours on its own; a relative&apos;s or a client&apos;s case only with their okay.{" "}
         <Link href="/privacy#counted-cases" className="link">
           How
         </Link>
