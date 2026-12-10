@@ -1,3 +1,4 @@
+import { isAuthenticatedNextjs } from "@convex-dev/auth/nextjs/server";
 import { NextResponse } from "next/server";
 
 import { lookupCase } from "@/lib/db/caseLookup";
@@ -21,6 +22,7 @@ export async function GET(req: Request): Promise<Response> {
   const raw = (new URL(req.url).searchParams.get("case") ?? "").slice(0, 64);
   const caseNumber = tidyCaseNumber(raw).toUpperCase();
   if (!carriesToMyCases(caseNumber)) return NextResponse.json({ error: "Not a PERM case or wage request number." }, { status: 400 });
+  if (!(await isAuthenticatedNextjs())) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const fromNumber = parseCaseNumber(caseNumber)?.filingDate ?? null;
   try {
     let record: DolCarried = { caseNumber };

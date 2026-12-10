@@ -8,6 +8,10 @@ vi.mock("convex/react", () => ({
 
 import { AddToMyRoad } from "../AddToMyRoad";
 
+// Our records and DOL's record are read over the network (src/lib/myCase/fillFromDol.ts): none here, at once.
+vi.stubGlobal("fetch", async () => ({ ok: false, json: async () => ({}) }));
+
+
 describe("adding a number to your road", () => {
   it("asks a receipt's form once, then adds it and says so", async () => {
     add.mockResolvedValueOnce({ ok: false, needs: "form", message: "Which form is this receipt for?" });

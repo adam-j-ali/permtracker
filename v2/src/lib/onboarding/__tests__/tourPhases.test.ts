@@ -20,7 +20,7 @@ describe("the tour for each side", () => {
     expect(phases[0]!.steps.map((s) => s.title)).toEqual([
       "Your road",
       "Your numbers",
-      "Add a number to your road",
+      "Add a case number to your road",
       "Your alerts",
       "People like you",
     ]);

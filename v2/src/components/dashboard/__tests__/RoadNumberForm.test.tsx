@@ -8,6 +8,10 @@ vi.mock("convex/react", () => ({
 
 import { RoadNumberForm } from "../RoadNumberForm";
 
+// Our records and DOL's record are read over the network (src/lib/myCase/fillFromDol.ts): none here, at once.
+vi.stubGlobal("fetch", async () => ({ ok: false, json: async () => ({}) }));
+
+
 describe("the road's number box", () => {
   it("says what to type when it's empty, and never calls the server", async () => {
     render(<RoadNumberForm />);

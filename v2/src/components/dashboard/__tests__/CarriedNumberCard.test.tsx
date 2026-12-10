@@ -3,6 +3,10 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 import { rememberCarriedNumber } from "@/lib/carriedCase";
 
+// Our records and DOL's record are read over the network (src/lib/myCase/fillFromDol.ts): none here, at once.
+vi.stubGlobal("fetch", async () => ({ ok: false, json: async () => ({}) }));
+
+
 /**
  * A signed-in person who chose "Save it to my road" under a lookup lands on the dashboard with the number
  * (src/lib/carriedCase.ts). The card offers "Add to my road" through the road's own box, which calls the road's one

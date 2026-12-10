@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 
+// Our records and DOL's record are read over the network (src/lib/myCase/fillFromDol.ts): none here, at once.
+vi.stubGlobal("fetch", async () => ({ ok: false, json: async () => ({}) }));
+
+
 /**
  * Setup's second step asks only what isn't known. The side comes from sign-up as the saved role: someone waiting on
  * their own green card goes straight to one box for any number from their case; someone managing cases is asked which
