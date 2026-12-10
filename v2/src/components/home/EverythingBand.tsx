@@ -83,7 +83,7 @@ const BESIDE = [
  * that reads as a button, with its trend and its date. On a wide screen the stops alternate sides of a centred line;
  * on a phone the line runs down the left. The whole row opens the step's page.
  */
-function RoadStop({ card, flip }: { card: BandCard; flip: boolean }) {
+export function RoadStop({ card, flip }: { card: BandCard; flip: boolean }) {
   const stop = STOP[card.key] ?? { name: card.h.label, question: "" };
   const answer = stopAnswer(card);
   const moved = answer.trend ? readTrend(answer.trend) : null;
@@ -138,13 +138,22 @@ function RoadStop({ card, flip }: { card: BandCard; flip: boolean }) {
   );
 }
 
+/** The road's list: one line down through every stop's marker, down the left on a phone, the middle on a wide screen. */
+export const ROAD_LIST =
+  "relative before:absolute before:bottom-8 before:left-[0.8125rem] before:top-8 before:w-[3px] before:bg-foreground md:before:left-1/2 md:before:-translate-x-1/2";
+
 const GROUPS: StepGroup[] = ["pwd", "perm", "h1b", "i140", "i485", "consular"];
 
-export async function EverythingBand() {
+/**
+ * The road's cards, each step's newest figure read once from the readers each step's own page uses (a read that fails
+ * leaves its stop out). `keys` keeps the stops a page shows, in road order: the homepage shows them all, the USCIS and
+ * visas hub the steps past PERM.
+ */
+export async function loadBandCards(keys?: readonly string[], where = "home/EverythingBand"): Promise<BandCard[]> {
   const [heads, bulletins, day] = await Promise.all([
-    getOfficialHeadlines(GROUPS).catch(softFail<Partial<Record<StepGroup, OfficialHeadline>>>("home/EverythingBand.headlines", {})),
-    getVisaBulletins().catch(softFail<Awaited<ReturnType<typeof getVisaBulletins>>>("home/EverythingBand.bulletins", [])),
-    getSampleDayMoves().catch(softFail("home/EverythingBand.dayMoves", null)),
+    getOfficialHeadlines(GROUPS).catch(softFail<Partial<Record<StepGroup, OfficialHeadline>>>(`${where}.headlines`, {})),
+    getVisaBulletins().catch(softFail<Awaited<ReturnType<typeof getVisaBulletins>>>(`${where}.bulletins`, [])),
+    getSampleDayMoves().catch(softFail(`${where}.dayMoves`, null)),
   ]);
   const months: BulletinMonth[] = bulletins.map((b) => ({
     bulletinMonth: b.bulletinMonth,
@@ -152,6 +161,11 @@ export async function EverythingBand() {
     datesForFiling: (b.datesForFiling ?? {}) as BulletinMonth["datesForFiling"],
   }));
   const cards = bandCards(heads, bulletinHeadline(months), dayMovesHeadline(day));
+  return keys ? cards.filter((c) => keys.includes(c.key)) : cards;
+}
+
+export async function EverythingBand() {
+  const cards = await loadBandCards();
   if (cards.length === 0) return null;
   return (
     <section aria-labelledby="home-everything-h" className="border-b-3 border-border">
@@ -163,7 +177,7 @@ export async function EverythingBand() {
           Each step in the order a case meets it, with the answer to its biggest question. Tap yours for the rest.
         </p>{" "}
         {/* The road's order is the information: one line runs down through every stop's marker. */}
-        <ol className="relative mt-8 before:absolute before:bottom-8 before:left-[0.8125rem] before:top-8 before:w-[3px] before:bg-foreground md:before:left-1/2 md:before:-translate-x-1/2">
+        <ol className={`mt-8 ${ROAD_LIST}`}>
           {cards.map((c, i) => (
             <RoadStop key={c.key} card={c} flip={i % 2 === 1} />
           ))}

@@ -8,6 +8,8 @@
  * case meets them is USCIS's decision on the evidence, and reading that
  * evidence is an attorney's job; the page says so above the answer.
  */
+import type { CountryKey } from "@/lib/perm";
+
 
 export type Sponsor = "employer" | "self" | "family" | "investment";
 /** The job's minimum requirement, as the employer sets it on the PERM. */
@@ -150,4 +152,13 @@ export function chooseCategories(a: Answers): { fits: Fit[]; notes: string[] } {
 
   fits.sort((x, y) => ORDER.indexOf(x.code) - ORDER.indexOf(y.code));
   return { fits, notes };
+}
+
+/** The newest bulletin's final action dates, as the green card quiz shows each fit's line (null without one). */
+export function latestChooserBulletin(
+  rows: readonly { bulletinMonth: string; finalAction: unknown }[],
+): { month: string; finalAction: Record<string, Partial<Record<CountryKey, string>>> } | null {
+  const latest = rows.at(-1);
+  if (!latest?.finalAction || typeof latest.finalAction !== "object") return null;
+  return { month: latest.bulletinMonth, finalAction: latest.finalAction as Record<string, Partial<Record<CountryKey, string>>> };
 }

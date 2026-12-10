@@ -2,11 +2,13 @@
 
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRightIcon, CompassIcon, InfoIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CheckIcon, CompassIcon, HourglassMediumIcon, InfoIcon, UserIcon } from "@phosphor-icons/react";
 
+import { monthYear, shortDate } from "@convex/lib/months";
+import { buttonVariants } from "@/components/ui/button";
 import { lineSlug } from "@/lib/bulletinLines";
 import { LINE_COUNTRIES, LINE_COUNTRY_LABEL } from "@/lib/greenCardLine";
-import type { CountryKey } from "@/lib/perm";
+import { parseCutoff, type CountryKey } from "@/lib/perm";
 import { cn } from "@/lib/utils";
 import {
   chooseCategories,
@@ -99,7 +101,36 @@ function Radios<T extends string>({
  * `sponsor` sets who the chooser starts with: the self-petition page opens it on "self" (no employer), the same
  * chooser and the same rules as /tools/which-green-card.
  */
-export function VisaChooser({ className, sponsor = "employer" }: { className?: string; sponsor?: Answers["sponsor"] }) {
+/** The newest bulletin's final action dates, for each fit's line (the page reads it; null when it couldn't). */
+export interface ChooserBulletin {
+  month: string;
+  finalAction: Record<string, Partial<Record<CountryKey, string>>>;
+}
+
+/** What a category spares you, green, or what it still needs, yellow: colour by meaning. */
+function FactChip({ ok, yes, no }: { ok: boolean; yes: string; no: string }) {
+  return (
+    <li
+      className={cn(
+        "inline-flex items-center gap-1.5 border-2 border-foreground px-2 py-0.5 text-sm font-semibold text-foreground",
+        ok ? "bg-chart-green" : "bg-chart-yellow",
+      )}
+    >
+      {ok ? <CheckIcon aria-hidden="true" weight="bold" className="size-4" /> : <HourglassMediumIcon aria-hidden="true" weight="bold" className="size-4" />}
+      {ok ? yes : no}
+    </li>
+  );
+}
+
+export function VisaChooser({
+  className,
+  sponsor = "employer",
+  bulletin = null,
+}: {
+  className?: string;
+  sponsor?: Answers["sponsor"];
+  bulletin?: ChooserBulletin | null;
+}) {
   const uid = useId();
   const [a, setA] = useState<Answers>({
     sponsor,
@@ -183,63 +214,95 @@ export function VisaChooser({ className, sponsor = "employer" }: { className?: s
       </div>
 
       <section className="border-t-2 border-border p-6 sm:p-8" aria-live="polite" aria-labelledby={`${uid}-result`}>
-        <div className="flex items-center gap-3">
-          <CompassIcon className="h-6 w-6 shrink-0 text-primary" aria-hidden="true" />{" "}
-          <h2 id={`${uid}-result`} className="font-heading text-2xl font-bold leading-tight">
-            {result.fits.length === 0
-              ? "No employment category matches these answers"
-              : result.fits.length === 1
-                ? "One category could fit"
-                : `${result.fits.length} categories could fit`}
-          </h2>
+        {/* The verdict first, large: how many fit, and what they spare you. */}
+        <div className="flex items-start gap-4">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex size-12 shrink-0 items-center justify-center border-2 border-foreground",
+              result.fits.length ? "bg-primary text-primary-foreground shadow-hard-sm" : "bg-card",
+            )}
+          >
+            {result.fits.length ? <CheckIcon weight="bold" className="size-7" /> : <CompassIcon weight="bold" className="size-7" />}
+          </span>{" "}
+          <div className="min-w-0">
+            <h2 id={`${uid}-result`} className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
+              {result.fits.length === 0
+                ? "No employment category matches these answers"
+                : result.fits.length === 1
+                  ? "One category could fit you"
+                  : `${result.fits.length} categories could fit you`}
+            </h2>{" "}
+            {result.fits.length && result.fits.every((f) => !f.needsPerm) ? (
+              <p className="mt-1 text-lg leading-snug">
+                {result.fits.length === 1 ? "It skips PERM" : "Each one skips PERM"}
+                {result.fits.every((f) => !f.needsJobOffer) ? ": no employer, no labor market test, you can file yourself." : "."}
+              </p>
+            ) : null}
+          </div>
         </div>{" "}
         {result.fits.length ? (
-          <ul className="mt-5 grid grid-cols-1 gap-4 [&>*]:min-w-0 md:grid-cols-2">
-            {result.fits.map((f) => (
-              <Fragment key={f.code}>
-                {" "}
-                <li className="bg-tint p-5 border-2 border-border">
-                  <h3 className="font-heading text-xl font-bold" translate="no">
-                    {f.name}
-                  </h3>{" "}
-                  <p className="mt-2 text-base leading-relaxed text-soft">{f.why}</p>{" "}
-                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-base [&>*]:min-w-0">
-                    <dt className="text-muted-foreground">PERM needed</dt>{" "}
-                    <dd className="font-bold">{f.needsPerm ? "Yes" : "No"}</dd>{" "}
-                    <dt className="text-muted-foreground">Job offer needed</dt>{" "}
-                    <dd className="font-bold">{f.needsJobOffer ? "Yes" : "No"}</dd>{" "}
-                    <dt className="text-muted-foreground">Who files</dt>{" "}
-                    <dd className="font-bold">{f.whoFiles}</dd>{" "}
-                    <dt className="text-muted-foreground">Rule</dt>{" "}
-                    <dd>{f.rule}</dd>
-                  </dl>{" "}
-                  <div className="mt-3 flex flex-wrap gap-x-5">
-                    <Link
-                      href={`/visa-bulletin/categories/${lineSlug(f.bulletin, country)}`}
-                      className="link inline-flex min-h-[44px] items-center gap-2"
-                    >
-                      This line in the bulletin
-                      <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-                    </Link>{" "}
-                    {f.bulletin !== "EB1" ? (
-                      <Link
-                        href={`/tools/green-card-line?category=${encodeURIComponent(f.bulletin)}&country=${encodeURIComponent(country)}`}
-                        className="link inline-flex min-h-[44px] items-center gap-2"
-                      >
-                        People ahead in it
-                        <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-                      </Link>
+          <ul className="mt-6 grid grid-cols-1 items-start gap-5 [&>*]:min-w-0 md:grid-cols-2">
+            {result.fits.map((f) => {
+              const cell = bulletin ? parseCutoff(bulletin.finalAction[f.bulletin]?.[country]) : null;
+              return (
+                <li key={f.code} className="flex flex-col border-2 border-foreground bg-card shadow-hard-sm">
+                  <div className="border-b-2 border-foreground bg-tint px-5 py-4">
+                    <h3 className="font-heading text-xl font-bold leading-snug sm:text-2xl" translate="no">
+                      {f.name}
+                    </h3>{" "}
+                    <ul className="mt-3 flex flex-wrap gap-2" aria-label="What it needs">
+                      <FactChip ok={!f.needsPerm} yes="No PERM" no="PERM first" />{" "}
+                      <FactChip ok={!f.needsJobOffer} yes="No job offer" no="Job offer needed" />{" "}
+                      <li className="inline-flex items-center gap-1.5 border-2 border-foreground bg-card px-2 py-0.5 text-sm font-semibold">
+                        <UserIcon aria-hidden="true" weight="bold" className="size-4" />
+                        {f.whoFiles.startsWith("You") ? "You can file" : "Your employer files"}
+                      </li>
+                    </ul>
+                  </div>{" "}
+                  <div className="flex flex-1 flex-col p-5">
+                    <p className="border-l-4 border-primary pl-3 text-base leading-relaxed">{f.why}</p>{" "}
+                    {cell ? (
+                      <div className="mt-4 border-2 border-foreground bg-foreground px-4 py-3 text-background">
+                        <p className="text-sm opacity-90">{`Its line for ${LINE_COUNTRY_LABEL[country]}, ${monthYear(bulletin!.month) ?? bulletin!.month} bulletin`}</p>{" "}
+                        <p className="mt-1 font-mono text-2xl font-bold leading-tight">
+                          {cell.kind === "current" ? "Current" : cell.kind === "unavailable" ? "Unavailable" : (shortDate(cell.iso) ?? cell.iso)}
+                        </p>{" "}
+                        <p className="mt-1 text-sm opacity-90">
+                          {cell.kind === "current"
+                            ? "No wait for a visa number: anyone can file."
+                            : cell.kind === "unavailable"
+                              ? "No visa numbers this month, for anyone."
+                              : "Final action date: a priority date before it is current."}
+                        </p>
+                      </div>
                     ) : null}{" "}
-                    {TIME_PAGE[f.code] ? (
-                      <Link href={TIME_PAGE[f.code]!} className="link inline-flex min-h-[44px] items-center gap-2">
-                        How long it takes at USCIS
-                        <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                    ) : null}
-                  </div>
+                    <div className="flex flex-wrap gap-2 pt-5">
+                      <Link
+                        href={`/visa-bulletin/categories/${lineSlug(f.bulletin, country)}`}
+                        className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 whitespace-normal py-2")}
+                      >
+                        This line in the bulletin <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
+                      </Link>{" "}
+                      {f.bulletin !== "EB1" ? (
+                        <Link
+                          href={`/tools/green-card-line?category=${encodeURIComponent(f.bulletin)}&country=${encodeURIComponent(country)}`}
+                          className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 whitespace-normal py-2")}
+                        >
+                          People ahead in it <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
+                        </Link>
+                      ) : null}{" "}
+                      {TIME_PAGE[f.code] ? (
+                        <Link href={TIME_PAGE[f.code]!} className={cn(buttonVariants({ variant: "outline" }), "h-auto min-h-11 whitespace-normal py-2")}>
+                          How long USCIS takes <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
+                        </Link>
+                      ) : null}
+                    </div>{" "}
+                    <p className="mt-4 text-sm text-soft">{`The rule: ${f.rule}`}</p>
+                  </div>{" "}
                 </li>
-              </Fragment>
-            ))}
+              );
+            })}
           </ul>
         ) : null}{" "}
         {result.notes.length ? (

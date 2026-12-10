@@ -23,6 +23,11 @@ export const BULLETIN_PAGES = [
   "/tools/priority-date-calculator",
   // EB-2 and EB-3 side by side for one country, from the newest bulletin.
   "/tools/eb2-vs-eb3",
+  // The green card quiz shows each fit's final action date in the newest bulletin.
+  "/tools/which-green-card",
+  "/self-petition",
+  // The USCIS and visas hub's road shows the bulletin's stop.
+  "/after-perm",
   // The embeds other sites carry: the bulletin's board, the priority date check, the planner and the queue position.
   "/embed/visa-bulletin",
   "/embed/priority-date",

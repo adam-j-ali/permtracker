@@ -2,6 +2,8 @@ import { BADGE_KINDS } from "@/lib/badge";
 
 /** The pages that print the USCIS sample's figures, expired after each load (`permtracker-uscis uscis-sample`). */
 export const USCIS_SAMPLE_PAGES = [
+  // The USCIS and visas hub's road shows USCIS's newest day from the sample.
+  "/after-perm",
   // The homepage's USCIS band reads where USCIS is with each form (Dec 2 2026).
   "/",
   "/green-card-timelines",

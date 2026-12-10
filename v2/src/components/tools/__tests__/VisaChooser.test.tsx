@@ -15,9 +15,9 @@ describe("VisaChooser", () => {
 
   it("starts on a bachelor's job and names EB-3 with its facts", () => {
     render(<VisaChooser />);
-    expect(screen.getByRole("heading", { name: "One category could fit" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "One category could fit you" })).toBeInTheDocument();
     expect(screen.getByText("EB-3, professional or skilled worker")).toBeInTheDocument();
-    expect(screen.getByText("8 CFR 204.5(l)")).toBeInTheDocument();
+    expect(screen.getByText(/8 CFR 204\.5\(l\)/)).toBeInTheDocument();
   });
 
   it("hides the job question when nobody is sponsoring, and explains the two routes left", () => {
@@ -36,15 +36,15 @@ describe("VisaChooser", () => {
 
   it("links the national interest waiver to how long it takes at USCIS, and only that category", () => {
     render(<VisaChooser />);
-    expect(screen.queryByRole("link", { name: /How long it takes at USCIS/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /How long USCIS takes/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("Nobody, I'd file for myself"));
     fireEvent.click(screen.getByLabelText("A master's degree or doctorate"));
     fireEvent.click(screen.getByLabelText(/substantial merit and national importance/));
     expect(screen.getByText("EB-2 national interest waiver")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /How long it takes at USCIS/ })).toHaveAttribute("href", "/niw-processing-time");
+    expect(screen.getByRole("link", { name: /How long USCIS takes/ })).toHaveAttribute("href", "/niw-processing-time");
     fireEvent.click(screen.getByLabelText(/sustained national or international acclaim/));
     expect(screen.getByText("EB-1A, extraordinary ability")).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /How long it takes at USCIS/ })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /How long USCIS takes/ })).toHaveLength(1);
   });
 
   it("offers no people-ahead link for EB-1, which the green card line doesn't cover", () => {
@@ -71,5 +71,15 @@ describe("VisaChooser", () => {
     vi.advanceTimersByTime(3000);
     expect(capture).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
+  });
+});
+
+describe("VisaChooser with the newest bulletin", () => {
+  it("shows each fit's line for the chosen country: a date, current, or unavailable", () => {
+    render(<VisaChooser bulletin={{ month: "2026-12", finalAction: { EB3: { worldwide: "01APR24", india: "U" } } }} />);
+    expect(screen.getByText(/Its line for .*December 2026 bulletin/)).toBeInTheDocument();
+    expect(screen.getByText("Apr 1, 2024")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Country of chargeability"), { target: { value: "india" } });
+    expect(screen.getByText("Unavailable")).toBeInTheDocument();
   });
 });

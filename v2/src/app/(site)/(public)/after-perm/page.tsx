@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalculatorIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowRightIcon,
+  CalculatorIcon,
+  ClockCountdownIcon,
+  ListMagnifyingGlassIcon,
+  SquaresFourIcon,
+  TagIcon,
+} from "@phosphor-icons/react/ssr";
 
-import { AfterPermRoad } from "@/components/afterPerm/AfterPermRoad";
+import { FormPicture, type FormPictureKey } from "@/components/board/step/FormPicture";
+import { loadBandCards, ROAD_LIST, RoadStop } from "@/components/home/EverythingBand";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { UscisReceiptForm } from "@/components/tools/UscisReceiptForm";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
-import { AFTER_PERM_STEPS, UPDATE_PAGES, pageLine, stepPages } from "@/lib/afterPerm";
+import { AFTER_PERM_STEPS, UPDATE_PAGES, pageLine, stepPages, type AfterPermStep } from "@/lib/afterPerm";
 import { SITE_URL } from "@/lib/constants/site";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -35,9 +43,23 @@ export const metadata: Metadata = withSocialCard(
   "after-perm",
 );
 
-export const dynamic = "force-static";
+/** The stops of the road this page covers, in road order. */
+const STOPS = ["i140", "bulletin", "i485", "consular", "uscis-day"] as const;
 
-export default function AfterPermPage() {
+/** Each "what does my update mean" page's mark: ink, and the timing one in the blue of information. */
+const UPDATE_ICON: Record<string, { Icon: typeof TagIcon; tile: string }> = {
+  "/uscis-account-reader": { Icon: ListMagnifyingGlassIcon, tile: "bg-foreground text-background" },
+  "/uscis-receipt-blocks": { Icon: SquaresFourIcon, tile: "bg-foreground text-background" },
+  "/uscis-case-statuses": { Icon: TagIcon, tile: "bg-foreground text-background" },
+  "/green-card-timelines": { Icon: ClockCountdownIcon, tile: "bg-data-info text-white" },
+};
+
+/** The agency's own paperwork for a step, where it has one. */
+const STEP_FORM: Partial<Record<string, FormPictureKey>> = { i140: "I-140", i485: "I-485", "green-card": "card" };
+
+export const revalidate = 86400;
+
+export default async function AfterPermPage() {
   const itemList = {
     "@context": "https://schema.org",
     "@type": "ItemList" as const,
@@ -50,87 +72,198 @@ export default function AfterPermPage() {
       name: s.name,
     })),
   };
+  const cards = await loadBandCards(STOPS, "after-perm.stops");
+  const fork = AFTER_PERM_STEPS.filter((s) => s.id === "i485" || s.id === "consulate");
+  const before = AFTER_PERM_STEPS.filter((s) => s.n < 6);
+  const after = AFTER_PERM_STEPS.filter((s) => s.n > 6);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 sm:pb-24">
+    <div className="pb-16 sm:pb-24">
       <JsonLdScript schema={itemList} />
-      <header className="pt-10 sm:pt-12">
-        <h1 className="max-w-4xl font-heading text-4xl font-bold leading-tight sm:text-5xl">
-          USCIS and visas: what your receipt says, and what comes next
-        </h1>{" "}
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-          PERM is certified. Here&apos;s what a USCIS update means, and the steps left: the{" "}
-          <KeepWhole>I-140</KeepWhole>, the visa bulletin, then the <KeepWhole>I-485</KeepWhole> or a consulate.
-        </p>
-      </header>{" "}
-      {/* The receipt first: what people come here with is a USCIS update (Dec 2 2026). The road follows it. */}
-      <section aria-labelledby="update" className="mt-10 scroll-mt-24">
-        <h2 id="update" className="font-heading text-2xl font-bold sm:text-3xl">
-          What does my update mean?
-        </h2>{" "}
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-          A new status, a silent update in your account, or the cases around yours moving: start with your receipt.
-        </p>{" "}
-        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0">
+      {/* The receipt first, on squared paper: what people come here with is a USCIS update (Dec 2 2026). */}
+      <section
+        aria-labelledby="after-perm-h"
+        className="border-b-2 border-border bg-tint"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgb(20 20 20 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(20 20 20 / 0.06) 1px, transparent 1px)",
+          backgroundSize: "28px 28px",
+        }}
+      >
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-12 [&>*]:min-w-0">
+          <div>
+            <h1 id="after-perm-h" className="max-w-3xl font-heading text-4xl font-bold leading-tight sm:text-5xl">
+              USCIS and visas: what your receipt says, and what comes next
+            </h1>{" "}
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+              PERM is certified. Here&apos;s what a USCIS update means, and the steps left: the{" "}
+              <KeepWhole>I-140</KeepWhole>, the visa bulletin, then the <KeepWhole>I-485</KeepWhole> or a consulate.
+            </p>
+          </div>{" "}
           {/* The receipt check is the page's answer to "what does my update mean?": the first-screen check counts it. */}
-          <div className="object p-5 sm:p-6" data-answer="">
-            <h3 className="font-heading text-xl font-bold leading-tight">Check a USCIS receipt</h3>{" "}
+          <div className="object bg-card p-5 sm:p-6" data-answer="">
+            <h2 className="font-heading text-xl font-bold leading-tight">Check a USCIS receipt</h2>{" "}
             <p className="mt-2 text-base leading-relaxed">
               The last status our sample saw for it, how the cases filed near it are moving, and an email when it
               changes.
             </p>{" "}
             <UscisReceiptForm className="mt-4" />
-          </div>{" "}
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {UPDATE_PAGES.map((p) => (
-              <li key={p.href}>
-                <Link href={p.href} className="group flex h-full min-h-11 flex-col bg-tint p-4 hover:bg-muted">
-                  <span className="font-heading text-lg font-bold leading-snug group-hover:underline">{p.title}</span>{" "}
-                  <span className="mt-1 text-base leading-snug text-soft">{keepWhole(p.line)}</span>
-                </Link>{" "}
-              </li>
-            ))}
-          </ul>
+          </div>
         </div>
       </section>{" "}
-      <AfterPermRoad className="mt-16" />{" "}
-      {AFTER_PERM_STEPS.map((step) => {
-        const pages = stepPages(step.group);
-        return (
-          <section key={step.id} id={step.id} aria-labelledby={`${step.id}-h`} className="mt-16 scroll-mt-24 border-t-2 border-border pt-8">
-            <div className="grid grid-cols-1 gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] [&>*]:min-w-0">
-              <div>
-                <h2 id={`${step.id}-h`} className="flex items-center gap-3 font-heading text-2xl font-bold">
-                  <span aria-hidden="true" className="inline-grid size-8 shrink-0 place-items-center bg-foreground font-mono text-base font-bold text-background">
-                    {step.n}
-                  </span>{" "}
-                  <span>
-                    <span className="sr-only">Step {step.n}: </span>
-                    <KeepWhole>{step.name}</KeepWhole>
-                  </span>
-                </h2>{" "}
-                {step.where ? <p className="mt-2 text-sm font-semibold text-muted-foreground">{step.where}</p> : null}{" "}
-                <p className="mt-2 max-w-md text-base leading-relaxed text-soft">{keepWhole(step.lede)}</p>
-              </div>{" "}
-              <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-                {pages.map((p) => {
-                  const line = pageLine(p);
-                  return (
-                    <li key={p.href} className="border-b border-border py-3">
-                      <Link href={p.href} className="link inline-flex min-h-11 items-center gap-2 font-bold">
-                        {p.tool ? <CalculatorIcon aria-hidden="true" weight="duotone" className="size-5 shrink-0 text-primary-text" /> : null}
-                        <KeepWhole>{p.name}</KeepWhole>
-                        {p.tool ? <span className="sr-only"> (calculator)</span> : null}
-                      </Link>{" "}
-                      {line ? <p className="text-base leading-snug text-soft">{keepWhole(line)}</p> : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+        <section aria-labelledby="update" className="mt-12 scroll-mt-24">
+          <h2 id="update" className="font-heading text-2xl font-bold sm:text-3xl">
+            What does my update mean?
+          </h2>{" "}
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
+            A new status, a silent update in your account, or the cases around yours moving.
+          </p>{" "}
+          <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+            {UPDATE_PAGES.map((p) => {
+              const mark = UPDATE_ICON[p.href] ?? { Icon: TagIcon, tile: "bg-foreground text-background" };
+              return (
+                <li key={p.href}>
+                  <Link
+                    href={p.href}
+                    className="group flex h-full flex-col border-2 border-foreground bg-card p-5 shadow-hard-sm transition-transform motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className={`flex size-11 items-center justify-center border-2 border-foreground ${mark.tile}`}>
+                      <mark.Icon aria-hidden="true" weight="bold" className="size-6" />
+                    </span>{" "}
+                    <span className="mt-4 font-heading text-lg font-bold leading-snug group-hover:underline">{p.title}</span>{" "}
+                    <span className="mt-1 flex-1 text-base leading-snug text-soft">{keepWhole(p.line)}</span>{" "}
+                    <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-text">
+                      Open <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
+                    </span>
+                  </Link>{" "}
+                </li>
+              );
+            })}
+          </ul>
+        </section>{" "}
+        {cards.length > 0 ? (
+          <section aria-labelledby="road-h" className="mt-16 scroll-mt-24">
+            <h2 id="road-h" className="font-heading text-2xl font-bold sm:text-3xl">
+              The road after PERM, step by step
+            </h2>{" "}
+            <p className="mt-2 max-w-2xl text-base text-soft">
+              Each step with the answer to its biggest question, from the agencies&apos; own figures. Tap one for the rest.
+            </p>{" "}
+            <ol className={`mt-6 ${ROAD_LIST}`}>
+              {cards.map((c, i) => (
+                <RoadStop key={c.key} card={c} flip={i % 2 === 1} />
+              ))}
+            </ol>
           </section>
+        ) : null}{" "}
+        {before.map((step) => (
+          <StepBand key={step.id} step={step} />
+        ))}{" "}
+        {/* The fork: one of two ways to the card, side by side. */}
+        <section aria-labelledby="fork-h" className="mt-16 border-t-2 border-border pt-10">
+          <h2 id="fork-h" className="flex items-center gap-3 font-heading text-2xl font-bold sm:text-3xl">
+            <StepNumber n={6} /> <span>One of two ways to the card</span>
+          </h2>{" "}
+          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+            {fork.map((step) => (
+              <ForkSide key={step.id} step={step} />
+            ))}
+          </div>
+        </section>{" "}
+        {after.map((step) => (
+          <StepBand key={step.id} step={step} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StepNumber({ n }: { n: number }) {
+  return (
+    <span aria-hidden="true" className="inline-grid size-10 shrink-0 place-items-center border-2 border-foreground bg-foreground font-mono text-lg font-bold text-background">
+      {n}
+    </span>
+  );
+}
+
+/** A step's pages as cards, data pages first, calculators marked. */
+function PageCards({ step, cols = "sm:grid-cols-2" }: { step: AfterPermStep; cols?: string }) {
+  const pages = stepPages(step.group);
+  return (
+    <ul className={`grid grid-cols-1 content-start gap-3 ${cols} [&>*]:min-w-0`}>
+      {pages.map((p) => {
+        const line = pageLine(p);
+        return (
+          <li key={p.href}>
+            <Link
+              href={p.href}
+              className="group flex h-full items-start gap-3 border-2 border-border bg-card p-4 hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 font-heading text-base font-bold leading-snug group-hover:underline">
+                  {p.tool ? <CalculatorIcon aria-hidden="true" weight="duotone" className="size-5 shrink-0 text-primary-text" /> : null}
+                  <KeepWhole>{p.name}</KeepWhole>
+                  {p.tool ? <span className="sr-only"> (calculator)</span> : null}
+                </span>{" "}
+                {line ? <span className="mt-1 block text-base leading-snug text-soft">{keepWhole(line)}</span> : null}
+              </span>{" "}
+              <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+            </Link>{" "}
+          </li>
         );
       })}
-    </div>
+    </ul>
+  );
+}
+
+/** One step: its number and name, what happens, the agency's own form where it has one, and its pages. */
+function StepBand({ step }: { step: AfterPermStep }) {
+  const form = STEP_FORM[step.id];
+  return (
+    <section id={step.id} aria-labelledby={`${step.id}-h`} className="mt-16 scroll-mt-24 border-t-2 border-border pt-10">
+      <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] [&>*]:min-w-0">
+        <div>
+          <h2 id={`${step.id}-h`} className="flex items-center gap-3 font-heading text-2xl font-bold sm:text-3xl">
+            <StepNumber n={step.n} />{" "}
+            <span>
+              <span className="sr-only">Step {step.n}: </span>
+              <KeepWhole>{step.name}</KeepWhole>
+            </span>
+          </h2>{" "}
+          <p className="mt-3 max-w-md text-lg leading-relaxed">{keepWhole(step.lede)}</p>{" "}
+          {form ? (
+            <div className="mt-6">
+              <FormPicture form={form} title={form === "card" ? "The card itself" : "The form itself"} />
+            </div>
+          ) : null}
+        </div>{" "}
+        <PageCards step={step} />
+      </div>
+    </section>
+  );
+}
+
+/** One side of the fork: where it happens, what happens, its form, its pages. */
+function ForkSide({ step }: { step: AfterPermStep }) {
+  const form = STEP_FORM[step.id];
+  return (
+    <section id={step.id} aria-labelledby={`${step.id}-h`} className="scroll-mt-24 border-2 border-foreground bg-card p-5 shadow-hard-sm sm:p-6">
+      {step.where ? (
+        <p className="inline-block border-2 border-foreground bg-tint px-2 py-0.5 text-sm font-semibold">{step.where}</p>
+      ) : null}{" "}
+      <h3 id={`${step.id}-h`} className="mt-3 font-heading text-2xl font-bold">
+        <KeepWhole>{step.name}</KeepWhole>
+      </h3>{" "}
+      <p className="mt-2 text-base leading-relaxed">{keepWhole(step.lede)}</p>{" "}
+      {form ? (
+        <div className="mt-5">
+          <FormPicture form={form} />
+        </div>
+      ) : null}{" "}
+      <div className="mt-6">
+        <PageCards step={step} cols="sm:grid-cols-1" />
+      </div>
+    </section>
   );
 }

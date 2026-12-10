@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 
 import { VisaChooser } from "@/components/tools/VisaChooser";
+import { latestChooserBulletin } from "@/lib/visaChooser";
+import { getVisaBulletins } from "@/lib/db/publicData";
+import { softFail } from "@/lib/softRead";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import { FaqList } from "@/components/tools/FaqList";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
@@ -48,8 +51,13 @@ const FAQS = [
   },
 ];
 
-export default function WhichGreenCardPage() {
+export const revalidate = 86400;
+
+export default async function WhichGreenCardPage() {
   const faqSchema = getFAQPageSchema(FAQS);
+  // Each fit's line in the newest bulletin: a page that lives without it if the read fails.
+  const bulletins = await getVisaBulletins().catch(softFail<Awaited<ReturnType<typeof getVisaBulletins>>>("which-green-card.bulletins", []));
+  const bulletin = latestChooserBulletin(bulletins);
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6 sm:pb-16">
@@ -69,7 +77,7 @@ export default function WhichGreenCardPage() {
 
       {/* The questions are the tool: its first ones are choices, which the first-screen check counts by this mark. */}
       <section className="mt-10" data-answer="">
-        <VisaChooser />
+        <VisaChooser bulletin={bulletin} />
       </section>
 
       {/* Folded, in the site's caveat colours, like every other "what this can't tell you". */}

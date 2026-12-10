@@ -22,6 +22,8 @@ import { getFAQPageSchema } from "@/lib/structuredData";
 import { quarterLabel } from "@/lib/uscisQuarterlyShape";
 import { cn } from "@/lib/utils";
 import { PAGE_TITLE } from "@/lib/pageTitle";
+import { getVisaBulletins } from "@/lib/db/publicData";
+import { latestChooserBulletin } from "@/lib/visaChooser";
 
 /**
  * "Can I get a green card without an employer?" Two employment categories let a person file their own I-140, with
@@ -124,10 +126,12 @@ const ROWS: { label: string; niw: string; eb1a: string }[] = [
 ];
 
 export default async function SelfPetitionPage() {
-  const [snapshot, summary] = await Promise.all([
+  const [snapshot, summary, bulletins] = await Promise.all([
     getI140Snapshot(revalidate),
     // People's reports sit beside USCIS's figures; the page stands without them, so a failed read is recorded.
     getReportedSummary().catch(softFail<ReportedSummary | null>("self-petition/page.summary", null)),
+    // The quiz's lines in the newest bulletin: it shows without them.
+    getVisaBulletins().catch(softFail<Awaited<ReturnType<typeof getVisaBulletins>>>("self-petition/page.bulletins", [])),
   ]);
   const paths = snapshot ? selfPetitionPaths(snapshot.subtypes) : [];
   const niw = paths.find((p) => p.code === "NIW");
@@ -226,7 +230,7 @@ export default async function SelfPetitionPage() {
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
           The same questions as the category chooser, started on no employer.
         </p>{" "}
-        <VisaChooser className="mt-5" sponsor="self" />
+        <VisaChooser className="mt-5" sponsor="self" bulletin={latestChooserBulletin(bulletins)} />
       </section>{" "}
 
       {reports.length ? (
