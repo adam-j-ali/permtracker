@@ -272,6 +272,21 @@ occupation card is its kind and name beside a drawn manila case folder with the 
 (`lib/entityOg.tsx`), and takes no count. All are 1200x630 JPEGs from one kit (`lib/cardKit.tsx`), held by
 `social-share-cards.ssr.test.tsx`.
 
+### Drawn previews and answers (Dec 9 2026)
+
+- **A "what you get" preview is the app drawn from its sample data** (`GreenCardCollage`, `DeadlinesCollage` in
+  `src/components/greenCard/GreenCardCollage.tsx`; the sign-up tiles' `MiniRoad` and `MiniBoard`): layered paper cards
+  on squared paper, colours by value (so a dark panel or dark mode can't flip them), colour only by meaning. Never a
+  screenshot, never a dark card on a dark panel. The road reads the sample's own road (`caseRoadView`), never a copied
+  list of steps.
+- **A tool's result is an answer**: the verdict large with the action's check, each option a card with fact chips
+  (green what it spares, yellow what it needs), the reader's own live figure (their bulletin line), buttons, the rule
+  small (the green card quiz, `VisaChooser`).
+- **A hub leads with its answer and its figures** (`/after-perm`: the receipt check beside the title, the road band's
+  live stops via `loadBandCards`, each step's form pictured, pages as cards, a fork as two sides).
+- Cards in a grid take their own height when one holds far less (`items-start`); a lone last field or filter spans its
+  row (the timeline form, `FilterableStatTable`'s wrapping row).
+
 ## The gates
 
 | Test | Holds |

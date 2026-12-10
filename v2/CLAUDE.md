@@ -70,6 +70,8 @@ One line each. The reasons, and the incident behind each, are in the notes file 
 
 **Shipping**
 - `pnpm check` before every push. After the push, read the Oracle run's Build step (`gh run list --workflow oracle-deploy.yml`): only a build prerenders pages, and a held push still builds ([ops](docs/notes/ops.md)).
+- Before the first gate of a change to anything shared: `vitest run --bail=0`, one page using it loaded on the dev server (a server-only import passes every check), and the deploy's glued and first-screen checks on the changed pages (`audit_glued_text.glued_pairs`, `node scripts/audit_first_screen.mjs <base> <paths>`) ([testing](docs/notes/testing.md)).
+- In the day, cancel the push's held Oracle run once a `when=now` run is queued for the same commit ([ops](docs/notes/ops.md)).
 - Deploy Convex before the site whenever a page starts reading a new Convex function; when Convex needs the new site first, deploy it after the night run.
 - Run the suite under nvm's Node 24.22.1, the Mac's default (`PATH="$HOME/.nvm/versions/node/v24.22.1/bin:$PATH"` in a script): jsdom 30 needs it, and the server and CI run Node 24 too (the server 24.22.3).
 - Check a rendered change on the dev server against production data, never by bulk-capturing production (795 page loads set off Under Attack Mode, Oct 11). The tunnel, both databases: `ssh -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -fN -L 127.0.0.1:18081:127.0.0.1:8080 -L 127.0.0.1:18082:127.0.0.1:8082 permtracker`, then `DATABASE_URL=http://127.0.0.1:18081 DATABASE_LCA_URL=http://127.0.0.1:18082` and the server's read-only token as `DATABASE_AUTH_TOKEN`, read into a variable and never printed ([testing](docs/notes/testing.md)).
@@ -80,6 +82,8 @@ One line each. The reasons, and the incident behind each, are in the notes file 
 
 **Data**
 - A failed read is never "no record": throw so the page keeps its last good render, or name what couldn't be read (`softFail` in `src/lib/softRead.ts` for reads a page can live without) ([ops](docs/notes/ops.md)).
+- A read a page can live without (chip counts) gets its own short deadline (`rows(sql, args, { deadlineMs })`) and answers uncounted past it ([ops](docs/notes/ops.md)).
+- A case field whose Privacy Policy line names only the person's own use stays out of the assistant (`withoutPersonalOnlyDetails`), the client view (`clientCaseLinks.test.ts`) and the public figures (`caseFigures.ts`) ([app](docs/notes/app.md)).
 - DOL's figures (its average, its months, the wage-request wait) are never typed into prose: `<DolNow />` and `src/lib/dolNow.ts`. Any figure typed into copy carries its date, or the staleness audit fails it.
 - Each FLAG program has two sources and needs both: DOL's live service (pending cases, no wage) and the quarterly file (decided only, with the wage) ([data](docs/notes/data.md)).
 - Discover a government file's address from the agency's own page, never build it. Respect robots.txt (`lib_gov_data.fetch` checks it) and never defeat a challenge: pages that refuse scripts are read in the owner's Chrome by the session timers.
@@ -112,6 +116,7 @@ One line each. The reasons, and the incident behind each, are in the notes file 
 
 **Email and alerts**
 - Every send goes through `sendOrQueue` (Resend returns `{error}`, it never throws). A new sending path claims its line in the ledger in `convex/caseAlerts.ts`; limits live once in `convex/lib/alertBudgets.ts` ([email](docs/notes/email.md)).
+- Every rating box counts on one tap (the alert link, `POST /review/tap`, `tapFromApp`), and a review written after replaces that entry (`supersedeRatings`) ([email](docs/notes/email.md)).
 - Charge a budget before the side effect it guards: a refusal leaves no trace of a success.
 - Mail to the owner's inboxes goes through the Cloudflare mail Worker; sign-in codes stay on Resend.
 - Every email has its way out (one-click and `/prefs` for subscriber mail, Settings for account mail). Times in emails are Eastern; `email-voice.test.ts` holds the words.
