@@ -20,6 +20,28 @@ function movedOf(raw: string): { from: string; to: string; day: string } | null 
   return from && to && day ? { from, to, day } : null;
 }
 
+/** A text column a row may not have at all (a receipt's table has no employer): null either way. */
+const textOrNull = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
+
+/**
+ * A USCIS receipt's own fields (Dec 9 2026, the receipts' table): the month USCIS received it (kept as the month's first
+ * day in filed_on), the day its status last moved, how long it has held its status (since the sample first saw it,
+ * "or earlier" when the sample saw no move into it), the day the sample last checked it, and its block. USCIS
+ * publishes no employer, job, worksite, law firm or wage for a receipt, so those stay empty.
+ */
+function receiptOf(r: SearchRow): Partial<SearchCase> {
+  const filed = textOrNull(r.filed_on);
+  const moved = textOrNull(r.moved_on);
+  const since = textOrNull(r.since_on);
+  return {
+    received: filed ? filed.slice(0, 7) : null,
+    movedOn: moved,
+    checkedOn: textOrNull(r.checked_on),
+    block: textOrNull(r.block),
+    ...(since ? { since, sinceOrEarlier: !moved } : {}),
+  };
+}
+
 export function caseOf(r: SearchRow): SearchCase {
   return {
     program: r.program,
@@ -29,19 +51,20 @@ export function caseOf(r: SearchRow): SearchCase {
     filedOn: r.filed_on,
     decidedOn: r.decided_on,
     decidedSeen: Number(r.decided_seen) === 1,
-    employer: r.employer,
-    employerSlug: r.employer_slug,
-    jobTitle: r.job_title,
-    state: r.state,
+    employer: textOrNull(r.employer),
+    employerSlug: textOrNull(r.employer_slug),
+    jobTitle: textOrNull(r.job_title),
+    state: textOrNull(r.state),
     wageYearly: numberOrNull(r.wage_yearly),
-    firm: r.firm,
-    firmSlug: r.firm_slug,
-    form: r.form,
+    firm: textOrNull(r.firm),
+    firmSlug: textOrNull(r.firm_slug),
+    form: textOrNull(r.form),
     sources: r.sources ? r.sources.split(",") : [],
     soc: r.soc_group || null,
     visa: r.visa_class || null,
     wage: numberOrNull(r.wage),
     wageUnit: r.wage_unit || null,
     ...(typeof r.moved === "string" ? { moved: movedOf(r.moved) } : {}),
+    ...(r.program === "uscis" ? receiptOf(r) : {}),
   };
 }

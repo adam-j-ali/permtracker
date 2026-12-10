@@ -93,6 +93,21 @@ describe("MasterSearch", () => {
     expect(asked("series").at(-1)).toContain("grain=month&lens=filed");
   });
 
+  // Dec 9 2026: a search that lists the receipts our sample checked is kept out of search engines, as the Privacy
+  // Policy says of each page that lists one.
+  it("says noindex while the search reads the receipts, and nothing of the kind for DOL's cases alone", () => {
+    const robots = () => document.querySelector('meta[name="robots"]')?.getAttribute("content") ?? null;
+    for (const address of ["?programs=uscis", "?form=I-485", "?numbers=G-100-26120-000010,IOE0000000002"]) {
+      setAddress(address);
+      render(<MasterSearch />);
+      expect(robots(), address).toBe("noindex, follow");
+      cleanup();
+    }
+    setAddress("?programs=perm&sort=state-asc");
+    render(<MasterSearch />);
+    expect(robots()).toBeNull();
+  });
+
   // Owner, Dec 2 2026: many case numbers at once, as one list to sort and filter.
   it("takes a pasted list of case numbers as one list, keeps the other filters, and empties the box", () => {
     setAddress("?programs=perm");
@@ -105,9 +120,8 @@ describe("MasterSearch", () => {
     expect(params.get("programs")).toBe("perm");
     expect(params.has("q")).toBe(false);
     expect(box).toHaveValue("");
-    // The search names the receipt it leaves out, and shows the list as one chip.
-    expect(screen.getByText(/IOE0000000002 is a USCIS receipt/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Remove 2 case numbers\b/ })).toBeInTheDocument();
+    // The receipt stays in the list (Dec 9 2026: the search lists the receipts our sample checked), one chip for all.
+    expect(screen.getByRole("button", { name: /^Remove 2 case numbers and 1 receipt\b/ })).toBeInTheDocument();
   });
 
   it("steps back through searches with the browser's Back", () => {

@@ -106,9 +106,9 @@ describe("each of a receipt's filters alone", () => {
   });
 
   it("by its number, alone or in a list with DOL's case numbers", async () => {
-    const got = await searchCases(q({ numbers: ["IOE0000000002", "G-100-26045-000001", "IOE0000000999"] }), read);
+    const got = await searchCases(q({ numbers: ["IOE0000000002", "G-100-26045-000001", "IOE0000000099"] }), read);
     expect(sorted(got.rows.map((r) => r.case_number))).toEqual(["G-100-26045-000001", "IOE0000000002"]);
-    expect(got.refused).toEqual(["IOE0000000999 isn't among the cases this search holds, so it isn't listed"]);
+    expect(got.refused).toEqual(["IOE0000000099 isn't among the cases this search holds, so it isn't listed"]);
   });
 });
 

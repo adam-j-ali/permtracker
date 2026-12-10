@@ -7,6 +7,7 @@
  * the index keeps each as printed, so the list shows a word once and a pick matches both spellings.
  */
 import doc from "../../../scripts/data/status_groups.json";
+import { USCIS_STATUS_GROUPS } from "@/lib/uscis/statusGroups";
 
 import type { Program } from "./query";
 
@@ -31,7 +32,11 @@ export function statusSpellings(word: string): string[] {
   return [...new Set([word, closed, spaced])];
 }
 
-/** The status words of `programs` (all of them when none is picked), each once, the spaced spelling kept. */
+/**
+ * The status words of `programs` (DOL's programs when none is picked), each once, the spaced spelling kept. USCIS's
+ * receipts (Dec 9 2026) list USCIS's own titles (src/lib/uscis/statusGroups.ts), in capitals as a pick is held; the
+ * receipts' table compares them without case.
+ */
 export function statusWordsFor(programs: readonly Program[]): string[] {
   const names = programs.length
     ? [...new Set(programs.flatMap((p) => VOCABULARY[p] ?? []))]
@@ -45,5 +50,8 @@ export function statusWordsFor(programs: readonly Program[]): string[] {
       if (!kept || (word.includes(" - ") && !kept.includes(" - "))) byKey.set(key, word);
     }
   }
-  return [...byKey.values()].sort();
+  if (programs.includes("uscis")) {
+    for (const g of USCIS_STATUS_GROUPS) for (const t of g.titles) byKey.set(`uscis:${t.toUpperCase()}`, t.toUpperCase());
+  }
+  return [...new Set(byKey.values())].sort();
 }

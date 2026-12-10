@@ -43,10 +43,10 @@ import {
 } from "@/lib/search/address";
 import { presetQuery, scopeMissing, withScope, type SearchPreset } from "@/lib/search/presets";
 import { MERGED_PAGE_MAX } from "@/lib/search/engine";
-import { tablesFor } from "@/lib/search/plan";
+import { sortsFor, tablesFor } from "@/lib/search/plan";
 import { EMPTY_COURT, type NameDim } from "@/lib/search/courts";
 import { pageRecords, recordSet } from "@/lib/search/records";
-import { dolAsked, PAGE_MAX, SORTS, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
+import { dolAsked, PAGE_MAX, type SearchQuery, type Sort, type StatusGroup } from "@/lib/search/query";
 import type { Period } from "@/lib/search/periods";
 import { dayFromNumber, dayNumber, easternDay } from "@/lib/time";
 
@@ -256,7 +256,11 @@ export function MasterSearch({
     ]),
   ];
   const searched = chipsOf(query, {}).length > 0;
-  const merged = tablesFor(query).length > 1;
+  const tables = tablesFor(query);
+  const merged = tables.length > 1;
+  // A search listing the USCIS receipts our sample checked is kept out of search engines (the Privacy Policy's "Our
+  // sample of USCIS cases"), here as on the server's answer (next.config.ts and /api/search).
+  const readsReceipts = tables.includes("uscis_search");
   const pageCount = Math.max(1, Math.min(Math.ceil((answer?.total ?? 0) / per), merged ? MERGED_PAGE_MAX : PAGE_MAX));
   const words = query.text && !target ? query.text : "";
   const suggest = useNameSuggestions("all", words, live && list.data?.total === 0 && words.length >= 2);
@@ -334,6 +338,7 @@ export function MasterSearch({
 
   return (
     <div ref={top} className="scroll-mt-24">
+      {readsReceipts ? <meta name="robots" content="noindex, follow" /> : null}
       {box}{" "}
       {between ? null : sheet}{" "}
       {afterBox}{" "}
@@ -465,7 +470,7 @@ export function MasterSearch({
                     onChange={(e) => show({ ...query, sort: e.target.value as Sort, page: 1 })}
                     className="mt-1 block h-11 min-w-0 border-2 border-input bg-card px-2 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {SORTS.map((s) => (
+                    {sortsFor(query).map((s) => (
                       <option key={s} value={s}>
                         {SORT_LABEL[s]}
                       </option>

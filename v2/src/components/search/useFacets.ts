@@ -41,6 +41,9 @@ export function useFacets(
   const visa = usePublicQuery<FacetsAnswer>(url("visa_class", needed.includes("visa_class")));
   const changedFrom = usePublicQuery<FacetsAnswer>(url("changed_from", needed.includes("changed_from")));
   const changedTo = usePublicQuery<FacetsAnswer>(url("changed_to", needed.includes("changed_to")));
+  // A receipt's form and service center (Dec 9 2026), once the receipt filters are opened.
+  const form = usePublicQuery<FacetsAnswer>(url("form", needed.includes("form")));
+  const center = usePublicQuery<FacetsAnswer>(url("center", needed.includes("center")));
 
   const facets: FacetCounts = {
     program: seeded ? seeded.program : chipValues(program.data, program.previous),
@@ -50,6 +53,8 @@ export function useFacets(
     ...(needed.includes("visa_class") ? { visa_class: visa.data?.values || undefined } : {}),
     ...(needed.includes("changed_from") ? { changed_from: changedFrom.data?.values || undefined } : {}),
     ...(needed.includes("changed_to") ? { changed_to: changedTo.data?.values || undefined } : {}),
+    ...(needed.includes("form") ? { form: form.data?.values || undefined } : {}),
+    ...(needed.includes("center") ? { center: center.data?.values || undefined } : {}),
   };
   const programs = seeded ? seeded.program : program.data?.values || undefined;
   const total = programs

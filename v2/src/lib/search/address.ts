@@ -406,13 +406,22 @@ export function caseNumbersWords(n: number): string {
   return `${n} ${n === 1 ? "case number" : "case numbers"}`;
 }
 
+/** A list's chip in words, its USCIS receipts counted apart: "2 case numbers and 1 receipt", "3 receipts". */
+export function listWords(numbers: readonly string[]): string {
+  const receipts = numbers.filter((n) => /^[A-Z]{3}\d{10}$/.test(n)).length;
+  const cases = numbers.length - receipts;
+  if (receipts === 0) return caseNumbersWords(cases);
+  const r = `${receipts} ${receipts === 1 ? "receipt" : "receipts"}`;
+  return cases === 0 ? r : `${caseNumbersWords(cases)} and ${r}`;
+}
+
 /** Each filter the search holds, as a chip in words, with the search left once it's removed. */
 export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
   const chips: Chip[] = [];
   const add = (id: string, label: string, over: Partial<SearchQuery>) => chips.push({ id, label, without: { ...q, ...over, page: 1 } });
   if (q.text) add("text", `Words: ${q.text}`, { text: null });
   // A list of case numbers is one chip, taken off whole: its numbers are the search's rows.
-  if (q.numbers !== null) add("numbers", caseNumbersWords(q.numbers.length), { numbers: null });
+  if (q.numbers !== null) add("numbers", listWords(q.numbers), { numbers: null });
   for (const p of q.programs) add(`program:${p}`, PROGRAM_LABEL[p], { programs: q.programs.filter((x) => x !== p) });
   for (const g of q.groups) add(`group:${g}`, groupLabel(g, q.programs), { groups: q.groups.filter((x) => x !== g) });
   const drop = <K extends keyof SearchQuery>(key: K, v: string) =>

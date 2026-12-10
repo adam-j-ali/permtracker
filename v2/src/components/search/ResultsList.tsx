@@ -15,7 +15,7 @@ import { formatDollars, formatInt } from "@/lib/format";
 import { PROGRAM_ONE, SOURCE_LABEL } from "@/lib/search/address";
 import type { Program, Sort, Source } from "@/lib/search/query";
 import { daysBetween } from "@/lib/time";
-import { shortDate } from "@convex/lib/months";
+import { MONTH_ABBR, shortDate } from "@convex/lib/months";
 import { cn } from "@/lib/utils";
 import { statusShown } from "@/lib/search/words";
 import { prettyStatus } from "@/lib/statusTone";
@@ -25,8 +25,11 @@ import { formatWage } from "@/lib/wageFormat";
 import { YearlyPayNote } from "@/components/data/YearlyPayNote";
 
 /**
- * A page of cases: on a wide screen a table whose date, wage, days and employer columns sort both ways; on a phone a
- * short card per case (number and status, then who, then when), with the sort above it in the page's sort control.
+ * A page of cases: on a wide screen a table where every field a row shows sorts both ways (Dec 9 2026: the case
+ * number, its status, the employer, the job, the occupation, the worksite, the law firm, the visa, the dates, the days
+ * and the wage, and a receipt's form and the day it last moved), each sort read through its own index by the search;
+ * on a phone a short card per case (number and status, then who, then when), with the sort above it in the page's sort
+ * control.
  *
  * Every case says which sources hold it (DOL's file, its live record, a job posting, a reader's report), its number
  * opens its own page (which shows each source side by side), and a decision day our check saw before DOL published
@@ -35,17 +38,44 @@ import { YearlyPayNote } from "@/components/data/YearlyPayNote";
  * What the old lists of each program showed stays (Dec 9 2026): a seasonal case's form, how long it has held its
  * status, its occupation, worksite, law firm (linked to its page) and visa class, and a wage as filed when it isn't a
  * yearly one. On a phone the card keeps the law firm, the list's only way to the firm's page, as the old rows did.
+ *
+ * A USCIS receipt our sample checked (Dec 9 2026) shows its form, its block, the month USCIS received it, the day its
+ * status last moved and the day the sample last checked it. USCIS publishes no employer for a receipt, and the row
+ * says so rather than leave a gap. A page of receipts alone has its own columns.
  */
 
-type Column = "filed" | "decided" | "days" | "wage" | "employer";
+type Column =
+  | "case"
+  | "status"
+  | "employer"
+  | "job"
+  | "occupation"
+  | "state"
+  | "firm"
+  | "visa"
+  | "filed"
+  | "decided"
+  | "days"
+  | "wage"
+  | "form"
+  | "moved";
 
-/** Each sortable column's two orders, the one a first press gives first. */
+/** Each sortable field's two orders, the one a first press gives first. */
 const COLUMN_SORTS: Record<Column, [Sort, Sort]> = {
+  case: ["case-asc", "case-desc"],
+  status: ["status-asc", "status-desc"],
+  employer: ["employer-asc", "employer-desc"],
+  job: ["job-asc", "job-desc"],
+  occupation: ["occupation-asc", "occupation-desc"],
+  state: ["state-asc", "state-desc"],
+  firm: ["firm-asc", "firm-desc"],
+  visa: ["visa-asc", "visa-desc"],
   filed: ["filed-desc", "filed-asc"],
   decided: ["decided-desc", "decided-asc"],
   days: ["days-asc", "days-desc"],
   wage: ["wage-desc", "wage-asc"],
-  employer: ["employer-asc", "employer-desc"],
+  form: ["form-asc", "form-desc"],
+  moved: ["moved-desc", "moved-asc"],
 };
 
 function dirOf(column: Column, sort: Sort): "asc" | "desc" | null {
@@ -59,8 +89,15 @@ export function nextSort(column: Column, sort: Sort): Sort {
   return sort === first ? second : first;
 }
 
+/** A receipt's own page: the lookup, which shows what our sample saw for it. */
+const receiptHref = (receipt: string) => `/uscis-case-status?receipt=${encodeURIComponent(receipt)}`;
+/** "2026-04" in words: "Apr 2026". */
+const monthWords = (month: string) => `${MONTH_ABBR[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
+const isReceipt = (c: SearchCase) => c.program === "uscis";
+
 const day = (d: string | null) => (d ? shortDate(d) : null);
-const daysTaken = (c: SearchCase) => (c.filedOn && c.decidedOn ? daysBetween(c.filedOn, c.decidedOn) : null);
+// A receipt's filing day is only its month's first, so it has no count of days to a decision.
+const daysTaken = (c: SearchCase) => (!isReceipt(c) && c.filedOn && c.decidedOn ? daysBetween(c.filedOn, c.decidedOn) : null);
 /** The case's program, or for a seasonal case its form ("H-2A job order"), which names the program too. */
 const programOf = (c: SearchCase) =>
   (["h2a", "h2b", "cw1"].includes(c.program) ? seasonalForm(c.caseNumber)?.label : null) || PROGRAM_ONE[c.program as Program] || c.program.toUpperCase();
@@ -90,6 +127,14 @@ function Firm({ c }: { c: SearchCase }) {
 
 /** What DOL's file says of the job: its occupation, worksite, law firm and visa class, each with the filter's name. */
 function Details({ c, socNames }: { c: SearchCase; socNames: Record<string, string> }) {
+  if (isReceipt(c)) {
+    return (
+      <>
+        {c.form ? <span className="block text-sm">{keepWhole(`Form: ${c.form}`)}</span> : null}{" "}
+        <ReceiptNotes c={c} />
+      </>
+    );
+  }
   const occupation = c.soc ? socNames[c.soc] || c.soc : null;
   const place = c.state ? US_STATE_NAMES[c.state] || c.state : null;
   return (
@@ -144,13 +189,44 @@ function Sources({ list }: { list: string[] }) {
 function CaseNumber({ c }: { c: SearchCase }) {
   if (c.program === "report") return <span className="font-mono text-base">Reported timeline</span>;
   return (
-    <IntentLink href={caseHref(c.caseNumber)} className="link inline-flex min-h-11 items-center whitespace-nowrap font-mono text-sm sm:text-[0.9375rem]">
+    <IntentLink
+      href={isReceipt(c) ? receiptHref(c.caseNumber) : caseHref(c.caseNumber)}
+      className="link inline-flex min-h-11 items-center whitespace-nowrap font-mono text-sm sm:text-[0.9375rem]"
+    >
       {c.caseNumber}
     </IntentLink>
   );
 }
 
+/** A receipt's block, linked to its page, and the day the sample last checked it. */
+function ReceiptNotes({ c }: { c: SearchCase }) {
+  return (
+    <>
+      {c.block ? (
+        <span className="block text-sm text-soft">
+          Block{" "}
+          <IntentLink href={`/uscis-receipt-blocks/${encodeURIComponent(c.block)}`} className="link max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">
+            {c.block}
+          </IntentLink>
+        </span>
+      ) : null}{" "}
+      {c.checkedOn ? <span className="block text-sm text-soft">{`Checked ${day(c.checkedOn)}`}</span> : null}
+    </>
+  );
+}
+
+/** When a receipt last moved, as our sample saw it. */
+function ReceiptMoved({ c }: { c: SearchCase }) {
+  return c.movedOn ? <>{day(c.movedOn)}</> : <span className="text-soft">No move seen</span>;
+}
+
+/** When USCIS received it: the month alone, all the sample knows. */
+function Received({ c }: { c: SearchCase }) {
+  return c.received ? <>{`Received ${monthWords(c.received)}`}</> : <span className="text-soft">Month not known</span>;
+}
+
 function Employer({ c }: { c: SearchCase }) {
+  if (isReceipt(c)) return <span className="text-sm text-soft">USCIS publishes no employer for a receipt</span>;
   const name = c.employer ?? (c.program === "report" ? "Employer not shared" : "Employer not given");
   return (
     <>
@@ -204,25 +280,43 @@ export function ResultsList({
   /** A server-drawn page is the wide screen's 25: a phone shows this many until its own page arrives. */
   phoneMax?: number;
 }) {
-  const head = (column: Column, label: string, numeric = false) => {
+  /** One field's sort button: a press sorts by it, a second press the other way. Its state is said, not only drawn. */
+  const button = (column: Column, label: string, numeric = false) => {
     const dir = dirOf(column, sort);
     return (
+      <button
+        key={column}
+        type="button"
+        onClick={() => onSort(nextSort(column, sort))}
+        className={cn(
+          "inline-flex min-h-11 items-center gap-1 font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          numeric && "flex-row-reverse",
+        )}
+      >
+        <span>{label}</span>{" "}
+        {dir ? <span className="sr-only">{dir === "asc" ? "(sorted up)" : "(sorted down)"}</span> : null}{" "}
+        <SortMark dir={dir} />
+      </button>
+    );
+  };
+  /** A column's header: one sort button per field it shows (Dec 9 2026: every field sorts). */
+  const head = (fields: readonly [Column, string][], numeric = false) => {
+    const dir = fields.map(([column]) => dirOf(column, sort)).find((d) => d !== null) ?? null;
+    return (
       <th scope="col" aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined} className={cn(TH, numeric && "text-right")}>
-        <button
-          type="button"
-          onClick={() => onSort(nextSort(column, sort))}
-          className={cn(
-            "inline-flex min-h-11 items-center gap-1 font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            numeric && "flex-row-reverse",
-          )}
-        >
-          <span>{label}</span>{" "}
-          <SortMark dir={dir} />
-        </button>
+        <span className={cn("flex flex-wrap items-center gap-x-3", numeric && "justify-end")}>
+          {fields.map(([column, label]) => (
+            <Fragment key={column}>
+              {button(column, label, numeric)}{" "}
+            </Fragment>
+          ))}
+        </span>
       </th>
     );
   };
   const seen = rows.some((r) => r.decidedSeen);
+  // A page of receipts alone has a receipt's columns; a page with any DOL case keeps DOL's, a receipt filling them.
+  const receiptsOnly = rows.length > 0 && rows.every(isReceipt);
 
   // A first search, with nothing to show yet: the list's own outline (a card each on a phone, the table's rows on a
   // wide screen) rather than an empty space: a first search never shows a blank wait.
@@ -241,21 +335,39 @@ export function ResultsList({
                 <CaseNumber c={c} />{" "}
                 {c.status ? <CaseStatusChip status={statusShown(c.program, c.status)} /> : null}
               </div>{" "}
-              <p className="text-base">
-                <Employer c={c} />
-              </p>{" "}
-              <p className="mt-1 text-sm text-soft">
-                {keepWhole([
-                  programOf(c),
-                  c.filedOn ? `filed ${day(c.filedOn)}` : null,
-                  c.decidedOn ? `decided ${day(c.decidedOn)}${c.decidedSeen ? " (seen)" : ""}` : null,
-                  days !== null ? `${formatInt(days)} days` : null,
-                  c.wageYearly !== null ? `${formatDollars(c.wageYearly)} a year` : null,
-                ]
-                  .filter(Boolean)
-                  .join(", "))}
-              </p>{" "}
+              {isReceipt(c) ? (
+                <p className="mt-1 text-sm text-soft">
+                  {keepWhole(
+                    [
+                      [programOf(c), c.form].filter(Boolean).join(", "),
+                      c.received ? `received ${monthWords(c.received)}` : null,
+                      c.movedOn ? `status last moved ${day(c.movedOn)}` : null,
+                      c.decidedOn ? `decided ${day(c.decidedOn)}${c.decidedSeen ? " (seen)" : ""}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", "),
+                  )}
+                </p>
+              ) : (
+                <>
+                  <p className="text-base">
+                    <Employer c={c} />
+                  </p>{" "}
+                  <p className="mt-1 text-sm text-soft">
+                    {keepWhole([
+                      programOf(c),
+                      c.filedOn ? `filed ${day(c.filedOn)}` : null,
+                      c.decidedOn ? `decided ${day(c.decidedOn)}${c.decidedSeen ? " (seen)" : ""}` : null,
+                      days !== null ? `${formatInt(days)} days` : null,
+                      c.wageYearly !== null ? `${formatDollars(c.wageYearly)} a year` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", "))}
+                  </p>
+                </>
+              )}{" "}
               <Since c={c} />{" "}
+              {isReceipt(c) ? <ReceiptNotes c={c} /> : null}{" "}
               <Firm c={c} />{" "}
               <AsFiled c={c} />{" "}
               <Moved c={c} />{" "}
@@ -264,23 +376,72 @@ export function ResultsList({
           );
         })}
       </ul>{" "}
-      {/* A wide screen: one row each, the case with its status and sources in the first column, the rest sortable. The
-          days a decision took sit under its date, and sort from the page's sort control. */}
+      {/* A wide screen: one row each, the case with its status and sources in the first column. Every field a header
+          names sorts, each by its own button (the days a decision took sit under its date and sort beside it). */}
       <ScrollBox label="Matching cases" className="hidden sm:block">
+        {receiptsOnly ? (
+          <table className="w-full border-collapse">
+            <caption className="sr-only">Matching USCIS receipts, one per row</caption>
+            <thead className="border-b-2 border-foreground">
+              <tr>
+                {head([
+                  ["case", "Receipt"],
+                  ["status", "Status"],
+                ])}
+                {head([["form", "Form"]])}
+                {head([["filed", "Received"]])}
+                {head([["moved", "Status last moved"]])}
+                {head([["decided", "Decided"]])}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((c) => (
+                <tr key={`${c.program}:${c.caseNumber}`} className="border-b border-border">
+                  <td className={TD}>
+                    <CaseNumber c={c} />{" "}
+                    {c.status ? <CaseStatusChip status={c.status} /> : null}{" "}
+                    <Since c={c} />{" "}
+                    <ReceiptNotes c={c} />{" "}
+                  </td>
+                  <td className={cn(TD, "whitespace-nowrap text-sm")}>{c.form ? keepWhole(c.form) : <span className="text-soft">Not given</span>}{" "}</td>
+                  <td className={cn(TD, "whitespace-nowrap text-sm")}>
+                    <Received c={c} />{" "}
+                  </td>
+                  <td className={cn(TD, "whitespace-nowrap text-sm")}>
+                    <ReceiptMoved c={c} />{" "}
+                  </td>
+                  <td className={cn(TD, "whitespace-nowrap text-sm")}>
+                    <Decided c={c} />{" "}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
         <table className="w-full border-collapse">
           <caption className="sr-only">Matching cases, one per row</caption>
           <thead className="border-b-2 border-foreground">
             <tr>
-              <th scope="col" className={TH}>
-                Case and status{" "}
-              </th>
-              {head("employer", "Employer and job")}
-              <th scope="col" className={TH}>
-                Occupation, worksite and firm{" "}
-              </th>
-              {head("filed", "Filed")}
-              {head("decided", "Decided")}
-              {head("wage", "Wage a year", true)}
+              {head([
+                ["case", "Case"],
+                ["status", "Status"],
+              ])}
+              {head([
+                ["employer", "Employer"],
+                ["job", "Job"],
+              ])}
+              {head([
+                ["occupation", "Occupation"],
+                ["state", "Worksite"],
+                ["firm", "Law firm"],
+                ["visa", "Visa"],
+              ])}
+              {head([["filed", "Filed"]])}
+              {head([
+                ["decided", "Decided"],
+                ["days", "Days"],
+              ])}
+              {head([["wage", "Wage a year"]], true)}
             </tr>
           </thead>
           <tbody>
@@ -303,7 +464,9 @@ export function ResultsList({
                     <td className={cn(TD, "min-w-32")}>
                       <Details c={c} socNames={socNames} />{" "}
                     </td>
-                    <td className={cn(TD, "whitespace-nowrap text-sm")}>{day(c.filedOn) ?? "Not given"}{" "}</td>
+                    <td className={cn(TD, "whitespace-nowrap text-sm")}>
+                      {isReceipt(c) ? <Received c={c} /> : (day(c.filedOn) ?? "Not given")}{" "}
+                    </td>
                     <td className={cn(TD, "whitespace-nowrap text-sm")}>
                       <Decided c={c} />{" "}
                     </td>
@@ -316,6 +479,7 @@ export function ResultsList({
             ))}
           </tbody>
         </table>
+        )}
       </ScrollBox>{" "}
       {seen ? (
         <p className="mt-3 text-sm text-soft">

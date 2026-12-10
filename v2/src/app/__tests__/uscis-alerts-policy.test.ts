@@ -103,3 +103,22 @@ describe("the receipt-alerts section of the Privacy Policy", () => {
     expect(policy).not.toContain("If alerts on USCIS receipts are ever offered");
   });
 });
+
+describe("the sample's part of the Privacy Policy (Dec 9 2026)", () => {
+  // The approved wording, word for word: the search lists the receipts the sample checked, as the block pages do.
+  const APPROVED =
+    "We publish totals from this sample and, on each receipt block's page and in our search, the receipt numbers we checked, with the last status we saw for each and the day we saw it. Those pages are kept out of search engines.";
+  /** A page's source as its reader sees the words: entities read, lines joined, JSX spacing gone. */
+  const words = (src: string) => src.replace(/&apos;/g, "'").replace(/\{" "\}/g, " ").replace(/\s+/g, " ");
+
+  it("names the search as a place the checked receipt numbers are listed, in the approved words", () => {
+    const sample = policy.slice(policy.indexOf('id="uscis-sample"'), policy.indexOf('id="uscis-receipt-alerts"'));
+    expect(words(sample)).toContain(APPROVED);
+  });
+
+  it("is quoted the same way by the pages that repeat it", () => {
+    for (const page of ["src/app/(site)/(public)/methodology/page.tsx", "src/app/(site)/(public)/uscis-receipt-blocks/page.tsx"]) {
+      expect(words(read(page)), page).toContain(APPROVED);
+    }
+  });
+});

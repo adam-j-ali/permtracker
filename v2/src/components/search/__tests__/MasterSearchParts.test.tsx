@@ -207,6 +207,47 @@ describe("FilterPanel", () => {
     fireEvent.blur(from);
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ wageMin: 120000, wageMax: null }));
   });
+
+  // Dec 9 2026: the USCIS receipts our sample checked, by any of their own filters.
+  it("offers a receipt's form, service center, block, received months and move days, asking their counts when opened", () => {
+    const onNeed = vi.fn();
+    const onChange = vi.fn();
+    const facets = { form: [{ value: "I-485", n: 1200 }, { value: "I-765", n: 900 }], center: [{ value: "IOE", n: 1500 }, { value: "EAC", n: 600 }] };
+    render(<FilterPanel query={EMPTY_QUERY} onChange={onChange} facets={facets} onNeed={onNeed} idPrefix="t" />);
+    const fold = screen.getByText("USCIS receipt", { selector: "summary span" }).closest("details")!;
+    fold.open = true;
+    fireEvent(fold, new Event("toggle"));
+    expect(onNeed).toHaveBeenCalledWith("form");
+    expect(onNeed).toHaveBeenCalledWith("center");
+    expect(fold.textContent).toContain("USCIS publishes no employer for a receipt");
+    fireEvent.click(within(fold).getByRole("checkbox", { name: /I-485/ }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ forms: ["I-485"], page: 1 }));
+    fireEvent.click(within(fold).getByRole("checkbox", { name: /Vermont Service Center \(EAC\)/ }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ centers: ["EAC"] }));
+    const block = within(fold).getByLabelText("Receipt block");
+    fireEvent.change(block, { target: { value: "ioe 09366, nope" } });
+    fireEvent.blur(block);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ blocks: ["IOE09366"] }));
+    expect(within(fold).getByRole("status")).toHaveTextContent("Not a receipt block: nope");
+    expect(block).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(within(fold).getAllByLabelText(/From/)[0]!, { target: { value: "2026-03" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ receivedFrom: "2026-03" }));
+    fireEvent.change(within(fold).getAllByLabelText(/From/)[1]!, { target: { value: "2026-11-01" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ movedFrom: "2026-11-01" }));
+  });
+
+  it("offers USCIS's own status words once the receipts are picked, and only the sorts the search can make", () => {
+    render(<FilterPanel query={{ ...EMPTY_QUERY, programs: ["uscis"] }} onChange={vi.fn()} facets={{}} onNeed={vi.fn()} idPrefix="t" withSort />);
+    expect(screen.getByLabelText(/Case Was Approved$/, { selector: "input" })).toBeInTheDocument();
+    const sorts = [...(screen.getByLabelText("Sort") as HTMLSelectElement).options].map((o) => o.value);
+    expect(sorts).toEqual(expect.arrayContaining(["form-asc", "moved-desc", "case-asc", "status-asc", "filed-desc"]));
+    expect(sorts).not.toContain("employer-asc");
+    cleanup();
+    render(<FilterPanel query={EMPTY_QUERY} onChange={vi.fn()} facets={{}} onNeed={vi.fn()} idPrefix="t" withSort />);
+    const dol = [...(screen.getByLabelText("Sort") as HTMLSelectElement).options].map((o) => o.value);
+    expect(dol).toEqual(expect.arrayContaining(["state-asc", "job-desc", "firm-asc", "visa-asc", "occupation-asc", "case-desc", "status-asc"]));
+    expect(dol).not.toContain("form-asc");
+  });
 });
 
 const CASE: SearchCase = {
@@ -305,6 +346,90 @@ describe("ResultsList", () => {
     fireEvent.click(screen.getByRole("button", { name: /Wage a year/ }));
     expect(onSort).toHaveBeenLastCalledWith("wage-desc");
     expect(nextSort("days", "days-asc")).toBe("days-desc");
+  });
+
+  // Dec 9 2026: every field a row shows sorts, each with its own button in its column's header.
+  it("sorts by every field it shows, each both ways, and says which one is sorted and which way", () => {
+    const onSort = vi.fn();
+    const { rerender } = render(<ResultsList rows={[CASE]} sort="filed-desc" onSort={onSort} />);
+    const first: [RegExp, string][] = [
+      [/^Case$/, "case-asc"],
+      [/^Status$/, "status-asc"],
+      [/^Employer$/, "employer-asc"],
+      [/^Job$/, "job-asc"],
+      [/^Occupation$/, "occupation-asc"],
+      [/^Worksite$/, "state-asc"],
+      [/^Law firm$/, "firm-asc"],
+      [/^Visa$/, "visa-asc"],
+      [/^Decided$/, "decided-desc"],
+      [/^Days$/, "days-asc"],
+    ];
+    for (const [name, sort] of first) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(onSort, String(name)).toHaveBeenLastCalledWith(sort);
+    }
+    rerender(<ResultsList rows={[CASE]} sort="state-asc" onSort={onSort} />);
+    expect(screen.getByRole("columnheader", { name: /Worksite/ })).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("columnheader", { name: /Filed/ })).not.toHaveAttribute("aria-sort");
+    const worksite = screen.getByRole("button", { name: /^Worksite \(sorted up\)$/ });
+    fireEvent.click(worksite);
+    expect(onSort).toHaveBeenLastCalledWith("state-desc");
+    // Each button is a whole tap target.
+    for (const b of screen.getAllByRole("button")) expect(b.className, b.textContent ?? "").toMatch(/min-h-11/);
+  });
+
+  const RECEIPT: SearchCase = {
+    program: "uscis",
+    caseNumber: "IOE0000000002",
+    status: "Case Was Approved",
+    statusGroup: "approved",
+    filedOn: "2026-03-01",
+    decidedOn: "2026-11-20",
+    decidedSeen: true,
+    employer: null,
+    employerSlug: null,
+    jobTitle: null,
+    state: null,
+    wageYearly: null,
+    firm: null,
+    firmSlug: null,
+    form: "I-485",
+    sources: ["sample"],
+    received: "2026-03",
+    movedOn: "2026-11-20",
+    checkedOn: "2026-11-30",
+    block: "IOE00000",
+    since: "2026-11-20",
+    sinceOrEarlier: false,
+  };
+
+  it("lists receipts alone in a receipt's own columns, each sorting, the number opening its lookup", () => {
+    const onSort = vi.fn();
+    const quiet: SearchCase = { ...RECEIPT, caseNumber: "IOE0000000001", status: "Case Was Received", statusGroup: "waiting", decidedOn: null, movedOn: null, since: "2026-04-10", sinceOrEarlier: true, received: "2026-04" };
+    render(<ResultsList rows={[RECEIPT, quiet]} sort="moved-desc" onSort={onSort} />);
+    const table = screen.getByRole("table");
+    expect(within(table).getByRole("link", { name: "IOE0000000002" })).toHaveAttribute("href", "/uscis-case-status?receipt=IOE0000000002");
+    expect(within(table).getAllByRole("link", { name: "IOE00000" })[0]).toHaveAttribute("href", "/uscis-receipt-blocks/IOE00000");
+    expect(within(table).getByText("Received Mar 2026")).toBeInTheDocument();
+    expect(within(table).getByText("No move seen")).toBeInTheDocument();
+    expect(within(table).getByText("In this status since Apr 10, 2026 or earlier")).toBeInTheDocument();
+    expect(within(table).getAllByText("Checked Nov 30, 2026")).toHaveLength(2);
+    // A receipt's filing day is its month's first: no count of days to a decision.
+    expect(within(table).queryByText(/\d+ days/)).toBeNull();
+    expect(within(table).queryByRole("button", { name: /Employer/ })).toBeNull();
+    expect(screen.getByRole("columnheader", { name: /Status last moved/ })).toHaveAttribute("aria-sort", "descending");
+    for (const [name, sort] of [[/^Receipt$/, "case-asc"], [/^Form$/, "form-asc"], [/^Received$/, "filed-desc"]] as const) {
+      fireEvent.click(within(table).getByRole("button", { name }));
+      expect(onSort).toHaveBeenLastCalledWith(sort);
+    }
+  });
+
+  it("shows a receipt among DOL's cases in DOL's columns, saying it has no employer, never leaving a gap", () => {
+    render(<ResultsList rows={[CASE, RECEIPT]} sort="filed-desc" onSort={vi.fn()} />);
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("USCIS publishes no employer for a receipt")).toBeInTheDocument();
+    expect(within(table).getByText("Received Mar 2026")).toBeInTheDocument();
+    expect(within(table).getByRole("button", { name: /^Employer$/ })).toBeInTheDocument();
   });
 });
 

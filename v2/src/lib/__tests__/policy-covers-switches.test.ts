@@ -59,7 +59,14 @@ const SWITCHES: { name: string; on: boolean; heading: string; says: RegExp }[] =
     name: "block pages list their numbers (uscis-receipt-blocks/[block]/numbers)",
     on: true,
     heading: "Our sample of USCIS cases",
-    says: /on each receipt\s+block&apos;s page, the receipt numbers we checked[\s\S]{0,120}Those pages are kept out of search engines/,
+    says: /on each receipt\s+block&apos;s page and in our search, the receipt numbers we checked[\s\S]{0,120}Those pages are kept out of search engines/,
+  },
+  {
+    // Dec 9 2026: the search lists the receipts the sample checked (src/lib/search/plan.ts, the receipts' table).
+    name: "the search lists the sample's receipts (/case-search?programs=uscis)",
+    on: true,
+    heading: "Our sample of USCIS cases",
+    says: /and in our search, the receipt numbers we checked, with the last status we saw for each\s+and the day we saw it\. Those pages are kept out of search engines\./,
   },
   {
     name: "USCIS_PUSH_ON (browser notifications for receipts and blocks)",
@@ -339,6 +346,15 @@ describe("the pages the policy keeps out of search engines", () => {
   it("a block's list of numbers is noindex", () => {
     const page = readFileSync(join(process.cwd(), "src/app/(site)/(public)/uscis-receipt-blocks/[block]/numbers/page.tsx"), "utf8");
     expect(page).toMatch(/robots: \{ index: false, follow: true \}/);
+  });
+
+  // The headers and the page's own tag are checked whole in src/app/__tests__/receipt-search-noindex.test.ts and
+  // MasterSearch.test.tsx; here, that each is still there.
+  it("a search that lists receipts is noindex, by its address, its page and its answers", () => {
+    const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
+    expect(read("next.config.ts")).toMatch(/\.\.\.RECEIPT_SEARCH_KEYS\.map\(\(has\) => \(\{\s+source: "\/case-search"/);
+    expect(read("src/components/search/MasterSearch.tsx")).toContain('{readsReceipts ? <meta name="robots" content="noindex, follow" /> : null}');
+    expect(read("src/app/api/search/route.ts")).toContain('tablesFor(query).includes("uscis_search") ? { "X-Robots-Tag": "noindex" } : {}');
   });
 });
 

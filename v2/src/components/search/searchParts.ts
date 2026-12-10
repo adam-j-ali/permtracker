@@ -75,6 +75,15 @@ export interface SearchCase {
    */
   since?: string | null;
   sinceOrEarlier?: boolean;
+  /**
+   * A USCIS receipt's own (Dec 9 2026): the month USCIS received it ("2026-04"), the day its status last moved as our
+   * sample saw it, the day the sample last checked it, and its receipt block. A receipt's `since` is the day the sample
+   * first saw the status it holds.
+   */
+  received?: string | null;
+  movedOn?: string | null;
+  checkedOn?: string | null;
+  block?: string | null;
 }
 
 export interface ListAnswer {

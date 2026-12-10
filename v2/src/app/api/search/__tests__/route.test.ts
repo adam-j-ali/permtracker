@@ -197,4 +197,43 @@ describe("GET /api/search", () => {
     const r = await GET(get("programs=perm"));
     expect(r.status).toBe(503);
   });
+
+  // Dec 9 2026: the receipts our sample checked are in the search, and the Privacy Policy keeps those pages out of
+  // search engines.
+  it("lists a receipt with its form, its received month, the day it last moved, its last check and its block, and no employer", async () => {
+    const r = await GET(get("programs=uscis&form=I-485&sort=moved-desc"));
+    expect(r.status).toBe(200);
+    const body = await json(r);
+    expect(body.rows.map((x) => x.caseNumber)).toEqual(["IOE0000000002", "IOE0000000003"]);
+    expect(body.rows[0]).toMatchObject({
+      program: "uscis",
+      form: "I-485",
+      status: "Case Was Approved",
+      received: "2026-03",
+      movedOn: "2026-11-20",
+      checkedOn: "2026-11-30",
+      block: "IOE00000",
+      since: "2026-11-20",
+      sinceOrEarlier: false,
+      employer: null,
+      wageYearly: null,
+    });
+    expect(body.query).toBe("programs=uscis&form=I-485&sort=moved-desc");
+  });
+
+  it("says a receipt the sample saw no move for has held its status since its first look, or earlier", async () => {
+    const body = await json(await GET(get("numbers=IOE0000000001")));
+    expect(body.rows[0]).toMatchObject({ caseNumber: "IOE0000000001", since: "2026-04-10", sinceOrEarlier: true, movedOn: null });
+  });
+
+  it("keeps every answer that reads the receipts out of search engines, and leaves DOL's lists as they were", async () => {
+    for (const qs of ["programs=uscis", "center=EAC", "numbers=IOE0000000002,G-100-26045-000001", "programs=uscis&view=facets&field=form", "programs=uscis&view=series&grain=month"]) {
+      const r = await GET(get(qs));
+      expect(r.status, qs).toBe(200);
+      expect(r.headers.get("x-robots-tag"), qs).toBe("noindex");
+    }
+    for (const qs of ["programs=perm", "", "programs=perm&view=facets&field=status_group"]) {
+      expect((await GET(get(qs))).headers.get("x-robots-tag"), qs).toBeNull();
+    }
+  });
 });

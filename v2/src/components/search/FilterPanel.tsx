@@ -18,11 +18,13 @@ import {
 import { EMPTY_COURT } from "@/lib/search/courts";
 import { EMPTY_RECORDS, RECORD_SHELVES, recordSet, startRecords } from "@/lib/search/records";
 import type { FacetField } from "@/lib/search/plan";
-import { dolAsked, SORTS, type Program, type SearchQuery, type Sort, type Source, type StatusGroup } from "@/lib/search/query";
+import { DEFAULT_SORT, dolAsked, LIST_MAX, type Program, type SearchQuery, type Sort, type Source, type StatusGroup } from "@/lib/search/query";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
 import { groupLabel } from "@/lib/search/words";
-import { changedAsked } from "@/lib/search/plan";
+import { changedAsked, receiptFiltersAsked, sortsFor } from "@/lib/search/plan";
+import { RECEIPT_PREFIXES } from "@/lib/uscis/receipt";
+import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { prettyStatus } from "@/lib/statusTone";
 import { dayFromNumber, dayNumber, easternDay } from "@convex/lib/time";
 import { hasEveryWord } from "@/lib/fuzzy";
@@ -44,6 +46,7 @@ export const FILTER_SECTIONS = [
   ["occupation", "Occupation"],
   ["visa", "Visa"],
   ["changed", "Changed status"],
+  ["receipt", "USCIS receipt"],
   ["source", "Source"],
 ] as const;
 export type FilterSection = (typeof FILTER_SECTIONS)[number][0] | CourtSection | "records";
@@ -69,7 +72,7 @@ export function sectionActive(q: SearchQuery, key: FilterSection): boolean {
     case "records":
       return Object.keys(q.records.filters).length > 0;
     case "sort":
-      return q.sort !== SORTS[0];
+      return q.sort !== DEFAULT_SORT;
     case "program":
       return q.programs.length > 0 || q.court.on || !!q.records.set;
     case "status":
@@ -92,6 +95,8 @@ export function sectionActive(q: SearchQuery, key: FilterSection): boolean {
       return q.visas.length > 0;
     case "changed":
       return changedAsked(q);
+    case "receipt":
+      return receiptFiltersAsked(q);
     case "source":
       return q.sources.length > 0;
     default:
@@ -212,7 +217,7 @@ export function FilterPanel({
             onChange={(e) => set({ sort: e.target.value as Sort })}
             className={cn(FIELD, "mt-1 block")}
           >
-            {SORTS.map((o) => (
+            {sortsFor(query).map((o) => (
               <option key={o} value={o}>
                 {SORT_LABEL[o]}
               </option>
@@ -397,6 +402,61 @@ export function FilterPanel({
           onChange={(changedTo) => set({ changedTo })}
         />
       </Fold>{" "}
+      <Fold
+        id={sec("receipt")}
+        title="USCIS receipt"
+        active={receiptFiltersAsked(query)}
+        open={openSection === "receipt"}
+        onOpen={() => {
+          onNeed("form");
+          onNeed("center");
+        }}
+      >
+        <p className="text-sm text-soft">
+          The receipts our daily sample of USCIS&apos;s case status checked. USCIS publishes no employer for a receipt.
+        </p>{" "}
+        <p aria-hidden="true" className="mt-4 font-heading text-base font-bold">Form</p>{" "}
+        <PickMany
+          id={`${idPrefix}-form`}
+          legend="USCIS form"
+          noun="form"
+          values={query.forms}
+          options={facets.form}
+          name={(v) => v}
+          onChange={(forms) => set({ forms })}
+        />{" "}
+        <p aria-hidden="true" className="mt-4 font-heading text-base font-bold">Service center or online</p>{" "}
+        <PickMany
+          id={`${idPrefix}-center`}
+          legend="Service center or online"
+          noun="service center"
+          values={query.centers}
+          options={facets.center}
+          name={(v) => (RECEIPT_PREFIXES[v] ? `${RECEIPT_PREFIXES[v]!.name} (${v})` : v)}
+          onChange={(centers) => set({ centers })}
+        />{" "}
+        <div className="mt-4">
+          <BlockField id={`${idPrefix}-block`} blocks={query.blocks} onChange={(blocks) => set({ blocks })} />
+        </div>{" "}
+        <div className="mt-4">
+          <MonthRange
+            legend="Received by USCIS"
+            id={`${idPrefix}-received`}
+            from={query.receivedFrom}
+            to={query.receivedTo}
+            onChange={(receivedFrom, receivedTo) => set({ receivedFrom, receivedTo })}
+          />
+        </div>{" "}
+        <div className="mt-4">
+          <DateRange
+            legend="Status last moved"
+            id={`${idPrefix}-moved`}
+            from={query.movedFrom}
+            to={query.movedTo}
+            onChange={(movedFrom, movedTo) => set({ movedFrom, movedTo })}
+          />
+        </div>
+      </Fold>{" "}
       <Group legend="Where the case comes from" id={sec("source")}>
         {PICKABLE_SOURCES.map((s) => (
           <Tick
@@ -439,6 +499,89 @@ function DateRange({
         </label>
       </div>
     </fieldset>
+  );
+}
+
+/**
+ * A month range, both ends whole months ("2026-04"). A browser without a month picker shows a text box that takes the
+ * same "2026-04".
+ */
+function MonthRange({
+  legend,
+  id,
+  from,
+  to,
+  onChange,
+}: {
+  legend: string;
+  id: string;
+  from: string | null;
+  to: string | null;
+  onChange: (from: string | null, to: string | null) => void;
+}) {
+  const month = (v: string) => (/^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? v : null);
+  return (
+    <fieldset>
+      <legend className="font-heading text-base font-bold">{legend}</legend>{" "}
+      <div className="mt-2 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-1 [&>*]:min-w-0">
+        <label htmlFor={`${id}-from`} className="text-sm">
+          From{" "}
+          <input id={`${id}-from`} type="month" placeholder="2026-04" value={from ?? ""} onChange={(e) => onChange(month(e.target.value), to)} className={cn(FIELD, "mt-1 block min-w-0")} />
+        </label>{" "}
+        <label htmlFor={`${id}-to`} className="text-sm">
+          Through{" "}
+          <input id={`${id}-to`} type="month" placeholder="2026-04" value={to ?? ""} onChange={(e) => onChange(from, month(e.target.value))} className={cn(FIELD, "mt-1 block min-w-0")} />
+        </label>
+      </div>
+    </fieldset>
+  );
+}
+
+/**
+ * Receipt blocks, typed: a block's name ("IOE09366", "EAC359021") or any receipt in it, several split by commas. Read
+ * when the box is left or Enter is pressed; what isn't a block is said under the box.
+ */
+function BlockField({ id, blocks, onChange }: { id: string; blocks: readonly string[]; onChange: (blocks: string[]) => void }) {
+  const [typed, setTyped] = useState(blocks.join(", "));
+  const [bad, setBad] = useState<string[]>([]);
+  useEffect(() => setTyped(blocks.join(", ")), [blocks]);
+  const apply = () => {
+    const parts = typed.split(",").map((s) => s.trim()).filter(Boolean);
+    const read = parts.map((p) => blockOfInput(p));
+    setBad(parts.filter((_, i) => read[i] === null));
+    const next = [...new Set(read.filter((b): b is string => b !== null))].slice(0, LIST_MAX);
+    if (next.join() !== blocks.join()) onChange(next);
+  };
+  return (
+    <div>
+      <label htmlFor={id} className="block font-heading text-base font-bold">
+        Receipt block
+      </label>{" "}
+      <p id={`${id}-note`} className="text-sm text-soft">
+        A block&apos;s name, like IOE09366, or any receipt in it.
+      </p>{" "}
+      <input
+        id={id}
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={apply}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            apply();
+          }
+        }}
+        aria-describedby={`${id}-note${bad.length ? ` ${id}-bad` : ""}`}
+        aria-invalid={bad.length > 0 || undefined}
+        autoComplete="off"
+        className={cn(FIELD, "mt-1 block")}
+      />{" "}
+      {bad.length ? (
+        <p id={`${id}-bad`} role="status" className="mt-1 text-sm">
+          {`Not a receipt block: ${bad.join(", ")}`}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

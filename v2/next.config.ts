@@ -145,6 +145,21 @@ function chunkLoadingGlobal(deploymentId: string | undefined): string {
   return token ? `webpackChunk_N_E_${token}` : "webpackChunk_N_E";
 }
 
+/**
+ * The parts of a search's address that make it list USCIS receipts (src/lib/search/query.ts and plan.ts tablesFor):
+ * the receipts picked as a program, any of a receipt's own filters, or a receipt number in a list (three letters and
+ * ten digits, a dash or a space allowed after the letters). Each is one `has` condition; any one of them is enough.
+ */
+const RECEIPT_SEARCH_KEYS: { type: "query"; key: string; value?: string }[] = [
+  { type: "query", key: "programs", value: "(?:.*,)?\\s*uscis\\s*(?:,.*)?" },
+  ...["form", "center", "block", "received", "received_from", "received_to", "moved", "moved_from", "moved_to"].map(
+    (key) => ({ type: "query" as const, key }),
+  ),
+  { type: "query", key: "numbers", value: ".*[A-Za-z]{3}[\\s-]?\\d{10}.*" },
+  // Words holding two receipts are that list too (query.ts parseSearch); one receipt alone opens its own lookup.
+  { type: "query", key: "q", value: ".*[A-Za-z]{3}[\\s-]?\\d{10}.*[A-Za-z]{3}[\\s-]?\\d{10}.*" },
+];
+
 /*
  * The site runs on its own server (Oracle, built on GitHub's ARM runners): a
  * standalone server bundle and a deployment id, so a visitor mid-session
@@ -555,6 +570,15 @@ const nextConfig: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
+      // The search's pages that list the USCIS receipts our sample checked are kept out of search engines (Dec 9
+      // 2026, the Privacy Policy's "Our sample of USCIS cases"): any address that picks the receipts, names a receipt's
+      // own filter, or lists a receipt number. The page itself also says noindex once its script reads the address
+      // (MasterSearch), for the board pages that carry the search.
+      ...RECEIPT_SEARCH_KEYS.map((has) => ({
+        source: "/case-search",
+        has: [has],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      })),
     ];
   },
 };

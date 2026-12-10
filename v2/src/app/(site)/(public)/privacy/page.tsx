@@ -2239,8 +2239,8 @@ export default function PrivacyPage() {
             <p className="text-soft leading-relaxed">
               Each day we check a spread of USCIS receipt numbers on USCIS&apos;s public Case Status page and keep the
               status each one shows, with the day we checked. We publish totals from this sample and, on each receipt
-              block&apos;s page, the receipt numbers we checked, with the last status we saw for each and the day we saw
-              it. Those pages are kept out of search engines. A receipt number typed into the lookup joins the numbers
+              block&apos;s page and in our search, the receipt numbers we checked, with the last status we saw for each
+              and the day we saw it. Those pages are kept out of search engines. A receipt number typed into the lookup joins the numbers
               our sample checks each week, with the numbers around it, and is counted apart from the sample&apos;s
               random draw. Asking us to check a receipt block keeps only the block and when it was asked. Your IP
               address is used only to limit how many blocks one connection can ask for in a day. If you type a receipt number our sample has checked, the lookup shows the last status we

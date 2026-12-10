@@ -133,6 +133,19 @@ describe("the plan a walk reads", () => {
     }
   });
 
+  it("keeps every other filter off the walk's way in: a date range, a status word, a wage or an employer is a test on each case", () => {
+    const plan = planList(
+      q({ programs: ["perm"], filedFrom: "2026-01-01", statuses: ["CERTIFIED"], wageMin: 1, employers: ["acme-corp"], sort: "state-asc" }),
+      "case_search",
+      false,
+      false,
+      false,
+      true,
+    );
+    for (const term of [/\+filed_on >= \?/, /\+status = \?/, /\+wage_yearly >= \?/, /\+employer_slug = \?/]) expect(plan.sql).toMatch(term);
+    expect(shown(main, plan)).toContain("case_search_sort_state");
+  });
+
   it("walks a receipt's own index for each of its sorts, and its number through the primary key", () => {
     const names: Partial<Record<string, string>> = { form: "form", status: "status", filed: "filed", decided: "decided", moved: "moved" };
     for (const sort of SORTS) {

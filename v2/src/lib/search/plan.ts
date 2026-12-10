@@ -15,7 +15,7 @@ import { daysBetweenOrNull } from "@convex/lib/time";
 import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
-import type { Program, SearchQuery, Sort } from "./query";
+import { SORTS, type Program, type SearchQuery, type Sort } from "./query";
 import { statusSpellings } from "./statusWords";
 
 /**
@@ -587,6 +587,15 @@ const SORT_COLUMNS: Record<SortKey, SortColumn> = {
 
 /** Whether `table` has the column `sort` orders by. */
 export const sortedHere = (sort: Sort, table: IndexTable): boolean => SORT_COLUMNS[sortKeyOf(sort)].tables.includes(table);
+
+/**
+ * The sorts a search's sort control offers: those a table it reads has a column for (a receipt's form only when it
+ * reads receipts, an employer only when it reads DOL's cases), and the one it holds, whatever it is.
+ */
+export function sortsFor(q: SearchQuery): Sort[] {
+  const tables = tablesFor(q);
+  return SORTS.filter((s) => s === q.sort || tables.some((t) => sortedHere(s, t)));
+}
 
 /** The expression `sort` orders by, as its index's first column must be written (scripts/data/search_sort_indexes.json). */
 export const sortExpression = (sort: Sort): string => SORT_COLUMNS[sortKeyOf(sort)].expr;

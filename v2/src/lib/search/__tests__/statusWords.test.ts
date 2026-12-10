@@ -18,8 +18,18 @@ describe("statusWordsFor", () => {
     expect(all).toEqual(expect.arrayContaining(["ANALYST REVIEW", "DETERMINATION ISSUED", "INVALIDATED"]));
   });
 
-  it("lists none for USCIS receipts or people's reports, which carry no DOL word", () => {
-    expect(statusWordsFor(["uscis", "report"])).toEqual([]);
+  it("lists none for people's reports, which carry no DOL word", () => {
+    expect(statusWordsFor(["report"])).toEqual([]);
+  });
+
+  // Dec 9 2026: the receipts our sample checked are in the search, picked by USCIS's own words.
+  it("lists USCIS's own titles for its receipts, in capitals as a pick is held, beside DOL's when both are picked", () => {
+    const uscis = statusWordsFor(["uscis"]);
+    expect(uscis).toEqual(expect.arrayContaining(["CASE WAS APPROVED", "CASE WAS RECEIVED", "INTERVIEW WAS SCHEDULED"]));
+    expect(uscis).not.toContain("ANALYST REVIEW");
+    expect(new Set(uscis).size).toBe(uscis.length);
+    expect(statusWordsFor(["perm", "uscis"])).toEqual(expect.arrayContaining(["ANALYST REVIEW", "CASE WAS APPROVED"]));
+    expect(statusWordsFor([])).not.toContain("CASE WAS APPROVED");
   });
 });
 

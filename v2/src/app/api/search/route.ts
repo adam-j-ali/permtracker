@@ -8,7 +8,7 @@ import { caseOf } from "@/lib/search/caseOf";
 import { CHIP_COUNT_BUDGET_MS, chipCountsWithin, compareOf, searchCases, seriesOf, type Reader } from "@/lib/search/engine";
 import { statusSinceOf } from "@/lib/db/searchStatusSince";
 import { GRAINS, type Grain } from "@/lib/search/periods";
-import { FACET_FIELDS, type FacetField, type Lens } from "@/lib/search/plan";
+import { FACET_FIELDS, tablesFor, type FacetField, type Lens } from "@/lib/search/plan";
 import { dayBound, dolAsked, parseSearch, searchToParams, type SearchQuery } from "@/lib/search/query";
 import { indexUpdatedAt } from "@/lib/search/freshness";
 import { searchOn } from "@/lib/search/switch";
@@ -50,6 +50,9 @@ import { SITE_URL } from "@/lib/constants/site";
  * (scripts/data/data_routes.json): no data is served before its guards are in place.
  *
  * A failed read is a 503, never an empty answer: an empty list reads as "no cases".
+ *
+ * A search that reads the USCIS sample's receipts (Dec 9 2026) answers `X-Robots-Tag: noindex`, as the Privacy Policy
+ * says of every page that lists a receipt number we checked.
  */
 
 export const revalidate = 0;
@@ -63,6 +66,9 @@ const countRead: Reader = (sql, args) => rows(sql, args, { deadlineMs: CHIP_COUN
 
 const CACHE = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" };
 const SHORT_CACHE = { "Cache-Control": "public, s-maxage=60" };
+/** A search that reads the receipts is kept out of search engines; any other answers as before. */
+const robotsFor = (query: Parameters<typeof tablesFor>[0]): Record<string, string> =>
+  tablesFor(query).includes("uscis_search") ? { "X-Robots-Tag": "noindex" } : {};
 
 const OCCUPATION_SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}[a-z0-9]$/;
 
@@ -212,7 +218,7 @@ export async function GET(request: Request): Promise<NextResponse> {
           ...(answer.direct ? { direct: answer.direct } : {}),
           query: searchToParams(query).toString(),
         },
-        { headers: CACHE },
+        { headers: { ...CACHE, ...robotsFor(query) } },
       );
     }
     if (view === "series") {
@@ -221,7 +227,10 @@ export async function GET(request: Request): Promise<NextResponse> {
       if (!(GRAINS as readonly string[]).includes(grain)) return bad(`"${grain}" isn't a period: day, week, month, quarter, fy or year`);
       if (lens !== "filed" && lens !== "decided") return bad(`"${lens}" isn't a date to count by: filed or decided`);
       const [points, updatedAt] = await Promise.all([seriesOf(query, grain, lens, read, easternDay()), indexUpdatedAt()]);
-      return NextResponse.json({ points, updatedAt, refused, query: searchToParams(query).toString() }, { headers: CACHE });
+      return NextResponse.json(
+        { points, updatedAt, refused, query: searchToParams(query).toString() },
+        { headers: { ...CACHE, ...robotsFor(query) } },
+      );
     }
     if (view === "facets") {
       const field = p.get("field") as FacetField;
@@ -230,7 +239,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       }
       const values = await chipCountsWithin(query, field, countRead);
       // Uncounted chips may be a busy minute: kept a minute, so the counts come back once the server is quiet.
-      return NextResponse.json({ values, refused }, { headers: values === null ? SHORT_CACHE : CACHE });
+      return NextResponse.json({ values, refused }, { headers: { ...(values === null ? SHORT_CACHE : CACHE), ...robotsFor(query) } });
     }
     if (view === "compare") {
       const preset = (p.get("preset") ?? "previous") as Preset;
@@ -246,7 +255,10 @@ export async function GET(request: Request): Promise<NextResponse> {
         compareOf(query, { preset, grain, lens, focus }, read, easternDay()),
         indexUpdatedAt(),
       ]);
-      return NextResponse.json({ ...answer, updatedAt, refused, query: searchToParams(query).toString() }, { headers: CACHE });
+      return NextResponse.json(
+        { ...answer, updatedAt, refused, query: searchToParams(query).toString() },
+        { headers: { ...CACHE, ...robotsFor(query) } },
+      );
     }
     return bad(`"${view}" isn't a view this search has: list, series, facets, compare, courts, court-names or records`);
   } catch (err) {

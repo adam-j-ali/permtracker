@@ -524,8 +524,9 @@ export default async function MethodologyPage() {
             the agency&apos;s own count.
           </p>{" "}
           <p>
-            We publish totals from this sample and, on each receipt block&apos;s page, the receipt numbers we checked,
-            with the last status we saw for each and the day we saw it. Those pages are kept out of search engines. A
+            We publish totals from this sample and, on each receipt block&apos;s page and in our search, the receipt
+            numbers we checked, with the last status we saw for each and the day we saw it. Those pages are kept out of
+            search engines. A
             receipt number is never sold. The figures are on{" "}
             <Link href="/uscis-receipt-blocks" className="link">
               the USCIS receipt blocks page

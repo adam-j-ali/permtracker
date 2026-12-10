@@ -529,9 +529,9 @@ export default async function UscisReceiptBlocksPage() {
                 read. A number counts once, at its newest status. Shares are weighted to the size of each range, and each
                 comes with a 95% margin from the number of cases behind it. A receipt number typed into the lookup joins
                 the numbers our sample checks each week, with the numbers around it, and is counted apart from the
-                sample&apos;s random draw. We publish totals from this sample and, on each receipt block&apos;s page, the
-                receipt numbers we checked, with the last status we saw for each and the day we saw it. Those pages are
-                kept out of search engines.
+                sample&apos;s random draw. We publish totals from this sample and, on each receipt block&apos;s page and in
+                our search, the receipt numbers we checked, with the last status we saw for each and the day we saw it.
+                Those pages are kept out of search engines.
               </p>{" "}
               <p>
                 Every day we also check each online block up to the newest number USCIS has given out. The cases found
