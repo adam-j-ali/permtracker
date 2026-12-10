@@ -234,7 +234,7 @@ function StepBand({ step }: { step: AfterPermStep }) {
           <p className="mt-3 max-w-md text-lg leading-relaxed">{keepWhole(step.lede)}</p>{" "}
           {form ? (
             <div className="mt-6">
-              <FormPicture form={form} title={form === "card" ? "The card itself" : "The form itself"} />
+              <FormPicture form={form} title={form === "card" ? "The card itself" : `The ${form} form`} />
             </div>
           ) : null}
         </div>{" "}
@@ -258,7 +258,7 @@ function ForkSide({ step }: { step: AfterPermStep }) {
       <p className="mt-2 text-base leading-relaxed">{keepWhole(step.lede)}</p>{" "}
       {form ? (
         <div className="mt-5">
-          <FormPicture form={form} />
+          <FormPicture form={form} title={`The ${form} form`} />
         </div>
       ) : null}{" "}
       <div className="mt-6">

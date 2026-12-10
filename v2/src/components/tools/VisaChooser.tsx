@@ -112,8 +112,9 @@ function FactChip({ ok, yes, no }: { ok: boolean; yes: string; no: string }) {
   return (
     <li
       className={cn(
-        "inline-flex items-center gap-1.5 border-2 border-foreground px-2 py-0.5 text-sm font-semibold text-foreground",
-        ok ? "bg-chart-green" : "bg-chart-yellow",
+        // Ink on the chip's light fill by value: the theme's text colour turns light in dark mode (axe, Dec 9 2026).
+        "inline-flex items-center gap-1.5 border-2 border-[#141414] px-2 py-0.5 text-sm font-semibold text-[#141414]",
+        ok ? "bg-[#8FD694]" : "bg-[#F5D76E]",
       )}
     >
       {ok ? <CheckIcon aria-hidden="true" weight="bold" className="size-4" /> : <HourglassMediumIcon aria-hidden="true" weight="bold" className="size-4" />}
