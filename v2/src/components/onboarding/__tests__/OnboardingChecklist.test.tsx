@@ -27,12 +27,25 @@ const { OnboardingChecklist } = await import("../OnboardingChecklist");
 
 const NOTHING = { verified: true, canWatch: true, email: null, receipts: [], followed: [] };
 const NO_ALERTS = { caseAlerts: [], uscisAlerts: [], queueAlerts: [], bulletinAlerts: [], employerAlerts: [], blockAlerts: [] };
-const SAMPLE = { _id: "s", isSample: true, caseStatus: "recruitment" };
+const SAMPLE = { _id: "s", _creationTime: 1, isSample: true, caseStatus: "recruitment" };
+const road = (fields: Record<string, unknown>) => ({ _id: "r", _creationTime: 2, ownRoad: true, ...fields });
+
+/** The person's own road, one of each kind (caseRoadOf): a job with a PERM, a self-petition, family, asylum. */
+const ROADS = {
+  employment: road({ caseBasis: "employment", ebCategory: "EB-3", caseStatus: "pwd" }),
+  "self-petition": road({ caseBasis: "employment", ebCategory: "EB-2-NIW", caseStatus: "i140" }),
+  family: road({ caseBasis: "family", caseStatus: "i130" }),
+  asylum: road({ caseBasis: "asylum", caseStatus: "i485" }),
+} as const;
+
+const shownList = () => within(screen.getByRole("region", { name: "Getting started" }));
+/** The steps' own words, each one's name and line (the frame's heading names the site, PERM Tracker). */
+const shownWords = () => shownList().getAllByRole("link").map((a) => a.textContent).join(" ");
 
 /**
  * "Getting started" for each side. The case manager's list (create a case, add its dates, the calendar) is wrong for a
- * person waiting on their own green card, so their list is the three things that make the home theirs, each ticked by
- * what the account holds, never by a click on the list.
+ * person waiting on their own green card, and so is a PERM case for a road with none: their list fits their own road,
+ * each step ticked by what the account holds, never by a click on the list.
  */
 describe("OnboardingChecklist", () => {
   beforeEach(() => {
@@ -44,23 +57,59 @@ describe("OnboardingChecklist", () => {
     state.answers.set("emailPrefs:mine", { ...NO_ALERTS });
   });
 
-  it("gives the waiting side its own three steps, each a link to where it's done", () => {
+  it("starts someone with no road yet from the box on their home, with no PERM case asked for", () => {
     render(<OnboardingChecklist />);
-    const list = screen.getByRole("region", { name: "Getting started" });
-    expect(within(list).getByRole("link", { name: /Add your USCIS receipt/ })).toHaveAttribute("href", "/dashboard#add-receipt");
-    expect(within(list).getByRole("link", { name: /Add your PERM case/ })).toHaveAttribute("href", "/dashboard#add-receipt");
-    expect(within(list).getByRole("link", { name: /Turn on alerts/ })).toHaveAttribute("href", "/settings#notifications");
-    expect(within(list).getByText("0/3 complete")).toBeInTheDocument();
-    expect(within(list).queryByText(/deadline calendar|Create your first case/i)).not.toBeInTheDocument();
+    const list = shownList();
+    expect(list.getByRole("link", { name: /Add your case/ })).toHaveAttribute("href", "/dashboard#add-receipt");
+    expect(list.getByRole("link", { name: /Turn on alerts/ })).toHaveAttribute("href", "/settings#notifications");
+    expect(list.getByText("0/2 complete")).toBeInTheDocument();
+    expect(shownWords()).not.toMatch(/\bPERM\b|wage request|deadline calendar|Create your first case/i);
+  });
+
+  it("keeps the PERM case for a road with a labor certification, on the road's own page", () => {
+    state.answers.set("cases:list", [SAMPLE, ROADS.employment]);
+    render(<OnboardingChecklist />);
+    const list = shownList();
+    expect(list.getByRole("link", { name: /Add your PERM case/ })).toHaveAttribute("href", "/cases/r");
+    expect(list.getByRole("link", { name: /Add your I-140/ })).toHaveAttribute("href", "/cases/r");
+    expect(list.getByText("1/4 complete")).toBeInTheDocument();
+  });
+
+  it.each(["self-petition", "family", "asylum"] as const)("asks nothing about a PERM case or a wage request on a %s road", (name) => {
+    state.answers.set("cases:list", [SAMPLE, ROADS[name]]);
+    render(<OnboardingChecklist />);
+    expect(shownWords()).not.toMatch(/\bPERM\b|wage request|\bDOL\b/i);
+  });
+
+  it.each(Object.keys(ROADS) as (keyof typeof ROADS)[])("asks for a USCIS receipt on a %s road only if the person has one", (name) => {
+    state.answers.set("cases:list", [SAMPLE, ROADS[name]]);
+    render(<OnboardingChecklist />);
+    for (const link of shownList().getAllByRole("link")) {
+      if (/receipt/i.test(link.textContent ?? "")) expect(link.textContent).toMatch(/if you have one/i);
+    }
+  });
+
+  it("names the road's own form: the I-130 for family, the I-589 for asylum", () => {
+    state.answers.set("cases:list", [SAMPLE, ROADS.family]);
+    const { unmount } = render(<OnboardingChecklist />);
+    expect(shownList().getByRole("link", { name: /Add your I-130/ })).toBeInTheDocument();
+    expect(shownWords()).not.toMatch(/I-140|I-589/);
+    unmount();
+
+    state.answers.set("cases:list", [SAMPLE, ROADS.asylum]);
+    render(<OnboardingChecklist />);
+    expect(shownList().getByRole("link", { name: /Add your I-589/ })).toBeInTheDocument();
+    expect(shownList().getByRole("link", { name: /Add your interview date/ })).toBeInTheDocument();
+    expect(shownWords()).not.toMatch(/I-140|I-130|Turn on alerts/);
   });
 
   it("ticks each step from what the account holds: a receipt followed, a case of its own (never the sample), an alert on", () => {
     state.answers.set("caseReceipts:mine", { ...NOTHING, followed: [{ receipt: "IOE0000000001", watch: null }] });
-    state.answers.set("cases:list", [SAMPLE, { _id: "c", caseStatus: "perm", caseNumber: "G-100-26059-671463" }]);
+    state.answers.set("cases:list", [SAMPLE, { ...ROADS.employment, caseNumber: "G-100-26059-671463" }]);
     state.answers.set("emailPrefs:mine", { ...NO_ALERTS, uscisAlerts: [{ receipt: "IOE0000000001", confirmed: true, active: true }] });
     render(<OnboardingChecklist />);
-    expect(screen.getByText("3/3 complete")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Add your USCIS receipt/ })).not.toBeInTheDocument();
+    expect(screen.getByText("4/4 complete")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Add your I-140/ })).not.toBeInTheDocument();
   });
 
   // Found on the dev server (Dec 9 2026): a backend a release behind answers without `followed`, and the read took
@@ -68,12 +117,12 @@ describe("OnboardingChecklist", () => {
   it("still draws when the receipts answer comes from a backend a release behind, without its followed list", () => {
     state.answers.set("caseReceipts:mine", { verified: true, canWatch: true, email: null, receipts: [] });
     render(<OnboardingChecklist />);
-    expect(screen.getByText("0/3 complete")).toBeInTheDocument();
+    expect(screen.getByText("0/2 complete")).toBeInTheDocument();
   });
 
   it("counts the sample alone as no case of the person's own", () => {
     render(<OnboardingChecklist />);
-    expect(screen.getByRole("link", { name: /Add your PERM case/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Add your case/ })).toBeInTheDocument();
   });
 
   it("keeps the case manager's list for the managing side", () => {

@@ -14,27 +14,21 @@ import { insertCaseByCreateRules, planCaseCreate } from "./cases";
 import { getCurrentUserId } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { FORM_WORDS, classifyRoadNumber } from "./lib/roadNumbers";
+import { pickOwnRoad } from "./lib/ownRoad";
 import { CASE_BASES, caseBasisOf, type CaseBasis } from "./lib/perm/greenCard";
 import { firstStageOf } from "./lib/perm/statusCalculation";
 
 const caseBasisArg = v.union(...CASE_BASES.map((b) => v.literal(b)));
 
 /**
- * The person's own road, among their live cases that aren't the sample, a family member's or a duplicate: the one
- * marked as their road, or else their only such case. Several unmarked cases are what an account that also keeps cases
- * for other people holds (a case manager who switched sides), and none of them is guessed at: the road is then made.
+ * The person's own road among their live cases (pickOwnRoad, convex/lib/ownRoad.ts). With none found, the road is made.
  */
 export async function ownRoad(ctx: MutationCtx, userId: Id<"users">): Promise<Doc<"cases"> | null> {
   const rows = await ctx.db
     .query("cases")
     .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
     .take(200);
-  const mine = rows
-    .filter((c) => c.isSample !== true && c.householdRole === undefined && c.duplicateOf === undefined)
-    .sort((a, b) => a._creationTime - b._creationTime);
-  const marked = mine.find((c) => c.ownRoad === true);
-  if (marked) return marked;
-  return mine.length === 1 ? mine[0]! : null;
+  return pickOwnRoad(rows);
 }
 
 /** The person's own road, made empty when they have none, and marked as theirs when found unmarked. */
