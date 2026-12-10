@@ -10,7 +10,7 @@ export const MY_CASE_CHOICES: Record<string, readonly { value: string; label: st
 
 /** What a person's own road rests on, picked while it's still empty. */
 export const BASIS_CHOICES = [
-  { value: "employment", label: "Through a job" },
+  { value: "employment", label: "Employment-based" },
   { value: "family", label: "Through family" },
   { value: "asylum", label: "Asylum" },
 ] as const;

@@ -60,7 +60,8 @@ async function ensureRoad(ctx: MutationCtx, userId: Id<"users">, by: string, bas
     return found;
   }
   const fields = basis && basis !== "employment" ? { caseBasis: basis } : {};
-  const id = await insertCaseByCreateRules(ctx, userId, fields, planCaseCreate(fields), by, { ownRoad: true });
+  // The person's own road: an empty one starts at the petition, never the wage request (caseRoadShown).
+  const id = await insertCaseByCreateRules(ctx, userId, fields, { ...planCaseCreate(fields), effectiveCaseStatus: firstStageOf({ ...fields, ownRoad: true }) }, by, { ownRoad: true });
   const made = await ctx.db.get(id);
   if (!made) throw new ConvexError("Your road couldn't be made just now. Try again in a minute.");
   return made;

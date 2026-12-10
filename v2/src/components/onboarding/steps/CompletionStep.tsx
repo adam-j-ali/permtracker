@@ -11,7 +11,9 @@ interface CompletionStepProps {
 }
 
 export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
-  const { onboardingCaseInfo } = useOnboarding();
+  const { onboardingCaseInfo, side } = useOnboarding();
+  // The waiting side gets no sample case (onboarding.createSampleCase), so this step names none there.
+  const waiting = side === "waiting";
 
   // The case just made in this visit, held in memory only. After a reload it's gone, so nothing here may claim
   // the person skipped: the words below are true whether they made a case, skipped, or came back to this step.
@@ -19,9 +21,12 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
 
   return (
     <div className="flex flex-col items-center text-center px-2">
-      <div className="mb-6">
-        <CertifiedFormArt className="w-52 sm:w-60" />
-      </div>
+      {/* A certified PERM form fits a case manager's work; the waiting side's road may never have a PERM. */}
+      {waiting ? null : (
+        <div className="mb-6">
+          <CertifiedFormArt className="w-52 sm:w-60" />
+        </div>
+      )}
 
       <h2 className="font-heading text-2xl sm:text-3xl font-bold mb-2">
         {madeACase ? "You\u2019re all set" : "Welcome aboard"}
@@ -43,12 +48,14 @@ export function CompletionStep({ onTakeTour, onSkip }: CompletionStepProps) {
 
       {/* Every account gets the sample: at the skip, or as this step is left. Said to everyone, in words that hold
           on both sides of that moment. */}
-      <div className="mb-4 inline-flex items-center gap-2 border-2 border-dashed border-border px-4 py-2">
-        <span className="text-sm text-muted-foreground">
-          Your account comes with a <span className="font-semibold text-foreground">sample case</span>, marked
-          Sample, so there&apos;s something to explore. Delete it anytime.
-        </span>
-      </div>
+      {waiting ? null : (
+        <div className="mb-4 inline-flex items-center gap-2 border-2 border-dashed border-border px-4 py-2">
+          <span className="text-sm text-muted-foreground">
+            Your account comes with a <span className="font-semibold text-foreground">sample case</span>, marked
+            Sample, so there&apos;s something to explore. Delete it anytime.
+          </span>
+        </div>
+      )}
 
       <p className="text-muted-foreground text-sm max-w-xs mb-8">
         {madeACase

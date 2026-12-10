@@ -19,7 +19,7 @@ import { isRecruitmentComplete } from './recruitment/isRecruitmentComplete';
 import { FILING_WINDOW_WAIT_DAYS } from './constants';
 import { getLastRecruitmentDate } from './dates/filingWindow';
 import { denialReviewStep } from './calculators/denialReview';
-import { caseRoadOf, greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
+import { caseRoadOf, caseRoadShown, greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
 import { DEFAULT_USER_TIMEZONE, getTodayInTimezone } from './deadlines/timezones';
 import { daysBetweenOrNull } from '../time';
 import { format, parseISO, addDays } from 'date-fns';
@@ -33,6 +33,9 @@ import { format, parseISO, addDays } from 'date-fns';
  * Supports both camelCase (frontend) and snake_case (backend validators).
  */
 export interface StatusCalculationInput extends GreenCardFields {
+  /** The person's own road, or a family member's: its road follows caseRoadShown (greenCard.ts). */
+  ownRoad?: boolean;
+  householdRole?: unknown;
   // Past the I-140 (lib/perm/greenCard.ts): the path, the I-485 or consulate dates, the card.
 
   // RFI/RFE entries (for active status detection)
@@ -299,8 +302,8 @@ function calculateAsylumStatus(input: StatusCalculationInput): AutoStatusResult 
 }
 
 /** The stage a new case starts in, by its road (greenCard.ts, caseRoadOf): the PWD, the I-140, or the I-130. */
-export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'>): CaseStatus {
-  const road = caseRoadOf(c);
+export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'> & { ownRoad?: boolean; householdRole?: unknown }): CaseStatus {
+  const road = caseRoadShown(c);
   // An asylum case walks to the I-485 (an asylee adjusts a year after the grant); its own steps are the I-589's.
   return road === 'family' ? 'i130' : road === 'petition' ? 'i140' : road === 'asylum' ? 'i485' : 'pwd';
 }
@@ -339,7 +342,7 @@ export function firstStageOf(c: Pick<GreenCardFields, 'caseBasis' | 'ebCategory'
 export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusResult {
   // A family-based case has its own road: the I-130, never the PWD. A case whose category needs no labor
   // certification starts at the I-140 (greenCard.ts, caseRoadOf).
-  const road = caseRoadOf(input);
+  const road = caseRoadShown(input);
   if (road === 'family') return calculateFamilyStatus(input);
   if (road === 'petition') return calculatePetitionStatus(input);
   if (road === 'asylum') return calculateAsylumStatus(input);

@@ -80,7 +80,7 @@ function shown(f: Pick<MyCaseField, "kind" | "value"> & { field?: string }): str
   if (f.kind === "category") return (EB_CATEGORY_LABELS as Record<string, string>)[f.value] ?? f.value;
   if (f.kind === "path") return f.value === "adjustment" ? "In the US (I-485)" : f.value === "consular" ? "At a consulate" : f.value;
   if (f.kind === "yesno") return f.value === "yes" ? "Yes" : "No";
-  if (f.kind === "basis") return BASIS_CHOICES.find((b) => b.value === f.value)?.label ?? "Through a job";
+  if (f.kind === "basis") return BASIS_CHOICES.find((b) => b.value === f.value)?.label ?? "Employment-based";
   if (f.kind === "office") {
     const office = officeByCode(f.value);
     return office ? officePlace(office) : f.value;

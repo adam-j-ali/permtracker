@@ -997,6 +997,9 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // Check both passed override flag and existing override flag
   const isOverridden = args.progressStatusOverride ?? caseDoc.progressStatusOverride ?? false;
   const autoStatus = calculateAutoStatus({
+    // The person's own road draws from the petition until something says PERM (caseRoadShown).
+    ownRoad: caseDoc.ownRoad,
+    householdRole: caseDoc.householdRole,
     // A step's own number starts the step (statusCalculation.ts)
     caseNumber: resolve(args.caseNumber, caseDoc.caseNumber),
     pwdCaseNumber: resolve(args.pwdCaseNumber, caseDoc.pwdCaseNumber),

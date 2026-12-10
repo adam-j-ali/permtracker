@@ -3,7 +3,7 @@
  * DOL's side starts at the petition, and asks what the case is for before anything else. A firm's case keeps PERM.
  */
 import { describe, expect, it } from "vitest";
-import { caseRoadShown } from "@/lib/perm";
+import { calculateAutoStatus, caseRoadShown, firstStageOf } from "@/lib/perm";
 import { caseRoadView } from "@/lib/caseRoadView";
 import { myCaseRoad } from "../road";
 
@@ -31,5 +31,12 @@ describe("the road a person's own case is drawn on", () => {
     expect(myCaseRoad({ ownRoad: true, i140ReceiptNumber: "IOE0000000086" }).ask?.kind).not.toBe("goal");
     expect(myCaseRoad({ ownRoad: true, caseBasis: "employment" }).ask).toMatchObject({ kind: "category" });
     expect(myCaseRoad({ ownRoad: true }).steps[0]!.key).toBe("petition");
+  });
+
+  it("gives an empty road of one's own the I-140 as its stage, and a firm's empty case the wage request", () => {
+    expect(calculateAutoStatus({ ownRoad: true } as never).caseStatus).toBe("i140");
+    expect(firstStageOf({ ownRoad: true } as never)).toBe("i140");
+    expect(calculateAutoStatus({} as never).caseStatus).toBe("pwd");
+    expect(calculateAutoStatus({ ownRoad: true, pwdFilingDate: "2026-03-01" } as never).caseStatus).toBe("pwd");
   });
 });
