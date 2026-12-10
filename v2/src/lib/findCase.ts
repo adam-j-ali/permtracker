@@ -21,9 +21,13 @@ import { periodTotal, type FilingProgram } from "@/lib/filingsByDay";
 import { softFail } from "@/lib/softRead";
 import { formatWage, looksYearly, LOOKS_YEARLY_SHORT } from "@/lib/wageFormat";
 
+import { rows } from "./db/client";
 import { getFiledInWindow, getWindowEmployers } from "./db/filedWindow";
 import { getFilingsByDay } from "./db/filingsByDay";
 import { unifiedSearch, type UnifiedCase } from "./db/unifiedSearch";
+import { searchCases, type Reader, type SearchRow } from "./search/engine";
+import { EMPTY_QUERY, type Program, type SearchQuery } from "./search/query";
+import { searchOn } from "./search/switch";
 
 /**
  * A case found from what a person knows about it: any of the employer's name, the job title and the law firm,
@@ -39,7 +43,9 @@ import { unifiedSearch, type UnifiedCase } from "./db/unifiedSearch";
  *     indexes answer (src/lib/db/unifiedSearch.ts): an employer by the start of its name, a firm by the one page
  *     its words name, with the other firms they could mean offered beside it.
  * Either way a firm is in DOL's files alone, so an answer by firm holds decided cases only.
- * Dates further apart than a quarter with no name to lead with are refused with what to add.
+ * Dates alone further apart than a quarter (Dec 9 2026) are read through the case index the one search reads
+ * (src/lib/search), newest filing first, for every kind of filing. A job title with dates further apart, and no name to
+ * lead with, is refused with what to add.
  *
  * A failed read throws; nothing here answers a failure with "none".
  */
@@ -83,7 +89,7 @@ export const FIND_REFUSALS: Record<Exclude<FindRefusal["why"], "bad-ask">, strin
   "bad-date": "Dates must be real days, like 2026-01-30.",
   "too-early": `The filings listed start on ${FILINGS_FROM}.`,
   "not-yet": "That day hasn't come yet.",
-  "too-long": "Pick dates three months apart or less, or add the employer's name or the law firm.",
+  "too-long": "A job title alone reads dates three months apart or less. Bring the dates closer, or add the employer's name or the law firm.",
 };
 
 const refuse = (why: Exclude<FindRefusal["why"], "bad-ask">): FindRefusal => ({ ok: false, why, message: FIND_REFUSALS[why] });
@@ -111,6 +117,38 @@ const fromSearch = (c: UnifiedCase): FoundCase => ({
   filedOn: c.filedOn ?? "",
   firm: c.firmName,
 });
+
+/** The one search's programs for a finder's kind: the seasonal finder reads all three seasonal programs. */
+const INDEX_PROGRAMS: Record<FilingProgram, Program[]> = { perm: ["perm"], pwd: ["pwd"], lca: ["lca"], seasonal: ["h2a", "h2b", "cw1"] };
+/** The case index read through the site's client (its own database; a name withheld at its owner's request masked). */
+const readIndex: Reader = (sql, args) => rows(sql, args);
+
+/** A case of the index as a finder's row. */
+const fromIndex = (r: SearchRow): FoundCase => ({
+  caseNumber: r.case_number,
+  status: (r.status || "UNKNOWN").trim().toUpperCase(),
+  employer: (r.employer ?? "").trim(),
+  employerSlug: r.employer_slug,
+  jobTitle: (r.job_title ?? "").trim(),
+  final: Number(r.is_final) === 1,
+  fileDate: null,
+  decided: r.decided_on,
+  state: r.state,
+  wage: wageText(r.wage === null || r.wage === undefined ? null : Number(r.wage), r.wage_unit ?? null),
+  filedOn: r.filed_on ?? "",
+  firm: r.firm,
+});
+
+/**
+ * Every case of a kind filed between two days, newest first, through the case index (src/lib/search): its filing-date
+ * walk answers any span in a page, where reading a window whole stops at a quarter (WINDOW_MAX_DAYS). At most
+ * FOUND_MAX cases, with how many the range holds.
+ */
+async function byFilingDates(program: FilingProgram, from: string, to: string): Promise<{ cases: FoundCase[]; matched: number }> {
+  const query: SearchQuery = { ...EMPTY_QUERY, programs: INDEX_PROGRAMS[program], filedFrom: from, filedTo: to, per: FOUND_MAX };
+  const got = await searchCases(query, readIndex);
+  return { cases: got.rows.map(fromIndex), matched: got.total };
+}
 
 /** What DOL's record holds for a window, from the stored day counts. Left out when they can't be read. */
 async function periodOf(program: FilingProgram, from: string, to: string): Promise<FindAnswer["period"]> {
@@ -180,6 +218,25 @@ export async function findCase(
     };
   }
 
+  // Dates alone, further apart than one window read (Dec 9 2026: a date alone finds cases for every program, whatever
+  // the span): the case index's filing-date walk answers any range, newest first, and says how many it holds.
+  if (!w.ok && !boxFilled(ask.title) && searchOn()) {
+    const found = await byFilingDates(program, w.from, w.to);
+    return {
+      ok: true,
+      answer: {
+        ...base,
+        by: "index",
+        window: { from: w.from, to: w.to, assumed: false },
+        cases: found.cases,
+        matched: found.matched,
+        ofEmployer: null,
+        capped: found.matched > found.cases.length,
+        period: await periodOf(program, w.from, w.to),
+        decidedOnly: false,
+      },
+    };
+  }
   // Everything else is read from the window itself. Dates too far apart have no name here to lead with.
   if (!w.ok) return refuse("too-long");
   const { cases: read, capped } = await getFiledInWindow(program, w.from, w.to, {

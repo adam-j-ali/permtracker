@@ -21,6 +21,12 @@ vi.mock("@/lib/caseSearchRequest", () => ({
   planCaseSearch: (...a: unknown[]) => planCaseSearch(...a),
   NO_MATCH_MESSAGE: { employer: "No employer matches those words.", firm: "No law firm matches those words.", occupation: "No occupation matches those words." },
 }));
+// The case index (the one search), for dates alone further apart than a quarter (Dec 9 2026).
+const searchCases = vi.fn();
+const switchedOn = { current: true };
+vi.mock("../db/client", () => ({ rows: vi.fn() }));
+vi.mock("../search/engine", () => ({ searchCases: (...a: unknown[]) => searchCases(...a) }));
+vi.mock("../search/switch", () => ({ searchOn: () => switchedOn.current }));
 
 const { findCase, FIND_REFUSALS } = await import("../findCase");
 
@@ -46,7 +52,7 @@ const searchRow = (over: Record<string, unknown> = {}) => ({
 
 let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
-  for (const f of [getFiledInWindow, getWindowEmployers, getFilingsByDay, unifiedSearch, planCaseSearch]) f.mockReset();
+  for (const f of [getFiledInWindow, getWindowEmployers, getFilingsByDay, unifiedSearch, planCaseSearch, searchCases]) f.mockReset();
   getFiledInWindow.mockResolvedValue({ cases: [], capped: false });
   getWindowEmployers.mockResolvedValue([]);
   getFilingsByDay.mockResolvedValue(doc);
@@ -71,10 +77,80 @@ describe("what counts as an ask", () => {
     expect(planCaseSearch).not.toHaveBeenCalled();
   });
 
-  it("refuses dates more than a quarter apart when there's no name to lead with", async () => {
+  it("refuses a job title alone with dates more than a quarter apart, with what to add", async () => {
     const got = await findCase("perm", ask({ title: "engineer", from: "2026-01-01", to: "2026-06-30" }), TODAY);
     expect(got).toEqual({ ok: false, why: "too-long", message: FIND_REFUSALS["too-long"] });
     expect(getFiledInWindow).not.toHaveBeenCalled();
+    expect(searchCases).not.toHaveBeenCalled();
+  });
+});
+
+// Dec 9 2026: by employer alone, by date alone, or both, for every kind of filing.
+describe("any one thing, for every kind of filing", () => {
+  const PROGRAMS = ["perm", "pwd", "lca", "seasonal"] as const;
+  const INDEX: Record<(typeof PROGRAMS)[number], string[]> = { perm: ["perm"], pwd: ["pwd"], lca: ["lca"], seasonal: ["h2a", "h2b", "cw1"] };
+  const indexRow = { case_number: "P-100-25300-000001", program: "pwd", status: "Determination Issued", status_group: "approved", is_final: 1, filed_on: "2025-10-27", decided_on: "2026-02-01", employer: "Acme Corp", employer_slug: "acme-corp", job_title: "Engineer", state: "CA", wage: 60.5, wage_unit: "Hour", firm: null };
+  beforeEach(() => {
+    searchCases.mockReset();
+    searchCases.mockResolvedValue({ rows: [indexRow], total: 4321, page: 1, refused: [], tables: ["case_search"] });
+    switchedOn.current = true;
+    planCaseSearch.mockResolvedValue({ kind: "search", args: {}, resolved: { firm: null, occupation: null } });
+    unifiedSearch.mockResolvedValue({ rows: [], truncated: false, capped: false });
+  });
+
+  it("an employer alone reads every year through the name's index, never a date", async () => {
+    for (const program of PROGRAMS) {
+      planCaseSearch.mockClear();
+      const got = await findCase(program, ask({ employer: "acme" }), TODAY);
+      expect(got, program).toMatchObject({ ok: true, answer: { by: "index", window: null } });
+      const params = planCaseSearch.mock.calls[0]![0] as URLSearchParams;
+      expect([params.get("programs"), params.get("q"), params.has("from"), params.has("to")], program).toEqual([program, "acme", false, false]);
+    }
+  });
+
+  it("dates alone a quarter apart or less read those days whole", async () => {
+    for (const program of PROGRAMS) {
+      getFiledInWindow.mockClear();
+      const got = await findCase(program, ask({ from: "2026-01-05", to: "2026-02-20" }), TODAY);
+      expect(got, program).toMatchObject({ ok: true, answer: { by: "window", window: { from: "2026-01-05", to: "2026-02-20" } } });
+      expect(getFiledInWindow.mock.calls[0]!.slice(0, 3), program).toEqual([program, "2026-01-05", "2026-02-20"]);
+    }
+    expect(searchCases).not.toHaveBeenCalled();
+  });
+
+  it("dates alone further apart are read through the case index, newest first, with how many they hold", async () => {
+    for (const program of PROGRAMS) {
+      searchCases.mockClear();
+      const got = await findCase(program, ask({ from: "2024-01-01", to: "2026-06-30" }), TODAY);
+      expect(got, program).toMatchObject({
+        ok: true,
+        answer: { by: "index", window: { from: "2024-01-01", to: "2026-06-30", assumed: false }, matched: 4321, capped: true, decidedOnly: false },
+      });
+      const asked = searchCases.mock.calls[0]![0] as Record<string, unknown>;
+      expect(asked, program).toMatchObject({ programs: INDEX[program], filedFrom: "2024-01-01", filedTo: "2026-06-30", sort: "filed-desc", per: 200 });
+      if (got.ok) {
+        expect(got.answer.cases[0]).toMatchObject({ caseNumber: "P-100-25300-000001", status: "DETERMINATION ISSUED", employer: "Acme Corp", filedOn: "2025-10-27", decided: "2026-02-01", final: true });
+      }
+    }
+    expect(getFiledInWindow).not.toHaveBeenCalled();
+  });
+
+  it("an employer and dates together read the days whole when they're close, the name's index when they're not", async () => {
+    for (const program of PROGRAMS) {
+      getFiledInWindow.mockClear();
+      planCaseSearch.mockClear();
+      await findCase(program, ask({ employer: "acme", from: "2026-01-05", to: "2026-01-05" }), TODAY);
+      expect(getFiledInWindow.mock.calls[0]!.slice(0, 3), program).toEqual([program, "2026-01-05", "2026-01-05"]);
+      await findCase(program, ask({ employer: "acme", from: "2024-01-01", to: "2026-06-30" }), TODAY);
+      const params = planCaseSearch.mock.calls[0]![0] as URLSearchParams;
+      expect([params.get("programs"), params.get("q"), params.get("from"), params.get("to")], program).toEqual([program, "acme", "2024-01-01", "2026-06-30"]);
+    }
+  });
+
+  it("says what to add for dates alone far apart while the one search is switched off", async () => {
+    switchedOn.current = false;
+    expect(await findCase("pwd", ask({ from: "2024-01-01", to: "2026-06-30" }), TODAY)).toEqual({ ok: false, why: "too-long", message: FIND_REFUSALS["too-long"] });
+    expect(searchCases).not.toHaveBeenCalled();
   });
 });
 

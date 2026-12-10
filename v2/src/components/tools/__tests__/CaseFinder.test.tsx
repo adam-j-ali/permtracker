@@ -89,22 +89,38 @@ afterEach(() => {
   vi.mocked(trackFinder).mockClear();
 });
 
+/** An answer read by the name's index over every year, as the route gives one with no dates. */
+const everyYear = () => answerOf({ by: "index", window: undefined, period: undefined, ofEmployer: undefined, matched: 2 });
+
 describe("CaseFinder, on a host's date", () => {
-  it("asks for nothing until there's a day and two letters of a name, then asks for that one day", async () => {
-    const asked = stub();
-    const { rerender } = render(<CaseFinder programs={["perm"]} day="" source="t" />);
+  // Dec 9 2026: a host's finder never demands its date. The wage request page's said "Pick the filing date above".
+  it("asks by the name alone over every year with no day, then for that one day once the host has one", async () => {
+    const asked = stub((ask) => (ask.get("from") ? answerOf() : everyYear()));
+    const { rerender } = render(<CaseFinder programs={["pwd"]} day="" source="t" />);
     type("google");
-    expect(screen.getByRole("status")).toHaveTextContent("Pick the filing date above");
-    rerender(<CaseFinder programs={["perm"]} day="2026-01-30" source="t" />);
-    await screen.findByText(/DOL’s record holds 4 PERM cases filed on January 30, 2026: 2 decided, 2 still waiting\./);
-    expect(finds(asked)).toEqual([{ program: "perm", employer: "google", from: "2026-01-30", to: "2026-01-30" }]);
+    await screen.findByText(/Looking through every year of DOL’s record of wage requests, the newest filing first\./);
+    expect(screen.queryByText(/Pick the filing date/)).toBeNull();
+    expect(finds(asked)).toEqual([{ program: "pwd", employer: "google" }]);
+    rerender(<CaseFinder programs={["pwd"]} day="2026-01-30" source="t" />);
+    await waitFor(() => expect(finds(asked).at(-1)).toEqual({ program: "pwd", employer: "google", from: "2026-01-30", to: "2026-01-30" }));
     // A host's finder has the name and nothing else to fill in: its date is the host's.
     expect(screen.queryByLabelText("Job title")).toBeNull();
     expect(screen.queryByLabelText("Law firm")).toBeNull();
     expect(screen.queryByLabelText("Filed from")).toBeNull();
   });
 
-  it("asks nothing for a single letter", async () => {
+  it("asks by the host's day alone where the host asks for it, says what the day holds, and lists its filings only on request", async () => {
+    const asked = stub(() => answerOf({ ofEmployer: undefined }));
+    render(<CaseFinder programs={["perm"]} day="2026-01-30" dayAlone source="t" />);
+    await screen.findByText(/DOL’s record holds 4 PERM cases filed on January 30, 2026: 2 decided, 2 still waiting\./);
+    expect(finds(asked)).toEqual([{ program: "perm", from: "2026-01-30", to: "2026-01-30" }]);
+    // The host's own answer keeps its place: no rows until they're asked for.
+    expect(screen.queryByRole("list")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 2" }));
+    expect(within(screen.getByRole("list")).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("asks nothing for a single letter, nor for an estimator's day alone (the estimate says what the day holds)", async () => {
     const asked = stub();
     render(<CaseFinder programs={["perm"]} day="2026-01-30" source="t" />);
     type("g");
@@ -361,18 +377,40 @@ describe("CaseFinder, standing apart", () => {
     expect(finds(asked)).toEqual([{ program: "perm", employer: "google" }]);
   });
 
-  it("asks for closer dates when they're more than three months apart with no name, and reads them once a name is there", async () => {
+  it("asks for closer dates when a job title alone has dates more than three months apart, and reads them once a name is there", async () => {
     const asked = stub(() => answerOf({ by: "index", window: { from: "2025-01-01", to: "2026-01-31", assumed: false }, ofEmployer: undefined }));
     render(<CaseFinder source="lookup" heading="Find your case without the number" />);
     typeIn("Job title", "engineer");
     typeIn("Filed from", "2025-01-01");
     typeIn("Filed to", "2026-01-31");
-    expect(await screen.findByText("Pick dates three months apart or less, or add the employer’s name or the law firm.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(/A job title alone reads dates three months apart or less\. Bring the dates closer, or add the employer’s\s+name or the law firm\./),
+    ).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 450));
     // The first date alone was one day, and was read as one. The year between the two dates never was.
     expect(finds(asked).filter((a) => a.from && a.to)).toEqual([]);
     type("google");
     await waitFor(() => expect(finds(asked).at(-1)).toEqual({ program: "perm", employer: "google", title: "engineer", from: "2025-01-01", to: "2026-01-31" }));
+  });
+
+  // Dec 9 2026: by employer alone, by date alone, or both, for every kind of filing.
+  it("asks by the employer alone, by dates alone (any span) or by both, for every kind of filing", async () => {
+    const asked = stub(() => everyYear());
+    render(<CaseFinder source="lookup" heading="Find your case without the number" />);
+    for (const [kind, program] of [["PERM case", "perm"], ["Wage request", "pwd"], ["H-1B LCA", "lca"], ["H-2A, H-2B or CW-1", "seasonal"]] as const) {
+      fireEvent.click(screen.getByRole("button", { name: kind }));
+      type("acme");
+      typeIn("Filed from", "");
+      typeIn("Filed to", "");
+      await waitFor(() => expect(finds(asked).at(-1), `${program} by name`).toEqual({ program, employer: "acme" }));
+      type("");
+      typeIn("Filed from", "2025-01-01");
+      typeIn("Filed to", "2026-01-31");
+      await waitFor(() => expect(finds(asked).at(-1), `${program} by dates`).toEqual({ program, from: "2025-01-01", to: "2026-01-31" }));
+      type("acme");
+      await waitFor(() => expect(finds(asked).at(-1), `${program} by both`).toEqual({ program, employer: "acme", from: "2025-01-01", to: "2026-01-31" }));
+    }
+    expect(screen.queryByText(/three months apart/)).toBeNull();
   });
 
   it("asks again for another kind of filing, and names the firm box for the seasonal programs' agents", async () => {

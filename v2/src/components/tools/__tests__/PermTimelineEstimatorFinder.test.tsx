@@ -56,7 +56,7 @@ afterEach(() => {
 });
 
 describe("the estimator's finder", () => {
-  it("waits for the date, then lists the employer's PERM cases filed that day", async () => {
+  it("reads the employer alone before there's a date, then lists its PERM cases filed on the estimator's day", async () => {
     const asked: string[] = [];
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       asked.push(url);
@@ -64,13 +64,14 @@ describe("the estimator's finder", () => {
     }));
     renderTool();
     fireEvent.change(screen.getByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
-    expect(screen.getByText(/Pick the filing date above/)).toBeInTheDocument();
-    expect(asked).toEqual([]);
+    // Dec 9 2026: the name alone is a search over every year; the date is never demanded first.
+    await waitFor(() => expect(asked).toEqual(["/api/find-case?program=perm&employer=acme"]));
+    expect(screen.queryByText(/Pick the filing date/)).toBeNull();
 
     fireEvent.change(screen.getByLabelText(/DOL received your case/i), { target: { value: "2025-12-15" } });
     await screen.findByText(/1 is from an employer matching “acme”\./);
-    // The estimator's own date is the one day read, with the name typed beside it.
-    expect(asked).toEqual(["/api/find-case?program=perm&employer=acme&from=2025-12-15&to=2025-12-15"]);
+    // The estimator's own date is then the one day read, with the name typed beside it.
+    await waitFor(() => expect(asked.at(-1)).toBe("/api/find-case?program=perm&employer=acme&from=2025-12-15&to=2025-12-15"));
     const finder = within(screen.getByRole("region", { name: "Find your case without its number" }));
     const row = within(finder.getByRole("list")).getByRole("listitem");
     expect(within(row).getByRole("link", { name: "G-100-25349-000123" })).toHaveAttribute("href", "/perm-case-status?case=G-100-25349-000123");

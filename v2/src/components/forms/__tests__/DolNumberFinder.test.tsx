@@ -47,19 +47,27 @@ describe("DolNumberFinder", () => {
     fireEvent.click(screen.getByRole("button", { name: "Find it in DOL's record" }));
     fireEvent.change(screen.getByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
     const use = await screen.findByRole("button", { name: "Use this number: G-100-26030-000123" });
-    expect(asked).toEqual(["/api/find-case?program=perm&employer=acme&from=2026-01-30&to=2026-01-30"]);
+    // Opened on the section's day, the day alone is read first (Dec 9 2026), then the employer on it.
+    await waitFor(() =>
+      expect(asked).toEqual([
+        "/api/find-case?program=perm&from=2026-01-30&to=2026-01-30",
+        "/api/find-case?program=perm&employer=acme&from=2026-01-30&to=2026-01-30",
+      ]),
+    );
     fireEvent.click(use);
     expect(onPick).toHaveBeenCalledExactlyOnceWith("G-100-26030-000123");
     await waitFor(() => expect(screen.getByRole("button", { name: "Find it in DOL's record" })).toHaveAttribute("aria-expanded", "false"));
     expect(screen.queryByRole("textbox", { name: /employer/i })).toBeNull();
   });
 
-  it("looks through wage requests under the wage request's number, and says to enter the filing date when there's none", () => {
+  // Dec 9 2026: a wage request is found by its employer alone; the filing date is never demanded first.
+  it("looks through wage requests by the employer's name alone when the section has no filing date", async () => {
     const asked = stub();
     render(<DolNumberFinder program="pwd" day={undefined} onPick={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Find it in DOL's record" }));
-    fireEvent.change(screen.getByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
-    expect(screen.getByText(/Pick the filing date above/)).toBeInTheDocument();
     expect(asked).toEqual([]);
+    fireEvent.change(screen.getByRole("textbox", { name: /employer/i }), { target: { value: "acme" } });
+    await waitFor(() => expect(asked).toEqual(["/api/find-case?program=pwd&employer=acme"]));
+    expect(screen.queryByText(/Pick the filing date/)).toBeNull();
   });
 });

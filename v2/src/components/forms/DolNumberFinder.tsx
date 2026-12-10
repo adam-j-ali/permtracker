@@ -10,6 +10,8 @@ import { useFormSectionContextOptional } from "./useCaseFormSection";
  * Under a DOL case number field in the case form: finds the number in DOL's record from the employer's name
  * and the filing day the form already holds, and fills it in. A case added without its number has no live
  * status to watch, and many filers never saw the number. Opened by a click, so opening a case reads nothing.
+ * Either one is enough (Dec 9 2026): the name alone reads every year, and the day alone lists what was filed that
+ * day, since the click that opened it is the ask.
  */
 export function DolNumberFinder({
   program,
@@ -36,6 +38,7 @@ export function DolNumberFinder({
             className="mt-3"
             programs={[program]}
             day={day ?? ""}
+            dayAlone
             employer={form?.formData.employerName ?? ""}
             source="case-form"
             pickLabel="Use this number"

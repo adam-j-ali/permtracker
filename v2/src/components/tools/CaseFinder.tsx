@@ -36,7 +36,9 @@ import { easternDay } from "@convex/lib/time";
  *
  * Two shapes. With `day` given, the host owns the date (an estimator's date field) and this is one more field of
  * its form: the employer's name, and a job title once the list is long. Without it, the finder asks for
- * everything itself.
+ * everything itself. Either way any one thing will do, for every kind of filing (Dec 9 2026): a name alone reads
+ * every year, and a day or a range alone lists what was filed then (a host's day alone where the host asks for it,
+ * `dayAlone`, its rows behind "Show all" so the host's own answer keeps its place).
  */
 
 const ALL_PROGRAMS: readonly FilingProgram[] = ["perm", "pwd", "lca", "seasonal"];
@@ -81,6 +83,12 @@ export interface CaseFinderProps {
   program?: FilingProgram;
   /** The host's filing day, `YYYY-MM-DD` or empty. Left out, the finder asks for the days itself. */
   day?: string;
+  /**
+   * The host's day alone is an ask too: what was filed that day, its rows behind "Show all". For a finder opened by a
+   * press (the case form's), where the day is the reason it was opened; an estimator's finder waits for a name, since
+   * the estimate under the date already says what the day holds.
+   */
+  dayAlone?: boolean;
   /** A nearby day the reader picked, for a host that owns the date. */
   onDay?: (day: string) => void;
   /** A name to open with: the employer whose page the finder is on. */
@@ -112,7 +120,7 @@ function spanWords(from: string, to: string): string {
   return `from ${longDate(from) ?? from} to ${longDate(to) ?? to}`;
 }
 
-export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hostDay, onDay, employer = "", onPick, pickLabel = "Use this case", source, heading, flat = false, autoFocus = false, className }: CaseFinderProps) {
+export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hostDay, dayAlone: hostDayAlone = false, onDay, employer = "", onPick, pickLabel = "Use this case", source, heading, flat = false, autoFocus = false, className }: CaseFinderProps) {
   const nameId = useId();
   const jobId = useId();
   const firmId = useId();
@@ -133,6 +141,8 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   const [today] = useState(() => easternDay());
 
   const hosted = hostDay !== undefined;
+  // A host's date counts once it's a whole day; until then the finder reads every year by the name alone.
+  const hostHasDay = hosted && ISO_DATE_REGEX.test(hostDay);
   // On an employer's own page the name comes filled in, so the first date is the first thing still to give.
   const opensOnDay = employer.trim() !== "" && !hosted;
   useEffect(() => {
@@ -144,8 +154,8 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   const name = typed.trim();
   const title = job.trim();
   const firm = hosted ? "" : firmTyped.trim();
-  const from = hosted ? hostDay : ownFrom;
-  const to = hosted ? hostDay : ownTo;
+  const from = hosted ? (hostHasDay ? hostDay : "") : ownFrom;
+  const to = hosted ? (hostHasDay ? hostDay : "") : ownTo;
 
   // What a person sees is decided by what's in the boxes now; what's asked for waits until the typing rests.
   const restedName = useDebounce(name, TYPING_WAIT_MS);
@@ -155,11 +165,17 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
 
   const w = finderWindow({ from, to }, today, FILINGS_FROM);
   const named = boxFilled(name) || boxFilled(firm);
-  // A host's own date is the one day read, so its finder waits for the name; standing apart, any one thing will do.
-  const asked = hosted ? boxFilled(name) : askedAnything({ employer: name, title, firm, from, to });
-  const hostNeedsDay = hosted && !ISO_DATE_REGEX.test(hostDay);
-  const refused: null | "too-early" | "not-yet" | "too-long" = w.ok || w.why === "bad-date" ? null : w.why === "too-long" ? (named ? null : "too-long") : w.why;
-  const ready = asked && !hostNeedsDay && refused === null && (w.ok || w.why === "too-long");
+  // Any one thing will do, for every kind of filing (Dec 9 2026): a name alone reads every year, a day or a range alone
+  // that day's or those days' filings. On a host's date, the name alone always asks; the host's day alone asks where
+  // the host says so (`dayAlone`), and only for a day the lists hold: a day not yet come, or before the lists start,
+  // is the host's to say, never said twice.
+  const asked = hosted ? boxFilled(name) || (hostDayAlone && hostHasDay && w.ok) : askedAnything({ employer: name, title, firm, from, to });
+  // Dates further apart than a quarter: with a name, its index; alone, the case index; with a job title alone, closer
+  // dates are asked for.
+  const titleOnly = !named && boxFilled(title);
+  const refused: null | "too-early" | "not-yet" | "too-long" =
+    w.ok || w.why === "bad-date" ? null : w.why === "too-long" ? (titleOnly ? "too-long" : null) : w.why;
+  const ready = asked && refused === null && (w.ok || w.why === "too-long");
 
   const params = new URLSearchParams({ program });
   if (boxFilled(restedName)) params.set("employer", restedName);
@@ -168,7 +184,7 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   if (from) params.set("from", from);
   if (to) params.set("to", to);
   // The rested boxes must still make an ask: a name cleared a moment ago can't ride along as one.
-  const restedAsks = hosted ? boxFilled(restedName) : askedAnything({ employer: restedName, title: restedTitle, firm: restedFirm, from, to });
+  const restedAsks = hosted ? boxFilled(restedName) || (hostDayAlone && hostHasDay && w.ok) : askedAnything({ employer: restedName, title: restedTitle, firm: restedFirm, from, to });
   const found = usePublicQuery<Answer>(ready && restedAsks ? `/api/find-case?${params}` : "skip");
   // The last answer stays up, dimmed, while the next is read: a list that collapses on every letter can't be read.
   const answer = found.data ?? (found.failed ? undefined : found.previous);
@@ -211,7 +227,10 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
   }, [ready, settled, outcome, nearbySettled, answer, today, from, to, program, source]);
 
   const key = `${from}|${to}|${program}|${name.toLowerCase()}|${title.toLowerCase()}|${firm.toLowerCase()}`;
-  const shown = answer ? (allFor === key ? answer.cases : answer.cases.slice(0, FINDER_SHOWN)) : [];
+  // On a host's day with no name typed, the day's filings wait behind "Show all": the host's own answer (an estimate,
+  // a form) stays where it was, and the count above says what the day holds.
+  const dayAlone = hosted && !boxFilled(name);
+  const shown = answer ? (allFor === key ? answer.cases : dayAlone ? [] : answer.cases.slice(0, FINDER_SHOWN)) : [];
   const names = PROGRAM_NAMES[program];
   const pickDay = (d: string) => {
     if (hosted) onDay?.(d);
@@ -368,10 +387,6 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
               One date is that day. Two are the days between, up to three months.
             </p>
           )
-        ) : hostNeedsDay ? (
-          <p className="mt-3 text-sm text-muted-foreground" role="status">
-            Pick the filing date above to see this employer’s cases from that day.
-          </p>
         ) : refused === "too-early" ? (
           <p className="mt-3 text-sm text-muted-foreground" role="status">
             The day lists start on {longDate(FILINGS_FROM)}.{" "}
@@ -390,7 +405,8 @@ export function CaseFinder({ programs = ALL_PROGRAMS, program: opensOn, day: hos
           </p>
         ) : refused === "too-long" ? (
           <p className="mt-3 text-sm text-muted-foreground" role="status">
-            Pick dates three months apart or less, or add the employer’s name or the law firm.
+            A job title alone reads dates three months apart or less. Bring the dates closer, or add the employer’s
+            name or the law firm.
           </p>
         ) : found.failed ? (
           <RequestFailed className="mt-3 border-2 border-border bg-tint p-4" what={`DOL’s record of ${names.plural}`} failure={found.failure} onRetry={found.retry} />
