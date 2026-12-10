@@ -42,16 +42,18 @@ interface Half {
 
 const HALVES: readonly Half[] = [
   {
-    heading: "For the person waiting on a PERM case",
+    heading: "For the person waiting on a green card",
     picture: "home-waiting",
     film: FILM_WAITING,
     lede: ABOUT_TWO_HALVES.waiting,
     items: [
-      "Look up any PERM, wage request, LCA, H-2A or H-2B number, pending ones included",
+      "Look up any PERM, wage request, LCA, H-2A or H-2B number, pending ones included, and any USCIS receipt",
       "See where DOL's queue stands and when yours could be decided",
-      "Free email alerts when your case moves or DOL reaches your month",
-      "Search every filing by employer, law firm, worksite state and occupation",
-      "Look up a job's SOC code: what employers call it, what it pays and how often DOL approves it",
+      "Free email alerts when your case or receipt moves, DOL reaches your month or the bulletin moves",
+      "Watch the USCIS cases filed beside yours move, and each consulate's wait",
+      "Read the green card timelines people share, step by step",
+      "A free account that follows your own green card, family-based and asylum cases included",
+      "Search every filing by employer, law firm, worksite state and occupation, and look up a job's SOC code",
       "Processing times, wages, denial rates and the visa bulletin, from the government's own files",
     ],
     cta: { href: "/perm-case-status", label: "Check my case" },

@@ -92,8 +92,9 @@ describe("homepage internal links", () => {
     expect(hrefs.length, `no hrefs found in ${rel}`).toBeGreaterThan(0);
 
     for (const raw of hrefs) {
-      // A section of a page ("/perm-queue#today") is a route when its page is.
-      const href = raw.replace(/#.*$/, "") || "/";
+      // A section of a page ("/perm-queue#today") or a page with its question ("/signup?side=waiting") is a route
+      // when its page is.
+      const href = raw.replace(/[?#].*$/, "") || "/";
       // A dynamic route cannot be checked by string equality; those are
       // covered by not-found-status.test.ts instead.
       if (href.includes("[")) continue;
