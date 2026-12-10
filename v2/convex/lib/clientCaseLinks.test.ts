@@ -102,6 +102,8 @@ const KEPT_FROM_CLIENT = [
   "householdOf",
   "householdRole",
   "ownRoad",
+  // What USCIS's record said about each receipt and what the person kept against it: their own working notes.
+  "receiptChecks",
   "countryOfBirth",
   "chargeabilityCountry",
   "i140ServiceCenter",
