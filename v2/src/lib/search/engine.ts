@@ -18,6 +18,7 @@ import {
   BROAD_WORDS,
   bySortIndex,
   countsOnly,
+  facetHere,
   FACET_WORDS_MAX,
   idOf,
   planAttributeCount,
@@ -419,7 +420,8 @@ export async function chipCountsWithin(q: SearchQuery, field: FacetField, read: 
 /** How many cases each value of `field` holds, within every other filter, over every table the search reads. */
 export async function facetsOf(q: SearchQuery, field: FacetField, read: Reader): Promise<{ value: string; n: number }[]> {
   const total = new Map<string, number>();
-  for (const table of tablesFor(q)) {
+  // A table whose cases don't have the field (a receipt's worksite) is never asked.
+  for (const table of tablesFor(q).filter((t) => facetHere(field, t))) {
     const plan = planFacets(q, field, table);
     for (const r of await read(plan.sql, plan.args, table)) total.set(String(r.value), (total.get(String(r.value)) ?? 0) + num(r.n));
   }

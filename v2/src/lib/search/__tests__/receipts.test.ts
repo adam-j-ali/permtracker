@@ -183,9 +183,15 @@ describe("a receipts' counts and bars", () => {
     ]);
   });
 
-  it("gives DOL's own counts nothing from a receipt's field, and a receipt nothing from DOL's", async () => {
-    expect(await facetsOf(q({ programs: ["perm"] }), "form", read)).toEqual([]);
-    expect(await facetsOf(q({ programs: ["uscis"] }), "state", read)).toEqual([]);
+  it("gives DOL's own counts nothing from a receipt's field, and a receipt nothing from DOL's, asking no database", async () => {
+    const seen: string[] = [];
+    const counting: Reader = async (sql, args, table) => {
+      seen.push(sql);
+      return read(sql, args, table);
+    };
+    expect(await facetsOf(q({ programs: ["perm"] }), "form", counting)).toEqual([]);
+    expect(await facetsOf(q({ programs: ["uscis"] }), "state", counting)).toEqual([]);
+    expect(seen).toEqual([]);
   });
 
   it("draws the bars by the month USCIS received each receipt", async () => {

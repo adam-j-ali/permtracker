@@ -828,10 +828,14 @@ const DOL_FACETS: readonly FacetField[] = ["program", "status_group", "state", "
 /** A count of nothing: a field this table's cases don't have. */
 const NO_VALUES = { sql: "SELECT NULL AS value, 0 AS n WHERE 0", args: [] as Arg[] };
 
+/** Whether `table`'s cases have `field` at all: a receipt has no worksite, a DOL case no receipt form. */
+export const facetHere = (field: FacetField, table: IndexTable): boolean =>
+  (table === "uscis_search" ? RECEIPT_FACETS : DOL_FACETS).includes(field);
+
 /** How many cases each value of `field` holds within every other filter, the field's own choice left out. */
 export function planFacets(q: SearchQuery, field: FacetField, table: IndexTable): { sql: string; args: Arg[] } {
   if (!(FACET_FIELDS as readonly string[]).includes(field)) throw new Error(`"${String(field)}" isn't a filter`);
-  if (!(table === "uscis_search" ? RECEIPT_FACETS : DOL_FACETS).includes(field)) return NO_VALUES;
+  if (!facetHere(field, table)) return NO_VALUES;
   if (table === "uscis_search") return planReceiptFacets(q, field);
   if (field === "changed_from" || field === "changed_to") return planMoveFacets(q, field, table);
   // A table that holds one program (the LCA table): its program chip is the search's own count, never a grouping of
