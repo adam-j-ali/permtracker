@@ -71,6 +71,12 @@ export const DEFAULT_NOTIFICATION_PREFS: UserNotificationPrefs = {
  * @param userId - The user's ID
  * @param overrides - Optional field overrides (e.g., fullName, profilePhotoUrl)
  */
+/**
+ * From this day a new account counts its saved cases in the public figures unless switched off (the Privacy Policy,
+ * "Count my cases in the public figures"); accounts made before keep the choice they made.
+ */
+export const COUNT_CASES_DEFAULT_FROM = Date.parse("2026-12-10T00:00:00-05:00");
+
 export function buildDefaultProfile(
   userId: Id<"users">,
   overrides?: {
@@ -78,6 +84,8 @@ export function buildDefaultProfile(
     profilePhotoUrl?: string;
     termsAcceptedAt?: number;
     termsVersion?: string;
+    /** When the account itself was made (the user's _creationTime): only an account made from the day counts by default. */
+    accountMadeAt?: number;
   }
 ) {
   const now = Date.now();
@@ -124,5 +132,7 @@ export function buildDefaultProfile(
     termsVersion: overrides?.termsVersion ?? TERMS_VERSION,
     createdAt: now,
     updatedAt: now,
+    // Keyed on the account, never the profile: an older account whose profile is made later keeps counting off.
+    ...(overrides?.accountMadeAt !== undefined && overrides.accountMadeAt >= COUNT_CASES_DEFAULT_FROM ? { countCaseDates: true, countCaseDatesAt: now } : {}),
   };
 }

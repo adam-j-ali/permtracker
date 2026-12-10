@@ -238,7 +238,7 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside text-soft space-y-2 ml-4">
               <li>
                 <KeepWhole>
-                  {"If you switch on \"Count my cases in the public figures\" in Settings, the dates on the cases " +
+                  {"Unless you switch off \"Count my cases in the public figures\" in Settings, the dates on the cases " +
                     "saved in your account are included, each hour, in the figures our public pages show for how " +
                     "long each step takes: the day a prevailing wage request was filed and issued, the day a PERM " +
                     "application was filed and decided, and the day an I-140 was filed and decided, with the " +
@@ -249,7 +249,8 @@ export default function PrivacyPage() {
                 </KeepWhole>
               </li>{" "}
               <li>
-                The switch is off until you turn it on. Counting your cases makes
+                For an account made from December 10, 2026, the switch starts on, and you can turn it off at any time in Settings
+                or on your green card page. Counting your cases makes
                 the figures better for everyone waiting on the same step. The risk is small,
                 since only counts and times across many cases are published, never
                 your case. A family-based timeline can hold a relative&apos;s
@@ -264,7 +265,7 @@ export default function PrivacyPage() {
                 than five cases
               </li>{" "}
               <li>
-                The setting is off unless you switch it on. When you switch it off,
+                When you switch it off,
                 or delete a case or your account, that case&apos;s dates leave the
                 figures at the next hourly update
               </li>

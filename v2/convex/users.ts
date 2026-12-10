@@ -96,7 +96,7 @@ export const setAnalyticsOff = mutation({
     }
     const user = await ctx.db.get(userId);
     await ctx.db.insert("userProfiles", {
-      ...buildDefaultProfile(userId, { fullName: user?.name, profilePhotoUrl: user?.image }),
+      ...buildDefaultProfile(userId, { fullName: user?.name, profilePhotoUrl: user?.image, accountMadeAt: user?._creationTime }),
       analyticsOff: off,
     });
     return null;
@@ -123,7 +123,7 @@ export const setCountCaseDates = mutation({
     }
     const user = await ctx.db.get(userId);
     await ctx.db.insert("userProfiles", {
-      ...buildDefaultProfile(userId, { fullName: user?.name, profilePhotoUrl: user?.image }),
+      ...buildDefaultProfile(userId, { fullName: user?.name, profilePhotoUrl: user?.image, accountMadeAt: user?._creationTime }),
       ...patch,
     });
     return null;
@@ -171,7 +171,8 @@ export const answerCountCasesAsk = mutation({
   handler: async (ctx, { yes }) => {
     const userId = await getCurrentUserId(ctx);
     const now = Date.now();
-    const patch = yes ? { countCaseDates: true, countCaseDatesAt: now } : { countCaseDatesAskedAt: now };
+    // "Not now" is a no, recorded as one: the switch is off and the ask doesn't come back.
+    const patch = yes ? { countCaseDates: true, countCaseDatesAt: now } : { countCaseDates: false, countCaseDatesAt: now, countCaseDatesAskedAt: now };
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
@@ -182,7 +183,7 @@ export const answerCountCasesAsk = mutation({
     }
     const user = await ctx.db.get(userId);
     await ctx.db.insert("userProfiles", {
-      ...buildDefaultProfile(userId, { fullName: user?.name, profilePhotoUrl: user?.image }),
+      ...buildDefaultProfile(userId, { fullName: user?.name, profilePhotoUrl: user?.image, accountMadeAt: user?._creationTime }),
       ...patch,
     });
     return null;

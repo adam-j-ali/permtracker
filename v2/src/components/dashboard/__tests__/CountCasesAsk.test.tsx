@@ -36,16 +36,16 @@ describe("CountCasesAsk", () => {
     useQuery.mockReturnValue(true);
     render(<CountCasesAsk />);
     expect(screen.getByRole("heading", { name: /count your cases in the public wait times/i })).toBeInTheDocument();
-    expect(screen.getByText(/never your case, name, employer or case number/i)).toBeInTheDocument();
-    expect(screen.getByText(/a family-based case can hold a relative/i)).toBeInTheDocument();
-    expect(screen.getByText(/a client.s case is the client.s/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /how it.s handled/i })).toHaveAttribute("href", "/privacy#counted-cases");
+    // One line: counts only, never the case on its own, and a relative's or client's case only with their okay.
+    expect(screen.getByText(/never yours on its own/i)).toBeInTheDocument();
+    expect(screen.getByText(/a relative.s or a client.s case only with their okay/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^how$/i })).toHaveAttribute("href", "/privacy#counted-cases");
   });
 
   it("Yes and Not now each send the person's answer", async () => {
     useQuery.mockReturnValue(true);
     render(<CountCasesAsk />);
-    fireEvent.click(screen.getByRole("button", { name: /yes, count my cases/i }));
+    fireEvent.click(screen.getByRole("button", { name: /count them/i }));
     await waitFor(() => expect(answer).toHaveBeenCalledWith({ yes: true }));
     fireEvent.click(screen.getByRole("button", { name: /not now/i }));
     await waitFor(() => expect(answer).toHaveBeenCalledWith({ yes: false }));
