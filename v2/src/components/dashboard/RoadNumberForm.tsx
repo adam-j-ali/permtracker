@@ -1,6 +1,6 @@
 "use client";
 
-import { useFillFromDol } from "@/lib/myCase/fillFromDol";
+import { knownReceipt, useFillFromDol, useFillReceiptDates } from "@/lib/myCase/fillFromDol";
 import { useId, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
@@ -42,6 +42,7 @@ export function RoadNumberForm({
 }): ReactNode {
   const add = useMutation(api.myRoad.add);
   const fillFromDol = useFillFromDol();
+  const fillReceiptDates = useFillReceiptDates();
   const inputId = useId();
   const statusId = useId();
   const [number, setNumber] = useState(initialNumber);
@@ -60,15 +61,23 @@ export function RoadNumberForm({
     }
     setBusy(true);
     try {
-      const r = await add({ number: value, ...(form ? { form } : {}) });
+      // A receipt our records already know is placed by USCIS's own form, never asked (src/app/api/my-road/receipt).
+      const known = !form ? await knownReceipt(value) : null;
+      if (known && known.form && !ROAD_FORMS.includes(known.form as RoadForm)) {
+        setSaid({ ok: false, text: `USCIS's record shows this receipt is for Form ${known.form}, which isn't a step on this road. Check the number against your notice.` });
+        return;
+      }
+      const pick = form ?? (known?.form as RoadForm | undefined) ?? null;
+      const r = await add({ number: value, ...(pick ? { form: pick } : {}) });
       if (r.needs === "form") {
         setAskForm(true);
-        setSaid({ ok: false, text: "Which form is this receipt for? It's printed on the notice, next to the receipt number." });
+        setSaid({ ok: false, text: "We haven't seen this receipt yet. Which form is it for? It's printed on your notice, beside the receipt number." });
         return;
       }
       // A PERM case or wage request fills its step from DOL's record at once (src/lib/myCase/fillFromDol.ts).
       const filled = r.ok && r.caseId ? await fillFromDol(r.caseId, value) : null;
-      const text = filled ? `${r.message} ${filled}` : r.message;
+      const dated = r.ok && r.caseId && known && pick ? await fillReceiptDates(r.caseId, pick, known) : null;
+      const text = [r.message, filled, dated].filter(Boolean).join(" ");
       setSaid({ ok: r.ok, text });
       if (r.ok) {
         setNumber("");
@@ -84,7 +93,7 @@ export function RoadNumberForm({
   }
 
   return (
-    <form onSubmit={submit} className={className} aria-label="Add a number to your road">
+    <form onSubmit={submit} className={className} aria-label="Add a case number to your road">
       <label htmlFor={inputId} className="block text-sm font-semibold text-foreground">
         Case or receipt number
       </label>{" "}
@@ -159,7 +168,7 @@ function StartFromDates({ onStarted }: { onStarted?: (caseId: Id<"cases">) => vo
   const [failed, setFailed] = useState(false);
   return (
     <p className="mt-3 text-base">
-      No number to hand?{" "}
+      No number?{" "}
       <button
         type="button"
         disabled={busy}

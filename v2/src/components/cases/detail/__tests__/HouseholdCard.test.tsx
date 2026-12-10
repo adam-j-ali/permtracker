@@ -5,6 +5,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 /** The household card on a case page: the family's cases with their stages and receipts, from either end. */
 const view = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: vi.fn(() => view.value),
   useMutation: vi.fn(() => async () => ({ ok: true })),
 }));

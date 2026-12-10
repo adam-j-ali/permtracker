@@ -18,7 +18,7 @@ describe("dashboardOrder", () => {
     expect(dashboardOrder("managing")[0]).toBe("deadlines");
   });
 
-  it("gives each side its own parts once: the home and the add-a-receipt box to the waiting side, the stage counts and recent activity to the managing side", () => {
+  it("gives each side its own parts once: the home and the add box to the waiting side, the stage counts, recent activity and Getting started to the managing side", () => {
     const waiting = dashboardOrder("waiting");
     const managing = dashboardOrder("managing");
     expect(waiting).not.toContain("summary");
@@ -26,8 +26,10 @@ describe("dashboardOrder", () => {
     expect(managing).toEqual(expect.arrayContaining(["summary", "activity"]));
     expect(managing).not.toContain("addReceipt");
     expect(managing).not.toContain("home");
+    // The waiting side has no Getting started list: its home starts with adding a case number.
+    expect(waiting).not.toContain("onboarding");
     expect([...waiting].filter((p) => p !== "addReceipt" && p !== "home").sort()).toEqual(
-      [...managing].filter((p) => p !== "summary" && p !== "activity").sort(),
+      [...managing].filter((p) => p !== "summary" && p !== "activity" && p !== "onboarding").sort(),
     );
     expect(new Set(waiting).size).toBe(waiting.length);
   });

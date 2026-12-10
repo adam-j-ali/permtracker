@@ -10,6 +10,8 @@ const mutations: Record<string, ReturnType<typeof vi.fn>> = {
 };
 
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) => mutations[getFunctionName(ref)],
 }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));

@@ -546,6 +546,14 @@ export function planCaseCreate(args: CaseCreateArgs) {
   // Auto-calculate status from dates unless explicitly overridden
   // This ensures status is always consistent with the case data
   const autoStatus = calculateAutoStatus({
+    // A step's own number starts the step (statusCalculation.ts)
+    caseNumber: args.caseNumber,
+    pwdCaseNumber: args.pwdCaseNumber,
+    i130ReceiptNumber: args.i130ReceiptNumber,
+    i140ReceiptNumber: args.i140ReceiptNumber,
+    i485ReceiptNumber: args.i485ReceiptNumber,
+    eadReceiptNumber: args.eadReceiptNumber,
+    apReceiptNumber: args.apReceiptNumber,
     // RFI/RFE entries
     rfiEntries: args.rfiEntries,
     rfeEntries: args.rfeEntries,
@@ -989,6 +997,14 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   // Check both passed override flag and existing override flag
   const isOverridden = args.progressStatusOverride ?? caseDoc.progressStatusOverride ?? false;
   const autoStatus = calculateAutoStatus({
+    // A step's own number starts the step (statusCalculation.ts)
+    caseNumber: resolve(args.caseNumber, caseDoc.caseNumber),
+    pwdCaseNumber: resolve(args.pwdCaseNumber, caseDoc.pwdCaseNumber),
+    i130ReceiptNumber: resolve(args.i130ReceiptNumber, caseDoc.i130ReceiptNumber),
+    i140ReceiptNumber: resolve(args.i140ReceiptNumber, caseDoc.i140ReceiptNumber),
+    i485ReceiptNumber: resolve(args.i485ReceiptNumber, caseDoc.i485ReceiptNumber),
+    eadReceiptNumber: resolve(args.eadReceiptNumber, caseDoc.eadReceiptNumber),
+    apReceiptNumber: resolve(args.apReceiptNumber, caseDoc.apReceiptNumber),
     // RFI/RFE entries (merged)
     rfiEntries: fullCaseData.rfiEntries,
     rfeEntries: fullCaseData.rfeEntries,

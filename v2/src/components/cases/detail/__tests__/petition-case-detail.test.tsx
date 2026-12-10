@@ -15,6 +15,8 @@ import { CaseRoadView } from "../CaseRoadView";
 import { caseRoadView } from "@/lib/caseRoadView";
 
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: vi.fn(() => undefined),
   useMutation: vi.fn(() => vi.fn()),
 }));

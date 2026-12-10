@@ -11,6 +11,8 @@ vi.mock("@/lib/toast", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn()
 vi.mock("@/lib/sentry", () => ({ captureError: vi.fn() }));
 vi.mock("@/lib/contexts/AuthContext", () => ({ useAuthContextOptional: () => null }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: (ref: Parameters<typeof getFunctionName>[0], args: unknown) => {
     if (args === "skip") return undefined;
     const name = getFunctionName(ref);

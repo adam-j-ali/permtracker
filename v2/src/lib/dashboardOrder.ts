@@ -18,7 +18,8 @@ const MANAGING: readonly DashboardPart[] = ["deadlines", "countAsk", "receipts",
 // The case manager's stage-count tiles and recent activity are built for many cases; the green card home already says
 // where the person is, what's next and their alerts, so the waiting side has neither. Its deadline list shows only
 // when the road has a deadline (DeadlineHeroWidget's hideWhenEmpty).
-const WAITING: readonly DashboardPart[] = ["home", "addReceipt", "receipts", "watches", "countAsk", "deadlines", "shared", "onboarding"];
+// No Getting started list either: the home itself starts with the one thing to do, adding a case number.
+const WAITING: readonly DashboardPart[] = ["home", "addReceipt", "receipts", "watches", "countAsk", "deadlines", "shared"];
 
 /**
  * Someone waiting on their own green card comes for "Your green card", their receipts and what they follow; someone

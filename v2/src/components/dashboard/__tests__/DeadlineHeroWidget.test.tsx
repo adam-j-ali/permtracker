@@ -8,6 +8,8 @@ import {
 } from "../../../../test-utils/deadline-fixtures";
 
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: vi.fn(),
   useMutation: vi.fn(() => vi.fn()),
 }));

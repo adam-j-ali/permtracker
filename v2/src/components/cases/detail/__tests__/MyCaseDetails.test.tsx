@@ -4,6 +4,8 @@ import { getFunctionName } from "convex/server";
 
 const calls = vi.hoisted(() => ({ update: vi.fn(), watchReceipt: vi.fn(), watchPerm: vi.fn() }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
     const name = getFunctionName(ref);
     if (name === "cases:update") return calls.update;

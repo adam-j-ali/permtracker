@@ -4,7 +4,9 @@ import { render, screen } from "@testing-library/react";
 import { AddYourReceipt } from "../AddYourReceipt";
 
 const useQuery = vi.fn();
-vi.mock("convex/react", () => ({ useQuery: (...a: unknown[]) => useQuery(...a) }));
+vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+ useQuery: (...a: unknown[]) => useQuery(...a) }));
 vi.mock("@convex/_generated/api", () => ({ api: { caseReceipts: { mine: "caseReceipts:mine" } } }));
 vi.mock("@/components/tools/UscisWatchForm", () => ({
   UscisWatchForm: ({ defaultEmail, source }: { defaultEmail?: string; source: string }) => (

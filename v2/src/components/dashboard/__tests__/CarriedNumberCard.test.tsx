@@ -13,7 +13,9 @@ vi.mock("@/components/onboarding/OnboardingProvider", () => ({
   useOnboardingOptional: () => ({ showWizard: onboarding.showWizard }),
 }));
 const add = vi.hoisted(() => vi.fn());
-vi.mock("convex/react", () => ({ useMutation: () => add }));
+vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+ useMutation: () => add }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ toast }));
 

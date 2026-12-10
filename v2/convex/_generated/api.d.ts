@@ -196,6 +196,7 @@ import type * as lib_newsletterSummary from "../lib/newsletterSummary.js";
 import type * as lib_newsletterValidators from "../lib/newsletterValidators.js";
 import type * as lib_newsworthyEmail from "../lib/newsworthyEmail.js";
 import type * as lib_notificationHelpers from "../lib/notificationHelpers.js";
+import type * as lib_ownRoad from "../lib/ownRoad.js";
 import type * as lib_ownerMail from "../lib/ownerMail.js";
 import type * as lib_ownerWorker from "../lib/ownerWorker.js";
 import type * as lib_perm_ac21 from "../lib/perm/ac21.js";
@@ -591,6 +592,7 @@ declare const fullApi: ApiFromModules<{
   "lib/newsletterValidators": typeof lib_newsletterValidators;
   "lib/newsworthyEmail": typeof lib_newsworthyEmail;
   "lib/notificationHelpers": typeof lib_notificationHelpers;
+  "lib/ownRoad": typeof lib_ownRoad;
   "lib/ownerMail": typeof lib_ownerMail;
   "lib/ownerWorker": typeof lib_ownerWorker;
   "lib/perm/ac21": typeof lib_perm_ac21;

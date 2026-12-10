@@ -9,6 +9,8 @@ import {
 import SummaryTilesGrid from "../SummaryTilesGrid";
 
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: vi.fn(),
 }));
 

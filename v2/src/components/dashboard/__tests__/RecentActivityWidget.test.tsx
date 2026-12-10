@@ -11,6 +11,8 @@ import type { RecentActivityItem } from "@convex/lib/dashboardTypes";
 
 const mockUseQuery = vi.fn();
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: () => mockUseQuery(),
 }));
 

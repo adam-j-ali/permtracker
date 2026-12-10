@@ -20,6 +20,8 @@ vi.mock("../OnboardingProvider", () => ({
   }),
 }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: (ref: Parameters<typeof getFunctionName>[0]) => state.answers.get(getFunctionName(ref)),
 }));
 

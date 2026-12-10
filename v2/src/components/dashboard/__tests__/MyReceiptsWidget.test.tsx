@@ -5,6 +5,8 @@ import MyReceiptsWidget from "../MyReceiptsWidget";
 
 const useQuery = vi.fn();
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: (...a: unknown[]) => useQuery(...a),
   useMutation: () => vi.fn(),
 }));

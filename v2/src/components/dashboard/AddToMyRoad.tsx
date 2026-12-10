@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { PathIcon } from "@phosphor-icons/react";
 
-import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { RoadNumberForm } from "./RoadNumberForm";
 import { WIDGET_CONTAINER_CLASSES } from "./widget-primitives";
@@ -25,15 +24,8 @@ export function AddToMyRoad({ className, initialNumber }: { className?: string; 
         <PathIcon className="mt-0.5 size-6 shrink-0 text-primary-text" weight="bold" aria-hidden="true" />{" "}
         <div>
           <h2 id="add-to-road-title" className="font-heading text-lg font-bold leading-tight">
-            Add a number to your road
-          </h2>{" "}
-          <p className="mt-1 text-sm text-muted-foreground">
-            <KeepWhole>
-              {"Any number from your own case: your PERM case (G-100-…), your wage request (P-100-…) or a USCIS " +
-                "receipt (three letters and ten digits, on your I-797 notice). It goes on its step, its dates fill in " +
-                "on their own, and you get an email when it moves."}
-            </KeepWhole>
-          </p>
+            Add a case number to your road
+          </h2>
         </div>
       </div>{" "}
       <RoadNumberForm className="mt-4 px-5 pb-5" initialNumber={initialNumber} />

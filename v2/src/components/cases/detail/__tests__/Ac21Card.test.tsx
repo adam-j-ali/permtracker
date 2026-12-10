@@ -7,7 +7,9 @@ import { render, screen, waitFor, within } from "@testing-library/react";
  * Action cutoff is Jan 15, 2013, so a priority date of May 1, 2019 isn't current and Jan 10, 2013 is.
  */
 const source = vi.hoisted(() => ({ value: undefined as unknown }));
-vi.mock("convex/react", () => ({ useQuery: vi.fn(() => source.value) }));
+vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+ useQuery: vi.fn(() => source.value) }));
 
 import { Ac21Card } from "../Ac21Card";
 

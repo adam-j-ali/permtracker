@@ -19,6 +19,8 @@ vi.mock("@/lib/perm", async (importOriginal) => {
   };
 });
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: vi.fn(() => undefined),
   useMutation: vi.fn(() => vi.fn()),
 }));

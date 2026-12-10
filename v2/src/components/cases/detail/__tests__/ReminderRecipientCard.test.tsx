@@ -25,6 +25,8 @@ const state = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: () => state.recipient,
   useMutation: (ref: string) => (ref === "reminderRecipients:invite" ? state.invite : state.remove),
 }));

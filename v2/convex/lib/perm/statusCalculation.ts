@@ -42,6 +42,15 @@ export interface StatusCalculationInput extends GreenCardFields {
   // An asylum case's I-589 (greenCard.ts ASYLUM_TEXT_FIELDS).
   i589FilingDate?: string;
 
+  // A step's own number: on the case, the step has started, dates or not (stepNumberSays).
+  caseNumber?: string | null;
+  pwdCaseNumber?: string | null;
+  i130ReceiptNumber?: string | null;
+  i140ReceiptNumber?: string | null;
+  i485ReceiptNumber?: string | null;
+  eadReceiptNumber?: string | null;
+  apReceiptNumber?: string | null;
+
   // I-140 dates
   i140ApprovalDate?: string | null;
   i140DenialDate?: string | null;
@@ -189,9 +198,16 @@ function petitionApproved(input: StatusCalculationInput): boolean {
   return !!(isFamilyBased(input) ? input.i130ApprovalDate : input.i140ApprovalDate);
 }
 
+/** Whether a number holds a value: a step's number on the case means the step has started. */
+const held = (v: string | null | undefined): boolean => typeof v === 'string' && v.trim() !== '';
+
 function greenCardStage(input: StatusCalculationInput): AutoStatusResult | null {
   const path = greenCardPathOf(input);
   if (!hasGreenCardDates(input)) {
+    // An I-485, work permit or travel document receipt on the case: the I-485 is filed, its dates or not.
+    if (held(input.i485ReceiptNumber) || held(input.eadReceiptNumber) || held(input.apReceiptNumber)) {
+      return { caseStatus: 'i485', progressStatus: 'filed' };
+    }
     if (path && petitionApproved(input)) {
       return { caseStatus: path === 'consular' ? 'consular' : 'i485', progressStatus: 'working' };
     }
@@ -245,7 +261,7 @@ function calculateFamilyStatus(input: StatusCalculationInput): AutoStatusResult 
   }
   if (greenCard) return greenCard;
   if (input.i130ApprovalDate) return { caseStatus: 'i130', progressStatus: 'approved' };
-  if (input.i130FilingDate || input.i130ReceiptDate) return { caseStatus: 'i130', progressStatus: 'filed' };
+  if (input.i130FilingDate || input.i130ReceiptDate || held(input.i130ReceiptNumber)) return { caseStatus: 'i130', progressStatus: 'filed' };
   return { caseStatus: 'i130', progressStatus: 'working' };
 }
 
@@ -267,7 +283,7 @@ function calculatePetitionStatus(input: StatusCalculationInput): AutoStatusResul
   const greenCard = greenCardStage(input);
   if (greenCard) return greenCard;
   if (input.i140ApprovalDate) return { caseStatus: 'i140', progressStatus: 'approved' };
-  if (input.i140FilingDate) return { caseStatus: 'i140', progressStatus: 'filed' };
+  if (input.i140FilingDate || held(input.i140ReceiptNumber)) return { caseStatus: 'i140', progressStatus: 'filed' };
   return { caseStatus: 'i140', progressStatus: 'working' };
 }
 
@@ -366,7 +382,7 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   if (input.i140ApprovalDate) {
     return { caseStatus: 'i140', progressStatus: 'approved' };
   }
-  if (input.i140FilingDate) {
+  if (input.i140FilingDate || held(input.i140ReceiptNumber)) {
     return { caseStatus: 'i140', progressStatus: 'filed' };
   }
 
@@ -387,7 +403,8 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   if (denial) {
     return { caseStatus: 'eta9089', progressStatus: 'working' };
   }
-  if (input.eta9089FilingDate) {
+  // A PERM case number (G-100-...) is DOL's receipt of the filing itself.
+  if (input.eta9089FilingDate || held(input.caseNumber)) {
     return { caseStatus: 'eta9089', progressStatus: 'filed' };
   }
 
@@ -410,7 +427,7 @@ export function calculateAutoStatus(input: StatusCalculationInput): AutoStatusRe
   // -------------------------------------------------------------------------
   // 7. PWD stage checks
   // -------------------------------------------------------------------------
-  if (input.pwdFilingDate) {
+  if (input.pwdFilingDate || held(input.pwdCaseNumber)) {
     return { caseStatus: 'pwd', progressStatus: 'filed' };
   }
 

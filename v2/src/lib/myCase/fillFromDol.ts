@@ -6,6 +6,8 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { longDate } from "@convex/lib/months";
 import { carriesToMyCases, dolCarriedFields, type DolCarried } from "@/lib/dolCarried";
+import { RECEIPT_DATE_FIELDS } from "@convex/lib/receiptReconcile";
+import { RECEIPT_FIELD, type RoadForm } from "@convex/lib/roadNumbers";
 import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
 
 /**
@@ -56,5 +58,56 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
       .replace(/: filed/, ": filed")
       .replace(/(\d{4}) (now|certified|denied|withdrawn|determination)/i, "$1, $2")
       .concat(".");
+  };
+}
+
+/** What our records already say about a receipt (/api/my-road/receipt), or null when they've never seen it. */
+export interface KnownReceipt {
+  form: string | null;
+  status: string | null;
+  statusOn: string | null;
+  receivedOn: string | null;
+}
+
+export async function knownReceipt(typed: string): Promise<KnownReceipt | null> {
+  const r = typed.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!/^[A-Z]{3}\d{10}$/.test(r)) return null;
+  try {
+    const res = await fetch(`/api/my-road/receipt?r=${r}`);
+    if (!res.ok) return null;
+    const got = (await res.json()) as { known: boolean } & Partial<KnownReceipt>;
+    return got.known ? { form: got.form ?? null, status: got.status ?? null, statusOn: got.statusOn ?? null, receivedOn: got.receivedOn ?? null } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A receipt our records know fills its step's filing and receipt dates with the day USCIS received it, when those are
+ * empty, and says USCIS's newest status the way the public lookup does. Returns the sentence, or null.
+ */
+export function useFillReceiptDates(): (caseId: Id<"cases">, form: RoadForm, known: KnownReceipt) => Promise<string | null> {
+  const convex = useConvex();
+  const update = useMutation(api.cases.update);
+  return async (caseId, form, known) => {
+    const said = known.status
+      ? `USCIS's record: ${known.status}${known.statusOn ? `, as of ${longDate(known.statusOn)}` : ""}.`
+      : null;
+    if (!known.receivedOn) return said;
+    const c = (await convex.query(api.cases.get, { id: caseId })) as Record<string, unknown> | null;
+    if (!c) return said;
+    const keys = RECEIPT_DATE_FIELDS[RECEIPT_FIELD[form]];
+    const fill: Record<string, string> = {};
+    for (const key of [keys.receipt, keys.filed]) {
+      if (key && (c[key] === undefined || c[key] === null || c[key] === "")) fill[key] = known.receivedOn;
+    }
+    if (Object.keys(fill).length > 0) {
+      try {
+        await update({ id: caseId, ...fill } as Parameters<typeof update>[0]);
+      } catch {
+        return said;
+      }
+    }
+    return [said, `USCIS received it ${longDate(known.receivedOn)}.`].filter(Boolean).join(" ");
   };
 }

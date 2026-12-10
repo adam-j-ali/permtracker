@@ -8,6 +8,8 @@ const reopen = vi.fn();
 let mutationIndex = 0;
 
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: () => [
     {
       notificationId: "n1",

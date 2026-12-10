@@ -13,6 +13,8 @@ import { renderWithProviders } from "../../../../test-utils/render-utils";
 const mockUseQuery = vi.fn();
 const turnOff = vi.fn();
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: () => mockUseQuery(),
   useMutation: () => turnOff,
 }));

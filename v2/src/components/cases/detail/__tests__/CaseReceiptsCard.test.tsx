@@ -7,6 +7,8 @@ const useQuery = vi.fn();
 const watch = vi.fn();
 const stop = vi.fn();
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: (...a: unknown[]) => useQuery(...a),
   useMutation: (ref: unknown) => (String(ref).includes("stop") ? stop : watch),
 }));

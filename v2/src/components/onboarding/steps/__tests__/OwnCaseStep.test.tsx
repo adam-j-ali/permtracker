@@ -20,6 +20,8 @@ const calls = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: calls.push }) }));
 vi.mock("@/lib/toast", () => ({ toast: { success: vi.fn(), error: vi.fn() }, updateToastAuthState: vi.fn() }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: () => calls.profile.current,
   useMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
     const name = getFunctionName(ref);
@@ -27,6 +29,8 @@ vi.mock("convex/react", () => ({
     if (name === "myRoad:start") return calls.start;
     if (name === "onboarding:updateOnboardingStep") return calls.finish;
     if (name === "onboarding:saveOnboardingRole") return calls.saveRole;
+    // The fill from DOL's record saves through the case's own update (src/lib/myCase/fillFromDol.ts).
+    if (name === "cases:update") return async () => null;
     throw new Error(`unexpected mutation ${name}`);
   },
 }));

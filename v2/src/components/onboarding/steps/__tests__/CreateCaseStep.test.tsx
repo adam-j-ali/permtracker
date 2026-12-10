@@ -11,7 +11,9 @@ import { calculatePWDExpiration } from "@/lib/perm";
 
 const calls = vi.hoisted(() => ({ create: vi.fn(), complete: vi.fn() }));
 
-vi.mock("convex/react", () => ({ useMutation: () => calls.create }));
+vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+ useMutation: () => calls.create }));
 vi.mock("../../OnboardingProvider", () => ({
   useOnboarding: () => ({
     setOnboardingCaseId: vi.fn(),

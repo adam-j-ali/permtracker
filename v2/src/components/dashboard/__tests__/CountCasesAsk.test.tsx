@@ -6,6 +6,8 @@ import { CountCasesAsk } from "../CountCasesAsk";
 const useQuery = vi.fn();
 const answer = vi.fn().mockResolvedValue(null);
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: (...a: unknown[]) => useQuery(...a),
   useMutation: () => answer,
 }));

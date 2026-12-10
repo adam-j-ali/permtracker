@@ -5,6 +5,8 @@ import { StageProgress } from "../StageProgress";
 import type { CaseDetailData } from "../case-detail-types";
 
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: vi.fn(() => undefined),
   useMutation: vi.fn(() => vi.fn()),
 }));

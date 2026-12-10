@@ -18,6 +18,8 @@ const state = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+
   useQuery: () => state.rows,
   useAction: (ref: string) => (ref === "clientCaseLinks:invite" ? state.invite : state.resend),
   useMutation: () => state.end,

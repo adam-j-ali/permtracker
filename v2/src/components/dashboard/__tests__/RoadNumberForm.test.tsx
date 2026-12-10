@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const add = vi.fn();
-vi.mock("convex/react", () => ({ useMutation: () => add }));
+vi.mock("convex/react", () => ({
+  useConvex: () => ({ query: async () => null }),
+ useMutation: () => add }));
 
 import { RoadNumberForm } from "../RoadNumberForm";
 
