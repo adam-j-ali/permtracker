@@ -2,20 +2,23 @@ import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BROAD_ATTRS, planAttributeCount, planFacets, planList, planListed, planSeries, planWordCount, tablesFor } from "../plan";
 import { EMPTY_QUERY, type SearchQuery } from "../query";
-import { makeIndex, ROWS } from "./fixture";
+import { makeIndex, RECEIPT_ROWS, ROWS } from "./fixture";
 
 /**
  * The planner against a real SQLite table built to the index contract (SEARCH-DESIGN-2026-12-01.md, "The index
- * contract"), with its words table linked by rowid. Ten cases cover the overlaps: a case in DOL's file and live, one
- * only live, an older three-part number from the history, a seasonal case with its job posting, a USCIS sample
- * receipt, and a people's report with no DOL number.
+ * contract"), with its words table linked by rowid. Nine cases cover the overlaps: a case in DOL's file and live, one
+ * only live, an older three-part number from the history, a seasonal case with its job posting, and a people's report
+ * with no DOL number. The USCIS sample's receipts are in their own table (Dec 9 2026).
  */
 
 let db: DatabaseSync;
 
 beforeAll(() => {
   db = new DatabaseSync(":memory:");
-  makeIndex(db, [{ table: "case_search", rows: ROWS }]);
+  makeIndex(db, [
+    { table: "case_search", rows: ROWS },
+    { table: "uscis_search", rows: RECEIPT_ROWS },
+  ]);
 });
 
 afterAll(() => db.close());
@@ -52,9 +55,8 @@ describe("planList", () => {
 
   it("with nothing asked, lists every case newest filing first", () => {
     const { numbers, total } = run(q({}));
-    expect(total).toBe(10);
-    // The first "01" is the sample receipt (filed Apr 3), the second the PERM case (Feb 14).
-    expect(numbers).toEqual(["09", "10", "03", "02", "01", "05", "04", "01", "report:42", "41"]);
+    expect(total).toBe(9);
+    expect(numbers).toEqual(["09", "10", "03", "02", "05", "04", "01", "report:42", "41"]);
   });
 
   it("certified cases filed from April 2026 on, with no employer needed (the owner's own example)", () => {
@@ -107,7 +109,10 @@ describe("planList", () => {
     expect(plan.direct).toEqual({ caseNumber: "G-100-26045-000001", kind: "dol" });
     expect(run(q({ text: "G-100-26045-000001" })).numbers).toEqual(["01"]);
     expect(planList(q({ text: " ioe0000000001 " }), "case_search").direct).toEqual({ caseNumber: "IOE0000000001", kind: "receipt" });
-    expect(run(q({ text: "ioe0000000001" })).numbers).toEqual(["01"]);
+    // The receipt is in the receipts' table (Dec 9 2026); DOL's has no such case.
+    const receipt = planList(q({ text: "ioe0000000001" }), "uscis_search");
+    expect((db.prepare(receipt.sql).all(...receipt.args) as { case_number: string }[]).map((r) => r.case_number)).toEqual(["IOE0000000001"]);
+    expect(run(q({ text: "ioe0000000001" })).numbers).toEqual([]);
   });
 
   it("quotes and operators in the words never reach SQL or the word search as syntax", () => {
@@ -118,7 +123,7 @@ describe("planList", () => {
 
   it("words with nothing searchable in them are set aside in words, and the rest still searches", () => {
     const { total, refused } = run(q({ text: "!!! ---" }));
-    expect(total).toBe(10);
+    expect(total).toBe(9);
     expect(refused.join(" ")).toMatch(/words/);
   });
 
@@ -127,9 +132,9 @@ describe("planList", () => {
   });
 
   it("sorts by decision with the undecided last, either way", () => {
-    // Undecided: PERM 02 and the sample receipt (ending 01). Ties on a day go by case number.
-    expect(run(q({ sort: "decided-asc" })).numbers).toEqual(["41", "05", "report:42", "09", "04", "01", "03", "10", "02", "01"]);
-    expect(run(q({ sort: "decided-desc" })).numbers).toEqual(["10", "03", "01", "04", "09", "report:42", "05", "41", "01", "02"]);
+    // Undecided: PERM 02. Ties on a day go by case number.
+    expect(run(q({ sort: "decided-asc" })).numbers).toEqual(["41", "05", "report:42", "09", "04", "01", "03", "10", "02"]);
+    expect(run(q({ sort: "decided-desc" })).numbers).toEqual(["10", "03", "01", "04", "09", "report:42", "05", "41", "02"]);
   });
 
   it("sorts by days to a decision, quickest first, the undecided last", () => {
@@ -140,7 +145,7 @@ describe("planList", () => {
   it("pages through the same order, and counts every match whatever the page", () => {
     const page2 = run(q({ per: 2, page: 2 }));
     expect(page2.numbers).toEqual(["03", "02"]);
-    expect(page2.total).toBe(10);
+    expect(page2.total).toBe(9);
     expect(run(q({ per: 2, page: 50 })).numbers).toEqual([]);
   });
 
@@ -150,7 +155,7 @@ describe("planList", () => {
     expect(refused.join(" ")).toMatch(/wage/);
     const sorted = run(q({ groups: ["waiting"], sort: "decided-desc" }));
     expect(sorted.refused.join(" ")).toMatch(/decided/);
-    expect(sorted.numbers.length).toBe(2);
+    expect(sorted.numbers).toEqual(["02"]);
   });
 });
 

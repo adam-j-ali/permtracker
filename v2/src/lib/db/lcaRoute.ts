@@ -26,7 +26,8 @@ const LCA_TABLE_RE = /\blca_cases(?:_history|_years|_profile)?\b/;
 // THE CASE INDEX HAS A DATABASE OF ITS OWN (Dec 2 2026): `case_search` and `lca_search` with their words tables
 // (scripts/build_case_index.py) go to DATABASE_SEARCH_URL, so a heavy search or a rebuild never holds the lock the
 // pages read behind, and the index can be built elsewhere and put in place whole. Left unset, each goes where it
-// went before (`searchFallback`).
+// went before (`searchFallback`). The USCIS receipts our sample checked have a table of their own in the same file
+// (Dec 9 2026, `uscis_search`), which falls back to the main database.
 const SEARCH_TABLES = new Set([
   "case_search",
   "case_search_text",
@@ -38,13 +39,16 @@ const SEARCH_TABLES = new Set([
   "lca_search_counts",
   "lca_search_moves",
   "lca_search_daily",
+  "uscis_search",
+  "uscis_search_counts",
+  "uscis_search_daily",
 ]);
-const SEARCH_TABLE_RE = /\b(?:case|lca)_search(?:_text|_counts|_moves|_daily)?\b/;
+const SEARCH_TABLE_RE = /\b(?:case|lca|uscis)_search(?:_text|_counts|_moves|_daily)?\b/;
 const LCA_SEARCH_RE = /\blca_search(?:_text|_counts|_moves|_daily)?\b/;
 const TXN_CONTROL = /^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b/i;
 // A DROP of an index or trigger names no table: one named for the case index goes to its database (Dec 2 2026).
 // eslint-disable-next-line security/detect-unsafe-regex -- each optional part starts with a fixed word, so no two runs can claim the same text
-const DROP_NAMED_RE = /^\s*DROP\s+(?:INDEX|TRIGGER|TABLE)\s+(?:IF\s+EXISTS\s+)?"?((?:case|lca)_search_\w+)/i;
+const DROP_NAMED_RE = /^\s*DROP\s+(?:INDEX|TRIGGER|TABLE)\s+(?:IF\s+EXISTS\s+)?"?((?:case|lca|uscis)_search_\w+)/i;
 // A table a statement reads or writes: the name after FROM, JOIN, INTO or
 // UPDATE, unless a parenthesis follows (a table-valued function like json_each).
 const TABLE_REF = /\b(?:FROM|JOIN|INTO|UPDATE)\s+([A-Za-z_]\w*)\b(?!\s*\()/gi;

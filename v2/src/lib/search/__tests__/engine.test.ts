@@ -1,9 +1,9 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chipCountsOf, compareOf, facetsOf, MERGED_PAGE_MAX, searchCases, seriesOf, type Reader } from "../engine";
-import { BROAD_WORDS, FACET_WORDS_MAX, planList, type IndexTable } from "../plan";
-import { EMPTY_QUERY, SORTS, type SearchQuery } from "../query";
-import { LCA_ROWS, makeIndex, ROWS } from "./fixture";
+import { BROAD_WORDS, FACET_WORDS_MAX, planList, sortRefusal, tablesFor, type IndexTable } from "../plan";
+import { DEFAULT_SORT, EMPTY_QUERY, SORTS, type SearchQuery } from "../query";
+import { LCA_ROWS, makeIndex, RECEIPT_ROWS, ROWS } from "./fixture";
 
 /**
  * The engine over two databases, the way the site has them (LCAs apart), checked against one database holding every
@@ -19,7 +19,10 @@ beforeAll(() => {
   main = new DatabaseSync(":memory:");
   lca = new DatabaseSync(":memory:");
   whole = new DatabaseSync(":memory:");
-  makeIndex(main, [{ table: "case_search", rows: ROWS }]);
+  makeIndex(main, [
+    { table: "case_search", rows: ROWS },
+    { table: "uscis_search", rows: RECEIPT_ROWS },
+  ]);
   makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
   // The reference: every case in one table, so SQL alone gives the order the merge must match.
   makeIndex(whole, [{ table: "case_search", rows: [...ROWS, ...LCA_ROWS] }]);
@@ -35,9 +38,13 @@ const split: Reader = async (sql, args, table) => {
   reads.push(table);
   return (table === "lca_search" ? lca : main).prepare(sql).all(...args) as Record<string, unknown>[];
 };
-/** The reference: the search's own plan run once on the one table holding every case. */
+/**
+ * The reference: the search's own plan run once on the one table holding every DOL case, in the order the search lists
+ * it (a receipt's own sort over DOL's cases alone keeps the default order, said in words).
+ */
 function inOneTable(asked: SearchQuery): string[] {
-  const plan = planList(asked, "case_search");
+  const sorted = sortRefusal(asked.sort, tablesFor(asked)) ? { ...asked, sort: DEFAULT_SORT } : asked;
+  const plan = planList(sorted, "case_search");
   return (whole.prepare(plan.sql).all(...plan.args) as { case_number: string }[]).map((r) => r.case_number);
 }
 
@@ -51,7 +58,7 @@ describe("searchCases across the two databases", () => {
         const asked = q({ sort, page, per: 3 });
         const merged = await searchCases(asked, split);
         expect(numbers(merged.rows), `${sort} page ${page}`).toEqual(inOneTable(asked));
-        expect(merged.total).toBe(12);
+        expect(merged.total).toBe(11);
       }
     }
   });
@@ -250,12 +257,12 @@ describe("seriesOf", () => {
     expect(points.map((p) => [p.label, p.total, p.current])).toEqual([
       ["Feb 2026", 2, false],
       ["Mar 2026", 1, false],
-      ["Apr 2026", 5, false],
+      ["Apr 2026", 4, false],
       ["May 2026", 1, false],
       ["Jun 2026", 0, true],
     ]);
-    // April: PERM 02 waiting, 03 denied, 10 approved, the sample receipt waiting, the LCA approved.
-    expect(points[2]!.counts).toMatchObject({ approved: 2, denied: 1, waiting: 2 });
+    // April: PERM 02 waiting, 03 denied, 10 approved, the LCA approved.
+    expect(points[2]!.counts).toMatchObject({ approved: 2, denied: 1, waiting: 1 });
   });
 
   it("without a range, runs from the first period with cases to the last, never past today", async () => {
@@ -286,10 +293,11 @@ describe("compareOf", () => {
     const c = await compareOf(q({}), { preset: "previous", grain: "month", lens: "filed", focus: "2026-04-01" }, split, "2026-12-01");
     expect(c.label).toBe("Apr 2026 vs Mar 2026");
     expect(c.toDate).toBe(false);
-    // April: PERM 02 waiting, 03 denied, 10 approved, the sample receipt waiting, the LCA approved. March: the H-2A.
-    expect(c.base).toMatchObject({ label: "Apr 2026", total: 5, counts: { approved: 2, denied: 1, waiting: 2 } });
+    // April: PERM 02 waiting, 03 denied, 10 approved, the LCA approved. March: the H-2A. (Receipts are read only when
+    // picked, in their own table.)
+    expect(c.base).toMatchObject({ label: "Apr 2026", total: 4, counts: { approved: 2, denied: 1, waiting: 1 } });
     expect(c.against).toMatchObject({ label: "Mar 2026", total: 1, counts: { approved: 1 } });
-    expect(c.change.total).toEqual({ delta: 4, pct: 400, direction: "up" });
+    expect(c.change.total).toEqual({ delta: 3, pct: 300, direction: "up" });
     expect(c.change.byGroup.approved).toEqual({ delta: 1, pct: 100, direction: "up" });
     expect(c.change.byGroup.denied.pct).toBeNull();
   });
@@ -330,7 +338,7 @@ describe("compareOf", () => {
     expect(c.base.asOf).toBe("2026-05-20");
     expect(c.against.asOf).toBe("2026-04-19");
     // By May 20 only April's LCA was decided; the rest were waiting then, whatever happened later.
-    expect(c.base).toMatchObject({ total: 5, counts: { approved: 1, waiting: 4, denied: 0 } });
+    expect(c.base).toMatchObject({ total: 4, counts: { approved: 1, waiting: 3, denied: 0 } });
     // March's H-2A was decided Apr 1, inside its 49 days.
     expect(c.against).toMatchObject({ total: 1, counts: { approved: 1, waiting: 0 } });
     expect(c.label).toMatch(/49 days/);

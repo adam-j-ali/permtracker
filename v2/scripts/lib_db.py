@@ -84,15 +84,18 @@ LCA_TABLE_RE = re.compile(r"\blca_cases(?:_history|_years|_profile)?\b")
 # DATABASE_SEARCH_LOCAL_PATH, read and written directly (lib_local_db.open_search_file), with no database server:
 # sqld's replication log and snapshots would have doubled its size. DATABASE_SEARCH_URL, when set, is a server for it
 # instead. Left unset, each half goes where it went before: the LCAs' to the LCA database, the rest to the main one
-# (`search_fallback`).
+# (`search_fallback`). The USCIS receipts our sample checked have a table of their own in the same file (Dec 9 2026,
+# `uscis_search`, scripts/build_case_index.py RECEIPT_TABLE), which falls back to the main database.
 SEARCH_TABLES = ("case_search", "case_search_text", "case_search_counts", "case_search_moves", "case_search_daily",
-                 "lca_search", "lca_search_text", "lca_search_counts", "lca_search_moves", "lca_search_daily")
-SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca)_search(?:_text|_counts|_moves|_daily)?\b")
+                 "lca_search", "lca_search_text", "lca_search_counts", "lca_search_moves", "lca_search_daily",
+                 "uscis_search", "uscis_search_counts", "uscis_search_daily")
+SEARCH_TABLE_RE = re.compile(r"\b(?:case|lca|uscis)_search(?:_text|_counts|_moves|_daily)?\b")
 _LCA_SEARCH_RE = re.compile(r"\blca_search(?:_text|_counts|_moves|_daily)?\b")
 _OWN_TABLES = {"lca": LCA_TABLES, "search": SEARCH_TABLES}
 # A DROP of an index or trigger names no table: one named for the case index goes to its database (Dec 2 2026: four
 # retired indexes were dropped on the main database, where they weren't, and stayed in the index's file).
-_DROP_NAMED_RE = re.compile(r"^\s*DROP\s+(?:INDEX|TRIGGER|TABLE)\s+(?:IF\s+EXISTS\s+)?\"?((?:case|lca)_search_\w+)", re.I)
+_DROP_NAMED_RE = re.compile(r"^\s*DROP\s+(?:INDEX|TRIGGER|TABLE)\s+(?:IF\s+EXISTS\s+)?\"?((?:case|lca|uscis)_search_\w+)",
+                            re.I)
 _TXN_CONTROL = re.compile(r"^\s*(BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b", re.I)
 
 

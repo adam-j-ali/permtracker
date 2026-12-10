@@ -1,8 +1,9 @@
 /**
  * The search tests' cases: a table built to the index contract (SEARCH-DESIGN-2026-12-01.md, "The index contract") and
- * ten cases that cover the overlaps: a case in DOL's file and live, one only live, an older three-part number from the
- * history, a seasonal case with its job posting, a USCIS sample receipt (a safe IOE00000000 number), and a people's
- * report with no DOL number. Two LCAs live in their own table.
+ * nine cases that cover the overlaps: a case in DOL's file and live, one only live, an older three-part number from the
+ * history, a seasonal case with its job posting, and a people's report with no DOL number. Two LCAs live in their own
+ * table, and seven USCIS sample receipts in theirs (safe numbers: IOE00000000 and fiscal year 55, which USCIS never
+ * issued), as scripts/build_case_index.py's receipt_table_ddl makes it.
  */
 
 import type { DatabaseSync } from "node:sqlite";
@@ -20,7 +21,6 @@ export const ROWS: Row[] = [
   { program: "perm", case_number: "G-100-26101-000003", status: "DENIED", status_group: "denied", filed_on: "2026-04-11", decided_on: "2026-11-20", employer: "Beta LLC", employer_slug: "beta-llc", job_title: "Accountant", state: "TX", wage_yearly: 90000, sources: "file" },
   { program: "pwd", case_number: "P-100-26050-000004", status_group: "approved", filed_on: "2026-02-19", decided_on: "2026-08-01", employer: "Acme Corp", employer_slug: "acme-corp", job_title: "Software Engineer", state: "CA", wage_yearly: 140000, sources: "live" },
   { program: "h2a", case_number: "H-300-26070-000005", status_group: "approved", filed_on: "2026-03-11", decided_on: "2026-04-01", employer: "Green Farms", employer_slug: "green-farms", job_title: "Farmworker", state: "GA", wage_yearly: 30000, sources: "file,posting" },
-  { program: "uscis", case_number: "IOE0000000001", status_group: "waiting", filed_on: "2026-04-03", form: "I-765", sources: "sample" },
   { program: "report", case_number: "report:42", status_group: "approved", filed_on: "2025-12-01", decided_on: "2026-06-01", sources: "report" },
   { program: "perm", case_number: "A-23043-00641", status_group: "approved", filed_on: "2023-02-12", decided_on: "2023-10-01", employer: "Old Co", employer_slug: "old-co", job_title: "Chemist", state: "NY", wage_yearly: 100000, sources: "file,history" },
   { program: "perm", case_number: "G-100-26200-000009", status_group: "withdrawn", filed_on: "2026-07-19", decided_on: "2026-08-01", employer: "Acme Corp", employer_slug: "acme-corp", job_title: "Designer", sources: "live" },
@@ -30,6 +30,27 @@ export const ROWS: Row[] = [
 export const LCA_ROWS: Row[] = [
   { program: "lca", case_number: "I-200-26100-000011", status_group: "approved", filed_on: "2026-04-10", decided_on: "2026-04-17", employer: "Acme Corp", employer_slug: "acme-corp", job_title: "Software Engineer", state: "CA", wage_yearly: 160000, sources: "file" },
   { program: "lca", case_number: "I-200-26150-000012", status_group: "withdrawn", filed_on: "2026-05-30", decided_on: "2026-06-02", employer: "Delta Co", employer_slug: "delta-co", job_title: "Analyst", state: "WA", wage_yearly: 95000, sources: "file" },
+];
+
+/** The receipts' table, as receipt_table_ddl makes it: USCIS's words compare without case. */
+export const RECEIPT_COLUMNS = `program TEXT NOT NULL, case_number TEXT NOT NULL, status TEXT COLLATE NOCASE,
+  status_group TEXT NOT NULL, is_final INTEGER NOT NULL, filed_on TEXT, decided_on TEXT, decided_seen INTEGER, form TEXT,
+  block TEXT, moved_on TEXT, since_on TEXT, checked_on TEXT, kind TEXT, sources TEXT, updated_at INTEGER,
+  PRIMARY KEY (program, case_number)`;
+
+/**
+ * Seven receipts: two forms of online filings in one block, a paper lockbox and a paper day-series filing from one
+ * center (EAC, fiscal year 55), and one from another (LIN) with no form and no received month. filed_on is the first
+ * day of the month USCIS received it; moved_on the day the sample saw its status last change, none when it hasn't.
+ */
+export const RECEIPT_ROWS: Row[] = [
+  { program: "uscis", case_number: "IOE0000000001", status: "Case Was Received", status_group: "waiting", is_final: 0, filed_on: "2026-04-01", form: "I-765", block: "IOE00000", since_on: "2026-04-10", checked_on: "2026-11-30", sources: "sample" },
+  { program: "uscis", case_number: "IOE0000000002", status: "Case Was Approved", status_group: "approved", is_final: 1, filed_on: "2026-03-01", decided_on: "2026-11-20", decided_seen: 1, form: "I-485", block: "IOE00000", moved_on: "2026-11-20", since_on: "2026-11-20", checked_on: "2026-11-30", sources: "sample" },
+  { program: "uscis", case_number: "IOE0000000003", status: "Request for Additional Evidence Was Sent", status_group: "waiting", is_final: 0, filed_on: "2026-03-01", form: "I-485", block: "IOE00000", moved_on: "2026-10-02", since_on: "2026-10-02", checked_on: "2026-11-30", sources: "sample" },
+  { program: "uscis", case_number: "EAC5590000001", status: "Case Was Denied", status_group: "denied", is_final: 1, filed_on: "2025-12-01", decided_on: "2026-06-15", decided_seen: 1, form: "I-130", block: "EAC559000", moved_on: "2026-06-15", since_on: "2026-06-15", checked_on: "2026-11-29", sources: "sample" },
+  { program: "uscis", case_number: "EAC5590100002", status: "Case Was Approved", status_group: "approved", is_final: 1, filed_on: "2025-11-01", form: "I-130", block: "EAC559010", since_on: "2026-01-05", checked_on: "2026-11-29", sources: "sample" },
+  { program: "uscis", case_number: "EAC5512300003", status: "Case Was Approved", status_group: "approved", is_final: 1, filed_on: "2025-05-01", decided_on: "2025-07-01", decided_seen: 1, form: "I-129", block: "EAC55123", moved_on: "2025-07-01", since_on: "2025-07-01", checked_on: "2026-11-28", sources: "sample" },
+  { program: "uscis", case_number: "LIN5590000007", status: "Case Was Received", status_group: "waiting", is_final: 0, block: "LIN559000", since_on: "2026-11-01", checked_on: "2026-11-30", sources: "sample" },
 ];
 
 /**
@@ -46,11 +67,12 @@ export const MOVES: { table: "case_search" | "lca_search"; row: [string, string,
 ];
 
 /** Make the index tables and their word tables in `db`, and fill `table` with `rows`. */
-export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_search"; rows: Row[] }[]): void {
+export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_search" | "uscis_search"; rows: Row[] }[]): void {
   for (const t of ["case_search", "lca_search"]) {
     db.exec(`CREATE TABLE ${t} (${COLUMNS})`);
     db.exec(`CREATE VIRTUAL TABLE ${t}_text USING fts5(employer, job_title, firm, employer_slug, content='${t}')`);
   }
+  db.exec(`CREATE TABLE uscis_search (${RECEIPT_COLUMNS})`);
   for (const { table, rows } of fill) {
     for (const r of rows) {
       const keys = Object.keys(r);
@@ -58,10 +80,12 @@ export function makeIndex(db: DatabaseSync, fill: { table: "case_search" | "lca_
         ...keys.map((k) => r[k] ?? null),
       );
     }
-    db.exec(`INSERT INTO ${table}_text(rowid, employer, job_title, firm, employer_slug) SELECT rowid, employer, job_title, firm, employer_slug FROM ${table}`);
+    if (table !== "uscis_search") {
+      db.exec(`INSERT INTO ${table}_text(rowid, employer, job_title, firm, employer_slug) SELECT rowid, employer, job_title, firm, employer_slug FROM ${table}`);
+    }
   }
-  // Each half's cases counted by program and status group, as scripts/build_case_index.py's build_counts fills them.
-  for (const t of ["case_search", "lca_search"]) {
+  // Each table's cases counted by program and status group, as scripts/build_case_index.py's build_counts fills them.
+  for (const t of ["case_search", "lca_search", "uscis_search"]) {
     db.exec(`CREATE TABLE ${t}_counts (program TEXT NOT NULL, status_group TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (program, status_group))`);
     db.exec(`INSERT INTO ${t}_counts SELECT program, status_group, COUNT(*) FROM ${t} GROUP BY program, status_group`);
     // The daily counts as build_daily fills them: by program, filing or decision day, and status group.

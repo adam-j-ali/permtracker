@@ -221,10 +221,11 @@ describe("chipsOf", () => {
 describe("a list of case numbers in the address (Dec 2 2026)", () => {
   it("reads the list from the page's address and writes it back for the page and the route", () => {
     const { query, refused } = readAddress(p("numbers=g10026125868956,I-200-26100-000011,IOE0000000002&groups=approved"));
-    expect(query.numbers).toEqual(["G-100-26125-868956", "I-200-26100-000011"]);
-    expect(refused).toEqual([expect.stringMatching(/IOE0000000002 is a USCIS receipt/)]);
-    expect(addressOf(query, DEFAULT_VIEW)).toBe("?numbers=G-100-26125-868956%2CI-200-26100-000011&groups=approved");
-    expect(apiUrl("list", query)).toBe("/api/search?numbers=G-100-26125-868956%2CI-200-26100-000011&groups=approved");
+    expect(query.numbers).toEqual(["G-100-26125-868956", "I-200-26100-000011", "IOE0000000002"]);
+    expect(refused).toEqual([]);
+    const list = "numbers=G-100-26125-868956%2CI-200-26100-000011%2CIOE0000000002&groups=approved";
+    expect(addressOf(query, DEFAULT_VIEW)).toBe(`?${list}`);
+    expect(apiUrl("list", query)).toBe(`/api/search?${list}`);
   });
 });
 

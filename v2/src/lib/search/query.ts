@@ -7,6 +7,7 @@
  * read. Any filter works on its own; nothing here asks for an employer first.
  */
 import { INITIAL_RE } from "@/lib/employerInitial";
+import { blockOfInput } from "@convex/lib/receiptBlocks";
 import { COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
 import { batchParam, NUMBERS_MAX, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
 import { EMPTY_RECORDS, readRecordAsk, RECORD_SET_KEYS, writeRecordAsk, type RecordAsk } from "./records";
@@ -21,6 +22,12 @@ export type StatusGroup = (typeof STATUS_GROUPS)[number];
 export const SOURCES = ["file", "history", "live", "posting", "sample", "report", "app"] as const;
 export type Source = (typeof SOURCES)[number];
 
+/**
+ * Every column's two orders (Dec 9 2026): the dates, the wage, the days, and each field a row shows, the case number,
+ * its status, the employer, the job, the occupation, the worksite, the law firm and the visa class, and a USCIS
+ * receipt's form and the day it last moved. Each is read through an index on its own column (plan.ts SORT_COLUMNS),
+ * never by sorting a page in the browser.
+ */
 export const SORTS = [
   "filed-desc",
   "filed-asc",
@@ -32,6 +39,24 @@ export const SORTS = [
   "days-desc",
   "employer-asc",
   "employer-desc",
+  "case-asc",
+  "case-desc",
+  "status-asc",
+  "status-desc",
+  "job-asc",
+  "job-desc",
+  "occupation-asc",
+  "occupation-desc",
+  "state-asc",
+  "state-desc",
+  "firm-asc",
+  "firm-desc",
+  "visa-asc",
+  "visa-desc",
+  "form-asc",
+  "form-desc",
+  "moved-desc",
+  "moved-asc",
 ] as const;
 export type Sort = (typeof SORTS)[number];
 export const DEFAULT_SORT: Sort = "filed-desc";
@@ -47,9 +72,10 @@ export interface SearchQuery {
   /** Words: a case number, a receipt, an employer, a law firm or a job title. */
   text: string | null;
   /**
-   * DOL case numbers, exactly these cases (Dec 2 2026): a list pasted or sent, in DOL's dashed form, each once, at most
-   * NUMBERS_MAX (src/lib/search/numbers.ts). Null is no list. An empty list is one given with nothing readable in it,
-   * which matches no case, never every case. A list of one is still a list: one number typed as the words opens its case.
+   * DOL case numbers and USCIS receipts, exactly these cases (Dec 2 2026; receipts Dec 9): a list pasted or sent, a
+   * case number in DOL's dashed form and a receipt as USCIS prints it, each once, at most NUMBERS_MAX
+   * (src/lib/search/numbers.ts). Null is no list. An empty list is one given with nothing readable in it, which matches
+   * no case, never every case. A list of one is still a list: one number typed as the words opens its case.
    */
   numbers: string[] | null;
   programs: Program[];
@@ -84,6 +110,19 @@ export interface SearchQuery {
   changedTo: string[];
   changedStart: string | null;
   changedEnd: string | null;
+  /**
+   * A USCIS receipt's own filters (Dec 9 2026), each alone or with the rest: the form ("I-485"), the service center or
+   * online prefix (the receipt's first three letters, "IOE", "EAC"), the receipt block (convex/lib/receiptBlocks.ts),
+   * the months USCIS received it ("2026-04", both ends whole months), and the days its status last moved. USCIS
+   * publishes no employer, law firm, worksite or wage for a receipt, so none is ever matched against one.
+   */
+  forms: string[];
+  centers: string[];
+  blocks: string[];
+  receivedFrom: string | null;
+  receivedTo: string | null;
+  movedFrom: string | null;
+  movedTo: string | null;
   sources: Source[];
   sort: Sort;
   page: number;
@@ -127,6 +166,13 @@ export const EMPTY_QUERY: SearchQuery = {
   changedTo: [],
   changedStart: null,
   changedEnd: null,
+  forms: [],
+  centers: [],
+  blocks: [],
+  receivedFrom: null,
+  receivedTo: null,
+  movedFrom: null,
+  movedTo: null,
   sources: [],
   sort: DEFAULT_SORT,
   page: 1,
@@ -223,33 +269,61 @@ function named(items: readonly string[], quoted: boolean): string {
   return items.length > NAMED_MAX ? `${shown}, and ${items.length - NAMED_MAX} more` : shown;
 }
 
-const RECEIPTS_ELSEWHERE = "this search holds DOL's cases, and USCIS case status looks receipts up";
-
 /**
- * The `numbers` filter: every value of the parameter read as one list (numbers.ts), what it can't use named in words.
- * Null when the address has no list; an empty list when it has one with nothing readable, which matches no case.
+ * The `numbers` filter: every value of the parameter read as one list (numbers.ts), case numbers and receipts in the
+ * order given, what it can't use named in words. Null when the address has no list; an empty list when it has one with
+ * nothing readable, which matches no case.
  */
 function numbersOf(params: URLSearchParams, refused: string[]): string[] | null {
   if (!params.has("numbers")) return null;
   const read = readNumbers(params.getAll("numbers").join(","));
-  const { numbers, receipts, unread } = read;
-  if (receipts.length === 1) refused.push(`${receipts[0]} is a USCIS receipt, so it was left out: ${RECEIPTS_ELSEWHERE}`);
-  if (receipts.length > 1) refused.push(`${receipts.length} USCIS receipts were left out (${named(receipts, false)}): ${RECEIPTS_ELSEWHERE}`);
-  if (unread.length === 1) refused.push(`"${unread[0]}" isn't a case number (like G-100-26125-868956), so it was left out`);
+  const { listed, unread } = read;
+  if (unread.length === 1) {
+    refused.push(`"${unread[0]}" isn't a case number (like G-100-26125-868956) or a receipt, so it was left out`);
+  }
   if (unread.length > 1) {
-    refused.push(`${unread.length} entries aren't case numbers (like G-100-26125-868956), so they were left out: ${named(unread, true)}`);
+    refused.push(
+      `${unread.length} entries aren't case numbers (like G-100-26125-868956) or receipts, so they were left out: ${named(unread, true)}`,
+    );
   }
   if (read.cut) refused.push(`The list was too long to read whole, so only its first ${NUMBERS_TEXT_MAX} characters were read`);
-  const over = numbers.slice(NUMBERS_MAX);
+  const over = listed.slice(NUMBERS_MAX);
   if (over.length) {
     const many = over.length === 1 ? "1 was" : `${over.length} were`;
-    refused.push(`Only the first ${NUMBERS_MAX} case numbers are searched, so ${many} left out: ${named(over, false)}`);
+    refused.push(`Only the first ${NUMBERS_MAX} case numbers and receipts are searched, so ${many} left out: ${named(over, false)}`);
   }
-  if (numbers.length === 0) {
-    const given = receipts.length > 0 || unread.length > 0;
-    refused.push(given ? "None of the case numbers could be read, so no case is listed" : "No case numbers were given, so no case is listed");
+  if (listed.length === 0) {
+    refused.push(unread.length > 0 ? "None of the case numbers could be read, so no case is listed" : "No case numbers were given, so no case is listed");
   }
-  return numbers.slice(0, NUMBERS_MAX);
+  return listed.slice(0, NUMBERS_MAX);
+}
+
+/** A USCIS form as USCIS names it ("I-485", "I-129F", "N-400"), upper case, or null. */
+export const FORM_RE = /^[A-Z]{1,3}-\d{1,4}[A-Z]{0,2}$/;
+/** A receipt's first three letters: the online prefix (IOE) or a service center's (EAC, WAC, LIN, SRC, NBC, MSC, YSC). */
+export const CENTER_RE = /^[A-Z]{3}$/;
+
+/**
+ * A month for a receipt's received range: "2026-04" as itself, a day as its month, a year as its January (from) or its
+ * December (to). Null for anything else.
+ */
+export function monthBound(value: string, end: boolean): string | null {
+  const day = dayBound(value, end);
+  return day ? day.slice(0, 7) : null;
+}
+
+/** The received range: whole months, the earlier first. */
+function monthsOf(fromRaw: string | null, toRaw: string | null, refused: string[]): [string | null, string | null] {
+  const read = (raw: string | null, end: boolean) => {
+    if (!raw) return null;
+    const m = monthBound(raw, end);
+    if (!m) refused.push(`"${raw.slice(0, 40)}" isn't a month USCIS received a case (like 2026-04)`);
+    return m;
+  };
+  const from = read(fromRaw, false);
+  const to = read(toRaw, true);
+  // Given backwards: the earlier first, each widened to its own end (a year from is its January, to its December).
+  return from && to && from > to ? [monthBound(toRaw!, false), monthBound(fromRaw!, true)] : [from, to];
 }
 
 function numberOf(raw: string | null, name: string, refused: string[]): number | null {
@@ -358,6 +432,18 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   }
   const [changedStart, changedEnd] = rangeOf(get("changed_start"), get("changed_end"), "change", refused);
   const visas = values("visa", (v) => (/^[A-Za-z0-9][A-Za-z0-9 .()/'-]{0,39}$/.test(v) ? v.toUpperCase() : null), (v) => `"${v}" isn't a visa class`);
+  // A receipt's own filters (Dec 9 2026).
+  const forms = values("form", (v) => (FORM_RE.test(v.toUpperCase()) ? v.toUpperCase() : null), (v) => `"${v}" isn't a USCIS form (like I-485)`);
+  const centers = values(
+    "center",
+    (v) => (CENTER_RE.test(v.toUpperCase()) ? v.toUpperCase() : null),
+    (v) => `"${v}" isn't a receipt's three letters (like IOE or EAC)`,
+  );
+  const blocks = values("block", (v) => blockOfInput(v), (v) => `"${v}" isn't a receipt block (like IOE09366 or EAC359021)`);
+  const receivedOne = get("received");
+  const [receivedFrom, receivedTo] = monthsOf(get("received_from") || receivedOne, get("received_to") || receivedOne, refused);
+  const movedOne = get("moved");
+  const [movedFrom, movedTo] = rangeOf(get("moved_from") || movedOne, get("moved_to") || movedOne, "move", refused);
 
   const sortRaw = get("sort") ?? get("order");
   let sort: Sort = DEFAULT_SORT;
@@ -391,6 +477,13 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     changedTo,
     changedStart,
     changedEnd,
+    forms,
+    centers,
+    blocks,
+    receivedFrom,
+    receivedTo,
+    movedFrom,
+    movedTo,
     sources: listOf(get("sources"), SOURCES, "source", refused),
     sort,
     page,
@@ -452,6 +545,15 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   many("changed_to", q.changedTo);
   set("changed_start", q.changedStart);
   set("changed_end", q.changedEnd);
+  many("form", q.forms);
+  many("center", q.centers);
+  many("block", q.blocks);
+  if (q.receivedFrom && q.receivedFrom === q.receivedTo) out.set("received", q.receivedFrom);
+  else {
+    set("received_from", q.receivedFrom);
+    set("received_to", q.receivedTo);
+  }
+  span("moved", q.movedFrom, q.movedTo);
   many("sources", q.sources);
   if (q.sort !== DEFAULT_SORT) out.set("sort", q.sort);
   if (q.page !== 1) out.set("page", String(q.page));

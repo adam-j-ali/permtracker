@@ -16,6 +16,7 @@ import { isCurrent, periodLabel, periodOf, periodsCovering, type Grain, type Per
 import {
   BROAD_ATTRS,
   BROAD_WORDS,
+  bySortIndex,
   countsOnly,
   FACET_WORDS_MAX,
   idOf,
@@ -25,13 +26,16 @@ import {
   planListed,
   planSeries,
   planWordCount,
+  sortedHere,
+  sortKeyOf,
+  sortRefusal,
   tablesFor,
   type FacetField,
   type IndexTable,
   type Lens,
   type ListPlan,
 } from "./plan";
-import { EMPTY_QUERY, STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
+import { DEFAULT_SORT, EMPTY_QUERY, STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
 
 type Arg = string | number;
 export type Reader = (sql: string, args: Arg[], table: IndexTable) => Promise<Record<string, unknown>[]>;
@@ -61,6 +65,15 @@ export interface SearchRow {
   wage_unit?: string | null;
   /** On a search about moves: the newest move that matched, as "from|to|day" (plan.ts planList). */
   moved?: string | null;
+  /**
+   * A USCIS receipt's own (Dec 9 2026, the receipts' table): the day its status last moved as our sample saw it (none
+   * when it hasn't moved since the sample first saw it), the day the sample first saw its status, the day it last
+   * checked it, and its block. Its filed_on is the first day of the month USCIS received it.
+   */
+  moved_on?: string | null;
+  since_on?: string | null;
+  checked_on?: string | null;
+  block?: string | null;
   [column: string]: unknown;
 }
 
@@ -81,27 +94,49 @@ export interface SearchAnswer {
 
 const num = (v: unknown): number => (typeof v === "number" ? v : Number(v));
 
-/** Two rows in `sort`'s order, the same rule as plan.ts ORDER: unknowns last, then the key, then the case number. */
+/** SQLite's NOCASE: ASCII letters folded, nothing else. */
+const nocase = (v: unknown): string | null => (typeof v === "string" ? v.replace(/[A-Z]/g, (c) => c.toLowerCase()) : null);
+/** A column a row may not have at all (a receipt has no employer, a DOL case no move day): missing either way. */
+const textOf = (v: unknown): string | null => (typeof v === "string" ? v : null);
+
+/**
+ * Two rows in `sort`'s order, the same rule as plan.ts orderOf: unknowns last, then the key, then the case number. A
+ * row from a table without the sort's column has no key (plan.ts SORT_COLUMNS): a DOL case has no receipt form, a
+ * receipt no employer or wage, and neither is ordered by a value its own table doesn't sort by.
+ */
 export function compareRows(sort: Sort, a: SearchRow, b: SearchRow): number {
   const desc = sort.endsWith("-desc");
   const key = (r: SearchRow): string | number | null => {
-    switch (sort) {
-      case "filed-desc":
-      case "filed-asc":
-        return r.filed_on;
-      case "decided-desc":
-      case "decided-asc":
-        return r.decided_on;
-      case "wage-desc":
-      case "wage-asc":
-        return r.wage_yearly === null ? null : num(r.wage_yearly);
-      case "days-asc":
-      case "days-desc":
+    if (!sortedHere(sort, r.program === "uscis" ? "uscis_search" : r.program === "lca" ? "lca_search" : "case_search")) return null;
+    switch (sortKeyOf(sort)) {
+      case "filed":
+        return textOf(r.filed_on);
+      case "decided":
+        return textOf(r.decided_on);
+      case "wage":
+        return r.wage_yearly === null || r.wage_yearly === undefined ? null : num(r.wage_yearly);
+      case "days":
         return r.decided_on && r.filed_on ? dayNumber(r.decided_on) - dayNumber(r.filed_on) : null;
-      case "employer-asc":
-      case "employer-desc":
-        // SQLite's NOCASE folds ASCII letters only.
-        return r.employer === null ? null : r.employer.replace(/[A-Z]/g, (c) => c.toLowerCase());
+      case "employer":
+        return nocase(r.employer);
+      case "case":
+        return r.case_number;
+      case "status":
+        return nocase(r.status);
+      case "job":
+        return nocase(r.job_title);
+      case "occupation":
+        return textOf(r.soc_group);
+      case "state":
+        return textOf(r.state);
+      case "firm":
+        return nocase(r.firm);
+      case "visa":
+        return textOf(r.visa_class);
+      case "form":
+        return textOf(r.form);
+      case "moved":
+        return textOf(r.moved_on);
     }
   };
   const ka = key(a);
@@ -166,8 +201,36 @@ function forTable(q: SearchQuery, table: IndexTable): SearchQuery {
   return table === "lca_search" && q.programs.includes("lca") ? { ...q, programs: [] } : q;
 }
 
+/**
+ * A list in any order but DOL's dates (plan.ts planSorted, Dec 9 2026) walks its sort's own index past this many
+ * matches when every filter is one that index holds (a DOL case's program and status group; a receipt's form, status
+ * group and number), so each case the walk passes is tested from the index alone and a page of 25 reads a few hundred
+ * index entries; under it, the few are fetched through their filters' own indexes and sorted.
+ */
+export const SORT_WALK_FROM = 2000;
+/**
+ * The same line when another filter (words, an employer, a worksite, a date) is a test the walk must open each case to
+ * make: past it the walk still finds a page within a few thousand cases, under it fetching the matches and sorting them
+ * is the cheaper read.
+ */
+export const SORT_FETCH_MAX = 20_000;
+
+/** Whether every filter is one the sort's index holds beside the sort (scripts/build_case_index.py SORT_INDEXES). */
+function walkTestsFromIndex(q: SearchQuery, table: IndexTable): boolean {
+  if (table !== "uscis_search") return countsOnly(q);
+  const covered: SearchQuery = { ...q, groups: [], forms: [], centers: [], blocks: [], programs: [] };
+  return countsOnly(covered);
+}
+
 async function listFor(asked: SearchQuery, table: IndexTable, read: Reader): Promise<{ plan: ListPlan; total: number | null }> {
   const q = forTable(asked, table);
+  if (bySortIndex(q, table)) {
+    // Counted first, through the filters' own indexes: the count says whether the matches are few enough to sort.
+    const fetched = planList(q, table);
+    const total = num((await read(fetched.countSql, fetched.countArgs, table))[0]?.n ?? 0);
+    const walk = total > (walkTestsFromIndex(q, table) ? SORT_WALK_FROM : SORT_FETCH_MAX);
+    return { plan: walk ? planList(q, table, false, false, false, true) : fetched, total };
+  }
   const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
   if (!words || !narrowedBeyondWords(q)) return { plan: planList(q, table, words, attrs), total: null };
   const walked = planList(q, table, true, attrs);
@@ -199,7 +262,7 @@ async function unheld(q: SearchQuery, read: Reader): Promise<string[]> {
   if (!q.numbers?.length || idOf(q.text)) return [];
   const held = new Set<string>();
   await Promise.all(
-    (["case_search", "lca_search"] as const).map(async (table) => {
+    (["case_search", "lca_search", "uscis_search"] as const).map(async (table) => {
       const plan = planListed(q, table);
       if (plan) for (const r of await read(plan.sql, plan.args, table)) held.add(String(r.case_number));
     }),
@@ -222,8 +285,13 @@ async function pageOf(q: SearchQuery, table: IndexTable, read: Reader) {
   return { plan, ...(await readList(plan, decided, table, read)) };
 }
 
-export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchAnswer> {
-  const tables = tablesFor(q);
+export async function searchCases(asked: SearchQuery, read: Reader): Promise<SearchAnswer> {
+  const tables = tablesFor(asked);
+  // A sort none of the search's tables has a column for (a receipt's form over DOL's cases alone) is said, and the
+  // list keeps its default order.
+  const noSort = sortRefusal(asked.sort, tables);
+  const q: SearchQuery = noSort ? { ...asked, sort: DEFAULT_SORT } : asked;
+  const before = noSort ? [noSort] : [];
   if (tables.length === 1) {
     // The numbers no record holds are read beside the list; either read failing fails the search.
     const [{ plan, rows, total }, gone] = await Promise.all([pageOf(q, tables[0]!, read), unheld(q, read)]);
@@ -232,13 +300,13 @@ export async function searchCases(q: SearchQuery, read: Reader): Promise<SearchA
       rows,
       total,
       page: q.page,
-      refused: said ? [...plan.refused, said] : plan.refused,
+      refused: [...before, ...plan.refused, ...(said ? [said] : [])],
       ...(plan.direct ? { direct: plan.direct } : {}),
       tables,
     };
   }
 
-  const refused: string[] = [];
+  const refused: string[] = [...before];
   let page = q.page;
   // A list of case numbers bounds each table's read by its own length, so it pages to its end.
   if (page > MERGED_PAGE_MAX && q.numbers === null) {
@@ -294,8 +362,10 @@ export async function seriesOf(q: SearchQuery, grain: Grain, lens: Lens, read: R
       counts.set(start, c);
     }
   }
-  const from = lens === "filed" ? q.filedFrom : q.decidedFrom;
-  const to = lens === "filed" ? q.filedTo : q.decidedTo;
+  // A receipt's received months bound its filing-date bars (it keeps the month's first day as its filing day).
+  const received = (month: string | null, end: boolean) => (month ? (end ? periodOf(`${month}-01`, "month").end : `${month}-01`) : null);
+  const from = lens === "filed" ? (q.filedFrom ?? received(q.receivedFrom, false)) : q.decidedFrom;
+  const to = lens === "filed" ? (q.filedTo ?? received(q.receivedTo, true)) : q.decidedTo;
   const starts = [...counts.keys()].sort();
   const first = from ?? starts[0];
   const last = to ?? (starts.length ? periodOf(starts[starts.length - 1]!, grain).end : undefined);

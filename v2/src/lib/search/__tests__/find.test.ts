@@ -206,16 +206,19 @@ describe("findTarget", () => {
     expect(new URL(got.href, "https://x.test").searchParams.get("numbers")!.split(",")).toHaveLength(12);
   });
 
-  it("carries a list's receipts and mistyped numbers along, so the search names what it left out", async () => {
+  it("carries a list's receipts in the order pasted, then its mistyped numbers, so the search lists the receipts and names what it left out", async () => {
     const got = await go("G-100-26125-868956 IOE0000000002 G-100-2612-86895 G-100-26125-868957");
     expect(new URL(got.href, "https://x.test").searchParams.get("numbers")).toBe(
-      "G-100-26125-868956,G-100-26125-868957,IOE0000000002,G-100-2612-86895",
+      "G-100-26125-868956,IOE0000000002,G-100-26125-868957,G-100-2612-86895",
     );
   });
 
-  it("opens one number given twice as that one case, and never reads receipts alone as a list", async () => {
+  it("opens one number given twice as that one case, and reads two receipts as a list (Dec 9 2026)", async () => {
     await expect(go("G-100-26125-868956\ng10026125868956")).resolves.toEqual({ href: "/perm-case-status?case=G-100-26125-868956", reason: "record" });
-    await expect(go("IOE0000000002 IOE0000000003")).resolves.not.toMatchObject({ reason: "batch" });
+    await expect(go("IOE0000000002 IOE0000000003")).resolves.toEqual({
+      href: "/case-search?numbers=IOE0000000002%2CIOE0000000003",
+      reason: "batch",
+    });
     // One number with words beside it is still read as before.
     await expect(go("G-100-26125-868956 status")).resolves.not.toMatchObject({ reason: "batch" });
   });

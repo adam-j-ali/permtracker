@@ -90,12 +90,17 @@ describe("batchOf", () => {
     expect(batchOf("I-200-26100-000011, G-100-26045-000001")).toEqual(["I-200-26100-000011", "G-100-26045-000001"]);
   });
 
-  it("is null for fewer than two: one number, one number twice, receipts alone, or words", () => {
+  it("is null for fewer than two: one number, one number twice, one receipt twice, or words", () => {
     expect(batchOf("G-100-26125-868956")).toBeNull();
     expect(batchOf("G-100-26125-868956 g10026125868956")).toBeNull();
-    expect(batchOf("IOE0000000002 IOE0000000003")).toBeNull();
-    expect(batchOf("G-100-26125-868956 IOE0000000002")).toBeNull();
+    expect(batchOf("IOE0000000002 ioe-0000000002")).toBeNull();
     expect(batchOf("software engineer texas 2025")).toBeNull();
+  });
+
+  // Dec 9 2026: the search lists the receipts our sample checked, so receipts make a list too, alone or with numbers.
+  it("is the list for two or more receipts, or receipts and case numbers together, in the order pasted", () => {
+    expect(batchOf("IOE0000000002 IOE0000000003")).toEqual(["IOE0000000002", "IOE0000000003"]);
+    expect(batchOf("G-100-26125-868956 IOE0000000002")).toEqual(["G-100-26125-868956", "IOE0000000002"]);
   });
 
   it("keeps every number found, past NUMBERS_MAX, so the search can name the ones it leaves out", () => {
@@ -105,7 +110,7 @@ describe("batchOf", () => {
 });
 
 describe("batchParam", () => {
-  it("carries the numbers, then the receipts and the numbers mistyped, so the search names what it left out", () => {
+  it("carries the numbers and receipts in the order pasted, then the numbers mistyped, so the search names what it left out", () => {
     // Arrange: a label, a receipt, a number one digit short, a date and a row number among the numbers.
     const pasted = "Case number: G-100-26125-868956, IOE0000000002, 3 G-100-2612-86895 2026-04-15 g10026125868957";
 
@@ -113,7 +118,7 @@ describe("batchParam", () => {
     const param = batchParam(pasted);
 
     // Assert: the label, the date and the row number stay behind.
-    expect(param).toBe("G-100-26125-868956,G-100-26125-868957,IOE0000000002,G-100-2612-86895");
+    expect(param).toBe("G-100-26125-868956,IOE0000000002,G-100-26125-868957,G-100-2612-86895");
   });
 
   it("is null for a line that isn't a list", () => {

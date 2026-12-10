@@ -171,19 +171,18 @@ describe("parseSearch: a list of case numbers (Dec 2 2026)", () => {
     expect(query.numbers).toEqual(["G-100-26125-868956", "G-100-26125-868957", "I-200-26100-000011", "A-23043-00641", "P-100-26050-000004"]);
   });
 
-  it("leaves a USCIS receipt out, and says where a receipt is looked up", () => {
-    const { query, refused } = parseSearch(p("numbers=G-100-26125-868956,IOE0000000002,G-100-26125-868957"));
-    expect(query.numbers).toEqual(["G-100-26125-868956", "G-100-26125-868957"]);
-    expect(refused).toHaveLength(1);
-    expect(refused[0]).toMatch(/IOE0000000002 is a USCIS receipt/);
-    expect(refused[0]).toMatch(/USCIS case status/);
+  // Dec 9 2026: the search lists the receipts our sample checked, so a receipt stays in the list, where it was pasted.
+  it("keeps a USCIS receipt in the list, in the order given, as USCIS prints it", () => {
+    const { query, refused } = parseSearch(p("numbers=G-100-26125-868956,ioe-0000000002,G-100-26125-868957"));
+    expect(query.numbers).toEqual(["G-100-26125-868956", "IOE0000000002", "G-100-26125-868957"]);
+    expect(refused).toEqual([]);
   });
 
-  it("names every piece it can't read as a case number, and keeps the rest", () => {
+  it("names every piece it can't read as a case number or a receipt, and keeps the rest", () => {
     const { query, refused } = parseSearch(p("numbers=G-100-26125-868956,G-100-2612-86895,hello,G-100-26125-868957"));
     expect(query.numbers).toEqual(["G-100-26125-868956", "G-100-26125-868957"]);
     expect(refused).toHaveLength(1);
-    expect(refused[0]).toMatch(/2 entries aren't case numbers/);
+    expect(refused[0]).toMatch(/2 entries aren't case numbers \(like G-100-26125-868956\) or receipts/);
     expect(refused[0]).toMatch(/"G-100-2612-86895", "hello"/);
   });
 
@@ -197,7 +196,7 @@ describe("parseSearch: a list of case numbers (Dec 2 2026)", () => {
     // Assert
     expect(query.numbers).toHaveLength(NUMBERS_MAX);
     expect(query.numbers![NUMBERS_MAX - 1]).toBe(perm(NUMBERS_MAX - 1));
-    expect(refused).toEqual([`Only the first ${NUMBERS_MAX} case numbers are searched, so 1 was left out: ${perm(NUMBERS_MAX)}`]);
+    expect(refused).toEqual([`Only the first ${NUMBERS_MAX} case numbers and receipts are searched, so 1 was left out: ${perm(NUMBERS_MAX)}`]);
   });
 
   it("names at most ten of the numbers past the cap, and counts the rest", () => {
@@ -207,7 +206,7 @@ describe("parseSearch: a list of case numbers (Dec 2 2026)", () => {
   });
 
   it("a list with nothing readable left holds no number, which matches no case, and says so (never every case)", () => {
-    const junk = parseSearch(p("numbers=IOE0000000002,hello"));
+    const junk = parseSearch(p("numbers=IOE00000,hello"));
     expect(junk.query.numbers).toEqual([]);
     expect(junk.refused.join(" ")).toMatch(/None of the case numbers could be read, so no case is listed/);
     const blank = parseSearch(p("numbers="));
@@ -229,8 +228,8 @@ describe("parseSearch: a list of case numbers (Dec 2 2026)", () => {
     const { query, refused } = parseSearch(new URLSearchParams({ q: `${many.join("\n")}\nIOE0000000002` }));
     // Assert
     expect(query.text).toBeNull();
-    expect(query.numbers).toEqual(many);
-    expect(refused.join(" ")).toMatch(/IOE0000000002 is a USCIS receipt/);
+    expect(query.numbers).toEqual([...many, "IOE0000000002"]);
+    expect(refused).toEqual([]);
   });
 
   it("a list given as numbers wins over words that hold one too", () => {

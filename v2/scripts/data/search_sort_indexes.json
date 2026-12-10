@@ -1,0 +1,23 @@
+{
+  "about": "The case index's indexes for its sorts (Dec 9 2026): one a column, so a list in that column's order is read through the index and a page stops after its rows (src/lib/search/plan.ts SORT_COLUMNS, whose expressions must be these first columns exactly). Each carries the case number that breaks a tie, then the fields a walk tests on each case it reads without opening the case: DOL's program and status group; a receipt's form and status group. Partial on the column being there: the cases without it are read after, by case number. scripts/build_case_index.py makes them with --indexes (dol on case_search and lca_search, receipts on uscis_search); src/lib/search/__tests__/sorts.test.ts makes them in its test index and reads the plans.",
+  "dol": [
+    {"name": "sort_case", "columns": "case_number, program, status_group", "where": ""},
+    {"name": "sort_status", "columns": "status COLLATE NOCASE, case_number, program, status_group", "where": "status IS NOT NULL"},
+    {"name": "sort_employer", "columns": "employer COLLATE NOCASE, case_number, program, status_group", "where": "employer IS NOT NULL"},
+    {"name": "sort_job", "columns": "job_title COLLATE NOCASE, case_number, program, status_group", "where": "job_title IS NOT NULL"},
+    {"name": "sort_soc", "columns": "soc_group, case_number, program, status_group", "where": "soc_group IS NOT NULL"},
+    {"name": "sort_state", "columns": "state, case_number, program, status_group", "where": "state IS NOT NULL"},
+    {"name": "sort_firm", "columns": "firm COLLATE NOCASE, case_number, program, status_group", "where": "firm IS NOT NULL"},
+    {"name": "sort_visa", "columns": "visa_class, case_number, program, status_group", "where": "visa_class IS NOT NULL"},
+    {"name": "sort_wage", "columns": "wage_yearly, case_number, program, status_group", "where": "wage_yearly IS NOT NULL"},
+    {"name": "sort_days", "columns": "(julianday(decided_on) - julianday(filed_on)), case_number, program, status_group", "where": "decided_on IS NOT NULL AND filed_on IS NOT NULL"}
+  ],
+  "receipts": [
+    {"name": "grp", "columns": "status_group, case_number, form", "where": ""},
+    {"name": "form", "columns": "form, case_number, status_group", "where": "form IS NOT NULL"},
+    {"name": "status", "columns": "status, case_number, form, status_group", "where": "status IS NOT NULL"},
+    {"name": "filed", "columns": "filed_on, case_number, form, status_group", "where": "filed_on IS NOT NULL"},
+    {"name": "decided", "columns": "decided_on, case_number, form, status_group", "where": "decided_on IS NOT NULL"},
+    {"name": "moved", "columns": "moved_on, case_number, form, status_group", "where": "moved_on IS NOT NULL"}
+  ]
+}

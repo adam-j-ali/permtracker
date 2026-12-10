@@ -52,8 +52,11 @@ export interface SearchView {
 
 export const DEFAULT_VIEW: SearchView = { mode: "list", grain: "month", lens: "filed", compare: null, focus: null };
 
-/** The programs a visitor can pick. USCIS receipts aren't in the search: a typed receipt goes to its own lookup. */
-export const PICKABLE_PROGRAMS: readonly Program[] = PROGRAMS.filter((p) => p !== "uscis");
+/**
+ * The programs a visitor can pick: every one, the USCIS receipts our sample checked among them (Dec 9 2026). A typed
+ * receipt still opens its own lookup.
+ */
+export const PICKABLE_PROGRAMS: readonly Program[] = PROGRAMS;
 
 export const PROGRAM_LABEL: Record<Program, string> = {
   perm: "PERM",
@@ -97,8 +100,8 @@ export const SOURCE_LABEL: Record<Source, string> = {
   app: "Saved case",
 };
 
-/** The sources a visitor can pick: a saved case is never listed, and the USCIS sample isn't in this search. */
-export const PICKABLE_SOURCES: readonly Source[] = ["file", "history", "live", "posting", "report"];
+/** The sources a visitor can pick: a saved case is never listed. */
+export const PICKABLE_SOURCES: readonly Source[] = ["file", "history", "live", "posting", "sample", "report"];
 
 export const SORT_LABEL: Record<Sort, string> = {
   "filed-desc": "Newest filing first",
@@ -111,6 +114,24 @@ export const SORT_LABEL: Record<Sort, string> = {
   "days-desc": "Slowest decision first",
   "employer-asc": "Employer, A to Z",
   "employer-desc": "Employer, Z to A",
+  "case-asc": "Case number, lowest first",
+  "case-desc": "Case number, highest first",
+  "status-asc": "Status, A to Z",
+  "status-desc": "Status, Z to A",
+  "job-asc": "Job title, A to Z",
+  "job-desc": "Job title, Z to A",
+  "occupation-asc": "Occupation code, lowest first",
+  "occupation-desc": "Occupation code, highest first",
+  "state-asc": "Worksite state, A to Z",
+  "state-desc": "Worksite state, Z to A",
+  "firm-asc": "Law firm, A to Z",
+  "firm-desc": "Law firm, Z to A",
+  "visa-asc": "Visa class, A to Z",
+  "visa-desc": "Visa class, Z to A",
+  "form-asc": "USCIS form, A to Z",
+  "form-desc": "USCIS form, Z to A",
+  "moved-desc": "Newest status change first",
+  "moved-asc": "Oldest status change first",
 };
 
 export const GRAIN_LABEL: Record<Grain, string> = {
@@ -305,6 +326,8 @@ export const SEARCH_KEYS: ReadonlySet<string> = new Set([
   "q", "text", "numbers", "programs", "groups", "outcome", "status", "filed", "filed_from", "filed_to", "decided",
   "decided_from", "decided_to", "fy", "state", "soc", "letter", "employer", "firm_slug", "wage_min", "wage_max", "visa",
   "changed_from", "changed_to", "changed_start", "changed_end", "sources", "sort", "order", "page", "per",
+  // A USCIS receipt's own filters (Dec 9 2026).
+  "form", "center", "block", "received", "received_from", "received_to", "moved", "moved_from", "moved_to",
   // How it's shown (readView).
   "view", "grain", "lens", "compare", "focus",
   // The immigration courts' grouping, filters and order (courts.ts).
@@ -423,6 +446,11 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
           : `by ${shortDate(q.changedEnd!)}`;
     add("changed", `Changed ${when}`, { changedStart: null, changedEnd: null });
   }
+  for (const f of q.forms) add(`form:${f}`, `Form: ${f}`, drop("forms", f));
+  for (const c of q.centers) add(`center:${c}`, `Receipts starting ${c}`, drop("centers", c));
+  for (const b of q.blocks) add(`block:${b}`, `Receipt block: ${b}`, drop("blocks", b));
+  if (q.receivedFrom || q.receivedTo) add("received", `Received ${monthRangeWords(q.receivedFrom, q.receivedTo)}`, { receivedFrom: null, receivedTo: null });
+  if (q.movedFrom || q.movedTo) add("moved", `Status changed ${rangeWords(q.movedFrom, q.movedTo)}`, { movedFrom: null, movedTo: null });
   for (const s of q.sources) add(`source:${s}`, `Source: ${SOURCE_LABEL[s]}`, { sources: q.sources.filter((x) => x !== s) });
   // The courts: taking the program off takes its filters with it; each filter's value comes off alone.
   if (q.court.on) add(`program:${COURTS_PROGRAM}`, COURTS_LABEL, { court: EMPTY_COURT });
@@ -449,6 +477,14 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
     }
   }
   return chips;
+}
+
+/** A received range in words: "in Apr 2026", "Jan 2026 to Apr 2026", "from Jan 2026", "through Apr 2026". */
+export function monthRangeWords(from: string | null, to: string | null): string {
+  const name = (m: string) => `${MONTH_ABBR[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+  if (from && to) return from === to ? `in ${name(from)}` : `${name(from)} to ${name(to)}`;
+  if (from) return `from ${name(from)}`;
+  return `through ${name(to!)}`;
 }
 
 /** A search the page offers to run in one tap. */

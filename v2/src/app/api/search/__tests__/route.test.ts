@@ -2,7 +2,7 @@ import { searchFallback } from "@/lib/db/lcaRoute";
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LCA_ROWS, makeIndex, ROWS } from "@/lib/search/__tests__/fixture";
+import { LCA_ROWS, makeIndex, RECEIPT_ROWS, ROWS } from "@/lib/search/__tests__/fixture";
 
 /**
  * /api/search over the shared test index: the main database's cases and the LCAs in a database of their own, read
@@ -12,7 +12,10 @@ import { LCA_ROWS, makeIndex, ROWS } from "@/lib/search/__tests__/fixture";
 
 const main = new DatabaseSync(":memory:");
 const lca = new DatabaseSync(":memory:");
-makeIndex(main, [{ table: "case_search", rows: ROWS }]);
+makeIndex(main, [
+  { table: "case_search", rows: ROWS },
+  { table: "uscis_search", rows: RECEIPT_ROWS },
+]);
 makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
 // The occupation pages an old link may name, by the slug their pages use.
 main.exec("CREATE TABLE perm_entities (kind TEXT, slug TEXT, code TEXT)");
@@ -86,7 +89,7 @@ describe("GET /api/search", () => {
   it("answers one page across both databases with the total over both", async () => {
     const body = await json(await GET(get("per=5&sort=wage-desc")));
     expect(body.rows).toHaveLength(5);
-    expect(body.total).toBe(12);
+    expect(body.total).toBe(11);
     expect(body.rows[0]).toMatchObject({ caseNumber: "G-100-26120-000010", program: "perm", wageYearly: 200000 });
     expect(body.rows[1]).toMatchObject({ caseNumber: "I-200-26100-000011", program: "lca", sources: ["file"] });
   });
@@ -127,8 +130,8 @@ describe("GET /api/search", () => {
       change: { total: { delta: number; pct: number } };
     };
     expect(body.label).toBe("Apr 2026 vs Mar 2026");
-    expect([body.base.total, body.against.total]).toEqual([5, 1]);
-    expect(body.change.total).toMatchObject({ delta: 4, pct: 400 });
+    expect([body.base.total, body.against.total]).toEqual([4, 1]);
+    expect(body.change.total).toMatchObject({ delta: 3, pct: 300 });
   });
 
   it("reads an old link's occupation page as its job code", async () => {

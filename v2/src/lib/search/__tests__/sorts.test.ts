@@ -1,0 +1,210 @@
+import { DatabaseSync } from "node:sqlite";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import doc from "../../../../scripts/data/search_sort_indexes.json";
+import { compareRows, searchCases, SORT_FETCH_MAX, SORT_WALK_FROM, type Reader, type SearchRow } from "../engine";
+import { bySortIndex, planList, sortedHere, sortExpression, sortKeyOf, type IndexTable } from "../plan";
+import { EMPTY_QUERY, SORTS, type SearchQuery, type Sort } from "../query";
+import { LCA_ROWS, makeIndex, RECEIPT_ROWS, ROWS } from "./fixture";
+
+/**
+ * A sort on every column (Dec 9 2026): each one read through an index on its own column, never a page sorted in the
+ * browser. What has to hold, for every sort, both ways, in each table: the cases lacking the column come last; the
+ * walk of the sort's own index and the fetch-and-sort give the same rows in the same order on every page; that order is
+ * the one engine.ts merges two tables by; and the walk's plan reads the index scripts/build_case_index.py makes.
+ */
+
+let main: DatabaseSync;
+let lca: DatabaseSync;
+
+/** The sort indexes as the builder makes them (scripts/data/search_sort_indexes.json), on `table`. */
+function sortIndexes(db: DatabaseSync, table: IndexTable): void {
+  const shapes = table === "uscis_search" ? doc.receipts : doc.dol;
+  for (const s of shapes) {
+    db.exec(`CREATE INDEX ${table}_${s.name} ON ${table} (${s.columns})${s.where ? ` WHERE ${s.where}` : ""}`);
+  }
+}
+
+beforeAll(() => {
+  main = new DatabaseSync(":memory:");
+  lca = new DatabaseSync(":memory:");
+  makeIndex(main, [
+    { table: "case_search", rows: ROWS },
+    { table: "uscis_search", rows: RECEIPT_ROWS },
+  ]);
+  makeIndex(lca, [{ table: "lca_search", rows: LCA_ROWS }]);
+  sortIndexes(main, "case_search");
+  sortIndexes(main, "uscis_search");
+  sortIndexes(lca, "lca_search");
+});
+
+afterAll(() => {
+  main.close();
+  lca.close();
+});
+
+const q = (over: Partial<SearchQuery>): SearchQuery => ({ ...EMPTY_QUERY, ...over });
+const dbOf = (table: IndexTable) => (table === "lca_search" ? lca : main);
+const rowsOf = (table: IndexTable, plan: { sql: string; args: (string | number)[] }) =>
+  dbOf(table).prepare(plan.sql).all(...plan.args) as SearchRow[];
+const ids = (rows: { case_number: string }[]) => rows.map((r) => r.case_number);
+const short = (n: string) => n.slice(-2);
+/** The tables each sort is read from here: DOL's main table for DOL's sorts and the receipts' for every sort. */
+const TABLES: IndexTable[] = ["case_search", "uscis_search"];
+/** A walk is only ever planned for a sort its own column reads (DOL's dates keep their own walks). */
+const walked = (table: IndexTable, sort: Sort) => bySortIndex(q({ sort }), table);
+
+describe("the index each sort walks", () => {
+  it("is one the builder makes, its first column the sort's own expression", () => {
+    // DOL's filing and decision dates walk their own indexes (walk_filed, walk_decided), made before these.
+    for (const sort of SORTS) {
+      for (const [table, shapes] of [["case_search", doc.dol], ["uscis_search", doc.receipts]] as const) {
+        if (!sortedHere(sort, table) || !walked(table, sort) || sortKeyOf(sort) === "case") continue;
+        const first = (cols: string) => cols.replace(/^\((.*)\), case_number.*$/, "$1").replace(/, case_number.*$/, "");
+        const has = shapes.some((s) => first(s.columns) === sortExpression(sort) || (table === "uscis_search" && first(s.columns) === sortExpression(sort).replace(" COLLATE NOCASE", "")));
+        expect(has, `${table} ${sort}`).toBe(true);
+      }
+    }
+  });
+});
+
+describe("every sort, both ways, in each table", () => {
+  it("lists every case once, the ones lacking the column last either way, walked or fetched alike on every page", () => {
+    for (const table of TABLES) {
+      const all = ids(main.prepare(`SELECT case_number FROM ${table}`).all() as { case_number: string }[]).sort();
+      for (const sort of SORTS) {
+        const whole = ids(rowsOf(table, planList(q({ sort, per: 100 }), table)));
+        expect([...whole].sort(), `${table} ${sort}`).toEqual(all);
+        for (const page of [1, 2, 3, 4, 5]) {
+          const asked = q({ sort, page, per: 2 });
+          const fetched = ids(rowsOf(table, planList(asked, table)));
+          const walk = ids(rowsOf(table, planList(asked, table, false, false, false, true)));
+          expect(walk, `${table} ${sort} page ${page}`).toEqual(fetched);
+          expect(fetched, `${table} ${sort} page ${page}`).toEqual(whole.slice((page - 1) * 2, page * 2));
+        }
+      }
+    }
+  });
+
+  it("gives each table's own order exactly as the merge orders rows (compareRows)", () => {
+    for (const table of [...TABLES, "lca_search"] as IndexTable[]) {
+      for (const sort of SORTS) {
+        const rows = rowsOf(table, planList(q({ sort, per: 100 }), table));
+        const merged = [...rows].sort((a, b) => compareRows(sort, a, b));
+        expect(ids(merged), `${table} ${sort}`).toEqual(ids(rows));
+      }
+    }
+  });
+
+  it("puts a worksite A to Z and Z to A, the case number breaking a tie, and a case with no worksite last both ways", () => {
+    const perm = (sort: Sort) => ids(rowsOf("case_search", planList(q({ programs: ["perm"], sort }), "case_search"))).map(short);
+    // CA: 01, 02, 10; NY: the older A-23043-00641 (41); TX: 03; no worksite: 09.
+    expect(perm("state-asc")).toEqual(["01", "02", "10", "41", "03", "09"]);
+    expect(perm("state-desc")).toEqual(["03", "41", "10", "02", "01", "09"]);
+  });
+
+  it("sorts a receipt by its form, USCIS's words, the day it last moved and its number", () => {
+    const got = (sort: Sort) => ids(rowsOf("uscis_search", planList(q({ programs: ["uscis"], sort }), "uscis_search")));
+    expect(got("form-asc")).toEqual(["EAC5512300003", "EAC5590000001", "EAC5590100002", "IOE0000000002", "IOE0000000003", "IOE0000000001", "LIN5590000007"]);
+    expect(got("moved-desc")).toEqual(["IOE0000000002", "IOE0000000003", "EAC5590000001", "EAC5512300003", "LIN5590000007", "IOE0000000001", "EAC5590100002"]);
+    expect(got("case-asc")).toEqual([...got("case-asc")].sort());
+    // USCIS's words A to Z, whatever their capitals: approved, denied, received, then the request for evidence.
+    expect(got("status-asc").slice(0, 3)).toEqual(["EAC5512300003", "EAC5590100002", "IOE0000000002"]);
+    // The month received, newest first: April, March (two, the higher number first), then the earlier ones.
+    expect(got("filed-desc").slice(0, 3)).toEqual(["IOE0000000001", "IOE0000000003", "IOE0000000002"]);
+  });
+});
+
+describe("the plan a walk reads", () => {
+  const shown = (db: DatabaseSync, plan: { sql: string; args: (string | number)[] }) =>
+    db.prepare(`EXPLAIN QUERY PLAN ${plan.sql}`).all(...plan.args).map((r) => String((r as { detail: string }).detail)).join(" | ");
+
+  it("walks the sort's own index, the program and status tested on each case it reads", () => {
+    const names: Partial<Record<string, string>> = {
+      status: "sort_status", employer: "sort_employer", job: "sort_job", occupation: "sort_soc", state: "sort_state",
+      firm: "sort_firm", visa: "sort_visa", wage: "sort_wage", days: "sort_days", case: "sort_case",
+      form: "sort_case", moved: "sort_case",
+    };
+    for (const sort of SORTS) {
+      if (!walked("case_search", sort)) continue;
+      const plan = planList(q({ programs: ["perm"], groups: ["approved"], sort }), "case_search", false, false, false, true);
+      expect(shown(main, plan), sort).toContain(`case_search_${names[sortKeyOf(sort)]}`);
+      expect(plan.sql, sort).toMatch(/\+program/);
+    }
+  });
+
+  it("walks a receipt's own index for each of its sorts, and its number through the primary key", () => {
+    const names: Partial<Record<string, string>> = { form: "form", status: "status", filed: "filed", decided: "decided", moved: "moved" };
+    for (const sort of SORTS) {
+      const plan = planList(q({ programs: ["uscis"], forms: ["I-485"], sort }), "uscis_search", false, false, false, true);
+      const name = names[sortKeyOf(sort)];
+      expect(shown(main, plan), sort).toMatch(name ? new RegExp(`uscis_search_${name}\\b`) : /PRIMARY KEY|sqlite_autoindex_uscis_search/);
+    }
+  });
+
+  it("fetches a few matches through their own filter and sorts them, the ones lacking the column last", () => {
+    const plan = planList(q({ employers: ["acme-corp"], sort: "state-asc" }), "case_search");
+    expect(plan.sql).toMatch(/ORDER BY state IS NULL, state ASC, case_number ASC/);
+    expect(plan.sql).not.toMatch(/UNION ALL/);
+  });
+});
+
+describe("the engine decides by the count", () => {
+  /** A reader that answers a count of `n` and records every statement. */
+  const fake = (n: number, seen: string[]): Reader => async (sql) => {
+    seen.push(sql);
+    return /COUNT|SUM\(n\)/.test(sql.slice(0, 40)) ? [{ n }] : [];
+  };
+
+  it(`walks the sort's index past ${SORT_WALK_FROM} matches the index can test, and fetches under it`, async () => {
+    for (const [n, walks] of [[SORT_WALK_FROM + 1, true], [SORT_WALK_FROM, false]] as const) {
+      const seen: string[] = [];
+      await searchCases(q({ programs: ["perm"], sort: "state-asc" }), fake(n, seen));
+      const list = seen.find((s) => s.startsWith("SELECT * FROM"))!;
+      expect(/UNION ALL/.test(list), String(n)).toBe(walks);
+    }
+  });
+
+  it(`walks past ${SORT_FETCH_MAX} when a filter is one the walk must open each case to test`, async () => {
+    for (const [n, walks] of [[SORT_FETCH_MAX + 1, true], [SORT_FETCH_MAX, false]] as const) {
+      const seen: string[] = [];
+      await searchCases(q({ programs: ["perm"], states: ["CA"], sort: "job-asc" }), fake(n, seen));
+      const list = seen.find((s) => s.startsWith("SELECT * FROM"))!;
+      expect(/UNION ALL/.test(list), String(n)).toBe(walks);
+    }
+  });
+
+  it("leaves DOL's filing and decision dates to their own rules", async () => {
+    const seen: string[] = [];
+    await searchCases(q({ programs: ["perm"] }), fake(5_000_000, seen));
+    expect(seen.find((s) => s.startsWith("SELECT * FROM"))).not.toMatch(/UNION ALL/);
+  });
+});
+
+describe("DOL's cases and receipts in one list", () => {
+  const split: Reader = async (sql, args, table) => dbOf(table).prepare(sql).all(...args) as Record<string, unknown>[];
+
+  it("merges the two tables in the search's order, for every sort and page", async () => {
+    for (const sort of SORTS) {
+      const reference = [
+        ...rowsOf("case_search", planList(q({ programs: ["perm", "uscis"], sort, per: 100 }), "case_search")),
+        ...rowsOf("uscis_search", planList(q({ programs: ["perm", "uscis"], sort, per: 100 }), "uscis_search")),
+      ].sort((a, b) => compareRows(sort, a, b));
+      for (const page of [1, 2, 3, 6]) {
+        const got = await searchCases(q({ programs: ["perm", "uscis"], sort, page, per: 2 }), split);
+        expect(ids(got.rows), `${sort} page ${page}`).toEqual(ids(reference).slice((page - 1) * 2, page * 2));
+        expect(got.total).toBe(13);
+        expect(got.tables).toEqual(["case_search", "uscis_search"]);
+      }
+    }
+  });
+
+  it("says a receipt's sort over DOL's cases alone, and keeps the newest filing first", async () => {
+    const got = await searchCases(q({ programs: ["perm"], sort: "form-asc" }), split);
+    expect(got.refused[0]).toMatch(/USCIS receipt's, so DOL's cases are listed newest filing first/);
+    expect(ids(got.rows)[0]).toBe("G-100-26200-000009");
+    const receipts = await searchCases(q({ programs: ["uscis"], sort: "employer-asc" }), split);
+    expect(receipts.refused[0]).toMatch(/no employer.*so the receipts are listed newest first/);
+    expect(ids(receipts.rows)[0]).toBe("IOE0000000001");
+  });
+});
