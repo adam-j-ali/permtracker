@@ -430,7 +430,7 @@ export const createTestUserInternal = internalMutation({
     // Create userProfile with default settings
     await ctx.db.insert("userProfiles", buildDefaultProfile(
       userId,
-      { fullName: args.name, termsAcceptedAt: Date.now(), termsVersion: "2025-01-01" }
+      { fullName: args.name, termsAcceptedAt: Date.now(), termsVersion: "2025-01-01", accountMadeAt: (await ctx.db.get(userId))?._creationTime }
     ));
 
     log.info(`Created test user: ${args.email} with ID: ${userId}`);

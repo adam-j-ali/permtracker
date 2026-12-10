@@ -1,4 +1,5 @@
 import { caseRoadView, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
+import { programNoun, programOf } from "@/lib/flagCaseNumber";
 import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
 import type { ReceiptVisits } from "@/lib/db/uscisSample";
 import { easternDay } from "@/lib/time";
@@ -257,7 +258,10 @@ export function homeAlertsFrom(state: HomeFollowState | null | undefined): HomeA
   const href = "/settings#notifications";
   const one = (label: string, confirmed: boolean): HomeAlert => ({ label, email: confirmed, phone: false, telegram: false, href });
   return [
-    ...state.caseAlerts.filter((a) => a.active).map((a) => one(`PERM case ${a.caseNumber}`, a.confirmed)),
+    ...state.caseAlerts.filter((a) => a.active).map((a) => {
+      const noun = programNoun(programOf(a.caseNumber));
+      return one(`${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${a.caseNumber}`, a.confirmed);
+    }),
     ...state.uscisAlerts.filter((a) => a.active).map((a) => one(`Receipt ${a.receipt}`, a.confirmed)),
     ...state.queueAlerts
       .filter((a) => a.active)

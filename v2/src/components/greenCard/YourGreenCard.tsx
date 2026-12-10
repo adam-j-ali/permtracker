@@ -259,6 +259,9 @@ export function Hero({
     perm?.ahead ? { figure: perm.ahead.figure, words: perm.ahead.words, moved: moves.ahead } : null,
     decided ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
   ].filter((f): f is { figure: string; words: string; moved?: (typeof moves)[string] } => f !== null);
+  // Under the journey map, which names the next step: the hero's next line only when it carries a date window.
+  const nextShown = next && (!mapAbove || /\d/.test(next)) ? next : null;
+  if (mapAbove && !data.nowLine && figures.length === 0 && !nextShown && !(perm && perm.lines.length > 0)) return null;
   return (
     <section
       aria-label={sample ? "Where the sample case is" : "Where you are"}
@@ -288,11 +291,11 @@ export function Hero({
           <KeepWhole>{data.nowLine}</KeepWhole>
         </p>
       ) : null}{" "}
-      {next ? (
+      {nextShown ? (
         <p className="mt-4 flex items-start gap-2 text-base font-semibold">
           <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-primary-text" />{" "}
           <span>
-            <KeepWhole>{next}</KeepWhole>
+            <KeepWhole>{nextShown}</KeepWhole>
           </span>
         </p>
       ) : null}{" "}

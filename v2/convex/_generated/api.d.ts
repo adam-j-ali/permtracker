@@ -66,6 +66,7 @@ import type * as contactForm from "../contactForm.js";
 import type * as conversationMessages from "../conversationMessages.js";
 import type * as conversationSummary from "../conversationSummary.js";
 import type * as conversations from "../conversations.js";
+import type * as countDefaultFix from "../countDefaultFix.js";
 import type * as crons from "../crons.js";
 import type * as dailyReport from "../dailyReport.js";
 import type * as dashboard from "../dashboard.js";
@@ -463,6 +464,7 @@ declare const fullApi: ApiFromModules<{
   conversationMessages: typeof conversationMessages;
   conversationSummary: typeof conversationSummary;
   conversations: typeof conversations;
+  countDefaultFix: typeof countDefaultFix;
   crons: typeof crons;
   dailyReport: typeof dailyReport;
   dashboard: typeof dashboard;

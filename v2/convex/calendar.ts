@@ -161,7 +161,7 @@ export const updateCalendarPreferences = mutation({
     // Create profile if it doesn't exist
     if (!profile) {
       const profileId = await ctx.db.insert("userProfiles", {
-        ...buildDefaultProfile(userId),
+        ...buildDefaultProfile(userId, { accountMadeAt: (await ctx.db.get(userId))?._creationTime }),
         calendarHiddenCases: args.hiddenCases ?? [],
         calendarHiddenDeadlineTypes: args.hiddenDeadlineTypes ?? [],
         calendarShowCompleted: args.showCompleted ?? false,

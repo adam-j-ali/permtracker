@@ -53,7 +53,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
               {finished ? "Every step done" : at >= 0 ? `Step ${at + 1} of ${lane.steps.length}` : `${lane.steps.length} steps`}
             </p>
           </div>{" "}
-          <ol aria-label={`${lane.title}, step by step`} className="mt-6 flex items-start">
+          <ol aria-label={`${lane.title}, step by step`} className="mt-4 flex items-start pt-9">
             {lane.steps.map((s, i) => {
               const before = i > 0 ? lane.steps[i - 1]! : null;
               return (
@@ -62,6 +62,17 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
                   aria-current={s.state === "now" ? "step" : undefined}
                   className="relative flex min-w-0 flex-1 flex-col items-center text-center"
                 >
+                  {s.state === "now" ? (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute -top-9 whitespace-nowrap border-2 border-foreground bg-primary px-2 py-0.5 text-sm font-bold text-primary-foreground",
+                        i === 0 ? "left-0" : i === lane.steps.length - 1 ? "right-0" : "left-1/2 -translate-x-1/2",
+                      )}
+                    >
+                      You&apos;re here
+                    </span>
+                  ) : null}{" "}
                   {before ? (
                     <span
                       aria-hidden="true"
@@ -97,7 +108,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
             })}
           </ol>
         </div>{" "}
-        <div className="flex flex-wrap items-end gap-x-8 gap-y-4 border-t-2 border-border pt-5 lg:border-l-2 lg:border-t-0 lg:pl-8 lg:pt-0">
+        <div className="flex flex-wrap items-end gap-x-8 gap-y-4 bg-tint p-4 sm:p-5 lg:min-w-64">
           {days !== null && here ? (
             <p className="flex flex-col">
               <span className="font-heading text-4xl font-bold leading-none tabular-nums">{days.toLocaleString("en-US")}</span>{" "}
@@ -117,7 +128,7 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
               </span>
             ) : null}{" "}
             <Link href={lane.href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-              <KeepWhole>{`Every date of your ${lane.title.charAt(0).toLowerCase() + lane.title.slice(1)}`}</KeepWhole>{" "}
+              <KeepWhole>{`Every date of your ${/^[A-Z]-?\d/.test(lane.title) ? lane.title : lane.title.charAt(0).toLowerCase() + lane.title.slice(1)}`}</KeepWhole>{" "}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
             </Link>
           </div>

@@ -247,7 +247,7 @@ export const ensureUserProfile = mutation({
     // Create new profile with default values
     const profileId = await ctx.db.insert("userProfiles", buildDefaultProfile(
       userId,
-      { fullName: user?.name, profilePhotoUrl: user?.image }
+      { fullName: user?.name, profilePhotoUrl: user?.image, accountMadeAt: user?._creationTime }
     ));
 
     // NOTE: no welcome email here. It is sent only from recordMyLogin, which is
@@ -282,7 +282,7 @@ export const ensureUserProfileInternal = internalMutation({
     // Create new profile with default values
     const defaultProfile = buildDefaultProfile(
       args.userId,
-      { fullName: user?.name, profilePhotoUrl: user?.image }
+      { fullName: user?.name, profilePhotoUrl: user?.image, accountMadeAt: user?._creationTime }
     );
     const profileId = await ctx.db.insert("userProfiles", defaultProfile);
 
@@ -540,7 +540,7 @@ export const updateUserProfile = mutation({
       const user = await ctx.db.get(userId);
       const profileId = await ctx.db.insert("userProfiles", buildDefaultProfile(
         userId,
-        { fullName: user?.name, profilePhotoUrl: user?.image }
+        { fullName: user?.name, profilePhotoUrl: user?.image, accountMadeAt: user?._creationTime }
       ));
       profile = await ctx.db.get(profileId);
       if (!profile) {
