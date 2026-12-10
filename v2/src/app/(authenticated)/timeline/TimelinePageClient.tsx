@@ -1,6 +1,8 @@
 
 "use client";
 
+import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
+import { visaTimeline } from "@/lib/myCase/timeline";
 import { useQuery, useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
@@ -75,11 +77,31 @@ export function TimelinePageClient() {
 function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   const cases = useQuery(api.cases.list, {});
   if (cases === undefined) return <TimelineSkeleton />;
-  const own = [...cases]
-    .filter((c) => c.isSample !== true && !("householdRole" in c && c.householdRole) && !("duplicateOf" in c && c.duplicateOf))
-    .sort((a, b) => a._creationTime - b._creationTime)[0];
-  if (!own) return <CaseManagerTimeline />;
-  return <MyTimeline caseData={own as unknown as Record<string, unknown>} today={readerToday()} onShowAll={onShowAll} />;
+  const rows = cases as unknown as (Record<string, unknown> & { _creationTime: number })[];
+  // The road by its mark (never the H-1B, never a family member's or a duplicate); the person's own H-1B beside it.
+  const candidates = rows
+    .filter((c) => c.isSample !== true && !c.householdRole && !c.duplicateOf && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card")
+    .sort((a, b) => a._creationTime - b._creationTime);
+  const own = candidates.find((c) => c.ownRoad === true) ?? candidates[0] ?? null;
+  const visa = rows.find((c) => c.ownVisa === true && c.isSample !== true) ?? null;
+  if (!own && !visa) return <CaseManagerTimeline />;
+  const today = readerToday();
+  let sixYears: string | null = null;
+  try {
+    sixYears = visa && typeof visa.h1bFirstStatusDate === "string"
+      ? sixYearEnd({ firstStatusDay: visa.h1bFirstStatusDate, recapturedDays: typeof visa.h1bRecapturedDays === "number" ? visa.h1bRecapturedDays : 0 })
+      : null;
+  } catch {
+    sixYears = null;
+  }
+  return (
+    <div className="space-y-12">
+      {own ? <MyTimeline caseData={own} today={today} onShowAll={onShowAll} /> : null}{" "}
+      {visa ? (
+        <MyTimeline caseData={visa} today={today} timeline={visaTimeline(visa, today, sixYears)} heading={own ? "h2" : "h1"} title={own ? "Your H-1B" : "Your timeline"} onShowAll={own ? undefined : onShowAll} />
+      ) : null}
+    </div>
+  );
 }
 
 function CaseManagerTimeline() {

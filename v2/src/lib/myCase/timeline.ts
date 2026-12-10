@@ -94,3 +94,46 @@ export function myTimeline(c: Record<string, unknown>, today: string): MyTimelin
   for (let m = fromMonth; m <= toMonth; m = addMonths(m, 1)) months.push(m);
   return { from: `${fromMonth}-01`, to: lastDay(toMonth), months, rows, events };
 }
+
+/**
+ * The person's own H-1B by date, the road's shape: the LCA (filed to certified), the I-129 petition (filed to approved)
+ * and the time in status (start to end), with the six-year limit marked on the last row.
+ */
+export function visaTimeline(c: Record<string, unknown>, today: string, sixYearsEnd: string | null): MyTimeline {
+  const d = (f: string): string | null => (typeof c[f] === "string" && (c[f] as string) !== "" ? (c[f] as string) : null);
+  const span = (start: string | null, end: string | null): TimelineBar | null => (start ? { start, end: end ?? today, open: !end } : null);
+  const status = span(d("h1bStartDate"), d("h1bEndDate") && d("h1bEndDate")! < today ? d("h1bEndDate") : null);
+  const rows: TimelineRow[] = [
+    { key: "lca" as TimelineRow["key"], title: "LCA", state: d("lcaCertificationDate") ? "done" : d("lcaFilingDate") ? "now" : "ahead", bar: span(d("lcaFilingDate"), d("lcaCertificationDate")), marks: [] },
+    { key: "i129" as TimelineRow["key"], title: "I-129 petition", state: d("h1bApprovalDate") ? "done" : d("h1bFilingDate") ? "now" : "ahead", bar: span(d("h1bFilingDate"), d("h1bApprovalDate")), marks: [] },
+    {
+      key: "status" as TimelineRow["key"],
+      title: "In H-1B status",
+      state: status ? (status.open ? "now" : "done") : "ahead",
+      bar: status,
+      marks: [
+        ...(d("h1bEndDate") && d("h1bEndDate")! >= today ? [{ label: "Status ends", date: d("h1bEndDate")! }] : []),
+        ...(sixYearsEnd ? [{ label: "Six-year limit", date: sixYearsEnd }] : []),
+      ],
+    },
+  ];
+  const labelled: [string, string, string][] = [
+    ["lcaFilingDate", "LCA filed", "LCA"],
+    ["lcaCertificationDate", "LCA certified", "LCA"],
+    ["h1bFilingDate", "I-129 filed", "I-129 petition"],
+    ["h1bApprovalDate", "I-129 approved", "I-129 petition"],
+    ["h1bStartDate", "Status started", "In H-1B status"],
+    ["h1bEndDate", "Status ends", "In H-1B status"],
+  ];
+  const events: TimelineEvent[] = labelled
+    .flatMap(([f, label, step]) => (d(f) ? [{ label, step, date: d(f)!, ahead: d(f)! > today }] : []))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const first = events[0]?.date ?? today;
+  const last = [events.at(-1)?.date ?? today, sixYearsEnd ?? today].sort().at(-1)!;
+  const fromMonth = month(first < today ? first : today);
+  const toMonth = addMonths(month(last > today ? last : today), 2);
+  const months: string[] = [];
+  for (let m = fromMonth; m <= toMonth; m = addMonths(m, 1)) months.push(m);
+  return { from: `${fromMonth}-01`, to: lastDay(toMonth), months, rows, events };
+}
+

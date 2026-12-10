@@ -7,7 +7,7 @@ import { ScrollBox } from "@/components/ui/scroll-box";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { MONTH_ABBR, longDate } from "@convex/lib/months";
 import { daysBetween } from "@convex/lib/time";
-import { myTimeline, type TimelineRow } from "@/lib/myCase/timeline";
+import { myTimeline, type MyTimeline as MyTimelineData, type TimelineRow } from "@/lib/myCase/timeline";
 import { cn } from "@/lib/utils";
 
 const DAY = 86_400_000;
@@ -17,8 +17,24 @@ const DAY = 86_400_000;
  * decided, lime and running to today while pending), appointments marked on their step, a line at today, and every
  * dated event listed in order under it. A case manager's timeline (every case on one chart) is one link away.
  */
-export function MyTimeline({ caseData, today, onShowAll }: { caseData: Record<string, unknown>; today: string; onShowAll: () => void }): ReactNode {
-  const t = myTimeline(caseData, today);
+export function MyTimeline({
+  caseData,
+  today,
+  onShowAll,
+  timeline,
+  heading = "h1",
+  title = "Your timeline",
+}: {
+  caseData: Record<string, unknown>;
+  today: string;
+  onShowAll?: () => void;
+  /** Another road's own timeline (the person's H-1B, visaTimeline); the green card road's when left out. */
+  timeline?: MyTimelineData;
+  heading?: "h1" | "h2";
+  title?: string;
+}): ReactNode {
+  const t = timeline ?? myTimeline(caseData, today);
+  const H = heading;
   const from = Date.parse(t.from);
   const span = Date.parse(t.to) - from + DAY;
   const at = (iso: string) => `${Math.min(100, Math.max(0, ((Date.parse(iso) - from) / span) * 100))}%`;
@@ -28,12 +44,14 @@ export function MyTimeline({ caseData, today, onShowAll }: { caseData: Record<st
     <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your timeline</h1>{" "}
-          <p className="mt-1 text-base text-muted-foreground">Every step of your green card, by date.</p>
+          <H className={cn("font-heading font-bold leading-tight", heading === "h1" ? "text-3xl sm:text-4xl" : "text-2xl")}>{title}</H>{" "}
+          {heading === "h1" ? <p className="mt-1 text-base text-muted-foreground">Every step, by date.</p> : null}
         </div>{" "}
-        <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
-          <ChartBarHorizontalIcon className="size-5" weight="bold" aria-hidden="true" /> Every case on one chart
-        </button>
+        {onShowAll ? (
+          <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+            <ChartBarHorizontalIcon className="size-5" weight="bold" aria-hidden="true" /> Every case on one chart
+          </button>
+        ) : null}
       </div>{" "}
 
       {t.events.length === 0 ? (
@@ -122,7 +140,7 @@ function Row({
             title={`${longDate(r.bar.start)} to ${r.bar.open ? "today" : longDate(r.bar.end)}`}
             className={cn(
               "absolute top-1/2 h-5 -translate-y-1/2 border-2 border-foreground",
-              r.bar.open ? "bg-primary" : "bg-foreground",
+              r.bar.open ? "bg-primary" : "bg-[var(--chart-green)]",
             )}
             style={{ left: at(r.bar.start), width: width(r.bar.start, r.bar.end) }}
           />
@@ -136,7 +154,12 @@ function Row({
             {`${daysBetween(r.bar.start, r.bar.end)} days${r.bar.open ? " so far" : ""}`}
           </span>
         ) : r.state === "ahead" ? (
-          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Not started</span>
+          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Ahead</span>
+        ) : r.state === "done" ? (
+          // Done before its dates were saved (a later step's number says so): said, never an empty row.
+          <span className="absolute left-2 top-1/2 inline-flex -translate-y-1/2 items-center border-2 border-foreground bg-[var(--chart-green)] px-2 text-sm font-semibold text-[#141414]">
+            Done
+          </span>
         ) : null}
         {r.marks.map((m) => (
           <span
