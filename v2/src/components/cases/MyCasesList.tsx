@@ -28,7 +28,7 @@ export function MyCasesList({ cases, onShowAll }: { cases: MyCaseCard[]; onShowA
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your cases</h1>{" "}
-          <p className="mt-1 text-base text-muted-foreground">Your road, your H-1B, and the roads of family you follow.</p>
+          <p className="mt-1 text-base text-muted-foreground">Where each of your cases stands.</p>
         </div>{" "}
         <button type="button" onClick={onShowAll} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
           <ListBulletsIcon className="size-5" weight="bold" aria-hidden="true" /> Every case in a list

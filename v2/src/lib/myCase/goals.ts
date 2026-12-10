@@ -1,0 +1,14 @@
+/**
+ * What the person is working toward, asked first in setup and on an empty road: it picks the road's steps
+ * (myRoad.setGoal), so a self-petition, a family case or an asylum case never shows a wage request or PERM.
+ */
+export const GOAL_CHOICES = [
+  { goal: "perm", label: "A green card through a job", hint: "Your PERM case (G-100-…), your wage request (P-100-…) or a USCIS receipt from your I-797 notice." },
+  { goal: "niw", label: "A green card on my own: NIW", hint: "Your I-140 receipt, from your I-797 notice." },
+  { goal: "eb1a", label: "A green card on my own: EB-1A", hint: "Your I-140 receipt, from your I-797 notice." },
+  { goal: "family", label: "A green card through family", hint: "Your I-130 receipt, from your I-797 notice." },
+  { goal: "asylum", label: "Asylum", hint: "Add your I-589's dates on your case after this; any USCIS receipt goes here." },
+  { goal: "h1b", label: "An H-1B", hint: "Your LCA number (I-200-…) or your I-129 receipt." },
+] as const;
+
+export type Goal = (typeof GOAL_CHOICES)[number]["goal"];

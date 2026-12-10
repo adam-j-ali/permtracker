@@ -5,7 +5,7 @@
  * case stands is the case's own computed stage (caseStatus), never worked out again here. Pure, so the view and its
  * test share it.
  */
-import { caseRoadOf, isEbCategory, petitionFormOf, type CaseRoad, type CaseStatus } from "@/lib/perm";
+import { caseRoadShown, isEbCategory, petitionFormOf, type CaseRoad, type CaseStatus } from "@/lib/perm";
 import { ROAD } from "@/lib/road";
 import { officialWindow, type EstimateCaseDates, type StepFiguresPayload } from "./caseStepEstimates";
 
@@ -171,7 +171,7 @@ function stepOfStatus(c: RoadCase, finalStep: CaseRoadStepId): CaseRoadStepId | 
 
 export function caseRoadView(c: RoadCase): RoadViewStep[] {
   const category = { caseBasis: c.caseBasis ?? undefined, ebCategory: isEbCategory(c.ebCategory) ? c.ebCategory : undefined };
-  const road = caseRoadOf(category);
+  const road = caseRoadShown({ ...(c as Record<string, unknown>), ...category });
   // An EB-4's petition is the I-360 and an EB-5's the I-526: the step and its dates carry the form's own name.
   const form = petitionFormOf(category);
   const named = (id: CaseRoadStepId, words: string) => (id === "i140" ? words.replace("I-140", form) : words);
@@ -181,7 +181,8 @@ export function caseRoadView(c: RoadCase): RoadViewStep[] {
   // An asylum case is at its I-589 until the I-485 is filed (its stage reads the I-485 it walks to).
   const at = road === "asylum" && status === "i485" && !dateOf(c, "i485FilingDate") ? "asylum" : status;
   const stoppedAt = steps.find((id) => denialStands(c, id)) ?? null;
-  const nowIndex = at === "done" ? steps.length : at === "closed" ? -1 : steps.indexOf(at);
+  // A stage the road has no step for (an empty case's first stage is the wage request) puts the person at its first step.
+  const nowIndex = at === "done" ? steps.length : at === "closed" ? -1 : Math.max(0, steps.indexOf(at));
   return steps.map((id, i) => {
     const events = [
       ...EVENTS[id].flatMap(([field, label]) => {

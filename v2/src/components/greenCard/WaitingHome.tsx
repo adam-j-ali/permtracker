@@ -8,7 +8,8 @@ import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { longDate } from "@convex/lib/months";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
-import { easternDay } from "@convex/lib/time";
+import { daysBetween } from "@convex/lib/time";
+import { readerToday } from "@/lib/readerToday";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 import { YourGreenCardHome } from "./YourGreenCardHome";
@@ -27,13 +28,13 @@ export function WaitingHome(): ReactNode {
   if (cases === undefined) return null;
   const visa = cases.find((c) => c.ownVisa === true && c.isSample !== true) ?? null;
   const greenCard = cases.some((c) => c.isSample !== true && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card");
-  if (!visa) return <YourGreenCardHome headingAs="h1" />;
   return (
     <div className="space-y-12">
       <header>
-        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{greenCard ? "Your journey" : "Your H-1B"}</h1>
+        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your journey</h1>{" "}
+        {!visa && !greenCard ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
       </header>{" "}
-      <H1bCard c={visa} titled={greenCard} />{" "}
+      {visa ? <H1bCard c={visa} titled /> : null}{" "}
       {greenCard ? <YourGreenCardHome headingAs="h2" /> : null}
     </div>
   );
@@ -44,7 +45,7 @@ export function WaitingHome(): ReactNode {
  * holds, the validity and the six-year limit as a bar, and its page for the rest.
  */
 export function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNode {
-  const today = easternDay(Date.now());
+  const today = readerToday();
   const lca = text(c.lcaCaseNumber);
   const receipt = text(c.h1bReceiptNumber);
   const certified = text(c.lcaCertificationDate);
@@ -67,7 +68,7 @@ export function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNo
     { key: "status", name: "In H-1B status", done: !!end && end < today, now: !!start && start <= today && (!end || end >= today), note: end ? `Through ${longDate(end)}` : start ? `From ${longDate(start)}` : "Ahead" },
   ];
   const at = steps.findIndex((s) => s.now);
-  const used = first && limit ? Math.min(1, Math.max(0, (Date.parse(today) - Date.parse(first)) / (Date.parse(limit) - Date.parse(first)))) : null;
+  const used = first && limit ? Math.min(1, Math.max(0, daysBetween(first, today) / Math.max(1, daysBetween(first, limit)))) : null;
   return (
     <section aria-labelledby="your-h1b" className="object object-mine p-5 sm:p-7">
       {titled ? (
@@ -84,7 +85,7 @@ export function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNo
           <li
             key={s.key}
             aria-current={i === at ? "step" : undefined}
-            className={cn("flex items-start gap-3 border-2 p-4", i === at ? "border-foreground bg-primary/15" : "border-border bg-card")}
+            className={cn("flex items-start gap-3 border-2 p-4", i === at ? "border-foreground bg-tint" : "border-border bg-card")}
           >
             <span
               aria-hidden="true"
@@ -113,7 +114,7 @@ export function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNo
               <KeepWhole>{`The six-year limit ends ${longDate(limit)}`}</KeepWhole>
             </span>{" "}
             <span className="text-sm text-muted-foreground">
-              {recaptured > 0 ? `with ${recaptured} days recaptured` : "from your first day in H-1B status"}
+              <KeepWhole>{recaptured > 0 ? `with ${recaptured} days recaptured` : "from your first day in H-1B status"}</KeepWhole>
             </span>
           </p>{" "}
           {used !== null ? (
@@ -150,7 +151,7 @@ export function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNo
       </dl>{" "}
       <p className="mt-4">
         <Link href={`/cases/${c._id}`} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-          <KeepWhole>Your H-1B's dates</KeepWhole> <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
+          <KeepWhole>{"Your H-1B's dates"}</KeepWhole> <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
         </Link>
       </p>
     </section>

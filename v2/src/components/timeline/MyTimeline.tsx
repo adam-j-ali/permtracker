@@ -44,7 +44,9 @@ export function MyTimeline({
     <div className="space-y-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <H className={cn("font-heading font-bold leading-tight", heading === "h1" ? "text-3xl sm:text-4xl" : "text-2xl")}>{title}</H>{" "}
+          <H className={cn("font-heading font-bold leading-tight", heading === "h1" ? "text-3xl sm:text-4xl" : "text-2xl")}>
+            <KeepWhole>{title}</KeepWhole>
+          </H>{" "}
           {heading === "h1" ? <p className="mt-1 text-base text-muted-foreground">Every step, by date.</p> : null}
         </div>{" "}
         {onShowAll ? (

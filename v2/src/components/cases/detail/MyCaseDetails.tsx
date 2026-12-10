@@ -1,5 +1,7 @@
 "use client";
 
+import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
+import { useRouter } from "next/navigation";
 import { useFillFromDol } from "@/lib/myCase/fillFromDol";
 import { plainError } from "@/lib/caseWriteErrors";
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -373,7 +375,7 @@ export function MyCaseDetails({ caseId, caseData }: { caseId: Id<"cases">; caseD
         Your case, step by step
       </h2>{" "}
       {road.ask ? (
-        <AskCard key={road.ask.field} caseId={caseId} ask={road.ask} filled={road.filled} total={road.total} steps={road.steps} onSkip={addSkip} />
+        road.ask.kind === "goal" ? <GoalAsk key="goal" onSkip={() => addSkip("goal")} /> : <AskCard key={road.ask.field} caseId={caseId} ask={road.ask as MyRoadAsk & { kind: MyCaseField["kind"] }} filled={road.filled} total={road.total} steps={road.steps} onSkip={addSkip} />
       ) : (
         <CaughtUp nowStep={nowStep} filled={road.filled} total={road.total} />
       )}{" "}
@@ -456,7 +458,7 @@ function AskCard({
   onSkip,
 }: {
   caseId: Id<"cases">;
-  ask: MyRoadAsk;
+  ask: MyRoadAsk & { kind: MyCaseField["kind"] };
   filled: number;
   total: number;
   steps: MyRoadStep[];
@@ -510,6 +512,59 @@ function AskCard({
         {note ?? ""}
       </p>
     </form>
+  );
+}
+
+/** The first question on an empty road of one's own: what the case is for, so its steps are the right ones. */
+function GoalAsk({ onSkip }: { onSkip: () => void }) {
+  const setGoal = useMutation(api.myRoad.setGoal);
+  const router = useRouter();
+  const headingId = useId();
+  const [busy, setBusy] = useState<Goal | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  return (
+    <div role="group" aria-labelledby={headingId} className="object object-mine p-5 sm:p-7">
+      <p id={headingId} className="font-heading text-2xl font-bold leading-tight sm:text-3xl">
+        What is this case for?
+      </p>{" "}
+      <p className="mt-2 max-w-2xl text-base text-muted-foreground">
+        <KeepWhole>{"It sets your road's steps. Not every case has a wage request or PERM."}</KeepWhole>
+      </p>{" "}
+      <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+        {GOAL_CHOICES.map((choice) => (
+          <li key={choice.goal}>
+            <button
+              type="button"
+              disabled={busy !== null}
+              aria-busy={busy === choice.goal}
+              onClick={async () => {
+                setBusy(choice.goal);
+                setNote(null);
+                try {
+                  const r = await setGoal({ goal: choice.goal });
+                  if (!r.ok) setNote(r.message);
+                  // The person's H-1B is its own case, made when its first number is added on the home.
+                  else if (choice.goal === "h1b") router.push("/dashboard#add-receipt");
+                } catch (e) {
+                  setNote(plainError(e, "That didn't save just now. Try again in a minute."));
+                } finally {
+                  setBusy(null);
+                }
+              }}
+              className="flex min-h-14 w-full items-center border-2 border-foreground bg-card px-4 py-3 text-left font-semibold transition-colors hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
+            >
+              <KeepWhole>{busy === choice.goal ? "Saving" : choice.label}</KeepWhole>
+            </button>
+          </li>
+        ))}
+      </ul>{" "}
+      <button type="button" onClick={onSkip} className="link mt-3 inline-flex min-h-11 items-center text-base">
+        Skip for now
+      </button>{" "}
+      <p role="status" className={cn("text-sm font-semibold text-data-warn-ink", note ? "mt-3" : "sr-only")}>
+        {note ?? ""}
+      </p>
+    </div>
   );
 }
 

@@ -254,7 +254,13 @@ export const setGoal = mutation({
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
-    if (args.goal === "h1b") return { ok: true, message: "Add your LCA number or your I-129 receipt, and your H-1B fills in." };
+    if (args.goal === "h1b") {
+      // An empty green card road goes: the person's H-1B is its own case, made when its first number is added.
+      const road = await ownRoad(ctx, userId);
+      const empty = road && !UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0) && !road.caseBasis && !road.ebCategory;
+      if (road && empty) await ctx.db.patch(road._id, { deletedAt: Date.now(), updatedAt: Date.now() });
+      return { ok: true, message: "Add your LCA number or your I-129 receipt, and your H-1B fills in." };
+    }
     const want = GOAL_ROAD[args.goal];
     const road = await ensureRoad(ctx, userId, "myRoad.setGoal", want.caseBasis);
     if (UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0)) {

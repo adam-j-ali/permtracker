@@ -25,17 +25,26 @@ const VISA = {
 };
 const ROAD = { _id: "r1", ownRoad: true, caseNumber: "G-100-26212-140019" };
 
-describe("the waiting side's home, named for the goal", () => {
-  it("is the green card home alone, at the page's top heading, with no H-1B", () => {
+describe("the waiting side's home: Your journey, as the menu names it", () => {
+  it("puts the green card home under Your journey, with no H-1B", () => {
     state.cases = [ROAD];
     render(<WaitingHome />);
-    expect(screen.getByTestId("gc-home")).toHaveAttribute("data-heading", "h1");
+    expect(screen.getByRole("heading", { level: 1, name: "Your journey" })).toBeInTheDocument();
+    expect(screen.getByTestId("gc-home")).toHaveAttribute("data-heading", "h2");
   });
 
-  it("is Your H-1B with only an H-1B: its steps, its numbers and the six-year limit", () => {
+  it("asks for a case number when nothing is saved yet", () => {
+    state.cases = [];
+    render(<WaitingHome />);
+    expect(screen.getByRole("heading", { level: 1, name: "Your journey" })).toBeInTheDocument();
+    expect(screen.getByText("Add a case number and your road fills in.")).toBeInTheDocument();
+  });
+
+  it("shows the H-1B under Your journey with only an H-1B: its steps, its numbers and the six-year limit", () => {
     state.cases = [VISA];
     render(<WaitingHome />);
-    expect(screen.getByRole("heading", { level: 1, name: "Your H-1B" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Your journey" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Your H-1B" })).toBeInTheDocument();
     expect(screen.queryByTestId("gc-home")).not.toBeInTheDocument();
     expect(screen.getByText("Certified March 1, 2026")).toBeInTheDocument();
     expect(screen.getByText("The six-year limit ends September 30, 2031")).toBeInTheDocument();

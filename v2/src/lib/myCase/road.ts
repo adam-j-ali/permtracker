@@ -4,7 +4,7 @@
  * and country (they place the person in line), the path once the petition is approved, then the step they're on, its
  * number and its filing day. A decision that hasn't happened is never asked; with nothing missing, `ask` is null.
  */
-import { caseRoadOf, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
+import { caseRoadShown, GREEN_CARD_FIELD_LABELS, petitionFormOf } from "@/lib/perm";
 import type { MyCaseField, MyCaseFieldKind } from "./fields";
 
 export type RoadState = "done" | "now" | "ahead";
@@ -19,7 +19,8 @@ export interface MyRoadStep {
 
 export interface MyRoadAsk {
   field: string;
-  kind: MyCaseFieldKind;
+  /** "goal": what the case is for, asked first on an empty road (src/lib/myCase/goals.ts). */
+  kind: MyCaseFieldKind | "goal";
   question: string;
   help: string;
   /** The step it belongs to, for the card's "Step 2 of 4" line; null for the facts about the person. */
@@ -69,7 +70,7 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   const one = (field: string, kind: MyCaseFieldKind, name: string = label(field)): MyCaseField => ({ field, label: name, kind, value: val(field) });
   const basis = (c.caseBasis as "employment" | "family" | "asylum" | null | undefined) ?? null;
   const pick = { caseBasis: basis, ebCategory: (c.ebCategory as never) ?? null };
-  const road = caseRoadOf(pick);
+  const road = caseRoadShown({ ...c, ...pick } as never);
   const form = road === "family" ? "I-130" : petitionFormOf(pick);
   // An asylee adjusts in the US: the I-485 is the only path, with no visa bulletin wait.
   const asylum = road === "asylum";
@@ -194,7 +195,9 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   const now = placed.find((s) => s.state === "now") ?? null;
   const petitionDone = placed.some((s) => s.key === "petition" && s.state === "done");
 
-  const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip });
+  // What the case is for comes before anything else on the person's own road while it holds nothing.
+  const needsGoal = c.ownRoad === true && !basis && !pick.ebCategory && !steps.some(stepStarted);
+  const ask = nextAsk({ about, now, needsPath: !path && petitionDone, form, skip, needsGoal });
   // Counted: what moves an estimate. Facts about the person, each finished step's closing day, and the step they're
   // on, its number and the day it was filed.
   const known = [
@@ -208,7 +211,10 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   return { about, steps: placed, ask, filled: known.filter((f) => f.value).length, total: known.length };
 }
 
-function nextAsk({ about, now, needsPath, form, skip }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string> }): MyRoadAsk | null {
+function nextAsk({ about, now, needsPath, form, skip, needsGoal }: { about: MyCaseField[]; now: MyRoadStep | null; needsPath: boolean; form: string; skip: ReadonlySet<string>; needsGoal: boolean }): MyRoadAsk | null {
+  if (needsGoal && !skip.has("goal")) {
+    return { field: "goal", kind: "goal", question: "What is this case for?", help: "It sets your road's steps. Not every case has a wage request or PERM.", step: null };
+  }
   const category = about.find((f) => f.field === "ebCategory");
   if (category && !category.value && !skip.has("ebCategory")) {
     return {

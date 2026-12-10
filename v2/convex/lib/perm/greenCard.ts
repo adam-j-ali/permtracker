@@ -511,6 +511,24 @@ export function caseRoadOf(c: Pick<GreenCardFields, "caseBasis" | "ebCategory">)
   return needsLaborCertification(c) ? "perm" : "petition";
 }
 
+/** Fields only DOL's side of a case fills: the wage request, recruitment and PERM. */
+const DOL_SIDE = /^(pwd|eta9089|jobOrder|sundayAd|noticeOfFiling|recruitment|additionalRecruitment)/;
+
+/**
+ * The road a person's own case (or a family member's) is drawn on. With no kind and no category picked and nothing
+ * from DOL's side saved, it starts at the petition: not every green card has a wage request or PERM. A firm's case keeps
+ * its category's road, PERM when none is picked.
+ */
+export function caseRoadShown(
+  c: Pick<GreenCardFields, "caseBasis" | "ebCategory"> & { ownRoad?: boolean; householdRole?: unknown; caseNumber?: unknown },
+): CaseRoad {
+  const road = caseRoadOf(c);
+  if (road !== "perm" || c.caseBasis || c.ebCategory || !(c.ownRoad === true || c.householdRole)) return road;
+  const held = (v: unknown) => (typeof v === "string" ? v.trim() !== "" : typeof v === "number" || v === true);
+  const dolSide = held(c.caseNumber) || Object.entries(c as Record<string, unknown>).some(([k, v]) => DOL_SIDE.test(k) && held(v));
+  return dolSide ? "perm" : "petition";
+}
+
 /**
  * The form a case's petition is filed on: the I-140 for EB-1, EB-2 and EB-3; the I-360 for an EB-4 special immigrant;
  * the I-526 for an EB-5 investor (the I-526E for a regional center investor, which the app counts as the I-526). The

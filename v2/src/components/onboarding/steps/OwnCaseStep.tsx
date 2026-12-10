@@ -1,5 +1,6 @@
 "use client";
 
+import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -12,15 +13,6 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
 
 /** What the person is working toward, and the numbers that fit it (myRoad.setGoal). */
-const GOAL_CHOICES = [
-  { goal: "perm", label: "A green card through a job", hint: "Your PERM case (G-100-…), your wage request (P-100-…) or a USCIS receipt from your I-797 notice." },
-  { goal: "niw", label: "A green card on my own: NIW", hint: "Your I-140 receipt, from your I-797 notice." },
-  { goal: "eb1a", label: "A green card on my own: EB-1A", hint: "Your I-140 receipt, from your I-797 notice." },
-  { goal: "family", label: "A green card through family", hint: "Your I-130 receipt, from your I-797 notice." },
-  { goal: "asylum", label: "Asylum", hint: "Add your I-589's dates on your case after this; any USCIS receipt goes here." },
-  { goal: "h1b", label: "An H-1B", hint: "Your LCA number (I-200-…) or your I-129 receipt." },
-] as const;
-type Goal = (typeof GOAL_CHOICES)[number]["goal"];
 
 /**
  * Setup for the person a case is about: one box for any number from their own case (a PERM case, a wage request or a
