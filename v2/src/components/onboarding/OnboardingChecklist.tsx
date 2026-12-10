@@ -7,7 +7,8 @@ import { useQuery } from "convex/react";
 import { CaretRightIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 import { api } from "@convex/_generated/api";
 import { useOnboarding } from "./OnboardingProvider";
-import { CHECKLIST_ITEMS, WAITING_CHECKLIST_ITEMS, type WaitingChecklistId } from "@/lib/onboarding/constants";
+import { CHECKLIST_ITEMS } from "@/lib/onboarding/constants";
+import { waitingChecklist } from "@/lib/onboarding/waitingChecklist";
 import { homeAlertsFrom } from "@/lib/greenCard/build";
 import { cn } from "@/lib/utils";
 import { keepWhole } from "@/components/ui/keep-whole";
@@ -15,8 +16,9 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 
 /**
  * "Getting started" on the dashboard, for the account's side. The case manager's list is stored step by step (create
- * a case, add its dates, the calendar, Settings). Someone waiting on their own green card gets the three things that
- * make their home theirs, each ticked by what the account holds. Hidden until the side is known, and once dismissed.
+ * a case, add its dates, the calendar, Settings). Someone waiting on their own green card gets the steps that make
+ * their home theirs, fitted to their own road (waitingChecklist) and each ticked by what the account holds. Hidden
+ * until the side is known, and once dismissed.
  */
 export function OnboardingChecklist() {
   const { side, isChecklistDismissed } = useOnboarding();
@@ -100,7 +102,7 @@ function StepFace({ label, description, complete, clickable }: { label: string; 
           {keepWhole(label)}
         </p>
         {!complete && (
-          <p className="text-sm text-muted-foreground truncate">
+          <p className="text-sm text-muted-foreground">
             {keepWhole(description)}
           </p>
         )}
@@ -149,8 +151,9 @@ function ManagingChecklist() {
 }
 
 /**
- * The waiting side's three steps, each ticked by what the account holds: a receipt it holds or follows, a saved case
- * of its own (the sample doesn't count), and an alert switched on. Nothing shows until all three are read.
+ * The waiting side's steps for their own road (src/lib/onboarding/waitingChecklist.ts), each ticked by what the
+ * account holds: its cases (the sample and a household member's never count), the receipts it holds or follows, and
+ * what it follows. Nothing shows until all three are read.
  */
 function WaitingChecklist() {
   const cases = useQuery(api.cases.list, {});
@@ -160,17 +163,13 @@ function WaitingChecklist() {
 
   // Read as the green card home reads it: a backend a release behind answers without `followed`.
   const held = (receipts?.receipts ?? []).length + (receipts?.followed ?? []).length;
-  const done: Record<WaitingChecklistId, boolean> = {
-    add_receipt: held > 0,
-    add_perm_case: cases.some((c) => !c.isSample && Boolean(c.caseNumber)),
-    turn_on_alerts: homeAlertsFrom(prefs).length > 0,
-  };
-  const completedCount = WAITING_CHECKLIST_ITEMS.filter((item) => done[item.id]).length;
+  const items = waitingChecklist({ cases, receipts: held, alerts: homeAlertsFrom(prefs).length });
+  const completedCount = items.filter((item) => item.done).length;
 
   return (
-    <ChecklistFrame done={completedCount} total={WAITING_CHECKLIST_ITEMS.length}>
-      {WAITING_CHECKLIST_ITEMS.map((item) =>
-        done[item.id] ? (
+    <ChecklistFrame done={completedCount} total={items.length}>
+      {items.map((item) =>
+        item.done ? (
           <div key={item.id} className={ROW}>
             <StepFace label={item.label} description={item.description} complete clickable={false} />
           </div>

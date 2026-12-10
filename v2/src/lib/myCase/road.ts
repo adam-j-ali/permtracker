@@ -52,6 +52,14 @@ export const END: Record<MyRoadStep["key"], string> = {
 
 const label = (f: string): string => (GREEN_CARD_FIELD_LABELS as Record<string, string>)[f] ?? f;
 
+/**
+ * A step is under way once its number or any of its dates is in. The details beside the number (an employer, a
+ * service center, a premium yes or no) describe it and never start it.
+ */
+export function stepStarted(s: Pick<MyRoadStep, "numbers" | "dates">): boolean {
+  return [...s.numbers.filter((f) => f.kind === "number"), ...s.dates].some((f) => f.value);
+}
+
 export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: ReadonlySet<string> } = {}): MyRoad {
   const val = (f: string): string | null => {
     const v = c[f];
@@ -170,17 +178,14 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   // once anything after them has started, since nothing after them can start without them); open when anything of it is saved, so an I-140 and
   // an I-485 filed together are both open; otherwise the first step not done is where the person is.
   const lineDone = !!(val("i485FilingDate") || val("nvcReceivedDate") || val("ds260SubmittedDate") || val("consularInterviewDate"));
-  // A step starts with its number or a date; the details beside the number (an employer, a service center, a
-  // premium yes or no) describe it and never start it.
-  const started = (s: Omit<MyRoadStep, "state">) => [...s.numbers.filter((f) => f.kind === "number"), ...s.dates].some((f) => f.value);
   const closed = (s: Omit<MyRoadStep, "state">) => (s.key === "line" ? lineDone : !!val(END[s.key]));
   const done = steps.map(
     (s, i) =>
       closed(s) ||
       steps.slice(i + 1).some((later) => closed(later) && later.key !== "line") ||
-      ((s.key === "pwd" || s.key === "perm") && steps.slice(i + 1).some((later) => started(later) || closed(later))),
+      ((s.key === "pwd" || s.key === "perm") && steps.slice(i + 1).some((later) => stepStarted(later) || closed(later))),
   );
-  const open = steps.map((s, i) => !done[i] && (s.key === "line" ? done[i - 1] === true && !lineDone : started(s)));
+  const open = steps.map((s, i) => !done[i] && (s.key === "line" ? done[i - 1] === true && !lineDone : stepStarted(s)));
   const firstOpen = done.findIndex((d) => !d);
   const placed: MyRoadStep[] = steps.map((s, i) => ({
     ...s,

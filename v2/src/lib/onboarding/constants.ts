@@ -79,32 +79,7 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
   },
 ];
 
-/**
- * "Getting started" for someone waiting on their own green card: the three things that make the home theirs. Each is
- * ticked by what the account holds (OnboardingChecklist reads it), never stored, so nothing new is kept for it.
- */
-export const WAITING_CHECKLIST_ITEMS = [
-  {
-    id: "add_receipt",
-    label: "Add your USCIS receipt",
-    description: "The number at the top of your I-797 notice",
-    href: "/dashboard#add-receipt",
-  },
-  {
-    id: "add_perm_case",
-    label: "Add your PERM case",
-    description: "Its case number, in the box on your home",
-    href: "/dashboard#add-receipt",
-  },
-  {
-    id: "turn_on_alerts",
-    label: "Turn on alerts",
-    description: "An email when USCIS or DOL moves your case",
-    href: "/settings#notifications",
-  },
-] as const;
-
-export type WaitingChecklistId = (typeof WAITING_CHECKLIST_ITEMS)[number]["id"];
+// "Getting started" for someone waiting on their own green card is fitted to their road: waitingChecklist.ts.
 
 /** Multi-phase tour configuration — navigates across pages */
 export const TOUR_PHASES: TourPhaseConfig[] = [
