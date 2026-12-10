@@ -70,7 +70,8 @@ describe("the sign-up form's server checks", () => {
     const started = Date.now();
     expect(() => profile({ email: "a@" + ".".repeat(80_000) + "@", name: "Jane Doe" })).toThrow(ConvexError);
     expect(() => profile({ email: "x".repeat(250) + "@example.test", name: "Jane Doe" })).toThrow(ConvexError);
-    expect(Date.now() - started).toBeLessThan(200);
+    // The unguarded pattern took 8.2 s on 80,000 characters; 2 s still catches it on a busy machine.
+    expect(Date.now() - started).toBeLessThan(2000);
   });
 
   it("refuses an emoji name and a 5,000-word one with their reasons", () => {
