@@ -1,5 +1,6 @@
 "use client";
 
+import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
 import { useRouter } from "next/navigation";
 import { useFillFromDol } from "@/lib/myCase/fillFromDol";
@@ -544,7 +545,7 @@ function GoalAsk({ onSkip }: { onSkip: () => void }) {
                   const r = await setGoal({ goal: choice.goal });
                   if (!r.ok) setNote(r.message);
                   // The person's H-1B is its own case, made when its first number is added on the home.
-                  else if (choice.goal === "h1b") router.push("/dashboard#add-receipt");
+                  else if (choice.goal === "h1b") pushWithProgress(router, "/dashboard#add-receipt");
                 } catch (e) {
                   setNote(plainError(e, "That didn't save just now. Try again in a minute."));
                 } finally {
