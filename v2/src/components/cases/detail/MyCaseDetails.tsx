@@ -1,5 +1,6 @@
 "use client";
 
+import { useFillFromDol } from "@/lib/myCase/fillFromDol";
 import { plainError } from "@/lib/caseWriteErrors";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -102,6 +103,7 @@ function useSaveField(caseId: Id<"cases">) {
   const setBasis = useMutation(api.myRoad.setBasis);
   const watchReceipt = useMutation(api.caseReceipts.watch);
   const watchPerm = useMutation(api.caseAlerts.watchMyCase);
+  const fillFromDol = useFillFromDol();
   return async (f: Pick<MyCaseField, "field" | "kind" | "value">, next: string | null): Promise<{ error: string | null; alerted: boolean }> => {
     let saved: string | null = null;
     if (next !== null) {
@@ -128,6 +130,8 @@ function useSaveField(caseId: Id<"cases">) {
           const r = await watchPerm({ caseNumber: saved });
           alerted = r.ok;
         }
+        // DOL's record fills the step's dates and employer the moment its number is saved.
+        if (f.field === "caseNumber" || f.field === "pwdCaseNumber") await fillFromDol(caseId, saved);
       } catch {
         /* the number is saved; its alert can be turned on from the number's own page */
       }

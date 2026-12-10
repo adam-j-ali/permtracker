@@ -1,0 +1,59 @@
+import { NextResponse } from "next/server";
+
+import { lookupCase } from "@/lib/db/caseLookup";
+import { lookupPwdCaseOutcome } from "@/lib/db/pwdCases";
+import { carriesToMyCases, type DolCarried } from "@/lib/dolCarried";
+import { parseCaseNumber } from "@/lib/permCaseNumber";
+import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
+
+/**
+ * GET /api/my-road/record?case=: DOL's public record for a PERM case or wage request number someone put on their own
+ * road, to fill its step (src/lib/myCase/fillFromDol.ts): the employer, the job title, the filed and decided days and
+ * DOL's status, read the way the public case page reads them. With no record yet, the day DOL's number itself carries
+ * (G-100-26212-... is July 31, 2026) stands in as the filing day. Public data only; a failed read answers 503, never an
+ * empty record, and never asks DOL live (the sweep does).
+ */
+export const revalidate = 0;
+
+const CACHED = { "Cache-Control": "private, max-age=300" };
+
+export async function GET(req: Request): Promise<Response> {
+  const raw = (new URL(req.url).searchParams.get("case") ?? "").slice(0, 64);
+  const caseNumber = tidyCaseNumber(raw).toUpperCase();
+  if (!carriesToMyCases(caseNumber)) return NextResponse.json({ error: "Not a PERM case or wage request number." }, { status: 400 });
+  const fromNumber = parseCaseNumber(caseNumber)?.filingDate ?? null;
+  try {
+    let record: DolCarried = { caseNumber };
+    if (caseNumber.startsWith("P-")) {
+      const { row } = await lookupPwdCaseOutcome(caseNumber, { discover: false });
+      if (row) {
+        record = {
+          caseNumber,
+          ...(row.employerName ? { employer: row.employerName } : {}),
+          ...(row.jobTitle ? { title: row.jobTitle } : {}),
+          ...(row.filingDate ? { filed: row.filingDate.slice(0, 10) } : {}),
+          ...(row.status ? { outcome: row.status } : {}),
+        };
+      }
+    } else {
+      const found = await lookupCase(caseNumber, { discover: false });
+      const live = found?.live ?? null;
+      const decided = found?.decided ?? null;
+      const status = live?.status ?? (decided ? decided.status.toUpperCase() : null);
+      const filed = live?.filingDate ?? decided?.receivedDate ?? null;
+      record = {
+        caseNumber,
+        ...(live?.employerName || decided?.employerName ? { employer: (live?.employerName ?? decided?.employerName)! } : {}),
+        ...(live?.jobTitle || decided?.jobTitle ? { title: (live?.jobTitle ?? decided?.jobTitle)! } : {}),
+        ...(filed ? { filed: filed.slice(0, 10) } : {}),
+        ...(decided?.decisionDate ? { decided: decided.decisionDate.slice(0, 10) } : {}),
+        ...(status ? { outcome: status } : {}),
+      };
+    }
+    const fromDol = Object.keys(record).length > 1;
+    if (!record.filed && fromNumber) record = { ...record, filed: fromNumber };
+    return NextResponse.json({ record, fromDol }, { headers: CACHED });
+  } catch {
+    return NextResponse.json({ error: "DOL's record couldn't be read just now." }, { status: 503 });
+  }
+}

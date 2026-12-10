@@ -1,5 +1,6 @@
 "use client";
 
+import { useFillFromDol } from "@/lib/myCase/fillFromDol";
 import { useId, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
@@ -40,6 +41,7 @@ export function RoadNumberForm({
   onStarted?: (caseId: Id<"cases">) => void | Promise<void>;
 }): ReactNode {
   const add = useMutation(api.myRoad.add);
+  const fillFromDol = useFillFromDol();
   const inputId = useId();
   const statusId = useId();
   const [number, setNumber] = useState(initialNumber);
@@ -64,12 +66,15 @@ export function RoadNumberForm({
         setSaid({ ok: false, text: "Which form is this receipt for? It's printed on the notice, next to the receipt number." });
         return;
       }
-      setSaid({ ok: r.ok, text: r.message });
+      // A PERM case or wage request fills its step from DOL's record at once (src/lib/myCase/fillFromDol.ts).
+      const filled = r.ok && r.caseId ? await fillFromDol(r.caseId, value) : null;
+      const text = filled ? `${r.message} ${filled}` : r.message;
+      setSaid({ ok: r.ok, text });
       if (r.ok) {
         setNumber("");
         setAskForm(false);
         setForm(null);
-        onAdded?.(r.message);
+        onAdded?.(text);
       }
     } catch {
       setSaid({ ok: false, text: "That couldn't be added just now. Try again in a minute." });
