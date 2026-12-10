@@ -620,7 +620,8 @@ describe("CaseStatusResult, decided case", () => {
     );
     const answer = container.querySelector("section")!.textContent ?? "";
 
-    expect(answer).toMatch(/Our daily check first saw this status on November 6, 2026, 280 days after filing\./);
+    // Seen moving from analyst review: decided on or just before that day, never "the day we looked".
+    expect(answer).toMatch(/DOL decided it on or just before November 6, 2026, when our daily check saw it move from Analyst Review, 280 days after filing\./);
     expect(answer).toMatch(/DOL prints its own decision date in its next quarterly file\./);
     expect(answer).not.toMatch(/filed before this one/);
     expect(answer).not.toMatch(/oldest month still open/);

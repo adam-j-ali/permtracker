@@ -136,6 +136,11 @@ export async function GET(request: Request): Promise<NextResponse> {
     return bad(`"${view}" isn't a view this search has: list, series, facets or compare`);
   } catch (err) {
     if (err instanceof Error && /periods: pick a longer period|hasn't started/.test(err.message)) return bad(err.message);
+    // Receipts join the search once their table is built (scripts/build_case_index.py --family uscis): until then the
+    // ask is told so, in words, never a failure.
+    if (err instanceof Error && /no such table: uscis_search/.test(err.message)) {
+      return bad("USCIS receipts are being added to search: they'll be here within the day. DOL's cases search as usual.");
+    }
     // Named, so a failure here reads apart from a miss in the logs.
     console.error("[search] failed", err);
     return NextResponse.json({ error: "search unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SocCodeLink } from "@/components/soc/SocCodeLink";
 import { DecidedTimeline } from "@/components/tools/DecidedTimeline";
 import { StatusHistory } from "@/components/tools/StatusHistory";
-import { seenInStatusSince, type StatusEvent } from "@/lib/statusHistory";
+import { seenInStatusSince, seenStatusMove, type StatusEvent } from "@/lib/statusHistory";
 import { daysBetween } from "@/lib/time";
 import type { DecidedTimelineRead } from "@/lib/db/decidedTimeline";
 import type { EmployerWageRequests as FoundWageRequests } from "@/lib/employerWageRequests";
@@ -293,6 +293,7 @@ export function CaseStatusResult({
         estimate={estimate}
         progress={progress}
         seenFinalOn={isFinal && status && history ? seenInStatusSince(history, status) : null}
+        seenFinalFrom={isFinal && status && history ? (seenStatusMove(history, status)?.from ?? null) : null}
       />{" "}
       <AddToMyCases
         record={{
@@ -489,6 +490,7 @@ function Answer({
   estimate,
   progress,
   seenFinalOn = null,
+  seenFinalFrom = null,
 }: {
   caseNumber: string;
   status: string | null;
@@ -514,6 +516,8 @@ function Answer({
   progress: EstimateProgress | null;
   /** The day our checks first saw a decided case in its final status, when DOL's file hasn't dated it yet. */
   seenFinalOn?: string | null;
+  /** The status our check saw the case leave for its decision; none when it first saw the case already decided. */
+  seenFinalFrom?: string | null;
 }) {
   const verdict = meaning ? KIND_LABEL[meaning.kind] : isFinal ? "Decided" : "Pending";
 
@@ -631,8 +635,17 @@ function Answer({
         // comes from, and it runs up to three months behind. Until Nov 11 2026 a case in this gap fell through to
         // the sentence below and was told how many cases were "filed before this one" in a queue it had left.
         seenFinalOn ? (
+          // Never the day we looked as the decision's day: on or just before a move our check saw, by the day it first saw
+          // a case already decided.
           <>
-            Our daily check first saw this status on {formatAsOf(seenFinalOn)}
+            {seenFinalFrom ? (
+              <>
+                DOL decided it on or just before {formatAsOf(seenFinalOn)}, when our daily check saw it move from{" "}
+                {prettyStatus(seenFinalFrom)}
+              </>
+            ) : (
+              <>DOL decided it by {formatAsOf(seenFinalOn)}, the first day our daily check saw the case</>
+            )}
             {filingDate && daysBetween(filingDate, seenFinalOn) > 0 ? <>, {formatInt(daysBetween(filingDate, seenFinalOn))} days after filing</> : null}. DOL
             prints its own decision date in its next quarterly file.
           </>

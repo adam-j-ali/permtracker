@@ -96,3 +96,21 @@ export function seenInStatusSince(events: readonly StatusEvent[], status: string
   const day = dolDayOf(last.at);
   return day > HISTORY_FROM ? day : null;
 }
+
+/**
+ * How our check came by a case's current status: the day it saw it, and the status it saw before when it saw the case
+ * move (the decision fell on or just before that day), or none when that was the first time it saw the case at all
+ * (decided by that day, no sooner known). DOL's own decision date comes with its quarterly file.
+ */
+export function seenStatusMove(events: readonly StatusEvent[], status: string): { day: string; from: string | null } | null {
+  const want = status.trim().toUpperCase().split(/\s+/).join(" ");
+  const last = [...events]
+    .filter((e) => e.to.trim().toUpperCase().split(/\s+/).join(" ") === want)
+    .sort((a, b) => b.at - a.at)[0];
+  if (!last) return null;
+  const day = dolDayOf(last.at);
+  if (day <= HISTORY_FROM) return null;
+  const from = last.from.trim();
+  return { day, from: from && from.toUpperCase() !== want ? from : null };
+}
+
