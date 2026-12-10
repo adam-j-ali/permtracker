@@ -38,6 +38,7 @@ import {
 } from "./lib/perm/greenCard";
 import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelpers";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
+import { stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
 import { scheduleCalendarSync, scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
@@ -1189,6 +1190,9 @@ export const update = mutation({
       await dismissAutoClosureAlerts(ctx, args.id);
     }
 
+    // A receipt or DOL number the edit took off the case (a typo fixed, a box cleared) stops the alert the case started.
+    await stopAlertsLeavingCase(ctx, caseDoc!.userId, caseDoc!, await ctx.db.get(args.id));
+
     // Audit log: record the case update
     try {
       const newCase = await ctx.db.get(args.id);
@@ -1587,6 +1591,7 @@ export const remove = mutation({
 
     // ===== THE CASE'S STORED FILES, THEN THE CASE =====
     await deleteCaseFiles(ctx, userId, caseDoc!, "cases.deleteCase.storage");
+    await stopAlertsLeavingCase(ctx, userId, caseDoc!, null);
     await ctx.db.delete(args.id);
 
     // Told in the app, never by email, with no link to the case: it's gone, and its own notices went with it.
@@ -1684,6 +1689,7 @@ export const bulkRemove = mutation({
 
         // ===== THE CASE'S STORED FILES, THEN THE CASE =====
         await deleteCaseFiles(ctx, userId, caseDoc, "cases.bulkRemove.storage");
+        await stopAlertsLeavingCase(ctx, userId, caseDoc, null);
         await ctx.db.delete(id);
 
         deletedCaseIds.push(id);

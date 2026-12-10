@@ -30,12 +30,33 @@ import { useDolCarry } from "@/hooks/useDolCarry";
 import type { CaseFormData } from "@/lib/forms/case-form-schema";
 import type { Id } from "@convex/_generated/dataModel";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
+import { AddToMyRoad } from "@/components/dashboard/AddToMyRoad";
 
 // ============================================================================
 // COMPONENT
 // ============================================================================
 
 export function AddCasePageClient() {
+  // Someone waiting on their own green card has one road: a new number goes on it, never into a second case made with
+  // the case form, which the green card home, calendar and timeline wouldn't read as theirs.
+  const side = useOnboardingOptional()?.side ?? null;
+  if (side === "waiting") return <WaitingAddCase />;
+  return <ManagingAddCase />;
+}
+
+/** The waiting side's "Add a case": the road's own number box, a number brought from a lookup already in it. */
+function WaitingAddCase() {
+  const { record: dolRecord } = useDolCarry();
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <NewCaseHeading waiting />{" "}
+      <AddToMyRoad initialNumber={dolRecord?.caseNumber ?? ""} />
+    </div>
+  );
+}
+
+function ManagingAddCase() {
   const router = useRouter();
   const convex = useConvex();
 

@@ -5,7 +5,18 @@ import { PageHeading } from "../../components/PageHeading";
  * The new-case page's breadcrumb and title. Shared with cases/new/loading.tsx
  * so the loading state shows the real heading: none of it depends on data.
  */
-export function NewCaseHeading() {
+export function NewCaseHeading({ waiting = false }: { waiting?: boolean }) {
+  if (waiting) {
+    return (
+      <>
+        <AppBreadcrumb steps={[{ href: "/dashboard", label: "Your green card" }]} current="Add a number" />
+        <PageHeading
+          title="Add a number to your green card"
+          lede="Your case number or a USCIS receipt puts the step on your road and fills in what DOL and USCIS show for it."
+        />
+      </>
+    );
+  }
   return (
     <>
       <AppBreadcrumb steps={[{ href: "/cases", label: "Cases" }]} current="Add new case" />

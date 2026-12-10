@@ -15,6 +15,7 @@ import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { getTodayInTimezone } from "../lib/perm/deadlines/timezones";
 import { addDays, formatISO } from "../../test-utils/dashboard-fixtures";
+import { MANAGING_ROLE } from "../lib/audience";
 
 /** Days from today in Eastern time, the day the reminder rules count from (after 8 PM EDT the UTC date is tomorrow). */
 function daysFromNow(days: number): string {
@@ -178,9 +179,14 @@ describe("the sample case stays quiet", () => {
 
   it("is created with calendar sync off", async () => {
     const t = createTestContext();
-    const { authT } = await userWithProfile(t, "Onboarding Person");
+    const { authT, userId } = await userWithProfile(t, "Onboarding Person");
+    // The sample is the managing side's (sampleCaseSide.test.ts): a new account with no role reads as waiting.
+    await t.run(async (ctx) => {
+      const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).first();
+      await ctx.db.patch(profile!._id, { jobTitle: MANAGING_ROLE });
+    });
     const id = await authT.mutation(api.onboarding.createSampleCase, {});
-    const doc = await t.run(async (ctx) => ctx.db.get(id));
+    const doc = await t.run(async (ctx) => ctx.db.get(id!));
     expect(doc?.isSample).toBe(true);
     expect(doc?.calendarSyncEnabled).toBe(false);
   });

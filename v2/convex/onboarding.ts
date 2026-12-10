@@ -6,7 +6,9 @@
  */
 
 import type { MutationCtx } from "./_generated/server";
-import { query, mutation } from "./_generated/server";
+import { query, mutation, internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { sideOf } from "./lib/audience";
 import { ConvexError, v } from "convex/values";
 import { getCurrentUserId, getCurrentUserIdOrNull } from "./lib/auth";
 import { buildSampleCaseDates } from "./lib/sampleCase";
@@ -184,6 +186,10 @@ export const createSampleCase = mutation({
   handler: async (ctx) => {
     const userId = await getCurrentUserId(ctx);
 
+    // The sample is a firm's PERM case mid-recruitment: someone waiting on their own green card gets none.
+    const profile = await ctx.db.query("userProfiles").withIndex("by_user_id", (q) => q.eq("userId", userId)).first();
+    if (sideOf(profile) === "waiting") return null;
+
     // Check if user already has a sample case (idempotent). Reads only this user's cases, stopping at the first sample.
     for await (const existing of ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", userId))) {
       if (existing.isSample === true) return existing._id;
@@ -289,4 +295,37 @@ export const dismissChecklist = mutation({
 // ============================================================================
 // Sample Case Migration
 // ============================================================================
+
+/** Profiles read per run of `removeWaitingSamples`; the rest follow in the runs it schedules. */
+const SAMPLE_SWEEP_PAGE = 200;
+
+/**
+ * Remove the sample case from every waiting account (made before `createSampleCase` stopped making one there): a
+ * soft delete, the way the case menu deletes it. Walks the profiles a page at a time and schedules the next page
+ * itself (a scheduler drops a return value); managing accounts keep theirs.
+ */
+export const removeWaitingSamples = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())), removedSoFar: v.optional(v.number()) },
+  returns: v.object({ removed: v.number(), done: v.boolean() }),
+  handler: async (ctx, args) => {
+    const page = await ctx.db.query("userProfiles").paginate({ cursor: args.cursor ?? null, numItems: SAMPLE_SWEEP_PAGE });
+    let removed = 0;
+    const now = Date.now();
+    for (const profile of page.page) {
+      if (sideOf(profile) !== "waiting") continue;
+      for await (const c of ctx.db.query("cases").withIndex("by_user_id", (q) => q.eq("userId", profile.userId))) {
+        if (c.isSample !== true || c.deletedAt !== undefined) continue;
+        await ctx.db.patch(c._id, { deletedAt: now, updatedAt: now });
+        removed++;
+      }
+    }
+    const total = (args.removedSoFar ?? 0) + removed;
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.onboarding.removeWaitingSamples, { cursor: page.continueCursor, removedSoFar: total });
+    } else {
+      console.log(`removeWaitingSamples: ${total} sample case(s) removed from waiting accounts`);
+    }
+    return { removed, done: page.isDone };
+  },
+});
 

@@ -13,7 +13,7 @@ import { WIDGET_CONTAINER_CLASSES } from "./widget-primitives";
  * a wage request or a USCIS receipt lands on its step of their road, its dates fill from DOL, our checks and their USCIS
  * account, and its alert starts. Setup's "Add your case" step uses the same form.
  */
-export function AddToMyRoad({ className }: { className?: string }): ReactNode {
+export function AddToMyRoad({ className, initialNumber }: { className?: string; initialNumber?: string }): ReactNode {
   return (
     <section
       id="add-receipt"
@@ -36,7 +36,7 @@ export function AddToMyRoad({ className }: { className?: string }): ReactNode {
           </p>
         </div>
       </div>{" "}
-      <RoadNumberForm className="mt-4 px-5 pb-5" />
+      <RoadNumberForm className="mt-4 px-5 pb-5" initialNumber={initialNumber} />
     </section>
   );
 }
