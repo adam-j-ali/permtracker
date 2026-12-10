@@ -53,6 +53,7 @@
  * @module convex/uscisAlerts
  */
 
+import { RECEIVED_STATUS } from "./lib/receiptReconcileStore";
 import { v } from "convex/values";
 import type { ReactElement } from "react";
 
@@ -600,6 +601,18 @@ export const recordResults = internalMutation({
             ? { finalSince: r.checkedAt }
             : {}),
       });
+
+      // USCIS's record held against the cases that save the receipt (convex/receiptChecks.ts): on its first answer, a new
+      // form or a move. Scheduled, so a case's own write can't fail this run.
+      if (r.form && (held.status === undefined || moved || held.form !== r.form)) {
+        await ctx.scheduler.runAfter(0, internal.receiptChecks.apply, {
+          receipt,
+          form: r.form,
+          status: r.status,
+          receivedOn: RECEIVED_STATUS.test(r.status) && r.uscisOn ? r.uscisOn : null,
+          checkedAt: r.checkedAt,
+        });
+      }
 
       // A year after a final status with nothing new, the watches end, as DOL's case alerts do.
       const finalSince = held.finalSince ?? (final ? r.checkedAt : undefined);

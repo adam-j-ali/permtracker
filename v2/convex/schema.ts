@@ -527,6 +527,29 @@ export default defineSchema({
      * Only the server sets it.
      */
     ownRoad: v.optional(v.literal(true)),
+    /**
+     * What USCIS's record said about each receipt field's number, and what the person kept against it
+     * (convex/lib/receiptReconcile.ts): the form USCIS files it under, the day USCIS received it, a move or a date
+     * corrected with what it said before, a mismatch flagged. Keyed by the receipt field.
+     */
+    receiptChecks: v.optional(
+      v.record(
+        v.string(),
+        v.object({
+          receipt: v.string(),
+          checkedAt: v.number(),
+          form: v.optional(v.string()),
+          status: v.optional(v.string()),
+          receivedOn: v.optional(v.string()),
+          wrongForm: v.optional(v.string()),
+          movedFrom: v.optional(v.string()),
+          changed: v.optional(v.object({ field: v.string(), from: v.string(), to: v.string() })),
+          differs: v.optional(v.object({ field: v.string(), typed: v.string() })),
+          keepForm: v.optional(v.boolean()),
+          keepDate: v.optional(v.string()),
+        }),
+      ),
+    ),
     // A family-based case's petition, Form I-130. Its filing day is the priority date (8 CFR 204.1(b)).
     i130FilingDate: v.optional(v.string()),
     i130ReceiptDate: v.optional(v.string()),
