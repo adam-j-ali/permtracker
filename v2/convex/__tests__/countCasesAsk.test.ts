@@ -5,12 +5,14 @@
  * made in Settings ends the asking too. An account holding more than three cases is most likely a firm keeping its
  * clients' cases, which aren't its own to count, so it isn't asked (Settings still has the switch).
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 import { createAuthenticatedContext, createTestContext, finishScheduledFunctions, setupSchedulerTests } from "../../test-utils/convex";
 import { api } from "../_generated/api";
 
-async function setup(withCase: boolean) {
+/** An account made before Dec 10 2026, when counting became the default (userDefaults.ts); `madeAt` sets another day. */
+async function setup(withCase: boolean, madeAt = "2026-12-01T12:00:00-05:00") {
+  vi.setSystemTime(new Date(madeAt));
   const t = createTestContext();
   const user = await createAuthenticatedContext(t, "Asked");
   await user.mutation(api.users.ensureUserProfile, {});
@@ -27,6 +29,12 @@ describe("asking once to count an account's cases", () => {
   it("asks an account with a saved case that hasn't chosen", async () => {
     const { user } = await setup(true);
     expect(await user.query(api.users.countCasesAsk, {})).toBe(true);
+  });
+
+  it("doesn't ask an account made from Dec 10: counting is already on, with its switch in Settings", async () => {
+    const { user } = await setup(true, "2026-12-10T09:00:00-05:00");
+    expect(await user.query(api.users.countCasesAsk, {})).toBe(false);
+    expect((await user.query(api.users.currentUserProfile, {}))?.countCaseDates).toBe(true);
   });
 
   it("doesn't ask an account with no case", async () => {
