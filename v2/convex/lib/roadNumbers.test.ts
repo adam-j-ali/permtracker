@@ -19,8 +19,13 @@ describe("a number added to a person's road", () => {
     expect(classifyRoadNumber("IOE0000000000", "I-999")).toEqual({ kind: "needsForm", value: "IOE0000000000" });
   });
 
+  it("places an H-1B's numbers on the person's own H-1B: the LCA, and the I-129 receipt once its form is named", () => {
+    expect(classifyRoadNumber("I-200-26045-123456")).toEqual({ kind: "lca", field: "lcaCaseNumber", value: "I-200-26045-123456" });
+    expect(classifyRoadNumber("EAC5590000001", "I-129")).toEqual({ kind: "visaReceipt", field: "h1bReceiptNumber", value: "EAC5590000001", form: "I-129" });
+  });
+
   it("says plainly what it can't place", () => {
-    expect(classifyRoadNumber("I-200-26045-123456").kind).toBe("other");
+    expect(classifyRoadNumber("H-300-26045-123456").kind).toBe("other");
     expect(classifyRoadNumber("hello").kind).toBe("other");
     expect(classifyRoadNumber("x".repeat(200)).kind).toBe("other");
   });

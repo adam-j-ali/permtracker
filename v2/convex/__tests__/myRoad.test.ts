@@ -58,7 +58,8 @@ describe("adding a number to your road", () => {
     await as(t, u).mutation(api.cases.create, { employerName: "Acme", positionTitle: "Engineer", isSample: true });
     await as(t, u).mutation(api.myRoad.add, { number: "IOE0000000000", form: "I-765" });
     expect((await roadOf(t, u))[0]!.eadReceiptNumber).toBe("IOE0000000000");
-    expect((await as(t, u).mutation(api.myRoad.add, { number: "I-200-26045-123456" })).ok).toBe(false);
+    // An employer's H-2 filing is looked up, never added; an LCA number goes on the person's own H-1B (myRoad.visa.test.ts).
+    expect((await as(t, u).mutation(api.myRoad.add, { number: "H-300-26045-123456" })).ok).toBe(false);
     await finishScheduledFunctions(t);
   });
 });

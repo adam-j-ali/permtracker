@@ -11,8 +11,8 @@ import { MiniBoard, MiniRoad } from "./SidePictures";
 export const SIDE_CHOICES: ReadonlyArray<{ side: Side; title: string; line: string; Picture: typeof MiniRoad }> = [
   {
     side: "waiting",
-    title: "Waiting on my green card",
-    line: "Your own case, step by step",
+    title: "Waiting on my own case",
+    line: "Your green card or H-1B, step by step",
     Picture: MiniRoad,
   },
   {

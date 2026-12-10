@@ -125,7 +125,7 @@ describe("asking for a second code", () => {
   it("waits for a fresh security token, and never sends the one the first request spent", async () => {
     signIn.mockResolvedValue({ signingIn: false });
     render(<SignupPageClient />);
-    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my green card/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my own case/ }));
     fireEvent.change(screen.getByLabelText(/^Email/), { target: { value: "person@example.com" } });
     fireEvent.change(screen.getByLabelText(/^Password/, { selector: "input" }), {
       target: { value: "a-long-password" },
@@ -173,7 +173,7 @@ describe("which one are you, asked first", () => {
     fireEvent.click(screen.getByRole("button", { name: /Sign up with Google/ }));
     expect(await screen.findByText("Pick which one you are first.")).toBeInTheDocument();
     expect(signIn).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my green card/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my own case/ }));
     expect(screen.queryByText("Pick which one you are first.")).toBeNull();
     expect(window.localStorage.getItem("pt-signup-side")).toBe("waiting");
     fireEvent.click(screen.getByRole("button", { name: /Sign up with Google/ }));

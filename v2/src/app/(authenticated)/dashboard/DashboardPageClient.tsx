@@ -1,5 +1,6 @@
 "use client";
 
+import { WaitingHome } from "@/components/greenCard/WaitingHome";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { currentPage, loginHrefFor } from "@/lib/auth/returnTo";
 import { captureError } from "@/lib/sentry";
@@ -152,7 +153,7 @@ export function DashboardPageClient() {
                   <DeadlineHeroWidget hideWhenEmpty />
                 ) : part === "home" && side === "waiting" ? (
                   <ErrorBoundary fallback={<></>}>
-                    <YourGreenCardHome headingAs="h1" />
+                    <WaitingHome />
                   </ErrorBoundary>
                 ) : (
                   PARTS[part]

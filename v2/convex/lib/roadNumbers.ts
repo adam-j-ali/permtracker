@@ -1,7 +1,7 @@
 /**
- * Where a number a person adds goes on their road (one road per person: the green card they're waiting on). A DOL
- * number says what it is; a USCIS receipt doesn't say its form, so the person picks it once. An LCA or an H-2 filing is
- * an employer's or a firm's, never a step of a person's green card road, so it's looked up, not added.
+ * Where a number a person adds goes: their green card road (one road per person) or their own H-1B beside it. A DOL
+ * number says what it is; a USCIS receipt doesn't say its form, so the person picks it once, unless our records know it.
+ * An LCA number and an I-129 receipt go on the person's own H-1B; an H-2 filing is an employer's, looked up, not added.
  */
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 
@@ -18,8 +18,16 @@ export const RECEIPT_FIELD = {
 } as const satisfies Record<RoadForm, string>;
 export type ReceiptField = (typeof RECEIPT_FIELD)[RoadForm];
 
+/** The H-1B petition's form: its receipt goes on the person's own H-1B, never the green card road. */
+export const VISA_FORMS = ["I-129"] as const;
+export type VisaForm = (typeof VISA_FORMS)[number];
+/** Every form the box's question offers: the road's, then the H-1B's. */
+export const PICKABLE_FORMS = [...ROAD_FORMS, ...VISA_FORMS] as const;
+export type PickableForm = RoadForm | VisaForm;
+
 /** What each form is, in a reader's words. */
-export const FORM_WORDS: Record<RoadForm, string> = {
+export const FORM_WORDS: Record<PickableForm, string> = {
+  "I-129": "I-129, the H-1B petition",
   "I-140": "I-140, the immigrant petition",
   "I-485": "I-485, the green card application",
   "I-765": "I-765, the work permit",
@@ -31,6 +39,8 @@ export type RoadNumber =
   | { kind: "perm"; field: "caseNumber"; value: string }
   | { kind: "pwd"; field: "pwdCaseNumber"; value: string }
   | { kind: "receipt"; field: ReceiptField; value: string; form: RoadForm }
+  | { kind: "lca"; field: "lcaCaseNumber"; value: string }
+  | { kind: "visaReceipt"; field: "h1bReceiptNumber"; value: string; form: VisaForm }
   | { kind: "needsForm"; value: string }
   | { kind: "other"; message: string };
 
@@ -41,16 +51,18 @@ export function classifyRoadNumber(raw: string, form?: string | null): RoadNumbe
   if (typeof raw !== "string" || raw.length > 64) return { kind: "other", message: "That's longer than any case or receipt number." };
   const tight = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (RECEIPT.test(tight)) {
+    if (form === "I-129") return { kind: "visaReceipt", field: "h1bReceiptNumber", value: tight, form: "I-129" };
     const f = ROAD_FORMS.find((x) => x === form);
     return f ? { kind: "receipt", field: RECEIPT_FIELD[f], value: tight, form: f } : { kind: "needsForm", value: tight };
   }
   const ref = normaliseFlagCaseNumber(raw);
   if (ref?.program === "perm") return { kind: "perm", field: "caseNumber", value: ref.caseNumber };
   if (ref?.program === "pwd") return { kind: "pwd", field: "pwdCaseNumber", value: ref.caseNumber };
+  if (ref?.program === "lca") return { kind: "lca", field: "lcaCaseNumber", value: ref.caseNumber };
   if (ref) {
     return {
       kind: "other",
-      message: "That's an employer's filing (an LCA or an H-2 case), not a step of your green card. Look it up in the search box.",
+      message: "That's an employer's H-2 filing, not a step of your own case. Look it up in the search box.",
     };
   }
   return {

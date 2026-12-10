@@ -74,7 +74,7 @@ describe("RoleStep", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText("Pick which one you are first.")).toBeInTheDocument();
     expect(calls.saveRole).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my green card/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my own case/ }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await waitFor(() => expect(calls.saveRole).toHaveBeenCalledWith({ role: "Waiting on my own case" }));
     expect(onNext).not.toHaveBeenCalled();

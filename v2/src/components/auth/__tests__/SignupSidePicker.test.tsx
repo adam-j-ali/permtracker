@@ -10,7 +10,7 @@ describe("which one are you, asked at sign-up", () => {
     expect(screen.getByRole("group", { name: "Which one are you?" })).toBeInTheDocument();
     const radios = screen.getAllByRole("radio");
     expect(radios).toHaveLength(2);
-    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my green card/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Waiting on my own case/ }));
     expect(onChange).toHaveBeenCalledWith("waiting");
     fireEvent.click(screen.getByRole("radio", { name: /Managing cases/ }));
     expect(onChange).toHaveBeenLastCalledWith("managing");

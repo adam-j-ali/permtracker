@@ -205,7 +205,8 @@ function furthest(cases: readonly HomeCaseInput[]): { c: HomeCaseInput; road: Ro
  * follows is its own either way. A real case's steps are dated by `homeForecast` (src/lib/greenCard/forecast.ts).
  */
 export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
-  const own = input.cases.filter((c) => !c.isSample);
+  // The green card road only: an H-1B or H-2 case (the person's own H-1B among them) is never a green card step.
+  const own = input.cases.filter((c) => !c.isSample && (c.caseType ?? "green-card") === "green-card");
   const sample = own.length === 0 && input.receipts.length === 0 ? input.cases.find((c) => c.isSample) ?? null : null;
   if (own.length === 0 && input.receipts.length === 0 && !sample) return null;
   const main = furthest(sample ? [sample] : own);

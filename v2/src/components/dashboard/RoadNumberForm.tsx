@@ -7,7 +7,7 @@ import { useMutation } from "convex/react";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { FORM_WORDS, ROAD_FORMS, type RoadForm } from "@convex/lib/roadNumbers";
+import { FORM_WORDS, PICKABLE_FORMS, ROAD_FORMS, type PickableForm, type RoadForm } from "@convex/lib/roadNumbers";
 import { Button } from "@/components/ui/button";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -35,7 +35,7 @@ export function RoadNumberForm({
   /** A number brought from a lookup (src/lib/carriedCase.ts), in the box to add or change. */
   initialNumber?: string;
   /** That receipt's form, when the lookup knew it, so the box doesn't ask. Typing a new number drops it. */
-  initialForm?: RoadForm | null;
+  initialForm?: PickableForm | null;
   className?: string;
   /** After "Start from your dates" makes the road: setup finishes first; elsewhere the case page opens. */
   onStarted?: (caseId: Id<"cases">) => void | Promise<void>;
@@ -47,7 +47,7 @@ export function RoadNumberForm({
   const statusId = useId();
   const [number, setNumber] = useState(initialNumber);
   const [askForm, setAskForm] = useState(false);
-  const [form, setForm] = useState<RoadForm | null>(initialForm);
+  const [form, setForm] = useState<PickableForm | null>(initialForm);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -63,11 +63,11 @@ export function RoadNumberForm({
     try {
       // A receipt our records already know is placed by USCIS's own form, never asked (src/app/api/my-road/receipt).
       const known = !form ? await knownReceipt(value) : null;
-      if (known && known.form && !ROAD_FORMS.includes(known.form as RoadForm)) {
-        setSaid({ ok: false, text: `USCIS's record shows this receipt is for Form ${known.form}, which isn't a step on this road. Check the number against your notice.` });
+      if (known && known.form && !PICKABLE_FORMS.includes(known.form as PickableForm)) {
+        setSaid({ ok: false, text: `USCIS's record shows this receipt is for Form ${known.form}, which we don't follow on your green card or H-1B. Check the number against your notice.` });
         return;
       }
-      const pick = form ?? (known?.form as RoadForm | undefined) ?? null;
+      const pick = form ?? (known?.form as PickableForm | undefined) ?? null;
       const r = await add({ number: value, ...(pick ? { form: pick } : {}) });
       if (r.needs === "form") {
         setAskForm(true);
@@ -76,7 +76,8 @@ export function RoadNumberForm({
       }
       // A PERM case or wage request fills its step from DOL's record at once (src/lib/myCase/fillFromDol.ts).
       const filled = r.ok && r.caseId ? await fillFromDol(r.caseId, value) : null;
-      const dated = r.ok && r.caseId && known && pick ? await fillReceiptDates(r.caseId, pick, known) : null;
+      // An I-129's dates are the H-1B's own; the road's receipt dates fill for the road's forms.
+      const dated = r.ok && r.caseId && known && pick && pick !== "I-129" ? await fillReceiptDates(r.caseId, pick as RoadForm, known) : null;
       const text = [r.message, filled, dated].filter(Boolean).join(" ");
       setSaid({ ok: r.ok, text });
       if (r.ok) {
@@ -123,7 +124,7 @@ export function RoadNumberForm({
         <fieldset className="mt-3">
           <legend className="text-sm font-semibold text-foreground">Which form is it for?</legend>{" "}
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 [&>*]:min-w-0">
-            {ROAD_FORMS.map((f) => (
+            {PICKABLE_FORMS.map((f) => (
               <label
                 key={f}
                 className={cn(

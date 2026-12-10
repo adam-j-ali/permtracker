@@ -527,6 +527,8 @@ export default defineSchema({
      * Only the server sets it.
      */
     ownRoad: v.optional(v.literal(true)),
+    /** The account holder's own H-1B (convex/myRoad.ts): an LCA or I-129 number they added lands here, beside the road. */
+    ownVisa: v.optional(v.literal(true)),
     /**
      * What USCIS's record said about each receipt field's number, and what the person kept against it
      * (convex/lib/receiptReconcile.ts): the form USCIS files it under, the day USCIS received it, a move or a date

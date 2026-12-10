@@ -33,6 +33,24 @@ export async function ownRoad(ctx: MutationCtx, userId: Id<"users">): Promise<Do
   return pickOwnRoad(rows);
 }
 
+/**
+ * The person's own H-1B, beside their road: the live case marked as theirs, made (an H-1B case kind) the first time an
+ * LCA number or an I-129 receipt is added. Never the road, so an H-1B is never read as a green card step.
+ */
+async function ensureVisa(ctx: MutationCtx, userId: Id<"users">, by: string): Promise<Doc<"cases">> {
+  const rows = await ctx.db
+    .query("cases")
+    .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+    .take(200);
+  const found = rows.find((c) => c.ownVisa === true);
+  if (found) return found;
+  const fields = { caseType: "h1b" as const };
+  const id = await insertCaseByCreateRules(ctx, userId, fields, planCaseCreate(fields), by, { ownVisa: true });
+  const made = await ctx.db.get(id);
+  if (!made) throw new ConvexError("Your H-1B couldn't be made just now. Try again in a minute.");
+  return made;
+}
+
 /** The person's own road, made empty when they have none, and marked as theirs when found unmarked. */
 async function ensureRoad(ctx: MutationCtx, userId: Id<"users">, by: string, basis?: CaseBasis): Promise<Doc<"cases">> {
   const found = await ownRoad(ctx, userId);
@@ -108,6 +126,30 @@ export const add = mutation({
     const placed = classifyRoadNumber(args.number, args.form ?? null);
     if (placed.kind === "other") return { ok: false, message: placed.message };
     if (placed.kind === "needsForm") return { ok: false, needs: "form", message: "Which form is this receipt for?" };
+
+    // An LCA number or an I-129 receipt: the person's own H-1B, beside the road, never on it.
+    if (placed.kind === "lca" || placed.kind === "visaReceipt") {
+      const visa = await ensureVisa(ctx, userId, "myRoad.add");
+      const what = placed.kind === "lca" ? "H-1B's LCA" : "H-1B petition receipt";
+      const had = visa[placed.field];
+      if (had === placed.value) return { ok: true, message: `Your ${what} is already on your H-1B.`, caseId: visa._id };
+      if (typeof had === "string" && had.length > 0) {
+        return { ok: false, message: `Your H-1B already holds a different ${what} (${had}). Change it on its page if this one replaces it.`, caseId: visa._id };
+      }
+      await ctx.db.patch(visa._id, { [placed.field]: placed.value, updatedAt: Date.now() });
+      let told = "";
+      if (placed.kind === "lca") {
+        const w = await watchCaseForUser(ctx, userId, placed.value, "road");
+        told = !w.ok ? "" : w.confirmationSent ? " Confirm the email we just sent, and we'll email you when DOL decides it." : " We'll email you when DOL decides it.";
+      } else {
+        const email = await accountEmail(ctx, userId);
+        if (email) {
+          const r = await startReceiptAlert(ctx, userId, email, placed.value, "road");
+          told = r.state === "on" ? " We'll email you when USCIS moves it." : r.state === "pending" ? " Confirm the email we just sent, and we'll email you when USCIS moves it." : "";
+        }
+      }
+      return { ok: true, message: `Added your ${what} to your H-1B.${told}`, caseId: visa._id };
+    }
 
     // An I-130 receipt is a family-based case's petition: an empty road takes the family road with it, or the person
     // would be left on the job road's steps, which an I-130 can't change once it's there (setBasis).
