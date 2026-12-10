@@ -60,7 +60,7 @@ function trackClick(e: MouseEvent<HTMLElement>) {
   analytics.capture("green_card_link_followed", { section, to });
 }
 
-export function YourGreenCardHome({ headingAs = "h2" }: { headingAs?: "h1" | "h2" } = {}) {
+export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { headingAs?: "h1" | "h2"; mapAbove?: boolean } = {}) {
   // Today, Eastern, read once when the home mounts: the clock is never read while rendering.
   const [today] = useState(() => easternDay(Date.now()));
   const cases = useQuery(api.cases.list, {});
@@ -109,11 +109,23 @@ export function YourGreenCardHome({ headingAs = "h2" }: { headingAs?: "h1" | "h2
     today,
   });
   const onTour = onboarding ? () => void onboarding.restartTour() : undefined;
-  return <Tracked home={home} steps={data?.steps ?? null} onTour={onTour} headingAs={headingAs} />;
+  return <Tracked home={home} steps={data?.steps ?? null} onTour={onTour} headingAs={headingAs} mapAbove={mapAbove} />;
 }
 
 /** The home, with its view counted once a mount and its clicks named (`trackClick`). */
-function Tracked({ home, steps, onTour, headingAs }: { home: GreenCardHomeData | null; steps: StepTimesDoc | null; onTour?: () => void; headingAs: "h1" | "h2" }) {
+function Tracked({
+  home,
+  steps,
+  onTour,
+  headingAs,
+  mapAbove = false,
+}: {
+  home: GreenCardHomeData | null;
+  steps: StepTimesDoc | null;
+  onTour?: () => void;
+  headingAs: "h1" | "h2";
+  mapAbove?: boolean;
+}) {
   const viewedRef = useRef(false);
   useEffect(() => {
     if (!home || viewedRef.current) return;
@@ -131,7 +143,7 @@ function Tracked({ home, steps, onTour, headingAs }: { home: GreenCardHomeData |
   }
   return (
     <section aria-label="Your green card" onClickCapture={trackClick}>
-      <YourGreenCard data={home} steps={steps} headingAs={headingAs} onTour={onTour} />
+      <YourGreenCard data={home} steps={steps} headingAs={headingAs} onTour={onTour} mapAbove={mapAbove} />
     </section>
   );
 }

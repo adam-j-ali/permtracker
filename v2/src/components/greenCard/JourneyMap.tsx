@@ -1,0 +1,128 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { ArrowRightIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
+
+import { daysBetween } from "@convex/lib/time";
+import { KeepWhole } from "@/components/ui/keep-whole";
+import { cn } from "@/lib/utils";
+
+export type LaneState = "done" | "now" | "ahead" | "stopped";
+export interface JourneyLane {
+  key: string;
+  title: string;
+  href: string;
+  steps: { key: string; name: string; state: LaneState; started: string | null }[];
+}
+
+const WORD: Record<LaneState, string> = { done: "done", now: "where you are", ahead: "ahead", stopped: "stopped here" };
+
+/**
+ * The top of the waiting side's home: every road the person is on (their green card, their H-1B, a green card case of
+ * its own), one lane each, read at a glance. Done stations are green, the person's own is lime and marked, a stop is
+ * red; beside each lane, the days at the step they're on and what's next. The details sit in each road's section below.
+ */
+export function JourneyMap({ lanes, today }: { lanes: JourneyLane[]; today: string }): ReactNode {
+  if (lanes.length === 0) return null;
+  return (
+    <section aria-label="Where you are on each road" className="grid grid-cols-1 gap-5 [&>*]:min-w-0">
+      {lanes.map((lane, i) => (
+        <Lane key={lane.key} lane={lane} today={today} first={i === 0} />
+      ))}
+    </section>
+  );
+}
+
+function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first: boolean }) {
+  const at = lane.steps.findIndex((s) => s.state === "now" || s.state === "stopped");
+  const here = at >= 0 ? lane.steps[at]! : null;
+  const done = lane.steps.filter((s) => s.state === "done").length;
+  const next = here && here.state === "now" ? (lane.steps.slice(at + 1).find((s) => s.state === "ahead") ?? null) : null;
+  const days = here?.started && here.started <= today ? daysBetween(here.started, today) : null;
+  const finished = done === lane.steps.length;
+  return (
+    <article aria-labelledby={`lane-${lane.key}`} className="object object-mine p-5 sm:p-7" {...(first ? { "data-tour": "gc-road" } : {})}>
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-[1fr_auto] lg:items-center [&>*]:min-w-0">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p id={`lane-${lane.key}`} className="font-heading text-2xl font-bold leading-tight">
+              <KeepWhole>{lane.title}</KeepWhole>
+            </p>{" "}
+            <p className="font-mono text-sm font-bold text-muted-foreground">
+              {finished ? "Every step done" : at >= 0 ? `Step ${at + 1} of ${lane.steps.length}` : `${lane.steps.length} steps`}
+            </p>
+          </div>{" "}
+          <ol aria-label={`${lane.title}, step by step`} className="mt-6 flex items-start">
+            {lane.steps.map((s, i) => {
+              const before = i > 0 ? lane.steps[i - 1]! : null;
+              return (
+                <li
+                  key={s.key}
+                  aria-current={s.state === "now" ? "step" : undefined}
+                  className="relative flex min-w-0 flex-1 flex-col items-center text-center"
+                >
+                  {before ? (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute right-1/2 top-[17px] h-1 w-full",
+                        before.state === "done" ? "bg-[var(--chart-green)]" : "bg-foreground/15",
+                      )}
+                    />
+                  ) : null}{" "}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "relative z-[1] flex size-9 items-center justify-center border-2 border-foreground font-mono text-sm font-bold",
+                      s.state === "done" && "bg-[var(--chart-green)] text-[#141414]",
+                      s.state === "now" && "bg-primary text-primary-foreground shadow-[3px_3px_0_var(--foreground)]",
+                      s.state === "stopped" && "bg-data-bad text-white",
+                      s.state === "ahead" && "bg-card text-muted-foreground",
+                    )}
+                  >
+                    {s.state === "done" ? <CheckIcon weight="bold" className="size-4" /> : s.state === "stopped" ? <XIcon weight="bold" className="size-4" /> : i + 1}
+                  </span>{" "}
+                  <span
+                    className={cn(
+                      "mt-2 px-0.5 text-sm leading-tight",
+                      s.state === "now" || s.state === "stopped" ? "font-bold text-foreground" : "hidden text-muted-foreground sm:block",
+                    )}
+                  >
+                    <KeepWhole>{s.name}</KeepWhole>
+                  </span>{" "}
+                  <span className="sr-only">{`, ${WORD[s.state]}`}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>{" "}
+        <div className="flex flex-wrap items-end gap-x-8 gap-y-4 border-t-2 border-border pt-5 lg:border-l-2 lg:border-t-0 lg:pl-8 lg:pt-0">
+          {days !== null && here ? (
+            <p className="flex flex-col">
+              <span className="font-heading text-4xl font-bold leading-none tabular-nums">{days.toLocaleString("en-US")}</span>{" "}
+              <span className="mt-1 text-sm text-muted-foreground">
+                <KeepWhole>{`${days === 1 ? "day" : "days"} at ${here.name}`}</KeepWhole>
+              </span>
+            </p>
+          ) : null}{" "}
+          <div className="flex flex-col gap-2">
+            {here?.state === "stopped" ? (
+              <span className="inline-flex w-fit items-center border-2 border-foreground bg-data-bad px-2 py-0.5 text-sm font-semibold text-white">
+                <KeepWhole>{`Stopped at ${here.name}`}</KeepWhole>
+              </span>
+            ) : next ? (
+              <span className="inline-flex w-fit items-center gap-1.5 border-2 border-foreground bg-card px-2 py-0.5 text-sm font-semibold">
+                <KeepWhole>{`Next: ${next.name}`}</KeepWhole>
+              </span>
+            ) : null}{" "}
+            <Link href={lane.href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
+              <KeepWhole>{`Every date of your ${lane.title.charAt(0).toLowerCase() + lane.title.slice(1)}`}</KeepWhole>{" "}
+              <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}

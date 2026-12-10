@@ -47,8 +47,11 @@ export function YourGreenCard({
   steps = null,
   headingAs = "h1",
   onTour,
+  mapAbove = false,
 }: {
   data: GreenCardHomeData;
+  /** The journey map stands above (WaitingHome): the hero leaves out the steps the map already shows. */
+  mapAbove?: boolean;
   steps?: StepTimesDoc | null;
   /** "h2" inside a page that has its own h1 (the dashboard): every heading below it steps down one. */
   headingAs?: "h1" | "h2";
@@ -88,7 +91,7 @@ export function YourGreenCard({
         ) : null}
       </header>{" "}
 
-      <Hero data={data} next={next} sample={sample} withRoad />{" "}
+      <Hero data={data} next={next} sample={sample} withRoad mapAbove={mapAbove} />{" "}
 
       {places.length > 0 ? (
         <section aria-labelledby="your-place">
@@ -230,7 +233,19 @@ export function YourGreenCard({
  * that place them beside it. A lime edge marks it as theirs.
  */
 /** The home's top card: the step, when it's likely done, what comes next and the figures that place the person. */
-export function Hero({ data, next, sample, withRoad = false }: { data: GreenCardHomeData; next: string | null; sample: boolean; withRoad?: boolean }) {
+export function Hero({
+  data,
+  next,
+  sample,
+  withRoad = false,
+  mapAbove = false,
+}: {
+  data: GreenCardHomeData;
+  next: string | null;
+  sample: boolean;
+  withRoad?: boolean;
+  mapAbove?: boolean;
+}) {
   const at = data.road.findIndex((s) => s.state === "now");
   const perm = (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
   const decided = data.peers ? /^(\d{1,3})%/.exec(data.peers.line)?.[1] ?? null : null;
@@ -240,7 +255,7 @@ export function Hero({ data, next, sample, withRoad = false }: { data: GreenCard
     decided: decided ? Number(decided) : null,
   });
   const figures = [
-    data.now.days !== null ? { figure: data.now.days.toLocaleString("en-US"), words: data.now.days === 1 ? "day in" : "days in" } : null,
+    data.now.days !== null && !mapAbove ? { figure: data.now.days.toLocaleString("en-US"), words: data.now.days === 1 ? "day in" : "days in" } : null,
     perm?.ahead ? { figure: perm.ahead.figure, words: perm.ahead.words, moved: moves.ahead } : null,
     decided ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
   ].filter((f): f is { figure: string; words: string; moved?: (typeof moves)[string] } => f !== null);
@@ -248,9 +263,9 @@ export function Hero({ data, next, sample, withRoad = false }: { data: GreenCard
     <section
       aria-label={sample ? "Where the sample case is" : "Where you are"}
       className="object object-mine @container p-5 sm:p-7"
-      {...(withRoad ? { "data-answer": "", "data-tour": "gc-road" } : {})}
+      {...(withRoad ? { "data-answer": "", ...(mapAbove ? {} : { "data-tour": "gc-road" }) } : {})}
     >
-      {at >= 0 ? (
+      {at >= 0 && !mapAbove ? (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm font-semibold text-muted-foreground">{`Step ${at + 1} of ${data.road.length}`}</p>{" "}
           <span aria-hidden="true" className="flex h-2 w-40 max-w-full gap-0.5">
@@ -263,9 +278,11 @@ export function Hero({ data, next, sample, withRoad = false }: { data: GreenCard
           </span>
         </div>
       ) : null}{" "}
-      <p className="mt-1 text-lg font-semibold leading-snug">
-        <KeepWhole>{openingLine(data.now, { sample })}</KeepWhole>
-      </p>{" "}
+      {mapAbove ? null : (
+        <p className="mt-1 text-lg font-semibold leading-snug">
+          <KeepWhole>{openingLine(data.now, { sample })}</KeepWhole>
+        </p>
+      )}{" "}
       {data.nowLine ? (
         <p className="mt-3 max-w-3xl font-heading text-2xl font-bold leading-tight sm:text-3xl">
           <KeepWhole>{data.nowLine}</KeepWhole>
@@ -308,7 +325,7 @@ export function Hero({ data, next, sample, withRoad = false }: { data: GreenCard
           <KeepWhole>{perm.lines[0]}</KeepWhole>
         </p>
       ) : null}{" "}
-      {withRoad ? (
+      {withRoad && !mapAbove ? (
         <div className="mt-8 border-t-2 border-border pt-6">
           <RoadStepper road={data.road} sample={sample} next={data.next} />
         </div>

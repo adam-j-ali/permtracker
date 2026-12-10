@@ -1,5 +1,9 @@
 "use client";
 
+import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
+import { h1bSteps } from "@/lib/myCase/h1bSteps";
+import { caseRoadView } from "@/lib/caseRoadView";
+import { JourneyMap, type JourneyLane } from "./JourneyMap";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
@@ -26,33 +30,50 @@ const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !
 export function WaitingHome(): ReactNode {
   const cases = useQuery(api.cases.list, {}) as CaseRow[] | undefined;
   if (cases === undefined) return null;
-  const visa = cases.find((c) => c.ownVisa === true && c.isSample !== true) ?? null;
-  const greenCard = cases.some((c) => c.isSample !== true && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card");
+  const today = readerToday();
+  const rows = cases as unknown as (CaseRow & { _creationTime: number })[];
+  const visa = visaCaseOf(rows);
+  const road = roadCaseOf(rows);
+  // A green card case of its own beside the road (an I-140 beside a family I-130, myRoad.add): its own lane.
+  const others = rows.filter(
+    (c) => c !== road && c.isSample !== true && !c.householdRole && !c.duplicateOf && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card",
+  );
+  const lanes: JourneyLane[] = [
+    ...(road ? [laneOf(road, others.length > 0)] : []),
+    ...others.map((c) => laneOf(c, true)),
+    ...(visa
+      ? [{ key: String(visa._id), title: "H-1B", href: `/cases/${visa._id}`, steps: h1bSteps(visa, today).map((s) => ({ key: s.key, name: s.name, state: s.state, started: s.started })) }]
+      : []),
+  ];
   return (
     <div className="space-y-12">
       <header>
         <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your journey</h1>{" "}
-        {!visa && !greenCard ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
+        {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
       </header>{" "}
-      {visa ? <H1bCard c={visa} titled /> : null}{" "}
-      {greenCard ? <YourGreenCardHome headingAs="h2" /> : null}
+      <JourneyMap lanes={lanes} today={today} />{" "}
+      {road ? <YourGreenCardHome headingAs="h2" mapAbove /> : null}{" "}
+      {visa ? <H1bCard c={visa} titled compact /> : null}
     </div>
   );
+}
+
+/** A green card case's lane: its road's steps (caseRoadView), named by its kind when there's more than one. */
+function laneOf(c: CaseRow, named: boolean): JourneyLane {
+  const steps = caseRoadView(c as never).map((s) => ({ key: s.id, name: s.name, state: s.state, started: s.started }));
+  const basis = c.caseBasis;
+  const title = !named ? "Green card" : basis === "family" ? "Green card through family" : basis === "asylum" ? "Green card after asylum" : "Green card through a job";
+  return { key: String(c._id), title, href: `/cases/${c._id}`, steps };
 }
 
 /**
  * The person's own H-1B at a glance: its three steps (the LCA, the I-129 petition, the time in status) with what each
  * holds, the validity and the six-year limit as a bar, and its page for the rest.
  */
-export function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNode {
+export function H1bCard({ c, titled, compact = false }: { c: CaseRow; titled: boolean; compact?: boolean }): ReactNode {
   const today = readerToday();
   const lca = text(c.lcaCaseNumber);
   const receipt = text(c.h1bReceiptNumber);
-  const certified = text(c.lcaCertificationDate);
-  const filed = text(c.h1bFilingDate);
-  const approved = text(c.h1bApprovalDate);
-  const start = text(c.h1bStartDate);
-  const end = text(c.h1bEndDate);
   const first = text(c.h1bFirstStatusDate);
   const recaptured = typeof c.h1bRecapturedDays === "number" ? c.h1bRecapturedDays : 0;
   let limit: string | null = null;
@@ -61,12 +82,8 @@ export function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNo
   } catch {
     limit = null;
   }
-  const lcaStatus = text(c.liveStatus);
-  const steps = [
-    { key: "lca", name: "LCA", done: !!certified || /CERTIFIED/i.test(lcaStatus ?? ""), now: !!lca && !certified, note: certified ? `Certified ${longDate(certified)}` : lcaStatus ? sentence(lcaStatus) : lca ? "Filed" : "Its number starts it" },
-    { key: "petition", name: "I-129 petition", done: !!approved, now: !approved && (!!receipt || !!filed), note: approved ? `Approved ${longDate(approved)}` : filed ? `Filed ${longDate(filed)}` : receipt ? "Filed" : "Ahead" },
-    { key: "status", name: "In H-1B status", done: !!end && end < today, now: !!start && start <= today && (!end || end >= today), note: end ? `Through ${longDate(end)}` : start ? `From ${longDate(start)}` : "Ahead" },
-  ];
+  // The same three steps the journey map draws (h1bSteps).
+  const steps = h1bSteps(c, today).map((st) => ({ key: st.key, name: st.name, note: st.note, done: st.state === "done", now: st.state === "now" }));
   const at = steps.findIndex((s) => s.now);
   const used = first && limit ? Math.min(1, Math.max(0, daysBetween(first, today) / Math.max(1, daysBetween(first, limit)))) : null;
   return (
@@ -80,33 +97,49 @@ export function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNo
           <KeepWhole>Your H-1B, step by step</KeepWhole>
         </h2>
       )}{" "}
-      <ol aria-label="Your H-1B, step by step" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {steps.map((s, i) => (
-          <li
-            key={s.key}
-            aria-current={i === at ? "step" : undefined}
-            className={cn("flex items-start gap-3 border-2 p-4", i === at ? "border-foreground bg-tint" : "border-border bg-card")}
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                "flex size-9 shrink-0 items-center justify-center border-2 border-foreground font-mono text-sm font-bold",
-                s.done ? "bg-[var(--chart-green)] text-[#141414]" : i === at ? "bg-primary text-primary-foreground" : "bg-card",
-              )}
+      {compact ? (
+        // Under the journey map, which draws these steps: what each one holds, as rows.
+        <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-2 text-base sm:grid-cols-3">
+          {steps.map((st) => (
+            <div key={st.key} className="flex flex-col border-b-2 border-border pb-2">
+              <dt className="text-sm text-muted-foreground">
+                <KeepWhole>{st.name}</KeepWhole>
+              </dt>{" "}
+              <dd className="font-semibold">
+                <KeepWhole>{st.note}</KeepWhole>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <ol aria-label="Your H-1B, step by step" className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {steps.map((s, i) => (
+            <li
+              key={s.key}
+              aria-current={i === at ? "step" : undefined}
+              className={cn("flex items-start gap-3 border-2 p-4", i === at ? "border-foreground bg-tint" : "border-border bg-card")}
             >
-              {s.done ? <CheckIcon weight="bold" className="size-4" /> : i + 1}
-            </span>{" "}
-            <span className="min-w-0">
-              <span className="block font-semibold">
-                <KeepWhole>{s.name}</KeepWhole>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center border-2 border-foreground font-mono text-sm font-bold",
+                  s.done ? "bg-[var(--chart-green)] text-[#141414]" : i === at ? "bg-primary text-primary-foreground" : "bg-card",
+                )}
+              >
+                {s.done ? <CheckIcon weight="bold" className="size-4" /> : i + 1}
               </span>{" "}
-              <span className="block text-sm text-muted-foreground">
-                <KeepWhole>{s.note}</KeepWhole>
+              <span className="min-w-0">
+                <span className="block font-semibold">
+                  <KeepWhole>{s.name}</KeepWhole>
+                </span>{" "}
+                <span className="block text-sm text-muted-foreground">
+                  <KeepWhole>{s.note}</KeepWhole>
+                </span>
               </span>
-            </span>
-          </li>
-        ))}
-      </ol>{" "}
+            </li>
+          ))}
+        </ol>
+      )}{" "}
       {limit ? (
         <div className="mt-6">
           <p className="flex flex-wrap items-baseline justify-between gap-2 text-base">
@@ -158,7 +191,3 @@ export function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNo
   );
 }
 
-/** DOL prints its statuses in capitals: read as a sentence. */
-function sentence(status: string): string {
-  return status === status.toUpperCase() ? status.charAt(0) + status.slice(1).toLowerCase() : status;
-}
