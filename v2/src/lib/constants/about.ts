@@ -164,7 +164,7 @@ export const NOT_LEGAL_SERVICES =
   "PERM Tracker isn't a law firm and doesn't give legal advice. Using this site or its app doesn't make you anyone's client, and the protections of an attorney-client relationship don't apply.";
 
 export const ABOUT_ONE_LINER =
-  "PERM Tracker is a free, independent website that follows the whole green card road, from the wage request to the card, with the government's own records.";
+  "PERM Tracker is a free, independent website that follows the green card road from the wage request to the card, with the government's own records.";
 
 /**
  * The Organization node's description (Google: "A detailed description of
