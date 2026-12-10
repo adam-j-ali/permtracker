@@ -3,9 +3,11 @@
 
 Owns: reading each source table in bounded slices, merging each case (scripts/lib_case_index.py), and writing only
 what changed to `case_search` on the main database and `lca_search` on the LCA database, with the contract's
-indexes and the words table (.planning/build-2026-11-22/SEARCH-DESIGN-2026-12-01.md, "The index contract").
+indexes and the words table (.planning/build-2026-11-22/SEARCH-DESIGN-2026-12-01.md, "The index contract"), and the
+USCIS sample's receipts to `uscis_search` (RECEIPT_TABLE, Dec 9 2026). All three live in the index's own file.
 
-    python3 scripts/build_case_index.py                      # every family, as a diff against what's stored
+    python3 scripts/build_case_index.py                      # every family but the receipts, as a diff
+    python3 scripts/build_case_index.py --family uscis       # the receipts alone (their own nightly run)
     python3 scripts/build_case_index.py --family perm,lca    # some families (perm pwd seasonal lca uscis report)
     python3 scripts/build_case_index.py --cases G-100-...,P-100-...   # only these cases: a sweep after its moves
     python3 scripts/build_case_index.py --cases-file moved.txt        # the same, one number a line
@@ -35,6 +37,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import datetime as dt
+import json
 import pathlib
 import re
 import sys
@@ -43,8 +46,8 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from lib_case_index import (  # noqa: E402
-    COLUMNS, first_final_day, first_final_day_uscis, index_norm, merge_dol, merge_uscis, plausible_days, report_row,
-    seasonal_program,
+    COLUMNS, DIFF_COLUMNS, RECEIPT_COLUMNS, RECEIPT_DIFF_COLUMNS, first_final_day, index_norm, merge_dol,
+    plausible_days, receipt_row, report_row, seasonal_program,
 )
 from lib_days import today_et  # noqa: E402
 from lib_db import Database, query_dicts, query_rows, record_run, run_stmts, stmt  # noqa: E402
@@ -53,6 +56,16 @@ from lib_status_groups import is_known_dol_word  # noqa: E402
 SCRIPT = "build_case_index.py"
 MAIN_TABLE = "case_search"
 LCA_TABLE = "lca_search"
+# THE USCIS SAMPLE'S RECEIPTS HAVE A TABLE OF THEIR OWN (Dec 9 2026), in the index's file beside the other two
+# (lib_db.SEARCH_TABLE_RE routes it there). A receipt has a form, a block, a received month and the day its status
+# last moved where a DOL case has an employer, a job, a worksite and a wage. Its 12.5 million rows in case_search would
+# have been 79% of that table, in every one of its indexes that holds every row (the date walks, the program and status
+# ones) and in front of every DOL walk; here they're narrow rows with six indexes of their own (RECEIPT_COLUMNS,
+# receipt_index_ddl). The site lists them (src/lib/search/plan.ts) under the Privacy Policy's "Our sample of USCIS
+# cases", which names this search.
+RECEIPT_TABLE = "uscis_search"
+# Each sort's own index (Dec 9 2026), one list read by this builder and by the search's tests.
+SORT_INDEXES = json.loads((pathlib.Path(__file__).resolve().parent / "data" / "search_sort_indexes.json").read_text())
 # Rows a slice reads at most from any one table: about half a second at the slower rate measured on the live
 # database (lib_db.SLICE_ROWS, 2,500).
 SLICE_ROWS = 2000
@@ -66,11 +79,29 @@ INT_COLUMNS = {"is_final", "decided_seen", "updated_at"}
 REAL_COLUMNS = {"wage", "wage_yearly"}
 
 
-def table_ddl(table: str) -> str:
+def table_ddl(table: str, columns: tuple[str, ...] = COLUMNS, nocase: tuple[str, ...] = ()) -> str:
     cols = ",\n  ".join(f"{c} {'INTEGER' if c in INT_COLUMNS else 'REAL' if c in REAL_COLUMNS else 'TEXT'}"
+                        + (" COLLATE NOCASE" if c in nocase else "")
                         + (" NOT NULL" if c in ("program", "case_number", "status_group", "is_final") else "")
-                        for c in COLUMNS)
+                        for c in columns)
     return f"CREATE TABLE IF NOT EXISTS {table} (\n  {cols},\n  PRIMARY KEY (program, case_number))"
+
+
+def receipt_table_ddl() -> str:
+    """The receipts' table: USCIS's own words compare without case, so a status typed in any capitals finds them."""
+    return table_ddl(RECEIPT_TABLE, RECEIPT_COLUMNS, nocase=("status",))
+
+
+def sort_index_ddl(table: str, kind: str) -> list[str]:
+    """Each sort's own index (scripts/data/search_sort_indexes.json): `kind` is "dol" or "receipts"."""
+    return [f"CREATE INDEX IF NOT EXISTS {table}_{s['name']} ON {table} ({s['columns']})"
+            + (f" WHERE {s['where']}" if s["where"] else "") for s in SORT_INDEXES[kind]]
+
+
+def receipt_index_ddl() -> list[str]:
+    """The receipts' indexes: each filter and sort leads one, with the receipt number that breaks a tie and the form
+    and status group a walk tests. A center or a block is a range of the receipt number, read on the primary key."""
+    return sort_index_ddl(RECEIPT_TABLE, "receipts")
 
 
 def index_ddl(table: str) -> list[str]:
@@ -108,8 +139,9 @@ def index_ddl(table: str) -> list[str]:
         # reading every row, 20 s each, and queued the searches behind it).
         ("status_prog_grp", "status, program, status_group", "status IS NOT NULL"),
     ]
+    # Then a sort on every column (Dec 9 2026): each walks its own index past a few thousand matches.
     return [f"CREATE INDEX IF NOT EXISTS {table}_{name} ON {table} ({cols})" + (f" WHERE {where}" if where else "")
-            for name, cols, where in shapes]
+            for name, cols, where in shapes] + sort_index_ddl(table, "dol")
 
 
 # A row with no words (a USCIS receipt, a report) never enters the words table.
@@ -240,6 +272,11 @@ class Family:
     programs: tuple[str, ...]
     sources: tuple[Source, ...]
     target_prefix: str = ""  # the index's case number is the source key with this in front ("report:")
+    columns: tuple[str, ...] = COLUMNS  # the target table's columns (the receipts' own: RECEIPT_COLUMNS)
+
+    @property
+    def diff_columns(self) -> tuple[str, ...]:
+        return RECEIPT_DIFF_COLUMNS if self.columns == RECEIPT_COLUMNS else DIFF_COLUMNS
 
 
 def families() -> dict[str, Family]:
@@ -269,11 +306,12 @@ def families() -> dict[str, Family]:
             Source("live", "lca_case_status", FLAG_LIVE),
             Source("events", "lca_case_events", EVENTS, drives=False),
         )),
-        "uscis": Family("uscis", MAIN_TABLE, ("uscis",), (
-            Source("sample", "uscis_sample_cases", "status, grp, form, checked_on, since_on", key="receipt"),
+        "uscis": Family("uscis", RECEIPT_TABLE, ("uscis",), (
+            Source("sample", "uscis_sample_cases", "status, grp, form, checked_on, since_on, block, month, kind",
+                   key="receipt"),
             Source("events", "uscis_sample_events", "on_day, from_grp, to_grp, from_status, to_status", key="receipt",
                    drives=False),
-        )),
+        ), columns=RECEIPT_COLUMNS),
         "report": Family("report", MAIN_TABLE, ("report",), (
             Source("report", "reported_cases", "*", key="case_id"),
         ), target_prefix="report:"),
@@ -281,10 +319,9 @@ def families() -> dict[str, Family]:
 
 
 FAMILY_ORDER = ("perm", "pwd", "seasonal", "lca", "uscis", "report")
-# A plain run builds every family but the USCIS sample: its 12.5 million receipts would be 79% of case_search (Dec 1
-# 2026), their uses (one receipt's lookup, the month and block figures) have tables of their own, and listing receipt
-# numbers in a general search would publish them beyond the block pages the Privacy Policy names. `--family uscis`
-# builds it when that changes.
+# A plain run builds every family but the USCIS sample's receipts, which have a table of their own (RECEIPT_TABLE) and a
+# run of their own: `--family uscis`, after the sample's night load (permtracker-uscis search-receipts). Reading its
+# 12.5 million rows beside DOL's 13 million would nearly double the 5:40 AM run inside its 150-minute limit.
 DEFAULT_FAMILIES = tuple(f for f in FAMILY_ORDER if f != "uscis")
 RECEIPT = re.compile(r"^[A-Z]{3}\d{10}$")
 
@@ -375,7 +412,7 @@ def read_keys(db, src: Source, keys: list[str]) -> list[dict]:
 def read_stored(db, fam: Family, lo: str | None = None, hi: str | None = None,
                 keys: list[str] | None = None) -> dict[tuple[str, str], dict]:
     """What the index holds for a family's slice, or for the given case numbers."""
-    cols = ", ".join(COLUMNS)
+    cols = ", ".join(fam.columns)
     out: dict[tuple[str, str], dict] = {}
     for p in fam.programs:
         if keys is not None:
@@ -436,7 +473,7 @@ def build_rows(fam: Family, rows_by_role: dict[str, list[dict]], employer_pages:
         if fam.name == "report":
             row = report_row(one["report"])
         elif fam.name == "uscis":
-            row = merge_uscis(key, one.get("sample"), seen_final_day=first_final_day_uscis(got.get("events", [])))
+            row = receipt_row(key, one.get("sample"), got.get("events", []))
         else:
             program = seasonal_program(key) if fam.name == "seasonal" else fam.programs[0]
             if program is None:
@@ -461,8 +498,8 @@ def build_rows(fam: Family, rows_by_role: dict[str, list[dict]], employer_pages:
 # Writing
 # ---------------------------------------------------------------------------
 
-def upsert_stmts(table: str, rows: list[dict]):
-    cols = list(COLUMNS)
+def upsert_stmts(table: str, rows: list[dict], columns: tuple[str, ...] = COLUMNS):
+    cols = list(columns)
     mark = "(" + ",".join("?" * len(cols)) + ")"
     sets = ", ".join(f"{c} = excluded.{c}" for c in cols if c not in ("program", "case_number"))
     for i in range(0, len(rows), ROWS_PER_STMT):
@@ -497,25 +534,27 @@ class Tally:
     refused_deletes: int = 0
 
 
-def diff(built: list[dict], stored: dict[tuple[str, str], dict], now_ms: int) -> tuple[list[dict], list[tuple]]:
-    """The rows to write (new or changed, stamped now) and the stored keys no source holds any more."""
+def diff(built: list[dict], stored: dict[tuple[str, str], dict], now_ms: int,
+         columns: tuple[str, ...] = DIFF_COLUMNS) -> tuple[list[dict], list[tuple]]:
+    """The rows to write (new or changed, stamped now) and the stored keys no source holds any more. `columns` are the
+    target table's compared columns (DIFF_COLUMNS, or the receipts' RECEIPT_DIFF_COLUMNS)."""
     changed = []
     keys = set()
     for r in built:
         k = (r["program"], r["case_number"])
         keys.add(k)
         old = stored.get(k)
-        if old is None or index_norm(old) != index_norm(r):
+        if old is None or index_norm(old, columns) != index_norm(r, columns):
             changed.append({**r, "updated_at": now_ms})
     gone = [k for k in stored if k not in keys]
     return changed, gone
 
 
-def write(db, table: str, rows: list[dict], tally: Tally, pause: float) -> None:
+def write(db, table: str, rows: list[dict], tally: Tally, pause: float, columns: tuple[str, ...] = COLUMNS) -> None:
     if not rows:
         return
     t = time.time()
-    run_stmts(db, upsert_stmts(table, rows), per_request=STMTS_PER_REQUEST, one_commit=True)
+    run_stmts(db, upsert_stmts(table, rows, columns), per_request=STMTS_PER_REQUEST, one_commit=True)
     tally.written += len(rows)
     tally.write_s += time.time() - t
     if pause:
@@ -529,6 +568,7 @@ def write(db, table: str, rows: list[dict], tally: Tally, pause: float) -> None:
 def ensure_tables(db) -> None:
     db.execute(table_ddl(MAIN_TABLE))
     db.execute(table_ddl(LCA_TABLE))
+    db.execute(receipt_table_ddl())
     for table in (MAIN_TABLE, LCA_TABLE):
         for sql in moves_ddl(table):
             db.execute(sql)
@@ -613,13 +653,13 @@ def run_family(db, fam: Family, *, dry_run: bool, force: bool, watched_from_ms: 
         tally.read_s += time.time() - t
         t = time.time()
         built = build_rows(fam, rows_by_role, emp, firm, watched_from_ms, unknown)
-        changed, gone = diff(built, stored, int(time.time() * 1000))
+        changed, gone = diff(built, stored, int(time.time() * 1000), fam.diff_columns)
         tally.merge_s += time.time() - t
         tally.built += len(built)
         tally.stored += len(stored)
         gone_all += gone
         if not dry_run:
-            write(db, fam.target, changed, tally, pause)
+            write(db, fam.target, changed, tally, pause, fam.columns)
         else:
             tally.written += len(changed)
         if tally.slices % 50 == 0:
@@ -664,12 +704,12 @@ def run_cases(db, numbers: list[str], *, dry_run: bool, watched_from_ms: int, un
         emp, firm = page_maps(db, rows_by_role) if name not in ("uscis", "report") else ({}, {})
         tally.read_s = time.time() - t
         built = build_rows(fam, rows_by_role, emp, firm, watched_from_ms, unknown)
-        changed, gone = diff(built, stored, int(time.time() * 1000))
+        changed, gone = diff(built, stored, int(time.time() * 1000), fam.diff_columns)
         tally.built, tally.stored = len(built), len(stored)
         if dry_run:
             tally.written, tally.deleted = len(changed), len(gone)
         else:
-            write(db, fam.target, changed, tally, 0)
+            write(db, fam.target, changed, tally, 0, fam.columns)
             if gone:
                 run_stmts(db, delete_stmts(fam.target, gone), per_request=STMTS_PER_REQUEST, one_commit=True)
                 tally.deleted = len(gone)
@@ -778,6 +818,16 @@ def build_indexes(db, log=print) -> None:
         t = time.time()
         db.execute(f"ANALYZE {table}")
         log(f"  {time.time() - t:7.2f} s  ANALYZE {table}")
+    # The receipts' table (Dec 9 2026): its indexes, its counts and daily counts, no words table (a receipt has none).
+    for sql in receipt_index_ddl():
+        t = time.time()
+        db.execute(sql)
+        log(f"  {time.time() - t:7.2f} s  {sql[:110]}")
+    build_counts(db, RECEIPT_TABLE, log)
+    build_daily(db, RECEIPT_TABLE, log)
+    t = time.time()
+    db.execute(f"ANALYZE {RECEIPT_TABLE}")
+    log(f"  {time.time() - t:7.2f} s  ANALYZE {RECEIPT_TABLE}")
 
 
 # Where DOL's live record writes each move, a first sighting included, per family (changed_at in milliseconds). A
@@ -880,8 +930,11 @@ def main(argv: list[str] | None = None, db=None) -> int:
         record_run(db, SCRIPT, status="ok", rows_written=0, note="indexes and the words table", started_at=started)
         return 0
 
-    # The catch-up's runs carry their own name, so the health check judges how fresh the index is by them alone.
+    # The catch-up's runs carry their own name, so the health check judges how fresh the index is by them alone. So do
+    # the receipts' (Dec 9 2026): the search's "Statuses as of" reads DOL's runs, and a receipts' run moves no DOL case.
     script = SCRIPT if args.changed_since_hours is None else f"{SCRIPT} --changed-since-hours"
+    if args.family == "uscis" and args.changed_since_hours is None:
+        script = f"{SCRIPT} --family uscis"
     numbers: list[str] = []
     if args.changed_since_hours is not None:
         since = int((time.time() - args.changed_since_hours * 3600) * 1000)

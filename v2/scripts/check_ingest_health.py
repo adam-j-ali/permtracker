@@ -1061,6 +1061,7 @@ ROW_DROP_EXEMPT = {
     "ingest_uscis_rfe.py": "writes only the fiscal years USCIS newly posted, none most days",
     "indexnow_submit.py": "counts the pages a pass told the search engines about, which follow the pass",
     "build_case_index.py": "writes the cases that moved or changed since its last run, none on a quiet night",
+    "build_case_index.py --family uscis": "writes the receipts the sample's loads changed since its last run",
 }
 
 

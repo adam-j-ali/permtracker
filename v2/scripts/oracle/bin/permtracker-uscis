@@ -1,5 +1,5 @@
 #!/bin/bash
-# permtracker-uscis <i485|search-catchup|search-nightly|i140|uscis-typed|uscis-blocks|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|eoir-courts|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
+# permtracker-uscis <i485|search-catchup|search-nightly|search-receipts|i140|uscis-typed|uscis-blocks|uscis-history|quarterly|community-sheets|quarter-report|h1b-hub|sevp|eoir-courts|seasonal-jobs|reference|visa-issuances|backtests|h2b-groups|policy-watch|flag-notice|chat-models|firm-programs|whd|osha|posted-times|sam|taa|ppp|warn-archive|bulletin-tables <file> <YYYY-MM>|iv-tool <file|archive>|state-page <nvc|wait-times|news> <file>|state-page issuances <file> <YYYY-MM> <fsc|post>|state-page niv <file> <YYYY-MM>|state-page refusals <file> [<YYYY>]|niv-archive|embassy-notices <file>|uscis-sandbox|browser-check <name> [note]>: the USCIS fetches that ran on the
 # owner's Mac until Sep 28 2026, moved here because www.uscis.gov answers this server.
 # Same scripts, same failure recording.
 set -uo pipefail
@@ -103,6 +103,10 @@ case "$job" in
   # writes its own run row.
   search-catchup) timeout 12m nice -n 5 python3 scripts/build_case_index.py --changed-since-hours 2 || { rc=1; fail "build_case_index.py --changed-since-hours" "exited non-zero or ran past 12m"; } ;;
   search-nightly) timeout 150m nice -n 5 python3 scripts/build_case_index.py || { rc=1; fail build_case_index.py "exited non-zero or ran past 150m"; } ;;
+  # The USCIS sample's receipts in the index's own table (Dec 9 2026, uscis_search), compared with the sample's table
+  # once a night, before the 1:35 AM database refresh and the 1:50 AM sample load: the day's loads are in it by then.
+  # Its own run, so the 5:40 AM comparison keeps its 150-minute limit for DOL's 13 million cases.
+  search-receipts) timeout 85m nice -n 5 python3 scripts/build_case_index.py --family uscis || { rc=1; fail "build_case_index.py --family uscis" "exited non-zero or ran past 85m"; } ;;
   firm-programs) timeout 15m nice -n 5 python3 scripts/build_firm_programs.py || { rc=1; fail build_firm_programs.py "exited non-zero or ran past 15m"; } ;;
   # DOL's Wage and Hour cases (Oct 31 2026): one 200 MB file from data.dol.gov, which answers the server where
   # www.dol.gov doesn't. DOL updates it quarterly; read weekly, and a week with nothing new writes nothing.

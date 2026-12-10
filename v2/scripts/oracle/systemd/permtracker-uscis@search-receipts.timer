@@ -1,0 +1,12 @@
+[Unit]
+Description=Schedule for permtracker-uscis@search-receipts
+# The USCIS sample's receipts compared with their table in the case index once a night (Dec 9 2026), at 12:05 AM
+# Eastern: after the day's sample loads (1:50 AM, 3:40 AM and 7:00 AM the day before) and before the 1:35 AM database
+# refresh. Persistent: a night the server was down runs when it comes back.
+[Timer]
+OnCalendar=*-*-* 00:05:00 America/New_York
+Persistent=true
+Unit=permtracker-uscis@search-receipts.service
+
+[Install]
+WantedBy=timers.target

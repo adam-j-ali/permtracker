@@ -73,8 +73,8 @@ def seeded() -> SplitSqlite:
             wage_unit TEXT, submitted_date TEXT);
         CREATE TABLE lca_case_status ({LIVE_COLS});
         CREATE TABLE lca_case_events ({EVENT_COLS};
-        CREATE TABLE uscis_sample_cases (receipt TEXT PRIMARY KEY, grp TEXT, status TEXT, form TEXT, checked_on TEXT,
-            since_on TEXT);
+        CREATE TABLE uscis_sample_cases (receipt TEXT PRIMARY KEY, prefix TEXT, block TEXT, form TEXT, grp TEXT,
+            status TEXT, checked_on TEXT, since_on TEXT, month TEXT, kind TEXT);
         CREATE TABLE uscis_sample_events (receipt TEXT NOT NULL, on_day TEXT NOT NULL, from_grp TEXT, to_grp TEXT,
             from_status TEXT, to_status TEXT NOT NULL, PRIMARY KEY (receipt, on_day, to_status));
         CREATE TABLE reported_cases (case_id TEXT PRIMARY KEY, shows INTEGER, category TEXT, chargeability TEXT,
@@ -131,12 +131,19 @@ def seeded() -> SplitSqlite:
     ins(lca, "lca_cases_history", [("I-07135-0000011", *lca_row)])
     ins(m, "lca_case_status", [("I-200-25100-000010", "2025-04-10", "CERTIFIED - WITHDRAWN", 1, "ACME LLC",
                                 "acme-llc", "Developer", "H-1B", ms("2026-02-01"))])
-    ins(m, "uscis_sample_cases", [
-        ("TST0000000001", "approved", "Case Was Approved", "I-485", "2026-11-30", "2026-11-30"),
-        ("TST0000000002", "rfe", "Request for Additional Evidence Was Sent", "I-140", "2026-11-30", "2026-11-29"),
+    ins(m, "uscis_sample_cases(receipt, grp, status, form, checked_on, since_on, block, month, kind)", [
+        ("TST0000000001", "approved", "Case Was Approved", "I-485", "2026-11-30", "2026-11-30", None, "2026-03", "sample"),
+        # A month that isn't one leaves the received month empty, never a made-up day.
+        ("TST0000000002", "rfe", "Request for Additional Evidence Was Sent", "I-140", "2026-11-30", "2026-11-29", None,
+         "2025-13", None),
+        ("IOE0000000021", "waiting", "Case Was Received", "I-765", "2026-11-30", "2026-04-02", "IOE00000", "2026-04",
+         "typed"),
     ])
-    ins(m, "uscis_sample_events", [("TST0000000001", "2026-11-30", "waiting", "approved", "Case Was Received",
-                                    "Case Was Approved")])
+    ins(m, "uscis_sample_events", [
+        ("TST0000000001", "2026-11-30", "waiting", "approved", "Case Was Received", "Case Was Approved"),
+        # The sample's first look at a receipt: no status before it, so no move.
+        ("IOE0000000021", "2026-04-02", None, "waiting", None, "Case Was Received"),
+    ])
     ins(m, "reported_cases(case_id, shows, category, chargeability, i140_receipt, i140_decided, i140_decision)", [
         ("sheet:1", 1, "EB-2", "India", "2024-02-01", "2024-03-01", "approved"),
         ("private:1", 0, "EB-3", None, "2024-02-01", None, None),
@@ -180,10 +187,15 @@ def check_first_build() -> SplitSqlite:
     plain_written = len(plain) + len(rows(db.search.conn, "lca_search"))
     code_u, _ = run(db, "--family", "uscis")
     main_rows, lca_rows = rows(db.search.conn, "case_search"), rows(db.search.conn, "lca_search")
+    receipts = rows(db.search.conn, "uscis_search")
     check("a first build exits clean, the sample built by name", (code, code_u), (0, 0))
     progs = sorted({k[0] for k in main_rows})
-    check("the main index holds every program but the LCAs", progs, ["cw1", "h2a", "h2b", "perm", "pwd", "report",
-                                                                      "uscis"])
+    check("the main index holds every DOL program but the LCAs, and no receipt", progs,
+          ["cw1", "h2a", "h2b", "perm", "pwd", "report"])
+    check("the sample's receipts are in their own table", sorted(receipts),
+          [("uscis", "IOE0000000021"), ("uscis", "TST0000000001"), ("uscis", "TST0000000002")])
+    check("whose columns are a receipt's, with no place for an employer, a job, a worksite or a wage",
+          sorted(next(iter(receipts.values()))), sorted(bci.RECEIPT_COLUMNS))
     check("the LCAs' index is in the LCA database", sorted(lca_rows), [("lca", "I-07135-0000011"),
                                                                        ("lca", "I-200-25100-000010")])
     check("no LCA row in the main index", any(k[0] == "lca" for k in main_rows), False)
@@ -207,14 +219,23 @@ def check_first_build() -> SplitSqlite:
     check("an LCA's live withdrawal over its file, read from the two databases apart",
           (i1["status"], i1["sources"], i1["firm_slug"], i1["wage_yearly"]),
           ("CERTIFIED - WITHDRAWN", "file,live", "smith-and-co", 120000.0))
-    u1 = main_rows[("uscis", "TST0000000001")]
+    u1 = receipts[("uscis", "TST0000000001")]
     check("a receipt decided the day the sample saw it", (u1["decided_on"], u1["decided_seen"], u1["status_group"]),
           ("2026-11-30", 1, "approved"))
+    check("its received month as the month's first day, the day it moved, USCIS's words as printed",
+          (u1["filed_on"], u1["moved_on"], u1["since_on"], u1["checked_on"], u1["status"], u1["form"], u1["sources"]),
+          ("2026-03-01", "2026-11-30", "2026-11-30", "2026-11-30", "Case Was Approved", "I-485", "sample"))
+    u2 = receipts[("uscis", "TST0000000002")]
+    check("a month that isn't one is no received month, and an open receipt has no decision",
+          (u2["filed_on"], u2["decided_on"], u2["is_final"], u2["moved_on"]), (None, None, 0, None))
+    u3 = receipts[("uscis", "IOE0000000021")]
+    check("a first sighting is no move; the block and how the number came in are kept",
+          (u3["moved_on"], u3["since_on"], u3["block"], u3["kind"], u3["filed_on"]),
+          (None, "2026-04-02", "IOE00000", "typed", "2026-04-01"))
     check("a report that doesn't show is never listed",
           (("report", "report:sheet:1") in main_rows, ("report", "report:private:1") in main_rows), (True, False))
     check("the run is recorded with what it wrote", plain_run, ("ok", plain_written))
-    check("and the sample's own run with its receipts", last_run(db),
-          ("ok", sum(1 for k in main_rows if k[0] == "uscis")))
+    check("and the sample's own run with its receipts", last_run(db), ("ok", len(receipts)))
     check("its note counts each family", all(f in out for f in ("perm 5 built", "lca 2 built", "report 1 built")),
           True)
     return db
@@ -226,6 +247,10 @@ def check_second_build_writes_nothing(db) -> None:
     check("a second run over the same sources writes nothing (integers come back as strings)",
           (code, last_run(db)), (0, ("ok", 0)))
     check("and leaves every row as it was", rows(db.search.conn, "case_search"), before)
+    receipts = rows(db.search.conn, "uscis_search")
+    code, out = run(db, "--family", "uscis")
+    check("nor does the receipts' second run", (code, last_run(db), rows(db.search.conn, "uscis_search")),
+          (0, ("ok", 0), receipts))
 
 
 def check_slices_change_nothing() -> None:
@@ -354,11 +379,38 @@ def check_words_and_indexes() -> None:
     code, out = run(db, "--indexes")
     m, ix = db.main.conn, db.search.conn
     idx = {r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search'")}
-    check("--indexes builds the contract's eighteen", (code, len([i for i in idx if not i.startswith("sqlite_")])),
-          (0, 18))
+    check("--indexes builds the contract's eighteen and the ten sorts' own",
+          (code, len([i for i in idx if not i.startswith("sqlite_")])), (0, 28))
+    check("each sort's index by its name in search_sort_indexes.json",
+          {f"case_search_{s['name']}" for s in bci.SORT_INDEXES["dol"]} <= idx, True)
     lca_idx = db.search.conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'lca_search' "
                                   "AND name NOT LIKE 'sqlite_%'").fetchone()[0]
-    check("and the same on the LCAs' half", lca_idx, 18)
+    check("and the same on the LCAs' half", lca_idx, 28)
+    receipt_idx = {r[0] for r in ix.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'uscis_search' "
+                                            "AND name NOT LIKE 'sqlite_%'")}
+    check("and the receipts' six on theirs", receipt_idx, {f"uscis_search_{s['name']}" for s in bci.SORT_INDEXES["receipts"]})
+    check("with their counts and daily counts, and no words table (a receipt has none)",
+          [bci.table_exists(db, t) for t in ("uscis_search_counts", "uscis_search_daily", "uscis_search_text")],
+          [True, True, False])
+    # A sort walks its own index in order: no sort of the matches, the program and status tested from the index alone.
+    for sql, index in (
+        ("SELECT * FROM case_search WHERE +program IN ('perm') AND state IS NOT NULL ORDER BY state ASC, case_number ASC "
+         "LIMIT 25", "case_search_sort_state"),
+        ("SELECT * FROM case_search WHERE +program IN ('perm') AND employer IS NOT NULL ORDER BY employer COLLATE NOCASE "
+         "DESC, case_number DESC LIMIT 25", "case_search_sort_employer"),
+        ("SELECT * FROM case_search WHERE +program IN ('perm') AND decided_on IS NOT NULL AND filed_on IS NOT NULL ORDER "
+         "BY julianday(decided_on) - julianday(filed_on) ASC, case_number ASC LIMIT 25", "case_search_sort_days"),
+        ("SELECT * FROM uscis_search WHERE +form = 'I-485' AND moved_on IS NOT NULL ORDER BY moved_on DESC, case_number "
+         "DESC LIMIT 25", "uscis_search_moved"),
+        ("SELECT * FROM uscis_search WHERE status IS NOT NULL ORDER BY status COLLATE NOCASE ASC, case_number ASC "
+         "LIMIT 25", "uscis_search_status"),
+    ):
+        plan = " ".join(str(r[-1]) for r in ix.execute("EXPLAIN QUERY PLAN " + sql))
+        check(f"a sort walks {index}, sorting nothing", (index in plan, "TEMP B-TREE" in plan), (True, False))
+    plan = " ".join(str(r[-1]) for r in ix.execute(
+        "EXPLAIN QUERY PLAN SELECT * FROM uscis_search WHERE program = 'uscis' AND case_number >= 'EAC' "
+        "AND case_number < 'EAC~' ORDER BY case_number LIMIT 25"))
+    check("a center's receipts are a range of the primary key", "sqlite_autoindex_uscis_search" in plan, True)
     hit = ix.execute("SELECT s.case_number FROM case_search_text t JOIN case_search s ON s.rowid = t.rowid "
                     "WHERE case_search_text MATCH 'zeta' ORDER BY 1").fetchall()
     check("the words table is filled from the rows already there",
@@ -385,13 +437,13 @@ def check_words_and_indexes() -> None:
     check("a receipt or a report, with no words, never enters the words table",
           (ix.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0], "uscis" in in_text,
            "report" in in_text, "perm" in in_text), (with_words, False, False, True))
-    m.execute("INSERT INTO uscis_sample_cases VALUES ('TST0000000009', 'waiting', 'Case Was Received', 'I-765', "
-              "'2026-11-30', '2026-11-30')")
+    m.execute("INSERT INTO uscis_sample_cases (receipt, grp, status, form, checked_on, since_on) VALUES "
+              "('TST0000000009', 'waiting', 'Case Was Received', 'I-765', '2026-11-30', '2026-11-30')")
     m.commit()
     run(db, "--cases", "TST0000000009")
-    check("a receipt written after the triggers exist stays out of the words table too",
-          (("uscis", "TST0000000009") in rows(ix, "case_search"),
-           ix.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0]), (True, with_words))
+    check("a receipt written after the triggers exist goes to its own table, never the words table",
+          (("uscis", "TST0000000009") in rows(ix, "uscis_search"), ("uscis", "TST0000000009") in rows(ix, "case_search"),
+           ix.execute("SELECT count(*) FROM case_search_text_docsize").fetchone()[0]), (True, False, with_words))
     m.execute("DELETE FROM uscis_sample_cases WHERE receipt = 'TST0000000002'")
     m.execute("DELETE FROM seasonal_cases WHERE case_number = 'H-400-25300-000007'")
     m.execute("DELETE FROM seasonal_case_status WHERE case_number = 'H-400-25300-000007'")
@@ -407,7 +459,7 @@ def check_words_and_indexes() -> None:
     check("a partial index still serves a query naming its field", "case_search_emp_filed" in plan, True)
     partial = ix.execute("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'case_search' "
                         "AND sql LIKE '% WHERE % IS NOT NULL'").fetchone()[0]
-    check("the eleven field-led indexes are partial", partial, 11)
+    check("the eleven field-led indexes are partial, and the nine sorts' on a column a case can lack", partial, 20)
     # Dec 8 2026, live: a search filtered to one DOL status ("status = ?" beside its programs) counted by reading every
     # row, 20 s each, and queued the searches behind it. Its own covering index counts it from the index alone.
     for what, sql in (
@@ -424,7 +476,10 @@ def check_words_and_indexes() -> None:
     # occupation's or visa's own covering index counts them from the index alone (0.03 s).
     plan = " ".join(str(r[-1]) for r in ix.execute("EXPLAIN QUERY PLAN SELECT COUNT(*) FROM case_search "
                                                     "WHERE +program IN ('perm') AND state IN ('CA', 'TX')"))
-    check("a state's count reads its covering index alone", "COVERING INDEX case_search_state_prog_grp" in plan, True)
+    # Since Dec 9 2026 the state's sort index (state, case number, program, status group) covers it too; either reads
+    # no case.
+    check("a state's count reads a covering index alone",
+          any(f"COVERING INDEX case_search_{n} " in plan + " " for n in ("state_prog_grp", "sort_state")), True)
     # Dec 2 2026, live: occupation 15-1252 in Texas took 18.7 s, the date walk reading ~8,000 rows at random on the
     # server's disk. The walk's index carries each filter's field, so only the page's own rows are read.
     plan = " ".join(str(r[-1]) for r in ix.execute(
@@ -459,11 +514,19 @@ def check_counts_table() -> None:
                                                        "GROUP BY program, status_group")}
     db = seeded()
     run(db)
+    run(db, "--family", "uscis")
     code, _ = run(db, "--indexes")
     ix = db.search.conn
     check("--indexes counts each half by program and status", (code, counted(ix, "case_search"),
                                                                 counted(ix, "lca_search")),
           (0, truth(ix, "case_search"), truth(ix, "lca_search")))
+    check("and the receipts by their status group", counted(ix, "uscis_search"), truth(ix, "uscis_search"))
+    db.main.conn.execute("UPDATE uscis_sample_cases SET grp = 'approved', status = 'Case Was Approved' "
+                         "WHERE receipt = 'IOE0000000021'")
+    db.main.conn.commit()
+    run(db, "--cases", "IOE0000000021")
+    check("a receipt that moved keeps them exact", (counted(ix, "uscis_search"), counted(ix, "uscis_search")[
+        ("uscis", "approved")]), (truth(ix, "uscis_search"), 2))
     m = db.main.conn
     m.execute("UPDATE perm_case_status SET current_status = 'CERTIFIED', is_final = 1, fetched_at = ? "
               "WHERE case_number = 'G-100-26001-000002'", [ms("2026-11-30")])
