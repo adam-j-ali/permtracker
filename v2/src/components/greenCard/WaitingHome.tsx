@@ -43,7 +43,7 @@ export function WaitingHome(): ReactNode {
  * The person's own H-1B at a glance: its three steps (the LCA, the I-129 petition, the time in status) with what each
  * holds, the validity and the six-year limit as a bar, and its page for the rest.
  */
-function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNode {
+export function H1bCard({ c, titled }: { c: CaseRow; titled: boolean }): ReactNode {
   const today = easternDay(Date.now());
   const lca = text(c.lcaCaseNumber);
   const receipt = text(c.h1bReceiptNumber);
