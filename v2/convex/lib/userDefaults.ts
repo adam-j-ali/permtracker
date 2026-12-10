@@ -84,6 +84,8 @@ export function buildDefaultProfile(
     profilePhotoUrl?: string;
     termsAcceptedAt?: number;
     termsVersion?: string;
+    /** When the account itself was made (the user's _creationTime): only an account made from the day counts by default. */
+    accountMadeAt?: number;
   }
 ) {
   const now = Date.now();
@@ -130,6 +132,7 @@ export function buildDefaultProfile(
     termsVersion: overrides?.termsVersion ?? TERMS_VERSION,
     createdAt: now,
     updatedAt: now,
-    ...(now >= COUNT_CASES_DEFAULT_FROM ? { countCaseDates: true, countCaseDatesAt: now } : {}),
+    // Keyed on the account, never the profile: an older account whose profile is made later keeps counting off.
+    ...(overrides?.accountMadeAt !== undefined && overrides.accountMadeAt >= COUNT_CASES_DEFAULT_FROM ? { countCaseDates: true, countCaseDatesAt: now } : {}),
   };
 }

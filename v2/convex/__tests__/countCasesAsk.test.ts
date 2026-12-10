@@ -46,7 +46,8 @@ describe("asking once to count an account's cases", () => {
     const { user } = await setup(true);
     await user.mutation(api.users.answerCountCasesAsk, { yes: false });
     const p = await user.query(api.users.currentUserProfile, {});
-    expect(p?.countCaseDates).toBeUndefined();
+    // A no is recorded as one: off, explicitly.
+    expect(p?.countCaseDates).toBe(false);
     expect(p?.countCaseDatesAskedAt).toBeTypeOf("number");
     expect(await user.query(api.users.countCasesAsk, {})).toBe(false);
   });
