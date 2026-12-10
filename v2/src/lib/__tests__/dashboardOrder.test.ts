@@ -8,10 +8,12 @@ import { dashboardOrder } from "@/lib/dashboardOrder";
  * and what they follow; the person managing opens on the deadlines. Every part shows for both.
  */
 describe("dashboardOrder", () => {
-  it("opens the waiting side on the green card home, then receipts and follows", () => {
+  it("opens the waiting side on the green card home and its case-number box, with nothing that repeats the home", () => {
     const order = dashboardOrder("waiting");
-    expect(order.slice(0, 4)).toEqual(["home", "addReceipt", "receipts", "watches"]);
-    expect(order.indexOf("deadlines")).toBeGreaterThan(order.indexOf("watches"));
+    expect(order.slice(0, 2)).toEqual(["home", "addReceipt"]);
+    // The home lists the person's numbers and alerts itself.
+    expect(order).not.toContain("receipts");
+    expect(order).not.toContain("watches");
   });
 
   it("opens the managing side on the deadlines", () => {
@@ -29,7 +31,7 @@ describe("dashboardOrder", () => {
     // The waiting side has no Getting started list: its home starts with adding a case number.
     expect(waiting).not.toContain("onboarding");
     expect([...waiting].filter((p) => p !== "addReceipt" && p !== "home").sort()).toEqual(
-      [...managing].filter((p) => p !== "summary" && p !== "activity" && p !== "onboarding").sort(),
+      [...managing].filter((p) => !["summary", "activity", "onboarding", "receipts", "watches"].includes(p)).sort(),
     );
     expect(new Set(waiting).size).toBe(waiting.length);
   });

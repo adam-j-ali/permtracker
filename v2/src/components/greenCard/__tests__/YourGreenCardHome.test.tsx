@@ -109,6 +109,8 @@ describe("the green card home on the dashboard", () => {
         <YourGreenCardHome />
       </HomeFiguresProvider>,
     );
+    // When DOL's line couldn't be read, the top card says so in plain view, and so does the line's own card.
+    expect(screen.getByRole("region", { name: "Where you are" })).toHaveTextContent("DOL's line couldn't be read just now.");
     expect(screen.getByRole("region", { name: "Your place in line" })).toHaveTextContent("DOL's line couldn't be read just now.");
     expect(screen.getByRole("heading", { name: "DOL's PERM line" })).toBeInTheDocument();
   });

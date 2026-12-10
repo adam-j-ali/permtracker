@@ -130,9 +130,12 @@ export function DashboardPageClient() {
   const isNewAccount =
     currentUser !== undefined && mountedAt - currentUser._creationTime < NEW_ACCOUNT_MS;
 
+  // Someone waiting on their own case has one heading, "Your green card" (the home's own), and adds a number in the
+  // box under it, never with the case manager's "Add case" button.
+  const waitingSide = profile !== undefined && (setupSide ?? sideOf(profile)) === "waiting";
   return (
     <div className="space-y-8">
-      <DashboardHeading firstName={firstName} isNewAccount={isNewAccount} />
+      {waitingSide ? null : <DashboardHeading firstName={firstName} isNewAccount={isNewAccount} />}
       <CarriedCaseCard />
       <CarriedNumberCard />
       <CaseCapNotice />
@@ -144,7 +147,17 @@ export function DashboardPageClient() {
             const side = setupSide ?? sideOf(profile);
             // The waiting side's deadline list shows only when the road has a deadline.
             return dashboardOrder(side).map((part) => (
-              <Fragment key={part}>{part === "deadlines" && side === "waiting" ? <DeadlineHeroWidget hideWhenEmpty /> : PARTS[part]}</Fragment>
+              <Fragment key={part}>
+                {part === "deadlines" && side === "waiting" ? (
+                  <DeadlineHeroWidget hideWhenEmpty />
+                ) : part === "home" && side === "waiting" ? (
+                  <ErrorBoundary fallback={<></>}>
+                    <YourGreenCardHome headingAs="h1" />
+                  </ErrorBoundary>
+                ) : (
+                  PARTS[part]
+                )}
+              </Fragment>
             ));
           })()}
       {/* The review ask waits a day: a brand-new account hasn't used it yet. */}

@@ -47,6 +47,11 @@ export const recomputePage = internalMutation({
     dryRun: v.optional(v.boolean()),
     /** Cases per page, 1 to 500; 200 when left out. */
     numItems: v.optional(v.number()),
+    /**
+     * "roads": every open own road (ownRoad) whose status is set by its fields, brought up to the rule once, as when
+     * a step's own number came to start the step (statusCalculation.ts). Left out: the daily recruitment pass.
+     */
+    scope: v.optional(v.literal("roads")),
   },
   returns: pageResult,
   handler: async (ctx, args) => {
@@ -54,7 +59,7 @@ export const recomputePage = internalMutation({
     const page = await ctx.db.query("cases").paginate({ numItems, cursor: args.cursor ?? null });
     let changed = 0;
     for (const c of page.page) {
-      if (!inScope(c)) continue;
+      if (args.scope === "roads" ? !roadInScope(c) : !inScope(c)) continue;
       const want = ruleFor(c);
       if (want.caseStatus === c.caseStatus && want.progressStatus === c.progressStatus) continue;
       changed += 1;
@@ -67,7 +72,7 @@ export const recomputePage = internalMutation({
 
 /** Every page of `recomputePage` in turn, with the totals. A failure part way is safe to run again. */
 export const recomputeAll = internalAction({
-  args: { dryRun: v.optional(v.boolean()) },
+  args: { dryRun: v.optional(v.boolean()), scope: v.optional(v.literal("roads")) },
   returns: v.object({ dryRun: v.boolean(), read: v.number(), changed: v.number(), pages: v.number() }),
   handler: async (ctx, args) => {
     const dryRun = args.dryRun ?? false;
@@ -78,7 +83,7 @@ export const recomputeAll = internalAction({
     for (;;) {
       const r: { read: number; changed: number; cursor: string; done: boolean } = await ctx.runMutation(
         internal.progressRecompute.recomputePage,
-        { cursor, dryRun },
+        { cursor, dryRun, ...(args.scope ? { scope: args.scope } : {}) },
       );
       read += r.read;
       changed += r.changed;
@@ -89,3 +94,9 @@ export const recomputeAll = internalAction({
     return { dryRun, read, changed, pages };
   },
 });
+
+/** A person's own road, open, its status set by its fields: the roads pass's scope. */
+function roadInScope(c: Doc<"cases">): boolean {
+  return c.ownRoad === true && c.deletedAt === undefined && c.isSample !== true && c.progressStatusOverride !== true && c.caseStatus !== "closed" && c.caseStatus !== "complete";
+}
+

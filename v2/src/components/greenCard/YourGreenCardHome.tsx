@@ -60,7 +60,7 @@ function trackClick(e: MouseEvent<HTMLElement>) {
   analytics.capture("green_card_link_followed", { section, to });
 }
 
-export function YourGreenCardHome() {
+export function YourGreenCardHome({ headingAs = "h2" }: { headingAs?: "h1" | "h2" } = {}) {
   // Today, Eastern, read once when the home mounts: the clock is never read while rendering.
   const [today] = useState(() => easternDay(Date.now()));
   const cases = useQuery(api.cases.list, {});
@@ -109,21 +109,29 @@ export function YourGreenCardHome() {
     today,
   });
   const onTour = onboarding ? () => void onboarding.restartTour() : undefined;
-  return <Tracked home={home} steps={data?.steps ?? null} onTour={onTour} />;
+  return <Tracked home={home} steps={data?.steps ?? null} onTour={onTour} headingAs={headingAs} />;
 }
 
 /** The home, with its view counted once a mount and its clicks named (`trackClick`). */
-function Tracked({ home, steps, onTour }: { home: GreenCardHomeData | null; steps: StepTimesDoc | null; onTour?: () => void }) {
+function Tracked({ home, steps, onTour, headingAs }: { home: GreenCardHomeData | null; steps: StepTimesDoc | null; onTour?: () => void; headingAs: "h1" | "h2" }) {
   const viewedRef = useRef(false);
   useEffect(() => {
     if (!home || viewedRef.current) return;
     viewedRef.current = true;
     analytics.capture("green_card_home_viewed", viewProps(home));
   }, [home]);
-  if (!home) return null;
+  // An empty road on the dashboard keeps its heading; the box to add a case number follows it.
+  if (!home) {
+    return headingAs === "h1" ? (
+      <header>
+        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</h1>{" "}
+        <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p>
+      </header>
+    ) : null;
+  }
   return (
-    <section aria-label="Your green card" className="border-b-2 border-border pb-10" onClickCapture={trackClick}>
-      <YourGreenCard data={home} steps={steps} headingAs="h2" onTour={onTour} />
+    <section aria-label="Your green card" onClickCapture={trackClick}>
+      <YourGreenCard data={home} steps={steps} headingAs={headingAs} onTour={onTour} />
     </section>
   );
 }

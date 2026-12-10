@@ -22,14 +22,12 @@ describe("the tour for each side", () => {
       "Your numbers",
       "Add a case number to your road",
       "Your alerts",
-      "People like you",
     ]);
     expect(phases[0]!.steps.map((s) => s.element)).toEqual([
       "[data-tour='gc-road']",
       "[data-tour='gc-numbers']",
       "[data-tour='add-receipt']",
       "[data-tour='gc-alerts']",
-      "[data-tour='gc-peers']",
     ]);
   });
 

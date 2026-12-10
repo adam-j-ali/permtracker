@@ -61,7 +61,10 @@ export function YourGreenCard({
   const sample = data.sample === true;
   const next = nextLine(data.next[0]);
   const places = data.places ?? [];
-  const hasReceipt = data.numbers.some((n) => n.kind === "receipt");
+  // The same note under every next step ("Add your preference category ...") is said once, under the list.
+  const notes = data.next.map((s) => s.note).filter((n): n is string => !!n);
+  const sharedNote =
+    data.next.length > 1 && notes.length === data.next.length && new Set(notes).size === 1 ? notes[0]!.replace(/\bthis step\b/, "these steps") : null;
   return (
     <div className="space-y-12">
       <header>
@@ -85,14 +88,7 @@ export function YourGreenCard({
         ) : null}
       </header>{" "}
 
-      <Hero data={data} next={next} sample={sample} />{" "}
-
-      <section aria-labelledby="where-you-are" data-answer="" data-tour="gc-road">
-        <Sub id="where-you-are" className="font-heading text-2xl font-bold">
-          {sample ? "The sample case, step by step" : "Your road"}
-        </Sub>{" "}
-        <RoadStepper road={data.road} sample={sample} next={data.next} />
-      </section>{" "}
+      <Hero data={data} next={next} sample={sample} withRoad />{" "}
 
       {places.length > 0 ? (
         <section aria-labelledby="your-place">
@@ -127,16 +123,11 @@ export function YourGreenCard({
               </KeepWhole>
             </p>
           )}{" "}
-          <div className="mt-4 flex flex-wrap gap-x-6">
+          <p className="mt-4">
             <Link href="/dashboard#add-receipt" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
-              <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a USCIS receipt
-            </Link>{" "}
-            {data.numbers.length === 0 ? (
-              <Link href="/dashboard#add-receipt" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
-                <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add your PERM case
-              </Link>
-            ) : null}
-          </div>
+              <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a case number
+            </Link>
+          </p>
         </section>{" "}
           <section aria-labelledby="your-alerts" data-tour="gc-alerts">
             <Sub id="your-alerts" className="font-heading text-xl font-bold">
@@ -182,7 +173,7 @@ export function YourGreenCard({
           ) : null}{" "}
 
           {data.next.length > 0 ? (
-            <section aria-labelledby="whats-next">
+            <section aria-labelledby="whats-next" data-shared-note={sharedNote ?? undefined}>
               <Sub id="whats-next" className="font-heading text-xl font-bold">
                 What&apos;s next
               </Sub>{" "}
@@ -209,7 +200,7 @@ export function YourGreenCard({
                         )}
                       </span>{" "}
                       {s.window ? <span className="mt-0.5 block font-heading text-lg font-bold leading-snug">{`Likely ${s.window}`}</span> : null}{" "}
-                      {s.note ? (
+                      {s.note && !sharedNote ? (
                         <span className="mt-0.5 block text-sm text-muted-foreground">
                           <KeepWhole>{s.note}</KeepWhole>
                         </span>
@@ -217,36 +208,16 @@ export function YourGreenCard({
                     </span>
                   </li>
                 ))}
-              </ol>
+              </ol>{" "}
+              {sharedNote ? (
+                <p className="mt-4 text-sm text-muted-foreground">
+                  <KeepWhole>{sharedNote}</KeepWhole>
+                </p>
+              ) : null}
             </section>
           ) : null}{" "}
 
-          {!data.peers && !hasReceipt ? (
-            <section aria-labelledby="people-like-you" data-tour="gc-peers" className="bg-tint p-5">
-              <Sub id="people-like-you" className="font-heading text-xl font-bold">
-                People like you
-              </Sub>{" "}
-              <p className="mt-2 text-base leading-relaxed">
-                <KeepWhole>
-                  {"Add a USCIS receipt and this shows how many of the cases filed online the same month USCIS has " +
-                    "decided, and where yours stands among them."}
-                </KeepWhole>
-              </p>{" "}
-              <ul className="mt-2 text-sm">
-                <li>
-                  <Link href="/uscis-processing-times" className="link inline-flex min-h-11 items-center">
-                    USCIS processing times
-                  </Link>
-                </li>{" "}
-                <li>
-                  <Link href="/green-card-timelines" className="link inline-flex min-h-11 items-center">
-                    Reported green card timelines
-                  </Link>
-                </li>
-              </ul>
-            </section>
-          ) : null}{" "}
-
+          {/* People like you shows only with its figures: an empty card asking for a receipt was noise. */}
           {data.peers ? <Peers peers={data.peers} headingAs={Sub} /> : null}
         </div>
       </div>
@@ -259,7 +230,7 @@ export function YourGreenCard({
  * that place them beside it. A lime edge marks it as theirs.
  */
 /** The home's top card: the step, when it's likely done, what comes next and the figures that place the person. */
-export function Hero({ data, next, sample }: { data: GreenCardHomeData; next: string | null; sample: boolean }) {
+export function Hero({ data, next, sample, withRoad = false }: { data: GreenCardHomeData; next: string | null; sample: boolean; withRoad?: boolean }) {
   const at = data.road.findIndex((s) => s.state === "now");
   const perm = (data.places ?? []).find((p) => p.key === "perm" || p.key === "pwd");
   const decided = data.peers ? /^(\d{1,3})%/.exec(data.peers.line)?.[1] ?? null : null;
@@ -274,9 +245,23 @@ export function Hero({ data, next, sample }: { data: GreenCardHomeData; next: st
     decided ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
   ].filter((f): f is { figure: string; words: string; moved?: (typeof moves)[string] } => f !== null);
   return (
-    <section aria-label={sample ? "Where the sample case is" : "Where you are"} className="object object-mine @container p-5 sm:p-7">
+    <section
+      aria-label={sample ? "Where the sample case is" : "Where you are"}
+      className="object object-mine @container p-5 sm:p-7"
+      {...(withRoad ? { "data-answer": "", "data-tour": "gc-road" } : {})}
+    >
       {at >= 0 ? (
-        <p className="text-sm font-semibold text-muted-foreground">{`Step ${at + 1} of ${data.road.length}`}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm font-semibold text-muted-foreground">{`Step ${at + 1} of ${data.road.length}`}</p>{" "}
+          <span aria-hidden="true" className="flex h-2 w-40 max-w-full gap-0.5">
+            {data.road.map((r, i) => (
+              <span
+                key={r.id}
+                className={cn("h-full flex-1", i < at ? "bg-[var(--chart-green)]" : i === at ? "bg-primary" : "bg-foreground/15")}
+              />
+            ))}
+          </span>
+        </div>
       ) : null}{" "}
       <p className="mt-1 text-lg font-semibold leading-snug">
         <KeepWhole>{openingLine(data.now, { sample })}</KeepWhole>
@@ -316,6 +301,35 @@ export function Hero({ data, next, sample }: { data: GreenCardHomeData; next: st
             </div>
           ))}
         </dl>
+      ) : null}{" "}
+      {withRoad && perm && !perm.ahead && perm.lines[0] ? (
+        // DOL's line couldn't place the case: why is said here, never folded away.
+        <p className="mt-4 text-base text-muted-foreground">
+          <KeepWhole>{perm.lines[0]}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      {withRoad ? (
+        <div className="mt-8 border-t-2 border-border pt-6">
+          <RoadStepper road={data.road} sample={sample} next={data.next} />
+        </div>
+      ) : null}{" "}
+      {withRoad && perm && perm.lines.length > 0 ? (
+        <div className="mt-4">
+          <Fold name="how" summary="How we worked this out">
+            <div className="mt-1 max-w-3xl space-y-2 text-sm leading-relaxed text-muted-foreground">
+              {perm.lines.map((l) => (
+                <p key={l}>
+                  <KeepWhole>{l}</KeepWhole>
+                </p>
+              ))}{" "}
+              <p>
+                <Link href={perm.href} className="link inline-flex min-h-11 items-center font-semibold">
+                  {perm.href.startsWith("/cases/") ? "Your case's estimate, in full" : "How the estimate works"}
+                </Link>
+              </p>
+            </div>
+          </Fold>
+        </div>
       ) : null}
     </section>
   );
@@ -374,7 +388,7 @@ function RoadStepper({ road, sample, next }: { road: RoadViewStep[]; sample: boo
                   aria-hidden="true"
                   className={cn(
                     "relative z-[1] flex size-11 shrink-0 items-center justify-center border-2 border-foreground transition-shadow",
-                    s.state === "done" && "bg-foreground text-background",
+                    s.state === "done" && "bg-[var(--chart-green)] text-[#141414]",
                     s.state === "now" && "bg-primary text-primary-foreground shadow-hard-sm",
                     s.state === "stopped" && "bg-data-bad text-black",
                     s.state === "ahead" && "bg-card",
@@ -451,7 +465,7 @@ function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimes
       <p className="mt-3 flex flex-wrap items-center gap-2 text-lg font-semibold leading-snug">
         {n.grp ? <ReceiptStatusBadge grp={n.grp} /> : null}{" "}
         <span>
-          {n.status ?? "Not read yet"}
+          {n.status ? sentenceCase(n.status) : n.kind === "case" ? "Checking with DOL" : "Checking with USCIS"}
           {since ? <span className="text-base font-normal text-muted-foreground">{`, since ${since}`}</span> : null}
         </span>
       </p>{" "}
@@ -612,4 +626,9 @@ function Fold({ summary, name, children }: { summary: string; name: string; chil
       {children}
     </details>
   );
+}
+
+/** DOL prints its statuses in capitals ("ANALYST REVIEW"): read as a sentence. USCIS's own words keep their case. */
+function sentenceCase(status: string): string {
+  return status === status.toUpperCase() ? status.charAt(0) + status.slice(1).toLowerCase() : status;
 }

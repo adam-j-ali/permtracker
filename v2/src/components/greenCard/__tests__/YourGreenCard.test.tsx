@@ -108,7 +108,8 @@ describe("Your green card, dated", () => {
     expect(whole("USCIS's medians and its 80% figure", next)).toBeInTheDocument();
     cleanup();
     render(<RegularI140 />);
-    expect(whole("Add your country of birth to the case to date this step.", screen.getByRole("region", { name: "What's next" }))).toBeInTheDocument();
+    // The same note under every step ahead is said once, under the list.
+    expect(whole("Add your country of birth to the case to date these steps.", screen.getByRole("region", { name: "What's next" }))).toBeInTheDocument();
   });
 
   it("sets each number's own days against the usual for its form, the usual dated", () => {
@@ -148,21 +149,19 @@ describe("Your green card, for a new account holding only the sample case", () =
     expect(screen.getByText("Sample").className).not.toMatch(/\bbg-primary\b/);
   });
 
-  it("offers the two ways to make it theirs: a USCIS receipt, or their PERM case", () => {
+  it("offers one way to make it theirs: a case number, any kind, in the box under the home", () => {
     render(<SampleOnly />);
     const numbers = screen.getByRole("region", { name: "Your numbers" });
     expect(within(numbers).queryAllByRole("listitem")).toHaveLength(0);
-    expect(within(numbers).getByRole("link", { name: "Add a USCIS receipt" })).toHaveAttribute("href", "/dashboard#add-receipt");
-    expect(within(numbers).getByRole("link", { name: "Add your PERM case" })).toHaveAttribute("href", "/dashboard#add-receipt");
+    expect(within(numbers).getByRole("link", { name: "Add a case number" })).toHaveAttribute("href", "/dashboard#add-receipt");
   });
 
   it("shows where alerts and people like them will be, and how to get there", () => {
     render(<SampleOnly />);
     const alerts = screen.getByRole("region", { name: "Your alerts" });
     expect(within(alerts).getByRole("link", { name: "Your alert settings" })).toHaveAttribute("href", "/settings#notifications");
-    const peers = screen.getByRole("region", { name: "People like you" });
-    expect(within(peers).getByRole("link", { name: "USCIS processing times" })).toHaveAttribute("href", "/uscis-processing-times");
-    expect(within(peers).getByRole("link", { name: "Reported green card timelines" })).toHaveAttribute("href", "/green-card-timelines");
+    // People like you shows only with its figures: no empty card asking for a receipt.
+    expect(screen.queryByRole("region", { name: "People like you" })).not.toBeInTheDocument();
   });
 
   it("offers its own short tour on a sample home, and only there", () => {
@@ -180,7 +179,8 @@ describe("Your green card, for a new account holding only the sample case", () =
     const onHome = tourPhasesFor("waiting")
       .flatMap((p) => p.steps.map((s) => s.element))
       .filter((sel) => sel !== "[data-tour='add-receipt']");
-    expect(onHome.length).toBeGreaterThanOrEqual(4);
+    // (People like you, shown only with its figures, isn't a stop on the tour.)
+    expect(onHome.length).toBeGreaterThanOrEqual(3);
     for (const sel of onHome) expect(container.querySelector(sel), sel).not.toBeNull();
   });
 });

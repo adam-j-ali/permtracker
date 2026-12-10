@@ -19,6 +19,7 @@ import { tidyCaseNumber } from "@/lib/tidyCaseNumber";
 export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promise<string | null> {
   const convex = useConvex();
   const update = useMutation(api.cases.update);
+  const noteStatus = useMutation(api.myRoad.noteDolStatus);
   return async (caseId, typed) => {
     const number = tidyCaseNumber(typed).toUpperCase();
     if (!carriesToMyCases(number)) return null;
@@ -37,6 +38,10 @@ export function useFillFromDol(): (caseId: Id<"cases">, typed: string) => Promis
       if (k === "caseNumber" || k === "pwdCaseNumber" || k === "eta9089CaseNumber") continue;
       const held = c[k];
       if (held === undefined || held === null || held === "") fill[k] = v;
+    }
+    // DOL's status as its record prints it, on the road at once; the sweep's reading replaces it.
+    if (got.fromDol && got.record.outcome && number.startsWith("G-")) {
+      await noteStatus({ caseNumber: number, status: got.record.outcome }).catch(() => false);
     }
     if (Object.keys(fill).length === 0) return null;
     try {

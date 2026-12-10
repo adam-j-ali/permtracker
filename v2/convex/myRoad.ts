@@ -163,3 +163,24 @@ export const add = mutation({
     return { ok: true, message: `Added your ${label} to your road.${alert}`, caseId: road._id };
   },
 });
+
+/**
+ * DOL's status for the PERM case on the person's own road, as DOL's public record printed it when the number was added
+ * (src/lib/myCase/fillFromDol.ts), so the home shows it at once instead of "not read yet". Only while nothing is stored:
+ * the sweep's own reading replaces it, and a number the road doesn't hold changes nothing.
+ */
+export const noteDolStatus = mutation({
+  args: { caseNumber: v.string(), status: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx);
+    const status = args.status.trim().toUpperCase();
+    if (!/^[A-Z][A-Z ,'-]{1,59}$/.test(status)) return false;
+    const road = await ownRoad(ctx, userId);
+    if (!road || road.caseNumber !== args.caseNumber.trim().toUpperCase() || road.liveStatus) return false;
+    // No day with it: the record says where the case is, not since when, and the day we read it is never that day.
+    await ctx.db.patch(road._id, { liveStatus: status });
+    return true;
+  },
+});
+

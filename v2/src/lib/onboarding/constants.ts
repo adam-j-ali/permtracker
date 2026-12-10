@@ -201,12 +201,6 @@ export const WAITING_TOUR_PHASES: TourPhaseConfig[] = [
         description:
           "Everything you follow, and how it reaches you. Each receipt you add can email you when USCIS changes it, and Settings holds the rest.",
       },
-      {
-        element: "[data-tour='gc-peers']",
-        title: "People like you",
-        description:
-          "How many of the cases filed the same month as yours USCIS has decided, and where yours stands among them, from our daily check of its case status page.",
-      },
     ],
   },
 ];
