@@ -12,6 +12,8 @@ vi.mock("convex/react", () => ({
     if (name === "caseReceipts:watch") return calls.watchReceipt;
     if (name === "caseAlerts:watchMyCase") return calls.watchPerm;
     if (name === "myRoad:setBasis") return async () => ({ ok: true, message: "Saved." });
+    // DOL's status noted on the road when its PERM number is saved (src/lib/myCase/fillFromDol.ts).
+    if (name === "myRoad:noteDolStatus") return async () => false;
     throw new Error(`unexpected mutation ${name}`);
   },
 }));
