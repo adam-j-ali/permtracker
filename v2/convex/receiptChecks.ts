@@ -3,6 +3,7 @@
  * posts its answer (`apply`, scheduled by uscisAlerts.recordResults), and the person's way to keep what they typed
  * (`keepMine`), which puts back a moved receipt or a corrected date and stops the check from changing it again.
  */
+import { restage } from "./lib/caseRestage";
 import { ConvexError, v } from "convex/values";
 import { internalMutation, mutation } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
@@ -71,6 +72,7 @@ export const keepMine = mutation({
       }
     }
     await ctx.db.patch(c._id, { ...patch, receiptChecks: checks, updatedAt: Date.now() } as Partial<Doc<"cases">>);
+    await restage(ctx, c._id);
     return { ok: true, message: args.what === "date" ? "Kept your date." : "Kept your receipt where you put it." };
   },
 });

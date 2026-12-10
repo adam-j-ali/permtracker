@@ -4,6 +4,7 @@
  * PERM case's DOL watch, a receipt's USCIS alert. Dates are never asked for here: DOL, our receipt checks and the
  * person's own USCIS account fill them.
  */
+import { restage } from "./lib/caseRestage";
 import { applyToCase, storedFactFor } from "./lib/receiptReconcileStore";
 import { longDay, type ReceiptChecks } from "./lib/receiptReconcile";
 import { ConvexError, v } from "convex/values";
@@ -152,18 +153,31 @@ export const add = mutation({
       return { ok: true, message: `Added your ${what} to your H-1B.${told}`, caseId: visa._id };
     }
 
-    // An I-130 receipt is a family-based case's petition: an empty road takes the family road with it, or the person
-    // would be left on the job road's steps, which an I-130 can't change once it's there (setBasis).
-    const familyFirst = placed.kind === "receipt" && placed.form === "I-130";
-    const found = await ensureRoad(ctx, userId, "myRoad.add", familyFirst ? "family" : undefined);
+    // The road the number belongs to (numberKindOf): an empty or undecided road takes its kind; a road under way of
+    // another kind never takes it, and it becomes a green card case of its own (an I-140 beside a family I-130).
+    const want = numberKindOf(placed);
+    const found = await ensureRoad(ctx, userId, "myRoad.add", want === "family" ? "family" : undefined);
     const empty = !UNDER_WAY.some((f) => typeof found[f] === "string" && (found[f] as string).length > 0);
-    const road =
-      familyFirst && caseBasisOf(found) !== "family" && empty
-        ? await (async () => {
-            await ctx.db.patch(found._id, { caseBasis: "family", caseStatus: firstStageOf({ caseBasis: "family" }), updatedAt: Date.now() });
-            return (await ctx.db.get(found._id)) ?? found;
-          })()
-        : found;
+    const has = roadKindOf(found);
+    let road = found;
+    let separate: CaseBasis | null = null;
+    if (want && has !== want) {
+      if (empty || has === null) {
+        // Nothing on the road says otherwise: it's this number's kind now (an empty job road stays undecided until
+        // its category or DOL's side says PERM, caseRoadShown).
+        if (want !== "employment" || found.caseBasis !== undefined) {
+          await ctx.db.patch(found._id, { caseBasis: want, ...(want === "employment" ? {} : { ebCategory: undefined }), updatedAt: Date.now() });
+          road = (await ctx.db.get(found._id)) ?? found;
+        }
+      } else {
+        separate = has;
+        const fields = { caseBasis: want };
+        const id = await insertCaseByCreateRules(ctx, userId, fields, planCaseCreate(fields), "myRoad.add", {});
+        const made = await ctx.db.get(id);
+        if (!made) throw new ConvexError("That case couldn't be made just now. Try again in a minute.");
+        road = made;
+      }
+    }
 
     const held = road[placed.field];
     const label = placed.kind === "receipt" ? `${FORM_WORDS[placed.form].split(",")[0]} receipt` : placed.kind === "perm" ? "PERM case" : "wage request";
@@ -176,6 +190,11 @@ export const add = mutation({
       };
     }
     await ctx.db.patch(road._id, { [placed.field]: placed.value, updatedAt: Date.now() });
+    // A later step's number puts the person on that step, whatever is empty before it.
+    await restage(ctx, road._id);
+    const where = separate
+      ? `Your road is ${separate === "family" ? "a family case" : separate === "asylum" ? "an asylum case" : "a job-based case"}, so this ${label} is a green card case of its own, in Your cases.`
+      : null;
 
     // Its step's alert, the way watching it anywhere else starts one.
     let alert = "";
@@ -198,14 +217,33 @@ export const add = mutation({
         const after = await ctx.db.get(road._id);
         const check = (after?.receiptChecks as ReceiptChecks | undefined) ?? {};
         const here = Object.values(check).find((c) => c?.receipt === placed.value);
+        if (where) return { ok: true, message: `${where}${alert}`, caseId: road._id };
         if (here?.movedFrom) return { ok: true, message: `USCIS's records show this receipt is for Form ${here.form}, so it's on your ${here.form} step.${alert}`, caseId: road._id };
         if (here?.wrongForm) return { ok: true, message: `Added, but USCIS's records show this receipt is for Form ${here.wrongForm}. Check the number against your notice.${alert}`, caseId: road._id };
         if (here?.receivedOn) return { ok: true, message: `Added your ${label}: USCIS received it ${longDay(here.receivedOn)}, and its dates are filled in.${alert}`, caseId: road._id };
       }
     }
-    return { ok: true, message: `Added your ${label} to your road.${alert}`, caseId: road._id };
+    return { ok: true, message: `${where ?? `Added your ${label} to your road.`}${alert}`, caseId: road._id };
   },
 });
+
+/** The green card road a number belongs to; null for a step every road has (the I-485 and its companions). */
+function numberKindOf(placed: ReturnType<typeof classifyRoadNumber>): CaseBasis | null {
+  if (placed.kind === "perm" || placed.kind === "pwd") return "employment";
+  if (placed.kind !== "receipt") return null;
+  if (placed.form === "I-130") return "family";
+  if (placed.form === "I-140") return "employment";
+  return null;
+}
+
+/** What kind of road a case is: its picked kind, else job-based once it holds a job road's number or date, else undecided. */
+function roadKindOf(c: Doc<"cases">): CaseBasis | null {
+  if (c.caseBasis) return c.caseBasis;
+  const held = (f: string) => typeof (c as Record<string, unknown>)[f] === "string" && ((c as Record<string, unknown>)[f] as string).length > 0;
+  const job = ["caseNumber", "pwdCaseNumber", "i140ReceiptNumber", "pwdFilingDate", "pwdDeterminationDate", "eta9089FilingDate", "eta9089CertificationDate", "i140FilingDate", "i140ApprovalDate"];
+  if (c.ebCategory || job.some(held)) return "employment";
+  return held("i130ReceiptNumber") || held("i130FilingDate") ? "family" : null;
+}
 
 /**
  * DOL's status for the PERM case on the person's own road, as DOL's public record printed it when the number was added

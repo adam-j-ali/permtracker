@@ -1,6 +1,8 @@
 
 "use client";
 
+import { roadCaseOf } from "@/lib/myCase/roadCase";
+import { BackToMine } from "@/components/layout/BackToMine";
 import { caseTypeOf } from "@convex/lib/perm/workVisa";
 import { hasGreenCardDates } from "@convex/lib/perm/greenCard";
 import { useMemo, useState, useEffect } from "react";
@@ -170,16 +172,22 @@ export function CalendarPageClient() {
   const [everyDeadline, setEveryDeadline] = useState(false);
   if (onboarding && side === null) return <CalendarSkeleton />;
   if (side === "waiting" && !everyDeadline) return <WaitingCalendar onShowAll={() => setEveryDeadline(true)} />;
+  if (side === "waiting") {
+    return (
+      <>
+        <BackToMine label="Back to your calendar" onBack={() => setEveryDeadline(false)} />
+        <CaseManagerCalendar />
+      </>
+    );
+  }
   return <CaseManagerCalendar />;
 }
 
-/** The person's own road's dates (their oldest case that's theirs), or every deadline when there's no such case. */
+/** The person's own road's dates (roadCaseOf: the marked road, never the H-1B), or every deadline when there's none. */
 function WaitingCalendar({ onShowAll }: { onShowAll: () => void }) {
   const cases = useQuery(api.cases.list, {});
   if (cases === undefined) return <CalendarSkeleton />;
-  const own = [...cases]
-    .filter((c) => c.isSample !== true && !("householdRole" in c && c.householdRole) && !("duplicateOf" in c && c.duplicateOf))
-    .sort((a, b) => a._creationTime - b._creationTime)[0];
+  const own = roadCaseOf(cases as unknown as (Record<string, unknown> & { _creationTime: number })[]);
   if (!own) return <CaseManagerCalendar />;
   return <MyCalendar caseData={own as unknown as Record<string, unknown>} today={readerToday()} onShowAll={onShowAll} />;
 }

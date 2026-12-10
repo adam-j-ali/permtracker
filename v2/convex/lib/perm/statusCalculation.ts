@@ -19,7 +19,7 @@ import { isRecruitmentComplete } from './recruitment/isRecruitmentComplete';
 import { FILING_WINDOW_WAIT_DAYS } from './constants';
 import { getLastRecruitmentDate } from './dates/filingWindow';
 import { denialReviewStep } from './calculators/denialReview';
-import { caseRoadOf, caseRoadShown, greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
+import { caseRoadShown, greenCardPathOf, hasGreenCardDates, isFamilyBased, type GreenCardFields } from './greenCard';
 import { DEFAULT_USER_TIMEZONE, getTodayInTimezone } from './deadlines/timezones';
 import { daysBetweenOrNull } from '../time';
 import { format, parseISO, addDays } from 'date-fns';

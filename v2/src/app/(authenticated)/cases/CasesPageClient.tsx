@@ -1,5 +1,6 @@
 "use client";
 
+import { BackToMine } from "@/components/layout/BackToMine";
 import { useQuery, useMutation, useConvex } from "convex/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState, useEffect, useTransition } from "react";
@@ -107,6 +108,14 @@ export function CasesPageClient() {
   const [everyCase, setEveryCase] = useState(false);
   if (onboarding && side === null) return null;
   if (side === "waiting" && !everyCase) return <WaitingCases onShowAll={() => setEveryCase(true)} />;
+  if (side === "waiting") {
+    return (
+      <>
+        <BackToMine label="Back to your cases" onBack={() => setEveryCase(false)} />
+        <CaseManagerCases />
+      </>
+    );
+  }
   return <CaseManagerCases />;
 }
 

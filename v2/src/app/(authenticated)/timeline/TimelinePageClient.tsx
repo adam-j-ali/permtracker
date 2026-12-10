@@ -1,6 +1,8 @@
 
 "use client";
 
+import { roadCaseOf, visaCaseOf } from "@/lib/myCase/roadCase";
+import { BackToMine } from "@/components/layout/BackToMine";
 import { sixYearEnd } from "@convex/lib/perm/calculators/h1b";
 import { visaTimeline } from "@/lib/myCase/timeline";
 import { useQuery, useMutation } from "convex/react";
@@ -70,6 +72,14 @@ export function TimelinePageClient() {
   const [everyCase, setEveryCase] = useState(false);
   if (onboarding && side === null) return <TimelineSkeleton />;
   if (side === "waiting" && !everyCase) return <WaitingTimeline onShowAll={() => setEveryCase(true)} />;
+  if (side === "waiting") {
+    return (
+      <>
+        <BackToMine label="Back to your timeline" onBack={() => setEveryCase(false)} />
+        <CaseManagerTimeline />
+      </>
+    );
+  }
   return <CaseManagerTimeline />;
 }
 
@@ -79,11 +89,8 @@ function WaitingTimeline({ onShowAll }: { onShowAll: () => void }) {
   if (cases === undefined) return <TimelineSkeleton />;
   const rows = cases as unknown as (Record<string, unknown> & { _creationTime: number })[];
   // The road by its mark (never the H-1B, never a family member's or a duplicate); the person's own H-1B beside it.
-  const candidates = rows
-    .filter((c) => c.isSample !== true && !c.householdRole && !c.duplicateOf && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card")
-    .sort((a, b) => a._creationTime - b._creationTime);
-  const own = candidates.find((c) => c.ownRoad === true) ?? candidates[0] ?? null;
-  const visa = rows.find((c) => c.ownVisa === true && c.isSample !== true) ?? null;
+  const own = roadCaseOf(rows);
+  const visa = visaCaseOf(rows);
   if (!own && !visa) return <CaseManagerTimeline />;
   const today = readerToday();
   let sixYears: string | null = null;

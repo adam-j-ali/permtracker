@@ -13,12 +13,12 @@
  *   npx convex run progressRecompute:recomputeAll '{"dryRun":true}' --prod
  *   npx convex run progressRecompute:recomputeAll '{}' --prod
  */
+import { ruleFor } from "./lib/caseRestage";
 import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { internalAction, internalMutation } from "./_generated/server";
-import { calculateAutoStatus } from "./lib/perm/statusCalculation";
 
 /** Cases per page: each page is one transaction. */
 const PAGE = 200;
@@ -33,11 +33,8 @@ function inScope(c: Doc<"cases">): boolean {
   );
 }
 
-/** What the status rule says for a stored case, from its own fields (the same rule a save applies). */
-export function ruleFor(c: Doc<"cases">): { caseStatus: Doc<"cases">["caseStatus"]; progressStatus: Doc<"cases">["progressStatus"] } {
-  const auto = calculateAutoStatus({ ...c, isProfessionalOccupation: c.isProfessionalOccupation ?? false });
-  return { caseStatus: auto.caseStatus, progressStatus: auto.progressStatus };
-}
+/** What the status rule says for a stored case, from its own fields (lib/caseRestage.ts, the rule a save applies). */
+export { ruleFor };
 
 const pageResult = v.object({ read: v.number(), changed: v.number(), cursor: v.string(), done: v.boolean() });
 

@@ -3,6 +3,7 @@
  * checker posts its answer for a watched receipt (uscisAlerts.recordResults), and the moment a receipt the checker
  * already read is saved on a case. Each change is told in the app, never by email.
  */
+import { restage } from "./caseRestage";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { noticeOwnChange } from "./caseActivityNotice";
@@ -48,6 +49,8 @@ export async function applyToCase(ctx: MutationCtx, c: Doc<"cases">, fact: Recei
   const r = reconcileCase(c as unknown as Record<string, unknown> & { receiptChecks?: ReceiptChecks }, fact, { correct: c.ownRoad === true });
   if (Object.keys(r.patch).length === 0) return false;
   await ctx.db.patch(c._id, { ...r.patch, updatedAt: Date.now() } as Partial<Doc<"cases">>);
+  // A receipt moved to its step, or a step dated, can change where the person is.
+  await restage(ctx, c._id);
   for (const n of r.notices) {
     await noticeOwnChange(ctx, { userId: c.userId, caseId: c._id, type: "status_change", title: n.title, message: n.message, priority: "normal" });
   }
