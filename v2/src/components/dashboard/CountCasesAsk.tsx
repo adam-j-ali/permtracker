@@ -7,7 +7,6 @@ import { UsersThreeIcon } from "@phosphor-icons/react";
 
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
-import { KeepWhole } from "@/components/ui/keep-whole";
 import { analytics } from "@/lib/analytics";
 import { handleOperationError } from "@/lib/errors";
 import { toast } from "@/lib/toast";
@@ -38,39 +37,30 @@ export function CountCasesAsk() {
     }
   };
 
+  // One quiet line, never a banner: the switch also sits in Settings.
   return (
     <section
       aria-labelledby="count-cases-ask-heading"
-      className="flex flex-col gap-4 border-2 border-border bg-tint p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t-2 border-border pt-4 text-sm"
     >
-      <div className="flex items-start gap-3">
-        <UsersThreeIcon className="mt-0.5 size-6 shrink-0 text-primary-text" aria-hidden="true" weight="bold" />{" "}
-        <div>
-          <h2 id="count-cases-ask-heading" className="font-heading text-lg font-bold leading-tight">
-            Count your cases in the public wait times?
-          </h2>{" "}
-          <p className="mt-1 text-sm text-muted-foreground">
-            <KeepWhole>
-              {"Your cases' dates make the waits on our public pages more accurate for everyone at the same step. " +
-                "We only publish counts and times across many cases, never your case, name, employer or case number. " +
-                "A family-based case can hold a relative's dates, and a client's case is the client's, so count those " +
-                "only with their agreement. " +
-                "You can change this any time in Settings."}
-            </KeepWhole>{" "}
-            <Link href="/privacy#counted-cases" className="link">
-              How it&apos;s handled
-            </Link>
-          </p>
-        </div>
-      </div>{" "}
-      <div className="flex shrink-0 flex-wrap items-center gap-3">
-        <Button type="button" onClick={() => answer(true)} disabled={busy !== null} aria-busy={busy === "yes"}>
-          Yes, count my cases
+      <UsersThreeIcon className="size-5 shrink-0 text-primary-text" aria-hidden="true" weight="bold" />{" "}
+      <h2 id="count-cases-ask-heading" className="font-semibold">
+        Count your cases in the public wait times?
+      </h2>{" "}
+      <span className="text-muted-foreground">
+        Counts across many cases only, never yours on its own; a relative's or a client's case only with their okay.{" "}
+        <Link href="/privacy#counted-cases" className="link">
+          How
+        </Link>
+      </span>{" "}
+      <span className="flex items-center gap-2">
+        <Button type="button" size="sm" onClick={() => answer(true)} disabled={busy !== null} aria-busy={busy === "yes"}>
+          Count them
         </Button>{" "}
-        <Button type="button" variant="ghost" onClick={() => answer(false)} disabled={busy !== null} aria-busy={busy === "no"}>
+        <Button type="button" size="sm" variant="ghost" onClick={() => answer(false)} disabled={busy !== null} aria-busy={busy === "no"}>
           Not now
         </Button>
-      </div>
+      </span>
     </section>
   );
 }
