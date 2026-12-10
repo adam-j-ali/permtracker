@@ -70,7 +70,7 @@ One line each. The reasons, and the incident behind each, are in the notes file 
 
 **Shipping**
 - `pnpm check` before every push. After the push, read the Oracle run's Build step (`gh run list --workflow oracle-deploy.yml`): only a build prerenders pages, and a held push still builds ([ops](docs/notes/ops.md)).
-- Before the first gate of a change to anything shared: `vitest run --bail=0`, one page using it loaded on the dev server (a server-only import passes every check), and the deploy's glued and first-screen checks on the changed pages (`audit_glued_text.glued_pairs`, `node scripts/audit_first_screen.mjs <base> <paths>`) ([testing](docs/notes/testing.md)).
+- Before the first gate of a change to anything shared: `vitest run --bail=0`, one page using it loaded on the dev server (a server-only import passes every check), and the deploy's page checks on the changed pages: glued (`audit_glued_text.glued_pairs`), first screen (`node scripts/audit_first_screen.mjs <base> <paths>`), axe light and dark (`node scripts/audit_axe.mjs <base> <paths>`) and headings (`audit_headings.py --base <base> --also <paths>`) ([testing](docs/notes/testing.md)).
 - In the day, cancel the push's held Oracle run once a `when=now` run is queued for the same commit ([ops](docs/notes/ops.md)).
 - Deploy Convex before the site whenever a page starts reading a new Convex function; when Convex needs the new site first, deploy it after the night run.
 - Run the suite under nvm's Node 24.22.1, the Mac's default (`PATH="$HOME/.nvm/versions/node/v24.22.1/bin:$PATH"` in a script): jsdom 30 needs it, and the server and CI run Node 24 too (the server 24.22.3).
