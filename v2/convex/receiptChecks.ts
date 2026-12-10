@@ -8,7 +8,7 @@ import { internalMutation, mutation } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { getCurrentUserId } from "./lib/auth";
 import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "./lib/caseReceipts";
-import type { ReceiptChecks } from "./lib/receiptReconcile";
+import { RECEIPT_DATE_FIELDS, type ReceiptChecks } from "./lib/receiptReconcile";
 import { applyReceiptFact, storedFact } from "./lib/receiptReconcileStore";
 
 export const apply = internalMutation({
@@ -41,8 +41,10 @@ export const keepMine = mutation({
     if (!check) return { ok: false, message: "There's nothing to keep on that receipt." };
     const patch: Record<string, unknown> = {};
 
+    // Only this receipt's own date boxes and the road's own receipt steps are ever written back.
+    const ownDates = new Set(Object.values(RECEIPT_DATE_FIELDS[args.field]));
     if (args.what === "date") {
-      if (check.changed) {
+      if (check.changed && ownDates.has(check.changed.field)) {
         patch[check.changed.field] = check.changed.from;
         checks[args.field] = { ...check, keepDate: check.changed.from, changed: undefined };
       } else if (check.differs) {
@@ -51,7 +53,7 @@ export const keepMine = mutation({
         return { ok: false, message: "That date already matches what you typed." };
       }
     } else {
-      const back = check.movedFrom ? CASE_RECEIPT_FIELDS.find((f) => f.form === check.movedFrom) : undefined;
+      const back = check.movedFrom ? CASE_RECEIPT_FIELDS.find((f) => f.form === check.movedFrom && f.field !== args.field) : undefined;
       if (back) {
         const there = c[back.field as CaseReceiptField];
         if (typeof there === "string" && there.trim() !== "" && there !== check.receipt) {

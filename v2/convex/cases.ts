@@ -39,6 +39,9 @@ import {
 import { formatCaseStatus, formatProgressStatus } from "./lib/notificationHelpers";
 import { changedCaseFields, DELETED_KEPT_LINE, namedCases, noticeOwnChange } from "./lib/caseActivityNotice";
 import { stopAlertsLeavingCase } from "./lib/caseAlertsLeaving";
+import { checkNewReceipts } from "./lib/receiptReconcileStore";
+import { receiptsOfCase } from "./lib/caseReceipts";
+import { accountEmail, startReceiptAlert } from "./caseReceipts";
 import { scheduleCalendarSync, scheduleCalendarSyncBulk } from "./lib/calendarSyncHelpers";
 import { loggers } from "./lib/logging";
 import { recordError } from "./lib/errorRecording";
@@ -310,6 +313,7 @@ const caseInput = caseTable.omit(
   "updatedAt",
   "deletedAt",
   "ownRoad",
+  "receiptChecks",
 );
 
 /** The calendar event slots callers may set; calendar sync writes every slot. */
@@ -1191,7 +1195,18 @@ export const update = mutation({
     }
 
     // A receipt or DOL number the edit took off the case (a typo fixed, a box cleared) stops the alert the case started.
-    await stopAlertsLeavingCase(ctx, caseDoc!.userId, caseDoc!, await ctx.db.get(args.id));
+    const saved = await ctx.db.get(args.id);
+    await stopAlertsLeavingCase(ctx, caseDoc!.userId, caseDoc!, saved);
+    if (saved) {
+      // On the person's own road, a new receipt starts its alert as the road's number box does, so the checker reads it;
+      // then it's held against what the checker already read (convex/lib/receiptReconcile.ts).
+      const fresh = receiptsOfCase(saved).filter((r) => !receiptsOfCase(caseDoc!).some((b) => b.receipt === r.receipt));
+      if (saved.ownRoad === true && fresh.length > 0) {
+        const email = await accountEmail(ctx, saved.userId);
+        if (email) for (const r of fresh) await startReceiptAlert(ctx, saved.userId, email, r.receipt, "road");
+      }
+      await checkNewReceipts(ctx, caseDoc!, saved);
+    }
 
     // Audit log: record the case update
     try {

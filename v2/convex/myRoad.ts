@@ -4,6 +4,8 @@
  * PERM case's DOL watch, a receipt's USCIS alert. Dates are never asked for here: DOL, our receipt checks and the
  * person's own USCIS account fill them.
  */
+import { applyToCase, storedFact } from "./lib/receiptReconcileStore";
+import { longDay, type ReceiptChecks } from "./lib/receiptReconcile";
 import { ConvexError, v } from "convex/values";
 
 import { mutation, type MutationCtx } from "./_generated/server";
@@ -137,6 +139,20 @@ export const add = mutation({
       if (email) {
         const r = await startReceiptAlert(ctx, userId, email, placed.value, "road");
         alert = r.state === "on" ? " We'll email you when USCIS moves it." : r.state === "pending" ? " Confirm the email we just sent, and we'll email you when USCIS moves it." : "";
+      }
+    }
+    // Held against what the checker already read for it: moved to its form's step or dated, and said here.
+    const saved = await ctx.db.get(road._id);
+    if (saved && placed.kind === "receipt") {
+      const fact = await storedFact(ctx, placed.value);
+      if (fact) {
+        await applyToCase(ctx, saved, fact);
+        const after = await ctx.db.get(road._id);
+        const check = (after?.receiptChecks as ReceiptChecks | undefined) ?? {};
+        const here = Object.values(check).find((c) => c?.receipt === placed.value);
+        if (here?.movedFrom) return { ok: true, message: `USCIS's records show this receipt is for Form ${here.form}, so it's on your ${here.form} step.${alert}`, caseId: road._id };
+        if (here?.wrongForm) return { ok: true, message: `Added, but USCIS's records show this receipt is for Form ${here.wrongForm}. Check the number against your notice.${alert}`, caseId: road._id };
+        if (here?.receivedOn) return { ok: true, message: `Added your ${label}: USCIS received it ${longDay(here.receivedOn)}, and its dates are filled in.${alert}`, caseId: road._id };
       }
     }
     return { ok: true, message: `Added your ${label} to your road.${alert}`, caseId: road._id };
