@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { ENFORCEMENT_ACTIONS, SETTLEMENTS, actionsFor, barEnds, enforcementTotals, shortName } from "../actions";
 
 describe("the enforcement list", () => {
-  it("holds the 15 settlements DOJ's releases count, oldest first, plus Cloudera's lawsuit and DOL's suspension", () => {
+  it("holds the 15 settlements DOJ's releases count, oldest first, plus Cloudera's lawsuit and DOL's two written suspensions", () => {
     expect(SETTLEMENTS).toHaveLength(15);
     expect(ENFORCEMENT_ACTIONS.filter((a) => a.kind === "lawsuit")).toHaveLength(1);
-    expect(ENFORCEMENT_ACTIONS.filter((a) => a.kind === "suspension")).toHaveLength(1);
+    expect(ENFORCEMENT_ACTIONS.filter((a) => a.kind === "suspension").map((a) => a.company)).toEqual(["Cloudera Inc.", "The Kroger Co."]);
     const days = ENFORCEMENT_ACTIONS.map((a) => a.date);
     expect([...days].sort()).toEqual(days);
   });

@@ -56,10 +56,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Sortable: Story = {};
 
-export const WageLevelsUnderTheProposal: Story = {
+export const WageLevelsUnderTheFinalRule: Story = {
   render: () => (
     <WageProposalTable
-      stage={{ sentToReview: null, finalPublished: null }}
       levels={[
         { level: "I", hourly: 45.1, yearly: 93808 },
         { level: "II", hourly: 54.2, yearly: 112736 },

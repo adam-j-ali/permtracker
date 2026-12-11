@@ -1,7 +1,7 @@
 /**
  * What the Justice Department and the Labor Department have done to work-visa sponsors since June 2025: the
- * settlements of DOJ's "Protecting U.S. Workers" push, its lawsuit against Cloudera, and DOL's suspension of
- * Cloudera's PERM processing.
+ * settlements of DOJ's "Protecting U.S. Workers" push, its lawsuit against Cloudera, and DOL's written suspensions
+ * of PERM processing: Cloudera's (May 12 2026) and Kroger's (Dec 10 2026, release 26-1778-NAT).
  *
  * Every figure here was read in the primary text on Nov 1 2026: each settlement agreement (the PDFs linked from
  * IER's list, https://www.justice.gov/crt/settlements-and-lawsuits), DOJ's releases through its press-release
@@ -334,6 +334,19 @@ export const ENFORCEMENT_ACTIONS: readonly EnforcementAction[] = [
     bar: null,
     sources: [{"label": "DOJ's news release", "url": "https://www.justice.gov/opa/pr/civil-rights-division-and-equal-employment-opportunity-commission-secure-5000000-joint"}],
     pages: ["maplebear-inc", "maplebear-dba-instacart"],
+  },
+  {
+    id: "2026-12-10-kroger-dol-suspension",
+    company: "The Kroger Co.",
+    kind: "suspension",
+    program: "PERM",
+    conduct: "DOL stopped processing Kroger's PERM applications while it investigates its wage payments and possible misrepresentation, fraud and abuse in its use of foreign labor programs.",
+    date: "2026-12-10",
+    announced: "2026-12-10",
+    releaseNumber: "26-1778-NAT",
+    bar: {"words": "The U.S. Department of Labor today suspended processing of Permanent Labor Certification applications for The Kroger Co. amid ongoing investigations by the department related to wage payments and potential misrepresentations, fraud, and abuse involving Kroger’s use of foreign labor programs."},
+    sources: [{"label": "DOL's news release", "url": "https://www.dol.gov/newsroom/releases/eta/eta20261210-0"}],
+    pages: ["the-kroger-company"],
   },];
 
 /** The settlements alone (the lawsuit and the suspension left out), oldest first. */

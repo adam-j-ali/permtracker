@@ -1,26 +1,18 @@
 import { ScrollBox } from "@/components/ui/scroll-box";
-import { LEVEL_PERCENTILES, WAGE_PROPOSAL, proposedFloors, type LevelWage } from "@/lib/wageProposal";
+import { LEVEL_PERCENTILES, WAGE_RULE_FINAL, proposedFloors, type LevelWage } from "@/lib/wageProposal";
 import { longDate } from "@convex/lib/months";
 
 /**
- * What DOL's proposed wage rule would do to the four levels for the job and area on screen.
+ * What DOL's final wage rule (FR doc 2026-25225, from Feb 9 2027) does to the four levels for the job and area on
+ * screen.
  *
  * WHO IT'S FOR. Someone with an offer or a pending case who has heard "the wage rule" and wants one answer: what
- * would the floor for my job be. The table puts today's figure beside what today's figures say about the
- * proposal, in dollars, and says "about" and "above" where that's all that can be said (src/lib/wageProposal.ts).
+ * will the floor for my job be. The table puts today's figure beside what today's figures say about the new levels,
+ * in dollars, and says "about" and "above" where that's all that can be said (src/lib/wageProposal.ts).
  *
- * IT NEVER SAYS THE RULE IS IN FORCE. The levels that apply are today's. `stage` is the rule's own record
- * (rule_pipeline, read on the server): while the final rule is unpublished the block says its numbers aren't
- * public; once one is published it says so and that these are still the proposal's figures, so a page nobody has
- * updated yet can't pass the proposal off as the final rule.
+ * IT NEVER SAYS THE NEW LEVELS ARE IN FORCE BEFORE THEY ARE: until the effective date the levels that apply are
+ * today's, and the note under the table says so.
  */
-
-export interface WageRuleStage {
-  /** The day OIRA received the final rule for review, "YYYY-MM-DD". */
-  sentToReview: string | null;
-  /** The day a final rule was published in the Federal Register. */
-  finalPublished: string | null;
-}
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 /** "52nd", "34th", "88th". */
@@ -29,39 +21,28 @@ const nth = (n: number) => {
   return `${n}${tail}`;
 };
 
-export function WageProposalTable({ levels, stage }: { levels: readonly LevelWage[]; stage: WageRuleStage | null }) {
+export function WageProposalTable({ levels }: { levels: readonly LevelWage[] }) {
   const floors = proposedFloors(levels);
   if (!floors) return null;
-  const proposed = longDate(WAGE_PROPOSAL.proposedOn) ?? WAGE_PROPOSAL.proposedOn;
+  const effective = longDate(WAGE_RULE_FINAL.effectiveOn) ?? WAGE_RULE_FINAL.effectiveOn;
   return (
     <section aria-labelledby="wage-proposal" className="mt-10 border-t-2 border-border pt-6">
       <h3 id="wage-proposal" className="font-heading text-xl font-bold">
-        If DOL&apos;s proposed wage rule takes effect
+        From {effective}, under DOL&apos;s final wage rule
       </h3>{" "}
       <p className="mt-2 max-w-2xl text-base leading-relaxed text-soft">
-        DOL proposed moving all four levels up the pay scale on {proposed}.{" "}
-        {stage?.finalPublished ? (
-          <>
-            It published a final rule on {longDate(stage.finalPublished) ?? stage.finalPublished}. The figures below are
-            still the proposal&apos;s, read against today&apos;s levels.
-          </>
-        ) : stage?.sentToReview ? (
-          <>
-            It sent the final rule to the White House for review on {longDate(stage.sentToReview) ?? stage.sentToReview}, and
-            the final numbers aren&apos;t public yet. This is the proposal, read against today&apos;s levels.
-          </>
-        ) : (
-          <>No final rule has been published. This is the proposal, read against today&apos;s levels.</>
-        )}
+        DOL&apos;s final rule moves all four levels up the pay scale. It applies to wage requests submitted and LCAs filed
+        from {effective}. Anything DOL approved before keeps its wage. The figures below read the new levels against
+        today&apos;s.
       </p>{" "}
-      <ScrollBox label="Each wage level today and under the proposal" className="mt-4">
+      <ScrollBox label="Each wage level today and from February 9, 2027" className="mt-4">
         <table className="w-full border-collapse sm:min-w-[520px] border-t-2 border-[var(--object-border)] text-left text-base">
-          <caption className="sr-only">Each wage level for this job and area: today&apos;s figure, and what the proposal would make it</caption>
+          <caption className="sr-only">Each wage level for this job and area: today&apos;s figure, and what the final rule makes it</caption>
           <thead className="bg-sage">
             <tr>
               <th scope="col" className="px-2 py-3 sm:px-3 text-sm font-bold">Level{" "}</th>
               <th scope="col" className="px-2 py-3 sm:px-3 text-sm font-bold">Today{" "}</th>
-              <th scope="col" className="px-2 py-3 sm:px-3 text-sm font-bold">Under the proposal{" "}</th>
+              <th scope="col" className="px-2 py-3 sm:px-3 text-sm font-bold">From Feb 9, 2027{" "}</th>
             </tr>
           </thead>
           <tbody>
@@ -93,10 +74,10 @@ export function WageProposalTable({ levels, stage }: { levels: readonly LevelWag
       </ScrollBox>{" "}
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-soft">
         Why &quot;about&quot;: DOL measures Levels I and IV from its wage survey and sets II and III evenly between them, so
-        today&apos;s Level II is near the 34th percentile, never exactly on it. The levels in force are today&apos;s until a
-        final rule takes effect. Source: the proposed rule,{" "}
-        <a href={WAGE_PROPOSAL.url} target="_blank" rel="noopener noreferrer" className="link">
-          {WAGE_PROPOSAL.citation}
+        today&apos;s Level II is near the 34th percentile, never exactly on it. The levels in force are today&apos;s until{" "}
+        {effective}. Source: the final rule,{" "}
+        <a href={WAGE_RULE_FINAL.url} target="_blank" rel="noopener noreferrer" className="link">
+          Federal Register document {WAGE_RULE_FINAL.doc}
         </a>
         .
       </p>

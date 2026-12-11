@@ -5,9 +5,6 @@ import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { getFAQPageSchema } from "@/lib/structuredData";
 import { FaqList } from "@/components/tools/FaqList";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
-import { readRules } from "@/lib/db/rulePipeline";
-import { softFail } from "@/lib/softRead";
-import { WAGE_PROPOSAL } from "@/lib/wageProposal";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { WageLevelsTool } from "@/components/tools/WageLevelsTool";
 import { openGraphBase } from "@/lib/openGraphBase";
@@ -62,10 +59,6 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
   const initialSoc = soc && SOC_CODE_RE.test(soc) ? socGroup(soc) ?? "" : "";
   // A state a link names (a case's job card passes its job state): only a real two-letter code, else none.
   const initialState = typeof state === "string" && /^[A-Za-z]{2}$/.test(state) && US_STATE_NAMES[state.toUpperCase()] ? state.toUpperCase() : "";
-  // Where the proposed wage rule stands, from the rule watch. Unread, the table says only what's printed in the
-  // proposal: it never guesses a stage.
-  const rule = (await readRules([WAGE_PROPOSAL.rin]).catch(softFail("tools/wage-levels.rule", null)))?.get(WAGE_PROPOSAL.rin) ?? null;
-  const ruleStage = rule ? { sentToReview: rule.fReceived, finalPublished: rule.finalPublished } : null;
   const faqSchema = getFAQPageSchema(FAQS);
   return (
     <div className={WAGE_LEVELS_FRAME}>
@@ -73,7 +66,7 @@ export default async function WageLevelsPage({ searchParams }: { searchParams: P
       <JsonLdScript schema={faqSchema} />
       <WageLevelsHead />
       <section data-embed="wage-levels" className="mt-10">
-        <WageLevelsTool initialSoc={initialSoc} initialState={initialState} ruleStage={ruleStage} />
+        <WageLevelsTool initialSoc={initialSoc} initialState={initialState} />
       </section>
       <StepBothSources here="/tools/wage-levels" groups={["pwd"]} />{" "}
       <section className="mt-12">

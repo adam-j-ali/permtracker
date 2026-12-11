@@ -19,7 +19,7 @@ import { SocPicker } from "@/components/soc/SocPicker";
 import { AreaLoadFailure, areaPlaceholder, useWageAreas } from "@/components/tools/WageAreas";
 import { LevelEstimator } from "@/components/tools/LevelEstimator";
 import { cn } from "@/lib/utils";
-import { WageProposalTable, type WageRuleStage } from "@/components/tools/WageProposalTable";
+import { WageProposalTable } from "@/components/tools/WageProposalTable";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { dataFetch } from "@/lib/net/dataFetch";
 
@@ -161,13 +161,10 @@ const STATES = Object.entries(US_STATE_NAMES)
 export function WageLevelsTool({
   initialSoc = "",
   initialState = "",
-  ruleStage = null,
 }: {
   initialSoc?: string;
   /** A two-letter state to start on (a case's job state, from its job card's link); "" for none. */
   initialState?: string;
-  /** Where DOL's proposed wage rule stands, from the rule watch, for the "under the proposal" table. */
-  ruleStage?: WageRuleStage | null;
 }) {
   const stateId = useId();
   const areaId = useId();
@@ -346,7 +343,7 @@ export function WageLevelsTool({
                 "decides on the ETA-9141."}
             </KeepWhole>
           </p>{" "}
-          <WageProposalTable levels={result.levels} stage={ruleStage} />{" "}
+          <WageProposalTable levels={result.levels} />{" "}
           <LevelEstimator soc={result.soc} onLevel={setEstimated} />
         </div>
       ) : null}

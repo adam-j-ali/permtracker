@@ -1,8 +1,10 @@
 /**
  * DOL's proposal to raise the four prevailing wage levels, read against the levels DOL publishes today.
  *
- * THE PROPOSAL (91 FR 15454, Mar 27 2026, RIN 1205-AC30; the final rule went to the White House for review on Nov 6
- * 2026 and its numbers aren't public): each level moves up the OEWS pay distribution.
+ * THE FINAL RULE (Federal Register document 2026-25225, Dec 11 2026, RIN 1205-AC30; proposed at 91 FR 15454, Mar 27
+ * 2026) adopts the proposal's four levels unchanged, read in the rule's text and DOL's release 25-1626-NAT on Dec 10
+ * 2026. It applies to wage requests submitted and LCAs filed from Feb 9 2027; nothing DOL approved before is reopened.
+ * Each level moves up the OEWS pay distribution.
  *
  *   Level I    about the 17th percentile  ->  the 34th
  *   Level II   about the 34th             ->  the 52nd
@@ -17,7 +19,7 @@
  *
  * "ABOUT", NEVER "IS". Today's II and III aren't measured percentiles: DOL sets I and IV from the survey and spaces
  * II and III evenly between them (every row of its table shows it). So the new I is near today's II, not equal to
- * it. Nothing here is a wage anyone must pay: the levels in force are today's until a final rule takes effect.
+ * it. Nothing here is a wage anyone must pay: the levels in force are today's until Feb 9 2027.
  */
 
 export type LevelName = "I" | "II" | "III" | "IV";
@@ -35,6 +37,15 @@ export const LEVEL_PERCENTILES: Readonly<Record<LevelName, { today: number; prop
   III: { today: 50, proposed: 70 },
   IV: { today: 67, proposed: 88 },
 };
+
+/** The final rule: its document, the day it takes effect, and DOL's own release. */
+export const WAGE_RULE_FINAL = {
+  doc: "2026-25225",
+  publishedOn: "2026-12-11",
+  effectiveOn: "2027-02-09",
+  url: "https://www.federalregister.gov/d/2026-25225",
+  releaseUrl: "https://www.dol.gov/newsroom/releases/eta/eta20261210-1",
+} as const;
 
 /** Where the proposal and its status are read from, for the page's own source line. */
 export const WAGE_PROPOSAL = {

@@ -286,7 +286,7 @@ export const NOT_MEASUREMENTS: readonly NotAMeasurement[] = [
   ),
   ...not(
     "src/lib/wageProposal.ts",
-    "a rule's figures: the percentile each wage level stands for under DOL's rule today and under the proposal, read " +
+    "a rule's figures: the percentile each wage level stands for under DOL's rule today and under the final rule, read " +
       "from those documents, with the page's own source line",
     "LEVEL_PERCENTILES",
   ),
