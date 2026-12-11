@@ -229,7 +229,7 @@ export default async function EmployersUnderReviewPage() {
               <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
                 DOL publishes no reason with a status change. Held cases stay filed and wait outside the ordinary line.
               </p>{" "}
-              <div className="mt-5 flex flex-wrap gap-3">
+              <div className="mt-5 flex flex-wrap gap-3 [&>a]:max-w-full [&>a]:whitespace-normal [&>a]:text-center">
                 {followFirst?.slug ? (
                   <Link href={`${entityHref("employer", followFirst.slug)}#follow`} className={BUTTON}>
                     {`Follow ${followFirst.name}`}

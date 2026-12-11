@@ -1,8 +1,12 @@
 import type { ReactNode } from "react";
 
+import { keepWhole } from "@/components/ui/keep-whole";
 import { ScrollBox } from "@/components/ui/scroll-box";
 
-/** An article's table: headers, then rows of cells. A cell may hold a live figure (`<DolNow />`), so cells are nodes. */
+/**
+ * An article's table: headers, then rows of cells. A cell may hold a live figure (`<DolNow />`), so cells are nodes.
+ * Its text arrives as props, past the MDX step that keeps form names whole, so each string cell is kept whole here.
+ */
 export function ComparisonTable({
   headers = [],
   rows = [],
@@ -31,7 +35,7 @@ export function ComparisonTable({
                 key={i}
                 className="border border-border px-4 py-2 text-left font-heading font-bold"
               >
-                {h}{" "}
+                {keepWhole(h)}{" "}
               </th>
             ))}
           </tr>
@@ -44,7 +48,7 @@ export function ComparisonTable({
             >
               {row.map((cell, ci) => (
                 <td key={ci} className="border border-border px-4 py-2">
-                  {cell}{" "}
+                  {keepWhole(cell)}{" "}
                 </td>
               ))}
             </tr>
