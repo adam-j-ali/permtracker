@@ -219,7 +219,7 @@ export default async function EmployersUnderReviewPage() {
       ) : (
         <>
           {newest ? (
-            <section className="mt-8 border-2 shadow-hard p-6 sm:p-8 bg-card border-border" aria-labelledby="newest-move">
+            <section className="mt-8 border-2 shadow-hard p-6 sm:p-8 bg-card border-border" aria-labelledby="newest-move" data-answer>
               <h2 id="newest-move" className="font-heading text-lg font-bold sm:text-xl">
                 {`DOL's newest move: ${weekdayDate(newest.date)}`}
               </h2>{" "}
