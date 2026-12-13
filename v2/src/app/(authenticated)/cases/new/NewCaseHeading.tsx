@@ -1,5 +1,6 @@
 import { AppBreadcrumb } from "../../components/AppBreadcrumb";
 import { PageHeading } from "../../components/PageHeading";
+import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 
 /**
  * The new-case page's breadcrumb and title. Shared with cases/new/loading.tsx
@@ -9,7 +10,7 @@ export function NewCaseHeading({ waiting = false }: { waiting?: boolean }) {
   if (waiting) {
     return (
       <>
-        <AppBreadcrumb steps={[{ href: "/dashboard", label: "Your green card" }]} current="Add a number" />
+        <AppBreadcrumb steps={[{ href: "/dashboard", label: WAITING_HOME_NAME }]} current="Add a number" />
         <PageHeading
           title="Add a number to your green card"
           lede="Your case number or a USCIS receipt puts the step on your road and fills in what DOL and USCIS show for it."

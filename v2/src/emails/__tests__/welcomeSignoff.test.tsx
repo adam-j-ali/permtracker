@@ -19,7 +19,7 @@ describe("WelcomeEmail sign-off", () => {
 describe("WelcomeEmail sides", () => {
   it("speaks to someone waiting on a green card, and to someone managing cases", async () => {
     const waiting = await render(WelcomeEmail({ userName: "Pat", side: "waiting" }));
-    expect(waiting).toContain("Open your green card");
+    expect(waiting).toContain("Open your journey");
     expect(waiting).toContain("/dashboard");
     expect(waiting).not.toContain("/cases/new");
     const managing = await render(WelcomeEmail({ userName: "Pat", side: "managing" }));

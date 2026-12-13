@@ -28,6 +28,7 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 import { sideOf } from "@/lib/audience";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 import { dashboardOrder, type DashboardPart } from "@/lib/dashboardOrder";
+import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 
 /** An account younger than this is greeted "Welcome", not "Welcome back". */
 const NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
@@ -114,6 +115,14 @@ export function DashboardPageClient() {
     }
   }, [currentUser, router]);
 
+  // Someone waiting on their own case: their home has its own heading (WaitingHome), and the tab follows it.
+  const waitingSide = profile !== undefined && (setupSide ?? sideOf(profile)) === "waiting";
+  // One name for the waiting side's home: the tab says what the heading and the menu say. The route's own title stays
+  // "Dashboard" for the managing side, since the server can't tell the sides apart.
+  useEffect(() => {
+    if (waitingSide) document.title = `${WAITING_HOME_NAME} | PERM Tracker`;
+  }, [waitingSide]);
+
   // Don’t render while redirecting or checking auth
   if (currentUser === null) {
     return null;
@@ -133,7 +142,6 @@ export function DashboardPageClient() {
 
   // Someone waiting on their own case has one heading, "Your green card" (the home's own), and adds a number in the
   // box under it, never with the case manager's "Add case" button.
-  const waitingSide = profile !== undefined && (setupSide ?? sideOf(profile)) === "waiting";
   return (
     <div className="space-y-8">
       {waitingSide ? null : <DashboardHeading firstName={firstName} isNewAccount={isNewAccount} />}

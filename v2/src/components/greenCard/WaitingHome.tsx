@@ -16,6 +16,7 @@ import { daysBetween } from "@convex/lib/time";
 import { readerToday } from "@/lib/readerToday";
 import { KeepWhole } from "@/components/ui/keep-whole";
 import { cn } from "@/lib/utils";
+import { WAITING_HOME_NAME } from "@/lib/constants/navigation";
 import { YourGreenCardHome } from "./YourGreenCardHome";
 
 type CaseRow = Record<string, unknown> & { _id: string; isSample?: boolean; ownVisa?: boolean; caseType?: string };
@@ -23,9 +24,10 @@ type CaseRow = Record<string, unknown> & { _id: string; isSample?: boolean; ownV
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
 
 /**
- * The waiting side's home, named for what the person is working toward: "Your green card", "Your H-1B", or "Your
- * journey" when they have both. Their own H-1B (myRoad.ensureVisa) is its own card; the green card road is the green
- * card home (YourGreenCardHome), which never reads the H-1B as a green card step.
+ * The waiting side's home, "Your journey" everywhere it's named (the heading, the menu, the browser tab, the
+ * breadcrumbs, the welcome email's button), whatever the person is working toward. Their own H-1B
+ * (myRoad.ensureVisa) is its own card; the green card road is the green card home (YourGreenCardHome, its section
+ * headed "Your green card"), which never reads the H-1B as a green card step.
  */
 export function WaitingHome(): ReactNode {
   const cases = useQuery(api.cases.list, {}) as CaseRow[] | undefined;
@@ -48,7 +50,7 @@ export function WaitingHome(): ReactNode {
   return (
     <div className="space-y-12">
       <header>
-        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your journey</h1>{" "}
+        <h1 className="font-heading text-3xl font-bold leading-tight sm:text-4xl">{WAITING_HOME_NAME}</h1>{" "}
         {lanes.length === 0 ? <p className="mt-2 max-w-2xl text-base text-muted-foreground">Add a case number and your road fills in.</p> : null}
       </header>{" "}
       <JourneyMap lanes={lanes} today={today} />{" "}

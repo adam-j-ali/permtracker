@@ -31,9 +31,12 @@ export const AUTHENTICATED_NAV_LINKS = [
   { href: "/timeline", label: "Timeline" },
 ] as const satisfies readonly NavLink[];
 
+/** The waiting side's home, by one name everywhere it's named (WaitingHome's heading, the tab, the breadcrumbs). */
+export const WAITING_HOME_NAME = "Your journey";
+
 /** The same pages, named for someone waiting on their own green card: their home and their own cases. */
 export const WAITING_NAV_LINKS = [
-  { href: "/dashboard", label: "Your journey" },
+  { href: "/dashboard", label: WAITING_HOME_NAME },
   { href: "/cases", label: "Your cases" },
   { href: "/calendar", label: "Calendar" },
   { href: "/timeline", label: "Timeline" },

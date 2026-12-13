@@ -53,9 +53,9 @@ const FEATURES: Record<Side, Feature[]> = {
 const WORDS: Record<Side, { preview: string; lead: string; panel: string; cta: string; ctaPath: string }> = {
   waiting: {
     preview: "Your account is ready: where your green card stands, what comes next and when, and an email the day it changes.",
-    lead: "Add your case number, or a USCIS receipt number, and your green card home fills in: the step you're on, when the next one is likely, and how people who filed when you did are getting on.",
+    lead: "Add your case number, or a USCIS receipt number, and your journey fills in: the step you're on, when the next one is likely, and how people who filed when you did are getting on.",
     panel: "From your first number",
-    cta: "Open your green card",
+    cta: "Open your journey",
     ctaPath: "/dashboard",
   },
   managing: {
