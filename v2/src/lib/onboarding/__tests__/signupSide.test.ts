@@ -65,5 +65,15 @@ describe("a side named in the address", () => {
     expect(readSignupSide("?side=waiting")).toBe("waiting");
     expect(readSignupSide("")).toBe("waiting");
   });
+  it.each(["?side=beneficiary", "?role=beneficiary", "?type=immigrant"])("explicit personal intent overrides a prior managing visit %s", (search) => {
+    saveSignupSide("managing");
+    expect(readSignupSide(search)).toBe("waiting");
+    expect(readSignupSide("")).toBe("waiting");
+  });
+  it("respects an explicit current side and ignores unrelated parameters", () => {
+    expect(sideFromAddress("?side=managing&role=beneficiary")).toBe("managing");
+    expect(sideFromAddress("?role=admin")).toBeNull();
+    expect(sideFromAddress("?next=/example?side=beneficiary")).toBeNull();
+  });
 });
 
