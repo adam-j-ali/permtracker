@@ -22,11 +22,25 @@ export interface OwnRoadCandidate {
  * guessed at.
  */
 export function pickOwnRoad<T extends OwnRoadCandidate>(cases: readonly T[]): T | null {
-  const mine = cases
-    // The person's own H-1B, and any H-1B or H-2 case, is never the green card road.
-    .filter((c) => c.isSample !== true && c.householdRole === undefined && c.duplicateOf === undefined && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card")
-    .sort((a, b) => a._creationTime - b._creationTime);
+  const mine = ownRoadCandidates(cases);
   const marked = mine.find((c) => c.ownRoad === true);
   if (marked) return marked;
   return mine.length === 1 ? mine[0]! : null;
+}
+
+/** The person's live green card cases that could be their road, oldest first: never the sample, a family member's, a
+ * duplicate, their own H-1B or any H-1B or H-2 case. */
+export function ownRoadCandidates<T extends OwnRoadCandidate>(cases: readonly T[]): T[] {
+  return cases
+    .filter((c) => c.isSample !== true && !c.householdRole && !c.duplicateOf && c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card")
+    .sort((a, b) => a._creationTime - b._creationTime);
+}
+
+/**
+ * The case the person's own pages show as their road: pickOwnRoad's choice when it makes one, else the oldest
+ * candidate. One rule for the home, its map, the timeline, the calendar and the server, so they never show different
+ * cases (Dec 12 2026: the home took the case furthest along, which could be a spouse's).
+ */
+export function roadShownOf<T extends OwnRoadCandidate>(cases: readonly T[]): T | null {
+  return pickOwnRoad(cases) ?? ownRoadCandidates(cases)[0] ?? null;
 }

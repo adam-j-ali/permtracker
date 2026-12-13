@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildGreenCardHome, homeAlertsFrom, type HomeReceiptInput } from "../build";
+import { buildGreenCardHome, homeAlertsFrom, mainCaseOf, type HomeReceiptInput } from "../build";
 import type { ReceiptFigures } from "@/lib/myReceipts";
 import { EXAMPLE_ONLINE_RECEIPT, EXAMPLE_RECEIPTS } from "@/lib/uscis/exampleReceipts";
 
@@ -200,5 +200,20 @@ describe("the account's alerts, as the home lists them", () => {
 
   it("is empty with no state", () => {
     expect(homeAlertsFrom(null)).toEqual([]);
+  });
+});
+
+describe("the home's case is the person's own road", () => {
+  // Codex review Dec 12 2026: the home took the case furthest along, which could be a spouse's or a duplicate, while
+  // the timeline took the marked road: one rule now (roadShownOf, convex/lib/ownRoad.ts).
+  const mine = { ...permCase, _id: "mine", _creationTime: 1, ownRoad: true as const, eta9089FilingDate: "2026-01-10", i140ApprovalDate: undefined };
+  const spouse = { ...permCase, _id: "spouse", _creationTime: 2, householdRole: "spouse", i485FilingDate: "2026-05-01", i140ApprovalDate: "2026-03-01" };
+  it("picks the marked road, never a family member's case further along", () => {
+    expect(mainCaseOf([mine, spouse] as never)?._id).toBe("mine");
+    expect(mainCaseOf([spouse, mine] as never)?._id).toBe("mine");
+  });
+  it("draws the home's road from that case: the person is at PERM, not the spouse's I-485", () => {
+    const home = buildGreenCardHome({ cases: [mine, spouse] as never, receipts: [], figures: {}, alerts: [], today: TODAY } as never);
+    expect(home!.road.find((s) => s.state === "now")?.id).not.toBe("i485");
   });
 });

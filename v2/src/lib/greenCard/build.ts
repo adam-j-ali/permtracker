@@ -1,3 +1,4 @@
+import { roadShownOf, type OwnRoadCandidate } from "@convex/lib/ownRoad";
 import { caseRoadView, type RoadCase, type RoadViewStep } from "@/lib/caseRoadView";
 import { programNoun, programOf } from "@/lib/flagCaseNumber";
 import { reachedLine, shownStatus, type ReceiptFigures, type ReceiptWatchReading } from "@/lib/myReceipts";
@@ -16,7 +17,7 @@ import { caseCompare, homeForecast, receiptCompare, type CompareContext, type Ho
 import type { GreenCardHomeData, HomeAlert, HomeNextStep, HomeNumber, HomePeers } from "./home";
 
 /**
- * "Your green card" from what an account holds: its saved cases (the road comes from the one furthest along), its
+ * "Your green card" from what an account holds: its saved cases (the road comes from the person's own road, mainCaseOf), its
  * USCIS receipts with the figures /api/my-receipts gives, and what it follows. Pure, so the stories' sample people
  * and a real account go through one rule. A part with nothing real to say is left empty and the page hides it.
  */
@@ -67,12 +68,6 @@ export interface HomeInput {
   today: string;
 }
 
-/** How far along a road a case is: the index of its step now, past the end when it's done, -1 when it's closed. */
-function progress(road: readonly RoadViewStep[]): number {
-  const now = road.findIndex((s) => s.state === "now");
-  if (now >= 0) return now;
-  return road.every((s) => s.state === "done") ? road.length : -1;
-}
 
 /** The step a receipt's form belongs to, furthest last: what a receipts-only account's road opens on. */
 const FORM_STAGE: Record<string, { rank: number; status: RoadCase["caseStatus"] }> = {
@@ -187,17 +182,14 @@ function peersFrom(receipts: readonly HomeReceiptInput[], figures: Readonly<Reco
 }
 
 /**
- * The account's own saved case furthest along the road: the one the home's road, its windows and its place in line
- * are read from. Null for an account with no case of its own (receipts alone, or only the sample).
+ * The account's own road (roadShownOf, the one rule every page uses): the case the home's road, its windows and its
+ * place in line are read from. Null for an account with no case of its own (receipts alone, only the sample, or only
+ * a family member's cases).
  */
 export function mainCaseOf(cases: readonly HomeCaseInput[]): HomeCaseInput | null {
-  return furthest(cases.filter((c) => !c.isSample))?.c ?? null;
+  return roadShownOf(cases.filter((c) => !c.isSample) as unknown as readonly (HomeCaseInput & OwnRoadCandidate)[]);
 }
 
-function furthest(cases: readonly HomeCaseInput[]): { c: HomeCaseInput; road: RoadViewStep[] } | null {
-  const roads = cases.map((c) => ({ c, road: caseRoadView(c) }));
-  return roads.reduce<(typeof roads)[number] | null>((a, b) => (a === null || progress(b.road) > progress(a.road) ? b : a), null);
-}
 
 /**
  * The home. An account that holds nothing of its own but the sample case setup gives it gets the sample's road, marked
@@ -210,7 +202,9 @@ export function buildGreenCardHome(input: HomeInput): GreenCardHomeData | null {
   const own = input.cases.filter((c) => !c.isSample && (c.caseType ?? "green-card") === "green-card");
   const sample = own.length === 0 && input.receipts.length === 0 ? input.cases.find((c) => c.isSample) ?? null : null;
   if (own.length === 0 && input.receipts.length === 0 && !sample) return null;
-  const main = furthest(sample ? [sample] : own);
+  // The person's own road by the one rule (mainCaseOf); the sample's, for an account holding nothing else.
+  const chosen = sample ?? mainCaseOf(own);
+  const main = chosen ? { c: chosen, road: caseRoadView(chosen) } : null;
   const road = main?.road ?? receiptsRoad(input.receipts);
   const nowStep = road.find((s) => s.state === "now") ?? null;
   const days = nowStep?.started ? daysBetween(nowStep.started, input.today) : null;
