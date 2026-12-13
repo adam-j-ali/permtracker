@@ -10,6 +10,8 @@
  * Pure: the caller reads the case and applies the patch (convex/lib/receiptReconcileStore.ts).
  */
 import { CASE_RECEIPT_FIELDS, type CaseReceiptField } from "./caseReceipts";
+
+const PETITION_FORMS = new Set(["I-140", "I-360", "I-526", "I-526E"]);
 import { watchableReceipt } from "./uscisWatch";
 
 /** Each receipt field's own dates: the receipt date (when the form has one) and the filing date. */
@@ -104,7 +106,9 @@ export function reconcileCase(c: CaseLike, fact: ReceiptFact, opts: { correct: b
       ...(prior?.movedFrom ? { movedFrom: prior.movedFrom } : {}),
     };
 
-    if (fact.form && fact.form !== form && !prior?.keepForm) {
+    // The petition's slot holds whichever petition the road rests on: an I-140, an I-360 or an I-526 (I-526E).
+    const petitionSlot = field === "i140ReceiptNumber" && !!fact.form && PETITION_FORMS.has(fact.form);
+    if (fact.form && fact.form !== form && !prior?.keepForm && !petitionSlot) {
       const target = CASE_RECEIPT_FIELDS.find((f) => f.form === fact.form);
       const there = target ? valueOf(target.field) : undefined;
       const free = !!target && (typeof there !== "string" || there.trim() === "" || watchableReceipt(there) === receipt);

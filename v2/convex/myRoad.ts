@@ -254,7 +254,9 @@ export const add = mutation({
         caseId: road._id,
       };
     }
-    await ctx.db.patch(road._id, { [placed.field]: placed.value, updatedAt: Date.now() });
+    // An I-360 or I-526 names the road's category when it has none yet (EB-4, EB-5), so the petition reads its form.
+    const category = placed.kind === "receipt" && !road.ebCategory ? (placed.form === "I-360" ? "EB-4" : placed.form === "I-526" ? "EB-5" : null) : null;
+    await ctx.db.patch(road._id, { [placed.field]: placed.value, ...(category ? { ebCategory: category } : {}), updatedAt: Date.now() });
     // A later step's number puts the person on that step, whatever is empty before it.
     await restage(ctx, road._id);
     const where = separate
@@ -297,7 +299,7 @@ function numberKindOf(placed: ReturnType<typeof classifyRoadNumber>): CaseBasis 
   if (placed.kind === "perm" || placed.kind === "pwd") return "employment";
   if (placed.kind !== "receipt") return null;
   if (placed.form === "I-130") return "family";
-  if (placed.form === "I-140") return "employment";
+  if (placed.form === "I-140" || placed.form === "I-360" || placed.form === "I-526") return "employment";
   return null;
 }
 

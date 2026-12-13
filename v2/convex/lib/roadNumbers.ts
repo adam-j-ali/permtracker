@@ -5,7 +5,9 @@
  */
 import { normaliseFlagCaseNumber } from "../../src/lib/flagCaseNumber";
 
-export const ROAD_FORMS = ["I-140", "I-485", "I-765", "I-131", "I-130"] as const;
+// The I-360 (EB-4, a special immigrant) and the I-526 (EB-5, an investor) are the road's petition too: their receipts
+// go in the petition's slot beside the I-140's (petitionFormOf names the form).
+export const ROAD_FORMS = ["I-140", "I-485", "I-765", "I-131", "I-130", "I-360", "I-526"] as const;
 export type RoadForm = (typeof ROAD_FORMS)[number];
 
 /** The saved case's field each form's receipt fills. */
@@ -15,6 +17,8 @@ export const RECEIPT_FIELD = {
   "I-765": "eadReceiptNumber",
   "I-131": "apReceiptNumber",
   "I-130": "i130ReceiptNumber",
+  "I-360": "i140ReceiptNumber",
+  "I-526": "i140ReceiptNumber",
 } as const satisfies Record<RoadForm, string>;
 export type ReceiptField = (typeof RECEIPT_FIELD)[RoadForm];
 
@@ -33,6 +37,8 @@ export const FORM_WORDS: Record<PickableForm, string> = {
   "I-765": "I-765, the work permit",
   "I-131": "I-131, the travel document",
   "I-130": "I-130, the family petition",
+  "I-360": "I-360, the special immigrant petition",
+  "I-526": "I-526, the investor petition",
 };
 
 export type RoadNumber =
