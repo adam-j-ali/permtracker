@@ -171,6 +171,21 @@ describe("GreenCardTab", () => {
     expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/api/bulletin-line?set=employment&category=EB2&country=india"));
   });
 
+  it("says whether an I-485 can be filed now, by the chart USCIS takes this month", async () => {
+    // USCIS takes employment filings by Dates for Filing; its cutoff (Feb 1 2014) is past this priority date (Aug 1 2013).
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...LINE, uscisChart: { month: "2026-11", chart: "Dates for Filing" } }), { status: 200 })));
+    render(<GreenCardTab caseData={caseData({ ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "adjustment", eta9089FilingDate: "2013-08-01" })} />);
+    const card = await screen.findByRole("region", { name: "Visa bulletin line" });
+    expect(await within(card).findByText((_, el) => el?.tagName === "LI" && /You can file your I-485 now: for November 2026, USCIS takes filings by the Dates for Filing chart/.test(el.textContent ?? ""))).toBeInTheDocument();
+  });
+
+  it("says not yet when the priority date isn't current on USCIS's chart", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...LINE, uscisChart: { month: "2026-11", chart: "Final Action Dates" } }), { status: 200 })));
+    render(<GreenCardTab caseData={caseData({ ebCategory: "EB-2", countryOfBirth: "IN", greenCardPath: "adjustment" })} />);
+    const card = await screen.findByRole("region", { name: "Visa bulletin line" });
+    expect(await within(card).findByText((_, el) => el?.tagName === "LI" && /Not yet for the I-485: for November 2026, USCIS takes filings by the Final Action Dates chart/.test(el.textContent ?? ""))).toBeInTheDocument();
+  });
+
   it("asks for what the line needs when the category or country is missing", () => {
     render(<GreenCardTab caseData={caseData({ greenCardPath: "adjustment" })} />);
     expect(screen.getByText(/Add the preference category and the country of birth/)).toBeInTheDocument();

@@ -161,6 +161,13 @@ function chartSentence(chart: ChartKind, e: PriorityDateEstimate): string {
   return `Not current yet on the ${name} chart.`;
 }
 
+/** Whether an I-485 can be filed now: USCIS's chart for the month, and the priority date against it. */
+function filingSentence(chart: "Final Action Dates" | "Dates for Filing", e: PriorityDateEstimate, month: string): string {
+  const when = bulletinMonthWords(month);
+  if (e.isCurrent) return `You can file your I-485 now: for ${when}, USCIS takes filings by the ${chart} chart, and your priority date is current on it.`;
+  return `Not yet for the I-485: for ${when}, USCIS takes filings by the ${chart} chart, and your priority date isn't current on it.`;
+}
+
 /** What the line card says before it can name a line: the step the case is missing. */
 function missingLineWords(caseData: CaseDetailData): string {
   if (isFamilyBased(caseData)) {
@@ -173,13 +180,13 @@ function missingLineWords(caseData: CaseDetailData): string {
 }
 
 /** The line the case is in, the priority date against the newest bulletin, and the alert for it. */
-function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
+export function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
   const bulletin = bulletinLineOf(caseData);
   const set = bulletin?.set;
   const category = bulletin?.category;
   const column = bulletin?.country;
   const priority = casePriorityDate(caseData);
-  const { line, failed } = useBulletinLine(set, category, column);
+  const { line, failed, uscisChart } = useBulletinLine(set, category, column);
 
   const reading = (chart: ChartKind) =>
     line && priority && category && column
@@ -219,9 +226,14 @@ function BulletinLineCard({ caseData }: { caseData: CaseDetailData }) {
               <ul className="space-y-1.5">
                 <li>{keepWhole(chartSentence("finalAction", finalAction))}</li>{" "}
                 <li>{keepWhole(chartSentence("datesForFiling", datesForFiling))}</li>{" "}
+                {uscisChart?.chart ? (
+                  <li className="font-semibold">
+                    {keepWhole(filingSentence(uscisChart.chart, uscisChart.chart === "Dates for Filing" ? datesForFiling : finalAction, uscisChart.month))}
+                  </li>
+                ) : null}{" "}
                 <li className="text-soft">
                   {keepWhole(
-                    `From the ${bulletinMonthWords(finalAction.asOfBulletin)} bulletin. The Final Action chart says when a green card can be approved. Each month USCIS says which chart decides when an I-485 can be filed.`,
+                    `From the ${bulletinMonthWords(finalAction.asOfBulletin)} bulletin. The Final Action chart says when a green card can be approved. ${uscisChart?.chart ? "USCIS names the chart for filing an I-485 each month." : "Each month USCIS says which chart decides when an I-485 can be filed."}`,
                   )}
                 </li>
               </ul>

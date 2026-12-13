@@ -2,6 +2,8 @@
 
 import { pushWithProgress } from "@/lib/navigationProgress";
 import { GOAL_CHOICES, type Goal } from "@/lib/myCase/goals";
+import { BulletinLineCard } from "./GreenCardTab";
+import type { CaseDetailData } from "./case-detail-types";
 import { useRouter } from "next/navigation";
 import { useFillFromDol } from "@/lib/myCase/fillFromDol";
 import { plainError } from "@/lib/caseWriteErrors";
@@ -397,6 +399,7 @@ export function MyCaseDetails({ caseId, caseData }: { caseId: Id<"cases">; caseD
             <RoadStep
               key={s.key}
               caseId={caseId}
+              caseData={caseData}
               step={s}
               last={i === road.steps.length - 1}
               open={open}
@@ -615,6 +618,7 @@ const STATE_CHIP: Record<MyRoadStep["state"], { words: string; cls: string }> = 
 /** One step of the road: its node on the rail, then its numbers and its dates, each opened in place. */
 function RoadStep({
   caseId,
+  caseData,
   step,
   last,
   open,
@@ -625,6 +629,8 @@ function RoadStep({
   checks,
 }: {
   caseId: Id<"cases">;
+  /** The whole case, for the line step's bulletin card. */
+  caseData?: Record<string, unknown>;
   checks: ReceiptChecks;
   step: MyRoadStep;
   last: boolean;
@@ -702,13 +708,15 @@ function RoadStep({
             </button>
           ) : null}
         </div>{" "}
-        {step.key === "line" && step.state === "now" ? (
-          <p className="mt-2 text-base leading-relaxed">
-            <KeepWhole>{"Your priority date has to be current in the visa bulletin before the last step can start."}</KeepWhole>{" "}
-            <Link href="/tools/green-card-line" className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-              Where you are in line <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+        {step.key === "line" && step.state === "now" && caseData ? (
+          // Where the person is in line: their category and country, their priority date and where it came from, both
+          // charts against it, the chart USCIS takes I-485s by this month, and the alert (the attorney side's own card).
+          <div className="mt-3">
+            <BulletinLineCard caseData={caseData as unknown as CaseDetailData} />{" "}
+            <Link href="/tools/green-card-line" className="link mt-2 inline-flex min-h-11 items-center gap-1 font-semibold">
+              How many people are ahead of you <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
             </Link>
-          </p>
+          </div>
         ) : null}{" "}
         {step.state === "now" || expanded ? <div id={panelId}>{tiles}</div> : null}{" "}
         {step.numbers.map((n) =>
