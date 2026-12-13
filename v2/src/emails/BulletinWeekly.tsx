@@ -272,10 +272,10 @@ export function BulletinWeekly(d: DigestData) {
               </td>
               <td style={styles.doorLast}>
                 <EmailButton href={SIGNUP_URL} variant="outline">
-                  Start tracking cases
+                  Track your case
                 </EmailButton>
                 <Text className="em-text-secondary" style={styles.doorNote}>
-                  Free case management for attorneys, paralegals and HR teams.
+                  Free: follow your own green card step by step, or keep your clients' cases and deadlines.
                 </Text>
               </td>
             </tr>
