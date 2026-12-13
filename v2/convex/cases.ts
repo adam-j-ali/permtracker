@@ -10,6 +10,7 @@ import { rateLimiter } from "./rateLimitConfig";
 import { logCreate, logUpdate, logDelete } from "./lib/audit";
 import { DOCUMENTS_THROUGH_UPLOAD_MESSAGE, filesNotHeld } from "./lib/documents";
 import { validateCaseText } from "./lib/validation";
+import { easternDay } from "./lib/time";
 import { readUserCases, USER_CASES_MAX } from "./lib/userCases";
 import { encryptToken, decryptToken, isEncryptedToken } from "./lib/crypto";
 import {
@@ -529,7 +530,7 @@ export function planCaseCreate(args: CaseCreateArgs) {
     recruitmentStartDate: derivedDates.recruitmentStartDate,
     recruitmentEndDate: derivedDates.recruitmentEndDate,
   });
-  const validationResult = validateCase(validationInput);
+  const validationResult = validateCase(validationInput, { today: easternDay() });
   const validationErrors = validationResult.valid
     ? []
     : validationResult.errors.map((e) => `[${e.ruleId}] ${e.field}: ${e.message}`);
@@ -985,7 +986,8 @@ function planCaseUpdate(caseDoc: Doc<"cases">, args: CaseUpdateArgs) {
   const courtRefusal = courtDetailsRefused(args, HEARING_DATES_OPEN) ?? courtHearingsProblem(args);
   if (courtRefusal) validationErrors.push(`[V-CT-01] court_hearings: ${courtRefusal}`);
   if (!isMetadataOnlyUpdate) {
-    const validationResult = validateCase(mapToValidatorFormat(fullCaseData));
+    // Today, Eastern: a decision can't be dated after it (V-DT-02).
+    const validationResult = validateCase(mapToValidatorFormat(fullCaseData), { today: easternDay() });
     if (!validationResult.valid) {
       for (const e of validationResult.errors) {
         validationErrors.push(`[${e.ruleId}] ${e.field}: ${e.message}`);
@@ -2738,7 +2740,7 @@ export const importCases = mutation({
         recruitmentStartDate: derivedDates.recruitmentStartDate,
         recruitmentEndDate: derivedDates.recruitmentEndDate,
       });
-      const validationResult = validateCase(validationInput);
+      const validationResult = validateCase(validationInput, { today: easternDay() });
       if (!validationResult.valid) {
         // Collect validation warnings to return to user
         validationWarnings.push({

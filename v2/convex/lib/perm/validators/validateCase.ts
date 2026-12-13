@@ -9,6 +9,7 @@ import { validateRFE } from './rfe';
 import { validateDenialReview } from './denialReview';
 import { validateGreenCard } from './greenCard';
 import { validateFamily } from './family';
+import { validateDates } from './dates';
 import { needsLaborCertification } from '../greenCard';
 
 /**
@@ -35,7 +36,8 @@ export type ValidationCaseData = Omit<CaseData, 'case_status' | 'progress_status
  * only block the save. Its I-140, read without a certification, its evidence requests and its green card steps are
  * judged as any case's.
  */
-export function validateCase(caseData: ValidationCaseData): ValidationResult {
+export function validateCase(caseData: ValidationCaseData, options: { today?: string } = {}): ValidationResult {
+  const dates = validateDates(caseData as unknown as Record<string, unknown>, options.today);
   if (!needsLaborCertification({ caseBasis: caseData.case_basis, ebCategory: caseData.eb_category })) {
     return mergeResults([
       validateI140({
@@ -52,6 +54,7 @@ export function validateCase(caseData: ValidationCaseData): ValidationResult {
       }),
       validateGreenCard(caseData),
       validateFamily(caseData),
+      dates,
     ]);
   }
   return mergeResults([
@@ -90,6 +93,7 @@ export function validateCase(caseData: ValidationCaseData): ValidationResult {
       eta9089_expiration_date: caseData.eta9089_expiration_date,
       i140_filing_date: caseData.i140_filing_date,
       i140_approval_date: caseData.i140_approval_date,
+      eta9089_filing_date: caseData.eta9089_filing_date,
     }),
     validateRFI({
       eta9089_filing_date: caseData.eta9089_filing_date,
@@ -105,5 +109,6 @@ export function validateCase(caseData: ValidationCaseData): ValidationResult {
     }),
     validateGreenCard(caseData),
     validateFamily(caseData),
+    dates,
   ]);
 }

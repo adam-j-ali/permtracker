@@ -1016,7 +1016,8 @@ export function validateCaseForm(data: CaseFormData): CaseFormErrors {
       pwd_recruitment_start_date: getFirstRecruitmentStepForPwd(data) ?? null,
     };
 
-    const permResult = validateCase(fullValidationData);
+    // The reader's own today: a decision can't be dated after it (V-DT-02), the same rule the save applies.
+    const permResult = validateCase(fullValidationData, { today: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()) });
     allErrors.push(...permValidationToFieldErrors(permResult.errors));
     allWarnings.push(...permValidationToFieldErrors(permResult.warnings));
 
