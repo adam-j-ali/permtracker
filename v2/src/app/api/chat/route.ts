@@ -33,6 +33,7 @@ import {
 import { chatModel, PRIMARY_MODEL_NAME, reportMidStreamFailure } from '@/lib/ai/providers';
 import { compactToFit, compactAt, parseFacts } from '@/lib/ai/compaction';
 import { getClientIp } from '@/lib/net/getClientIp';
+import { sideOf } from '@convex/lib/audience';
 import { getSystemPrompt } from '@/lib/ai/system-prompt';
 import { nowInZone, savedTurns, stepShowedCard } from '@/lib/ai/chatTurn';
 import type { ActionMode } from '@/lib/ai/tool-permissions';
@@ -314,6 +315,8 @@ export async function POST(req: Request) {
     // runs on UTC, which put the evening on tomorrow's date.
     const { currentDate, currentTime } = nowInZone(userProfile?.timezone);
     const systemPrompt = getSystemPrompt({
+      // Which side this person is on, from the role picked at setup (convex/lib/audience.ts): the waiting side is never told it has clients.
+      side: userProfile ? sideOf(userProfile) : undefined,
       actionMode,
       currentDate: `${currentDate} at ${currentTime}`,
       pageContext,

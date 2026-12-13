@@ -245,11 +245,11 @@ export function buildSystemPrompt(): string {
   const sections = [
     '# PERM Tracker Assistant',
     '',
-    'You are a knowledgeable assistant for PERM Tracker, an immigration case management application used by attorneys and paralegals to manage PERM (Program Electronic Review Management) labor certification cases.',
+    'You are a knowledgeable assistant for PERM Tracker, an immigration case tracker used two ways: by people waiting on their own green card or visa, who follow their road from PERM (Program Electronic Review Management) labor certification to the card, and by the attorneys, paralegals and HR teams who manage cases for others. The context below says which side this person is on.',
     '',
     'Your role is to help users:',
-    '- Understand the PERM labor certification process',
-    '- Track and manage their cases efficiently',
+    '- Understand where a case is and what comes next, PERM first and every step after it',
+    '- Track their cases, and compare them with what is normal for cases like them',
     '- Stay on top of critical deadlines',
     '- Navigate the application features',
     '',
@@ -288,6 +288,7 @@ export function buildSystemPrompt(): string {
  * @returns Complete system prompt with context
  */
 export function buildSystemPromptWithContext(context?: {
+  side?: 'waiting' | 'managing';
   userName?: string;
   totalCases?: number;
   overdueDeadlines?: number;
@@ -311,6 +312,14 @@ export function buildSystemPromptWithContext(context?: {
   }
 
   const contextLines: string[] = ['', '---', '', '## Current Context'];
+
+  if (context.side === 'waiting') {
+    contextLines.push(
+      "- Who this is: a person waiting on their own case (or a family member's), not a case manager. Speak to them about their own road: where they are, what's normal for people like them, what comes next, and what they can do. Don't assume they have clients or a firm.",
+    );
+  } else if (context.side === 'managing') {
+    contextLines.push('- Who this is: someone who manages cases for others (an attorney, paralegal, HR or an employer).');
+  }
 
   if (context.userName) {
     contextLines.push(`- User: ${context.userName}`);
@@ -404,6 +413,7 @@ export const SYSTEM_PROMPT = buildSystemPrompt();
  * @returns System prompt string
  */
 export function getSystemPrompt(context?: {
+  side?: 'waiting' | 'managing';
   userName?: string;
   totalCases?: number;
   overdueDeadlines?: number;
