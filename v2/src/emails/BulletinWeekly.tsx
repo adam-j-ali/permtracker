@@ -275,7 +275,7 @@ export function BulletinWeekly(d: DigestData) {
                   Track your case
                 </EmailButton>
                 <Text className="em-text-secondary" style={styles.doorNote}>
-                  Free: follow your own green card step by step, or keep your clients' cases and deadlines.
+                  Free: follow your own green card step by step, or keep your clients’ cases and deadlines.
                 </Text>
               </td>
             </tr>
