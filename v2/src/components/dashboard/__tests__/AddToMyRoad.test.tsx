@@ -26,6 +26,28 @@ describe("adding a number to your road", () => {
     expect(add).toHaveBeenLastCalledWith({ number: "IOE0000000000", form: "I-485" });
   });
 
+  it("asks which green card case a shared step is for, then adds it to the one picked", async () => {
+    add.mockResolvedValueOnce({
+      ok: false,
+      needs: "case",
+      message: "You have more than one green card case. Which one is this receipt for?",
+      choices: [
+        { caseId: "family1", label: "Green card through family (IOE0000000106)" },
+        { caseId: "job1", label: "Green card through a job (IOE0000000107)" },
+      ],
+    });
+    add.mockResolvedValueOnce({ ok: true, message: "Added your I-485 receipt to your road.", caseId: "job1" });
+    render(<AddToMyRoad />);
+    fireEvent.change(screen.getByLabelText("Case or receipt number"), { target: { value: "IOE0000000108" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add to my road" }));
+    const pick = await screen.findByRole("radio", { name: /through a job/ });
+    expect(screen.getByRole("status")).toHaveTextContent("Which one is this receipt for?");
+    fireEvent.click(pick);
+    fireEvent.click(screen.getByRole("button", { name: "Add to my road" }));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Added your I-485 receipt"));
+    expect(add).toHaveBeenLastCalledWith({ number: "IOE0000000108", caseId: "job1" });
+  });
+
   it("says plainly what it couldn't add", async () => {
     add.mockResolvedValueOnce({ ok: false, message: "That's an employer's filing (an LCA or an H-2 case), not a step of your green card." });
     render(<AddToMyRoad />);

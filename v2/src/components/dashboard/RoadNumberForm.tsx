@@ -48,6 +48,9 @@ export function RoadNumberForm({
   const [number, setNumber] = useState(initialNumber);
   const [askForm, setAskForm] = useState(false);
   const [form, setForm] = useState<PickableForm | null>(initialForm);
+  // More than one green card case and a step every road has: which one it goes on (convex/myRoad.ts "case").
+  const [choices, setChoices] = useState<{ caseId: Id<"cases">; label: string }[] | null>(null);
+  const [pickedCase, setPickedCase] = useState<Id<"cases"> | null>(null);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -68,7 +71,12 @@ export function RoadNumberForm({
         return;
       }
       const pick = form ?? (known?.form as PickableForm | undefined) ?? null;
-      const r = await add({ number: value, ...(pick ? { form: pick } : {}) });
+      const r = await add({ number: value, ...(pick ? { form: pick } : {}), ...(pickedCase ? { caseId: pickedCase } : {}) });
+      if (r.needs === "case" && r.choices) {
+        setChoices(r.choices);
+        setSaid({ ok: false, text: r.message });
+        return;
+      }
       if (r.needs === "form") {
         setAskForm(true);
         setSaid({ ok: false, text: "We haven't seen this receipt yet. Which form is it for? It's printed on your notice, beside the receipt number." });
@@ -84,6 +92,8 @@ export function RoadNumberForm({
         setNumber("");
         setAskForm(false);
         setForm(null);
+        setChoices(null);
+        setPickedCase(null);
         onAdded?.(text);
       }
     } catch {
@@ -107,6 +117,8 @@ export function RoadNumberForm({
             setNumber(e.target.value);
             setAskForm(false);
             setForm(null);
+            setChoices(null);
+            setPickedCase(null);
           }}
           placeholder="G-100-… or IOE…"
           autoComplete="off"
@@ -141,6 +153,32 @@ export function RoadNumberForm({
                   className="size-4 shrink-0 accent-[var(--primary)]"
                 />{" "}
                 <KeepWhole>{FORM_WORDS[f]}</KeepWhole>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}{" "}
+      {choices ? (
+        <fieldset className="mt-3">
+          <legend className="text-sm font-semibold text-foreground">Which case is it for?</legend>{" "}
+          <div className="mt-2 grid grid-cols-1 gap-2 [&>*]:min-w-0">
+            {choices.map((c) => (
+              <label
+                key={c.caseId}
+                className={cn(
+                  "flex min-h-11 cursor-pointer items-center gap-2 border-2 px-3 text-sm font-semibold focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+                  pickedCase === c.caseId ? "border-primary-text bg-tint" : "border-input bg-card hover:border-foreground",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="road-case"
+                  value={c.caseId}
+                  checked={pickedCase === c.caseId}
+                  onChange={() => setPickedCase(c.caseId)}
+                  className="size-4 shrink-0 accent-[var(--primary)]"
+                />{" "}
+                <KeepWhole>{c.label}</KeepWhole>
               </label>
             ))}
           </div>

@@ -18,7 +18,7 @@ import { getCurrentUserId } from "./lib/auth";
 import { rateLimiter } from "./rateLimitConfig";
 import { FORM_WORDS, classifyRoadNumber } from "./lib/roadNumbers";
 import { pickOwnRoad } from "./lib/ownRoad";
-import { CASE_BASES, caseBasisOf, type CaseBasis } from "./lib/perm/greenCard";
+import { CASE_BASES, type CaseBasis } from "./lib/perm/greenCard";
 import { firstStageOf } from "./lib/perm/statusCalculation";
 
 const caseBasisArg = v.union(...CASE_BASES.map((b) => v.literal(b)));
@@ -94,17 +94,35 @@ const UNDER_WAY = [
  * once it's under way (basisChangeRefused); an empty road isn't yet, so its kind may still be picked.
  */
 export const setBasis = mutation({
-  args: { basis: caseBasisArg },
+  // The case on screen: the road, or a green card case of the person's own beside it. Without one, the road.
+  args: { basis: caseBasisArg, caseId: v.optional(v.id("cases")) },
   returns: v.object({ ok: v.boolean(), message: v.string() }),
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx);
     await rateLimiter.limit(ctx, "caseUpdate", { key: userId, throws: true });
-    const road = await ensureRoad(ctx, userId, "myRoad.setBasis", args.basis);
-    if (caseBasisOf(road) === args.basis) return { ok: true, message: "Saved." };
-    if (UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0)) {
-      return { ok: false, message: "Your road already has a step filled in, so its kind can't change. Remove those numbers and dates first." };
+    let road: Doc<"cases">;
+    if (args.caseId) {
+      const c = await ctx.db.get(args.caseId);
+      if (!c || c.userId !== userId || c.deletedAt !== undefined || !(c.ownRoad === true || c.ownCase === true)) {
+        throw new ConvexError("That case isn't one of yours to change.");
+      }
+      road = c;
+    } else {
+      road = await ensureRoad(ctx, userId, "myRoad.setBasis", args.basis);
     }
-    await ctx.db.patch(road._id, { caseBasis: args.basis, caseStatus: firstStageOf({ caseBasis: args.basis }), updatedAt: Date.now() });
+    const underWay = UNDER_WAY.some((f) => typeof road[f] === "string" && (road[f] as string).length > 0);
+    const kind = roadKindOf(road);
+    // Stored as picked, an empty road's Employment included (an unset kind reads as a job's but isn't a choice).
+    if (road.caseBasis === args.basis || (underWay && kind === args.basis)) return { ok: true, message: "Saved." };
+    if (underWay && kind !== null) {
+      return { ok: false, message: "This case already has a step filled in, so its kind can't change. Remove those numbers and dates first." };
+    }
+    await ctx.db.patch(road._id, {
+      caseBasis: args.basis,
+      // A road under way keeps its step; an empty one starts at its kind's first step.
+      ...(underWay ? {} : { caseStatus: firstStageOf({ caseBasis: args.basis }) }),
+      updatedAt: Date.now(),
+    });
     return { ok: true, message: "Saved." };
   },
 });
@@ -112,13 +130,23 @@ export const setBasis = mutation({
 const result = v.object({
   ok: v.boolean(),
   message: v.string(),
-  /** "needsForm": a USCIS receipt whose form the person picks before it's added. */
-  needs: v.optional(v.literal("form")),
+  /** "form": a USCIS receipt whose form the person picks before it's added. "case": a step every road has (an I-485,
+   * a work permit, a travel document) while the person has more than one green card case: they pick which. */
+  needs: v.optional(v.union(v.literal("form"), v.literal("case"))),
+  choices: v.optional(v.array(v.object({ caseId: v.id("cases"), label: v.string() }))),
   caseId: v.optional(v.id("cases")),
 });
 
+/** A green card case of the person's own, named for picking: its kind and the number that names it. */
+function caseChoiceLabel(c: Doc<"cases">): string {
+  const kind = roadKindOf(c);
+  const name = kind === "family" ? "Green card through family" : kind === "asylum" ? "Green card after asylum" : kind === "employment" ? "Green card through a job" : "Your green card case";
+  const number = c.i140ReceiptNumber ?? c.i130ReceiptNumber ?? c.caseNumber ?? c.i589ReceiptNumber ?? c.i485ReceiptNumber;
+  return number ? `${name} (${number})` : name;
+}
+
 export const add = mutation({
-  args: { number: v.string(), form: v.optional(v.string()) },
+  args: { number: v.string(), form: v.optional(v.string()), caseId: v.optional(v.id("cases")) },
   returns: result,
   handler: async (ctx, args): Promise<typeof result.type> => {
     if (args.number.length > 64) return { ok: false, message: "That's longer than any case or receipt number." };
@@ -156,7 +184,33 @@ export const add = mutation({
     // The road the number belongs to (numberKindOf): an empty or undecided road takes its kind; a road under way of
     // another kind never takes it, and it becomes a green card case of its own (an I-140 beside a family I-130).
     const want = numberKindOf(placed);
-    const found = await ensureRoad(ctx, userId, "myRoad.add", want === "family" ? "family" : undefined);
+    // A number one of the person's own cases already holds is never saved again: a repeat returns that case.
+    const own = (await ctx.db
+      .query("cases")
+      .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
+      .take(500)).filter((c) => c.ownRoad === true || c.ownCase === true);
+    const holder = own.find((c) => c[placed.field] === placed.value);
+    if (holder) {
+      const what = placed.kind === "receipt" ? `${FORM_WORDS[placed.form].split(",")[0]} receipt` : placed.kind === "perm" ? "PERM case" : "wage request";
+      return { ok: true, message: `Your ${what} is already on ${holder.ownRoad === true ? "your road" : "its own case in Your cases"}.`, caseId: holder._id };
+    }
+    // A step every road has, while the person has more than one green card case of their own: they say which.
+    let chosen: Doc<"cases"> | null = null;
+    if (want === null) {
+      const roads = own.filter((c) => c.ownVisa !== true && (c.caseType ?? "green-card") === "green-card");
+      if (roads.length > 1) {
+        chosen = args.caseId ? roads.find((c) => c._id === args.caseId) ?? null : null;
+        if (!chosen) {
+          return {
+            ok: false,
+            needs: "case",
+            message: "You have more than one green card case. Which one is this receipt for?",
+            choices: roads.map((c) => ({ caseId: c._id, label: caseChoiceLabel(c) })),
+          };
+        }
+      }
+    }
+    const found = chosen ?? await ensureRoad(ctx, userId, "myRoad.add", want === "family" ? "family" : undefined);
     const empty = !UNDER_WAY.some((f) => typeof found[f] === "string" && (found[f] as string).length > 0);
     const has = roadKindOf(found);
     let road = found;
@@ -171,14 +225,22 @@ export const add = mutation({
         }
       } else {
         separate = has;
-        // A job-based one stays undecided (no kind, no category), so it starts at the petition, never the wage request,
-        // until its category or DOL's side says PERM (caseRoadShown); a family or asylum one takes its kind.
-        const fields = want === "employment" ? {} : { caseBasis: want };
-        const id = await insertCaseByCreateRules(ctx, userId, fields, planCaseCreate(fields), "myRoad.add", {});
-        await ctx.db.patch(id, { ownCase: true });
-        const made = await ctx.db.get(id);
-        if (!made) throw new ConvexError("That case couldn't be made just now. Try again in a minute.");
-        road = made;
+        // The side case of this kind made before, while this number's slot on it is empty, takes it: one job case
+        // beside a family road, never a new one per number.
+        const beside = own.find((c) => c.ownCase === true && c.ownRoad !== true && roadKindOf(c) === want
+          && !(typeof c[placed.field] === "string" && (c[placed.field] as string).length > 0));
+        if (beside) {
+          road = beside;
+        } else {
+          // A job-based one stays undecided (no kind, no category), so it starts at the petition, never the wage
+          // request, until its category or DOL's side says PERM (caseRoadShown); a family or asylum one takes its kind.
+          const fields = want === "employment" ? {} : { caseBasis: want };
+          const id = await insertCaseByCreateRules(ctx, userId, fields, planCaseCreate(fields), "myRoad.add", {});
+          await ctx.db.patch(id, { ownCase: true });
+          const made = await ctx.db.get(id);
+          if (!made) throw new ConvexError("That case couldn't be made just now. Try again in a minute.");
+          road = made;
+        }
       }
     }
 

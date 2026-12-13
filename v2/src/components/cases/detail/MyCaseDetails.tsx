@@ -116,7 +116,7 @@ function useSaveField(caseId: Id<"cases">) {
     }
     try {
       if (f.kind === "basis") {
-        const r = await setBasis({ basis: (saved ?? "employment") as "employment" | "family" | "asylum" });
+        const r = await setBasis({ basis: (saved ?? "employment") as "employment" | "family" | "asylum", caseId });
         return { error: r.ok ? null : r.message, alerted: false };
       }
       await update({ id: caseId, [f.field]: forUpdate(f, saved) } as Parameters<typeof update>[0]);
