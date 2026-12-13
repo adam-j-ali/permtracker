@@ -16,9 +16,9 @@ describe("a number added again", () => {
   it("returns the side case that already holds the same I-140, and makes no second one", async () => {
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "Repeat");
-    await user.mutation(api.myRoad.add, { number: "IOE0000000101", form: "I-130" });
-    const first = await user.mutation(api.myRoad.add, { number: "IOE0000000102", form: "I-140" });
-    const again = await user.mutation(api.myRoad.add, { number: "IOE0000000102", form: "I-140" });
+    await user.mutation(api.myRoad.add, { number: "IOE0000000041", form: "I-130" });
+    const first = await user.mutation(api.myRoad.add, { number: "IOE0000000042", form: "I-140" });
+    const again = await user.mutation(api.myRoad.add, { number: "IOE0000000042", form: "I-140" });
     const cases = await live(t);
     expect(cases).toHaveLength(2);
     expect(again.ok).toBe(true);
@@ -29,8 +29,8 @@ describe("a number added again", () => {
   it("returns the road that holds a number when it's typed again with no form, and makes nothing", async () => {
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "Again");
-    const first = await user.mutation(api.myRoad.add, { number: "IOE0000000103", form: "I-485" });
-    const again = await user.mutation(api.myRoad.add, { number: "IOE0000000103", form: "I-485" });
+    const first = await user.mutation(api.myRoad.add, { number: "IOE0000000043", form: "I-485" });
+    const again = await user.mutation(api.myRoad.add, { number: "IOE0000000043", form: "I-485" });
     expect(again.caseId).toBe(first.caseId);
     expect(await live(t)).toHaveLength(1);
   });
@@ -38,15 +38,15 @@ describe("a number added again", () => {
   it("puts a second job number on the job case already beside a family road, never a new case", async () => {
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "Beside");
-    await user.mutation(api.myRoad.add, { number: "IOE0000000104", form: "I-130" });
-    const job = await user.mutation(api.myRoad.add, { number: "IOE0000000105", form: "I-140" });
+    await user.mutation(api.myRoad.add, { number: "IOE0000000044", form: "I-130" });
+    const job = await user.mutation(api.myRoad.add, { number: "IOE0000000045", form: "I-140" });
     const perm = await user.mutation(api.myRoad.add, { number: "G-100-26089-740589" });
     const cases = await live(t);
     expect(cases).toHaveLength(2);
     expect(perm.caseId).toBe(job.caseId);
     const side = cases.find((c) => c._id === job.caseId)!;
     expect(side.caseNumber).toBe("G-100-26089-740589");
-    expect(side.i140ReceiptNumber).toBe("IOE0000000105");
+    expect(side.i140ReceiptNumber).toBe("IOE0000000045");
   });
 });
 
@@ -54,26 +54,26 @@ describe("a step every road has, with two green card cases", () => {
   it("asks which case an I-485 receipt is for, then puts it on the one picked", async () => {
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "Two");
-    const family = await user.mutation(api.myRoad.add, { number: "IOE0000000106", form: "I-130" });
-    const job = await user.mutation(api.myRoad.add, { number: "IOE0000000107", form: "I-140" });
-    const asked = await user.mutation(api.myRoad.add, { number: "IOE0000000108", form: "I-485" });
+    const family = await user.mutation(api.myRoad.add, { number: "IOE0000000046", form: "I-130" });
+    const job = await user.mutation(api.myRoad.add, { number: "IOE0000000047", form: "I-140" });
+    const asked = await user.mutation(api.myRoad.add, { number: "IOE0000000048", form: "I-485" });
     expect(asked.ok).toBe(false);
     expect(asked.needs).toBe("case");
     expect(asked.choices?.map((c) => c.caseId).sort()).toEqual([family.caseId, job.caseId].sort());
     expect(asked.choices?.find((c) => c.caseId === job.caseId)?.label).toContain("through a job");
-    const placed = await user.mutation(api.myRoad.add, { number: "IOE0000000108", form: "I-485", caseId: job.caseId });
+    const placed = await user.mutation(api.myRoad.add, { number: "IOE0000000048", form: "I-485", caseId: job.caseId });
     expect(placed.ok).toBe(true);
     expect(placed.caseId).toBe(job.caseId);
     const cases = await live(t);
-    expect(cases.find((c) => c._id === job.caseId)!.i485ReceiptNumber).toBe("IOE0000000108");
+    expect(cases.find((c) => c._id === job.caseId)!.i485ReceiptNumber).toBe("IOE0000000048");
     expect(cases.find((c) => c._id === family.caseId)!.i485ReceiptNumber).toBeUndefined();
   });
 
   it("never asks with one green card case: the I-485 goes on the road", async () => {
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "One");
-    const road = await user.mutation(api.myRoad.add, { number: "IOE0000000109", form: "I-130" });
-    const r = await user.mutation(api.myRoad.add, { number: "IOE0000000110", form: "I-485" });
+    const road = await user.mutation(api.myRoad.add, { number: "IOE0000000049", form: "I-130" });
+    const r = await user.mutation(api.myRoad.add, { number: "IOE0000000050", form: "I-485" });
     expect(r.ok).toBe(true);
     expect(r.caseId).toBe(road.caseId);
   });

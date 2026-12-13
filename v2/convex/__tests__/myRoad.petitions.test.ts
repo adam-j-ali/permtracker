@@ -16,18 +16,18 @@ const live = (t: ReturnType<typeof createTestContext>) =>
 
 describe("an I-360 or I-526 receipt on the road", () => {
   it("places both in the petition's slot", () => {
-    expect(classifyRoadNumber("IOE0000000201", "I-360")).toMatchObject({ kind: "receipt", field: "i140ReceiptNumber", form: "I-360" });
-    expect(classifyRoadNumber("IOE0000000202", "I-526")).toMatchObject({ kind: "receipt", field: "i140ReceiptNumber", form: "I-526" });
+    expect(classifyRoadNumber("IOE0000000061", "I-360")).toMatchObject({ kind: "receipt", field: "i140ReceiptNumber", form: "I-360" });
+    expect(classifyRoadNumber("IOE0000000062", "I-526")).toMatchObject({ kind: "receipt", field: "i140ReceiptNumber", form: "I-526" });
   });
 
   it("makes an empty road an EB-4 road whose petition reads I-360", async () => {
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "Special");
-    const r = await user.mutation(api.myRoad.add, { number: "IOE0000000201", form: "I-360" });
+    const r = await user.mutation(api.myRoad.add, { number: "IOE0000000061", form: "I-360" });
     expect(r.ok).toBe(true);
     expect(r.message).toContain("I-360");
     const [road] = await live(t);
-    expect(road!.i140ReceiptNumber).toBe("IOE0000000201");
+    expect(road!.i140ReceiptNumber).toBe("IOE0000000061");
     expect(road!.ebCategory).toBe("EB-4");
     expect(petitionFormOf(road!)).toBe("I-360");
   });
@@ -35,7 +35,7 @@ describe("an I-360 or I-526 receipt on the road", () => {
   it("makes an empty road an EB-5 road whose petition reads I-526", async () => {
     const t = createTestContext();
     const user = await createAuthenticatedContext(t, "Investor");
-    await user.mutation(api.myRoad.add, { number: "IOE0000000202", form: "I-526" });
+    await user.mutation(api.myRoad.add, { number: "IOE0000000062", form: "I-526" });
     const [road] = await live(t);
     expect(road!.ebCategory).toBe("EB-5");
     expect(petitionFormOf(road!)).toBe("I-526");
