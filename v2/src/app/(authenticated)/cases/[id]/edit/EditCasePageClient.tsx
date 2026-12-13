@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery, useMutation, useConvex } from "convex/react";
 import { toast } from "@/lib/toast";
 import { captureError } from "@/lib/sentry";
@@ -29,6 +29,7 @@ import { prepareUpdatePayload } from "@/lib/forms/prepareUpdatePayload";
 import { caseWriteErrorMessage } from "@/lib/caseWriteErrors";
 import { caseSubtitle, caseTitle } from "@convex/lib/caseLabel";
 import { pushWithProgress } from "@/lib/navigationProgress";
+import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
 
 // ============================================================================
 // COMPONENTS
@@ -270,8 +271,16 @@ export function EditCasePageClient() {
   // RENDER
   // ============================================================================
 
+  // Someone waiting on their own case edits it on the case page, in their own editor (MyCaseDetails), never in the case
+  // manager's form: any link here (a card's Edit, an email, an old bookmark) opens that instead. The sample stays here.
+  const onboardingSide = useOnboardingOptional()?.side ?? null;
+  const ownEditor = onboardingSide === "waiting" && !!caseData && caseData.isSample !== true;
+  useEffect(() => {
+    if (ownEditor) router.replace(`/cases/${caseId}`);
+  }, [ownEditor, router, caseId]);
+
   // Loading state
-  if (caseData === undefined) {
+  if (caseData === undefined || ownEditor) {
     return <EditPageSkeleton />;
   }
 
