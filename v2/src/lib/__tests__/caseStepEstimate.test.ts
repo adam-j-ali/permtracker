@@ -124,7 +124,7 @@ describe("a closed case", () => {
 
 
 describe("a case already past DOL", () => {
-  // Adam's test, Dec 12 2026: a case with its I-140 filed still showed "DOL's queue passed this filing month 26 months ago".
+  // A Dec 12 2026 test: a case with its I-140 filed still showed "DOL's queue passed this filing month 26 months ago".
   it.each([
     ["an I-140 filed", { i140FilingDate: "2026-09-01" }],
     ["an I-140 receipt", { i140ReceiptNumber: "IOE0000000001" }],

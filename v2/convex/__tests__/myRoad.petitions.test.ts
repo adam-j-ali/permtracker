@@ -1,6 +1,6 @@
 /**
  * An I-360 (a special immigrant: religious worker, SIJ, VAWA, widow(er)) or an I-526 (an investor) receipt is the
- * road's petition, kept in the petition's slot like an I-140 (Adam's test Dec 12 2026: "we don't follow I-360" was the
+ * road's petition, kept in the petition's slot like an I-140 (a Dec 12 2026 test: "we don't follow I-360" was the
  * answer). An empty road takes EB-4 or EB-5 from it, so its steps name the right form.
  */
 import { describe, expect, it } from "vitest";
