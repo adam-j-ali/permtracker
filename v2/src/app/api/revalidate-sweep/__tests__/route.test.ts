@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import { reviewStages } from "@/components/rfi/stageMeta";
 
 import { explain, isServed, missingFrom, partsReading, readersOf, SHARED_EXCUSES, source } from "../../../../../test-utils/pageReads";
 
@@ -66,6 +67,13 @@ describe("POST /api/revalidate-sweep", () => {
     errors.mockRestore();
   });
 
+  it("expires every PERM review stage and sends its literal URL to the edge purge", async () => {
+    const { paths } = (await (await POST(post())).json()) as { paths: string[] };
+    const stages = paths.filter((p) => p.startsWith("/perm-rfi-audit/"));
+    expect(stages.sort()).toEqual(reviewStages().map(({ slug }) => `/perm-rfi-audit/${slug}`).sort());
+    for (const path of stages) expect(revalidatePath).toHaveBeenCalledWith(path);
+  });
+
   it("expires every listed literal path on a valid call, and every article using a part", async () => {
     const res = await POST(post());
     expect(res.status).toBe(200);
@@ -116,7 +124,6 @@ describe("the list covers every cached page that reads a sweep-written figure", 
   const EXCLUDED: Record<string, string> = {
     "/perm-queue/[month]":
       "~40 generated pages on a six-hour window; expiring a generated tail in one call is the cost the employer endpoint exists to avoid",
-    "/perm-rfi-audit/[stage]": "generated per stage on its own window, for the same reason",
     "/perm-queue/[month]/[day]": "thousands of noindex day pages on a six-hour window, read only when someone opens one",
     "/perm-case-status": "fully dynamic, so there is no cached copy to expire",
     "/perm-employers/[slug]":
@@ -127,17 +134,21 @@ describe("the list covers every cached page that reads a sweep-written figure", 
       "reads the sweep only for the date its page carries (getDateSources); its figures are the bulletin's, expired with each bulletin",
   };
 
+  const refresh = {
+    pages: [...SWEEP_PAGES, ...SWEEP_UNLISTED],
+    // The POST test above verifies every concrete URL in this family.
+    families: ["/perm-rfi-audit/[stage]"],
+    parts: SWEEP_PARTS,
+    excused: { ...SHARED_EXCUSES, ...EXCLUDED },
+  };
+
   const READS_SWEEP = source(new RegExp(`\\b(${READERS.join("|")})\\s*\\(`));
 
   it("has no page missing, through anything a page renders", () => {
     const readers = readersOf(READS_SWEEP);
     // Control: a walk that matched no reader would pass while proving nothing.
     expect(readers.map((r) => r.route)).toEqual(expect.arrayContaining(["/", "/perm-queue", "/embed/perm-queue"]));
-    const missing = missingFrom(readers, {
-      pages: [...SWEEP_PAGES, ...SWEEP_UNLISTED],
-      parts: SWEEP_PARTS,
-      excused: { ...SHARED_EXCUSES, ...EXCLUDED },
-    });
+    const missing = missingFrom(readers, refresh);
     expect(missing, `pages reading sweep figures but not expired by the sweep:\n${explain(missing, READS_SWEEP)}`).toEqual([]);
   });
 
@@ -150,11 +161,7 @@ describe("the list covers every cached page that reads a sweep-written figure", 
     const readers = readersOf(SWEEP_DATASETS);
     // Control: /today and /methodology name perm-case-status in their source lines.
     expect(readers.map((r) => r.route)).toEqual(expect.arrayContaining(["/today", "/methodology"]));
-    const missing = missingFrom(readers, {
-      pages: [...SWEEP_PAGES, ...SWEEP_UNLISTED],
-      parts: SWEEP_PARTS,
-      excused: { ...SHARED_EXCUSES, ...EXCLUDED },
-    });
+    const missing = missingFrom(readers, refresh);
     expect(missing, `pages printing a sweep dataset's date but not expired by the sweep:\n${explain(missing, SWEEP_DATASETS)}`).toEqual([]);
   });
 

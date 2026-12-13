@@ -1,3 +1,4 @@
+import { reviewStages } from "@/components/rfi/stageMeta";
 import { BADGE_KINDS } from "@/lib/badge";
 
 /**
@@ -24,6 +25,8 @@ export const SWEEP_PAGES = [
   "/perm-decision-activity",
   "/perm-case-statuses",
   "/perm-rfi-audit",
+  // The same small, closed set as the sitemap. Expiring the hub alone leaves its stage pages cached.
+  ...reviewStages().map(({ slug }) => `/perm-rfi-audit/${slug}`),
   "/perm-employers/under-review",
   // The board of totals: the census, holds, decisions per day, RFIs, new filings.
   "/perm-by-the-numbers",
