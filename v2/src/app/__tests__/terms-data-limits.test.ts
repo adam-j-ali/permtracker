@@ -22,7 +22,8 @@ describe("the Terms on our data", () => {
     expect(page).toContain("Search engines and assistants that read a page to answer a person's question, and link to it, are welcome");
   });
 
-  it("are dated for the change", () => {
-    expect(page).toContain("Last Updated: November 30, 2026");
+  it("are dated for the change, or a later one", () => {
+    // Nov 30 2026 added the data limits; Dec 13 2026 the session replay window.
+    expect(page).toContain("Last Updated: December 13, 2026");
   });
 });
