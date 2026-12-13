@@ -15,6 +15,7 @@ import json
 import os
 import sqlite3
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import withhold as w  # noqa: E402
@@ -363,6 +364,17 @@ def main() -> int:
             os.environ["PERMTRACKER_AUDIT_KEY"] = real_key
     check(bool(sent) and sent[0].get("x-permtracker-audit") == "made-up-key" and sent[0].get("user-agent") == w.UA,
           "the live check carries the audit key and its own label past the front door's script gate", f)
+
+    # A live search can say "finds nothing" only from a readable 200 (the retired route's 410 passed every run).
+    check(w.live_verdict(200, '{"rows": [], "total": 0}', ("rows",), "rows") == "finds nothing", "a readable empty answer finds nothing", f)
+    check(w.live_verdict(200, '{"rows": [{"caseNumber": "x"}]}', ("rows",), "rows") == "<- it found rows", "rows found say so", f)
+    for code, body in ((410, ""), (403, "<html>challenge</html>"), (503, '{"rows": []}'), (200, "<html>not json</html>"), (200, "[]")):
+        check(w.live_verdict(code, body, ("rows",), "rows").startswith("<- couldn't be read"),
+              f"a {code} or unreadable answer is never 'finds nothing' ({body[:20]!r})", f)
+    check(w.live_verdict(200, '{"matched": {"name": "x"}}', ("cases", "matched"), "cases") == "<- it found cases",
+          "the finder's matched name counts as found", f)
+    src = Path(w.__file__).read_text()
+    check("/api/case-search" not in src and "/api/search?q=" in src, "the live check asks the one case search, never the retired route", f)
 
     print("\nALL PASS" if not f else f"\n{len(f)} FAILURE(S)")
     return 1 if f else 0

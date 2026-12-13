@@ -189,6 +189,19 @@ def fetch(path: str) -> tuple[int, str]:
         return e.code, ""
 
 
+def live_verdict(code: int, body: str, keys: tuple[str, ...], noun: str) -> str:
+    """What one live search by a withheld name showed. Only a readable 200 can say it found nothing: a refusal, an
+    error or a page that isn't JSON says it couldn't be read (Dec 13 2026: the retired case-search route answered 410
+    with no rows, and every run printed "finds nothing")."""
+    try:
+        answer = json.loads(body) if body else None
+    except ValueError:
+        answer = None
+    if code != 200 or not isinstance(answer, dict):
+        return "<- couldn't be read, check it by hand"
+    return "finds nothing" if not any(answer.get(k) for k in keys) else f"<- it found {noun}"
+
+
 def with_database(fn):
     """Run fn(query) against production, read-only, through tunnels this opens and closes."""
     from lib_db import Database, query_dicts  # noqa: E402
@@ -236,23 +249,13 @@ def check_live(entries: list[Entry], touched: list[Entry], paths: list[str], rem
     print(f"live: {len(pages) - bad} of {len(pages)} pages that showed it show no withheld name"
           + (f"; {labelled} show the label" if held else ""))
     for e in held:
-        param = "firm" if e.kind == "firm" else "q"
-        code, body = fetch(f"/api/case-search?{param}={urllib.parse.quote(e.name)}")
-        try:
-            answer = json.loads(body) if body else {}
-        except ValueError:
-            answer = {}
-        found = bool(answer.get("rows")) and not answer.get("noMatch")
-        print(f"live: a case search by the name answers {code}, " + ("finds nothing" if not found else "<- it found rows"))
+        # The one case search (src/app/api/search): its words read every name, employer and firm alike.
+        code, body = fetch(f"/api/search?q={urllib.parse.quote(e.name)}")
+        print(f"live: a case search by the name answers {code}, " + live_verdict(code, body, ("rows",), "rows"))
         # The finder under every case-number box asks its own route (src/lib/findCase.ts), by the same name.
         finder = "firm" if e.kind == "firm" else "employer"
         code, body = fetch(f"/api/find-case?{finder}={urllib.parse.quote(e.name)}")
-        try:
-            answer = json.loads(body) if body else {}
-        except ValueError:
-            answer = {}
-        found = code == 200 and (bool(answer.get("cases")) or bool(answer.get("matched")))
-        print(f"live: the case finder by the name answers {code}, " + ("finds nothing" if not found else "<- it found cases"))
+        print(f"live: the case finder by the name answers {code}, " + live_verdict(code, body, ("cases", "matched"), "cases"))
         if e.cases:
             code, body = fetch(f"/embed/case-status?case={urllib.parse.quote(e.cases[0])}")
             ok = code == 200 and shown_label(e) in body and not _says_a_name(body, entries)
