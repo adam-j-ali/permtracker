@@ -102,9 +102,11 @@ export async function TitleIndexBody() {
           </Link>
         </p>
       </header>{" "}
-      <section className="mt-10">
+      <section className="mt-8">
         <h2 className="font-heading text-2xl font-bold">Pick a letter</h2>{" "}
-        <p className="mt-2 max-w-3xl text-base text-muted-foreground">
+        {/* The letters first; how a title earns a page comes after them. */}
+        <BrowseIndexGrid base={SOC_TITLES_BASE} counts={counts} plural="titles" className="mt-4" />{" "}
+        <p className="mt-6 max-w-3xl text-base text-muted-foreground">
           {keepWhole(pageMin ? `A title gets a page at ${formatInt(pageMin)} filings across DOL's PERM, wage request and H-1B files. ` : "")}
           Seniority words and level marks don&apos;t make a new title: Sr. Software Engineer III is counted as Software
           Engineer, so all its filings sit on one page. The{" "}
@@ -113,7 +115,6 @@ export async function TitleIndexBody() {
           </Link>{" "}
           takes any title, the ones too small for a page included.
         </p>
-        <BrowseIndexGrid base={SOC_TITLES_BASE} counts={counts} plural="titles" className="mt-6" />
       </section>{" "}
       <DataProvenance datasets={SOURCES} />
     </div>

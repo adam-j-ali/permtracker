@@ -137,12 +137,6 @@ export default async function ComparePage() {
             The {trackers.length} sites here differ most in where their data comes from and which DOL programs they
             cover. The best one depends on what you need.
           </p>{" "}
-          <p className="mt-3 text-base leading-relaxed text-soft">
-            Each tracks PERM cases or the green card steps around them, and the table says who each one suits. PERM
-            Tracker made this page, picked its questions and is one of the sites on it. Every mark on another
-            site rests on that site&apos;s own page, quoted at the end, as read on {checked}. Where another site does
-            something we don&apos;t, its entry says so.
-          </p>
         </div>{" "}
         <div className="object p-5 sm:p-6">
           <p className="font-heading text-lg font-bold">Check your case here</p>{" "}
@@ -151,6 +145,13 @@ export default async function ComparePage() {
       </header>{" "}
       <FinderDockPanel className="mt-6" />
       </FinderDock>{" "}
+      {/* Who made the page and how each mark is backed: right under the answer and the box, never above them. */}
+      <p className="mt-6 max-w-3xl text-base leading-relaxed text-soft">
+        Each tracks PERM cases or the green card steps around them, and the table says who each one suits. PERM
+        Tracker made this page, picked its questions and is one of the sites on it. Every mark on another
+        site rests on that site&apos;s own page, quoted at the end, as read on {checked}. Where another site does
+        something we don&apos;t, its entry says so.
+      </p>{" "}
       <section aria-labelledby="fit" className="mt-12">
         <h2 id="fit" className="font-heading text-2xl font-bold">
           Who each one suits
