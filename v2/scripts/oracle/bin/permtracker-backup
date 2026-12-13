@@ -21,7 +21,8 @@ curl -sS --fail --max-time 3600 -H "Authorization: Bearer $(cat /srv/permtracker
   http://127.0.0.1:8080/dump | zstd -q -T2 -10 -o "$tmp"
 zstd -dc "$tmp" | tail -c 200 | grep -q "COMMIT;" || { echo "dump incomplete; kept nothing"; rm -f "$tmp"; exit 1; }
 mv "$tmp" "$f"
-ls -1t "$B"/db-*.sql.zst | tail -n +8 | xargs -r rm -f
+# The newest 4 days stay here (Dec 13 2026: 7 held 4.5 GB on a disk at 89%); R2 keeps its own copies.
+ls -1t "$B"/db-*.sql.zst | tail -n +5 | xargs -r rm -f
 printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$(stat -c %s "$f")" "$(basename "$f")" > "$B/LAST_OK"
 echo "backup ok: $(basename "$f") $(du -h "$f" | cut -f1)"
 
