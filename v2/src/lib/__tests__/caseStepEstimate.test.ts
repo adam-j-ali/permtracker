@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { caseStepEstimate } from "@/lib/caseStepEstimate";
+import { caseStepEstimate, caseStepInputOf } from "@/lib/caseStepEstimate";
 import type { AppCaseCorpus } from "@/lib/db/appCaseCorpus";
 
 const TODAY = "2026-10-30";
@@ -122,3 +122,22 @@ describe("a closed case", () => {
   });
 });
 
+
+describe("a case already past DOL", () => {
+  // Adam's test, Dec 12 2026: a case with its I-140 filed still showed "DOL's queue passed this filing month 26 months ago".
+  it.each([
+    ["an I-140 filed", { i140FilingDate: "2026-09-01" }],
+    ["an I-140 receipt", { i140ReceiptNumber: "IOE0000000001" }],
+    ["an I-140 approved", { i140ApprovalDate: "2026-10-01" }],
+    ["an I-485 filed", { i485FilingDate: "2026-09-15" }],
+    ["NVC's case made", { nvcReceivedDate: "2026-10-05" }],
+  ])("shows no DOL estimate once it holds %s, even with the PERM's certification blank", (_what, later) => {
+    const input = caseStepInputOf({ caseStatus: "i140", eta9089FilingDate: "2024-08-15", ...later }, CORPUS, TODAY);
+    expect(caseStepEstimate(input).step).toBeNull();
+  });
+
+  it("still estimates a PERM case with nothing after it", () => {
+    const input = caseStepInputOf({ caseStatus: "eta9089", eta9089FilingDate: "2026-01-15" }, CORPUS, TODAY);
+    expect(caseStepEstimate(input).step).toBe("perm");
+  });
+});

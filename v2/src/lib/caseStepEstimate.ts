@@ -57,6 +57,8 @@ export interface CaseStepInput {
   liveStatusIsFinal?: boolean | null;
   /** The day our sweep saw the case enter RFI, when known (server read); else null. */
   rfiEnteredOn?: string | null;
+  /** The case holds a step after DOL (an I-140, an I-485, NVC): it waits on DOL no longer, so nothing is estimated. */
+  pastDol?: boolean;
   today: string;
 }
 
@@ -89,7 +91,16 @@ export interface CaseStepCase {
   eta9089DenialDate?: string | null;
   liveStatus?: string | null;
   liveStatusIsFinal?: boolean | null;
+  i140FilingDate?: string | null;
+  i140ReceiptNumber?: string | null;
+  i140ApprovalDate?: string | null;
+  i485FilingDate?: string | null;
+  i485ReceiptNumber?: string | null;
+  nvcReceivedDate?: string | null;
 }
+
+/** A step after DOL's, held on the case: an I-140 or I-485 filed or received, an I-140 approved, NVC's case made. */
+const PAST_DOL = ["i140FilingDate", "i140ReceiptNumber", "i140ApprovalDate", "i485FilingDate", "i485ReceiptNumber", "nvcReceivedDate"] as const;
 
 /**
  * A saved case as the estimate takes it: the case page's DOL card and the green card home read one case the same way,
@@ -110,6 +121,7 @@ export function caseStepInputOf(c: CaseStepCase, corpus: AppCaseCorpus | null, t
     liveStatus: c.liveStatus,
     liveStatusIsFinal: c.liveStatusIsFinal,
     rfiEnteredOn: null,
+    pastDol: PAST_DOL.some((f) => typeof c[f] === "string" && (c[f] as string).trim() !== ""),
     today,
   };
 }
@@ -127,8 +139,9 @@ function decodeDay(num: string | null | undefined): string | null {
 export function caseStepEstimate(input: CaseStepInput): CaseStepResult {
   const { corpus, today } = input;
   if (!corpus) return { step: null };
-  // A case the firm closed (withdrawn, abandoned, finished) waits on nothing, whatever dates it still holds.
-  if (input.caseStatus === "closed") return { step: null };
+  // A case the firm closed (withdrawn, abandoned, finished) waits on nothing, whatever dates it still holds; nor does
+  // one already past DOL, its certification blank or not (a separate pending PERM on another case still shows).
+  if (input.caseStatus === "closed" || input.pastDol) return { step: null };
 
   const watched = input.caseNumber?.trim() || null;
   const watchedProgram = watched ? programOf(watched) : null;
