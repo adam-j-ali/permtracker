@@ -24,6 +24,7 @@ import { ChatWidgetConnected } from "@/components/chat/ChatWidgetConnected";
 import { DataClearance } from "@/components/security/DataClearance";
 import { PendingTermsHandler } from "@/components/auth/PendingTermsHandler";
 import { LoginTracker } from "@/components/auth/LoginTracker";
+import { ReplayWindow } from "@/components/analytics/ReplayWindow";
 import { WarmAppQueries } from "@/components/app/WarmAppQueries";
 import { OnboardingProvider } from "@/components/onboarding/OnboardingProvider";
 import { OnboardingWizard } from "@/components/onboarding/OnboardingWizard";
@@ -61,6 +62,7 @@ export default function AuthenticatedLayout({
 
       {/* Record login once per browser session (covers all auth flows) */}
       <LoginTracker />
+      <ReplayWindow />
 
       {/* The main pages' data, kept subscribed so moving between them is instant. */}
       <WarmAppQueries />

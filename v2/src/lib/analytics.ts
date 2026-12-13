@@ -273,7 +273,25 @@ function visitorOptIn(): void {
   }
 }
 
+/**
+ * Start a masked session replay and dead-click capture for this page load, in the signed-in app inside the replay
+ * window only (src/lib/replayWindow.ts; ReplayWindow starts it). Nothing for anyone with analytics off here. Never
+ * throws.
+ */
+function startReplay(): void {
+  if (analyticsOffHere()) return;
+  whenAnalyticsReady(() => {
+    try {
+      posthog.set_config({ capture_dead_clicks: true });
+      posthog.startSessionRecording();
+    } catch (error) {
+      console.warn("[Analytics] Failed to start the session replay:", error);
+    }
+  });
+}
+
 export const analytics = {
+  startReplay,
   capture,
   captureException,
   identify,

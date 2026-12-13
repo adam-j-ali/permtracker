@@ -63,7 +63,7 @@ export default function TermsPage() {
       <div>
         <h1 className={PAGE_TITLE}>Terms of service</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: November 30, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 13, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -640,9 +640,9 @@ export default function TermsPage() {
               cookie-free mode and stores nothing in your browser; if you’re
               signed in, your analytics events are linked to your account
               unless you switch usage analytics off in Settings, in which case
-              your browser sends nothing to PostHog. Session replay is switched off. If we turn it back on, it will
-              cover only the signed-in app, mask form inputs and on-screen
-              text, and our Privacy Policy will say so first. We never use
+              your browser sends nothing to PostHog. From December 14 to December 27, 2026, session replay is on
+              in the signed-in app only; it masks form inputs and on-screen text, and our Privacy Policy describes
+              it. We never use
               session replays for advertising and never sell them, and we honor
               the Global Privacy Control (GPC) browser signal by sending nothing
               to PostHog from your browser. Ahrefs Web Analytics, which sets no

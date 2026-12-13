@@ -75,7 +75,7 @@ export default function PrivacyPage() {
       <div>
         <h1 className={PAGE_TITLE}>Privacy policy</h1>{" "}
         <p className="mb-8 mt-4 text-lg text-muted-foreground">
-          Effective Date: February 17, 2026 | Last Updated: December 9, 2026
+          Effective Date: February 17, 2026 | Last Updated: December 13, 2026
         </p>{" "}
 
         {/* The contents beside the text on a wide page, held in view while it scrolls; above it on a phone. */}
@@ -1178,9 +1178,10 @@ export default function PrivacyPage() {
             <p className="text-soft leading-relaxed">
               PostHog can also record session replays: playbacks of page
               interactions (clicks, scrolls, navigation and on-screen content).{" "}
-              <strong>Session replay is switched off as of September 6, 2026</strong>{" "}
-              and no replays are being recorded. If we turn it back on, this
-              section will say so first, and the rules below will apply.
+              <strong>From December 14 to December 27, 2026, session replay is on in the signed-in app only</strong>,{" "}
+              to see where people get stuck in it, with clicks that do nothing counted too. Nothing is recorded on
+              public pages or the sign-up page, or for anyone who switched usage analytics off or whose browser sends
+              Global Privacy Control. It switches itself off after December 27, 2026, and the rules below apply.
             </p>{" "}
             <ul className="list-disc list-inside text-soft space-y-2 ml-4 mt-4">
               <li>
