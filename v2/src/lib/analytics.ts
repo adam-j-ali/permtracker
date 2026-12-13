@@ -184,6 +184,7 @@ function identify(
 function reset(): void {
   whenAnalyticsReady(() => {
     try {
+      stopRecordingQuietly();
       posthog.reset();
     } catch (error) {
       console.warn("[Analytics] Failed to reset:", error);
@@ -223,6 +224,7 @@ function optOut(): void {
   }
   whenAnalyticsReady(() => {
     try {
+      stopRecordingQuietly();
       posthog.opt_out_capturing();
     } catch {
       // PostHog not initialized — safe to ignore
@@ -257,6 +259,7 @@ function visitorOptOut(): void {
   }
   whenAnalyticsReady(() => {
     try {
+      stopRecordingQuietly();
       posthog.opt_out_capturing();
     } catch {
       // PostHog not initialized — safe to ignore
@@ -290,8 +293,29 @@ function startReplay(): void {
   });
 }
 
+/** Stop a session replay if one runs, never throwing: a failure here must not keep a sign-out or an opt-out from running. */
+function stopRecordingQuietly(): void {
+  try {
+    posthog.stopSessionRecording();
+  } catch {
+    // Nothing recording, or PostHog not loaded: nothing to stop
+  }
+}
+
+/** Stop the session replay, if one runs: on leaving the signed-in app, signing out, or switching analytics off. */
+function stopReplay(): void {
+  whenAnalyticsReady(() => {
+    try {
+      posthog.stopSessionRecording();
+    } catch (error) {
+      console.warn("[Analytics] Failed to stop the session replay:", error);
+    }
+  });
+}
+
 export const analytics = {
   startReplay,
+  stopReplay,
   capture,
   captureException,
   identify,

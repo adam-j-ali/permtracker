@@ -141,9 +141,75 @@ export function redactAddresses(props: Record<string, unknown> | undefined): voi
   for (const key of ADDRESS_FIELDS) {
     const v = props[key];
     if (typeof v !== "string") continue;
-    let address = v.replace(PRIVATE_PARAMS, "$1redacted");
-    if (address.includes("%40")) address = address.replace(ENCODED_EMAIL, REDACTED);
-    props[key] = redactIdentifiers(address);
+    props[key] = redactAddress(v);
+  }
+}
+
+/** One page address with its private parameters, encoded email addresses and identifiers taken out; the path stays. */
+export function redactAddress(v: string): string {
+  let address = v.replace(PRIVATE_PARAMS, "$1redacted");
+  if (address.includes("%40")) address = address.replace(ENCODED_EMAIL, REDACTED);
+  return redactIdentifiers(address);
+}
+
+/** Attributes that point somewhere: scrubbed like a page address, so the link still says where it goes. */
+const URL_ATTRIBUTES: ReadonlySet<string> = new Set(["href", "src", "action", "formaction", "poster", "xlink:href", "srcset"]);
+
+/**
+ * Attributes that label what's on screen in words (a case's employer, a client's name): masked whole, as the
+ * recording masks every text node. The analytics hook (data-attr) and a part's state stay, so a replay still reads.
+ */
+const LABEL_ATTRIBUTE = /^(?:aria-(?:label|description|valuetext|placeholder|roledescription)|title|alt|placeholder|value|label|data-(?!attr$|state$|slot$|side$|orientation$)[\w-]+)$/i;
+
+/**
+ * Session replay's attribute mask (session_recording.maskAttributeFn, and the scrub of each recording event in
+ * before_send): a link keeps its path without its private parameters or identifiers, a label is masked, and any
+ * other attribute loses only the identifiers in it.
+ */
+export function maskReplayAttribute(name: string, value: string): string {
+  if (!value) return value;
+  const key = name.toLowerCase();
+  if (URL_ATTRIBUTES.has(key)) return redactAddress(value);
+  if (LABEL_ATTRIBUTE.test(key)) return "***";
+  return redactIdentifiers(value);
+}
+
+/**
+ * A session replay event (`$snapshot`) scrubbed in place before it leaves: every element attribute through
+ * maskReplayAttribute, the page address a recording carries (`href`) through redactAddress, and identifiers out of
+ * every other string. Walked with a stack, never recursion, since a page's element tree can run deep. Needs the
+ * recorder's own compression off (compress_events: false), or the element tree arrives as one compressed string.
+ */
+export function scrubSnapshotEvent(event: { event?: string; properties?: Record<string, unknown> } | null | undefined): void {
+  if (!event || event.event !== "$snapshot" || !event.properties) return;
+  const stack: unknown[] = [event.properties.$snapshot_data];
+  while (stack.length > 0) {
+    const value = stack.pop();
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i++) {
+        const item: unknown = value[i];
+        if (typeof item === "string") value[i] = redactIdentifiers(item);
+        else if (item && typeof item === "object") stack.push(item);
+      }
+      continue;
+    }
+    if (!value || typeof value !== "object") continue;
+    const obj = value as Record<string, unknown>;
+    for (const key of Object.keys(obj)) {
+      const item = obj[key];
+      if (typeof item === "string") {
+        obj[key] = key === "href" ? redactAddress(item) : redactIdentifiers(item);
+      } else if (key === "attributes" && item && typeof item === "object" && !Array.isArray(item)) {
+        const attrs = item as Record<string, unknown>;
+        for (const name of Object.keys(attrs)) {
+          const v = attrs[name];
+          if (typeof v === "string") attrs[name] = maskReplayAttribute(name, v);
+          else if (v && typeof v === "object") stack.push(v);
+        }
+      } else if (item && typeof item === "object") {
+        stack.push(item);
+      }
+    }
   }
 }
 
