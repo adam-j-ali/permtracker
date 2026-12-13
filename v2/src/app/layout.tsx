@@ -42,11 +42,11 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "PERM Tracker - Live PERM Data and Deadline Tracking",
+    default: "PERM Tracker - Track PERM, USCIS and Green Card Cases",
     template: "%s | PERM Tracker",
   },
   description:
-    "Free tracking for PERM, wage requests, H-1B, H-2 visas and USCIS receipts: live case status, email alerts, employer records and attorney deadlines.",
+    "Free tracking for your green card, from PERM to USCIS receipts, the visa bulletin and the consulate: live status, email alerts and every deadline.",
   keywords: [
     "PERM",
     "immigration",
@@ -112,14 +112,14 @@ export const metadata: Metadata = {
     // every per-page override. See src/lib/openGraphBase.ts.
     ...openGraphBase,
     url: "/",
-    title: "PERM Tracker - Live PERM Data and Deadline Tracking",
+    title: "PERM Tracker - Track PERM, USCIS and Green Card Cases",
     description:
-      "Live DOL and USCIS case status, email alerts and attorney deadlines. Free.",
+      "Live DOL and USCIS case status and email alerts, for your own case or your clients'. Free.",
   },
   twitter: {
     card: "summary_large_image",
     title: "PERM Tracker - Free Case Tracking",
-    description: "Live DOL and USCIS case status, email alerts and attorney deadlines. Free.",
+    description: "Live DOL and USCIS case status and email alerts, for your own case or your clients'. Free.",
     // Object form, not a bare URL string: a string emits twitter:image alone and
     // silently drops twitter:image:alt, which is what screen readers announce
     // for a shared link. url + alt only, because Twitter's card spec defines no

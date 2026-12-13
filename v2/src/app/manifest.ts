@@ -14,7 +14,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/start',
     name: 'PERM Tracker',
     short_name: 'PERM Tracker',
-    description: 'Live PERM data and automatic deadline tracking, free',
+    description: 'Track your green card from PERM to the card, with alerts when it moves. Free.',
     // Signed in to the dashboard, everyone else to the homepage (src/proxy.ts, /start).
     start_url: '/start',
     scope: '/',

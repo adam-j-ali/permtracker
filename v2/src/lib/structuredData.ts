@@ -110,6 +110,9 @@ export function getSoftwareApplicationSchema(baseUrl: string, rating: RatingFiel
     creator: { '@id': SCHEMA_IDS.organization(baseUrl) },
     featureList: [
       'Per-case PERM status lookup from DOL, with email alerts on changes',
+      'Your own road from PERM to the green card, filled in from your case and receipt numbers',
+      'USCIS receipt status and receipt block pages, with email alerts',
+      'Your place in line on the visa bulletin',
       'Timelines and calculators for PWD, PERM, I-140 and I-485',
       'Live PERM queue data: backlog, pace, employers, law firms, wages',
       'Automatic deadline calculation per DOL regulations',

@@ -124,7 +124,7 @@ export async function GET() {
     `- Name: PERM Tracker, at ${BASE_URL}. Not affiliated with other sites of similar names.`,
     `- Run by: PERM Tracker. The person named on the site is ${SABRINA.name}, an ${SABRINA.jobTitle.toLowerCase()}.`,
     `- Online since: ${monthYear(LIVE_SINCE)}.`,
-    "- Cost: free. A case lookup, the calculators and the data pages need no account. The case app (every PERM deadline, a case's USCIS receipts with one-click alerts, family-based cases) needs a free one.",
+    "- Cost: free. A case lookup, the calculators and the data pages need no account. The case app needs a free one: a person's own road from PERM to the green card with alerts (family-based and asylum cases included), or every PERM deadline and each case's USCIS receipts for the cases a firm manages.",
     `- Source of every case status: the Department of Labor's own FLAG case-status service, read ${caseChecksPerDay()} for every pending case and every ${DAYTIME_CHECKS.everyMinutes} minutes on weekdays from ${proseClock(DAYTIME_CHECKS.first)} to ${proseClock(DAYTIME_CHECKS.last)} Eastern for the cases DOL is deciding, plus DOL's quarterly OFLC disclosure files for decided cases. A USCIS receipt's status is the one USCIS's public Case Status page showed our sample, with the day it was read.`,
     "- Programs covered: PERM, prevailing wage requests, H-1B, H-1B1 and E-3 labor condition applications, and H-2A, H-2B and CW-1 applications. Past PERM: USCIS receipts (I-140, I-485, I-765, I-131 and the other forms on USCIS's Case Status page), the visa bulletin and the consulates.",
     `- Not legal advice: ${NOT_LEGAL_SERVICES}`,

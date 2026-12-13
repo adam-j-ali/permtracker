@@ -130,7 +130,7 @@ export const PRESS_EMAIL = "press@permtracker.app";
  * It names only what no other site can claim (the domain, the place, the
  * source) and no other site and no person.
  */
-export const DISAMBIGUATION = `PERM Tracker at permtracker.app, based in Florida: a free site that reads the Department of Labor's own case records for PERM, prevailing wage, H-1B LCA, H-2A and H-2B filings and USCIS's own case status pages for the receipts after PERM, with a free deadline app for immigration attorneys.`;
+export const DISAMBIGUATION = `PERM Tracker at permtracker.app, based in Florida: a free site that reads the Department of Labor's own case records for PERM, prevailing wage, H-1B LCA, H-2A and H-2B filings and USCIS's own case status pages for the receipts after PERM, with a free app where people follow their own case and attorneys keep every deadline.`;
 
 /**
  * The LLC's postal address, printed in every email footer. It is the principal
