@@ -128,8 +128,10 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
           dates: [one("i140FilingDate", "date", "Filed"), one("i140ApprovalDate", "date", "Approved")],
         },
   );
-  if (road !== "family" && !asylum) {
-    // The wait for the person's date to be current in the visa bulletin: no number or date of its own.
+  // The wait for the person's date to be current in the visa bulletin: no number or date of its own. A family case's
+  // preference rows (F1 to F4) wait in the family charts; an immediate relative (IR) never waits in line.
+  const familyCategory = typeof c.familyCategory === "string" ? c.familyCategory : null;
+  if (!asylum && (road !== "family" || (familyCategory !== null && familyCategory !== "IR"))) {
     steps.push({ key: "line", title: "Your place in line", numbers: [], dates: [] });
   }
   if (path === "adjustment") {
@@ -179,7 +181,9 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   // once anything after them has started, since nothing after them can start without them); open when anything of it is saved, so an I-140 and
   // an I-485 filed together are both open; otherwise the first step not done is where the person is.
   const lineDone = !!(val("i485FilingDate") || val("nvcReceivedDate") || val("ds260SubmittedDate") || val("consularInterviewDate"));
-  const closed = (s: Omit<MyRoadStep, "state">) => (s.key === "line" ? lineDone : !!val(END[s.key]));
+  // A family road's petition is the I-130: its approval closes the step.
+  const endOf = (key: MyRoadStep["key"]) => (key === "petition" && road === "family" ? "i130ApprovalDate" : END[key]);
+  const closed = (s: Omit<MyRoadStep, "state">) => (s.key === "line" ? lineDone : !!val(endOf(s.key)));
   const done = steps.map(
     (s, i) =>
       closed(s) ||
@@ -203,8 +207,8 @@ export function myCaseRoad(c: CaseLike, { skip = new Set<string>() }: { skip?: R
   const known = [
     ...about.filter((f) => f.field !== "chargeabilityCountry" && f.field !== "caseBasis" && (f.field !== "greenCardPath" || petitionDone || !!path)),
     ...placed.flatMap((s) => {
-      if (s.state === "done") return s.dates.filter((d) => d.field === END[s.key]);
-      if (s.state === "now") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== END[s.key])];
+      if (s.state === "done") return s.dates.filter((d) => d.field === endOf(s.key));
+      if (s.state === "now") return [...s.numbers.slice(0, 1), ...s.dates.slice(0, 1).filter((d) => d.field !== endOf(s.key))];
       return [];
     }),
   ];

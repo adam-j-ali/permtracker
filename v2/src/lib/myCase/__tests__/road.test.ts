@@ -107,3 +107,19 @@ describe("an asylum road", () => {
     expect(r.ask?.help).not.toMatch(/email/);
   });
 });
+
+describe("a family road's petition and its line", () => {
+  // Codex review Dec 12 2026: an approved I-130 stayed "now" and kept asking for its receipt; preference rows had no line.
+  it("closes the I-130 step when the I-130 is approved", () => {
+    const road = myCaseRoad({ ownRoad: true, caseBasis: "family", familyCategory: "IR", i130FilingDate: "2025-01-10", i130ApprovalDate: "2026-04-23" });
+    expect(road.steps.find((s) => s.key === "petition")!.state).toBe("done");
+  });
+
+  it("gives a preference category its place in line, and an immediate relative none", () => {
+    const pref = myCaseRoad({ ownRoad: true, caseBasis: "family", familyCategory: "F2A", i130ApprovalDate: "2026-04-23" });
+    expect(pref.steps.map((s) => s.key)).toContain("line");
+    expect(pref.steps.find((s) => s.key === "line")!.state).toBe("now");
+    const ir = myCaseRoad({ ownRoad: true, caseBasis: "family", familyCategory: "IR", i130ApprovalDate: "2026-04-23" });
+    expect(ir.steps.map((s) => s.key)).not.toContain("line");
+  });
+});
