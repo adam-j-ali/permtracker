@@ -273,7 +273,10 @@ def category_of(raw: str) -> str | None:
         return None
     if k in CATEGORIES:
         return CATEGORIES[k]
-    for prefix, cat in (("eb2niw", "EB-2 NIW"), ("eb1", "EB-1"), ("eb2", "EB-2"), ("eb3", "EB-3")):
+    # EB-4 and EB-5 as a consulate sheet writes them ("EB-5: Investors"): employment cases, named as the consulate
+    # reports name them (build_reported_cases.CONSULAR_LINES), never a row with no category.
+    for prefix, cat in (("eb2niw", "EB-2 NIW"), ("eb1", "EB-1"), ("eb2", "EB-2"), ("eb3", "EB-3"), ("eb4", "EB-4"),
+                        ("eb5", "EB-5")):
         if k.startswith(prefix):
             return cat
     # A family category as a consulate sheet writes it ("IR-1: Spouse of a U.S. Citizen", "F2A: ...", "CR-1").

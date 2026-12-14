@@ -170,6 +170,8 @@ def main() -> int:
           and n1["visa_issued"] == "2025-07-24", "a consulate row: its post, its steps and a family category")
     check(n2["post"] is None and counts.get("unknown_posts") == 1 and n2["category"] == "EB-2",
           "a consulate the site doesn't list is counted and left blank, never guessed")
+    check(cs.category_of("EB-5: Investors") == "EB-5" and cs.category_of("EB-4: Certain Special Immigrants") == "EB-4"
+          and cs.category_of("Undisclosed") is None, "an EB-4 or EB-5 row keeps its category; an undisclosed one has none")
     rec = brc.sheet_record({"source": "nvc", "row_no": 1, "office": "", **{k: n1[k] for k in (
         "post", "category", "nvc_complete", "consular_scheduled", "interview_date", "visa_issued")}})
     check(rec["consular_interview"] == "2025-07-10" and rec["interview"] is None and rec["post"] == "ciudad-juarez"
