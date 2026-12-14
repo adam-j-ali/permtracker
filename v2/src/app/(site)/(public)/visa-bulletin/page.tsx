@@ -56,6 +56,7 @@ import {
 } from "@/lib/bulletinNext";
 import type { CountryKey, Cutoff } from "@/lib/perm";
 import { MoreText } from "@/components/data/MoreText";
+import { FinePrint } from "@/components/data/FinePrint";
 import { ScrollBox } from "@/components/ui/scroll-box";
 import { MONTH_NAMES, shiftMonth } from "@convex/lib/months";
 import { softFail } from "@/lib/softRead";
@@ -468,9 +469,14 @@ export default async function VisaBulletinPage() {
 
       <h2 id="bulletin-release" className="mt-12 scroll-mt-24 font-heading text-2xl font-bold tracking-tight">When it comes out</h2>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-soft">
-        Expect {monthLabel(next)} in {monthName(targetMonth === 1 ? 12 : targetMonth - 1)}. The Department announces no
-        date, so each bulletin&apos;s first capture by the Internet Archive marks the day it was out by.
+        Expect {monthLabel(next)} in {monthName(targetMonth === 1 ? 12 : targetMonth - 1)}.
       </p>{" "}
+      <FinePrint summary="How the release days are known" className="mt-1">
+        <p>
+          The Department announces no date, so each bulletin&apos;s first capture by the Internet Archive marks the day it
+          was out by.
+        </p>
+      </FinePrint>{" "}
       {release ? (
         <BulletinRelease
           rows={releaseByDay(BULLETIN_FIRST_CAPTURES)}

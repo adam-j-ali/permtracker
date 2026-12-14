@@ -25,6 +25,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { FinePrint } from "@/components/data/FinePrint";
 import { BulletinAlertForm } from "@/components/tools/BulletinAlertForm";
 import { ToolPageFooter } from "@/components/tools/ToolPageFooter";
 import {
@@ -397,18 +398,21 @@ export default async function BulletinMonthPage({
         />
       )}{" "}
 
-      <p className="mt-6 text-sm leading-relaxed text-soft">
-        A date means applications with a priority date earlier than it can act
-        that month. <strong className="font-semibold text-foreground">Current</strong> means
-        every priority date can. <strong className="font-semibold text-foreground">Unavailable</strong>{" "}
-        means none can, usually because the fiscal year&apos;s numbers for that
-        category and country are used up.{" "}
-        {keepWhole(hasSetAsides
-          ? "The three EB-5 set-asides are the reserved rural, high-unemployment and infrastructure allocations created in 2022. USCIS publishes their I-485 inventory separately."
-          : month < SET_ASIDES_FROM
-            ? "The EB-5 set-aside rows didn't exist yet in this month's bulletin. They begin in May 2022."
-            : "This month's copy was read before the parser learned the three EB-5 set-aside rows. They'll appear once it's re-read.")}
-      </p>{" "}
+      {/* How to read a cell, under the tables it explains: a fold, word for word. */}
+      <FinePrint summary="What a date, Current and Unavailable mean" className="mt-6">
+        <p>
+          A date means applications with a priority date earlier than it can act
+          that month. <strong className="font-semibold text-foreground">Current</strong> means
+          every priority date can. <strong className="font-semibold text-foreground">Unavailable</strong>{" "}
+          means none can, usually because the fiscal year&apos;s numbers for that
+          category and country are used up.{" "}
+          {keepWhole(hasSetAsides
+            ? "The three EB-5 set-asides are the reserved rural, high-unemployment and infrastructure allocations created in 2022. USCIS publishes their I-485 inventory separately."
+            : month < SET_ASIDES_FROM
+              ? "The EB-5 set-aside rows didn't exist yet in this month's bulletin. They begin in May 2022."
+              : "This month's copy was read before the parser learned the three EB-5 set-aside rows. They'll appear once it's re-read.")}
+        </p>
+      </FinePrint>{" "}
 
       <nav aria-label="Other bulletins" className="mt-8 flex flex-wrap items-center gap-3">
         {prevMonth ? (
