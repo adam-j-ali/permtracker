@@ -40,6 +40,7 @@ export function CaseSearchBox({
   label = BOX_LABEL,
   note = BOX_NOTE,
   action = SEARCH_PATH,
+  examples = FIND_EXAMPLES,
 }: {
   /** The words the search holds now. */
   value: string;
@@ -50,12 +51,14 @@ export function CaseSearchBox({
   note?: string;
   /** The page the form sends to before its code has loaded, and its recent searches open: the page the box is on. */
   action?: string;
+  /** The examples the empty box goes through, where the page searches other things than the homepage's box. */
+  examples?: readonly string[];
 }) {
   const id = useId();
   const [text, setText] = useState(value);
   const [focused, setFocused] = useState(false);
   // The same examples as the homepage's box, held while the box is in use.
-  const example = useCyclingExample(FIND_EXAMPLES, focused || text !== "");
+  const example = useCyclingExample(examples, focused || text !== "");
   // A new search from elsewhere (a chip removed, Back) shows its words.
   useEffect(() => setText(value), [value]);
 

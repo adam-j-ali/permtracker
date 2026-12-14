@@ -9,6 +9,7 @@ import { JUDGES_PATH } from "@/lib/eoirJudges";
 import { formatInt, formatShare, formatShareOf } from "@/lib/format";
 import { openGraphBaseNoImage } from "@/lib/openGraphBase";
 import { PAGE_TITLE, fitTitle, metadataTitle } from "@/lib/pageTitle";
+import { COURT_FIND_EXAMPLES } from "@/lib/search/findExamples";
 import { COURT_DECISIONS } from "@/lib/search/presets";
 import { searchOn } from "@/lib/search/switch";
 import { softFail } from "@/lib/softRead";
@@ -76,6 +77,7 @@ export default async function CourtDecisionsPage() {
         paused={!searchOn()}
         label="Find a court, a judge or a nationality"
         note="Type any part of a name: a judge's surname, a city, a country."
+        examples={COURT_FIND_EXAMPLES}
       />{" "}
       <section aria-labelledby="where-title" className="mt-16 max-w-3xl">
         <h2 id="where-title" className="font-heading text-2xl font-bold">

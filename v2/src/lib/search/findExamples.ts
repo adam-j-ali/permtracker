@@ -11,3 +11,7 @@ export const FIND_EXAMPLES = [
   "For example, Fragomen",
   "For example, engineer",
 ] as const;
+
+/** The court decisions box's examples, in its note's words: a court's city, then a country. An employer or a case
+ *  number there finds nothing. */
+export const COURT_FIND_EXAMPLES = ["For example, Miami", "For example, Honduras"] as const;

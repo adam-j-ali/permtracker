@@ -101,6 +101,7 @@ export function MasterSearch({
   listTitle,
   label,
   note,
+  examples,
   path = SEARCH_PATH,
   emptyNote,
   paused = false,
@@ -122,6 +123,8 @@ export function MasterSearch({
   /** The box's label and the line under it, in the page's own words. */
   label?: string;
   note?: string;
+  /** The examples the empty box goes through, where the page searches something other than employers and cases. */
+  examples?: readonly string[];
   /** The page the search is on: its box sends there before the page's code loads. */
   path?: string;
   /** Said under "No case matches this search", in the page's words: where its cases come from. */
@@ -290,6 +293,7 @@ export function MasterSearch({
       className="mt-6 sm:mt-8"
       label={label}
       note={note}
+      examples={examples}
       action={path}
     />
   );

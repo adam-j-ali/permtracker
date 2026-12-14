@@ -104,7 +104,7 @@ const ENTRIES: Record<Stage, Entry> = {
   nonimmigrant: { name: "Work visa at USCIS", box: "receipt", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.receipt, also: ["/uscis-case-status"] },
   dol: { name: "Other DOL filings", box: "dol", before: null, next: ["/tools/which-green-card"], tool: "/tools/h1b-six-year-limit", alert: ALERT.perm, also: ["/lca-wages"] },
   students: { name: "Students and OPT", box: "receipt", before: null, next: ["/h1b-lottery-odds"], tool: "/tools/cap-gap-calculator", alert: ALERT.receipt },
-  protected: { name: "TPS and DACA", box: "receipt", before: null, next: ["/uscis-processing-times"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/tps", "/daca"] },
+  protected: { name: "Asylum, TPS and DACA", box: "receipt", before: null, next: ["/uscis-processing-times"], tool: "/uscis-case-status", alert: ALERT.receipt, also: ["/tps", "/daca"] },
 };
 
 function build(stage: Stage): StageLinks {

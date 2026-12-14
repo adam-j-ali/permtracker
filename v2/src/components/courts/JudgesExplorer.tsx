@@ -122,13 +122,24 @@ export function JudgesExplorer({ data, newestFy }: { data: PackedJudges; newestF
           <Label htmlFor="judges-year" className="text-sm font-bold">
             Fiscal year
           </Label>
-          <select id="judges-year" value={fy} onChange={(e) => pickYear(Number(e.target.value))} className={SELECT_CLASS}>
+          {/* The year alone in the box and its months under it: "FY2026 (October 2025 to September 2026)" was cut
+              off inside the box at every width. */}
+          <select
+            id="judges-year"
+            value={fy}
+            onChange={(e) => pickYear(Number(e.target.value))}
+            aria-describedby="judges-year-span"
+            className={SELECT_CLASS}
+          >
             {years.map((y) => (
               <option key={y} value={y}>
-                {`FY${y} (October ${y - 1} to September ${y})`}
+                {`FY${y}`}
               </option>
             ))}
-          </select>
+          </select>{" "}
+          <p id="judges-year-span" className="mt-1 text-sm text-muted-foreground">
+            {`October ${fy - 1} to September ${fy}`}
+          </p>
         </div>
       ) : null}
       <FilterableStatTable<JudgeTableRow>
@@ -142,7 +153,7 @@ export function JudgesExplorer({ data, newestFy }: { data: PackedJudges; newestF
         csv={CSV}
         searchText={(r) => `${r.name} ${r.court}`}
         suggestText={(r) => r.name}
-        searchPlaceholder="A judge's name or a court, like Miami"
+        searchPlaceholder="A judge or a court"
         initialSort="decisions"
         address="judges"
         caption={`Every immigration judge's FY${fy} decisions in removal cases and how they ended`}
