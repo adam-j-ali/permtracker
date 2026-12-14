@@ -38,7 +38,7 @@ import { keepWhole } from "@/components/ui/keep-whole";
  * A timeline this browser saved elsewhere with no case number opens here too,
  * and saving it here ties it to this case.
  *
- * A saved timeline waits for a review before it counts anywhere, and the form
+ * A saved timeline counts once the automatic checks pass (a flagged one waits for a review), and the form
  * says so. The boxes themselves are shared with the form on a USCIS office's
  * page (components/community/TimelineFormFields.tsx).
  *

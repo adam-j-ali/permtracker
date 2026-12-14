@@ -32,7 +32,8 @@ import {
  * the short form is the office, four dates, a category and a country, with the rest behind one fold.
  *
  * - `office` prefills the office (USCIS's code) on that office's page; the person can change it.
- * - A saved timeline waits for a review before it shows anywhere, and the form says so the moment it's saved.
+ * - A saved timeline that passes the automatic checks shows and counts at once (TIMELINE_AUTO_COUNT); one they flag waits
+ *   for a review, and the form says which the moment it's saved.
  * - A returning author's form stays folded under "Your timeline", with its status above the fold.
  * - After saving: a link to copy for the page's list, and the edit code, which opens the same timeline on
  *   another device. The code is the browser's key. It's shown only on request and never put in an address.

@@ -3,7 +3,7 @@
 /**
  * "Share your timeline" on a case's green card tab: the public timeline form (ShareTimeline, the one the timelines
  * pages use) with this case's own answers filled in (src/lib/caseTimelinePrefill.ts). The form opens on a tap, and
- * nothing leaves until the person presses Save; a shared timeline waits for review like any other. "Make a picture"
+ * nothing leaves until the person presses Save; a shared timeline is checked like any other. "Make a picture"
  * draws the case's own dates as a picture per form at once, with nothing shared (Nov 29 2026). Nothing shows for a
  * case with no date past PERM.
  */
