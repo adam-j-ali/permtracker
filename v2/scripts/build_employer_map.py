@@ -104,6 +104,9 @@ DDL = [
         rank INTEGER NOT NULL,
         last_changed TEXT)""",
     f"CREATE INDEX IF NOT EXISTS {INDEX}_rank ON {INDEX} (rank)",
+    # The master search's list of these employers reads a first letter A to Z and filters by name and counts; this
+    # covering index serves those reads without visiting the 440,000 rows (a letter's count took 2.6 s without it).
+    f"CREATE INDEX IF NOT EXISTS {INDEX}_by_slug ON {INDEX} (slug, name, cases, lca, pwd, h2a, h2b, cw1, perm, first_filed)",
 ]
 FIRM_MAP = "firm_page_map"
 FIRM_MAP_COLS = ["source_slug", "page_slug", "key"]
