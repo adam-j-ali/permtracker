@@ -63,6 +63,8 @@ export interface TimelineCard {
   source: PictureSource;
   /** Set on the pages' example picture, which says so on its face. */
   example?: boolean;
+  /** How a decided card's decision is named, when it isn't an approval ("Certified", counted "to certification"). */
+  decision?: { word: string; noun: string };
 }
 
 /** Words for a code we have no meaning for yet: the account reader's own. */
@@ -297,7 +299,7 @@ export function figureOf(card: TimelineCard): { value: string; unit: string; lin
   const value = card.days.toLocaleString("en-US");
   const unit = plural(card.days, "day", "days");
   if (card.end.decided) {
-    const to = visa ? "the visa" : "approval";
+    const to = card.decision?.noun ?? (visa ? "the visa" : "approval");
     return { value, unit, line: card.start.how === "with-i485" ? `from the I-485 filing to ${to}` : `from filing to ${to}` };
   }
   const from = longDate(card.start.on) ?? card.start.on;

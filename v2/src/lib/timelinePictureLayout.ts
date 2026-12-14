@@ -70,7 +70,7 @@ export function layoutPicture(card: TimelineCard): PictureLayout {
     ? { label: "Example case", square: null }
     : card.source === "timeline"
       ? card.end.decided
-        ? { label: card.form === "Immigrant visa" ? "Issued" : "Approved", square: C.good }
+        ? { label: card.decision?.word ?? (card.form === "Immigrant visa" ? "Issued" : "Approved"), square: C.good }
         : { label: "Waiting", square: C.warn }
       : null;
   let chipW = 0;

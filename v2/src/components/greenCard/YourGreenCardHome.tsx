@@ -126,7 +126,18 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
     today,
   });
   const onTour = onboarding ? () => void onboarding.restartTour() : undefined;
-  return <Tracked home={home ? { ...home, inquiries } : null} steps={data?.steps ?? null} onTour={onTour} headingAs={headingAs} mapAbove={mapAbove} />;
+  // The road's own case, by id, keeps which of its steps the person has seen clear (MilestoneCard).
+  const roadKey = roadCase && roadCase.isSample !== true ? String(roadCase._id) : null;
+  return (
+    <Tracked
+      home={home ? { ...home, inquiries } : null}
+      steps={data?.steps ?? null}
+      onTour={onTour}
+      headingAs={headingAs}
+      mapAbove={mapAbove}
+      roadKey={roadKey}
+    />
+  );
 }
 
 /** The home, with its view counted once a mount and its clicks named (`trackClick`). */
@@ -136,12 +147,14 @@ function Tracked({
   onTour,
   headingAs,
   mapAbove = false,
+  roadKey = null,
 }: {
   home: GreenCardHomeData | null;
   steps: StepTimesDoc | null;
   onTour?: () => void;
   headingAs: "h1" | "h2";
   mapAbove?: boolean;
+  roadKey?: string | null;
 }) {
   const viewedRef = useRef(false);
   useEffect(() => {
@@ -160,7 +173,7 @@ function Tracked({
   }
   return (
     <section aria-label="Your green card" onClickCapture={trackClick}>
-      <YourGreenCard data={home} steps={steps} headingAs={headingAs} onTour={onTour} mapAbove={mapAbove} />
+      <YourGreenCard data={home} steps={steps} headingAs={headingAs} onTour={onTour} mapAbove={mapAbove} roadKey={roadKey} />
     </section>
   );
 }

@@ -36,6 +36,7 @@ import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { cn } from "@/lib/utils";
 import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
+import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 
 /**
  * "Your green card": the home for a person waiting on their own case. One answer first, in a card of its own: which
@@ -51,6 +52,7 @@ export function YourGreenCard({
   headingAs = "h1",
   onTour,
   mapAbove = false,
+  roadKey = null,
 }: {
   data: GreenCardHomeData;
   /** The journey map stands above (WaitingHome): the hero leaves out the steps the map already shows. */
@@ -60,11 +62,21 @@ export function YourGreenCard({
   headingAs?: "h1" | "h2";
   /** Starts the waiting side's tour of this home: offered on a sample home, where the person is new. */
   onTour?: () => void;
+  /** The id of the case the road is drawn from: a step that clears on it is said once (MilestoneCard). */
+  roadKey?: string | null;
 }) {
   const Top = headingAs;
   const Sub = headingAs === "h1" ? "h2" : "h3";
   const Inner = Sub === "h2" ? "h3" : "h4";
   const sample = data.sample === true;
+  // A step on the person's own road that cleared since they last looked: never on a sample road.
+  const { milestone, close } = useMilestone(sample ? null : roadKey, data.road);
+  // Roughly when the step after it comes: its window among what's next, or, when it's the step the road is on now, the
+  // answer card's own line for it.
+  const milestoneNext = milestone?.next ?? null;
+  const nextWindow = milestoneNext ? (data.next.find((n) => n.label.toLowerCase() === milestoneNext.name.toLowerCase())?.window ?? null) : null;
+  const onNow = milestoneNext ? data.road.find((s) => s.state === "now")?.id === milestoneNext.id : false;
+  const milestoneWhen = nextWindow ? `Likely ${nextWindow}.` : onNow && data.nowLine ? data.nowLine : null;
   const next = nextLine(data.next[0]);
   const places = data.places ?? [];
   // The same note under every next step ("Add your preference category ...") is said once, under the list.
@@ -79,9 +91,11 @@ export function YourGreenCard({
   const showAlerts = data.alerts.length > 0 || !finished;
   // Under the journey map, which says the road is done, a finished road with nothing of its own to show adds nothing.
   const rest = showNumbers || showAlerts || !!data.doNow || !!data.peers || !!data.employer || data.next.length > 0 || places.length > 0;
-  if (mapAbove && finished && !rest) return null;
+  if (mapAbove && finished && !rest && !milestone) return null;
   return (
     <div className="space-y-12">
+      {/* The heading sits with its answer card, closer than the blocks after it. */}
+      <div className="space-y-5">
       <header>
         <div className="flex flex-wrap items-center gap-3">
           <Top className="font-heading text-3xl font-bold leading-tight sm:text-4xl">Your green card</Top>{" "}
@@ -103,7 +117,10 @@ export function YourGreenCard({
         ) : null}
       </header>{" "}
 
-      <Hero data={data} next={next} sample={sample} withRoad mapAbove={mapAbove} />{" "}
+      {milestone ? <MilestoneCard m={milestone} nextWhen={milestoneWhen} onClose={close} headingAs={Sub} /> : null}{" "}
+
+      <Hero data={data} next={next} sample={sample} withRoad mapAbove={mapAbove} />
+      </div>{" "}
 
       {/* The one thing to do now comes straight after the answer, before any figure. */}
       {data.doNow ? (

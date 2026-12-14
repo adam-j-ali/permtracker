@@ -6,7 +6,8 @@ import { useOpenRoads, withOpenRoads } from "@/hooks/useOpenRoads";
 import { usePersonalDocDatesOpen } from "@/hooks/usePersonalDocDatesOpen";
 import { ShareYourCaseCard } from "./ClientLinkCard";
 import type { PersonalDocDateField } from "@convex/lib/personalDocDates";
-import { OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/lib/caseRoadView";
+import { caseRoadView, OWN_ROAD_ESTIMATED_STEPS, type CaseRoadStepId } from "@/lib/caseRoadView";
+import { MilestoneCard, useMilestone } from "@/components/greenCard/MilestoneCard";
 import type { CaseBasis } from "@convex/lib/perm/greenCard";
 import { DacaInitialNote, DacaRenewalNote } from "./DacaNote";
 import { N400EligibilityNote } from "./N400Note";
@@ -134,7 +135,7 @@ function forUpdate(f: Pick<MyCaseField, "kind">, saved: string | null): string |
 }
 
 /** Saving one field: the case's own update, then a new number's alert, as adding it anywhere else starts one. */
-function useSaveField(caseId: Id<"cases">) {
+export function useSaveField(caseId: Id<"cases">) {
   const update = useMutation(api.cases.update);
   const setBasis = useMutation(api.myRoad.setBasis);
   const watchReceipt = useMutation(api.caseReceipts.watch);
@@ -201,8 +202,8 @@ function PostSelect({ id, value, onChange, className, describedBy, autoFocus }: 
   );
 }
 
-/** The input a field takes: a date, a number, or one of its choices. */
-function FieldInput({
+/** The input a field takes: a date, a number, or one of its choices. Setup's questions use it too (WaitingSetup). */
+export function FieldInput({
   f,
   id,
   value,
@@ -437,12 +438,15 @@ export function MyCaseDetails({
   const today = easternDay();
   const deadlines = roadDeadlines(caseData, today);
   const current = road.steps.findIndex((x) => x.state === "now" || x.state === "stopped");
+  // A date just saved that clears a step is said at once, and only once: the home reads the same record by case id.
+  const { milestone, close } = useMilestone(caseData.isSample === true ? null : String(caseId), caseRoadView(caseData as never));
   return (
     <>
       <section aria-labelledby="your-details-title" id="your-details" className="scroll-mt-24 space-y-8">
         <h2 id="your-details-title" className="sr-only">
           Your case, step by step
         </h2>{" "}
+        {milestone ? <MilestoneCard m={milestone} onClose={close} headingAs="h3" /> : null}{" "}
         {deadlines.length > 0 ? (
           <div className="object object-todo p-5 sm:p-6">
             <h3 className="font-heading text-lg font-bold">To do now</h3>{" "}
@@ -839,7 +843,8 @@ function RoadStep({
         </div>
       ) : null}{" "}
       {dates.length > 0 ? (
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*]:min-w-0">
+        // Two to a row only where a date fits on one line ("Apr 14, 2026" broke after its comma on a phone).
+        <div className="mt-3 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 sm:grid-cols-3 [&>*]:min-w-0">
           {dates.map((d) =>
             open === d.field ? (
               <FieldEditor key={d.field} caseId={caseId} f={d} onDone={onClose} />
@@ -1092,7 +1097,7 @@ function I485Rfe({ caseId, caseData }: { caseId: Id<"cases">; caseData: Record<s
         </form>
       ) : entry ? (
         <>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 [&>*]:min-w-0">
+          <div className="mt-2 grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 sm:grid-cols-3 [&>*]:min-w-0">
             {I485_RFE_QUESTIONS.map((q) => (
               <Tile key={q} f={{ field: RFE_TILE(q), label: RFE_ASKS[q].tile, kind: "date", value: entry[q] ?? null }} onOpen={() => begin(q)} short />
             ))}
@@ -1277,7 +1282,7 @@ function Tile({ f, onOpen, mono = false, short = false, waiting = false }: { f: 
       </span>{" "}
       {value ? (
         <span
-          className={cn("block font-bold", f.kind === "number" || f.kind === "date" ? "font-mono" : "font-heading", mono ? "text-sm" : "text-base")}
+          className={cn("block font-bold", f.kind === "number" || f.kind === "date" ? "font-mono" : "font-heading", f.kind === "date" && short && "whitespace-nowrap", mono ? "text-sm" : "text-base")}
           // A number or a name (a receipt, an employer) is the person's own: the privacy mask blurs it.
           data-private={f.kind === "number" || f.kind === "text" || undefined}
         >
