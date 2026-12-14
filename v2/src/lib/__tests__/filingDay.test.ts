@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DAY_PAGE_SIZE, dayView, filingDayOf, letterOf, type DayCase } from "../filingDay";
+import { DAY_PAGE_SIZE, dayView, filingDayOf, letterOf, sortsFor, type DayCase } from "../filingDay";
 
 const c = (n: number, employer: string, status: string, final = false): DayCase => ({
   caseNumber: `G-100-26015-${String(n).padStart(6, "0")}`,
@@ -108,5 +108,28 @@ describe("dayView, searched and sorted", () => {
       { status: "CERTIFIED", n: 2 },
       { status: "ANALYST REVIEW", n: 1 },
     ]);
+  });
+});
+
+describe("each list offers the orders its rows can be put in", () => {
+  const row = (caseNumber: string, employer: string, extra: Partial<DayCase> = {}): DayCase => ({
+    caseNumber, status: "Certified", employer, jobTitle: "Engineer", final: true, ...extra,
+  });
+
+  it("a day's decisions sort by filing date both ways, and never offer a decided order they can't keep", () => {
+    const decisions = [row("G-100-26001-000001", "Beta", { filedOn: "2025-03-01" }), row("G-100-26001-000002", "Alpha", { filedOn: "2025-05-09" }), row("G-100-26001-000003", "Gamma")];
+    const keys = sortsFor(decisions).map((s) => s.key);
+    expect(keys).toEqual(expect.arrayContaining(["filed", "filed-asc"]));
+    expect(keys).not.toContain("decided");
+    const order = (sort: "filed" | "filed-asc") => dayView(decisions, { status: null, letter: null, page: 1, sort }).rows.map((r) => r.employer);
+    expect(order("filed")).toEqual(["Alpha", "Beta", "Gamma"]);
+    expect(order("filed-asc")).toEqual(["Beta", "Alpha", "Gamma"]);
+  });
+
+  it("a filing day's list offers the decided order and no filing order", () => {
+    const filed = [row("G-100-26001-000004", "Beta", { decided: "2026-12-01" }), row("G-100-26001-000005", "Alpha")];
+    const keys = sortsFor(filed).map((s) => s.key);
+    expect(keys).toContain("decided");
+    expect(keys).not.toContain("filed");
   });
 });

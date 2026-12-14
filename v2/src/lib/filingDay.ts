@@ -47,8 +47,21 @@ export const DAY_SORTS = [
   { key: "case", label: "Case number" },
   { key: "status", label: "Status" },
   { key: "decided", label: "Decided, newest first" },
+  { key: "filed", label: "Filed, newest first" },
+  { key: "filed-asc", label: "Filed, oldest first" },
 ] as const;
 export type DaySort = (typeof DAY_SORTS)[number]["key"];
+
+/**
+ * The orders a list can offer: a date's order only where its rows carry that date. A day's decisions carry when each
+ * was filed and no decided day (Dec 13 2026: the page offered "Decided" and no filing order); a filing day's list
+ * carries when each was decided and no filed day (the page is the day).
+ */
+export function sortsFor(cases: readonly DayCase[]): readonly (typeof DAY_SORTS)[number][] {
+  const hasDecided = cases.some((c) => !!c.decided);
+  const hasFiled = cases.some((c) => !!c.filedOn);
+  return DAY_SORTS.filter((s) => (s.key === "decided" ? hasDecided : s.key === "filed" || s.key === "filed-asc" ? hasFiled : true));
+}
 
 /** One filing day in a month's calendar: cases filed, and how many DOL hasn't decided. */
 export interface DayTally {
@@ -95,6 +108,9 @@ const ORDER: Record<DaySort, (a: DayCase, b: DayCase) => number> = {
   status: (a, b) => a.status.localeCompare(b.status) || a.employer.localeCompare(b.employer),
   // Undecided cases last, so the newest decisions lead.
   decided: (a, b) => (b.decided ?? "").localeCompare(a.decided ?? "") || a.employer.localeCompare(b.employer),
+  // A row with no filing day goes last either way.
+  filed: (a, b) => (b.filedOn ?? "").localeCompare(a.filedOn ?? "") || a.employer.localeCompare(b.employer),
+  "filed-asc": (a, b) => (a.filedOn ?? "9999-12-31").localeCompare(b.filedOn ?? "9999-12-31") || a.employer.localeCompare(b.employer),
 };
 
 export function dayView(

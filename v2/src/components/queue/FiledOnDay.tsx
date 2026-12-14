@@ -9,7 +9,7 @@ import { Pagination, usePerPage } from "@/components/ui/pagination";
 import { usePublicQuery } from "@/hooks/usePublicQuery";
 import { useUrlPatch, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { INITIAL_RE } from "@/lib/employerInitial";
-import { DAY_PAGE_SIZE, DAY_SORTS, dayView, type DayCase, type DaySort } from "@/lib/filingDay";
+import { DAY_PAGE_SIZE, dayView, sortsFor, type DayCase, type DaySort } from "@/lib/filingDay";
 import { PROGRAM_NAMES, type FilingProgram } from "@/lib/filingsByDay";
 import { formatInt } from "@/lib/format";
 import { CASE_STATUS_FILL, caseStatusTint, prettyStatus } from "@/lib/statusTone";
@@ -74,7 +74,6 @@ export function FiledOnDay({
   const letterRaw = params.get("letter");
   const letter = letterRaw && INITIAL_RE.test(letterRaw) ? letterRaw : null;
   const sortRaw = params.get("sort");
-  const sort: DaySort = DAY_SORTS.some((s) => s.key === sortRaw) ? (sortRaw as DaySort) : "employer";
   const page = Math.max(1, Math.floor(Number(params.get("page")) || 1));
   const top = useRef<HTMLDivElement>(null);
 
@@ -92,6 +91,9 @@ export function FiledOnDay({
   const loaded = lazy ? remote.data : undefined;
   const cases = kind === "perm" ? perm : kind === "pwd" ? pwd : (loaded?.cases ?? []);
   const rowsPer = usePerPage({ wide: DAY_PAGE_SIZE, address: { raw: params.get("per") ?? "", update: patch } });
+  // Only the orders these rows can be put in; an address naming another opens in the employer order.
+  const sorts = sortsFor(cases);
+  const sort: DaySort = sorts.some((s) => s.key === sortRaw) ? (sortRaw as DaySort) : "employer";
   const view = dayView(cases, { status, letter, page, q, sort, per: rowsPer.per });
   const countOf = (k: FilingProgram) =>
     k === "perm" ? perm.length : k === "pwd" ? pwd.length : k === kind && loaded ? loaded.cases.length : counts?.[k];
@@ -202,7 +204,7 @@ export function FiledOnDay({
                 onChange={(e) => pick({ sort: e.target.value === "employer" ? null : e.target.value })}
                 className="min-h-11 w-full min-w-0 border-2 border-input bg-background px-2 text-base font-normal"
               >
-                {DAY_SORTS.map((s) => (
+                {sorts.map((s) => (
                   <option key={s.key} value={s.key}>
                     {s.label}
                   </option>
