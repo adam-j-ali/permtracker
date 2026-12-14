@@ -595,6 +595,7 @@ TESTS_PATH = ".github/workflows/test.yml"
 DEPLOY_PATH = ".github/workflows/oracle-deploy.yml"
 # The deploy's own step names (oracle-deploy.yml), read for its parts.
 DEPLOY_STEPS = (("Build", "build"),
+                ("Wait for the staged release", "waiting for the stage"),
                 ("Wait for the full test suite to pass for this commit", "waiting for tests"),
                 ("Deploy to the idle copy, health-check, switch", "server"))
 # A deploy run that ended without this step running was held for the night

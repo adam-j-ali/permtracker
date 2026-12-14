@@ -4,7 +4,16 @@
 #                         idle copy, health-check it, switch traffic, then
 #                         check the site through nginx and switch back if it
 #                         serves nothing for a minute (exit 6)
-#   rollback              switch traffic back to the other copy
+#   stage <release-id>    the first half of deploy: read the release, start
+#                         it on the idle copy, health-check and warm it, and
+#                         leave traffic where it is (the workflow runs this
+#                         while GitHub checks the build's pages)
+#   release <release-id>  the second half: move traffic to the staged release,
+#                         check the site through nginx, switch back on failure
+#   unstage <release-id>  put the idle copy back as it was before the stage
+#                         (the build failed its checks, or the run was stopped)
+#   rollback              switch traffic back to the other copy (refused while
+#                         an unreleased stage sits there: unstage it first)
 #   second                start the live slot's second copy and add it
 #   status                print which copy serves and what each runs
 #   prune-releases        delete old releases no slot runs (the deploy starts
@@ -210,6 +219,26 @@ restore_idle(){ # $1 idle slot; $2 and $3 its two copies' releases before this d
   fi
 }
 
+# A staged release waits on the idle copy for its checks. One line: the release, the idle slot, what that slot held
+# before (its two copies' releases, "-" for none) and 1 if its first copy was running. Written before the slot is
+# repointed, so a stage that dies halfway can still be put back; removed by release or unstage.
+STAGED=$A/staged
+staged_unreleased(){ # true when a staged release sits on a copy that doesn't serve traffic
+  [ -f "$STAGED" ] || return 1
+  local s_rel s_idle rest; read -r s_rel s_idle rest < "$STAGED" || return 1
+  [ "$s_idle" != "$active" ]
+}
+unstage_current(){ # put the idle slot back as the marker says it was; a released stage only loses its marker
+  local s_rel s_idle p1 p2 up
+  read -r s_rel s_idle p1 p2 up < "$STAGED"
+  [ "$p1" = - ] && p1=""; [ "$p2" = - ] && p2=""; [ "$up" = 1 ] || up=""
+  if [ "$s_idle" != "$active" ]; then
+    restore_idle "$s_idle" "$p1" "$p2" "$up"
+    log "unstaged $s_rel; $s_idle holds what it held before"
+  fi
+  rm -f "$STAGED"
+}
+
 case "$action" in
   status)
     echo "active: $active"
@@ -226,6 +255,9 @@ case "$action" in
     healthy "$(port_of "${active}2")" || { log "second copy of $active failed its health check; staying on one"; systemctl stop "permtracker-web@${active}2"; exit 4; }
     switch_to "$active" ;;
   rollback)
+    if staged_unreleased; then
+      log "a staged release sits on the other copy and hasn't passed its checks; unstage it first, then roll back"; exit 1
+    fi
     to=$(other_of "$active")
     [ -e "$A/slots/$to" ] || { log "no other copy to roll back to"; exit 1; }
     healthy "$(port_of "$to")" || { log "other copy is not healthy; staying on $active"; exit 1; }
@@ -236,7 +268,15 @@ case "$action" in
     fi
     stop_copy "${active}2" ;;
   deploy)
+    # Both halves in one call (a run by hand, or a workflow from before the stage): stage, then release.
     [[ "$rel" =~ ^[0-9a-f]{7,40}(-[0-9]{1,6})?$ ]] || { log "bad release id"; exit 2; }
+    "$(readlink -f "$0")" "stage $rel" || exit $?
+    exec "$(readlink -f "$0")" "release $rel" ;;
+  stage)
+    [[ "$rel" =~ ^[0-9a-f]{7,40}(-[0-9]{1,6})?$ ]] || { log "bad release id"; exit 2; }
+    # A stage left behind by a run that stopped halfway goes first, so "what the idle slot held" below is the
+    # release before it, never the unchecked one.
+    if [ -f "$STAGED" ]; then log "a stage from an earlier run was never released; putting it back first"; unstage_current; fi
     # A release a slot runs from is never replaced. Oct 8 2026, 2:19 PM EDT: a
     # second run on the same commit arrived under the live release's name, and
     # the `rm -rf` below deleted most of the folder the live site was serving
@@ -267,6 +307,7 @@ case "$action" in
     prev_idle=$(readlink -f "$A/slots/$idle" 2>/dev/null || true)
     prev_idle2=$(readlink -f "$A/slots/${idle}2" 2>/dev/null || true)
     idle_was_up=$(systemctl is-active --quiet "permtracker-web@$idle" && echo 1 || true)
+    printf '%s %s %s %s %s\n' "$rel" "$idle" "${prev_idle:--}" "${prev_idle2:--}" "${idle_was_up:-0}" > "$STAGED"
     ln -sfn "$A/releases/$rel" "$A/slots/$idle"
     ln -sfn "$A/releases/$rel.w2" "$A/slots/${idle}2"
     ensure_env "${idle}2"
@@ -276,6 +317,7 @@ case "$action" in
         log "NEW RELEASE FAILED its health check on $w; traffic stays on $active"
         journalctl -u "permtracker-web@$w" -n 30 --no-pager | tail -30
         restore_idle "$idle" "$prev_idle" "$prev_idle2" "$idle_was_up"
+        rm -f "$STAGED"
         exit 4
       fi
     done
@@ -291,15 +333,35 @@ case "$action" in
     for w in "$idle" "${idle}2"; do systemctl set-property --runtime "permtracker-web@$w" CPUWeight=20; done
     warm "$(port_of "$idle")" "$A/releases/$rel" & warm "$(port_of "${idle}2")" "$A/releases/$rel.w2" & wait || true
     for w in "$idle" "${idle}2"; do systemctl set-property --runtime "permtracker-web@$w" CPUWeight=200; done
+    log "staged $rel on $idle; traffic stays on $active until release" ;;
+  release)
+    [[ "$rel" =~ ^[0-9a-f]{7,40}(-[0-9]{1,6})?$ ]] || { log "bad release id"; exit 2; }
+    # The staged release must be this one, on the copy that doesn't serve, and still answering.
+    [ -f "$STAGED" ] || { log "nothing is staged; refusing to release $rel"; exit 7; }
+    read -r s_rel idle prev_idle prev_idle2 idle_was_up < "$STAGED"
+    [ "$prev_idle" = - ] && prev_idle=""; [ "$prev_idle2" = - ] && prev_idle2=""; [ "$idle_was_up" = 1 ] || idle_was_up=""
+    if [ "$s_rel" != "$rel" ] || [ "$idle" = "$active" ]; then
+      log "the staged release is $s_rel on $idle (traffic on $active); refusing to release $rel"; exit 7
+    fi
+    for w in "$idle" "${idle}2"; do
+      if ! healthy "$(port_of "$w")"; then
+        log "THE STAGED RELEASE STOPPED ANSWERING on $w; traffic stays on $active"
+        restore_idle "$idle" "$prev_idle" "$prev_idle2" "$idle_was_up"; rm -f "$STAGED"
+        exit 4
+      fi
+    done
+    date +%s > /srv/permtracker/health/deploying
+    trap 'rm -f /srv/permtracker/health/deploying' EXIT
     switch_to "$idle"
     # Checked through nginx before the previous release's second copy stops, so
     # switching back puts both of its copies straight into traffic.
     if ! site_ok; then
       log "THE SITE DID NOT ANSWER through nginx on $idle ($rel); switching back to $active"
       switch_to "$active"
-      restore_idle "$idle" "$prev_idle" "$prev_idle2" "$idle_was_up"
+      restore_idle "$idle" "$prev_idle" "$prev_idle2" "$idle_was_up"; rm -f "$STAGED"
       exit 6
     fi
+    rm -f "$STAGED"
     # The previous release keeps its first copy running (instant rollback); its
     # second copy stops.
     stop_copy "${active}2"
@@ -317,6 +379,13 @@ case "$action" in
     systemctl start --no-block permtracker-sweep@case-status-docs.service 2>/dev/null \
       || log "could not start the stored documents' rebuild; the next sweep rebuilds them"
     log "deployed $rel" ;;
+  unstage)
+    # Idempotent: nothing staged, or a stage of another release, changes nothing.
+    [[ "$rel" =~ ^[0-9a-f]{7,40}(-[0-9]{1,6})?$ ]] || { log "bad release id"; exit 2; }
+    if [ ! -f "$STAGED" ]; then log "nothing is staged"; exit 0; fi
+    read -r s_rel _ < "$STAGED"
+    if [ "$s_rel" != "$rel" ]; then log "the staged release is $s_rel, not $rel; leaving it"; exit 0; fi
+    unstage_current ;;
   prune-releases)
     # Keep the three newest releases, each with its second copy (<release>.w2),
     # so six folders, and every one a slot runs from (a rollback only ever
