@@ -7,9 +7,9 @@
  * older than USCIS's own longest gap between postings allows.
  */
 
-import { formatAsOf } from "@/lib/dolFormat";
+import { formatAsOf } from "./dolFormat";
 import { daysBetween } from "../../convex/lib/time";
-import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, type I140Category, type I140Subtype } from "@/lib/processing-times/i140ProcessingTimes";
+import { getI140ProcessingTime, PROCESSING_TIMES_AS_OF, type I140Category, type I140Subtype } from "./processing-times/i140ProcessingTimes";
 
 export interface PostedRow {
   form: string;

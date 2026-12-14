@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { UPDATED_LINE, digestRoadRowsOf, digestRoadsOf, employerWeekLines, roadMovesThisWeek } from "./digestRoads";
+import { UPDATED_LINE, digestRoadRowsOf, digestRoadsOf, employerWeekLines, inquiryNowLine, roadMovesThisWeek } from "./digestRoads";
 import type { EmployerMove } from "../../src/lib/employerStages";
 
 /**
@@ -141,5 +141,26 @@ describe("digestRoadRowsOf: each road with the DOL case number its employer is r
     const rowsOut = digestRoadRowsOf([mine, spouse] as never, new Set<string>(), TODAY);
     expect(rowsOut.map((r) => r.caseNumber)).toEqual(["G-100-26059-671463", null]);
     expect(rowsOut.map(({ caseNumber: _n, ...r }) => r)).toEqual(digestRoadsOf([mine, spouse] as never, new Set<string>(), TODAY));
+  });
+});
+
+describe("inquiryNowLine: the Monday email's ask-now note", () => {
+  // USCIS's posting: a case received before the request date may ask (employment I-485s at all field offices).
+  const posting = {
+    published: "2026-12-01",
+    newest: [{ form: "I-485", subtype: "131A", office: "FOD", requestDate: "2025-01-15", officeLabel: "All field offices" }],
+  } as never;
+  const waiting = { caseBasis: "employment", ebCategory: "EB-2", i485FieldOffice: "PHI", i485ReceiptDate: "2024-11-02" };
+
+  it("says the person can ask once their receipt is past USCIS's cutoff, with where to ask", () => {
+    const line = inquiryNowLine(waiting, posting, "2026-12-14");
+    expect(line).toMatch(/^You can ask USCIS about your I-485 now/);
+    expect(line).toContain("permtracker.app/tools/uscis-case-inquiry");
+  });
+
+  it("says nothing before the cutoff, once decided, or without the posting", () => {
+    expect(inquiryNowLine({ ...waiting, i485ReceiptDate: "2026-06-01" }, posting, "2026-12-14")).toBeNull();
+    expect(inquiryNowLine({ ...waiting, i485ApprovalDate: "2026-12-01" }, posting, "2026-12-14")).toBeNull();
+    expect(inquiryNowLine(waiting, null, "2026-12-14")).toBeNull();
   });
 });

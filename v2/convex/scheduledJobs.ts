@@ -22,7 +22,7 @@
 
 import { DEFAULT_REMINDER_DAYS } from "./lib/userDefaults";
 import { internalAction, internalQuery, internalMutation } from "./_generated/server";
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id, Doc } from "./_generated/dataModel";
 import { loggers } from "./lib/logging";
@@ -58,6 +58,7 @@ import {
 import { digestRoadRowsOf, employerWeekLines, type DigestRoadRow } from "./lib/digestRoads";
 import { one, placeholders, rows } from "./lib/publicMirror";
 import { employerMoves, parseEmployerStagesDoc, type EmployerMove } from "../src/lib/employerStages";
+import { parseUscisPosted, type UscisPosted } from "../src/lib/uscisPosted";
 import { sideOf } from "./lib/audience";
 import { savingEmail } from "./lib/emailAllowance";
 import { purgeAllUserData } from "./lib/deletion";
@@ -470,6 +471,35 @@ async function readEmployerMovesBySlug(): Promise<Map<string, EmployerMove[]>> {
   return bySlug;
 }
 
+/** The forms the inquiry rule asks about (src/lib/caseInquiry.ts inquiryAsks). */
+const INQUIRY_FORMS = new Set(["I-130", "I-131", "I-140", "I-360", "I-485", "I-526", "I-526E", "I-589", "I-765"]);
+
+const inquiryPostingValidator = v.object({
+  published: v.string(),
+  newest: v.array(
+    v.object({
+      form: v.string(),
+      subtype: v.string(),
+      office: v.string(),
+      requestDate: v.union(v.string(), v.null()),
+      officeLabel: v.union(v.string(), v.null()),
+    }),
+  ),
+});
+
+/** USCIS's newest posting, only the rows and fields the inquiry rule reads, small enough to hand each query. */
+async function readInquiryPosting(): Promise<Infer<typeof inquiryPostingValidator> | null> {
+  const row = await one("SELECT json FROM perm_docs WHERE key = ?", ["uscis_posted_times"]);
+  const doc = row && typeof row.json === "string" ? parseUscisPosted(row.json) : null;
+  if (!doc) return null;
+  return {
+    published: doc.published,
+    newest: doc.newest
+      .filter((r) => INQUIRY_FORMS.has(r.form))
+      .map((r) => ({ form: r.form, subtype: r.subtype, office: r.office, requestDate: r.requestDate, officeLabel: r.officeLabel })),
+  };
+}
+
 /** Each DOL case number's employer slug: DOL's live record first, the disclosure file's for a case it no longer lists. */
 async function employerSlugsOf(caseNumbers: readonly string[]): Promise<Map<string, string>> {
   const unique = [...new Set(caseNumbers)];
@@ -510,6 +540,12 @@ export const sendWeeklyDigest = internalAction({
     const employerMovesBySlug = await readEmployerMovesBySlug().catch((error: unknown) => {
       log.warn("Weekly digest: employer moves unreadable, sent without them", { error: error instanceof Error ? error.message : String(error) });
       return new Map<string, EmployerMove[]>();
+    });
+    // USCIS's posted cutoffs, read once, so each road can say when its pending step may be asked about (the
+    // "you can ask USCIS now" note). A failed read leaves the note out, never the email.
+    const posting = await readInquiryPosting().catch((error: unknown) => {
+      log.warn("Weekly digest: USCIS's posting unreadable, sent without the ask-now notes", { error: error instanceof Error ? error.message : String(error) });
+      return null;
     });
 
     for (const { userId, email, userName, profile } of users) {
@@ -576,6 +612,7 @@ export const sendWeeklyDigest = internalAction({
             userId,
             today,
             updatedCaseIds: rawCaseUpdates.map((u) => u.caseId),
+            ...(posting ? { posting } : {}),
           });
           if (roadRows.length > 0) {
             // Each road's employer, by its DOL case number (the number itself never goes into the email).
@@ -741,13 +778,16 @@ export const getDigestRoadsForUser = internalQuery({
     userId: v.id("users"),
     today: v.string(),
     updatedCaseIds: v.array(v.id("cases")),
+    posting: v.optional(inquiryPostingValidator),
   },
-  handler: async (ctx, { userId, today, updatedCaseIds }): Promise<DigestRoadRow[]> => {
+  handler: async (ctx, { userId, today, updatedCaseIds, posting }): Promise<DigestRoadRow[]> => {
     const cases = await ctx.db
       .query("cases")
       .withIndex("by_user_and_deleted", (q) => q.eq("userId", userId).eq("deletedAt", undefined))
       .take(DIGEST_ROAD_CASES_CAP);
-    return digestRoadRowsOf(cases, new Set<string>(updatedCaseIds), today);
+    // The compact posting holds every field the inquiry rule reads (cutoffsFrom: published and each row's form,
+    // subtype, office, label and request date).
+    return digestRoadRowsOf(cases, new Set<string>(updatedCaseIds), today, (posting ?? null) as UscisPosted | null);
   },
 });
 

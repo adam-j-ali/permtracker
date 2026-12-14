@@ -22,7 +22,7 @@
  * any I-140 subtype.
  */
 
-import { longDate } from "@convex/lib/months";
+import { longDate } from "../../../convex/lib/months";
 
 // ============================================================================
 // TYPES

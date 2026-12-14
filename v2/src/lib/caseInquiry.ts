@@ -13,12 +13,12 @@
  * name says nothing.
  */
 
-import { longDate } from "@convex/lib/months";
-import { RECEIPT_DATE_FIELDS, type ReceiptChecks } from "@convex/lib/receiptReconcile";
-import { caseRoadOf, type FamilyCategory } from "@/lib/perm";
-import { inquiryAnswer, type InquiryAnswer } from "@/lib/uscisInquiry";
-import { officeByCode, officePlace } from "@/lib/uscisOffices";
-import type { UscisPosted } from "@/lib/uscisPosted";
+import { longDate } from "../../convex/lib/months";
+import { RECEIPT_DATE_FIELDS, type ReceiptChecks } from "../../convex/lib/receiptReconcile";
+import { caseRoadOf, type FamilyCategory } from "../../convex/lib/perm";
+import { inquiryAnswer, type InquiryAnswer } from "./uscisInquiry";
+import { officeByCode, officePlace } from "./uscisOffices";
+import type { UscisPosted } from "./uscisPosted";
 
 /** A USCIS step of a green card case that USCIS can be asked about. */
 export type InquiryStep = "asylum" | "i130" | "i140" | "i485" | "ead" | "ap";

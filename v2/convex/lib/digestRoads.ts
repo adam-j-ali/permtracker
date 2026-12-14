@@ -5,6 +5,8 @@
  * Protected Status road is its own, "Your TPS", with its country's re-registration window or end when there's one to
  * act on (convex/lib/tps.ts). Pure, so the cron and its test share it.
  */
+import { canAskNow, cutoffsFrom, inquiryAsks, inquirySentence, stepInquiry } from "../../src/lib/caseInquiry";
+import type { UscisPosted } from "../../src/lib/uscisPosted";
 import type { DigestRoad } from "./digestHelpers";
 import { familyRoads, ownRoadsInOrder, type OwnRoadCandidate } from "./ownRoad";
 import { caseRoadView, greenCardKindName, nowStepLabel, roadNameOf, type RoadCase } from "./road/caseRoadView";
@@ -41,7 +43,12 @@ export function roadMovesThisWeek(c: RoadCase, today: string): string[] {
  *  into the email itself. */
 export type DigestRoadRow = DigestRoad & { caseNumber: string | null };
 
-export function digestRoadRowsOf<T extends DigestRoadCase>(cases: readonly T[], updated: ReadonlySet<string>, today: string): DigestRoadRow[] {
+export function digestRoadRowsOf<T extends DigestRoadCase>(
+  cases: readonly T[],
+  updated: ReadonlySet<string>,
+  today: string,
+  posted: UscisPosted | null = null,
+): DigestRoadRow[] {
   const live = cases.filter((c) => c.caseStatus !== "closed");
   const own = ownRoadsInOrder(live);
   // A TPS road is named for itself; the green card roads by their kind only when there's more than one of them.
@@ -58,7 +65,8 @@ export function digestRoadRowsOf<T extends DigestRoadCase>(cases: readonly T[], 
     const wasUpdated = updated.has(String(c._id));
     const moves = wasUpdated ? roadMovesThisWeek(c, today) : [];
     const number = (c as { caseNumber?: unknown }).caseNumber;
-    const notes = tps(c) ? tpsWeekLines(c, today, (d) => formatWeekdayDay(d) ?? d) : [];
+    const ask = inquiryNowLine(c as unknown as Record<string, unknown>, posted, today);
+    const notes = [...(tps(c) ? tpsWeekLines(c, today, (d) => formatWeekdayDay(d) ?? d) : []), ...(ask ? [ask] : [])];
     return {
       // Two roads with one name (two children's) are told apart by the name each case keeps.
       // The name the person gave the case wins; two roads with one generated name are told apart by the case's own.
@@ -78,6 +86,23 @@ export function digestRoadsOf<T extends DigestRoadCase>(cases: readonly T[], upd
 
 /** The most employer moves one road's email lists. */
 const EMPLOYER_LINES_MAX = 3;
+
+/**
+ * The road's pending USCIS step the person can ask USCIS about now, past the time USCIS takes to finish 93% of similar
+ * cases (src/lib/caseInquiry.ts, the rule the home's "To do now" reads), in one sentence; null otherwise or without the
+ * posting. A step not yet past its time says nothing here: the home shows its day.
+ */
+export function inquiryNowLine(c: Record<string, unknown>, posted: UscisPosted | null, today: string): string | null {
+  if (!posted) return null;
+  for (const ask of inquiryAsks(c, today)) {
+    const s = stepInquiry(ask, cutoffsFrom(posted, ask) ?? undefined, today);
+    if (s && canAskNow(s)) return `${inquirySentence(s, "your")} ${INQUIRY_HOW}`;
+  }
+  return null;
+}
+
+/** Where to ask, after the reminder. */
+const INQUIRY_HOW = "How to ask: permtracker.app/tools/uscis-case-inquiry.";
 
 /**
  * What DOL did this week with the cases of the employer on a road (the employer-wide moves the daily sweep records,
