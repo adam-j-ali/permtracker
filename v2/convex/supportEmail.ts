@@ -11,6 +11,7 @@
  * @module
  */
 
+import { quoteAsText, replyQuoteOf } from "./lib/replyQuote";
 import { v } from "convex/values";
 import { internalMutation, internalAction, internalQuery, query } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -292,7 +293,7 @@ export const replyToEmail = internalAction({
     const original = await ctx.runQuery(
       internal.supportEmail.getEmailById,
       { id: args.supportEmailId }
-    ) as { fromEmail: string; fromName?: string; toEmail: string; subject: string; messageId: string; references?: string } | null;
+    ) as { fromEmail: string; fromName?: string; toEmail: string; subject: string; messageId: string; references?: string; bodyText?: string; bodyHtml?: string; _creationTime: number } | null;
 
     if (!original) {
       throw new Error("Email not found");
@@ -320,7 +321,9 @@ export const replyToEmail = internalAction({
 
     // The template adds the greeting and sign-off, so the body is the message alone.
     const recipientName = args.recipientName?.trim() || replyGreetingName(original.fromName, original.fromEmail);
-    const text = `Hi ${recipientName},\n\n${args.replyBody.trim()}\n\nBest regards,\nThe PERM Tracker team\n\n${TEXT_LEGAL_LINE}`;
+    // Their own message under the reply, so it never arrives out of the blue.
+    const quoted = replyQuoteOf(original, original.fromName?.trim() || original.fromEmail);
+    const text = `Hi ${recipientName},\n\n${args.replyBody.trim()}\n\nBest regards,\nThe PERM Tracker team${quoted ? `\n\n${quoteAsText(quoted)}` : ""}\n\n${TEXT_LEGAL_LINE}`;
 
     const html = await render(
       AdminEmail({
@@ -328,6 +331,7 @@ export const replyToEmail = internalAction({
         subject: `Re: ${original.subject}`,
         body: args.replyBody,
         appUrl: SITE_URL,
+        quoted,
       })
     );
 

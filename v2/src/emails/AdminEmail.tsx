@@ -28,6 +28,8 @@ export interface AdminEmailProps {
    * and a button to the admin page.
    */
   kind?: "message" | "notice";
+  /** The person's own message, quoted under a reply so it never arrives out of the blue (convex/lib/replyQuote.ts). */
+  quoted?: { intro: string; text: string } | null;
 }
 
 /**
@@ -40,6 +42,7 @@ export function AdminEmail({
   body,
   appUrl = SITE_URL,
   kind = "message",
+  quoted = null,
 }: AdminEmailProps) {
   const notice = kind === "notice";
   const previewText = notice ? subject : `Message from PERM Tracker: ${subject}`;
@@ -100,6 +103,27 @@ export function AdminEmail({
         </Section>
       )}
 
+      {/* The person's own message, under the reply */}
+      {!notice && quoted ? (
+        <Section style={styles.quoteSection}>
+          <Text className="em-text-secondary" style={styles.quoteIntro}>
+            {quoted.intro}
+          </Text>
+          <Section style={styles.quoteBox}>
+            {quoted.text.split(/\n\n+/).map((paragraph, i) => (
+              <Text key={i} className="em-text-secondary" style={styles.quoteText}>
+                {paragraph.split("\n").map((line, j, arr) => (
+                  <React.Fragment key={j}>
+                    {line}
+                    {j < arr.length - 1 && <br />}
+                  </React.Fragment>
+                ))}
+              </Text>
+            ))}
+          </Section>
+        </Section>
+      ) : null}
+
       {/* CTA */}
       <Section style={styles.ctaSection}>
         <EmailButton href={notice ? `${appUrl}/admin` : appUrl}>
@@ -123,6 +147,25 @@ const styles = {
   },
   bodySection: {
     marginBottom: "24px",
+  },
+  quoteSection: {
+    marginBottom: "24px",
+  },
+  quoteIntro: {
+    color: "#52525b",
+    fontSize: "14px",
+    lineHeight: "21px",
+    margin: "0 0 8px 0",
+  },
+  quoteBox: {
+    borderLeft: "3px solid #d4d4d8",
+    paddingLeft: "12px",
+  },
+  quoteText: {
+    color: "#52525b",
+    fontSize: "14px",
+    lineHeight: "21px",
+    margin: "0 0 12px 0",
   },
   bodyText: {
     color: "#3f3f46",

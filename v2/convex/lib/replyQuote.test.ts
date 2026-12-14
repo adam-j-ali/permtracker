@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+
+import { QUOTE_MAX, quoteAsText, replyQuoteOf } from "./replyQuote";
+
+/** A support reply quotes the person's own message under it, dated in Eastern time, without older mail it quoted. */
+describe("replyQuoteOf", () => {
+  const AT = Date.UTC(2026, 11, 11, 3, 30); // 10:30 PM Eastern on December 10
+
+  it("quotes the plain text, dated on the Eastern day it came", () => {
+    // Arrange, Act
+    const q = replyQuoteOf({ bodyText: "Hi,\nMy case shows nothing since May.\n\nThanks", _creationTime: AT }, "Maria");
+    // Assert
+    expect(q).toEqual({ intro: "On December 10, 2026, Maria wrote:", text: "Hi,\nMy case shows nothing since May.\n\nThanks" });
+  });
+
+  it("reads the HTML when there's no plain text", () => {
+    const q = replyQuoteOf({ bodyHtml: "<div>Hi &amp; hello</div><p>Second line<br>third</p>", _creationTime: AT }, "Sam");
+    expect(q!.text).toBe("Hi & hello\nSecond line\nthird");
+  });
+
+  it("leaves out older mail the person quoted", () => {
+    const q = replyQuoteOf({ bodyText: "Still waiting.\n\nOn Dec 1, 2026, PERM Tracker wrote:\n> Earlier reply", _creationTime: AT }, "Li");
+    expect(q!.text).toBe("Still waiting.");
+  });
+
+  it("shortens a long message at a line and says so", () => {
+    const long = Array.from({ length: 200 }, (_, i) => `Line ${i} of a long message`).join("\n");
+    const q = replyQuoteOf({ bodyText: long, _creationTime: AT }, "Ana")!;
+    expect(q.text.length).toBeLessThanOrEqual(QUOTE_MAX + 60);
+    expect(q.text.endsWith("[The rest of the message is shortened here.]")).toBe(true);
+  });
+
+  it("quotes nothing for an empty message", () => {
+    expect(replyQuoteOf({ bodyText: "  \n ", _creationTime: AT }, "X")).toBeNull();
+    expect(replyQuoteOf({ _creationTime: AT }, "X")).toBeNull();
+  });
+
+  it("marks each line in the plain-text email", () => {
+    expect(quoteAsText({ intro: "On December 10, 2026, Maria wrote:", text: "One\n\nTwo" })).toBe(
+      "On December 10, 2026, Maria wrote:\n> One\n>\n> Two",
+    );
+  });
+});
