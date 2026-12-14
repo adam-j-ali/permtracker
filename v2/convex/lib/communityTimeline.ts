@@ -1239,6 +1239,8 @@ export function mergeIntoTimeline(form: TimelineInput, add: TimelineInput): Time
  * ("this office's list", "the board's list").
  */
 export function shareProgress(shared: number, opensAt: number, list: string): string {
+  // None yet: an invitation, never a zero said for its own sake.
+  if (shared <= 0) return opensAt > 0 ? `Be the first: ${opensAt} ${opensAt === 1 ? "timeline opens" : "timelines open"} ${list}.` : "Be the first to share.";
   const people = `${shared} ${shared === 1 ? "person has" : "people have"} shared so far.`;
   if (shared >= opensAt) return people;
   const more = opensAt - shared;
