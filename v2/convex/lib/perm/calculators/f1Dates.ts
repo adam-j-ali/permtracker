@@ -1,7 +1,10 @@
-import { addDays, differenceInCalendarDays, format, isValid, parseISO } from "date-fns";
+import { addDays, addMonths, differenceInCalendarDays, format, isValid, parseISO } from "date-fns";
+
+import { addBusinessDays } from "../dates/businessDays";
 
 /**
- * Three dates people on F-1 and H-1B ask about, each from the regulation as eCFR printed it on Oct 28 2026:
+ * Dates people on F-1 and H-1B ask about, each from the regulation as eCFR printed it on Oct 28 2026 (the STEM OPT
+ * reports and full-time CPT, at the end, read Dec 14 2026):
  *
  *  - Cap-gap, 8 CFR 214.2(f)(5)(vii)(A): the status, and any post-completion or STEM OPT work authorization, of an
  *    F-1 student named in a timely filed, nonfrivolous H-1B cap petition asking for a change of status "will be
@@ -218,5 +221,122 @@ export function calculatePendingExtension(input: { i94Ends: string; extensionFil
     lastDay: iso(addDays(end, EXTENSION_PENDING_DAYS - 1)),
     lastDayCountingFromNext: iso(addDays(end, EXTENSION_PENDING_DAYS)),
     filedInTime: input.extensionFiled <= input.i94Ends,
+  };
+}
+
+/**
+ * The STEM OPT extension's reports and their due days, from the extension's first and last day. Sources read Monday,
+ * December 14 2026:
+ *  - 8 CFR 214.2(f)(12)(ii)(B) (eCFR, title 8 up to date as of December 10 2026): "The student must complete a
+ *    validation report ... every six months. The requirement for validation reporting starts on the date the 24-month
+ *    OPT extension begins and ends when the student's F-1 status expires or the 24-month OPT extension concludes,
+ *    whichever is first. The validation report is due to the student's DSO within 10 business days of each reporting
+ *    date."
+ *  - 8 CFR 214.2(f)(10)(ii)(C)(9)(i): "an initial evaluation within 12 months of the approved starting date on the
+ *    employment authorization document ... and a concluding evaluation. The student is responsible for ensuring the DSO
+ *    receives his or her 12-month evaluation and final evaluation no later than 10 days following the conclusion of the
+ *    reporting period or conclusion of his or her practical training opportunity, respectively."
+ *  - ICE's Study in the States, SEVIS Help Hub, "F-1 STEM Optional Practical Training (OPT)" (last updated July 27
+ *    2026): validation reports due 6, 12, 18 and 24 months "after the start of STEM OPT Extension"; self-evaluations
+ *    "within 10 days of the 12- and 24-month marks of the start date", and "within 10 days of ending each employment"
+ *    when a job ends first.
+ *
+ * Business days skip weekends and federal holidays (addBusinessDays). The 12-month evaluation has two readings a day
+ * apart: the regulation counts 10 days from the end of the first 12 months (the day before the 12-month mark), ICE's
+ * page from the mark itself. The earlier is given, so the day shown is never late. The final evaluation is due 10 days
+ * after the training's last day, the extension's end unless the job ends first.
+ */
+export const STEM_VALIDATION_MONTHS = [6, 12, 18, 24] as const;
+export const STEM_VALIDATION_BUSINESS_DAYS = 10;
+export const STEM_EVALUATION_DAYS = 10;
+
+export interface StemOptReport {
+  kind: "validation" | "evaluation";
+  /** 6, 12, 18 or 24 for a validation report; 12 for the first evaluation; null for the final evaluation. */
+  month: number | null;
+  /** The day the count runs from: the reporting date, or the last day of the period the evaluation covers. */
+  from: string;
+  dueBy: string;
+}
+
+export interface StemOptReportsResult {
+  /** Every report, the earliest due first. */
+  reports: StemOptReport[];
+  /** The last day is more than 24 months after the first: not a 24-month extension's dates. */
+  longerThan24Months: boolean;
+}
+
+export function stemOptReports(input: { start: string; end: string }): StemOptReportsResult {
+  const start = day("start", input.start);
+  const end = day("end", input.end);
+  if (end < start) throw new Error("end: the extension's last day comes before its first");
+  const reports: StemOptReport[] = [];
+  // A full extension's 24-month mark is the day after its last day, so a reporting date up to that day is inside it.
+  const lastReportingDay = addDays(end, 1);
+  for (const month of STEM_VALIDATION_MONTHS) {
+    const at = addMonths(start, month);
+    if (at > lastReportingDay) break;
+    reports.push({ kind: "validation", month, from: iso(at), dueBy: addBusinessDays(iso(at), STEM_VALIDATION_BUSINESS_DAYS) });
+  }
+  const firstYearEnds = addDays(addMonths(start, 12), -1);
+  // With the training over by then, the final evaluation is the only one.
+  if (firstYearEnds < end) {
+    reports.push({ kind: "evaluation", month: 12, from: iso(firstYearEnds), dueBy: iso(addDays(firstYearEnds, STEM_EVALUATION_DAYS)) });
+  }
+  reports.push({ kind: "evaluation", month: null, from: iso(end), dueBy: iso(addDays(end, STEM_EVALUATION_DAYS)) });
+  const rank = (r: StemOptReport) => (r.kind === "validation" ? 0 : 1);
+  reports.sort((a, b) => (a.dueBy === b.dueBy ? rank(a) - rank(b) : a.dueBy < b.dueBy ? -1 : 1));
+  return { reports, longerThan24Months: end > addMonths(start, 24) };
+}
+
+/**
+ * Full-time CPT toward the year that ends post-completion OPT. 8 CFR 214.2(f)(10)(i), read on the eCFR Monday,
+ * December 14 2026 (title 8 up to date as of December 10 2026): "Students who have received one year or more of full
+ * time curricular practical training are ineligible for post-completion academic training", and the DSO "will indicate
+ * whether the training is full-time or part-time". Part-time CPT isn't counted. ICE's SEVIS Help Hub, "F-1 Curricular
+ * Practical Training (CPT)" (last updated August 24 2026): "One year of full-time CPT eliminates a student's eligibility
+ * for OPT", full time being "More than 20 hours per week".
+ *
+ * The regulation says "one year" without counting it in days: a year is taken as 365 days here, each calendar day of
+ * an authorization counted once however many overlap. 214.2(f)(10) gives a student another 12 months of practical
+ * training at a higher educational level, so the count is one level's CPT.
+ */
+export const CPT_ONE_YEAR_DAYS = 365;
+
+export interface CptPeriod {
+  start: string;
+  end: string;
+  fullTime: boolean;
+}
+
+export interface CptResult {
+  /** Calendar days inside at least one full-time authorization. */
+  fullTimeDays: number;
+  /** Calendar days inside part-time authorizations only: not counted. */
+  partTimeDays: number;
+  /** Full-time days still short of the year; 0 once it's reached. */
+  daysLeft: number;
+  reachesOneYear: boolean;
+  /** The full-time day that makes the year, once reached. */
+  yearReachedOn: string | null;
+}
+
+export function fullTimeCptDays(periods: readonly CptPeriod[]): CptResult {
+  const full = new Set<string>();
+  const part = new Set<string>();
+  periods.forEach((p, i) => {
+    const s = day(`CPT ${i + 1} start`, p.start);
+    const e = day(`CPT ${i + 1} end`, p.end);
+    if (e < s) throw new Error(`CPT ${i + 1}: its last day comes before its first`);
+    for (let d = s; d <= e; d = addDays(d, 1)) (p.fullTime ? full : part).add(iso(d));
+  });
+  const fullDays = [...full].sort();
+  const reaches = fullDays.length >= CPT_ONE_YEAR_DAYS;
+  return {
+    fullTimeDays: fullDays.length,
+    partTimeDays: [...part].filter((d) => !full.has(d)).length,
+    daysLeft: Math.max(0, CPT_ONE_YEAR_DAYS - fullDays.length),
+    reachesOneYear: reaches,
+    yearReachedOn: reaches ? (fullDays[CPT_ONE_YEAR_DAYS - 1] ?? null) : null,
   };
 }

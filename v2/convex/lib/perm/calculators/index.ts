@@ -243,7 +243,18 @@ export {
   type OptJob,
   type OptJobDaysInput,
   type OptJobDaysResult,
+  stemOptReports,
+  STEM_VALIDATION_MONTHS,
+  STEM_VALIDATION_BUSINESS_DAYS,
+  STEM_EVALUATION_DAYS,
+  type StemOptReport,
+  type StemOptReportsResult,
+  fullTimeCptDays,
+  CPT_ONE_YEAR_DAYS,
+  type CptPeriod,
+  type CptResult,
 } from './f1Dates';
+export { h4EadEligibility, type H4EadAnswers, type H4EadBasis, type H4EadEligibility } from './h4Ead';
 export { I140_PREMIUM_BUSINESS_DAYS, premiumActionDeadline, type I140PremiumClass } from './premiumClock';
 export {
   n400EarliestFiling,
