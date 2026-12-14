@@ -11,7 +11,7 @@ vi.mock("@/lib/db/tableColumns", () => ({
   },
 }));
 
-const { withheldForBuiltIndexes } = await import("../withheldReady");
+const { withheldForBuiltIndexes } = await import("@/lib/search/withheldReady");
 
 const HIDDEN = {
   employer: { slugs: ["example-co"], names: ["Example Co"], cases: ["A-000-00000-000000"] },

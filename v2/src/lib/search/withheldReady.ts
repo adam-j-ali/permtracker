@@ -1,6 +1,7 @@
 import "server-only";
 
 import { tableIndexes } from "@/lib/db/tableColumns";
+import { softFail } from "@/lib/softRead";
 
 import type { Hidden } from "./records";
 
@@ -18,7 +19,7 @@ const SORT_INDEX: Record<keyof Hidden & string, string> = { employer: "sort_empl
  */
 export async function withheldForBuiltIndexes(hidden: Hidden): Promise<Hidden> {
   // An index read that fails, even before it starts, counts as not built: the search goes on without the name test.
-  const names = await Promise.all(TABLES.map((t) => Promise.resolve().then(() => tableIndexes(t)).catch(() => new Set<string>())));
+  const names = await Promise.all(TABLES.map((t) => Promise.resolve().then(() => tableIndexes(t)).catch(softFail("search.withheldReady.indexes", new Set<string>()))));
   const built = (kind: keyof Hidden & string) => TABLES.every((t, i) => names[i]!.has(`${t}_${SORT_INDEX[kind]}`));
   const out: Hidden = {};
   for (const kind of ["employer", "attorney"] as const) {
