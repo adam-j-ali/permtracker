@@ -166,8 +166,9 @@ const NEWS_LINES_MAX = 2;
 
 /**
  * The week's notices that bear on a road, by what the road is: a TPS road's own country, a road still at the wage
- * request or PERM (labor certification and prevailing wage rules), one finishing at a consulate (immigrant visa
- * processing), an asylum road. At most two, newest first; nothing matched, nothing said.
+ * request or PERM (labor certification and prevailing wage rules), one at the I-140 (premium processing and I-140
+ * rules), one at the I-485 (adjustment of status), one finishing at a consulate (immigrant visa processing), an
+ * asylum road. At most two, newest first; nothing matched, nothing said.
  */
 export function roadNewsLines(c: Record<string, unknown>, news: readonly WeekNotice[]): string[] {
   if (news.length === 0) return [];
@@ -181,6 +182,8 @@ export function roadNewsLines(c: Record<string, unknown>, news: readonly WeekNot
   } else {
     if (/wage request|PERM|recruitment/i.test(step)) tests.push((t) => /labor certification|prevailing wage|\bPERM\b/i.test(t));
     if (/consul|visa interview|National Visa Center/i.test(step) || c.greenCardPath === "consular") tests.push((t) => /immigrant visa/i.test(t));
+    if (/I-140/.test(step)) tests.push((t) => /premium processing|\bI-140\b|petition for alien worker/i.test(t));
+    if (/I-485|adjust/i.test(step)) tests.push((t) => /adjustment of status|\bI-485\b/i.test(t));
   }
   if (tests.length === 0) return [];
   return news

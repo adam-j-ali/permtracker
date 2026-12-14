@@ -192,6 +192,20 @@ describe("roadNewsLines: the week's notices that bear on a road", () => {
     expect(roadNewsLines({ caseBasis: "employment", i485FilingDate: "2026-01-01" }, news)).toEqual([]);
   });
 
+  it("gives a road at the I-140 premium processing notices, and one at the I-485 adjustment notices", () => {
+    const uscis = [
+      { title: "Premium Processing Timeframe", type: "Proposed Rule", date: "2026-12-15", url: "https://www.federalregister.gov/d/3" },
+      { title: "Adjustment of Status Interview Requirements", type: "Rule", date: "2026-12-12", url: "https://www.federalregister.gov/d/4" },
+    ];
+    const i140 = roadNewsLines({ caseBasis: "employment", eta9089CertificationDate: "2026-11-02", i140FilingDate: "2026-11-20" }, uscis);
+    expect(i140).toHaveLength(1);
+    expect(i140[0]).toContain("Premium Processing");
+    const i485 = roadNewsLines({ caseBasis: "employment", i140ApprovalDate: "2026-03-01", i485FilingDate: "2026-06-01" }, uscis);
+    expect(i485).toHaveLength(1);
+    expect(i485[0]).toContain("Adjustment of Status");
+    expect(roadNewsLines({ caseBasis: "employment", pwdFilingDate: "2026-10-01" }, uscis)).toEqual([]);
+  });
+
   it("says nothing without news", () => {
     expect(roadNewsLines({ caseBasis: "tps", tpsCountry: "SV" }, [])).toEqual([]);
   });
