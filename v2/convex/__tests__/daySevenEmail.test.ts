@@ -10,8 +10,21 @@ import { BUDGETS } from "../lib/alertBudgets";
  * Never on day 6 or day 8, never twice, never to an account holding only the onboarding sample, never to one that
  * switched email off, and never a backlog (an account made a month ago gets nothing the day this first runs).
  *
- * The runner schedules the send; the send itself would call Resend, so these read the scheduled job and its words.
+ * The runner schedules the send, and most of these read the scheduled job and its words. The last runs the send
+ * through a stub of Resend's SDK that keeps what it was handed.
  */
+
+const sent = vi.hoisted(() => ({ mail: [] as { to: string[]; replyTo?: string; subject: string; html: string }[] }));
+vi.mock("resend", () => ({
+  Resend: class {
+    emails = {
+      send: async (m: { to: string[]; replyTo?: string; subject: string; html: string }) => {
+        sent.mail.push(m);
+        return { data: { id: "sent" }, error: null, headers: null };
+      },
+    };
+  },
+}));
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -241,6 +254,37 @@ describe("the day-7 email", () => {
     expect(out).toMatchObject({ scheduled: 0, refused: 1 });
     expect(await scheduledSends(t)).toEqual([]);
     expect(await markerOf(t, userId)).toBeNull();
+  });
+
+  it("sends from the site's address, replies to the support inbox, counts in the day's ledger, and asks its question", async () => {
+    // Arrange
+    const t = createTestContext();
+    const { email } = await makeAccount(t, "Jordan Lee", {
+      cases: [{ ownRoad: true, caseStatus: "i140", i140FilingDate: "2026-11-02", i140ReceiptNumber: "IOE0000000034" }],
+    });
+    process.env.AUTH_RESEND_KEY = "re_test";
+    sent.mail.length = 0;
+    try {
+      await runOn(t, 7);
+
+      // Act: the scheduled send runs
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+      // Assert
+      expect(sent.mail).toHaveLength(1);
+      const [m] = sent.mail;
+      expect(m!.to).toEqual([email]);
+      expect(m!.replyTo).toBe("support@permtracker.app");
+      expect(m!.subject).toBe("A week in: where your green card stands");
+      // React marks the seams between text pieces with empty comments.
+      const html = m!.html.replace(/<!-- -->/g, "");
+      expect(html).toContain("Hi Jordan,");
+      expect(html).toContain("How is PERM Tracker working for you so far, and what would you like it to do?");
+      const counted = await t.run(async (ctx) => (await ctx.db.query("emailDays").collect()).reduce((n, d) => n + d.sent, 0));
+      expect(counted).toBe(1);
+    } finally {
+      delete process.env.AUTH_RESEND_KEY;
+    }
   });
 
   it("charges one attempt against the pool for each email it schedules", async () => {
