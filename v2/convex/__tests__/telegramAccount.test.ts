@@ -245,7 +245,7 @@ describe("/mine", () => {
   it("shows the road's step and numbers, the H-1B, the alerts emailed and what the chat follows, never the address", async () => {
     const t = createTestContext();
     const u = await makeUser(t);
-    const road = await addCase(t, u, { ownRoad: true, caseNumber: PERM, i140ReceiptNumber: I140, caseStatus: "i140" });
+    const road = await addCase(t, u, { ownRoad: true, caseNumber: PERM, i140ReceiptNumber: I140, caseStatus: "i140", ebCategory: "EB-2", countryOfBirth: "IN" });
     const visa = await addCase(t, u, { ownVisa: true, caseType: "h1b", lcaCaseNumber: LCA });
     await t.run(async (ctx) => {
       await ctx.db.insert("caseStatusAlerts", { email: EMAIL, caseNumber: PERM, createdAt: Date.now(), confirmedAt: Date.now() });
@@ -262,6 +262,7 @@ describe("/mine", () => {
         `Your green card: ${step}`,
         `PERM case ${PERM}`,
         `I-140 receipt ${I140}`,
+        "Visa bulletin line EB-2 India",
         `https://permtracker.app/cases/${road}`,
         "Your H-1B",
         `LCA ${LCA}`,
@@ -310,25 +311,27 @@ describe("/mine", () => {
   it("follows each of the road's numbers here with /mine follow, through the chat's own follows, once", async () => {
     const t = createTestContext();
     const u = await makeUser(t);
-    await addCase(t, u, { ownRoad: true, caseNumber: PERM, i140ReceiptNumber: I140, caseStatus: "i140" });
+    await addCase(t, u, { ownRoad: true, caseNumber: PERM, i140ReceiptNumber: I140, caseStatus: "i140", ebCategory: "EB-2", countryOfBirth: "IN" });
     await addCase(t, u, { ownVisa: true, caseType: "h1b", lcaCaseNumber: LCA });
     await chatSays(t, `/link ${(await codeFor(t, u)).code}`);
     await chatSays(t, "/mine follow");
-    expect(lastTo(CHAT).split("\n").slice(0, 4)).toEqual([
+    expect(lastTo(CHAT).split("\n").slice(0, 5)).toEqual([
       "Your road's numbers:",
       `- PERM case ${PERM}: now followed here`,
       `- I-140 receipt ${I140}: now followed here`,
+      "- Visa bulletin line EB-2 India: now followed here",
       `- LCA ${LCA}: now followed here`,
     ]);
     const rows = await follows(t);
-    expect(rows.map((r) => [r.kind, r.caseNumber ?? r.receipt, r.form ?? null])).toEqual([
+    expect(rows.map((r) => [r.kind, r.caseNumber ?? r.receipt ?? r.category, r.form ?? r.country ?? null])).toEqual([
       ["case", PERM, null],
       ["receipt", I140, "I-140"],
+      ["bulletin", "EB2", "india"],
       ["case", LCA, null],
     ]);
     await chatSays(t, "/mine follow");
     expect(lastTo(CHAT)).toContain(`- PERM case ${PERM}: already followed here`);
-    expect(await follows(t)).toHaveLength(3);
+    expect(await follows(t)).toHaveLength(4);
   });
 });
 

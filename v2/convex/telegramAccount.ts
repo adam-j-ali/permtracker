@@ -10,10 +10,11 @@
  * new link moves either.
  *
  * WHAT A LINKED CHAT CAN DO. /mine (`mineFromChat`): the account's roads, each with the step it's on as its page's
- * header says it (`nowStepLabel`, through convex/lib/digestRoads.ts), the numbers each holds, the account's own H-1B,
- * the alerts emailed to its proved address (Settings' list), and what the chat follows. /mine follow: each of the
- * roads' numbers followed in the chat through the follow any chat makes (`startFollow`, its checks and limits), never a
- * second alert system. Each answer goes only to the chat that asked; nothing is sent on its own.
+ * header says it (`nowStepLabel`, through convex/lib/digestRoads.ts), the numbers each holds and the visa bulletin line
+ * it waits in, the account's own H-1B, the alerts emailed to its proved address (Settings' list), and what the chat
+ * follows; only for someone waiting on their own green card (a case manager's cases are other people's). /mine follow:
+ * each of those numbers and lines followed in the chat through the follow any chat makes (`startFollow`, its checks and
+ * limits), never a second alert system. Each answer goes only to the chat that asked; nothing is sent on its own.
  *
  * WAYS OUT. /unlink or /stop in the chat, Disconnect in Settings, blocking the bot (convex/telegramAlerts.ts
  * `closeChat`), and deleting the account (convex/lib/deletion.ts): each deletes the link. The switch (the Convex setting
@@ -40,6 +41,8 @@ import { SITE_URL } from "./lib/links";
 import { subscriptionRows } from "./lib/mailKinds";
 import { checkAndRecordRateLimit } from "./lib/rateLimit";
 import { heldNumbersOf, type HeldNumber } from "./lib/roadNumbers";
+import { lineName } from "./lib/bulletinLineNames";
+import { bulletinCategoryOf, bulletinCountryOf, chargeabilityOf } from "./lib/perm/greenCard";
 import { ACCOUNT_CODE_SCOPE, ACCOUNT_CODE_TTL_MS, ACCOUNT_START_PREFIX, newAccountCode, shownAccountCode, telegramAccountLinkOn } from "./lib/telegramAccount";
 import { botUsername, chatIdOk, telegramToken } from "./lib/telegramDelivery";
 import { ipHash } from "./lib/ipHash";
@@ -219,24 +222,47 @@ export const unlinkFromChat = internalMutation({
   },
 });
 
-/** The account's roads as /mine shows them, each with the numbers it holds, then the person's own H-1B. */
-function roadsOf(cases: readonly Doc<"cases">[]): { roads: MineRoad[]; numbers: HeldNumber[] } {
+/**
+ * The account's roads as /mine shows them, each with the numbers it holds and its visa bulletin line, then the
+ * person's own H-1B; and each of those as /mine follow would follow it.
+ */
+function roadsOf(cases: readonly Doc<"cases">[]): { roads: MineRoad[]; numbers: Followable[] } {
   const live = cases.filter((c) => c.isSample !== true);
   const roads: MineRoad[] = [];
-  const numbers: HeldNumber[] = [];
+  const numbers: Followable[] = [];
+  const add = (held: readonly HeldNumber[]) =>
+    numbers.push(
+      ...held.map((n) => ({
+        label: n.label,
+        value: n.value,
+        target: n.kind === "case" ? { kind: "case" as const, caseNumber: n.value } : { kind: "receipt" as const, receipt: n.value, form: n.form },
+      })),
+    );
   for (const r of digestRoadsOf(live, new Set<string>(), easternDay())) {
     const c = live.find((x) => `/cases/${String(x._id)}` === r.href);
     const held = c ? heldNumbersOf(c) : [];
-    numbers.push(...held);
-    roads.push({ title: r.title, step: r.step, numbers: held, url: `${SITE_URL}${r.href}` });
+    add(held);
+    // The visa bulletin line the case waits in, as its own bulletin alert names it (convex/caseBulletinAlert.ts).
+    const category = c ? bulletinCategoryOf(c) : null;
+    const country = c ? bulletinCountryOf(chargeabilityOf(c)) : null;
+    const line = category && country ? { label: "Visa bulletin line", value: lineName(category, country) } : null;
+    if (line && category && country) numbers.push({ ...line, target: { kind: "bulletin", category, country } });
+    roads.push({ title: r.title, step: r.step, numbers: line ? [...held, line] : held, url: `${SITE_URL}${r.href}` });
   }
   const visa = live.find((c) => c.ownVisa === true && c.caseStatus !== "closed");
   if (visa) {
     const held = heldNumbersOf(visa);
-    numbers.push(...held);
+    add(held);
     roads.push({ title: "Your H-1B", step: null, numbers: held, url: `${SITE_URL}/cases/${String(visa._id)}` });
   }
   return { roads, numbers };
+}
+
+/** A number or line on the account's roads, with what following it in the chat would follow. */
+interface Followable {
+  label: string;
+  value: string;
+  target: TelegramTarget;
 }
 
 /** The account a linked chat belongs to, while it lives; a link to an account being deleted goes. */
@@ -298,13 +324,13 @@ export const mineFromChat = internalMutation({
 async function followNumbers(
   ctx: MutationCtx,
   a: { chatId: string; chatHash: string },
-  numbers: readonly HeldNumber[],
+  numbers: readonly Followable[],
   open: readonly TelegramTarget[],
 ): Promise<string> {
   const results: { label: string; value: string; outcome: "added" | "already" | "refused" }[] = [];
   let stoppedBy: string | null = null;
   for (const n of numbers) {
-    const checked = checkTarget(n.kind === "case" ? { kind: "case", caseNumber: n.value } : { kind: "receipt", receipt: n.value, form: n.form });
+    const checked = checkTarget(n.target);
     if (!checked.ok) {
       results.push({ label: n.label, value: n.value, outcome: "refused" });
       continue;
