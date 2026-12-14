@@ -13,6 +13,8 @@ import { KeepWhole } from "@/components/ui/keep-whole";
 import { myCaseRoad } from "@/lib/myCase/road";
 import { dayCount, roadGlance } from "@/lib/myCase/roadGlance";
 import { readerToday } from "@/lib/readerToday";
+import { roadDeadlines } from "@/lib/greenCard/doNow";
+import { daysBetween } from "@convex/lib/time";
 import { useRoadWindow } from "./useRoadWindow";
 import { cn } from "@/lib/utils";
 
@@ -81,12 +83,24 @@ function RoadCard({ c, today, compact, kind }: { c: MyCaseCard; today: string; c
   // The home's own road, so the step and its count read the same on both pages.
   const steps = caseRoadView(c as never);
   const g = roadGlance(steps, today);
-  const generated = c.householdRole === "spouse" ? WHOSE.spouse : c.householdRole === "child" ? WHOSE.child : WHOSE.own;
+  // Two roads of the person's own are each headed by their kind ("Your green card through family"), never both "Your case".
+  const generated =
+    c.householdRole === "spouse"
+      ? WHOSE.spouse
+      : c.householdRole === "child"
+        ? WHOSE.child
+        : kind
+          ? `Your ${/^Green card/.test(kind) ? `g${kind.slice(1)}` : kind}`
+          : WHOSE.own;
   // The name the person gave the case, else the one the app gives it (roadNameOf, the one rule).
   const whose = roadNameOf(c, generated);
   const ownName = whose !== generated;
-  // A step under way names where the road is; a road at rest says how it rests (TPS denied, re-registered, the card).
-  const where = g.here?.state === "now" ? g.here.name : restingLabel(c as never, steps) ?? (g.here ? g.here.name : "Case closed");
+  // A step under way names where the road is; a road at rest says how it rests (TPS denied, re-registered, the card);
+  // a stop says the step was denied.
+  const where =
+    g.here?.state === "now"
+      ? g.here.name
+      : restingLabel(c as never, steps) ?? (g.here ? (g.here.state === "stopped" ? `${g.here.name} denied` : g.here.name) : "Case closed");
   const progress = g.here ? `Step ${g.here.index + 1} of ${g.total}` : `${g.done} of ${g.total} steps done`;
   const numbers = roadNumbers(c);
   const employer = typeof c.employerName === "string" && c.employerName.trim() !== "" ? c.employerName : null;
@@ -96,6 +110,25 @@ function RoadCard({ c, today, compact, kind }: { c: MyCaseCard; today: string; c
   const estimate = useRoadWindow(c, !compact);
   const window = estimate && g.here && steps[g.here.index]?.id === estimate.step ? estimate : null;
   const facts: { key: string; term: string; body: ReactNode }[] = [];
+  // The road's soonest deadline (an RFE's answer, the I-140's filing, a denied PERM's review), the home's own rule.
+  const due = compact ? null : (roadDeadlines(c as never, today)[0] ?? null);
+  if (due) {
+    facts.push({
+      key: "due",
+      term: "To do",
+      body: (
+        <>
+          <span className="block font-semibold">
+            <KeepWhole>{due.what}</KeepWhole>
+          </span>{" "}
+          <span className="block text-sm text-muted-foreground">
+            <span className="whitespace-nowrap font-mono">{shortDate(due.due)}</span>
+            {`, in ${dayCount(daysBetween(today, due.due))}`}
+          </span>
+        </>
+      ),
+    });
+  }
   if (window) {
     facts.push({
       key: "window",
@@ -178,11 +211,12 @@ function RoadCard({ c, today, compact, kind }: { c: MyCaseCard; today: string; c
     <article aria-labelledby={id} className={cn("flex flex-col", compact ? "object" : "object object-mine")}>
       <div className={compact ? "p-4" : "p-4 sm:p-6"}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id={id} className="font-heading text-xl font-bold leading-tight">
-            {whose}
+          {/* A name the person gave the case is theirs: masked when the screen-sharing mask is on. */}
+          <h2 id={id} className="font-heading text-xl font-bold leading-tight" data-private={ownName ? true : undefined}>
+            <KeepWhole>{whose}</KeepWhole>
           </h2>{" "}
           <p className="text-sm text-muted-foreground">
-            <KeepWhole>{kind ? `${kind}, ${progress.toLowerCase()}` : progress}</KeepWhole>
+            <KeepWhole>{kind && ownName ? `${kind}, ${progress.toLowerCase()}` : progress}</KeepWhole>
           </p>
         </div>{" "}
         <p className={cn("mt-4 font-heading font-bold leading-tight", compact ? "text-2xl" : "text-3xl sm:text-4xl")}>
@@ -196,7 +230,8 @@ function RoadCard({ c, today, compact, kind }: { c: MyCaseCard; today: string; c
                 {" so far. "}
               </>
             ) : null}
-            <KeepWhole>{g.since.label}</KeepWhole>{" "}
+            {/* A denial already named above ("PERM denied") is dated only. */}
+            <KeepWhole>{g.since.label === where ? "On" : g.since.label}</KeepWhole>{" "}
             <span className="whitespace-nowrap font-mono">{shortDate(g.since.date)}</span>.
           </p>
         ) : null}{" "}
@@ -216,7 +251,17 @@ function RoadCard({ c, today, compact, kind }: { c: MyCaseCard; today: string; c
       ) : null}{" "}
       <p className={cn("px-4 py-1", !compact && "sm:px-6")}>
         <Link href={`/cases/${c._id}`} className="link inline-flex min-h-11 items-center gap-2 font-semibold">
-          {`Open ${ownName ? whose : `${whose.charAt(0).toLowerCase()}${whose.slice(1)}`}`} <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+          {ownName ? (
+            <span>
+              {"Open "}
+              <span data-private>
+                <KeepWhole>{whose}</KeepWhole>
+              </span>
+            </span>
+          ) : (
+            <KeepWhole>{`Open ${whose.charAt(0).toLowerCase()}${whose.slice(1)}`}</KeepWhole>
+          )}{" "}
+          <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
         </Link>
       </p>
     </article>

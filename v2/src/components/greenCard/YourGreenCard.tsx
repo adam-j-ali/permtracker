@@ -32,6 +32,7 @@ import { channelWords, nextLine, openingLine, type GreenCardHomeData, type HomeA
 import { KIND_LABELS } from "@/lib/caseStepEstimates";
 import type { RoadViewStep } from "@/lib/caseRoadView";
 import { receiptRoad, type StepTimesDoc } from "@/lib/uscisSteps";
+import { SAMPLE_GROUP_WORD } from "@/lib/uscisSample";
 import { cn } from "@/lib/utils";
 import { readFigure } from "@/lib/greenCard/sinceLastLook";
 import { useSinceLastLook } from "@/components/greenCard/useSinceLastLook";
@@ -70,6 +71,15 @@ export function YourGreenCard({
   const notes = data.next.map((s) => s.note).filter((n): n is string => !!n);
   const sharedNote =
     data.next.length > 1 && notes.length === data.next.length && new Set(notes).size === 1 ? notes[0]!.replace(/\bthis step\b/, "these steps") : null;
+  // A road through DOL can add a PERM case; a family or asylum road only USCIS receipts.
+  const dolRoad = data.road.some((s) => s.id === "pwd" || s.id === "perm");
+  // A finished road asks for nothing: no number to add, no alert to start.
+  const finished = data.road.length > 0 && data.road.every((s) => s.state === "done");
+  const showNumbers = data.numbers.length > 0 || !finished;
+  const showAlerts = data.alerts.length > 0 || !finished;
+  // Under the journey map, which says the road is done, a finished road with nothing of its own to show adds nothing.
+  const rest = showNumbers || showAlerts || !!data.doNow || !!data.peers || !!data.employer || data.next.length > 0 || places.length > 0;
+  if (mapAbove && finished && !rest) return null;
   return (
     <div className="space-y-12">
       <header>
@@ -95,6 +105,20 @@ export function YourGreenCard({
 
       <Hero data={data} next={next} sample={sample} withRoad mapAbove={mapAbove} />{" "}
 
+      {/* The one thing to do now comes straight after the answer, before any figure. */}
+      {data.doNow ? (
+        <section aria-labelledby="do-now" className="object object-todo p-5 sm:p-6">
+          <Sub id="do-now" className="font-heading text-lg font-bold">
+            To do now
+          </Sub>{" "}
+          <p className="mt-2 text-base font-semibold">
+            <Link href={data.doNow.href} className="link inline-flex min-h-11 items-center">
+              <KeepWhole>{data.doNow.label}</KeepWhole>
+            </Link>
+          </p>
+        </section>
+      ) : null}{" "}
+
       {places.length > 0 ? (
         <section aria-labelledby="your-place">
           <Sub id="your-place" className="font-heading text-2xl font-bold">
@@ -108,75 +132,40 @@ export function YourGreenCard({
         </section>
       ) : null}{" "}
 
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_22rem] [&>*]:min-w-0">
-        <div className="space-y-12">
-        <section aria-labelledby="your-numbers" data-tour="gc-numbers">
-          <Sub id="your-numbers" className="font-heading text-2xl font-bold">
-            Your numbers
-          </Sub>{" "}
-          {data.numbers.length > 0 ? (
-            <ul className="mt-5 space-y-4">
-              {data.numbers.map((n) => (
-                <NumberTile key={n.key} n={n} steps={steps} roadHeading={Inner} />
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-5 bg-tint p-5 text-base leading-relaxed">
-              <KeepWhole>
-                {"Nothing of yours here yet. Add the receipt number on a USCIS notice, or your PERM case, and each one " +
-                  "shows here with its status and the day it began."}
-              </KeepWhole>
-            </p>
-          )}{" "}
-          <p className="mt-4">
-            <Link href="/dashboard#add-receipt" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
-              <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a case number
-            </Link>
-          </p>
-        </section>{" "}
-          <section aria-labelledby="your-alerts" data-tour="gc-alerts">
-            <Sub id="your-alerts" className="font-heading text-xl font-bold">
-              Your alerts
+      {/* On a phone, what's next and people like you come before the alerts; on a computer the alerts sit under the numbers. */}
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] [&>*]:min-w-0">
+        {showNumbers ? (
+          <section aria-labelledby="your-numbers" data-tour="gc-numbers" className="lg:col-start-1 lg:row-start-1">
+            <Sub id="your-numbers" className="font-heading text-2xl font-bold">
+              Your numbers
             </Sub>{" "}
-            {data.alerts.length > 0 ? (
-              <ul className="mt-4 space-y-2">
-                {data.alerts.map((a) => (
-                  <AlertChip key={a.label} a={a} />
+            {data.numbers.length > 0 ? (
+              <ul className="mt-5 space-y-4">
+                {data.numbers.map((n) => (
+                  <NumberTile key={n.key} n={n} steps={steps} roadHeading={Inner} />
                 ))}
               </ul>
             ) : (
-              <div className="mt-4 bg-tint p-5">
-                <p className="flex gap-3 text-base leading-relaxed">
-                  <BellIcon aria-hidden="true" weight="bold" className="mt-1 size-5 shrink-0" />{" "}
-                  <KeepWhole>
-                    {"Nothing yet. A USCIS receipt you add can email you each time its status changes, and a PERM " +
-                      "case you save with its number is watched at DOL."}
-                  </KeepWhole>
-                </p>{" "}
-                <p className="mt-1 pl-8 text-sm">
-                  <Link href="/settings#notifications" className="link inline-flex min-h-11 items-center">
-                    Your alert settings
-                  </Link>
-                </p>
-              </div>
-            )}
-          </section>
-        </div>{" "}
-
-        <div className="space-y-12">
-          {data.doNow ? (
-            <section aria-labelledby="do-now" className="object object-todo p-5">
-              <Sub id="do-now" className="font-heading text-lg font-bold">
-                To do now
-              </Sub>{" "}
-              <p className="mt-2 text-base">
-                <Link href={data.doNow.href} className="link inline-flex min-h-11 items-center">
-                  <KeepWhole>{data.doNow.label}</KeepWhole>
-                </Link>
+              <p className="mt-5 bg-tint p-5 text-base leading-relaxed">
+                <KeepWhole>
+                  {dolRoad
+                    ? "Nothing of yours here yet. Add the receipt number on a USCIS notice, or your PERM case, and each one " +
+                      "shows here with its status and the day it began."
+                    : "Nothing of yours here yet. Add the receipt number on a USCIS notice, and it shows here with its status " +
+                      "and the day it began."}
+                </KeepWhole>
               </p>
-            </section>
-          ) : null}{" "}
+            )}{" "}
+            <p className="mt-4">
+              <Link href="/dashboard#add-receipt" className="inline-flex min-h-11 items-center gap-2 font-semibold link">
+                <PlusIcon aria-hidden="true" weight="bold" className="size-4" /> Add a case number
+              </Link>
+            </p>
+          </section>
+        ) : null}{" "}
 
+        {data.next.length > 0 || data.peers || data.employer ? (
+        <div className="space-y-12 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {data.next.length > 0 ? (
             <section aria-labelledby="whats-next" data-shared-note={sharedNote ?? undefined}>
               <Sub id="whats-next" className="font-heading text-xl font-bold">
@@ -197,7 +186,8 @@ export function YourGreenCard({
                     <span className="pt-0.5">
                       <span className="block font-semibold">
                         {s.href ? (
-                          <Link href={s.href} className="link inline-flex min-h-11 items-center">
+                          // The tap target keeps its 44px; the negative margin keeps the step's lines as close as the others.
+                          <Link href={s.href} className="link -my-2.5 inline-flex min-h-11 items-center">
                             <KeepWhole>{s.label}</KeepWhole>
                           </Link>
                         ) : (
@@ -228,6 +218,39 @@ export function YourGreenCard({
           {/* The employer on the road, only in a week DOL moved its cases: the Monday email's own lines. */}
           {data.employer ? <EmployerWeek employer={data.employer} headingAs={Sub} /> : null}
         </div>
+        ) : null}{" "}
+
+        {showAlerts ? (
+          <section aria-labelledby="your-alerts" data-tour="gc-alerts" className="lg:col-start-1 lg:row-start-2">
+            <Sub id="your-alerts" className="font-heading text-xl font-bold">
+              Your alerts
+            </Sub>{" "}
+            {data.alerts.length > 0 ? (
+              <ul className="mt-4 space-y-2">
+                {data.alerts.map((a) => (
+                  <AlertChip key={a.label} a={a} />
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-4 bg-tint p-5">
+                <p className="flex gap-3 text-base leading-relaxed">
+                  <BellIcon aria-hidden="true" weight="bold" className="mt-1 size-5 shrink-0" />{" "}
+                  <KeepWhole>
+                    {dolRoad
+                      ? "Nothing yet. A USCIS receipt you add can email you each time its status changes, and a PERM " +
+                        "case you save with its number is watched at DOL."
+                      : "Nothing yet. A USCIS receipt you add can email you each time its status changes."}
+                  </KeepWhole>
+                </p>{" "}
+                <p className="mt-1 pl-8 text-sm">
+                  <Link href="/settings#notifications" className="link inline-flex min-h-11 items-center">
+                    Your alert settings
+                  </Link>
+                </p>
+              </div>
+            )}
+          </section>
+        ) : null}
       </div>
     </div>
   );
@@ -264,8 +287,11 @@ export function Hero({
     perm?.ahead ? { figure: perm.ahead.figure, words: perm.ahead.words, moved: moves.ahead } : null,
     decided ? { figure: `${decided}%`, words: "of your filing month decided", moved: moves.decided } : null,
   ].filter((f): f is { figure: string; words: string; moved?: (typeof moves)[string] } => f !== null);
-  // Under the journey map, which names the next step: the hero's next line only when it carries a date window.
-  const nextShown = next && (!mapAbove || /\d/.test(next)) ? next : null;
+  // Under the journey map, which names the next step: the hero's next line only when it carries a date window (a
+  // form's digits, "I-140", aren't a window).
+  const nextShown = next && (!mapAbove || !!data.next[0]?.window) ? next : null;
+  // Under the map the hero has no opening line, so its answer is labelled with the step it's about.
+  const nowStep = at >= 0 ? data.road[at]! : null;
   // Whether each pending USCIS step can be asked about yet: in the step's own panel under the road when the road is
   // drawn here, and in this card when the journey map stands above it.
   const stepper = withRoad && !mapAbove;
@@ -296,8 +322,13 @@ export function Hero({
           <KeepWhole>{openingLine(data.now, { sample })}</KeepWhole>
         </p>
       )}{" "}
+      {mapAbove && nowStep && data.nowLine ? (
+        <p className="text-sm font-semibold text-muted-foreground">
+          <KeepWhole>{nowStep.name}</KeepWhole>
+        </p>
+      ) : null}{" "}
       {data.nowLine ? (
-        <p className="mt-3 max-w-3xl font-heading text-2xl font-bold leading-tight sm:text-3xl">
+        <p className={cn("max-w-3xl font-heading text-2xl font-bold leading-tight sm:text-3xl", mapAbove ? "mt-1" : "mt-3")}>
           <KeepWhole>{data.nowLine}</KeepWhole>
         </p>
       ) : null}{" "}
@@ -511,10 +542,15 @@ function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimes
       </p>{" "}
       <p className="mt-3 flex flex-wrap items-center gap-2 text-lg font-semibold leading-snug">
         {n.grp ? <ReceiptStatusBadge grp={n.grp} /> : null}{" "}
-        <span>
-          {n.status ? sentenceCase(n.status) : n.kind === "case" ? "Checking with DOL" : "Checking with USCIS"}
-          {since ? <span className="text-base font-normal text-muted-foreground">{`, since ${since}`}</span> : null}
-        </span>
+        {/* A status the badge already says in the same word ("Denied") is said once. */}
+        {n.grp && n.status && sentenceCase(n.status).toLowerCase() === (SAMPLE_GROUP_WORD[n.grp] ?? n.grp).toLowerCase() ? (
+          since ? <span className="text-base font-normal text-muted-foreground">{`since ${since}`}</span> : null
+        ) : (
+          <span>
+            {n.status ? sentenceCase(n.status) : n.kind === "case" ? "Checking with DOL" : "Checking with USCIS"}
+            {since ? <span className="text-base font-normal text-muted-foreground">{`, since ${since}`}</span> : null}
+          </span>
+        )}
       </p>{" "}
       {n.compare ? (
         <p className="mt-2 text-base leading-relaxed">
@@ -561,7 +597,11 @@ function NumberTile({ n, steps, roadHeading }: { n: HomeNumber; steps: StepTimes
  * then the estimate and what it rests on, dated; or, with nothing to place them by, what to add.
  */
 function PlaceCard({ p, headingAs: H, said }: { p: HomePlace; headingAs: "h3" | "h4"; said: string | null }) {
-  const [lead, ...rest] = p.lines.filter((l) => l !== said);
+  // The card's first line is its answer and leads; once the card above has said it, what's left is how it was counted,
+  // and none of that is set in bold.
+  const kept = p.lines.filter((l) => l !== said);
+  const lead = kept[0] !== undefined && kept[0] === p.lines[0] ? kept[0] : undefined;
+  const rest = lead === undefined ? kept : kept.slice(1);
   const queue = !!p.months && p.months.length > 0;
   return (
     <article className="object flex flex-col p-5 sm:p-6" data-place={p.key}>
@@ -689,7 +729,8 @@ function AlertChip({ a }: { a: HomeAlert }) {
   ];
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-tint px-4 py-3 [&>*]:min-w-0">
-      <Link href={a.href} className="link inline-flex min-h-11 items-center font-semibold">
+      {/* An alert is named by what it follows: a receipt or case number, an employer. */}
+      <Link href={a.href} className="link inline-flex min-h-11 items-center font-semibold" data-private>
         <KeepWhole>{a.label}</KeepWhole>
       </Link>{" "}
       <span className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -111,7 +111,9 @@ describe("the waiting side's cases", () => {
         ]}
       />,
     );
-    expect(screen.getByText(/Green card through a job, step/)).toBeInTheDocument();
-    expect(screen.getByText(/Green card through family, step/)).toBeInTheDocument();
+    // Each card is headed by its road's kind, never two cards both called "Your case".
+    expect(screen.getByRole("heading", { name: "Your green card through a job" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your green card through family" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Your case" })).toBeNull();
   });
 });

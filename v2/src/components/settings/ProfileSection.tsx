@@ -238,6 +238,7 @@ export default function ProfileSection({
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Enter your full name"
+            data-private
           />
         </FormField>
 

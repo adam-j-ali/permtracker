@@ -56,11 +56,12 @@ export function QueueBar({
                   )}
                   style={{ width: `${share * 100}%`, minWidth: r.n > 0 ? 3 : 0 }}
                 >
-                  {/* Named in place when there is room; the tip and the fold carry the rest. */}
+                  {/* Named in place only where the name fits whole: a wide segment always, a middling one on a wide bar,
+                      the count only beside a wide segment's name on a wide bar. The tip and the fold carry the rest. */}
                   {share >= 0.16 ? (
-                    <span className="truncate whitespace-nowrap">
+                    <span className={cn("whitespace-nowrap", share < 0.28 && "hidden @lg:inline")}>
                       <b className="font-semibold">{keepWhole(r.label)}</b>{" "}
-                      <span className="hidden tabular-nums @lg:inline">{int(r.n)}</span>
+                      {share >= 0.28 ? <span className="hidden tabular-nums @lg:inline">{int(r.n)}</span> : null}
                     </span>
                   ) : null}
                 </span>

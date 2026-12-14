@@ -12,8 +12,11 @@ export type LaneState = "done" | "now" | "ahead" | "stopped";
 export interface JourneyLane {
   key: string;
   title: string;
+  /** The title is the name the person gave the road: theirs, so it's masked when the screen-sharing mask is on. */
+  named?: boolean;
   href: string;
-  steps: { key: string; name: string; state: LaneState; started: string | null }[];
+  /** `ended`: the step's last date once it's done or stopped (caseRoadView), so a stopped step's days stop with it. */
+  steps: { key: string; name: string; state: LaneState; started: string | null; ended?: string | null }[];
 }
 
 const WORD: Record<LaneState, string> = { done: "done", now: "where you are", ahead: "ahead", stopped: "stopped here" };
@@ -123,14 +126,21 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
   const here = at >= 0 ? lane.steps[at]! : null;
   const done = lane.steps.filter((s) => s.state === "done").length;
   const next = here && here.state === "now" ? (lane.steps.slice(at + 1).find((s) => s.state === "ahead") ?? null) : null;
-  const days = here?.started && here.started <= today ? daysBetween(here.started, today) : null;
+  // A stopped step's days stop on its last date (the denial); a step under way counts to today.
+  const until = here?.state === "stopped" && here.ended ? here.ended : today;
+  const days = here?.started && here.started <= until ? daysBetween(here.started, until) : null;
   const finished = done === lane.steps.length;
+  // A finished road's figure: its days from the first step's start to the last step's end.
+  const firstDay = lane.steps.find((s) => s.started)?.started ?? null;
+  const lastStep = lane.steps.at(-1);
+  const lastDay = lastStep ? (lastStep.ended ?? lastStep.started) : null;
+  const span = finished && firstDay && lastDay && lastDay > firstDay ? daysBetween(firstDay, lastDay) : null;
   return (
     <article aria-labelledby={`lane-${lane.key}`} className="object object-mine p-5 sm:p-7" {...(first ? { "data-tour": "gc-road" } : {})}>
       <div className="grid grid-cols-1 gap-x-8 gap-y-5 lg:grid-cols-[1fr_auto] lg:items-center [&>*]:min-w-0">
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p id={`lane-${lane.key}`} className="font-heading text-2xl font-bold leading-tight">
+            <p id={`lane-${lane.key}`} className="font-heading text-2xl font-bold leading-tight" data-private={lane.named ? true : undefined}>
               <KeepWhole>{lane.title}</KeepWhole>
             </p>{" "}
             <p className="font-mono text-sm font-bold text-muted-foreground">
@@ -147,10 +157,15 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
                 <KeepWhole>{`${days === 1 ? "day" : "days"} at ${here.name}`}</KeepWhole>
               </span>
             </p>
+          ) : span !== null ? (
+            <p className="flex flex-col">
+              <span className="font-heading text-4xl font-bold leading-none tabular-nums">{span.toLocaleString("en-US")}</span>{" "}
+              <span className="mt-1 text-sm text-muted-foreground">days, start to finish</span>
+            </p>
           ) : null}{" "}
           <div className="flex flex-col gap-2">
             {here?.state === "stopped" ? (
-              <span className="inline-flex w-fit items-center border-2 border-foreground bg-data-bad px-2 py-0.5 text-sm font-semibold text-white">
+              <span className="inline-flex w-fit items-center border-2 border-foreground bg-data-bad px-2 py-0.5 text-sm font-semibold text-black">
                 <KeepWhole>{`Stopped at ${here.name}`}</KeepWhole>
               </span>
             ) : next ? (
@@ -159,7 +174,17 @@ function Lane({ lane, today, first }: { lane: JourneyLane; today: string; first:
               </span>
             ) : null}{" "}
             <Link href={lane.href} className="link inline-flex min-h-11 items-center gap-1 font-semibold">
-              <KeepWhole>{`Every date of your ${/^[A-Z]-?\d|^[A-Z]{2}/.test(lane.title) ? lane.title : lane.title.charAt(0).toLowerCase() + lane.title.slice(1)}`}</KeepWhole>{" "}
+              {lane.named ? (
+                // The person's own name for the road, as they wrote it.
+                <span>
+                  {"Every date of "}
+                  <span data-private>
+                    <KeepWhole>{lane.title}</KeepWhole>
+                  </span>
+                </span>
+              ) : (
+                <KeepWhole>{`Every date of your ${/^[A-Z]-?\d|^[A-Z]{2}/.test(lane.title) ? lane.title : lane.title.charAt(0).toLowerCase() + lane.title.slice(1)}`}</KeepWhole>
+              )}{" "}
               <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4" />
             </Link>
           </div>
