@@ -225,6 +225,7 @@ import type * as lib_perm_calculators_greenCardPlan from "../lib/perm/calculator
 import type * as lib_perm_calculators_h1b from "../lib/perm/calculators/h1b.js";
 import type * as lib_perm_calculators_h1bMaxOut from "../lib/perm/calculators/h1bMaxOut.js";
 import type * as lib_perm_calculators_h2 from "../lib/perm/calculators/h2.js";
+import type * as lib_perm_calculators_h4Ead from "../lib/perm/calculators/h4Ead.js";
 import type * as lib_perm_calculators_i140 from "../lib/perm/calculators/i140.js";
 import type * as lib_perm_calculators_i140Queue from "../lib/perm/calculators/i140Queue.js";
 import type * as lib_perm_calculators_index from "../lib/perm/calculators/index.js";
@@ -337,6 +338,7 @@ import type * as lib_signupMethods from "../lib/signupMethods.js";
 import type * as lib_siteReview from "../lib/siteReview.js";
 import type * as lib_socCode from "../lib/socCode.js";
 import type * as lib_spamCheck from "../lib/spamCheck.js";
+import type * as lib_stemCipList from "../lib/stemCipList.js";
 import type * as lib_supportEmailForward from "../lib/supportEmailForward.js";
 import type * as lib_suspension from "../lib/suspension.js";
 import type * as lib_tableRetention from "../lib/tableRetention.js";
@@ -653,6 +655,7 @@ declare const fullApi: ApiFromModules<{
   "lib/perm/calculators/h1b": typeof lib_perm_calculators_h1b;
   "lib/perm/calculators/h1bMaxOut": typeof lib_perm_calculators_h1bMaxOut;
   "lib/perm/calculators/h2": typeof lib_perm_calculators_h2;
+  "lib/perm/calculators/h4Ead": typeof lib_perm_calculators_h4Ead;
   "lib/perm/calculators/i140": typeof lib_perm_calculators_i140;
   "lib/perm/calculators/i140Queue": typeof lib_perm_calculators_i140Queue;
   "lib/perm/calculators/index": typeof lib_perm_calculators_index;
@@ -765,6 +768,7 @@ declare const fullApi: ApiFromModules<{
   "lib/siteReview": typeof lib_siteReview;
   "lib/socCode": typeof lib_socCode;
   "lib/spamCheck": typeof lib_spamCheck;
+  "lib/stemCipList": typeof lib_stemCipList;
   "lib/supportEmailForward": typeof lib_supportEmailForward;
   "lib/suspension": typeof lib_suspension;
   "lib/tableRetention": typeof lib_tableRetention;
