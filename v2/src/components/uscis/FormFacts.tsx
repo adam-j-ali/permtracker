@@ -1,0 +1,79 @@
+import { FinePrint } from "@/components/data/FinePrint";
+import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
+import { NewTabLink } from "@/components/ui/new-tab-link";
+import { formatAsOf } from "@/lib/dolFormat";
+import { feeWords, formFacts } from "@/lib/uscisFormFacts";
+
+/**
+ * A form page's filing facts in one row, under its answer: the fee in USCIS's fee schedule, the edition USCIS prints,
+ * where to file and USCIS's own page for the form. Every value is read from USCIS's pages and carries the day it was
+ * read (src/lib/uscisFormFacts.ts); a value never confirmed there isn't drawn. Links only: no address is copied and
+ * no form is kept here.
+ */
+export function FormFacts({ form }: { form: string }) {
+  const f = formFacts(form);
+  if (!f) return null;
+  const read = [f.edition?.read, f.fee?.read, f.whereToFile?.read, f.page.read].filter((d): d is string => !!d).sort();
+  const newest = read[read.length - 1] ?? null;
+  return (
+    <section aria-labelledby="form-facts-h" className="mt-8">
+      <h3 id="form-facts-h" className="font-heading text-xl font-bold">
+        <KeepWhole>{`Filing the ${form}`}</KeepWhole>
+      </h3>{" "}
+      <dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+        {f.fee ? (
+          <div className="bg-tint px-4 py-3">
+            <dt className="text-sm font-bold text-muted-foreground">Filing fee{" "}</dt>{" "}
+            {f.fee.lines.map((l) => (
+              <dd key={l.what ?? "general"} className="mt-1 text-base leading-snug">
+                {l.what ? <span className="block text-sm text-muted-foreground">{keepWhole(l.what)}{" "}</span> : null}
+                <span className="font-heading font-bold tabular-nums">{feeWords(l)}</span>{" "}
+              </dd>
+            ))}{" "}
+            {f.fee.plus ? <dd className="mt-1 text-sm leading-snug text-muted-foreground">{keepWhole(f.fee.plus)}{" "}</dd> : null}{" "}
+            <dd>
+              <NewTabLink href={f.fee.source} className="min-h-11 text-base">
+                <KeepWhole>{`Every ${form} fee, in USCIS's schedule`}</KeepWhole>
+              </NewTabLink>
+            </dd>
+          </div>
+        ) : null}{" "}
+        {f.edition ? (
+          <div className="bg-tint px-4 py-3">
+            <dt className="text-sm font-bold text-muted-foreground">Edition date{" "}</dt>{" "}
+            <dd className="mt-1 font-mono text-xl font-bold tabular-nums">{f.edition.printed}{" "}</dd>{" "}
+            <dd className="mt-1 text-sm leading-snug text-muted-foreground">
+              {f.edition.note ?? "As printed at the foot of each page of the form and its instructions."}
+            </dd>
+          </div>
+        ) : null}{" "}
+        {f.whereToFile ? (
+          <div className="bg-tint px-4 py-3">
+            <dt className="text-sm font-bold text-muted-foreground">Where to file{" "}</dt>{" "}
+            <dd className="mt-1">
+              <NewTabLink href={f.whereToFile.href} className="min-h-11 text-base font-bold">
+                {keepWhole(f.whereToFile.label)}
+              </NewTabLink>
+            </dd>
+          </div>
+        ) : null}{" "}
+        <div className="bg-tint px-4 py-3">
+          <dt className="text-sm font-bold text-muted-foreground">The form{" "}</dt>{" "}
+          <dd className="mt-1">
+            <NewTabLink href={f.page.href} className="min-h-11 text-base font-bold">
+              <KeepWhole>{`USCIS's ${form} page`}</KeepWhole>
+            </NewTabLink>
+          </dd>{" "}
+          <dd className="text-sm leading-snug text-muted-foreground">The form, its instructions and how to file online.</dd>
+        </div>
+      </dl>{" "}
+      <FinePrint summary="Where these come from" className="mt-2">
+        <p>
+          {`Read on USCIS's own pages${newest ? ` on ${formatAsOf(newest)}` : ""}: the edition and where to file on its page for the form${
+            f.fee ? `, and the fee in its fee schedule (Form G-1055), edition ${f.fee.edition}` : ""
+          }. USCIS can change any of them, so check its page before you file.`}
+        </p>
+      </FinePrint>
+    </section>
+  );
+}

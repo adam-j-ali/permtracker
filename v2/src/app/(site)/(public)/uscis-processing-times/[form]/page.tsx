@@ -92,6 +92,7 @@ import type { StepGroup } from "@/lib/reportedSummary";
 import { getOfficialHeadlines } from "@/lib/db/officialHeadlines";
 import { StepAnswer } from "@/components/board/step/StepAnswer";
 import { FormPicture } from "@/components/board/step/FormPicture";
+import { FormFacts } from "@/components/uscis/FormFacts";
 
 // The workbook changes four times a year; the quarterly ingest's new quarter is
 // picked up within a week, as on the hub.
@@ -498,6 +499,8 @@ export default async function UscisFormPage({ params }: { params: Promise<{ form
           </FigureRow>{" "}
             </>
           ) : null}{" "}
+          {/* Under the answer: the fee, the edition and where to file, each from USCIS's own pages. */}
+          <FormFacts form={page.form} />{" "}
           {sampleSection}{" "}
           {/* People who filed theirs, right under where USCIS has got: what's around a reader's own case comes
               before the long record. */}

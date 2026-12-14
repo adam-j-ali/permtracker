@@ -1,5 +1,6 @@
 /**
- * USCIS government fees for the employment-based green card, from Form G-1055.
+ * USCIS government fees from Form G-1055: the employment-based green card's, which the calculator sums, and each form
+ * page's filing fee (src/lib/uscisFormFacts.ts points at these; it holds no figure of its own).
  *
  * Every figure below is copied from one edition of USCIS's fee schedule and
  * carries that edition's date, so the page can print "as of" honestly and a
@@ -8,7 +9,10 @@
  * and medical exams vary by case and are named on the page as not included.
  *
  * Source: USCIS Form G-1055, Fee Schedule, edition 10/26/26, read from the
- * PDF at https://www.uscis.gov/g-1055 on Oct 28 2026. Relevant rows:
+ * PDF at https://www.uscis.gov/g-1055 on Oct 28 2026. Each figure was read
+ * again in edition 11/30/26 on Dec 14 2026, form by form on the schedule's own
+ * page (https://www.uscis.gov/g-1055?topic_id=<the form's id>), and none had
+ * changed (USCIS's notice of that edition names its EB-5 fees). Relevant rows:
  *   I-140 paper $715 (online $665); Asylum Program Fee with the I-140:
  *   regular petitioner $600, small employer (25 or fewer full-time
  *   employees) or self-petitioner $300, nonprofit $0.
@@ -26,8 +30,10 @@
  */
 
 export const FEE_SCHEDULE = {
-  edition: "10/26/26",
-  editionIso: "2026-10-26",
+  edition: "11/30/26",
+  editionIso: "2026-11-30",
+  /** The Eastern day every figure here was last read in that edition. */
+  readIso: "2026-12-14",
   source: "https://www.uscis.gov/g-1055",
   i140Paper: 715,
   i140Online: 665,
@@ -41,6 +47,35 @@ export const FEE_SCHEDULE = {
   i131WithPendingI485: 630,
   i131WithPendingI485Online: 580,
   immigrantFee: 235,
+  // Each form page's filing fee, from the form's own entry in edition 11/30/26, read Dec 14 2026 (the general filing,
+  // unless named). An online figure is here only where the schedule prints one.
+  i765Paper: 520,
+  i765Online: 470,
+  i129H1bPaper: 780,
+  i129H1bOnline: 730,
+  i539Paper: 470,
+  i539Online: 420,
+  i130Paper: 675,
+  i130Online: 625,
+  i360Paper: 515,
+  /** The standalone investor's petition, its EB-5 Technology Fee included. */
+  i526Paper: 7615,
+  i824Paper: 590,
+  i290bPaper: 800,
+  i751Paper: 750,
+  i751Online: 700,
+  i90Paper: 465,
+  i90Online: 415,
+  i129fPaper: 675,
+  n400Paper: 760,
+  n400Online: 710,
+  /** Household income at most 400% of the poverty guidelines, with proof; paper only. */
+  n400Reduced: 380,
+  /** A first TPS registration, paper or online; re-registration is $0. Both add the biometric services fee. */
+  i821Initial: 520,
+  i821Reregistration: 0,
+  i821Biometrics: 30,
+  i821dPaper: 85,
 } as const;
 
 /** The State Department's fee for a green card through a consulate, from its own schedule. */
