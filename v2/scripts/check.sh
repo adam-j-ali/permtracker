@@ -32,8 +32,10 @@ echo "== 3/6 data script tests"
 # log, and a failure prints the end of its log.
 logs=$(mktemp -d)
 n=$(ls scripts/test_*.py scripts/oracle/test_*.py | wc -l | tr -d ' ')
+# Each test has 5 minutes (the whole step takes about 22 s): a hung one fails the gate by name instead of stalling it
+# (Dec 14 2026: an import walk looped for good and the gate sat silent).
 ls scripts/test_*.py scripts/oracle/test_*.py | xargs -P "${CHECK_JOBS:-14}" -I{} sh -c \
-  '"$0" "$1" > "$2/$(echo "$1" | tr / _).log" 2>&1 || echo "$1" >> "$2/failed"' "$PY" {} "$logs"
+  'timeout 300 "$0" "$1" > "$2/$(echo "$1" | tr / _).log" 2>&1 || echo "$1" >> "$2/failed"' "$PY" {} "$logs"
 failed=0
 if [ -f "$logs/failed" ]; then
   for t in $(sort "$logs/failed"); do failed=$((failed + 1)); echo "FAILED $t"; tail -20 "$logs/$(echo "$t" | tr / _).log"; done
