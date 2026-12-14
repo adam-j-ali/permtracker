@@ -529,8 +529,12 @@ const groupSql = (f: RecordField) => (f.kind === "number" ? bandSql(f) : f.sql);
  * The entities withheld at their owners' request, by kind ("attorney" is a firm): every slug and every spelling (lower
  * case, spacing evened) the read layer's masker knows. The server reads them from its settings and passes them in; a
  * read leaves their rows out of every statement it runs, so rows, totals and counts agree and none says one matched.
+ * The case search reads one more (plan.ts withheldOutOfOrder): an employer's own case numbers, which the masker masks
+ * whatever the case prints.
  */
-export type Hidden = Partial<Record<"employer" | "attorney", { slugs: readonly string[]; names: readonly string[] }>>;
+export type Hidden = Partial<
+  Record<"employer" | "attorney", { slugs: readonly string[]; names: readonly string[]; cases?: readonly string[] }>
+>;
 
 /** Each page table that maps a printed spelling's slug to its page, by the page's kind. */
 const PAGE_MAP: Record<"employer" | "attorney", string> = { employer: "employer_page_map", attorney: "firm_page_map" };

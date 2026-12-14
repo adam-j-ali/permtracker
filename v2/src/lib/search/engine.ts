@@ -37,6 +37,7 @@ import {
   type ListPlan,
 } from "./plan";
 import { DEFAULT_SORT, EMPTY_QUERY, STATUS_GROUPS, type SearchQuery, type Sort, type StatusGroup } from "./query";
+import type { Hidden } from "./records";
 import { sortWalkBuilt, type IndexNames } from "./sortIndexes";
 
 type Arg = string | number;
@@ -235,17 +236,18 @@ async function listFor(
   table: IndexTable,
   read: Reader,
   built?: IndexNames,
+  hidden?: Hidden,
 ): Promise<{ plan: ListPlan; total: number | null }> {
   const q = forTable(asked, table);
   if (bySortIndex(q, table)) {
     // Counted first, through the filters' own indexes: the count says whether the matches are few enough to sort.
-    const fetched = planList(q, table);
+    const fetched = planList(q, table, false, false, false, false, hidden);
     const total = num((await read(fetched.countSql, fetched.countArgs, table))[0]?.n ?? 0);
     const walk = total > (walkTestsFromIndex(q, table) ? SORT_WALK_FROM : SORT_FETCH_MAX);
     // Walking an index that isn't built would sort every match: the search keeps its default order instead.
     const names = built?.[table];
     if (walk && names && !sortWalkBuilt(q, table, names)) throw new SortNotBuilt(SORT_NOT_BUILT);
-    return { plan: walk ? planList(q, table, false, false, false, true) : fetched, total };
+    return { plan: walk ? planList(q, table, false, false, false, true, hidden) : fetched, total };
   }
   const [words, attrs] = await Promise.all([broadWordsIn(q, table, read), broadAttrsIn(q, table, read)]);
   if (!words || !narrowedBeyondWords(q)) return { plan: planList(q, table, words, attrs), total: null };
@@ -296,27 +298,28 @@ function unheldWords(missing: readonly string[], listed: number): string | null 
 }
 
 /** One table's page of cases, with the plan that read it. */
-async function pageOf(q: SearchQuery, table: IndexTable, read: Reader, built?: IndexNames) {
-  const { plan, total: decided } = await listFor(q, table, read, built);
+async function pageOf(q: SearchQuery, table: IndexTable, read: Reader, built?: IndexNames, hidden?: Hidden) {
+  const { plan, total: decided } = await listFor(q, table, read, built, hidden);
   return { plan, ...(await readList(plan, decided, table, read)) };
 }
 
 /**
  * One page of the search's cases. `built`: each table's built index names (sortIndexes.ts), so a list too long to sort
  * on the fly in an order whose own index isn't built yet is listed in the default order, with words saying so; left
- * out, every index is taken as built.
+ * out, every index is taken as built. `hidden`: the entities withheld at their owners' request, which a list sorted by
+ * an employer's or a firm's name leaves out of its rows (plan.ts withheldOutOfOrder); left out, none.
  */
-export async function searchCases(asked: SearchQuery, read: Reader, built?: IndexNames): Promise<SearchAnswer> {
+export async function searchCases(asked: SearchQuery, read: Reader, built?: IndexNames, hidden?: Hidden): Promise<SearchAnswer> {
   try {
-    return await searchIn(asked, read, built);
+    return await searchIn(asked, read, built, hidden);
   } catch (err) {
     if (!(err instanceof SortNotBuilt)) throw err;
-    const answer = await searchIn({ ...asked, sort: DEFAULT_SORT }, read, built);
+    const answer = await searchIn({ ...asked, sort: DEFAULT_SORT }, read, built, hidden);
     return { ...answer, refused: [err.message, ...answer.refused] };
   }
 }
 
-async function searchIn(asked: SearchQuery, read: Reader, built?: IndexNames): Promise<SearchAnswer> {
+async function searchIn(asked: SearchQuery, read: Reader, built?: IndexNames, hidden?: Hidden): Promise<SearchAnswer> {
   const tables = tablesFor(asked);
   // A sort none of the search's tables has a column for (a receipt's form over DOL's cases alone) is said, and the
   // list keeps its default order.
@@ -325,7 +328,7 @@ async function searchIn(asked: SearchQuery, read: Reader, built?: IndexNames): P
   const before = noSort ? [noSort] : [];
   if (tables.length === 1) {
     // The numbers no record holds are read beside the list; either read failing fails the search.
-    const [{ plan, rows, total }, gone] = await Promise.all([pageOf(q, tables[0]!, read, built), unheld(q, read)]);
+    const [{ plan, rows, total }, gone] = await Promise.all([pageOf(q, tables[0]!, read, built, hidden), unheld(q, read)]);
     const said = unheldWords(gone, q.numbers?.length ?? 0);
     return {
       rows,
@@ -348,7 +351,10 @@ async function searchIn(asked: SearchQuery, read: Reader, built?: IndexNames): P
   }
   // Each table's first page*per rows, in order: the merged page can only come from those.
   const wide: SearchQuery = { ...q, page: 1, per: page * q.per };
-  const [parts, gone] = await Promise.all([Promise.all(tables.map((table) => pageOf(wide, table, read, built))), unheld(q, read)]);
+  const [parts, gone] = await Promise.all([
+    Promise.all(tables.map((table) => pageOf(wide, table, read, built, hidden))),
+    unheld(q, read),
+  ]);
   const first = parts[0]!.plan;
   for (const p of parts) for (const r of p.plan.refused) if (!refused.includes(r)) refused.push(r);
   const said = unheldWords(gone, q.numbers?.length ?? 0);

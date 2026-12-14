@@ -180,6 +180,8 @@ const squash = (s: string) => s.normalize("NFKC").trim().replace(/\s+/g, " ").to
  * of a name or its words in another order ("smith law" in a withheld "Smith Law Group") can match one without naming
  * it whole, which the name gate can't see: so every statement a view runs (rows, totals, groups, the file) leaves its
  * rows out, and nothing in the answer says one matched. A firm's employers are matched one by one, a hidden one never.
+ * The case search's lists sorted by a name read the same lists, with an employer's own case numbers (the masker masks
+ * those by number alone; /api/search).
  */
 export const HIDDEN: Hidden = (() => {
   const of = (kind: "employer" | "firm") => {
@@ -187,6 +189,7 @@ export const HIDDEN: Hidden = (() => {
     return {
       slugs: [...new Set(entries.flatMap((e) => [e.slug, ...e.slugs].map((s) => s.toLowerCase())))],
       names: [...new Set(entries.flatMap((e) => [e.name, ...e.names].map(squash)))],
+      cases: kind === "employer" ? [...new Set(entries.flatMap((e) => e.cases))] : [],
     };
   };
   return { employer: of("employer"), attorney: of("firm") };

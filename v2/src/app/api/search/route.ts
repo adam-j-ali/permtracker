@@ -19,7 +19,7 @@ import { courtCsv, courtValueLabel, NAME_DIMS, type CourtName } from "@/lib/sear
 import { CSV_ROW_CAP, csvFilename } from "@/lib/lists/serverList";
 import { toCsv } from "@/lib/lists/csv";
 import { hasEveryWord } from "@/lib/fuzzy";
-import { readRecords, recordsMissing } from "@/lib/db/records";
+import { HIDDEN, readRecords, recordsMissing } from "@/lib/db/records";
 import { RECORD_SET_KEYS, recordCsv, recordSet } from "@/lib/search/records";
 import { SITE_URL } from "@/lib/constants/site";
 
@@ -229,7 +229,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     if (view === "list") {
       const taken = takeListPage("caseSearch", request, (query.page - 1) * query.per, query.per);
       if (!taken.ok) return listPagingRefusal(taken.retryAfter);
-      const [answer, updatedAt] = await Promise.all([searchCases(query, read, built), indexUpdatedAt()]);
+      // A name withheld at its owner's request is masked by the read, and a list sorted by that name leaves its rows
+      // out, so where a masked row sat would say nothing of the name (engine.ts searchCases).
+      const [answer, updatedAt] = await Promise.all([searchCases(query, read, built, HIDDEN), indexUpdatedAt()]);
       // How long each wage request, LCA or seasonal case has held its status, from DOL's live record.
       const cases = answer.rows.map(caseOf);
       const since = await statusSinceOf(cases);

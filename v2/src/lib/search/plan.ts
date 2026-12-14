@@ -16,6 +16,7 @@ import { watchableReceipt } from "@convex/lib/uscisWatch";
 import { normaliseRecordCaseNumber, programOf } from "@/lib/flagCaseNumber";
 import { bucketSql, type Grain } from "./periods";
 import { SORTS, type Program, type SearchQuery, type Sort } from "./query";
+import type { Hidden } from "./records";
 import { statusSpellings } from "./statusWords";
 
 /**
@@ -633,11 +634,52 @@ function orderOf(sort: Sort, q: SearchQuery, table: IndexTable): string {
 /** A WHERE with one more term. */
 const andWhere = (clause: string, term: string) => (clause ? `${clause} AND ${term}` : `WHERE ${term}`);
 
+/** The withheld lists' kind for a list sorted by a name ("attorney" is a firm), or null for any other order. */
+function nameSortKind(sort: Sort): "employer" | "attorney" | null {
+  const key = sortKeyOf(sort);
+  return key === "employer" ? "employer" : key === "firm" ? "attorney" : null;
+}
+
+/**
+ * The rows a list sorted by an employer's or a law firm's name leaves out: those of one withheld at its owner's
+ * request, by every slug and spelling the read layer masks it by (`hidden`, src/lib/db/records.ts HIDDEN) and an
+ * employer's own case numbers. The masked row shows a label, but its place in the order would still be its real
+ * name's, so where it sat would say how that name begins. Only the list's rows leave them out: its count keeps them,
+ * and every other order lists them masked. Null when nothing is withheld or the list isn't sorted by that name here.
+ *
+ * A spelling the lists don't hold, which only the masker's looser rule knows, gets past this test, never onto the
+ * page: the statement carries the entities' real slugs and spellings as arguments, and the read layer drops every
+ * row naming an entity a statement names by its real name (src/lib/db/client.ts, convex/lib/withheldNames.ts
+ * `byReal`). withheld-name-order.test.ts holds both.
+ */
+export function withheldOutOfOrder(sort: Sort, table: IndexTable, hidden: Hidden | undefined): { term: string; args: Arg[] } | null {
+  const kind = nameSortKind(sort);
+  const hide = kind && sortedHere(sort, table) ? hidden?.[kind] : undefined;
+  if (!hide) return null;
+  const column = kind === "employer" ? "employer" : "firm";
+  const either: string[] = [];
+  const args: Arg[] = [];
+  if (hide.slugs.length) {
+    either.push(`COALESCE(${column}_slug, '') IN (${marks(hide.slugs)})`);
+    args.push(...hide.slugs);
+  }
+  if (hide.names.length) {
+    either.push(`LOWER(TRIM(COALESCE(${column}, ''))) IN (${marks(hide.names)})`);
+    args.push(...hide.names);
+  }
+  if (hide.cases?.length) {
+    either.push(`case_number IN (${marks(hide.cases)})`);
+    args.push(...hide.cases);
+  }
+  return either.length ? { term: `NOT (${either.join(" OR ")})`, args } : null;
+}
+
 /**
  * One page of cases and the count of every match. `broadWords`: the words match over BROAD_WORDS cases here;
  * `broadAttrs`: the states, occupations or visas match over BROAD_ATTRS (planAttributeCount). `sortWalk`, for any
  * sort but DOL's filing and decision dates (which have their own rules below) and for every sort of the receipts: the
- * matches are many, so the sort's own index is walked (engine.ts decides it by the count, SORT_WALK_FROM).
+ * matches are many, so the sort's own index is walked (engine.ts decides it by the count, SORT_WALK_FROM). `hidden`:
+ * the withheld entities a list sorted by their name leaves out (withheldOutOfOrder).
  */
 export function planList(
   q: SearchQuery,
@@ -647,9 +689,10 @@ export function planList(
   /** Broad words walk the dates; false lets another filter's index lead, the words a test on each case it reads. */
   walkWords = broadWords,
   sortWalk = false,
+  hidden?: Hidden,
 ): ListPlan {
   const sort = listedSort(q);
-  if (bySortIndex(q, table)) return planSorted(q, table, sort, sortWalk);
+  if (bySortIndex(q, table)) return planSorted(q, table, sort, sortWalk, hidden);
   // A search filtered by nothing but programs and statuses, or by states, occupations or visas that match many, walks
   // the date index: with a date range or any other filter, that filter's own index is the narrow way in (Dec 2 2026,
   // live: 13 s walked, 0.01 s by the index).
@@ -722,7 +765,7 @@ function countOf(q: SearchQuery, table: IndexTable, where: Where, counting: Wher
  * the ones without it, by case number. Two parts in one statement, each cut to the page's end, so the order is the
  * fetched one exactly.
  */
-function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boolean): ListPlan {
+function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boolean, hidden?: Hidden): ListPlan {
   const col = SORT_COLUMNS[sortKeyOf(sort)];
   const has = col.tables.includes(table);
   const walk = sortWalk && q.numbers === null && !idOf(q.text);
@@ -737,23 +780,27 @@ function planSorted(q: SearchQuery, table: IndexTable, sort: Sort, sortWalk: boo
   const inOrder = has && expr !== "case_number" ? `${expr} ${dir}, case_number ${dir}` : `case_number ${dir}`;
   // The receipts' primary key leads with the program: named, the key gives the receipts in number order.
   const keyOrder = table === "uscis_search" ? "program = 'uscis'" : null;
+  // The rows' own filter: the count's, less any withheld entity sorted by its name.
+  const out = withheldOutOfOrder(sort, table, hidden);
+  const rowsWhere = out ? andWhere(where.clause, out.term) : where.clause;
+  const rowsArgs = out ? [...where.args, ...out.args] : where.args;
   let sql: string;
   let args: Arg[];
   if (!walk) {
-    sql = `SELECT *${moved.column} FROM ${table} ${where.clause} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`;
-    args = [...moved.args, ...where.args, ...page];
+    sql = `SELECT *${moved.column} FROM ${table} ${rowsWhere} ORDER BY ${orderOf(sort, q, table)} LIMIT ? OFFSET ?`;
+    args = [...moved.args, ...rowsArgs, ...page];
   } else if (!has || !col.present || !col.missing) {
     // A column every case has (the case number), or one this table lacks: one walk in case-number order.
-    const clause = keyOrder ? andWhere(where.clause, keyOrder) : where.clause;
+    const clause = keyOrder ? andWhere(rowsWhere, keyOrder) : rowsWhere;
     sql = `SELECT *${moved.column} FROM ${table} ${clause} ORDER BY ${inOrder} LIMIT ? OFFSET ?`;
-    args = [...moved.args, ...where.args, ...page];
+    args = [...moved.args, ...rowsArgs, ...page];
   } else {
     const end = q.page * q.per;
     const lacking = keyOrder ? `${keyOrder} AND ${col.missing}` : col.missing;
     const part = (n: number, test: string, order: string) =>
-      `SELECT * FROM (SELECT *${moved.column}, ${n} AS _part FROM ${table} ${andWhere(where.clause, test)} ORDER BY ${order} LIMIT ?)`;
+      `SELECT * FROM (SELECT *${moved.column}, ${n} AS _part FROM ${table} ${andWhere(rowsWhere, test)} ORDER BY ${order} LIMIT ?)`;
     sql = `SELECT * FROM (${part(0, col.present, inOrder)} UNION ALL ${part(1, lacking, `case_number ${dir}`)}) ORDER BY _part, ${inOrder} LIMIT ? OFFSET ?`;
-    args = [...moved.args, ...where.args, end, ...moved.args, ...where.args, end, ...page];
+    args = [...moved.args, ...rowsArgs, end, ...moved.args, ...rowsArgs, end, ...page];
   }
   return {
     sql,
