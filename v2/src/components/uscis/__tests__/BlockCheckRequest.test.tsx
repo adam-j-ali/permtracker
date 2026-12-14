@@ -24,6 +24,8 @@ describe("the block check request's words", () => {
   it("says a new ask joins the line, and a done block's page updates soon", () => {
     expect(standingWords({ ...base, joining: true, votes: 1 })).toBe("Asked. It joins the line within 10 minutes. 1 person has asked for it.");
     expect(standingWords({ ...base, doneAt: 1 })).toMatch(/^Every number in this block has been checked\./);
+    // The counts load with the morning shipment and the per-number list with the night load: never an hour's promise.
+    expect(standingWords({ ...base, doneAt: 1 })).not.toMatch(/within the hour/);
     expect(standingWords(base)).toBe("");
   });
 

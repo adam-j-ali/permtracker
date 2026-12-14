@@ -192,3 +192,48 @@ if __name__ == "__main__":
     test_dry_run_sends_nothing()
     test_sends_in_parts_and_ends_red_when_the_stored_counts_cant_be_read()
     print("ok")
+
+
+def test_nothing_is_sent_until_the_live_pages_show_the_day():
+    assert bu.day_words("2026-12-04") == "December 4, 2026"
+    assert bu.day_words("2026-13-01") is None
+    page = {"IOE09366": "moving, December 13, 2026.", "IOE09373": "moving, December 13, 2026."}
+    waits = []
+    reads = []
+
+    def fetch(block):
+        reads.append(block)
+        if len(reads) > 2:  # the second read of each page finds the new render
+            page[block] = "moving, December 14, 2026."
+        return page[block]
+
+    assert bu.pages_show_day("2026-12-14", ["IOE09366", "IOE09373"], fetch=fetch, sleep=waits.append)
+    assert len(waits) == 1
+    stale = lambda block: "moving, December 13, 2026."  # noqa: E731
+    assert not bu.pages_show_day("2026-12-14", ["IOE09366"], fetch=stale, sleep=lambda s: None, tries=3)
+
+    def down(block):
+        raise OSError("refused")
+
+    assert not bu.pages_show_day("2026-12-14", ["IOE09366"], fetch=down, sleep=lambda s: None, tries=2)
+
+
+def test_the_page_check_holds_every_send():
+    import json
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(FIGURES, f)
+    called = []
+    bu.send = lambda body, path="/block-update": called.append(path) or {"ok": True}
+    bu.read_mix = lambda: {}
+    bu.read_day_moves = lambda: None
+    shown = bu.pages_show_day
+    bu.pages_show_day = lambda as_of, blocks: False
+    try:
+        assert bu.main([f.name, "--check-pages"]) == 1
+        assert called == []
+        bu.pages_show_day = lambda as_of, blocks: True
+        assert bu.main([f.name, "--check-pages"]) == 0
+        assert "/block-update" in called
+    finally:
+        bu.pages_show_day = shown

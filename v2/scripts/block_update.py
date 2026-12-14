@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -138,6 +139,54 @@ def day_moves_body(doc: dict | None) -> dict | None:
     return {"day": doc["day"], "total": int(doc["total"]), "blocks": len(doc["blocks"]) + int(doc.get("more") or 0), "top": top}
 
 
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
+# The live site on this server, through nginx's local door (both web copies sit behind it), never Cloudflare.
+PAGE_BASE = "http://127.0.0.1:8081"
+PAGE_TRIES = 6
+PAGE_WAIT_S = 15
+
+
+def day_words(as_of: str) -> str | None:
+    """"2026-12-14" as the block pages print it (formatAsOf in src/lib/dolFormat.ts): "December 14, 2026"."""
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", as_of or "")
+    if not m or not 1 <= int(m[2]) <= 12:
+        return None
+    return f"{MONTHS[int(m[2]) - 1]} {int(m[3])}, {m[1]}"
+
+
+def page_text(block: str) -> str:
+    req = urllib.request.Request(f"{PAGE_BASE}/uscis-receipt-blocks/{block}",
+                                 headers={"Host": "permtracker.app", "User-Agent": "permtracker-blocks/1.0"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def pages_show_day(as_of: str, blocks: list[str], fetch=page_text, sleep=time.sleep, tries: int = PAGE_TRIES) -> bool:
+    """Whether the live block pages print this load's day. An email about a block goes only once its page shows what
+    the email tells: right after a load the pages are expired, and the first request may still be answered from the
+    old render while the new one builds, so each page is read again until it shows the day or the tries run out."""
+    words = day_words(as_of)
+    if not words or not blocks:
+        return False
+    pending = list(dict.fromkeys([blocks[0], blocks[-1]]))
+    for attempt in range(tries):
+        still = []
+        for block in pending:
+            try:
+                shows = words in fetch(block)
+            except Exception:  # noqa: BLE001 - an unreadable page is a page that doesn't show the day yet
+                shows = False
+            if not shows:
+                still.append(block)
+        pending = still
+        if not pending:
+            return True
+        if attempt < tries - 1:
+            sleep(PAGE_WAIT_S)
+    return False
+
+
 def convex_site() -> str:
     site = os.environ.get("CONVEX_SITE_URL", "").strip()
     if not site:
@@ -161,8 +210,10 @@ def send(body: dict, path: str = "/block-update") -> dict:
 
 
 def main(argv: list[str]) -> int:
+    check_pages = "--check-pages" in argv
+    argv = [a for a in argv if a != "--check-pages"]
     if not argv or len(argv) > 2:
-        print("usage: block_update.py <sample-figures.json> [--dry]")
+        print("usage: block_update.py <sample-figures.json> [--dry] [--check-pages]")
         return 2
     with open(argv[0]) as f:
         figures = json.load(f)
@@ -179,6 +230,12 @@ def main(argv: list[str]) -> int:
     if argv[1:] == ["--dry"]:
         print(json.dumps({"asOf": body["asOf"], "blocks": len(body["blocks"])}))
         return 1 if mix_failed else 0
+    # Every block follow's email, notification and Telegram message, the day's moves and the filing months go only once
+    # the live block pages print this load's day, so nobody is told about something the page doesn't show yet. Held,
+    # they go after the next load (each piece is told once, however many loads carry it).
+    if check_pages and not pages_show_day(body["asOf"], [b["block"] for b in body["blocks"]]):
+        print(f"the live block pages don't show {body['asOf']} yet, so nothing was sent; it goes after the next load")
+        return 1
     stored = scheduled = 0
     ok = True
     for i in range(0, len(body["blocks"]), PER_SEND):

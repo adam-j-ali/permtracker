@@ -44,7 +44,9 @@ export function aboutTime(minutes: number): string {
 /** What the box says for a standing: pure, so each state is tested on its own. */
 export function standingWords(s: Standing): string {
   const asked = s.votes > 0 ? ` ${formatInt(s.votes)} ${s.votes === 1 ? "person has" : "people have"} asked for it.` : "";
-  if (s.doneAt) return "Every number in this block has been checked. This page shows them after its next update, usually within the hour.";
+  if (s.doneAt)
+    return "Every number in this block has been checked. Its counts show here after our next morning update, usually by 9 AM " +
+      "Eastern, and the list of each number checked the night after.";
   if (s.status === "walking") {
     const pct = Math.round(s.handed * 100);
     const left = s.running && s.etaMinutes ? ` Done in ${aboutTime(s.etaMinutes)}.` : s.running ? "" : " Checking is paused right now and picks up where it stopped.";
