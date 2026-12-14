@@ -350,7 +350,7 @@ export default async function GreenCardTimelinesPage() {
               {summary?.waiting.open
                 ? `The ${formatInt(summary.waiting.heard)} people heard from in the last year, at the furthest step each reported, then by category and country.`
                 : "Each timeline at the furthest step it reports, by category and country."}
-            </p>
+            </p>{" "}
             <FinePrint summary="Who's counted" className="mt-1">
               <p>
                 {summary?.waiting.open
