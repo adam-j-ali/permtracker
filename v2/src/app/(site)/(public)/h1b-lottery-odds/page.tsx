@@ -256,6 +256,53 @@ export default function H1bLotteryOddsPage() {
         </p>
       </section>
 
+      {/* What the reader can do if the lottery passes them by: each route outside it, each read from its source
+          (8 CFR 214.2(h)(8)(iii)(F), (f)(10)(ii)(C) and (l)(1)(ii)(A), 8 CFR 214.6, 8 U.S.C. 1101(a)(15)(E)(iii),
+          (H)(i)(b1) and (O)(i); read Dec 14 2026). */}
+      <section className="mt-12" aria-labelledby="not-selected">
+        <h2 id="not-selected" className="font-heading text-2xl font-bold">
+          Not selected?
+        </h2>{" "}
+        <p className="mt-2 max-w-2xl text-base text-muted-foreground"><KeepWhole>{"The lottery only decides cap-subject H-1Bs. None of these go through it."}</KeepWhole></p>{" "}
+        <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+          <li className="object p-4">
+            <p className="font-bold">A cap-exempt employer</p>{" "}
+            <p className="mt-1 text-base">
+              <KeepWhole>
+                {"Universities, their affiliated nonprofits, and nonprofit or government research organizations " +
+                  "can file an H-1B at any time of year."}
+              </KeepWhole>{" "}
+              <Link href="/h1b-cap-exempt-employers" className="link font-semibold">Employers that file outside the lottery</Link>
+            </p>
+          </li>{" "}
+          <li className="object p-4">
+            <p className="font-bold"><KeepWhole>{"An O-1"}</KeepWhole></p>{" "}
+            <p className="mt-1 text-base">
+              For extraordinary ability in the sciences, arts, education, business or athletics, with no yearly cap.{" "}
+              <Link href="/o1-visa-processing-time" className="link font-semibold">How long USCIS takes on one</Link>
+            </p>
+          </li>{" "}
+          <li className="object p-4">
+            <p className="font-bold">Your passport&apos;s own work visa</p>{" "}
+            <p className="mt-1 text-base"><KeepWhole>{"Australians have the E-3, Chileans and Singaporeans the H-1B1, and Canadians and Mexicans the TN."}</KeepWhole></p>
+          </li>{" "}
+          <li className="object p-4">
+            <p className="font-bold"><KeepWhole>{"An L-1 transfer"}</KeepWhole></p>{" "}
+            <p className="mt-1 text-base">
+              A company you&apos;ve worked for abroad for one continuous year in the last three can move you to its US office as a manager,
+              executive or specialist.
+            </p>
+          </li>{" "}
+          <li className="object p-4 sm:col-span-2">
+            <p className="font-bold">STEM OPT</p>{" "}
+            <p className="mt-1 text-base">
+              A STEM degree adds 24 months of practical training, which can carry you to next year&apos;s registration.{" "}
+              <Link href="/tools/cap-gap-calculator" className="link font-semibold"><KeepWhole>{"How OPT runs into an H-1B start"}</KeepWhole></Link>
+            </p>
+          </li>
+        </ul>
+      </section>{" "}
+
       {/* Folded, in the site's caveat colours (round 3, Oct 15 2026). */}
       <details className="group mt-12 border-2 border-data-warn bg-soft-wait p-6 sm:p-8">
         <summary className="flex min-h-[44px] cursor-pointer list-none items-center font-heading text-lg font-bold marker:content-none [&::-webkit-details-marker]:hidden">
