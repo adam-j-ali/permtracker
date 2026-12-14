@@ -139,7 +139,9 @@ export default async function ConsularPostsPage() {
       </header>
 
       <ConsularPauseNote variant="full" className="mt-8" />{" "}
-      <InterviewsSincePause data={sincePause} posts={posts} className="mt-8" />
+      {/* One's own consulate first: the picker, then the overview. */}
+      <InterviewPostPicker className="mt-10 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />{" "}
+      <InterviewsSincePause data={sincePause} posts={posts} className="mt-10" />
 
       <FigureRow className="mt-8">
         <Figure kind="official"
@@ -198,8 +200,6 @@ export default async function ConsularPostsPage() {
         />
       </FigureRow>
 
-      <InterviewPostPicker className="mt-10 scroll-mt-24" posts={listed.map((p) => ({ slug: p.slug, name: p.name }))} />
-
       {charts.some((c) => c.rows.length) ? (
         <FigurePlate
           title="How far back each post is scheduling cases"
@@ -245,11 +245,13 @@ export default async function ConsularPostsPage() {
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How long the consulate steps took, as people report it
           </h2>{" "}
-          <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-            Every consulate together, from community sheets and the reports here, each person once, over the cases that
-            finished each step in the last 6 months (12 when 6 hold too few). Each consulate&apos;s page has its own.
-          </p>
-          <StepFigures steps={consularSteps} allHref="/green-card-timelines" className="mt-5" />
+          <StepFigures steps={consularSteps} allHref="/green-card-timelines" className="mt-5" />{" "}
+          <FinePrint summary="How these are counted" className="mt-3">
+            <p>
+              Every consulate together, from community sheets and the reports here, each person once, over the cases that
+              finished each step in the last 6 months (12 when 6 hold too few). Each consulate&apos;s page has its own.
+            </p>
+          </FinePrint>
         </section>
       ) : null}
 

@@ -320,20 +320,24 @@ export default async function ConsularPostPage({ params }: { params: Promise<{ p
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How long each step took here, as people report it
           </h2>{" "}
-          <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-            {`From the ${formatInt(summary.cases)} cases people reported at ${post.name} in community sheets and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported and unchecked.`}
-          </p>
-          <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />
+          <StepFigures steps={summary.steps} allHref="/green-card-timelines" className="mt-5" />{" "}
+          <FinePrint summary="How these are counted" className="mt-3">
+            <p>
+              {`From the ${formatInt(summary.cases)} cases people reported at ${post.name} in community sheets and on this site, each person once, over the cases that finished each step in the last 6 months (12 when 6 hold too few). Self-reported and unchecked.`}
+            </p>
+          </FinePrint>
         </section>
       ) : everyConsulate.length > 0 ? (
         <section className="mt-12 border-t-2 border-border pt-10" aria-labelledby="reported-steps-h">
           <h2 id="reported-steps-h" className="font-heading text-2xl font-bold sm:text-3xl">
             How long each step took at every consulate, as people report it
           </h2>{" "}
-          <p className="mt-2 max-w-2xl text-base text-muted-foreground">
-            {`Too few people have reported ${post.name} yet for figures of its own. These count every consulate together, each person once, from community sheets and this site. They're self-reported and unchecked, and the figures for ${post.name} alone replace them once enough people report it.`}
-          </p>
-          <StepFigures steps={everyConsulate} allHref="/green-card-timelines" className="mt-5" />
+          <StepFigures steps={everyConsulate} allHref="/green-card-timelines" className="mt-5" />{" "}
+          <FinePrint summary="Why every consulate's figures, and how they're counted" className="mt-3">
+            <p>
+              {`Too few people have reported ${post.name} yet for figures of its own. These count every consulate together, each person once, from community sheets and this site. They're self-reported and unchecked, and the figures for ${post.name} alone replace them once enough people report it.`}
+            </p>
+          </FinePrint>
         </section>
       ) : null}
 

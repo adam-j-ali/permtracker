@@ -55,7 +55,6 @@ export function ConsularPauseNote({
         since {pause.sinceLabel}
       </h2>{" "}
       <p className="mt-3 max-w-3xl text-base leading-relaxed">{keepWhole(pause.summary)}</p>{" "}
-      <p className="mt-2 max-w-3xl text-base leading-relaxed">{pause.reinterviewsExempt}</p>{" "}
       <p className="mt-2 max-w-3xl text-base leading-relaxed">
         How often consular officers have refused visas on public charge grounds, year by year, in State&apos;s own counts:{" "}
         <Link href="/visa-refusals#public-charge" className="link">
@@ -64,7 +63,11 @@ export function ConsularPauseNote({
         .
       </p>{" "}
       <p className="mt-2 text-sm text-muted-foreground">Checked against the sources below on {checked}.</p>{" "}
-      <FinePrint summary="What State has said under oath" className="mt-2">
+      {/* Who still gets an interview is for the few it reaches: a fold, beside State's own words. */}
+      <FinePrint summary="Second interviews for cases refused under the 75-country pause" className="mt-2">
+        <p className="text-base leading-relaxed">{pause.reinterviewsExempt}</p>
+      </FinePrint>{" "}
+      <FinePrint summary="What State has said under oath">
         <ul className="space-y-3">
           {pause.sources.map((s) => (
             <li key={s.url} className="text-base leading-relaxed">
