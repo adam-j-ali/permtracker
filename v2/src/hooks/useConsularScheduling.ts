@@ -11,6 +11,17 @@ export interface PostScheduling {
   name: string;
   readings: Record<IvCategory, SchedulingReading[]>;
   pausedSince: string | null;
+  /** What people reported at this consulate: documents accepted to the interview, and the interview to the visa. */
+  reported: { interview: ReportedSpan | null; visa: ReportedSpan | null } | null;
+}
+
+/** One span people reported, in days: its median, middle half, how many and over how long. */
+export interface ReportedSpan {
+  n: number;
+  median: number;
+  p25: number | null;
+  p75: number | null;
+  windowDays: number | null;
 }
 
 /**
@@ -32,7 +43,7 @@ export function useConsularScheduling(post: string | null | undefined, enabled: 
         if (!r.ok) throw new Error(`consular scheduling ${r.status}`);
         const body = (await r.json()) as { ok: boolean } & Partial<PostScheduling>;
         if (!body.ok || !body.readings || !body.name) throw new Error("consular scheduling: no readings");
-        if (live) setScheduling({ name: body.name, readings: body.readings, pausedSince: body.pausedSince ?? null });
+        if (live) setScheduling({ name: body.name, readings: body.readings, pausedSince: body.pausedSince ?? null, reported: body.reported ?? null });
       })
       .catch(() => {
         if (live) setFailed(true);

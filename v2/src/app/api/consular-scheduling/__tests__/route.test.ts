@@ -6,7 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 const getPostDetail = vi.fn();
+const getPostSummary = vi.fn();
 vi.mock("@/lib/db/consularPosts", () => ({ getPostDetail }));
+vi.mock("@/lib/db/reportedSummary", () => ({ getPostSummary }));
 
 const route = await import("../route");
 const get = (q: string) => route.GET(new Request(`https://permtracker.app/api/consular-scheduling?${q}`));
@@ -20,6 +22,20 @@ const cells = (employment: string | null) => ({
 describe("GET /api/consular-scheduling", () => {
   beforeEach(() => {
     getPostDetail.mockReset();
+    getPostSummary.mockReset().mockResolvedValue(null);
+  });
+
+  it("brings what people reported at that consulate, and answers without it when it can't be read", async () => {
+    getPostDetail.mockResolvedValue({ key: "mumbai", slug: "mumbai", name: "Mumbai", history: [] });
+    const step = (id: string, median: number | null, n: number) => ({ id, label: "", group: "consular", verified: false, n, windowDays: 365, median, p25: median && median - 20, p75: median && median + 30, before: null, allTime: n, months: [] });
+    getPostSummary.mockResolvedValue({ today: "2026-12-14", cases: 40, steps: [step("nvc-interview", 120, 31), step("consular-visa", null, 2)] });
+    const body = await (await get("post=mumbai")).json();
+    expect(getPostSummary).toHaveBeenCalledWith("mumbai");
+    expect(body.reported).toEqual({ interview: { n: 31, median: 120, p25: 100, p75: 150, windowDays: 365 }, visa: null });
+    getPostSummary.mockRejectedValue(new Error("down"));
+    const without = await get("post=mumbai");
+    expect(without.status).toBe(200);
+    expect((await without.json()).reported).toBeNull();
   });
 
   it("refuses a post that isn't a page's address with 400 and reads nothing", async () => {

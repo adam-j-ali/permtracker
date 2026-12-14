@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { CONSULAR_PAUSE, pauseActive } from "@/lib/consular/facts";
 import { schedulingReadings } from "@/lib/consular/interviewEstimate";
 import { getPostDetail } from "@/lib/db/consularPosts";
+import { getPostSummary } from "@/lib/db/reportedSummary";
+import type { PlaceSummary } from "@/lib/reportedSummary";
 import { POST_SLUG } from "@convex/lib/consularReport";
 
 /**
@@ -23,6 +25,12 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, message: "post, a consulate page's address such as mumbai, is required." }, { status: 400 });
   }
   let detail;
+  // What people reported at this consulate (the build's "post:<slug>"): a figure the card can live without, so a failed
+  // read answers without it.
+  const summary = getPostSummary(post).catch((e) => {
+    console.error("[consular-scheduling] reported read failed", e);
+    return null;
+  });
   try {
     detail = await getPostDetail(post);
   } catch (e) {
@@ -41,8 +49,20 @@ export async function GET(req: Request) {
       name: detail.name,
       readings: schedulingReadings(detail.history),
       pausedSince: pauseActive(CONSULAR_PAUSE) ? CONSULAR_PAUSE.sinceLabel : null,
+      reported: reportedAt(await summary),
     },
     // State updates its table about once a month; a day behind it is the most a reader sees.
     { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } },
   );
+}
+
+/** One reported span at the consulate, or null when it has no median (too few people, or none). */
+function span(summary: PlaceSummary, id: string) {
+  const st = summary.steps.find((x) => x.id === id);
+  return st && st.median !== null ? { n: st.n, median: st.median, p25: st.p25, p75: st.p75, windowDays: st.windowDays } : null;
+}
+
+/** Documents accepted to the interview, and the interview to the visa, as people at this consulate reported them. */
+function reportedAt(summary: PlaceSummary | null) {
+  return summary ? { interview: span(summary, "nvc-interview"), visa: span(summary, "consular-visa") } : null;
 }

@@ -5,7 +5,9 @@ import { CalendarCheckIcon } from "@phosphor-icons/react";
 
 import { InterviewEstimateAnswer } from "@/components/consular/InterviewEstimate";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { useConsularScheduling } from "@/hooks/useConsularScheduling";
+import { useConsularScheduling, type ReportedSpan } from "@/hooks/useConsularScheduling";
+import { formatInt } from "@/lib/format";
+import { windowText } from "@/lib/reportedSummary";
 import { estimateScheduling, ivKindOf } from "@/lib/consular/interviewEstimate";
 import { IV_CATEGORY_LABEL } from "@/lib/consular/scheduling";
 import { CONSULAR_DETAILS_OPEN } from "@/lib/perm";
@@ -48,6 +50,7 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
         ) : failed ? (
           <p className="text-data-warn-ink">The consulate&rsquo;s scheduling couldn&rsquo;t be read just now. Try again in a minute.</p>
         ) : scheduling ? (
+          <>
           <InterviewEstimateAnswer
             estimate={estimateScheduling(scheduling.readings[kind], caseMonth)}
             post={scheduling.name}
@@ -55,11 +58,21 @@ export function ConsularInterviewEstimateCard({ caseData }: { caseData: CaseDeta
             caseMonth={caseMonth}
             pausedSince={scheduling.pausedSince}
             reportsHref={`${postHref}#reported-steps-h`}
-          />
+          />{" "}
+          {scheduling.reported?.interview ? (
+            <p>{reportedLine(scheduling.name, scheduling.reported.interview)}</p>
+          ) : null}
+          </>
         ) : (
           <p className="text-soft">Reading the consulate&rsquo;s scheduling&hellip;</p>
         )}
       </div>
     </section>
   );
+}
+
+/** What people at this consulate reported, in one sentence: documents accepted to the interview. */
+function reportedLine(post: string, r: ReportedSpan): string {
+  const middle = r.p25 !== null && r.p75 !== null ? `, the middle half ${formatInt(r.p25)} to ${formatInt(r.p75)}` : "";
+  return `People who reported at ${post}: from documents accepted to the interview took ${formatInt(r.median)} days${middle}, from ${formatInt(r.n)} ${r.n === 1 ? "person" : "people"} in ${windowText(r.windowDays)}.`;
 }
