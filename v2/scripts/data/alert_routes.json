@@ -356,8 +356,8 @@
       "runs": "mail",
       "channel": "email",
       "section": "newsworthy",
-      "what": "Newsworthy: the day's moves worth telling, with the file comparison.",
-      "repeat": "Each evening there's something to tell."
+      "what": "Newsworthy: the day's moves worth telling, with the file comparison. Each new one also reaches your phone within the hour, 9 AM to 7 PM.",
+      "repeat": "Each evening there's something to tell; on the phone, each move once."
     },
     {
       "id": "mail.support-inbox",

@@ -124,6 +124,15 @@ export const CRON_JOBS: Record<string, CronJob> = {
     zone: "America/New_York",
     description: "what moved since the morning report, emailed to the owner only when something did, nightly",
   },
+  // The same check through the day: at :40 past each hour from 9 AM to 7 PM Eastern (after the hourly reads of DOL
+  // and the bulletin), each line not pushed yet that day goes to the owner's phone (convex/newsworthy.ts `push`).
+  "newsworthy-day": {
+    workflow: "newsworthy.yml",
+    inputs: { push: "true" },
+    schedule: "40 9-19 * * *",
+    zone: "America/New_York",
+    description: "what moved since the morning, pushed to the owner's phone within the hour, each line once a day",
+  },
   "convex-backup": {
     workflow: "convex-backup.yml",
     schedule: "50 3 * * *",

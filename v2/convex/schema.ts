@@ -3227,6 +3227,16 @@ export default defineSchema({
   }).index("by_day_kind", ["day", "kind"]),
 
   /**
+   * The newsworthy items already pushed to the owner's phone each day (convex/newsworthy.ts `push`), one row per
+   * item's key (convex/lib/newsworthyEmail.ts newsKey), so each item reaches the phone once. Rows older than a week
+   * are deleted as new ones are written.
+   */
+  newsworthyPushes: defineTable({
+    day: v.string(),
+    key: v.string(),
+  }).index("by_day_key", ["day", "key"]),
+
+  /**
    * The off-server check on the server (convex/serverWatch.ts): one row, the
    * alarm's state, so it emails when trouble starts, every 6 hours while it
    * lasts, and once on recovery.

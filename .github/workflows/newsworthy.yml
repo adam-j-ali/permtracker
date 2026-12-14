@@ -11,11 +11,19 @@ name: Newsworthy check
 # THIS LOG IS PUBLIC: the script prints one word and the Convex call's output
 # is discarded, so no line or figure reaches it.
 #
-# The server's timer dispatches this daily at 00:30 UTC through
-# /api/cron/dispatch (8:30 PM EDT, 7:30 PM EST).
+# The server's timers dispatch it through /api/cron/dispatch: at 8:30 PM
+# Eastern for the evening email, and at :40 past each hour from 9 AM to 7 PM
+# Eastern with push=true, when convex/newsworthy.ts `push` sends the owner's
+# phone only the lines not pushed yet that day (the evening email still
+# carries them all).
 
 on:
   workflow_dispatch:
+    inputs:
+      push:
+        description: "Push the day's new lines to the owner's phone instead of emailing the day's list"
+        required: false
+        default: "false"
 
 permissions:
   contents: read
@@ -57,8 +65,23 @@ jobs:
         working-directory: v2
         run: pnpm install --frozen-lockfile
 
+      - name: Push the new lines to the owner's phone
+        if: steps.gather.outputs.found == 'true' && inputs.push == 'true'
+        working-directory: v2
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          python3 -c 'import json,sys; json.dump({"news": json.load(open(sys.argv[1]))}, open(sys.argv[2], "w"))' \
+            "${RUNNER_TEMP}/news.json" "${RUNNER_TEMP}/args.json"
+          # "pushed": false is a run with nothing new since the last push: not a failure.
+          if npx --yes convex run newsworthy:push "$(cat "${RUNNER_TEMP}/args.json")" --prod > "${RUNNER_TEMP}/push.out" 2>&1; then
+            grep -Eq '"?pushed"?: *true' "${RUNNER_TEMP}/push.out" && echo "pushed" || echo "nothing new"
+          else
+            echo "::error::the Convex call failed (its output is withheld: this log is public)"; exit 1
+          fi
+
       - name: Email the owner
-        if: steps.gather.outputs.found == 'true'
+        if: steps.gather.outputs.found == 'true' && inputs.push != 'true'
         working-directory: v2
         env:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}

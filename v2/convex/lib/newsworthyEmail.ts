@@ -48,3 +48,23 @@ export function newsBody(n: NewsHandOver): string {
   }
   return lines.join("\n");
 }
+
+/** The most lines a daytime push lists; the rest are counted and left to the evening email. */
+export const PUSH_LINES_MAX = 4;
+
+/**
+ * One item's key for the day, from its words alone: case-folded, spaces squeezed, every number the same. A line
+ * whose count grows during the day ("45 certified", then "120") is the same item, pushed once; a line with other
+ * words is a new one.
+ */
+export function newsKey(line: string): string {
+  return line.toLowerCase().replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
+}
+
+/** The daytime push for the lines not pushed yet today: how many, the first few, and where the rest are. */
+export function newsPush(fresh: readonly string[]): { title: string; message: string } {
+  const shown = fresh.slice(0, PUSH_LINES_MAX).map((l) => `- ${l}`);
+  const more = fresh.length - shown.length;
+  const tail = more > 0 ? `And ${more} more in tonight's 8:30 PM email.` : "It's in tonight's 8:30 PM email too.";
+  return { title: `Newsworthy: ${fresh.length} new`, message: [...shown, "", tail].join("\n") };
+}

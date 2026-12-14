@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule for permtracker-cron@dispatch-newsworthy-day
+# The newsworthy check through the day: each line not pushed yet that day goes
+# to the owner's phone, at :40 past each hour from 9 AM to 7 PM Eastern.
+[Timer]
+OnCalendar=*-*-* 09..19:40:00 America/New_York
+Persistent=true
+Unit=permtracker-cron@dispatch-newsworthy-day.service
+[Install]
+WantedBy=timers.target
