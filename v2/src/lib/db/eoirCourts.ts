@@ -14,5 +14,7 @@ export const getEoirCourts = cache(async (): Promise<EoirDoc | null> => {
   const r = await one<{ json: string }>("SELECT json FROM perm_docs WHERE key = 'eoir_courts'");
   if (!r) return null;
   const d = JSON.parse(String(r.json)) as EoirDoc;
-  return d && d.national && Array.isArray(d.courts) ? d : null;
+  if (!(d && d.national && Array.isArray(d.courts))) return null;
+  // EOIR's court list carries a test court ("OIT SD TEST"): never one of the courts a page counts or links.
+  return { ...d, courts: d.courts.filter((c) => !/\bTEST\b/i.test(`${c.code} ${c.name}`)) };
 });

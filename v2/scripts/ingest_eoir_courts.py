@@ -754,6 +754,9 @@ def figures(t: Tally, places: dict[str, dict]) -> tuple[dict, list[dict], list[d
         if not (court.pending or any(court.received.values()) or any(court.completed.values())):
             continue
         place = places.get(court.code)
+        if place is not None and re.search(r"\bTEST\b", f"{court.code} {place.get('name') or ''}", re.I):
+            t.skipped["EOIR's test court"] += 1
+            continue
         if place is None:
             t.skipped["a court missing from EOIR's court list"] += 1
             place = {"name": court.code, "city": None, "state": None}
