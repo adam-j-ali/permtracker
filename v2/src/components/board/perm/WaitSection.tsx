@@ -551,12 +551,14 @@ export async function WaitSection() {
                 noun="cases"
                 label="Median days from filing to decision, by the month DOL decided"
               />{" "}
-              <p className="mt-3 text-sm text-muted-foreground">
-                DOL&apos;s published PERM files from {monthYear(waitTrend.months[0]?.m ?? null) ?? "October 2023"}{" "}
-                through {longDate(waitTrend.filesThrough)}. From{" "}
-                {monthYear(waitTrend.months.find((m) => m.from === "sweep")?.m ?? null) ?? "September 2026"}, every case our
-                daily check saw DOL decide, dated by the day DOL worked.
-              </p>
+              <FinePrint summary="Where this comes from" className="mt-3">
+                <p>
+                  DOL&apos;s published PERM files from {monthYear(waitTrend.months[0]?.m ?? null) ?? "October 2023"}{" "}
+                  through {longDate(waitTrend.filesThrough)}. From{" "}
+                  {monthYear(waitTrend.months.find((m) => m.from === "sweep")?.m ?? null) ?? "September 2026"}, every case our
+                  daily check saw DOL decide, dated by the day DOL worked.
+                </p>
+              </FinePrint>
             </Chapter>
           ) : null}
 
@@ -589,9 +591,12 @@ export async function WaitSection() {
             <Chapter
               id="every-update"
               title="Every DOL update"
-              dek="Each time DOL changed its processing-times page: the date it printed, where its queues stood and its average. DOL overwrites the page, so the updates before August 20, 2026 come from the Internet Archive's copies of it."
+              dek="Each time DOL changed its processing-times page: the date it printed, where its queues stood and its average."
             >
-              <DolUpdatesTable rows={updates} className="mt-6" />
+              <DolUpdatesTable rows={updates} className="mt-6" />{" "}
+              <FinePrint summary="Where the older updates come from" className="mt-3">
+                <p>DOL overwrites the page, so the updates before August 20, 2026 come from the Internet Archive&apos;s copies of it.</p>
+              </FinePrint>
             </Chapter>
           ) : null}
 
@@ -599,12 +604,15 @@ export async function WaitSection() {
             <Chapter
               id="pace"
               title="How fast it advances"
-              dek="DOL printed where the queue stood and overwrote it each time, so its own pages never said how fast it moved. It stopped printing a month on October 31, 2026."
             >
               {/* Method, not correction: it says how the series was built
                   rather than changing how the rate reads, so it collapses.
-                  `<details>` keeps every word in the DOM. */}
+                  `<details>` keeps every word in the DOM. The rate itself, in the box under it, is the answer. */}
               <FinePrint summary="How this is measured" className="mt-3">
+                <p>
+                  DOL printed where the queue stood and overwrote it each time, so its own pages never said how fast it
+                  moved. It stopped printing a month on October 31, 2026.
+                </p>{" "}
                 <p>
                   Reconstructed from the determination dates in the disclosure
                   files: for each month DOL issued decisions, the filing month
