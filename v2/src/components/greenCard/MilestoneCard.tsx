@@ -69,6 +69,7 @@ export function useMilestone(road: string | null, steps: readonly MilestoneRoadS
 export function MilestoneCard({
   m,
   nextWhen,
+  showNext = true,
   onClose,
   headingAs: H = "h2",
 }: {
@@ -76,6 +77,8 @@ export function MilestoneCard({
   /** Roughly when the next step comes, as the home says it ("Likely January to March 2027."), when it has an honest
    *  estimate; nothing otherwise. */
   nextWhen?: string | null;
+  /** False where the answer card right after it already says what's next (the home), so the line isn't said twice. */
+  showNext?: boolean;
   onClose: () => void;
   headingAs?: "h2" | "h3";
 }): ReactNode {
@@ -105,7 +108,7 @@ export function MilestoneCard({
           <p className="mt-3 max-w-2xl text-base sm:mt-2">
             <KeepWhole>{m.days !== null ? `It took ${tookWords(m.days)}. ${spanWords(m)}` : spanWords(m)}</KeepWhole>
           </p>{" "}
-          {m.next ? (
+          {m.next && showNext ? (
             <p className="mt-3 flex items-start gap-2 text-base font-semibold">
               <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-primary-text" />{" "}
               <span>

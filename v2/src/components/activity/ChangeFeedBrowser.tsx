@@ -500,7 +500,10 @@ export function ChangeFeedBrowser({
   const answer = fresh?.[0] ?? held;
   const preview = single && date === initialDay.date ? initialDay : null;
   const ready = answer !== null;
-  const observedBusy = ready && fresh === null;
+  // A sort picked before the whole day has come back goes out with the request: the first rows dim until the day
+  // arrives in that order, so a click never looks ignored.
+  const sortPending = !ready && (sort.key !== CHANGES_DEFAULT.key || sort.dir !== CHANGES_DEFAULT.dir);
+  const observedBusy = (ready && fresh === null) || sortPending;
   /** The days' figures: the route's, once it answered; the prerendered day's before. */
   const feed: DayFigures | null = answer ? answer.day : preview;
   /** Rows the route holds for these days (the day's cap can leave it under the total). */
@@ -1124,8 +1127,9 @@ export function ChangeFeedBrowser({
               <>
                 Showing the first {formatInt(loaded)} of{" "}
                 {formatInt(feed.total)} changes observed {when}.
-                Search, filters and sorting read the whole day, so they switch on
-                once the rest of it has loaded.
+                Search and filters read the whole day, so they switch on once the
+                rest of it has loaded. A column you sort by now sorts the whole day
+                as it arrives.
                 {failed ? (
                   <>
                     {" "}That request didn&apos;t come back. {failure?.message}{" "}
@@ -1203,7 +1207,6 @@ export function ChangeFeedBrowser({
             <div aria-busy={observedBusy ? true : undefined} className={observedBusy ? "opacity-60" : undefined}>
               <ChangeTable
                 rows={rows}
-                sortable={ready}
                 showDay={!single}
                 sort={sort}
                 onSort={(k) => {

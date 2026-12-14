@@ -71,12 +71,6 @@ export function YourGreenCard({
   const sample = data.sample === true;
   // A step on the person's own road that cleared since they last looked: never on a sample road.
   const { milestone, close } = useMilestone(sample ? null : roadKey, data.road);
-  // Roughly when the step after it comes: its window among what's next, or, when it's the step the road is on now, the
-  // answer card's own line for it.
-  const milestoneNext = milestone?.next ?? null;
-  const nextWindow = milestoneNext ? (data.next.find((n) => n.label.toLowerCase() === milestoneNext.name.toLowerCase())?.window ?? null) : null;
-  const onNow = milestoneNext ? data.road.find((s) => s.state === "now")?.id === milestoneNext.id : false;
-  const milestoneWhen = nextWindow ? `Likely ${nextWindow}.` : onNow && data.nowLine ? data.nowLine : null;
   const next = nextLine(data.next[0]);
   const places = data.places ?? [];
   // The same note under every next step ("Add your preference category ...") is said once, under the list.
@@ -117,7 +111,7 @@ export function YourGreenCard({
         ) : null}
       </header>{" "}
 
-      {milestone ? <MilestoneCard m={milestone} nextWhen={milestoneWhen} onClose={close} headingAs={Sub} /> : null}{" "}
+      {milestone ? <MilestoneCard m={milestone} showNext={false} onClose={close} headingAs={Sub} /> : null}{" "}
 
       <Hero data={data} next={next} sample={sample} withRoad mapAbove={mapAbove} />
       </div>{" "}

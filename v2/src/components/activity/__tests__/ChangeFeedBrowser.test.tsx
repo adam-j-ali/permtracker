@@ -207,16 +207,18 @@ describe("filters DOL's data cannot support", () => {
 });
 
 describe("before the whole day has loaded", () => {
-  it("turns every control off, including sorting", () => {
+  it("turns search and filters off, and takes a sort at once, dimming the first rows until the day comes back in it", () => {
     pending();
-    render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day()} windows={WINDOWS} />);
+    const { container } = render(<ChangeFeedBrowser calendar={CALENDAR} initialDay={day()} windows={WINDOWS} />);
 
     expect((screen.getByLabelText("Search these dates") as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByLabelText("Changed from") as HTMLSelectElement).disabled).toBe(true);
     expect((screen.getByLabelText("Program") as HTMLSelectElement).disabled).toBe(true);
-    for (const h of screen.getAllByRole("button", { name: /Employer|Changed to/ })) {
-      expect((h as HTMLButtonElement).disabled).toBe(true);
-    }
+    const employer = screen.getByRole("button", { name: /Employer/ }) as HTMLButtonElement;
+    expect(employer.disabled).toBe(false);
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+    fireEvent.click(employer);
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
   });
 
   it("says what is on screen without promising a load that may never come", () => {
