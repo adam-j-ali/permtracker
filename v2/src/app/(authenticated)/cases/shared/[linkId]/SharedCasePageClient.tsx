@@ -17,8 +17,9 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { caseTitle } from "@convex/lib/caseLabel";
 import { inviterAtStart } from "@convex/lib/clientCaseLinks";
-import { longDate } from "@convex/lib/months";
+import { longDate, shortDate } from "@convex/lib/months";
 import { AppBreadcrumb } from "../../../components/AppBreadcrumb";
+import { useCaseStepEstimate } from "@/components/cases/detail/CaseEstimateSection";
 import { CaseRoadView } from "@/components/cases/detail/CaseRoadView";
 import { InlineCaseTimeline } from "@/components/cases/detail/InlineCaseTimeline";
 import { StageProgress } from "@/components/cases/detail/StageProgress";
@@ -41,7 +42,8 @@ import { Button } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { caseRoadView } from "@/lib/caseRoadView";
+import { caseRoadView, needsStepFigures, roadEstimateLines, roadStepLines } from "@/lib/caseRoadView";
+import { useStepFigures } from "@/hooks/useStepFigures";
 import { normaliseCaseNumber } from "@/lib/caseNumberShape";
 import { caseRoadOf, greenCardPathOf, shownProgress } from "@/lib/perm";
 import { pushWithProgress } from "@/lib/navigationProgress";
@@ -221,6 +223,16 @@ function SharedCase({ shared }: { shared: Shared }) {
   const shown = shownProgress(c, readerToday());
   const numbers = caseNumbers(c);
   const dolNumber = c.caseNumber ? normaliseCaseNumber(c.caseNumber) : null;
+  // The same estimate under each step as the case page shows its keeper: DOL's queue for the PERM or wage request,
+  // and the best window for a pending I-140 or I-485, from the one estimator both pages read.
+  const dayOf = (iso: string) => shortDate(iso) ?? iso;
+  const fields = c as unknown as Record<string, unknown>;
+  const office = typeof fields.i485FieldOffice === "string" ? fields.i485FieldOffice : null;
+  const stepFigures = useStepFigures(needsStepFigures(fields), office, c.caseBasis ?? null);
+  const estimates = {
+    ...roadEstimateLines(useCaseStepEstimate(c), dayOf),
+    ...roadStepLines(stepFigures.figures, c, dayOf),
+  };
 
   return (
     <div className="space-y-8">
@@ -264,7 +276,7 @@ function SharedCase({ shared }: { shared: Shared }) {
         <h2 id="road-title" className="font-heading text-xl font-bold">
           Your road to the green card
         </h2>{" "}
-        <CaseRoadView steps={caseRoadView(c)} className="mt-5" />
+        <CaseRoadView steps={caseRoadView(c)} extra={estimates} className="mt-5" />
       </section>
 
       <div className="gantt-wrap">

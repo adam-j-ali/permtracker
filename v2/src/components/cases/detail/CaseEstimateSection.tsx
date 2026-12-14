@@ -112,7 +112,7 @@ function rangeCaption(est: Extract<CaseEstimate, { kind: "date" }>): string {
 
 /** The employer, filing date and program to look a missing DOL number up by, or null. */
 function suggestionParams(
-  c: CaseEstimateSectionCase,
+  c: Omit<CaseEstimateSectionCase, "_id">,
 ): { employerName: string; filingDate: string; program: "perm" | "pwd" } | null {
   const employer = c.employerName?.trim();
   if (!employer) return null;
@@ -287,7 +287,8 @@ function DateLead({ date, earliest, latest, caption }: { date: string; earliest:
  * The case's estimate, read once from the central estimator (caseStepEstimate): this card and the road at the top of
  * the Overview (CaseRoadView) both show it, so they can never name different days.
  */
-export function useCaseStepEstimate(caseData: CaseEstimateSectionCase) {
+// It reads the case's dates and numbers, never its id, so a client's read-only view of a case can use it too.
+export function useCaseStepEstimate(caseData: Omit<CaseEstimateSectionCase, "_id">) {
   const corpus = useCaseCorpus();
   return caseStepEstimate(caseStepInputOf(caseData, corpus, easternDay()));
 }
