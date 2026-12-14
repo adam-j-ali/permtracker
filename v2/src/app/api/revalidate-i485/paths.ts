@@ -11,8 +11,10 @@ export const I485_PAGES = [
   "/tools/i485-queue-position",
   "/tools/eb2-vs-eb3",
   "/visa-bulletin",
-  // The queue position embed other sites carry.
+  // The embeds other sites carry that frame the place-in-line page (every one of them renders the whole page).
   "/embed/i485-position",
+  "/embed/priority-date",
+  "/embed/visa-bulletin",
   // EB-2 and EB-3 for one country, read live (EbLinesNow).
   "/blog/eb2-vs-eb3-by-the-numbers",
 ] as const;

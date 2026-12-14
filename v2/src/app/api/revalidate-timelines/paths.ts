@@ -79,7 +79,9 @@ export const STEP_PAGES: readonly string[] = [
   "/embed/perm-processing-times",
   "/embed/perm-queue",
   "/embed/perm-timeline",
+  "/embed/priority-date",
   "/embed/pwd-queue",
+  "/embed/visa-bulletin",
   ...BADGE_KINDS.map((k) => `/badge/${k}.svg`),
 ];
 

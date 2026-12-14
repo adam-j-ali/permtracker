@@ -46,6 +46,10 @@ export const USCIS_QUARTERLY_PAGES = [
   "/embed/perm-processing-times",
   "/embed/perm-queue",
   "/embed/reported-timelines",
+  // The three that frame the place-in-line page, whose people-ahead count reads the quarterly files.
+  "/embed/i485-position",
+  "/embed/priority-date",
+  "/embed/visa-bulletin",
 ];
 
 /**
