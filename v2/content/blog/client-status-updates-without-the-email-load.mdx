@@ -2,6 +2,7 @@
 title: "PERM client status updates without the email load"
 description: "How a firm can let PERM clients read DOL's status for themselves: a free case lookup, an email when DOL moves the case, and a checker for the firm's site."
 date: "2026-10-17"
+updated: "2026-12-14"
 author: "PERM Tracker team"
 image: "/images/content/heroes/blog/client-status-updates-without-the-email-load.webp"
 imageAlt: "The case-status box a firm can put on its own site, from permtracker.app"
@@ -28,7 +29,7 @@ Each common client question has a page that answers it, starting with the case l
 |---|---|
 | Has DOL decided my case? | The [case lookup](/perm-case-status): DOL's status in plain English |
 | When will it be decided? | The same page: an estimated date, labelled as an estimate |
-| Where is DOL in the line? | The [queue page](/perm-queue), by filing month |
+| Where is DOL in the line? | The [PERM backlog](/perm-queue), by filing month |
 | What does "RFI issued" mean? | [Every status, explained](/perm-case-statuses) |
 | How long does DOL take on average? | [Processing times](/perm-queue#wait), from DOL's own figures |
 | Tell me when something happens | "Email me changes" on the case page |
@@ -47,7 +48,7 @@ At engagement, or when the ETA-9089 is filed, send the client the case number an
 On the case page, "Email me changes" sends them an email when DOL moves the case. They confirm by email first, and one click turns it off. A status change is emailed at once.
 </Step>
 <Step number={3} title="Or put the checker on your own site">
-The case checker runs inside any web page. It's free, and the code is on the [badges and embeds page](/badges#embeds) and in [For attorneys](/for-attorneys#for-your-site).
+The case checker runs inside any web page. It's free, and the code is on the [badges and embeds page](/badges#embeds) and in [For professionals](/for-attorneys#for-your-site).
 </Step>
 </StepByStep>
 
@@ -70,21 +71,20 @@ The status comes from DOL's own case-status search. The [case lookup](/perm-case
 
 ## What it doesn't show
 
-The lookup reads DOL's record, so it can't show your firm's work, anything at USCIS, or what DOL hasn't published yet.
+The lookup reads DOL's record, so it can't show your firm's work, the USCIS stages, or what DOL hasn't published yet.
 
 - DOL's record holds none of your firm's work: recruitment in progress, a draft RFI response, what you're waiting on from the client.
-- The lookup stops at USCIS. After certification the I-140 is with USCIS, and its receipt number isn't a DOL case number.
+- The DOL lookup stops at certification. After it the I-140 is with USCIS under a receipt number, which isn't a DOL case number. The client can type that receipt into [USCIS case status](/uscis-case-status) instead, for the last status our sample of USCIS's own Case Status page saw for it.
 - It can't show what DOL hasn't published. The wage, worksite and law firm on a pending case appear only once DOL publishes the case in its quarterly files.
 
 The lookup can answer the "has anything happened?" emails. The questions that need judgment still come to you.
 
 ## For the firm's own side
 
-PERM Tracker's app is free and built around PERM. It works out each case's recruitment dates, filing window and I-140 deadline from the dates you enter, with reminders and calendar sync, and it holds H-1B and H-2 cases, family-based cases and each case's USCIS receipts too. It isn't a client portal, a forms tool or a billing system. There's more on [For attorneys](/for-attorneys).
+PERM Tracker's app is free and built around PERM. It works out each case's recruitment dates, filing window and I-140 deadline from the dates you enter, with reminders and calendar sync, and it holds H-1B and H-2 cases, family-based cases and each case's USCIS receipts too. A read-only link shares a case with your client. It isn't a forms tool or a billing system. There's more on [For professionals](/for-attorneys).
 
 ## Related
 
-- [Find and check a PERM case number](/guides/find-your-dol-case-number), to send clients who want the walkthrough
-- [Find your DOL case number](/guides/find-your-dol-case-number), for clients who can't find it
+- [Find your DOL case number](/guides/find-your-dol-case-number), to send clients who want the walkthrough or can't find their number
 - [Tracking a case without an account](/guides/tracking-a-case-without-an-account)
 - [Free immigration case management software in 2026](/blog/free-immigration-case-management-software)

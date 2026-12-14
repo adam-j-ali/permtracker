@@ -1,8 +1,8 @@
 ---
 title: "Which data page answers which question"
-description: "A map of the data pages on this site, one line each, with an honest note on what the whole set can't tell you."
+description: "A map of the data pages most people need, from DOL to USCIS and the consulates, one line each, with a note on what the whole set can't tell you."
 date: "2026-09-03"
-updated: "2026-09-26"
+updated: "2026-12-14"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/the-data-pages-and-what-each-answers.webp"
 imageAlt: "The data overview on permtracker.app: DOL's oldest month in review, its average days to decide and the wage requests waiting, each dated"
@@ -10,19 +10,19 @@ imageCredit: "Screenshot of permtracker.app, October 15, 2026"
 tags: ["data", "navigation", "perm", "pwd", "lca", "guide"]
 category: "start"
 seoTitle: "Which PERM Data Page Answers Which Question"
-seoDescription: "A short map of every PERM data page on this site and the single question each one answers, so you land on the right one first."
+seoDescription: "A short map of the PERM, USCIS and visa data pages on this site and the question each one answers, so you land on the right one first."
 published: true
 ---
 
-There are around twenty data pages here. You'll probably need two of them, and which two depends on whether you're holding a case number or trying to understand the queue around it. For the queue, PERM Tracker's [queue page](/perm-queue) counts every case still waiting at DOL by filing month, a count DOL doesn't publish.
+There are dozens of data pages here, one for each question a case raises on its way from the wage request to the green card. You'll probably need two of them, and which two depends on whether you're holding a case number or trying to understand the line around it. PERM Tracker's [Where every step stands](/today) page lists every one of them, step by step, beside where each step stands today.
 
-This is the whole map, one line per page. No account is needed for any of it.
+This guide covers the ones most people need, one line per page. No account is needed for any of it.
 
 ## If you have a case number
 
-Everything starts at the [case status lookup](/perm-case-status). One box takes every DOL case number: PERM (`G-100-`, and the older `A-` form), prevailing wage requests (`P-100-`), and H-1B labor condition applications (`I-200-` and `I-203-`). It works out the program from the prefix.
+Everything starts at the [case status lookup](/perm-case-status). One box takes every DOL case number: PERM (`G-100-`, and the older `A-` form), prevailing wage requests (`P-100-`), H-1B labor condition applications (`I-200-` and `I-203-`), and H-2A, H-2B and CW-1 applications (`H-300-`, `H-400-` and `C-500-`). It works out the program from the prefix.
 
-Pending cases are looked up for all three. If the number isn't already held here, the site asks DOL's own case system at that moment and records the answer, so a case filed last week still resolves.
+Pending cases are looked up for every program. If the number isn't already held here, the site asks DOL's own case system at that moment and records the answer, so a case filed last week still resolves.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/the-data-pages-and-what-each-answers-case-search.webp"
@@ -37,22 +37,24 @@ Pending cases are looked up for all three. If the number isn't already held here
 | Page | The question it answers |
 |---|---|
 | [Case status](/perm-case-status) | What does DOL say about this exact case number today? |
-| [Case search](/perm-cases) | Which PERM cases match this employer, firm, state or occupation? |
+| [Search every case](/case-search) | Which PERM cases, wage requests, LCAs and H-2A, H-2B or CW-1 filings match this employer, firm, state or occupation? |
 | [Wage requests](/pwd-cases) | Which ETA-9141 requests has this employer filed, and what wage came back? |
 | [H-1B LCAs](/lca-cases) | Which labor condition applications has this employer filed? |
+| [USCIS case status](/uscis-case-status) | What did USCIS last show for this receipt number? |
+| [Your USCIS account updates](/uscis-account-reader) | What does this code in my USCIS online account mean? |
 | [Calculators](/calculators) | Given my dates, what are my deadlines and my likely decision window? |
 
-On a case that can still change, you can leave an email address and hear when DOL's status moves. It works for all three programs, it's double opt-in, and it's one email per change.
+On a case that can still change, you can leave an email address and hear when DOL's status moves. It works for every DOL program, it's double opt-in, and a status change is emailed at once.
 
 ## If you want to know where the queue stands
 
-Three pages answer it: the queue backlog by filing month, DOL's own published processing times, and the daily count of DOL's decisions.
+Three pages answer it: the PERM backlog by filing month, DOL's own published processing times, and the count of DOL's decisions by day.
 
 | Page | The question it answers |
 |---|---|
-| [Queue backlog](/perm-queue) | How many cases are still undecided in each filing month, and which month is DOL working? |
-| [Processing times](/perm-queue#wait) | What does DOL itself publish about how long each of its queues takes? |
-| [Daily activity](/perm-decision-activity) | How many decisions did DOL issue in the last few days, and on which cases? |
+| [PERM backlog](/perm-queue) | How many cases are still undecided in each filing month, and which month is DOL working? |
+| [PERM processing times](/perm-queue#wait) | What does DOL itself publish about how long each of its queues takes? |
+| [Decisions over time](/perm-decision-activity) | How many cases did DOL decide each day and each week, and on which cases? |
 
 <ScreenshotFigure
   src="/images/content/figures/guides/the-data-pages-and-what-each-answers-pulse.webp"
@@ -100,6 +102,21 @@ Two pages answer it: denial rates by measured factor, and the RFI and audit revi
 
 We publish the measured rates and refuse to blend them into a single risk score. The factors aren't independent, so one number would read as precision the data can't support.
 
+## If your case has reached USCIS or a consulate
+
+After DOL certifies the PERM, the I-140 and the I-485 go to USCIS, and a case finishing abroad goes to a consulate. These pages answer the questions that come up there.
+
+| Page | The question it answers |
+|---|---|
+| [USCIS processing times](/uscis-processing-times) | How long is USCIS taking on each form? |
+| [When will USCIS decide my case?](/tools/uscis-case-inquiry) | When do cases like mine get decided, and when can I ask USCIS about mine? |
+| [USCIS receipt blocks](/uscis-receipt-blocks) | How are cases filed near my receipt number moving? |
+| [I-485 by field office](/i485-by-field-office) | How much does my field office hold, and how fast does it clear it? |
+| [Reported green card timelines](/green-card-timelines) | How long did each step take for people who reported their own case? |
+| [Consulates](/consular-posts) | How far has my consulate got with scheduling immigrant visa cases? |
+
+The same menu carries the H-1B, O-1, TPS, DACA, asylum and immigration court pages, and [Where every step stands](/today) lists them all.
+
 ## Reference
 
 Two reference pages sit beside them: your place in the green card line and the methodology.
@@ -111,9 +128,9 @@ Two reference pages sit beside them: your place in the green card line and the m
 
 ## What's actually behind all of it
 
-The pages are built on DOL's records: decided wage determinations, PERM case statuses, live wage requests and H-1B LCAs, plus every visa bulletin since October 2014.
+The DOL pages are built on DOL's records: decided wage determinations, PERM case statuses, live wage requests and H-1B LCAs, plus every visa bulletin since October 2014. The USCIS and consulate pages read USCIS's and the State Department's own reports and pages. The sizes below are as of September 3, 2026, when this guide was first written, and every holding has grown since.
 
-| Holding | Size |
+| Holding | Size on September 3, 2026 |
 |---|---|
 | Decided prevailing wage determinations | about 634,600, with the wage, occupation, worksite state and validity |
 | PERM case statuses | about 414,000 |
@@ -121,7 +138,7 @@ The pages are built on DOL's records: decided wage determinations, PERM case sta
 | H-1B LCAs | about 49,000 |
 | Visa bulletin history | every bulletin since October 2014 |
 
-Decided detail runs through 30 June 2026, and received dates go back to 2021. Everything refreshes daily from DOL.
+On that day, decided detail ran through 30 June 2026, and received dates went back to 2021. DOL's records are read every day.
 
 ## What none of these pages can tell you
 

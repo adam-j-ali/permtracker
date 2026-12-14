@@ -1,8 +1,8 @@
 ---
 title: "Track a case without making an account"
-description: "Everything here works with no sign-in: the lookup for all three DOL programs, the searches, the data pages, and the email alerts."
+description: "Everything here works with no sign-in: the lookups for every DOL program and USCIS receipts, the searches, the data pages and the email alerts."
 date: "2026-09-03"
-updated: "2026-09-26"
+updated: "2026-12-14"
 author: "PERM Tracker data desk"
 image: "/images/content/heroes/guides/tracking-a-case-without-an-account.webp"
 imageAlt: "A PERM Tracker reminder email listing a case's next deadlines"
@@ -18,11 +18,11 @@ If you're waiting on a case, everything you need here is open. You don't need to
 
 ## What can I do without signing in?
 
-All of it, on the beneficiary side: the lookup, the searches, every chart and table, and the alerts. An account exists, but it does a different job, and there's a short section on that below.
+All of it: the lookups, the searches, every chart and table, and the alerts. A free account adds your own road to the green card on top, and there's a short section on that below.
 
 ## How do I look up my case number?
 
-Paste the number into the [case status lookup](/perm-case-status). One box takes all of them, and it works out the program from the prefix.
+Paste the number into the [case status lookup](/perm-case-status). One box takes every DOL program, and it works out the program from the prefix.
 
 | The number looks like | What it is |
 |---|---|
@@ -30,6 +30,9 @@ Paste the number into the [case status lookup](/perm-case-status). One box takes
 | `A-23043-00641` | a PERM application filed in 2022 or 2023 |
 | `P-100-26092-751498` | a prevailing wage request |
 | `I-200-` or `I-203-` | an H-1B labor condition application |
+| `H-300-`, `H-400-` or `C-500-` | an H-2A, H-2B or CW-1 application |
+
+A USCIS receipt number is three letters and ten digits, such as `IOE0000000000`. It belongs to the I-140, the I-485 or another USCIS form, and it goes into [USCIS case status](/uscis-case-status) instead. That page shows the last status our sample of USCIS's own Case Status page saw for the number, with the day it saw it.
 
 <ScreenshotFigure
   src="/images/content/figures/guides/tracking-a-case-without-an-account-on-hold-case.webp"
@@ -41,7 +44,7 @@ Paste the number into the [case status lookup](/perm-case-status). One box takes
   step={1}
 />
 
-Pending cases resolve for all three programs, along with decided ones. If the number isn't already held here, the site asks DOL's own case system at that moment and records the answer, so a case filed last week still comes back.
+Pending cases resolve for every program, along with decided ones. If the number isn't already held here, the site asks DOL's own case system at that moment and records the answer, so a case filed last week still comes back.
 
 You get DOL's record: the status in DOL's own wording, the employer, the job title, the filing date and when the record was last checked. Under that sits where your filing month falls in the queue, and an estimate that's labelled as an estimate.
 
@@ -59,9 +62,9 @@ The case number goes into the page address, so you can bookmark the result or se
 
 ## What if I don't have the number?
 
-The employer or its attorney has it, and asking is the fastest route. Otherwise, search by company name:
+The employer or its attorney has it, and asking is the fastest route. Otherwise, search by company name in [Search every case](/case-search). It searches PERM cases, wage requests, H-1B LCAs and H-2A, H-2B and CW-1 filings together, pending ones included, and labels each result with its program. The same search opens on one program at a time:
 
-- [PERM cases](/perm-cases), for applications DOL has already decided
+- [Decided PERM cases](/perm-cases), for applications DOL has already decided
 - [Wage requests](/pwd-cases), searchable by employer, job title and filing month
 - [H-1B LCAs](/lca-cases), the same three ways
 
@@ -69,15 +72,15 @@ There's a longer walkthrough in [finding a DOL case number by employer](/guides/
 
 ## Can I get told instead of checking every day?
 
-Yes, and an email address is the only thing it needs. On a pending case there's a box under the result. It's double opt-in, so nothing is sent until you click the link in the confirmation. After that it's one email per change, and it stops on its own once DOL decides. One address can watch 25 cases, across all three programs.
+Yes, and an email address is the only thing it needs. On a pending case there's a box under the result. It's double opt-in, so nothing is sent until you click the link in the confirmation. After that, a watched case is checked against DOL's record every 5 minutes on weekdays from 7 AM to 9 PM Eastern, and a status change is emailed at once. The watch carries on for a year after DOL decides, in case of an appeal or a reversal, then stops on its own. One address can watch 100 cases, across every DOL program.
 
-Two other alerts work the same way. Queue movement lives on [processing times](/perm-queue#wait), and visa bulletin movement on [Your place in the green card line](/tools/i485-queue-position). Every email carries an off switch, and [email preferences](/email-preferences) turns any of them off from one link.
+The other alerts work the same way, and [email alerts](/perm-case-alerts) lists them all. The [PERM backlog](/perm-queue#month-alert) emails you when DOL reaches your filing month. [Your place in the green card line](/tools/i485-queue-position) emails you when the visa bulletin moves your line. [USCIS case status](/uscis-case-status) has a beta alert for a receipt's status. Every email carries an off switch, and [email preferences](/email-preferences) turns any of them off from one link.
 
 ## What data can I read without an account?
 
-You can read everything published. The whole corpus is refreshed daily from DOL.
+You can read everything published. DOL's records are read every day, and so are USCIS's and the State Department's pages. The sizes below are as of September 3, 2026, when this guide was first written, and every record has grown since. [PERM by the numbers](/perm-by-the-numbers) shows today's totals from the same records.
 
-| Dataset | What's in it |
+| Dataset | What's in it on September 3, 2026 |
 |---|---|
 | PERM case statuses | about 414,000 records, re-checked daily |
 | Decided wage determinations | about 634,600, with the wage DOL set, the occupation, the worksite state and the validity period. Decisions through 30 June 2026, received dates back to 2021 |
@@ -99,7 +102,9 @@ Denial and audit rates are published as measured rates, broken out by factor. Th
 
 ## What does an account add?
 
-Nothing on any page above. An account opens the case manager, which is for the person filing rather than the person waiting: deadlines calculated from your own dates, recruitment steps, a calendar, documents. If you're the beneficiary, the public pages are the whole thing.
+Nothing on any page above needs one. What a free account adds is your own road. Pick "Waiting on my own case" when you [sign up](/signup) and put in any number you have, a DOL case number or a USCIS receipt. The home then lays out every step to the card, marks the one you're on and dates each step still ahead. Your spouse and children can each have their own road in the same account.
+
+A road can follow a green card through a job, a green card on your own (NIW or EB-1A), a green card through family, asylum, an H-1B, TPS, DACA, U.S. citizenship, an O-1 or OPT. The account's other side, "Managing cases", is a case manager for the attorneys, paralegals and HR teams who file cases: [For professionals](/for-attorneys) covers it.
 
 ## What this can't tell you
 
@@ -107,8 +112,8 @@ Nothing on any page above. An account opens the case manager, which is for the p
 - It can't tell which wage queue a request is in. DOL runs two, one for standard survey wages and one for everything else, and they move at different speeds. A case record doesn't say which one it's in, so both are shown.
 - The reasons stay unknown. DOL doesn't publish the reasoning behind a determination, an audit, or a denial. Nothing here can infer it.
 - There's no single risk number. See above. The rates are measured and published. The blend isn't.
-- Nothing at USCIS shows here. The I-140 and I-485 stages have their own receipt numbers and their own agency. This site covers the DOL stages.
-- It doesn't show today's changes as they happen. Data is refreshed daily. It's DOL's record as of the last check, and it doesn't update live.
+- It shows only part of USCIS's side. A receipt's status comes from our sample of USCIS's own Case Status page, as of the day it was last checked. The codes inside your USCIS online account never show from a receipt number. Paste them into the [USCIS account reader](/uscis-account-reader) to see what each one means.
+- It doesn't show today's changes as they happen. Each record is DOL's as of its last check. DOL's record is read several times a day, and a watched case every 5 minutes on weekdays, so DOL's own system can be a few minutes ahead.
 - It can't find a case DOL's system doesn't return. That's mostly very old filings, and there's no route around it.
 
 ## Related
