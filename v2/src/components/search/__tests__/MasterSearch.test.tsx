@@ -194,7 +194,8 @@ describe("FilterSheet", () => {
     render(<FilterSheet query={EMPTY_QUERY} onApply={onApply} />);
     fireEvent.click(screen.getByRole("button", { name: "Filters and sort" }));
     const dialog = screen.getByRole("dialog");
-    fireEvent.click(within(dialog).getByLabelText(/^PERM/));
+    // The PERM cases, never the list of PERM wages beside them.
+    fireEvent.click(within(dialog).getByLabelText(/^PERM(?! wages)/));
     expect(onApply).not.toHaveBeenCalled();
     // The program counts for the draft (PERM ticked): 7.
     fireEvent.click(within(dialog).getByRole("button", { name: "Show 7 cases" }));
