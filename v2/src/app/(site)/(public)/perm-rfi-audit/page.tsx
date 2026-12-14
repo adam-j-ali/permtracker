@@ -34,6 +34,7 @@ import { PageBasics } from "@/components/data/PageBasics";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { DataView } from "@/components/tools/DataView";
 import { AnswerPanel } from "@/components/tools/Insight";
+import { CitedBy } from "@/components/press/CitedBy";
 import { OccupationRates } from "@/components/rfi/OccupationRates";
 import { RfiOutcomes } from "@/components/rfi/RfiOutcomes";
 import { RfiJourney, StageMoves } from "@/components/rfi/StepByStep";
@@ -531,7 +532,8 @@ export default async function PermRfiAuditPage() {
             datasets={["perm-case-status", "rfi-funnel", "processing-times"]}
             className="mt-4 border-t-2 border-border pt-3"
           />
-        </section>
+        </section>{" "}
+        <CitedBy path="/perm-rfi-audit" />
       </div>
     </>
   );

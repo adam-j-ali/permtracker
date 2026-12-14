@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import { keepWhole } from "@/components/ui/keep-whole";
 import { NewTabLink } from "@/components/ui/new-tab-link";
 import { coverageOf } from "@/lib/press/coverage";
 import { longDate } from "@convex/lib/months";
@@ -16,7 +17,7 @@ export function CitedBy({ path, className }: { path: string; className?: string 
           {i ? " " : ""}
           {c.outlet} used these figures in{" "}
           <NewTabLink href={c.href} inline>
-            {c.about}
+            {keepWhole(c.about)}
           </NewTabLink>
           , published {longDate(c.published)}.
         </Fragment>

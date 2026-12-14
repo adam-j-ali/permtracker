@@ -8,7 +8,10 @@ export interface Coverage {
   outlet: string;
   /** The story's headline, as published. */
   story: string;
-  /** The link's words: what the story is about, so the link says where it goes. */
+  /**
+   * The link's words: what the story is about, so the link says where it goes. A story the site's own people wrote
+   * says so here, so it never reads as an outlet's independent use of the figures.
+   */
   about: string;
   href: string;
   /** The day it was published, Eastern (YYYY-MM-DD). */
@@ -18,6 +21,22 @@ export interface Coverage {
 }
 
 export const COVERAGE: readonly Coverage[] = [
+  {
+    outlet: "Immigration Analytics",
+    story: "PERM Processing Times: The Wait Is Down to 278 Days. Here’s What Still Slows a Case",
+    about: "a guest article by PERM Tracker's founders on how long PERM cases take and what still slows one",
+    href: "https://immigration-analytics.com/2026/12/13/perm-processing-times-the-wait-is-down-to-278-days-heres-what-still-slows-a-case/",
+    published: "2026-12-13",
+    pages: ["/perm-queue", "/perm-rfi-audit", "/perm-employers/under-review"],
+  },
+  {
+    outlet: "Dallas Express",
+    story: "Dallas And Collin Counties Made The U.S. Top 10 For H-1B Filings",
+    about: "its story on H-1B filings in Dallas and Collin counties and a Houston restaurant's PERM applications",
+    href: "https://dallasexpress.com/state/texas-records-more-than-800000-h-1b-filings-since-2015-data-shows/",
+    published: "2026-12-12",
+    pages: ["/perm-employers/urban-bird-hot-chicken-llc"],
+  },
   {
     outlet: "International Business Times",
     story:

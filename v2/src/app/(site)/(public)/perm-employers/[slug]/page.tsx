@@ -139,6 +139,7 @@ import { seasonalEmployerCases } from "@/lib/db/seasonalEmployers";
 import { otherEmployerRecord, type OtherEmployerRecord } from "@/lib/db/otherEmployers";
 import { programsMix, programsShort } from "@/lib/otherEmployers";
 import { DataProvenance } from "@/components/data/DataProvenance";
+import { CitedBy } from "@/components/press/CitedBy";
 import { WageAndLcaFilings } from "@/components/entities/WageAndLcaFilings";
 import { FromDolLive } from "@/components/entities/FromDolLive";
 import { ProfileHeader, type ProfileFact, type ProfileTag } from "@/components/entities/ProfileHeader";
@@ -1477,6 +1478,8 @@ export default async function EmployerPage({
           ]}
         />{" "}
         <DisclosureNote sourceFiles={stats?.sourceFiles ?? []} uniqueCases={stats?.uniqueCases ?? null} className="mt-5" />{" "}
+        {/* A story names the employer, so a page shown under its label draws no line. */}
+        {neutral ? null : <CitedBy path={`${BASE}/${canonicalSlug}`} />}{" "}
         <DataProvenance datasets={pending ? ["perm-cases", "entities", "perm-case-status"] : ["perm-cases", "entities"]} />
       </Chapter>
 
