@@ -1,0 +1,96 @@
+import { DatabaseSync } from "node:sqlite";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { makeRecords } from "@/lib/search/__tests__/recordsFixture";
+
+/**
+ * /api/search with a list of records picked (Dec 14 2026): read through the site's own client (mocked here to SQLite,
+ * over the tables their scripts write), each row linked to its page, a CSV of the view, no DOL view asked when a list
+ * is picked alone, and a table not built yet said in words.
+ */
+
+const db = new DatabaseSync(":memory:");
+makeRecords(db);
+// The tables the page links read (src/lib/db/entityLinks.ts), empty here.
+db.exec(`
+  CREATE TABLE perm_entity_alias (kind TEXT, slug TEXT, target TEXT);
+  CREATE TABLE perm_live_recent (employer_slug TEXT);
+  CREATE TABLE employer_other_index (slug TEXT PRIMARY KEY, name TEXT);
+`);
+const missing = { current: false };
+
+vi.mock("@/lib/db/client", () => {
+  const rows = vi.fn(async (sql: string, args: unknown[] = []) => {
+    if (missing.current && /uscis_h1b_employers/.test(sql)) throw new Error("SQLITE_ERROR: no such table: uscis_h1b_employers");
+    return db.prepare(sql).all(...(args as never[]));
+  });
+  return { rows, one: async (sql: string, args: unknown[] = []) => (await rows(sql, args))[0] ?? null };
+});
+
+const { GET } = await import("../route");
+const { resetListPagingForTests } = await import("@/lib/net/deepPaging");
+const { resetRecordCachesForTests } = await import("@/lib/db/records");
+
+afterAll(() => db.close());
+
+const get = (qs: string) => new Request(`https://permtracker.app/api/search?${qs}`, { headers: { "x-real-ip": "203.0.113.9" } });
+type Body = { rows: { values: Record<string, unknown>; href?: string }[]; groups: number; refused: string[]; query: string };
+
+describe("GET /api/search, a list of records", () => {
+  beforeEach(() => {
+    vi.stubEnv("SEARCH_API", "on");
+    missing.current = false;
+    resetListPagingForTests();
+    resetRecordCachesForTests();
+  });
+
+  it("lists the rows, each linked to its page, a ranking only where it has one", async () => {
+    const employers = (await (await GET(get("view=records&programs=perm-employers&perm-employers.name=acme"))).json()) as Body;
+    expect(employers.rows.map((r) => [r.values.name, r.href])).toEqual([
+      ["Acme Corp", "/perm-employers/acme-corp"],
+      ["Acme Labs, Inc.", "/perm-employers/acme-labs-inc"],
+    ]);
+    expect(employers.query).toBe("programs=perm-employers&perm-employers.name=acme");
+    const ranks = (await (await GET(get("view=records&programs=h1b-ranks&h1b-ranks.fy=2025&h1b-ranks.state=US"))).json()) as Body;
+    expect(ranks.rows.map((r) => [r.values.name, r.href ?? null])).toEqual([
+      ["Acme Corp", "/perm-employers/acme-corp"],
+      ["Stray Co", null],
+    ]);
+  });
+
+  it("opens USCIS's data on its newest year, and links a printed spelling to the page the map gives it", async () => {
+    const body = (await (await GET(get("view=records&programs=h1b-approvals&h1b-approvals.employer=corporation"))).json()) as Body;
+    expect(body.rows.map((r) => [r.values.employer, r.values.fy, r.href])).toEqual([["ACME CORPORATION", 2026, "/perm-employers/acme-corp"]]);
+    expect(body.refused.some((s) => /this shows FY2026/.test(s))).toBe(true);
+  });
+
+  it("writes the view on screen as a file, each row with its page's address", async () => {
+    const r = await GET(get("view=records&format=csv&programs=perm-employers&perm-employers.total=10.."));
+    expect(r.headers.get("content-type")).toContain("text/csv");
+    const lines = (await r.text()).trim().split("\n");
+    expect(lines[0]).toMatch(/^Employer,PERM filings,Certified,Denied,/);
+    expect(lines[0]).toMatch(/,Page$/);
+    expect(lines.slice(1).map((l) => l.split(",")[0])).toEqual(["Acme Corp", '"Acme Labs']);
+    expect(lines[1]).toMatch(/,https?:\/\/[^,]+\/perm-employers\/acme-corp$/);
+    const counted = await GET(get("view=records&format=csv&programs=h1b-ranks&h1b-ranks.by=fy&h1b-ranks.state=US&h1b-ranks.sort=fy-desc"));
+    expect((await counted.text()).trim().split("\n")).toEqual([
+      expect.stringMatching(/^Fiscal year,Ranked employers,Certified H-1B LCAs \(total\),/),
+      expect.stringMatching(/^FY2026,2,5300,/),
+      expect.stringMatching(/^FY2025,2,4100,/),
+    ]);
+  });
+
+  it("asks no DOL view when a list is picked alone, and asks for a list before reading one", async () => {
+    const body = (await (await GET(get("programs=perm-employers"))).json()) as { rows: unknown[]; total: number; refused: string[] };
+    expect([body.rows, body.total]).toEqual([[], 0]);
+    expect(body.refused.some((s) => s.includes("view=records"))).toBe(true);
+    expect((await GET(get("view=records&programs=perm"))).status).toBe(400);
+  });
+
+  it("says in words, never as nothing, when a list's table isn't built yet", async () => {
+    missing.current = true;
+    const r = await GET(get("view=records&programs=h1b-approvals"));
+    expect(r.status).toBe(503);
+    expect(((await r.json()) as { error: string }).error).toMatch(/USCIS H-1B approvals by petitioner are being added to search/);
+  });
+});

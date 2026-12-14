@@ -3,9 +3,9 @@
 import { Fragment, useEffect, useState } from "react";
 
 import { CourtFilters, COURT_SECTIONS, courtSectionActive, type CourtSection } from "./CourtFilters";
-import { FIELD, Fold, Group, Tick } from "./filterParts";
+import { FIELD, Fold, Group, PickNames, Tick } from "./filterParts";
+import { RecordFilters } from "./RecordFilters";
 import { GROUP_FILL } from "./searchParts";
-import { useNameSuggestions } from "./DidYouMean";
 import {
   COURTS_LABEL,
   GROUP_ORDER,
@@ -16,8 +16,9 @@ import {
   SOURCE_LABEL,
 } from "@/lib/search/address";
 import { EMPTY_COURT } from "@/lib/search/courts";
+import { EMPTY_RECORDS, RECORD_SET_KEYS, recordSet, startRecords } from "@/lib/search/records";
 import type { FacetField } from "@/lib/search/plan";
-import { dolAsked, LIST_MAX, SORTS, type Program, type SearchQuery, type Sort, type Source, type StatusGroup } from "@/lib/search/query";
+import { dolAsked, SORTS, type Program, type SearchQuery, type Sort, type Source, type StatusGroup } from "@/lib/search/query";
 import { US_STATE_NAMES } from "@/lib/usStateNames";
 import { cn } from "@/lib/utils";
 import { groupLabel } from "@/lib/search/words";
@@ -45,17 +46,19 @@ export const FILTER_SECTIONS = [
   ["changed", "Changed status"],
   ["source", "Source"],
 ] as const;
-export type FilterSection = (typeof FILTER_SECTIONS)[number][0] | CourtSection;
+export type FilterSection = (typeof FILTER_SECTIONS)[number][0] | CourtSection | "records";
 
 /**
  * The sections a search's panel holds, in its order: the program first, DOL's filters while DOL's cases are asked
- * for (the sort among them), and the courts' while the courts are picked.
+ * for (the sort among them), the courts' while the courts are picked, and a list of records' while one is.
  */
 export function sectionsFor(q: SearchQuery): readonly (readonly [FilterSection, string])[] {
   const dol = dolAsked(q);
+  const set = recordSet(q.records.set);
   return [
     ...FILTER_SECTIONS.filter(([key]) => dol || key === "program"),
     ...(q.court.on ? COURT_SECTIONS : []),
+    ...(set ? [["records", set.label] as const] : []),
   ];
 }
 
@@ -63,10 +66,12 @@ export function sectionsFor(q: SearchQuery): readonly (readonly [FilterSection, 
 export function sectionActive(q: SearchQuery, key: FilterSection): boolean {
   if (key.startsWith("court-")) return courtSectionActive(q.court, key as CourtSection);
   switch (key) {
+    case "records":
+      return Object.keys(q.records.filters).length > 0;
     case "sort":
       return q.sort !== SORTS[0];
     case "program":
-      return q.programs.length > 0 || q.court.on;
+      return q.programs.length > 0 || q.court.on || !!q.records.set;
     case "status":
       return q.groups.length > 0 || q.statuses.length > 0;
     case "filed":
@@ -119,8 +124,8 @@ export function FilterPanel({
   onNeed: (field: FacetField) => void;
   /** Occupation names by their job code ("15-1252"), where the page has them. */
   socNames?: Record<string, string>;
-  /** Employers' and law firms' names by their page's slug, for the ones picked. */
-  names?: { employers: Record<string, string>; firms: Record<string, string> };
+  /** Employers' and law firms' names by their page's slug, for the ones picked; a list of records' picked pages too. */
+  names?: { employers: Record<string, string>; firms: Record<string, string>; pages?: Record<string, string> };
   /** Keeps ids apart when the panel is drawn twice (the wide column and the phone's sheet). */
   idPrefix: string;
   /** A section to open, the one a quick button asked for. */
@@ -152,16 +157,40 @@ export function FilterPanel({
         label={COURTS_LABEL}
         checked={query.court.on}
         onChange={() => set({ court: query.court.on ? EMPTY_COURT : { ...EMPTY_COURT, on: true, group: ["fy"] } })}
-      />
+      />{" "}
+      {/* Employers and law firms as rows (records.ts): one list at a time, so a pick takes the place of another. */}
+      <p className="mt-3 text-sm font-semibold text-soft">Employers and law firms, as rows</p>{" "}
+      {RECORD_SET_KEYS.map((k) => recordSet(k)!).map((s) => (
+        <Tick
+          key={s.key}
+          id={`${idPrefix}-program-${s.key}`}
+          label={s.label}
+          checked={query.records.set === s.key}
+          onChange={() => set({ records: query.records.set === s.key ? EMPTY_RECORDS : startRecords(s.key) })}
+        />
+      ))}
     </Group>
   );
+  const courtFilters = query.court.on ? (
+    <CourtFilters ask={query.court} onChange={(court) => set({ court })} idPrefix={idPrefix} sec={sec} openSection={openSection} />
+  ) : null;
+  const recordFilters = query.records.set ? (
+    <RecordFilters
+      ask={query.records}
+      onChange={(records) => set({ records })}
+      idPrefix={idPrefix}
+      id={sec("records")}
+      pages={names?.pages ?? {}}
+    />
+  ) : null;
 
-  // The courts picked alone: their own filters, and none of DOL's, which can't narrow a court decision.
+  // The courts or a list of records picked alone: their own filters, and none of DOL's, which can't narrow them.
   if (!dol) {
     return (
       <div className="space-y-6">
         {programs}{" "}
-        <CourtFilters ask={query.court} onChange={(court) => set({ court })} idPrefix={idPrefix} sec={sec} openSection={openSection} />
+        {recordFilters}{" "}
+        {courtFilters}
       </div>
     );
   }
@@ -188,9 +217,8 @@ export function FilterPanel({
         </div>
       ) : null}{" "}
       {programs}{" "}
-      {query.court.on ? (
-        <CourtFilters ask={query.court} onChange={(court) => set({ court })} idPrefix={idPrefix} sec={sec} openSection={openSection} />
-      ) : null}{" "}
+      {courtFilters}{" "}
+      {recordFilters}{" "}
       <Group legend="Status" id={sec("status")}>
         {/* A status the picked programs can't hold (none counted once the counts are in) isn't offered: shown as zero
             it reads as "none yet". One already picked always stays, so it can be taken off. */}
@@ -527,70 +555,6 @@ function PickMany({
             checked={values.includes(o.value)}
             onChange={() => toggle(o.value)}
           />
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-/**
- * Any number of employers or law firms, found by name: a few letters ask the site's own name lookup, and each name
- * found is a tick with the filings behind it. Picked ones stay listed first, with their names, so they can be taken
- * off; a list holds at most LIST_MAX, as the address does.
- */
-function PickNames({
-  id,
-  kind,
-  noun,
-  values,
-  names,
-  onChange,
-}: {
-  id: string;
-  kind: "employer" | "attorney";
-  noun: string;
-  values: readonly string[];
-  names: Record<string, string>;
-  onChange: (values: string[]) => void;
-}) {
-  const [find, setFind] = useState("");
-  const [known, setKnown] = useState<Record<string, string>>({});
-  const needle = find.trim();
-  const asking = needle.length >= 2;
-  const { suggestions, loading } = useNameSuggestions(kind, needle, asking);
-  const nameOf = (slug: string) => names[slug] ?? known[slug] ?? slug;
-  // A name is kept as it's ticked (never copied from each answer, which would redraw without end).
-  const toggle = (v: string, name?: string) => {
-    if (name && known[v] !== name) setKnown((k) => ({ ...k, [v]: name }));
-    onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v].slice(0, LIST_MAX));
-  };
-  const found = asking ? suggestions.filter((n) => !values.includes(n.slug)) : [];
-  const idOf = (v: string) => `${id}-${v.replace(/[^A-Za-z0-9]+/g, "_")}`;
-  const article = /^[aeiou]/i.test(noun) ? "an" : "a";
-  return (
-    <fieldset>
-      <legend className="sr-only">{noun === "law firm" ? "Law firms" : "Employers"}</legend>{" "}
-      {values.map((v) => (
-        <Tick key={v} id={idOf(v)} label={nameOf(v)} checked onChange={() => toggle(v)} />
-      ))}{" "}
-      <label htmlFor={`${id}-find`} className="mt-1 block text-sm">
-        Find {article} {noun}{" "}
-        <input
-          id={`${id}-find`}
-          type="search"
-          autoComplete="off"
-          value={find}
-          onChange={(e) => setFind(e.target.value)}
-          className={cn(FIELD, "mt-1 block")}
-        />
-      </label>{" "}
-      {asking && loading && found.length === 0 ? <p className="mt-2 text-sm text-soft">Looking…</p> : null}{" "}
-      {asking && !loading && found.length === 0 ? (
-        <p className="mt-2 text-sm text-soft">No other {noun} matches &quot;{needle}&quot;.</p>
-      ) : null}{" "}
-      <div className="mt-2">
-        {found.map((n) => (
-          <Tick key={n.slug} id={idOf(n.slug)} label={n.name} count={n.cases} checked={false} onChange={() => toggle(n.slug, n.name)} />
         ))}
       </div>
     </fieldset>

@@ -6,6 +6,7 @@
 
 import type { CompareAnswer, SeriesPoint } from "@/lib/search/engine";
 import type { CourtRow, NameDim } from "@/lib/search/courts";
+import type { RecordAnswer } from "@/lib/search/records";
 import type { StatusGroup } from "@/lib/search/query";
 
 /** A court's, judge's, nationality's, case type's or custody code's name as the route sends it, with its page. */
@@ -38,6 +39,9 @@ export interface CourtNamesWire {
   asOf: string | null;
   fy?: number | null;
 }
+
+/** One page of a list of records (/api/search view=records): its rows or groups, its count and totals. */
+export type RecordWire = RecordAnswer & { query: string };
 
 /** One case as /api/search answers it (the route's caseOf). */
 export interface SearchCase {

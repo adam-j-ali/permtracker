@@ -81,6 +81,10 @@ const WITHOUT_RECENT: Readonly<Record<string, string>> = {
     "its find boxes narrow a filter's own list of values (states, occupations, visas, statuses) as you type: a picker, not a search",
   "src/components/search/CourtFilters.tsx":
     "its find boxes narrow the court, judge and nationality filters' own lists as you type: a picker, not a search",
+  "src/components/search/filterParts.tsx":
+    "its employer and law firm finder narrows a filter to pages picked by name (FilterPanel's, RecordFilters'): a picker, not a search",
+  "src/components/search/RecordFilters.tsx":
+    "its boxes set a list of records' own filters (a name's letters, a choice found in its list): filters on the search above, not a search",
 };
 
 describe("search boxes keep no history", () => {

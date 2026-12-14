@@ -5,6 +5,7 @@ import { judgeHref, shownJudges } from "@/lib/eoirJudges";
 import { courtDecisions, NAME_DIMS, NAMES_TABLE, type CourtAnswer, type CourtAsk, type CourtName, type NameDim } from "@/lib/search/courts";
 
 import { rows } from "./client";
+import { heldReader } from "./heldRows";
 import { getEoirCourts } from "./eoirCourts";
 import { getEoirJudges } from "./eoirJudges";
 
@@ -69,20 +70,9 @@ export async function courtNames(now: number = Date.now()): Promise<CourtNamesHe
   return loading;
 }
 
-const answers = new Map<string, { at: number; value: Promise<Record<string, unknown>[]> }>();
-
-/** A statement's rows, held for ANSWER_TTL_MS; a failed read is dropped at once, so it's asked again next time. */
-function heldRows(sql: string, args: (string | number)[]): Promise<Record<string, unknown>[]> {
-  const key = `${sql}\u0000${JSON.stringify(args)}`;
-  const now = Date.now();
-  const got = answers.get(key);
-  if (got && now - got.at < ANSWER_TTL_MS) return got.value;
-  const value = rows(sql, args, { deadlineMs: COUNT_DEADLINE_MS });
-  answers.set(key, { at: now, value });
-  value.catch(() => answers.delete(key));
-  while (answers.size > ANSWERS_HELD) answers.delete(answers.keys().next().value!);
-  return value;
-}
+/** A statement's rows, held for ANSWER_TTL_MS (heldRows.ts). */
+const answers = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs: COUNT_DEADLINE_MS });
+const heldRows = answers.read;
 
 /**
  * One page of a search's court decisions, with its count and totals, and the names of the values it shows: each row's

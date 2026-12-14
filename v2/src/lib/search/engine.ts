@@ -144,7 +144,7 @@ async function broadAttrsIn(q: SearchQuery, table: IndexTable, read: Reader): Pr
 
 /** Whether anything but the words narrows the search (paging and sort narrow nothing, nor do the courts' picks). */
 function narrowedBeyondWords(q: SearchQuery): boolean {
-  const free = new Set(["text", "sort", "page", "per", "court"]);
+  const free = new Set(["text", "sort", "page", "per", "court", "records"]);
   return (Object.keys(EMPTY_QUERY) as (keyof SearchQuery)[]).some(
     (k) => !free.has(k) && JSON.stringify(q[k]) !== JSON.stringify(EMPTY_QUERY[k]),
   );

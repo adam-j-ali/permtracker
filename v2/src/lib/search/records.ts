@@ -1,0 +1,643 @@
+/**
+ * Lists of records as programs of the master search (Dec 14 2026): employers and law firms as rows, then every other
+ * dataset the site holds, each declared once (src/lib/search/recordSets.ts) and read by this one engine.
+ *
+ * A set is a table and its fields. Each field is text (found by any part of a word), a number (a range), a choice (one
+ * value or several) or an entity's page (its slug). The engine reads any one filter, several or none; the search box's
+ * words in the set's name fields; any sort, both ways; a page of rows, or counts grouped by any mix of the choices and
+ * the numbers' bands; and the same view as a file. The address holds all of it: `programs=<set>`, then the set's own
+ * keys, each prefixed by the set's name (`h1b-ranks.state=CA`, `h1b-ranks.by=fy`, `h1b-ranks.sort=lcas-desc`), so no
+ * key means anything else to the search.
+ *
+ * OWNS: a set's part of a search's address, its chips' words, the plan (the WHERE, the GROUP BY and the order: every
+ * request value goes in as an argument; only the declared columns and expressions are written into a statement) and
+ * the file's columns. A plain module: the page, the route and the tests read it. The reads are src/lib/db/records.ts.
+ */
+
+import { LIKE_ESCAPE, likeContains } from "@/lib/db/like";
+import { RECORD_SETS } from "./recordSets";
+
+export type FieldKind = "text" | "number" | "choice" | "page";
+/** How a number reads: a count, whole dollars, days, a fiscal year or a rank. */
+export type Unit = "count" | "dollars" | "days" | "rank";
+
+export interface RecordField {
+  /** The field's name in the address and the API: lower case letters, digits and underscores. */
+  key: string;
+  label: string;
+  kind: FieldKind;
+  /** A column or a fixed expression over the set's table; never anything a request sends. */
+  sql: string;
+  /** A number: how it reads. */
+  unit?: Unit;
+  /** A number: added up in a counts view. */
+  sum?: boolean;
+  /** A number: the lower bounds it's grouped by, ascending ("1", "2 to 9", "10 to 99", "100 or more"). */
+  bands?: readonly number[];
+  /** A choice: each value's words, in the order the filter lists them. */
+  choices?: Readonly<Record<string, string>>;
+  /** A choice: the values it takes, when not only the listed ones (a state code USCIS prints that the list lacks). */
+  pattern?: RegExp;
+  /** A choice: its values are numbers in the table (a year, a yes or no stored as 1 and 0). */
+  numeric?: boolean;
+  /** A choice of fiscal years: from this year to the current one. */
+  firstYear?: number;
+  /** A text field the search box's words are looked for in. */
+  words?: boolean;
+  /** A text field a counts view can group by (an employer's name over its addresses). */
+  group?: boolean;
+  /** A page: the condition one page's slug meets, each `?` bound to the slug. */
+  match?: string;
+  /** Said under the filter. */
+  note?: string;
+}
+
+export interface RecordSort {
+  /** A field's key; in a counts view also "n" (the rows each group holds). */
+  key: string;
+  dir: "asc" | "desc";
+}
+
+export interface RecordSet {
+  /** The set's name in `programs` and its keys' prefix. */
+  key: string;
+  /** The set's name in the program list and its chip. */
+  label: string;
+  /** Its rows, one and many ("employer", "employers"). */
+  one: string;
+  many: string;
+  /** Which name lookup reaches it: an employer's or a law firm's page. */
+  family: "employer" | "firm";
+  table: string;
+  /** A fixed condition every read keeps (`kind = 'employer'`), written as a literal. */
+  base?: string;
+  fields: readonly RecordField[];
+  /** The text field naming a row: its link's words. */
+  title: string;
+  /** Each row's page: the column holding its slug (selected under its own name), and when it has one. */
+  link: { kind: "employer" | "attorney"; slug: string; linked?: string; mapped?: boolean };
+  /** Columns that tell two rows apart, the last order of every read. */
+  tie: readonly string[];
+  sort: RecordSort;
+  /** The fields a phone's card shows under the name. */
+  lead: readonly string[];
+  /** What a pick of the set starts with. */
+  start?: { filters?: Record<string, string[]>; group?: string[]; sort?: RecordSort };
+  /**
+   * A big table read a few values of one field at a time: at most `max` of `field`'s values, unless a filter in
+   * `unless` narrows it by an index; none picked reads the newest.
+   */
+  bound?: { field: string; max: number; unless: readonly string[] };
+  /** How one page's rows open from its name under the search box (year by year, say). */
+  pageView?: { group?: string[]; sort?: RecordSort };
+  /**
+   * False: a page's rows aren't offered from its name under the search box, because its table has no index on the
+   * page's slug and each would walk the whole table (the page filter still works, more slowly).
+   */
+  lookup?: boolean;
+  /** Holds only pages in DOL's published PERM files: a name found elsewhere (the live record alone) has no row here. */
+  publishedOnly?: boolean;
+  /** Where the rows come from and what they count, under the rows. */
+  source: string;
+}
+
+export interface RecordAsk {
+  /** The set picked, or none. */
+  set: string | null;
+  /** The fields each row stands for, in order; none lists the records themselves. */
+  group: string[];
+  /** Each field's picks, as the address writes them. */
+  filters: Record<string, string[]>;
+  /** Null: the set's own order. */
+  sort: RecordSort | null;
+}
+
+export const EMPTY_RECORDS: RecordAsk = { set: null, group: [], filters: {}, sort: null };
+
+/** The most values one filter takes, as every other filter of the search (query.ts LIST_MAX). */
+const VALUES_MAX = 60;
+/** The most words one text value or the search box looks for, as the case search (plan.ts MAX_WORDS). */
+const MAX_WORDS = 8;
+/** The longest text value. */
+const TEXT_MAX = 80;
+/** The most fields one counts view groups by. */
+export const GROUP_MAX = 4;
+const CHOICE_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,118}$/;
+// eslint-disable-next-line security/detect-unsafe-regex -- anchored and bounded: 12 digits and 4 decimals at most
+const NUMBER_RE = /^-?\d{1,12}(?:\.\d{1,4})?$/;
+
+// ── The sets ────────────────────────────────────────────────────────────────
+
+const SETS: ReadonlyMap<string, RecordSet> = new Map(RECORD_SETS.map((s) => [s.key, s]));
+
+export function recordSet(key: string | null | undefined): RecordSet | null {
+  return key ? (SETS.get(key) ?? null) : null;
+}
+
+/** Every set's name in `programs`: none of them is a DOL program or the courts. */
+export const RECORD_SET_KEYS: readonly string[] = RECORD_SETS.map((s) => s.key);
+
+export function fieldOf(set: RecordSet, key: string): RecordField | null {
+  return set.fields.find((f) => f.key === key) ?? null;
+}
+
+/** Fields a row shows as columns: every field but a page's slug. */
+export const columnsOf = (set: RecordSet): RecordField[] => set.fields.filter((f) => f.kind !== "page");
+
+/** Fields a counts view can group by: the choices, the numbers with bands, and the names marked for it. */
+export const groupable = (f: RecordField): boolean =>
+  f.kind === "choice" || (f.kind === "number" && !!f.bands?.length) || (f.kind === "text" && !!f.group);
+
+/** Every key a set reads from an address: its fields', its grouping's and its order's. */
+export function recordKeys(set: RecordSet): string[] {
+  return [...set.fields.map((f) => `${set.key}.${f.key}`), `${set.key}.by`, `${set.key}.sort`];
+}
+
+/** A choice field's values in the order it lists them, a year field's from its first year to `fy`. */
+export function choicesOf(f: RecordField, fy: number): { value: string; label: string }[] {
+  if (f.firstYear) {
+    const out: { value: string; label: string }[] = [];
+    for (let y = fy; y >= f.firstYear; y--) out.push({ value: String(y), label: `FY${y}` });
+    return out;
+  }
+  return Object.entries(f.choices ?? {}).map(([value, label]) => ({ value, label }));
+}
+
+// ── The address ─────────────────────────────────────────────────────────────
+
+const words = (s: string): string[] => s.normalize("NFKC").match(/[\p{L}\p{N}]+/gu)?.slice(0, MAX_WORDS) ?? [];
+
+/** A range as the address writes it ("10..500", "10..", "..500"), or one number as both ends. */
+function rangeOf(v: string): [string, string] {
+  const at = v.indexOf("..");
+  return at < 0 ? [v.trim(), v.trim()] : [v.slice(0, at).trim(), v.slice(at + 2).trim()];
+}
+
+/** One value of a field as the address writes it, or null when it can't be one. */
+export function readRecordValue(f: RecordField, raw: string): string | null {
+  const v = raw.trim();
+  if (!v) return null;
+  switch (f.kind) {
+    case "text": {
+      const t = v.replace(/\s+/g, " ").slice(0, TEXT_MAX);
+      return words(t).length ? t : null;
+    }
+    case "number": {
+      const [lo, hi] = rangeOf(v);
+      if ((lo && !NUMBER_RE.test(lo)) || (hi && !NUMBER_RE.test(hi)) || (!lo && !hi)) return null;
+      if (lo && hi && Number(lo) > Number(hi)) return null;
+      return lo === hi ? lo : `${lo}..${hi}`;
+    }
+    case "choice": {
+      const listed = f.choices && Object.keys(f.choices).find((c) => c.toLowerCase() === v.toLowerCase());
+      if (listed) return listed;
+      if (f.firstYear) return /^\d{4}$/.test(v) && Number(v) >= f.firstYear && Number(v) <= 2100 ? v : null;
+      if (f.pattern) return f.pattern.test(v) ? v : f.pattern.test(v.toUpperCase()) ? v.toUpperCase() : null;
+      return f.choices ? null : CHOICE_RE.test(v) ? v : null;
+    }
+    case "page":
+      return SLUG_RE.test(v.toLowerCase()) ? v.toLowerCase() : null;
+  }
+}
+
+const HINT: Record<FieldKind, string> = {
+  text: "a few letters or words",
+  number: "a number or a range (like 10..500)",
+  choice: "one of its values",
+  page: "a page's name in its address",
+};
+
+/** A filter's values: text one per key, the rest comma-joined or the key repeated; duplicates dropped. */
+function valuesFor(params: URLSearchParams, set: RecordSet, f: RecordField, refused: string[]): string[] {
+  const key = `${set.key}.${f.key}`;
+  const out: string[] = [];
+  for (const raw of params.getAll(key)) {
+    // Words may hold a comma, so a text value is taken whole.
+    const parts = f.kind === "text" ? [raw] : raw.split(",");
+    for (const part of parts.map((s) => s.trim()).filter(Boolean)) {
+      const v = readRecordValue(f, part);
+      if (v === null) refused.push(`"${part.slice(0, 40)}" isn't ${HINT[f.kind]} for ${f.label.toLowerCase()}, so it was left out`);
+      else if (!out.includes(v)) out.push(v);
+    }
+  }
+  // A number is one range: a second would be read as either, which no one means.
+  const max = f.kind === "number" ? 1 : VALUES_MAX;
+  if (out.length > max) {
+    refused.push(f.kind === "number" ? `Only the first range of "${key}" is used` : `Only the first ${max} values of "${key}" are used`);
+    return out.slice(0, max);
+  }
+  return out;
+}
+
+/** A sort a set's view takes: a column in a list of rows; in a counts view a group, "n" or a field it adds up. */
+export function sortFits(set: RecordSet, group: readonly string[], key: string): boolean {
+  if (group.length) return key === "n" || group.includes(key) || !!fieldOf(set, key)?.sum;
+  const f = fieldOf(set, key);
+  return !!f && f.kind !== "page";
+}
+
+/**
+ * The set's part of an address. `picked`: the set keys `programs` named; a set's own key in the address picks it too.
+ * What can't be read is named and left out.
+ */
+export function readRecordAsk(params: URLSearchParams, picked: readonly string[], refused: string[]): RecordAsk {
+  const prefixed = [...new Set([...params.keys()].filter((k) => k.includes(".")).map((k) => k.slice(0, k.indexOf("."))))].filter((p) => recordSet(p));
+  const named = [...new Set([...picked, ...prefixed])];
+  const set = recordSet(named[0]);
+  if (!set) return EMPTY_RECORDS;
+  for (const other of named.slice(1)) {
+    refused.push(`One list of records at a time: ${set.label} is shown, and ${recordSet(other)!.label} was left out`);
+  }
+  const filters: Record<string, string[]> = {};
+  for (const f of set.fields) {
+    const values = valuesFor(params, set, f, refused);
+    if (values.length) filters[f.key] = values;
+  }
+  const group: string[] = [];
+  for (const part of (params.get(`${set.key}.by`) ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)) {
+    const f = fieldOf(set, part);
+    if (!f || !groupable(f)) refused.push(`"${part.slice(0, 40)}" isn't something ${set.many} group by`);
+    else if (group.length >= GROUP_MAX) refused.push(`${set.label} group by ${GROUP_MAX} fields at most`);
+    else if (!group.includes(part)) group.push(part);
+  }
+  let sort: RecordSort | null = null;
+  const sortRaw = (params.get(`${set.key}.sort`) ?? "").trim();
+  if (sortRaw) {
+    const m = /^([a-z0-9_]+)-(asc|desc)$/.exec(sortRaw);
+    if (!m || !sortFits(set, group, m[1]!)) refused.push(`"${sortRaw.slice(0, 40)}" isn't an order ${set.many} take${group.length ? " grouped this way" : ""}`);
+    else sort = { key: m[1]!, dir: m[2] as "asc" | "desc" };
+  }
+  return { set: set.key, group, filters, sort };
+}
+
+/** The set's part written into an address: nothing while no set is picked. */
+export function writeRecordAsk(ask: RecordAsk, out: URLSearchParams): void {
+  const set = recordSet(ask.set);
+  if (!set) return;
+  for (const f of set.fields) {
+    const values = ask.filters[f.key] ?? [];
+    if (!values.length) continue;
+    if (f.kind === "text") for (const v of values) out.append(`${set.key}.${f.key}`, v);
+    else out.set(`${set.key}.${f.key}`, values.join(","));
+  }
+  if (ask.group.length) out.set(`${set.key}.by`, ask.group.join(","));
+  if (ask.sort) out.set(`${set.key}.sort`, `${ask.sort.key}-${ask.sort.dir}`);
+}
+
+/** A set picked fresh: its starting filters, grouping and order. */
+export function startRecords(setKey: string): RecordAsk {
+  const set = recordSet(setKey);
+  if (!set) return EMPTY_RECORDS;
+  return { set: set.key, group: [...(set.start?.group ?? [])], filters: { ...(set.start?.filters ?? {}) }, sort: set.start?.sort ?? null };
+}
+
+/** One page's rows in a set, as its name under the search box opens them. */
+export function pageRecords(setKey: string, slug: string): RecordAsk {
+  const start = startRecords(setKey);
+  const set = recordSet(setKey);
+  if (!set) return EMPTY_RECORDS;
+  return {
+    ...start,
+    filters: { ...start.filters, page: [slug] },
+    group: set.pageView?.group ? [...set.pageView.group] : start.group,
+    sort: set.pageView?.sort ?? start.sort,
+  };
+}
+
+/** The order a view reads in: the asked one when it still fits, else the set's (or the most rows first, grouped). */
+export function sortOf(set: RecordSet, ask: Pick<RecordAsk, "group" | "sort">): RecordSort {
+  if (ask.sort && sortFits(set, ask.group, ask.sort.key)) return ask.sort;
+  return ask.group.length ? { key: "n", dir: "desc" } : set.sort;
+}
+
+// ── Words for values ────────────────────────────────────────────────────────
+
+const int = (n: number) => Math.round(n).toLocaleString("en-US");
+
+/** A number in words, by its unit. */
+export function numberWords(f: Pick<RecordField, "unit">, n: number): string {
+  switch (f.unit) {
+    case "dollars":
+      return `$${int(n)}`;
+    case "rank":
+      return `#${int(n)}`;
+    default:
+      return Number.isInteger(n) ? int(n) : n.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  }
+}
+
+/** A band of a number by its lower bound: "1", "2 to 9", "$50,000 to under $100,000", "1,000 or more". */
+export function bandWords(f: RecordField, lower: number | null): string {
+  const bands = f.bands ?? [];
+  if (lower === null) return bands.length && bands[0]! > 0 ? `Under ${numberWords(f, bands[0]!)} or none` : "None recorded";
+  const i = bands.indexOf(lower);
+  const next = i >= 0 ? bands[i + 1] : undefined;
+  if (next === undefined) return `${numberWords(f, lower)} or more`;
+  if (f.unit === "dollars") return `${numberWords(f, lower)} to under ${numberWords(f, next)}`;
+  return next - 1 === lower ? numberWords(f, lower) : `${numberWords(f, lower)} to ${numberWords(f, next - 1)}`;
+}
+
+/** A row's or a group's value of a field, in words. */
+export function valueWords(f: RecordField, v: unknown, grouped = false): string {
+  if (v === null || v === undefined || v === "") {
+    if (grouped && f.kind === "number") return bandWords(f, null);
+    return f.kind === "text" ? "No name given" : "None recorded";
+  }
+  if (f.kind === "number") return grouped && f.bands?.length ? bandWords(f, Number(v)) : numberWords(f, Number(v));
+  if (f.kind === "choice") {
+    const s = String(v);
+    if (f.firstYear) return `FY${s}`;
+    return f.choices?.[s] ?? s;
+  }
+  return String(v);
+}
+
+/** A filter value in words, for its chip. */
+export function filterWords(set: RecordSet, f: RecordField, v: string): string {
+  switch (f.kind) {
+    case "text":
+      return `${f.label} has "${v}"`;
+    case "number": {
+      const [lo, hi] = rangeOf(v);
+      const a = lo ? numberWords(f, Number(lo)) : null;
+      const b = hi ? numberWords(f, Number(hi)) : null;
+      if (a && b) return a === b ? `${f.label}: ${a}` : `${f.label}: ${a} to ${b}`;
+      return a ? `${f.label}: ${a} or more` : `${f.label}: up to ${b}`;
+    }
+    case "choice":
+      return f.firstYear ? `FY${v}` : `${f.label}: ${f.choices?.[v] ?? v}`;
+    case "page":
+      return `${f.label}: ${v}`;
+  }
+}
+
+// ── The plan ────────────────────────────────────────────────────────────────
+
+type Arg = string | number;
+
+export interface RecordPlan {
+  /** One page of rows or groups, in the asked order. */
+  sql: string;
+  args: Arg[];
+  /** How many rows or groups match (`n_groups`), the rows behind them (`n`) and each sum over all of them. */
+  countSql: string;
+  countArgs: Arg[];
+  /** What couldn't be read or was narrowed, in words; the rest still reads. */
+  refused: string[];
+  /** Nothing can match: no read is needed. */
+  empty: boolean;
+}
+
+const marks = (n: number) => Array.from({ length: n }, () => "?").join(", ");
+
+/** "Contains each word": one LIKE per word, every one escaped. */
+function containsAll(sql: string, ws: readonly string[], args: Arg[]): string {
+  args.push(...ws.map(likeContains));
+  return ws.map(() => `${sql} LIKE ? ${LIKE_ESCAPE}`).join(" AND ");
+}
+
+/** A grouped number's band, by its lower bound, as SQL. */
+function bandSql(f: RecordField): string {
+  const bands = [...(f.bands ?? [])].reverse();
+  return `(CASE ${bands.map((b) => `WHEN ${f.sql} >= ${Number(b)} THEN ${Number(b)}`).join(" ")} ELSE NULL END)`;
+}
+
+const groupSql = (f: RecordField) => (f.kind === "number" ? bandSql(f) : f.sql);
+
+/** The condition of one field's picks, or null for none. */
+function filterSql(f: RecordField, values: readonly string[], args: Arg[]): string | null {
+  if (!values.length) return null;
+  switch (f.kind) {
+    case "text": {
+      const parts = values.map((v) => words(v)).filter((ws) => ws.length).map((ws) => `(${containsAll(f.sql, ws, args)})`);
+      return parts.length ? (parts.length === 1 ? parts[0]! : `(${parts.join(" OR ")})`) : null;
+    }
+    case "number": {
+      const v = values[0]!;
+      const [lo, hi] = rangeOf(v);
+      const parts: string[] = [];
+      if (lo) {
+        parts.push(`${f.sql} >= ?`);
+        args.push(Number(lo));
+      }
+      if (hi) {
+        parts.push(`${f.sql} <= ?`);
+        args.push(Number(hi));
+      }
+      return parts.join(" AND ");
+    }
+    case "choice":
+      args.push(...values.map((v) => (f.numeric ? Number(v) : v)));
+      return values.length === 1 ? `${f.sql} = ?` : `${f.sql} IN (${marks(values.length)})`;
+    case "page": {
+      const holes = (f.match ?? "").split("?").length - 1;
+      for (const v of values) for (let i = 0; i < holes; i++) args.push(v);
+      return values.length === 1 ? `(${f.match})` : `(${values.map(() => `(${f.match})`).join(" OR ")})`;
+    }
+  }
+}
+
+/**
+ * The read for a search's set: its filters, its group and the box's words, one page in its order. `newest` is the
+ * bound field's newest value, read by the caller, for a set read a few values at a time. Every value goes in as an
+ * argument; the names of columns and tables are the set's declared ones.
+ */
+export function planRecords(ask: RecordAsk, text: string | null, page: number, per: number, newest: number | null = null): RecordPlan {
+  const set = recordSet(ask.set);
+  if (!set) throw new Error(`No set is called "${ask.set}"`);
+  const refused: string[] = [];
+  const parts: string[] = set.base ? [set.base] : [];
+  const args: Arg[] = [];
+  let empty = false;
+
+  for (const f of set.fields) {
+    let values = ask.filters[f.key] ?? [];
+    if (set.bound?.field === f.key && values.length > set.bound.max) {
+      refused.push(`${set.label} are read ${set.bound.max} ${f.label.toLowerCase()} values at a time: the first ${set.bound.max} picked are shown`);
+      values = values.slice(0, set.bound.max);
+    }
+    const sql = filterSql(f, values, args);
+    if (sql) parts.push(sql);
+  }
+
+  // The bound: a big table is read a few values of one field at a time, unless an indexed filter narrows it.
+  const bound = set.bound;
+  if (bound && !(ask.filters[bound.field]?.length) && !bound.unless.some((k) => ask.filters[k]?.length)) {
+    const f = fieldOf(set, bound.field)!;
+    if (newest === null) {
+      empty = true;
+    } else {
+      parts.push(`${f.sql} = ?`);
+      args.push(newest);
+      refused.push(
+        `${set.label} are read up to ${bound.max} ${f.firstYear ? "fiscal years" : `${f.label.toLowerCase()} values`} at a time, so this shows ${valueWords(f, newest)}: pick others under ${f.label}`,
+      );
+    }
+  }
+
+  // The search box's words: each word is in one of the set's name fields.
+  const textFields = set.fields.filter((f) => f.words);
+  for (const word of words(text ?? "")) {
+    if (!textFields.length) break;
+    const either = textFields.map((f) => `${f.sql} LIKE ? ${LIKE_ESCAPE}`);
+    args.push(...textFields.map(() => likeContains(word)));
+    parts.push(either.length === 1 ? either[0]! : `(${either.join(" OR ")})`);
+  }
+
+  const where = parts.length ? `WHERE ${parts.join(" AND ")}` : "";
+  const sort = sortOf(set, ask);
+  const dir = sort.dir.toUpperCase();
+  const offset = (Math.max(1, page) - 1) * per;
+  const sums = set.fields.filter((f) => f.kind === "number" && f.sum);
+
+  if (!ask.group.length) {
+    // The rows themselves: every column, and the link's slug and whether it has a page.
+    const cols = new Map<string, string>();
+    for (const f of columnsOf(set)) cols.set(f.key, f.sql);
+    if (!cols.has(set.link.slug)) cols.set(set.link.slug, set.link.slug);
+    if (set.link.linked) cols.set("linked", set.link.linked);
+    const select = [...cols].map(([alias, sql]) => (alias === sql ? sql : `${sql} AS ${alias}`)).join(", ");
+    const f = fieldOf(set, sort.key)!;
+    const nocase = f.kind === "text" ? " COLLATE NOCASE" : "";
+    const order = [`${f.sql} IS NULL`, `${f.sql}${nocase} ${dir}`, ...set.tie.map((c) => `${c} ASC`)].join(", ");
+    const totals = ["COUNT(*) AS n_groups", "COUNT(*) AS n", ...sums.map((s) => `SUM(${s.sql}) AS sum_${s.key}`)].join(", ");
+    return {
+      sql: `SELECT ${select} FROM ${set.table} ${where} ORDER BY ${order} LIMIT ? OFFSET ?`,
+      args: [...args, per, offset],
+      countSql: `SELECT ${totals} FROM ${set.table} ${where}`,
+      countArgs: [...args],
+      refused,
+      empty,
+    };
+  }
+
+  // Counts: one row for each mix of the groups, with the rows it holds and each sum.
+  const groups = ask.group.map((k) => fieldOf(set, k)!);
+  const keys = groups.map((g) => `${groupSql(g)} AS ${g.key}`).join(", ");
+  const measures = ["COUNT(*) AS n", ...sums.map((s) => `SUM(${s.sql}) AS sum_${s.key}`)].join(", ");
+  // Grouped by the expressions themselves: an alias may share a column's name (a band of `total` is `total`).
+  const grouped = `SELECT ${keys}, ${measures} FROM ${set.table} ${where} GROUP BY ${groups.map(groupSql).join(", ")}`;
+  const nocase = (k: string) => (fieldOf(set, k)?.kind === "text" ? " COLLATE NOCASE" : "");
+  const primary = sort.key === "n" ? "g.n" : ask.group.includes(sort.key) ? `g.${sort.key}${nocase(sort.key)}` : `g.sum_${sort.key}`;
+  const order = [
+    `${primary.replace(" COLLATE NOCASE", "")} IS NULL`,
+    `${primary} ${dir}`,
+    ...(sort.key === "n" ? [] : ["g.n DESC"]),
+    ...groups.map((g) => `g.${g.key}${nocase(g.key)} ASC`),
+  ].join(", ");
+  const totals = ["COUNT(*) AS n_groups", "SUM(g.n) AS n", ...sums.map((s) => `SUM(g.sum_${s.key}) AS sum_${s.key}`)].join(", ");
+  return {
+    sql: `SELECT g.* FROM (${grouped}) AS g ORDER BY ${order} LIMIT ? OFFSET ?`,
+    args: [...args, per, offset],
+    countSql: `SELECT ${totals} FROM (${grouped}) AS g`,
+    countArgs: [...args],
+    refused,
+    empty,
+  };
+}
+
+// ── The answer ──────────────────────────────────────────────────────────────
+
+/** One row or group: each column's value as read, and its page where it has one. */
+export interface RecordRow {
+  values: Record<string, string | number | null>;
+  href?: string;
+}
+
+export interface RecordAnswer {
+  set: string;
+  group: string[];
+  sort: RecordSort;
+  rows: RecordRow[];
+  /** How many rows (or groups) match. */
+  groups: number;
+  /** The records behind them, and each sum over all of them. */
+  total: { n: number; sums: Record<string, number> };
+  page: number;
+  per: number;
+  refused: string[];
+}
+
+export type RecordReader = (sql: string, args: Arg[]) => Promise<Record<string, unknown>[]>;
+
+const num = (v: unknown): number => {
+  const n = typeof v === "number" ? v : Number(v ?? 0);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** A value as the wire carries it: libSQL's integers come as strings, so a number field is a number again. */
+function cellOf(f: RecordField | null, v: unknown): string | number | null {
+  if (v === null || v === undefined) return null;
+  if (f && (f.kind === "number" || (f.kind === "choice" && f.numeric))) {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  return typeof v === "number" ? v : String(v);
+}
+
+/** One row read back from the plan's columns, without its page (the caller links it). */
+export function recordRowOf(set: RecordSet, r: Record<string, unknown>, group: readonly string[]): RecordRow {
+  const values: Record<string, string | number | null> = {};
+  if (group.length) {
+    for (const k of group) values[k] = cellOf(fieldOf(set, k), r[k]);
+    values.n = num(r.n);
+    for (const f of set.fields) if (f.kind === "number" && f.sum) values[`sum_${f.key}`] = num(r[`sum_${f.key}`]);
+  } else {
+    for (const f of columnsOf(set)) values[f.key] = cellOf(f, r[f.key]);
+    values[set.link.slug] = r[set.link.slug] === null || r[set.link.slug] === undefined ? null : String(r[set.link.slug]);
+    if (set.link.linked) values.linked = num(r.linked);
+  }
+  return { values };
+}
+
+/**
+ * One page of a search's set, its count and totals, read through `read`. `newest` is the bound field's newest value
+ * (null when the set has no bound, or it couldn't be read: then nothing is read and the refusal says why).
+ */
+export async function readRecordPage(
+  ask: RecordAsk,
+  text: string | null,
+  page: number,
+  per: number,
+  read: RecordReader,
+  newest: number | null = null,
+): Promise<RecordAnswer> {
+  const set = recordSet(ask.set)!;
+  const plan = planRecords(ask, text, page, per, newest);
+  const sort = sortOf(set, ask);
+  const base = { set: set.key, group: [...ask.group], sort, page, per, refused: plan.refused };
+  if (plan.empty) return { ...base, rows: [], groups: 0, total: { n: 0, sums: {} } };
+  const [got, counted] = await Promise.all([read(plan.sql, plan.args), read(plan.countSql, plan.countArgs)]);
+  const c = counted[0] ?? {};
+  const sums: Record<string, number> = {};
+  for (const f of set.fields) if (f.kind === "number" && f.sum) sums[f.key] = num(c[`sum_${f.key}`]);
+  return { ...base, rows: got.map((r) => recordRowOf(set, r, ask.group)), groups: num(c.n_groups), total: { n: num(c.n), sums } };
+}
+
+/** The Download CSV's columns: a list's every column and its page's address, or a counts view's groups and sums. */
+export function recordCsv(set: RecordSet, group: readonly string[], origin: string) {
+  if (!group.length) {
+    const cols = columnsOf(set);
+    return {
+      header: [...cols.map((f) => f.label), "Page"],
+      row: (r: RecordRow): (string | number | null)[] => [
+        ...cols.map((f) => {
+          const v = r.values[f.key];
+          return f.kind === "choice" && !f.numeric && v !== null && v !== undefined ? (f.choices?.[String(v)] ?? v) : (v ?? null);
+        }),
+        r.href ? `${origin}${r.href}` : null,
+      ],
+    };
+  }
+  const groups = group.map((k) => fieldOf(set, k)!);
+  const sums = set.fields.filter((f) => f.kind === "number" && f.sum);
+  return {
+    header: [...groups.map((g) => g.label), `${set.many.charAt(0).toUpperCase()}${set.many.slice(1)}`, ...sums.map((s) => `${s.label} (total)`)],
+    row: (r: RecordRow): (string | number | null)[] => [
+      ...groups.map((g) => valueWords(g, r.values[g.key], true)),
+      r.values.n ?? 0,
+      ...sums.map((s) => r.values[`sum_${s.key}`] ?? 0),
+    ],
+  };
+}

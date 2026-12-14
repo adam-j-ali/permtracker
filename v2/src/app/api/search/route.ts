@@ -17,6 +17,9 @@ import { courtCsv, courtValueLabel, NAME_DIMS, type CourtName } from "@/lib/sear
 import { CSV_ROW_CAP, csvFilename } from "@/lib/lists/serverList";
 import { toCsv } from "@/lib/lists/csv";
 import { hasEveryWord } from "@/lib/fuzzy";
+import { readRecords, recordsMissing } from "@/lib/db/records";
+import { RECORD_SET_KEYS, recordCsv, recordSet } from "@/lib/search/records";
+import { SITE_URL } from "@/lib/constants/site";
 
 /**
  * The master search's one route (U1, Dec 2026): every list, board and the API ask the case index through it.
@@ -35,6 +38,11 @@ import { hasEveryWord } from "@/lib/fuzzy";
  * code by name (`q` keeps those whose names hold the words). A search of the courts alone asks no DOL view. The search
  * itself is the address the master search page writes (src/lib/search/query.ts), and the answer carries it back in its
  * shortest form.
+ *
+ * LISTS OF RECORDS (Dec 14 2026), employers and law firms as rows, are programs of the same search too
+ * (`programs=perm-employers`, one list at a time, src/lib/search/recordSets.ts): `view=records` answers one page of the
+ * list's rows, or its counts grouped as the address asks, with the count, the totals and each row's page;
+ * `format=csv` the same view as a file of at most CSV_ROW_CAP rows. A list picked alone asks no DOL view.
  *
  * GUARDED LIKE EVERY DATA ROUTE: a page at a time (at most 100 rows), each counted against the reader's address with
  * the case search's allowance (src/lib/net/deepPaging.ts), so the two searches share one budget. It answers 404 until
@@ -124,6 +132,30 @@ async function courtsView(request: Request, p: URLSearchParams, query: SearchQue
   );
 }
 
+async function recordsView(request: Request, p: URLSearchParams, query: SearchQuery, refused: string[]): Promise<NextResponse> {
+  const set = recordSet(query.records.set);
+  if (!set) return bad(`Pick a list of records to read it (programs=${RECORD_SET_KEYS.join(", programs=")})`);
+  const csv = p.get("format") === "csv";
+  const page = csv ? 1 : query.page;
+  const per = csv ? CSV_ROW_CAP : query.per;
+  // Charged before the database is read, so a caller over its budget costs no read: a page at its place in the list,
+  // a file at the most rows it can hold.
+  const taken = takeListPage("caseSearch", request, csv ? 0 : (page - 1) * per, per);
+  if (!taken.ok) return listPagingRefusal(taken.retryAfter);
+  const answer = await readRecords(query.records, query.text, page, per);
+  if (csv) {
+    const spec = recordCsv(set, answer.group, SITE_URL);
+    const name = csvFilename(`${set.key}.csv`, answer.groups);
+    return new NextResponse(toCsv({ filename: name, ...spec }, answer.rows) + "\n", {
+      headers: { ...CACHE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"` },
+    });
+  }
+  return NextResponse.json(
+    { ...answer, refused: [...refused, ...answer.refused], query: searchToParams(query).toString() },
+    { headers: CACHE },
+  );
+}
+
 async function courtNamesView(query: SearchQuery): Promise<NextResponse> {
   const { names, asOf, fy } = await courtNames();
   const words = (query.text ?? "").trim();
@@ -146,9 +178,12 @@ export async function GET(request: Request): Promise<NextResponse> {
     const refused = [...occupationRefused, ...parsed.refused];
     if (view === "courts") return await courtsView(request, p, query, refused);
     if (view === "court-names") return await courtNamesView(query);
-    // The courts picked alone ask no DOL view: their decisions are counts, read by view=courts.
+    if (view === "records") return await recordsView(request, p, query, refused);
+    // The courts or a list of records picked alone ask no DOL view: view=courts and view=records read them.
     if (!dolAsked(query) && view !== "compare") {
-      const note = "Immigration court decisions are counted, not listed as cases: view=courts reads them";
+      const note = query.records.set
+        ? `${recordSet(query.records.set)!.label} aren't DOL cases: view=records reads them`
+        : "Immigration court decisions are counted, not listed as cases: view=courts reads them";
       if (view === "list") {
         return NextResponse.json(
           { rows: [], total: 0, page: query.page, per: query.per, refused: [...refused, note], query: searchToParams(query).toString() },
@@ -213,13 +248,21 @@ export async function GET(request: Request): Promise<NextResponse> {
       ]);
       return NextResponse.json({ ...answer, updatedAt, refused, query: searchToParams(query).toString() }, { headers: CACHE });
     }
-    return bad(`"${view}" isn't a view this search has: list, series, facets, compare, courts or court-names`);
+    return bad(`"${view}" isn't a view this search has: list, series, facets, compare, courts, court-names or records`);
   } catch (err) {
     if (err instanceof Error && /periods: pick a longer period|hasn't started/.test(err.message)) return bad(err.message);
     // The courts' counts arrive with the monthly court load's first run that writes them: said in words until then.
     if (countsMissing(err)) {
       return NextResponse.json(
         { error: "Immigration court decisions are being added to search: they'll be here once the court figures are next loaded." },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    // A list of records whose table its loader hasn't built yet: said in words, never "nothing".
+    const missingSet = recordsMissing(err);
+    if (missingSet) {
+      return NextResponse.json(
+        { error: `${missingSet.label} are being added to search: they'll be here once their figures are next loaded.` },
         { status: 503, headers: { "Cache-Control": "no-store" } },
       );
     }

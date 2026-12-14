@@ -1,0 +1,82 @@
+import "server-only";
+
+import { entityHref } from "@/lib/entityPayload";
+import { fieldOf, readRecordPage, recordSet, RECORD_SET_KEYS, type RecordAnswer, type RecordAsk, type RecordSet } from "@/lib/search/records";
+
+import { heldReader } from "./heldRows";
+import { linkTargets } from "./entityLinks";
+
+/**
+ * The master search's record lists as read from the site's database (src/lib/search/records.ts plans them;
+ * src/lib/search/recordSets.ts declares them). Through the site's own client, so a name withheld at its owner's
+ * request is masked here as on every page.
+ *
+ * An answer is held for ANSWER_TTL_MS under its own statement, so the same view asked again (a link, the next page's
+ * count) isn't read again; the tables change at most once a night. Each row links to its page: a set's own slug, a
+ * ranking's only where it has a page (`linked`), and a printed spelling through the nightly map (linkTargets). A failed
+ * read throws, never an empty answer.
+ */
+
+const ANSWER_TTL_MS = 10 * 60_000;
+const ANSWERS_HELD = 300;
+/** A read the page can't live without, but a slow one mustn't hold a read slot for the full 20 s. */
+const READ_DEADLINE_MS = 12_000;
+
+const answers = heldReader({ ttlMs: ANSWER_TTL_MS, max: ANSWERS_HELD, deadlineMs: READ_DEADLINE_MS });
+
+/** The bound field's newest value (a set read a few years at a time opens on its newest), or null. */
+async function newestOf(set: RecordSet): Promise<number | null> {
+  if (!set.bound) return null;
+  const f = fieldOf(set, set.bound.field)!;
+  // One MAX alone, which SQLite answers from the index its table leads with; MIN and MAX together walk the table.
+  const got = await answers.read(`SELECT MAX(${f.sql}) AS v FROM ${set.table}`, []);
+  const v = Number(got[0]?.v);
+  return Number.isFinite(v) && got[0]?.v !== null ? v : null;
+}
+
+/** Each row's page: its own slug, a ranking's where it has one, a printed spelling's through the nightly map. */
+async function linked(set: RecordSet, answer: RecordAnswer): Promise<RecordAnswer> {
+  if (answer.group.length) return answer;
+  const slugOf = (r: RecordAnswer["rows"][number]) => {
+    const s = r.values[set.link.slug];
+    return typeof s === "string" && s ? s : null;
+  };
+  if (set.link.mapped) {
+    const targets = await linkTargets(set.link.kind, answer.rows.map(slugOf));
+    return {
+      ...answer,
+      rows: answer.rows.map((r) => {
+        const page = targets.get(slugOf(r) ?? "");
+        return page ? { ...r, href: entityHref(set.link.kind, page) } : r;
+      }),
+    };
+  }
+  return {
+    ...answer,
+    rows: answer.rows.map((r) => {
+      const slug = slugOf(r);
+      const ok = slug && (!set.link.linked || r.values.linked === 1);
+      return ok ? { ...r, href: entityHref(set.link.kind, slug) } : r;
+    }),
+  };
+}
+
+/** One page of a search's set, with its count, totals and each row's page. */
+export async function readRecords(ask: RecordAsk, text: string | null, page: number, per: number): Promise<RecordAnswer> {
+  const set = recordSet(ask.set);
+  if (!set) throw new Error(`No set is called "${ask.set}"`);
+  const newest = await newestOf(set);
+  return linked(set, await readRecordPage(ask, text, page, per, answers.read, newest));
+}
+
+/** Forget every held answer (tests). */
+export function resetRecordCachesForTests(): void {
+  answers.clear();
+}
+
+/** The set a missing table belongs to (before its loader's first run): said in words, never "nothing". */
+export function recordsMissing(err: unknown): RecordSet | null {
+  const m = err instanceof Error ? /no such table: (\w+)/.exec(err.message) : null;
+  if (!m) return null;
+  return RECORD_SET_KEYS.map((k) => recordSet(k)!).find((s) => s.table === m[1]) ?? null;
+}

@@ -1,0 +1,369 @@
+"use client";
+
+import { DownloadSimpleIcon } from "@phosphor-icons/react";
+import { Fragment, type ReactNode, type RefObject } from "react";
+
+import type { RecordWire } from "./searchParts";
+import { IntentLink } from "@/components/ui/intent-link";
+import { keepWhole } from "@/components/ui/keep-whole";
+import { Pagination, PER_PAGE_OPTIONS } from "@/components/ui/pagination";
+import { ScrollBox } from "@/components/ui/scroll-box";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SortMark } from "@/components/ui/sort-mark";
+import { formatInt } from "@/lib/format";
+import { csvCapNote } from "@/lib/lists/serverList";
+import { apiUrl } from "@/lib/search/address";
+import {
+  columnsOf,
+  fieldOf,
+  groupable,
+  sortOf,
+  valueWords,
+  type RecordAsk,
+  type RecordField,
+  type RecordRow,
+  type RecordSet,
+  type RecordSort,
+} from "@/lib/search/records";
+import { PAGE_MAX, type SearchQuery } from "@/lib/search/query";
+import { cn } from "@/lib/utils";
+
+/**
+ * A list of records in the master search (Dec 14 2026): employers or law firms as rows, or counted by any mix of their
+ * choices and bands (src/lib/search/records.ts).
+ *
+ * The answer first (how many match, and what they add up to), then what each row stands for (Group by, one or several:
+ * none lists the records themselves), then the rows: a card each on a phone, a table whose every column sorts on a wide
+ * screen. Each record links to its page. The file holds the view on screen, up to the site's row cap. Every choice is in
+ * the address, so a link reopens exactly this view.
+ */
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The order a first press on a column gives: counts and sums highest first, names A to Z, years newest first. */
+function firstDir(set: RecordSet, key: string): "asc" | "desc" {
+  if (key === "n") return "desc";
+  const f = fieldOf(set, key);
+  return f?.kind === "number" || f?.firstYear ? "desc" : "asc";
+}
+
+function nextSort(set: RecordSet, key: string, sort: RecordSort): RecordSort {
+  if (sort.key !== key) return { key, dir: firstDir(set, key) };
+  return { key, dir: sort.dir === "asc" ? "desc" : "asc" };
+}
+
+/** "PERM filings" stays as it is; "Certified" reads "certified" inside a sentence. */
+const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? `${s.charAt(0).toLowerCase()}${s.slice(1)}` : s);
+
+/** A column's name in a view: a group's or a field's label, a sum's with "(total)", "Employers" for each group's rows. */
+function columnLabel(set: RecordSet, key: string, group: readonly string[]): string {
+  if (key === "n") return capital(set.many);
+  const f = fieldOf(set, key)!;
+  return group.length && !group.includes(key) && f.kind === "number" ? `${f.label} (total)` : f.label;
+}
+
+/** A sort's words for the phone's sort list. */
+function sortWords(set: RecordSet, key: string, dir: "asc" | "desc", group: readonly string[]): string {
+  const f = fieldOf(set, key);
+  if (key === "n") return dir === "desc" ? `Most ${set.many} first` : `Fewest ${set.many} first`;
+  if (!f) return key;
+  const label = group.length && !group.includes(key) ? `${f.label} (total)` : f.label;
+  if (f.kind === "text") return `${label}, ${dir === "asc" ? "A to Z" : "Z to A"}`;
+  if (f.firstYear) return dir === "desc" ? "Newest year first" : "Oldest year first";
+  if (f.kind === "choice") return `${label}, ${dir === "asc" ? "A to Z" : "Z to A"}`;
+  if (f.unit === "rank") return `${label}, ${dir === "asc" ? "top first" : "bottom first"}`;
+  return `${label}, ${dir === "desc" ? "highest" : "lowest"} first`;
+}
+
+/** The keys a view can sort by: its columns as listed. */
+function sortKeys(set: RecordSet, group: readonly string[]): string[] {
+  if (!group.length) return columnsOf(set).map((f) => f.key);
+  return [...group, "n", ...set.fields.filter((f) => f.kind === "number" && f.sum && !group.includes(f.key)).map((f) => f.key)];
+}
+
+export function RecordRows({
+  set,
+  query,
+  answer,
+  busy,
+  failure,
+  onRetry,
+  onChange,
+  per,
+  heading,
+  scrollTo,
+}: {
+  set: RecordSet;
+  query: SearchQuery;
+  answer: RecordWire | undefined;
+  busy: boolean;
+  /** The route's own words when the read failed, null otherwise. */
+  failure: string | null;
+  onRetry: () => void;
+  onChange: (next: SearchQuery) => void;
+  /** Rows a page: the reader's pick, or the screen's default. */
+  per: number;
+  /** Shown above the answer when the page lists DOL's cases too. */
+  heading?: ReactNode;
+  scrollTo?: RefObject<HTMLElement | null>;
+}) {
+  const ask = query.records;
+  const set_ = (records: Partial<RecordAsk>) => onChange({ ...query, records: { ...ask, ...records }, page: 1 });
+  const sort = sortOf(set, ask);
+  const toggleGroup = (key: string) => {
+    const group = ask.group.includes(key) ? ask.group.filter((x) => x !== key) : [...ask.group, key];
+    // A sort that no longer fits goes back to the view's own.
+    set_({ group, sort: null });
+  };
+  const pageCount = Math.max(1, Math.min(Math.ceil((answer?.groups ?? 0) / per), PAGE_MAX));
+  const csvNote = answer ? csvCapNote(answer.groups) : null;
+  const groupFields = set.fields.filter(groupable);
+  const keys = sortKeys(set, ask.group);
+  const headingId = `records-${set.key}-heading`;
+
+  return (
+    <section aria-labelledby={headingId} className="scroll-mt-24">
+      <h2 id={headingId} className={cn("font-heading text-2xl font-bold", !heading && "sr-only")}>
+        {keepWhole(set.label)}
+      </h2>{" "}
+      {heading}{" "}
+      <AnswerLine set={set} answer={answer} />{" "}
+      {groupFields.length ? (
+        <fieldset className="mt-5">
+          <legend className="font-heading text-base font-bold">Group by</legend>{" "}
+          <p className="text-sm text-soft">{`None lists the ${set.many} themselves. Pick one or several: each row is one mix of them.`}</p>{" "}
+          <div className="mt-2 flex flex-wrap gap-2">
+            {groupFields.map((f) => {
+              const on = ask.group.includes(f.key);
+              return (
+                <Fragment key={f.key}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggleGroup(f.key)}
+                    className={cn(
+                      "min-h-11 border-2 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      // One weight in both states, so a pick never nudges the buttons after it.
+                      on ? "border-foreground bg-primary text-primary-foreground" : "border-border bg-card hover:border-foreground",
+                    )}
+                  >
+                    {/* Named apart from the filter that shares its word. */}
+                    <span className="sr-only">Group by</span>{" "}
+                    <span>{keepWhole(f.label)}</span>
+                  </button>{" "}
+                </Fragment>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : null}{" "}
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-foreground pb-4">
+        <label className="block w-full min-w-0 text-sm font-semibold sm:hidden">
+          Sort{" "}
+          <select
+            value={`${sort.key}-${sort.dir}`}
+            onChange={(e) => {
+              const dir = e.target.value.endsWith("-asc") ? "asc" : "desc";
+              set_({ sort: { key: e.target.value.replace(/-(asc|desc)$/, ""), dir } });
+            }}
+            className="mt-1 block h-11 w-full min-w-0 border-2 border-input bg-card px-2 text-base font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {keys.flatMap((key) =>
+              (["desc", "asc"] as const).map((dir) => (
+                <option key={`${key}-${dir}`} value={`${key}-${dir}`}>
+                  {sortWords(set, key, dir, ask.group)}
+                </option>
+              )),
+            )}
+          </select>
+        </label>{" "}
+        {answer && answer.groups > 0 ? (
+          <div className="text-sm">
+            <a
+              href={apiUrl("records", { ...query, page: 1 }, { format: "csv" })}
+              download
+              className="inline-flex min-h-11 items-center gap-2 border-2 border-border bg-card px-3 font-semibold hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <DownloadSimpleIcon aria-hidden="true" className="size-5" />{" "}
+              <span>Download CSV</span>
+            </a>{" "}
+            {csvNote ? <p className="mt-1 text-soft">{csvNote}</p> : null}
+          </div>
+        ) : null}
+      </div>{" "}
+      <div className="mt-2">
+        {failure && !answer ? (
+          <div role="alert" className="bg-tint p-4 text-base">
+            <p>{failure}</p>{" "}
+            <button type="button" onClick={onRetry} className="link mt-2 min-h-11">
+              Try again
+            </button>
+          </div>
+        ) : !answer ? (
+          <RowsSkeleton />
+        ) : answer.groups === 0 ? (
+          <div className="bg-tint p-4 sm:p-6">
+            <p className="text-lg font-semibold">{`No ${set.one} matches this view.`}</p>{" "}
+            <p className="mt-1 text-base">Take a filter off, or look for fewer words.</p>
+          </div>
+        ) : (
+          <>
+            <Rows set={set} rows={answer.rows} group={ask.group} sort={sort} busy={busy} onSort={(key) => set_({ sort: nextSort(set, key, sort) })} />{" "}
+            <Pagination
+              className="mt-6"
+              page={Math.min(query.page, pageCount)}
+              pageCount={pageCount}
+              onPage={(page) => onChange({ ...query, page })}
+              total={answer.groups}
+              perPage={per}
+              noun={ask.group.length ? "rows" : set.many}
+              label={`Pages of ${set.label}`}
+              scrollTo={scrollTo}
+              per={{ per, options: PER_PAGE_OPTIONS, setPer: (n) => onChange({ ...query, per: n, page: 1 }) }}
+            />
+          </>
+        )}
+      </div>{" "}
+      <p className="mt-6 max-w-3xl text-sm text-soft">{keepWhole(set.source)}</p>
+    </section>
+  );
+}
+
+/** How many match and what they add up to, in one sentence, before anything to pick. */
+function AnswerLine({ set, answer }: { set: RecordSet; answer: RecordWire | undefined }) {
+  if (!answer) return <p className="mt-3 min-h-7 text-lg text-soft" aria-hidden="true" />;
+  const n = answer.total.n;
+  if (n === 0) return null;
+  const sums = set.lead
+    .map((k) => fieldOf(set, k))
+    .filter((f): f is RecordField => !!f && f.kind === "number" && !!f.sum)
+    .slice(0, 2)
+    .map((f) => `${formatInt(answer.total.sums[f.key] ?? 0)} ${lowerFirst(f.label)}`);
+  return (
+    <p className="mt-3 max-w-3xl text-lg leading-relaxed">
+      <strong className="font-mono tabular-nums">{formatInt(n)}</strong>
+      {` ${n === 1 ? `${set.one} matches` : `${set.many} match`}`}
+      {answer.group.length && answer.groups > 1 ? `, in ${formatInt(answer.groups)} rows` : ""}
+      {sums.length ? keepWhole(`, with ${sums.join(" and ")} between them`) : ""}
+      {"."}
+    </p>
+  );
+}
+
+const TH = "px-2 py-2 text-left align-bottom text-sm font-semibold";
+const TD = "px-2 py-2 align-top";
+
+/** A cell's words: a number by its unit, a choice by its name; an empty one says so to a screen reader only. */
+function Cell({ f, v, grouped }: { f: RecordField; v: string | number | null | undefined; grouped: boolean }) {
+  if ((v === null || v === undefined || v === "") && !(grouped && f.kind === "number")) {
+    return <span className="sr-only">{f.kind === "text" ? "No name given" : "None recorded"}</span>;
+  }
+  return <>{keepWhole(valueWords(f, v, grouped))}</>;
+}
+
+function Rows({
+  set,
+  rows,
+  group,
+  sort,
+  busy,
+  onSort,
+}: {
+  set: RecordSet;
+  rows: RecordRow[];
+  group: readonly string[];
+  sort: RecordSort;
+  busy: boolean;
+  onSort: (key: string) => void;
+}) {
+  const grouped = group.length > 0;
+  const keys = sortKeys(set, group);
+  const numeric = (key: string) => key === "n" || (fieldOf(set, key)?.kind === "number" && !group.includes(key));
+  const valueOf = (r: RecordRow, key: string) => (grouped && key !== "n" && !group.includes(key) ? r.values[`sum_${key}`] : r.values[key]);
+  const display = (r: RecordRow, key: string) => {
+    if (key === "n") return <span className="font-mono tabular-nums">{formatInt(Number(r.values.n ?? 0))}</span>;
+    const f = fieldOf(set, key)!;
+    const v = valueOf(r, key);
+    const words = <Cell f={f} v={v} grouped={grouped && group.includes(key)} />;
+    if (!grouped && key === set.title && r.href) {
+      return (
+        <IntentLink href={r.href} className="link">
+          {words}
+        </IntentLink>
+      );
+    }
+    return f.kind === "number" && !group.includes(key) ? <span className="font-mono tabular-nums">{words}</span> : words;
+  };
+  const head = (key: string) => {
+    const dir = sort.key === key ? sort.dir : null;
+    return (
+      <th key={key} scope="col" aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined} className={cn(TH, numeric(key) && "text-right")}>
+        <button
+          type="button"
+          onClick={() => onSort(key)}
+          className={cn(
+            "inline-flex min-h-11 items-center gap-1 font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            numeric(key) && "flex-row-reverse text-right",
+          )}
+        >
+          <span>{keepWhole(columnLabel(set, key, group))}</span>{" "}
+          <SortMark dir={dir} />
+        </button>{" "}
+      </th>
+    );
+  };
+  const rowKey = (r: RecordRow, i: number) =>
+    grouped ? group.map((k) => String(r.values[k] ?? "")).join("|") || "all" : `${String(r.values[set.link.slug] ?? "")}-${i}`;
+  // A phone's card: the name (or the groups), then the set's lead figures.
+  const cardKeys = grouped ? ["n", ...set.lead.filter((k) => fieldOf(set, k)?.sum && !group.includes(k))] : set.lead;
+  return (
+    <div aria-busy={busy || undefined} className={cn("transition-opacity duration-150 motion-reduce:transition-none", busy && "opacity-50")}>
+      <ul className="divide-y-2 divide-border border-b-2 border-border sm:hidden">
+        {rows.map((r, i) => (
+          <li key={rowKey(r, i)} className="py-3">
+            <p className="text-base font-semibold">
+              {grouped ? group.map((k, j) => <Fragment key={k}>{j > 0 ? ", " : null}{display(r, k)}</Fragment>) : display(r, set.title)}
+            </p>{" "}
+            <dl className="mt-1 grid grid-cols-1 gap-x-4 text-sm min-[360px]:grid-cols-2 [&>*]:min-w-0">
+              {cardKeys.map((k) => (
+                <div key={k} className="flex items-baseline justify-between gap-2">
+                  <dt className="text-soft">{keepWhole(columnLabel(set, k, group))}</dt>{" "}
+                  <dd>{display(r, k)}</dd>{" "}
+                </div>
+              ))}
+            </dl>{" "}
+          </li>
+        ))}
+      </ul>{" "}
+      <ScrollBox label={set.label} className="hidden sm:block">
+        <table className="w-full border-collapse">
+          <caption className="sr-only">{grouped ? `${set.label}, one row for each mix of the picked groups` : set.label}{" "}</caption>
+          <thead className="border-b-2 border-foreground">
+            <tr>{keys.map(head)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={rowKey(r, i)} className="border-b border-border">
+                {keys.map((k) => (
+                  <td key={k} className={cn(TD, numeric(k) ? "text-right" : k === set.title ? "min-w-56" : "min-w-36")}>
+                    {display(r, k)}{" "}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollBox>
+    </div>
+  );
+}
+
+function RowsSkeleton() {
+  return (
+    <div aria-hidden="true" className="space-y-3">
+      {Array.from({ length: 6 }, (_, i) => (
+        <Skeleton key={i} className="h-11 w-full" />
+      ))}
+    </div>
+  );
+}

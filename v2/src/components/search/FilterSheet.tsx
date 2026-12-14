@@ -36,7 +36,7 @@ export function FilterSheet({
   carried?: URLSearchParams;
   onApply: (next: SearchQuery) => void;
   socNames?: Record<string, string>;
-  names?: { employers: Record<string, string>; firms: Record<string, string> };
+  names?: { employers: Record<string, string>; firms: Record<string, string>; pages?: Record<string, string> };
   quick?: boolean;
   className?: string;
 }) {
@@ -54,7 +54,7 @@ export function FilterSheet({
     setSection(key);
     setOpen(true);
   };
-  // The courts picked alone count decisions, not cases: the button names no case count for them.
+  // The courts or a list of records picked alone hold no DOL cases: the button names no case count for them.
   const cases = dolAsked(draft);
   const counts = useFacets(draft, carried, open && cases);
   const active = chipsOf(query, {}).filter((c) => c.id !== "text").length;
@@ -109,7 +109,7 @@ export function FilterSheet({
         <div className="border-b-2 border-border px-4 pt-4 pb-3 pr-14">
           <DialogTitle>Filters and sort</DialogTitle>{" "}
           <DialogDescription>
-            {cases ? "Each pick recounts the cases. The list changes when you press Show." : "The decisions change when you press Show."}
+            {cases ? "Each pick recounts the cases. The list changes when you press Show." : `The ${draft.court.on ? "decisions" : "rows"} change when you press Show.`}
           </DialogDescription>
         </div>{" "}
         <div className="overflow-y-auto px-4 py-4">
@@ -142,7 +142,7 @@ export function FilterSheet({
             aria-live="polite"
             className={cn(buttonVariants({ size: "lg" }), "min-w-0 flex-1")}
           >
-            {!cases ? "Show decisions" : n === null ? "Show cases" : `Show ${formatInt(n)} ${n === 1 ? "case" : "cases"}`}
+            {!cases ? (draft.court.on ? "Show decisions" : "Show rows") : n === null ? "Show cases" : `Show ${formatInt(n)} ${n === 1 ? "case" : "cases"}`}
           </button>
         </div>
       </DialogContent>

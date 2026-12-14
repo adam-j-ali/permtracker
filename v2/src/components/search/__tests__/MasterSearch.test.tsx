@@ -48,6 +48,10 @@ function answerFor(url: string) {
     return { values: [], refused: [] };
   }
   if (view === "series") return { points: [], refused: [] };
+  if (view === "records") {
+    const set = u.searchParams.get("programs");
+    return { set, group: ["fy"], sort: { key: "fy", dir: "desc" }, rows: [], groups: 0, total: { n: 0, sums: {} }, page: 1, per: 25, refused: [], query: "" };
+  }
   return { rows: [ROW], total: 5, page: 1, per: 25, refused: [], query: u.searchParams.toString() };
 }
 
@@ -142,9 +146,23 @@ describe("MasterSearch", () => {
     }));
     setAddress("?q=gamma");
     render(<MasterSearch />);
-    fireEvent.click(screen.getByRole("button", { name: /Gamma Inc/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Its cases, with email alerts for Gamma Inc/ }));
     expect(window.location.search).toBe("?employer=gamma-inc");
     expect(screen.getByText(/Get an email when cases at Gamma Inc move/)).toBeInTheDocument();
+    useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));
+  });
+
+  it("opens an employer's rows in a list of records from its name, year by year, its chip saying its name", () => {
+    useNameSuggestions.mockImplementation((kind: unknown, _q: unknown, on: unknown) => ({
+      suggestions: kind === "employer" && on ? [{ kind: "employer", name: "Gamma Inc", slug: "gamma-inc", href: "/perm-employers/gamma-inc", cases: 42, score: 1, published: true }] : [],
+      loading: false,
+      settled: true,
+    }));
+    setAddress("?q=gamma");
+    render(<MasterSearch />);
+    fireEvent.click(screen.getByRole("button", { name: /USCIS H-1B approvals by petitioner for Gamma Inc/ }));
+    expect(window.location.search).toBe("?programs=h1b-approvals&h1b-approvals.page=gamma-inc&h1b-approvals.by=fy&h1b-approvals.sort=fy-desc");
+    expect(screen.getAllByText("Employer page: Gamma Inc").length).toBeGreaterThan(0);
     useNameSuggestions.mockImplementation(() => ({ suggestions: [], loading: false, settled: true }));
   });
 

@@ -9,6 +9,7 @@
 import { INITIAL_RE } from "@/lib/employerInitial";
 import { COURTS_PROGRAM, EMPTY_COURT, readCourtAsk, writeCourtAsk, type CourtAsk } from "./courts";
 import { batchParam, NUMBERS_MAX, NUMBERS_TEXT_MAX, readNumbers } from "./numbers";
+import { EMPTY_RECORDS, readRecordAsk, RECORD_SET_KEYS, writeRecordAsk, type RecordAsk } from "./records";
 
 export const PROGRAMS = ["perm", "pwd", "lca", "h2a", "h2b", "cw1", "uscis", "report"] as const;
 export type Program = (typeof PROGRAMS)[number];
@@ -92,10 +93,17 @@ export interface SearchQuery {
    * with their own grouping, filters and order (src/lib/search/courts.ts). The words and the page are the search's.
    */
   court: CourtAsk;
+  /**
+   * A list of records (Dec 14 2026): employers or law firms as rows, picked by its name in `programs`, beside DOL's
+   * programs or alone, with its own filters, grouping and order (src/lib/search/records.ts). The words and the page
+   * are the search's.
+   */
+  records: RecordAsk;
 }
 
-/** The search asks for DOL's cases: a DOL program is picked, or the courts aren't picked alone. */
-export const dolAsked = (q: Pick<SearchQuery, "programs" | "court">): boolean => q.programs.length > 0 || !q.court.on;
+/** The search asks for DOL's cases: a DOL program is picked, or neither the courts nor a list of records is picked alone. */
+export const dolAsked = (q: Pick<SearchQuery, "programs" | "court" | "records">): boolean =>
+  q.programs.length > 0 || (!q.court.on && !q.records.set);
 
 export const EMPTY_QUERY: SearchQuery = {
   text: null,
@@ -124,6 +132,7 @@ export const EMPTY_QUERY: SearchQuery = {
   page: 1,
   per: PER_DEFAULT,
   court: EMPTY_COURT,
+  records: EMPTY_RECORDS,
 };
 
 /** The earlier case search's outcome words, read as status groups. */
@@ -290,10 +299,17 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
   // Words holding two or more case numbers are that list (a box sent before its page's code loaded, an old link),
   // read whole before the words' cap; a list given as `numbers` wins.
   const listed = text && !params.has("numbers") ? batchParam(text) : null;
-  // The courts are picked in the same list as DOL's programs, and read apart (courts.ts).
+  // The courts and the lists of records are picked in the same list as DOL's programs, and read apart (courts.ts,
+  // records.ts).
   const programParts = (get("programs") ?? "").split(",").map((s) => s.trim());
   const courtsPicked = programParts.some((s) => s.toLowerCase() === COURTS_PROGRAM);
-  const programs = listOf(programParts.filter((s) => s.toLowerCase() !== COURTS_PROGRAM).join(",") || null, PROGRAMS, "program", refused);
+  const setsPicked = programParts.map((s) => s.toLowerCase()).filter((s) => RECORD_SET_KEYS.includes(s));
+  const programs = listOf(
+    programParts.filter((s) => s.toLowerCase() !== COURTS_PROGRAM && !RECORD_SET_KEYS.includes(s.toLowerCase())).join(",") || null,
+    PROGRAMS,
+    "program",
+    refused,
+  );
 
   let groups = listOf(get("groups"), STATUS_GROUPS, "status group", refused);
   const outcome = get("outcome");
@@ -380,6 +396,7 @@ export function parseSearch(params: URLSearchParams): { query: SearchQuery; refu
     page,
     per,
     court: readCourtAsk(params, courtsPicked, refused),
+    records: readRecordAsk(params, setsPicked, refused),
   };
   return { query, refused };
 }
@@ -419,7 +436,7 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   // A list is written even when nothing in it could be read: an empty list matches no case, and reads back as one.
   if (q.numbers !== null) out.set("numbers", q.numbers.join(","));
   many("letter", q.letters);
-  many("programs", q.court.on ? [...q.programs, COURTS_PROGRAM] : q.programs);
+  many("programs", [...q.programs, ...(q.court.on ? [COURTS_PROGRAM] : []), ...(q.records.set ? [q.records.set] : [])]);
   many("groups", q.groups);
   many("status", q.statuses);
   span("filed", q.filedFrom, q.filedTo);
@@ -440,5 +457,6 @@ export function searchToParams(q: SearchQuery): URLSearchParams {
   if (q.page !== 1) out.set("page", String(q.page));
   if (q.per !== PER_DEFAULT) out.set("per", String(q.per));
   writeCourtAsk(q.court, out);
+  writeRecordAsk(q.records, out);
   return out;
 }

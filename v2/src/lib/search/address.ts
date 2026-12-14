@@ -18,6 +18,7 @@ import { prettyStatus } from "@/lib/statusTone";
 import { shortDate, MONTH_ABBR } from "@convex/lib/months";
 import { PRESETS, type Preset } from "./compare";
 import { COURT_DIMS, COURT_KEYS, COURTS_PROGRAM, courtFilterLabel, EMPTY_COURT, type NameDim } from "./courts";
+import { EMPTY_RECORDS, filterWords, RECORD_SET_KEYS, recordKeys, recordSet, startRecords } from "./records";
 import { GRAINS, type Grain } from "./periods";
 import { idOf, type Lens } from "./plan";
 import {
@@ -308,6 +309,8 @@ export const SEARCH_KEYS: ReadonlySet<string> = new Set([
   "view", "grain", "lens", "compare", "focus",
   // The immigration courts' grouping, filters and order (courts.ts).
   ...COURT_KEYS,
+  // Each list of records' filters, grouping and order, prefixed by the list's name (records.ts).
+  ...RECORD_SET_KEYS.flatMap((k) => recordKeys(recordSet(k)!)),
   // The earlier searches' names (fromOldAddress), the retired filters among them.
   "from", "to", "dfrom", "dto", "wmin", "wmax", "case", "firm", "title", "occupation", "stage", "month", "live", "field",
   ...Object.keys(RETIRED),
@@ -321,7 +324,7 @@ export function addressWithPage(current: URLSearchParams, query: SearchQuery, vi
   return s ? `?${s}` : "";
 }
 
-export type ApiView = "list" | "series" | "facets" | "compare" | "courts" | "court-names";
+export type ApiView = "list" | "series" | "facets" | "compare" | "courts" | "court-names" | "records";
 
 /** The route's address for one view of a search; `carried` holds what the server reads (an occupation's page). */
 export function apiUrl(view: ApiView, query: SearchQuery, extra: Record<string, string> = {}, carried?: URLSearchParams): string {
@@ -354,6 +357,8 @@ export interface ChipNames {
   socs?: Record<string, string>;
   /** The courts', judges', nationalities', case types' and custody codes' names (courts.ts chipNamesOf). */
   courts?: Partial<Record<NameDim, Record<string, string>>>;
+  /** A list of records' picked pages by name, by slug (an employer's, a law firm's). */
+  pages?: Record<string, string>;
 }
 
 const lastDay = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -428,6 +433,21 @@ export function chipsOf(q: SearchQuery, names: ChipNames): Chip[] {
       });
     }
   }
+  // A list of records: taking it off takes its filters with it; each filter's value comes off alone.
+  const set = recordSet(q.records.set);
+  if (set) {
+    add(`program:${set.key}`, set.label, { records: EMPTY_RECORDS });
+    for (const f of set.fields) {
+      for (const v of q.records.filters[f.key] ?? []) {
+        const rest = (q.records.filters[f.key] ?? []).filter((x) => x !== v);
+        const filters = { ...q.records.filters };
+        if (rest.length) filters[f.key] = rest;
+        else delete filters[f.key];
+        const words = f.kind === "page" ? `${f.label}: ${names.pages?.[v] ?? v}` : filterWords(set, f, v);
+        add(`records:${f.key}:${v}`, words, { records: { ...q.records, filters } });
+      }
+    }
+  }
   return chips;
 }
 
@@ -451,4 +471,5 @@ export const EXAMPLES: readonly Example[] = [
   example("Highest-paid certified H-1B LCAs", { programs: ["lca"], groups: ["approved"], sort: "wage-desc" }),
   example("Wage requests filed each month", { programs: ["pwd"] }, { mode: "period", grain: "month", lens: "filed" }),
   example("Immigration court decisions, judge by judge", { court: { ...EMPTY_COURT, on: true, group: ["judge"] } }),
+  example("H-1B approvals by employer, USCIS's own count", { records: startRecords("h1b-approvals") }),
 ];
