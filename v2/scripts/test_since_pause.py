@@ -103,12 +103,16 @@ def main() -> int:
           and counted(cases=[merged], reports=[report()]) == 1, "a report merged into a case counts once, as a report")
 
     # Each consulate: how many, its first and newest day; newest first; one with none isn't listed.
-    got = rs.since_pause([case(post="paris", consular_interview="2026-10-01"), case(post="paris")],
+    # Below three reports the days show as their month only: one person's interview day at a named consulate is theirs.
+    got = rs.since_pause([case(post="paris", consular_interview="2026-10-01"), case(post="paris"),
+                          case(post="vienna", consular_interview="2026-09-15"), case(post="vienna", consular_interview="2026-10-20"),
+                          case(post="vienna", consular_interview="2026-10-30")],
                          [report(post="seoul", interview="2026-12-01", saved="2026-12-02"), report(post="tokyo", outcome="cancelled")],
                          TODAY, FACTS)
-    check(got["posts"] == [{"post": "seoul", "count": 1, "first": "2026-12-01", "newest": "2026-12-01"},
-                           {"post": "paris", "count": 2, "first": "2026-10-01", "newest": "2026-11-02"}]
-          and got["since"] == "2026-08-25", f"each consulate's count, first and newest, newest first: {got}")
+    check(got["posts"] == [{"post": "seoul", "count": 1, "first": "2026-12", "newest": "2026-12"},
+                           {"post": "paris", "count": 2, "first": "2026-10", "newest": "2026-11"},
+                           {"post": "vienna", "count": 3, "first": "2026-09-15", "newest": "2026-10-30"}]
+          and got["since"] == "2026-08-25", f"each consulate's count, first and newest (months below 3), newest first: {got}")
 
     # Stored with the reports, and kept as it was when Convex didn't send them.
     check(rs.SINCE_PAUSE_KEY in rs.all_summaries([], TODAY, reports=[])

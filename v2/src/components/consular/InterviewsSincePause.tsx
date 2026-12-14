@@ -7,7 +7,11 @@ import { ListPages } from "@/components/ui/list-pages";
 import type { SincePause, SincePausePost } from "@/lib/reportedSummary";
 import { formatInt } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { longDate, shortDate } from "@convex/lib/months";
+import { longDate, monthYear, shortDate } from "@convex/lib/months";
+
+/** A day, or its month alone where the list keeps only the month (fewer than three reports). */
+const whenLong = (v: string) => (v.length === 7 ? monthYear(v) : longDate(v));
+const whenShort = (v: string) => (v.length === 7 ? monthYear(v) : shortDate(v));
 
 /**
  * "Has my consulate resumed?", from what people report: the regular immigrant visa interviews held since the pause
@@ -38,7 +42,7 @@ export function InterviewsSincePause({
   if (!data || !listed.length) return null;
   const rows: BarRow[] = listed.map((p) => {
     const name = names.get(p.post)!;
-    const first = p.count > 1 && p.first !== p.newest ? `, the first ${shortDate(p.first)}` : "";
+    const first = p.count > 1 && p.first !== p.newest ? `, the first ${whenShort(p.first)}` : "";
     return {
       key: p.post,
       label: (
@@ -46,11 +50,11 @@ export function InterviewsSincePause({
           {name}
         </Link>
       ),
-      sub: `Newest ${longDate(p.newest)}${first}`,
+      sub: `Newest ${whenLong(p.newest)}${first}`,
       value: p.count,
       text: reportsText(p.count),
       tone: "green",
-      tip: `${name}\n${reportsText(p.count)} of an interview held since ${longDate(data.since)}\nNewest ${longDate(p.newest)}\n${SOURCE}`,
+      tip: `${name}\n${reportsText(p.count)} of an interview held since ${longDate(data.since)}\nNewest ${whenLong(p.newest)}\n${SOURCE}`,
     };
   });
   const top = Math.max(SCALE_FLOOR, ...listed.map((p) => p.count));
@@ -79,7 +83,7 @@ export function InterviewsSincePause({
 /** One consulate page's line, under the pause note: people report interviews here again, or nothing. */
 export function SincePauseLine({ entry, className }: { entry: SincePausePost | null | undefined; className?: string }) {
   if (!entry) return null;
-  const newest = entry.count > 1 && entry.newest !== entry.first ? `, the newest ${shortDate(entry.newest)}` : "";
+  const newest = entry.count > 1 && entry.newest !== entry.first ? `, the newest ${whenShort(entry.newest)}` : "";
   return (
     // A block, never a <p>, as the pause note above it.
     <div
@@ -89,7 +93,7 @@ export function SincePauseLine({ entry, className }: { entry: SincePausePost | n
       <CalendarCheckIcon aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-data-good-ink" />{" "}
       <span>
         <span className="font-bold">
-          People here report interviews again since {longDate(entry.first)} ({reportsText(entry.count)}
+          People here report interviews again since {whenLong(entry.first)} ({reportsText(entry.count)}
           {newest}).
         </span>{" "}
         <span className="text-sm text-muted-foreground">{SOURCE}</span>

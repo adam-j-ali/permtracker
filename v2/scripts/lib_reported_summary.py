@@ -725,15 +725,20 @@ def _from_case(c: dict) -> dict | None:
 
 def since_pause(cases: list[dict], reports: list[dict], today: dt.date, facts: dict | None = None) -> dict:
     """Each consulate with a regular interview reported since the pause began: how many, the first and the newest
-    day, newest first. A consulate with none isn't listed."""
+    day (the month alone below REPORT_FLOOR reports), newest first. A consulate with none isn't listed."""
     facts = facts or pause_facts()
     days: dict[str, list[str]] = {}
     for x in [_from_report(r) for r in reports] + [x for x in map(_from_case, cases) if x]:
         if regular_interview(x, today, facts):
             days.setdefault(x["post"], []).append(x["interview"])
+    # Below REPORT_FLOOR the days show as their month only, as the priority date lines do: one person's interview day
+    # at a named consulate is theirs, a month among everyone's isn't.
     posts = sorted(({"post": p, "count": len(d), "first": min(d), "newest": max(d)} for p, d in days.items()),
                    key=lambda p: p["post"])
     posts.sort(key=lambda p: (p["newest"], p["count"]), reverse=True)
+    for p in posts:
+        if p["count"] < REPORT_FLOOR:
+            p["first"], p["newest"] = p["first"][:7], p["newest"][:7]
     return {"today": today.isoformat(), "since": facts["since"], "posts": posts}
 
 

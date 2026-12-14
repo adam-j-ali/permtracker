@@ -121,7 +121,7 @@ export interface SincePausePost {
   /** The consulate's slug. */
   post: string;
   count: number;
-  /** The first and the newest interview day, "2026-12-10". */
+  /** The first and the newest interview day, "2026-12-10"; the month alone ("2026-12") below three reports. */
   first: string;
   newest: string;
 }
@@ -135,6 +135,7 @@ export interface SincePause {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_OR_MONTH = /^\d{4}-\d{2}(-\d{2})?$/;
 
 /** The stored list, keeping only the consulates whose every part reads; null when it isn't one. */
 export function parseSincePause(body: string | null | undefined): SincePause | null {
@@ -149,8 +150,8 @@ export function parseSincePause(body: string | null | undefined): SincePause | n
         typeof p?.post === "string" &&
         Number.isInteger(p.count) &&
         p.count > 0 &&
-        DAY.test(String(p.first)) &&
-        DAY.test(String(p.newest)),
+        DAY_OR_MONTH.test(String(p.first)) &&
+        DAY_OR_MONTH.test(String(p.newest)),
     );
     return { today: v.today, since: v.since, posts };
   } catch {
