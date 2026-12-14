@@ -32,7 +32,11 @@ const text = (v: unknown): string | null => (typeof v === "string" && v.trim() !
  */
 export function WaitingHome(): ReactNode {
   const cases = useQuery(api.cases.list, {}) as CaseRow[] | undefined;
+  // Receipts followed from the case status page, with or without a road: the green card home lists them (Dec 10 2026:
+  // two follows were invisible in the app for someone with no road, while their emails kept coming).
+  const mine = useQuery(api.caseReceipts.mine);
   if (cases === undefined) return null;
+  const follows = (mine?.followed?.length ?? 0) > 0;
   const today = readerToday();
   const rows = cases as unknown as (CaseRow & { _creationTime: number })[];
   const visa = visaCaseOf(rows);
@@ -56,7 +60,7 @@ export function WaitingHome(): ReactNode {
       </header>{" "}
       <RoadAsk cases={rows as never} />{" "}
       <JourneyMap lanes={lanes} today={today} />{" "}
-      {road ? <YourGreenCardHome headingAs="h2" mapAbove /> : null}{" "}
+      {road || follows ? <YourGreenCardHome headingAs="h2" mapAbove /> : null}{" "}
       {visa ? <H1bCard c={visa} titled compact /> : null}
     </div>
   );

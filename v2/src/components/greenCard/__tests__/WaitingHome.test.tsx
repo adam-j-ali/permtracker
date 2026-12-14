@@ -5,12 +5,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const state: { cases: unknown[] } = { cases: [] };
+const state: { cases: unknown[]; mine: unknown } = { cases: [], mine: { receipts: [], followed: [] } };
 vi.mock("convex/react", async () => {
   const { getFunctionName } = await import("convex/server");
   // The profile (RoadAsk reads it) is null here; every other query is the cases.
   return {
-    useQuery: (q: Parameters<typeof getFunctionName>[0]) => (getFunctionName(q) === "users:currentUserProfile" ? null : state.cases),
+    useQuery: (q: Parameters<typeof getFunctionName>[0]) => {
+      const name = getFunctionName(q);
+      return name === "users:currentUserProfile" ? null : name === "caseReceipts:mine" ? state.mine : state.cases;
+    },
     useMutation: () => vi.fn(),
   };
 });
@@ -38,6 +41,17 @@ describe("the waiting side's home: Your journey, as the menu names it", () => {
     render(<WaitingHome />);
     expect(screen.getByRole("heading", { level: 1, name: "Your journey" })).toBeInTheDocument();
     expect(screen.getByTestId("gc-home")).toHaveAttribute("data-heading", "h2");
+  });
+
+  it("shows what the person follows when they follow receipts but have no road (Dec 10 2026: two follows were invisible)", () => {
+    // Arrange: no case saved, two receipts followed from the case status page
+    state.cases = [];
+    state.mine = { receipts: [], followed: [{ receipt: "IOE0000000001", watch: "on" }, { receipt: "IOE0000000002", watch: "on" }] };
+    // Act
+    render(<WaitingHome />);
+    // Assert
+    expect(screen.getByTestId("gc-home")).toBeInTheDocument();
+    state.mine = { receipts: [], followed: [] };
   });
 
   it("asks for a case number when nothing is saved yet", () => {
