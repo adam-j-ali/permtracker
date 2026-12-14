@@ -239,7 +239,7 @@ export default function Header(): React.ReactElement {
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "flex h-11 items-center border-b-2 px-3 text-base transition-colors",
-                      isActive ? "border-primary-text font-semibold text-foreground" : "border-transparent text-soft hover:text-foreground",
+                      isActive ? "border-primary-text text-foreground" : "border-transparent text-soft hover:text-foreground",
                     )}
                   >
                     {keepWhole(link.label)}

@@ -77,7 +77,7 @@ export default function AuthenticatedLayout({
         {/* Blocking onboarding wizard modal (shown for new users) */}
         <OnboardingWizard />
 
-      <div className="relative flex min-h-screen flex-col bg-background">
+      <div className="relative flex min-h-svh flex-col bg-background">
         {/* Skip link for keyboard users */}
         <a
           href="#main-content"

@@ -302,22 +302,14 @@ describe("a button's label stays on one line", () => {
 });
 
 describe("a full-height screen is measured with a phone's toolbars showing (svh)", () => {
-  // The signed-in shell still uses min-h-screen; it moves to min-h-svh with the next change to that file.
-  const PENDING = new Set(["app/(authenticated)/layout.tsx"]);
   // The header's backing reaches up behind an in-app browser's bar and a rubber-band pull: taller is the point there.
   const TALLER_THAN_ANY_SCREEN = new Set(["components/layout/SiteHeader.tsx: before:h-screen"]);
 
   it("uses min-h-svh, never the screen-height classes that measure past the toolbars", () => {
     const hits = FILES.flatMap(({ rel, src }) =>
       [...src.matchAll(/(?<=["'`\s])(?:[\w-]+:)*(?:min-|max-)?h-screen(?=["'`\s])/g)].map((m) => `${rel}: ${m[0]}`),
-    ).filter((h) => !PENDING.has(h.split(": ")[0]!) && !TALLER_THAN_ANY_SCREEN.has(h));
+    ).filter((h) => !TALLER_THAN_ANY_SCREEN.has(h));
     expect(hits).toEqual([]);
-  });
-
-  it("finds the screen-height class in the file still waiting for it", () => {
-    // Guards the pattern above: once the signed-in shell moves to svh, this fails and PENDING empties.
-    const shell = FILES.find((f) => f.rel === "app/(authenticated)/layout.tsx")!.src;
-    expect(shell).toMatch(/\bmin-h-screen\b/);
   });
 
   it("follows any 100vh with 100svh in the same rule, so a browser that knows svh uses it", () => {
