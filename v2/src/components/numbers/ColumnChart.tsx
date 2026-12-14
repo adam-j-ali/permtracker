@@ -143,6 +143,7 @@ export function ColumnChart({
                   key={c.key}
                   data-tip={c.tip}
                   data-href={c.href}
+                  data-open={c.href ? c.label : undefined}
                   className="relative h-full flex-1 border-2 border-dashed border-input"
                 >
                   {markOf(c)}
@@ -158,6 +159,7 @@ export function ColumnChart({
                 <div
                   data-tip={c.tip}
                   data-href={c.href}
+                  data-open={c.href ? c.label : undefined}
                   className={cn(
                     "flex w-full flex-col-reverse",
                     c.now && "outline outline-2 outline-offset-1 outline-foreground",
@@ -196,6 +198,7 @@ export function ColumnChart({
                 key={c.key}
                 data-tip={c.tip}
                 data-href={c.href}
+                  data-open={c.href ? c.label : undefined}
                 className={cn(
                   "relative border-t-2",
                   c.mark === undefined ? "flex-1" : "w-full",

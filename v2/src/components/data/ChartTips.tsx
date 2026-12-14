@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
@@ -25,8 +26,11 @@ import { pushWithProgress } from "@/lib/navigationProgress";
  *
  * A mark that has a page behind it carries it as `data-href`, and opens it the
  * way people already try to: a click, a second tap on the mark a tap is
- * showing, or Enter. Rage clicks on chart bars (Oct 2026, PostHog) were
- * readers expecting exactly that, so no button or text is added for it.
+ * showing, or Enter. A mark picked by a tap or the keyboard also shows a link
+ * under the chart named for it ("Open March 2025", from its `data-open`, else
+ * the tip's heading): on phones the homepage's
+ * month chart drew 151 of 204 rapid repeat taps in a week (Dec 2026, PostHog),
+ * people tapping to compare months with nothing saying how to open one.
  *
  * A chart still owns its accessible summary (an `aria-label` or a screen-reader
  * table); the tooltip adds detail, it isn't the only route to the numbers.
@@ -40,6 +44,12 @@ import { pushWithProgress } from "@/lib/navigationProgress";
 
 interface Shown {
   lines: string[];
+  /** The mark's page, when it has one. */
+  href: string | null;
+  /** What the link to it calls it: the mark's `data-open`, else the tip's heading. */
+  name: string;
+  /** Picked by a tap or the keyboard, so it stays until the next pick: shows the link to the mark's page. */
+  pinned: boolean;
   x: number;
   y: number;
   align: "start" | "center" | "end";
@@ -93,7 +103,7 @@ export function ChartTips({
     setShown(null);
   }, []);
 
-  const show = useCallback((el: Element) => {
+  const show = useCallback((el: Element, pinned = false) => {
     const root = ref.current;
     if (!root) return;
     if (activeRef.current !== el) {
@@ -107,6 +117,9 @@ export function ChartTips({
     const share = box.width > 0 ? x / box.width : 0.5;
     setShown({
       lines: (el.getAttribute("data-tip") ?? "").split("\n"),
+      href: el.getAttribute("data-href"),
+      name: el.getAttribute("data-open") || (el.getAttribute("data-tip") ?? "").split("\n")[0]!,
+      pinned,
       x,
       y: r.top - box.top,
       align: share < EDGE_SHARE ? "start" : share > 1 - EDGE_SHARE ? "end" : "center",
@@ -130,7 +143,7 @@ export function ChartTips({
     // A wide chart scrolls inside its own box on a phone; keep the mark the
     // keyboard just reached in view.
     el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    show(el);
+    show(el, true);
   };
 
   // One tab stop for the whole chart, on the scroll box when there is one;
@@ -156,6 +169,8 @@ export function ChartTips({
         if (e.pointerType === "mouse") hide();
       }}
       onPointerUp={(e) => {
+        // The link under the chart opens on its own.
+        if (e.target instanceof Element && e.target.closest("[data-chart-open]")) return;
         // A mouse already shows marks on hover, so its click opens the mark's
         // page when it has one. A tap shows a mark and keeps it until the next
         // tap; a second tap on the same mark opens its page.
@@ -164,7 +179,7 @@ export function ChartTips({
           if (e.button === 0) open(el, e.target);
           return;
         }
-        if (el && el !== activeRef.current) show(el);
+        if (el && el !== activeRef.current) show(el, true);
         else if (!open(el, e.target)) hide();
       }}
       onKeyDown={(e) => {
@@ -203,6 +218,13 @@ export function ChartTips({
       <div role="status" aria-live="polite" className="sr-only">
         {shown ? shown.lines.join(", ") : ""}
       </div>
+      {shown?.pinned && shown.href ? (
+        <p data-chart-open className="mt-2 text-sm">
+          <Link href={shown.href} className="link inline-flex min-h-11 items-center font-semibold">
+            Open {shown.name}
+          </Link>
+        </p>
+      ) : null}
       {shown ? (
         <div
           aria-hidden="true"

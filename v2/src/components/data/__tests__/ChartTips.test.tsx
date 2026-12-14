@@ -98,3 +98,25 @@ describe("ChartTips", () => {
     expect(push).toHaveBeenCalledWith("/perm-decision-activity?day=2026-09-28#day");
   });
 });
+
+describe("ChartTips: a picked mark with a page names its link", () => {
+  it("shows \"Open <mark>\" under the chart after a tap, and a tap on it isn't taken for the chart's", () => {
+    linked();
+    fireEvent.pointerUp(screen.getByTestId("a"), { pointerType: "touch" });
+    const link = screen.getByRole("link", { name: "Open Mon, Sep 28" });
+    expect(link.getAttribute("href")).toBe("/perm-decision-activity?day=2026-09-28#day");
+    fireEvent.pointerUp(link, { pointerType: "touch" });
+    expect(screen.getByRole("link", { name: "Open Mon, Sep 28" })).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("shows it for the keyboard too, and never for a mouse hover or a mark without a page", () => {
+    linked();
+    fireEvent.pointerMove(screen.getByTestId("a"), { pointerType: "mouse" });
+    expect(screen.queryByRole("link")).toBeNull();
+    fireEvent.pointerUp(screen.getByTestId("b"), { pointerType: "touch" });
+    expect(screen.queryByRole("link")).toBeNull();
+    fireEvent.keyDown(group(), { key: "Home" });
+    expect(screen.getByRole("link", { name: "Open Mon, Sep 28" })).toBeTruthy();
+  });
+});
