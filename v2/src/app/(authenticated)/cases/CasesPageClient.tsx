@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState, useEffect, useTransition } from "react";
 import { MyCasesList, type MyCaseCard } from "@/components/cases/MyCasesList";
 import { useOnboardingOptional } from "@/components/onboarding/OnboardingProvider";
-import { ArrowsDownUpIcon, BracketsCurlyIcon, CaretDownIcon, CheckSquareIcon, FileCsvIcon, PlusIcon, UploadSimpleIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react";
+import { ArrowsDownUpIcon, BracketsCurlyIcon, CaretDownIcon, CheckSquareIcon, FileCsvIcon, ListNumbersIcon, PlusIcon, UploadSimpleIcon, WarningIcon as AlertTriangle } from "@phosphor-icons/react";
 import {
   DndContext,
   DragOverlay,
@@ -57,6 +57,7 @@ import { PageHeading } from "../components/PageHeading";
 import { CasePagination } from "@/components/cases/CasePagination";
 import { SelectionBar } from "@/components/cases/SelectionBar";
 import { ImportModal } from "@/components/cases/ImportModal";
+import { AddByNumberDialog } from "@/components/cases/AddByNumberDialog";
 import { ViewToggle, type ViewMode } from "@/components/cases/ViewToggle";
 import { CaseListView } from "@/components/cases/CaseListView";
 import { CaseCapNotice } from "@/components/cases/CaseCapNotice";
@@ -188,6 +189,7 @@ function CaseManagerCases() {
   // ============================================================================
 
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [byNumberOpen, setByNumberOpen] = useState(false);
 
   // ============================================================================
   // BULK OPERATION STATE
@@ -951,7 +953,7 @@ function CaseManagerCases() {
         <ErrorBoundary fallback={<></>}>
           <SharedWithYouList className="mb-8" />
         </ErrorBoundary>
-        <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={() => setImportModalOpen(true)} />
+        <NewUserEmptyState onAddCase={handleAddCase} isAddingCase={isAddingCase} onImport={() => setImportModalOpen(true)} onAddByNumber={() => setByNumberOpen(true)} />
         {/* An account with no cases yet can bring its cases in: the moment someone with a spreadsheet arrives. */}
         <ImportModal
           open={importModalOpen}
@@ -959,6 +961,7 @@ function CaseManagerCases() {
           onImport={handleImport}
           checkDuplicates={handleCheckDuplicates}
         />
+        <AddByNumberDialog open={byNumberOpen} onOpenChange={setByNumberOpen} />
       </div>
     );
   }
@@ -1016,6 +1019,10 @@ function CaseManagerCases() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuItem onSelect={() => setByNumberOpen(true)} className="min-h-11 gap-2">
+                <ListNumbersIcon className="size-4" aria-hidden="true" />
+                Add cases by number
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setImportModalOpen(true)} className="min-h-11 gap-2">
                 <UploadSimpleIcon className="size-4" aria-hidden="true" />
                 Import cases (JSON or CSV)
@@ -1176,6 +1183,7 @@ function CaseManagerCases() {
         onImport={handleImport}
         checkDuplicates={handleCheckDuplicates}
       />
+      <AddByNumberDialog open={byNumberOpen} onOpenChange={setByNumberOpen} />
 
       {/* Bulk Action Confirmation Dialog */}
       <Dialog open={confirmDialog.open} onOpenChange={(open) => !open && handleCancelConfirmDialog()}>

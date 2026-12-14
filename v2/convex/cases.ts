@@ -3350,3 +3350,22 @@ export const getCasesWithEventsCount = query({
     return { caseCount, estimatedEventCount };
   },
 });
+
+/**
+ * The PERM and wage request numbers on the signed-in person's own live cases, upper case, so adding cases by number
+ * marks the ones already there instead of adding them twice.
+ */
+export const numbersHeld = query({
+  args: {},
+  returns: v.array(v.string()),
+  handler: async (ctx) => {
+    const userId = await getCurrentUserIdOrNull(ctx);
+    if (!userId) return [];
+    const { cases } = await readUserCases(ctx, userId);
+    const held = new Set<string>();
+    for (const c of cases) {
+      for (const n of [c.caseNumber, c.eta9089CaseNumber, c.pwdCaseNumber]) if (n) held.add(n.trim().toUpperCase());
+    }
+    return [...held];
+  },
+});

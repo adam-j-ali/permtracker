@@ -3,7 +3,7 @@
  * list's place, under the same filter bar, so a search that empties the list keeps the box and its focus.
  */
 
-import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react/ssr";
+import { ListNumbersIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 import { CaseListEmptyState } from "@/components/cases/CaseListEmptyState";
 
@@ -12,9 +12,11 @@ interface NewUserEmptyStateProps {
   isAddingCase: boolean;
   /** Opens the import: cases from a .csv or .json file. */
   onImport?: () => void;
+  /** Opens adding cases by pasting their PERM or wage request numbers: the fastest way to a full list. */
+  onAddByNumber?: () => void;
 }
 
-export function NewUserEmptyState({ onAddCase, isAddingCase, onImport }: NewUserEmptyStateProps) {
+export function NewUserEmptyState({ onAddCase, isAddingCase, onImport, onAddByNumber }: NewUserEmptyStateProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -31,13 +33,21 @@ export function NewUserEmptyState({ onAddCase, isAddingCase, onImport }: NewUser
             </Button>
           ) : null}
           <Button
+            variant={onAddByNumber ? "outline" : "default"}
+            className="h-11"
             onClick={onAddCase}
             loading={isAddingCase}
             loadingText="Adding..."
           >
-            <PlusIcon className="size-4 mr-2" />
+            <PlusIcon className="size-4 mr-2" aria-hidden="true" />
             Add case
           </Button>
+          {onAddByNumber ? (
+            <Button className="h-11" onClick={onAddByNumber}>
+              <ListNumbersIcon className="size-4 mr-2" aria-hidden="true" />
+              Add cases by number
+            </Button>
+          ) : null}
         </div>
       </div>
 
