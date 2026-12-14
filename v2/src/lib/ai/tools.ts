@@ -1250,8 +1250,12 @@ export const UpdateCaseInputSchema = z.object({
       description: z.string().max(2000).optional(),
     })
     .optional()
-    .describe('A new RFE from USCIS. Only one open RFE at a time.'),
+    .describe('A new RFE from USCIS. Only one open RFE per form at a time.'),
   rfeResponseSubmittedDate: ISODateString.optional().describe('Marks the open RFE as answered on this date'),
+  rfeForm: z
+    .enum(['I-140', 'I-485'])
+    .optional()
+    .describe('The form an RFE is about (addRfe, rfeResponseSubmittedDate): the I-140 petition or the I-485. Ask when the case has both pending; without it, the I-140'),
 
   // Notes and tags
   addNote: z

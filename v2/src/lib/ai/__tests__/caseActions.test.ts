@@ -108,6 +108,29 @@ describe('buildCaseUpdate', () => {
     expect((answered.args.rfiEntries as { responseSubmittedDate?: string }[])[0]!.responseSubmittedDate).toBe('2026-09-20');
   });
 
+  it('records an RFE on the form it names, one open RFE per form, and asks which when both are open', () => {
+    const i485 = buildCaseUpdate(params({ addRfe: { receivedDate: '2026-10-01', responseDueDate: '2026-12-27' }, rfeForm: 'I-485' }), caseDoc());
+    if ('kind' in i485) throw new Error('expected a change');
+    expect(i485.args.rfeEntries).toEqual([expect.objectContaining({ form: 'I-485', receivedDate: '2026-10-01' })]);
+    // The I-140's open request doesn't block one on the I-485, and an entry naming no form stays the I-140's.
+    const openI140 = caseDoc({ rfeEntries: [{ id: 'rfe_1', receivedDate: '2026-09-01', responseDueDate: '2026-11-27', createdAt: 1 }] });
+    const both = buildCaseUpdate(params({ addRfe: { receivedDate: '2026-10-01', responseDueDate: '2026-12-27' }, rfeForm: 'I-485' }), openI140);
+    if ('kind' in both) throw new Error('expected a change');
+    expect(both.args.rfeEntries).toHaveLength(2);
+    expect(buildCaseUpdate(params({ addRfe: { receivedDate: '2026-10-01', responseDueDate: '2026-12-27' } }), openI140)).toMatchObject({ kind: 'answer' });
+    // With both open, an answer date without a form asks which.
+    const twoOpen = caseDoc({ rfeEntries: [
+      { id: 'rfe_1', receivedDate: '2026-09-01', responseDueDate: '2026-11-27', createdAt: 1 },
+      { id: 'rfe_2', form: 'I-485', receivedDate: '2026-10-01', responseDueDate: '2026-12-27', createdAt: 2 },
+    ] } as Partial<Doc<'cases'>>);
+    expect(buildCaseUpdate(params({ rfeResponseSubmittedDate: '2026-11-01' }), twoOpen)).toMatchObject({ kind: 'answer' });
+    const answered = buildCaseUpdate(params({ rfeResponseSubmittedDate: '2026-11-01', rfeForm: 'I-485' }), twoOpen);
+    if ('kind' in answered) throw new Error('expected a change');
+    const list = answered.args.rfeEntries as { form?: string; responseSubmittedDate?: string }[];
+    expect(list.find((e) => e.form === 'I-485')?.responseSubmittedDate).toBe('2026-11-01');
+    expect(list.find((e) => !e.form)?.responseSubmittedDate).toBeUndefined();
+  });
+
   it('adds a note and changes one without touching the rest', () => {
     const c = caseDoc({ notes: [{ id: 'note_a', content: 'Call client', createdAt: 1, status: 'pending' }] });
     const out = buildCaseUpdate(params({ addNote: { content: 'Send docs' }, noteChanges: [{ id: 'note_a', status: 'done' }] }), c);

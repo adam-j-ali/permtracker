@@ -37,6 +37,7 @@ import { fetchMutation, fetchQuery } from 'convex/nextjs';
 import { api } from '@convex/_generated/api';
 import type { Doc, Id } from '@convex/_generated/dataModel';
 import { calculateRFIDueDate, firstStageOf } from '@/lib/perm';
+import { RFE_ENTRY_FORMS, rfeEntriesOn, type RfeEntryForm } from '@convex/lib/perm/rfeForms';
 import { captureError } from '@/lib/sentry';
 import { caseDeleteWarning, caseRestoreLine } from '@/lib/cases/deleteWarning';
 import { DATE_RANGE_METHODS } from '@convex/lib/perm/recruitment/methodCategories';
@@ -536,17 +537,22 @@ export function buildCaseUpdate(
   // RFE: the same, with the due date from the USCIS notice.
   if (params.addRfe || params.rfeResponseSubmittedDate) {
     const list = (current.rfeEntries ?? []).map((e) => ({ ...e }));
+    // Each request belongs to its form: one naming none is the I-140's (convex/lib/perm/rfeForms.ts).
+    const openOn = (form: RfeEntryForm) => rfeEntriesOn(list, form).filter((e) => !e.responseSubmittedDate);
     if (params.rfeResponseSubmittedDate) {
-      const open = list.filter((e) => !e.responseSubmittedDate).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
+      const forms = params.rfeForm ? [params.rfeForm] : RFE_ENTRY_FORMS.filter((f) => openOn(f).length > 0);
+      if (forms.length > 1) return ask('This case has an open RFE on the I-140 and one on the I-485. Ask which was answered (rfeForm).');
+      const open = forms.length === 0 ? undefined : openOn(forms[0]!).sort((a, b) => b.receivedDate.localeCompare(a.receivedDate))[0];
       if (!open) return ask('This case has no open RFE to mark answered.');
       if (params.rfeResponseSubmittedDate < open.receivedDate) return ask('The RFE response date is before the RFE was received.');
       open.responseSubmittedDate = params.rfeResponseSubmittedDate;
       changes.push(`RFE received ${day(open.receivedDate)}: answered ${day(params.rfeResponseSubmittedDate)}`);
     }
     if (params.addRfe) {
-      const stillOpen = list.find((e) => !e.responseSubmittedDate);
+      const form: RfeEntryForm = params.rfeForm ?? 'I-140';
+      const stillOpen = openOn(form)[0];
       if (stillOpen) {
-        return ask(`This case already has an open RFE, received ${day(stillOpen.receivedDate)}. Ask whether it was answered (rfeResponseSubmittedDate) before adding another.`);
+        return ask(`This case already has an open ${form} RFE, received ${day(stillOpen.receivedDate)}. Ask whether it was answered (rfeResponseSubmittedDate) before adding another.`);
       }
       if (params.addRfe.responseDueDate < params.addRfe.receivedDate) return ask('The RFE due date is before it was received.');
       list.push({
@@ -555,6 +561,7 @@ export function buildCaseUpdate(
         responseDueDate: params.addRfe.responseDueDate,
         ...(params.addRfe.title ? { title: params.addRfe.title } : {}),
         ...(params.addRfe.description ? { description: params.addRfe.description } : {}),
+        ...(form === 'I-485' ? { form } : {}),
         createdAt: now,
       });
       changes.push(`Add RFE received ${day(params.addRfe.receivedDate)}, response due ${day(params.addRfe.responseDueDate)}`);
