@@ -83,9 +83,14 @@ SERVER_KEYS = (*SETTINGS.values(), NUMBERS_SETTING)
 
 
 def sh(*cmd: str, stdin: str | None = None, check: bool = True) -> str:
-    r = subprocess.run(list(cmd), input=stdin, capture_output=True, text=True, cwd=V2)
+    # gh picks the repository from the checkout's remotes, and a checkout holding the old suspended repository's remote
+    # beside the current one made every `gh secret set` fail from Nov 8 to Dec 14 2026: name it.
+    env = {**os.environ, "GH_REPO": os.environ.get("GH_REPO") or "adam-j-ali/permtracker"}
+    r = subprocess.run(list(cmd), input=stdin, capture_output=True, text=True, cwd=V2, env=env)
     if check and r.returncode != 0:
-        raise SystemExit(f"{cmd[0]} failed ({r.returncode}); see its own output above")
+        # Its own words, so a failure says why (the lists travel on stdin and never appear here).
+        tail = (r.stderr or r.stdout or "").strip()[-600:]
+        raise SystemExit(f"{cmd[0]} failed ({r.returncode}): {tail}")
     return r.stdout
 
 
