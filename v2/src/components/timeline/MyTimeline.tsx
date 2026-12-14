@@ -1,21 +1,30 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
-import { ChartBarHorizontalIcon } from "@phosphor-icons/react";
+import { Fragment, type ReactNode } from "react";
+import Link from "next/link";
+import { ArrowRightIcon, ChartBarHorizontalIcon, CheckIcon } from "@phosphor-icons/react";
 
-import { ScrollBox } from "@/components/ui/scroll-box";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { MONTH_ABBR, longDate } from "@convex/lib/months";
-import { daysBetween } from "@convex/lib/time";
-import { myTimeline, type MyTimeline as MyTimelineData, type TimelineRow } from "@/lib/myCase/timeline";
+import { useRoadWindow } from "@/components/cases/useRoadWindow";
+import { shortDate } from "@convex/lib/months";
+import { dayNumber, daysBetween } from "@convex/lib/time";
+import { roadWindowWords, type RoadWindow } from "@/lib/caseRoadView";
+import { myTimeline, timelinePath, type MyTimeline as MyTimelineData, type PathStep, type TimelinePath } from "@/lib/myCase/timeline";
+import { dayCount, roadGlance, type RoadGlance } from "@/lib/myCase/roadGlance";
 import { cn } from "@/lib/utils";
 
-const DAY = 86_400_000;
+/** The road's estimate names the I-485 step "i485"; the timeline's row for it is "adjustment". */
+const WINDOW_ROW: Partial<Record<RoadWindow["step"], PathStep["key"]>> = { pwd: "pwd", perm: "perm", i485: "adjustment" };
+
+const day = (iso: string) => shortDate(iso) ?? iso;
+
 
 /**
- * The waiting side's timeline: the person's own road by date. One row per step, a bar from filed to decided (ink once
- * decided, lime and running to today while pending), appointments marked on their step, a line at today, and every
- * dated event listed in order under it. A case manager's timeline (every case on one chart) is one link away.
+ * The waiting side's timeline: the person's own road as a path, by date. First the answer (the step they're at, how
+ * long it's run, and what's dated next); then every step in order down one line, each with its span drawn on one shared
+ * calendar (filed to decided, the open one to today, the likely decision window hatched after it), its dates, and the
+ * wait between it and the step before. Done steps are green, the person's own lime, the rest open. A case manager's
+ * timeline (every case on one chart) is one link away.
  */
 export function MyTimeline({
   caseData,
@@ -34,14 +43,19 @@ export function MyTimeline({
   title?: string;
 }): ReactNode {
   const t = timeline ?? myTimeline(caseData, today);
+  // The estimate belongs to the green card road; an H-1B has none.
+  const window = useRoadWindow(caseData, !timeline);
+  const windowRow = window ? (WINDOW_ROW[window.step] ?? null) : null;
+  const path = timelinePath(t, today, { until: window?.to });
+  const glance = roadGlance(
+    path.steps.map((s) => ({ name: s.title, state: s.state, events: s.events.map((e) => ({ label: e.phrase, date: e.date })) })),
+    today,
+  );
   const H = heading;
-  const from = Date.parse(t.from);
-  const span = Date.parse(t.to) - from + DAY;
-  const at = (iso: string) => `${Math.min(100, Math.max(0, ((Date.parse(iso) - from) / span) * 100))}%`;
-  const width = (a: string, b: string) => `${Math.max(0.8, ((daysBetween(a, b) + 1) / (span / DAY)) * 100)}%`;
-  const minWidth = `${Math.max(36, t.months.length * 4.5)}rem`;
+  const Step = heading === "h1" ? "h2" : "h3";
+  const caseId = typeof caseData._id === "string" ? caseData._id : null;
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <H className={cn("font-heading font-bold leading-tight", heading === "h1" ? "text-3xl sm:text-4xl" : "text-2xl")}>
@@ -57,135 +71,285 @@ export function MyTimeline({
       </div>{" "}
 
       {t.events.length === 0 ? (
-        <p className="bg-tint p-5 text-base">
-          <KeepWhole>
-            {"No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one " +
-              "shows here on its step."}
-          </KeepWhole>
-        </p>
+        <div className="bg-tint p-5">
+          <p className="text-base">
+            <KeepWhole>
+              {"No dates yet. Add the day your PERM, petition or I-485 was filed on your case page, and each one " +
+                "shows here on its step."}
+            </KeepWhole>
+          </p>{" "}
+          {caseId ? (
+            <Link href={`/cases/${caseId}`} className="link mt-2 inline-flex min-h-11 items-center gap-2 font-semibold">
+              Open your case <ArrowRightIcon className="size-4" weight="bold" aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
       ) : (
-        <ScrollBox label="Your road by date" className="object">
-          <div className="p-4 sm:p-5" style={{ minWidth }}>
-            <ScrollToToday fraction={(Date.parse(today) - from) / span} />
-            <div className="grid grid-cols-[8rem_1fr] sm:grid-cols-[10rem_1fr] [&>*]:min-w-0">
-              <span aria-hidden="true" className="sticky left-0 z-[3] bg-card" />{" "}
-              <div className="relative flex border-b-2 border-foreground pb-2 pt-7">
-                <span
-                  className="absolute top-0 -translate-x-1/2 bg-foreground px-1.5 text-sm font-semibold text-background"
-                  style={{ left: at(today) }}
-                >
-                  Today
-                </span>
-                {t.months.map((m) => {
-                  const [y, mm] = m.split("-");
-                  const jan = mm === "01" || m === t.months[0];
-                  return (
-                    <span key={m} className="flex-1 text-center text-sm font-semibold">
-                      {MONTH_ABBR[Number(mm) - 1]}
-                      {jan ? <span className="block font-mono text-sm text-muted-foreground">{y}</span> : null}
-                    </span>
-                  );
-                })}
-              </div>
-              {t.rows.map((r) => (
-                <Row key={r.key} r={r} at={at} width={width} today={today} />
+        <>
+          <Answer glance={glance} path={path} window={window} finished={timeline ? "Every step done" : "Green card received"} />{" "}
+          <section aria-label={`${title}, step by step`}>
+            <Scale path={path} today={today} />
+            <ol className="mt-2">
+              {path.steps.map((s, i) => (
+                <PathRow
+                  key={s.key}
+                  s={s}
+                  next={path.steps[i + 1] ?? null}
+                  path={path}
+                  today={today}
+                  window={windowRow === s.key ? window : null}
+                  Heading={Step}
+                />
               ))}
-            </div>
-          </div>
-        </ScrollBox>
-      )}{" "}
-
-      {t.events.length > 0 ? (
-        <section aria-labelledby="what-happened">
-          <h2 id="what-happened" className="font-heading text-2xl font-bold">
-            What happened when
-          </h2>{" "}
-          <ol className="mt-4 divide-y-2 divide-border border-y-2 border-border">
-            {[...t.events].reverse().map((e) => (
-              <li key={`${e.step}-${e.label}-${e.date}`} className="grid grid-cols-[8.5rem_1fr] items-baseline gap-4 py-3 sm:grid-cols-[11rem_1fr] [&>*]:min-w-0">
-                <span className="font-mono text-sm font-bold">{longDate(e.date) ?? e.date}</span>{" "}
-                <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-semibold">
-                    <KeepWhole>{`${e.step}: ${e.fromAccount ? e.label : e.label.toLowerCase()}`}</KeepWhole>
-                  </span>{" "}
-                  {e.ahead ? <span className="bg-foreground px-1.5 text-sm font-semibold text-background">Coming up</span> : null}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+            </ol>
+          </section>
+        </>
+      )}
     </div>
   );
 }
 
-function Row({
-  r,
-  at,
-  width,
-  today,
-}: {
-  r: TimelineRow;
-  at: (iso: string) => string;
-  width: (a: string, b: string) => string;
-  today: string;
-}) {
+/** Where the person is, how long it's run, and what's dated next: the answer before the path. */
+function Answer({ glance, path, window, finished }: { glance: RoadGlance; path: TimelinePath; window: RoadWindow | null; finished: string }) {
+  const here = glance.here ? path.steps[glance.here.index]! : null;
+  const where = here ? here.title : glance.finished ? finished : null;
+  const since = glance.since;
+  // The step's own first date reads in its own words ("Filed Jun 3, 2026"); a date from the step before says its step.
+  const sinceWords = since ? (since.own && here ? (here.events.find((e) => e.date === since.date)?.label ?? since.label) : since.label) : null;
+  // A date on the step they're at reads in its own words ("Interview"); one on another step says its step.
+  const soon = glance.comingUp;
+  const soonWords = soon ? (here && soon.step === here.title ? (here.events.find((e) => e.date === soon.date)?.label ?? soon.label) : soon.label) : "";
+  const facts: { key: string; term: string; body: ReactNode }[] = [];
+  // The estimate is said in the answer only when it's for the step they're at; the path draws it on its own step.
+  if (window && here && WINDOW_ROW[window.step] === here.key) {
+    facts.push({
+      key: "window",
+      term: window.source === "posted" ? "USCIS's posted time" : "Likely decided",
+      body: <span className="font-mono font-bold">{roadWindowWords(window, day)}</span>,
+    });
+  }
+  if (glance.comingUp) {
+    facts.push({
+      key: "soon",
+      term: "Coming up",
+      body: (
+        <>
+          <span className="block font-semibold">
+            <KeepWhole>{soonWords}</KeepWhole>
+          </span>{" "}
+          <span className="block text-sm text-muted-foreground">
+            <span className="whitespace-nowrap font-mono">{day(glance.comingUp.date)}</span>
+            {`, in ${dayCount(glance.comingUp.inDays)}`}
+          </span>
+        </>
+      ),
+    });
+  }
+  if (glance.first && glance.onRoadDays !== null && glance.onRoadDays > 0) {
+    facts.push({
+      key: "road",
+      term: "On your road",
+      body: (
+        <>
+          <span className="block font-mono font-bold">{dayCount(glance.onRoadDays)}</span>{" "}
+          <span className="block text-sm text-muted-foreground">
+            {"since "}
+            <span className="whitespace-nowrap font-mono">{day(glance.first.date)}</span>
+          </span>
+        </>
+      ),
+    });
+  }
   return (
-    <>
-      <span className={cn("sticky left-0 z-[3] flex min-h-14 items-center border-b-2 border-r-2 border-border bg-card pr-3 font-semibold", r.state === "ahead" && "text-muted-foreground")}>
-        <KeepWhole>{r.title}</KeepWhole>
-      </span>{" "}
-      <div className="relative min-h-14 border-b-2 border-border">
-        <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-foreground" style={{ left: at(today) }} />
-        {r.bar ? (
-          <span
-            title={`${longDate(r.bar.start)} to ${r.bar.open ? "today" : longDate(r.bar.end)}`}
-            className={cn(
-              "absolute top-1/2 h-5 -translate-y-1/2 border-2 border-foreground",
-              r.bar.open ? "bg-primary" : "bg-[var(--chart-green)]",
-            )}
-            style={{ left: at(r.bar.start), width: width(r.bar.start, r.bar.end) }}
-          />
-        ) : null}
-        {r.bar ? (
-          <span
-            aria-hidden="true"
-            className="absolute top-1/2 ml-2 -translate-y-1/2 whitespace-nowrap font-mono text-sm font-bold"
-            style={{ left: `calc(${at(r.bar.end)} + 0.25rem)` }}
-          >
-            {`${daysBetween(r.bar.start, r.bar.end)} days${r.bar.open ? " so far" : ""}`}
-          </span>
-        ) : r.state === "ahead" ? (
-          <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Ahead</span>
-        ) : r.state === "done" ? (
-          // Done before its dates were saved (a later step's number says so): said, never an empty row.
-          <span className="absolute left-2 top-1/2 inline-flex -translate-y-1/2 items-center border-2 border-foreground bg-[var(--chart-green)] px-2 text-sm font-semibold text-[#141414]">
-            Done
-          </span>
-        ) : null}
-        {r.marks.map((m) => (
-          <span
-            key={`${m.label}-${m.date}`}
-            title={`${m.label}, ${longDate(m.date)}`}
-            className={cn("absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border-2 border-foreground", m.date > today ? "bg-card" : "bg-[var(--chart-yellow)]")}
-            style={{ left: at(m.date) }}
-          />
-        ))}
-        {r.bar ? (
-          <span className="sr-only">{`${r.title}: ${longDate(r.bar.start)} to ${r.bar.open ? "today, still waiting" : longDate(r.bar.end)}.`}</span>
-        ) : null}
-      </div>
-    </>
+    <section aria-label="Where you are" className="object object-mine p-4 sm:p-6">
+      {where ? (
+        <p className="font-heading text-3xl font-bold leading-tight sm:text-4xl">
+          <KeepWhole>{where}</KeepWhole>
+        </p>
+      ) : null}{" "}
+      {since && sinceWords ? (
+        <p className="mt-2 text-base text-muted-foreground">
+          {here?.span?.open ? (
+            <>
+              <span className="font-mono font-bold text-foreground">{dayCount(here.span.days)}</span>
+              {" so far. "}
+            </>
+          ) : null}
+          <KeepWhole>{sinceWords}</KeepWhole>{" "}
+          <span className="whitespace-nowrap font-mono">{day(since.date)}</span>.
+        </p>
+      ) : null}{" "}
+      {facts.length > 0 ? (
+        <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3">
+          {facts.slice(0, 3).map((f) => (
+            <div key={f.key} className="min-w-0">
+              <dt className="text-sm text-muted-foreground">
+                <KeepWhole>{f.term}</KeepWhole>
+              </dt>{" "}
+              <dd className="mt-0.5">{f.body}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </section>
   );
 }
 
-/** Opens the chart with today in view: a narrow screen starts at the oldest month, and today sat off its right edge. */
-function ScrollToToday({ fraction }: { fraction: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const box = ref.current?.closest(".scroll-box");
-    if (!(box instanceof HTMLElement) || box.scrollWidth <= box.clientWidth) return;
-    box.scrollLeft = Math.max(0, box.scrollWidth * fraction - box.clientWidth * 0.75);
-  }, [fraction]);
-  return <span ref={ref} aria-hidden="true" className="hidden" />;
+/** Where a day sits on the path's one calendar, as a share of the track. */
+function placer(path: TimelinePath) {
+  const from = dayNumber(path.from);
+  const span = Math.max(1, dayNumber(path.to) - from);
+  return (iso: string) => Math.min(100, Math.max(0, ((dayNumber(iso) - from) / span) * 100));
+}
+
+/** The years along the top of the tracks, and today. */
+function Scale({ path, today }: { path: TimelinePath; today: string }) {
+  const at = placer(path);
+  const now = at(today);
+  // A year that would print over today's mark gives way to it.
+  const years = path.years.filter((y) => Math.abs(at(y) - now) > 9);
+  return (
+    <div aria-hidden="true" className="grid grid-cols-[2.75rem_1fr] gap-x-4">
+      <span />
+      <div className="relative h-7">
+        {years.map((y) => (
+          <Fragment key={y}>
+            <span className="absolute bottom-0 -translate-x-1/2 font-mono text-sm text-muted-foreground" style={{ left: `${at(y)}%` }}>
+              {y.slice(0, 4)}
+            </span>{" "}
+          </Fragment>
+        ))}
+        <span
+          className={cn("absolute bottom-0 bg-foreground px-1.5 text-sm font-semibold text-background", now > 85 ? "-translate-x-full" : now > 15 ? "-translate-x-1/2" : "")}
+          style={{ left: `${now}%` }}
+        >
+          Today
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function PathRow({
+  s,
+  next,
+  path,
+  today,
+  window,
+  Heading,
+}: {
+  s: PathStep;
+  next: PathStep | null;
+  path: TimelinePath;
+  today: string;
+  window: RoadWindow | null;
+  Heading: "h2" | "h3";
+}) {
+  const at = placer(path);
+  const ahead = s.state === "ahead";
+  const now = s.state === "now";
+  const past = s.events.filter((e) => !e.ahead);
+  const upcoming = s.events.filter((e) => e.ahead);
+  return (
+    <li aria-current={now ? "step" : undefined} className="grid grid-cols-[2.75rem_1fr] gap-x-4">
+      {" "}
+      {s.gap ? (
+        <>
+          <span aria-hidden="true" className={cn("mx-auto w-[3px]", s.state === "ahead" ? "bg-foreground/15" : "bg-foreground")} />
+          <p className="pb-1 text-sm text-muted-foreground">
+            <span className="font-mono font-bold text-foreground">{dayCount(s.gap)}</span>
+            {" later"}
+          </p>{" "}
+        </>
+      ) : null}
+      <div className="flex flex-col items-center">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "flex size-11 shrink-0 items-center justify-center border-2 border-foreground",
+            s.state === "done" && "bg-[var(--chart-green)] text-[#141414]",
+            now && "bg-primary text-primary-foreground shadow-[3px_3px_0_var(--foreground)]",
+            ahead && "bg-card",
+          )}
+        >
+          {s.state === "done" ? <CheckIcon className="size-5" weight="bold" /> : now ? <span className="size-3 bg-foreground" /> : null}
+        </span>
+        {next ? <span aria-hidden="true" className={cn("w-[3px] flex-1", next.state === "ahead" ? "bg-foreground/15" : "bg-foreground")} /> : null}
+      </div>{" "}
+      <div className={cn("min-w-0", next ? "pb-10" : "pb-2")}>
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <Heading className={cn("font-heading text-xl font-bold leading-tight", ahead && "text-muted-foreground")}>
+            <KeepWhole>{s.title}</KeepWhole>
+          </Heading>{" "}
+          {s.span ? (
+            <p className="text-base">
+              <span className="font-mono font-bold">{dayCount(s.span.days)}</span>
+              {s.span.open ? " so far" : ""}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">{ahead ? "Ahead" : s.state === "done" ? "Done" : "Under way"}</p>
+          )}
+        </div>{" "}
+        {s.span || window ? (
+          <div aria-hidden="true" className="relative mt-2 h-4">
+            <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-foreground/15" />
+            {window ? (
+              <span
+                className="absolute inset-y-0 border-2 border-dashed border-foreground bg-hatch text-input"
+                style={{ left: `${at(window.from)}%`, width: `max(0.5rem, ${at(window.to) - at(window.from)}%)` }}
+              />
+            ) : null}
+            {s.span ? (
+              <span
+                className={cn("absolute inset-y-0 border-2 border-foreground", s.span.open ? "bg-primary" : "bg-[var(--chart-green)]")}
+                style={{ left: `${at(s.span.start)}%`, width: `max(0.5rem, ${at(s.span.end) - at(s.span.start)}%)` }}
+              />
+            ) : null}
+            <span className="absolute -inset-y-1 w-0.5 bg-foreground" style={{ left: `${at(today)}%` }} />
+          </div>
+        ) : null}{" "}
+        {s.span ? (
+          <p className="sr-only">
+            {`${day(s.span.start)} to ${s.span.open ? "today" : day(s.span.end)}${s.span.derived ? ", the wait between the steps" : ""}.`}
+          </p>
+        ) : null}{" "}
+        {window ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {window.source === "posted" ? "Hatched: USCIS's posted time for a decision" : "Hatched: when it's likely decided"}
+          </p>
+        ) : null}{" "}
+        {past.length > 0 || upcoming.length > 0 ? (
+          <dl className="mt-3 max-w-lg space-y-1">
+            {past.map((e) => (
+              <div key={`${e.label}-${e.date}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <dt className="min-w-0">
+                  <KeepWhole>{e.label}</KeepWhole>
+                </dt>{" "}
+                <dd className="font-mono text-sm">{day(e.date)}</dd>
+              </div>
+            ))}
+            {now && s.span?.open ? (
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <dt>
+                  <span className="bg-foreground px-1.5 text-sm font-semibold text-background">Today</span>
+                </dt>{" "}
+                <dd className="font-mono text-sm font-bold">{day(today)}</dd>
+              </div>
+            ) : null}
+            {upcoming.map((e) => (
+              <div key={`${e.label}-${e.date}`} className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <dt className="min-w-0 font-semibold">
+                  <KeepWhole>{e.label}</KeepWhole>
+                </dt>{" "}
+                <dd className="text-sm text-muted-foreground">
+                  <span className="whitespace-nowrap font-mono font-bold text-foreground">{day(e.date)}</span>
+                  {`, in ${dayCount(daysBetween(today, e.date))}`}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </div>
+    </li>
+  );
 }

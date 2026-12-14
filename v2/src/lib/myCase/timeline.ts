@@ -4,6 +4,7 @@
  * row, and every dated event in order. The span runs from the first month with a date to two months past today or the
  * last date, whichever is later. Days are ISO strings throughout; nothing here reads a clock but the `today` it's given.
  */
+import { daysBetween } from "@convex/lib/time";
 import { noticeLabel, noticeStep, type AccountNotice, type NoticeStep } from "@/lib/uscis/accountNotices";
 
 import { myCaseRoad, type MyRoadStep } from "./road";
@@ -36,6 +37,8 @@ export interface TimelineEvent {
   ahead: boolean;
   /** A notice from the person's own USCIS account, in USCIS's own words: shown as written. */
   fromAccount?: boolean;
+  /** The event said whole where its label already is ("LCA filed"); otherwise the path says it with its step. */
+  phrase?: string;
 }
 
 export interface MyTimeline {
@@ -148,7 +151,7 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
     ["h1bEndDate", "Status ends", "In H-1B status"],
   ];
   const events: TimelineEvent[] = labelled
-    .flatMap(([f, label, step]) => (d(f) ? [{ label, step, date: d(f)!, ahead: d(f)! > today }] : []))
+    .flatMap(([f, label, step]) => (d(f) ? [{ label, step, date: d(f)!, ahead: d(f)! > today, phrase: label }] : []))
     .sort((a, b) => a.date.localeCompare(b.date));
   const first = events[0]?.date ?? today;
   const last = [events.at(-1)?.date ?? today, sixYearsEnd ?? today].sort().at(-1)!;
@@ -157,5 +160,106 @@ export function visaTimeline(c: Record<string, unknown>, today: string, sixYears
   const months: string[] = [];
   for (let m = fromMonth; m <= toMonth; m = addMonths(m, 1)) months.push(m);
   return { from: `${fromMonth}-01`, to: lastDay(toMonth), months, rows, events };
+}
+
+/** One dated event on the path: its words beside its step's name, and the whole phrase for a line out of context. */
+export interface PathEvent {
+  label: string;
+  date: string;
+  ahead: boolean;
+  fromAccount?: boolean;
+  /** "PERM: certified", "LCA filed", a notice as USCIS wrote it: the event said on its own. */
+  phrase: string;
+}
+
+export interface PathSpan {
+  start: string;
+  end: string;
+  /** Still running: the span ends today. */
+  open: boolean;
+  days: number;
+  /** Read from the dates around a step that has none of its own (the wait in line), never typed. */
+  derived: boolean;
+}
+
+export interface PathStep {
+  key: TimelineRow["key"];
+  title: string;
+  state: TimelineRow["state"];
+  span: PathSpan | null;
+  /** The step's dates in order, appointments still ahead included. */
+  events: PathEvent[];
+  /** Days from the last date before this step to its first, when the person waited between them. */
+  gap: number | null;
+}
+
+export interface TimelinePath {
+  /** The scale's two ends (the timeline's own span), and a tick on each January 1 inside it. */
+  from: string;
+  to: string;
+  years: string[];
+  steps: PathStep[];
+}
+
+/** "Filed" to "filed"; an initialism ("NVC case created", "DS-260 sent") keeps its capitals. */
+function lowerFirst(s: string): string {
+  return s.length > 1 && s[1] === s[1]!.toLowerCase() ? s[0]!.toLowerCase() + s.slice(1) : s;
+}
+
+function phraseOf(e: { label: string; step: string; fromAccount?: boolean; phrase?: string }): string {
+  if (e.phrase) return e.phrase;
+  return e.fromAccount ? e.label : `${e.step}: ${lowerFirst(e.label)}`;
+}
+
+/**
+ * The timeline as a path: the road's steps in order, each with its span (filed to decided, or to today while open),
+ * its dates, and the wait before it. The wait in line has no date of its own, so its span runs from the last date
+ * before it to the first after it (to today while the person is in it). Built from `myTimeline` or `visaTimeline`, so
+ * both roads draw one way. `until` stretches the scale to a later day it must show (the end of a likely decision window).
+ */
+export function timelinePath(t: MyTimeline, today: string, { until }: { until?: string | null } = {}): TimelinePath {
+  const known: string[] = [];
+  const lastBefore = (day: string): string | null => known.filter((d) => d <= day).sort().at(-1) ?? null;
+  const firstAfter = (rows: readonly TimelineRow[], day: string): string | null =>
+    t.events
+      .filter((e) => rows.some((r) => r.title === e.step) && e.date >= day)
+      .map((e) => e.date)
+      .sort()[0] ?? null;
+
+  const steps: PathStep[] = t.rows.map((r, i) => {
+    const seen = new Set<string>();
+    const events: PathEvent[] = [
+      ...t.events
+        .filter((e) => e.step === r.title)
+        .map((e) => ({ label: e.label, date: e.date, ahead: e.ahead, fromAccount: e.fromAccount, phrase: phraseOf(e) })),
+      // A mark the event list doesn't carry (the six-year limit) is still a date on its step.
+      ...r.marks.map((m) => ({ label: m.label, date: m.date, ahead: m.date > today, phrase: m.label })),
+    ]
+      .filter((e) => {
+        const k = `${e.label}|${e.date}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    let span: PathSpan | null = r.bar ? { ...r.bar, days: daysBetween(r.bar.start, r.bar.end), derived: false } : null;
+    if (!span && r.key === "line" && (r.state === "now" || r.state === "done")) {
+      const start = lastBefore(today);
+      const end = r.state === "now" ? today : start ? firstAfter(t.rows.slice(i + 1), start) : null;
+      if (start && end && end > start) span = { start, end, open: r.state === "now", days: daysBetween(start, end), derived: true };
+    }
+    const first = span?.start ?? events.find((e) => !e.ahead)?.date ?? null;
+    const before = first ? lastBefore(first) : null;
+    const wait = before && first ? daysBetween(before, first) : 0;
+    known.push(...events.filter((e) => !e.ahead).map((e) => e.date));
+    if (span?.derived) known.push(span.start, span.end);
+    return { key: r.key, title: r.title, state: r.state, span, events, gap: wait > 0 ? wait : null };
+  });
+
+  const to = until && until > t.to ? lastDay(addMonths(month(until), 1)) : t.to;
+  const years: string[] = [];
+  for (let y = Number(t.from.slice(0, 4)) + 1; `${y}-01-01` < to; y++) years.push(`${y}-01-01`);
+  return { from: t.from, to, years, steps };
 }
 
