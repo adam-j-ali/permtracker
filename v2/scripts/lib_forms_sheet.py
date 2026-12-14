@@ -513,6 +513,8 @@ def read_pdf(path: str) -> tuple[list[dict], dict]:
                     continue
                 rows.append({**r, "sep": sep, "page": n})
     counts["rows"] = len(rows)
+    # The sheet's shape, its columns' fields in order: what tells one sheet from another when it's shared untitled.
+    counts["columns"] = [f or "" for f in fields_seen or []]
     return rows, counts
 
 

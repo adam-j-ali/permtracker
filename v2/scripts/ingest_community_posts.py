@@ -28,6 +28,10 @@ in the sheet's order). Only each form's dates, the case's category and the offic
     python3 scripts/ingest_community_posts.py prepare --sheet-pdf sheet.pdf --source tampa-whatsapp-sheet \
         --office Tampa --as-of 2026-12-10 --out records.json [--forms forms.json]
 
+Since Dec 14 2026 the WhatsApp reader (outside this repository) finds such a sheet among the PDFs its groups post, every
+hour, and loads each new version the same way under the sheet's one source: the Tampa group's keeps
+tampa-whatsapp-sheet, and any other is SHEET_PREFIX and a salted code, never the group's name or the sheet's title.
+
 `load` replaces that source's rows, refusing a file that lost more than half of them, and
 scripts/build_reported_cases.py merges them with every other source at its next run.
 """
@@ -344,16 +348,20 @@ FRESHNESS = {
     "reddit": ("https://www.reddit.com", "daily", 2),
     "facebook": ("https://www.facebook.com/groups", "by hand", None),
     "whatsapp": ("https://www.whatsapp.com", "by hand", None),
-    # A Tampa WhatsApp group's shared sheet, saved when the group shares it (prepare --sheet-pdf).
-    "tampa-whatsapp-sheet": ("https://www.whatsapp.com", "by hand", None),
+    # A Tampa WhatsApp group's shared sheet, loaded each time the group posts a new version of it (prepare --sheet-pdf).
+    "tampa-whatsapp-sheet": ("https://www.whatsapp.com", "when the group shares it", None),
 }
+# Any other group's shared sheet, found and loaded the same way: a new version comes only when someone updates the
+# sheet, so a quiet month is never a stopped job.
+SHEET_PREFIX = "whatsapp-sheet-"
+SHARED_SHEET = ("https://www.whatsapp.com", "when the group shares it", None)
 
 
 def stamp_sources(db, records: list[dict], stamp) -> list[str]:
     """Stamp each loaded source's freshness row; the sources, sorted."""
     sources = sorted({r["source"] for r in records})
     for s in sources:
-        where, cadence, max_age = FRESHNESS.get(s, (s, "daily", 2))
+        where, cadence, max_age = FRESHNESS.get(s) or (SHARED_SHEET if s.startswith(SHEET_PREFIX) else (s, "daily", 2))
         stamp(db, f"community-posts-{s}", source=where, cadence=cadence,
               note=f"{sum(r['source'] == s for r in records):,} reports", max_age_days=max_age)
     return sources

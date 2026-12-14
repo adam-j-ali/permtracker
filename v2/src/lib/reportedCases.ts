@@ -53,9 +53,17 @@ const NAMES: Record<string, string> = {
 
 const isSheet = (key: string) => SHEETS.some((s) => s.key === key);
 
+/**
+ * Any other WhatsApp group's shared sheet, found and loaded by the WhatsApp reader: its key is this prefix and a salted
+ * code (scripts/ingest_community_posts.py SHEET_PREFIX), so it's named as a group's sheet, never by the code.
+ */
+const SHARED_SHEET = "whatsapp-sheet-";
+const sharedSheet = (key: string) => key.startsWith(SHARED_SHEET);
+
 export function sourceName(key: string): string {
   const sheet = sheetFor(key);
-  return sheet ? `the ${sheet.name} sheet` : (NAMES[key] ?? key);
+  if (sheet) return `the ${sheet.name} sheet`;
+  return NAMES[key] ?? (sharedSheet(key) ? "a WhatsApp group's shared sheet" : key);
 }
 
 const SHORT: Record<string, string> = {
@@ -66,7 +74,7 @@ const SHORT: Record<string, string> = {
 
 /** A table cell's name for a source: the sheet's own name, or the place ("Reddit"). */
 export function shortSourceName(key: string): string {
-  return sheetFor(key)?.name ?? SHORT[key] ?? NAMES[key] ?? key;
+  return sheetFor(key)?.name ?? SHORT[key] ?? NAMES[key] ?? (sharedSheet(key) ? "WhatsApp group's sheet" : key);
 }
 
 /** "the San Fernando Filers sheet, Reddit and Telegram". */

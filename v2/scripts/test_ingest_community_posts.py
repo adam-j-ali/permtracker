@@ -7,12 +7,39 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import sqlite3
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import ingest_community_posts as icp  # noqa: E402
 import lib_reported_cases as rc  # noqa: E402
+
+
+class SqliteDb:
+    """Enough of lib_db.Database for load(): execute and pipeline on a real SQLite, values as Hrana carries them."""
+
+    def __init__(self):
+        self.conn = sqlite3.connect(":memory:")
+
+    def _run(self, sql: str, args: list) -> dict:
+        cur = self.conn.execute(sql, args)
+        rows = cur.fetchall()
+        self.conn.commit()
+
+        def enc(v):
+            return {"type": "null"} if v is None else {"type": "integer" if isinstance(v, int) else "text", "value": str(v)}
+        return {"response": {"result": {"cols": [{"name": d[0]} for d in (cur.description or [])],
+                                        "rows": [[enc(v) for v in r] for r in rows]}}}
+
+    def execute(self, sql: str, args=None) -> dict:
+        return self._run(sql, list(args or []))
+
+    def pipeline(self, reqs, **_) -> dict:
+        def dec(a):
+            return None if a["type"] == "null" else int(a["value"]) if a["type"] == "integer" else a["value"]
+        return {"results": [self._run(r["stmt"]["sql"], [dec(a) for a in r["stmt"]["args"]]) for r in reqs]}
 
 
 def row(**f) -> dict:
@@ -231,12 +258,55 @@ def main() -> int:
           f"WhatsApp's exported chats are a posts source, stamped with no maximum age: {wa}")
 
     # A group's shared sheet saved as a PDF (prepare --sheet-pdf, scripts/lib_forms_sheet.py) loads like the posts,
-    # under its own source: by hand, so its freshness row has no maximum age either.
+    # under its own source, each time the group posts a new version: its freshness row has no maximum age either.
     stamped.clear()
-    icp.stamp_sources(None, [{"source": "tampa-whatsapp-sheet", "key": "1"}], stamp=stamp)
+    icp.stamp_sources(None, [{"source": "tampa-whatsapp-sheet", "key": "1"}, {"source": "whatsapp-sheet-1a2b3c4d", "key": "1"}],
+                      stamp=stamp)
     sheet = stamped.get("community-posts-tampa-whatsapp-sheet", {})
-    check(sheet.get("max_age_days", 0) is None and sheet.get("cadence") == "by hand" and "1 reports" in sheet.get("note", ""),
-          f"a saved sheet is stamped by hand, with no maximum age: {sheet}")
+    check(sheet.get("max_age_days", 0) is None and sheet.get("cadence") == "when the group shares it"
+          and "1 reports" in sheet.get("note", ""), f"a shared sheet is stamped with no maximum age: {sheet}")
+    other = stamped.get("community-posts-whatsapp-sheet-1a2b3c4d", {})
+    check(other.get("max_age_days", 0) is None and other.get("source") == "https://www.whatsapp.com",
+          f"another group's sheet, found by the reader, is never a stopped daily job: {other}")
+
+    # A sheet's new version replaces the last one's rows, so no one is counted twice across versions; across sources,
+    # the merge joins a sheet's row to the same person's post.
+    db = SqliteDb()
+    icp.ensure_table(db)
+
+    def sheet_row(key: str, receipt: str, bio: str, interview: str | None = None) -> dict:
+        r = {"source": "tampa-whatsapp-sheet", "key": key, "as_of": "2026-12-10", "office": "TAM", "category": "Family",
+             "i485_receipt": receipt, "biometrics": bio}
+        return {**r, "interview": interview} if interview else r
+
+    post_row = {"source": "whatsapp", "key": "wa1:m1", "person": "p1", "as_of": "2026-12-12", "office": "TAM",
+                "i485_receipt": "2026-02-02", "biometrics": "2026-03-03", "interview": "2026-09-09"}
+    v1 = [sheet_row("1", "2026-01-05", "2026-02-10"), sheet_row("2", "2026-02-02", "2026-03-03"),
+          sheet_row("3", "2026-04-01", "2026-05-01", "2026-08-08"), sheet_row("5", "2026-03-01", "2026-04-04")]
+    icp.load(db, v1 + [post_row])
+    # The updated sheet: a row added above the third person moves them down, the second person's interview came, and
+    # the fifth row was taken out.
+    v2 = [{**r, "as_of": "2026-12-14"} for r in (sheet_row("1", "2026-01-05", "2026-02-10"),
+                                                 sheet_row("2", "2026-02-02", "2026-03-03", "2026-09-09"),
+                                                 sheet_row("3", "2026-06-01", "2026-07-01"),
+                                                 sheet_row("4", "2026-04-01", "2026-05-01", "2026-08-08"))]
+    time.sleep(0.01)  # a later load is a later stamp: the rows it doesn't rewrite are the ones it removes
+    icp.load(db, v2)
+    stored = db.conn.execute(f"SELECT key, as_of, i485_receipt, interview FROM {icp.TABLE} WHERE source = ? ORDER BY key",
+                             ["tampa-whatsapp-sheet"]).fetchall()
+    check(stored == [(r["key"], "2026-12-14", r["i485_receipt"], r.get("interview")) for r in v2],
+          f"the new version's rows replace every row of the last one: {stored}")
+    check(db.conn.execute(f"SELECT count(*) FROM {icp.TABLE} WHERE source = 'whatsapp'").fetchone()[0] == 1,
+          "a sheet's load leaves the posts' rows alone")
+    cases = rc.merge(v2 + [post_row])
+    joined = [c for c in cases if {s["source"] for s in c["sources"]} == {"tampa-whatsapp-sheet", "whatsapp"}]
+    check(rc.count_people(cases) == 4 and len(joined) == 1,
+          f"the person in the sheet and in a post is counted once: {rc.count_people(cases)} people, {len(joined)} joined")
+    try:
+        icp.load(db, v2[:1])
+        check(False, "a version that lost more than half the rows is refused")
+    except RuntimeError:
+        check(True, "a version that lost more than half the rows is refused, and the last one stays")
     check(rc.rank("tampa-whatsapp-sheet") == rc.SHEET_RANK, "a saved sheet ranks as a community sheet in the merge")
     check(icp.sheet_args("tampa-whatsapp-sheet", "Tampa", "2026-12-10") == ("tampa-whatsapp-sheet", "TAM", "2026-12-10"),
           "the sheet's office by name is its code")

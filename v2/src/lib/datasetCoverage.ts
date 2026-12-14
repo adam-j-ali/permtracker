@@ -203,7 +203,7 @@ export const DATASET_COVERAGE: Readonly<Record<string, DatasetCoverage>> = {
   "community-posts-facebook":
     community("People's own case dates from public Facebook groups about H-1B visas and green cards, typed in by hand from posts shared with us: only the dates, categories, offices and country, never a name, a username, a link or a post's words. No script reads Facebook. Unchecked, and only as complete as the posts shared."),
   "community-posts-tampa-whatsapp-sheet":
-    community("A Tampa WhatsApp group's shared sheet of its members' own USCIS cases at the Tampa field office, saved when the group shares it: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet."),
+    community("A Tampa WhatsApp group's shared sheet of its members' own USCIS cases at the Tampa field office, read each time the group posts a new version, which takes the last one's place: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet."),
   "warn-notices-ak": official("Alaska WARN notices from the Department of Labor's list, since 2019."),
   "warn-notices-az":
     official("Arizona WARN notices from the state's job-center search, since 2019. Counts come from each notice's own page, newest first: a run reads the new ones, and the state's weekly read fills the rest, so an older notice can wait up to a week for its count."),
@@ -332,14 +332,25 @@ export function isNewsFeed(dataset: string): boolean {
   return /^(policy-notices|rule-pipeline)/.test(dataset);
 }
 
+/**
+ * Any other WhatsApp group's shared sheet, found among the PDFs its group posts (scripts/ingest_community_posts.py
+ * SHEET_PREFIX): one row per sheet, keyed by a salted code, so it's described by its kind, never by the code.
+ */
+const SHARED_SHEET_ROW = /^community-posts-whatsapp-sheet-[a-z0-9]+$/;
+const SHARED_SHEET = community(
+  "A WhatsApp group's shared sheet of its members' own USCIS cases, read each time the group posts a new version, which takes the last one's place: only each form's dates, the case's category and the office, never a name, an interviewer, a note or a country. Unchecked, and only as complete as the sheet.",
+);
+const rowFor = (dataset: string): DatasetCoverage | undefined =>
+  DATASET_COVERAGE[dataset] ?? (SHARED_SHEET_ROW.test(dataset) ? SHARED_SHEET : undefined);
+
 /** The coverage sentence for a dataset, or null when nobody has written one. */
 export function coverageFor(dataset: string): string | null {
-  return DATASET_COVERAGE[dataset]?.text ?? null;
+  return rowFor(dataset)?.text ?? null;
 }
 
 /** The kind of source a dataset is, or null for a dataset with no row. */
 export function datasetKind(dataset: string): SourceKind | null {
-  return DATASET_COVERAGE[dataset]?.kind ?? null;
+  return rowFor(dataset)?.kind ?? null;
 }
 
 /**
@@ -494,5 +505,5 @@ export const DATASET_LABELS: Readonly<Record<string, string>> = {
 
 /** A dataset's short name, or the id itself when none is written (a test keeps that from shipping). */
 export function datasetLabel(dataset: string): string {
-  return DATASET_LABELS[dataset] ?? dataset;
+  return DATASET_LABELS[dataset] ?? (SHARED_SHEET_ROW.test(dataset) ? "A WhatsApp group's shared sheet" : dataset);
 }
