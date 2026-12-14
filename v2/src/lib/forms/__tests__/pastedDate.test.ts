@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parsePastedDate } from "../pastedDate";
+import { maskTypedDate, parsePastedDate } from "../pastedDate";
 
 describe("parsePastedDate", () => {
   it.each([
@@ -51,5 +51,29 @@ describe("parsePastedDate", () => {
   it("knows a leap day", () => {
     // Arrange, Act, Assert
     expect(parsePastedDate("02/29/2024")).toBe("2024-02-29");
+  });
+});
+
+describe("maskTypedDate: a birth date typed as digits", () => {
+  it("adds the slashes as the digits arrive and keeps at most eight", () => {
+    expect(maskTypedDate("0")).toBe("0");
+    expect(maskTypedDate("03")).toBe("03/");
+    expect(maskTypedDate("0315")).toBe("03/15/");
+    expect(maskTypedDate("03152012")).toBe("03/15/2012");
+    expect(maskTypedDate("031520129")).toBe("03/15/2012");
+  });
+
+  it("keeps the slashes a person types or pastes, month first", () => {
+    expect(maskTypedDate("3/15/2012")).toBe("3/15/2012");
+    expect(parsePastedDate(maskTypedDate("3/15/2012"))).toBe("2012-03-15");
+    expect(maskTypedDate("3/")).toBe("3/");
+    expect(maskTypedDate("03/15/2012")).toBe("03/15/2012");
+    expect(parsePastedDate(maskTypedDate("03152012"))).toBe("2012-03-15");
+    expect(maskTypedDate("12/31/20199")).toBe("12/31/2019");
+  });
+
+  it("lets a deleted slash go, so backspace never sticks", () => {
+    expect(maskTypedDate("03/", { deleting: true })).toBe("03");
+    expect(maskTypedDate("03/15/", { deleting: true })).toBe("03/15");
   });
 });

@@ -3,6 +3,7 @@
 import { Fragment, useId, useMemo, useState } from "react";
 import { CheckCircleIcon, WarningIcon, XCircleIcon, HourglassMediumIcon } from "@phosphor-icons/react";
 
+import { BirthDateInput } from "@/components/forms/BirthDateInput";
 import { DateInput } from "@/components/forms/DateInput";
 import { Label } from "@/components/ui/label";
 import { ChoiceRow } from "@/components/ui/choice-row";
@@ -227,7 +228,7 @@ export function CspaCalculator({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
         <div>
           <Label htmlFor={ids.birth}>The child&apos;s date of birth</Label>{" "}
-          <DateInput id={ids.birth} value={birth} onChange={(e) => setBirth(e.target.value)} className="mt-1.5" />
+          <BirthDateInput id={ids.birth} value={birth} onChange={setBirth} today={today} className="mt-1.5" />
         </div>{" "}
         <ChoiceRow
           label="Green card through"

@@ -59,3 +59,22 @@ function isoOf(year: number, month: number, day: number): string | null {
   if (day > last) return null;
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
+
+/**
+ * What a birth date box shows while someone types into it, month first: digits alone get their slashes as they
+ * arrive ("03152012" -> "03/15/2012"), and slashes the person types or pastes are kept ("3/15/2012"). While
+ * deleting, a trailing slash isn't added back, so backspace never sticks on one. The ISO day is
+ * `parsePastedDate` of the result.
+ */
+export function maskTypedDate(raw: string, opts: { deleting?: boolean } = {}): string {
+  let out: string;
+  if (raw.includes("/")) {
+    const parts = raw.split("/").slice(0, 3);
+    const keep = [2, 2, 4];
+    out = parts.map((p, i) => p.replace(/\D/g, "").slice(0, keep[i])).join("/");
+  } else {
+    const d = raw.replace(/\D/g, "").slice(0, 8);
+    out = d.length >= 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length >= 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+  }
+  return opts.deleting ? out.replace(/\/+$/, "") : out;
+}

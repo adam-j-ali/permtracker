@@ -33,7 +33,7 @@ describe("the CSPA calculator", () => {
     global.fetch = fetchMock as unknown as typeof fetch;
     render(<CspaCalculator employmentCategories={["EB1", "EB2", "EB3"]} familyCategories={["F2A"]} />);
     // Act
-    fill("The child's date of birth", "2008-04-12");
+    fill("The child's date of birth", "04/12/2008");
     fill("Priority date", "2016-05-20");
     fill("The parent's I-140 receipt date", "2017-01-10");
     fill("Its approval date", "2017-06-30");
@@ -61,7 +61,7 @@ describe("the CSPA calculator", () => {
     global.fetch = vi.fn(async () => new Response(JSON.stringify(line(months)))) as unknown as typeof fetch;
     render(<CspaCalculator employmentCategories={["EB2"]} familyCategories={[]} />);
     // Act
-    fill("The child's date of birth", "2008-04-12");
+    fill("The child's date of birth", "04/12/2008");
     fill("Priority date", "2016-05-20");
     fill("The parent's I-140 receipt date", "2017-01-10");
     fill("Its approval date", "2017-06-30");
@@ -75,7 +75,7 @@ describe("the CSPA calculator", () => {
   it("says why when the line didn't load", async () => {
     global.fetch = vi.fn(async () => new Response(JSON.stringify({ ok: false, message: "The bulletin archive couldn't be read just now." }), { status: 503 })) as unknown as typeof fetch;
     render(<CspaCalculator employmentCategories={["EB2"]} familyCategories={[]} />);
-    fill("The child's date of birth", "2008-04-12");
+    fill("The child's date of birth", "04/12/2008");
     fill("Priority date", "2016-05-20");
     fill("The parent's I-140 receipt date", "2017-01-10");
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/didn.t load/));
