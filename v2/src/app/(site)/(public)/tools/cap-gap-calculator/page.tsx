@@ -79,8 +79,7 @@ export default function CapGapCalculatorPage() {
         <h1 className={PAGE_TITLE}>Cap-gap and OPT days</h1>{" "}
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           <KeepWhole>
-            {"How far a pending H-1B carries F-1 status and OPT, the unemployment days OPT has left, the STEM OPT " +
-              "list and reports, and full-time CPT. Dates and citations."}
+            {"How far a pending H-1B carries F-1 status and OPT, the OPT days left, STEM OPT, and full-time CPT."}
           </KeepWhole>
         </p>
       </header>
