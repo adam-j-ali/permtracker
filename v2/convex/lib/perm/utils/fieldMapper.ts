@@ -13,6 +13,7 @@ import type { CaseData } from '../types';
 import type { GreenCardFields } from '../greenCard';
 import type { CaseStatus, ProgressStatus } from '../statusTypes';
 import { getFirstRecruitmentStepForPwd } from '../dates/pwdValidity';
+import { WORK_VISA_DATE_FIELDS } from '../workVisa';
 
 /**
  * RFI/RFE entry structure from the database
@@ -182,7 +183,18 @@ function getActiveEntry(
  * });
  * const result = validateCase(validationInput);
  */
-export function mapToValidatorFormat(fields: CamelCaseFields): CaseData {
+/** An H-1B or H-2 case's dates as they sit on the case, for validators/workVisa.ts. */
+export function workVisaDatesOf(fields: object): Record<string, string | null | undefined> {
+  const source = fields as Record<string, unknown>;
+  const out: Record<string, string | null | undefined> = {};
+  for (const f of WORK_VISA_DATE_FIELDS) {
+    const v = source[f];
+    if (typeof v === 'string' && v) out[f] = v;
+  }
+  return out;
+}
+
+export function mapToValidatorFormat(fields: CamelCaseFields): CaseData & { work_visa: Record<string, string | null | undefined> } {
   // Extract active RFI/RFE entries
   const activeRfi = getActiveEntry(fields.rfiEntries);
   const activeRfe = getActiveEntry(fields.rfeEntries);
@@ -218,6 +230,7 @@ export function mapToValidatorFormat(fields: CamelCaseFields): CaseData {
     eta9089_reconsideration_denied_date: fields.eta9089ReconsiderationDeniedDate || null,
     eta9089_balca_request_date: fields.eta9089BalcaRequestDate || null,
     eta9089_audit_date: fields.eta9089AuditDate || null,
+    work_visa: workVisaDatesOf(fields),
 
     // I-140 dates
     i140_filing_date: fields.i140FilingDate || null,

@@ -543,6 +543,7 @@ export {
 
 export {
   mapToValidatorFormat,
+  workVisaDatesOf,
   type CamelCaseFields,
 } from './utils/fieldMapper';
 

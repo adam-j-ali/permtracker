@@ -28,6 +28,7 @@ import {
   type WorkVisaDateField,
   type WorkVisaNumberField,
 } from '@convex/lib/perm/workVisa';
+import { workVisaDatesOf } from '@convex/lib/perm/utils/fieldMapper';
 import {
   validateCase,
   validateProfessionalMethods,
@@ -901,6 +902,8 @@ function formDataToValidationData(data: CaseFormData) {
   const activeRfe = getActiveEntry(data.rfeEntries);
 
   return {
+    // An H-1B or H-2 case's dates, checked by the form's own field names (validators/workVisa.ts).
+    work_visa: workVisaDatesOf(data),
     pwd_filing_date: data.pwdFilingDate || null,
     pwd_determination_date: data.pwdDeterminationDate || null,
     pwd_expiration_date: data.pwdExpirationDate || null,

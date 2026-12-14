@@ -174,6 +174,7 @@ export interface CaseData {
   // DOL's audit letter (20 CFR 656.20), on a filed application
   eta9089_audit_date?: string | null;
 
+
   // I-140 dates
   i140_filing_date: string | null;
   i140_approval_date: string | null;

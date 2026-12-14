@@ -9,13 +9,17 @@ import { validateRFE } from './rfe';
 import { validateDenialReview } from './denialReview';
 import { validateGreenCard } from './greenCard';
 import { validateFamily } from './family';
+import { validateWorkVisa, type WorkVisaDates } from './workVisa';
 import { validateDates } from './dates';
 import { needsLaborCertification } from '../greenCard';
 
 /**
  * Validation-relevant subset of CaseData (excludes status fields).
  */
-export type ValidationCaseData = Omit<CaseData, 'case_status' | 'progress_status'>;
+export type ValidationCaseData = Omit<CaseData, 'case_status' | 'progress_status'> & {
+  /** An H-1B or H-2 case's dates, by the form's own field names (validators/workVisa.ts). */
+  work_visa?: WorkVisaDates | null;
+};
 
 /**
  * Master validation function that runs all PERM validators.
@@ -54,6 +58,7 @@ export function validateCase(caseData: ValidationCaseData, options: { today?: st
       }),
       validateGreenCard(caseData),
       validateFamily(caseData),
+      validateWorkVisa(caseData.work_visa, options.today),
       dates,
     ]);
   }
