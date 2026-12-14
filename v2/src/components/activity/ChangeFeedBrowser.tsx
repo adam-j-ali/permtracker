@@ -27,11 +27,12 @@ import { listPageUrl, pageSlots } from "@/lib/lists/fetchListSlice";
 import type { CaseChange, ChangeCalendar, ChangeDayFeed } from "@/lib/db/changes";
 import type { DecidedCase, DecidedFeed } from "@/lib/db/decidedDays";
 import { RequestFailed } from "@/components/tools/RequestFailed";
-import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
+import { useParamsFrozen, useUrlSearchParams } from "@/hooks/useUrlSearchParams";
+import { SEARCH_TEXT_MAX } from "@/lib/search/limits";
 import { cn } from "@/lib/utils";
 import { choiceVariants } from "@/components/ui/choice";
 import { ChoiceRow } from "@/components/ui/choice-row";
-import { useListSize } from "@/components/ui/pagination";
+import { useListSize, writeQuery } from "@/components/ui/pagination";
 import { KeepWhole, keepWhole } from "@/components/ui/keep-whole";
 
 /**
@@ -161,6 +162,28 @@ interface DecidedPageReply {
 /** Transition chips shown before "Show all": the busiest kinds of change. */
 const CHIPS_SHOWN = 6;
 
+/** The address names the feed's view travels under, beside `day` and `program`. */
+const VIEW_PARAMS = ["q", "from-status", "to-status", "changes-sort", "changes-dir", "decided-sort", "decided-dir"] as const;
+const CHANGES_DEFAULT: SortState = { key: "employer", dir: 1 };
+const DECIDED_DEFAULT: SortState = { key: "decided", dir: -1 };
+const CHANGE_SORT_KEYS = new Set(CHANGE_COLUMNS_WITH_DAY.map((c) => c.key));
+const DECIDED_SORT_KEYS = new Set(DECIDED_COLUMNS.map((c) => c.key));
+
+/** A table's sort as the address names it; a column the table doesn't have opens in the table's own order. */
+function sortFromAddress(key: string | null, dir: string | null, keys: ReadonlySet<string>, fallback: SortState): SortState {
+  if (!key || !keys.has(key)) return fallback;
+  return { key, dir: dir === "desc" ? -1 : dir === "asc" ? 1 : key === fallback.key ? fallback.dir : 1 };
+}
+
+/** A table's sort in the address: nothing for the table's own order. */
+function sortToAddress(name: string, sort: SortState, fallback: SortState): Record<string, string | null> {
+  const own = sort.key === fallback.key && sort.dir === fallback.dir;
+  return {
+    [`${name}-sort`]: own ? null : sort.key,
+    [`${name}-dir`]: own ? null : sort.dir === -1 ? "desc" : "asc",
+  };
+}
+
 /** Distinct values of one end of a transition, busiest first. */
 function ends(
   feed: Pick<ChangeDayFeed, "transitions"> | null,
@@ -208,14 +231,11 @@ export function ChangeFeedBrowser({
   // all": a day carries 30-odd, which would bury the table.
   const [allChips, setAllChips] = useState(false);
   const [toStatus, setToStatus] = useState("");
-  const [sort, setSort] = useState<SortState>({ key: "employer", dir: 1 });
+  const [sort, setSort] = useState<SortState>(CHANGES_DEFAULT);
   // Its own sort: the two tables have different columns, and sharing one key
   // would silently fall back to unsorted whenever the reader switched dates
   // across the boundary.
-  const [decidedSort, setDecidedSort] = useState<SortState>({
-    key: "decided",
-    dir: -1,
-  });
+  const [decidedSort, setDecidedSort] = useState<SortState>(DECIDED_DEFAULT);
   const [page, setPage] = useState(0);
   // The screen's size until the reader picks one (the shared rule every list follows).
   const listSize = useListSize({ options: PAGE_SIZES });
@@ -289,6 +309,56 @@ export function ChangeFeedBrowser({
     const t = setTimeout(() => setSettledSearch(search.trim()), 250);
     return () => clearTimeout(t);
   }, [search]);
+
+  // THE VIEW IN THE ADDRESS. A link opens the search, the status filters and both tables' sorts it names, read like
+  // the day and the program above; each change here is written back in place, the day and the program with it, so a
+  // reload or a shared link keeps the view. The stand-in drawn without parameters never writes: it would wipe them.
+  const viewParams = useUrlSearchParams();
+  const frozen = useParamsFrozen();
+  const viewSig = VIEW_PARAMS.map((k) => viewParams.get(k) ?? "").join("|");
+  const [seenViewSig, setSeenViewSig] = useState<string | null>(null);
+  if (viewSig !== seenViewSig) {
+    setSeenViewSig(viewSig);
+    // Only what differs from the view on screen is taken: the feed's own writes come back here unchanged.
+    let moved = false;
+    const qAsked = (viewParams.get("q") ?? "").slice(0, SEARCH_TEXT_MAX).trim();
+    if (qAsked !== settledSearch) {
+      setSearch(qAsked);
+      setSettledSearch(qAsked);
+      moved = true;
+    }
+    const fromAsked = viewParams.get("from-status") ?? "";
+    const toAsked = viewParams.get("to-status") ?? "";
+    if (fromAsked !== fromStatus || toAsked !== toStatus) {
+      setFromStatus(fromAsked);
+      setToStatus(toAsked);
+      moved = true;
+    }
+    const changesAsked = sortFromAddress(viewParams.get("changes-sort"), viewParams.get("changes-dir"), CHANGE_SORT_KEYS, CHANGES_DEFAULT);
+    if (changesAsked.key !== sort.key || changesAsked.dir !== sort.dir) {
+      setSort(changesAsked);
+      moved = true;
+    }
+    const decidedAsked = sortFromAddress(viewParams.get("decided-sort"), viewParams.get("decided-dir"), DECIDED_SORT_KEYS, DECIDED_DEFAULT);
+    if (decidedAsked.key !== decidedSort.key || decidedAsked.dir !== decidedSort.dir) setDecidedSort(decidedAsked);
+    if (moved) setPage(0);
+  }
+  const singleDay = date === rangeTo;
+  useEffect(() => {
+    if (frozen) return;
+    writeQuery(
+      {
+        day: singleDay && date !== initialDay.date ? date : null,
+        program: program || null,
+        q: settledSearch || null,
+        "from-status": fromStatus || null,
+        "to-status": toStatus || null,
+        ...sortToAddress("changes", sort, CHANGES_DEFAULT),
+        ...sortToAddress("decided", decidedSort, DECIDED_DEFAULT),
+      },
+      { replace: true },
+    );
+  }, [frozen, singleDay, date, initialDay.date, program, settledSearch, fromStatus, toStatus, sort, decidedSort]);
 
   // The decided half: its own page and rows-per-page choice, as its table had them.
   const decidedList = useListSize(DECIDED_PAGE);

@@ -42,6 +42,15 @@ export function useUrlSearchParams(): URLSearchParams {
 }
 
 /**
+ * Whether this instance is the stand-in drawn without parameters (WithoutSearchParams). A tool that writes its view
+ * back to the address skips the write there: the stand-in sees no parameters, and writing that view would wipe the
+ * ones the address holds before the real tool reads them.
+ */
+export function useParamsFrozen(): boolean {
+  return useContext(Frozen) !== null;
+}
+
+/**
  * The boundary those tools need, with the tool itself as its fallback. Takes
  * the tool once; renders it twice (fallback without parameters, content with).
  */

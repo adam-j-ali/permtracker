@@ -29,7 +29,7 @@ const usePublicQuery = vi.fn();
 vi.mock("@/hooks/usePublicQuery", () => ({ usePublicQuery }));
 // The page's address, empty unless a test sets it (a link carrying ?day= or ?program=).
 const url = { params: new URLSearchParams() };
-vi.mock("@/hooks/useUrlSearchParams", () => ({ useUrlSearchParams: () => url.params }));
+vi.mock("@/hooks/useUrlSearchParams", () => ({ useUrlSearchParams: () => url.params, useParamsFrozen: () => false }));
 
 const { ChangeFeedBrowser } = await import("../ChangeFeedBrowser");
 
