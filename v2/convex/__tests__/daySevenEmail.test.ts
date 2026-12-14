@@ -336,3 +336,39 @@ describe("the day-7 email", () => {
     expect(charged).toBe(1);
   });
 });
+
+describe("the one catch-up note to waiting accounts made before the day-7 email existed", () => {
+  it("goes once to a waiting account made before Dec 7, never to a case manager, a newer account, or on a Monday", async () => {
+    vi.setSystemTime(Date.parse("2026-11-20T15:00:00Z"));
+    const t = createTestContext();
+    const waiting = await makeAccount(t, "Early Waiter", { cases: [{ ownRoad: true, caseStatus: "i485", i485FilingDate: "2026-06-01" }] });
+    await makeAccount(t, "Early Manager", { jobTitle: "Immigration Attorney", cases: [{ caseStatus: "pwd" }] });
+    vi.setSystemTime(Date.parse("2026-12-08T15:00:00Z"));
+    await makeAccount(t, "New Waiter", { cases: [{ ownRoad: true, caseStatus: "i485", i485FilingDate: "2026-06-01" }] });
+
+    // Monday Dec 14, the Monday summary's day: nothing.
+    vi.setSystemTime(Date.parse("2026-12-14T16:15:00Z"));
+    await t.action(internal.daySevenEmail.runDaySevenCatchUp, {});
+    expect(await scheduledSends(t)).toHaveLength(0);
+
+    // Tuesday: the waiting account made before Dec 7, and only it.
+    vi.setSystemTime(Date.parse("2026-12-15T16:15:00Z"));
+    await t.action(internal.daySevenEmail.runDaySevenCatchUp, {});
+    expect((await scheduledSends(t)).map((s) => s.to)).toEqual([waiting.email]);
+
+    // Wednesday: never twice.
+    vi.setSystemTime(Date.parse("2026-12-16T16:15:00Z"));
+    await t.action(internal.daySevenEmail.runDaySevenCatchUp, {});
+    expect(await scheduledSends(t)).toHaveLength(1);
+  });
+
+  it("sends nothing while the switch is off", async () => {
+    vi.setSystemTime(Date.parse("2026-11-20T15:00:00Z"));
+    const t = createTestContext();
+    await makeAccount(t, "Early Waiter", { cases: [{ ownRoad: true, caseStatus: "i485", i485FilingDate: "2026-06-01" }] });
+    vi.stubEnv("DAY_SEVEN_EMAIL", "");
+    vi.setSystemTime(Date.parse("2026-12-15T16:15:00Z"));
+    await t.action(internal.daySevenEmail.runDaySevenCatchUp, {});
+    expect(await scheduledSends(t)).toHaveLength(0);
+  });
+});

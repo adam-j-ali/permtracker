@@ -119,17 +119,20 @@ export const madeOn = internalQuery({
  * and the send scheduled, all in one transaction.
  */
 export const claimFor = internalMutation({
-  args: { userId: v.id("users"), today: v.string(), delayMs: v.number() },
+  args: { userId: v.id("users"), today: v.string(), delayMs: v.number(), catchUp: v.optional(v.boolean()) },
   returns: v.union(v.literal("scheduled"), v.literal("skipped"), v.literal("refused")),
-  handler: async (ctx, { userId, today, delayMs }) => {
+  handler: async (ctx, { userId, today, delayMs, catchUp }) => {
     const user = await ctx.db.get(userId);
     if (!user?.email || user.deletedAt !== undefined) return "skipped";
-    if (easternDay(user._creationTime) !== signupDayFor(today)) return "skipped";
+    // The day-7 note on the seventh day; the catch-up note only for a waiting account made before CATCH_UP_MADE_BEFORE.
+    const made = easternDay(user._creationTime);
+    if (catchUp ? made >= CATCH_UP_MADE_BEFORE : made !== signupDayFor(today)) return "skipped";
     const profile = await ctx.db
       .query("userProfiles")
       .withIndex("by_user_id", (q) => q.eq("userId", userId))
       .first();
     if (!profile || profile.deletedAt !== undefined) return "skipped";
+    if (catchUp && sideOf(profile) !== "waiting") return "skipped";
     if (profile.daySevenEmailSentAt !== undefined) return "skipped";
     if (profile.emailNotificationsEnabled !== true) return "skipped";
     if (isUserSuspended(profile)) return "skipped";
@@ -165,6 +168,68 @@ export const claimFor = internalMutation({
     await ctx.db.patch(profile._id, { daySevenEmailSentAt: Date.now() });
     await ctx.scheduler.runAfter(delayMs, internal.daySevenEmail.send, { to: user.email, content });
     return "scheduled";
+  },
+});
+
+/**
+ * The one catch-up note (approved Dec 14 2026): the same note, by the same builder and from the same pool, once to each
+ * waiting-side account made before the day-7 email went live, whose seventh day had already passed. Accounts made from
+ * Dec 7 on get the day-7 note itself. Tuesday to Friday only, never on the Monday summary's day, newest accounts first,
+ * at most CATCH_UP_PER_DAY a day; the marker the day-7 note sets means nobody gets either twice.
+ */
+const CATCH_UP_MADE_BEFORE = "2026-12-07";
+const CATCH_UP_PER_DAY = 40;
+/** Users read per run, newest first from the cutoff: enough to pass the ones already sent and the case managers. */
+const CATCH_UP_SCAN = 4000;
+/** After this day the catch-up has nobody left to reach and the run does nothing. */
+const CATCH_UP_UNTIL = "2027-02-26";
+
+export const catchUpCandidates = internalQuery({
+  args: {},
+  returns: v.array(v.id("users")),
+  handler: async (ctx) => {
+    const before = Date.parse(`${CATCH_UP_MADE_BEFORE}T12:00:00Z`) + MS_PER_DAY;
+    const out: Id<"users">[] = [];
+    let scanned = 0;
+    for await (const u of ctx.db.query("users").withIndex("by_creation_time", (q) => q.lt("_creationTime", before)).order("desc")) {
+      if (++scanned > CATCH_UP_SCAN || out.length >= CATCH_UP_PER_DAY * 2) break;
+      if (!u.email || u.deletedAt !== undefined || easternDay(u._creationTime) >= CATCH_UP_MADE_BEFORE) continue;
+      const p = await ctx.db
+        .query("userProfiles")
+        .withIndex("by_user_id", (q) => q.eq("userId", u._id))
+        .first();
+      if (!p || p.daySevenEmailSentAt !== undefined || sideOf(p) !== "waiting") continue;
+      out.push(u._id);
+    }
+    return out;
+  },
+});
+
+/** Tuesday to Friday (convex/crons.ts): the day's share of the catch-up notes, each claimed in its own transaction. */
+export const runDaySevenCatchUp = internalAction({
+  args: {},
+  returns: v.object({ scheduled: v.number(), skipped: v.number(), refused: v.number() }),
+  handler: async (ctx) => {
+    const none = { scheduled: 0, skipped: 0, refused: 0 };
+    const today = easternDay();
+    const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
+    if (!daySevenOn() || weekday < 2 || weekday > 5 || today > CATCH_UP_UNTIL) return none;
+    const ids = await ctx.runQuery(internal.daySevenEmail.catchUpCandidates, {});
+    let { scheduled, skipped, refused } = none;
+    for (const userId of ids) {
+      if (scheduled >= CATCH_UP_PER_DAY || refused > 0) break;
+      try {
+        const r = await ctx.runMutation(internal.daySevenEmail.claimFor, { userId, today, delayMs: scheduled * STAGGER_MS, catchUp: true });
+        if (r === "scheduled") scheduled += 1;
+        else if (r === "refused") refused += 1;
+        else skipped += 1;
+      } catch (error) {
+        skipped += 1;
+        await recordError(ctx, "cron", "daySevenEmail.runDaySevenCatchUp", error, { userId });
+      }
+    }
+    log.info("Day-7 catch-up done", { today, scheduled, skipped, refused });
+    return { scheduled, skipped, refused };
   },
 });
 

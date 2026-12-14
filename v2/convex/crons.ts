@@ -244,6 +244,13 @@ crons.daily(
   internal.daySevenEmail.runDaySevenCheck
 );
 
+/**
+ * Tuesday to Friday: the one catch-up note to waiting accounts made before the day-7 email existed (convex/
+ * daySevenEmail.ts runDaySevenCatchUp). 17:00 UTC is noon EST, after the day's own day-7 notes have taken their share of
+ * the pool; never Monday, the Monday summary's day.
+ */
+crons.cron("day-seven-catch-up", "0 17 * * 2-5", internal.daySevenEmail.runDaySevenCatchUp, {});
+
 // ============================================================================
 // DOL PROCESSING TIMES
 // ============================================================================

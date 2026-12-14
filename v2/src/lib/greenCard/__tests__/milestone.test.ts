@@ -39,7 +39,7 @@ describe("milestoneFor", () => {
     // Assert
     expect(show).toMatchObject({ id: "perm", title: "PERM certified", started: "2026-04-14", ended: "2026-12-04", days: 234 });
     expect(show?.next?.id).toBe("i140");
-    expect(keep).toEqual({ done: expect.arrayContaining(["pwd", "recruitment", "perm"]), open: "perm" });
+    expect(keep).toEqual({ done: expect.arrayContaining(["perm", "pwd", "recruitment"]), open: "perm" });
   });
 
   it("celebrates nothing when a number fills in a step decided long ago", () => {
