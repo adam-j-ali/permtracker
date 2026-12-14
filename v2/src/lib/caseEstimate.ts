@@ -404,11 +404,12 @@ export function buildCaseEstimate(input: CaseEstimateInput): CaseEstimate | null
 }
 
 /**
- * The one line that answers "does the date count the holidays?", or null when the wait holds none (or the model
- * that dated the case doesn't walk DOL's calendar). The public estimate and the app's card print the same words.
+ * The one line that answers "does the date count the holidays?", or null when the wait doesn't reach late December
+ * (or another model dated the case). The window's own holidays are already in the pace; late December's slowdown
+ * is the one season added (LATE_DECEMBER). The public estimate and the app's card print the same words.
  */
 export function holidayLine(est: { holidayDays?: number }): string | null {
   const n = est.holidayDays || 0;
   if (n <= 0) return null;
-  return `It allows ${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"} for the federal holidays ahead and DOL's slower weeks around them.`;
+  return `It allows ${n.toLocaleString("en-US")} ${n === 1 ? "day" : "days"} for late December, when DOL decides about a third fewer cases each working day.`;
 }

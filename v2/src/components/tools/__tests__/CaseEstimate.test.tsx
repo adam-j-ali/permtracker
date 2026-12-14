@@ -112,7 +112,6 @@ describe("what happens next", () => {
 describe("CaseEstimate says what the holidays add", () => {
   const PACE = {
     pace: 544, fast: 650, slow: 450, weekdayMean: 760, weekendMean: 5, weekdaysUsed: 20, daysUsed: 28,
-    workday: 760, offday: 5,
   };
   const frontier = (month: string, asOf: string) =>
     ({ frontier: { analystQueueMonth: month, officialAvgDays: 372, asOf }, cohorts: [] }) as never;
@@ -132,7 +131,7 @@ describe("CaseEstimate says what the holidays add", () => {
       />,
     );
     const body = (document.body.textContent ?? "").replace(/\s+/g, " ");
-    expect(body).toMatch(/It isn't a promise\. It allows \d+ days for the federal holidays ahead and DOL's slower weeks around them\./);
+    expect(body).toMatch(/It isn't a promise\. It allows \d+ days? for late December, when DOL decides about a third fewer cases each working day\./);
   });
 
   it("prints nothing about holidays when the wait holds none", () => {
@@ -151,6 +150,6 @@ describe("CaseEstimate says what the holidays add", () => {
     );
     const body = (document.body.textContent ?? "").replace(/\s+/g, " ");
     expect(body).toMatch(/It isn't a promise\./);
-    expect(body).not.toMatch(/federal holidays ahead/);
+    expect(body).not.toMatch(/for late December/);
   });
 });

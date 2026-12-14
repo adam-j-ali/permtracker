@@ -115,27 +115,15 @@ export const TYPED_MEASUREMENTS: readonly TypedMeasurement[] = [
     next: "replace with the rerun backtest's rates and its day",
   },
   {
-    name: "DAY_AFTER_THANKSGIVING",
+    name: "LATE_DECEMBER",
     file: "convex/lib/perm/calculators/decisionPace.ts",
     source:
       "the median of the ten seasons 2015 to 2024 in DOL's disclosure files (daily_decisions), against the five weeks " +
-      "before Thanksgiving; tested out of sample Nov 3 2026 (scripts/lib_pace_walk.py is the twin)",
+      "before Thanksgiving; the one season kept when the walk was replayed Dec 14 2026 (scripts/lib_pace_walk.py is the twin)",
     recheckBy: "2027-02-28",
-    next: "add the 2026 season once DOL's FY2027 Q1 file is loaded, here and in scripts/lib_pace_walk.py",
-  },
-  {
-    name: "LATE_DECEMBER",
-    file: "convex/lib/perm/calculators/decisionPace.ts",
-    source: "the same ten seasons, 2015 to 2024 (measured Nov 3 2026)",
-    recheckBy: "2027-02-28",
-    next: "add the 2026 season once DOL's FY2027 Q1 file is loaded, here and in scripts/lib_pace_walk.py",
-  },
-  {
-    name: "EARLY_JANUARY",
-    file: "convex/lib/perm/calculators/decisionPace.ts",
-    source: "the same ten seasons, 2015 to 2024 (measured Nov 3 2026)",
-    recheckBy: "2027-02-28",
-    next: "add the 2026 season once DOL's FY2027 Q1 file is loaded, here and in scripts/lib_pace_walk.py",
+    next:
+      "grade the frozen predictions recorded Dec 1 to 20 2026 against the flat pace alone once they're decided, and add " +
+      "the 2026 season once DOL's FY2027 Q1 file is loaded, here and in scripts/lib_pace_walk.py",
   },
   {
     name: "MIN_BAND_FRACTION",

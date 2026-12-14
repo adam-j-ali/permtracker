@@ -323,9 +323,11 @@ describe("headToHead", () => {
 });
 
 describe("storedModel", () => {
-  it("stores the main method's calendar-walked dates under their own name, and every other method as it is", () => {
+  it("stores the main method's current dates under their own name, and every other method as it is", () => {
     expect(storedModel("decision-pace")).toBe(PACE_MODEL);
+    // Each retired version keeps its own name, so the new rule's grades start clean.
     expect(PACE_MODEL).not.toBe("decision-pace");
+    expect(PACE_MODEL).not.toBe("decision-pace-calendar");
     expect(storedModel("rfi-clock")).toBe("rfi-clock");
     expect(storedModel("stragglers")).toBe("stragglers");
   });

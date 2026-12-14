@@ -18,7 +18,8 @@ THE PREDICTION, AS THE SITE MAKES IT. Cases ahead = analyst-review cases in
 earlier filing months plus the same month's cases filed on earlier days (the
 `casesAheadOfDay` arithmetic with `perm_day_queue`, since Oct 27 2026; the
 month spread evenly over its days is scored beside it as `evenSpread`, and
-was typically a day further off); date = T0 + ahead / pace, where pace is the
+was typically a day further off); date = T0 + ahead / pace (plus late December's
+slower days, lib_pace_walk, as the site adds them since Dec 14 2026), where pace is the
 calendar mean of DOL decisions over the observed days in the 28 before T0, from
 `daily_decisions` (sweep-observed). The site's `measurePace` also drops a
 shutdown-length collapse; none falls in a normal window. The previous rule
@@ -53,7 +54,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib_db import ET, Database, query_rows, write_doc  # noqa: E402
-from lib_pace_walk import days_to_clear, working_rates  # noqa: E402
+from lib_pace_walk import days_for, year_end_days  # noqa: E402
 from lib_perm_line import line_on  # noqa: E402
 import ingest_case_status_direct as c  # noqa: E402
 
@@ -84,25 +85,10 @@ def pace_before(db: Database, t0: date) -> float | None:
     return sum(vals) / len(vals)
 
 
-def rates_before(db: Database, t0: date) -> tuple[float, float] | None:
-    """DOL's working-day and off-day rates over the 28 days before T0 (lib_pace_walk.working_rates)."""
-    rows = query_rows(
-        db,
-        "SELECT date, total FROM daily_decisions WHERE source = 'sweep-observed' AND date >= ? AND date < ?",
-        [(t0 - timedelta(days=28)).isoformat(), t0.isoformat()],
-    )
-    days = [(date.fromisoformat(r[0]), float(r[1])) for r in rows if r[1] is not None]
-    return working_rates(days) if len(days) >= 14 else None
-
-
-def walked(t0: date, ahead: dict[str, float], rates: tuple[float, float]) -> dict[str, date]:
-    """Each case's date walked over DOL's calendar: holidays and the year-end slowdown counted (lib_pace_walk)."""
-    out = {}
-    for cn, a in ahead.items():
-        d = days_to_clear(t0, a, *rates)
-        if d is not None:
-            out[cn] = t0 + timedelta(days=max(1, d))
-    return out
+def site_dates(t0: date, ahead: dict[str, float], pace: float) -> dict[str, date]:
+    """Each case's date by the site's one rule since Dec 14 2026: the cases ahead over the calendar pace, rounded,
+    plus the days late December's slowdown adds (lib_pace_walk.days_for, the twin of decisionPace.ts)."""
+    return {cn: t0 + timedelta(days=max(1, days_for(t0, a, pace))) for cn, a in ahead.items()}
 
 
 def frontier_at(db: Database, t0: date) -> tuple[str | None, int | None]:
@@ -252,17 +238,12 @@ def weekday_spread(db: Database, t0: date, pace: float) -> tuple[float, float] |
     return q(0.9) * pace / mean, q(0.1) * pace / mean
 
 
-def band(t0: date, ahead: float, pace: float, fast: float, slow: float,
-         rates: tuple[float, float] | None = None) -> tuple[date, date]:
+def band(t0: date, ahead: float, pace: float, fast: float, slow: float) -> tuple[date, date]:
     """The range the site prints, from decisionPace.ts: fast/slow ends, then
-    a floor of 55% of the horizon grown one third early, two thirds late. With
-    `rates` each end is walked over DOL's calendar, as the site does since Nov 4 2026."""
+    a floor of 55% of the horizon grown one third early, two thirds late. Each
+    end is dated by the site's rule: its rate, plus late December's days."""
     def walk(rate: float) -> int:
-        if not rates:
-            return round(ahead / rate)
-        k = rate / pace
-        d = days_to_clear(t0, ahead, rates[0] * k, rates[1] * k)
-        return d if d is not None else round(ahead / rate)
+        return round(ahead / rate) + year_end_days(t0, ahead, rate)
     raw = walk(pace)
     early = walk(fast)
     late = walk(slow)
@@ -551,8 +532,7 @@ def range_model(samples: list[list[dict]]) -> list[dict]:
     return model
 
 
-def served_range(t0: date, p: date, ahead: float, pace: float, spread, model: list[dict] | None,
-                 rates: tuple[float, float] | None = None):
+def served_range(t0: date, p: date, ahead: float, pace: float, spread, model: list[dict] | None):
     """The range the site would print: the measured one for this distance, else the fixed rule."""
     h = (p - t0).days
     row = model[bucket_of(h)] if model else None
@@ -561,7 +541,7 @@ def served_range(t0: date, p: date, ahead: float, pace: float, spread, model: li
         return t0 + timedelta(days=e), t0 + timedelta(days=l)
     if not spread:
         return None
-    return band(t0, ahead, pace, *spread, rates=rates)
+    return band(t0, ahead, pace, *spread)
 
 
 def served_coverage(ranges: dict[str, tuple[date, date]], pred: dict[str, date], decided: dict[str, date],
@@ -617,26 +597,24 @@ def origin_run(db: Database, rec: Record, t0: date, end: date, prior_model: list
     cases, decided, how = rec.at(t0)
     ahead: dict[str, float] = {}
     flat = predict(cases, t0, pace, True, ahead, exact_day=True)
-    # The site walks DOL's calendar since Nov 4 2026 (decisionPace.ts, lib_pace_walk): holidays and the year-end
-    # slowdown. A window it can't measure the walk's rates from keeps the flat pace, as the site does.
-    rates = rates_before(db, t0)
-    current = {**flat, **walked(t0, ahead, rates)} if rates else flat
+    # The site's one rule since Dec 14 2026 (decisionPace.ts, lib_pace_walk): the cases ahead over the calendar pace,
+    # plus late December's slower days. Nov 4 to Dec 14 it walked every holiday; replayed, that was further off.
+    current = {**flat, **site_dates(t0, ahead, pace)}
     chosen = near_set(current, end, (end - t0).days)
     spread = weekday_spread(db, t0, pace)
-    fixed = {cn: band(t0, a, pace, *spread, rates=rates) for cn, a in ahead.items() if a > 0} if spread else {}
+    fixed = {cn: band(t0, a, pace, *spread) for cn, a in ahead.items() if a > 0} if spread else {}
     measured = {}
     for cn, a in ahead.items():
         if a > 0:
-            r = served_range(t0, current[cn], a, pace, spread, prior_model, rates)
+            r = served_range(t0, current[cn], a, pace, spread, prior_model)
             if r:
                 measured[cn] = r
     rc = rival_c(cases, t0, chosen)
     return {
         "t0": t0.isoformat(), "pace": round(pace, 1),
         "ours": score(current, decided, end, chosen),
-        # The flat calendar pace the site used before Nov 4 2026, on the same cases, for the comparison.
+        # The pace alone, no late December, on the same cases, for the comparison.
         "flat": score(flat, decided, end, chosen),
-        "walked": rates is not None,
         "rivalC": score(rc, decided, end, chosen),
         "fixedRange": served_coverage(fixed, current, decided, how, end),
         "measuredRange": served_coverage(measured, current, decided, how, end) if prior_model else None,

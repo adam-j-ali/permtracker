@@ -1,7 +1,7 @@
 /**
  * How fast DOL is deciding, and what that implies for one case.
  *
- *   day   = today + (cases ahead / 28-day calendar pace)
+ *   day   = today + (cases ahead / calendar pace over the window) + late December's slower days
  *   band  = cases ahead / {p90, p10} weekday pace, floored, late-heavy
  *
  * It was backtested across ~88,000 predictions before being written down,
@@ -25,64 +25,73 @@
  * quarter the event log covers.
  */
 
-import { isBusinessDay } from '../dates/holidays';
+import { dayNumber } from '../../time';
 
 /** Below this many usable weekdays the pace is not measurable. */
 export const MIN_WEEKDAYS = 6;
 
 /*
- * DOL'S YEAR-END SLOWDOWN, MEASURED. A DOL working day's decisions against a normal one's: the median of the ten
- * seasons 2015 to 2024 in DOL's own disclosure files (`daily_decisions`, dol-disclosure), against the working days
- * of the five weeks before Thanksgiving. A federal holiday is a day DOL is closed and walks as a weekend day.
+ * ONE RULE, MEASURED THREE WAYS (Dec 14 2026). The date is the cases ahead over the calendar pace the window
+ * measured, holidays and all, plus the days late December's slowdown adds. Nothing else is walked.
  *
- * Tested out of sample before it was used (Nov 3 2026): each season against the other nine's medians, from every
- * week mid-October to mid-December, 540 starts of 10 to 90 days' work. Typically 6.0 days off against 6.5 for the
- * flat calendar pace, 8.2 against 9.2 on average, a lean of 1 day early against 3, and at two months of work 10
- * days against 13. On the nightly backtest's six start days (Sep 14 to Oct 19 2026, no season in reach) it tied
- * the flat pace's typical miss and put more dates within a week on five of six.
+ * From Nov 4 to Dec 14 2026 the site walked DOL's calendar instead: a federal holiday as a closed day, the Friday
+ * after Thanksgiving at 0.43, December 21 to 31 and January 2 to 5 at 0.67. Replayed on the scorecard's own frozen
+ * predictions (estimate_predictions, the cases-ahead count each was recorded with, normal cases only), the flat
+ * pace was closer on the same cases: from Nov 4, 194 graded, typically 4.5 days off against 6, 80% within a week
+ * against 72%, its dates 4 days after DOL's decisions in the middle case against 5; over all 692 graded since Sep 26, 0.4 days closer on average (95%
+ * interval 0.13 to 0.67, resampled by record day). The nightly backtest's start days agreed (the flat pace closer on
+ * six of twelve, the walk on three). Shorter windows (14, 21, 28 days) and recency weighting (half-lives of 7 and
+ * 14 days) gained nothing.
+ *
+ * On DOL's own ten seasons, 2015 to 2024 (dol-disclosure, each season scored with the shares of the other nine, 540
+ * starts of 10 to 90 days' work), walking the holidays alone gained nothing over the flat pace (9.3 against 9.4 days
+ * off on average); the whole gain was late December's: typically 6 days off against 7, and from Nov 20 starts 5
+ * against 7. The Friday after Thanksgiving lost on our own predictions, and January 2 to 5 gained nothing in DOL's
+ * files (three seasons of ten ran above a normal day). So December 21 to 31 is the one season kept.
  *
  * scripts/lib_pace_walk.py is the twin; scripts/fixtures/pace_walk.json holds both to the same answers.
  */
-export const DAY_AFTER_THANKSGIVING = 0.43;
+/**
+ * A weekday from December 21 to 31 decides this share of a normal one's cases: the median of the ten seasons 2015
+ * to 2024 in DOL's own disclosure files, against the working days of the five weeks before Thanksgiving. Nine of
+ * the ten ran at 0.72 or less.
+ */
 export const LATE_DECEMBER = 0.67;
-export const EARLY_JANUARY = 0.67;
 
 const MS_PER_DAY = 86_400_000;
-const isoOfDay = (day: number): string => new Date(day * MS_PER_DAY).toISOString().slice(0, 10);
 
-function thanksgivingDay(year: number): number {
-  // The fourth Thursday of November.
-  const first = new Date(Date.UTC(year, 10, 1)).getUTCDay();
-  return 1 + ((4 - first + 7) % 7) + 21;
+/** A weekday's share of a normal one's decisions on a day number: LATE_DECEMBER from December 21 to 31, else 1. */
+function shareOfDay(day: number): number {
+  const d = new Date(day * MS_PER_DAY);
+  const dow = d.getUTCDay();
+  return d.getUTCMonth() === 11 && d.getUTCDate() >= 21 && dow !== 0 && dow !== 6 ? LATE_DECEMBER : 1;
 }
 
-/** A DOL working day's share of a normal one's decisions, on an ISO date. */
+/** A weekday's share of a normal one's decisions on an ISO date (a weekend day is always 1). */
 export function seasonFactor(iso: string): number {
-  const y = Number(iso.slice(0, 4));
-  const m = Number(iso.slice(5, 7));
-  const d = Number(iso.slice(8, 10));
-  if (m === 12 && d >= 21) return LATE_DECEMBER;
-  if (m === 1 && d >= 2 && d <= 5) return EARLY_JANUARY;
-  if (m === 11 && d === thanksgivingDay(y) + 1) return DAY_AFTER_THANKSGIVING;
-  return 1;
+  return shareOfDay(dayNumber(iso));
 }
 
 /**
- * Days after `today` (a day number) until DOL has decided `cases`, walking its calendar: a working day at
- * `workday` times its season share, a weekend or federal holiday at `offday`. `plain` walks every weekday as a
- * normal working day, which is what the holidays are measured against. Null with no rate or past the horizon.
+ * The days late December's slowdown adds to `cases` of work at `rate` a calendar day, starting the day after
+ * `today` (a day number): the day the work clears with each December 21 to 31 weekday at its share, less the day it
+ * clears without. Zero when the work clears before December 21, or past the horizon.
  */
-export function daysToClear(today: number, cases: number, workday: number, offday: number, plain = false): number | null {
-  if (!(workday > 0)) return null;
-  let left = cases;
+export function yearEndDays(today: number, cases: number, rate: number): number {
+  if (!(rate > 0) || !(cases > 0)) return 0;
+  let plainLeft = cases;
+  let slowLeft = cases;
+  let plain = 0;
   for (let i = 1; i <= MAX_HORIZON_DAYS; i++) {
-    const iso = isoOfDay(today + i);
-    const dow = new Date((today + i) * MS_PER_DAY).getUTCDay();
-    const working = plain ? dow !== 0 && dow !== 6 : isBusinessDay(iso);
-    left -= working ? workday * (plain ? 1 : seasonFactor(iso)) : Math.max(0, offday);
-    if (left <= 0) return i;
+    if (plain === 0) {
+      plainLeft -= rate;
+      if (plainLeft <= 0) plain = i;
+    }
+    slowLeft -= rate * shareOfDay(today + i);
+    // A share is never above 1, so the slowed work never clears before the plain work.
+    if (slowLeft <= 0) return i - plain;
   }
-  return null;
+  return 0;
 }
 
 /** A day under this share of the weekday median is a holiday or a shutdown. */
@@ -157,7 +166,10 @@ export function boundRange(day: number, early: number, late: number, floor: numb
 export interface DecisionDay {
   dayOfWeek: number;
   n: number;
-  /** The ISO date. With it the pace walks DOL's calendar; without it, the flat calendar rate. */
+  /**
+   * The ISO date. With it a December 21 to 31 weekday is counted back to a normal day's (LATE_DECEMBER), so a window
+   * holding the slowdown doesn't lower the pace January's dates are divided by; without it, every day counts as is.
+   */
   date?: string;
 }
 
@@ -172,10 +184,6 @@ export interface MeasuredPace {
   weekendMean: number;
   weekdaysUsed: number;
   daysUsed: number;
-  /** Decisions on a normal DOL working day (a season day counted at its own share), or null on an undated window. */
-  workday?: number | null;
-  /** Decisions on a weekend or federal holiday, or null on an undated window. */
-  offday?: number | null;
 }
 
 /**
@@ -234,10 +242,15 @@ export function measurePace(days: readonly DecisionDay[]): MeasuredPace | null {
   // calendar days that include weekends.
   if (keptWe.length < 2) return null;
 
-  const wdAll = keptWd.reduce((a, d) => a + d.n, 0) / keptWd.length;
+  // A dated December 21 to 31 weekday counts as the normal day it stands for: the slowdown is added where a date
+  // crosses it (yearEndDays), so it must not also lower the pace measured over it.
+  const wdAll = keptWd.reduce((a, d) => a + (d.date ? d.n / seasonFactor(d.date) : d.n), 0) / keptWd.length;
   const weAll = keptWe.reduce((a, d) => a + d.n, 0) / keptWe.length;
   // The 5:2 mix, not the window's own mix, so an unbalanced window cannot
-  // tilt the rate. Holidays stay IN the weekday population on purpose.
+  // tilt the rate. Holidays stay IN the weekday population on purpose: the
+  // window's holidays stand for the ones ahead (Dec 14 2026: walking each
+  // holiday as a closed day measured no better on DOL's own ten seasons and
+  // worse on our frozen predictions).
   const pace = (wdAll * 5 + weAll * 2) / 7;
 
   /*
@@ -253,19 +266,6 @@ export function measurePace(days: readonly DecisionDay[]): MeasuredPace | null {
     activeWd[Math.floor(p * (activeWd.length - 1))] ?? 0;
   const scale = pace / wdMean;
 
-  // The calendar walk's two rates, when every kept day carries its date: a working day by DOL's own calendar
-  // (holidays out, a season day scaled back to a normal one), and the days DOL is closed.
-  let workday: number | null = null;
-  let offday: number | null = null;
-  if (kept.every((d) => typeof d.date === 'string')) {
-    const work = kept.filter((d) => isBusinessDay(d.date!)).map((d) => d.n / seasonFactor(d.date!));
-    const off = kept.filter((d) => !isBusinessDay(d.date!)).map((d) => d.n);
-    if (work.length >= MIN_WEEKDAYS && off.length >= 2) {
-      workday = work.reduce((a, b) => a + b, 0) / work.length;
-      offday = off.reduce((a, b) => a + b, 0) / off.length;
-    }
-  }
-
   return {
     pace,
     fast: q(0.9) * scale,
@@ -274,8 +274,6 @@ export function measurePace(days: readonly DecisionDay[]): MeasuredPace | null {
     weekendMean: weAll,
     weekdaysUsed: activeWd.length,
     daysUsed: kept.length,
-    workday,
-    offday,
   };
 }
 
@@ -341,7 +339,7 @@ export type PaceEstimate =
       pace: number;
       /** Where the range came from: a measured distance, or the pace rule. */
       rangeFrom: "measured" | "pace";
-      /** Of `rawDays`, the days the federal holidays and the year-end slowdown add. Zero on an undated window. */
+      /** Of `rawDays`, the days late December's slowdown adds (yearEndDays). Zero for a wait that ends before Dec 21. */
       holidayDays: number;
     };
 
@@ -424,22 +422,12 @@ export function estimateByPace(input: PaceEstimateInput): PaceEstimate {
     };
   }
 
-  // WALKED OVER DOL'S CALENDAR when the window was dated (see DAY_AFTER_THANKSGIVING); the flat calendar rate
-  // otherwise. A walk past the horizon is beyond it, as the flat rate's would be.
-  // `!= null`: a pace built without the two rates (an older stored reading, a test's literal) walks flat.
-  const walkable = pace.workday != null && pace.offday != null;
-  const flatDays = Math.round(casesAhead / pace.pace);
-  const walkedDays = walkable ? daysToClear(today, casesAhead, pace.workday!, pace.offday!) : flatDays;
-  const rawDays = walkedDays ?? Math.max(flatDays, MAX_HORIZON_DAYS + 1);
-  const plainDays = walkable ? daysToClear(today, casesAhead, pace.workday!, pace.offday!, true) : flatDays;
-  const holidayDays = walkedDays !== null && plainDays !== null ? Math.max(0, walkedDays - plainDays) : 0;
-  /** The day an edge's rate (a calendar rate, like `pace.fast`) clears the queue, on the same calendar. */
-  const edge = (rate: number): number => {
-    if (!walkable) return today + Math.round(casesAhead / rate);
-    const k = rate / pace.pace;
-    const d = daysToClear(today, casesAhead, pace.workday! * k, pace.offday! * k);
-    return today + (d ?? Math.round(casesAhead / rate));
-  };
+  // THE ONE RULE (see LATE_DECEMBER): the cases ahead over the calendar pace, plus the days late December's
+  // slowdown adds when the wait crosses it. The page's "N decisions a day" is the very rate divided by.
+  const holidayDays = yearEndDays(today, casesAhead, pace.pace);
+  const rawDays = Math.round(casesAhead / pace.pace) + holidayDays;
+  /** The day an edge's rate (a calendar rate, like `pace.fast`) clears the queue, by the same rule. */
+  const edge = (rate: number): number => today + Math.round(casesAhead / rate) + yearEndDays(today, casesAhead, rate);
   if (rawDays > MAX_HORIZON_DAYS) {
     return {
       kind: "refused",

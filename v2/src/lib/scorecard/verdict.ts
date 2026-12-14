@@ -308,7 +308,8 @@ export function readOurs(
  * passed, accounted for most of the grades and the worst misses.
  */
 export const METHOD_NAME: Record<string, string> = {
-  "decision-pace-calendar": "Our main method (cases ahead of yours, at DOL's measured pace, walked over its calendar)",
+  "decision-pace-yearend": "Our main method (cases ahead of yours, at DOL's measured pace, late December counted slower)",
+  "decision-pace-calendar": "Our main method from Nov 4 to Dec 14 2026 (cases ahead of yours, at DOL's measured pace, walked over its calendar)",
   "decision-pace": "Our main method before Nov 4 2026 (cases ahead of yours, at DOL's flat calendar pace)",
   "dol-average": "DOL's published average, which the case page used for cases DOL's queue had just passed",
   "rfi-clock": "The RFI clock, for a case at a request for information, dated from its own RFI day",
@@ -326,6 +327,7 @@ export const RETIRED_METHODS: Record<string, string> = {
   "pwd-queue-request-month": "October 3, 2026",
   "pwd-day": "October 15, 2026",
   "decision-pace": "November 4, 2026",
+  "decision-pace-calendar": "December 14, 2026",
 };
 
 /** Whether the case page still dates cases with this method. */
@@ -335,10 +337,12 @@ export const isCurrentMethod = (model: string) => !(model in RETIRED_METHODS);
  * A retired method that was an earlier version of one in use, with that one's name. The case page never stopped
  * dating cases this way, only refined the arithmetic, so its grades count in every "methods in use today" figure.
  * Without this the Nov 4 2026 rename of the main method left the public sample and the head-to-head grading none
- * of the main method's dates.
+ * of the main method's dates. Dec 14 2026: the calendar walk gave way to the flat pace plus late December, which
+ * measured closer on the same frozen predictions (decisionPace.ts, LATE_DECEMBER).
  */
 export const EARLIER_VERSION_OF: Record<string, string> = {
-  "decision-pace": "decision-pace-calendar",
+  "decision-pace": "decision-pace-yearend",
+  "decision-pace-calendar": "decision-pace-yearend",
 };
 
 /** Whether a method's grades count as today's: in use, or an earlier version of one that is. */

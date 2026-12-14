@@ -296,14 +296,13 @@ describe("an RFI case is dated from its own RFI day (Oct 8 2026)", () => {
 });
 
 /**
- * The holidays inside the date. The pace model walks DOL's calendar (closed on federal holidays, slower around
- * Thanksgiving and the year's end) and knows how many days that adds. The page says so in one line, because
- * "does it count the holidays?" is the first thing people ask about the date.
+ * The holidays inside the date. The pace holds the window's holidays, and late December's slowdown is added where
+ * a wait crosses it (decisionPace.ts, LATE_DECEMBER); the estimate knows how many days that adds. The page says so
+ * in one line, because "does it count the holidays?" is the first thing people ask about the date.
  */
 describe("the holidays inside an estimate", () => {
   const PACE = {
     pace: 544, fast: 650, slow: 450, weekdayMean: 760, weekendMean: 5, weekdaysUsed: 20, daysUsed: 28,
-    workday: 760, offday: 5,
   };
   const inLine = {
     status: "ANALYST REVIEW",
@@ -313,17 +312,18 @@ describe("the holidays inside an estimate", () => {
     sweepAgeDays: 0,
   };
 
-  it("carries the days the holidays add when the wait crosses November and December", () => {
+  it("carries the days late December adds when the wait crosses it", () => {
     const est = buildCaseEstimate({ ...inLine, filingDate: "2025-11-10", casesAhead: 36_061, today: "2026-11-03" });
     if (est?.kind !== "date") throw new Error("expected a date");
     expect(est.modelId).toBe("decision-pace");
-    expect(est.holidayDays).toBeGreaterThan(5);
+    // 9 weekdays from Dec 21 to 31 at a third less: 9 x 0.33 x 544 = 1,616 cases, 3 calendar days.
+    expect(est.holidayDays).toBe(3);
     expect(holidayLine(est)).toBe(
-      `It allows ${est.holidayDays} days for the federal holidays ahead and DOL's slower weeks around them.`,
+      "It allows 3 days for late December, when DOL decides about a third fewer cases each working day.",
     );
   });
 
-  it("says nothing for a wait with no holiday in it", () => {
+  it("says nothing for a wait that doesn't reach late December", () => {
     const est = buildCaseEstimate({
       ...inLine,
       estimator: { ...ESTIMATOR, frontier: { analystQueueMonth: "2025-11", officialAvgDays: 372, asOf: "2027-02-24" } } as unknown as EstimatorData,
@@ -345,7 +345,7 @@ describe("the holidays inside an estimate", () => {
     expect(other.modelId).not.toBe("decision-pace");
     expect(holidayLine(other)).toBeNull();
     expect(holidayLine({ ...other, holidayDays: 1 })).toBe(
-      "It allows 1 day for the federal holidays ahead and DOL's slower weeks around them.",
+      "It allows 1 day for late December, when DOL decides about a third fewer cases each working day.",
     );
   });
 });

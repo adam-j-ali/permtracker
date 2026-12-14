@@ -72,11 +72,13 @@ export const PWD_BEFORE_FIX = "pwd-queue-request-month";
 export const PWD_DAY_MODEL = "pwd-workday";
 
 /**
- * The PERM main method's stored name. The case page's model id stays "decision-pace"; from Nov 4 2026 it walks
- * DOL's calendar (holidays and the year-end slowdown, decisionPace.ts), so the dates it records are a different
- * method's and carry their own name. The flat calendar pace before it keeps "decision-pace" (RETIRED_METHODS).
+ * The PERM main method's stored name. The case page's model id stays "decision-pace"; each version of its arithmetic
+ * records under its own name, so grades of one are never read as another's. "decision-pace" was the flat calendar
+ * pace to Nov 4 2026, "decision-pace-calendar" the walk over DOL's calendar to Dec 14 2026, and since then the flat
+ * pace plus late December's slowdown (decisionPace.ts, LATE_DECEMBER), which measured closer on the same frozen
+ * predictions. The earlier two are in RETIRED_METHODS.
  */
-export const PACE_MODEL = "decision-pace-calendar";
+export const PACE_MODEL = "decision-pace-yearend";
 /** The name a prediction is stored under: the case page's model id, the main method under PACE_MODEL. */
 export const storedModel = (modelId: string): string => (modelId === "decision-pace" ? PACE_MODEL : modelId);
 

@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { isBusinessDay } from "../dates/holidays";
 import { dayFromNumber, dayNumber } from "../../time";
 import {
-  daysToClear,
+  LATE_DECEMBER,
+  yearEndDays,
   seasonFactor,
   MAX_BAND_DAYS,
   MAX_HORIZON_DAYS,
@@ -291,15 +292,16 @@ describe("estimateByPace: the date and its band", () => {
     expect(fast.day).toBeLessThanOrEqual(slow.day);
   });
 
-  it("carries NO fitted correction - the day is the raw division", () => {
+  it("carries NO fitted correction - the day is the raw division, plus late December's measured share", () => {
     // An earlier version subtracted a per-horizon median error. Deleting it
     // cost nothing at the horizons that exist (86% of the live queue is
     // under four months) and removed the last tunable number in the model.
-    // A day that differs from casesAhead/pace means a constant crept back.
+    // A day that differs from casesAhead/pace (and the days a wait across
+    // December 21 to 31 loses at DOL's measured share) means a constant crept back.
     for (const ahead of [12_000, 45_000, 90_000]) {
       const r = ask({ casesAhead: ahead });
       if (r.kind !== "estimate") continue;
-      expect(r.day - T).toBe(Math.round(ahead / normal.pace));
+      expect(r.day - T).toBe(Math.round(ahead / normal.pace) + yearEndDays(T, ahead, normal.pace));
     }
   });
 });
@@ -360,70 +362,87 @@ describe("no range is wider than MAX_BAND_DAYS", () => {
   });
 });
 
-/* ---- The holiday-aware walk (Nov 3 2026) -------------------------------------------------- */
+/* ---- One rule: the calendar pace, plus late December (Dec 14 2026) ------------------------ */
 
-
-/** A dated 28-day window ending the day before `today`, at `wd` a DOL working day and `we` a weekend or holiday. */
-const dated = (todayIso: string, wd: number, we: number): DecisionDay[] =>
+/**
+ * A dated 28-day window ending the day before `today`, at `wd` a DOL working day and `we` a weekend or holiday; `at`
+ * overrides any day's count.
+ */
+const dated = (todayIso: string, wd: number, we: number, at: (iso: string) => number | null = () => null): DecisionDay[] =>
   Array.from({ length: 28 }, (_, i) => {
     const iso = dayFromNumber(dayNumber(todayIso) - 28 + i);
-    return { dayOfWeek: new Date(`${iso}T00:00:00Z`).getUTCDay(), n: isBusinessDay(iso) ? wd : we, date: iso };
+    const n = at(iso) ?? (isBusinessDay(iso) ? wd : we);
+    return { dayOfWeek: new Date(`${iso}T00:00:00Z`).getUTCDay(), n, date: iso };
   });
 
-describe("daysToClear and seasonFactor: the twin of scripts/lib_pace_walk.py", () => {
+describe("yearEndDays and seasonFactor: the twin of scripts/lib_pace_walk.py", () => {
   const fx = JSON.parse(readFileSync(join(process.cwd(), "scripts", "fixtures", "pace_walk.json"), "utf8")) as {
-    walks: { today: string; cases: number; workday: number; offday: number; days: number | null }[];
+    yearEnd: { today: string; cases: number; rate: number; days: number }[];
     factors: { date: string; factor: number }[];
   };
 
-  it.each(fx.walks)("$cases cases from $today take $days days", (c) => {
-    expect(daysToClear(dayNumber(c.today), c.cases, c.workday, c.offday)).toBe(c.days);
+  it.each(fx.yearEnd)("$cases cases at $rate a day from $today: late December adds $days", (c) => {
+    expect(yearEndDays(dayNumber(c.today), c.cases, c.rate)).toBe(c.days);
   });
 
-  it.each(fx.factors)("$date counts $factor of a working day", (f) => {
+  it.each(fx.factors)("$date counts $factor of a normal weekday", (f) => {
     expect(seasonFactor(f.date)).toBe(f.factor);
   });
 });
 
-describe("estimateByPace: walked over DOL's calendar when the window is dated", () => {
+describe("estimateByPace: the cases ahead over the calendar pace, plus late December", () => {
   const today = "2026-11-03";
   const pace = measurePace(dated(today, 760, 5)) as MeasuredPace;
+  const at = (casesAhead: number, p = pace, from = today) =>
+    estimateByPace({ today: dayNumber(from), casesAhead, pace: p, status: "ANALYST REVIEW", monthsBehindFrontier: 4, sweepAgeDays: 0 });
 
-  it("measures a working-day rate and an off-day rate from a dated window", () => {
-    expect(pace.workday).toBeCloseTo(760, 0);
-    expect(pace.offday).toBeCloseTo(5, 0);
-  });
-
-  it("counts the holidays and the year-end slowdown a horizon crosses", () => {
-    const r = estimateByPace({ today: dayNumber(today), casesAhead: 36_061, pace, status: "ANALYST REVIEW", monthsBehindFrontier: 4, sweepAgeDays: 0 });
+  it("dates a wait that ends before December 21 by the pace alone, Thanksgiving and all", () => {
+    // Replayed on the scorecard's frozen predictions, walking each holiday as a closed day was further off than
+    // this (692 graded, 0.4 days on average): the window's holidays already stand for the ones ahead.
+    const r = at(20_000);
     if (r.kind !== "estimate") throw new Error("expected an estimate");
-    expect(r.rawDays).toBe(daysToClear(dayNumber(today), 36_061, pace.workday!, pace.offday!));
-    expect(r.holidayDays).toBeGreaterThan(5);
-    // Longer than the flat calendar pace, which assumes no holiday ahead.
-    expect(r.rawDays).toBeGreaterThan(Math.round(36_061 / pace.pace));
+    expect(dayFromNumber(r.day) < "2026-12-21").toBe(true);
+    expect(r.rawDays).toBe(Math.round(20_000 / pace.pace));
+    expect(r.holidayDays).toBe(0);
   });
 
-  it("adds nothing in a stretch with no holiday", () => {
+  it("adds late December's slower days to a wait that crosses them", () => {
+    const r = at(36_061);
+    if (r.kind !== "estimate") throw new Error("expected an estimate");
+    const added = yearEndDays(dayNumber(today), 36_061, pace.pace);
+    expect(added).toBeGreaterThan(0);
+    expect(r.holidayDays).toBe(added);
+    expect(r.rawDays).toBe(Math.round(36_061 / pace.pace) + added);
+  });
+
+  it("adds nothing in a stretch with no late December", () => {
     const march = "2027-03-01";
-    const p = measurePace(dated(march, 760, 5)) as MeasuredPace;
-    const r = estimateByPace({ today: dayNumber(march), casesAhead: 7_600, pace: p, status: "ANALYST REVIEW", monthsBehindFrontier: 4, sweepAgeDays: 0 });
+    const r = at(7_600, measurePace(dated(march, 760, 5)) as MeasuredPace, march);
     if (r.kind !== "estimate") throw new Error("expected an estimate");
     expect(r.holidayDays).toBe(0);
   });
 
-  it("keeps the band around the walked date", () => {
-    const r = estimateByPace({ today: dayNumber(today), casesAhead: 36_061, pace, status: "ANALYST REVIEW", monthsBehindFrontier: 4, sweepAgeDays: 0 });
+  it("measures January's pace as if late December had run at a normal day's", () => {
+    // A window holding Dec 21 to 31 at their share counts each back to a normal weekday, so the slowdown isn't
+    // charged twice: once in the pace and again where a date crosses it.
+    const slowed = measurePace(dated("2027-01-08", 760, 5, (iso) => (iso >= "2026-12-21" && iso <= "2026-12-31" && isBusinessDay(iso) ? 760 * LATE_DECEMBER : null))) as MeasuredPace;
+    // A normal window's pace: 760 a weekday, 5 a weekend day.
+    expect(slowed.pace).toBeCloseTo((760 * 5 + 5 * 2) / 7, 6);
+    const march = measurePace(dated("2027-03-29", 760, 5)) as MeasuredPace;
+    expect(slowed.pace).toBeCloseTo(march.pace, 6);
+  });
+
+  it("keeps the band around the date, each edge dated by the same rule", () => {
+    const r = at(36_061);
     if (r.kind !== "estimate") throw new Error("expected an estimate");
     expect(r.early).toBeLessThanOrEqual(r.day);
     expect(r.late).toBeGreaterThanOrEqual(r.day);
     expect(r.late - r.early).toBeLessThanOrEqual(MAX_BAND_DAYS);
   });
 
-  it("falls back to the flat pace when the window carries no dates", () => {
-    expect(normal.workday).toBeNull();
+  it("dates an undated window by the same rule", () => {
     const r = ask({ casesAhead: 30_000 });
     if (r.kind !== "estimate") throw new Error("expected an estimate");
-    expect(r.rawDays).toBe(Math.round(30_000 / normal.pace));
-    expect(r.holidayDays).toBe(0);
+    expect(r.rawDays).toBe(Math.round(30_000 / normal.pace) + yearEndDays(T, 30_000, normal.pace));
   });
 });

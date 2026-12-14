@@ -171,7 +171,7 @@ describe("letterFor and settlesFrom", () => {
 describe("readMethods", () => {
   it("names each method, busiest first, with its misses and lean", () => {
     const out = readMethods({
-      "decision-pace-calendar": cell({ graded: 11, typicalMissDays: 4, biasDays: -4, within14Share: 1 }),
+      "decision-pace-yearend": cell({ graded: 11, typicalMissDays: 4, biasDays: -4, within14Share: 1 }),
       "dol-average": cell({ graded: 19, typicalMissDays: 6, biasDays: -6, within14Share: 12 / 19 }),
       stragglers: cell({ graded: 2, typicalMissDays: 7 }),
     });
@@ -179,7 +179,13 @@ describe("readMethods", () => {
     expect(out[0]).toBe(
       "DOL's published average, which the case page used for cases DOL's queue had just passed: 19 graded, typically 6 days off, 7 more than two weeks off, and its dates run late. Retired October 7, 2026: the case page no longer dates cases this way.",
     );
-    expect(out[1]).toBe("Our main method (cases ahead of yours, at DOL's measured pace, walked over its calendar): 11 graded, typically 4 days off, and its dates run late.");
+    expect(out[1]).toBe("Our main method (cases ahead of yours, at DOL's measured pace, late December counted slower): 11 graded, typically 4 days off, and its dates run late.");
+  });
+
+  it("reads the calendar walk as the earlier version of the one in use, replaced Dec 14", () => {
+    const out = readMethods({ "decision-pace-calendar": cell({ graded: 195, typicalMissDays: 6 }) });
+    expect(out[0]).toContain("Our main method from Nov 4 to Dec 14 2026");
+    expect(out[0]).toContain("Replaced December 14, 2026 by the refined version of the same method");
   });
 
   it("reads the flat-pace main method as the earlier version of the one in use", () => {
@@ -200,13 +206,14 @@ describe("readMethods", () => {
   it("counts an earlier version of a method in use as today's, and a retired one not", () => {
     expect(countsAsCurrent("decision-pace")).toBe(true);
     expect(countsAsCurrent("decision-pace-calendar")).toBe(true);
+    expect(countsAsCurrent("decision-pace-yearend")).toBe(true);
     expect(countsAsCurrent("dol-average")).toBe(false);
   });
 
   it("leaves the retired methods out when asked, for the public page", () => {
     const out = readMethods(
       {
-        "decision-pace-calendar": cell({ graded: 11, typicalMissDays: 4 }),
+        "decision-pace-yearend": cell({ graded: 11, typicalMissDays: 4 }),
         "dol-average": cell({ graded: 19, typicalMissDays: 6 }),
       },
       3,
