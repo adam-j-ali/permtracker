@@ -71,6 +71,10 @@ const mockUnsubscribeFromPush = vi.fn(() => Promise.resolve());
 vi.mock("../MailSubscriptionsCard", () => ({
   MailSubscriptionsCard: () => <div data-testid="mail-subscriptions" />,
 }));
+// So does the Telegram account row (TelegramAccountRow.test.tsx).
+vi.mock("../TelegramAccountRow", () => ({
+  TelegramAccountRow: () => <div data-testid="telegram-account" />,
+}));
 
 vi.mock("@/lib/pushSubscription", () => ({
   isPushSupported: () => mockIsPushSupported(),
