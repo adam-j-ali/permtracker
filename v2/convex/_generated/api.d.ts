@@ -298,6 +298,7 @@ import type * as lib_policyConsent from "../lib/policyConsent.js";
 import type * as lib_policyConsentStore from "../lib/policyConsentStore.js";
 import type * as lib_posthog from "../lib/posthog.js";
 import type * as lib_prefsLink from "../lib/prefsLink.js";
+import type * as lib_productUpdates from "../lib/productUpdates.js";
 import type * as lib_publicMirror from "../lib/publicMirror.js";
 import type * as lib_pushDelivery from "../lib/pushDelivery.js";
 import type * as lib_pushHosts from "../lib/pushHosts.js";
@@ -731,6 +732,7 @@ declare const fullApi: ApiFromModules<{
   "lib/policyConsentStore": typeof lib_policyConsentStore;
   "lib/posthog": typeof lib_posthog;
   "lib/prefsLink": typeof lib_prefsLink;
+  "lib/productUpdates": typeof lib_productUpdates;
   "lib/publicMirror": typeof lib_publicMirror;
   "lib/pushDelivery": typeof lib_pushDelivery;
   "lib/pushHosts": typeof lib_pushHosts;
