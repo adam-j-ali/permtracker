@@ -5,22 +5,19 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { GavelIcon, ScalesIcon, UserListIcon } from "@phosphor-icons/react/ssr";
 
 import { DataProvenance } from "@/components/data/DataProvenance";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
-import { JudgeFinder, type JudgeEntry } from "@/components/courts/JudgeFinder";
+import { JudgesExplorer } from "@/components/courts/JudgesExplorer";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { KeepWhole } from "@/components/ui/keep-whole";
-import { WithoutSearchParams } from "@/hooks/useUrlSearchParams";
-import { ListPages } from "@/components/ui/list-pages";
 import { SITE_URL } from "@/lib/constants/site";
 import { datasetSchemaFor } from "@/lib/datasetSchema";
 import { getEoirCourts } from "@/lib/db/eoirCourts";
 import { getEoirJudges } from "@/lib/db/eoirJudges";
 import { COURTS_PATH, outcomeRows, shownCourts } from "@/lib/eoirCourts";
-import { judgeHref, judgeShares, JUDGES_PATH, MIN_SHARE_DECISIONS, shownJudges } from "@/lib/eoirJudges";
+import { JUDGES_PATH, MIN_SHARE_DECISIONS, packJudges, shownJudges } from "@/lib/eoirJudges";
 import { formatInt, formatShare } from "@/lib/format";
 import { openGraphBase } from "@/lib/openGraphBase";
 import { withSocialCard } from "@/lib/socialCard";
@@ -64,7 +61,8 @@ export default async function ImmigrationJudgesPage() {
   const sorted = judges.map((j) => j.decisions).sort((a, b) => a - b);
   const median = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)]! : 0;
   const removedNational = outcomeRows(courtsDoc.national.outcomes)[0]?.share ?? null;
-  const entries: JudgeEntry[] = judges.map((j) => [j.display, j.slug, courtOf(j.court)]);
+  // Every judge and every year they decided in, packed for the table (packJudges).
+  const packed = packJudges(judges, courtOf, doc.fy);
 
   const dataset = datasetSchemaFor(SITE_URL, ["eoir-courts"], {
     name: "US immigration judges' decisions by judge",
@@ -84,19 +82,6 @@ export default async function ImmigrationJudgesPage() {
           {`${formatInt(judges.length)} immigration judges decided removal cases in FY${fy}, ${formatInt(decisions)} decisions in all. Each judge's page has how those decisions ended.`}
         </p>
       </header>{" "}
-      <div className="mt-8 max-w-3xl">
-        {/* The finder reads ?q=, so the prerendered page holds the finder itself with no words (WithoutSearchParams),
-            never an empty box that grows once the page comes alive. */}
-        <Suspense
-          fallback={
-            <WithoutSearchParams>
-              <JudgeFinder judges={entries} path={JUDGES_PATH} />
-            </WithoutSearchParams>
-          }
-        >
-          <JudgeFinder judges={entries} path={JUDGES_PATH} />
-        </Suspense>
-      </div>{" "}
       <FigureRow className="mt-10">
         <Figure
           kind="measured"
@@ -132,30 +117,14 @@ export default async function ImmigrationJudgesPage() {
       </FigureRow>{" "}
       <section aria-labelledby="judges-title" className="mt-12">
         <h2 id="judges-title" className="font-heading text-2xl font-bold sm:text-3xl">
-          Every judge, most decisions first
+          Every judge: search, filter, sort and download
         </h2>{" "}
         <p className="mt-2 max-w-3xl text-base leading-relaxed text-soft">
-          {`Each judge's decisions in FY${fy}, with the court where they decided the most. A share shows from ${MIN_SHARE_DECISIONS} decisions up.`}
+          {`Each judge's decisions in removal cases and how they ended, with the court where they decided the most. Sort any column, filter by court, and download the rows you see. A share shows from ${MIN_SHARE_DECISIONS} decisions up.`}
         </p>{" "}
-        {/* A plain list, every judge's link in the HTML: 1,025 bar rows with their tips made the page 2.3 MB (Dec 8 2026),
-            past the 2 MB Googlebot reads. */}
-        <ol id="judges" className="mt-5 divide-y-2 divide-border border-y-2 border-border">
-          {judges.map((j) => {
-            const s = judgeShares(j);
-            return (
-              <li key={j.slug} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                {" "}
-                <Link href={judgeHref(j)} className="link inline-flex min-h-11 items-center font-semibold sm:min-h-0">
-                  {j.display}
-                </Link>{" "}
-                <span className="text-sm text-soft sm:text-right">
-                  {`${courtOf(j.court)}, ${formatInt(j.decisions)} decisions${s ? `, ${formatShare(s.removed)} ordered removed` : ""}`}
-                </span>
-              </li>
-            );
-          })}
-        </ol>{" "}
-        <ListPages listId="judges" total={judges.length} perPage={25} phonePerPage={10} noun="judges" />
+        <div className="mt-5">
+          <JudgesExplorer data={packed} newestFy={doc.fy} />
+        </div>
       </section>{" "}
       <section aria-labelledby="read-title" className="mt-12 max-w-3xl">
         <h2 id="read-title" className="font-heading text-xl font-bold">

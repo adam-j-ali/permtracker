@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EoirJudge, EoirJudgesDoc } from "../eoirJudges";
-import { judgeHref, judgeName, judgeShares, judgesAt, judgeYears, MIN_SHARE_DECISIONS, shownJudges } from "../eoirJudges";
+import { judgeHref, judgeName, judgeShares, judgesAt, judgeYears, MIN_SHARE_DECISIONS, packJudges, shownJudges, unpackJudgeYear } from "../eoirJudges";
 
 const outcomes = (removal: number, relief = 0, protection = 0, other = 0) => ({
   removal,
@@ -123,5 +123,32 @@ describe("judgeYears: a judge's shares year by year", () => {
 
   it("is empty for a record loaded before the years were kept", () => {
     expect(judgeYears({})).toEqual([]);
+  });
+});
+
+describe("packJudges and unpackJudgeYear: the judges table's data", () => {
+  const o = (removal: number, relief: number, vd: number) => ({ removal, protection: 0, relief, voluntary_departure: vd, terminated: 0, other: 0 });
+  const base = { active: true, outcomes: o(30, 6, 4), in_absentia: 0.5, decisions_by_fy: {} } as const;
+  const judges = [
+    { ...base, code: "A", name: "Doe, Jane", display: "Jane Doe", slug: "jane-doe", court: "MIA", decisions: 40, rank: 1,
+      by_fy: [{ fy: 2025, decisions: 5, outcomes: o(5, 0, 0), in_absentia: null }, { fy: 2026, decisions: 40, outcomes: o(30, 6, 4), in_absentia: 0.5 }] },
+    { ...base, code: "B", name: "Roe, Rick", display: "Rick Roe", slug: "rick-roe", court: "KRO", decisions: 20, rank: 2, active: false,
+      outcomes: o(10, 5, 5), in_absentia: 0.25 },
+  ] as never[];
+
+  it("keeps every year a judge has, and the newest year from the record's own figures when no years were loaded", () => {
+    const packed = packJudges(judges, (c) => (c === "MIA" ? "Miami, Florida" : "Krome"), 2026);
+    expect(packed.courts).toEqual(["Miami, Florida", "Krome"]);
+    const y2026 = unpackJudgeYear(packed, 2026);
+    expect(y2026.map((r) => r.name)).toEqual(["Jane Doe", "Rick Roe"]);
+    expect(y2026[0]).toMatchObject({ court: "Miami, Florida", fy: 2026, decisions: 40, removed: 0.75, reliefOrProtection: 0.15, voluntaryDeparture: 0.1, inAbsentia: 0.5, active: true, href: "/immigration-judges/jane-doe" });
+    expect(y2026[1]).toMatchObject({ court: "Krome", removed: 0.5, active: false });
+  });
+
+  it("gives no share for a year under the floor, and leaves out a judge with no decisions that year", () => {
+    const packed = packJudges(judges, () => "x", 2026);
+    const y2025 = unpackJudgeYear(packed, 2025);
+    expect(y2025).toHaveLength(1);
+    expect(y2025[0]).toMatchObject({ decisions: 5, removed: null, reliefOrProtection: null, voluntaryDeparture: null, inAbsentia: null });
   });
 });
