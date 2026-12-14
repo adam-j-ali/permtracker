@@ -38,9 +38,11 @@ import {
 import { formatInt } from "@/lib/format";
 import { uscisPublic } from "@/lib/uscis/torchClient";
 import { MoreText } from "@/components/data/MoreText";
+import { FinePrint } from "@/components/data/FinePrint";
+import { Fold, FoldList } from "@/components/data/Fold";
 import { buttonVariants } from "@/components/ui/button";
 import { keepWhole } from "@/components/ui/keep-whole";
-import { USCIS_STATUS_FRAME, UscisStatusHeading, UscisStatusIntro } from "./UscisStatusShell";
+import { USCIS_STATUS_FRAME, UscisStatusAlso, UscisStatusHeading, UscisStatusIntro } from "./UscisStatusShell";
 
 /**
  * A USCIS receipt number in; what it encodes, and (with USCIS's API keys on
@@ -211,7 +213,8 @@ export default async function UscisCaseStatusPage({
 
       <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
         <UscisReceiptForm defaultValue={typed} live={enabled} />
-      </div>
+      </div>{" "}
+      {receipt ? null : <UscisStatusAlso />}
 
       {malformed ? (
         <p className="mt-6 flex items-start gap-2 border-2 border-data-warn bg-data-warn/8 px-4 py-3 text-base leading-relaxed text-soft">
@@ -247,6 +250,8 @@ export default async function UscisCaseStatusPage({
           <UscisStatusResult receipt={receipt} />
         </div>
       ) : null}
+      {/* How many cases around it are still open answers the next question, so it sits with the answer. */}
+      {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
       {/* The result ends with the lookup's box, where the receipt's email alert always sat (#watch): the alert, or the
           receipt on the person's road, with its form when the sample read one. */}
       {watchable ? (
@@ -260,7 +265,12 @@ export default async function UscisCaseStatusPage({
         />
       ) : null}
 
-      {receipt ? <div className="mt-8">{intro}</div> : null}
+      {receipt ? (
+        <div className="mt-8">
+          {intro}{" "}
+          <UscisStatusAlso />
+        </div>
+      ) : null}
 
       {decoded ? (
         <section className="mt-8" aria-labelledby="decoded-heading">
@@ -277,15 +287,16 @@ export default async function UscisCaseStatusPage({
             </div>{" "}
             <ReceiptDigitsRows digits={decoded.digits} />
           </dl>{" "}
-          <p className="border-t-2 border-border bg-tint px-5 py-3 text-sm text-muted-foreground sm:px-6">
-            USCIS publishes what the letters mean. It doesn&apos;t publish what the digits mean,
-            so each reading here is labelled with where it comes from: practitioners&apos;
-            guides, or the numbers on real notices.
-          </p>
+          <FinePrint summary="Where these readings come from" className="mt-2">
+            <p>
+              USCIS publishes what the letters mean. It doesn&apos;t publish what the digits mean,
+              so each reading here is labelled with where it comes from: practitioners&apos;
+              guides, or the numbers on real notices.
+            </p>
+          </FinePrint>
         </section>
       ) : null}
 
-      {receipt ? <ReceiptSampleNote receipt={receipt} form={seen?.form ?? null} /> : null}
       {receipt ? <TypedReceiptBeacon receipt={receipt} /> : null}
 
       <SavedReceipts current={receipt} />
@@ -296,25 +307,17 @@ export default async function UscisCaseStatusPage({
         </div>
       )}
 
-      <section className="mt-14">
-        <h2 className="font-heading text-2xl font-bold">The three letters</h2>{" "}
-        <MoreText gist={"Seven office prefixes from USCIS's glossary, plus one seen on notices."} className="mt-3">
+      {/* What the prefixes name is reference: a fold, its paragraph and every prefix inside. */}
+      <FoldList className="mt-14 sm:mt-14">
+        <Fold title="The three letters" hint={"Seven office prefixes from USCIS's glossary, plus one seen on notices."}>
           <p className="max-w-2xl text-base leading-relaxed text-soft">
             USCIS&apos;s glossary names seven prefixes. One more, YSC, appears on
             notices from the Potomac Service Center and is listed here as seen on
             notices. USCIS doesn&apos;t define it. Any three letters
             are accepted by USCIS&apos;s own validation, so a new one would still
             look up.
-          </p>
-        </MoreText>{" "}
-        <details className="group mt-4 bg-tint">
-          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-heading text-base font-bold transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-6 [&::-webkit-details-marker]:hidden">
-            <span>Every prefix, and the office it names</span>{" "}
-            <span aria-hidden="true" className="font-mono text-sm text-primary transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none">
-              &gt;
-            </span>
-          </summary>{" "}
-          <dl className="divide-y divide-border border-t-2 border-border">
+          </p>{" "}
+          <dl className="mt-4 divide-y divide-border border-y-2 border-border bg-tint">
             {prefixes.map(([code, p]) => (
               <div key={code} className="grid gap-x-6 gap-y-1 px-5 py-3 sm:grid-cols-[6rem_1fr] sm:items-center sm:px-6">
                 <dt>
@@ -328,8 +331,8 @@ export default async function UscisCaseStatusPage({
               </div>
             ))}
           </dl>
-        </details>
-      </section>
+        </Fold>
+      </FoldList>
 
       <TimelinePictureLink className="mt-14" />
 
@@ -357,14 +360,16 @@ export default async function UscisCaseStatusPage({
         </p>
       </MoreText>
       ) : (
-        <p className="mt-10 text-sm text-muted-foreground">
-          The office names come from USCIS&apos;s glossary. The reading of the digits is a
-          convention and is labelled as one. USCIS is the authority for any receipt, and{" "}
-          <a href={USCIS_STATUS_URL} rel="noopener noreferrer" className={link}>
-            its own status page
-          </a>{" "}
-          answers every one.
-        </p>
+        <FinePrint summary="Where this comes from" className="mt-10">
+          <p>
+            The office names come from USCIS&apos;s glossary. The reading of the digits is a
+            convention and is labelled as one. USCIS is the authority for any receipt, and{" "}
+            <a href={USCIS_STATUS_URL} rel="noopener noreferrer" className={link}>
+              its own status page
+            </a>{" "}
+            answers every one.
+          </p>
+        </FinePrint>
       )}
 
       <PageBasics page="uscis-case-status" title="More questions" />

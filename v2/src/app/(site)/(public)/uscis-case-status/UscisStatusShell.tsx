@@ -26,30 +26,43 @@ export function UscisStatusHeading({ loading = false }: { loading?: boolean } = 
   );
 }
 
+/**
+ * One line between the heading and the box, so the box sits on a phone's first screen. It says what a receipt brings
+ * here: with USCIS's keys, the status from USCIS; without them, the last status the daily sample saw.
+ */
 export function UscisStatusIntro({ live }: { live: boolean }) {
   return (
-    <>
-      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
+    <p className="mt-4 max-w-2xl text-lg leading-relaxed text-soft">
+      {live ? (
+        <>
+          <KeepWhole>
+            {"The number at the top of an I-797 notice. See which office issued it, what the digits mean, and"}
+          </KeepWhole>{" "}
+          the case&apos;s current status from USCIS.
+        </>
+      ) : (
         <KeepWhole>
-          {"The number at the top of an I-797 notice. See which office issued it, what the digits mean, and"}
-        </KeepWhole>{" "}
-        {live ? "the case's current status from USCIS." : "where USCIS shows its status."}
-      </p>{" "}
-      <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
-        <KeepWhole>{"A DOL number (G-100-…) goes on the"}</KeepWhole>{" "}
-        <Link href="/perm-case-status" className={LINK}>
-          PERM case page
-        </Link>
-        .
-      </p>{" "}
-      <p className="mt-3 max-w-2xl text-base leading-relaxed text-soft">
-        What USCIS approved and denied each day, by form:{" "}
-        <Link href="/uscis-decisions" className={LINK}>
-          USCIS decisions by day
-        </Link>
-        .
-      </p>
-    </>
+          {"The number at the top of your I-797 notice. See the last status our daily sample saw for it and the cases around it, with an email when it changes."}
+        </KeepWhole>
+      )}
+    </p>
+  );
+}
+
+/** The two other ways on from this page, under the box: a DOL number's own page, and USCIS's decisions by day. */
+export function UscisStatusAlso() {
+  return (
+    <p className="mt-4 max-w-2xl text-base leading-relaxed text-soft">
+      <KeepWhole>{"A DOL number (G-100-…) goes on the"}</KeepWhole>{" "}
+      <Link href="/perm-case-status" className={LINK}>
+        PERM case page
+      </Link>
+      . What USCIS approved and denied each day, by form:{" "}
+      <Link href="/uscis-decisions" className={LINK}>
+        USCIS decisions by day
+      </Link>
+      .
+    </p>
   );
 }
 
@@ -69,6 +82,7 @@ function LoadingBody({ live }: { live: boolean }) {
       <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
         <UscisReceiptForm defaultValue={typed} live={live} />
       </div>{" "}
+      {typed.trim() ? null : <UscisStatusAlso />}{" "}
       {typed.trim() ? (
         <div role="status" aria-label="Looking up the receipt" className="mt-8 grid gap-3">
           <Skeleton className="h-40 border-2" />
@@ -94,7 +108,8 @@ export function UscisStatusLoading({ live }: { live: boolean }) {
             </header>{" "}
             <div className="mt-8 border-2 border-border bg-tint p-5 shadow-hard sm:p-6">
               <UscisReceiptForm defaultValue="" live={live} />
-            </div>
+            </div>{" "}
+            <UscisStatusAlso />
           </>
         }
       >

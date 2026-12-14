@@ -164,34 +164,6 @@ export function CaseNotFound({
         is the authority either way.
       </AnswerPanel>
 
-      <PageSection title="Why a real case can be missing here">
-        <ul className="max-w-3xl space-y-3 text-base leading-relaxed text-soft">
-          <li>
-            <b className="font-semibold text-foreground">DOL doesn&apos;t return it.</b> A number we don&apos;t
-            already hold is asked of DOL at the moment you search, so a filing from this week resolves. If DOL&apos;s
-            own system has no exact match, neither do we.
-          </li>{" "}
-          <li>
-            <b className="font-semibold text-foreground">It was decided before October 2015.</b> DOL&apos;s published
-            decision files we hold start then.
-          </li>{" "}
-          <li>
-            <b className="font-semibold text-foreground">A digit is off.</b> One wrong digit in the serial is still a
-            well-formed number that belongs to nobody. Check it against the receipt, or{" "}
-            <Link href="/case-search" className="link">
-              find the case by employer name
-            </Link>
-            .
-          </li>
-        </ul>{" "}
-        {parsed ? (
-          <FinePrint summary="What the case number says" className="mt-4">
-            <CaseNumberPlate parsed={parsed} />{" "}
-            <p>{CASE_NUMBER_ACCURACY}</p>
-          </FinePrint>
-        ) : null}
-      </PageSection>
-
       {isLegacy ? (
         <PageSection title="This is the older case-number format">
           <p className="max-w-3xl text-base leading-relaxed text-soft">
@@ -209,6 +181,34 @@ export function CaseNotFound({
       ) : null}
 
       <FoldList>
+        {/* Why a number can be missing waits in a fold: the answer above already says it isn't here. */}
+        <Fold title="Why a real case can be missing here" hint="No match at DOL, decided before October 2015, or a digit off">
+          <ul className="max-w-3xl space-y-3 text-base leading-relaxed text-soft">
+            <li>
+              <b className="font-semibold text-foreground">DOL doesn&apos;t return it.</b> A number we don&apos;t
+              already hold is asked of DOL at the moment you search, so a filing from this week resolves. If DOL&apos;s
+              own system has no exact match, neither do we.
+            </li>{" "}
+            <li>
+              <b className="font-semibold text-foreground">It was decided before October 2015.</b> DOL&apos;s published
+              decision files we hold start then.
+            </li>{" "}
+            <li>
+              <b className="font-semibold text-foreground">A digit is off.</b> One wrong digit in the serial is still a
+              well-formed number that belongs to nobody. Check it against the receipt, or{" "}
+              <Link href="/case-search" className="link">
+                find the case by employer name
+              </Link>
+              .
+            </li>
+          </ul>{" "}
+          {parsed ? (
+            <FinePrint summary="What the case number says" className="mt-4">
+              <CaseNumberPlate parsed={parsed} />{" "}
+              <p>{CASE_NUMBER_ACCURACY}</p>
+            </FinePrint>
+          ) : null}
+        </Fold>
         {parsed && cohort ? (
           // The heading carries the attribution: everything here is about a
           // month, and a reader who only reads headings must not think any of
@@ -418,24 +418,27 @@ export function CaseStatusEmpty({
           ))}
         </FigureRow>
       ) : null}{" "}
-      <PageSection title="What a case number gets you here">
-        <ul className="max-w-3xl space-y-3 text-base leading-relaxed text-soft">
-          {GETS_YOU.map((b) => (
-            <Fragment key={b.lead}>
-              <li>
-                <b className="font-semibold text-foreground">{b.lead}</b>
-                {b.rest ? ` ${b.rest}` : null}
-              </li>{" "}
-            </Fragment>
-          ))}
-        </ul>
-        {mirrorSize ? (
-          <p className="mt-5 text-sm text-muted-foreground border-t-2 border-border">
-            Searched against {formatInt(mirrorSize)} per-case statuses, read from DOL&apos;s own case-status search,
-            plus DOL&apos;s published decisions since October 2015. Nothing is stored and nothing is sent anywhere else.
-          </p>
-        ) : null}
-      </PageSection>
+      {/* What a number brings, and what it's searched against, waits in a fold: the box above is the page's answer. */}
+      <FoldList className="mt-10 sm:mt-12">
+        <Fold title="What a case number gets you here" hint="The status decoded, its place in line, a date and an email">
+          <ul className="max-w-3xl space-y-3 text-base leading-relaxed text-soft">
+            {GETS_YOU.map((b) => (
+              <Fragment key={b.lead}>
+                <li>
+                  <b className="font-semibold text-foreground">{b.lead}</b>
+                  {b.rest ? ` ${b.rest}` : null}
+                </li>{" "}
+              </Fragment>
+            ))}
+          </ul>
+          {mirrorSize ? (
+            <p className="mt-5 text-sm text-muted-foreground border-t-2 border-border">
+              Searched against {formatInt(mirrorSize)} per-case statuses, read from DOL&apos;s own case-status search,
+              plus DOL&apos;s published decisions since October 2015. Nothing is stored and nothing is sent anywhere else.
+            </p>
+          ) : null}
+        </Fold>
+      </FoldList>
     </div>
   );
 }

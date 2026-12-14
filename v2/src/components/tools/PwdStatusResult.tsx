@@ -30,6 +30,7 @@ import { cleanCarriedNumber } from "@/lib/carriedCase";
 import { AnswerNext } from "@/components/tools/AnswerNext";
 import { AnswerPanel } from "@/components/tools/Insight";
 import { PageSection } from "@/components/data/PageSection";
+import { FinePrint } from "@/components/data/FinePrint";
 import { RecordList } from "@/components/data/RecordList";
 import { Figure, FigureRow } from "@/components/data/FigureRow";
 import { CalendarBlankIcon, QueueIcon } from "@phosphor-icons/react/ssr";
@@ -489,30 +490,39 @@ export async function PwdLookup({ caseNumber }: { caseNumber: string }) {
           ) : null}{" "}
           {dated ? (
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-soft">
-              {dated.rangeFrom === "measured"
-                ? "Going by how far recent determinations landed from their dates, between "
-                : "If DOL keeps to its fastest or slowest recent week, between "}
-              <b className="font-semibold text-foreground">{formatDay(dated.earliest)}</b> and{" "}
-              <b className="font-semibold text-foreground">{formatDay(dated.latest)}</b>.{" "}
-              {formatInt(dated.requestsAhead)} PERM wage requests filed before this one are still in process, and DOL
-              has been finishing about {formatInt(Math.round(dated.pace))} on each day it works (weekdays that
-              aren&apos;t federal holidays).
-              {dayData?.tested
-                ? ` Tested on ${formatInt(dayData.tested.decided)} requests DOL has since decided, the date was ${
-                    dayData.tested.typicalMissDays === 0
-                      ? "typically the day DOL decided them"
-                      : `typically ${dayData.tested.typicalMissDays} ${dayData.tested.typicalMissDays === 1 ? "day" : "days"} off`
-                  }${dayData.tested.within7Share !== null ? `, and ${sharePct(dayData.tested.within7Share)} were within a week` : ""}.`
-                : ""}
+              The likely range: <b className="font-semibold text-foreground">{formatDay(dated.earliest)}</b> to{" "}
+              <b className="font-semibold text-foreground">{formatDay(dated.latest)}</b>.
             </p>
           ) : null}{" "}
-          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            An estimate only. It assumes DOL keeps clearing requests at its recent rate. The{" "}
-            <Link href="/tools/pwd-calculator" className="link">
-              PWD queue calculator
-            </Link>{" "}
-            shows the same figures for any month.
-          </p>
+          {/* How the date and its range are made waits in a fold under them, word for word. */}
+          <FinePrint summary="How this is worked out" className="mt-3">
+            {dated ? (
+              <p>
+                {dated.rangeFrom === "measured"
+                  ? "Going by how far recent determinations landed from their dates, between "
+                  : "If DOL keeps to its fastest or slowest recent week, between "}
+                <b className="font-semibold text-foreground">{formatDay(dated.earliest)}</b> and{" "}
+                <b className="font-semibold text-foreground">{formatDay(dated.latest)}</b>.{" "}
+                {formatInt(dated.requestsAhead)} PERM wage requests filed before this one are still in process, and DOL
+                has been finishing about {formatInt(Math.round(dated.pace))} on each day it works (weekdays that
+                aren&apos;t federal holidays).
+                {dayData?.tested
+                  ? ` Tested on ${formatInt(dayData.tested.decided)} requests DOL has since decided, the date was ${
+                      dayData.tested.typicalMissDays === 0
+                        ? "typically the day DOL decided them"
+                        : `typically ${dayData.tested.typicalMissDays} ${dayData.tested.typicalMissDays === 1 ? "day" : "days"} off`
+                    }${dayData.tested.within7Share !== null ? `, and ${sharePct(dayData.tested.within7Share)} were within a week` : ""}.`
+                  : ""}
+              </p>
+            ) : null}{" "}
+            <p>
+              An estimate only. It assumes DOL keeps clearing requests at its recent rate. The{" "}
+              <Link href="/tools/pwd-calculator" className="link">
+                PWD queue calculator
+              </Link>{" "}
+              shows the same figures for any month.
+            </p>
+          </FinePrint>
         </PageSection>
       ) : null}
 
