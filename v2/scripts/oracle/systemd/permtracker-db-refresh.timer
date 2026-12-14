@@ -1,7 +1,8 @@
 [Unit]
-Description=Database memory refresh, 1:35 AM Eastern: after the evening jobs, before the 2 AM night deploy, the 3:15 AM backup and the 4:10 AM sweep
+Description=Database memory refresh, 1:35 AM Eastern: after the evening jobs, before the 2 AM night deploy, the 3:15 AM backup and the 4:10 AM sweep; again at 2:45 AM for a night the 1:35 try found jobs running (it does nothing once the snapshots are cleared)
 [Timer]
 OnCalendar=*-*-* 01:35:00 America/New_York
+OnCalendar=*-*-* 02:45:00 America/New_York
 Persistent=false
 [Install]
 WantedBy=timers.target
