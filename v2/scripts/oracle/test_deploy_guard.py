@@ -341,8 +341,8 @@ def main() -> int:
         left = sorted(d.name for d in rels.iterdir())
         check(r.returncode == 0, f"the prune ran (exit {r.returncode})")
         check(names[0] in left, "a release a slot runs from is kept, however old")
-        check(all(n in left for n in names[-6:]), "the six newest folders are kept")
-        check(names[1] not in left and names[6] not in left and len(left) == 7, f"the rest are deleted (left {len(left)})")
+        check(all(n in left for n in names[-4:]), "the four newest folders (two releases and their second copies) are kept")
+        check(names[1] not in left and names[8] not in left and len(left) == 5, f"the rest are deleted (left {len(left)})")
 
         # A Convex backup is accepted only sealed: a CMS file (DER, first byte
         # 0x30) over 1,000 bytes. A plaintext export must never reach disk or R2.
