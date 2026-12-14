@@ -7,8 +7,8 @@
  * nothing for a step, is null for that step, never an empty figure.
  */
 
-import type { EstimateStep, StepFigureSet, StepFiguresPayload } from "@/lib/caseStepEstimates";
-import type { ReportedSummary } from "@/lib/reportedSummary";
+import type { EstimateStep, ReportedStep, StepFigureSet, StepFiguresPayload } from "@/lib/caseStepEstimates";
+import type { PlaceSummary, ReportedSummary } from "@/lib/reportedSummary";
 import { isCurrent, postedByCategory, waitPapers, type UscisPosted } from "@/lib/uscisPosted";
 import { monthRows, type SampleMonthsDoc } from "@/lib/uscisSample";
 
@@ -48,17 +48,28 @@ function community(step: EstimateStep, summary: ReportedSummary | null): StepFig
   return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
 }
 
+/** A field office's reported step (its PlaceSummary from getOfficeSummary) in the figures' shape. */
+function officeStep(summary: PlaceSummary | null, id: string): ReportedStep | null {
+  const s = summary?.steps.find((x) => x.id === id);
+  return s ? { median: s.median, p25: s.p25, p75: s.p75, n: s.n, windowDays: s.windowDays } : null;
+}
+
 export function buildStepFigures(input: {
   posted: UscisPosted | null;
   sample: SampleMonthsDoc | null;
   summary: ReportedSummary | null;
   today: string;
   unreadable?: StepFiguresPayload["unreadable"];
+  /** The case's field office and its own reported figures, when the page asked for one. */
+  office?: { code: string; name: string; summary: PlaceSummary | null } | null;
 }): StepFiguresPayload {
   const set = (step: EstimateStep): StepFigureSet => ({
     official: official(step, input.posted, input.today),
     measured: measured(step, input.sample),
     community: community(step, input.summary),
   });
-  return { steps: { i485: set("i485"), ead: set("ead") }, unreadable: input.unreadable ?? [] };
+  const office = input.office?.summary
+    ? { code: input.office.code, name: input.office.name, i485: officeStep(input.office.summary, "i485-gc"), interview: officeStep(input.office.summary, "interview-gc") }
+    : null;
+  return { steps: { i485: set("i485"), ead: set("ead") }, unreadable: input.unreadable ?? [], ...(office ? { office } : {}) };
 }

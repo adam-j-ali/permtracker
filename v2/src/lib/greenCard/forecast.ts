@@ -1,6 +1,6 @@
 import { roadEstimateLines, roadStepLines, type CaseRoadStepId, type RoadViewStep } from "@/lib/caseRoadView";
 import { caseStepEstimate, caseStepInputOf, type CaseStepCase, type CaseStepResult } from "@/lib/caseStepEstimate";
-import { officialWindow, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
+import { bestWindow, type EstimateCaseDates, type StepFiguresPayload } from "@/lib/caseStepEstimates";
 import { canonicalStatus } from "@/lib/caseStatusVocabulary";
 import { estimateScheduling, ivKindOf, type SchedulingReading } from "@/lib/consular/interviewEstimate";
 import type { IvCategory } from "@/lib/consular/scheduling";
@@ -43,7 +43,8 @@ import { compareLine, monthsInDays, monthWindow, type HomeNextStep, type HomePla
  *   home and the case page name one day;
  * - every other step: the green card planner (`buildPlan`, /tools/green-card-timeline) from the case's own dates, its
  *   filed PERM or wage request dated by that same estimate, the bulletin by its cutoff's measured pace;
- * - a pending I-485: USCIS's posted time from its filing (`officialWindow`, the case page's road line);
+ * - a pending I-485: its best window (`bestWindow`: the field office's reports, then everyone's, then USCIS's posted
+ *   time), the case page's road line;
  * - the consulate: the post's scheduling pace (`estimateScheduling`, the case page's interview card);
  * - the people ahead of a priority date: the green card line's model (`estimateLine`, through /api/plan).
  *
@@ -317,7 +318,7 @@ export function homeForecast(input: ForecastInput): Forecast {
   const dol: CaseStepResult = input.corpus === undefined ? { step: null } : caseStepEstimate(caseStepInputOf(fieldsOf(main), input.corpus, today));
   const perDay = input.corpus?.decisionPace?.pace ?? null;
   let run = runPlan(main, nowId, input.plan, dol, perDay, today);
-  const pendingI485 = stepFigures ? officialWindow("i485", stepFigures, main as EstimateCaseDates) : null;
+  const pendingI485 = stepFigures ? bestWindow("i485", stepFigures, main as EstimateCaseDates) : null;
   const consulate = input.consulate ?? null;
   const ask = consulateAsk(main);
 
@@ -350,7 +351,7 @@ export function homeForecast(input: ForecastInput): Forecast {
     .slice(0, 3)
     .map((s, i): HomeNextStep => {
       if (s.id === "card" && pendingI485 && nowId === "i485") {
-        return { label: s.name, window: monthWindow(pendingI485.from, pendingI485.to), note: "USCIS's posted time, counted from your filing" };
+        return { label: s.name, window: monthWindow(pendingI485.from, pendingI485.to), note: pendingI485.note };
       }
       const d = planDated(s.id, run, main, dol);
       const note = d.window && s.id === "card" ? CARD_NOTE[run.kind === "plan" && run.plan.route === "cp" ? "cp" : "aos"] : d.note;

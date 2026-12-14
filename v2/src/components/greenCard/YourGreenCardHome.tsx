@@ -78,7 +78,10 @@ export function YourGreenCardHome({ headingAs = "h2", mapAbove = false }: { head
   // USCIS's posted times, fetched only when there's an I-485 or a work permit to time (the case page's own figures).
   const forms = [...held.map((r) => r.form), ...followed.map((f) => data?.figures[f.receipt]?.form)];
   const timed = !!cases?.some((c) => !c.isSample && (c.i485FilingDate || c.i485ReceiptDate)) || forms.some((f) => f === "I-485" || f === "I-765");
-  const { figures: stepFigures } = useStepFigures(timed);
+  // The road's field office, so a pending I-485 is dated by its own office's reports when they hold enough people.
+  const ownCases = (cases ?? []).filter((c) => !c.isSample);
+  const office = mainCaseOf(ownCases as never)?.i485FieldOffice ?? null;
+  const { figures: stepFigures } = useStepFigures(timed, typeof office === "string" ? office : null);
   // The dashboard server's figures; the case furthest along asks for its line's people ahead and its consulate.
   const server = useHomeFigures();
   const main = cases ? mainCaseOf(cases) : null;

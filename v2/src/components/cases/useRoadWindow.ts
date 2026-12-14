@@ -12,6 +12,6 @@ import { roadEstimateWindow, type RoadWindow } from "@/lib/caseRoadView";
 export function useRoadWindow(caseData: Record<string, unknown>, enabled = true): RoadWindow | null {
   const estimate = useCaseStepEstimate(caseData as never);
   const pendingI485 = enabled && !!(caseData.i485FilingDate || caseData.i485ReceiptDate) && !caseData.i485ApprovalDate && !caseData.i485DenialDate;
-  const { figures } = useStepFigures(pendingI485);
+  const { figures } = useStepFigures(pendingI485, typeof caseData.i485FieldOffice === "string" ? caseData.i485FieldOffice : null);
   return enabled ? roadEstimateWindow(estimate, figures, caseData) : null;
 }

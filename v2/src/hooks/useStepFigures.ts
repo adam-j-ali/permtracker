@@ -10,19 +10,21 @@ import { dataFetch } from "@/lib/net/dataFetch";
  * case data, so a case's dates stay in the page. Read once a component asks (`enabled`); `failed` when they couldn't be.
  * Shared by the green card tab's card and the road's line under a pending I-485.
  */
-export function useStepFigures(enabled = true): { figures: StepFiguresPayload | null; failed: boolean } {
+/** The figures, with the case's field office's own when `office` names one (its USCIS code: no date leaves the page). */
+export function useStepFigures(enabled = true, office?: string | null): { figures: StepFiguresPayload | null; failed: boolean } {
+  const code = typeof office === "string" && /^[A-Za-z]{3}$/.test(office.trim()) ? office.trim().toUpperCase() : "";
   const [figures, setFigures] = useState<StepFiguresPayload | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
     let live = true;
-    dataFetch("/api/step-estimates")
+    dataFetch(code ? `/api/step-estimates?office=${code}` : "/api/step-estimates")
       .then(async (r) => {
         if (!r.ok) throw new Error(`step estimates ${r.status}`);
         const body = (await r.json()) as Partial<StepFiguresPayload>;
         if (!body.steps?.i485 || !body.steps.ead) throw new Error("step estimates: no figures");
-        if (live) setFigures({ steps: body.steps, unreadable: body.unreadable ?? [] });
+        if (live) setFigures({ steps: body.steps, unreadable: body.unreadable ?? [], office: body.office ?? null });
       })
       .catch(() => {
         if (live) setFailed(true);
@@ -30,7 +32,7 @@ export function useStepFigures(enabled = true): { figures: StepFiguresPayload | 
     return () => {
       live = false;
     };
-  }, [enabled]);
+  }, [enabled, code]);
 
   return { figures, failed };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { KIND_LABELS, officialWindow, stepEstimates, type StepFiguresPayload } from "../caseStepEstimates";
+import { KIND_LABELS, bestWindow, officialWindow, stepEstimates, type StepFiguresPayload } from "../caseStepEstimates";
 
 /**
  * The green card tab's per-step estimates, worked out in the browser from the case's own dates and the three kinds of
@@ -108,3 +108,32 @@ describe("officialWindow", () => {
   });
 });
 
+
+describe("bestWindow: the best figure with enough people dates a pending I-485", () => {
+  const step = (n: number, median: number, p25: number, p75: number) => ({ median, p25, p75, n, windowDays: 365 });
+  const figures = (office: Partial<{ i485: ReturnType<typeof step> | null; interview: ReturnType<typeof step> | null }> | null, communityN = 40) =>
+    ({
+      steps: {
+        i485: { official: { min: 8, max: 12, postedOn: "2026-12-09", where: "field offices" }, measured: null, community: step(communityN, 300, 250, 400) },
+        ead: { official: null, measured: null, community: null },
+      },
+      unreadable: [],
+      ...(office ? { office: { code: "PHI", name: "Philadelphia", i485: null, interview: null, ...office } } : {}),
+    }) as never;
+  const pending = { i485FilingDate: "2026-06-01" };
+
+  it("takes the office's own reports first, then everyone's, then USCIS's posted time", () => {
+    expect(bestWindow("i485", figures({ i485: step(13, 113, 90, 150) }), pending)).toMatchObject({ basis: "office", from: "2026-08-30", to: "2026-10-29" });
+    expect(bestWindow("i485", figures({ i485: step(5, 113, 90, 150) }), pending)?.basis).toBe("reported");
+    expect(bestWindow("i485", figures(null, 10), pending)?.basis).toBe("posted");
+  });
+
+  it("counts from the interview when the office has enough interview reports", () => {
+    const w = bestWindow("i485", figures({ i485: step(13, 113, 90, 150), interview: step(9, 20, 7, 40) }), { ...pending, i485InterviewDate: "2026-12-01" });
+    expect(w).toMatchObject({ basis: "office-interview", from: "2026-12-08", to: "2027-01-10" });
+  });
+
+  it("dates nothing once the I-485 is decided", () => {
+    expect(bestWindow("i485", figures({ i485: step(13, 113, 90, 150) }), { ...pending, i485ApprovalDate: "2026-11-01" })).toBeNull();
+  });
+});

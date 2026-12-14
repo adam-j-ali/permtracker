@@ -4,21 +4,24 @@
  * here for the app's imports. The lines under a step, which read the app's own estimates, stay here.
  */
 import type { CaseRoadStepId } from "@convex/lib/road/caseRoadView";
-import { officialWindow, type EstimateCaseDates, type StepFiguresPayload } from "./caseStepEstimates";
+import { bestWindow, type EstimateCaseDates, type StepFiguresPayload } from "./caseStepEstimates";
 
 export * from "@convex/lib/road/caseRoadView";
 
 /**
- * The line under a pending I-485 on the road: USCIS's posted time counted from its filing (officialWindow, the same
- * rule as the green card tab's figure). Nothing until the figures come, before the filing, or once it's decided.
+ * The line under a pending I-485 on the road: its best window (bestWindow: the case's field office's reports, then
+ * everyone's, then USCIS's posted time), the same one every screen shows. Nothing until the figures come, before the
+ * filing, or once it's decided.
  */
 export function roadStepLines(
   figures: StepFiguresPayload | null,
   c: EstimateCaseDates,
   day: (iso: string) => string,
 ): Partial<Record<CaseRoadStepId, string>> {
-  const w = figures ? officialWindow("i485", figures, c) : null;
-  return w ? { i485: `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.` } : {};
+  const w = figures ? bestWindow("i485", figures, c) : null;
+  if (!w) return {};
+  if (w.basis === "posted") return { i485: `USCIS's posted time puts the decision between ${day(w.from)} and ${day(w.to)}.` };
+  return { i485: `Likely decided between ${day(w.from)} and ${day(w.to)}, from ${w.note.charAt(0).toLowerCase()}${w.note.slice(1)}.` };
 }
 
 /** The estimate's shape the road reads (src/lib/caseStepEstimate.ts's result, narrowed to what it shows). */
@@ -32,7 +35,7 @@ export interface RoadWindow {
   step: CaseRoadStepId;
   from: string;
   to: string;
-  source: "estimate" | "posted";
+  source: "estimate" | "posted" | "reported";
 }
 
 /**
@@ -45,8 +48,8 @@ export function roadEstimateWindow(e: RoadEstimate, figures: StepFiguresPayload 
     return { step: "perm", from: earliestDate || estimatedDate, to: latestDate || estimatedDate, source: "estimate" };
   }
   if (e.step === "pwd") return { step: "pwd", from: e.pwd.date, to: e.pwd.date, source: "estimate" };
-  const w = figures ? officialWindow("i485", figures, c) : null;
-  return w ? { step: "i485", from: w.from, to: w.to, source: "posted" } : null;
+  const w = figures ? bestWindow("i485", figures, c) : null;
+  return w ? { step: "i485", from: w.from, to: w.to, source: w.basis === "posted" ? "posted" : "reported" } : null;
 }
 
 /** A window in words: "Feb 1, 2027 to Apr 3, 2027", or "Around Mar 2, 2027" for one likely day. */

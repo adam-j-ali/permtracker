@@ -22,8 +22,8 @@ const STEPS: readonly { step: EstimateStep; title: string }[] = [
   { step: "ead", title: "The work permit (I-765)" },
 ];
 
-export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates }) {
-  const { figures, failed } = useStepFigures();
+export function StepEstimatesCard({ caseData }: { caseData: EstimateCaseDates & { i485FieldOffice?: string | null } }) {
+  const { figures, failed } = useStepFigures(true, caseData.i485FieldOffice ?? null);
 
   return (
     <section aria-label="How long these steps take" className="detail-card">

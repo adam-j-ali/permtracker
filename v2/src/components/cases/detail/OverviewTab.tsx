@@ -62,7 +62,7 @@ export function OverviewTab({
   // The estimate under the step the case is on, from the same read as the DOL decision card below.
   const dayOf = (iso: string) => shortDate(iso) ?? iso;
   // And under a pending I-485, USCIS's posted window from its filing (the same figures as the green card tab's card).
-  const stepFigures = useStepFigures(Boolean(caseData.i485FilingDate || caseData.i485ReceiptDate));
+  const stepFigures = useStepFigures(Boolean(caseData.i485FilingDate || caseData.i485ReceiptDate), caseData.i485FieldOffice ?? null);
   // The notices the person's own USCIS account lists for this case, on the road beside its own dates.
   const accountNotices = useAccountNotices();
   const lines: Partial<Record<string, string>> = {

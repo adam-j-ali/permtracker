@@ -54,8 +54,21 @@ export interface StepFigureSet {
   community: ReportedStep | null;
 }
 
+/** One field office's own reported figures (src/lib/db/reportedSummary.ts getOfficeSummary), sent when the page asks
+ *  for the office its case is at. */
+export interface OfficeStepFigures {
+  code: string;
+  name: string;
+  /** "I-485 filed to green card" at this office. */
+  i485: ReportedStep | null;
+  /** "Interview to green card" at this office. */
+  interview: ReportedStep | null;
+}
+
 export interface StepFiguresPayload {
   steps: Record<EstimateStep, StepFigureSet>;
+  /** The case's own field office, when the page named one and it holds figures. */
+  office?: OfficeStepFigures | null;
   /** The sources that couldn't be read just now. */
   unreadable: ("posted" | "sample" | "reported")[];
 }
@@ -75,6 +88,7 @@ export interface EstimateCaseDates {
   eadApprovalDate?: string | null;
   cardProducedDate?: string | null;
   cardReceivedDate?: string | null;
+  i485InterviewDate?: string | null;
 }
 
 export interface StepEstimate {
@@ -141,6 +155,53 @@ export function officialWindow(step: EstimateStep, figures: StepFiguresPayload, 
   const { filed, decided } = caseClock(step, c);
   if (!o || !filed || decided) return null;
   return { from: plusDays(filed, o.min * DAYS_PER_MONTH), to: plusDays(filed, o.max * DAYS_PER_MONTH) };
+}
+
+/** The fewest people a field office's figure needs before it dates a case, and the fewest for the national figure. */
+export const OFFICE_MIN_PEOPLE = 8;
+export const REPORTED_MIN_PEOPLE = 20;
+
+export type WindowBasis = "office-interview" | "office" | "reported" | "posted";
+
+/** A pending step's likely decision, the source that dated it, and that source in a sentence. */
+export interface BestWindow {
+  from: string;
+  to: string;
+  basis: WindowBasis;
+  note: string;
+}
+
+/** The middle half of a reported step, counted from a day; null without enough people or a spread. */
+function reportedSpan(s: ReportedStep | null | undefined, start: string | null, min: number): { from: string; to: string } | null {
+  if (!s || !start || s.n < min || s.median === null) return null;
+  return { from: plusDays(start, s.p25 ?? s.median), to: plusDays(start, s.p75 ?? s.median) };
+}
+
+/**
+ * When a pending step is likely decided, from the best figure that holds enough people, in this order: the case's own
+ * field office after its interview, the office from the filing, everyone's reports from the filing, and USCIS's posted
+ * time last (it covers every office together, lags, and counts 8 cases in 10). A narrower group with enough recent
+ * people describes this case better than a national figure; one with too few is passed over, never stretched. Every
+ * screen that dates the step reads this, so they name one window.
+ */
+export function bestWindow(step: EstimateStep, figures: StepFiguresPayload, c: EstimateCaseDates): BestWindow | null {
+  const { filed, reportedFrom, decided } = caseClock(step, c);
+  if (decided || !filed) return null;
+  const office = step === "i485" ? figures.office ?? null : null;
+  const interview = day(c.i485InterviewDate);
+  const people = (n: number, where: string) => `The middle half of ${formatInt(n)} people's reported cases${where}`;
+  if (office) {
+    const afterInterview = interview ? reportedSpan(office.interview, interview, OFFICE_MIN_PEOPLE) : null;
+    if (afterInterview) {
+      return { ...afterInterview, basis: "office-interview", note: `${people(office.interview!.n, ` at ${office.name}`)}, counted from your interview` };
+    }
+    const fromFiling = reportedSpan(office.i485, filed, OFFICE_MIN_PEOPLE);
+    if (fromFiling) return { ...fromFiling, basis: "office", note: `${people(office.i485!.n, ` at ${office.name}`)}, counted from your filing` };
+  }
+  const everyone = reportedSpan(figures.steps[step]?.community, reportedFrom, REPORTED_MIN_PEOPLE);
+  if (everyone) return { ...everyone, basis: "reported", note: `${people(figures.steps[step]!.community!.n, "")}, counted from your I-485 filing` };
+  const posted = officialWindow(step, figures, c);
+  return posted ? { ...posted, basis: "posted", note: "USCIS's posted time, counted from your filing" } : null;
 }
 
 /** The step's three figures, the agency's first, each read against the case's own dates while the step is pending. */

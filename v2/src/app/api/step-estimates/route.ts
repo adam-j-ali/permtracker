@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { easternDay } from "@/lib/time";
 import { buildStepFigures } from "@/lib/caseStepFigures";
 import type { StepFiguresPayload } from "@/lib/caseStepEstimates";
-import { getReportedSummary } from "@/lib/db/reportedSummary";
+import { getOfficeSummary, getReportedSummary } from "@/lib/db/reportedSummary";
+import { officeByCode } from "@/lib/uscisOffices";
 import { getSampleMonths } from "@/lib/db/uscisSample";
 import { getUscisPosted } from "@/lib/db/uscisPosted";
 
@@ -22,7 +23,10 @@ export const dynamic = "force-dynamic";
 
 type Source = StepFiguresPayload["unreadable"][number];
 
-export async function GET() {
+export async function GET(request: Request) {
+  // The case's field office, when the page sends one: a known office's code only, so its own figures come along.
+  const code = new URL(request.url).searchParams.get("office")?.trim().toUpperCase() ?? "";
+  const known = /^[A-Z]{3}$/.test(code) ? officeByCode(code) : undefined;
   const unreadable: Source[] = [];
   const read = async <T,>(source: Source, run: () => Promise<T | null>): Promise<T | null> => {
     try {
@@ -33,10 +37,11 @@ export async function GET() {
       return null;
     }
   };
-  const [posted, sample, summary] = await Promise.all([
+  const [posted, sample, summary, officeSummary] = await Promise.all([
     read("posted", getUscisPosted),
     read("sample", getSampleMonths),
     read("reported", getReportedSummary),
+    known ? getOfficeSummary(known.code).catch(() => null) : Promise.resolve(null),
   ]);
   if (unreadable.length === 3) {
     return NextResponse.json(
@@ -46,7 +51,14 @@ export async function GET() {
   }
   // Keep the sources in one order, whichever failed first.
   unreadable.sort((a, b) => ["posted", "sample", "reported"].indexOf(a) - ["posted", "sample", "reported"].indexOf(b));
-  const figures = buildStepFigures({ posted, sample, summary, today: easternDay(), unreadable });
+  const figures = buildStepFigures({
+    posted,
+    sample,
+    summary,
+    today: easternDay(),
+    unreadable,
+    office: known ? { code: known.code, name: known.name, summary: officeSummary } : null,
+  });
   return NextResponse.json(
     { ok: true, ...figures },
     // The sources change at most a few times a day; a figure an hour behind is the most a reader sees.
