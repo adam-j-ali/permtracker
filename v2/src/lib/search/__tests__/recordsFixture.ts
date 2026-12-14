@@ -125,6 +125,36 @@ export function makeRecords(db: DatabaseSync): void {
   makeCompliance(db);
   makeWages(db);
   makeJobs(db);
+  makePolicy(db);
+}
+
+/** The policy feed's tables (scripts/lib_policy_feed.py, ingest_rule_pipeline.py), the columns the lists read. */
+function makePolicy(db: DatabaseSync): void {
+  db.exec(`
+    CREATE TABLE policy_notices (document_number TEXT PRIMARY KEY, publication_date TEXT NOT NULL, type TEXT NOT NULL, title TEXT NOT NULL,
+      abstract TEXT, html_url TEXT NOT NULL, agencies TEXT NOT NULL, topics TEXT NOT NULL, fetched_at INTEGER NOT NULL, effective_on TEXT,
+      comments_close_on TEXT, comment_url TEXT, citation TEXT, action TEXT, dates TEXT, correction_of TEXT, pdf_url TEXT, first_seen_at INTEGER,
+      source TEXT, status TEXT, pi_filed TEXT, signing_date TEXT, superseded_by TEXT, cfr_parts TEXT);
+    INSERT INTO policy_notices (document_number, publication_date, type, title, abstract, html_url, agencies, topics, fetched_at, effective_on,
+      comments_close_on, citation, action, source, status) VALUES
+      ('2026-25224', '2026-12-11', 'Rule', 'Improving Wage Protections', 'Raises the prevailing wage levels.', 'u',
+        '["Employment and Training Administration", "Labor Department"]', '["Wages"]', 0, '2027-02-09', NULL, '91 FR 81505', 'Final rule.', 'federal-register', 'published'),
+      ('oflc-1', '2026-11-02', 'OFLC announcement', 'PERM processing update', NULL, 'u', '[]', '[]', 0, NULL, NULL, NULL, NULL, 'oflc', NULL);
+
+    CREATE TABLE rule_pipeline (rin TEXT PRIMARY KEY, agency TEXT, title TEXT, p_stage TEXT, p_received TEXT, p_completed TEXT, p_decision TEXT,
+      f_stage TEXT, f_received TEXT, f_completed TEXT, f_decision TEXT, major TEXT, significant TEXT, pi_document TEXT, pi_type TEXT, pi_filed TEXT,
+      pi_scheduled TEXT, pi_url TEXT, proposed_document TEXT, proposed_published TEXT, proposed_url TEXT, proposed_citation TEXT, comments_close TEXT,
+      final_document TEXT, final_published TEXT, final_url TEXT, final_citation TEXT, effective_on TEXT, first_seen INTEGER, updated_at INTEGER,
+      a_pub_id TEXT, a_edition TEXT, a_published TEXT, a_agency TEXT, a_stage TEXT, a_priority TEXT, a_next_action TEXT, a_next_date TEXT,
+      a_abstract TEXT, a_url TEXT, a_listed TEXT);
+    INSERT INTO rule_pipeline (rin, agency, title, p_stage, p_received, proposed_published, comments_close, f_stage, f_received, final_published,
+      effective_on, a_stage, a_priority, a_next_action, a_next_date) VALUES
+      ('1205-AC29', 'ETA', 'Modernizing the Labor Market Test', 'Proposed Rule', '2026-09-14', '2026-11-17', '2027-01-19', NULL, NULL, NULL, NULL,
+        'Proposed Rule Stage', 'Other Significant', 'NPRM', '07/00/2026'),
+      ('1205-AC30', 'ETA', 'Improving Wage Protections', NULL, NULL, '2026-03-27', '2026-05-26', 'Final Rule', '2026-10-01', '2026-12-11',
+        '2027-02-09', 'Final Rule Stage', 'Economically Significant', NULL, NULL),
+      ('1615-AD00', 'USCIS', 'Reforming the H-1B Program', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'Proposed Rule Stage', 'Other Significant', 'NPRM', '08/00/2026');
+  `);
 }
 
 /** The sponsor finder's tables and DOL's seasonal job feeds (scripts/build_sponsor_index.py, ingest_seasonal_jobs.py). */

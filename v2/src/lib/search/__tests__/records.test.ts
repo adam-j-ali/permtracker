@@ -602,6 +602,24 @@ describe("jobs", () => {
   });
 });
 
+describe("policy", () => {
+  const vals = (got: Awaited<ReturnType<typeof page>>, ...keys: string[]) => got.rows.map((r) => keys.map((k) => r.values[k]));
+
+  it("lists notices newest first, each list of agencies in words, found by its summary, and rules by their stages", async () => {
+    expect(vals(await page(ask("policy-notices")), "published", "source", "agencies")).toEqual([
+      ["2026-12-11", "federal-register", "Employment and Training Administration, Labor Department"],
+      ["2026-11-02", "oflc", null],
+    ]);
+    expect(vals(await page(ask("policy-notices"), "prevailing"), "title")).toEqual([["Improving Wage Protections"]]);
+    const rules = await page(ask("rule-pipeline"));
+    expect(vals(rules, "rin", "review", "proposed")).toEqual([
+      ["1205-AC29", "Proposed Rule", "2026-11-17"],
+      ["1205-AC30", "Final Rule", "2026-03-27"],
+      ["1615-AD00", null, null],
+    ]);
+  });
+});
+
 /** A value each kind of filter takes, for the checks below that every filter reads. */
 function sampleValue(f: RecordField): string | null {
   switch (f.kind) {

@@ -1775,6 +1775,102 @@ const JOB_ORDERS: RecordSet = {
     "From DOL's SeasonalJobs data feeds (February 2024 on): each H-2A and H-2B application DOL accepted and each H-2A job order, with the job, the workers wanted, the wage offered and its unit, the work period and the city and state of the work. No contact details or street addresses are kept.",
 };
 
+const POLICY = "Policy";
+
+/** A JSON list of names (`["USCIS", "DHS"]`) as words: "USCIS, DHS"; an empty list none. */
+const jsonNames = (col: string) => `REPLACE(REPLACE(REPLACE(NULLIF(${col}, '[]'), '["', ''), '"]', ''), '", "', ', ')`;
+
+/**
+ * Every notice the policy feed keeps: the Federal Register's immigration documents and the agencies', courts' and
+ * Congress's own (scripts/lib_policy_feed.py writes `policy_notices`). A notice held for review isn't in the table.
+ */
+const POLICY_NOTICES: RecordSet = {
+  key: "policy-notices",
+  label: "Policy notices and rules",
+  one: "notice",
+  many: "notices",
+  shelf: POLICY,
+  table: "policy_notices",
+  fields: [
+    { key: "published", label: "Published", kind: "date", sql: "publication_date" },
+    {
+      key: "source",
+      label: "From",
+      kind: "choice",
+      sql: "source",
+      choices: {
+        "federal-register": "The Federal Register",
+        "public-inspection": "The Federal Register, before publication",
+        "white-house": "The White House",
+        oflc: "DOL's foreign labor office",
+        "uscis-news": "USCIS news",
+        "uscis-policy-manual": "USCIS Policy Manual",
+        "dol-news": "DOL news",
+        "dol-oig": "DOL's Inspector General",
+        "state-news": "State Department news",
+        congress: "Congress",
+        courtlistener: "Court opinions",
+        "courtlistener-dockets": "Court dockets",
+        balca: "Labor appeals board (BALCA)",
+        doj: "Justice Department",
+        embassies: "Embassies",
+      },
+      pattern: /^[a-z][a-z-]{1,39}$/,
+    },
+    { key: "type", label: "Kind", kind: "text", sql: "type", words: true, group: true },
+    { key: "title", label: "Title", kind: "text", sql: "title", words: true },
+    { key: "summary", label: "Summary", kind: "text", sql: "abstract", words: true, column: false },
+    { key: "agencies", label: "Agencies", kind: "text", sql: jsonNames("agencies"), words: true },
+    { key: "topics", label: "Topics", kind: "text", sql: jsonNames("topics"), words: true },
+    { key: "action", label: "Action", kind: "text", sql: "action", group: true },
+    { key: "citation", label: "Citation", kind: "text", sql: "citation" },
+    { key: "effective", label: "Takes effect", kind: "date", sql: "effective_on" },
+    { key: "comments", label: "Comment deadline", kind: "date", sql: "comments_close_on" },
+  ],
+  title: "title",
+  rowLink: { path: "/policy-changes" },
+  tie: ["document_number"],
+  sort: { key: "published", dir: "desc" },
+  lead: ["published", "source", "type"],
+  source:
+    "From the Federal Register's immigration documents and the agencies', courts' and Congress's own pages, as the policy changes page lists them: each notice, rule, announcement, decision or bill with its day, its kind and, for a Register document, the day it takes effect and its comment deadline.",
+};
+
+/**
+ * Each immigration rule the policy feed follows through its stages: the agenda's plan, the White House's review, the
+ * Register's proposed and final rules (scripts/ingest_rule_pipeline.py writes `rule_pipeline`).
+ */
+const RULE_PIPELINE: RecordSet = {
+  key: "rule-pipeline",
+  label: "Rules on the way",
+  one: "rule",
+  many: "rules",
+  shelf: POLICY,
+  table: "rule_pipeline",
+  fields: [
+    { key: "title", label: "Rule", kind: "text", sql: "title", words: true },
+    { key: "rin", label: "Regulation number (RIN)", kind: "text", sql: "rin", words: true },
+    { key: "agency", label: "Agency", kind: "text", sql: "agency", group: true },
+    { key: "review", label: "Stage at the White House's review", kind: "text", sql: "COALESCE(f_stage, p_stage)", group: true },
+    { key: "received", label: "The White House received it", kind: "date", sql: "COALESCE(f_received, p_received)" },
+    { key: "proposed", label: "Proposed rule published", kind: "date", sql: "proposed_published" },
+    { key: "comments", label: "Comment deadline", kind: "date", sql: "comments_close" },
+    { key: "final", label: "Final rule published", kind: "date", sql: "final_published" },
+    { key: "effective", label: "Takes effect", kind: "date", sql: "effective_on" },
+    { key: "agenda_stage", label: "Stage on the agenda", kind: "text", sql: "a_stage", group: true },
+    { key: "priority", label: "Priority on the agenda", kind: "text", sql: "a_priority", group: true },
+    { key: "next", label: "Next step on the agenda", kind: "text", sql: "a_next_action", group: true },
+    { key: "next_date", label: "Its date, as the agenda prints it", kind: "text", sql: "a_next_date" },
+  ],
+  title: "title",
+  rowLink: { path: "/policy-changes" },
+  tie: ["rin"],
+  sort: { key: "proposed", dir: "desc" },
+  lead: ["agency", "proposed", "final"],
+  source:
+    "From the Unified Agenda, the White House's regulatory review (OIRA), public inspection and the Federal Register: each immigration rule the policy changes page follows, the stage under review and the day the White House received it, the days its proposed and final rules were published, its comment deadline and the day it takes effect, and what the agency's agenda plans next, its date as printed (a month and year, the day often 00).",
+};
+
 export const RECORD_SETS: readonly RecordSet[] = [
   PERM_EMPLOYERS,
   OTHER_EMPLOYERS,
@@ -1814,4 +1910,6 @@ export const RECORD_SETS: readonly RecordSet[] = [
   PERM_WAGE_STATS,
   SPONSOR_JOBS,
   JOB_ORDERS,
+  POLICY_NOTICES,
+  RULE_PIPELINE,
 ];
