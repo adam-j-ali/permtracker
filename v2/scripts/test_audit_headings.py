@@ -24,9 +24,13 @@ def check(ok: bool, msg: str) -> None:
 
 BASE = "http://127.0.0.1:3000"
 blocks = [f"/uscis-receipt-blocks/IOE09{n:03d}" for n in range(400)] + [f"/uscis-receipt-blocks/EAC26{n:04d}" for n in range(554)]
-static = ["/", "/uscis-receipt-blocks", "/perm-case-status", "/methodology"]
+# Fixed pages, two of them under a [param] route's folder: a page.tsx of its own is read, never sampled.
+static = ["/", "/uscis-receipt-blocks", "/perm-case-status", "/methodology", "/tools/pwd-calculator",
+          "/visa-bulletin/categories"]
 employers = [f"/perm-employers/e{n}" for n in range(30)]
-locs = "".join(f"<loc>https://permtracker.app{p}</loc>" for p in static + blocks + employers)
+# Dec 14 2026: a family no list names (the judges shipped Dec 8) is sampled through its [param] route.
+judges = [f"/immigration-judges/j{n}" for n in range(1030)]
+locs = "".join(f"<loc>https://permtracker.app{p}</loc>" for p in static + blocks + employers + judges)
 pages = {f"{BASE}/sitemap.xml": "<loc>https://permtracker.app/sitemap/0.xml</loc>", f"{BASE}/sitemap/0.xml": locs}
 a.fetch = lambda url: pages.get(url)
 
@@ -39,7 +43,10 @@ def main() -> int:
           f"online and paper block pages each sampled to {a.SAMPLE_PER_TEMPLATE}: {len(online)} online, {len(paper)} paper")
     check(all(p in got for p in static), "every static page is kept, the blocks index included")
     check(len([p for p in got if p.startswith("/perm-employers/")]) == a.SAMPLE_PER_TEMPLATE, "the older families still sample")
-    check(len(got) == len(static) + 3 * a.SAMPLE_PER_TEMPLATE, f"{len(got)} pages from {len(static) + len(blocks) + len(employers)} in the sitemap")
+    check(len([p for p in got if p.startswith("/immigration-judges/")]) == a.SAMPLE_PER_TEMPLATE,
+          "a [param] route no list names is sampled as its route")
+    check(len(got) == len(static) + 4 * a.SAMPLE_PER_TEMPLATE,
+          f"{len(got)} pages from {len(static) + len(blocks) + len(employers) + len(judges)} in the sitemap")
     # The opening line under the H1: 25 words at most (docs/DESIGN_SYSTEM.md, "One page shape"), the pages long on
     # Dec 1 2026 held to their own length until they're cut (scripts/data/long_ledes.json).
     page = "<h1>Title</h1><div><p>One two three four five.</p></div><p>Later words.</p>"

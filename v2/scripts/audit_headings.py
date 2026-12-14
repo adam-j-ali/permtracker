@@ -23,6 +23,10 @@ WHAT IT CHECKS, and why each one is worth a finding:
 
 Entity pages are sampled rather than walked: 78,600 of them share three
 templates, so three of each says everything and the rest is load on the site.
+Every other page drawn from one template (a [param] route in src/app) is
+sampled the same way, found from the routes themselves: on Dec 14 2026 the
+1,030 immigration judge pages, read one by one since they shipped on Dec 8,
+took this check past its 600 s.
 
     python3 scripts/audit_headings.py
     python3 scripts/audit_headings.py --base http://localhost:3100
@@ -35,6 +39,7 @@ import json
 import pathlib
 import re
 import sys
+import time
 import urllib.request
 from lib_audit import audit_headers, audit_urlopen  # noqa: E402
 from audit_visible_text import drop_hidden, resolve_streaming  # noqa: E402
@@ -46,9 +51,11 @@ HEADERS = {
 }
 
 # One page is enough to judge a template, and these are the templated families.
-# A family missing here is walked, every page of it, and on a fresh deploy each
-# of those is a cold render; add a new [slug] family the day it ships.
-TEMPLATED = ("/perm-employers/", "/perm-attorneys/", "/perm-wages/",
+# A [param] route missing here is still sampled, as its route (route_family), so
+# a family shipped without a line here isn't walked page by page, each a cold
+# render on a fresh deploy. A line here groups pages the routes can't: the embeds
+# as one family, the online and paper blocks as two.
+TEMPLATED =("/perm-employers/", "/perm-attorneys/", "/perm-wages/",
              "/perm-queue/", "/perm-rfi-audit/", "/blog/", "/guides/",
              "/changelog/", "/perm-cities/", "/perm-industries/", "/perm-countries/",
              "/visa-bulletin/categories/", "/embed/", "/soc-codes/")
@@ -123,10 +130,44 @@ def lede_finding(path: str, n: int | None, listed: dict[str, int] | None = None)
     return None
 
 
+APP = pathlib.Path(__file__).resolve().parent.parent / "src" / "app"
+
+
+def app_routes(app: pathlib.Path = APP) -> tuple[frozenset[str], tuple[tuple[re.Pattern[str], str], ...]]:
+    """The site's fixed routes, and its templated ones as (pattern, route) pairs, from the app folder's page.tsx files:
+    a route group "(x)" adds nothing to the path, a private "_x" folder is no route, a "[x]" segment is any one segment
+    and a "[...x]" any several. The most specific pattern comes first, as Next.js prefers a fixed segment."""
+    fixed: set[str] = set()
+    templated: list[tuple[int, str, re.Pattern[str]]] = []
+    for page in app.rglob("page.tsx"):
+        parts = [x for x in page.parent.relative_to(app).parts if not (x.startswith("(") and x.endswith(")"))]
+        if any(x.startswith("_") for x in parts):
+            continue
+        route = "/" + "/".join(parts)
+        if not any(x.startswith("[") for x in parts):
+            fixed.add(route)
+            continue
+        rx = "".join("/.+" if x.startswith(("[...", "[[...")) else "/[^/]+" if x.startswith("[") else "/" + re.escape(x)
+                     for x in parts)
+        templated.append((-sum(not x.startswith("[") for x in parts), route, re.compile(f"^{rx}$")))
+    return frozenset(fixed), tuple((rx, route) for _, route, rx in sorted(templated))
+
+
+FIXED_ROUTES, ROUTES = app_routes()
+
+
+def route_family(p: str) -> str | None:
+    """The [param] route a path renders through ("/immigration-judges/[judge]"), or None for a fixed page or a path no
+    route names."""
+    if p in FIXED_ROUTES:
+        return None
+    return next((route for rx, route in ROUTES if rx.match(p)), None)
+
+
 def family_of(p: str) -> str | None:
     """The templated family a path belongs to, or None for a fixed page."""
     return next((t for t in TEMPLATED if p.startswith(t)), None) or next(
-        (name for rx, name in TEMPLATED_RE if rx.match(p)), None)
+        (name for rx, name in TEMPLATED_RE if rx.match(p)), None) or route_family(p)
 
 
 def name_words(text: str) -> str:
@@ -191,15 +232,21 @@ def page_paths(base: str) -> list[str]:
             locs += re.findall(r"<loc>([^<]+)</loc>", xml)
     paths = sorted({re.sub(r"^https?://[^/]+", "", u) or "/" for u in locs})
 
-    kept, seen = [], collections.Counter()
+    kept, seen, sizes = [], collections.Counter(), collections.Counter()
     for p in paths:
         fam = family_of(p)
         if fam is None:
             kept.append(p)
             continue
+        sizes[fam] += 1
         if seen[fam] < SAMPLE_PER_TEMPLATE:
             seen[fam] += 1
             kept.append(p)
+    # Said, so a sampled walk never reads as every page: the biggest families first.
+    big = [f"{fam} ({n:,})" for fam, n in sizes.most_common() if n > SAMPLE_PER_TEMPLATE]
+    if big:
+        print(f"sampled {SAMPLE_PER_TEMPLATE} of each of {len(sizes)} templated families, "
+              f"{sum(sizes.values()) - sum(seen.values()):,} pages not read: {', '.join(big)}", flush=True)
     return kept
 
 
@@ -240,11 +287,18 @@ def main() -> int:
               "a defect in this script or in the sitemap, not a clean site.")
         return 2
 
-    print(f"scanning {len(paths)} pages\n")
+    print(f"scanning {len(paths)} pages\n", flush=True)
     findings = 0
     scanned = 0
-    for p in paths:
+    started = time.monotonic()
+    took: list[tuple[float, str]] = []
+    for i, p in enumerate(paths, 1):
+        t = time.monotonic()
         html = fetch(base + p)
+        took.append((time.monotonic() - t, p))
+        # Flushed as it goes, so a run its caller stops at a time limit still says how far it got.
+        if i % 200 == 0:
+            print(f"read {i:,} of {len(paths):,} pages in {time.monotonic() - started:.0f} s", flush=True)
         if html is None:
             findings += 1
             print(f"{p}\n    - UNREACHABLE")
@@ -301,6 +355,9 @@ def main() -> int:
         "the name comparison stopped telling a match from a miss"
 
     print(f"\n{scanned} pages scanned, {findings} with a finding")
+    if took:
+        slow = ", ".join(f"{p} ({s:.1f} s)" for s, p in sorted(took, reverse=True)[:3])
+        print(f"read in {time.monotonic() - started:.0f} s; the slowest: {slow}")
     return 1 if findings else 0
 
 
