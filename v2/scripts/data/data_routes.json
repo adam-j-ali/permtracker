@@ -78,7 +78,14 @@
         "embed/reported-timelines": "The figures by priority date sit outside the frame's section, so the frame hides them: a refused ask there shows nothing to anyone."
       }
     },
-    { "nginx": "step-estimates", "paths": ["/api/step-estimates"], "challenge": true },
+    {
+      "nginx": "step-estimates",
+      "paths": ["/api/step-estimates"],
+      "challenge": true,
+      "hiddenIn": {
+        "embed/reported-timelines": "The share form's \"Where your dates stand\" (TimelineStanding) asks it only after a timeline is saved, and a read the check refuses shows nothing there (useStepFigures fails quietly); the form and every figure on the frame work without it."
+      }
+    },
     { "nginx": "bulletin-line", "paths": ["/api/bulletin-line"], "challenge": true },
     { "nginx": "consular-scheduling", "paths": ["/api/consular-scheduling"], "challenge": true },
     { "nginx": "uscis-inquiry", "paths": ["/api/uscis-inquiry"], "challenge": true },
