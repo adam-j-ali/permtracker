@@ -192,7 +192,8 @@ export default function WebhooksSection() {
                   >
                     Delete
                   </Button>
-                </div>
+                </div>{" "}
+                <EndpointEvents endpointId={e.id} current={e.events} />
               </li>
             ))}
           </ul>
@@ -353,5 +354,51 @@ export default function WebhooksSection() {
         </SettingsCard>
       )}
     </div>
+  );
+}
+
+/** One endpoint's events, changed in place (webhooks.setEvents): the same choices as a new endpoint's. */
+function EndpointEvents({ endpointId, current }: { endpointId: string; current: readonly string[] }) {
+  const save = useMutation(api.webhooks.setEvents);
+  const [picked, setPicked] = useState<WebhookEvent[]>(() => WEBHOOK_EVENTS.filter((x) => current.includes(x)));
+  const [saving, setSaving] = useState(false);
+  const same = picked.length === current.length && picked.every((x) => current.includes(x));
+
+  const submit = async () => {
+    setSaving(true);
+    try {
+      const r = await save({ endpointId, events: picked });
+      if (r.ok) toast.success("Its events are changed.");
+      else toast.error(r.message);
+    } catch (e) {
+      toast.error(errorText(e, "Its events weren't changed."));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <details className="text-sm">
+      <summary className="min-h-[44px] cursor-pointer py-2 font-semibold">Change its events</summary>
+      <fieldset className="mt-2">
+        <legend className="sr-only">Events this endpoint receives</legend>
+        <div className="grid grid-cols-1 gap-2 [&>*]:min-w-0">
+          {WEBHOOK_EVENTS.map((x) => (
+            <label key={x} className="flex min-h-[44px] items-center gap-3">
+              <Checkbox
+                checked={picked.includes(x)}
+                onCheckedChange={(on) => setPicked((cur) => (on === true ? [...new Set([...cur, x])] : cur.filter((y) => y !== x)))}
+              />{" "}
+              <span>
+                {WEBHOOK_EVENT_LABELS[x]} <span className="font-mono text-muted-foreground">({x})</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>{" "}
+      <Button size="sm" className="mt-2 min-h-[44px]" loading={saving} disabled={picked.length === 0 || same} onClick={() => void submit()}>
+        Save its events
+      </Button>
+    </details>
   );
 }
