@@ -213,7 +213,9 @@ OTHER_CASE = re.compile(r"\b(?:previous|prior|earlier|old|older|former|other|ano
 CLAUSE = re.compile(r"[^,;.!?()\[\]\n]+")
 # The petitions that make a case family-based, and words that only suggest it ("marriage" is also an employment case's
 # spouse joining as a derivative); and what makes it employment-based.
-FAMILY_PETITION = re.compile(r"\b(?:i-?130|k-?1|ir-?1|cr-?1|family[- ]based|marriage[- ]based|married to a (?:us |u\.s\. )?"
+# The family preference and immediate relative visa classes count too (F2A, F3, IR5: Dec 14 2026, consulate posts are
+# read); "F1" isn't one of them here, since it's far more often the student visa.
+FAMILY_PETITION = re.compile(r"\b(?:i-?130|k-?1|ir-?[1-5]|cr-?[12]|f-?2[ab]|f-?[34]|family[- ]based|marriage[- ]based|married to a (?:us |u\.s\. )?"
                              r"citizen|spouse of a (?:us |u\.s\. )?citizen)\b", re.I)
 FAMILY_WORDS = re.compile(r"\b(?:marriage|fianc[eé]e?)\b", re.I)
 EMPLOYMENT_CASE = re.compile(r"\b(?:eb[- ]?[123]\w*|niw|perm|i-?140|employment[- ]based|labou?r cert\w*)\b", re.I)
