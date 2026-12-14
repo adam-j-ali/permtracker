@@ -20,6 +20,17 @@ with other words between ("waiting for approval ( FD May 3rd") labels nothing. S
 before them is read that way, each date taking the step that follows it. A post must give a date, and either a
 decision or a second date: one filing day alone says nothing happened. A post giving one date counts only when it's the
 poster's own update ("my perm ...", or a template's "Status: Approved"), asks nothing, and supposes nothing.
+
+Each dated line is read on its own: a label on the line above never reaches a date on a line of its own ("04/23/2026
+I-130 approved" then "05/09/2026 BG check update" gives the BG check no approval), except a label alone on its line
+("Approval date:" then the date). Events the merge has no field for (a background check, a silent update, FTA0, an
+H008 history code, another form's step such as the I-130's) take their date and give nothing. "Interview scheduled" is
+the day USCIS scheduled it, an interview day only when it's still ahead of the post. A timeline written in order with
+a year typed one behind ("Interviewed 12/08/2025" after a 2026 filing) is read in order only when that's the one
+reading that is, the slipped dates are fewer than the rest, and none lands after the post (`_year_slip`).
+
+Which kind of case a post is about comes from its own words, never another petition it mentions ("biometrics waived,
+given for a pending EB-2 I-485"; `without_other_cases`, `post_basis`).
 """
 from __future__ import annotations
 
@@ -46,7 +57,9 @@ DATE_RE = re.compile(
 LABELS = (
     ("pwd_filed", r"pwd\s*(?:filed|filing|submitted|submission|sent|applied)(?:\s*(?:date|on))?"),
     ("pwd_issued", r"pwd\s*(?:issued|received|approved|determin\w*|came\s*out)(?:\s*(?:date|on))?"),
-    ("i140_rfe_answered", r"(?:(?:i[- ]?)?140\s*)?rfe\s*(?:response|responded|answered|replied)(?:\s*(?:date|on))?"),
+    # "RFE response received" is the answer's day as one label, so its "received" is never read as a receipt.
+    ("i140_rfe_answered", r"(?:(?:i[- ]?)?140\s*)?rfe\s*(?:response|responded|answered|replied)"
+                          r"(?:\s*(?:received|submitted|sent))?(?:\s*(?:date|on))?"),
     ("i140_rfe_issued", r"(?:i[- ]?)?140\s*rfe(?:\s*(?:issued|received))?(?:\s*(?:date|on))?"),
     ("i140_receipt", r"(?:i[- ]?)?140\s*(?:filed|filing|receipt|received|rd|submitted|rcvd)(?:\s*(?:date|on))?"),
     ("i140_decided", r"(?:i[- ]?)?140\s*(?:approv\w*|appr)(?:\s*(?:notice|received))?(?:\s*(?:date|on))?"),
@@ -58,13 +71,24 @@ LABELS = (
     ("ead_ap", r"ead\s*(?:/|\+|&|and)\s*ap(?:\s*combo)?(?:\s*card)?(?:\s*(?:approv\w*|received))?(?:\s*(?:date|on))?"),
     ("ead", r"ead(?:\s*card)?(?:\s*(?:approv\w*|received))?(?:\s*(?:date|on))?"),
     ("ap", r"(?:ap|advance\s*parole)\s*(?:approv\w*|received)(?:\s*(?:date|on))?"),
-    ("biometrics", r"bio(?:metrics?|s)?(?:\s*(?:appointment|appt|done|date|scheduled|completed))?(?:\s*on)?"),
+    # Biometrics waived or reused from another case is a state, never an appointment day.
+    ("biometrics", r"bio(?:metrics?|s)?(?!\s*(?:was\s+|were\s+|is\s+|are\s+|has\s+been\s+|have\s+been\s+|been\s+|got\s+)?"
+                   r"(?:waiv|reus|re-us))(?:\s*(?:appointment|appt|done|date|scheduled|completed))?(?:\s*on)?"),
     ("transfer", r"transferr?(?:ed|ing)?(?:\s*to\s*[a-z]{2,}(?:\s*fo)?)?(?:\s*(?:date|on))?"),
+    # The day USCIS scheduled the interview, or sent its notice: never the interview itself unless still ahead
+    # ("Interview scheduled 11/02/26" then "Dallas interview 12/07/26"). "Scheduled for" names no day here.
+    ("interview_notice", r"interview\s*(?:was\s+|has\s+been\s+|got\s+)?(?:scheduled|sched|notice|letter)(?!\s+for\b)"
+                         r"(?:\s*(?:date|received|on))?"),
     # A waived interview is no interview ("06/30 Emma said interview waived", "my interview has been waived").
-    ("interview", r"interview(?!\s*(?:was\s+|is\s+|has\s+been\s+|had\s+been\s+|been\s+|got\s+|gets\s+)?waiv)"
-                  r"(?:\s*(?:date|scheduled|notice|on))?"),
+    ("interview", r"interview(?:ed)?(?!\s*(?:was\s+|is\s+|has\s+been\s+|had\s+been\s+|been\s+|got\s+|gets\s+)?waiv)"
+                  r"(?:\s*(?:date|on))?"),
     ("card", r"(?:gc|green\s*card)\s*(?:card\s*)?(?:produced|mailed|delivered|received|is\s*being\s*produced)"
              r"(?:\s*(?:date|on))?"),
+    # Events of their own that the merge holds no field for: they take their date, so no other label can, and give
+    # nothing. A background check and a silent (timestamp-only) update are never a decision.
+    ("event", r"(?:bg|background|name)\s*checks?(?:\s*(?:updates?|updated|done|completed|cleared|initiated|pending))?"
+              r"|silent\s*updates?|soft\s*(?:lob|updates?)|(?:case|status)\s*(?:was\s+|has\s+been\s+)?updated"
+              r"|fta\s*-?\s*[01]s?|h0\d\ds?"),
     ("perm_filed", r"perm\s*(?:filed|filing|submitted|submission|applied)(?:\s*(?:date|on))?"),
     ("perm_decided", r"perm\s*(?:approv\w*|certif\w*)(?:\s*(?:notice|received))?(?:\s*(?:date|on))?"),
     ("perm_audit", r"audit(?:ed)?(?:\s*(?:date|received|issued|on))?"),
@@ -82,7 +106,8 @@ WINDOW = 45  # characters before a date that its label may sit in
 HEARSAY = re.compile(r"\b(friends?|friend's|colleagues?|co-?workers?|cousins?|someone|somebody|relatives?|dependents?|"
                      r"dependent's|daughter'?s?|sons?|son's|kids?|child(?:ren)?|parents?|mom|mother|dad|father|brother|"
                      r"sister)\b", re.I)
-DATE_FIRST_SEP = re.compile(r"\s*[-\u2013\u2014:]\s*")
+# A dash or colon after a date on its own line: a dash starting the next line is that line's bullet.
+DATE_FIRST_SEP = re.compile(r"[ \t]*[-\u2013\u2014:][ \t]*")
 LINE_LEAD = re.compile(r"[\s*\-\u2022>#_~]*")  # what may come before a date that starts its line: bullets, bold
 STEP_NEAR = 25  # a date-first step starts within this many characters after its separator
 FORM_TOKEN = re.compile(r"\b(i[- ]?140|140|i[- ]?485|485|i-?129|ead|ap|gc|green\s*card|h-?1b?|h-?4|extension|visa|perm)\b",
@@ -132,8 +157,24 @@ def _premium(t: str) -> str | None:
     return None
 EB = re.compile(r"\beb[- ]?([123])(?:[- ]?([abc]))?\b|\b(niw)\b", re.I)
 
+# Another case's petition, named in passing: a clause holding one of these words is about that case, never this one
+# ("biometrics waived (given for a pending EB-2 I-485)", "old PD from my previous EB-3", "filed an I-130 for my mom").
+# A spouse or a child is left out: they're usually the same case's derivatives.
+OTHER_CASE = re.compile(r"\b(?:previous|prior|earlier|old|older|former|other|another|second|separate|different|"
+                        r"withdrawn|abandoned|past|parallel|an?\s+(?:pending|existing)|parents?|mom|mother|dad|father|"
+                        r"brothers?|sisters?|siblings?|friends?|colleagues?|cousins?)\b", re.I)
+CLAUSE = re.compile(r"[^,;.!?()\[\]\n]+")
+# The petitions that make a case family-based, and words that only suggest it ("marriage" is also an employment case's
+# spouse joining as a derivative); and what makes it employment-based.
+FAMILY_PETITION = re.compile(r"\b(?:i-?130|k-?1|ir-?1|cr-?1|family[- ]based|marriage[- ]based|married to a (?:us |u\.s\. )?"
+                             r"citizen|spouse of a (?:us |u\.s\. )?citizen)\b", re.I)
+FAMILY_WORDS = re.compile(r"\b(?:marriage|fianc[eé]e?)\b", re.I)
+EMPLOYMENT_CASE = re.compile(r"\b(?:eb[- ]?[123]\w*|niw|perm|i-?140|employment[- ]based|labou?r cert\w*)\b", re.I)
+# Another form's step: a bare "approved" or "filed" beside one is that form's, never the I-140's or the I-485's.
+OTHER_PETITION_FORM = re.compile(r"\bi[- ]?(?:130|129f?|360|526e?|539|751|765|131|601a?)\b", re.I)
+
 NEEDS_YEAR = {"perm_filed", "priority_date", "pwd_filed", "pwd_issued", "i140_receipt", "i485_receipt", "perm_audit"}
-AHEAD_OK = {"interview": 180, "biometrics": 180}
+AHEAD_OK = {"interview": 180, "biometrics": 180, "interview_notice": 180}
 RECENT_DAYS = 120
 ANNOUNCED_WITHIN = 60  # a post giving only a decision day tells news: that day is within two months of the post
 IN_ORDER = (("pwd_filed", "pwd_issued"), ("pwd_issued", "perm_filed"), ("perm_filed", "perm_audit"),
@@ -260,22 +301,49 @@ def _targets(label: str, kind: str) -> list[tuple[str, str | None, str | None]]:
         return [("ead", None, None), ("ap", None, None)]
     if label in ("ead765", "ap131"):
         return [("ead" if label == "ead765" else "ap", None, None)]
+    if label == "event":
+        return []
     return [(label, None, None)]
 
 
-def _form_before(text: str) -> re.Match | None:
+def _form_before(text: str, forms: re.Pattern = FORM_TOKEN) -> re.Match | None:
     """The form named nearest before a bare step, within 40 characters and the same sentence: whose step it is."""
-    tokens = list(FORM_TOKEN.finditer(text[-60:]))
+    tokens = list(forms.finditer(text[-60:]))
     if not tokens:
         return None
     gap = text[-60:][tokens[-1].end():]
     return tokens[-1] if len(gap) <= 40 and not re.search(r"[.!?\n]", gap) else None
 
 
+def without_other_cases(text: str) -> str:
+    """The post with every clause about another case blanked out (OTHER_CASE), the rest as written."""
+    return CLAUSE.sub(lambda m: " " if OTHER_CASE.search(m.group(0)) else m.group(0), text or "")
+
+
+def post_basis(text: str, category: str | None) -> tuple[str | None, bool]:
+    """(the category a post's record keeps, whether its basis is unclear), from the post's own words and the category
+    read from it (by this parser, the model, or the person's earlier words).
+
+    A category the post names only in another case's clause is dropped. A post that names a family petition as its own
+    is "Family", unless it names an employment one too, or a category came from outside its words (a screenshot): then
+    its basis is unclear, so the figures count it in neither group. Words that only suggest a family case ("marriage")
+    beside an employment step leave it employment-based, as a spouse joining the case."""
+    own = without_other_cases(text)
+    employment = bool(EMPLOYMENT_CASE.search(own))
+    if category and category != "Family" and not employment and EMPLOYMENT_CASE.search(text or ""):
+        category = None
+    if FAMILY_PETITION.search(own) and (employment or (category and category != "Family")):
+        return None, True
+    if (FAMILY_PETITION.search(own) or FAMILY_WORDS.search(own)) and not employment and not category:
+        return "Family", False
+    return category, False
+
+
 def _category(text: str) -> str | None:
     found = set()
-    for m in EB.finditer(text):
-        if m.group(3) or (m.group(1) == "2" and m.group(2) is None and re.match(r"[- ]?niw", text[m.end():], re.I)):
+    own = without_other_cases(text)  # another petition's category is never this case's
+    for m in EB.finditer(own):
+        if m.group(3) or (m.group(1) == "2" and m.group(2) is None and re.match(r"[- ]?niw", own[m.end():], re.I)):
             found.add("EB-2 NIW")
         elif m.group(1):
             found.add(f"EB-{m.group(1)}")
@@ -319,9 +387,9 @@ OTHER_FORMS = re.compile(r"\b(ead|ap|combo|i[- ]?765|765|i[- ]?131|131|gc|green\
 def _subject_form(t: str) -> str | None:
     """The one form a post is about, for a bare step far from any form: the form its opening names, else the only one.
 
-    Never when the post also names a work permit, a travel document or the green card itself: their approvals read
-    the same ("Approved - Jan 15"), so a bare step there could be any of them."""
-    if OTHER_FORMS.search(t):
+    Never when the post also names a work permit, a travel document, the green card itself or another petition (an
+    I-130): their approvals read the same ("Approved - Jan 15"), so a bare step there could be any of them."""
+    if OTHER_FORMS.search(t) or OTHER_PETITION_FORM.search(t):
         return None
     for text in (t[:40], t):
         nums = {re.sub(r"[^0-9]", "", f.group(1)) for f in FORM_TOKEN.finditer(text)} & {"140", "485"}
@@ -332,22 +400,44 @@ def _subject_form(t: str) -> str | None:
     return None
 
 
+def _named_step(label: re.Match, t: str, kind: str):
+    """The step a label that names its own step gives. An evidence request answered with no form named, in a post that
+    never names the I-140 (a family package's "RFE response received"), can't be told to be the I-140's: nothing."""
+    if label.lastgroup == "i140_rfe_answered" and not I140_NAMED.search(label.group(0)) and not I140_NAMED.search(t):
+        return None
+    return _targets(label.lastgroup, kind) or None
+
+
+def _window(t: str, matches: list, i: int) -> str:
+    """The text before date i where its label may sit: after the date before it, within WINDOW characters, and never on
+    an earlier line that holds a date, so each dated line is read on its own. A line holding only a label ("Approval
+    date:") still labels the date on the line below it."""
+    m = matches[i]
+    start = max(matches[i - 1].end() if i else 0, m.start() - WINDOW)
+    if i:
+        prev_line_end = t.find("\n", matches[i - 1].end())
+        if prev_line_end != -1 and prev_line_end < m.start():
+            start = max(start, prev_line_end + 1)
+    return t[start:m.start()]
+
+
 def _label_before(t: str, matches: list, i: int, kind: str):
     """The step a label right before date i names ("Approval date: 07/18"), or None."""
     m = matches[i]
-    prev_end = matches[i - 1].end() if i else 0
-    window = t[max(prev_end, m.start() - WINDOW):m.start()]
+    window = _window(t, matches, i)
     labels = list(LABEL_RE.finditer(window))
     if not labels or not BETWEEN.match(window[labels[-1].end():]):
         return None
     label = labels[-1].lastgroup
     if label not in BARE:
-        return _targets(label, kind) or None
+        return _named_step(labels[-1], t, kind)
     label_at = m.start() - len(window) + labels[-1].start()
     sentence = t[max(t.rfind(". ", 0, label_at), t.rfind("! ", 0, label_at), t.rfind("? ", 0, label_at)) + 1:label_at]
     form = _form_before(t[:label_at])
     if form and form.group(1).lower() != "perm" and _both_forms(sentence):
         return None
+    if form is None and _form_before(t[:label_at], OTHER_PETITION_FORM):
+        return None  # "I-130 approved": another form's step
     if form is None and kind == "mixed":
         return _bare_step(label, _subject_form(t), kind) or None
     return _bare_step(label, form.group(1) if form else None, kind) or None
@@ -367,28 +457,27 @@ def _label_after(t: str, matches: list, i: int, kind: str):
     sep = DATE_FIRST_SEP.match(seg)
     if sep and sep.group(0).strip():
         seg = seg[sep.end():]
-    elif _starts_line(t, m):
-        # No dash or colon: the step is the rest of the date's own line.
-        line_end = seg.find("\n")
-        seg = (seg if line_end == -1 else seg[:line_end]).lstrip(" *")
-    else:
+    elif not _starts_line(t, m):
         return None
+    # The step is on the date's own line (with no dash or colon, the rest of that line).
+    line_end = seg.find("\n")
+    seg = (seg if line_end == -1 else seg[:line_end]).lstrip(" *")
     labels = [lb for lb in LABEL_RE.finditer(seg) if lb.start() <= STEP_NEAR]
     if not labels:
         return None
     label = labels[0].lastgroup
     if label not in BARE:
-        return _targets(label, kind) or None
+        return _named_step(labels[0], t, kind)
     if _both_forms(seg):
         return None
     forms = list(FORM_TOKEN.finditer(seg))
+    if not forms and OTHER_PETITION_FORM.search(seg):
+        return None  # "04/23/2026 I-130 approved": another form's step
     return _bare_step(label, forms[0].group(1) if forms else None, kind) or None
 
 
 def _is_pd_label(t: str, matches: list, i: int) -> bool:
-    m = matches[i]
-    prev_end = matches[i - 1].end() if i else 0
-    labels = list(LABEL_RE.finditer(t[max(prev_end, m.start() - WINDOW):m.start()]))
+    labels = list(LABEL_RE.finditer(_window(t, matches, i)))
     return bool(labels) and labels[-1].lastgroup == "pd"
 
 
@@ -419,6 +508,34 @@ def sound(out: dict, posted: dt.date, own: bool) -> bool:
             and (posted - dt.date.fromisoformat(out[dates[0]])).days > ANNOUNCED_WITHIN:
         return False  # "Perm certified: 7/14/23" posted a year later is a filing day, written after the news
     return all(_earlier(out[a], out[b]) for a, b in IN_ORDER if a in out and b in out)
+
+
+def _year_slip(out: dict, at: dict[str, int], posted: dt.date) -> dict | None:
+    """The reading with a year typed one behind put right, or None (the post then reads as nothing, as before).
+
+    A step out of order with the step it follows ("I-485 filed 09/11/2026 ... Interviewed 12/08/2025") is moved to the
+    post's year only when every such step is a full day in the year before the post's, written after the step it
+    follows; those steps are fewer than half the post's days, so the rest outvote them; and the timeline then runs in
+    order as written. One date against one ("filed 09/11/2026, approved 12/09/2025") can't say which year is the slip.
+    Decided for the outside review's Providence timeline, Dec 13 2026."""
+    behind = str(posted.year - 1)
+    late: set[str] = set()
+    for a, b in IN_ORDER:
+        if a in out and b in out and not _earlier(out[a], out[b]):
+            if not (len(out[b]) == 10 and out[b][:4] == behind and a in at and b in at and at[b] > at[a]):
+                return None
+            late.add(b)
+    days = [f for f in DATE_KEYS if f in out and len(out[f]) == 10]
+    if not late or 2 * len(late) >= len(days):
+        return None
+    fixed = dict(out)
+    for f in late:
+        try:
+            fixed[f] = dt.date.fromisoformat(out[f]).replace(year=posted.year).isoformat()
+        except ValueError:  # February 29th
+            return None
+    written = [fixed[f] for f in sorted((f for f in DATE_KEYS if f in fixed and f in at), key=lambda f: at[f])]
+    return fixed if all(_earlier(x, y) for x, y in zip(written, written[1:])) else None
 
 
 RELATIVE = {"today": 0, "this morning": 0, "tonight": 0, "yesterday": 1}
@@ -485,6 +602,7 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
         return None
     post_order = settles.pop() if settles else order
     out: dict[str, str] = {}
+    at: dict[str, int] = {}  # where in the post each step's date is written, for a year slip (_year_slip)
 
     def put(field: str, value: str) -> bool:
         if out.get(field, value) != value:
@@ -525,8 +643,14 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
                 return None
             if not put(field, v):
                 return None
+            at[field] = i
             if decision_field and not put(decision_field, decision):
                 return None
+
+    # The day an interview was scheduled is the interview only while it's still ahead of the post.
+    notice = out.pop("interview_notice", None)
+    if notice and "interview" not in out and len(notice) == 10 and dt.date.fromisoformat(notice) > posted:
+        out["interview"], at["interview"] = notice, at["interview_notice"]
 
     for m in TODAY.finditer(t):
         start = max(t.rfind(". ", 0, m.start()), t.rfind("! ", 0, m.start()), t.rfind("? ", 0, m.start())) + 1
@@ -555,8 +679,11 @@ def read_post(text: str, posted: dt.date, kind: str, order: str) -> dict | None:
                 out["perm_decision"] = decision
                 break
 
-    if not sound(out, posted, own=bool(OWN.search(t)) and not ASKING.search(t)):
-        return None
+    own = bool(OWN.search(t)) and not ASKING.search(t)
+    if not sound(out, posted, own):
+        out = _year_slip(out, at, posted)
+        if out is None or not sound(out, posted, own):
+            return None
     category = _category(t)
     if category:
         out["category"] = category

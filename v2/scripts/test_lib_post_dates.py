@@ -263,6 +263,105 @@ def main() -> int:
     r = read(timeline.replace("Emma said interview waived", "Interview at the field office"), "mixed", p9)
     check(r is not None and r.get("interview") == "2026-06-30", f"a real interview still reads: {r}")
 
+    # A family timeline posted to a WhatsApp group (the outside review, Dec 12 2026). A mention of another petition
+    # ("given for a pending EB-2 I-485") labelled the case EB-2, and a line's own event ("BG check update") took the
+    # approval written on the line above, so the real approval conflicted and the whole post was dropped.
+    tampa = ("10/01/2025 I-485 submitted\nBiometrics waived (given for a pending EB-2 I-485)\n04/22/2026 Interview at Tampa FO\n"
+             "04/23/2026 I-130 approved\n05/09/2026 BG check update\n12/02/2026 Silent update\n12/03/2026 I-485 approved")
+    dec3 = dt.date(2026, 12, 3)
+    tampa_read = {"i485_receipt": "2025-10-01", "interview": "2026-04-22", "i485_decided": "2026-12-03",
+                  "i485_decision": "approved"}
+    for kind in ("mixed", "i485"):
+        r = read(tampa, kind, dec3)
+        check(r == tampa_read, f"the Tampa timeline, its EB-2 another petition's ({kind}): {r}")
+        r = read("PD 10/13/2022 I-130 submitted\n" + tampa, kind, dec3)
+        check(r == {"priority_date": "2022-10-13", **tampa_read},
+              f"with its priority date line, the BG check never the approval ({kind}): {r}")
+    for line in ("Biometrics waived 10/20/2025", "Biometrics reused 10/20/2025", "Bio was waived on 10/20/2025",
+                 "10/20/2025 Biometrics waived", "10/20/2025 - bio reused from my earlier case"):
+        r = read(f"I-485 filed 10/01/2025\n{line}\nI-485 approved 12/03/2026", "i485", dec3)
+        check(r is not None and "biometrics" not in r, f"a waived or reused biometrics is no appointment ({line!r}): {r}")
+    r = read("04/23/2026 I-130 approved\n05/09/2026 BG check update\n12/03/2026 I-485 approved\n10/01/2025 I-485 filed",
+             "i485", dec3)
+    check(r == {"i485_decided": "2026-12-03", "i485_decision": "approved", "i485_receipt": "2025-10-01"},
+          f"another form's approval is never the I-485's, even in an I-485 chat: {r}")
+    r = read("I-485 RD 10/01/2025, approved\n05/09/2026 background check done", "i485", dec3)
+    check(r is None or "i485_decided" not in r, f"a label on the line above never labels a line's own event: {r}")
+    r = read("I-485 RD:\n10/01/2025\nApproval date:\n12/03/2026", "i485", dec3)
+    check(r == {"i485_receipt": "2025-10-01", "i485_decided": "2026-12-03", "i485_decision": "approved"},
+          f"a label alone on the line above its date still labels it: {r}")
+    r = read("12/02/2026 - silent update, I-485 approved soon I hope\n10/01/2025 - I-485 filed\n04/22/2026 - interview",
+             "i485", dec3)
+    check(r is None or "i485_decided" not in r, f"a date's own event comes first on its line: {r}")
+    r = read("Biometrics 10/08/2026\n- I-765 approved 10/09/2026\nI-485 filed 09/11/2026", "i485", dec3)
+    check(r is not None and r.get("biometrics") == "2026-10-08" and r.get("ead") == "2026-10-09",
+          f"a dash starting the next line is never the date's separator: {r}")
+    r = read("My EB-2 I-485 filed 10/01/2025, approved 12/03/2026", "i485", dec3)
+    check(r is not None and r.get("category") == "EB-2", f"the case's own category still reads: {r}")
+    r = read("EB-2 India (old PD from my previous EB-3) I-485 filed 10/01/2025, approved 12/03/2026", "i485", dec3)
+    check(r is not None and r.get("category") == "EB-2", f"another petition's category is never this case's: {r}")
+
+    # The interview notice ("Interview scheduled 10/29") is the day USCIS scheduled it, never the interview: the interview
+    # is the day the post says it happened, or a scheduled day still ahead of the post.
+    r = read("I-485 filed 12/30/25\nInterview scheduled 11/02/26\nDallas interview 12/07/26\nI-485 approved 12/12/26", "mixed",
+             dt.date(2026, 12, 12))
+    check(r == {"i485_receipt": "2025-12-30", "interview": "2026-12-07", "i485_decided": "2026-12-12",
+                "i485_decision": "approved"}, f"the notice day and the interview are two days: {r}")
+    r = read("I-485 filed 12/30/25, interview scheduled 11/02/26, approved 12/12/26", "i485", dt.date(2026, 12, 12))
+    check(r is not None and "interview" not in r, f"a notice day alone is no interview day: {r}")
+    r = read("I-485 RD 12/30/25. Interviewed 12/07/26, approved 12/12/26", "i485", dt.date(2026, 12, 12))
+    check(r is not None and r.get("interview") == "2026-12-07", f"'Interviewed' is the interview: {r}")
+
+    # A year written one behind in a timeline otherwise in order ("Interviewed 12/08/2025" after a 2026 filing): read
+    # in order when that's the only reading that is, the slipped dates are fewer than the rest, and none lands after
+    # the post. Otherwise the post reads as nothing, as before.
+    dec10 = dt.date(2026, 12, 10)
+    providence = ("I-130/I-485/I-765 filed 09/11/2026\nRequest for initial evidence 09/17/2026\nBiometrics 10/08/2026\n"
+                  "I-765 approved 10/09/2026\nRFE response received 10/13/2026\nEAD card produced 10/15/2026\n"
+                  "Interview scheduled 10/29/2026\nInterviewed 12/08/2025 at Providence FO\n"
+                  "I-130 and I-485 approved 12/09/2025")
+    r = read(providence, "mixed", dec10)
+    check(r == {"i485_receipt": "2026-09-11", "biometrics": "2026-10-08", "ead": "2026-10-09", "interview": "2026-12-08",
+                "i485_decided": "2026-12-09", "i485_decision": "approved"}, f"the Providence timeline, its year slip: {r}")
+    check(read("I-485 filed 09/11/2026, I-485 approved 12/09/2025", "mixed", dec10) is None,
+          "one date against one: which is the slip can't be told")
+    check(read(providence, "mixed", dt.date(2026, 12, 7)) is None, "a slip put right can't land after the post")
+    r = read(providence, "i485", dec10)
+    check(r is not None and r.get("i485_receipt") == "2026-09-11" and not any(k.startswith("i140") for k in r),
+          f"'RFE response received' is the evidence answered, never a receipt nor an I-140 step in a post without one: {r}")
+    r = read("I-140 RFE issued 02/03/2026, RFE response received 03/01/2026", "mixed", p6)
+    check(r is not None and r.get("i140_rfe_answered") == "2026-03-01", f"an I-140's own RFE answer still reads: {r}")
+    check(read("I-485 approved 12/09/2025\nI-485 filed 09/11/2026\nBiometrics 10/08/2026\nEAD 10/09/2026", "mixed", dec10) is None,
+          "a timeline not written in order is never put in order")
+
+    # The EB-3 timeline from the same review: two moves (the format holds the first), silent updates and history codes
+    # that are events of their own, and the case's own category.
+    eb3 = ("EB-3 India\nPD 08/08/2012\nI-485 filed 12/30/25\nBiometrics 01/13/26\nSan Diego FO transfer 03/03/26\n"
+           "San Jose FO transfer and FTA1s 03/31/26\nEAD 04/10/26\nInterview scheduled 11/02/26\nDallas interview 12/07/26\n"
+           "Silent updates 12/08/26 and 12/10/26\nTwo H008 12/11/26\nI-485 approved 12/12/26")
+    r = read(eb3, "mixed", dt.date(2026, 12, 12))
+    check(r == {"category": "EB-3", "priority_date": "2012-08-08", "i485_receipt": "2025-12-30", "biometrics": "2026-01-13",
+                "transfer": "2026-03-03", "ead": "2026-04-10", "interview": "2026-12-07", "i485_decided": "2026-12-12",
+                "i485_decision": "approved"}, f"the EB-3 India timeline: {r}")
+
+    # Which kind of case a post is about, from its own words: another petition never counts.
+    check(pd.without_other_cases("Biometrics waived (given for a pending EB-2 I-485)").count("EB-2") == 0,
+          "a pending petition named in passing is another case")
+    check("U.S. citizen" in pd.without_other_cases("Married to a U.S. citizen, my previous EB-3 was withdrawn"),
+          "what isn't another case's stays as written")
+    check(pd.post_basis(tampa, None) == ("Family", False), "the Tampa timeline is a family case")
+    check(pd.post_basis(tampa, "EB-2") == ("Family", False), "a category read from another petition's mention is dropped")
+    check(pd.post_basis("Through PERM. After our marriage my wife joined as a derivative. I-485 RD 10/14/2025", None)
+          == (None, False), "an employment case whose spouse joined it stays employment")
+    check(pd.post_basis("Marriage based AOS. I-485 RD 10/14/2025", None) == ("Family", False), "a marriage case")
+    check(pd.post_basis("I-130 approved 04/23/2026, EB-2 I-485 approved 12/03/2026", "EB-2") == (None, True),
+          "a family petition and an employment one, both its own: unclear")
+    check(pd.post_basis("I-130 approved 04/23/2026, I-485 approved 12/03/2026", "EB-2") == (None, True),
+          "a family petition, and a category from outside its words (a screenshot): unclear")
+    check(pd.post_basis("I-485 approved today, thanks all", "EB-3") == ("EB-3", False),
+          "a category from the person's earlier words stays")
+    check(pd.post_basis(eb3, "EB-3") == ("EB-3", False), "the EB-3 timeline")
+
     print(f"{failures} failed")
     return 1 if failures else 0
 
