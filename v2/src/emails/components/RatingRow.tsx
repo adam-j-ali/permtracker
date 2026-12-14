@@ -38,16 +38,19 @@ export function RatingRow({
   baseUrl,
   lowLabel = "Not useful",
   highLabel = "Very useful",
-  hint = "Pick a number. One tap saves it, and the page it opens lets you add a few words.",
+  hint,
 }: RatingRowProps) {
   return (
     <Section className="em-divider" style={styles.section}>
       <Text className="em-text" style={styles.question}>
         {question}
       </Text>
-      <Text className="em-text-secondary" style={styles.hint}>
-        {hint}
-      </Text>
+      {/* The boxes explain themselves; a hint says only what they can't, like a reply being read. */}
+      {hint ? (
+        <Text className="em-text-secondary" style={styles.hint}>
+          {hint}
+        </Text>
+      ) : null}
       <table role="presentation" cellPadding={0} cellSpacing={0} border={0} style={styles.table}>
         <tbody>
           <tr>
